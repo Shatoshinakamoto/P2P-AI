@@ -27,6 +27,10 @@ export interface Advert {
   node_public_key: string;
   enrollment: (typeof ENROLLMENT)[number];
   offers_public: boolean;
+  // Where member gateways join this gateway's federation hub (https URL) and the hub's command public key (64 hex);
+  // "" for both when the gateway does not take public consumers.
+  hub_url: string;
+  hub_public_key: string;
   summary: { models: string[]; nodes: { private: number; trusted: number; public: number }; region: string };
   terms_url: string; // "" when none
   contact: string; // "" when none
@@ -37,7 +41,7 @@ export type AdvertError =
   | "too_large" | "bad_json" | "bad_shape" | "bad_key" | "bad_id" | "bad_endpoint" | "bad_time" | "expired"
   | "bad_enrollment" | "bad_signature";
 
-const TOP = ["v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key", "enrollment", "offers_public", "summary", "terms_url", "contact", "sig"];
+const TOP = ["v", "gateway_id", "public_key", "endpoints", "seq", "issued_at", "expires_at", "node_gateway_id", "node_public_key", "enrollment", "offers_public", "hub_url", "hub_public_key", "summary", "terms_url", "contact", "sig"];
 
 function signedBytes(a: Advert): Buffer {
   const { sig: _s, ...body } = a;
@@ -67,6 +71,10 @@ function checkShape(a: Advert, allowPrivate: boolean): AdvertError | null {
   if (typeof a.node_gateway_id !== "string" || !/^[A-Za-z0-9._-]{1,64}$/.test(a.node_gateway_id)) return "bad_shape";
   if (typeof a.node_public_key !== "string" || !/^[0-9a-f]{64}$/.test(a.node_public_key)) return "bad_shape";
   if (typeof a.offers_public !== "boolean") return "bad_shape";
+  // hub fields: both empty or both set; a set URL passes the endpoint rules, a set key is 64 lowercase hex.
+  if (!isStr(a.hub_url, 256) || typeof a.hub_public_key !== "string") return "bad_shape";
+  if ((a.hub_url === "") !== (a.hub_public_key === "")) return "bad_shape";
+  if (a.hub_url !== "" && (validateEndpoint(a.hub_url, allowPrivate) === null || !/^[0-9a-f]{64}$/.test(a.hub_public_key))) return "bad_shape";
   const s = a.summary;
   if (!Array.isArray(s.models) || s.models.length > 64 || !s.models.every((m) => isStr(m, 128))) return "bad_shape";
   if (!s.nodes || !isInt(s.nodes.private) || !isInt(s.nodes.trusted) || !isInt(s.nodes.public)) return "bad_shape";

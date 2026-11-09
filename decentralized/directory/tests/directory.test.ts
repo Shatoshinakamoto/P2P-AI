@@ -9,7 +9,7 @@ import { makeServer, Limiter } from "../src/server.js";
 const NOW = 1800000100;
 const body = (seq: number, expires = 1800003600) => ({
   endpoints: { api: "https://gw.example.org/", attach: "https://gw.example.org:8090/", probe: "https://gw.example.org/v1/probe" },
-  node_gateway_id: "gw-1", node_public_key: "11".repeat(32), seq, issued_at: 1800000000, expires_at: expires, enrollment: "open" as const, offers_public: true,
+  node_gateway_id: "gw-1", node_public_key: "11".repeat(32), seq, issued_at: 1800000000, expires_at: expires, enrollment: "open" as const, offers_public: true, hub_url: "", hub_public_key: "",
   summary: { models: ["m"], nodes: { private: 0, trusted: 0, public: 1 }, region: "eu" }, terms_url: "", contact: "",
 });
 const k1 = new GatewayKey(Buffer.alloc(32, 1));

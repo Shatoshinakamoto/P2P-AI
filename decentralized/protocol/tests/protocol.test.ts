@@ -8,7 +8,7 @@ const key = new GatewayKey(Buffer.alloc(32, 7));
 const NOW = 1800000100;
 const body = () => ({
   endpoints: { api: "https://gw.example.org/", attach: "https://gw.example.org:8090/", probe: "https://gw.example.org/v1/probe" },
-  node_gateway_id: "gw-1", node_public_key: "11".repeat(32), seq: 1, issued_at: 1800000000, expires_at: 1800003600, enrollment: "approval" as const, offers_public: false,
+  node_gateway_id: "gw-1", node_public_key: "11".repeat(32), seq: 1, issued_at: 1800000000, expires_at: 1800003600, enrollment: "approval" as const, offers_public: false, hub_url: "", hub_public_key: "",
   summary: { models: ["llama3.2:1b"], nodes: { private: 0, trusted: 1, public: 2 }, region: "eu" }, terms_url: "", contact: "",
 });
 const good = () => signAdvert(key, body());
@@ -38,6 +38,12 @@ test("tampering, wrong id, wrong key, unknown field, bad enrollment and bad endp
   assert.equal(err(mutate((o) => { o.node_public_key = "zz"; })), "bad_shape");
   assert.equal(err(mutate((o) => { o.node_gateway_id = "a b"; })), "bad_shape");
   assert.equal(err(mutate((o) => { o.enrollment = "anyone"; })), "bad_enrollment");
+  // hub fields: both or neither; the URL follows the endpoint rules; the key is 64 hex. (Mutations also break the
+  // signature, so shape errors must come first.)
+  assert.equal(err(mutate((o) => { o.hub_url = "https://gw.example.org:8443/"; })), "bad_shape");
+  assert.equal(err(mutate((o) => { o.hub_public_key = "22".repeat(32); })), "bad_shape");
+  assert.equal(err(mutate((o) => { o.hub_url = "http://gw.example.org/"; o.hub_public_key = "22".repeat(32); })), "bad_shape");
+  assert.equal(err(mutate((o) => { o.hub_url = "https://gw.example.org:8443/"; o.hub_public_key = "ZZ"; })), "bad_shape");
   assert.equal(err(mutate((o) => { o.endpoints.api = "http://gw.example.org/"; })), "bad_endpoint");
   assert.equal(err(mutate((o) => { o.endpoints.probe = "https://127.0.0.1/"; })), "bad_endpoint");
   assert.equal(err(mutate((o) => { delete o.sig; })), "bad_signature");

@@ -27,12 +27,17 @@ GATEWAY_FEDERATION_HUB_OPEN=true
 GATEWAY_FEDERATION_HUB_OPEN_MAX=20
 ```
 
+### Advertising the hub
+Set `GATEWAY_DISCOVERY_HUB_URL` (public https member address). The advertisement then carries `offers_public: true`, `hub_url` and
+`hub_public_key` (the hub command key). Start-up fails if the URL is set without `GATEWAY_FEDERATION_HUB=on` and `GATEWAY_FEDERATION_HUB_OPEN=true`,
+or the open hub has no URL, so the record never promises a door that is shut. Nodes check the new fields strictly (both or neither).
+
 ## 5. Dependencies
 None new (no package change).
 
 ## 6. Limitations and known risks
 Open members are strangers: they can give wrong answers or read prompts. Use only for `min_trust: public` keys and say so to users
-(design section 4.4). They can fill the cap (availability only). Advertising the hub and the offering member are not built yet.
+(design section 4.4). They can fill the cap (availability only). The offering member (a gateway that reads `hub_url` and `hub_public_key` from discovery and joins) is not built yet.
 
 ## 7. Troubleshooting
 401 on hello: open joining is off. 503: cap reached. 403: the key is revoked, or joined with a token before.

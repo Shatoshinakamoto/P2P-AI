@@ -3,7 +3,10 @@ package gateway
 // Tests for open joining on the federation hub (GATEWAY_FEDERATION_HUB_OPEN), the consume side of
 // the public network. SECURITY: CWE-306, CWE-770, CWE-269.
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func openHub(c *Config) { c.FederationHubOpen, c.FederationHubOpenMax = true, 2 }
 
@@ -78,6 +81,43 @@ func TestHubOpenConfig(t *testing.T) {
 		c.FederationHubOpen, c.FederationHubOpenMax = true, max
 		if c.Validate() == nil {
 			t.Fatalf("open cap %d accepted", max)
+		}
+	}
+}
+
+func TestAdvertCarriesHubOnlyWhenOpen(t *testing.T) {
+	cfg := discCfg()
+	cfg.FederationHub, cfg.FederationHubOpen, cfg.FederationHubOpenMax = "on", true, 5
+	cfg.NodeOpenEnrollment, cfg.DiscoveryEnrollment = true, "open"
+	cfg.NodeRequireApproval = false
+	cfg.DiscoveryHubURL = "https://gw.example.org:8443"
+	if err := validDiscoveryConfig(&cfg); err != nil {
+		t.Fatalf("good open hub config refused: %v", err)
+	}
+	pub := make([]byte, 32)
+	pub[0] = 7
+	d := testDiscovery(t, &Gateway{Cfg: cfg, hub: &fedHub{pub: pub}})
+	text, err := d.buildAdvert(1, 1800000000, "gw-1", strings.Repeat("11", 32), nil, map[string]any{"private": 0, "trusted": 0, "public": 0})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`"offers_public":true`, `"hub_url":"https://gw.example.org:8443/"`, `"hub_public_key":"07` + strings.Repeat("00", 31) + `"`} {
+		if !strings.Contains(text, want) {
+			t.Fatalf("advertisement lacks %s: %s", want, text)
+		}
+	}
+	// Rules that keep the advertisement honest.
+	bad := map[string]func(c *Config){
+		"url without open hub": func(c *Config) { c.FederationHubOpen = false },
+		"open hub without url": func(c *Config) { c.DiscoveryHubURL = "" },
+		"private url":          func(c *Config) { c.DiscoveryHubURL = "https://10.0.0.5:8443" },
+		"http url":             func(c *Config) { c.DiscoveryHubURL = "http://gw.example.org" },
+	}
+	for name, mod := range bad {
+		c := cfg
+		mod(&c)
+		if validDiscoveryConfig(&c) == nil {
+			t.Errorf("%s: accepted", name)
 		}
 	}
 }
