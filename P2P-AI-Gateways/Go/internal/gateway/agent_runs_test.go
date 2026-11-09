@@ -19,6 +19,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -332,9 +333,12 @@ func TestAgentRunEndToEnd(t *testing.T) {
 		t.Fatalf("tool.completed: %v", p)
 	}
 
-	// SECURITY: nothing on disk holds the prompt; files are owner-only.
+	// SECURITY: nothing on disk holds the prompt; files are owner-only. Windows has no POSIX
+	// modes (Go reports 0777 and 0666 there); the data folder's ACL protects the files, as
+	// documented for the other gateway files.
+	posix := runtime.GOOS != "windows"
 	dir := filepath.Join(ae.gw.Cfg.WorkspaceDir, "agent-runs")
-	if st, _ := os.Stat(dir); st.Mode().Perm() != 0o700 {
+	if st, _ := os.Stat(dir); posix && st.Mode().Perm() != 0o700 {
 		t.Fatalf("run dir mode %v", st.Mode())
 	}
 	entries, _ := os.ReadDir(dir)
@@ -344,7 +348,7 @@ func TestAgentRunEndToEnd(t *testing.T) {
 	for _, e := range entries {
 		b, _ := os.ReadFile(filepath.Join(dir, e.Name()))
 		info, _ := e.Info()
-		if strings.Contains(string(b), "PROMPT-MARKER") || info.Mode().Perm() != 0o600 {
+		if strings.Contains(string(b), "PROMPT-MARKER") || (posix && info.Mode().Perm() != 0o600) {
 			t.Fatalf("%s: mode %v, holds the prompt: %v", e.Name(), info.Mode(), strings.Contains(string(b), "PROMPT-MARKER"))
 		}
 	}
@@ -388,11 +392,16 @@ func TestAgentRunEndToEnd(t *testing.T) {
 func TestAgentRunRequestChecks(t *testing.T) {
 	ae := agentEnv(t, func(c *Config) { c.MaxOutputTokens = 100 })
 	f, _ := newToolNode(t, ae, toolCaps(false))
-	owner, _, pid := copiedProject(t, ae)
+	owner, viewer, pid := copiedProject(t, ae)
 	outsider, _ := projectKey(t, ae.env)
 	otherPid := newProject(t, ae.env, outsider, "Other")
 	m := newScript(f)
 	msg := func(role, content string) Map { return Map{"role": role, "content": content} }
+	// A tool of another kind in the gateway's table (as the sandbox runner will add).
+	probe := workspaceTools["list_files"]
+	probe.Name, probe.Kind = "sandbox_probe", toolKindSandbox
+	workspaceTools["sandbox_probe"] = probe
+	t.Cleanup(func() { delete(workspaceTools, "sandbox_probe") })
 	with := func(k string, v any) Map {
 		b := runBody(pid, "read_file")
 		if v == nil {
@@ -433,7 +442,8 @@ func TestAgentRunRequestChecks(t *testing.T) {
 		{"no user message", with("messages", []any{msg("system", "x")}), 400, "invalid_request"},
 		{"unknown tool", with("tools", []any{"rm"}), 400, "unknown_tool"},
 		{"tool name not a string", with("tools", []any{1}), 400, "unknown_tool"},
-		{"write tool", with("tools", []any{"read_file", "write_file"}), 400, "tool_not_allowed"},
+		{"tool of another kind", with("tools", []any{"read_file", "sandbox_probe"}), 400, "tool_not_allowed"},
+		{"approval timeout without a write tool", with("approval_timeout_s", 60), 400, "invalid_request"},
 		{"tool twice", with("tools", []any{"read_file", "read_file"}), 400, "invalid_request"},
 		{"tools not a list", with("tools", "read_file"), 400, "invalid_request"},
 		{"too many tools", with("tools", tooManyTools), 400, "invalid_request"},
@@ -456,6 +466,17 @@ func TestAgentRunRequestChecks(t *testing.T) {
 		}
 	}
 	mustStatus(t, ae.call("POST", "/v1/agents/runs", owner, "not an object"), 400, "body not an object")
+	// SECURITY: write tools need the editor role (AC-3).
+	if r := ae.call("POST", "/v1/agents/runs", viewer, with("tools", []any{"read_file", "write_file"})); r.status != 403 || errCode(r) != "forbidden" {
+		t.Fatalf("viewer with a write tool: %d %s", r.status, r.text)
+	}
+	for _, v := range []any{9, 3601, 1.5, "60"} {
+		b := with("tools", []any{"write_file"})
+		b["approval_timeout_s"] = v
+		if r := ae.call("POST", "/v1/agents/runs", owner, b); r.status != 400 || !strings.Contains(r.text, "approval_timeout_s") {
+			t.Fatalf("approval_timeout_s %v: %d %s", v, r.status, r.text)
+		}
+	}
 	// The count cap answers before the duplicate check.
 	if r := ae.call("POST", "/v1/agents/runs", owner, with("tools", tooManyTools)); !strings.Contains(r.text, "at most 16") {
 		t.Fatalf("too many tools: %s", r.text)
@@ -1197,8 +1218,9 @@ func TestAgentRunCallChecks(t *testing.T) {
 	if c := parseAgentCall("junk"); c.name != "invalid" || c.args == nil {
 		t.Fatalf("junk call: %+v", c)
 	}
-	// SECURITY: a write tool or another kind never runs without an approval, even if it is in
-	// the run's tool set (defense in depth behind createAgentRun).
+	// SECURITY: a write tool never runs without an approval, and another kind never runs, even
+	// if it is in the run's tool set (defense in depth behind createAgentRun). This run is not
+	// in the store, so no approval can be asked for: the write call ends without running.
 	ae := agentEnv(t, nil)
 	_, tn := newToolNode(t, ae, toolCaps(false))
 	owner, _, pid := copiedProject(t, ae)
@@ -1209,7 +1231,11 @@ func TestAgentRunCallChecks(t *testing.T) {
 	for _, tool := range []workspaceTool{workspaceTools["write_file"], sandbox} {
 		c := agentCall{name: tool.Name, args: Map{"path": "x.txt"}}
 		content, stop := ae.gw.agentToolCall(context.Background(), run, 1, 1, c, map[string]workspaceTool{tool.Name: tool})
-		if stop != nil || !strings.Contains(content, "policy_denied") || tn.count() != 0 {
+		want := "policy_denied"
+		if tool.Write {
+			want = ""
+		}
+		if stop != nil || (want == "") != (content == "") || !strings.Contains(content, want) || tn.count() != 0 {
 			t.Fatalf("%s/%s at call time: %s %v (node calls %d)", tool.Name, tool.Kind, content, stop, tn.count())
 		}
 	}

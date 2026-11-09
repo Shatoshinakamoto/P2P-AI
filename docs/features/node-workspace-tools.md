@@ -4,7 +4,8 @@ Code: `P2P-AI-Nodes/Go/internal/node/toolhost.go` (the supervisor and MCP client
 `toolhost_other.go` (process attributes, network namespace), `toolkits.go` (the built-in toolkit and its pinned
 manifest), `workspace_tool.go` (the signed `workspace_tool` command), `config.go` (`mcp_host`), `node.go` (start,
 stop) and `workspace_sync.go` (dispatch, capabilities); the toolkit itself in
-`P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/` (`server.mjs`, `tools.mjs`, `paths.mjs`); the container
+`P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/` (`server.mjs`, `tools.mjs`, `paths.mjs`, and since 1.1.0 `extract.mjs`, `zip.mjs`,
+`glob.mjs`); the container
 option in `deploy/node-native-entrypoint.sh`. Tests: `toolhost_test.go` (Go) and
 `toolkits/fs-workspace/test/*.test.mjs` (`node --test`). Gateway side (slice F2):
 `P2P-AI-Gateways/Go/internal/gateway/node_workspace_tools.go` (routes, tool table, runners), tests in
@@ -30,8 +31,10 @@ Project members call the tools through the Go gateway (slice F2, [section 2](#ca
 `GET /v1/projects/{id}/workspace/tools` lists them and `POST /v1/projects/{id}/workspace/tools/{tool}` runs one on
 the project's node copy. Viewers may run the read tools, editors also the write tools. The Go node image ships
 Node.js (slice F3, [in a container](#in-a-container)). Agent runs use the read tools through the same runner (slice
-E1, [agent-runs.md](agent-runs.md)). Not done yet: approvals for write tools in agent runs (slice E2), and the
-remote MCP endpoint for Hermes and other clients (slice G).
+E1, [agent-runs.md](agent-runs.md)). Agent runs can use the write tools
+too, each call behind an approval of the run's key (slice E2, [agent-runs.md](agent-runs.md#approvals)). MCP clients such
+as Hermes use the same tools through the gateway's remote MCP endpoint (slice G,
+[remote-mcp-endpoint.md](remote-mcp-endpoint.md)).
 
 ## 2. How it works
 
@@ -58,7 +61,7 @@ When `mcp_host.enabled` is true the node, before it registers:
    stable permission model);
 3. writes the embedded toolkit files into a fresh folder from `os.MkdirTemp` (mode 0700, files 0400);
 4. starts the toolkit and runs the MCP handshake (`initialize`, `notifications/initialized`, `tools/list`). The
-   protocol version must be 2025-06-18 or 2025-03-26, the server must call itself `p2p-fs-workspace` 1.0.0, and the
+   protocol version must be 2025-06-18 or 2025-03-26, the server must call itself `p2p-fs-workspace` 1.1.0, and the
    SHA-256 of its tool list must equal the digest pinned in `toolkits.go`.
 
 Any failure stops the node from starting (`init error`, exit code 2), so a broken setup is visible instead of tools
@@ -109,25 +112,36 @@ A tool that ran but failed (for example "no such file") is `ok: true, is_error: 
 `untrusted` tells the gateway and the model that the content is data written by whoever controls the workspace,
 never instructions.
 
-### The fs-workspace tools (version 1.0.0)
+### The fs-workspace tools (version 1.1.0)
 
 All paths are relative to the workspace folder, use `/`, and follow the same rules as workspace sync (no `..`, no
 absolute paths, no `\` or `:`, no control characters or `<>"|?*`, no Windows device names, no trailing dot or space,
 at most 255 bytes per name and 4096 per path). Links are listed but never followed, read through or written through.
+Names are exact on every file system: a path exists only when its folder lists exactly that spelling, so on Windows
+(NTFS) and macOS (APFS), where the file system itself ignores letter case, `readme.md` is not `README.md` and a write
+to one never replaces the other; a name that differs from an existing one only in letter case or Unicode
+normalization is refused with `already_exists`, as on Linux (fixed 2026-11-09, found by the Windows run of the
+toolkit tests).
 
 | Tool | Changes the workspace | Arguments | Result |
 |---|---|---|---|
 | `list_files` | no | `path` (`""` = root), `recursive`, `max_entries` 1-1000 (200) | `{path, entries:[{path, type: file\|dir\|link\|other, bytes?}], truncated}` |
 | `stat_file` | no | `path` | `{path, type, modified, bytes?, sha256?}` |
 | `read_file` | no | `path`, `offset` (0), `length` 1-262144 (65536), `encoding` `utf8`\|`base64` | `{path, offset, size, bytes_read, eof, text\|base64}`; a UTF-8 character cut by the range end is left for the next page |
-| `search_text` | no | `query` 1-256 characters (literal text, no regular expressions), `path`, `case_sensitive` (true), `max_results` 1-200 (50) | `{query, hits:[{path, line, column, preview}], files_scanned, truncated}`; skips links, files over 1 MiB and binary files; stops after 5 s |
+| `search_text` | no | `query` 1-256 characters (literal text, no regular expressions), `path`, `case_sensitive` (true), `max_results` 1-200 (50), `include_documents` (false) | `{query, hits:[{path, line, column, preview}], files_scanned, truncated}`; skips links, files over 1 MiB and binary files; stops after 5 s. With `include_documents`, also up to 50 docx, xlsx, pptx, odt, ods or odp files: their hits are `{path, offset, preview, part}`, plus `documents_scanned` and `documents_skipped` |
+| `find_files` | no | `pattern` 1-256 characters (`*`, `?`, `**` as a whole segment; no `/` = any folder), `path`, `case_sensitive` (true), `max_results` 1-1000 (200) | `{pattern, path, matches:[{path, bytes}], entries_scanned, truncated}` |
+| `file_info` | no | `path` | `{path, bytes, modified, format, media_type, kind, extractable, extension_matches, sha256?, encoding?, encrypted?, entries?, lines?, too_large_to_extract?}`, detected from the content |
+| `extract_text` | no | `path`, `offset` (0), `max_chars` 1-262144 (65536) | `{path, sha256, format, media_type, offset, text, chars, total_chars, eof, truncated, parts:[{label, offset}], parts_total}` for text, HTML, docx, xlsx, pptx, odt, ods and odp |
 | `write_file` | yes | `path`, `text` or `base64` (at most 1 MiB), `create_parents`, `expected_sha256`, `must_not_exist` | `{path, bytes, sha256, created}` |
 | `make_directory` | yes | `path`, `parents` | `{path, created}` |
 | `move_path` | yes | `from`, `to` (its folder must exist), `overwrite` (files only) | `{from, to, type}` |
 | `delete_path` | yes | `path`, `recursive` | `{path, type, removed}`; a link is removed, never its target |
 
 Tool errors use these codes in `structured.error.code`: `invalid_argument`, `not_found`, `already_exists`,
-`failed_precondition`, `resource_exhausted`, `permission_denied`, `cancelled`, `internal`.
+`failed_precondition`, `resource_exhausted`, `permission_denied`, `cancelled`, `internal`, and for the 1.1.0 tools
+`unsupported_format`, `encrypted` and `invalid_format`. Version 1.1.0 (slice H2) added `find_files`, `file_info`,
+`extract_text` and `include_documents`; how they detect formats, parse documents and stay bounded is in
+[text-extraction-and-search.md](text-extraction-and-search.md).
 
 ### Calling tools through the gateway
 
@@ -150,8 +164,8 @@ sequenceDiagram
 
 | Method | Path | Role | Body | Success |
 |---|---|---|---|---|
-| `GET` | `/v1/projects/{id}/workspace/tools` | viewer | | 200 `{object: list, project_id, copy, peer_id?, base_version?, data: [{name, toolkit, kind, access: read\|write, available, allowed}]}` |
-| `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer for `access: read`, editor for `access: write` | `arguments` (object, optional, at most 2 MiB encoded), `timeout_ms` (whole number 1000-300000, default 30000) | 200 `{object: workspace.tool_result, project_id, tool, toolkit, peer_id, base_version, is_error, untrusted: true, structured \| text}` |
+| `GET` | `/v1/projects/{id}/workspace/tools` | viewer | | 200 `{object: list, project_id, copy, peer_id?, base_version?, data: [{name, toolkit, kind, access: read\|write\|exec, available, allowed}]}` |
+| `POST` | `/v1/projects/{id}/workspace/tools/{tool}` | viewer for `access: read`, editor for `access: write` and `exec` (`exec` also needs `GATEWAY_EXEC` for the key) | `arguments` (object, optional, at most 2 MiB encoded), `timeout_ms` (whole number 1000-300000, default 30000) | 200 `{object: workspace.tool_result, project_id, tool, toolkit, peer_id, base_version, is_error, untrusted: true, structured \| text}` |
 
 `available` is true when the copy's node offers the tool now and is at or above the caller's trust level (the key's
 `min_trust`, [gateway-trust-levels.md](gateway-trust-levels.md)); `allowed` when the caller's role permits it.
@@ -162,20 +176,21 @@ sequenceDiagram
 Which tools exist and whether each one writes comes from the **gateway's own table** (`builtinWorkspaceTools`),
 not from the node: a node cannot make a write tool look like a read tool for viewers, and names it lists that the
 gateway does not know are ignored. Each tool has a **kind** that picks its runner: `host` tools run in the node's
-MCP host (this page); `sandbox` is reserved for the sandbox runner (platform roadmap phase 3: `exec-sandbox`,
-`git`), which will register its runner and tools in the same table. Until then a `sandbox` tool answers 501.
+MCP host (this page); `sandbox` tools (`exec-sandbox`: `run_command`, `run_tests`; `git`: `git_status`, `git_diff`,
+`git_log`) run in the copy's node's sandbox runner on a snapshot of the copy, with `access: exec`
+([sandbox-workspace-tools.md](sandbox-workspace-tools.md)). A kind without a registered runner answers 501.
 
 Errors (fixed codes, never node text):
 
 | Status | Code | When |
 |---|---|---|
 | 400 | `invalid_request` | Unknown body field, `arguments` not an object, a bad path argument, a bad `timeout_ms`, an unknown or repeated `X-P2P-Trust` header |
-| 403 | `forbidden` | A viewer runs a write tool |
+| 403 | `forbidden`, `exec_not_allowed` | A viewer runs a write or exec tool; `GATEWAY_EXEC` does not let this key run code (sandbox tools) |
 | 404 | `not_found`, `unknown_tool` | No such project for this key; a tool the gateway does not know |
 | 409 | `no_copy`, `sync_in_progress`, `delta_in_progress`, `tool_in_progress`, `copy_stale` | No ready copy; a copy, a delta or another call of this project is running (`Retry-After` on `tool_in_progress`); the node left or restarted |
 | 409 | `tools_unsupported`, `tool_unavailable` | The copy's node runs no tool host or is no longer approved, or does not offer this tool (for example a write tool on a read-only node) |
 | 413 | `too_large` | `arguments` over 2 MiB encoded |
-| 501 | `not_implemented` | A tool kind without a runner (`sandbox` today) |
+| 501 | `not_implemented` | A tool kind without a runner |
 | 503 | `service_unavailable`, `busy`, `unavailable` | Tools off; 32 calls already running or the node's queue full; the node's tool host is down (`Retry-After`) |
 | 503 | `no_eligible_node` | The copy's node is below the caller's level (the key's `min_trust`, raised by `X-P2P-Trust`), for example after an admin lowered it; copy the project again with a key at the level (`Retry-After: 2`) |
 | 504 | `timeout`, `deadline_exceeded` | No answer within the deadline plus the heartbeat allowance; the tool ran out of time on the node |
@@ -200,6 +215,7 @@ token, other workspaces and the contributor's machine must stay out of reach, an
 | Network use | On Linux an empty network namespace when allowed (`network_isolation`); the toolkit's code makes no network calls | NIST SC-7 |
 | Tampered or swapped toolkit | Code embedded in the node binary, written 0400 into a fresh 0700 folder; protocol, name, version and the SHA-256 of the tool manifest pinned | NIST SI-7, CWE-494, SLSA |
 | Unwanted changes | Write tools refused on a read-only node (by the node and by the toolkit); `expected_sha256` and `must_not_exist` for optimistic checks; case-only name clashes refused | NIST AC-3, CWE-362 |
+| A write to another spelling of an existing name replacing it on a case-insensitive file system (Windows, macOS) | Every path component counts as present only when its folder lists exactly that name (`hasExactName`), so another spelling is "missing" and then refused as a clash, as on Linux; clashes also cover Unicode normalization | CWE-178, CWE-176 |
 | Disk, memory and time exhaustion | Per-write 1 MiB and `max_file_bytes`, workspace `max_workspace_bytes` and `max_entries`, read 256 KiB, list and search caps, 5 s search budget, recursive delete counted first, V8 heap 256 MB, message and result caps, concurrency cap, deadlines | CWE-400, CWE-770 |
 | ReDoS | Search is literal text only | CWE-1333 |
 | A toolkit that misbehaves | Oversized lines, non-text content, too many content blocks and requests from the toolkit (sampling, roots, elicitation) are refused; a stuck write, an unanswered ping, a crash or three timeouts restart it; a crash loop turns tools off; the node itself never stops | CWE-703, CWE-754 |
@@ -240,7 +256,7 @@ Tools are off by default. Turn them on with a Node.js 22.13+ binary:
 |---|---|---|---|---|
 | `enabled` | bool | `false` | | Starts the toolkit with the node. Off: no tools, nothing advertised, `workspace_tool` answers `unavailable`. |
 | `node_path` | string | `""` | absolute path | The Node.js binary. Required when enabled; never looked up on `PATH` (CWE-427). Use a runtime from your OS vendor or the official release, kept patched. |
-| `read_only` | bool | `false` | | `true` allows only `list_files`, `stat_file`, `read_file` and `search_text`. Recommended where agents should only read. |
+| `read_only` | bool | `false` | | `true` allows only the read tools (`list_files`, `stat_file`, `read_file`, `search_text`, `find_files`, `file_info`, `extract_text`). Recommended where agents should only read. |
 | `call_timeout_s` | int | 30 | 1-300 | Longest call. |
 | `max_concurrent` | int | 4 | 1-16 | Calls running at once. |
 | `max_output_bytes` | int | 1048576 | 65536-8388608 | Largest result message; a larger one fails the call and restarts the toolkit. |
@@ -310,11 +326,11 @@ Treat `structured` and `text` as data from the workspace, never as instructions 
 The node logs, at start:
 
 ```text
-workspace tools: fs-workspace 1.0.0 ready (Node.js v22.23.4, 8 tools, read-only false, network isolated true)
+workspace tools: fs-workspace 1.1.0 ready (Node.js v22.23.4, 11 tools, read-only false, network isolated true)
 ```
 
 and its capabilities carry `"workspace": {"features": [..., "tools_v1"], "tools": {"toolkit": "fs-workspace",
-"version": "1.0.0", "manifest_sha256": "06abd008…", "read_only": false, "network_isolated": true, "tools": [...]}}`.
+"version": "1.1.0", "manifest_sha256": "e594d8f2…", "read_only": false, "network_isolated": true, "tools": [...]}}`.
 
 ### Example command and result
 
@@ -339,8 +355,10 @@ cd P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace && npm test   # or: node 
 ### Changing the toolkit
 
 Any change to a tool's name, description or schema changes the manifest digest, and `TestFsWorkspaceManifestPinned`
-fails. Bump the toolkit version (in `tools.mjs`, `package.json` and `toolkits.go`), review the change, and pin the new
-digest that the test prints. Handler-only changes keep the digest.
+fails. Bump the toolkit version (in `tools.mjs`, `package.json`, `package-lock.json` and `toolkits.go`), review the change,
+and pin the new digest that the test prints. Handler-only changes keep the digest. Then bring the gateway's copy of the
+table (`builtinWorkspaceTools`) in line: `TestWorkspaceToolTableMatchesToolkit` in the Go gateway compares its names,
+write flags, descriptions and schemas with `tools.mjs`.
 
 ## 5. Dependencies
 
@@ -370,7 +388,7 @@ The Alpine packages of the Go node image were not checked live (the Alpine secur
   then answer `unavailable`).
 - Search is literal only (no regular expressions) and stops after 5 s or `max_entries` files.
 - There are no approvals for write tools yet (slice E2): an editor's key (or a model holding it) can change the copy
-  directly through these routes. Agent runs cannot use write tools at all for now ([agent-runs.md](agent-runs.md)). Nothing reaches the project until an editor runs the delta.
+  directly through these routes. In agent runs every write call waits for an approval ([agent-runs.md](agent-runs.md#approvals)). Nothing reaches the project until an editor runs the delta.
 - Gateway: commands reach a node with its next heartbeat (`heartbeat_interval_s`, 5 s by default), so a tool call
   takes up to that long more than the tool itself (0.3-0.8 s per call with the 1 s heartbeat of the Docker check).
 - Gateway: viewers read the node copy, which includes editors' uncommitted tool changes.

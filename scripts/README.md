@@ -112,13 +112,19 @@ run it on a development stack only:
 python3 -I scripts/compose-smoke.py   # needs GATEWAY_ADMIN_KEY, WEB_ADMIN_EMAIL, WEB_ADMIN_PASSWORD
 ```
 
-Every option and check: [docs/commands/compose-smoke.md](../docs/commands/compose-smoke.md).
+Every option and check: [docs/commands/compose-smoke.md](../docs/commands/compose-smoke.md). Its Docker-free helpers are tested in `scripts/test_compose_smoke.py`.
+
+`scripts/latency_baseline.py` is the latency stage 0 baseline: fixed chat requests against a test
+gateway, then count, mean, p50 and p95 of its latency histograms for exactly those requests. It reads
+`GATEWAY_ADMIN_KEY` and `GATEWAY_METRICS_TOKEN` from the environment only. Usually run through
+`python scripts/p2p.py docker-p2p --latency-baseline 20`; tests in `scripts/test_latency_baseline.py`.
+Every option: [docs/commands/latency-baseline.md](../docs/commands/latency-baseline.md).
 
 ## Current source coverage
 
 | Project | Build and test coverage |
 |---|---|
-| `distributed-ai-model-network` C++20 | Makefile build, runtime tests, smoke test |
+| `P2P-AI-Distributed/CPP` C++20 | Makefile build, runtime tests, smoke test |
 | `p2p-ai-model-network` Go gateway and worker modules | Each discovered `go.mod` |
 | `P2P-AI-Nodes/Python`, `P2P-AI-Gateways/Python` | Syntax check and pytest when test files exist |
 | `P2P-AI-Web/TypeScript` TypeScript/Next.js | ESLint, typecheck, production build |

@@ -13,8 +13,9 @@
 // arguments, and runs the call with the runner of the tool's kind:
 //   - kind "host": the node's supervised MCP host (slice F1). The gateway sends the node a
 //     signed workspace_tool command and waits for its answer;
-//   - kind "sandbox": reserved for the sandbox runner (platform roadmap phase 3, for
-//     exec-sandbox and git). No runner is registered yet, so such tools are refused.
+//   - kind "sandbox": the node's sandbox runner (platform roadmap phase 5, toolkits exec-sandbox
+//     and git, node_workspace_sandbox.go): the gateway signs a run_job on a snapshot of the
+//     copy; the steps run without network and their changes are discarded with the sandbox.
 //
 // Changes a write tool makes stay on the node until an editor brings them back with
 // POST .../workspace/sync/delta (node_workspace_delta.go), which commits a new version.
@@ -67,7 +68,7 @@ const (
 	workspaceToolsFeature = "tools_v1"
 	// toolKindHost tools run in the node's supervised MCP host (workspace_tool command).
 	toolKindHost = "host"
-	// toolKindSandbox tools will run through the sandbox runner (no runner yet).
+	// toolKindSandbox tools run through the sandbox runner (node_workspace_sandbox.go).
 	toolKindSandbox = "sandbox"
 	// maxToolArgBytes caps the encoded arguments of one call (a 1 MiB write_file fits).
 	maxToolArgBytes = 2 << 20
@@ -101,6 +102,13 @@ type workspaceTool struct {
 	Toolkit string // toolkit that provides it, e.g. "fs-workspace"
 	Kind    string // toolKindHost or toolKindSandbox: which runner runs it
 	Write   bool   // changes the workspace: needs the editor role
+	// Exec runs code (in the sandbox runner): needs the editor role, and GATEWAY_EXEC must let
+	// the caller's key run code (all, or admin for an admin key).
+	Exec bool
+	// ExecFixed marks an Exec tool that runs one fixed, read-only program chosen by the gateway
+	// (git status, diff and log), never code or arguments chosen by the caller. The exec policy
+	// and the role still apply; the registry names its access class "read" (ADR-019).
+	ExecFixed bool
 	// PathArgs names the arguments holding workspace-relative paths; RootOK those that may
 	// be "" (the workspace itself).
 	PathArgs []string
@@ -116,7 +124,8 @@ type toolCall struct {
 	ctx     context.Context // ends when the client goes away (or the agent run that made the call stops)
 	pr      *Project
 	keyID   string
-	need    Trust // the caller's required level: the key's min_trust, raised by X-P2P-Trust (trust.go)
+	key     *APIKey // the caller's key (role and concurrency slots for sandbox tools)
+	need    Trust   // the caller's required level: the key's min_trust, raised by X-P2P-Trust (trust.go)
 	tool    workspaceTool
 	args    Map
 	timeout time.Duration
@@ -127,17 +136,19 @@ type toolRunner func(a *nodeAttach, c *toolCall) (Map, *apiErr)
 
 var (
 	// workspaceTools is the tool table (name -> tool). Tools of a new kind are added here
-	// together with a runner in toolRunners.
+	// together with a runner in toolRunners (the sandbox tools are added by
+	// node_workspace_sandbox.go's init).
 	workspaceTools = builtinWorkspaceTools()
-	// toolRunners maps a tool kind to its runner. "sandbox" has none yet: its tools are
-	// refused with 501 until the sandbox runner registers one.
+	// toolRunners maps a tool kind to its runner. A kind without one is refused with 501.
 	toolRunners = map[string]toolRunner{toolKindHost: runHostTool}
 )
 
-// builtinWorkspaceTools is the fs-workspace toolkit of the Go node (slice F1). It must list
-// the same tools, path arguments and write flags as P2P-AI-Nodes/Go/internal/node/toolkits.go,
-// and the same descriptions and argument schemas as its tools.mjs (the toolkit checks the
-// arguments against its own copy, so a schema here that drifts only misleads the model).
+// builtinWorkspaceTools is the fs-workspace toolkit of the Go node (slice F1; version 1.1.0
+// since slice H2). It must list the same tools, path arguments and write flags as
+// P2P-AI-Nodes/Go/internal/node/toolkits.go, and the same descriptions and argument schemas as
+// its tools.mjs (the toolkit checks the arguments against its own copy, so a schema here that
+// drifts only misleads the model). TestWorkspaceToolTableMatchesToolkit compares this table
+// with tools.mjs.
 func builtinWorkspaceTools() map[string]workspaceTool {
 	root := map[string]bool{"path": true}
 	path := func(desc string) Map { return Map{"type": "string", "maxLength": 4096, "description": desc} }
@@ -174,9 +185,26 @@ func builtinWorkspaceTools() map[string]workspaceTool {
 		{Name: "search_text", PathArgs: []string{"path"}, RootOK: root,
 			Desc: "Find lines containing a literal text (no regular expressions) in the workspace's text files.",
 			Params: schema(Map{"query": Map{"type": "string", "minLength": 1, "maxLength": 256, "description": "Text to find."},
+				"path":              path("Folder to search, relative to the workspace root; empty for the root."),
+				"case_sensitive":    boolean("Match letter case (default true)."),
+				"max_results":       integer(1, 200, "Most matching lines to return (default 50)."),
+				"include_documents": boolean("Also search the text of Word, Excel, PowerPoint and OpenDocument files, at most 50 per call (default false).")}, "query")},
+		// fs-workspace 1.1.0 (slice H2, docs/features/text-extraction-and-search.md). A node with
+		// an older toolkit does not offer these, and calls to them get 409 tool_unavailable.
+		{Name: "find_files", PathArgs: []string{"path"}, RootOK: root,
+			Desc: "Find files whose path matches a pattern: * and ? match within a name, ** matches any folders. A pattern without / matches file names in any folder.",
+			Params: schema(Map{"pattern": Map{"type": "string", "minLength": 1, "maxLength": 256, "description": "Pattern, for example *.md or src/**/*_test.go."},
 				"path":           path("Folder to search, relative to the workspace root; empty for the root."),
 				"case_sensitive": boolean("Match letter case (default true)."),
-				"max_results":    integer(1, 200, "Most matching lines to return (default 50).")}, "query")},
+				"max_results":    integer(1, 1000, "Most files to return (default 200).")}, "pattern")},
+		{Name: "file_info", PathArgs: []string{"path"},
+			Desc:   "Tell what a file is from its content: format, media type, text encoding, size, SHA-256, and whether extract_text can read it.",
+			Params: schema(Map{"path": path("File, relative to the workspace root.")}, "path")},
+		{Name: "extract_text", PathArgs: []string{"path"},
+			Desc: "Return the readable text of a text, HTML, Word (docx), Excel (xlsx), PowerPoint (pptx) or OpenDocument file, with the sheets or slides each page covers. PDF, other formats and encrypted files fail with a clear code. Use offset to page.",
+			Params: schema(Map{"path": path("File, relative to the workspace root."),
+				"offset":    integer(0, 0, "First character of the extracted text to return (default 0)."),
+				"max_chars": integer(1, 256*1024, "Most characters to return (default 65536).")}, "path")},
 		{Name: "write_file", Write: true, PathArgs: []string{"path"},
 			Desc: "Create or replace a file atomically with UTF-8 text or base64 content.",
 			Params: schema(Map{"path": path("File, relative to the workspace root."),
@@ -187,16 +215,16 @@ func builtinWorkspaceTools() map[string]workspaceTool {
 				"must_not_exist":  boolean("Only write if the file does not exist yet.")}, "path")},
 		{Name: "make_directory", Write: true, PathArgs: []string{"path"},
 			Desc: "Create a folder in the workspace.",
-			Params: schema(Map{"path": path("Folder to create, relative to the workspace root."),
+			Params: schema(Map{"path": path("Folder, relative to the workspace root."),
 				"parents": boolean("Also create missing parent folders; an existing folder is not an error (default false).")}, "path")},
 		{Name: "move_path", Write: true, PathArgs: []string{"from", "to"},
 			Desc: "Move or rename a file or folder inside the workspace.",
-			Params: schema(Map{"from": path("Current path, relative to the workspace root."),
-				"to":        path("New path, relative to the workspace root."),
+			Params: schema(Map{"from": path("Existing file or folder, relative to the workspace root."),
+				"to":        path("New path, relative to the workspace root; its folder must exist."),
 				"overwrite": boolean("Replace an existing file at the new path (default false).")}, "from", "to")},
 		{Name: "delete_path", Write: true, PathArgs: []string{"path"},
 			Desc: "Delete a file, or a folder (non-empty folders need recursive).",
-			Params: schema(Map{"path": path("File or folder to delete, relative to the workspace root."),
+			Params: schema(Map{"path": path("File or folder, relative to the workspace root."),
 				"recursive": boolean("Delete a folder and everything in it (default false).")}, "path")},
 	}
 	m := make(map[string]workspaceTool, len(list))
@@ -216,13 +244,24 @@ func (g *Gateway) toolsEnabled() *apiErr {
 }
 
 // nodeToolNames reads the tool names a peer offers (capabilities.workspace.tools.tools),
-// keeping only names in the gateway's table. Caller holds a.mu.
+// keeping only names in the gateway's table, plus every sandbox tool when the peer's runner
+// and node take workspace snapshots. Caller holds a.mu.
 //
 // SECURITY: capabilities are node data: only known names are kept and the list is bounded;
 // the write flag a node reports is ignored (the gateway's table decides) (CWE-20).
 func nodeToolNames(p *attachedPeer) map[string]bool {
 	out := map[string]bool{}
-	if p == nil || !hasWorkspaceFeature(p, workspaceToolsFeature) {
+	if p == nil {
+		return out
+	}
+	if p.sandbox != nil && p.sandbox.Workspace {
+		for name, t := range workspaceTools {
+			if t.Kind == toolKindSandbox {
+				out[name] = true
+			}
+		}
+	}
+	if !hasWorkspaceFeature(p, workspaceToolsFeature) {
 		return out
 	}
 	ws, _ := p.caps["workspace"].(Map)
@@ -284,11 +323,15 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 	for _, n := range names {
 		t := workspaceTools[n]
 		access, need := "read", roleViewer
-		if t.Write {
+		switch {
+		case t.Exec:
+			access, need = "exec", roleEditor
+		case t.Write:
 			access, need = "write", roleEditor
 		}
+		allowed := roleAtLeast(role, need) && (!t.Exec || g.execAllowed(k))
 		data = append(data, Map{"name": n, "toolkit": t.Toolkit, "kind": t.Kind, "access": access,
-			"available": offered[n] && toolRunners[t.Kind] != nil, "allowed": roleAtLeast(role, need)})
+			"available": offered[n] && toolRunners[t.Kind] != nil, "allowed": allowed})
 	}
 	out["data"] = data
 	return ok(w, out)
@@ -307,13 +350,17 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 	if err != nil {
 		return projectErr(err)
 	}
-	// SECURITY: the tool's access comes from the gateway's table (AC-3, AC-6).
+	// SECURITY: the tool's access comes from the gateway's table (AC-3, AC-6). Running code
+	// needs the editor role and the operator's GATEWAY_EXEC for this key, as POST /v1/runs does.
 	need := roleViewer
-	if t.Write {
+	if t.Write || t.Exec {
 		need = roleEditor
 	}
 	if !roleAtLeast(role, need) {
 		return projectErr(errForbiddenRole)
+	}
+	if t.Exec && !g.execAllowed(k) {
+		return newErr(403, "this gateway does not run code for this key (GATEWAY_EXEC)", "exec_not_allowed")
 	}
 	body, e := g.readBody(w, r)
 	if e != nil {
@@ -331,7 +378,7 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 	if e != nil {
 		return e
 	}
-	res, e := g.execWorkspaceTool(&toolCall{ctx: r.Context(), pr: pr, keyID: k.ID, need: trust, tool: t, args: args, timeout: timeout}, "")
+	res, e := g.execWorkspaceTool(&toolCall{ctx: r.Context(), pr: pr, keyID: k.ID, key: k, need: trust, tool: t, args: args, timeout: timeout}, "")
 	if e != nil {
 		return e
 	}
@@ -443,6 +490,11 @@ var toolErrorStatus = map[string]int{
 func runHostTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	id := c.pr.ID
 	offline := a.offlineAfter()
+	// SECURITY: fail closed for any caller that leaves c.need unset (its zero value is the least
+	// strict level): the call needs at least the min_trust of the key that makes it, and a key
+	// that no longer exists counts as private (KeyStore.TrustOf). Looked up before any lock is
+	// taken, because in shared mode the key store asks Redis (trust.go, NIST AC-4, SC-24).
+	need := stricterTrust(c.need, a.g.Keys.TrustOf(a.g.Keys.lookup(c.keyID)))
 	a.wsync.mu.Lock()
 	a.wsync.initLocked()
 	st := a.wsync.projects[id]
@@ -478,7 +530,7 @@ func runHostTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 		// gets no more calls (AC-3).
 		return fail(newErr(409, "the node that holds the copy is not approved or does not run workspace tools", "tools_unsupported"))
 	}
-	if p.node == nil || !p.node.Trust().Meets(c.need) {
+	if p.node == nil || !p.node.Trust().Meets(need) {
 		// SECURITY: checked at every call, not only when the copy was made: an admin may have
 		// lowered the node since, and the caller may need a stricter level than the member who
 		// started the copy. Never a fallback to the lower node; a new copy (POST .../sync with

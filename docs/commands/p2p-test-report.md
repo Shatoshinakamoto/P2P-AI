@@ -21,7 +21,7 @@ Both options work on the three Docker commands of `scripts/p2p.py`:
 
 ```text
 python scripts/p2p.py docker-node    [--keep] [--report FILE] [--logs DIR]
-python scripts/p2p.py docker-p2p     [--model TAG] [--node-lang LANG] [--keep] [--report FILE] [--logs DIR]
+python scripts/p2p.py docker-p2p     [--model TAG] [--node-lang LANG] [--latency-baseline N] [--keep] [--report FILE] [--logs DIR]
 python scripts/p2p.py docker-sharded [--keep] [--net-prefix A.B.C] [--report FILE] [--logs DIR]
 python scripts/p2p.py doctor
 ```
@@ -65,7 +65,7 @@ line: control characters become `?`, and long values are cut.
 |---|---|---|
 | `schema` | string | `p2p-ai-test-report/1`. A new number means a field changed meaning or was removed. Fields may be added without a new number. |
 | `command` | string | `docker-node`, `docker-p2p` or `docker-sharded`. |
-| `options` | object | The options that shape the test: `keep`, plus `model` and `node_lang` (docker-p2p) or `net_prefix` (docker-sharded). |
+| `options` | object | The options that shape the test: `keep`, plus `model`, `node_lang` and `latency_baseline` (docker-p2p) or `net_prefix` (docker-sharded). |
 | `result` | string | `pass` or `fail`. |
 | `exit_code` | integer | The command's own result (before the report-write check). |
 | `started_utc`, `finished_utc` | string | `YYYY-MM-DDTHH:MM:SSZ`. |
@@ -76,6 +76,7 @@ line: control characters become `?`, and long values are cut.
 | `project` | string | The run's random Compose project name (docker-p2p, docker-sharded). |
 | `backend` | string | Where inference ran. `cpu` today: the Compose files reserve no GPU and the sharded runtime has CPU stages only. |
 | `model` | object | docker-p2p: `name`, `weights_sha256` (the GGUF blob Ollama loaded, from `ollama show --modelfile`) and `ollama_id` (short manifest id from `ollama list`). docker-sharded: `file`, `weights_sha256` and `revision` of the pinned model; `model-init` refuses any other file. Missing when the test failed before the model was in place. |
+| `latency_baseline` | object | docker-p2p with `--latency-baseline N` only: the baseline's client-side and gateway-side latency numbers, in the `--out` format of [latency-baseline.md](latency-baseline.md) (numbers, the model name and cluster names only). Missing when the option was off or the baseline wrote nothing. |
 | `first_failed_step` | object or null | The first command of the test phase with a non-zero exit code. |
 | `cleanup_ok` | boolean or null | true when every cleanup command succeeded; null with `--keep` or when no cleanup ran. |
 | `checks` | array | Named checks that are not commands: `{"name", "ok"}`. docker-sharded adds its four log checks and "tail worker started listening" when the tail never listened. |

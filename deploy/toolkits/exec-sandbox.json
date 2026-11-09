@@ -1,0 +1,26 @@
+{
+  "registry_version": 1,
+  "name": "exec-sandbox",
+  "version": "0.1.0",
+  "kind": "sandbox",
+  "status": "available",
+  "description": "Run one command (argv list, never a shell string) or the project's tests in the sandbox runner next to the node that holds the project copy; evidence comes back, labelled self_reported.",
+  "tools": [
+    {
+      "name": "run_command",
+      "access": "exec"
+    },
+    {
+      "name": "run_tests",
+      "access": "exec"
+    }
+  ],
+  "images": [
+    "p2p-sandbox:dev-core-debian12",
+    "p2p-sandbox:dev-core-ubi9"
+  ],
+  "docs": "docs/features/sandbox-workspace-tools.md",
+  "owner": "thread: Build platform roadmap phases 2 to 7 (exec-tools branch)",
+  "added": "2026-11-09",
+  "requested_by": "maintainer, platform roadmap phase 5 and the 2026-11-09 request (execute and test tools)"
+}

@@ -75,6 +75,41 @@ pub fn output_token_limit(options: &Value, limit: u64) -> Result<u64, String> {
     Ok(if n >= limit as f64 { limit } else { n as u64 })
 }
 
+/// Backend timings a completed event may carry (NODE-SPEC 3.3): Ollama's model load, prompt evaluation and
+/// generation times, in nanoseconds.
+pub const BACKEND_TIMING_FIELDS: [&str; 3] =
+    ["load_duration", "prompt_eval_duration", "eval_duration"];
+
+/// 2^53-1: the largest whole number every node and gateway language holds exactly.
+pub const MAX_TIMING_NS: u64 = (1 << 53) - 1;
+
+/// Returns the backend timings of Ollama's final (done) chunk, as integers (NODE-SPEC 3.3). The map holds only the
+/// fields that passed the check below; it may be empty (for example when `final_chunk` is not an object).
+///
+/// SECURITY: the backend's answer is input, so a field is kept only when it is a whole JSON number in
+/// [0, 2^53-1]; anything else (negative, fractional, too large, a string, a boolean) is left out rather than
+/// clamped or guessed (CWE-20). The gateway range-checks the values again.
+pub fn backend_timings(final_chunk: &Value) -> serde_json::Map<String, Value> {
+    let mut out = serde_json::Map::new();
+    for f in BACKEND_TIMING_FIELDS {
+        let n = match &final_chunk[f] {
+            // Integers read exactly; a float is accepted only when it is finite, whole and in range.
+            Value::Number(num) => num.as_u64().or_else(|| {
+                num.as_f64()
+                    .filter(|x| {
+                        x.is_finite() && x.fract() == 0.0 && *x >= 0.0 && *x <= MAX_TIMING_NS as f64
+                    })
+                    .map(|x| x as u64)
+            }),
+            _ => None,
+        };
+        if let Some(n) = n.filter(|n| *n <= MAX_TIMING_NS) {
+            out.insert(f.to_string(), json!(n));
+        }
+    }
+    out
+}
+
 pub fn prepare_prompt(body: &Value, max_dec: usize, max_prompt: usize) -> Result<String, String> {
     let mut out = body["prompt"].as_str().unwrap_or("").to_string();
     if let Some(z) = body["prompt_gzip_b64"].as_str().filter(|z| !z.is_empty()) {
@@ -234,6 +269,8 @@ impl Executor {
         let mut tokens = 0u64;
         let mut last = Instant::now();
         let mut stopped: Option<&'static str> = None;
+        // Read from Ollama's done chunk (NODE-SPEC 3.3); empty when the stream ends without one.
+        let mut timings = serde_json::Map::new();
         let r = self.ollama.stream(model, body, limit, |ch| {
             if let Some(c) = self.stop_code(id) {
                 stopped = Some(c);
@@ -266,6 +303,7 @@ impl Executor {
                 if let Some(n) = ch["eval_count"].as_u64() {
                     tokens = n;
                 }
+                timings = backend_timings(&ch);
                 return false;
             }
             // SECURITY: the backend ignored num_predict; stop reading (the response is dropped) so the cap holds.
@@ -283,6 +321,9 @@ impl Executor {
         let raw = text.as_bytes();
         let mut ev =
             json!({"type": "completed", "tokens": tokens, "result_sha256": sha256_hex(raw)});
+        if let Value::Object(m) = &mut ev {
+            m.extend(timings);
+        }
         if self.cfg.compress_results && raw.len() >= self.cfg.compress_min_bytes {
             ev["result_gzip_b64"] = Value::String(compress_b64(raw));
         }

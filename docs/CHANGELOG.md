@@ -9,6 +9,488 @@
 ### Verification
 - `python3 -I scripts/test_release.py`: 16 passed (7 new: member-name allow-list, `published.txt` parsing, both archives built twice from the repository's HEAD with identical bytes and the expected members, modes, owner and dates, links, devices and secret files refused, each product gets only its own images). 10 mutations of the new code, all caught by the tests.
 
+## 2026-11-09 - Sandbox workspace tools: commands, tests and git on a project's node copy (platform roadmap phase 5)
+
+### Added
+- Registry (ADR-019 slice T2, on the toolkit registry of #101): `deploy/toolkits/exec-sandbox.json` and `git.json` are `available` and match the gateway's tool table (`TestToolkitRegistryMatchesTable`); `toolkitVersions` carries `exec-sandbox` and `git` 0.1.0; `workspaceTool.ExecFixed` marks the git tools (access class `read` in the registry, the exec policy still applies); `toolAccessClass` and `toolApproval` report `exec` and `required` for `run_command` and `run_tests`. `TestToolkitsRoute` checks both sandbox toolkits and that models cannot call them yet; the older-toolkit and route tests no longer assume sandbox tools are absent.
+- Go gateway: the `exec-sandbox` tools `run_command` (`argv` list, no shell) and `run_tests` (`pytest`, `unittest`, `go`, `npm`, `cargo`, `make`), and the read-only `git` tools `git_status`, `git_diff` and `git_log`, behind the workspace tool routes (`POST /v1/projects/{id}/workspace/tools/{tool}`). They have `access: exec`: the editor role and `GATEWAY_EXEC` for the key (`403 exec_not_allowed` otherwise). The gateway signs a `run_job` with one fixed step and `workspace: {workspace_id, max_files, max_bytes}` for the node that holds the project's ready copy, and answers with the step's evidence and the snapshot's record (`files`, `bytes`, `manifest_sha256`, `matches_copy_version`), marked `untrusted` and `self_reported`. Unknown arguments, a string `argv`, a `path` outside `cwd` and non-ASCII paths are 400; git runs with hooks, fsmonitor, external diff, textconv, pager and system/global config off.
+- Go node: `run_job.workspace` sends a snapshot of the named copy to the runner as `workspace_files` (read under the copy's workspace lock, links and special files refused, each file re-opened and re-hashed, signed bounds and the runner's name rule checked first). Advertises `sandbox.node_features: [..., "workspace_v1"]`.
+- p2psandbox 0.3.0: `workspace_files` for a signed `workspace` (count and bytes within the signed bounds and `P2P_SANDBOX_MAX_WORKSPACE_FILES` / `P2P_SANDBOX_MAX_WORKSPACE_BYTES`, defaults 4096 and 32 MiB, `0` = off; canonical paths; no repeats or file/folder collisions with `files` and `inputs`), `evidence.workspace`, `features: ["inputs_v1", "workspace_v1"]`, limits `max_workspace_files` and `max_workspace_bytes` in `GET /v1/sandbox/info`.
+- `deploy/compose.yml`: `GATEWAY_WORKSPACE_SYNC` and `GATEWAY_WORKSPACE_TOOLS` passed to the gateway (default off), `SMOKE_WORKSPACE_TOOLS` to the smoke; `deploy/smoke.py` checks the sandbox workspace tools on a copied project (8 checks; 43/43 with the sandbox profile in Docker).
+- Tests: gateway `node_workspace_sandbox_test.go` (end to end, hostile arguments, deny by default, peer answers, cancel when the client leaves, real `git` with planted fsmonitor/pager/external diff), node `sandbox_workspace_test.go`, runner `TestWorkspaceSnapshot` and `TestServerWorkspaceSnapshot`.
+
+### Changed
+- Go gateway: the sandbox tools run through the agent runs' `execWorkspaceTool` (#81) and carry a description and argument schema for models; agent runs still refuse them until approvals (E2). New `TestSandboxToolSchemas`: each schema lists exactly the arguments the tool accepts.
+- Go gateway: sandbox tool calls follow the trust levels of PR #76 like host tool calls: each call checks the copy's node against the caller's level (the key's `min_trust`, raised by `X-P2P-Trust`) and answers `503 no_eligible_node` with no job sent when it is lower. New `TestSandboxToolsTrustLevels` (a raised header, a node an admin lowered, the listing), which fails when the check is removed.
+- Go gateway: the workspace tool list shows `access: exec` for sandbox tools and `allowed` takes `GATEWAY_EXEC` into account; the sandbox kind now has a runner (a kind without one still answers 501). The F2 tests were fitted to the registered kind.
+- Docs: new [features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md); updated [features/node-workspace-tools.md](features/node-workspace-tools.md), [features/sandbox-runner.md](features/sandbox-runner.md), [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md), [commands/p2psandbox.md](commands/p2psandbox.md), `P2P-AI-Nodes/spec/NODE-SPEC.md` (sections 3 and 3.2), `P2P-AI-Gateways/SPEC.md`, [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md), docs index.
+
+## 2026-11-09 - Office upload check: two parser differentials closed, coverage-guided fuzz tests
+
+### Fixed
+- Go gateway uploads (`internal/uploads/documents.go`): a `.rels` part could hide an external OLE link from the check with a namespaced twin of an attribute (`x:Type="…/hyperlink" Type="…/oleObject"`): Go read the first `Type`, Office reads the unqualified one. `attrValue` now reads only unqualified attributes, and a repeated `Type`, `TargetMode`, `Extension`, `PartName` or `ContentType` refuses the file (`the document has ambiguous XML attributes`).
+- Same file: two different content types for one extension or part (the second hid the first from the active-content check) refuse the file (`the document has conflicting content types`). Identical repeats are fine.
+
+### Added
+- `internal/uploads/documents_fuzz_test.go`: `FuzzCheckDocument` (whole archives) and `FuzzCheckDocumentParts` (fuzzed XML parts in a valid archive). Invariants: no hang, refusal only as `ErrType` with a fixed reason, and an accepted file has no external non-hyperlink relationship and no active content type when read again. The seed with the namespaced twin fails on the old code. Documented in [features/fuzz-testing.md](features/fuzz-testing.md). `TestDocumentsParserDifferentials` covers the cases.
+
+### Verification
+- `go test ./internal/uploads ./internal/gateway` pass. 40 s of coverage-guided fuzzing per target (about 250k and 500k inputs): no failure.
+
+## 2026-11-09 - Run inputs by reference (platform roadmap phase 3 follow-up)
+
+### Added
+- `POST /v1/runs` accepts `inputs: [{name, file_id}]`: files the calling key already stored (uploads, earlier run archives) are used by the job without being sent again. The Go gateway resolves each id among the key's own records (404 for another key's or an unknown id, 409 for a quarantined, rejected or unscanned record), signs their size and SHA-256 from its records into `run_job.inputs` with a grant token `input_grant` for exactly those files and the chosen peer (`grantFiles`, revoked when the run ends), and lists them in the answer (`inputs: [{name, file_id, sha256, bytes}]`).
+- Go node: downloads the inputs with the grant from the node listener's `GET /v1/node/files/{file_id}` (the workspace-sync download: size cap, SHA-256 check, retries), into a private temporary folder removed after the job, and sends them to the runner as `input_data` next to the unchanged envelope. It advertises `sandbox.node_features: ["inputs_v1"]`; failures are `invalid_argument` (bad list, before any download), `aborted` (an input changed or the grant was refused; the gateway answers 409) or `unavailable`.
+- p2psandbox 0.2.0: `POST /v1/sandbox/run` takes `input_data` and checks each entry against the signed `inputs` (count, order, exact size, SHA-256) before writing them with the inline `files` (one count, byte budget and path namespace; paths must be canonical). `GET /v1/sandbox/info` lists `features: ["inputs_v1"]`.
+- Gateway peer choice: a run with inputs goes only to a peer whose node and runner both list `inputs_v1` and whose runner's `max_files` and `max_files_bytes` cover it (`503 no sandbox peer accepts these inputs by reference`). Inputs follow the caller's trust level like inline files: the grant is made only for the chosen peer, which is never below that level (`503 no_eligible_node` otherwise, checked in `TestRunsInputsByReference`).
+- `deploy/smoke.py` (with `SMOKE_SANDBOX=1`): uploads a file, runs `sha256sum` on it as an input, and checks that another key cannot use it (404).
+
+### Changed
+- Docs: [features/sandbox-runner.md](features/sandbox-runner.md) (new "Inputs by reference" section, request field, threats, limitations, troubleshooting), [commands/p2psandbox.md](commands/p2psandbox.md) (API), `P2P-AI-Nodes/spec/NODE-SPEC.md` (sections 3 and 3.2), `P2P-AI-Gateways/SPEC.md` (`POST /v1/runs`), [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md).
+
+### Verification
+- Gateway: `go vet ./...` and `go test -race ./...` pass. New `TestParseRunRequestInputs` (11 hostile input lists, a name reused from `files`, client size and digest never accepted), `TestRunsInputsByReference` (peers without the feature or budget are not chosen, the node downloads the input with the signed grant and not without it, signed refs come from the record, the grant is revoked after the run, another key's record is 404 without echoing the id, quarantined is 409, a node's `aborted` is 409 without peer text), `TestParseSandboxCaps` (feature on both sides, limits clamped). Four mutations of the new code (no revoke, no budget check, no quarantine check, `||` for `&&` on the features) each fail the tests.
+- Node: `TestRunJobInputsAreDownloadedAndSupplied` (content in order, an empty file, unchanged envelope, nothing left in the temporary folder, no `input_data` without inputs), `TestRunJobInputsRefusedBeforeTheRunner` (9 cases: bad or missing grant, bad digest, id, size, too large, too many, content changed, grant refused; the runner never called; the node not left busy).
+- Runner: `TestInputsByReference` (9 withheld or changed contents refused, 15 hostile lists, shared count; a real job reads the inputs and an inline file), `TestServerSuppliesInputs` (forged, missing, and unexpected content are 400).
+- Cloud Linux container, Docker 29.9.2: `deploy/compose.yml --profile sandbox --profile test` with the Go node, `GATEWAY_EXEC=all`, `SMOKE_SANDBOX=1`: 35/35 (the two new inputs checks included); `compose-hardening-check.py --running` 28/28.
+
+## 2026-11-09 - Nodes: model disk quota for pulls (`max_model_disk_gb`)
+
+### Added
+- Config `max_model_disk_gb` in all five nodes (NODE-SPEC 4.1, 28 shared `pull_quota` vectors). A `load_model` that pulls now streams `/api/pull`, refuses with `permission_denied` (`disk_quota_unset`) when no quota is set, stops the download with `resource_exhausted` (`disk_quota_exceeded`) when the layers would cross the quota, re-checks `/api/tags` afterwards and deletes an over-quota result. Guide: [features/node-model-disk-quota.md](features/node-model-disk-quota.md).
+- Nodes log a warning at start when `allow_pull` is on and no quota is set.
+
+### Changed
+- Model pulls have no whole-request timeout; they fail after 30 minutes without data (was the 10 minute request timeout; a first 5 minute idle limit was cut off by Ollama's silent checksum phase on a real 40 GB model).
+- C++ node: `Ollama` gets `pull_stream` and `remove`; `HttpClient` supports DELETE.
+- Previously an `allow_pull` node had no disk bound at all, so with `allow_pull` set you must now set `max_model_disk_gb` or pulls are refused.
+
+### Verification
+- Cloud: Python 471 pass, TypeScript 201 pass, Rust all pass, Go pull tests pass, C++ 65/65 (new: vectors, size/config rules, end-to-end quota cases with a streamed fake Ollama including early stop and delete, a silent-checksum test).
+- Partial apex check on the PC (private Ollama, real `llama3.3:70b` registry, apex threshold lowered to 20 GB): no-quota refusal and the 5 GB stop at the first layer report passed (no growth). The full 60 GB download hit the old 5 minute idle limit; the 30 minute limit fixes it. Q2/Q3/A1-A3 re-run is queued for the batched PC pass. The real 64 GB single-device apex test remains open (PC has 20 GB + 8 GB GPUs).
+
+## 2026-11-09 - Agent runs keep the files they write as artifacts (slice E3)
+
+### Added
+- Go gateway, agent runs ([features/agent-runs.md](features/agent-runs.md#artifacts)): a run that may use `write_file` keeps what each approved `write_file` call wrote as an artifact of the run (`agent_runs_artifacts.go`). The gateway compares the node's answer with the bytes it sent (path, length, SHA-256) and stores them through the artifact registry: owned by the run's key, `job_id` = the run id, the node's peer id and the run's model as provenance, with the upload type allow-list (Office and OpenDocument whole-file check included), size cap, storage quota, malware scan and artifact retention. A rewrite of the same path replaces the artifact; at most 64 paths per run.
+- `GET /v1/agents/runs/{id}/artifacts` (the run's key only): the kept files with their workspace path, step and call. `GET /v1/jobs/{run id}/files` lists the same files.
+- Start field `keep_artifacts` (default `true` when `tools` has `write_file`; `false` turns it off). The run shows `keep_artifacts` and the `artifacts` count.
+- Event `artifact.created` (`artifact_id`, `bytes`, `sha256`, `replaced`), and `artifact_id` or `artifact_skipped` (`content_mismatch`, `type_not_allowed`, `quota_exceeded`, `too_large`, `invalid_name`, `artifact_limit`, `store_failed`) on the call's `tool.completed` and in `GET …/tools`.
+- Tests: `agent_runs_artifacts_test.go` (kept files and their provenance, replacement, listing access, events, the option, every skip reason, restart).
+
+### Fixed
+- Go node, `fs-workspace` toolkit (`paths.mjs`): on a case-insensitive file system (NTFS on Windows, APFS on macOS) a `write_file` to another spelling of an existing name, such as `readme.md` next to `README.md`, replaced that file instead of being refused, because the lookup found the existing file under the new spelling. A path component now exists only when its folder lists exactly that name (`hasExactName`), so the other spelling is treated as missing and refused as a clash, as on Linux; clashes now also cover names equal after Unicode normalization. Found by the Windows run of `tools.test.mjs` in the #97 PC run; a test for exact names and normalization clashes added (the toolkit has 44 tests).
+- Go gateway uploads (`uploads_api.go`): the file handed to clamd was still open when an infected file's content was deleted, and Windows cannot delete an open file, so an infected upload stayed on disk (downloads were still refused with 409). The file is closed before the scan result is recorded. Found by the Windows run of `TestUploadQuarantineAndScan` in the #97 PC run.
+
+### Changed
+- Docs: [features/agent-runs.md](features/agent-runs.md) (the "Artifacts" section, routes, start field, events, storage, security table, limitations, troubleshooting), [features/artifacts-and-exports.md](features/artifacts-and-exports.md) (sandbox runs and agent runs produce artifacts; the stale "no job produces artifacts yet" removed), the design record (D9 as built, the E3 row) and [MASTER-TODO.md](MASTER-TODO.md) section 4 (agent runs done).
+
+### Verification
+- Go gateway: `go vet` (Linux and Windows) and `go test ./...` pass; the agent run and MCP tests also pass with `-race`.
+- Mutation check of the artifact code: 29 mutants (the content comparison field by field, the cap before and after storing, replacement, deletion of a file that is not recorded, saving the record, the skip codes, provenance, listing access, the option, the events); the first pass left 4 alive (the cap in `addArtifact`, its off-by-one, a stored file left when the record is full, the record not saved), tests were added for them, and all 29 are killed.
+- Cloud Docker check on `docker-compose.yml` with the Go gateway and Go node built from this branch and the scripted mock model: 22 checks passed. A run with `read_file` and `write_file` wrote four files through four approvals (text, base64, a rewrite of the first path, a `.sh`): the listing holds the two kept paths with run id, peer id, model, the real toolkit's SHA-256 and sizes and the right media types; the downloads return the same bytes; `GET /v1/jobs/{run}/files` lists the same two; `tool.completed` carries three `artifact_id`s and `type_not_allowed` for the `.sh`; no `content_mismatch` against the real Go node; `artifact.created` three times with `replaced` on the rewrite and no paths; the replaced first version is gone (404); `GET …/tools` shows each call's outcome; a viewer gets 404 and an admin 403 on the run's files, and a viewer cannot download them; `POST /v1/exports` packs the two files with `SHA256SUMS`; the node copy holds the rewritten text and the `.sh`; a run with `keep_artifacts: false` keeps nothing. No file text or workspace path in the gateway or node logs; the smoke passed 31/31..
+## 2026-11-09 - MCP toolkit registry and the gateway tool kind (ADR-019 slice T1)
+
+### Added
+- [files/mcp-toolkits.md](files/mcp-toolkits.md): `deploy/toolkits/<name>.json`, one manifest per toolkit (`fs-workspace` available; `context-pool`, `exec-sandbox`, `git` planned). `TestToolkitRegistryMatchesTable` fails when a manifest and the gateway's tool table disagree (tools, access classes, kind, version, pinned digest).
+- Go gateway: `GET /v1/toolkits` lists the toolkits and tools a model may use, built from the compiled table.
+- Go gateway: the `gateway` tool kind (`tool_registry.go`): read-only tools that run inside the gateway, registered with `registerGatewayToolkit` (refuses write tools, duplicates, missing handlers, bad names). They work through the tool route, agent runs and the remote MCP endpoint without a node; results stay marked untrusted. No tool of this kind exists yet; the context pool (ADR-020) is the first.
+- Capability record: `mcp_toolkits` (at most 16 `{name, version}`); `requirements.mcp_toolkit` matches any entry; `mcp_toolkit` stays for older nodes. `deploy/probe-platform.sh` reads `P2P_NODE_MCP_TOOLKITS`.
+- Tests: registry, route, gateway-kind end to end (tool route, run, MCP session, zero node calls), registration refusals, capability parsing with hostile lists, the probe script.
+
+### Changed
+- Agent runs and the remote MCP endpoint allow tools of the `host` and `gateway` kinds (`modelToolKindOK`); sandbox kinds stay refused. Docs: [features/peer-capabilities.md](features/peer-capabilities.md), [commands/probe-platform.md](commands/probe-platform.md), [features/agent-runs.md](features/agent-runs.md), [features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md), `P2P-AI-Gateways/SPEC.md`, [MASTER-TODO.md](MASTER-TODO.md).
+
+### Verification
+- `go vet ./...` clean; `go test ./... -race -count=1` in `P2P-AI-Gateways/Go`: both packages pass. Cloud run, no Docker (gateway-only change, nothing Windows-specific).
+
+## 2026-11-09 - Design: prebundled developer MCP toolkits and the context pool (ADR-019, ADR-020)
+
+### Added
+- [DECISIONS.md](DECISIONS.md) ADR-019: every MCP toolkit has one manifest in `deploy/toolkits/` (name, version, kind `host` | `sandbox` | `gateway`, tools with their access class, which images bundle it); the gateway's tool table must equal the registry; models reach tools only through the gateway-mediated loop (agent runs, later an inline form in chat completions for read tools), never through a node-local loop; `mcp_toolkits` list in the capability record; `GET /v1/toolkits`. Slices T1 to T4 with owners.
+- [DECISIONS.md](DECISIONS.md) ADR-020: a persistent, project-scoped context pool on the gateway (chunks keyed by file digest, lexical BM25 with optional dense retrieval, outline plus file, folder and project summary tiers built by bounded model calls at the caller's trust level), exposed as four read tools of the `gateway` kind and `/v1/projects/{id}/context` routes; derived data deleted with the project and with a key purge.
+
+
+## 2026-11-09 - First latency baseline on real hardware, and a compose-smoke metrics fix
+
+### Added
+- [latency-roadmap.md](latency-roadmap.md): the stage 0 baseline taken on the maintainer's PC (Windows 11, Docker Desktop on WSL2, Ollama on the CPU) with `llama3.2:1b` and each of the five node languages, 20 streamed and 20 non-streamed requests per run: client time to first token p50 0.66 to 0.80 s and p95 0.80 to 0.86 s; streamed total p50 1.19 to 1.25 s; non-streamed total p50 1.02 to 1.06 s; gateway dispatch about 0.1 ms; node first chunk mean 0.69 to 0.75 s, of which prompt evaluation is about 0.05 s; generation mean about 21.5 tok/s. The five node languages are within noise of each other, and the poll wait of the attached node is most of the time to first token.
+- Targets set from it: regression bounds for this hardware class (for example time to first token p50 ≤ 1.0 s, p95 ≤ 1.5 s; dispatch mean ≤ 1 ms) and stage 1 improvement targets (time to first token p50 ≤ 0.3 s by taking the poll wait out of the attached-node path). MASTER-TODO section 11 and [commands/latency-baseline.md](commands/latency-baseline.md) point to them.
+- `scripts/test_compose_smoke.py`: the smoke's status-class helper matches the gateway's (`metrics.go` `statusClass`).
+
+### Fixed
+- `scripts/compose-smoke.py` ([commands/compose-smoke.md](commands/compose-smoke.md), check 5a): with `GATEWAY_METRICS_TOKEN` set, the `/metrics` check required the inference counter for `code="2xx"` in every phase. With `docker-p2p --latency-baseline` the token is set for the whole run, so the check also ran in the outage phases, where the chat fails closed with 5xx and, after the previous phase's gateway restart had cleared the in-memory counters, no 2xx line existed: every language's run on the PC failed that one check (183 passed, 1 failed, later phases skipped). The check now expects the smoke's own chat counted under its status class (`2xx`, or `5xx` with `--expect-unavailable`) and still checks that neither the user key nor its id appears.
+
+### Verification
+- PC run on `6555189`, 2026-11-09 05:31 to 06:02 UTC, `docker-p2p --latency-baseline 20` for go, python, typescript, rust and cpp: the baseline passed in all five (0 failed requests, samples in all six histograms); each run then failed the compose-smoke check above in its second outage phase. The re-run with the fix is recorded below when it has passed.
+- `python3 -m pytest scripts/` passes with the new test; no new ruff findings.
+
+## 2026-11-09 - Latency baseline tool (latency stage 0)
+
+### Added
+- `scripts/latency_baseline.py` ([commands/latency-baseline.md](commands/latency-baseline.md)): reads the gateway's `/metrics`, sends N streamed and N non-streamed fixed chat requests one at a time with a throwaway API key limited to the model, reads `/metrics` again and reports, for exactly those requests, count, mean, p50 and p95 of each of the six latency histograms per cluster (Prometheus `histogram_quantile` interpolation), plus the client's own time to first token and total times. It deletes the key in a `finally` block, prints a table and writes JSON with `--out`. Exit 1 when a request fails or the dispatch, time-to-first-token, node-first-chunk or generation-speed histogram stays empty.
+- `scripts/p2p.py docker-p2p --latency-baseline N` (0 = off, the default; 1-200): turns on the run's `/metrics` with a new random token and runs the baseline after the web smoke, before the negative checks. With `--report` the numbers become the report fact `latency_baseline` ([commands/p2p-test-report.md](commands/p2p-test-report.md)).
+- `scripts/test_latency_baseline.py` (7 tests: URL allow-list, strict parser, difference and quantiles, a live run against a fake gateway, the empty-histogram failure, missing secrets) and two `LatencyBaselineTests` in `scripts/test_p2p_runner.py`.
+
+### Changed
+- Docs: [latency-roadmap.md](latency-roadmap.md) (how to take the baseline; the heartbeat wait an attached node adds to the time to first token), MASTER-TODO section 11 (left: the first run on real hardware, then targets), [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md), [commands.md](commands.md), [README.md](README.md), `scripts/README.md`.
+
+### Verification
+- `python3 -m pytest scripts/`: 97 passed. No new ruff findings.
+- Real Go gateway and Go node binaries on loopback with `deploy/mock_ollama.py`: the smoke passed 32 of 32 and then the baseline (5 + 5 requests) passed, with samples in all six histograms. The output is in [commands/latency-baseline.md](commands/latency-baseline.md); with the mock the numbers mean nothing except that the node's 1 s poll interval dominates the time to first token. The metrics token was in no file of the run.
+- The run on real hardware (`docker-p2p --latency-baseline 20` for each node language on the maintainer's PC) was taken on 2026-11-09; its numbers and the targets set from them are in [latency-roadmap.md](latency-roadmap.md) (entry above).
+
+## 2026-11-09 - Nodes forward Ollama's timings to the gateway (latency stage 0)
+
+### Added
+- NODE-SPEC 3.3: the `completed` job event may carry `load_duration`, `prompt_eval_duration` and `eval_duration`, Ollama's model load, prompt evaluation and generation times in nanoseconds, copied from its final (`done`) chunk. A node sends a field only when Ollama reported it as a whole number in [0, 2^53−1], as an integer, and leaves anything else out. A job stopped by the output-token cap ends before the final chunk and sends none.
+- All five nodes do this the same way: Go `addBackendTimings`, Python `backend_timings`, TypeScript `backendTimings`, Rust `backend_timings` and C++ `backend_timings`, each with a bounds test (whole numbers, 0, 2^53−1 and whole floats pass; negative, fractional, 2^53 and above, infinite, NaN, strings, booleans, null, objects and arrays are left out) and an end-to-end test against the language's mock Ollama (good timings arrive, bad ones are left out, a capped job sends none).
+- Go gateway: `chatChunk` copies the three fields from an attached node's `completed` event into its final chunk (new `nodeTiming`: whole numbers in [0, 2^53−1] only, dropped rather than clamped). `observeNodeStats` then records them, so `p2p_gateway_node_load_seconds`, `p2p_gateway_node_prompt_eval_seconds` and `p2p_gateway_generation_tokens_per_second` fill for attached nodes too ([features/gateway-metrics.md](features/gateway-metrics.md)). Before this only the token count arrived and the three histograms stayed empty for attached nodes. Clients still get the same fixed answer fields as before; the timings are not passed on.
+- `deploy/mock_ollama.py` reports fixed stand-in timings (2 ms load, 1 ms prompt evaluation, 4 ms generation), and the Python node test mock can add timings to its final `/api/generate` and `/api/chat` chunks, so stack runs exercise this path.
+
+### Changed
+- Go gateway `genStats`: a node-reported `eval_duration` that implies more than 100,000 tokens/s (the bound the metrics already use) is ignored, and the scheduler uses its own wall-clock time for that request instead ([features/gateway-scheduler.md](features/gateway-scheduler.md), `speed`). Attached nodes now report `eval_duration`, so this bound applies to them as to HTTP-registered nodes.
+- Docs: [latency-roadmap.md](latency-roadmap.md) stage 0 and MASTER-TODO section 11 (only the baseline run is left), [features/gateway-metrics.md](features/gateway-metrics.md) sections 3 and 6, `P2P-AI-Nodes/docs/FEATURES.md` (Latency).
+
+### Verification
+- Go node `go test -race ./...`, Python node `pytest` (454 passed, 5 skipped; no new ruff findings), TypeScript node `npm test` (193 pass, 0 fail), Rust node `cargo test`, `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check`, and the C++ node test binary (63 of 63, built with the pinned dependency versions) all pass.
+- Go gateway: `go vet ./...` and `go test -race ./...` pass, with the new `TestNodeTimingBounds`, `TestGenStatsSpeedBound`, `TestChatChunkCarriesNodeTimings` and `TestNodeAttachRecordsBackendTimings` (an attached node's good timings fill the three histograms; negative, fractional, string, too large, beyond-timeout and too-fast values are not recorded; clients do not get the fields). Gateway conformance on Go: 129 of 129. `scripts/test_mock_ollama.py`: 9 passed.
+- Real Go gateway and Go node binaries on loopback with `deploy/mock_ollama.py`: `deploy/smoke.py` 32 of 32, and the scrape showed 9 samples each in `p2p_gateway_node_load_seconds`, `p2p_gateway_node_prompt_eval_seconds` and `p2p_gateway_generation_tokens_per_second` (`cluster="edge"`), which stayed empty for attached nodes before. The metrics token was in no log.
+- Seeded faults, one at a time and reverted: 24 mutants across the five nodes and the gateway (the forwarding call removed, each bound or type check removed, the `genStats` speed bound removed); 23 make a test fail. The one left (C++: the `v >= 0` check on a signed integer) is equivalent, because the unsigned cast after it already refuses negative values.
+
+## 2026-11-09 - Base images: current digests, TypeScript images on Debian 13, Dependabot limited to digest and patch updates
+
+### Changed
+- Every pinned base image is on the current digest of its tag (Docker Hub tags API, 2026-11-09 08:30 UTC): `alpine:3.24` (12 references, including the CA bundle mounted into the Ubuntu apt steps), `golang:1.27-alpine` (two older digests unified), `rust:1.88-bookworm`, `python:3.13-slim` (two older digests unified), `node:26-alpine` (web image) and `node:22-bookworm-slim` (the Node stage of the two dev-core sandbox images). `ubuntu:26.04`, `python:3.13-slim-bookworm`, `node:22-alpine` and `redhat/ubi9-minimal` were already current. No tag line changed.
+- `deploy/Dockerfile.gateway.typescript` and `deploy/Dockerfile.node.typescript` build and run on `node:22-trixie-slim` (Debian 13) instead of `node:22-bookworm-slim` (Debian 12), the move planned in [files/image-vulnerability-review.md](files/image-vulnerability-review.md): Debian 12's zlib1g carries CVE-2023-45853 (CRITICAL, will_not_fix) and util-linux and gzip findings that Debian 13 has fixed. The TypeScript gateway and node are `tsc` output with no runtime npm packages and no native modules, so only the OS layer changes.
+- `.github/dependabot.yml`: the docker ecosystem ignores major and minor tag updates, so Dependabot's base-image PRs carry digest and patch updates only. A new toolchain or distribution line (Node 22 → 26, Rust 1.88 → 1.98 and Python 3.13 → 3.15, which PR #98 proposed in one grouped PR) is a deliberate change by the component owner, with that component's tests and an image scan. Documented in [features/ci-security-scanning.md](features/ci-security-scanning.md) and [features/release-process.md](features/release-process.md) 4.1 step 5.
+- [files/os-package-pinning.md](files/os-package-pinning.md): the TypeScript rows and the Debian snapshot note name the trixie base.
+
+### Verification
+- Local, 2026-11-09: `scripts/check-dockerfile-pins.py` 19 Dockerfiles, 0 violations, and its 12 unit tests pass; the TypeScript gateway and node test suites pass on Node 22.23.4, the version in the images; each new digest was read from the Docker Hub tags API for its tag (the three tags that were already current confirm the API returns the same index digests the Dockerfiles pin).
+- Not run yet, by decision: per-PR Docker runs on the maintainer's PC are paused to save usage (2026-11-09). This change is merged on the static and unit checks above and waits for the batched Docker pass after about 20 merges (`python3 scripts/p2p.py docker-p2p`, and the image harness: all 20 images built, apt settings restored, pip and npm absent, the five node stacks and the sandbox stack, the four gateways, trivy on 18 images). Its risk is a Dockerfile that builds differently on the new digests or on Debian 13 (the apt installer and the npm removal paths are the same as in the Python images that passed on 2026-11-09). The rescan results then go into [files/image-vulnerability-review.md](files/image-vulnerability-review.md), with a SECURITY-LOG entry.
+
+
+## 2026-11-09 - Sandbox runner for peer nodes (platform roadmap phase 3 follow-up)
+
+### Added
+- `deploy/peer-node/compose.yml`: optional `sandbox` service (profile `sandbox`) with the same container settings as `deploy/compose.yml` (no network, UID 10002, read-only root, no capabilities, `no-new-privileges`, `pids_limit`, memory and CPU limits, tmpfs workspaces, the runner as PID 1). It mounts only the gateway's public key and the socket volume. New `.env` keys `COMPOSE_PROFILES`, `P2P_NODE_SANDBOX_SOCKET`, `SANDBOX_TOOLKIT`, `P2P_SANDBOX_IMAGE`, `P2P_SANDBOX_MEM_GB`, `P2P_SANDBOX_CPUS`, `P2P_SANDBOX_MAX_WALL_S` (in `.env.example`, commented out). Off unless the profile and the socket are both set.
+- `deploy/gateway/compose.yml` passes `GATEWAY_EXEC` (default `off`) and `GATEWAY_RUN_PROBE` (default `on`), so a public gateway can offer runs ([configuration/gateway-compose.md](configuration/gateway-compose.md)).
+- `scripts/peer-node-tls-test.sh --sandbox`: the peer node also runs the sandbox runner, and the smoke runs its sandbox checks over https ([commands/peer-node-tls-test.md](commands/peer-node-tls-test.md)).
+- `setup.sh --sandbox base|dev-core-debian12|dev-core-ubi9` and `--sandbox-image REF` (`setup.ps1 -Sandbox`, `-SandboxImage`): write those keys, refuse any other value or a non-Go node (exit 2), and check after start that the runner is running.
+
+### Changed
+- Docs: [configuration/peer-node-compose.md](configuration/peer-node-compose.md) (overview, threats, keys, fixed settings, troubleshooting), [commands/peer-node-setup.md](commands/peer-node-setup.md) (options, security, example, verification), [features/sandbox-runner.md](features/sandbox-runner.md) ("Give a peer a sandbox", limitations), [platform-roadmap.md](platform-roadmap.md) phase 3, [MASTER-TODO.md](MASTER-TODO.md) section 11.
+
+### Verification
+- `docker compose config -q` for `deploy/peer-node/compose.yml` with and without the `sandbox` profile; `scripts/compose-hardening-check.py -f deploy/peer-node/compose.yml --profile sandbox --placeholders`: 42 passed, 0 failed (14 for `sandbox`).
+- `scripts/peer-node-tls-test.sh --no-build --sandbox` (new option) in the cloud Linux container: the public TLS gateway (`deploy/gateway/compose.yml`, now passing `GATEWAY_EXEC` and `GATEWAY_RUN_PROBE`) and a peer node set up by `setup.sh --sandbox base`: **ALL PASS**, 16 checks (the runner is running and has only loopback) plus smoke 38/38 over https with approval on (a job through gateway → node → runner, no network, read-only root, sandbox user, step timeout, no leftover process, refused shell string, cancel after the client leaves, toolchain probe). The sandbox service alone also started healthy as UID 10002 with only `lo`, and `compose-hardening-check.py --running` passed 7/7 on it.
+- `setup.sh --no-start --no-gateway-check -y` in a scratch copy: `--sandbox dev-core-debian12` writes the four keys and Compose then lists `sandbox`; without it they stay commented out; `--sandbox evil` and `--sandbox base --lang rust` exit 2. `setup.ps1` was not run (no PowerShell in the cloud container).
+
+## 2026-11-09 - Text extraction and search in project files, and Office uploads (slice H2)
+
+### Added
+- Go node, `fs-workspace` toolkit 1.1.0 ([features/text-extraction-and-search.md](features/text-extraction-and-search.md)): three read tools and one search option, all in the node's toolkit process, Node.js built-ins only.
+  - `find_files`: files whose path matches a pattern (`*`, `?`, `**`; no regular expressions), with their sizes; `max_results` up to 1000.
+  - `file_info`: format, media type, kind, encoding, size, SHA-256 and line count, detected from the content (the extension only picks among text formats), and whether the file can be extracted.
+  - `extract_text`: a page of the readable text of text, HTML, docx, xlsx, pptx, odt, ods and odp files, with the sheets or slides the page covers (at most 100 per page, `parts_total` for the whole file) and the SHA-256 of the bytes it came from. Word table rows are tab-separated lines; tracked changes read as accepted.
+  - `search_text` with `include_documents: true`: also searches the text of up to 50 documents per call; hits carry the offset and the sheet or slide.
+  - New files `extract.mjs` (detection, format handlers, an XML scanner without DTD support), `zip.mjs` (a bounded, read-only ZIP reader) and `glob.mjs`; the manifest digest is pinned in `toolkits.go`.
+- Go gateway: the three tools in the workspace tool table (`node_workspace_tools.go`), so they work through `POST /v1/projects/{id}/workspace/tools/{tool}`, agent runs (with smaller caps: `extract_text` 12000 characters, `find_files` 200 results) and the remote MCP endpoint. A node that still runs toolkit 1.0.0 gets 409 `tool_unavailable` for them.
+- Go gateway uploads: `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods` and `.odp` join the upload allow-list, behind a whole-file check (`internal/uploads/documents.go`) on every route that stores files: upload sessions, `POST /v1/files`, generated artifacts and node workspace deltas ([features/upload-sessions.md](features/upload-sessions.md#office-and-opendocument-files)).
+- Tests (the toolkit has 43 in all): `test/extract.test.mjs` and `test/fuzz.test.mjs` (fixed-seed mutation fuzzing of every format, about 10 000 damaged documents per run, and a glob check against a reference matcher); `toolhost_documents_test.go` (Go node with the real toolkit); `node_workspace_tools_documents_test.go` and `node_workspace_tools_table_test.go` (the gateway's tool table must equal the toolkit's, checked by running it); `documents_test.go` (6 test functions for the upload check).
+
+### Changed
+- `uploads.Policy.Check`, which sees only the first bytes, refuses the six document types; the four storing routes call `CheckFile` or `CheckPath`, which add the whole-file check for them. Type refusals on upload sessions, `POST /v1/files` and deltas now log the fixed reason, quoted.
+- Go gateway tests: the POSIX mode checks of run and project files are skipped on Windows, which has no such modes; a native Windows gateway's data folder needs an owner-only ACL (agent-runs and projects pages). Found by the Windows test run of #89.
+- Docs: new [features/text-extraction-and-search.md](features/text-extraction-and-search.md); [features/upload-sessions.md](features/upload-sessions.md) (the document check, the allowed extensions, limits, troubleshooting); [features/node-workspace-tools.md](features/node-workspace-tools.md), [features/agent-runs.md](features/agent-runs.md), [features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md), [features/node-workspace-sync.md](features/node-workspace-sync.md), [features/projects-and-workspaces.md](features/projects-and-workspaces.md), [features/fuzz-testing.md](features/fuzz-testing.md), `P2P-AI-Nodes/spec/NODE-SPEC.md`, the design record (D4, D12, the H2 row), [MASTER-TODO.md](MASTER-TODO.md) section 4 and [README.md](README.md).
+
+### Verification
+- Toolkit: `node --test test/*.test.mjs` passes 43 tests, the fuzz tests included. Go node: `go vet` (Linux and Windows) and `go test ./...` pass, with the real toolkit in `toolhost_documents_test.go`. Go gateway: `go vet` (Linux and Windows) and `go test ./...` pass, and the document, workspace tool, MCP and agent run tests also pass with `-race`.
+- Mutation check: 88 mutants of the toolkit, the gateway tool table and caps, and the upload check; all are killed. The first pass left 11 toolkit and 8 upload-check mutants alive. Tests were added for them (a cancellation in the middle of a parse, the 50-document cap, the parse gate, surrogate pairs, multi-disk and overlapping ZIPs, Word and ODF tracked changes, more than 10000 entries, each active content type), and two checks that could never fire were removed.
+- Cloud Docker check on `docker-compose.yml`, with the Go gateway and Go node built from this branch and hardened as in the repo, and documents made by python-docx 1.2.0, openpyxl 3.1.5, python-pptx 1.0.2 and odfpy 1.4.1 (msoffcrypto-tool 5.4.2 for an encrypted copy). 68 checks passed:
+  - Uploads: the five real documents got 201 with their Office and OpenDocument media types. Nine hostile files got 415: an XXE attempt, a 100 MiB bomb, a PDF named `.docx`, an encrypted `.docx`, a VBA project, a remote template, an OLE object, a `.docx` named `.xlsx`, and a `.docx` with HTML appended.
+  - Through the tool route as a viewer: `find_files` (`*.docx`, a case-insensitive `**` pattern, `../*` refused), `file_info` for all nine files written to the copy, `extract_text` with each document's marker, its sheets or slides and the SHA-256, a Word table row with tabs, six pages that join to the whole text, and `encrypted`, `resource_exhausted`, `unsupported_format` and `invalid_format` for the hostile files.
+  - `search_text` with documents: hits in all five, 9 scanned and 4 skipped, and a hit's offset opened the same text with `extract_text`.
+  - On the MCP endpoint, a viewer session listed the 7 read tools, extracted `sheet.ods`, and got `isError` with `invalid_format` for the XXE file. An agent run used `extract_text` and completed with the text marked untrusted.
+  - A delta with the hostile files still in the copy failed whole. After they were deleted, it committed the five documents as version 2.
+  - No gateway or node log line held document text or `/etc/passwd` content, the toolkit never restarted, and the smoke passed 31/31.
+- The check also found the remote MCP endpoint's `isError: false` for node tool errors, which was fixed in #89.
+
+## 2026-11-09 - Cancel sandbox runs the gateway no longer waits for (platform roadmap phase 3 follow-up)
+
+### Added
+- NODE-SPEC command `cancel_run{job_id}`. The Go gateway sends it, signed, when it stops waiting for a run: the client closed the request (499), the wait timed out (504) or the peer went offline (502); also when a probe job times out or is dropped. When the `run_job` is still in the peer's queue it is withdrawn instead and never delivered.
+- Go node: forwards `cancel_run` unchanged to the runner in every mode (`sandbox_client.go`); without a sandbox socket it answers `permission_denied` / `sandbox_disabled`. The answer is `{cancelled: bool}`; runner refusals keep a known code and a fixed message.
+- p2psandbox: `POST /v1/sandbox/cancel` (body at most 64 KiB). It verifies the gateway's envelope like `/run` (signature, replay cache), accepts only `cancel_run` and stops the job with that id: every step's process group is killed, the remaining steps are skipped and the evidence says `cancelled`. A cancel for a job that is not running is remembered for 2 minutes (at most 64 ids), so a `run_job` that arrives after its cancel does not run.
+
+### Changed
+- Evidence and the `POST /v1/runs` answer can have `status: "cancelled"` (only after a gateway cancel).
+- Docs: [features/sandbox-runner.md](features/sandbox-runner.md) (new "Cancel" section, threat table, the "No cancel" limitation replaced), [features/probe-jobs.md](features/probe-jobs.md) (retries), [commands/p2psandbox.md](commands/p2psandbox.md), `P2P-AI-Nodes/spec/NODE-SPEC.md` section 3.2, `P2P-AI-Gateways/SPEC.md`.
+
+### Verification
+- Runner: `go test -race ./internal/sandbox/` with new `TestServerCancel` (a signed cancel stops a `sleep 30` job within seconds with status `cancelled` and skips the next step; a cancel for another id, a foreign key, a `run_job` sent to `/cancel`, a bad id and a replayed cancel are refused or do nothing; a cancel that overtakes its job stops it before any step; the next job runs normally) and `TestEarlyCancelBounds`.
+- Node: `go test -race ./...` with `TestCancelRunForwardsSignedEnvelope` (unchanged envelope, works in `DISABLED` mode), `TestCancelRunRefusedWithoutSandbox` and `TestCancelRunRunnerRefusalFailsClosed` (no runner text in the result).
+- Gateway: `go test -race ./...` with `TestRunsCancelAbandonedJob` (the client leaves after 1 s: one `cancel_run` naming exactly that job id, the run slot is freed; a queued `run_job` is withdrawn and never reaches the node).
+
+## 2026-11-09 - Toolchain probe jobs for sandbox runners (platform roadmap phase 4, part 2)
+
+### Added
+- Go gateway `probe.go`: when a routed peer's sandbox record (with a capability record v1) is new or changed, the gateway sends the runner one `run_job` of fixed commands: `uname -s -m`, a `command -v` check for each claimed tool, and the version command of each claimed toolchain (`python3 --version`, `node --version`, `go version`, `rustc --version`, `gcc`/`g++`/`clang --version`, `java -version`). It compares the output with the record and keeps the confirmed view (`"verification": "probed"`). States: `pending`, `passed`, `partial`, `failed` (with a reason code), `off` ([features/probe-jobs.md](features/probe-jobs.md)).
+- `POST /v1/runs`: with probing on, `requirements` match only the confirmed view. A runner not probed yet, or whose probe failed, matches no requirements; a pending probe gives `503` "still being probed". Runs without requirements are not affected. With the trust levels of PR #76, "still being probed" is given only for runners at the caller's trust level; once probed, a runner below it gives `503 no_eligible_node` (new `TestProbeTrustLevels`, which fails when the level check on the pending state is removed).
+- `GATEWAY_RUN_PROBE` (`on` default, `off`), in `deploy/compose.yml` and `P2P-AI-Gateways/.env.example`.
+- `GET /v1/peers/capabilities`: a `sandbox` object per peer (runner version, its record and the probe state with the confirmed view), shown only to keys that may start runs.
+- `deploy/smoke.py` (`check_probe`, with `SMOKE_SANDBOX=1`): the listing shows the probe `passed`, `os_confirmed` and labelled `probed`.
+- Admin GUI config wizard: `GATEWAY_RUN_PROBE` (`on`, `off`).
+
+### Fixed
+- Go gateway: a node that re-authenticates while a run is in flight keeps that run's slot, so a second job is not sent to a runner that is still busy, and the run's result still gets the run result bound.
+
+### Changed
+- Docs: [features/sandbox-runner.md](features/sandbox-runner.md) (peer choice, errors, troubleshooting), [features/peer-capabilities.md](features/peer-capabilities.md), [features/dev-images.md](features/dev-images.md), [configuration/deploy-compose.md](configuration/deploy-compose.md), `P2P-AI-Gateways/SPEC.md`, [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md), [README.md](README.md).
+
+### Verification
+- Go gateway: `go vet ./...` and `go test -race ./...` pass. New `probe_test.go`: the fixed plan and its step limit, version reading (including the five-line and `version "` rules), honest, stale (upgraded node, removed pytest, other architecture) and hostile answers (shell text, unasked tools, failed, timed-out and unstarted steps, a short answer), end to end over the attachment protocol (pending, passed, partial, refused, foreign evidence, busy then retried, runner gone), no probe before approval, listing access by exec mode, the result size bound during a probe, and `GATEWAY_RUN_PROBE=off`.
+- Docker in the cloud Linux container (2026-11-08, Docker 29.9.2, images built offline from the repository's Dockerfiles as for phase 3): `deploy/compose.yml` with the Go node and `--profile sandbox`: base runner 25/25 (probe passed, 1 toolchain), dev-core Debian 12 stand-in 31/31 (probe passed, all 4 toolchains and their tools confirmed).
+- Again on 2026-11-09 after the merge onto main `d8e2be9` (PR #77, with #76 trust levels and #81), Go node on #81's `node:22-alpine` base: base runner 42/42 and dev-core Debian 12 stand-in 48/48 (probe passed in both), `deploy/compose.yml` without the sandbox 32/32 and 37/37 (node approval on) for the Go and the Python node, `compose-hardening-check.py --running` 28/28 and 21/21. Go gateway and node `go test -race ./...` pass, with `TestProbeTrustLevels`.
+- Docker on the maintainer's PC (2026-11-09, commit `d46c64e`, Windows host with Docker Desktop, both Dockerfiles unmodified, so with the real apt snapshot and UBI RPM steps): `deploy/compose.yml` with the Go node and `--profile sandbox`, `SMOKE_SANDBOX=1`: base runner 42/42, dev-core Debian 12 48/48, dev-core UBI 9 48/48, the probe `passed` in all three; `scripts/p2p.py docker-p2p` with the Python and the Go node image 233 PASS / 0 FAIL each. No FAIL lines; no containers left afterwards.
+- Again in the cloud container on 2026-11-09 after the merge onto main `2c8d08e` (PR #89): base runner 42/42, dev-core Debian 12 stand-in 48/48, `deploy/compose.yml` 32/32 and 37/37 (node approval on) with the Go and the Python node, `compose-hardening-check.py --running` 28/28 and 21/21; Go gateway and node `go test -race ./...` pass.
+
+## 2026-11-09 - dev-core sandbox images for Debian 12 and UBI 9 (platform roadmap phase 4, part 1)
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-core-debian12` and `deploy/Dockerfile.sandbox.dev-core-ubi9`: the sandbox runner with git, gcc/g++/make, Python (3.13 on Debian, 3.12 on UBI) with pytest, and Node.js 22 with npm, so jobs can build and test code with no network. Base images pinned by digest; Debian and UBI packages from their signed archives; Node.js is the binary from the pinned official image. Each image reports its toolchains and tag in its capability record, and the gateway routes runs by them. Documented in [features/dev-images.md](features/dev-images.md).
+- `deploy/requirements/sandbox-dev-core.in` and `.txt`: pytest 9.2.0 and its four dependencies, exact versions with SHA-256 hashes ([files/deploy-requirements.md](files/deploy-requirements.md)).
+- `deploy/compose.yml`: `SANDBOX_TOOLKIT` picks the runner image for the `sandbox` service (empty: base; `dev-core-debian12`; `dev-core-ubi9`).
+- `deploy/smoke.py`: `SMOKE_SANDBOX_DEV_CORE=1` builds C and C++ through make and runs them, runs Node.js, pytest and git in one job, and checks that a run needing a toolchain no runner has gets 503.
+- `scripts/release.py`: `sandbox`, `sandbox-dev-core-debian12` and `sandbox-dev-core-ubi9` are release images, so each gets SPDX and CycloneDX SBOMs, the trivy gate and a cosign signature ([commands/release.md](commands/release.md)).
+
+### Changed
+- OS packages are pinned (PR #66's rules): the Debian image installs `git` and `build-essential` through `deploy/apt-install-pinned.sh` from the archive snapshot `APT_SNAPSHOT=20261109T000000Z` (moved from `20261107T000000Z` after PR #83, whose script also upgrades the base image's own packages to that date); the UBI image installs each RPM at its exact name-version-release (`git-core-2.52.0-1.el9`, `gcc-11.5.0-14.el9`, `gcc-c++-11.5.0-14.el9`, `make-4.3-8.el9`, `python3.12-3.12.15-1.el9_8`, `python3.12-pip-23.2.1-5.el9`, looked up on 2026-11-09 with the pinned UBI 9.8 base). Both are listed in [files/os-package-pinning.md](files/os-package-pinning.md).
+- CI `pip-audit` also checks `deploy/requirements/sandbox-dev-core.txt`.
+- The Debian image uninstalls pip after the hash-locked pytest install, as `deploy/Dockerfile.sandbox` does since PR #83 (pip's vendored packages had fixable HIGH findings, and jobs have no network to use it). The UBI image keeps the pinned `python3.12-pip` RPM; the release scan (trivy gate) decides whether it must go too.
+- `deploy/smoke.py`: `step()` returns an empty step instead of failing when a run has fewer steps.
+- Docs: [configuration/deploy-compose.md](configuration/deploy-compose.md), [features/sandbox-runner.md](features/sandbox-runner.md), [platform-roadmap.md](platform-roadmap.md) phase 4, [MASTER-TODO.md](MASTER-TODO.md) section 11 and the docs index.
+
+### Verification
+- `scripts/check-dockerfile-pins.py`: 19 Dockerfiles, 0 violations (2026-11-09).
+- `pip-audit --require-hashes` on the new lock: no known vulnerabilities (2026-11-08). `pip download --require-hashes` resolves it for Python 3.12 and 3.13. `scripts/test_release.py`: 9 passed.
+- Docker in the cloud Linux container (2026-11-08): `deb.debian.org` and Red Hat's registry and RPM repositories are blocked there. Debian: the stack ran with a stand-in for the apt step (`python:3.13-bookworm`, the same Debian 12 and Python 3.13 with git and build-essential already installed) and the rest of the Dockerfile unchanged. `deploy/compose.yml` with `--profile sandbox --profile test`, `NODE_LANG=go`, `SANDBOX_TOOLKIT=dev-core-debian12`, `SMOKE_SANDBOX=1`, `SMOKE_SANDBOX_DEV_CORE=1`: smoke 30/30; `compose-hardening-check.py --running` passes. The runner's record lists Python 3.13.18 (pip, pytest), Node.js 22.23.4 (npm, npx), gcc and g++ 12.2.0 (make), Debian 12. UBI: everything but the RPM, Python and pip steps was built and started (`--check`: no network, RHEL 9.8, Node.js 22.23.4, tag `dev-core-ubi9`).
+- Docker on the maintainer's PC (2026-11-09, commit `d46c64e`, Windows host with Docker Desktop, both Dockerfiles unmodified, so with the real apt snapshot and UBI RPM steps): `deploy/compose.yml` with the Go node and `--profile sandbox`, `SMOKE_SANDBOX=1`: base runner 42/42, dev-core Debian 12 48/48, dev-core UBI 9 48/48, the probe `passed` in all three; `scripts/p2p.py docker-p2p` with the Python and the Go node image 233 PASS / 0 FAIL each. No FAIL lines; no containers left afterwards.
+
+## 2026-11-09 - Remote MCP endpoint for Hermes in the Go gateway (slice G)
+
+### Added
+- Go gateway: `POST` and `DELETE /v1/projects/{id}/mcp`, an MCP server (Streamable HTTP transport, protocol `2025-06-18` and `2025-03-26`) that offers a project's workspace tools to MCP clients such as Hermes ([features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md)). Off unless `GATEWAY_MCP_ENDPOINT` (needs `GATEWAY_WORKSPACE_TOOLS`).
+  - `initialize` opens a session bound to the key, the project and the access value; the id comes back in `Mcp-Session-Id`. `ping`, `tools/list`, `tools/call` and `notifications/cancelled` work in the session; `DELETE` ends it.
+  - Read sessions list `list_files`, `read_file`, `search_text`, `stat_file`. Sessions opened with `?access=write` by an editor also list `write_file`, `make_directory`, `move_path`, `delete_path`, annotated `destructiveHint`.
+  - Calls run on the project's node copy through the same checks and runner as `POST /v1/projects/{id}/workspace/tools/{tool}`; a refused call is a tool result with `isError: true`, so the model can correct itself, and so is a call that ran on the node but failed there (for example `not_found`).
+  - Limits: 8 sessions per key (the least recently used one ends), 256 per gateway, 30 min idle, 12 h lifetime, 4 calls in flight per session; every POST and DELETE counts against the key's rate limit.
+- `GATEWAY_MCP_ENDPOINT` in the admin GUI's settings schema, the Compose pass-through of `docker-compose.yml` and `deploy/gateway/compose.yml` (default `false`), and a commented example in `deploy/gateway/.env.example`.
+- Docs: [features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md) (new, with the Hermes `mcp_servers` setup); the compose configuration rows; `P2P-AI-Gateways/SPEC.md`; the design record (D11, the G row); [MASTER-TODO.md](MASTER-TODO.md) section 4; mentions in [features/node-workspace-tools.md](features/node-workspace-tools.md) and [features/gateway-trust-levels.md](features/gateway-trust-levels.md); [README.md](README.md) index.
+
+### Verification
+- `go vet` and `go test ./...` pass for the Go gateway; the MCP tests also pass with `-race`.
+- 10 new test functions (`TestMCPEndpoint*`): the flow end to end; version negotiation (including the refused `server/discover` probe); every request check (methods, media types, batches, ids, unknown fields, `Origin`, the session header and the version header); access changes during a session (an editor downgraded to viewer, a member removed, a key deleted); the rate limit; the session caps and lifetimes on a fake clock; the store; cancellation; trust levels; gateway shutdown. An 11th, `TestMCPEndpointNodeToolError`, covers a tool that fails on the node: the first head answered it with `isError: false` (found by the text extraction Docker check, slice H2), which is fixed.
+- Mutation check: 64 mutants of the new code; 63 fail the tests, and the last one (the session id pattern checked before the map lookup) does not change behaviour.
+- Docker check on `docker-compose.yml` of this branch, in the cloud test container: the Go gateway and Go node built from it, hardened as in the repo, the node's tool host on the image's Node.js, and the official MCP Python SDK 1.30.0 and 2.3.0 (test clients only) in a hardened container on the control network. 49 checks passed:
+  - Both SDKs negotiated `2025-06-18`. A viewer's session listed the 4 read tools, read `README.md` through the node's real tool host, and searched it; `../../etc/passwd` came back as `invalid_arguments`, and `write_file` was an unknown tool.
+  - SDK 2.3.0's high-level client in its default `auto` mode probed `server/discover`, got 400 and fell back to the handshake.
+  - An owner's write session listed 8 tools with the right annotations and wrote a file on the node copy; the delta committed both clients' files as version 2. A viewer's write session was refused.
+  - Raw HTTP: an `Origin` header got 403, a batch 400, `GET` 405, an unknown session 404, a bad key 401, `access=admin` 400.
+  - No gateway or node log line held the file text. The smoke passed 31/31 with the endpoint on, and a session opened before a gateway restart got 404 after it.
+
+## 2026-11-09 - Agent runs: write tools behind approvals in the Go gateway (slice E2)
+
+### Added
+- Go gateway: agent runs may name the write tools of the `fs-workspace` toolkit (`write_file`, `make_directory`, `move_path`, `delete_path`) when the key is an editor or the owner of the project ([features/agent-runs.md](features/agent-runs.md#approvals)). Every write call the model proposes waits for a decision of the run's key:
+  - `GET /v1/agents/runs/{id}/approvals` shows the pending call: tool, step, call, the exact `arguments`, `arguments_sha256`, `expires_at`.
+  - `POST /v1/agents/runs/{id}/approvals` with `{approval_id, decision: "approve", arguments_sha256}` runs it; `"reject"` tells the model `approval_rejected`. Without a decision before `approval_timeout_s` (new start field, 10-3600, default 600) the model gets `approval_timeout`.
+  - New event `tool.approval_required`; `tool.started` carries `approval: "approved"`; the run shows `pending_approval` and `approval_timeout_s`; `GET …/tools` shows `approval: "required"` for write tools and each call's `approval_id`.
+  - New tool error codes for the model and in `tool.failed`: `approval_rejected`, `approval_timeout`, `forbidden_role`.
+- The gateway's system note in runs with write tools says that writes wait for the user's approval.
+- Docs: [features/agent-runs.md](features/agent-runs.md) (approvals section, routes, events, examples, limits, troubleshooting); the compose configuration rows; `P2P-AI-Gateways/SPEC.md`; the design record (D9 as built for E2); [MASTER-TODO.md](MASTER-TODO.md) section 4; mentions in [features/node-workspace-tools.md](features/node-workspace-tools.md) and [features/node-workspace-sync.md](features/node-workspace-sync.md).
+
+### Changed
+- Starting a run with a write tool no longer answers 400 `tool_not_allowed`; that code now means a tool of another kind (for example a future sandbox tool). A viewer naming a write tool gets 403 `forbidden`.
+
+### Verification
+- `go vet` and `go test ./...` pass for the Go gateway, and the agent run tests also pass with `-race -count=3`.
+- 6 new test functions:
+  - The approve flow end to end (nothing reaches the node before the decision; the node gets exactly the arguments shown).
+  - Bad and hostile decisions: another key, a project member, an admin, a wrong or missing digest, an unknown field or id, a second decision.
+  - Reject, expiry and a late decision; invalid arguments are refused without asking.
+  - Role and access changes: a key downgraded to viewer before the proposal or while the call waits, and a key removed from the project.
+  - Cancel, the deadline and a gateway stop while a call waits; the rate limit on decisions.
+  - The store's single-decision rule, including the race with the timer.
+- `TestAgentRunApprovalTrust`: a write approved while an admin lowered the copy's node below the run's trust level is refused with `no_eligible_node` before the node sees it.
+- Mutation check: 43 mutants of the new code; all fail the tests.
+- Docker check on `docker-compose.yml` of this branch, in the cloud test container: the Go gateway and Go node built from it, hardened as in the repo, the node's tool host, and a test-only scripted mock model.
+  - A viewer naming `write_file` got 403.
+  - An approved `write_file` waited for the owner. Before the decision, the viewer got 404 on the approval, a wrong digest got 409 `arguments_mismatch`, and a second approve got 409.
+  - The file reached the node copy (the viewer read it). The delta committed it as version 2; the events were `tool.proposed`, `tool.approval_required`, `tool.started`, `tool.completed`.
+  - A rejected write told the model `approval_rejected` and left no file.
+  - No run file or log held the file text. The E1 checks and the smoke (31/31) passed again.
+
+## 2026-11-09 - Python, TypeScript and Rust gateways: model catalog with pinned digests
+
+### Added
+- The reference gateways read `GATEWAY_MODEL_CATALOG_FILE`, the same file and rules as the Go gateway (`p2p_gateway/model_catalog.py`, `src/model_catalog.ts`, `src/model_catalog.rs`). A model outside the catalog answers 404 `model_not_found` on chat, completions, embeddings, the model lists, `/v1/models/{id}`, `/api/show` and `/api/pull`. A catalog model is routed only to a node that proves the pinned digest; in these gateways that is the local Ollama (`GATEWAY_OLLAMA_URL`, digests from `/api/tags`), because HTTP-registered nodes report names only and distributed workers get no signed execution plan here. `/api/pull` pulls only catalog models and always checks the pin. `GET /v1/admin/models/catalog` has the Go shape. An entry's `vram_gb` sizes the model unless `GATEWAY_MODEL_VRAM_GB` does. Guide: [features/model-catalog.md](features/model-catalog.md) section 2.1; file format: [files/model-catalog.md](files/model-catalog.md).
+
+### Changed
+- `GATEWAY_MODEL_AUTO_PROVISION=true` now stops the Python, TypeScript and Rust gateways at start-up (it needs attached nodes, which only the Go gateway has) instead of being ignored.
+- `P2P-AI-Gateways/SPEC.md`: the catalog setting, the admin catalog route and `/api/pull` are marked as all four gateways.
+- MASTER-TODO section 6, "model identity by SHA-256 digest": done.
+
+### Verification
+- On main `41cb8c7` (with #86's latency metrics and #94's conformance cases): Python: 72 tests pass (`python -m unittest discover -s . -t . -p "test_*.py"`, 14 new in `tests/test_model_catalog.py`). TypeScript: `npm test` 54 pass (9 new in `tests/model_catalog.test.ts`). Rust: `cargo test --locked` passes (10 new in `tests/model_catalog.rs`), `cargo clippy --all-targets` and `cargo fmt --check` are clean. The new tests cover the file checks (unknown keys, bad names, digests and hosts, caps, a group-writable file, a FIFO, a file above 1 MiB, error messages that do not echo the file), the tag swap, unlisted models on every route, HTTP and distributed nodes that cannot prove a digest, the pull pin, the admin route, the size precedence and the catalog being off without a file.
+- The gateway conformance suite passes 129/129 (with #94's tiered cases) for each of Python, TypeScript and Rust with these changes (no catalog configured, so behaviour is unchanged).
+- In the built images (cloud Docker 29.9.2, 2026-11-09, rebuilt on the final tree `445147e`): the three images were built from copies of `deploy/Dockerfile.gateway.python`, `.typescript` and `.rust` with the same base image digests (through `mirror.gcr.io`), the same build stages (the Rust gateway compiled with `rust:1.88`, as shipped) and the same runtime layout, user 10001 and pip/npm removal. Two differences, because the cloud container has no route to them: the `apt-install-pinned.sh` step (wget for the healthcheck, CA certificates) was skipped, as `snapshot.debian.org` and `snapshot.ubuntu.com` are unreachable, and the hash-pinned wheels, the npm lockfile packages and the vendored crates (`cargo vendor --locked`, built `--frozen`) came from build contexts instead of the registries. Then, with each gateway running as a container (read-only root, all capabilities dropped, no-new-privileges): the conformance suite 129/129 for each image, and 13 catalog checks for each image (39/39): the container starts with a 0644 catalog file mounted read-only and runs as uid 10001, the admin route lists the pin, the pinned model is listed and served, an unlisted model gets 404 `model_not_found` on chat and on the admin `/api/pull`, after a tag swap on the mock Ollama the model is no longer listed and chat gets 503, no admin key is in the log, and a group/other-writable file or `GATEWAY_MODEL_AUTO_PROVISION=true` stops start-up (exit 2).
+- Mutation checks (each change made alone and reverted): Python 19 of 19, TypeScript 18 of 19 and Rust 19 of 19 mutants of the new code fail the tests. The first Rust run missed one: a length check weakened to "not empty" survived, because no test had a hex digest that was too short. All three ports now test `sha256:abcd` (dropped, so the node counts as reporting no digest), and the mutant is caught. The one TypeScript mutant that survives turns off fatal UTF-8 decoding, which no input can observe: a replacement character always fails a later name, digest or key check.
+
+## 2026-11-09 - Go gateway: scheduler memory reservations and operator node states shared across replicas
+
+### Added
+- With `GATEWAY_REDIS_URL`, a request on a shared (HTTP-registered) node also reserves its GPU memory in Redis for the device it is placed on (`shared_sched.go`): the model's estimate, counted once per device however many requests on however many replicas use the model, plus the request's extra context memory. One Lua script on the Redis clock drops expired reservations, adds up the live ones and admits the request only if the total fits the device; otherwise the node is skipped and the next candidate is tried. Reservations are renewed every 10 s while the request runs, removed when it ends, and expire 30 s after a replica crashes. At most 1,024 per device. Guide: [features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.8 and [features/gateway-shared-state.md](features/gateway-shared-state.md).
+- `POST /v1/admin/nodes/state` (draining, quarantined, ready) writes to Redis first (`<prefix>:nodeadmin`), and every replica applies the states on its 2-second refresh. A `ready` also lifts each replica's automatic quarantine of that node once.
+- `/metrics`: `p2p_gateway_scheduler_shared_reservations_total{result="no_room"|"unavailable"}` (only with Redis).
+
+### Changed
+- `POST /v1/admin/nodes/state` answers 503 `shared_state_unavailable` when Redis cannot store the change; nothing changes on any replica then.
+- During a Redis outage, or with a reservation in Redis that cannot be parsed, placement on shared nodes uses the replica's own ledger alone (still limited, per replica), like the shared rate limits; the log line `shared memory reservations unavailable` repeats at most every 30 s.
+- Without `GATEWAY_REDIS_URL`, and for attached nodes and the replica's own local Ollama, nothing changes.
+- The renewal warning names the kind of lease: `concurrency lease renewal failed` as before, and `memory reservation renewal failed` for the new reservations.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`. New `shared_sched_test.go` (5 tests, two replicas on one miniredis): a second model through the other replica is refused while the same model through it shares the weights (6 GB held by two requests), memory comes back on release, `no_room` is counted and no node name is in the scrape; context memory adds up, devices are separate, reservations of a crashed replica expire, node IDs and model names never appear in Redis keys or members, the per-device cap holds; a corrupt reservation and a Redis outage fall back to the replica's ledger, which still refuses a second model; drain, quarantine and clear reach the other replica, a clear lifts the other replica's automatic quarantine once, tampered entries are skipped, and a change during an outage answers 503 and changes nothing; a local change is not undone by an older refresh.
+- New `shared_sched_redis_test.go` (3 tests, skipped unless `P2P_TEST_REDIS_URL` is set) runs the same scripts on a real Redis 7.0.15: the two-replica scenario through HTTP, weights counted once and context added up to the exact milli-GB, the reservation and set lifetimes on the Redis clock, renewal (and no renewal of a released reservation), an expired reservation dropped, five malformed members refused without adding anything, the per-device cap, operator states crossing replicas, old `ready` marks and unparseable values pruned, and the operator-state cap. All pass, and the server holds no keys afterwards. Five script mutants (an off-by-one fit, malformed members ignored, no expiry, no pruning of old marks, no set lifetime) each fail these tests. How to run them: [features/gateway-shared-state.md](features/gateway-shared-state.md) section 4.
+- Docker on the maintainer's PC, 2026-11-09 04:39 to 04:45 UTC, on `e542b41` (main `69b19d6` with #85): `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang python` (no Redis in that stack, so it shows nothing changed without `GATEWAY_REDIS_URL`): exit 0, 233 PASS / 0 FAIL (smoke 31/31 twice, compose smoke 21/21, provider-outage phases 8/8 and 19/19 twice, network isolation 14/14 and ingress 17/17 in all four phases); the run removed its own containers, volumes and networks. Main `b154596` (#86, latency metrics) and `f231cde` (#94, conformance cases) were merged in afterwards: `go vet`, `go test -race ./...`, the real-Redis tests (on `b154596`) and the Go conformance suite (129/129 with #94's tiered cases) pass on the merge.
+
+## 2026-11-09 - Gateway conformance suite: `tiered` routing cases
+
+### Added
+- Two profiles in `P2P-AI-Gateways/conformance/cases.json`, 11 cases, 129 in all ([features/gateway-conformance.md](features/gateway-conformance.md)):
+  - `tiered`: a draft edge node and a final mid node. The cases check the draft request (not streamed, `num_predict` 128, no tools, the last user message kept), the final request (the notes first as one `system` message with the untrusted-notes line, then the original messages and the client's tools, signed) and a streamed tiered answer.
+  - `tiered-broken`: a broken draft node is skipped, the answer still comes, and with no notes the final node gets only the original messages.
+- `mock_expect.absent` in the fixture format: dotted paths that must not exist in the request a mock received ([files/gateway-conformance-cases.md](files/gateway-conformance-cases.md)).
+
+### Changed
+- `P2P-AI-Gateways/SPEC.md` section 4 now writes down what all four gateways already do in `tiered` mode: the exact untrusted-notes line, one `[<cluster>]` line per tier, no draft text as `user` or `assistant` text, drafts not streamed, a failed tier adds nothing, and the client's tools only on the final node.
+
+### Verification
+- `python3 P2P-AI-Gateways/conformance/run.py`: Go, Python, TypeScript and Rust each pass 129 of 129. `python3 -m unittest P2P-AI-Gateways/conformance/test_run.py`: 10 pass (new checks for `absent` and for an `absent` that is not a list).
+- Seeded faults, one at a time and reverted: the client's tools sent to the draft (Go), notes sent as user text (Python), a draft budget of 256 (TypeScript), a failed draft adding notes (Rust), streamed drafts (Go) and the final node losing the client's tools (Python) each make a tiered case fail (6 of 6). A control (draft temperature changed) makes none fail.
+
+## 2026-11-09 - Python, TypeScript and Rust gateways: latency metrics, same as the Go gateway
+
+### Added
+- The six latency stage 0 histograms in the Python, TypeScript and Rust gateways, with the Go names, help text, buckets and bounds ([features/gateway-metrics.md](features/gateway-metrics.md), [latency-roadmap.md](latency-roadmap.md) stage 0, MASTER-TODO section 11): `p2p_gateway_inference_dispatch_seconds`, `p2p_gateway_time_to_first_token_seconds{cluster}`, `p2p_gateway_node_first_chunk_seconds{cluster}`, `p2p_gateway_node_load_seconds{cluster}`, `p2p_gateway_node_prompt_eval_seconds{cluster}` and `p2p_gateway_generation_tokens_per_second{cluster}`. One dashboard now works for every gateway language.
+- These three gateways have no attached nodes, so all three node-reported histograms fill for every node there.
+
+### Changed
+- Python `metrics.py`, TypeScript `src/metrics.ts`, Rust `src/metrics.rs`: a latency histogram type with its own bounds, rendered after `p2p_gateway_auth_failures_total` as in Go. The request arrival time is kept per request (Python request key `p2p_t0`, TypeScript `Ctx.t0`, Rust request extension `Arrival`, set only by the gateway).
+- Rust: label values (cluster names and the version) go through one escaping helper.
+
+### Verification
+- Python: `pytest` 57 passed, 1 skipped; new `test_latency` (mock node reporting timings, streamed and not, then out-of-range values) and `test_latency_bounds`. 7 of 7 mutation checks fail a test. No new ruff findings.
+- TypeScript: `npm test` 45/45 and `tsc --noEmit` clean; two new tests of the same shape. 7 of 7 mutation checks fail a test.
+- Rust: `cargo test` 50/50, `cargo clippy --all-targets -- -D warnings` and `cargo fmt --check` clean; new `metrics_latency_histograms_and_untrusted_node_timings` (end to end) and `latency_bounds_buckets_and_series_cap`. 10 of 10 mutation checks fail a test (time limit, speed cap, series cap, first token, first chunk, dispatch, rate buckets, non-streamed node stats, label escaping, NaN and infinity).
+- Conformance suite on all four gateways (see the PR).
+
+## 2026-11-09 - Go gateway: latency metrics (latency roadmap stage 0)
+
+### Added
+- Six histograms on `GET /metrics` ([features/gateway-metrics.md](features/gateway-metrics.md)), so latency can be measured before it is tuned ([latency-roadmap.md](latency-roadmap.md) stage 0, MASTER-TODO section 11, R-016):
+  - `p2p_gateway_inference_dispatch_seconds`: arrival at the gateway to the final stage handed to a node (slots, planning, tiered drafts, attachments);
+  - `p2p_gateway_time_to_first_token_seconds{cluster}`: streamed requests, arrival to the first token written to the client;
+  - `p2p_gateway_node_first_chunk_seconds{cluster}`: streamed node attempts, request sent to the first chunk read back;
+  - `p2p_gateway_node_load_seconds{cluster}`, `p2p_gateway_node_prompt_eval_seconds{cluster}` and `p2p_gateway_generation_tokens_per_second{cluster}`: what the node reports (Ollama `load_duration`, `prompt_eval_duration`, `eval_count / eval_duration`), range-checked.
+- `ttft_ms` in the access log line of a streamed request.
+- Example queries for each, including the per-hop remainder (first chunk minus load and prompt evaluation).
+
+### Changed
+- `metrics.go`: histograms take their own bucket bounds and share one renderer (`writeHistogram`); the request-duration output is unchanged.
+
+### Verification
+- `go vet ./...` and `go test -race -count=1 ./...` pass in `P2P-AI-Gateways/Go`. New `TestMetricsLatency` (non-streamed chat, streamed chat and streamed generate against a mock node that reports timings; then a node reporting negative, non-numeric, too long and too fast values, which are ignored) and `TestMetricsLatencyBounds` (invalid samples, the 128-series cap, token-rate buckets). `TestAccessLogInference` checks `ttft_ms` for streams only. The existing format check covers the new lines.
+- Mutation checks: removing the non-streamed node stats, the upper time limit, the speed cap, the first-token hook, the dispatch observation or the first-chunk observation each fails a test (6 of 6). Removing the negative check in `nodeSeconds` alone is caught by the second check in `observeLatency`.
+- PC Docker run of PR #86 (`docker-p2p --node-lang go`, 233 PASS / 0 FAIL, plus the runtime and sharded tests): see the C++ runtime move entry of 2026-11-08.
+
+## 2026-11-09 - Go gateway: workspace tool calls fail closed on the trust level
+
+### Changed
+- `runHostTool` (`node_workspace_tools.go`) now requires the stricter of the level its caller passes and the min_trust
+  of the calling key; a key that no longer exists counts as `private`. A caller that leaves the level unset, such as
+  a future agent run, can no longer reach a node below the key's level ([features/gateway-trust-levels.md](features/gateway-trust-levels.md) item 6).
+
+### Verification
+- New test `TestTrustWorkspaceToolsFailClosed` (a call without a level on a lowered node, and a call for a deleted key,
+  both refused with `no_eligible_node` before the node sees them). With the fallback removed the test fails.
+  `go vet ./...` and `go test -race -count=1 ./...` pass in `P2P-AI-Gateways/Go`.
+
+## 2026-11-09 - Go gateway scheduler: long-context requests reserve their KV-cache memory
+
+### Added
+- A request whose `options.num_ctx` is above `GATEWAY_DEFAULT_CONTEXT_TOKENS` (new, default 4096) now also reserves its extra context memory on the model's device while it runs: `GATEWAY_KV_CACHE_RATIO` (new, default 0.025, `0` = off) GB per 1,000 extra tokens per GB of model estimate. Planning leaves out nodes without room, and the reservation checks again right before sending. Concurrent long-context requests add up, and the memory is freed when each request ends ([features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.7).
+- `POST /v1/admin/scheduler/explain` takes an optional `context_tokens` (1-131072) and returns `context_gb`. `GET /v1/status` shows `context_gb` on resident models that running requests hold extra memory for.
+- Both settings are in the admin GUI's config wizard, the root `docker-compose.yml`, `docs/configuration/docker-compose.md` and `P2P-AI-Gateways/SPEC.md`.
+
+### Changed
+- Requests without `num_ctx`, or with one at or below the default context, reserve exactly what they did before.
+
+### Verification
+- `go vet ./...` and `go test -race ./...` pass in `P2P-AI-Gateways/Go`. New `kv_cache_test.go` (7 tests) covers:
+  - the estimate: nothing at or below the default context or with the ratio off, then linear;
+  - a long context refused for a new load and for a resident model, with the explain reason;
+  - concurrent long-context requests filling a device exactly and the memory coming back on release;
+  - placement on the device that has room;
+  - HTTP: `num_ctx` 32k served on a 10 GB node and 128k refused with 503, and `context_tokens` validated on the explain route;
+  - planning and the reservation each applying it on their own;
+  - config ranges, including NaN.
+- After main `dbcbeb7` (#76, trust levels) was merged in: `rankLocked`, `CandidatesKV` and `ExplainKV` take the request's required trust level as well, so the long-context path keeps the trust filter; `TestKVPlanAndAcquireUseContext` checks that an 8k-context request on a node below the request's level gets no node. `go test -race ./...` and the gateway conformance suite (Go, 118/118) pass on the merge.
+- Mutation checks: removing any of 10 parts makes a test fail (10 of 10). The parts are the context memory in device usage, the resident check, the new-load check, the release, the reservation, the server's reservation and planning calls, and the ratio validation.
+- Real binaries in the cloud build container, not Docker (first 2026-11-08 with this change on top of `e338169`, again 2026-11-09 on top of main `0f22627` and on the merge of main `dbcbeb7` with #76's trust levels, `b15cd21`). The Go gateway and Go node were set up as `deploy/compose.yml` with node approval on and the default settings. `deploy/smoke.py` passed 36/36 without and with a model catalog. On the approved 3 GB CPU node, requests without `num_ctx` and with 8192 are served, 131072 gets 503, and the explain route names the requested context. A short request still works afterwards.
+- Main `02c3921` (#81), `d8e2be9` (#77), `52019f6` (#82) and `05f85ca` (#83, #87) were merged in. On `a22163e` (with `d8e2be9`) `go test -race ./...`, the Go conformance suite 118/118 and the real-binary run (smoke 36/36 without and with a catalog, 25/25 driver checks) passed again; on the final merge `f08562d` `go vet`, `go test -race ./...`, the Go conformance suite 118/118 and `scripts/check-dockerfile-pins.py` (17 Dockerfiles, 0 violations) pass.
+- Docker on the maintainer's PC, 2026-11-09 04:17 to 04:23 UTC, on `a22163e`: `scripts/p2p.py docker-p2p --model llama3.2:1b --node-lang python` with default settings: exit 0, 233 PASS / 0 FAIL (smoke 31/31 before and after the outage phases, compose smoke 21/21, provider-outage phases 8/8 and 19/19 twice, network isolation 14/14 and ingress 17/17 in all four phases). The run removed its own containers, volumes and networks. The later main merges change only test tooling, images (#83, with its own PC run) and docs.
+
+## 2026-11-09 - Docs: index and paths fixed after the merge of all open pull requests
+
+Found by the audit of main while the threads' open pull requests were merged (2026-11-08 18:55 to 2026-11-09 04:20 UTC, #71 to #83; each merge redone with `git merge-tree` and compared; every line ever added to this changelog, SECURITY-LOG.md and MASTER-TODO.md checked to still be there). No code or log entry was lost in a merge; these are documents that went stale because several pull requests landed one after another.
+
+### Fixed
+- [README.md](README.md) (docs index): [CHANGELOG.md](CHANGELOG.md), [SECURITY-LOG.md](SECURITY-LOG.md), [GO_FILE_AGENT_HERMES_API.md](GO_FILE_AGENT_HERMES_API.md), [INTEGRATION_AUDIT_PREVIOUS_WORK.md](INTEGRATION_AUDIT_PREVIOUS_WORK.md) and [LICENSE_PROPOSAL.md](LICENSE_PROPOSAL.md) were not listed; they are now. The DECISIONS row said ADR-001 to ADR-017; ADR-018 exists (web app store). The project names line still named `web/`.
+- Paths to the web app after its move to `P2P-AI-Web/TypeScript/` (#76): 24 references to `web/src/...`, `web/package.json`, `web/next.config.ts` and `web/Dockerfile` in 11 docs pages and a `.github/workflows/ci-cd.yml` comment now name the new folder. The line numbers in the R-033 evidence (`usage.ts:39-42`) were stale and are replaced by the function name. [universal-architecture.md](universal-architecture.md) names `P2P-AI-Web/TypeScript/` instead of `web/`.
+- [production-readiness.md](production-readiness.md) and the root `STATUS.md` still called PR #37 open; it was merged on 2026-11-08 at 01:58 UTC. `STATUS.md`, the handoff log, also gets a 2026-11-09 entry: the pull requests merged in this round with their merge commits, and the audit results.
+
+### Verification
+- Relative link check over every tracked Markdown file: 0 broken links in 202 files. Every page under `docs/` except the `policies/` templates (indexed through [policies/README.md](policies/README.md)) is linked from the index.
+- `git grep -nE '(^|[^A-Za-z0-9_./-])web/(src|package|Dockerfile|next\.config)' -- docs .github` finds nothing outside the changelog and security logs, which keep their history. Every new path exists in `P2P-AI-Web/TypeScript/`.
+- Final audit of main `8f528fd` (after #83): `scripts/check-dockerfile-pins.py` 17 Dockerfiles, 0 violations; `scripts/compose-hardening-check.py --placeholders` 0 failed for every profile set; every Compose build and bind path exists (only `deploy/peer-node/gateway/`, which `setup.sh` creates, is absent in a fresh checkout); no merge markers. All component suites pass on `52019f6` (the same code; #83 changed only images and docs), except C++, which cannot fetch its dependencies in the cloud runner.
+
+## 2026-11-09 - Fixable HIGH image findings fixed (snapshot upgrade, no pip or npm in the runtimes)
+
+### Changed
+- `deploy/apt-install-pinned.sh` runs `apt-get upgrade` from the same `APT_SNAPSHOT` date before it installs anything, so the base image's own packages get the archive's fixes up to that date and stay pinned and reproducible. Called with no packages, it only upgrades. Documented in [files/os-package-pinning.md](files/os-package-pinning.md).
+- The snapshot moved to `20261109T000000Z` in every Dockerfile, a date with the fixed apt (CVE-2026-109518).
+- `deploy/Dockerfile.node.python`, `deploy/Dockerfile.node.typescript` and `deploy/Dockerfile.sandbox` (which install no packages) call the script in upgrade-only mode; they declare `ARG APT_SNAPSHOT` like the others.
+- `deploy/Dockerfile.gateway.python`, `deploy/Dockerfile.node.python` and `deploy/Dockerfile.sandbox` uninstall pip after the hash-locked install; `deploy/Dockerfile.gateway.typescript` and `deploy/Dockerfile.node.typescript` delete npm, npx, corepack and yarn from the runtime stage.
+- [files/image-vulnerability-review.md](files/image-vulnerability-review.md): rescan results (no fixable HIGH or CRITICAL finding in any of the 15 images), the fixable table records each fix and the version after it, the sandbox image is in the unfixed entries, and the KEV catalog was read again.
+- [features/release-process.md](features/release-process.md) section 4.1: new step 5, move the base image digests at each release (the snapshot does not update packages inside the Alpine and language base images).
+- [commands/probe-platform.md](commands/probe-platform.md): the sandbox and Go node images also have no pip or npm, so their capability records have no `tools` field.
+- [MASTER-TODO.md](MASTER-TODO.md) section 9: "Fix the fixable HIGH image findings before the first release" ticked.
+
+### Verification
+- Maintainer's PC (Windows, Docker Desktop), 2026-11-09 04:00 to 04:12 UTC, PR #83 head `ecdc148` on main `d8e2be9`, `APT_SNAPSHOT=20261109T000000Z`:
+  - static: `check-dockerfile-pins.py` 17 Dockerfiles, 0 violations; its 12 unit tests pass (Python 3.12).
+  - builds: all 17 images (15 release, node and sandbox images plus `gateway-dev` and `node-dev`) build.
+  - apt: in all 11 apt-based images the snapshot settings are gone (`CONFIG-RESTORED`) and the package list is written; apt is 3.2.1ubuntu0.1 (Ubuntu), 3.0.4 (Debian 13) and 2.6.2 (Debian 12), zlib1g in the Debian 13 images is 1:1.3.dfsg+really1.3.1-1+deb13u1.
+  - package managers: pip is gone and `import p2p_gateway` / `import p2pnode` work in the Python images; pip is gone in the sandbox and `venv`, `socket` and the runner are there; npm and npx are gone and `node --version` works in the TypeScript images and the Go node image.
+  - run: Go, Rust, C++, Python and TypeScript nodes through `deploy/compose.yml` with the smoke test, 32/32 each; the Go node with `--profile sandbox`, `GATEWAY_EXEC=all` and `SMOKE_SANDBOX=1`, 41/41 (including the 8 sandbox checks); the Python, Rust, TypeScript and Go gateways answer `/health`; the C++ runtime image runs `test_runtime` and `smoke`; the `stage` and `tools` images pass their library and tool checks.
+  - trivy 0.76.1 on 15 images: 0 fixable HIGH or CRITICAL findings (before: 2 per Ubuntu image, 9 per Python image, 12 per TypeScript image); the same 19 unfixed IDs; no CISA KEV match (catalog 2026.11.06, read again 04:20 UTC). Details in [files/image-vulnerability-review.md](files/image-vulnerability-review.md).
+  - cleanup: no container, image or volume of the run left behind.
+- Main `52019f6` (PR #82, test files and the test-tools image only) was merged in after the run; the merge touched no file this change tests.
+
 ## 2026-11-09 - Sandbox runner and `POST /v1/runs` (platform roadmap phase 3)
 
 ### Added
@@ -485,6 +967,36 @@ PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`siz
 - Four mutants each fail the test: no failover after a 5xx, a node that always counts as online, a scheduler that gives every node every model, and node B back with a new identity key. Five runner mutants each fail the runner tests.
 - Docker in the cloud container, Python nodes, images built offline from the same Dockerfiles and pinned base digests: all four phases pass (9/9, 6/6, 6/6, 5/5), and cleanup left no containers, volumes or env file. Not yet run: the other node languages and the PC.
 
+## 2026-11-08 - C++ runtime moved to `P2P-AI-Distributed/CPP`
+
+### Changed
+- The C++20 sharded-inference runtime (stage worker, head driver, mTLS transport, GGUF loader, fuzz targets, protocol
+  spec and its docs) moved from the legacy folder `distributed-ai-model-network/` to `P2P-AI-Distributed/CPP/`, a new
+  project folder in the `<Project>/<Language>/` layout ([MASTER-TODO.md](MASTER-TODO.md) section 13, R-063). The code
+  is unchanged; all 94 files are renames, so `git log --follow` keeps each file's history.
+- Every path to the old folder now points at the new one: `P2P-AI-Distributed/CPP/Dockerfile` (runtime test image) and
+  `deploy/Dockerfile.stage` (stage worker and head image), the `p2p-runtime-tests` build in `docker-compose.yml`, the CI
+  runtime job, Dependabot's Docker directory (base-image alerts keep covering the runtime image),
+  `scripts/{build,lint,test}-all.{sh,ps1}`, the Go gateway's plan-vector test and the vector file's regeneration note
+  (`protocol/examples/plan-v1.txt`; the vector data is unchanged), `.vscode/settings.json`, and the docs.
+- New `P2P-AI-Distributed/README.md` project page. README, STATUS, DECISIONS, REQUIREMENTS_TRACEABILITY R-063,
+  production-readiness and MASTER-TODO section 13 say the runtime has moved; only `p2p-ai-model-network/{protocol,cli,
+  database}` is still in a legacy folder.
+- History entries in this changelog and the security log, and the 2026-11 integration audit, keep the old path in their
+  text; links in them point at the new folder so they still resolve.
+
+### Verification
+- `go test ./internal/gateway -run TestPlan` in `P2P-AI-Gateways/Go` passes: the test reads the shared plan vector from
+  the new path and rebuilds the file byte for byte.
+- `docker compose -f docker-compose.yml --profile test config` resolves the runtime test image to
+  `P2P-AI-Distributed/CPP/Dockerfile`; `scripts/compose-hardening-check.py`: 42 passed, 0 failed; `bash -n` on the
+  changed shell scripts; no broken relative Markdown links.
+- Not run in the cloud: the C++ build itself, because CMake fetches zstd, lz4 and libsodium from GitHub archives, which
+  the cloud proxy refuses (403). The CMake files did not change. The PC run builds both runtime images
+  (`docker compose --profile test build p2p-runtime-tests`, then `run --rm p2p-runtime-tests`) and runs
+  `scripts/p2p.py docker-sharded`.
+- Docker run on the maintainer's PC for all of PR #86, 2026-11-09 04:25 to 04:36 UTC, on `6bda07b`: the runtime test image built from `P2P-AI-Distributed/CPP` and its tests exited 0 (ctest 19/19, 162 checks passed, 0 failed); `scripts/p2p.py docker-sharded` exit 0 (ctest 19/19, shard e2e 14/0, test_inference 61/0, test_sharded 115/0, model tests 2/0); `scripts/p2p.py docker-p2p --node-lang go --model llama3.2:1b` exit 0 with 233 PASS / 0 FAIL (smoke 31/31 twice, compose smoke 21/21, outage 8/8 and 19/19 twice, network isolation 14/14 and ingress 17/17 in all four phases). Projects and networks removed afterwards. The merges of main `05f85ca` (#87) and `69b19d6` (#85) after that head were checked in the cloud (Go race tests, conformance on Go, real-binary smoke 32/32, 37/37 with approval, 32/32 with a catalog).
+
 ## 2026-11-08 - Docker smoke test: streaming, /api/generate and dropped streams
 
 ### Added
@@ -519,7 +1031,7 @@ PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`siz
 ## 2026-11-08 - Runtime threat model reviewed against the code
 
 ### Changed
-- [distributed-ai-model-network/docs/THREAT-MODEL.md](../distributed-ai-model-network/docs/THREAT-MODEL.md): corrected three overclaims (TLS 1.3 at the client edge, an HSM for the plan-signing key, tamper-evident logs), added the on-path and local-user actors and an operator-files boundary, and replaced the unchecked checklist with a dated status, evidence and the open gaps. New Accepted Risks table. [MASTER-TODO.md](MASTER-TODO.md) section 10 item ticked; the runtime TODO's signature, transport and digest entries refreshed.
+- [distributed-ai-model-network/docs/THREAT-MODEL.md](../P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md): corrected three overclaims (TLS 1.3 at the client edge, an HSM for the plan-signing key, tamper-evident logs), added the on-path and local-user actors and an operator-files boundary, and replaced the unchecked checklist with a dated status, evidence and the open gaps. New Accepted Risks table. [MASTER-TODO.md](MASTER-TODO.md) section 10 item ticked; the runtime TODO's signature, transport and digest entries refreshed.
 
 ## 2026-11-08 - Sharded inference test: memory and process caps
 
@@ -533,7 +1045,7 @@ PR #44 taught the shared node-suite `OllamaHandler` three owner attributes (`siz
 ## 2026-11-08 - Distributed inference: the head learns why the tail refused
 
 ### Added
-- Signed Error frames in the head/tail stage protocol ([protocol-v0.2.md](../distributed-ai-model-network/protocol/protocol-v0.2.md) section 7). Once the tail has verified the head's signed Open, it signs its refusal code for that session, sequence and plan. `p2p_stage_head` then prints the reason, for example `session failed [PlanReplay]`, instead of only "tail rejected session". Forged, replayed or unsigned Error frames still end the session but are reported as `InvalidTransition`. Documented in [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the runtime's `features/sharded-inference.md`.
+- Signed Error frames in the head/tail stage protocol ([protocol-v0.2.md](../P2P-AI-Distributed/CPP/protocol/protocol-v0.2.md) section 7). Once the tail has verified the head's signed Open, it signs its refusal code for that session, sequence and plan. `p2p_stage_head` then prints the reason, for example `session failed [PlanReplay]`, instead of only "tail rejected session". Forged, replayed or unsigned Error frames still end the session but are reported as `InvalidTransition`. Documented in [commands/p2p-stage-head.md](commands/p2p-stage-head.md) and the runtime's `features/sharded-inference.md`.
 
 ### Changed
 - `scripts/p2p.py docker-sharded` (`deploy/sharded/shard_e2e.py`): the replay step also checks that the head names `PlanReplay`.
@@ -1564,7 +2076,6 @@ Planned capabilities are documented as future work. They do not change active ru
 ### Verification
 - Docker Compose core stack passed and gateway /health reported nodes_online 1.
 - test-all.ps1 passes through all component suites including Node C++ and Runtime C++ (8/8).
-
 
 ## 2026-11-02
 ### Changed

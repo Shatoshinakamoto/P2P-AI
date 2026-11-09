@@ -65,6 +65,17 @@ but a separate clone keeps your `.env` and volumes out of it).
    ([files/os-package-pinning.md](../files/os-package-pinning.md)):
    `python3 -I scripts/check-dockerfile-pins.py --bump-snapshot <YYYYmmdd>T000000Z`.
    The scan in 4.5 shows whether the date was recent enough.
+5. Move the base image digests (`FROM ...@sha256:`), by merging the open Dependabot digest PRs or
+   looking up the current digest of each pinned tag. The snapshot only updates packages from the
+   Debian and Ubuntu archives; packages inside the Alpine and language base images (for example
+   Alpine's `zlib`) change only when the digest moves. A digest change needs a scan and a
+   SECURITY-LOG note, like any base image change
+   ([files/image-vulnerability-review.md](../files/image-vulnerability-review.md)).
+   Dependabot's base-image PRs carry digest and patch updates only (`.github/dependabot.yml`
+   ignores major and minor tag lines). Moving a tag line (a new Node, Rust, Python, Alpine or
+   Ubuntu release) is the component owner's change, made with that component's tests, and is
+   not part of this step. The current digest of a tag can be read without pulling:
+   `docker buildx imagetools inspect <image>:<tag>` or the Docker Hub tags API.
 
 ### 4.2 G0: static and unit gates (what CI's `lint`, `component-*` and `security` jobs did)
 

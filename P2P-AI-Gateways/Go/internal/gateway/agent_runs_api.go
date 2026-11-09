@@ -1,20 +1,24 @@
-// agent_runs_api.go serves the agent run routes (slice E1; spec docs/GO_FILE_AGENT_HERMES_API.md
+// agent_runs_api.go serves the agent run routes (slices E1, E2 and E3; spec docs/GO_FILE_AGENT_HERMES_API.md
 // section 9; guide docs/features/agent-runs.md):
 //
-//	POST /v1/agents/runs               start a run                       202 (any key; project viewer)
+//	POST /v1/agents/runs               start a run                       202 (project viewer; editor for write tools)
 //	GET  /v1/agents/runs               the key's runs, newest first      (?limit=1..200)
 //	GET  /v1/agents/runs/{id}          state, counters, final answer
 //	GET  /v1/agents/runs/{id}/events   the event log as SSE, with Last-Event-ID or ?after= replay
 //	POST /v1/agents/runs/{id}/cancel   stop the run (and the node job it waits on)
 //	GET  /v1/agents/runs/{id}/tools    the run's tool policy and every call's outcome
+//	GET  /v1/agents/runs/{id}/approvals the write call waiting for a decision (the run's key only)
+//	POST /v1/agents/runs/{id}/approvals approve or reject it (agent_runs_approvals.go)
+//	GET  /v1/agents/runs/{id}/artifacts the files the run kept (the run's key only; agent_runs_artifacts.go)
 //
 // Inputs / trust boundaries: every route needs an API key; a run is visible to the key that
 // started it and to admin keys only. Request bodies are untrusted client input.
 //
 // SECURITY controls:
 //   - Deny by default: off unless GATEWAY_AGENT_RUNS is set; tools additionally need
-//     GATEWAY_WORKSPACE_TOOLS; only read tools may be named until approvals exist (slice E2)
-//     (CISA Secure by Design, NIST CM-7, AC-6).
+//     GATEWAY_WORKSPACE_TOOLS; write tools need the editor role and every write call an
+//     approval (slice E2); other tool kinds cannot be named (CISA Secure by Design, NIST
+//     CM-7, AC-6).
 //   - Object-level access: another key's run answers the same 404 as an unknown id
 //     (CWE-639, OWASP API1); the project role is checked at creation and at every step.
 //   - Input validation: allow-listed fields, types and ranges; roles system/user/assistant
@@ -57,8 +61,8 @@ const (
 	agentMaxRunTools = 16
 )
 
-// agentRunPathRe is /v1/agents/runs/{id}[/events|/cancel|/tools]; the id is checked by the store.
-var agentRunPathRe = regexp.MustCompile(`^/v1/agents/runs/([^/]{1,64})(/events|/cancel|/tools)?$`)
+// agentRunPathRe is /v1/agents/runs/{id}[/events|/cancel|/tools|/approvals|/artifacts]; the id is checked by the store.
+var agentRunPathRe = regexp.MustCompile(`^/v1/agents/runs/([^/]{1,64})(/events|/cancel|/tools|/approvals|/artifacts)?$`)
 
 // handleAgentRuns routes /v1/agents/runs and its sub-paths.
 func (g *Gateway) handleAgentRuns(w http.ResponseWriter, r *http.Request, ip string) *apiErr {
@@ -97,6 +101,15 @@ func (g *Gateway) handleAgentRuns(w http.ResponseWriter, r *http.Request, ip str
 		return g.streamAgentEvents(w, r, k, run)
 	case sub == "/tools" && m == http.MethodGet:
 		return g.agentRunTools(w, run)
+	case sub == "/approvals" && m == http.MethodGet:
+		return g.agentRunApprovals(w, r, k, run)
+	case sub == "/artifacts" && m == http.MethodGet:
+		return g.agentRunArtifacts(w, k, run)
+	case sub == "/approvals" && m == http.MethodPost:
+		if e := g.enforce(k); e != nil {
+			return e
+		}
+		return g.agentRunApprovals(w, r, k, run)
 	case sub == "/cancel" && m == http.MethodPost:
 		if e := g.enforce(k); e != nil {
 			return e
@@ -132,10 +145,11 @@ func (g *Gateway) handleAgentRuns(w http.ResponseWriter, r *http.Request, ip str
 
 // createAgentRun serves POST /v1/agents/runs.
 //
-// Body: {project_id, model, messages, tools?, max_steps?, timeout_s?, temperature?, max_tokens?}.
+// Body: {project_id, model, messages, tools?, max_steps?, timeout_s?, approval_timeout_s?,
+// keep_artifacts?, temperature?, max_tokens?}.
 //
 // SECURITY: allow-list of fields and value ranges (CWE-20); project access checked before
-// anything is stored (CWE-639); only read tools (AC-6; approvals come with slice E2).
+// anything is stored (CWE-639); write tools need the editor role (AC-3, AC-6).
 func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIKey) *apiErr {
 	body, e := g.readBody(w, r)
 	if e != nil {
@@ -144,7 +158,8 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 	bad := func(msg string) *apiErr { return newErr(400, msg, "invalid_request") }
 	for key := range body {
 		switch key {
-		case "project_id", "model", "messages", "tools", "max_steps", "timeout_s", "temperature", "max_tokens":
+		case "project_id", "model", "messages", "tools", "max_steps", "timeout_s", "approval_timeout_s", "keep_artifacts",
+			"temperature", "max_tokens":
 		default:
 			return bad("unknown field " + safeField(key))
 		}
@@ -153,7 +168,7 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 	if pid == "" {
 		return bad("project_id is required")
 	}
-	pr, _, err := g.projects.Get(k.ID, pid)
+	pr, role, err := g.projects.Get(k.ID, pid)
 	if err != nil {
 		return projectErr(err)
 	}
@@ -179,10 +194,38 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 	if e != nil {
 		return e
 	}
+	writes, writesFiles := false, false
+	for _, t := range tools {
+		writes = writes || t.Write
+		writesFiles = writesFiles || t.Name == "write_file"
+	}
+	// Runs that write files keep them as artifacts unless the request turns it off (slice E3).
+	keep := writesFiles
+	if v, present := body["keep_artifacts"]; present {
+		b, isBool := v.(bool)
+		switch {
+		case !isBool:
+			return bad("keep_artifacts must be true or false")
+		case b && !writesFiles:
+			return bad("keep_artifacts needs write_file in tools")
+		}
+		keep = b
+	}
+	// SECURITY: write tools only for keys that may change the project (AC-3); checked again
+	// before and after every approval.
+	if writes && !roleAtLeast(role, roleEditor) {
+		return projectErr(errForbiddenRole)
+	}
 	steps, okSteps := wholeIn(body, "max_steps", 1, agentMaxSteps, agentDefaultSteps)
 	timeout, okTimeout := wholeIn(body, "timeout_s", int(agentMinTimeout.Seconds()), int(agentMaxTimeout.Seconds()), int(agentDefaultTimeout.Seconds()))
 	maxTok, okTok := wholeIn(body, "max_tokens", 1, max(1, g.Cfg.MaxOutputTokens), 0)
+	minA, maxA := int(agentMinApprovalTimeout.Seconds()), int(agentMaxApprovalTimeout.Seconds())
+	approval, okApproval := wholeIn(body, "approval_timeout_s", minA, maxA, int(agentDefaultApprovalTimeout.Seconds()))
 	switch {
+	case !okApproval:
+		return bad(fmt.Sprintf("approval_timeout_s must be a whole number from %d to %d", minA, maxA))
+	case !writes && body["approval_timeout_s"] != nil:
+		return bad("approval_timeout_s needs a write tool in tools")
 	case !okSteps:
 		return bad(fmt.Sprintf("max_steps must be a whole number from 1 to %d", agentMaxSteps))
 	case !okTimeout:
@@ -206,6 +249,10 @@ func (g *Gateway) createAgentRun(w http.ResponseWriter, r *http.Request, k *APIK
 	}
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: k.ID, ProjectID: pr.ID, Model: model, Tools: names,
 		State: agentQueued, MaxSteps: steps, TimeoutS: timeout, Trust: trust.String(), CreatedAt: time.Now().Unix()}
+	if writes {
+		run.ApprovalTimeoutS = approval
+	}
+	run.KeepArtifacts = keep
 	if err := g.startAgentRun(run, &agentInput{messages: msgs, options: opts, tools: tools}); err != nil {
 		switch {
 		case errors.Is(err, errAgentKeyLimit):
@@ -281,8 +328,9 @@ func agentMessages(v any) ([]Map, string) {
 	return out, ""
 }
 
-// parseRunTools checks the tools field: unique names from the gateway's tool table, read
-// tools only, and workspace tools enabled when any is named.
+// parseRunTools checks the tools field: unique names from the gateway's tool table, tools of
+// a kind a model may call (modelToolKinds: the node's workspace toolkit and the gateway's own
+// toolkits), and workspace tools enabled when any is named.
 func (g *Gateway) parseRunTools(v any) ([]workspaceTool, []string, *apiErr) {
 	if v == nil {
 		return nil, []string{}, nil
@@ -298,10 +346,11 @@ func (g *Gateway) parseRunTools(v any) ([]workspaceTool, []string, *apiErr) {
 		if !toolNameRe.MatchString(name) || !known {
 			return nil, nil, newErr(400, "unknown tool "+safeField(name), "unknown_tool")
 		}
-		if t.Write || t.Kind != toolKindHost {
-			// SECURITY: write tools and other tool kinds (sandbox, exec) wait for the approval
-			// step of slice E2 (NIST AC-6, OWASP LLM06).
-			return nil, nil, newErr(400, "only read tools of the workspace toolkit can be used in agent runs for now", "tool_not_allowed")
+		if !modelToolKindOK(t.Kind) {
+			// SECURITY: other tool kinds (sandbox, exec) need their own policy before a model
+			// may call them (NIST AC-6, OWASP LLM06); modelToolKinds (tool_registry.go, ADR-019)
+			// names the kinds that have one.
+			return nil, nil, newErr(400, "only tools of the workspace toolkit and the gateway's own toolkits can be used in agent runs for now", "tool_not_allowed")
 		}
 		if seen[name] {
 			return nil, nil, newErr(400, "tool "+name+" is named twice", "invalid_request")
@@ -441,7 +490,11 @@ func (g *Gateway) agentRunTools(w http.ResponseWriter, run *agentRun) *apiErr {
 		if workspaceTools[name].Write {
 			access = "write"
 		}
-		policy = append(policy, Map{"name": name, "access": access, "approval": "auto"})
+		approval := "auto"
+		if access == "write" {
+			approval = "required"
+		}
+		policy = append(policy, Map{"name": name, "access": access, "approval": approval})
 	}
 	calls := []Map{}
 	byKey := map[string]Map{}
@@ -471,7 +524,7 @@ func (g *Gateway) agentRunTools(w http.ResponseWriter, run *agentRun) *apiErr {
 			calls = append(calls, c)
 		}
 		c["state"] = typ[5:]
-		for _, key := range []string{"code", "is_error", "bytes", "too_large"} {
+		for _, key := range []string{"code", "is_error", "bytes", "too_large", "approval_id", "approval", "artifact_id", "artifact_skipped"} {
 			if v, has := ev.Payload[key]; has {
 				c[key] = v
 			}

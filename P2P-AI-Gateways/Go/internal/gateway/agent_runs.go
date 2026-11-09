@@ -1,5 +1,6 @@
 // agent_runs.go keeps durable agent runs: the run records and their append-only event logs
-// (MASTER-TODO section 4, slice E1; design record docs/features/files-workspaces-agents-mcp-design.md
+// (MASTER-TODO section 4, slices E1, E2 (approvals, agent_runs_approvals.go) and E3 (artifacts,
+// agent_runs_artifacts.go); design record docs/features/files-workspaces-agents-mcp-design.md
 // decision D9; spec docs/GO_FILE_AGENT_HERMES_API.md section 9; guide docs/features/agent-runs.md).
 //
 // A run is a model working on a project for several steps: the gateway asks the model, runs
@@ -94,8 +95,8 @@ var agentRunIDRe = regexp.MustCompile(`^run_[0-9a-f]{32}$`)
 // agentEventTypes lists the event types this gateway writes (spec section 9 names).
 var agentEventTypes = map[string]bool{
 	"run.created": true, "run.queued": true, "inference.started": true, "inference.completed": true,
-	"tool.proposed": true, "tool.started": true, "tool.completed": true, "tool.failed": true,
-	"run.completed": true, "run.failed": true, "run.cancelled": true,
+	"tool.proposed": true, "tool.approval_required": true, "tool.started": true, "tool.completed": true, "tool.failed": true,
+	"artifact.created": true, "run.completed": true, "run.failed": true, "run.cancelled": true,
 }
 
 // agentRun is a run's record. The JSON form is the file on disk; view builds the API answer.
@@ -107,13 +108,17 @@ type agentRun struct {
 	Tools     []string `json:"tools"`
 	State     string   `json:"state"`
 	// Error is a fixed reason code when the run failed (never an error text).
-	Error            string `json:"error,omitempty"`
-	MaxSteps         int    `json:"max_steps"`
-	TimeoutS         int    `json:"timeout_s"`
-	Steps            int    `json:"steps"`
-	ToolCalls        int    `json:"tool_calls"`
-	PromptTokens     int    `json:"prompt_tokens"`
-	CompletionTokens int    `json:"completion_tokens"`
+	Error    string `json:"error,omitempty"`
+	MaxSteps int    `json:"max_steps"`
+	TimeoutS int    `json:"timeout_s"`
+	// ApprovalTimeoutS is how long a write call waits for a decision (runs with write tools).
+	ApprovalTimeoutS int `json:"approval_timeout_s,omitempty"`
+	// Pending is the write call waiting for a decision, if any (slice E2; no arguments here).
+	Pending          *agentPending `json:"pending_approval,omitempty"`
+	Steps            int           `json:"steps"`
+	ToolCalls        int           `json:"tool_calls"`
+	PromptTokens     int           `json:"prompt_tokens"`
+	CompletionTokens int           `json:"completion_tokens"`
 	// Result is the model's final answer (at most agentMaxResultBytes).
 	Result          string `json:"result,omitempty"`
 	ResultTruncated bool   `json:"result_truncated,omitempty"`
@@ -126,6 +131,11 @@ type agentRun struct {
 	// Trust is the node level the run needs (trust.go): the key's min_trust, raised by the
 	// start request's X-P2P-Trust. Every model call and tool call of the run uses at least it.
 	Trust string `json:"trust,omitempty"`
+	// KeepArtifacts: the files the run writes are kept as artifacts (slice E3; on by default
+	// for runs with write_file). Artifacts lists them (ids and workspace paths, never
+	// content); the list is replaced, never changed in place (addArtifact).
+	KeepArtifacts bool            `json:"keep_artifacts,omitempty"`
+	Artifacts     []agentArtifact `json:"artifacts,omitempty"`
 }
 
 func (r *agentRun) terminal() bool {
@@ -159,6 +169,16 @@ func (r *agentRun) view(withResult bool) Map {
 	if r.EventsDropped > 0 {
 		m["events_dropped"] = r.EventsDropped
 	}
+	if r.ApprovalTimeoutS > 0 {
+		m["approval_timeout_s"] = r.ApprovalTimeoutS
+	}
+	if r.Pending != nil && !r.terminal() {
+		p := *r.Pending
+		m["pending_approval"] = p
+	}
+	if r.KeepArtifacts {
+		m["keep_artifacts"], m["artifacts"] = true, len(r.Artifacts)
+	}
 	return m
 }
 
@@ -180,6 +200,8 @@ type agentEvent struct {
 type agentLive struct {
 	cancel context.CancelCauseFunc
 	events *os.File // the event log, open for appending
+	// approval is the write call waiting for a decision (agent_runs_approvals.go), or nil.
+	approval *agentApproval
 }
 
 // agentStore holds every stored run of this gateway.

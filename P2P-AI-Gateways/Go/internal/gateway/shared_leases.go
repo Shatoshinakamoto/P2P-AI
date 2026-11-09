@@ -69,6 +69,7 @@ return 1
 type Lease struct {
 	s       *SharedState
 	set, id string
+	what    string // for the renewal warning: "concurrency lease" or "memory reservation"
 	stop    chan struct{}
 	done    chan struct{}
 	once    sync.Once
@@ -95,7 +96,7 @@ func (s *SharedState) AcquireLease(scope, id string, limit int) (*Lease, bool, e
 	if got != 1 {
 		return nil, false, nil
 	}
-	l := &Lease{s: s, set: set, id: lid, stop: make(chan struct{}), done: make(chan struct{})}
+	l := &Lease{s: s, set: set, id: lid, what: "concurrency lease", stop: make(chan struct{}), done: make(chan struct{})}
 	go l.renew()
 	return l, true, nil
 }
@@ -121,7 +122,8 @@ func (l *Lease) renew() {
 				if err != nil {
 					reason = sanitizeRedisErr(err)
 				}
-				log.Printf("gateway: concurrency lease renewal failed (%s); the slot is freed after %s", reason, leaseTTL)
+				// No IDs, keys or model names in the line (CWE-532): only what kind of lease and why.
+				log.Printf("gateway: %s renewal failed (%s); it is freed after %s", l.what, reason, leaseTTL)
 			}
 		}
 	}

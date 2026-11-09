@@ -2,7 +2,7 @@
 # SECURITY: APT packages come from the Ubuntu archive snapshot of this date, so every build of this
 # Dockerfile installs the same versions (deploy/apt-install-pinned.sh, docs/files/os-package-pinning.md;
 # NIST CM-2, SLSA). Bump it at every release (scripts/check-dockerfile-pins.py --bump-snapshot).
-ARG APT_SNAPSHOT=20261107T000000Z
+ARG APT_SNAPSHOT=20261109T000000Z
 FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c AS build
 ARG APT_SNAPSHOT
 ENV DEBIAN_FRONTEND=noninteractive
@@ -11,7 +11,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
 # digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
 RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
-    --mount=type=bind,from=alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    --mount=type=bind,from=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh cmake ninja-build g++ ca-certificates libssl-dev
 WORKDIR /src
 COPY P2P-AI-Nodes/CPP/ ./
@@ -24,7 +24,7 @@ ARG APT_SNAPSHOT
 # snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates yet: the CA bundle of the
 # digest-pinned Alpine image verifies TLS for this one step (TLS verification stays on).
 RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
-    --mount=type=bind,from=alpine:3.24@sha256:be2656061b536c1883c4034790e21d0a09c5aaaf51968b89368a3c0371ea2c9a,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    --mount=type=bind,from=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
     APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh libstdc++6 libgcc-s1 zlib1g libssl3 ca-certificates
 RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
 WORKDIR /app

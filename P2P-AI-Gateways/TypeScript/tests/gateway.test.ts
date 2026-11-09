@@ -11,13 +11,15 @@ import { tmpdir } from "node:os";
 import { configFromEnv, defaultConfig, parseClusters, validateConfig, ConfigError, Config } from "../src/config.js";
 import { AuthFailTracker, KeyStore, RateLimiter, TokenBucket, checkEndpoint, compressMessages, filterToolCalls, meetsTrust, modelVramGb, parseTrust, signRequest, stricterTrust, validateTools } from "../src/core.js";
 import { Gateway } from "../src/server.js";
-import { MAX_ERROR_CODES, Metrics, classifyRoute, formatFloat, statusClass } from "../src/metrics.js";
+import { LAT_DISPATCH, LAT_NODE_LOAD, LAT_TOKEN_RATE, MAX_ERROR_CODES, MAX_LATENCY_SERIES, Metrics, classifyRoute, formatFloat, statusClass } from "../src/metrics.js";
 
 const ADMIN = "admin-key-0123456789abcdef", ENROLL = "enroll-token-0123456789", SIGN = "sign-key-for-tests";
 
 // ---------------------------------------------------------------- mock node
 class MockNode {
   server!: http.Server; port = 0; fail = false; hits = 0; badSig = 0; lastBody: any = null; lastGzip = false;
+  /** Ollama duration fields (nanoseconds) merged into every final answer, for the latency metrics tests. */
+  timings: Record<string, unknown> = {};
   async start(): Promise<string> {
     this.server = http.createServer((req, res) => {
       const chunks: Buffer[] = [];
@@ -41,11 +43,11 @@ class MockNode {
         if (b.stream) {
           res.writeHead(200, { "Content-Type": "application/x-ndjson" });
           for (const w of content.split(" ")) res.write(JSON.stringify({ message: { role: "assistant", content: w + " " }, done: false }) + "\n");
-          res.end(JSON.stringify({ message: { role: "assistant", content: "" }, done: true, prompt_eval_count: 10, eval_count: 5 }) + "\n");
+          res.end(JSON.stringify({ message: { role: "assistant", content: "" }, done: true, prompt_eval_count: 10, eval_count: 5, ...this.timings }) + "\n");
           return;
         }
         res.writeHead(200, { "Content-Type": "application/json" });
-        res.end(JSON.stringify({ message: { role: "assistant", content, ...(tool_calls ? { tool_calls } : {}) }, done: true, prompt_eval_count: 10, eval_count: 5 }));
+        res.end(JSON.stringify({ message: { role: "assistant", content, ...(tool_calls ? { tool_calls } : {}) }, done: true, prompt_eval_count: 10, eval_count: 5, ...this.timings }));
       });
     });
     await new Promise<void>((r) => this.server.listen(0, "127.0.0.1", r));
@@ -300,7 +302,10 @@ test("distributed cluster, status and rebalance", async () => {
 const METRICS = "metrics-token-0123456789";
 const METRIC_FAMILIES = ["p2p_gateway_http_requests_total", "p2p_gateway_http_request_duration_seconds", "p2p_gateway_errors_total",
   "p2p_gateway_auth_failures_total", "p2p_gateway_inflight_requests", "p2p_gateway_nodes", "p2p_gateway_shared_state_enabled",
-  "p2p_gateway_build_info", "p2p_gateway_start_time_seconds"];
+  "p2p_gateway_build_info", "p2p_gateway_start_time_seconds",
+  // Latency stage 0 (docs/latency-roadmap.md), same names as the Go gateway.
+  "p2p_gateway_inference_dispatch_seconds", "p2p_gateway_time_to_first_token_seconds", "p2p_gateway_node_first_chunk_seconds",
+  "p2p_gateway_node_load_seconds", "p2p_gateway_node_prompt_eval_seconds", "p2p_gateway_generation_tokens_per_second"];
 
 test("metrics: fixed route classes, status classes, bounded error codes (CWE-400)", () => {
   const cases: Record<string, string> = { "/v1/chat/completions": "inference", "/api/generate": "inference", "/api/tags": "models",
@@ -368,6 +373,51 @@ test("metrics: counts requests, never request data (CWE-200)", async () => {
     assert.ok(out.includes("p2p_gateway_inflight_requests 0\n"));
     for (const leak of [secret, "missing-model", ADMIN, ENROLL, METRICS, String(n.port), "/no/such/path", "n1"]) assert.ok(!out.includes(leak), leak);
   } finally { await done(e); }
+});
+
+test("metrics: latency histograms; node-reported values out of range are ignored (CWE-20)", async () => {
+  const e = await setup({ metricsToken: METRICS });
+  try {
+    const n = await addNode(e, "n1", 24); // 24 GB: cluster "mid"
+    n.timings = { load_duration: 2e8, prompt_eval_duration: 1e8, eval_duration: 5e8 }; // 5 tokens in 0.5 s
+    assert.equal((await call(e, "POST", "/v1/chat/completions", ADMIN, chat("two words"))).status, 200);
+    assert.equal((await call(e, "POST", "/v1/chat/completions", ADMIN, chat("two words", { stream: true }))).status, 200);
+    let out = (await call(e, "GET", "/metrics", METRICS)).text;
+    for (const line of ["p2p_gateway_inference_dispatch_seconds_count 2\n",
+      'p2p_gateway_time_to_first_token_seconds_count{cluster="mid"} 1\n',
+      'p2p_gateway_node_first_chunk_seconds_count{cluster="mid"} 1\n',
+      'p2p_gateway_node_load_seconds_count{cluster="mid"} 2\n',
+      'p2p_gateway_node_load_seconds_sum{cluster="mid"} 0.4\n',
+      'p2p_gateway_node_prompt_eval_seconds_sum{cluster="mid"} 0.2\n',
+      'p2p_gateway_generation_tokens_per_second_sum{cluster="mid"} 20\n',
+      'p2p_gateway_generation_tokens_per_second_bucket{cluster="mid",le="5"} 0\n',
+      'p2p_gateway_generation_tokens_per_second_bucket{cluster="mid",le="10"} 2\n']) assert.ok(out.includes(line), line);
+    // SECURITY: node-reported numbers are untrusted: negative, non-numeric, too long or too fast are ignored.
+    for (const bad of [{ load_duration: -5, prompt_eval_duration: "soon", eval_duration: 1e30 }, { eval_duration: 1 }]) {
+      n.timings = bad;
+      assert.equal((await call(e, "POST", "/v1/chat/completions", ADMIN, chat("bad stats"))).status, 200);
+    }
+    out = (await call(e, "GET", "/metrics", METRICS)).text;
+    assert.ok(out.includes('p2p_gateway_node_load_seconds_count{cluster="mid"} 2\n'));
+    assert.ok(out.includes('p2p_gateway_node_prompt_eval_seconds_count{cluster="mid"} 2\n'));
+    assert.ok(out.includes('p2p_gateway_generation_tokens_per_second_count{cluster="mid"} 2\n'));
+    assert.ok(out.includes("p2p_gateway_inference_dispatch_seconds_count 4\n"));
+    for (const leak of ["two words", "bad stats", "n1"]) assert.ok(!out.includes(leak), leak);
+  } finally { await done(e); }
+});
+
+test("metrics: latency samples are bounded (CWE-400)", () => {
+  const m = new Metrics();
+  for (const v of [-1, NaN, Infinity]) m.observeLatency(LAT_DISPATCH, "", v);
+  assert.equal(m.latency.size, 0);
+  for (let i = 0; i < MAX_LATENCY_SERIES + 10; i++) m.observeLatency(LAT_NODE_LOAD, `c${i}`, 1);
+  assert.equal(m.latency.size, MAX_LATENCY_SERIES);
+  m.observeLatency(LAT_TOKEN_RATE, "", 15);
+  assert.ok(!m.latency.has(`${LAT_TOKEN_RATE}|`));
+  const m2 = new Metrics(); m2.observeLatency(LAT_TOKEN_RATE, "edge", 15);
+  const out = m2.render({ inflight: 0, nodesOnline: 0, nodesTotal: 0, sharedState: false, version: "1", startTimeMs: 0 });
+  assert.ok(out.includes('p2p_gateway_generation_tokens_per_second_bucket{cluster="edge",le="10"} 0\n'));
+  assert.ok(out.includes('p2p_gateway_generation_tokens_per_second_bucket{cluster="edge",le="20"} 1\n'));
 });
 
 // ---------------------------------------------------------------- trust levels (docs/public-network.md section 2)

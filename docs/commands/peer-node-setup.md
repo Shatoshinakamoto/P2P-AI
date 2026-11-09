@@ -53,6 +53,8 @@ Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker
 | `--pin` | `-Pin` | hex | none | 64 hex (colons allowed) | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. |
 | `--gpus` | `-Gpus` | list | detected (usually none in a container) | `none` or `vendor:model:vram_gb[,...]` | GPUs reported to the gateway, for example `nvidia:RTX 4090:24`. |
 | `--nvidia` | `-Nvidia` | flag | off | | Adds `compose.gpu.yml`, which gives Ollama the NVIDIA GPU. Needs the NVIDIA Container Toolkit (Linux) or Docker Desktop GPU support (WSL 2). Use it with `--gpus`. |
+| `--sandbox` | `-Sandbox` | name | off | `base`, `dev-core-debian12`, `dev-core-ubi9` | Also runs the sandbox runner, so a gateway with `GATEWAY_EXEC` on can run signed code jobs here ([sandbox-runner.md](../features/sandbox-runner.md)). Writes `COMPOSE_PROFILES=sandbox`, `P2P_NODE_SANDBOX_SOCKET`, `SANDBOX_TOOLKIT` and `P2P_SANDBOX_IMAGE`. Go node only (any other `--lang` is exit 2). `base` has `sh`, coreutils and Python; `dev-core-*` add git, gcc/g++/make, Python with pytest and Node.js. |
+| `--sandbox-image` | `-SandboxImage` | image | build locally | `name[:tag][@sha256:<64 hex>]` | Use a published runner image. Needs `--sandbox`; required when `--image` is given (nothing is built then). Warns when it is not pinned by digest. |
 | `--cpu-cores` | `-CpuCores` | integer | detected | 1-4096 | CPU cores reported to the gateway. |
 | `--ram-gb` | `-RamGb` | number | detected | above 0, 2 decimals | RAM in GiB reported to the gateway. |
 | `--compose-file` | `-ComposeFile` | file name | none | `*.yml` in `deploy/peer-node/`, no path | Extra Compose override, added to `COMPOSE_FILE` (repeatable). Used by the TLS attach test. |
@@ -68,6 +70,7 @@ Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker
 * `--ca-file` trusts that CA for this gateway connection. Use the CA the operator gave you, never one from an untrusted source.
 * `--image` without a digest can change under you when the tag is re-pushed.
 * `--compose-file` changes what runs. The script accepts only a plain file name inside `deploy/peer-node/` (CWE-22). Do not add overrides you did not review; the shipped `compose.tls-test.yml` is for tests only.
+* `--sandbox` lets the gateway run code on this machine, inside the runner container only: no network, its own non-root user, read-only root, no capabilities, memory, CPU and process limits, and only jobs the gateway signed. Leave it off unless you want to offer that. Without it the node refuses every code job.
 * There is **no option to switch TLS verification off**.
 
 ## Files written
@@ -107,6 +110,13 @@ Basic, a gateway with a public (Let's Encrypt or similar) certificate:
 ```bash
 deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
     --pubkey 3f1c...9a2e --token-file ~/Downloads/enroll_token
+```
+
+Offering code jobs as well, with the dev-core toolkit (Go node):
+
+```bash
+deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
+    --pubkey 3f1c...9a2e --token-file ~/Downloads/enroll_token --sandbox dev-core-debian12
 ```
 
 A GPU machine, a private CA and a pin:
@@ -156,6 +166,8 @@ TLS 1.2 is the minimum for the check: `curl --tlsv1.2` in `setup.sh`, `SslProtoc
 * `shellcheck` 0.11.0: clean.
 * `scripts/peer-node-tls-test.sh` on Linux Docker Engine 29.9.2 runs `setup.sh` against the real gateway Compose file with TLS: refuses `http://`, a wrong key, a wrong pin and a token argument; sets up and starts the node; `secrets/` is 0700 and the token is not in `.env`. See [peer-node-tls-test.md](peer-node-tls-test.md).
 * `setup.ps1` on Windows 11, in Windows PowerShell 5.1 and PowerShell 7, against an https stand-in for the identity endpoint with a test CA: 15/15 checks each (http, token argument, bad GPU value and override path refused; unknown CA, host name mismatch, wrong key, wrong id and wrong pin refused; valid run writes the files; existing `.env` kept; token UTF-8 without BOM with LF; `secrets` ACL has one rule and no inheritance; token not in `.env`; `docker compose config` reads the written `.env` with the GPU override). The full start on Windows (model download and containers) was not run in this test.
+
+* `--sandbox` (2026-11-08, cloud Linux container): `setup.sh --no-start --no-gateway-check -y` with `--sandbox dev-core-debian12` writes the four sandbox lines and `docker compose config --services` then lists `sandbox`; without `--sandbox` the lines are commented out and only `ollama` and `p2p-node` are listed; `--sandbox evil` and `--sandbox base --lang rust` exit 2. `scripts/peer-node-tls-test.sh --sandbox` then ran `setup.sh --sandbox base` against a TLS gateway: the runner started, had only loopback, and the smoke's sandbox checks passed (38/38). `setup.ps1 -Sandbox` was not run (no PowerShell in that container).
 
 ## Troubleshooting
 

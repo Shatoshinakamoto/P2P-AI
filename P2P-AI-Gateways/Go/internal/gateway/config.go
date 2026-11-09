@@ -104,6 +104,10 @@ type Config struct {
 	// AgentRuns (GATEWAY_AGENT_RUNS, default false; agent_runs.go, docs/features/agent-runs.md)
 	// turns on durable agent runs (/v1/agents/runs). Tools in a run also need WorkspaceTools.
 	AgentRuns bool
+	// MCPEndpoint (GATEWAY_MCP_ENDPOINT, default false; mcp_endpoint.go,
+	// docs/features/remote-mcp-endpoint.md) turns on the remote MCP endpoint
+	// /v1/projects/{id}/mcp for MCP clients such as Hermes. Needs WorkspaceTools.
+	MCPEndpoint bool
 
 	// ZIP exports (artifacts_api.go, docs/features/artifacts-and-exports.md).
 	// ExportTTLSec (GATEWAY_EXPORT_TTL_SEC, default 604800 = 7 days) is how long an export
@@ -139,12 +143,23 @@ type Config struct {
 	RunMaxRequestBytes int64
 	RunMaxResultBytes  int64
 	RunMaxConcurrent   int
+	// RunProbe (GATEWAY_RUN_PROBE: "on" default, "off") runs a toolchain probe job on each new
+	// sandbox record (probe.go). While on, runs with requirements go only to runners whose probe
+	// confirmed them; "off" matches the self-reported record instead.
+	RunProbe string
 	// Scheduler knobs (scheduler.go). ModelIdleTTLSec (GATEWAY_MODEL_IDLE_TTL_SEC, default 900,
 	// 0 = never) unloads models idle that long; NodeQuarantineSec (GATEWAY_NODE_QUARANTINE_SEC,
 	// default 30) is how long a node is skipped after 3 failures in a row; NodeMaxInflight
 	// (GATEWAY_NODE_MAX_INFLIGHT, default 0 = no cap) caps concurrent requests per node.
 	ModelIdleTTLSec, NodeQuarantineSec float64
 	NodeMaxInflight                    int
+	// Context memory (KV cache) a long-context request needs on top of the model estimate
+	// (scheduler.go KVExtraGB). DefaultContextTokens (GATEWAY_DEFAULT_CONTEXT_TOKENS, default
+	// 4096, 256..131072) is the context the model estimates already cover; a request asking for
+	// more num_ctx reserves KVCacheRatio (GATEWAY_KV_CACHE_RATIO, default 0.025, 0..1, 0 = off)
+	// GB per 1,000 extra tokens per GB of model estimate while it runs.
+	KVCacheRatio         float64
+	DefaultContextTokens int
 	// ModelCatalogFile (GATEWAY_MODEL_CATALOG_FILE, optional) is the operator's model allow-list
 	// with pinned sha256 digests and allowed registry hosts (models_catalog.go). Empty = off.
 	// ModelAutoProvision (GATEWAY_MODEL_AUTO_PROVISION, default false, needs the catalog and
@@ -168,8 +183,8 @@ func DefaultConfig() Config {
 		UploadMaxFileBytes: 1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
-		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4,
-		ModelIdleTTLSec: 900, NodeQuarantineSec: 30,
+		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4, RunProbe: "on",
+		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 	}
 }
@@ -341,11 +356,16 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.AgentRuns = true
 	}
+	switch strings.ToLower(g("MCP_ENDPOINT", "false")) {
+	case "1", "true", "yes", "on":
+		c.MCPEndpoint = true
+	}
 	c.PlanKeyFile = strings.TrimSpace(g("PLAN_KEY_FILE", ""))
 	c.Exec = strings.ToLower(strings.TrimSpace(g("EXEC", c.Exec)))
 	c.RunMaxRequestBytes = int64(num("RUN_MAX_REQUEST_BYTES", float64(c.RunMaxRequestBytes)))
 	c.RunMaxResultBytes = int64(num("RUN_MAX_RESULT_BYTES", float64(c.RunMaxResultBytes)))
 	c.RunMaxConcurrent = int(num("RUN_MAX_CONCURRENT", float64(c.RunMaxConcurrent)))
+	c.RunProbe = strings.ToLower(strings.TrimSpace(g("RUN_PROBE", c.RunProbe)))
 	for _, p := range strings.Split(g("NODE_ALLOWED_PEERS", ""), ",") {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
 			c.NodeAllowedPeers = append(c.NodeAllowedPeers, p)
@@ -373,6 +393,8 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.ModelIdleTTLSec = num("MODEL_IDLE_TTL_SEC", c.ModelIdleTTLSec)
 	c.NodeQuarantineSec = num("NODE_QUARANTINE_SEC", c.NodeQuarantineSec)
 	c.NodeMaxInflight = int(num("NODE_MAX_INFLIGHT", float64(c.NodeMaxInflight)))
+	c.KVCacheRatio = num("KV_CACHE_RATIO", c.KVCacheRatio)
+	c.DefaultContextTokens = int(num("DEFAULT_CONTEXT_TOKENS", float64(c.DefaultContextTokens)))
 	c.ModelCatalogFile = strings.TrimSpace(g("MODEL_CATALOG_FILE", ""))
 	switch strings.ToLower(strings.TrimSpace(g("MODEL_AUTO_PROVISION", "false"))) {
 	case "1", "true", "yes", "on":
@@ -450,6 +472,10 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_NODE_QUARANTINE_SEC must be 1..86400")
 	case c.NodeMaxInflight < 0 || c.NodeMaxInflight > 100000:
 		return errors.New("GATEWAY_NODE_MAX_INFLIGHT must be 0..100000")
+	case !(c.KVCacheRatio >= 0 && c.KVCacheRatio <= 1): // also refuses NaN
+		return errors.New("GATEWAY_KV_CACHE_RATIO must be 0..1")
+	case c.DefaultContextTokens < 256 || c.DefaultContextTokens > maxNumCtx:
+		return errors.New("GATEWAY_DEFAULT_CONTEXT_TOKENS must be 256..131072")
 	// SECURITY: provisioning without an allow-list would let any tag be loaded (CWE-494).
 	case c.ModelAutoProvision && c.ModelCatalogFile == "":
 		return errors.New("GATEWAY_MODEL_AUTO_PROVISION requires GATEWAY_MODEL_CATALOG_FILE")
@@ -487,6 +513,10 @@ func (c *Config) validateRules() error {
 	}
 	if c.WorkspaceTools && !c.WorkspaceSync {
 		return errors.New("GATEWAY_WORKSPACE_TOOLS needs GATEWAY_WORKSPACE_SYNC")
+	}
+	if c.MCPEndpoint && !c.WorkspaceTools {
+		// SECURITY: fail closed at start-up rather than offering an endpoint with no tools.
+		return errors.New("GATEWAY_MCP_ENDPOINT needs GATEWAY_WORKSPACE_TOOLS")
 	}
 	for _, p := range c.NodeAllowedPeers {
 		if !peerIDRe.MatchString(p) {

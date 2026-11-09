@@ -9,7 +9,8 @@ import { Executor } from "./executor.js";
 import { SHUTDOWN_GRACE_S, TERMINAL_EVENTS, jittered, nextBackoff, sendWithRetry } from "./lifecycle.js";
 import { Http, HttpError } from "./http.js";
 import { DEFAULT_CATALOG, cpuUtilPct, defaultBackend, detect, memFreeBytes, queryGpus, ramStatus, selectModels, type Hardware } from "./models.js";
-import { OllamaClient, type OllamaLike } from "./ollama.js";
+import { OllamaClient, type OllamaLike, type Tag } from "./ollama.js";
+import { EXCEEDED, FAILED, PullQuota, quotaBytes, resultOf, usedBytes } from "./pull_quota.js";
 import { authorize, type Policy } from "./policy.js";
 
 const GB = 2 ** 30;
@@ -36,6 +37,9 @@ export class Node {
     this.verifier = new EnvelopeVerifier(cfg.gateway_id, Buffer.from(cfg.gateway_public_key_hex, "hex"));
     this.hw = detect(cfg.hardware);
     this.executor = new Executor(cfg, this.ollama, (j, e) => this.postEvent(j, e));
+    if (cfg.allow_pull && quotaBytes(cfg.max_model_disk_gb) === 0)
+      // NODE-SPEC section 4.1: without a quota every pull is refused; say so once instead of failing silently.
+      console.error("warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set");
   }
 
   private auth() { return { Authorization: "Bearer " + this.token }; }
@@ -171,19 +175,45 @@ export class Node {
     const p = this.modelLock.then(fn); this.modelLock = p.then(() => {}, () => {}); return p;
   }
 
-  private async load(cid: string, model: any, tags: { name: string; digest: string }[]) {
+  private async load(cid: string, model: any, tags: Tag[]) {
     const digest = model.digest as string; const name = String(model.name ?? "");
     await this.withLock(async () => {
       let local = tags.find((t) => t.digest === digest);
       if (!local) {
         if (!(this.cfg.allow_pull && name)) return this.result(cid, false, "invalid_argument", "model not installed");
-        await this.ollama.pull(name);
-        local = (await this.ollama.tags()).find((t) => t.name === name);
+        const [verdict, after] = await this.pull(name, tags);
+        if (verdict) { const [code, msg] = resultOf(verdict); return this.result(cid, false, code, msg); }
+        local = after.find((t) => t.name === name);
         if (!local || local.digest !== digest) return this.result(cid, false, "invalid_argument", "digest mismatch"); // SECURITY: CWE-494
       }
       await this.ollama.load(local.name);
       await this.result(cid, true, undefined, "", { capabilities: await this.capabilities() });
     });
+  }
+
+  /**
+   * Pull `name` within the model disk quota (NODE-SPEC section 4.1). The caller holds the model lock.
+   * @param tags `/api/tags` before the pull. Returns [verdict, tags after the pull]; verdict "" means the pull finished
+   *   inside the quota. Security: refuses without a quota, stops the download (leaving the stream closes it) as soon as
+   *   the announced layer sizes would cross the quota, and deletes a finished model that still leaves the installed
+   *   models above it (CWE-400, CWE-770).
+   */
+  private async pull(name: string, tags: Tag[]): Promise<[string, Tag[]]> {
+    const q = new PullQuota(quotaBytes(this.cfg.max_model_disk_gb), usedBytes(tags.map((t) => t.size)));
+    let verdict = q.start();
+    if (verdict) return [verdict, tags];
+    try {
+      for await (const ev of this.ollama.pullStream(name)) {
+        verdict = q.feed(ev);
+        if (verdict) break; // leaving the loop closes the stream, which cancels the download
+      }
+    } catch { console.error("model pull failed"); return [FAILED, tags]; }
+    if (verdict) return [verdict, tags];
+    let after: Tag[];
+    try { after = await this.ollama.tags(); } catch { return [FAILED, tags]; }
+    verdict = q.finish(usedBytes(after.map((t) => t.size)));
+    if (verdict === EXCEEDED) { try { await this.ollama.delete(name); } catch { console.error("could not delete a pulled model that exceeds the disk quota"); } }
+    return [verdict, after];
   }
 
   async reconcile() {

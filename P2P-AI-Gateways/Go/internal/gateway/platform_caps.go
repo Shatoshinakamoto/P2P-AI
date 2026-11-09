@@ -36,9 +36,11 @@ import (
 )
 
 const (
-	platformVersion   = 1
-	maxToolchains     = 32
-	maxToolsPerChain  = 16
+	platformVersion  = 1
+	maxToolchains    = 32
+	maxToolsPerChain = 16
+	// maxMCPToolkits bounds the mcp_toolkits list (ADR-019, CWE-770).
+	maxMCPToolkits    = 16
 	maxReqLanguages   = 8
 	maxReqTools       = 16
 	maxVersionParts   = 4
@@ -88,7 +90,10 @@ type PlatformCaps struct {
 	NodeLanguage string         `json:"node_language,omitempty"`
 	Toolchains   []Toolchain    `json:"toolchains"`
 	MCPToolkit   *PlatformImage `json:"mcp_toolkit,omitempty"` // name + version (in Tag)
-	Verification string         `json:"verification"`
+	// MCPToolkits lists every bundled toolkit (ADR-019; docs/files/mcp-toolkits.md), name + version
+	// (in Tag). MCPToolkit is kept for older readers and is always one of them.
+	MCPToolkits  []PlatformImage `json:"mcp_toolkits,omitempty"`
+	Verification string          `json:"verification"`
 }
 
 var platOSFamilies = map[string]bool{"linux": true, "windows": true, "darwin": true, "freebsd": true}
@@ -178,6 +183,42 @@ func ParsePlatform(v any) (*PlatformCaps, error) {
 		}
 		out.MCPToolkit = tk
 	}
+	if l, present := m["mcp_toolkits"]; present && l != nil {
+		list, isList := l.([]any)
+		// SECURITY: bounded list, allow-listed names and versions, no duplicates (CWE-20, CWE-770).
+		if !isList || len(list) > maxMCPToolkits {
+			return nil, fmt.Errorf("mcp_toolkits must be a list of at most %d", maxMCPToolkits)
+		}
+		seen := map[string]bool{}
+		for i, x := range list {
+			tm, isMap := x.(Map)
+			if !isMap {
+				return nil, fmt.Errorf("mcp_toolkits[%d] must be an object", i)
+			}
+			var tk PlatformImage
+			if tk.Name, good = strField(tm, "name", platWordRe, true); !good {
+				return nil, fmt.Errorf("mcp_toolkits[%d].name is invalid", i)
+			}
+			if tk.Tag, good = strField(tm, "version", platVersionRe, true); !good {
+				return nil, fmt.Errorf("mcp_toolkits[%d].version is invalid", i)
+			}
+			if seen[tk.Name] {
+				return nil, fmt.Errorf("mcp_toolkits[%d] repeats a name", i)
+			}
+			seen[tk.Name] = true
+			out.MCPToolkits = append(out.MCPToolkits, tk)
+		}
+	}
+	// Both spellings describe the same toolkits: a record with only the list gets the first entry
+	// as mcp_toolkit for older readers, and a record with only mcp_toolkit gets a one-entry list.
+	// A single toolkit that the list leaves out is added to it, so Meets checks one list.
+	switch {
+	case out.MCPToolkit == nil && len(out.MCPToolkits) > 0:
+		first := out.MCPToolkits[0]
+		out.MCPToolkit = &first
+	case out.MCPToolkit != nil && !out.hasToolkit(out.MCPToolkit.Name):
+		out.MCPToolkits = append(out.MCPToolkits, *out.MCPToolkit)
+	}
 	if tcs, present := m["toolchains"]; present && tcs != nil {
 		l, isList := tcs.([]any)
 		// SECURITY: bounded list (CWE-770).
@@ -216,6 +257,20 @@ func ParsePlatform(v any) (*PlatformCaps, error) {
 		}
 	}
 	return out, nil
+}
+
+// hasToolkit reports whether the record lists the toolkit name (in mcp_toolkits, which after
+// ParsePlatform also holds mcp_toolkit). A nil record lists nothing.
+func (p *PlatformCaps) hasToolkit(name string) bool {
+	if p == nil {
+		return false
+	}
+	for _, tk := range p.MCPToolkits {
+		if tk.Name == name {
+			return true
+		}
+	}
+	return false
 }
 
 // langConstraint is one parsed "language[op version]" requirement.
@@ -380,7 +435,7 @@ func (r *Requirements) Meets(p *PlatformCaps) bool {
 		(r.Arch != "" && p.OS.Arch != r.Arch) {
 		return false
 	}
-	if r.Toolkit != "" && (p.MCPToolkit == nil || p.MCPToolkit.Name != r.Toolkit) {
+	if r.Toolkit != "" && !p.hasToolkit(r.Toolkit) {
 		return false
 	}
 	for _, c := range r.Languages {

@@ -14,7 +14,7 @@ The language-neutral contract is [`SPEC.md`](SPEC.md). Each implementation is co
 | [`Go/`](Go/README.md) | stdlib | `go test -race ./...` |
 | [`Rust/`](Rust/README.md) | axum/tokio | `cargo test` |
 
-All four must also pass the **conformance suite** in [`conformance/`](conformance/): the same 118 requests against each
+All four must also pass the **conformance suite** in [`conformance/`](conformance/): the same 129 requests against each
 gateway on loopback with a mock node (`python3 conformance/run.py`; see
 [docs/features/gateway-conformance.md](../docs/features/gateway-conformance.md)). A difference between the
 gateways is a failing case, not a footnote.
@@ -52,4 +52,4 @@ All four were verified against mock nodes; Python and Rust (non-stream) were als
 - [`docs/GUI-PLAN.md`](docs/GUI-PLAN.md), [`docs/LATENCY-SECURITY.md`](docs/LATENCY-SECURITY.md)
 - [`docs/TLS.md`](docs/TLS.md), [`docs/CHANGELOG.md`](docs/CHANGELOG.md), [`docs/SECURITY-LOG.md`](docs/SECURITY-LOG.md)
 
-Protocol dirs (`distributed-ai-model-network/protocol`, `p2p-ai-model-network/protocol`) are unmodified. The Go gateway signs execution plans with Ed25519 ([docs/features/gateway-plan-signing.md](../docs/features/gateway-plan-signing.md)); gRPC between gateway and workers is a roadmap item.
+Protocol dirs (`P2P-AI-Distributed/CPP/protocol`, `p2p-ai-model-network/protocol`) are unmodified. The Go gateway signs execution plans with Ed25519 ([docs/features/gateway-plan-signing.md](../docs/features/gateway-plan-signing.md)); gRPC between gateway and workers is a roadmap item.

@@ -213,10 +213,16 @@ services:
       GATEWAY_WORKSPACE_SYNC: ${GATEWAY_WORKSPACE_SYNC:-false}
       GATEWAY_WORKSPACE_TOOLS: ${GATEWAY_WORKSPACE_TOOLS:-false}
       # Durable agent runs (/v1/agents/runs; Go gateway only; off by default): a model works on a
-      # project for several steps with the read workspace tools. SECURITY: the run uses its key's own
+      # project for several steps with the workspace tools. SECURITY: the run uses its key's own
       # limits and project role, re-checked at every step; the tool policy, not the model, decides
-      # what runs (NIST AC-3, OWASP LLM06; docs/features/agent-runs.md).
+      # what runs, and every write call waits for the approval of the run's key (NIST AC-3, OWASP
+      # LLM06; docs/features/agent-runs.md).
       GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
+      # Remote MCP endpoint (/v1/projects/{id}/mcp; Go gateway only; off by default; needs
+      # WORKSPACE_TOOLS): MCP clients such as Hermes use a project's workspace tools. SECURITY:
+      # sessions are bound to one key, project and access; read-only unless ?access=write by an
+      # editor; membership re-checked on every message (NIST AC-3; docs/features/remote-mcp-endpoint.md).
+      GATEWAY_MCP_ENDPOINT: ${GATEWAY_MCP_ENDPOINT:-false}
       # Trust levels (docs/features/gateway-trust-levels.md): private > trusted > public.
       # GATEWAY_NODE_TRUST is the level a node that enrolls or attaches gets ("trusted" or
       # "public"; never "private", which only the gateway's own GATEWAY_OLLAMA_URL node has).
@@ -247,6 +253,11 @@ services:
       # SECURITY: optional per-node cap on concurrent requests (CWE-770). 0 = no cap; nodes still
       # enforce their own limits.
       GATEWAY_NODE_MAX_INFLIGHT: ${GATEWAY_NODE_MAX_INFLIGHT:-0}
+      # SECURITY: a request asking for a longer context (num_ctx) than GATEWAY_DEFAULT_CONTEXT_TOKENS
+      # also reserves its extra KV-cache memory, so a client cannot overcommit a node's GPU
+      # (CWE-400, CWE-770). Ratio 0-1 (0 = off); default context 256-131072 tokens.
+      GATEWAY_KV_CACHE_RATIO: ${GATEWAY_KV_CACHE_RATIO:-0.025}
+      GATEWAY_DEFAULT_CONTEXT_TOKENS: ${GATEWAY_DEFAULT_CONTEXT_TOKENS:-4096}
       # Optional model allow-list with pinned sha256 digests (docs/files/model-catalog.md). Empty = off.
       # Mount the file read-only into the gateway and give its path here.
       # SECURITY: with it, only listed models with the pinned digest are served (CWE-494); a file
@@ -505,7 +516,7 @@ services:
     image: ${P2P_RUNTIME_TEST_IMAGE:-p2p-ai/runtime-tests:dev}
     build:
       context: .
-      dockerfile: distributed-ai-model-network/Dockerfile
+      dockerfile: P2P-AI-Distributed/CPP/Dockerfile
     command: ["./test_runtime"]
     # SECURITY: least privilege for the test container (CIS Docker 5.3, 5.25) and resource limits
     # (CIS 5.10, 5.11, 5.28). The root filesystem stays writable because the tests may write

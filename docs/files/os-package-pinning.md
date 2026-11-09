@@ -28,7 +28,7 @@ full name-version-release (`microdnf install -y --nodocs curl-7.76.1-29.el9`), a
 fixes arrive by moving the base image digest (Red Hat rebuilds the UBI images with the fixes) and
 then the pinned versions. Check D8 rejects a `dnf`, `microdnf` or `yum` install without a full
 name-version-release, and any `update`, `upgrade` or `distro-sync`, which would float every
-package. No Dockerfile in the repository uses an RPM base yet (2026-11-08).
+package. One Dockerfile uses an RPM base: `deploy/Dockerfile.sandbox.dev-core-ubi9` (2026-11-09, see Entries).
 
 ## How it works
 
@@ -37,7 +37,8 @@ flowchart LR
   A[Dockerfile: ARG APT_SNAPSHOT] --> B[RUN --mount script and CA bundle]
   B --> C[rewrite apt sources to snapshot.debian.org / snapshot.ubuntu.com at that date]
   C --> D[apt-get update: InRelease signature checked with the base image's keyring]
-  D --> E[apt-get install --no-install-recommends: package hashes checked]
+  D --> U[apt-get upgrade: the base image's own packages to the same date]
+  U --> E[apt-get install --no-install-recommends: package hashes checked]
   E --> F[write /usr/share/p2p-ai/apt-packages.txt]
   F --> G[restore the base image's sources and apt settings, remove apt lists]
 ```
@@ -46,14 +47,17 @@ flowchart LR
    script is not left in an image layer.
 2. The script checks `APT_SNAPSHOT` (`20YYmmddTHHMMSSZ` or `live`) and every package name against
    allow-lists, then reads `/etc/os-release`.
-3. Debian (`python:3.13-slim` = trixie, `node:22-bookworm-slim` = bookworm): the `URIs:` lines of
+3. Debian (`python:3.13-slim` and `node:22-trixie-slim` = trixie, `python:3.13-slim-bookworm` = bookworm): the `URIs:` lines of
    `/etc/apt/sources.list.d/debian.sources` become
    `http://snapshot.debian.org/archive/debian/<date>/` and `.../debian-security/<date>/`.
    Ubuntu (`ubuntu:26.04`): they become `https://snapshot.ubuntu.com/ubuntu/<date>/`. The script
    refuses to continue if any `URIs:` line still points somewhere else.
-4. `apt-get update` and `apt-get install -y --no-install-recommends <packages>` run against the
-   snapshot. apt verifies the `InRelease` signature with the distribution keyring of the
-   digest-pinned base image, and every index and package against the hashes in it.
+4. `apt-get update`, then `apt-get upgrade` (the base image's own packages, such as apt and zlib, move
+   to the versions of the same snapshot; nothing is removed or added, and the base image's
+   configuration files are kept), then `apt-get install -y --no-install-recommends <packages>` run
+   against the snapshot. With no package names, only the upgrade runs. apt verifies the `InRelease`
+   signature with the distribution keyring of the digest-pinned base image, and every index and
+   package against the hashes in it.
 5. The package list is written, the apt lists are deleted, and the original sources file and apt
    settings are put back, so the image carries no snapshot or `Valid-Until` setting.
 
@@ -96,15 +100,30 @@ package are in each image's `/usr/share/p2p-ai/apt-packages.txt`.
 |---|---|---|---|---|
 | `deploy/Dockerfile.gateway.python` | runtime | python:3.13-slim (Debian trixie) | `wget`, `ca-certificates` | `wget` is the Compose health check; CA bundle for outgoing TLS |
 | `deploy/Dockerfile.gateway.rust` | runtime | ubuntu:26.04 | `wget`, `ca-certificates` | the health check; CA bundle for outgoing TLS |
-| `deploy/Dockerfile.gateway.typescript` | runtime | node:22-bookworm-slim (Debian bookworm) | `wget` | the health check |
+| `deploy/Dockerfile.gateway.typescript` | runtime | node:22-trixie-slim (Debian trixie; bookworm until 2026-11-09) | `wget` | the health check |
 | `deploy/Dockerfile.node.rust` | runtime | ubuntu:26.04 | `ca-certificates` | CA bundle for the node's TLS to the gateway |
 | `deploy/Dockerfile.node.cpp` | build | ubuntu:26.04 | `cmake`, `ninja-build`, `g++`, `ca-certificates`, `libssl-dev` | compiler and OpenSSL headers; build stage only, not shipped |
 | `deploy/Dockerfile.node.cpp` | runtime | ubuntu:26.04 | `libstdc++6`, `libgcc-s1`, `zlib1g`, `libssl3`, `ca-certificates` | shared libraries of the node binary; CA bundle |
-| `distributed-ai-model-network/Dockerfile` | builder | ubuntu:26.04 | `g++`, `cmake`, `ninja-build`, `python3`, `libssl-dev`, `ca-certificates` | build and CTest (python3 runs the interop test); CA bundle for CMake's hash-checked downloads; not shipped |
-| `distributed-ai-model-network/Dockerfile` | runtime | ubuntu:26.04 | `libssl3t64`, `ca-certificates` | OpenSSL runtime for mTLS; CA bundle |
+| `P2P-AI-Distributed/CPP/Dockerfile` | builder | ubuntu:26.04 | `g++`, `cmake`, `ninja-build`, `python3`, `libssl-dev`, `ca-certificates` | build and CTest (python3 runs the interop test); CA bundle for CMake's hash-checked downloads; not shipped |
+| `P2P-AI-Distributed/CPP/Dockerfile` | runtime | ubuntu:26.04 | `libssl3t64`, `ca-certificates` | OpenSSL runtime for mTLS; CA bundle |
 | `deploy/Dockerfile.stage` | build | ubuntu:26.04 | `g++`, `cmake`, `ninja-build`, `python3`, `libssl-dev`, `ca-certificates` | builds the runtime with llama.cpp and runs CTest (sharded test images); CA bundle for CMake's hash-checked downloads; not shipped |
 | `deploy/Dockerfile.stage` | stage | ubuntu:26.04 | `libssl3t64`, `ca-certificates` | OpenSSL runtime of the stage binaries; CA bundle |
 | `deploy/Dockerfile.stage` | tools | the `stage` image | `openssl`, `python3` | test-only: `openssl` issues the throw-away test CA, `python3` runs `deploy/sharded/shard_e2e.py` |
+| `deploy/Dockerfile.node.python` | runtime | python:3.13-slim (Debian trixie) | none (upgrade only) | the base image's own packages to the snapshot date (added 2026-11-09 for apt CVE-2026-109518 and zlib1g) |
+| `deploy/Dockerfile.node.typescript` | runtime | node:22-trixie-slim (Debian trixie; bookworm until 2026-11-09) | none (upgrade only) | the same, for apt CVE-2026-109518 (added 2026-11-09) |
+| `deploy/Dockerfile.sandbox` | runtime | python:3.13-slim (Debian trixie) | none (upgrade only) | the same as the Python node, for the sandbox runner image (added 2026-11-09, after PR #77 added the image) |
+| `deploy/Dockerfile.sandbox.dev-core-debian12` | runtime | python:3.13-slim-bookworm (Debian bookworm) | `git`, `build-essential` | the dev-core toolkit for sandbox jobs (git, gcc, g++, make); added 2026-11-09 for platform roadmap phase 4 ([features/dev-images.md](../features/dev-images.md)) |
+
+RPM pins (no snapshot archive; each named package at its exact name-version-release, rule D8). Requested by
+the same to-do item and by platform roadmap phase 4 (dev-core images on UBI, which CLAUDE.md prefers for hardened
+deployments); added 2026-11-09. The versions are the ones the UBI 9.8 repositories served for the pinned base
+digest on that date, read with `rpm -q` after installing the packages in a throw-away container of that digest.
+
+| Dockerfile | Base | Package | Why |
+|---|---|---|---|
+| `deploy/Dockerfile.sandbox.dev-core-ubi9` | `redhat/ubi9-minimal@sha256:4b79c931…` (UBI 9.8) | `git-core-2.52.0-1.el9` | git for jobs and the read-only git tools |
+| same | same | `gcc-11.5.0-14.el9`, `gcc-c++-11.5.0-14.el9`, `make-4.3-8.el9` | the C and C++ toolchain of the dev-core toolkit |
+| same | same | `python3.12-3.12.15-1.el9_8`, `python3.12-pip-23.2.1-5.el9` | Python 3.12 and pip for pytest (UBI 9's default `python3` is 3.9) |
 
 Removed on 2026-11-08: `apk add ca-certificates gcompat libgcc` in `deploy/Dockerfile.node.go`. The
 Go node is built with `CGO_ENABLED=0` (a static binary needs no libc compatibility layer), and the
@@ -180,11 +199,11 @@ commit `live` (check D7 fails on it), and rebuild with a dated snapshot afterwar
 * Ubuntu on arm64 uses `ports.ubuntu.com`, which the script does not rewrite: it stops with
   `could not point ... at the snapshot` (fails closed). The released images are amd64 today
   (multi-arch is a MASTER-TODO item). Debian snapshots cover every architecture.
-* Packages that come with a base image are pinned by the base image digest, not by this snapshot;
-  they change only when Dependabot proposes a new digest. The 2026-11-09 scan found fixable HIGH
-  findings in such packages (apt in every Debian and Ubuntu image, zlib1g in the Python images);
-  the planned fix is to upgrade them from the same dated snapshot. See
-  [image-vulnerability-review.md](image-vulnerability-review.md).
+* Packages that come with a base image are upgraded to the snapshot date by the script (since
+  2026-11-09, after the image scan found fixable HIGH findings in apt and zlib1g; see
+  [image-vulnerability-review.md](image-vulnerability-review.md)). An image whose Dockerfile does
+  not run the script keeps its base image's packages: today those are the Alpine images, which
+  get fixes with a new base digest, and the test-only `Dockerfile.node` and `Dockerfile.gateway`.
 * A build needs the snapshot service. If it is down, the build fails (closed); retry later or use
   the emergency `live` build above.
 * Language package managers (pip, npm, cargo, Go modules) are pinned by their own locks, not by

@@ -25,6 +25,9 @@
 #   - Every container: non-root, all capabilities dropped, no privilege escalation, read-only root
 #     filesystem with tmpfs /tmp (CIS Docker 5.3, 5.12, 5.25).
 #   - The node never downloads models itself (allow_pull false) and serves only P2P_NODE_MODELS.
+#   - Optional sandbox runner (profile "sandbox", Go node only; docs/features/sandbox-runner.md):
+#     off unless COMPOSE_PROFILES=sandbox and P2P_NODE_SANDBOX_SOCKET are set. It has no network
+#     at all, runs as its own non-root UID, and runs only jobs the gateway signed.
 # Every setting: docs/configuration/peer-node-compose.md.
 name: p2p-peer-node
 
@@ -117,6 +120,10 @@ services:
     depends_on:
       ollama:
         condition: service_healthy
+      # Only with the "sandbox" profile; otherwise there is no sandbox service and this is skipped.
+      sandbox:
+        condition: service_healthy
+        required: false
     environment:
       P2P_NODE_NAME: ${P2P_NODE_NAME:?Set P2P_NODE_NAME in .env}
       # The gateway's node address, for example https://gateway.example.org:8090.
@@ -152,6 +159,10 @@ services:
       # the image's toolchains, "off" sends none, or a path to an operator-written JSON file. A
       # routing hint only: it grants no access.
       P2P_NODE_PLATFORM: ${P2P_NODE_PLATFORM:-auto}
+      # Sandbox runner socket (docs/features/sandbox-runner.md). Empty (default): the node refuses
+      # every run_job, so it never runs code for the gateway. With the "sandbox" profile and the Go
+      # node, set it to /run/p2p-sandbox/sandbox.sock; the entrypoint refuses it for other languages.
+      P2P_NODE_SANDBOX_SOCKET: ${P2P_NODE_SANDBOX_SOCKET:-}
       # Workspace tools for the gateway's projects (Go node only; off when empty). Set
       # P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node, the Node.js 22 runtime in the Go node image, to let
       # the gateway run file tools on project copies it sent this node; P2P_NODE_MCP_READ_ONLY=1
@@ -169,6 +180,9 @@ services:
       # The node's own identity key, created owner-only on first start. Back it up: it is the
       # node's identity, and the gateway's allow-list (if any) names it.
       - node_data:/data
+      # The sandbox socket directory, read-only for the node: it can connect, not create or remove
+      # files. Empty unless the sandbox profile is on.
+      - sandbox_sock:/run/p2p-sandbox:ro
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
@@ -181,6 +195,64 @@ services:
     restart: unless-stopped
     # backend: this host's Ollama only. gateway_egress: outbound to the remote gateway.
     networks: [backend, gateway_egress]
+
+  # Optional sandbox runner: `COMPOSE_PROFILES=sandbox` and
+  # `P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock` in .env (setup.sh --sandbox does it).
+  # It runs jobs the gateway signed (POST /v1/runs on a gateway with GATEWAY_EXEC on) and nothing
+  # else. The same container settings as deploy/compose.yml, which the cloud and PC tests check.
+  sandbox:
+    # SANDBOX_TOOLKIT picks the image (docs/features/dev-images.md): empty is the base runner
+    # (deploy/Dockerfile.sandbox: sh, coreutils, Python); dev-core-debian12 or dev-core-ubi9 add
+    # git, gcc/g++/make, Python with pytest and Node.js. P2P_SANDBOX_IMAGE uses a prebuilt image
+    # instead (pin it by digest).
+    image: ${P2P_SANDBOX_IMAGE:-p2p-ai/sandbox:${SANDBOX_TOOLKIT:-dev}}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.sandbox${SANDBOX_TOOLKIT:+.}${SANDBOX_TOOLKIT:-}
+    profiles: [sandbox]
+    # SECURITY: no network at all, not even this project's networks; the runner also checks that
+    # its namespace has only loopback and refuses to start otherwise (NIST SC-7, CWE-668).
+    network_mode: none
+    # SECURITY: no capabilities, no privilege gain through setuid files, Docker's default seccomp
+    # profile (never unconfined), immutable root filesystem (CIS Docker 5.3, 5.12, 5.21, 5.25).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # SECURITY: not root, and not the node's UID (10001): a job cannot read the node's identity
+    # key or the enrollment token, which are never mounted here anyway.
+    user: "10002:10001"
+    # SECURITY: the runner must be PID 1 to kill leftover job processes after each job.
+    init: false
+    # SECURITY: cgroup limits for everything the jobs start (CWE-400, CWE-770; CIS Docker 5.10,
+    # 5.11, 5.28). P2P_SANDBOX_CPUS must not exceed this host's CPU count, or the container does
+    # not start.
+    pids_limit: 256
+    mem_limit: ${P2P_SANDBOX_MEM_GB:-1}g
+    memswap_limit: ${P2P_SANDBOX_MEM_GB:-1}g
+    cpus: ${P2P_SANDBOX_CPUS:-1}
+    ulimits: { core: 0 }
+    tmpfs:
+      # Job workspaces. "exec" must be spelled out (Docker mounts a tmpfs noexec otherwise) so a
+      # job can run a program it compiled; still nosuid and nodev, and the root stays read-only.
+      - /work:rw,exec,nosuid,nodev,size=512m,uid=10002,gid=10001,mode=0700
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,uid=10002,gid=10001,mode=0700
+    environment:
+      P2P_SANDBOX_GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
+      P2P_SANDBOX_GATEWAY_PUBKEY_FILE: /gateway/gateway_public_key_hex
+      # Longest job, in seconds (1-3600). The gateway never sends a longer one to this runner.
+      P2P_SANDBOX_MAX_WALL_S: ${P2P_SANDBOX_MAX_WALL_S:-600}
+    volumes:
+      # The gateway's public key only (read-only); the runner verifies every job's signature with it.
+      - ./gateway:/gateway:ro
+      - sandbox_sock:/run/p2p-sandbox
+    healthcheck:
+      # Healthy once the runner accepts connections on its socket.
+      test: ["CMD", "python3", "-c", "import socket; socket.socket(socket.AF_UNIX).connect('/run/p2p-sandbox/sandbox.sock')"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    # Exit 3 means a job replaced the runner's socket: the container restarts clean.
+    restart: unless-stopped
 
 secrets:
   enroll_token:
@@ -200,3 +272,8 @@ networks:
 volumes:
   ollama_data:
   node_data:
+  # The sandbox runner's socket directory. tmpfs, so the socket never touches disk; owned by the
+  # runner (10002) and searchable by the node's group (10001), nobody else (mode 0750).
+  sandbox_sock:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10002,gid=10001,mode=0750" }

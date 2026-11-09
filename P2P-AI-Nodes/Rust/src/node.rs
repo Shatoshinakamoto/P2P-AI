@@ -12,6 +12,7 @@ use crate::models::{
 };
 use crate::ollama::{Ollama, Running, Tag};
 use crate::policy::{authorize, PRequest, PState, Policy};
+use crate::pull_quota::{self, PullQuota};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -121,6 +122,10 @@ impl Node {
         let stop2 = stop.clone();
         let emit = Box::new(move |job: &str, ev: Value| send_event(&gw2, &stop2, job, ev));
         let hw = detect(&cfg);
+        if cfg.allow_pull && pull_quota::quota_bytes(cfg.max_model_disk_gb) == 0 {
+            // NODE-SPEC section 4.1: without a quota every pull is refused; say so once instead of failing silently.
+            eprintln!("warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set");
+        }
         let exec = Arc::new(Executor::new(cfg.clone(), ollama.clone(), emit));
         Ok(Node {
             verifier: EnvelopeVerifier::new(&cfg.gateway_id, &pubkey),
@@ -450,13 +455,12 @@ impl Node {
             if !self.cfg.allow_pull || name.is_empty() {
                 return self.result(cid, false, "invalid_argument", "model not installed", None);
             }
-            if self.ollama.pull(name).is_err() {
-                return self.result(cid, false, "internal", "pull failed", None);
+            let (verdict, after) = self.pull(name, tags);
+            if !verdict.is_empty() {
+                let (code, msg) = pull_quota::result_of(verdict);
+                return self.result(cid, false, code, msg, None);
             }
-            local = self
-                .ollama
-                .tags()
-                .unwrap_or_default()
+            local = after
                 .into_iter()
                 .find(|t| t.name == name && t.digest == digest)
                 .map(|t| t.name);
@@ -475,6 +479,43 @@ impl Node {
             "",
             Some(("capabilities", self.capabilities())),
         )
+    }
+
+    /// Pulls `name` within the model disk quota (NODE-SPEC section 4.1). The caller holds `model_lock`.
+    ///
+    /// `tags` is `/api/tags` before the pull. Returns the verdict (`""` = the pull finished inside the quota) and
+    /// `/api/tags` after it. Security: refuses without a quota, stops reading (which cancels the download) as soon as
+    /// the announced layer sizes would cross the quota, and deletes a finished model that still leaves the installed
+    /// models above it (CWE-400, CWE-770).
+    fn pull(&self, name: &str, tags: &[Tag]) -> (&'static str, Vec<Tag>) {
+        let mut q = PullQuota::new(
+            pull_quota::quota_bytes(self.cfg.max_model_disk_gb),
+            pull_quota::used_bytes(tags.iter().map(|t| t.size)),
+        );
+        let v = q.start();
+        if !v.is_empty() {
+            return (v, tags.to_vec());
+        }
+        let mut verdict = "";
+        let res = self.ollama.pull_stream(name, |ev| {
+            verdict = q.feed(&ev);
+            verdict.is_empty() // false drops the stream, which cancels the download
+        });
+        if !verdict.is_empty() {
+            return (verdict, tags.to_vec());
+        }
+        if res.is_err() {
+            eprintln!("model pull failed");
+            return (pull_quota::FAILED, tags.to_vec());
+        }
+        let Ok(after) = self.ollama.tags() else {
+            return (pull_quota::FAILED, tags.to_vec());
+        };
+        let verdict = q.finish(pull_quota::used_bytes(after.iter().map(|t| t.size)));
+        if verdict == pull_quota::EXCEEDED && self.ollama.delete(name).is_err() {
+            eprintln!("could not delete a pulled model that exceeds the disk quota");
+        }
+        (verdict, after)
     }
 
     pub fn reconcile(&self) {

@@ -46,7 +46,7 @@ Last reviewed 2026-11-02. It describes `main` plus the changes merged with it on
 - The runtime has no llama.cpp or GPU backends. AMD, Intel and Apple GPU detection is verified with mocks only (R-067).
 - No load or soak testing, and no tracing. All four gateways publish Prometheus metrics ([features/gateway-metrics.md](features/gateway-metrics.md)).
 - The C++ node uses plain HTTP on Windows (use a TLS sidecar). Every node now creates its identity key file owner-only (NODE-SPEC 2.1, [features/node-key-file.md](features/node-key-file.md)); the Windows paths of the Go, Rust, Python and TypeScript nodes still need their run on a Windows PC.
-- The C++ runtime is still in the legacy folder `distributed-ai-model-network/` (R-063). The web app moved to `P2P-AI-Web/TypeScript/` on 2026-11-08.
+- The web app moved to `P2P-AI-Web/TypeScript/` and the C++ runtime to `P2P-AI-Distributed/CPP/` on 2026-11-08 (R-063). Still in a legacy folder: `p2p-ai-model-network/{protocol,cli,database}`.
 - The web uses one gateway service key instead of per-user keys, and has no MFA.
 - A node's hardware is a claim. The Go gateway can require admin approval and cap claims at the approved limits (`GATEWAY_NODE_REQUIRE_APPROVAL`, off by default, [features/node-approval.md](features/node-approval.md)); there is no hardware attestation.
 - No Linux Docker run. All five node images were run on Windows 11 / Docker Desktop (2026-11-07).
@@ -54,7 +54,7 @@ Last reviewed 2026-11-02. It describes `main` plus the changes merged with it on
 Full prioritized plan: [../NEXT_TODO.md](../NEXT_TODO.md).
 
 ## History
-- **2026-11-07:** `main` repaired (PR #37, open). First passing real-Ollama Docker run on Windows (201/0). The Go gateway gained built-in node attachment. All open goals collected in [MASTER-TODO.md](MASTER-TODO.md).
+- **2026-11-07:** `main` repaired (PR #37, merged 2026-11-08 01:58 UTC). First passing real-Ollama Docker run on Windows (201/0). The Go gateway gained built-in node attachment. All open goals collected in [MASTER-TODO.md](MASTER-TODO.md).
 - **2026-11-02:**
   - CI ran fully green on GitHub for the first time.
   - Licence chosen: Apache-2.0.

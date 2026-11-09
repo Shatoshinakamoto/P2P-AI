@@ -27,6 +27,13 @@ It takes no arguments or flags. **Privileges:** none; it runs as the image's non
 | `clang --version` | `{"language": "c", "runtime": "clang"}` | `make`, `cmake` |
 | `java -version` | `{"language": "java"}` (only the line with `version "` is read, because Java first prints `JAVA_TOOL_OPTIONS`) | |
 
+The released node images and the base sandbox image do not ship package managers:
+`Dockerfile.node.python` and `Dockerfile.sandbox` remove pip, and `Dockerfile.node.typescript`
+and `Dockerfile.node.go` remove npm, npx and corepack (2026-11-09, fixable image findings in their
+vendored packages; [files/image-vulnerability-review.md](../files/image-vulnerability-review.md)).
+Their records therefore list the language without a `tools` field. A job that needs pip or npm
+should ask for a toolchain image that has them, not the node or base sandbox image.
+
 The version is the first dotted number (`N.N[.N[.N]]`) in the first five lines of output. A tool whose version cannot
 be read is left out. The OS comes from `uname -s` (lower-cased), the architecture from `uname -m` (`x86_64` and `amd64`
 become `amd64`, `aarch64` and `arm64` become `arm64`, `armv7l` becomes `arm`), and the distribution and its version
@@ -39,7 +46,8 @@ from `ID` and `VERSION_ID` in `/etc/os-release`.
 | `P2P_NODE_LANG` | empty | `[a-z][a-z0-9+#._-]{0,31}` | Written as `node_language`; the node images set it. |
 | `P2P_NODE_IMAGE_NAME` | `p2p-node` | `[A-Za-z0-9][A-Za-z0-9._-]{0,127}` | Written as `image.name`. |
 | `P2P_NODE_IMAGE_TAG` | `P2P_NODE_LANG` | same as the name | Written as `image.tag`; left out when empty. |
-| `P2P_NODE_MCP_TOOLKIT` | empty | `name:version`, name `[a-z0-9][a-z0-9._-]{0,31}`, version `N[.N[.N[.N]]]` | Written as `mcp_toolkit` (roadmap phase 5 images). |
+| `P2P_NODE_MCP_TOOLKIT` | empty | `name:version`, name `[a-z0-9][a-z0-9._-]{0,31}`, version `N[.N[.N[.N]]]` | Written as `mcp_toolkit` and as the first entry of `mcp_toolkits` (roadmap phase 5 images). |
+| `P2P_NODE_MCP_TOOLKITS` | empty | comma-separated `name:version` entries, each as above; at most 16, one per name (later duplicates are dropped, bad entries are dropped one by one) | Written as `mcp_toolkits`; the first entry is also written as `mcp_toolkit`. `P2P_NODE_MCP_TOOLKIT`, if set, comes first. Spaces around an entry are trimmed; spaces inside it make it invalid. |
 
 A value that does not match its pattern is left out, never escaped and passed through. `PATH` is ignored: the script
 sets its own (see Security).

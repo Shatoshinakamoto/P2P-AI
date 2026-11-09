@@ -46,7 +46,7 @@ Docker/Podman). No `sudo`. `publish` needs a registry token with push rights.
 | Option | Subcommands | Argument | Default | Allowed values | Description |
 |---|---|---|---|---|---|
 | `--version` | all but keygen | version | required | `vMAJOR.MINOR.PATCH` or `vMAJOR.MINOR.PATCH-rc.N` (numbers up to 4 digits, no leading zeros) | Release version. `build`, `package` and `publish` require `HEAD` to carry this git tag. |
-| `--images` | build, package, scan, publish | comma list | all | `gateway`, `node-python`, `node-go`, `node-rust`, `node-typescript`, `node-cpp`, `web`, `ingress` | Subset of the release images. |
+| `--images` | build, package, scan, publish | comma list | all | `gateway`, `node-python`, `node-go`, `node-rust`, `node-typescript`, `node-cpp`, `web`, `ingress`, `sandbox`, `sandbox-dev-core-debian12`, `sandbox-dev-core-ubi9` | Subset of the release images. |
 | `--prefix` | build, package, publish | image name prefix | `p2p-ai` | lowercase registry/repository path, for example `ghcr.io/shatoshinakamoto/p2p-ai` | Images are tagged `<prefix>-<image>:<version>`. `publish` needs one that names a registry. Use the same prefix for build, package and publish. |
 | `--allow-dirty` | build, package, publish, products | none | off | | **TEST RUNS ONLY.** Allows uncommitted changes and a missing tag, and prints a warning. Never publish a release built with it: it cannot be traced to a reviewed commit. |
 | `--products` | products | comma list | all | `peer-node`, `peer-gateway` | Which product archives to write. A product whose images were not published is an error; node languages that were not published are left out of the peer-node archive with a note. |

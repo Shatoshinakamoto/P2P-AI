@@ -15,7 +15,7 @@ only one of them. They are merged here:
 | ADR-015 Compression is optional, never needed for correctness | none (cited in code, never written down) | none (cited in code, never written down) |
 | ADR-016 Request and model distribution before distributed execution | none | ADR-013 (renumbered) |
 
-Code comments that cite ADR-012 or ADR-013 (in `distributed-ai-model-network/runtime`) use the numbering of the
+Code comments that cite ADR-012 or ADR-013 (in `P2P-AI-Distributed/CPP/runtime`, then `distributed-ai-model-network/runtime`) use the numbering of the
 first column, so their meaning did not change. `runtime/include/p2pgpu/compression.hpp` (and the removed legacy
 gateway's compression config) cited an "ADR-015" for optional compression that was in neither file; it is written down
 below with that number, so the comment stays correct. Add new decisions at the end with the next number; do not reuse a
@@ -146,7 +146,7 @@ Reason:
 
 Status: Accepted. Layout updated 2026-11-08 (see below).
 
-The work splits into a data plane (the C++ sharded runtime in `distributed-ai-model-network`, and the compute-supplier
+The work splits into a data plane (the C++ sharded runtime in `P2P-AI-Distributed/CPP`, and the compute-supplier
 nodes) and a control plane (gateways, web, protocol). Each folder owns its language and toolchain. The execution-plan
 schema is owned by the runtime; the control protocol carries it.
 
@@ -267,3 +267,102 @@ Decision: option 1. Constraints that keep the risk small:
 
 Revisit when: a Node release changes the `node:sqlite` API, more than one web instance is needed (then PostgreSQL), or
 SQLite needs encryption at rest beyond the volume (then the store, not the driver, changes).
+
+## ADR-019 — Prebundled Developer MCP Toolkits: One Registry, Gateway-Mediated Model Access
+
+* **Status:** Accepted 2026-11-09 on the recommended options by the project's default rule (the maintainer asked for the capability on 2026-11-09 and was shown this record; a different choice means updating this ADR).
+* **Deciders:** the maintainer; thread "Prebundle dev MCP tools and context pooling", with the "Build platform roadmap phases 2 to 7" and "Build file uploads, workspaces and MCP" threads
+* **Sources:** maintainer request 2026-11-09 ("prebundling all the needed MCP tools for development: debugging, programming, executing, testing; prebundled common languages and toolchains; Ollama models can directly interact with the MCP tools"); [platform-roadmap.md](platform-roadmap.md) sections 5 and 7; [features/files-workspaces-agents-mcp-design.md](features/files-workspaces-agents-mcp-design.md) D9 to D11; [MASTER-TODO.md](MASTER-TODO.md) sections 4 and 11
+
+### Context
+
+What exists on 2026-11-09:
+
+- One MCP toolkit, `fs-workspace` (eleven file tools), embedded in the Go node and run in a supervised Node.js process; the Go gateway holds a hard-coded tool table for it (`node_workspace_tools.go`, kind `host`). A second kind, `sandbox`, is reserved with no runner.
+- Agent runs ([features/agent-runs.md](features/agent-runs.md)) are the only way a model reaches tools: the gateway asks the model on a node, checks each proposed call against the run's policy, runs it on the project's node copy, and feeds the result back. Write tools wait for an approval of the run's key. The remote MCP endpoint ([features/remote-mcp-endpoint.md](features/remote-mcp-endpoint.md)) gives outside MCP clients the same tools. Both accept `host` tools only.
+- The capability record ([features/peer-capabilities.md](features/peer-capabilities.md)) carries one optional `mcp_toolkit {name, version}`, written by `deploy/probe-platform.sh` from `P2P_NODE_MCP_TOOLKIT`.
+- The `dev-core` sandbox images ([features/dev-images.md](features/dev-images.md)) bundle toolchains (Python, Node.js, GCC, make, git, pytest) for the sandbox runner ([features/sandbox-runner.md](features/sandbox-runner.md)), but no MCP servers. Phase 5 (`exec-sandbox`: run a command or the tests in the sandbox as tools) is being built by the platform-roadmap thread on the sandbox runner.
+- Standing rules: no arbitrary remote execution (ADR-004), fail closed (ADR-013), nodes are contributor machines and never a policy decision point, writes need approvals (D9), minimal dependencies (CLAUDE.md section 2).
+
+The request has three parts: (1) every tool of the development loop (read and change files, run and debug, test, inspect) prebundled and versioned, (2) the common languages and toolchains prebundled, (3) the Ollama models that run on nodes able to call those tools.
+
+### Options for "models call the tools directly"
+
+| | A. Gateway-mediated loop (today's agent runs) for every toolkit, plus an inline form in chat completions | B. Node-local loop: one signed `run_agent` command, the node runs model and tools itself and enforces the policy | C. Model-side MCP client on the node (Ollama or a sidecar connects to the MCP servers) |
+|---|---|---|---|
+| Where policy and approvals are enforced | The gateway, where keys, project roles, trust levels, quotas and approvals live | The contributor's node (a compromised or dishonest node runs any tool with the user's files) | The node; no approval step is possible before a call |
+| Round trips | One heartbeat per tool call (0-5 s), as today | None per call | None per call |
+| Works with every node language | Yes (the loop is in the gateway) | Needs the loop in five node implementations | Needs an MCP client per node language, or one in Ollama |
+| Fits ADR-004 / fail-closed | Yes | No: the signed command would have to describe a policy the gateway cannot check was followed (CWE-602, client-side enforcement) | No |
+| Evidence and audit | Every call is an event on the gateway | Node-reported only | None |
+
+### Decision
+
+1. **Option A.** The gateway-mediated loop stays the only way a model reaches a tool. "Directly" means: any toolkit the gateway registers is callable by the model in an agent run, and (slice T3) in a normal chat completion for read-only tools, so Ollama-compatible clients and the web app get tools without a separate agent API. B and C are rejected for the trust reasons in the table. Latency is addressed later by scheduling the model and the project copy on the same node (a scheduler hint, not a boundary change).
+2. **One toolkit registry.** Every toolkit has one manifest, `deploy/toolkits/<name>.json` ([files/mcp-toolkits.md](files/mcp-toolkits.md)): name, version, kind (`host` runs in the node's MCP host, `sandbox` runs as a signed `run_job` on the sandbox runner, `gateway` runs in the gateway process and touches no node), the pinned tool-manifest digest for host toolkits, the tools with their access class, and which image presets bundle it. The gateway's Go tool table must equal the registry (a test fails otherwise), so a toolkit cannot appear in one place and not the other. Toolkits are prebundled or absent: there is no install at run time (ASVS V1.14, SLSA).
+3. **Access classes decide the policy, not the kind.** `read` tools run at once for any project member; `write` tools need the editor role and an approval of the run's key (unchanged, D9/E2); `exec` tools (sandbox kind) are defined by the exec-sandbox work and are refused in agent runs until that policy exists. A toolkit kind registers a runner in `toolRunners` from its own file; agent runs and the MCP endpoint accept any kind that has a runner and whose tools have a defined class. The `gateway` kind ships read tools only in version 1.
+4. **Capability record.** `mcp_toolkits: [{name, version}]` (at most 16) joins the record; `mcp_toolkit` stays accepted as its first entry. `probe-platform.sh` reads `P2P_NODE_MCP_TOOLKITS` (`name:version,...`). A `requirements.mcp_toolkit` matches any listed toolkit. `GET /v1/toolkits` lists the gateway's toolkits and tools, so clients learn names, classes and schemas from the gateway, never from a node.
+5. **Prebundled toolchains** stay the `dev-core` family of sandbox images (platform roadmap phases 4 and 5, platform thread): the registry's `images` field records which preset ships which toolkit, and a runner image writes `mcp_toolkits` into its record.
+
+Slices and owners:
+
+| Slice | Content | Owner |
+|---|---|---|
+| T1 | Registry manifests and the table check; `mcp_toolkits` in the record and the probe; `GET /v1/toolkits`; the `gateway` kind (constant, runner registration, read caps); agent runs and the MCP endpoint accept `host` and `gateway` tools | this thread |
+| T2 | The `sandbox` kind: `exec-sandbox` (`run_command`, `run_tests`) and `git` (`git_status`, `git_diff`, `git_log`) as signed `run_job` steps on the project copy's node, the runner for the kind, the `exec` class gated by `GATEWAY_EXEC`; listed in the registry | platform-roadmap thread (its exec-tools branch) |
+| T3 | Inline tool use: `POST /v1/chat/completions` and `/api/chat` with `p2p: {project_id, tools, max_steps}` run a bounded loop (read tools only, at most 8 steps, same budgets) and answer as a normal completion | this thread |
+| T4 | `test-runner` (run the project's tests with a structured report; rerun failures with tracebacks, the "debugging" part), `lang-tools` (lint, format, type-check) and `git_commit` (in the copy; no credentials) as sandbox-kind toolkits | this thread, after T2 |
+
+### Consequences
+
+- One policy engine for every toolkit; adding a toolkit is a manifest, a runner and tests, not a new trust boundary.
+- A model's tool call still costs a heartbeat round trip. Co-locating the model and the copy is a later scheduler change.
+- The other node languages gain toolkits when they gain the MCP host or the sandbox runner; the registry and the gateway side do not change for that.
+- The context pool (ADR-020) is the first `gateway`-kind toolkit.
+
+### Security notes
+
+ADR-004 and ADR-013 hold: nothing a node reports can widen what a model may do; the gateway's table decides a tool's class (NIST SP 800-53 AC-3, AC-6; CWE-862, CWE-863). Policy stays server-side (CWE-602). Tool results stay marked untrusted (OWASP LLM01) and tool calls are proposals (OWASP LLM06). Toolkit manifests are pinned by digest and shipped inside signed images (NIST SP 800-161, SLSA). None of this makes a deployment compliant with a standard by itself; that needs an assessment.
+
+## ADR-020 — Context Pool: A Persistent, Project-Scoped Store of Chunks, Indexes and Tiered Summaries on the Gateway
+
+* **Status:** Accepted 2026-11-09 on the recommended options by the project's default rule (as ADR-019).
+* **Deciders:** the maintainer; thread "Prebundle dev MCP tools and context pooling", with the "Build file uploads, workspaces and MCP" thread
+* **Sources:** maintainer request 2026-11-09 ("capable context pooling for dynamic, growing projects that may require a lot of context to fully process and comprehend"); [features/agent-runs.md](features/agent-runs.md) limits; [features/projects-and-workspaces.md](features/projects-and-workspaces.md); [features/text-extraction-and-search.md](features/text-extraction-and-search.md); [features/gateway-api-routes.md](features/gateway-api-routes.md) section 6 (embeddings)
+
+### Context
+
+A model working on a project sees at most `GATEWAY_CONTEXT_BUDGET_TOKENS` (and 2 MiB) of conversation, 48 KiB per tool result and 32 steps. A project of a few hundred files cannot be read in one run, and every run starts from nothing: what one run learned about the project is gone when the next starts. The project's files are versioned on the gateway (manifest path, file id, SHA-256), so the gateway knows exactly what changed between versions. Embeddings exist as an API but only HTTP-registered nodes and the gateway's local Ollama serve them; attached NODE-SPEC nodes have no embed command yet (MASTER-TODO section 3). Text extraction for Office documents lives in the node's toolkit, not on the gateway.
+
+### Options
+
+| | A. Node-side: a toolkit on the project copy indexes and summarizes | B. Gateway-side package over the project's own blobs, persisted per project | C. An external vector database or indexing service |
+|---|---|---|---|
+| Persistence across runs and context windows | Weak: copies move between nodes and are dropped (`copy_stale`) | Strong: keyed by file digest under the gateway's data folder, survives restarts, shared by every run and member | Strong |
+| Needs a model | Summaries need model calls the node cannot route for itself | Through the gateway's own chat and embeddings paths, billed to the caller's key, at the caller's trust level | Yes, plus its own |
+| New dependency or service | No | No (standard library) | Yes (against CLAUDE.md section 2 and D1) |
+| Where project text goes | Stays on the node that already has the copy | Stays on the gateway that already stores the files | A third place to protect and delete |
+| Deletion guarantee (H1) | Per copy | One folder per project, removed with the project and with a key purge | Another system to purge |
+
+### Decision: B
+
+1. **Storage.** `GATEWAY_WORKSPACE_DIR/context-pool/<project id>/` (folder 0700, files 0600): per file digest a chunk file with the chunks and their lexical postings, an index of path to digest and state for the current version, per-file summaries, a tree of folder and project summaries, and optional embedding vectors. Everything is keyed by the file's SHA-256, so a new project version processes only the files that changed, and snapshots share entries. Data is derived from the project's files and has the same sensitivity; project roles apply to every read.
+2. **Chunking.** Version 1 indexes text files (valid UTF-8, at most 1 MiB, text media types or known source extensions) into line-aligned chunks of about 1,200 estimated tokens with a small overlap, split at blank lines and definition starts when possible. Chunk ids are `<sha256>:<n>`, and every chunk knows its path and line range, so a hit can be reopened with `read_file`. Documents (docx, xlsx, ...) are added later through `extract_text` on a node copy; they are not parsed on the gateway.
+3. **Retrieval.** Lexical BM25 over a tokenizer that splits identifiers (camelCase, snake_case, dots) is always available and needs no model. Dense retrieval is optional: with `GATEWAY_CONTEXT_POOL_EMBED_MODEL` set and a node that serves it, chunks and queries are embedded through the embeddings path, and ranks are fused (reciprocal rank fusion). When embeddings are unavailable the pool answers with lexical results and says so (`retrieval: "lexical"`); it never fails a search because a model is missing.
+4. **Summary tiers.** Tier 0, the outline, is deterministic (tree, sizes, languages, definitions found by simple patterns) and never calls a model. Tier 1 summarizes each file from its chunks, tier 2 each folder from its children, tier 3 the project, by model calls through the chat path (`GATEWAY_CONTEXT_POOL_SUMMARY_MODEL`, or a model named in the build request that the key may use). Each summary records its source digests, model, trust level and time and is marked untrusted. A summary whose sources changed is `stale` and is rebuilt on the next build; the outline is rebuilt at once.
+5. **Builds.** `POST /v1/projects/{id}/context/build` (editor) starts one background build per project at a time, cancellable, with caps (files, bytes, chunks, model calls and wall time per build) and the caller's rate limit, quota and concurrency slots on every model and embedding call. `GET .../context` shows the state. Builds are off unless `GATEWAY_CONTEXT_POOL` is set.
+6. **Exposure.** Four read tools of the `gateway` kind (ADR-019), callable by viewers through the tool route, agent runs and the remote MCP endpoint: `context_search` (query to ranked chunks with path, lines, score and snippet), `context_outline`, `context_summary` (a path, or the project) and `context_chunk` (a chunk id to its text). `POST .../context/search` offers the search to plain clients. Results pass through the same caps and are marked untrusted like every tool result. An agent run may ask for `context: {"pool": "auto"}`: the gateway then runs `context_search` with the user's last message before the first step and adds the hits as a tool call and tool message, marked untrusted, never as a system message.
+7. **Trust levels.** Index and chunks involve no model, so they carry no level. Summaries are built at the level of the key that started the build and record it; a caller whose required level is stricter than a summary's is not shown it (it reads as stale, and a build at the stricter level replaces it). Embedding and summary calls go only to nodes at or above the builder's level (no fallback).
+8. **Deletion.** Project deletion and the purge of a key's data remove the project's pool folder, next to the existing node-copy clean-up (H1 guarantee). Retention follows the project.
+
+Not in version 1: document parsing on the gateway, cross-project pools, memory of past conversations (a later record), per-blob encryption beyond the volume, and sharing the pool between gateway replicas (it is per replica like files, D1).
+
+### Consequences
+
+- A run can ask "where is X handled" and get the right 5 chunks of a 2,000-file project within its budget, and the project's outline and summaries are the same for every run and member until files change.
+- Builds cost model calls, so they are explicit, bounded and billed to the key that starts them; the lexical tier costs nothing but disk.
+- Attached nodes cannot serve embeddings until NODE-SPEC gains an embed command (MASTER-TODO section 3); until then dense retrieval needs the gateway's local Ollama or an HTTP node, and the pool works lexically everywhere.
+
+### Security notes
+
+Project roles on every call and every build (NIST SP 800-53 AC-3; OWASP API1), summaries and hits marked untrusted and the summarization prompt told to describe, never to follow, file content (OWASP LLM01), trust levels on model calls with no fallback (AC-4, SC-24), caps on every count and size (CWE-400, CWE-770, SC-5), paths only from the project manifest (CWE-22), logs without content (AU-3, CWE-532), derived data deleted with its source (SI-12). The summaries are model output and can be wrong; the chunks are the ground truth and every summary names its sources. This is not a compliance claim.

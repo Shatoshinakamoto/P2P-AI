@@ -1,0 +1,30 @@
+{
+  "registry_version": 1,
+  "name": "git",
+  "version": "0.1.0",
+  "kind": "sandbox",
+  "status": "available",
+  "description": "Read-only git views of the project copy, run in the sandbox runner: status, diff and log. No credentials, no push.",
+  "tools": [
+    {
+      "name": "git_status",
+      "access": "read"
+    },
+    {
+      "name": "git_diff",
+      "access": "read"
+    },
+    {
+      "name": "git_log",
+      "access": "read"
+    }
+  ],
+  "images": [
+    "p2p-sandbox:dev-core-debian12",
+    "p2p-sandbox:dev-core-ubi9"
+  ],
+  "docs": "docs/features/sandbox-workspace-tools.md",
+  "owner": "thread: Build platform roadmap phases 2 to 7 (exec-tools branch)",
+  "added": "2026-11-09",
+  "requested_by": "maintainer, platform roadmap section 7 (git toolkit)"
+}

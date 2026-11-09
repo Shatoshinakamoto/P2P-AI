@@ -13,7 +13,8 @@ from aiohttp import web
 
 
 def make_mock(name: str, signing_key: bytes = b"", fail: bool = False, embed: str = "ok"):
-    state = {"calls": [], "fail": fail, "bad_sig": 0, "embeds": []}
+    # "timings": Ollama duration fields (nanoseconds) merged into every final answer, for the latency metrics tests.
+    state = {"calls": [], "fail": fail, "bad_sig": 0, "embeds": [], "timings": {}}
 
     def signed(request, raw: bytes) -> bool:
         if not signing_key:
@@ -71,7 +72,7 @@ def make_mock(name: str, signing_key: bytes = b"", fail: bool = False, embed: st
             if calls:
                 m["tool_calls"] = calls
             return web.json_response({"model": body["model"], "message": m, "done": True, "done_reason": "stop",
-                                      "prompt_eval_count": 10, "eval_count": 5})
+                                      "prompt_eval_count": 10, "eval_count": 5, **state["timings"]})
         resp = web.StreamResponse(headers={"Content-Type": "application/x-ndjson"})
         await resp.prepare(request)
         for w in (text.split(" ") if text else []):
@@ -79,7 +80,7 @@ def make_mock(name: str, signing_key: bytes = b"", fail: bool = False, embed: st
         if calls:
             await resp.write((json.dumps({"message": {"role": "assistant", "content": "", "tool_calls": calls}, "done": False}) + "\n").encode())
         await resp.write((json.dumps({"message": {"role": "assistant", "content": ""}, "done": True, "done_reason": "stop",
-                                      "prompt_eval_count": 10, "eval_count": 5}) + "\n").encode())
+                                      "prompt_eval_count": 10, "eval_count": 5, **state["timings"]}) + "\n").encode())
         return resp
 
     app = web.Application()

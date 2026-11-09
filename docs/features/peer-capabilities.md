@@ -1,7 +1,8 @@
 # Peer capability records and requirements routing
 
 **Status:** implemented 2026-11-08 (platform roadmap phase 2, [platform-roadmap.md](../platform-roadmap.md) section 3).
-Go gateway and all five nodes. Probe jobs that check a claim are not built yet (see Limitations).
+Go gateway and all five nodes. Probe jobs check a sandbox runner's record before runs with requirements go to it
+([probe-jobs.md](probe-jobs.md)); the node's own record stays self-reported (see Limitations).
 
 ## 1. Overview
 
@@ -67,7 +68,11 @@ sequenceDiagram
     {"language": "python", "version": "3.13.1", "tools": ["pip", "pytest"]},
     {"language": "javascript", "runtime": "node", "version": "22.11.0", "tools": ["npm"]}
   ],
-  "mcp_toolkit": {"name": "dev-core", "version": "1.0.0"}
+  "mcp_toolkit": {"name": "dev-core", "version": "1.0.0"},
+  "mcp_toolkits": [
+    {"name": "fs-workspace", "version": "1.1.0"},
+    {"name": "exec-sandbox", "version": "0.1.0"}
+  ]
 }
 ```
 
@@ -85,7 +90,8 @@ sequenceDiagram
 | `toolchains[].language`, `.runtime` | `[a-z][a-z0-9+#._-]{0,31}`; `language` required | |
 | `toolchains[].version` | `N[.N[.N[.N]]]` | yes |
 | `toolchains[].tools` | at most 16 entries of `[a-z0-9][a-z0-9+._-]{0,31}` | no |
-| `mcp_toolkit` | `{name, version}`, both required when present (roadmap phase 5) | no |
+| `mcp_toolkit` | `{name, version}`, both required when present (roadmap phase 5); kept for older nodes, equals the first entry of `mcp_toolkits` | no |
+| `mcp_toolkits` | at most 16 entries `{name, version}`, name `[a-z0-9][a-z0-9._-]{0,31}`, version `N[.N[.N[.N]]]`, no name twice (the toolkits a node's image bundles, [files/mcp-toolkits.md](../files/mcp-toolkits.md)). A record with only `mcp_toolkit` becomes a one-entry list; a record with only the list gets `mcp_toolkit` set to its first entry | no |
 
 Unknown keys are ignored, so later versions can add fields. Any known field that breaks its rule drops the whole record.
 
@@ -96,7 +102,7 @@ Unknown keys are ignored, so later versions can add fields. Any known field that
 | `languages` | list of at most 8 strings | each is `name` or `name<op>version`, `op` one of `>=`, `>`, `==`, `=`, `<=`, `<`. `name` matches a toolchain's `language` or its `runtime` (`node>=22` and `javascript>=22` both work). Versions compare part by part; a missing part counts as 0 |
 | `tools` | list of at most 16 strings | each tool must appear in some toolchain's `tools` |
 | `os`, `distro`, `arch` | string | exact match on `os.family`, `os.distro`, `os.arch` |
-| `mcp_toolkit` | string | exact match on `mcp_toolkit.name` |
+| `mcp_toolkit` | string | the name is any entry of `mcp_toolkits` (or the single `mcp_toolkit`) |
 
 Every key is optional; all given keys must hold. An unknown key (for example `language` instead of `languages`) is a
 `400`, so a typo cannot silently route to any peer. A peer without a valid record never meets requirements.
@@ -173,7 +179,10 @@ CVE check: not applicable (nothing added or upgraded), 2026-11-08.
 
 ## 6. Limitations and known risks
 
-- **Self-reported only.** No probe job checks a claim yet, and image digests are not checked against signed manifests.
+- **Self-reported only, except for sandbox runs.** A sandbox runner's record is checked by a probe job before runs
+  with requirements go to it ([probe-jobs.md](probe-jobs.md)), and those runs match only what the probe confirmed. The
+  node's own record (used for chat requirements) is not probed, and image digests are not checked against signed
+  manifests.
   Both are phase 4 (MASTER-TODO section 11). Until then, treat the record as a hint.
 - **Node image, not a sandbox.** The record describes the node's own image. Code does not run there: the sandbox runner
   (phase 3) will have its own record. Today the Python image reports Python, the TypeScript image reports Node.js, and
