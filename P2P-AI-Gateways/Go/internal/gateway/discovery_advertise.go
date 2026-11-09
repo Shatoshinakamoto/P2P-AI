@@ -1,0 +1,420 @@
+package gateway
+
+// discovery_advertise.go -- opt-in gateway discovery, advertising side (platform roadmap, ADR-021,
+// docs/features/decentralized-network-design.md section 3; phase 1c, docs/features/discovery-advertise.md).
+//
+// With GATEWAY_DISCOVERY_ADVERTISE=on the gateway (1) signs a small advertisement about itself and
+// publishes it to the directories the operator listed, every GATEWAY_DISCOVERY_INTERVAL_SEC seconds,
+// and (2) answers GET /v1/probe?nonce=... with a signature so a node can measure latency itself.
+// It is off by default. Nothing is published and /v1/probe answers 404 when it is off.
+//
+// Inputs: operator settings (config.go) and, on /v1/probe, an unauthenticated query. Outputs: HTTPS
+// POSTs to the listed directories and the probe answer. Trust boundary: the directories and probers
+// are untrusted; a directory answer is only logged as a status code.
+//
+// Security controls:
+//   - a dedicated Ed25519 key (GATEWAY_DISCOVERY_KEY_FILE, 0600, key separation from the node, plan,
+//     federation and hub keys, NIST SP 800-57, CWE-321); the advertised gateway id is derived from it;
+//   - HTTPS only to directories, no redirects, bounded answer size and time (CWE-319, CWE-918, CWE-400);
+//   - the advertisement holds counts and names only, never node ids, addresses or users (NIST AC-4, CWE-200);
+//   - seq is the issue time in seconds (and always above the last one), so a restart never replays (CWE-294);
+//   - the probe signs only a 32-hex nonce, does one signature, and is behind the pre-auth IP limit
+//     (NIST SC-5, CWE-400); it never signs caller-chosen free text (CWE-347 signing oracle);
+//   - the byte format matches decentralized/protocol (canonical JSON), proven by the shared vectors test.
+// Dependencies: Go standard library only.
+
+import (
+	"context"
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
+	"log"
+	"net"
+	"net/http"
+	"net/url"
+	"path/filepath"
+	"sort"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+	"unicode/utf8"
+)
+
+const (
+	discoverySigPrefix   = "P2PAD-V1\n"
+	discoveryProbePrefix = "P2PPROBE-V1\n"
+	discoveryTTLSec      = 3600
+	discoveryMaxAnswer   = 4096
+	discoveryMaxDirs     = 8
+	discoveryMaxModels   = 64
+)
+
+// ------------------------------------------------------------------ canonical JSON (matches protocol/src/canonical.ts)
+
+// canonJSON writes v (nil, bool, int, int64, string, []string, []any, map[string]any) as canonical
+// JSON: keys sorted by UTF-8 bytes, no whitespace, JSON string escapes identical to JavaScript's
+// JSON.stringify (so TypeScript and Go sign the same bytes). Floats are not supported on purpose.
+func canonJSON(v any) (string, error) {
+	var b strings.Builder
+	if err := canonWrite(&b, v, 0); err != nil {
+		return "", err
+	}
+	return b.String(), nil
+}
+
+func canonWrite(b *strings.Builder, v any, depth int) error {
+	if depth > 6 {
+		return errors.New("too deep")
+	}
+	switch x := v.(type) {
+	case nil:
+		b.WriteString("null")
+	case bool:
+		b.WriteString(strconv.FormatBool(x))
+	case int:
+		b.WriteString(strconv.FormatInt(int64(x), 10))
+	case int64:
+		b.WriteString(strconv.FormatInt(x, 10))
+	case string:
+		canonString(b, x)
+	case []string:
+		b.WriteByte('[')
+		for i, s := range x {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			canonString(b, s)
+		}
+		b.WriteByte(']')
+	case map[string]any:
+		keys := make([]string, 0, len(x))
+		for k := range x {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys) // Go compares strings bytewise, which is UTF-8 byte order
+		b.WriteByte('{')
+		for i, k := range keys {
+			if i > 0 {
+				b.WriteByte(',')
+			}
+			canonString(b, k)
+			b.WriteByte(':')
+			if err := canonWrite(b, x[k], depth+1); err != nil {
+				return err
+			}
+		}
+		b.WriteByte('}')
+	default:
+		return fmt.Errorf("unsupported type %T", v)
+	}
+	return nil
+}
+
+// canonString escapes like JSON.stringify: \" \\ \b \f \n \r \t, other controls < 0x20 as \u00XX,
+// everything else (including <, >, & and U+2028) literally. Invalid UTF-8 is replaced by U+FFFD.
+func canonString(b *strings.Builder, s string) {
+	b.WriteByte('"')
+	for _, r := range s {
+		switch {
+		case r == '"':
+			b.WriteString(`\"`)
+		case r == '\\':
+			b.WriteString(`\\`)
+		case r == '\b':
+			b.WriteString(`\b`)
+		case r == '\f':
+			b.WriteString(`\f`)
+		case r == '\n':
+			b.WriteString(`\n`)
+		case r == '\r':
+			b.WriteString(`\r`)
+		case r == '\t':
+			b.WriteString(`\t`)
+		case r < 0x20:
+			fmt.Fprintf(b, `\u%04x`, r)
+		case r == utf8.RuneError:
+			b.WriteString("�")
+		default:
+			b.WriteRune(r)
+		}
+	}
+	b.WriteByte('"')
+}
+
+// ------------------------------------------------------------------ endpoint rules (matches protocol/src/endpoint.ts)
+
+// validAdvertURL accepts an https URL without user info or fragment whose host is not localhost, a
+// private, loopback, link-local or metadata IPv4 literal, or an IPv6 literal (fail closed, CWE-918).
+// A hostname that resolves to a private address is not caught here; clients check at connect time.
+func validAdvertURL(raw string) (string, bool) {
+	if raw == "" || len(raw) > 256 || strings.ContainsAny(raw, " \t\r\n") {
+		return "", false
+	}
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.User != nil || u.Fragment != "" || u.Opaque != "" {
+		return "", false
+	}
+	h := strings.ToLower(u.Hostname())
+	if h == "" || h == "localhost" || strings.HasSuffix(h, ".localhost") || strings.HasSuffix(h, ".local") ||
+		strings.HasSuffix(h, ".internal") || strings.Contains(raw, "[") {
+		return "", false
+	}
+	if ip := net.ParseIP(h); ip != nil {
+		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalUnicast() || ip.IsLinkLocalMulticast() || ip.IsMulticast() ||
+			ip.IsUnspecified() || ip.To4() == nil || ip.Equal(net.IPv4bcast) {
+			return "", false
+		}
+		if v4 := ip.To4(); v4[0] == 100 && v4[1]&0xc0 == 64 || v4[0] == 192 && v4[1] == 0 && v4[2] == 0 || v4[0] == 198 && v4[1]&0xfe == 18 || v4[0] >= 240 {
+			return "", false
+		}
+	} else if strings.Trim(h, "0123456789.") == "" {
+		return "", false // odd numeric forms (decimal, short, octal)
+	}
+	return u.String(), true
+}
+
+// ------------------------------------------------------------------ settings check
+
+// validDiscoveryConfig checks the GATEWAY_DISCOVERY_* settings. Off needs nothing.
+func validDiscoveryConfig(c *Config) error {
+	switch c.DiscoveryAdvertise {
+	case "off":
+		return nil
+	case "on":
+	default:
+		return errors.New("GATEWAY_DISCOVERY_ADVERTISE must be off or on")
+	}
+	if len(c.DiscoveryDirectories) < 1 || len(c.DiscoveryDirectories) > discoveryMaxDirs {
+		return fmt.Errorf("GATEWAY_DISCOVERY_DIRECTORIES must list 1-%d https:// directory URLs", discoveryMaxDirs)
+	}
+	for _, d := range c.DiscoveryDirectories {
+		if _, ok := validAdvertURL(d); !ok {
+			return errors.New("GATEWAY_DISCOVERY_DIRECTORIES entries must be public https:// URLs without user info or fragment")
+		}
+	}
+	for name, v := range map[string]string{"GATEWAY_DISCOVERY_PUBLIC_URL": c.DiscoveryPublicURL, "GATEWAY_DISCOVERY_ATTACH_URL": c.DiscoveryAttachURL} {
+		if _, ok := validAdvertURL(v); !ok {
+			return errors.New(name + " must be this gateway's public https:// URL (not localhost or a private address)")
+		}
+	}
+	if c.DiscoveryKeyFile == "" {
+		return errors.New("GATEWAY_DISCOVERY_ADVERTISE needs GATEWAY_DISCOVERY_KEY_FILE (its own key, created on first start)")
+	}
+	kf := filepath.Clean(c.DiscoveryKeyFile)
+	for _, other := range []string{c.NodeKeyFile, c.PlanKeyFile, c.FederationKeyFile, c.FederationHubKeyFile, c.FederationTokenFile} {
+		if other != "" && filepath.Clean(other) == kf {
+			return errors.New("GATEWAY_DISCOVERY_KEY_FILE must differ from the node, plan, federation and hub key files")
+		}
+	}
+	switch c.DiscoveryEnrollment {
+	case "closed":
+	case "approval":
+		if !c.NodeRequireApproval {
+			return errors.New("GATEWAY_DISCOVERY_ENROLLMENT=approval needs GATEWAY_NODE_REQUIRE_APPROVAL=true")
+		}
+	case "open":
+		return errors.New("GATEWAY_DISCOVERY_ENROLLMENT=open is not available yet (public network phase); use closed or approval")
+	default:
+		return errors.New("GATEWAY_DISCOVERY_ENROLLMENT must be closed or approval")
+	}
+	if c.DiscoveryIntervalSec < 60 || c.DiscoveryIntervalSec > discoveryTTLSec/2 {
+		return fmt.Errorf("GATEWAY_DISCOVERY_INTERVAL_SEC must be 60-%d", discoveryTTLSec/2)
+	}
+	if len(c.DiscoveryRegion) > 32 || len(c.DiscoveryContact) > 128 || strings.ContainsAny(c.DiscoveryRegion+c.DiscoveryContact, "\x00\r\n\t") {
+		return errors.New("GATEWAY_DISCOVERY_REGION (32) and GATEWAY_DISCOVERY_CONTACT (128) must be short single-line text")
+	}
+	if c.DiscoveryTermsURL != "" {
+		if _, ok := validAdvertURL(c.DiscoveryTermsURL); !ok {
+			return errors.New("GATEWAY_DISCOVERY_TERMS_URL must be a public https:// URL")
+		}
+	}
+	return nil
+}
+
+// ------------------------------------------------------------------ advertiser
+
+type discoveryDirState struct {
+	URL      string `json:"url"`
+	LastAt   int64  `json:"last_attempt_unix"`
+	LastCode int    `json:"last_status"` // 0 = no answer
+	LastOK   int64  `json:"last_ok_unix"`
+}
+
+type discovery struct {
+	g      *Gateway
+	priv   ed25519.PrivateKey
+	pub    ed25519.PublicKey
+	id     string
+	client *http.Client
+	now    func() time.Time
+
+	mu      sync.Mutex
+	lastSeq int64
+	dirs    []*discoveryDirState
+	done    chan struct{}
+	wg      sync.WaitGroup
+}
+
+func newDiscovery(g *Gateway) (*discovery, error) {
+	priv, err := loadOrCreateSeedKey(g.Cfg.DiscoveryKeyFile, "discovery key file")
+	if err != nil {
+		return nil, err
+	}
+	pub := priv.Public().(ed25519.PublicKey)
+	sum := sha256.Sum256(pub)
+	d := &discovery{g: g, priv: priv, pub: pub, id: hex.EncodeToString(sum[:])[:40], now: time.Now, done: make(chan struct{})}
+	d.client = &http.Client{
+		Timeout: 10 * time.Second,
+		// SECURITY: never follow a redirect: a directory must not steer the POST elsewhere (CWE-918, CWE-601).
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
+	for _, u := range g.Cfg.DiscoveryDirectories {
+		d.dirs = append(d.dirs, &discoveryDirState{URL: strings.TrimRight(u, "/")})
+	}
+	return d, nil
+}
+
+// summary builds the coarse, self-reported numbers: model names and node counts per level. Names
+// only, never node ids or addresses. Counts are the largest provider count of any model per level.
+func (d *discovery) summary() (models []string, nodes map[string]any) {
+	levels := []Trust{TrustPrivate, TrustTrusted, TrustPublic}
+	cum := map[Trust]int{}
+	seen := map[string]bool{}
+	for _, lvl := range levels {
+		k := &APIKey{ID: "discovery", Role: "user", MinTrust: lvl.String()}
+		for _, c := range d.g.catalog(k) {
+			cum[lvl] = max(cum[lvl], c.Providers)
+			seen[c.ID] = true
+		}
+	}
+	for m := range seen {
+		models = append(models, m)
+	}
+	sort.Strings(models)
+	if len(models) > discoveryMaxModels {
+		models = models[:discoveryMaxModels]
+	}
+	nodes = map[string]any{"private": cum[TrustPrivate], "trusted": cum[TrustTrusted] - cum[TrustPrivate], "public": cum[TrustPublic] - cum[TrustTrusted]}
+	return
+}
+
+// advertText builds and signs the advertisement for issue time `now` (unix seconds). The sequence
+// number is the issue time, raised above the last one when two are made in the same second.
+func (d *discovery) advertText(now int64, models []string, nodes map[string]any) (string, error) {
+	d.mu.Lock()
+	seq := now
+	if seq <= d.lastSeq {
+		seq = d.lastSeq + 1
+	}
+	d.lastSeq = seq
+	d.mu.Unlock()
+	return d.buildAdvert(seq, now, models, nodes)
+}
+
+// buildAdvert signs an advertisement with an explicit sequence number (the shared vectors use seq 1).
+func (d *discovery) buildAdvert(seq, now int64, models []string, nodes map[string]any) (string, error) {
+	c := d.g.Cfg
+	base := strings.TrimRight(c.DiscoveryPublicURL, "/")
+	if models == nil {
+		models = []string{}
+	}
+	body := map[string]any{
+		"v": 1, "gateway_id": d.id, "public_key": base64.StdEncoding.EncodeToString(d.pub),
+		"endpoints": map[string]any{"api": base + "/", "attach": strings.TrimRight(c.DiscoveryAttachURL, "/") + "/", "probe": base + "/v1/probe"},
+		"seq":       seq, "issued_at": now, "expires_at": now + discoveryTTLSec,
+		"enrollment": c.DiscoveryEnrollment, "offers_public": false,
+		"summary":   map[string]any{"models": models, "nodes": nodes, "region": c.DiscoveryRegion},
+		"terms_url": c.DiscoveryTermsURL, "contact": c.DiscoveryContact,
+	}
+	text, err := canonJSON(body)
+	if err != nil {
+		return "", err
+	}
+	body["sig"] = base64.StdEncoding.EncodeToString(ed25519.Sign(d.priv, []byte(discoverySigPrefix+text)))
+	return canonJSON(body)
+}
+
+// publishOnce signs a fresh advertisement and POSTs it to every directory. Only status codes are kept.
+func (d *discovery) publishOnce(ctx context.Context) {
+	models, nodes := d.summary()
+	text, err := d.advertText(d.now().Unix(), models, nodes)
+	if err != nil || len(text) > 4096 {
+		log.Printf("discovery: advertisement not published (%v, %d bytes)", err, len(text))
+		return
+	}
+	for _, st := range d.dirs {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodPost, st.URL+"/v1/adverts", strings.NewReader(text))
+		req.Header.Set("Content-Type", "application/json")
+		code := 0
+		if resp, err := d.client.Do(req); err == nil {
+			code = resp.StatusCode
+			_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, discoveryMaxAnswer)) // the answer body is never used
+			resp.Body.Close()
+		}
+		d.mu.Lock()
+		st.LastAt, st.LastCode = d.now().Unix(), code
+		if code == http.StatusOK {
+			st.LastOK = st.LastAt
+		}
+		d.mu.Unlock()
+		if code != http.StatusOK {
+			log.Printf("discovery: directory %s answered %d", st.URL, code) // host and status only, no record text (CWE-532)
+		}
+	}
+}
+
+func (d *discovery) start() {
+	d.wg.Add(1)
+	go func() {
+		defer d.wg.Done()
+		t := time.NewTicker(time.Duration(d.g.Cfg.DiscoveryIntervalSec) * time.Second)
+		defer t.Stop()
+		for {
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			d.publishOnce(ctx)
+			cancel()
+			select {
+			case <-d.done:
+				return
+			case <-t.C:
+			}
+		}
+	}()
+}
+
+func (d *discovery) close() {
+	select {
+	case <-d.done:
+	default:
+		close(d.done)
+	}
+	d.wg.Wait()
+}
+
+// probe answers GET /v1/probe?nonce=: 32 lowercase hex characters only, signed with the discovery
+// key together with the time and gateway id, so the node can time the round trip itself.
+func (d *discovery) probe(nonce string) (Map, *apiErr) {
+	if len(nonce) != 32 || strings.Trim(nonce, "0123456789abcdef") != "" {
+		return nil, newErr(400, "nonce must be 32 lowercase hex characters", "invalid_request")
+	}
+	ts := d.now().Unix()
+	sig := ed25519.Sign(d.priv, []byte(fmt.Sprintf("%s%s\n%d\n%s", discoveryProbePrefix, nonce, ts, d.id)))
+	return Map{"gateway_id": d.id, "nonce": nonce, "ts": ts, "sig": base64.StdEncoding.EncodeToString(sig)}, nil
+}
+
+// status is the admin view: key, settings summary and the last result per directory (no record text).
+func (d *discovery) status() Map {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	dirs := make([]discoveryDirState, 0, len(d.dirs))
+	for _, s := range d.dirs {
+		dirs = append(dirs, *s)
+	}
+	return Map{"enabled": true, "gateway_id": d.id, "public_key": base64.StdEncoding.EncodeToString(d.pub),
+		"enrollment": d.g.Cfg.DiscoveryEnrollment, "last_seq": d.lastSeq, "directories": dirs}
+}

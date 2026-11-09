@@ -1,0 +1,300 @@
+package gateway
+
+// discovery_advertise_test.go -- tests of the discovery advertiser (phase 1c): byte-exact match with
+// the TypeScript protocol library through the shared vectors, probe signing, hostile settings, the
+// publisher against a fake directory (redirects, replies, sequence) and the 404 when discovery is off.
+
+import (
+	"crypto/ed25519"
+	"crypto/sha256"
+	"encoding/base64"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+func testDiscovery(t *testing.T, g *Gateway) *discovery {
+	seed := make([]byte, 32)
+	for i := range seed {
+		seed[i] = 7
+	}
+	priv := ed25519.NewKeyFromSeed(seed)
+	pub := priv.Public().(ed25519.PublicKey)
+	sum := sha256.Sum256(pub)
+	d := &discovery{g: g, priv: priv, pub: pub, id: hex.EncodeToString(sum[:])[:40], now: func() time.Time { return time.Unix(1800000100, 0) }, done: make(chan struct{})}
+	d.client = &http.Client{Timeout: 5 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
+	return d
+}
+
+func discCfg() Config {
+	c := DefaultConfig()
+	c.AdminKey = adminKey
+	c.DiscoveryAdvertise, c.DiscoveryDirectories = "on", []string{"https://dir.example.org"}
+	c.DiscoveryKeyFile, c.DiscoveryPublicURL, c.DiscoveryAttachURL = "/k", "https://gw.example.org", "https://gw.example.org:8090"
+	c.DiscoveryEnrollment, c.DiscoveryRegion = "approval", "eu"
+	c.NodeRequireApproval = true
+	return c
+}
+
+// The Go advertisement and probe must equal the bytes the TypeScript library produced (same seed,
+// same fields): canonical JSON and Ed25519 are deterministic.
+func TestDiscoveryMatchesSharedVectors(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "decentralized", "protocol", "vectors", "vectors.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var v struct {
+		Advert string
+		Probe  Map
+	}
+	if err := json.Unmarshal([]byte(strings.NewReplacer("\"advert\"", "\"Advert\"", "\"probe\"", "\"Probe\"").Replace(string(raw))), &v); err != nil {
+		t.Fatal(err)
+	}
+	cfg := discCfg()
+	d := testDiscovery(t, &Gateway{Cfg: cfg})
+	got, err := d.buildAdvert(1, 1800000000, []string{"llama3.2:1b"}, map[string]any{"private": 0, "trusted": 1, "public": 2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != v.Advert {
+		t.Fatalf("advertisement bytes differ from the TypeScript vector:\n go %s\n ts %s", got, v.Advert)
+	}
+	p, e := d.probe("00112233445566778899aabbccddeeff")
+	if e != nil {
+		t.Fatal(e)
+	}
+	if p["sig"] != v.Probe["sig"] || p["gateway_id"] != v.Probe["gateway_id"] {
+		t.Fatalf("probe differs from the vector: %v vs %v", p, v.Probe)
+	}
+}
+
+func TestCanonJSONEscapesLikeJavaScript(t *testing.T) {
+	got, err := canonJSON(map[string]any{"b": "<&> \"\\\n\x01é", "a": []string{"x"}, "n": int64(5), "z": nil, "t": true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := "{\"a\":[\"x\"],\"b\":\"<&> \\\"\\\\\\n\\u0001é\",\"n\":5,\"t\":true,\"z\":null}"
+	if got != want {
+		t.Fatalf("got %s want %s", got, want)
+	}
+	if _, err := canonJSON(1.5); err == nil {
+		t.Fatal("a float must be refused")
+	}
+}
+
+func TestDiscoveryConfigValidation(t *testing.T) {
+	good := discCfg()
+	if err := validDiscoveryConfig(&good); err != nil {
+		t.Fatalf("good config refused: %v", err)
+	}
+	bad := map[string]func(c *Config){
+		"loopback public url":  func(c *Config) { c.DiscoveryPublicURL = "https://127.0.0.1" },
+		"private attach url":   func(c *Config) { c.DiscoveryAttachURL = "https://10.1.2.3:8090" },
+		"localhost":            func(c *Config) { c.DiscoveryPublicURL = "https://localhost" },
+		"metadata address":     func(c *Config) { c.DiscoveryPublicURL = "https://169.254.169.254" },
+		"ipv6 literal":         func(c *Config) { c.DiscoveryPublicURL = "https://[2001:db8::1]" },
+		"decimal ip":           func(c *Config) { c.DiscoveryPublicURL = "https://2130706433" },
+		"plain http directory": func(c *Config) { c.DiscoveryDirectories = []string{"http://dir.example.org"} },
+		"user info":            func(c *Config) { c.DiscoveryDirectories = []string{"https://u:p@dir.example.org"} },
+		"no directory":         func(c *Config) { c.DiscoveryDirectories = nil },
+		"too many directories": func(c *Config) {
+			c.DiscoveryDirectories = strings.Split(strings.Repeat("https://d.example.org,", 9), ",")[:9]
+		},
+		"no key file":         func(c *Config) { c.DiscoveryKeyFile = "" },
+		"shared key file":     func(c *Config) { c.NodeKeyFile = "/k" },
+		"open enrollment":     func(c *Config) { c.DiscoveryEnrollment = "open" },
+		"approval without it": func(c *Config) { c.NodeRequireApproval = false },
+		"interval too short":  func(c *Config) { c.DiscoveryIntervalSec = 5 },
+		"interval over ttl/2": func(c *Config) { c.DiscoveryIntervalSec = 1801 },
+		"bad switch":          func(c *Config) { c.DiscoveryAdvertise = "yes" },
+		"newline in contact":  func(c *Config) { c.DiscoveryContact = "a\nb" },
+		"http terms url":      func(c *Config) { c.DiscoveryTermsURL = "http://x.example.org" },
+	}
+	for name, mod := range bad {
+		c := discCfg()
+		mod(&c)
+		if err := validDiscoveryConfig(&c); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+	c := discCfg()
+	c.DiscoveryAdvertise = "off"
+	c.DiscoveryPublicURL = "garbage"
+	if err := validDiscoveryConfig(&c); err != nil {
+		t.Errorf("off must not check anything: %v", err)
+	}
+	// The environment parser reads every setting.
+	env := map[string]string{"GATEWAY_ADMIN_KEY": adminKey, "GATEWAY_DISCOVERY_ADVERTISE": "ON", "GATEWAY_DISCOVERY_DIRECTORIES": "https://a.example.org, https://b.example.org",
+		"GATEWAY_DISCOVERY_KEY_FILE": "/k", "GATEWAY_DISCOVERY_PUBLIC_URL": "https://gw.example.org", "GATEWAY_DISCOVERY_ATTACH_URL": "https://gw.example.org:8090",
+		"GATEWAY_DISCOVERY_INTERVAL_SEC": "120", "GATEWAY_DISCOVERY_REGION": "eu"}
+	pc, err := parseEnv(func(k string) string { return env[k] })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pc.DiscoveryAdvertise != "on" || len(pc.DiscoveryDirectories) != 2 || pc.DiscoveryIntervalSec != 120 || pc.DiscoveryEnrollment != "closed" {
+		t.Fatalf("parsed: %+v", pc)
+	}
+}
+
+func TestProbeRouteOffAndOn(t *testing.T) {
+	off := setup(t, nil)
+	if r := off.call("GET", "/v1/probe?nonce="+strings.Repeat("a", 32), "", nil); r.status != 404 {
+		t.Fatalf("off: %d", r.status)
+	}
+	if r := off.call("GET", "/v1/admin/discovery", adminKey, nil); r.status != 404 {
+		t.Fatalf("admin off: %d", r.status)
+	}
+	dir := t.TempDir()
+	on := setup(t, func(c *Config) {
+		c.DiscoveryAdvertise, c.DiscoveryKeyFile = "on", filepath.Join(dir, "disc-key")
+		c.DiscoveryDirectories = []string{"https://dir.example.org"}
+		c.DiscoveryPublicURL, c.DiscoveryAttachURL = "https://gw.example.org", "https://gw.example.org:8090"
+		c.DiscoveryEnrollment, c.DiscoveryIntervalSec = "closed", 600
+	})
+	if err := on.gw.InitErr(); err != nil {
+		t.Fatal(err)
+	}
+	d := on.gw.disc
+	nonce := strings.Repeat("ab", 16)
+	r := on.call("GET", "/v1/probe?nonce="+nonce, "", nil)
+	if r.status != 200 {
+		t.Fatalf("on: %d %s", r.status, r.text)
+	}
+	sig, _ := base64.StdEncoding.DecodeString(r.json["sig"].(string))
+	msg := fmt.Sprintf("%s%s\n%d\n%s", discoveryProbePrefix, nonce, int64(r.json["ts"].(float64)), d.id)
+	if r.json["gateway_id"] != d.id || !ed25519.Verify(d.pub, []byte(msg), sig) {
+		t.Fatal("probe signature does not verify")
+	}
+	for _, n := range []string{"", "zz", strings.Repeat("A", 32), strings.Repeat("a", 31), strings.Repeat("a", 33), "../" + strings.Repeat("a", 29)} {
+		if r := on.call("GET", "/v1/probe?nonce="+n, "", nil); r.status != 400 {
+			t.Errorf("nonce %q: %d", n, r.status)
+		}
+	}
+	if st, _ := os.Stat(filepath.Join(dir, "disc-key")); st == nil || (os.Getenv("OS") != "Windows_NT" && st.Mode().Perm() != 0o600) {
+		t.Errorf("key file mode: %v", st)
+	}
+	if r := on.call("GET", "/v1/admin/discovery", "", nil); r.status != 401 && r.status != 403 {
+		t.Errorf("admin view without key: %d", r.status)
+	}
+	if r := on.call("GET", "/v1/admin/discovery", adminKey, nil); r.status != 200 || r.json["gateway_id"] != d.id {
+		t.Errorf("admin view: %d %s", r.status, r.text)
+	}
+	if strings.Contains(r.text, "private_key") {
+		t.Error("no key material in answers")
+	}
+}
+
+func TestDiscoveryPublishesAndHandlesHostileDirectories(t *testing.T) {
+	var mu sync.Mutex
+	var bodies []string
+	redirTarget := 0
+	mux := http.NewServeMux()
+	mux.HandleFunc("/ok/v1/adverts", func(w http.ResponseWriter, r *http.Request) {
+		b := make([]byte, 8192)
+		n, _ := r.Body.Read(b)
+		mu.Lock()
+		bodies = append(bodies, string(b[:n]))
+		mu.Unlock()
+		w.Write([]byte(`{"ok":true}`))
+	})
+	mux.HandleFunc("/redir/v1/adverts", func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, "/target", http.StatusFound) })
+	mux.HandleFunc("/target", func(w http.ResponseWriter, r *http.Request) { mu.Lock(); redirTarget++; mu.Unlock() })
+	mux.HandleFunc("/stale/v1/adverts", func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(409) })
+	srv := httptest.NewTLSServer(mux)
+	defer srv.Close()
+	cfg := discCfg()
+	e := setup(t, nil)
+	d := testDiscovery(t, e.gw)
+	d.g.Cfg = cfg
+	d.client = srv.Client()
+	d.client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	for _, p := range []string{"/ok", "/redir", "/stale", "/dead"} {
+		u := srv.URL + p
+		if p == "/dead" {
+			u = "https://127.0.0.1:1"
+		}
+		d.dirs = append(d.dirs, &discoveryDirState{URL: u})
+	}
+	d.publishOnce(t.Context())
+	d.publishOnce(t.Context())
+	codes := map[string]int{}
+	for _, s := range d.dirs {
+		codes[strings.TrimPrefix(s.URL, srv.URL)] = s.LastCode
+	}
+	if codes["/ok"] != 200 || codes["/redir"] != 302 || codes["/stale"] != 409 || codes["https://127.0.0.1:1"] != 0 {
+		t.Fatalf("codes: %v", codes)
+	}
+	if redirTarget != 0 {
+		t.Fatal("a redirect was followed")
+	}
+	if len(bodies) != 2 {
+		t.Fatalf("bodies: %d", len(bodies))
+	}
+	var a1, a2 Map
+	json.Unmarshal([]byte(bodies[0]), &a1)
+	json.Unmarshal([]byte(bodies[1]), &a2)
+	if a2["seq"].(float64) <= a1["seq"].(float64) {
+		t.Fatalf("seq must rise on every publication: %v then %v", a1["seq"], a2["seq"])
+	}
+	if strings.Contains(bodies[0], "127.0.0.1") || strings.Contains(bodies[0], "n1") {
+		t.Error("the advertisement must not carry node addresses or names")
+	}
+	// The record verifies under its own key.
+	var raw map[string]any
+	json.Unmarshal([]byte(bodies[0]), &raw)
+	sigText := raw["sig"].(string)
+	delete(raw, "sig")
+	canon, err := canonJSON(intsOf(raw))
+	if err != nil {
+		t.Fatal(err)
+	}
+	sig, _ := base64.StdEncoding.DecodeString(sigText)
+	if !ed25519.Verify(d.pub, []byte(discoverySigPrefix+canon), sig) {
+		t.Fatal("published record does not verify")
+	}
+	if len(d.status()["directories"].([]discoveryDirState)) != 4 {
+		t.Fatal("status lists every directory")
+	}
+}
+
+func TestDiscoverySummaryCountsOnly(t *testing.T) {
+	e := setup(t, nil)
+	e.addNode("secret-node-name", 24, nil)
+	d := testDiscovery(t, e.gw)
+	models, nodes := d.summary()
+	text, err := d.advertText(1800000000, models, nodes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(text, `"models":["m"]`) || strings.Contains(text, "secret-node-name") || strings.Contains(text, "127.0.0.1") {
+		t.Fatalf("summary leaks or lacks data: %s", text)
+	}
+}
+
+// intsOf turns the float64 numbers of a decoded JSON value into int64 so canonJSON accepts them.
+func intsOf(v any) any {
+	switch x := v.(type) {
+	case float64:
+		return int64(x)
+	case map[string]any:
+		for k, e := range x {
+			x[k] = intsOf(e)
+		}
+		return x
+	case []any:
+		out := make([]string, 0, len(x))
+		for _, e := range x {
+			out = append(out, e.(string))
+		}
+		return out
+	}
+	return v
+}

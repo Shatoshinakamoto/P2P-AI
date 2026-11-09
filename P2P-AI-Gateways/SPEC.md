@@ -69,6 +69,13 @@ never calls them.
 | `FEDERATION_MONTHLY_TOKENS` | `1000000` | **Go gateway.** Monthly token cap of the `federation` key (1-10^15) |
 | `FEDERATION_MIN_NODE_TRUST` | `trusted` | **Go gateway.** `private`, `trusted` or `public`: the lowest node level that serves federated requests; a request's own `min_trust` can raise it, never lower it. Secure value: `trusted` |
 | `FEDERATION_MODELS` | empty (every model) | **Go gateway.** Comma-separated model allow-list for federated requests (same syntax as a key's `models`, at most 64) |
+| `DISCOVERY_ADVERTISE` | `off` | **Go gateway.** `on` publishes a signed advertisement to the directories and answers `GET /v1/probe` (docs/features/discovery-advertise.md) |
+| `DISCOVERY_DIRECTORIES` | | **Go gateway.** Directory URLs, https only, 1-8, comma-separated |
+| `DISCOVERY_KEY_FILE` | | **Go gateway.** Own Ed25519 seed, created 0600; must differ from the node, plan, federation and hub key files |
+| `DISCOVERY_PUBLIC_URL` / `DISCOVERY_ATTACH_URL` | | **Go gateway.** This gateway's public https URLs (API and probe; node port); no localhost or private addresses |
+| `DISCOVERY_ENROLLMENT` | `closed` | **Go gateway.** `closed` or `approval` (needs `NODE_REQUIRE_APPROVAL`); `open` is refused until the public network phase |
+| `DISCOVERY_INTERVAL_SEC` | `600` | **Go gateway.** Seconds between publications, 60-1800 |
+| `DISCOVERY_REGION` / `DISCOVERY_TERMS_URL` / `DISCOVERY_CONTACT` | | **Go gateway.** Optional public text (32, 256 and 128 characters) |
 | `FEDERATION_HUB` | `off` | **Go gateway.** `off` or `on`: act as a federation hub (`docs/features/federation-hub.md`). Opens the member listener; approved members become routing targets for plain chat. Cannot be combined with `FEDERATION=on` or `REDIS_URL` (one replica). The `federation-hub` command turns it on |
 | `FEDERATION_HUB_LISTEN` | empty | **Go gateway.** `host:port` of the member listener; required with the hub on. HTTPS only with `TLS_CERT`/`TLS_KEY`; `ALLOW_INSECURE_HTTP` does not apply. Must differ from `LISTEN` and `NODE_LISTEN` |
 | `FEDERATION_HUB_KEY_FILE` | empty | **Go gateway.** Secret. Ed25519 seed that signs member commands, created owner-only on first start; required with the hub on. Must differ from the node, plan and approvals files and hold a different key than the node and plan keys |
@@ -119,6 +126,8 @@ model; admin never limited). Listing and every inference route apply the same ch
 | `DELETE /v1/admin/nodes/approved/{peer_id}` | admin | **Go gateway.** Revokes; the node leaves routing at once. 404 when there is no approval |
 | `GET /v1/admin/plans/key` | admin | **Go gateway.** `{gateway_id, public_key_hex, trust_line, version, max_ttl_s, default_ttl_s}`: the plan key for stage-worker trust files. 404 when `PLAN_KEY_FILE` is not set |
 | `GET /v1/admin/federation` | admin | **Go gateway.** Federation member state: `{enabled, state: starting\|connected\|disconnected\|left, hub_url, hub_id, member_id, member_public_key_hex, last_error?, last_heartbeat_at?, last_capacity?, left_at?, in_flight, counts:{accepted, completed, failed, cancelled, refused, rejected, results_not_sent}, limits:{max_concurrent, monthly_tokens, min_node_trust, models}, usage:{prompt_tokens, completion_tokens, requests}}`. Never the token, session or private key. 404 when `FEDERATION=off` |
+| `GET /v1/probe?nonce=<32 hex>` | none | **Go gateway.** `{gateway_id, nonce, ts, sig}`: an Ed25519 signature over the nonce, time and id so a node can measure latency itself. 404 when `DISCOVERY_ADVERTISE=off`, 400 for any other nonce form. Behind the pre-auth IP limit |
+| `GET /v1/admin/discovery` | admin | **Go gateway.** `{enabled, gateway_id, public_key, enrollment, last_seq, directories:[{url, last_attempt_unix, last_status, last_ok_unix}]}`. Never the private key. 404 when off |
 | `GET /v1/admin/federation/hub` | admin | **Go gateway.** Hub status: `{enabled, hub_id, hub_public_key_hex, listen, members:{pending, approved, revoked}, connected, tokens}`. 404 when `FEDERATION_HUB=off` |
 | `GET /v1/admin/federation/members` | admin | **Go gateway.** Members with status, level, link state, routing entries, the last capacity record and counters, labelled `verification: self_reported`. Never a token, digest or session. 404 when the hub is off |
 | `POST /v1/admin/federation/members/approve` | admin | **Go gateway.** `{member_id, trust?: trusted\|public (default public), label?}` → `{member_id, status, trust}`. 404 unknown member, 409 revoked member |

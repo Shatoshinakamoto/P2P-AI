@@ -118,6 +118,8 @@ type Gateway struct {
 	mcp    *mcpStore  // remote MCP sessions (mcp_endpoint.go); nil unless GATEWAY_MCP_ENDPOINT
 	// fed is the federation member client (GATEWAY_FEDERATION=on, federation_member.go); nil when off.
 	fed *fedMember
+	// disc advertises this gateway to discovery directories (discovery_advertise.go); nil when off.
+	disc *discovery
 	// hub is the federation hub (federation_hub.go), nil unless GATEWAY_FEDERATION_HUB=on.
 	hub     *fedHub
 	stop    chan struct{}
@@ -277,6 +279,18 @@ func New(cfg Config) *Gateway {
 			log.Printf("federation hub on (hub_id=%s hub_public_key_hex=%s)", h.hubID, hex.EncodeToString(h.pub))
 		}
 	}
+	if cfg.DiscoveryAdvertise == "on" {
+		// SECURITY: an unsafe or shared key file stops start-up (fail closed, CWE-636).
+		d, err := newDiscovery(g)
+		if err != nil {
+			if g.initErr == nil {
+				g.initErr = fmt.Errorf("discovery (GATEWAY_DISCOVERY_*): %w", err)
+			}
+		} else {
+			g.disc = d
+			log.Printf("discovery advertising on (gateway_id=%s)", d.id)
+		}
+	}
 	if cfg.RedisURL != "" {
 		s, err := NewSharedState(cfg.RedisURL, cfg.RedisPrefix)
 		if err == nil {
@@ -399,6 +413,9 @@ func (g *Gateway) Serve(ln net.Listener) error {
 	if g.shared != nil {
 		go g.syncLoop()
 	}
+	if g.disc != nil {
+		g.disc.start() // outbound HTTPS POSTs to the listed directories only
+	}
 	if g.fed != nil {
 		g.fed.start() // outbound link to the hub (federation_member.go); no listener is opened
 	}
@@ -429,6 +446,9 @@ func (g *Gateway) Close() {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		g.fed.close(ctx)
 		cancel()
+	}
+	if g.disc != nil {
+		g.disc.close()
 	}
 	g.Keys.Save()
 	if g.shared != nil {
@@ -764,6 +784,25 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		g.Reg.mu.Unlock()
 		return ok(w, Map{"status": "ok", "nodes_online": n})
+	case m == "GET" && p == "/v1/probe":
+		// Unauthenticated by design (a node probes before it has any credential); the pre-auth IP
+		// limit above applies. 404 when discovery is off so a gateway that did not opt in reveals nothing.
+		if g.disc == nil {
+			return newErr(404, "discovery is off", "not_found")
+		}
+		out, e := g.disc.probe(r.URL.Query().Get("nonce"))
+		if e != nil {
+			return e
+		}
+		return ok(w, out)
+	case m == "GET" && p == "/v1/admin/discovery":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		if g.disc == nil {
+			return newErr(404, "discovery is off", "not_found")
+		}
+		return ok(w, g.disc.status())
 	case m == "POST" && p == "/v1/nodes/register":
 		return g.nodeRegister(w, r, ip)
 	case m == "POST" && p == "/v1/nodes/heartbeat":
