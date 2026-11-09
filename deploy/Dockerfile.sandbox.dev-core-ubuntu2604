@@ -56,7 +56,9 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
 # --break-system-packages: Ubuntu marks its Python as externally managed (PEP 668); this is a
 # single-purpose image build, so the hash-locked install into the system site is intended.
-RUN python3 -m pip install --break-system-packages --require-hashes --only-binary=:all: -r /tmp/requirements.txt \
+# --ignore-installed: Ubuntu ships python3-packaging without pip's RECORD file, so pip cannot
+# uninstall it; the hash-locked copy is installed beside it (in /usr/local) and wins on the path.
+RUN python3 -m pip install --break-system-packages --ignore-installed --require-hashes --only-binary=:all: -r /tmp/requirements.txt \
     && rm /tmp/requirements.txt
 # SECURITY: pip is removed once pytest is in, as in deploy/Dockerfile.sandbox. Jobs run with no
 # network, so pip could not download anything, and its vendored packages (urllib3, msgpack,
