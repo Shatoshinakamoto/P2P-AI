@@ -201,7 +201,7 @@ func builtinWorkspaceTools() map[string]workspaceTool {
 			Desc:   "Tell what a file is from its content: format, media type, text encoding, size, SHA-256, and whether extract_text can read it.",
 			Params: schema(Map{"path": path("File, relative to the workspace root.")}, "path")},
 		{Name: "extract_text", PathArgs: []string{"path"},
-			Desc: "Return the readable text of a text, HTML, Word (docx), Excel (xlsx), PowerPoint (pptx) or OpenDocument file, with the sheets or slides each page covers. PDF, other formats and encrypted files fail with a clear code. Use offset to page.",
+			Desc: "Return the readable text of a text, HTML, Word (docx), Excel (xlsx), PowerPoint (pptx), OpenDocument or simple (unencrypted, Flate-compressed text) PDF file, with the sheets or slides each page covers. Scanned PDFs, other formats and encrypted files fail with a clear code. Use offset to page.",
 			Params: schema(Map{"path": path("File, relative to the workspace root."),
 				"offset":    integer(0, 0, "First character of the extracted text to return (default 0)."),
 				"max_chars": integer(1, 256*1024, "Most characters to return (default 65536).")}, "path")},

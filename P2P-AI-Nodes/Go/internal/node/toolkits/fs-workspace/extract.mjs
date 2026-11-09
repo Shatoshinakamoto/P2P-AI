@@ -27,6 +27,7 @@
 // Dependencies: Node.js built-ins only (TextDecoder); zip.mjs for ZIP-based formats.
 
 import { ToolError } from "./paths.mjs";
+import { pdfText } from "./pdf.mjs";
 import { ZIP_LIMITS, openZip } from "./zip.mjs";
 
 /** Largest file extract_text and document search read (bytes). */
@@ -75,7 +76,7 @@ export const EXTRACTABLE = new Set(["text", "markdown", "html", "csv", "tsv", "j
   "javascript", "typescript", "python", "go", "rust", "java", "c", "cpp", "shell", "toml",
   "docx", "xlsx", "pptx", "odt", "ods", "odp"]);
 /** Formats document search opens (the ZIP-based ones; text files are searched as text). */
-export const DOCUMENT_FORMATS = new Set(["docx", "xlsx", "pptx", "odt", "ods", "odp"]);
+export const DOCUMENT_FORMATS = new Set(["docx", "xlsx", "pptx", "odt", "ods", "odp", "pdf"]);
 
 /** extOf returns the lower-case extension of a path ("" when none). */
 export function extOf(path) {
@@ -139,6 +140,8 @@ export function detect(head, path, whole) {
     // Encrypted OOXML files are an OLE container holding an "EncryptedPackage" stream.
     if (format === "ole" && whole !== null && whole.includes(Buffer.from("EncryptedPackage", "utf16le"))) d.encrypted = true;
     if (format === "pdf" && whole !== null && whole.includes(Buffer.from("/Encrypt"))) d.encrypted = true;
+    // pdf.mjs reads simple PDFs; whether a file has text is known only after reading it.
+    if (format === "pdf") d.extractable = !d.encrypted;
     return d;
   }
   if (startsWith(head, [0x50, 0x4b, 0x03, 0x04]) || startsWith(head, [0x50, 0x4b, 0x05, 0x06])) return detectZip(whole);
@@ -295,7 +298,7 @@ export function extractText(buf, det, ctx, cap = MAX_EXTRACT_CHARS) {
   if (det.encrypted) throw new ToolError("encrypted", "the document is encrypted; this node does not decrypt documents");
   if (det.invalid) throw new ToolError("invalid_format", "the file is not a valid ZIP-based document");
   if (!det.extractable) {
-    const what = { pdf: "PDF text extraction is not supported yet", ole: "legacy Office files (doc, xls, ppt) are not supported",
+    const what = { ole: "legacy Office files (doc, xls, ppt) are not supported",
       zip: "the file is a ZIP archive, not a document this node reads", epub: "EPUB files are not supported yet",
       binary: "the file is not text" }[det.format] ?? `${det.format} files have no text to extract`;
     throw new ToolError("unsupported_format", what);
@@ -315,6 +318,9 @@ export function extractText(buf, det, ctx, cap = MAX_EXTRACT_CHARS) {
     case "ods":
     case "odp":
       odfText(det.zip, det.format, out, ctx);
+      break;
+    case "pdf":
+      pdfText(buf, out, ctx);
       break;
     case "html":
       out.add(htmlText(decodeText(buf, det.encoding)));

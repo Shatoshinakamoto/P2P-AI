@@ -24,7 +24,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { crc32, deflateRawSync } from "node:zlib";
+import { crc32, deflateRawSync, deflateSync } from "node:zlib";
 import { detect, extractText } from "../extract.mjs";
 import { compileGlob } from "../glob.mjs";
 import { ToolError } from "../paths.mjs";
@@ -203,6 +203,21 @@ test("fuzz: byte-level damage to the archives fails only with documented codes",
   for (const [name, entries] of Object.entries(SEEDS)) {
     const good = zip(entries);
     for (let n = 0; n < 600; n++, i++) check(mutateBytes(good, r), name, `bytes #${i} ${name}`);
+  }
+});
+
+test("fuzz: damaged PDFs (content text and bytes) fail only with documented codes", () => {
+  const r = rng(0x9df5);
+  const content = "BT /F1 12 Tf 72 700 Td (Hello \\(fuzz\\) world) Tj [(Ke) -300 (rn)] TJ T* <00410042> Tj ET";
+  const pdf = (c, deflate) => Buffer.concat([Buffer.from("%PDF-1.4\n1 0 obj\n<< /Filter /FlateDecode /Length 1 >>\nstream\n"),
+    deflate ? deflateSync(Buffer.from(c, "latin1")) : Buffer.from(c, "latin1"), Buffer.from("\nendstream\nendobj\n%%EOF\n")]);
+  const good = pdf(content, true);
+  assert.match(extractText(good, detect(good, "a.pdf", good), sig).text, /Hello \(fuzz\) world/);
+  for (let n = 0; n < 1500; n++) check(pdf(mutateText(content, r), true), "a.pdf", `pdf text #${n}`);
+  for (let n = 0; n < 1500; n++) check(mutateBytes(good, r), "a.pdf", `pdf bytes #${n}`);
+  for (let n = 0; n < 500; n++) {
+    const plain = Buffer.from(mutateText("%PDF-1.4\n1 0 obj\n<< /Length 1 >>\nstream\n" + content + "\nendstream\nendobj\n", r), "latin1");
+    check(plain, "a.pdf", `pdf plain #${n}`);
   }
 });
 
