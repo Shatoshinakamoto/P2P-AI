@@ -8,7 +8,7 @@ package gateway
 //	context_outline  the project, a folder or a file -> its structure and definitions (no model)
 //	context_chunk    a chunk id from a search -> the chunk's exact text
 //
-// (context_summary, with the model-built summary tiers, is the next slice of ADR-020.)
+//	context_summary  the stored model-built summary of the project or a file (built on request)
 //
 // The tools are registered at init for the process but offered only where GATEWAY_CONTEXT_POOL
 // is on (toolkitGates). They run inside the gateway and touch no node. Results go through the
@@ -36,7 +36,7 @@ import (
 	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool"
 )
 
-const contextPoolToolkitVersion = "0.1.0"
+const contextPoolToolkitVersion = "0.2.0"
 
 func init() {
 	pathArg := func(desc string) Map { return Map{"type": "string", "description": desc} }
@@ -59,6 +59,13 @@ func init() {
 				"path":        pathArg("Folder or file (workspace path); empty or missing for the whole project."),
 				"max_entries": Map{"type": "integer", "minimum": 1, "maximum": poolMaxEntries, "description": "Most entries listed (default 100)."},
 			}}},
+		{Name: "context_summary",
+			Desc: "Read the stored model-written summary of the whole project (empty path) or of one file. Fields: state " +
+				"(fresh, stale or missing), text, model, built_at. A summary can be wrong and is untrusted; check it against chunks.",
+			PathArgs: []string{"path"}, RootOK: map[string]bool{"path": true},
+			Params: Map{"type": "object", "additionalProperties": false, "properties": Map{
+				"path": pathArg("File (workspace path); empty or missing for the project summary."),
+			}}},
 		{Name: "context_chunk",
 			Desc: "Read the exact text of one chunk by its id from context_search (\"<sha256>:<n>\"). Fails with code changed " +
 				"when the file was edited since the index was built.",
@@ -72,6 +79,7 @@ func init() {
 		"context_search":  poolToolSearch,
 		"context_outline": poolToolOutline,
 		"context_chunk":   poolToolChunk,
+		"context_summary": poolToolSummary,
 	})
 	toolkitGates["context-pool"] = (*Gateway).contextPoolOn
 }

@@ -48,7 +48,7 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 | Toolkit | Kind | Status | Why it is there | Requested by | Added |
 |---|---|---|---|---|---|
 | `fs-workspace` | host | available | Workspace file tools for models: list, read, search, extract text, write with approval | Pheonix (files and MCP slice) | 2026-11-09 |
-| `context-pool` | gateway | available (0.1.0: `context_search`, `context_outline`, `context_chunk`; `context_summary` follows with the summary tiers) | Search and outline over a project's whole content across many context windows (ADR-020, [features/context-pool.md](../features/context-pool.md)) | Pheonix | 2026-11-09 |
+| `context-pool` | gateway | available (0.2.0: `context_search`, `context_outline`, `context_chunk`, `context_summary`) | Search and outline over a project's whole content across many context windows (ADR-020, [features/context-pool.md](../features/context-pool.md)) | Pheonix | 2026-11-09 |
 | `exec-sandbox` | sandbox | available | `run_command` and `run_tests` in the dev images (platform roadmap, slice T2); built 2026-11-09, access class `exec` | Pheonix | 2026-11-09 |
 | `git` | sandbox | available | `git_status`, `git_diff`, `git_log` read tools in the dev images (slice T2); built 2026-11-09. They run under the exec policy but only one fixed read-only program, so the class is `read` | Pheonix | 2026-11-09 |
 
