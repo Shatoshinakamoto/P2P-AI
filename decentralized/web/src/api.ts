@@ -112,7 +112,7 @@ export interface MissionStats { missions: Record<string, number>; cycles: number
 export interface Overview {
   gateway: { id: string | null; discovery: boolean; projects: boolean; uptime_s: number };
   own: { nodes_total: number; nodes_online: number; inflight: number; nodes: { id: string; name: string; kind: string; tier: string; trust: string; online: boolean; models: number; inflight: number; failures: number }[] };
-  peers: { enabled: boolean; last_refresh_unix: number; errors: Record<string, string>; list: { gateway_id: string; region: string; enrollment: string; offers_public: boolean; models: string[]; nodes: { private: number; trusted: number; public: number }; median_ms: number | null; probe_ok: number; probe_fail: number }[] };
+  peers: { enabled: boolean; last_refresh_unix: number; errors: Record<string, string>; list: { gateway_id: string; region: string; enrollment: string; offers_public: boolean; models: string[]; nodes: { private: number; trusted: number; public: number }; median_ms: number | null; probe_ok: number; probe_fail: number; first_seen_unix: number; reliability: number | null; stale: boolean }[] };
 }
 
 export interface Recommendation { id: string; rule: string; severity: "critical" | "warning" | "info"; title: string; why: string; steps: string[]; status: "open" | "approved" | "dismissed" }

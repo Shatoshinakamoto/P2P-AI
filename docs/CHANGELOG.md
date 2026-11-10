@@ -8,6 +8,40 @@
 ### Known gaps
 - The image is written but not built yet: the cloud container cannot reach the registries, so the build, probe, trivy scan and smoke run on the PC next. `dev-web`, `dev-data` and the UBI/Ubuntu variants are still to do.
 
+## 2026-11-10 - Advice endpoint: real-model run on the PC; shorter prompt
+
+### Changed
+- `decentralized/gateway/src/advice.ts`: the model gets the 12 most severe recommendations (it said how many exist) and is asked for a first action plus at most 4 more. On the PC with the local Ollama and `qwen2.5:3b` the first run rambled through about 40 items in 10 s; the shorter prompt gave a 4-line answer in 1 s. A failed model call now shows this gateway's own routing message (for example "upstream rejected request (410)" for a delisted model) instead of only "model_error".
+- `scripts/advice-real-model.mjs` skips models under 100 MB (cloud stubs); `batch/run-ts-advice.cmd` defaults to `qwen2.5:3b`. Result: exit 0, status 200, recommendations still open. Not yet run with the bundled Ollama (the toolkit and release threads own that).
+
+## 2026-11-10 - Bundled Ollama: no host port by default, optional loopback port 11500
+
+### Added
+- The bundled Ollama never published a host port (so no clash with an Ollama on 11434); that is now stated in the Compose header and the tutorial. `deploy/compose.ollama-port.yml` is an opt-in overlay publishing it on `127.0.0.1:11500` (`P2P_OLLAMA_HOST_PORT`) so the host's `ollama` CLI can reach it. The remaining clashes with a host Ollama are GPU memory and the model list, documented.
+
+## 2026-11-10 - context_deps: what a project's manifests declare (context-pool 0.6.0)
+
+### Added
+- Tool `context_deps` lists the dependencies declared by `go.mod`, `package.json`, `requirements*.txt` and `Cargo.toml` with their versions or ranges (dev and indirect marked), from the pool index; nothing is looked up online. Parsed with bounded RE2/JSON at most 200 per file; the outline hides them like imports. Uploads now accept `.mod` so `go.mod` can be part of a project. Toolkit smoke checks it.
+
+## 2026-11-10 - Autopilot: assist model call cap
+
+### Added
+- `GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS` (default 40, 1-1000): plans and agent runs done by a mission's assist model count in `assist_calls`; at the cap the mission goes on with its own model (`assist_capped` event). Test `TestAutopilotAssistCap`.
+
+## 2026-11-10 - Gateway peer view: works through a directory outage; reputation signals
+
+### Added
+- `decentralized/gateway/src/peers.ts`: when every directory fails, the peer list keeps the last good records (flagged `stale: true`) until each peer's own advert expires, instead of going empty. Nothing is added from a failed fetch, so blocking the directory can hide peers for at most one advert lifetime and never invents one.
+- Per-peer `first_seen_unix` and `reliability` (share of this gateway's own probes answered correctly, `null` until 3 probes). Both are measured here and never come from an advert; age is a weak signal because a throw-away key is always young. The admin page shows them and a "directory unreachable, last known record" note.
+- Tests: outage test in `tests/peers.test.ts` (gateway package 52, web 20 pass).
+
+## 2026-11-10 - Bounded model warm-up; the model picker names GPUs Docker cannot use
+
+### Changed
+- The warm-up call at the end of `model-init` (peer node) and `ollama-pull` (dev stack) is bounded by `timeout` (`P2P_WARMUP_TIMEOUT_S`, default 600) and no longer fails the job: a slow CPU can no longer hang the first start.
+- `scripts/ollama_models.py` prints `amd RX 7900 XT 20GB (not usable in Docker)` instead of hiding the GPU behind "GPUs: none" when Docker cannot use it.
+
 ## 2026-11-10 - Docs: Autopilot e2e on CPU
 
 ### Changed

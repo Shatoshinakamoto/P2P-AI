@@ -42,7 +42,7 @@ export function Admin({ api }: { api: Api }) {
         {Object.keys(o.peers.errors).length > 0 && <p className="muted">{Object.keys(o.peers.errors).length} directory or advert problems (see logs).</p>}
         <ul className="cards">{o.peers.list.map((p) => <li key={p.gateway_id} className="card"><strong>{p.gateway_id.slice(0, 12)}…</strong>
           <span>{p.median_ms === null ? "probe failed" : `${p.median_ms} ms`}{p.region ? ` · ${p.region}` : ""} · enrollment {p.enrollment}{p.offers_public ? " · public hub" : ""}</span>
-          <span className="muted">nodes private {p.nodes.private} / trusted {p.nodes.trusted} / public {p.nodes.public} · {p.models.length} models · probes {p.probe_ok} ok, {p.probe_fail} failed</span></li>)}</ul>
+          <span className="muted">nodes private {p.nodes.private} / trusted {p.nodes.trusted} / public {p.nodes.public} · {p.models.length} models · probes {p.probe_ok} ok, {p.probe_fail} failed{p.reliability !== null && ` (${Math.round(p.reliability * 100)}% answered)`} · first seen {new Date(p.first_seen_unix * 1000).toLocaleDateString()}{p.stale && " · directory unreachable, last known record"}</span></li>)}</ul>
         {o.peers.list.length === 0 && <p className="muted">No other gateways found yet.</p>}</>}
     </section>
   );
