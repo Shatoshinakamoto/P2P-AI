@@ -1,3 +1,8 @@
+## 2026-11-10 - NodeBridge image fix verified on the PC
+
+### Changed
+- Docs only: the NodeBridge image change (#192) was rebuilt without cache and scanned on the PC: no pip, 0 fixable HIGH/CRITICAL findings.
+
 ## 2026-11-10 - Real Ollama with NVIDIA and AMD GPU passthrough in the Docker stacks
 
 ### Added

@@ -133,7 +133,7 @@
 - **Affected:** `deploy/Dockerfile.bridge` (legacy, not a release image).
 - **What changed:** base packages upgraded to the APT snapshot, pip removed after the hash-locked install.
 - **Why it is secure now:** fixed zlib1g from the archive, and the vulnerable vendored packages are no longer in the image (NIST SI-2, CM-7; CIS Docker 4.3).
-- **Verification:** `check-dockerfile-pins.py` passes (20 files, 0 violations). The image could not be built in the cloud (snapshot archive unreachable); rebuild and trivy rescan are queued for the next PC pass. Unverified until then.
+- **Verification:** `check-dockerfile-pins.py` passes (20 files, 0 violations). Verified on the PC 2026-11-10 (main 96d8bf9, `--no-cache` build): pip is gone (`NO-PIP`), trivy 0.76.1 reports 0 fixable HIGH/CRITICAL (47 unfixed Debian findings remain, as in the other Debian 13 images).
 
 ## 2026-11-10 — First gateway write tools: task board, behind the editor role and per-call approval
 - **Type:** hardening (a new write capability with its policy)
