@@ -1,3 +1,12 @@
+## 2026-11-10 — Gateway secrets can be read from files
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-526 (secrets in environment variables), ASVS V2.10.4. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/config.go` (`withSecretFiles`), `deploy/gateway/compose.yml` comments, `docs/configuration/gateway-compose.md`.
+- **What changed:** `GATEWAY_<NAME>_FILE` for the five secret settings. Closes the 2026-11-08 `TODO(security)`. The compose file still uses environment values by default; switching is an operator choice.
+- **Why it is secure now:** values can stay out of `docker inspect` and `/proc/<pid>/environ`. Both-set is refused, size is bounded (CWE-400), non-regular files are refused, errors never include content (CWE-209).
+- **Verification:** `go vet` and `go test ./internal/gateway` (config, schema and new secret-file tests) pass in the cloud. No new dependencies.
+
 ## 2026-11-10 — Soft tool budget and invalidated read cache for agent runs
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770, CWE-367 (stale cached read), OWASP LLM10. No CVE.

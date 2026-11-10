@@ -348,11 +348,62 @@ func ParseClusters(spec string, apex float64) ([]Cluster, error) {
 
 // ConfigFromEnv reads and validates configuration from a lookup function.
 func ConfigFromEnv(get func(string) string) (Config, error) {
+	// SECURITY: secrets may come from files (Compose/Kubernetes secrets) instead of environment
+	// values, which `docker inspect` and /proc/<pid>/environ expose (CWE-526, ASVS V2.10.4).
+	get, err := withSecretFiles(get)
+	if err != nil {
+		return Config{}, err
+	}
 	c, err := parseEnv(get)
 	if err != nil {
 		return c, err
 	}
 	return c, c.Validate()
+}
+
+// secretFileVars are the secret settings that also accept GATEWAY_<NAME>_FILE.
+var secretFileVars = []string{"ADMIN_KEY", "ENROLL_TOKEN", "SIGNING_KEY", "METRICS_TOKEN", "REDIS_URL"}
+
+// maxSecretFileBytes bounds a secret file so a wrong path (a log, a device) cannot exhaust memory.
+const maxSecretFileBytes = 4096
+
+// withSecretFiles wraps get so GATEWAY_<NAME>_FILE supplies GATEWAY_<NAME> for the secret
+// settings. Setting both the variable and the file is an error (no silent precedence). The file
+// must be a regular file of at most 4 KiB; one trailing newline is removed. Errors never
+// include the file's content. Compose secrets mount files 0444, so no mode check is made.
+func withSecretFiles(get func(string) string) (func(string) string, error) {
+	vals := map[string]string{}
+	for _, n := range secretFileVars {
+		path := strings.TrimSpace(get("GATEWAY_" + n + "_FILE"))
+		if path == "" {
+			continue
+		}
+		if get("GATEWAY_"+n) != "" {
+			return nil, fmt.Errorf("set only one of GATEWAY_%s and GATEWAY_%s_FILE", n, n)
+		}
+		st, err := os.Stat(path)
+		if err != nil || !st.Mode().IsRegular() {
+			return nil, fmt.Errorf("GATEWAY_%s_FILE must name a readable regular file", n)
+		}
+		if st.Size() > maxSecretFileBytes {
+			return nil, fmt.Errorf("GATEWAY_%s_FILE is larger than %d bytes", n, maxSecretFileBytes)
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return nil, fmt.Errorf("GATEWAY_%s_FILE cannot be read", n)
+		}
+		v := strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r")
+		if v == "" {
+			return nil, fmt.Errorf("GATEWAY_%s_FILE is empty", n)
+		}
+		vals["GATEWAY_"+n] = v
+	}
+	return func(k string) string {
+		if v, ok := vals[k]; ok {
+			return v
+		}
+		return get(k)
+	}, nil
 }
 
 // parseEnv reads configuration from a lookup function without running Validate. It does no
