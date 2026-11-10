@@ -335,3 +335,46 @@ func (x *apEnv) start2(t *testing.T) string {
 }
 
 var _ = context.Background
+
+func TestAutopilotReadsParsedTests(t *testing.T) {
+	st := Map{"tests": Map{"framework": "pytest", "parsed": true, "passed": 2, "failed": 2, "skipped": 0, "total": 4,
+		"failures": []Map{{"name": "test_a\x1b[31m"}, {"name": "test_b"}}}}
+	ts := readTests(st)
+	if ts == nil || ts.Failed != 2 || ts.Total != 4 || len(ts.Failures) != 2 || strings.ContainsRune(ts.Failures[0], 0x1b) {
+		t.Fatalf("readTests = %+v", ts)
+	}
+	// Hostile numbers are clamped; an output the gateway did not understand gives no summary.
+	if h := readTests(Map{"tests": Map{"parsed": true, "passed": -5.0, "failed": 1e12}}); h.Passed != 0 || h.Failed != 1_000_000 {
+		t.Fatalf("clamp: %+v", h)
+	}
+	if readTests(Map{"tests": Map{"parsed": false}}) != nil || readTests(Map{}) != nil {
+		t.Fatal("an unparsed run must give no summary")
+	}
+	// Fewer failing tests is progress: the stall signature changes although the exit code is the same.
+	before := []checkResult{{ID: "unit", ExitCode: 1, Tests: &testSummary{Failed: 2, Failures: []string{"test_a", "test_b"}}}}
+	after := []checkResult{{ID: "unit", ExitCode: 1, Tests: &testSummary{Failed: 1, Failures: []string{"test_b"}}}}
+	if failSignature(before) == failSignature(after) || failSignature(before) != failSignature(before) {
+		t.Fatal("progress must change the signature")
+	}
+	if txt := failureText(before); !strings.Contains(txt, "2 failed") || !strings.Contains(txt, "test_a, test_b") {
+		t.Fatalf("failure text: %q", txt)
+	}
+}
+
+func TestAutopilotPlanSeesAcceptedIdeas(t *testing.T) {
+	x := apSetup(t)
+	x.answerChecks(func() bool { return true })
+	var prompt string
+	s := x.gw.missions
+	s.ask = func(_ context.Context, _ *APIKey, _ Trust, _ string, msgs []Map) (string, int, *apiErr) {
+		prompt = msgs[1]["content"].(string)
+		return `{"tasks":[{"title":"Work on it"}]}`, 10, nil
+	}
+	s.mu.Lock()
+	s.f.Props[x.pid] = []*proposal{{ID: "prp_1", Title: "Add a CLI quick start", State: propAccepted}, {ID: "prp_2", Title: "Dismissed idea", State: propDismissed}}
+	s.mu.Unlock()
+	runCycleNow(t, x.env, x.start(t))
+	if !strings.Contains(prompt, "Add a CLI quick start") || strings.Contains(prompt, "Dismissed idea") {
+		t.Fatalf("plan prompt: %q", prompt)
+	}
+}

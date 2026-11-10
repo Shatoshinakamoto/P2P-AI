@@ -27,9 +27,11 @@
 #     set GATEWAY_API_BIND); only the node port is published to the network (CIS Docker 5.13).
 #   - Least privilege: non-root UID 10001, all capabilities dropped, no privilege escalation,
 #     read-only root filesystem with tmpfs /tmp (CIS Docker 5.3, 5.12, 5.25).
-#   - SECURITY-WARNING: the gateway reads its secrets from environment variables only, so
-#     `docker inspect` shows them to anyone who may use Docker on this host (CWE-526). Restrict
-#     Docker access. TODO(security): *_FILE variants in the gateway so these become Compose secrets.
+#   - SECURITY-WARNING: the secrets below are environment values, so `docker inspect` shows them to
+#     anyone who may use Docker on this host (CWE-526). Restrict Docker access, or switch to files:
+#     the gateway also reads GATEWAY_ADMIN_KEY_FILE, GATEWAY_ENROLL_TOKEN_FILE,
+#     GATEWAY_SIGNING_KEY_FILE, GATEWAY_METRICS_TOKEN_FILE and GATEWAY_REDIS_URL_FILE, so they can
+#     be Compose secrets (docs/configuration/gateway-compose.md, "Secrets as files").
 # Every setting: docs/configuration/gateway-compose.md.
 name: p2p-gateway
 

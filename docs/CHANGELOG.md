@@ -1,3 +1,8 @@
+## 2026-11-10 - Gateway secrets as files (`GATEWAY_<NAME>_FILE`)
+
+### Added
+- Go gateway: `GATEWAY_ADMIN_KEY_FILE`, `GATEWAY_ENROLL_TOKEN_FILE`, `GATEWAY_SIGNING_KEY_FILE`, `GATEWAY_METRICS_TOKEN_FILE` and `GATEWAY_REDIS_URL_FILE`, so Compose or Kubernetes secrets can replace environment values. Both forms set is an error; the file is a regular file, at most 4 KiB, not empty. Test: `TestSecretFilesSupplyAndReject`.
+
 ## 2026-11-10 - Per-run tool budget and read cache for agent runs (ADR-019 T5)
 
 ### Added
@@ -20,6 +25,16 @@
 ### Changed
 - `TestDiscoveryPublishesAndHandlesHostileDirectories` looked for a bare `n1` in the signed advertisement, which a base64 signature contains in about 1 run in 60; it now looks for the quoted name.
 - Agent-run tool calls now carry the run's key (`toolCall.key`), which the sandbox runner needs to check `GATEWAY_EXEC`. The planned `test-runner` manifest is dropped: its job is done inside `run_tests`.
+
+## 2026-11-10 - Accepted Auto Improve ideas steer Autopilot
+
+### Changed
+- Autopilot's planning prompt includes the titles of up to 10 proposals the project's owner or an editor accepted in Auto Improve (cleaned text, marked as data).
+
+## 2026-11-10 - Autopilot scores test runs
+
+### Changed
+- Autopilot reads the parsed test result of `run_tests` (counts and failing test names): the planner sees which tests fail, partial progress no longer counts toward `stalled`, the mission view has `tests_failed` and the web page shows test counts per check.
 
 ## 2026-11-10 - Real end-to-end run for Autopilot and Auto Improve
 
