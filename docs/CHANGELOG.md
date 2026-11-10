@@ -1,3 +1,8 @@
+## 2026-11-10 - Bundled Ollama: no host port by default, optional loopback port 11500
+
+### Added
+- The bundled Ollama never published a host port (so no clash with an Ollama on 11434); that is now stated in the Compose header and the tutorial. `deploy/compose.ollama-port.yml` is an opt-in overlay publishing it on `127.0.0.1:11500` (`P2P_OLLAMA_HOST_PORT`) so the host's `ollama` CLI can reach it. The remaining clashes with a host Ollama are GPU memory and the model list, documented.
+
 ## 2026-11-10 - context_deps: what a project's manifests declare (context-pool 0.6.0)
 
 ### Added

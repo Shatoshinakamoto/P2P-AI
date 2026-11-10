@@ -21,6 +21,11 @@ wiring check.
 | root `docker-compose.yml`, `--profile direct-ollama` | `ollama` | `deploy/gpu/nvidia.yml`, `deploy/gpu/amd.yml` |
 | `deploy/compose.yml` dev stack | `ollama` via `deploy/compose.ollama.yml` (replaces the mock) | `deploy/gpu/nvidia.yml`, `deploy/gpu/amd.yml` |
 
+**Ports:** the bundled Ollama publishes no host port, so it cannot clash with an Ollama on the host at 11434 (what can still
+clash is GPU memory and the model list). To use the host's `ollama` CLI against the bundled one, add
+`-f deploy/compose.ollama-port.yml`: it publishes `127.0.0.1:11500` only (`P2P_OLLAMA_HOST_PORT` changes it), for example
+`OLLAMA_HOST=127.0.0.1:11500 ollama ps`. Leave it out otherwise.
+
 ## 2. Host prerequisites
 
 * **NVIDIA** (Linux, or Windows with Docker Desktop's WSL 2 backend): the NVIDIA driver and the NVIDIA Container
