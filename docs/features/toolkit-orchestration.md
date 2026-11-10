@@ -89,3 +89,7 @@ Go standard library only; no new third-party code. CVE check: nothing added; `go
 | `environments` returns an empty list | No node in service reports a capability record at the run's trust level; see `GET /v1/peers/capabilities` |
 | `context_symbols` returns nothing | The pool is off or not built, or the name is not in the line-pattern definition lists (Go, Python, JS/TS, Rust); try `context_search` |
 | `GET /v1/toolkits/stats` answers 401/403 | It needs an admin key |
+
+## `suggest_tools` (orchestration 0.2.0)
+
+`suggest_tools {task}` (task up to 500 bytes) ranks the tools the caller could use against a short task description by word match (name words count 3, description words 1) and returns up to 5 with toolkit, access class, approval rule and the matched words. It runs nothing. Toolkits switched off on the gateway, sandbox tools without the exec policy for the key, and kinds that agent runs cannot use are left out, so it never points at a tool the caller could not call (AC-3). The task text is not echoed; the answer is marked untrusted. It is a hint, not a planner. On with `GATEWAY_ORCHESTRATION_TOOLS`. Test: `TestOrchestrationSuggestTools`.
