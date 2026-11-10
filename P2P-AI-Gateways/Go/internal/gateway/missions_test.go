@@ -30,11 +30,15 @@ type missionScript struct {
 	tokens  int
 	calls   int
 	need    Trust
+	onAsk   func(model string)
 }
 
-func (s *missionScript) ask(_ context.Context, _ *APIKey, need Trust, _ string, _ []Map) (string, int, *apiErr) {
+func (s *missionScript) ask(_ context.Context, _ *APIKey, need Trust, model string, _ []Map) (string, int, *apiErr) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if s.onAsk != nil {
+		s.onAsk(model)
+	}
 	s.calls++
 	s.need = need
 	if len(s.answers) == 0 {

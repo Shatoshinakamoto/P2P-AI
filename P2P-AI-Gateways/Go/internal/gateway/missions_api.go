@@ -95,7 +95,7 @@ func (m *mission) view() Map {
 		"max_hours": m.MaxHours, "interval_s": m.IntervalS, "tokens": m.Tokens, "failures": m.Failures, "proposals_created": m.Proposed,
 		"created_at": m.CreatedAt, "started_at": m.StartedAt, "updated_at": m.UpdatedAt, "next_at": m.NextAt,
 		"run_id": m.RunID, "waiting_approval": m.Waiting, "tool_calls": m.ToolCalls, "verifications": m.Verifies, "escalations": m.Escalations, "cycle_limit": cycleLimit(m), "has_dossier": m.Dossier != nil,
-		"checks_passed": passedCount(m.Checks), "tests_failed": failedTests(m.Checks), "checks_total": len(m.Checks), "tasks_done": taskCount(m.Tasks, "done") + m.TasksArchived, "tasks_total": len(m.Tasks) + m.TasksArchived, "strategy": m.Strategy}
+		"checks_passed": passedCount(m.Checks), "tests_failed": failedTests(m.Checks), "checks_total": len(m.Checks), "assist_model": m.AssistModel, "assist_calls": m.AssistCalls, "tasks_done": taskCount(m.Tasks, "done") + m.TasksArchived, "tasks_total": len(m.Tasks) + m.TasksArchived, "strategy": m.Strategy}
 }
 
 // detail is view plus what an Autopilot mission shows on its own page: the acceptance checks, the
@@ -329,7 +329,7 @@ func (g *Gateway) missionCreate(w http.ResponseWriter, r *http.Request, k *APIKe
 	bad := func(msg string) *apiErr { return newErr(400, msg, "invalid_request") }
 	for key := range body {
 		switch key {
-		case "project_id", "kind", "goal", "model", "interval_s", "max_cycles", "max_hours", "acceptance":
+		case "project_id", "kind", "goal", "model", "interval_s", "max_cycles", "max_hours", "acceptance", "assist_model":
 		default:
 			return bad("unknown field " + safeField(key))
 		}
@@ -378,6 +378,16 @@ func (g *Gateway) missionCreate(w http.ResponseWriter, r *http.Request, k *APIKe
 	if !k.MayUse(model) {
 		return errModelNotFound()
 	}
+	// EXPERIMENTAL assist model (Autopilot only): must be on the operator's allow-list and usable by the key.
+	assist, _ := body["assist_model"].(string)
+	if assist != "" {
+		if kind != missionAutopilot || !modelNameRe.MatchString(assist) || !g.assistAllowed(assist) {
+			return newErr(400, "assist_model must be one of the gateway's GATEWAY_AUTOPILOT_ASSIST_MODELS", "assist_model_not_allowed")
+		}
+		if !k.MayUse(assist) {
+			return errModelNotFound()
+		}
+	}
 	// Values can only lower the gateway's caps (CWE-770).
 	interval, ok1 := wholeIn(body, "interval_s", g.Cfg.MissionMinCycleS, 86400, g.Cfg.MissionMinCycleS*4)
 	defCycles := g.Cfg.MissionMaxCycles
@@ -418,7 +428,7 @@ func (g *Gateway) missionCreate(w http.ResponseWriter, r *http.Request, k *APIKe
 		return e
 	}
 	now := time.Now().Unix()
-	m := &mission{ID: "msn_" + randHex(8), Kind: kind, Acceptance: accept, ProjectID: pid, KeyID: k.ID, Model: model, Goal: goal, Scope: fl.Scope,
+	m := &mission{ID: "msn_" + randHex(8), Kind: kind, Acceptance: accept, ProjectID: pid, KeyID: k.ID, Model: model, AssistModel: assist, Goal: goal, Scope: fl.Scope,
 		State: missionRunning, MaxCycles: cycles, MaxHours: hours, IntervalS: interval, CreatedAt: now, StartedAt: now, UpdatedAt: now, NextAt: now}
 	s.eventLocked(m, "state", "running: started")
 	s.f.Missions = append(s.f.Missions, m)

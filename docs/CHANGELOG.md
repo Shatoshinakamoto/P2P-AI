@@ -1,3 +1,12 @@
+## 2026-11-10 - Autopilot assist model (Ollama cloud), check reuse, write detection fix
+
+### Added
+- EXPERIMENTAL assist model for Autopilot (`assist_model` on start, operator allow-list `GATEWAY_AUTOPILOT_ASSIST_MODELS`, default empty = off): it writes every plan and takes over the agent runs after the first fail-safe retry. Meant for Ollama cloud models; a cloud model receives file names, failing output and the files it reads. The web app's Autopilot form has an optional "Assist model" picker and shows assist calls.
+- Checks are not re-run when the last agent run wrote no file (`checks_reused`), saving sandbox time.
+
+### Fixed
+- Run write detection reads the run's written files (artifacts). Writes go to the node copy, so the project-version comparison from #225/#228 marked every run as `no_edit`/`noop`.
+
 ## 2026-11-10 - Model picker script and Ollama image with baked-in models
 
 ### Added

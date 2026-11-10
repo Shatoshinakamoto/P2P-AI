@@ -119,6 +119,25 @@ func (g *Gateway) attemptPolicy(model string) (base, maxEsc int) {
 	}
 }
 
+// assistAllowed reports whether a model is on the operator's assist allow-list (GATEWAY_AUTOPILOT_ASSIST_MODELS).
+func (g *Gateway) assistAllowed(model string) bool {
+	for _, n := range g.Cfg.AutopilotAssistModels {
+		if n == model {
+			return true
+		}
+	}
+	return false
+}
+
+// workModel is the model of an agent run at an escalation level: the mission model, or the assist model once the
+// local model has used up its first budget (a stuck small model hands the edits to a stronger one).
+func workModel(m *mission, level int) string {
+	if m.AssistModel != "" && level >= 1 {
+		return m.AssistModel
+	}
+	return m.Model
+}
+
 // promptBudget limits what a mission puts in front of the model, by model size, so a small model context does not fill up
 // as the project grows: bytes of failing output, earlier attempts kept, bytes of one run prompt, project files listed.
 type promptBudget struct{ failBytes, attempts, userBytes, files int }
@@ -511,6 +530,9 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		state := "failed"
 		if err == nil {
 			s.addTokensLocked(m, run.PromptTokens+run.CompletionTokens)
+			// Agent writes land in the node's workspace copy (the copy the checks run on), not in the gateway's
+			// project store, so "did the run change a file" is read from the files it wrote (run artifacts).
+			m.lastWrote = len(run.Artifacts)
 			m.ToolCalls += run.ToolCalls
 			if run.State == agentCompleted {
 				state = "done"
@@ -559,14 +581,16 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	}
 	// A run that changed no file (a small model that only talks) is noted, and the next run is told to write.
 	s.mu.Lock()
+	m.noEditRun = false
 	if m.ranRun {
 		m.ranRun = false
+		m.noEditRun = m.lastWrote == 0
 		for i := range m.Tasks {
-			if m.Tasks[i].ID == m.LastTask && m.Tasks[i].State == "done" && pr.Version == m.LastVer {
+			if m.Tasks[i].ID == m.LastTask && m.Tasks[i].State == "done" && m.lastWrote == 0 {
 				m.Tasks[i].State = "noop" // the run ended but changed no file: not progress
 			}
 		}
-		if pr.Version == m.LastVer {
+		if m.lastWrote == 0 {
 			m.NoEdit++
 			m.Attempts = append(m.Attempts, "(that run changed no file; it must call write_file)")
 			if len(m.Attempts) > maxAttempts {
@@ -577,7 +601,20 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 			m.NoEdit = 0
 		}
 	}
+	// Optimisation: the source did not change since the last verification (the run wrote nothing), so the checks would
+	// give the same answer. Reuse it instead of spending sandbox time. Only the exact same project version is reused, and
+	// only results without an error, so nothing about completion is ever assumed.
+	reuse := m.noEditRun && pr.Version == m.LastVer && m.Verifies > 0 && len(m.Checks) == len(m.Acceptance)
+	for _, r := range m.Checks {
+		if r.Error != "" || r.Passed {
+			reuse = false
+		}
+	}
+	prev := append([]checkResult(nil), m.Checks...)
 	m.LastVer = pr.Version
+	if reuse {
+		s.eventLocked(m, "checks_reused", "no file changed since the last verification; its result stands")
+	}
 	s.mu.Unlock()
 	ctx, cancel := context.WithTimeout(s.ctx, 20*time.Minute)
 	s.mu.Lock()
@@ -586,6 +623,9 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	s.mu.Unlock()
 	defer cancel()
 	results := make([]checkResult, 0, len(checks))
+	if reuse {
+		checks, results = nil, prev
+	}
 	for _, c := range checks {
 		if ctx.Err() != nil {
 			return
@@ -646,6 +686,9 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		m.Escalations++
 		s.eventLocked(m, "escalated", fmt.Sprintf("same failures after %d attempts; trying again with double the allowance (level %d of %d: %d attempts, %d cycles)",
 			baseTries*escalationFactor(m.Escalations-1), m.Escalations, maxEsc, baseTries*escalationFactor(m.Escalations), cycleLimit(m)))
+		if m.AssistModel != "" && m.Escalations == 1 {
+			s.eventLocked(m, "assist_handoff", "the agent runs now use the assist model "+m.AssistModel)
+		}
 		// A fresh plan with the attempts in view.
 		for i := range m.Tasks {
 			if m.Tasks[i].State == "todo" {
@@ -716,6 +759,10 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		}
 	}
 	goal, model := m.Goal, m.Model
+	if m.AssistModel != "" {
+		model = m.AssistModel // the assist model plans (EXPERIMENTAL; operator allow-list, owner choice)
+		m.AssistCalls++
+	}
 	files := make([]string, 0, len(pr.Files))
 	for p := range pr.Files {
 		files = append(files, cleanText(p, 120))
@@ -899,9 +946,10 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 		return nil, e.code
 	}
 	f := escalationFactor(level)
+	model := workModel(m, level)
 	user := "GOAL: " + m.Goal + "\n\nYOUR TASK: " + title + "\n" + detail + "\n\nDATA (failed acceptance checks, copied output):\n" + failText
-	user, _ = capUTF8(user, g.promptBudgetFor(m.Model).userBytes) // keeps the prompt inside the model context budget
-	run := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, Model: m.Model, Tools: names, State: agentQueued,
+	user, _ = capUTF8(user, g.promptBudgetFor(model).userBytes) // keeps the prompt inside the model context budget
+	run := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, Model: model, Tools: names, State: agentQueued,
 		MaxSteps: min(autopilotRunStep*f, agentMaxSteps), MaxToolCalls: autopilotRunCalls * f,
 		TimeoutS: min(autopilotRunSecs*f, int(agentMaxTimeout.Seconds())), Trust: need.String(), CreatedAt: time.Now().Unix(),
 		ApprovalTimeoutS: int(agentDefaultApprovalTimeout.Seconds()), KeepArtifacts: true}
