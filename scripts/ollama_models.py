@@ -81,18 +81,63 @@ def detect_gpus():
                         gpus.append({"vendor": "amd", "name": card, "vram_gb": vram / 2**30})
         except (OSError, ValueError):
             pass
+    if sys.platform == "win32":
+        # Display adapters in the registry: HardwareInformation.qwMemorySize is the real 64-bit VRAM
+        # (WMI AdapterRAM caps at 4 GB). Read-only registry access, no subprocess.
+        try:
+            import winreg  # type: ignore[import-not-found]
+            key = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11cd-bfc1-08002be10318}"
+            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key) as root:
+                for i in range(32):
+                    try:
+                        sub = winreg.EnumKey(root, i)
+                    except OSError:
+                        break
+                    if not sub.isdigit():
+                        continue
+                    try:
+                        with winreg.OpenKey(root, sub) as k:
+                            name = str(winreg.QueryValueEx(k, "DriverDesc")[0])
+                            mem = winreg.QueryValueEx(k, "HardwareInformation.qwMemorySize")[0]
+                    except OSError:
+                        continue
+                    if isinstance(mem, bytes):
+                        mem = int.from_bytes(mem[:8], "little")
+                    low = name.lower()
+                    vendor = "nvidia" if "nvidia" in low else "amd" if ("amd" in low or "radeon" in low) else "intel" if "intel" in low else "other"
+                    if vendor != "nvidia" or not any(g["vendor"] == "nvidia" and g["name"] == name[:64] for g in gpus):
+                        gpus.append({"vendor": vendor, "name": name[:64], "vram_gb": int(mem) / 2**30})
+        except (ImportError, OSError, ValueError):
+            pass
     if sys.platform == "darwin" and platform.machine() == "arm64":
         gpus.append({"vendor": "apple", "name": "unified memory", "vram_gb": detect_ram_gb() * 0.7})
     return gpus
 
 
+CPU_CAP_GB = 16.0
+
+
+def usable_in_docker(g):
+    """Can the Docker Ollama use this GPU? NVIDIA yes (Linux, or Windows with WSL 2); AMD only on Linux
+    (ROCm device nodes); Apple unified memory counts for a native Ollama only, Docker Desktop has no GPU there."""
+    if g["vendor"] == "nvidia" or g["vendor"] == "override":
+        return True
+    return g["vendor"] == "amd" and sys.platform.startswith("linux")
+
+
 def plan(models, ram_gb, gpus, disk_gb, allow_cloud, cloud, max_models):
     """Choose models. Fast memory = largest single GPU (or 60% of RAM on CPU). Returns (chosen list, notes)."""
-    vram = max([g["vram_gb"] for g in gpus], default=0.0)
-    fast = vram if vram >= 4 else ram_gb * 0.6
+    notes_skip = []
+    usable = [g for g in gpus if usable_in_docker(g)]
+    for g in gpus:
+        if g not in usable:
+            notes_skip.append("%s %s (%.0f GB) cannot be used by Docker on this system; planning without it (a native Ollama can use it)" % (g["vendor"], g["name"], g["vram_gb"]))
+    vram = max([g["vram_gb"] for g in usable], default=0.0)
+    # CPU inference is slow: cap the CPU plan at 16 GB so a big-RAM machine is not sent a 70B model.
+    fast = vram if vram >= 4 else min(ram_gb * 0.6, CPU_CAP_GB)
     mode = "gpu" if vram >= 4 else "cpu"
     budget = max(disk_gb * 0.5, 0)  # never plan more than half the free disk
-    notes = [f"fast memory {fast:.1f} GB ({mode}), free disk {disk_gb:.0f} GB, download budget {budget:.0f} GB"]
+    notes = list(notes_skip) + [f"fast memory {fast:.1f} GB ({mode}), free disk {disk_gb:.0f} GB, download budget {budget:.0f} GB"]
     chosen, used = [], 0.0
     for role in ("embed", "fast", "general", "coder"):
         fits = [m for m in models if m["role"] == role and m["size_gb"] * HEADROOM <= fast and used + m["size_gb"] <= budget]
@@ -113,7 +158,7 @@ def plan(models, ram_gb, gpus, disk_gb, allow_cloud, cloud, max_models):
 
 def gpu_file(gpus):
     """The compose GPU override for the strongest GPU, or ''."""
-    best = max(gpus, key=lambda g: g["vram_gb"], default=None)
+    best = max([g for g in gpus if usable_in_docker(g)], key=lambda g: g["vram_gb"], default=None)
     if best and best["vendor"] == "nvidia":
         return "deploy/gpu/nvidia.yml"
     if best and best["vendor"] == "amd" and sys.platform.startswith("linux"):
