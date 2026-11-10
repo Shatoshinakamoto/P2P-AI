@@ -136,8 +136,8 @@ python3 -I scripts/release.py build --version v0.0.0-rc.1 --images sandbox-dev-c
 - **Node.js on UBI is the upstream binary, not Red Hat's RPM.** It is the same digest-pinned binary as on Debian. The
   UBI `nodejs` module streams would give Red Hat's build and errata.
 - **The probe catches stale records, not lies.** A dishonest peer can fake its probe answer ([probe-jobs.md](probe-jobs.md)
-  section 6); signed toolchain manifests are built on the gateway side ([toolchain-manifests.md](toolchain-manifests.md)),
-  the release step that writes them is next.
+  section 6); signed toolchain manifests are built ([toolchain-manifests.md](toolchain-manifests.md)); a real-cosign check on the
+  PC is open.
 - **Images are larger** (the toolchains). They are opt-in; the base runner stays the default.
 - **Only x86-64 has been built so far.** The bases also exist for arm64.
 

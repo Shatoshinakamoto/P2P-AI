@@ -1,9 +1,9 @@
 # Signed toolchain manifests
 
 Platform roadmap phase 2 and 4 follow-up ([platform-roadmap.md](../platform-roadmap.md) section 3, item 2). Go gateway
-only. Status on 2026-11-10: the gateway side is built and tested in the cloud (unit tests, mutation checks and the
-end-to-end flow with the probe). The release step that writes and signs the manifest is the next change
-(`scripts/release.py manifest`); until then an operator can sign a manifest by hand (section 4).
+only. Status on 2026-11-10: built and tested in the cloud (gateway unit tests, mutation checks, the end-to-end flow with the
+probe, and the release step's unit tests with docker and cosign replaced). Not yet run: `release.py manifest` with real
+Docker and a real cosign, and a gateway loading its output. That is on the list for the batched PC pass.
 
 ## 1. Overview
 
@@ -30,7 +30,7 @@ See section 6.
 
 ```mermaid
 flowchart LR
-  R[release.py manifest] -->|toolchain-manifest.json + bundle, signed with cosign.key| F[(files)]
+  R[release.py manifest: probe each published sandbox image] -->|toolchain-manifest.json + bundle, signed with cosign.key| F[(files)]
   F -->|GATEWAY_TOOLCHAIN_MANIFEST_FILE + _KEY_FILE| G[Gateway start]
   G -->|signature checked with cosign.pub, else refuse to start| M[(verified manifest)]
   N[Runner record with image.digest] --> P[Probe job]
@@ -128,8 +128,9 @@ module. The release key is the one `scripts/release.py` already uses for the rel
 
 ## 4. How to use it
 
-1. Get `toolchain-manifest.json`, `toolchain-manifest.sigstore.json` and the release public key `cosign.pub` (from a
-   release, once `release.py manifest` has run; the public key from a separate trusted place).
+1. Get `toolchain-manifest.json` and `toolchain-manifest.sigstore.json` from the release (`release.py manifest` writes
+   them, [commands/release.md](../commands/release.md)) and the release public key `cosign.pub` from a separate
+   trusted place.
 2. Put the three files where the gateway can read them. The key file must not be writable by group or others.
 3. Set, in the gateway's environment or `.env`:
 
@@ -156,7 +157,11 @@ module. The release key is the one `scripts/release.py` already uses for the rel
    POST /v1/runs   {"steps":[...], "requirements": {"languages":["python>=3.12"], "verification":"manifest"}}
    ```
 
-Signing a manifest by hand, with the same key the release uses (`COSIGN_PASSWORD` in the environment, never on the
+The release operator makes the manifest with `python3 -I scripts/release.py manifest --version V --prefix P` after
+`publish` and before `sign`: for each published sandbox image it runs `deploy/probe-platform.sh` inside the image (no
+network, read-only root, no capabilities), keeps the OS family, distro and version and the toolchains, and adds the
+published digest. Bytes are deterministic (sorted keys), and the step verifies its own signature with the public key
+alone. Signing by hand, with the same key the release uses (`COSIGN_PASSWORD` in the environment, never on the
 command line):
 
 ```
@@ -187,9 +192,10 @@ cosign sign-blob --yes --key cosign.key --bundle toolchain-manifest.sigstore.jso
   real architecture (`uname -m`).
 - **Only sandbox runners.** The node's own record (used for chat requirements) is not checked against the manifest.
 - **Signature format.** The gateway reads `messageSignature.signature` (base64 DER ECDSA) from a cosign bundle made
-  with a key pair. Tests build the bundle in that shape with the Go standard library. The first real
-  `release.py manifest` run on the maintainer's machine should load its output in a gateway as the final check
-  (it is on the list for the batched PC pass).
+  with a key pair. Tests build the bundle in that shape with the Go standard library, and the gateway tests read the
+  very bytes `release.py` writes (`testdata/toolchain-manifest.release.json`, compared byte for byte in
+  `scripts/test_release.py`). The first real `release.py manifest` run on the maintainer's machine should load its
+  output in a gateway as the final check (on the list for the batched PC pass).
 
 ## 7. Troubleshooting
 

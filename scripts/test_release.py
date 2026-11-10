@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import importlib.util
 import io
+import json
 import os
 import tarfile
 import tempfile
@@ -245,6 +246,136 @@ class Products(unittest.TestCase):
                      "deploy/everything/compose.tls.yml", "deploy/generate_env.py"):
             self.assertIn(f"p2p-ai-everything-v1.2.3/{need}", names)
         self.assertFalse([n for n in names if ".local-tls" in n or n.endswith((".key", ".pem"))])
+
+
+# What deploy/probe-platform.sh prints inside a dev-core image (shape of docs/commands/probe-platform.md),
+# with the architecture the manifest leaves out.
+PROBE_DEV_CORE = {
+    "capabilities_version": 1,
+    "os": {"family": "linux", "arch": "amd64", "distro": "debian", "version": "12"},
+    "image": {"name": "p2p-sandbox", "tag": "dev-core-debian12"},
+    "toolchains": [
+        {"language": "javascript", "runtime": "node", "version": "22.11.0", "tools": ["npm"]},
+        {"language": "python", "version": "3.13.1", "tools": ["pytest", "pip", "pip"]},
+        {"language": "c", "runtime": "gcc", "version": "12.2.0", "tools": ["make"]},
+    ],
+}
+PROBE_BASE = {"capabilities_version": 1, "os": {"family": "linux", "arch": "amd64"},
+              "toolchains": [{"language": "python", "version": "3.12.7"}]}
+DIGEST_A, DIGEST_B = "sha256:" + "11" * 32, "sha256:" + "22" * 32
+# The same bytes are read by the Go gateway's tests (toolchain_manifest_test.go), so the writer and
+# the reader of the manifest cannot drift apart.
+MANIFEST_FIXTURE = (R.ROOT / "P2P-AI-Gateways" / "Go" / "internal" / "gateway" / "testdata" / "toolchain-manifest.release.json")
+
+
+def sample_entries() -> list[dict]:
+    return [R.manifest_entry("sandbox-dev-core-debian12", f"ghcr.io/o/p2p-ai-sandbox-dev-core-debian12@{DIGEST_A}", PROBE_DEV_CORE),
+            R.manifest_entry("sandbox", f"ghcr.io/o/p2p-ai-sandbox@{DIGEST_B}", PROBE_BASE)]
+
+
+class ToolchainManifest(unittest.TestCase):
+    """`release.py manifest`: what is written into the signed manifest, and how it is signed."""
+
+    def test_entry_is_distilled_and_sorted(self):
+        e = R.manifest_entry("sandbox-dev-core-debian12", f"ghcr.io/o/x@{DIGEST_A}", PROBE_DEV_CORE)
+        self.assertEqual(e["digest"], DIGEST_A)
+        self.assertEqual(e["os"], {"family": "linux", "distro": "debian", "version": "12"})   # no arch
+        self.assertEqual([(c["language"], c.get("runtime")) for c in e["toolchains"]],
+                         [("c", "gcc"), ("javascript", "node"), ("python", None)])
+        self.assertEqual(e["toolchains"][2]["tools"], ["pip", "pytest"])                      # sorted, no repeats
+
+    def test_strange_probe_output_stops_the_release(self):
+        ref = f"ghcr.io/o/x@{DIGEST_A}"
+
+        def with_(mod):
+            rec = json.loads(json.dumps(PROBE_DEV_CORE))
+            mod(rec)
+            return rec
+        bad = {
+            "not a dict": ["x"],
+            "version 2": with_(lambda r: r.update(capabilities_version=2)),
+            "no os": with_(lambda r: r.pop("os")),
+            "os family": with_(lambda r: r["os"].update(family="plan9")),
+            "distro injection": with_(lambda r: r["os"].update(distro="debian\n")),
+            "os version": with_(lambda r: r["os"].update(version="12; rm")),
+            "language": with_(lambda r: r["toolchains"][0].update(language="Node!")),
+            "toolchain version": with_(lambda r: r["toolchains"][0].update(version="latest")),
+            "runtime": with_(lambda r: r["toolchains"][0].update(runtime=5)),
+            "tool": with_(lambda r: r["toolchains"][0].update(tools=["a b"])),
+            "tools shape": with_(lambda r: r["toolchains"][0].update(tools="npm")),
+            "twice": with_(lambda r: r["toolchains"].append(dict(r["toolchains"][0]))),
+            "too many": with_(lambda r: r.update(toolchains=[{"language": "a", "version": str(i)} for i in range(33)])),
+            "chain not object": with_(lambda r: r["toolchains"].append("python")),
+        }
+        for name, rec in bad.items():
+            with self.assertRaises(R.ReleaseError, msg=name):
+                R.manifest_entry("sandbox", ref, rec)
+        for pinned in ("ghcr.io/o/x:v1", "ghcr.io/o/x@sha256:abc", "x@sha256:" + "A" * 64, ""):
+            with self.assertRaises(R.ReleaseError, msg=pinned):
+                R.manifest_entry("sandbox", pinned, PROBE_BASE)
+
+    def test_bytes_are_deterministic_and_refuse_a_repeated_digest(self):
+        a, b = sample_entries(), list(reversed(sample_entries()))
+        self.assertEqual(R.manifest_bytes("v1.2.3", a), R.manifest_bytes("v1.2.3", b))
+        doc = json.loads(R.manifest_bytes("v1.2.3", a))
+        self.assertEqual([e["name"] for e in doc["images"]], ["sandbox", "sandbox-dev-core-debian12"])
+        self.assertEqual((doc["manifest_version"], doc["release"]), (1, "v1.2.3"))
+        twin = [dict(a[0]), dict(a[1], digest=a[0]["digest"])]
+        for bad in (twin, []):
+            with self.assertRaises(R.ReleaseError):
+                R.manifest_bytes("v1.2.3", bad)
+
+    def test_fixture_matches_what_the_gateway_tests_read(self):
+        self.assertEqual(MANIFEST_FIXTURE.read_bytes(), R.manifest_bytes("v1.2.3", sample_entries()),
+                         "regenerate P2P-AI-Gateways/Go/internal/gateway/testdata/toolchain-manifest.release.json "
+                         "with manifest_bytes('v1.2.3', sample_entries()) and run the Go tests")
+
+    def run_cmd(self, published_lines, with_key=True):
+        """cmd_manifest with docker and cosign replaced; returns (dist dir, key dir, tool_run calls)."""
+        d = published(published_lines)
+        kd = Path(tempfile.mkdtemp(prefix="p2p-test-keys-"))
+        if with_key:
+            (kd / "cosign.key").write_text("encrypted", encoding="utf-8")
+            (kd / "cosign.pub").write_text("public", encoding="utf-8")
+        calls, seen_dirs = [], []
+        records = {"p2p-ai-sandbox:v1.2.3": PROBE_BASE, "p2p-ai-sandbox-dev-core-debian12:v1.2.3": PROBE_DEV_CORE}
+
+        def fake_tool(tool, args, mounts, **kw):
+            calls.append((tool, args, mounts, kw))
+            seen_dirs.append({m[1]: sorted(p.name for p in m[0].iterdir()) for m in mounts})
+            return ""
+        args = mock.Mock(version="v1.2.3", prefix="p2p-ai", key_dir=str(kd), tlog=False, allow_dirty=True)
+        with mock.patch.object(R, "git_state", return_value=("a" * 40, 1)), mock.patch.object(R, "dist_dir", return_value=d), \
+                mock.patch.object(R, "probe_image", side_effect=lambda ref: records[ref]) as probe, \
+                mock.patch.object(R, "tool_run", side_effect=fake_tool), \
+                mock.patch.object(R, "require_password", return_value={"COSIGN_PASSWORD": "x" * 20}):
+            R.cmd_manifest(args)
+        self.probed = [c.args[0] for c in probe.call_args_list]
+        return d, kd, calls, seen_dirs
+
+    def test_cmd_manifest_writes_and_signs(self):
+        d, kd, calls, seen = self.run_cmd([f"gateway ghcr.io/o/p2p-ai-gateway@{DIGEST}",
+                                           f"sandbox ghcr.io/o/p2p-ai-sandbox@{DIGEST_B}",
+                                           f"sandbox-dev-core-debian12 ghcr.io/o/p2p-ai-sandbox-dev-core-debian12@{DIGEST_A}"])
+        self.assertEqual(sorted(self.probed), ["p2p-ai-sandbox-dev-core-debian12:v1.2.3", "p2p-ai-sandbox:v1.2.3"])
+        self.assertEqual((d / R.MANIFEST_NAME).read_bytes(), R.manifest_bytes("v1.2.3", sample_entries()))
+        sign, verify = calls
+        self.assertEqual(sign[1][0], "sign-blob")
+        self.assertIn(f"/out/{R.MANIFEST_BUNDLE}", sign[1])
+        self.assertEqual(sign[1][-1], f"/out/{R.MANIFEST_NAME}")
+        self.assertEqual(sign[3]["env_names"], ("COSIGN_PASSWORD",))        # the passphrase by name only
+        self.assertNotIn("x" * 20, " ".join(sign[1]))
+        self.assertFalse(sign[3]["network"])                                 # offline unless --tlog
+        # SECURITY: the check of the result mounts a folder with the public key only.
+        self.assertEqual(verify[1][0], "verify-blob")
+        self.assertEqual(seen[1]["/key"], ["cosign.pub"])
+        self.assertEqual(seen[0]["/keys"], ["cosign.key", "cosign.pub"])
+
+    def test_cmd_manifest_refusals(self):
+        with self.assertRaises(R.ReleaseError):      # no sandbox image was published
+            self.run_cmd([f"gateway ghcr.io/o/p2p-ai-gateway@{DIGEST}"])
+        with self.assertRaises(R.ReleaseError):      # no signing key
+            self.run_cmd([f"sandbox ghcr.io/o/p2p-ai-sandbox@{DIGEST_B}"], with_key=False)
 
 
 class GatewayPresets(unittest.TestCase):

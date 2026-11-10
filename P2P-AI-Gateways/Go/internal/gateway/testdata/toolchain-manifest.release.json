@@ -1,0 +1,55 @@
+{
+  "images": [
+    {
+      "digest": "sha256:2222222222222222222222222222222222222222222222222222222222222222",
+      "name": "sandbox",
+      "os": {
+        "family": "linux"
+      },
+      "toolchains": [
+        {
+          "language": "python",
+          "tools": [],
+          "version": "3.12.7"
+        }
+      ]
+    },
+    {
+      "digest": "sha256:1111111111111111111111111111111111111111111111111111111111111111",
+      "name": "sandbox-dev-core-debian12",
+      "os": {
+        "distro": "debian",
+        "family": "linux",
+        "version": "12"
+      },
+      "toolchains": [
+        {
+          "language": "c",
+          "runtime": "gcc",
+          "tools": [
+            "make"
+          ],
+          "version": "12.2.0"
+        },
+        {
+          "language": "javascript",
+          "runtime": "node",
+          "tools": [
+            "npm"
+          ],
+          "version": "22.11.0"
+        },
+        {
+          "language": "python",
+          "tools": [
+            "pip",
+            "pytest"
+          ],
+          "version": "3.13.1"
+        }
+      ]
+    }
+  ],
+  "manifest_version": 1,
+  "release": "v1.2.3"
+}
