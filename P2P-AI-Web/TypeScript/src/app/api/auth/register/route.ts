@@ -4,6 +4,7 @@ import { createSession, cookieHeaders } from "@/lib/auth";
 import { hashPassword } from "@/lib/crypto";
 import { json, open, readBody, assertSameOrigin } from "@/lib/http";
 import { ApiError } from "@/lib/errors";
+import { config } from "@/lib/config";
 
 // NIST SP 800-63B: length over composition rules; 10+ chars, max 256 to bound hashing cost.
 const schema = z.object({
@@ -22,4 +23,4 @@ export const POST = open(async (req) => {
   audit(id, "register");
   const { token, csrf } = createSession(id);
   return json({ user: { id, email: b.email, name: b.name, role: "user" }, csrf }, 201, { "Set-Cookie": cookieHeaders(token, csrf) });
-}, 10, "register");
+}, config.registerPerMin, "register");

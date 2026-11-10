@@ -1,3 +1,16 @@
+## 2026-11-10 - Web: REGISTER_PER_MIN; PC batch fixes
+
+### Added
+- `REGISTER_PER_MIN` (web app, default 10, clamped 1-1000): self-registrations per client address and minute; the browser e2e suite sets 200 because it registers more than 10 users in a minute (the PC run of main d5589f4 failed 2 of 19 tests with `rate_limited` for that reason). Documented in `docs/configuration/web-env.md`.
+
+### Fixed
+- `scripts/test_setup_images.py` skips the POSIX-shell tests where no `sh` exists (Windows).
+
+### Verified on the PC (main d5589f4, Windows, no containers)
+- `deploy/everything/setup.ps1` with stub docker: all 5 checks pass (release image lines copied, bad lines ignored, existing value kept, ingress image used, no build). `peer-node/setup.ps1` writes `P2P_SANDBOX_IMAGE_DIGEST` for a digest-pinned sandbox image (pass); the tag-only case exited 1 in the harness and is being re-checked.
+- Windows Go gateway tests for manifest, probe, platform and run code pass; web `typecheck`, lint, unit tests and `next build` pass; browser e2e 17 of 19 pass (the 2 failures were the registration limit above).
+- Not mine, seen in the same run: `go vet` of `P2P-AI-Nodes/Go` on the PC's Go fails on `internal/node/discovery_test.go` (`testing.B.Context` needs Go 1.24, module says 1.22).
+
 ## 2026-11-10 - Clear log wording for failing results versus real tool errors
 
 ### Changed
