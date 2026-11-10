@@ -1,3 +1,12 @@
+## 2026-11-10 — suggest_tools lists only tools the caller could use
+- **Type:** hardening (new read-only capability)
+- **CVE / CWE / advisory:** CWE-200, CWE-770, OWASP LLM01. No CVE.
+- **Severity:** not scored.
+- **Affected:** `orchestration_tools.go`.
+- **What changed:** word-match ranking over the registry, filtered by toolkit gates, the exec policy and `runToolKindOK`; task text bounded and not echoed.
+- **Why it is secure now:** no information about tools beyond what `/v1/toolkits` already shows the caller (AC-3), no execution, bounded input.
+- **Verification:** `TestOrchestrationSuggestTools`; `go test ./... -race`.
+
 ## 2026-11-10 — Web app: artifact downloads through the user's own gateway key
 - **Type:** hardening (new read-only relay with its limits)
 - **CVE / CWE / advisory:** CWE-639, CWE-79, CWE-434, CWE-113, CWE-918, CWE-522. No CVE.

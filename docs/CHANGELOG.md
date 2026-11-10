@@ -1,3 +1,8 @@
+## 2026-11-10 - `suggest_tools` in the orchestration toolkit (0.2.0)
+
+### Added
+- Read-only tool `suggest_tools`: ranks the tools available to the caller against a short task description (word match) so a model can pick the right toolkit. Leaves out switched-off toolkits and sandbox tools without the exec policy. See [features/toolkit-orchestration.md](features/toolkit-orchestration.md). Test: `TestOrchestrationSuggestTools`.
+
 ## 2026-11-10 - Web app: phone layout for the app shell
 
 ### Changed
