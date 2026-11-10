@@ -60,7 +60,7 @@ export class Advisor {
       return { ...out, cached: false };
     } catch (e) {
       if (e instanceof AdviceError) throw e;
-      throw new AdviceError(502, "the model request failed", "model_error"); // no detail echoed (CWE-209)
+      throw new AdviceError(502, "the model request failed", "model_error"); // no exception detail echoed (CWE-209)
     } finally { clearTimeout(timer); this.busy = false; }
   }
 
@@ -83,7 +83,8 @@ export class Advisor {
         res.on("data", (c: Buffer) => { n += c.length; if (n > MAX_ADVICE * 4 + 65536) req.destroy(new Error("too_large")); else chunks.push(c); });
         res.on("end", () => {
           let b: any = {}; try { b = JSON.parse(Buffer.concat(chunks).toString("utf8")); } catch { /* non-JSON */ }
-          if (res.statusCode !== 200) return reject(new AdviceError(502, "the model request failed", String(b?.error?.code ?? "model_error").replace(/[^a-z_]/g, "").slice(0, 40) || "model_error"));
+          if (res.statusCode !== 200) // The text is this gateway's own routing message (e.g. "no capacity for this model"), shown to the operator only; control characters are stripped.
+          return reject(new AdviceError(502, "the model request failed: " + String(typeof b?.error === "string" ? b.error : b?.error?.message ?? "HTTP " + res.statusCode).replace(/[^\x20-\x7e]/g, "").slice(0, 120), String(b?.error?.code ?? "model_error").replace(/[^a-z_]/g, "").slice(0, 40) || "model_error"));
           resolve(String(b?.message?.content ?? ""));
         });
       });
