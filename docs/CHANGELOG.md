@@ -1,3 +1,12 @@
+## 2026-11-10 - Autopilot fail-safe retry, size-based attempt budget, more tools
+
+### Added
+- When the same failures repeat for the whole attempt budget, an Autopilot mission now doubles its allowance (attempts, cycle cap, model calls, tool-call budget and time per run) instead of pausing, up to 3 times. Models up to 3B get 9 base attempts, up to 7B get 6, both with 3 doublings; larger or unknown models get 3 attempts and 1 doubling. `GATEWAY_AUTOPILOT_MODEL_SIZES` overrides sizes. Events `escalated`, mission fields `escalations` and `cycle_limit`, dossier field `escalations`.
+- Agent runs started by Autopilot also offer `run_tests`, `run_command`, `git_status`, `git_diff`, `git_log` (exec tools wait for approval). Base run limits: 16 model calls, 24 tool calls.
+
+### Changed
+- `stalled` now means the budget of the last allowed escalation was used up (a large model: 6 attempts).
+
 ## 2026-11-10 - Toolkit smoke reads the approvals list correctly
 
 ### Fixed

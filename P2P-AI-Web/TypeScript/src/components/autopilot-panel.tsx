@@ -19,7 +19,7 @@ type Check = { id: string; kind: "tests" | "command"; framework?: string; argv?:
 type CheckResult = { id: string; passed: boolean; exit_code: number; timed_out?: boolean; error?: string; stdout?: string; stderr?: string; evidence_sha256?: string; duration_ms: number; tests?: { passed: number; failed: number; skipped: number; total: number; failures?: string[] } };
 type Task = { id: string; title: string; detail?: string; state: string };
 export type ApMission = {
-  id: string; state: string; reason: string; run_id?: string; waiting_approval?: boolean; tool_calls?: number; verifications?: number;
+  id: string; state: string; reason: string; run_id?: string; waiting_approval?: boolean; tool_calls?: number; verifications?: number; escalations?: number; cycle_limit?: number;
   checks_passed?: number; checks_total?: number; tasks_done?: number; tasks_total?: number; has_dossier?: boolean;
   acceptance?: Check[]; tasks?: Task[]; checks?: CheckResult[];
 };
@@ -119,6 +119,7 @@ export function AutopilotDetail({ summary, onChanged }: { summary: ApMission; on
         <div>Tasks <strong>{m.tasks_done ?? 0}/{m.tasks_total ?? 0}</strong> done</div>
         <div>Tool calls <strong>{m.tool_calls ?? 0}</strong></div>
         <div>Verifications <strong>{m.verifications ?? 0}</strong></div>
+        {(m.escalations ?? 0) > 0 && <div>Fail-safe retries <strong>{m.escalations}</strong></div>}
       </div>
       {err && <p role="alert" className="text-sm text-red-300">{err}</p>}
       {summary.waiting_approval && (

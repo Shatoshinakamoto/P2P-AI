@@ -126,6 +126,9 @@ type Config struct {
 	// Autopilot missions: they run the owner's acceptance checks in the sandbox and start agent
 	// runs whose writes wait for approval. Needs AgentRuns, WorkspaceTools and Exec != off.
 	Autopilot bool
+	// AutopilotModelSizes (GATEWAY_AUTOPILOT_MODEL_SIZES, "name=billions,..."): operator override of the parameter size
+	// used to size a mission's attempt budget (missions_autopilot.go attemptPolicy). A hint only: it grants no access.
+	AutopilotModelSizes map[string]float64
 	// Mission caps (GATEWAY_MISSION_*): the defaults are the limits; a mission can only lower them.
 	MissionMaxActive, MissionMaxPerKey, MissionMaxCycles, MissionMaxHours, MissionMinCycleS int
 	MissionTokensPerDay                                                                     int64
@@ -553,6 +556,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.AutoImprove = true
 	}
+	c.AutopilotModelSizes = parseModelSizes(g("AUTOPILOT_MODEL_SIZES", ""))
 	switch strings.ToLower(g("AUTOPILOT", "false")) {
 	case "1", "true", "yes", "on":
 		c.Autopilot = true

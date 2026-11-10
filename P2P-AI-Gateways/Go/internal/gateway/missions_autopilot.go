@@ -49,16 +49,80 @@ import (
 const (
 	missionAutopilot = "autopilot"
 
-	maxChecks        = 8
-	maxTasks         = 8
-	evidenceStream   = 16 << 10 // bytes kept per stdout/stderr of a check
-	autopilotGapS    = 20       // seconds between steps of an Autopilot mission
-	autopilotPollS   = 10       // seconds between looks at a running agent run
-	stallAfter       = 4        // verifications with the same failing checks (3 attempts that changed nothing) before "stalled"
-	maxAttempts      = 6        // earlier run reports kept and shown to the planner and the next run
-	autopilotRunStep = 12
-	autopilotRunSecs = 900
+	maxChecks         = 8
+	maxTasks          = 8
+	evidenceStream    = 16 << 10 // bytes kept per stdout/stderr of a check
+	autopilotGapS     = 20       // seconds between steps of an Autopilot mission
+	autopilotPollS    = 10       // seconds between looks at a running agent run
+	stallAfter        = 4        // verifications with the same failing checks (3 attempts that changed nothing) before "stalled"
+	maxAttempts       = 6        // earlier run reports kept and shown to the planner and the next run
+	autopilotRunStep  = 16       // model calls per agent run at escalation level 0 (was 12)
+	autopilotRunSecs  = 900
+	autopilotRunCalls = 24 // soft tool-call budget per agent run at level 0
+	stallBase         = 3  // failed attempts tolerated at level 0 (stallBase)
+	maxEscalations    = 3  // fail-safe retry: the allowance doubles up to this many times (3 -> 6 -> 12 -> 24 attempts)
 )
+
+// escalationFactor is 2^level, the multiplier of every per-mission allowance at an escalation level (0..maxEscalations).
+func escalationFactor(level int) int {
+	if level < 0 {
+		level = 0
+	}
+	if level > maxEscalations {
+		level = maxEscalations
+	}
+	return 1 << level
+}
+
+var modelSizeRe = regexp.MustCompile(`(?i)(?:^|[^a-z0-9.])(\d{1,3}(?:\.\d)?)b(?:[^a-z]|$)`)
+
+// parseModelSizes reads "name=billions,name=billions" (the operator override); bad entries are skipped.
+func parseModelSizes(v string) map[string]float64 {
+	out := map[string]float64{}
+	for _, part := range strings.Split(v, ",") {
+		name, num, ok := strings.Cut(strings.TrimSpace(part), "=")
+		var f float64
+		if _, err := fmt.Sscanf(strings.TrimSpace(num), "%g", &f); ok && err == nil && f > 0 && f <= 10000 && strings.TrimSpace(name) != "" {
+			out[strings.TrimSpace(name)] = f
+		}
+	}
+	return out
+}
+
+// modelSizeB is the model's size in billions of parameters: the operator override first, then the number before "b"
+// in the name (qwen2.5:14b, llama3.2:3b; "30b-a3b" reads 30). 0 = unknown, which counts as large.
+func (g *Gateway) modelSizeB(model string) float64 {
+	if v, ok := g.Cfg.AutopilotModelSizes[model]; ok {
+		return v
+	}
+	if m := modelSizeRe.FindStringSubmatch(model); m != nil {
+		var f float64
+		fmt.Sscanf(m[1], "%g", &f)
+		return f
+	}
+	return 0
+}
+
+// attemptPolicy sizes the attempt budget by model size: up to 3B 9 attempts, up to 7B 6 attempts, both with up to 3
+// doubling retries; larger or unknown models 3 attempts and 1 doubling. A small model needs more tries; a large one is
+// slow and costly, so it gets a tight limit. Hard caps (tokens/day, hours, cycles, kill switch) apply regardless.
+func (g *Gateway) attemptPolicy(model string) (base, maxEsc int) {
+	switch sz := g.modelSizeB(model); {
+	case sz > 0 && sz <= 3.5:
+		return 9, 3
+	case sz > 0 && sz < 8:
+		return 6, 3
+	default:
+		return stallBase, 1
+	}
+}
+
+// stallLimit is how many verifications with the same failures end a mission at a level: one to see the failure
+// plus stallBase*2^level attempts that changed nothing (4, 7, 13, 25).
+func stallLimit(base, level int) int { return 1 + base*escalationFactor(level) }
+
+// cycleLimit is the cycle cap at a level. SECURITY: bounded (CWE-770) by 8x the owner's cap and an absolute 1000.
+func cycleLimit(m *mission) int { return min(m.MaxCycles*escalationFactor(m.Escalations), 1000) }
 
 // acceptCheck is one owner-written acceptance check.
 type acceptCheck struct {
@@ -150,6 +214,7 @@ type dossier struct {
 	Tokens         int64         `json:"tokens"`
 	Runs           []string      `json:"agent_runs"`
 	ToolCalls      int           `json:"tool_calls"`
+	Escalations    int           `json:"escalations,omitempty"`
 	Tasks          []missionTask `json:"tasks"`
 	Note           string        `json:"note"`
 }
@@ -488,11 +553,26 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	} else {
 		m.FailSig, m.SameFails = sig, 1
 	}
-	if m.SameFails >= stallAfter {
-		s.endLocked(m, missionPaused, "stalled")
-		return
+	baseTries, maxEsc := g.attemptPolicy(m.Model)
+	if m.SameFails >= stallLimit(baseTries, m.Escalations) {
+		if m.Escalations >= maxEsc {
+			s.endLocked(m, missionPaused, "stalled")
+			return
+		}
+		// Fail-safe retry: instead of stopping, double the allowance (attempts, cycles, steps, tool calls per run).
+		// SECURITY: bounded by maxEscalations; the daily token cap, max hours, kill switch, re-authorisation and
+		// approvals are all unchanged (CWE-770).
+		m.Escalations++
+		s.eventLocked(m, "escalated", fmt.Sprintf("same failures after %d attempts; trying again with double the allowance (level %d of %d: %d attempts, %d cycles)",
+			baseTries*escalationFactor(m.Escalations-1), m.Escalations, maxEsc, baseTries*escalationFactor(m.Escalations), cycleLimit(m)))
+		// A fresh plan with the attempts in view.
+		for i := range m.Tasks {
+			if m.Tasks[i].State == "todo" {
+				m.Tasks[i].State = "skipped"
+			}
+		}
 	}
-	if m.Cycle >= m.MaxCycles {
+	if m.Cycle >= cycleLimit(m) {
 		s.endLocked(m, missionStopped, "max_cycles")
 		return
 	}
@@ -593,8 +673,9 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	}
 	title, detail := task.Title, task.Detail
 	tid := task.ID
+	level := m.Escalations
 	s.mu.Unlock()
-	run, rerr := s.startRun(m, key, need, title, detail, failText+attempts)
+	run, rerr := s.startRun(m, key, need, title, detail, failText+attempts, level)
 	s.mu.Lock()
 	if m.State != missionRunning {
 		if run != nil {
@@ -650,15 +731,24 @@ func failureText(rs []checkResult) string {
 
 // startWorkRun starts the agent run for one task as the delegate key: read tools plus write_file
 // and make_directory. Every write waits for the delegate's approval (agent_runs_approvals.go).
-func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detail, failText string) (*agentRun, string) {
-	tools, names, e := g.parseRunTools([]any{"list_files", "read_file", "search_text", "find_files", "write_file", "make_directory"})
+func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string) {
+	// More tools than before (fail-safe design): the sandbox test runner, a command runner and read-only git, so a run can
+	// try its change before the next verification. SECURITY: exec tools wait for the delegate key's approval like writes;
+	// the mission gate already requires the exec policy. If an extra tool is not offered here, the base set is used.
+	base := []any{"list_files", "read_file", "search_text", "find_files", "write_file", "make_directory"}
+	tools, names, e := g.parseRunTools(append(append([]any{}, base...), "run_tests", "run_command", "git_status", "git_diff", "git_log"))
+	if e != nil {
+		tools, names, e = g.parseRunTools(base)
+	}
 	if e != nil {
 		return nil, e.code
 	}
+	f := escalationFactor(level)
 	user := "GOAL: " + m.Goal + "\n\nYOUR TASK: " + title + "\n" + detail + "\n\nDATA (failed acceptance checks, copied output):\n" + failText
 	user, _ = capUTF8(user, 24<<10) // keeps the prompt inside the context budget
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, Model: m.Model, Tools: names, State: agentQueued,
-		MaxSteps: autopilotRunStep, TimeoutS: autopilotRunSecs, Trust: need.String(), CreatedAt: time.Now().Unix(),
+		MaxSteps: min(autopilotRunStep*f, agentMaxSteps), MaxToolCalls: autopilotRunCalls * f,
+		TimeoutS: min(autopilotRunSecs*f, int(agentMaxTimeout.Seconds())), Trust: need.String(), CreatedAt: time.Now().Unix(),
 		ApprovalTimeoutS: int(agentDefaultApprovalTimeout.Seconds()), KeepArtifacts: true}
 	in := &agentInput{messages: []Map{{"role": "system", "content": workSystem}, {"role": "user", "content": user}}, options: Map{}, tools: tools, poolAuto: g.pool != nil}
 	if err := g.startAgentRun(run, in); err != nil {
@@ -678,7 +768,7 @@ func (s *missionStore) finishLocked(m *mission, pr *Project, results []checkResu
 		}
 	}
 	m.Dossier = &dossier{CompletedAt: time.Now().Unix(), ProjectID: m.ProjectID, ProjectVersion: pr.Version, SourceManifest: manifest,
-		Checks: results, Cycles: m.Cycle, Tokens: m.Tokens, Runs: append([]string{}, m.Runs...), ToolCalls: m.ToolCalls,
+		Checks: results, Cycles: m.Cycle, Tokens: m.Tokens, Runs: append([]string{}, m.Runs...), ToolCalls: m.ToolCalls, Escalations: m.Escalations,
 		Tasks: append([]missionTask(nil), m.Tasks...),
 		Note:  "Every check passed on the source named by source_manifest_sha256, run in the sandbox by the gateway. Output is self-reported by the runner. Export the project to keep the source with this record."}
 	s.endLocked(m, missionCompleted, "checks_passed")
