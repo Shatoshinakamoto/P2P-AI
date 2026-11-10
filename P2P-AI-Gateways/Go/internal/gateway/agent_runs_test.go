@@ -651,8 +651,9 @@ func TestAgentRunLimits(t *testing.T) {
 		ae := agentEnv(t, nil)
 		f, tn := newToolNode(t, ae, toolCaps(false))
 		owner, _, pid := copiedProject(t, ae)
-		step := callTools(toolCallOf("list_files", nil))
-		m := newScript(f, step, step, step, step)
+		// distinct arguments: identical read calls would be answered from the run's cache (T5)
+		m := newScript(f, callTools(toolCallOf("list_files", Map{"path": "a"})), callTools(toolCallOf("list_files", Map{"path": "b"})),
+			callTools(toolCallOf("list_files", Map{"path": "c"})), callTools(toolCallOf("list_files", Map{"path": "d"})))
 		b := runBody(pid, "list_files")
 		b["max_steps"] = 2
 		run := waitRun(t, ae, owner, startRun(t, ae, owner, b))
@@ -679,7 +680,7 @@ func TestAgentRunLimits(t *testing.T) {
 		ae := agentEnv(t, nil)
 		f, tn := newToolNode(t, ae, toolCaps(false))
 		owner, _, pid := copiedProject(t, ae)
-		two := callTools(toolCallOf("list_files", nil), toolCallOf("list_files", nil))
+		two := callTools(toolCallOf("list_files", Map{"path": "a"}), toolCallOf("list_files", Map{"path": "b"}))
 		newScript(f, two, two)
 		run := waitRun(t, ae, owner, startRun(t, ae, owner, runBody(pid, "list_files")))
 		if run["state"] != agentFailed || runErr(run) != "tool_call_limit" || tn.count() != 2 || run["tool_calls"] != float64(2) {

@@ -175,7 +175,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	bad := func(msg string) *apiErr { return newErr(400, msg, "invalid_request") }
 	for key := range body {
 		switch key {
-		case "project_id", "model", "messages", "tools", "max_steps", "timeout_s", "approval_timeout_s", "keep_artifacts",
+		case "project_id", "model", "messages", "tools", "max_steps", "max_tool_calls", "timeout_s", "approval_timeout_s", "keep_artifacts",
 			"temperature", "max_tokens", "context":
 		default:
 			return nil, bad("unknown field " + safeField(key))
@@ -259,6 +259,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 		return nil, projectErr(errForbiddenRole)
 	}
 	steps, okSteps := wholeIn(body, "max_steps", 1, agentMaxSteps, agentDefaultSteps)
+	budget, okBudget := wholeIn(body, "max_tool_calls", 1, agentMaxCallsPerRun, 0)
 	timeout, okTimeout := wholeIn(body, "timeout_s", int(agentMinTimeout.Seconds()), int(agentMaxTimeout.Seconds()), int(agentDefaultTimeout.Seconds()))
 	maxTok, okTok := wholeIn(body, "max_tokens", 1, max(1, g.Cfg.MaxOutputTokens), 0)
 	minA, maxA := int(agentMinApprovalTimeout.Seconds()), int(agentMaxApprovalTimeout.Seconds())
@@ -268,6 +269,8 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 		return nil, bad(fmt.Sprintf("approval_timeout_s must be a whole number from %d to %d", minA, maxA))
 	case !writes && body["approval_timeout_s"] != nil:
 		return nil, bad("approval_timeout_s needs a write tool in tools")
+	case !okBudget:
+		return nil, bad(fmt.Sprintf("max_tool_calls must be a whole number from 1 to %d", agentMaxCallsPerRun))
 	case !okSteps:
 		return nil, bad(fmt.Sprintf("max_steps must be a whole number from 1 to %d", agentMaxSteps))
 	case !okTimeout:
@@ -290,7 +293,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 		return nil, bad("the messages are longer than the gateway's context budget")
 	}
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: k.ID, ProjectID: pr.ID, Model: model, Tools: names,
-		State: agentQueued, MaxSteps: steps, TimeoutS: timeout, Trust: trust.String(), CreatedAt: time.Now().Unix()}
+		State: agentQueued, MaxSteps: steps, MaxToolCalls: budget, TimeoutS: timeout, Trust: trust.String(), CreatedAt: time.Now().Unix()}
 	if writes {
 		run.ApprovalTimeoutS = approval
 	}

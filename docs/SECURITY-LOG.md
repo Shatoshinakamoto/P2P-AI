@@ -1,3 +1,12 @@
+## 2026-11-10 — Soft tool budget and invalidated read cache for agent runs
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770, CWE-367 (stale cached read), OWASP LLM10. No CVE.
+- **Severity:** not scored.
+- **Affected:** `agent_runs_exec.go` (`agentBudgetedCall`), `agent_runs_api.go`, `agent_runs.go`.
+- **What changed:** a run can be given `max_tool_calls`; past it calls are refused locally. Read-only calls repeat from a per-run cache that holds no errors, is bounded by the per-run call cap, is never shared across runs, and is emptied before any write, exec or sandbox call.
+- **Why it is secure now:** bounded resource use (SC-5, CWE-770); the cache cannot outlive a change the run itself made, and mutating tools are never cached (SI-10 integrity of what the model sees).
+- **Verification:** `TestAgentRunCacheAndBudget`; `go test ./... -race`.
+
 ## 2026-11-10 — Models may call sandbox tools in agent runs, only behind GATEWAY_EXEC, the editor role and a per-call approval
 - **Type:** hardening (a new capability with its policy)
 - **CVE / CWE / advisory:** CWE-862, CWE-78 (code chosen by a model), CWE-1333, OWASP LLM06 (excessive agency). No CVE.

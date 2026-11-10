@@ -110,7 +110,9 @@ type agentRun struct {
 	// Error is a fixed reason code when the run failed (never an error text).
 	Error    string `json:"error,omitempty"`
 	MaxSteps int    `json:"max_steps"`
-	TimeoutS int    `json:"timeout_s"`
+	// MaxToolCalls is the soft tool budget (0 = none): calls past it get tool_budget_exhausted.
+	MaxToolCalls int `json:"max_tool_calls,omitempty"`
+	TimeoutS     int `json:"timeout_s"`
 	// ApprovalTimeoutS is how long a write call waits for a decision (runs with write tools).
 	ApprovalTimeoutS int `json:"approval_timeout_s,omitempty"`
 	// Pending is the write call waiting for a decision, if any (slice E2; no arguments here).
@@ -146,7 +148,7 @@ func (r *agentRun) terminal() bool {
 // leave it out to stay small).
 func (r *agentRun) view(withResult bool) Map {
 	m := Map{"object": "agent.run", "id": r.ID, "project_id": r.ProjectID, "model": r.Model,
-		"tools": append([]string{}, r.Tools...), "state": r.State, "max_steps": r.MaxSteps, "timeout_s": r.TimeoutS,
+		"tools": append([]string{}, r.Tools...), "state": r.State, "max_steps": r.MaxSteps, "max_tool_calls": r.MaxToolCalls, "timeout_s": r.TimeoutS,
 		"steps": r.Steps, "tool_calls": r.ToolCalls, "events": r.Events, "created_at": r.CreatedAt,
 		"usage": Map{"prompt_tokens": r.PromptTokens, "completion_tokens": r.CompletionTokens,
 			"total_tokens": r.PromptTokens + r.CompletionTokens}}
