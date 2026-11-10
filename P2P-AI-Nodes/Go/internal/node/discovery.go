@@ -652,8 +652,18 @@ func selectGateway(currentID string, ranked []DiscoveryEntry) (DiscoveryEntry, b
 // SECURITY: only entries that passed every advert and probe check can be chosen (CWE-345); the attach URL is https by the
 // advert rules (CWE-319); the result is validated like a hand-written config; nothing is chosen when no gateway qualifies.
 func ResolveAuto(ctx context.Context, cfg Config, now func() time.Time, client *http.Client, allowPrivate bool) (Config, DiscoveryEntry, error) {
+	c, e, _, err := ReselectAuto(ctx, cfg, "", now, client, allowPrivate)
+	return c, e, err
+}
+
+// ReselectAuto is ResolveAuto for a node that is already joined to the gateway with advert id currentID ("" = none yet).
+// It returns changed=true only when the best open gateway beats the current one by the hysteresis rule (at least 20 ms and
+// 25 % faster) or the current one left the verified open list; otherwise the entry returned is the current gateway and
+// the config is unchanged, so a node does not flap between close gateways. When discovery finds nothing (a directory is
+// down) it returns an error and the caller keeps the current gateway.
+func ReselectAuto(ctx context.Context, cfg Config, currentID string, now func() time.Time, client *http.Client, allowPrivate bool) (Config, DiscoveryEntry, bool, error) {
 	if cfg.Discovery != "auto" {
-		return cfg, DiscoveryEntry{}, errors.New("discovery is not auto")
+		return cfg, DiscoveryEntry{}, false, errors.New("discovery is not auto")
 	}
 	list, _ := Discover(ctx, cfg, now, client, allowPrivate)
 	var open []DiscoveryEntry
@@ -662,20 +672,23 @@ func ResolveAuto(ctx context.Context, cfg Config, now func() time.Time, client *
 			open = append(open, e)
 		}
 	}
-	pick, ok := selectGateway("", open)
+	pick, ok := selectGateway(currentID, open)
 	if !ok {
-		return cfg, DiscoveryEntry{}, errors.New("no open gateway found")
+		return cfg, DiscoveryEntry{}, false, errors.New("no open gateway found")
+	}
+	if currentID != "" && pick.GatewayID == currentID {
+		return cfg, pick, false, nil
 	}
 	cfg.GatewayURL = strings.TrimRight(pick.Attach, "/")
 	cfg.GatewayID = pick.NodeGatewayID
 	cfg.GatewayPublicKeyHex = pick.NodePublicKey
 	if !hex64.MatchString(cfg.GatewayPublicKeyHex) || !nodeIDRe.MatchString(cfg.GatewayID) {
-		return cfg, DiscoveryEntry{}, errors.New("advertised gateway identity is malformed")
+		return cfg, DiscoveryEntry{}, false, errors.New("advertised gateway identity is malformed")
 	}
 	if !allowPrivate {
 		if err := validateTLSConfig(cfg.GatewayURL, cfg.TLS); err != nil {
-			return cfg, DiscoveryEntry{}, errors.New("tls settings do not fit the discovered gateway")
+			return cfg, DiscoveryEntry{}, false, errors.New("tls settings do not fit the discovered gateway")
 		}
 	}
-	return cfg, pick, nil
+	return cfg, pick, true, nil
 }
