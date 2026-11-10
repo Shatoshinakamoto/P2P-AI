@@ -1,3 +1,8 @@
+## 2026-11-10 - npm 11.21.2 in the dev-core sandbox images
+
+### Changed
+- `deploy/Dockerfile.sandbox.dev-core-{debian12,ubi9,ubuntu2604}`: npm is kept (Pheonix: do not drop it), but the npm bundled with node 22 is replaced by npm 11.21.2 (hash-checked tarball), because the release scan found 10 fixable HIGH findings in the bundled packages. Node itself is unchanged.
+
 ## 2026-11-10 - Fix Windows build of the Go node tests
 
 ### Fixed

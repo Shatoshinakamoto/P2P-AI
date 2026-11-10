@@ -16,7 +16,7 @@ download anything:
 | Base | `python:3.13-slim-bookworm` (Debian 12) | `redhat/ubi9-minimal` 9.8 | `ubuntu:26.04` |
 | Python | 3.13 (from the base); pip is removed after the pytest install | 3.12 (`python3.12` RPM, as `python3`) with pip (`python3.12-pip` RPM) | Ubuntu's `python3`; pip is purged after the pytest install |
 | pytest | 9.2.0, hash-locked | 9.2.0, hash-locked (same lock) | 9.2.0, hash-locked (same lock) |
-| Node.js, npm | 22 (official binary from the pinned `node:22-bookworm-slim`) | 22 (the same binary) | 22 (the same binary) |
+| Node.js, npm | Node 22 (official binary from the pinned `node:22-bookworm-slim`), npm 11.21.2 (tarball checked by SHA-256) | the same | the same |
 | C, C++, make | `build-essential` (GCC 12) | `gcc`, `gcc-c++`, `make` (GCC 11) | `build-essential` (Ubuntu's GCC) |
 | git | `git` | `git-core` | `git` |
 
@@ -114,7 +114,7 @@ python3 -I scripts/release.py build --version v0.0.0-rc.1 --images sandbox-dev-c
 |---|---|---|---|
 | `python:3.13-slim-bookworm` | `@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72` | Debian 12 base with Python 3.13 | trivy not run here (no scanner in the cloud container); `release.py scan` is the gate |
 | `redhat/ubi9-minimal` (9.8) | `@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5` | UBI 9 base | as above |
-| `node:22-bookworm-slim` | `@sha256:9f0dde62d10e7ff7a310ecaebd66225f6b46c17e6cb778449a77b05d3541bea2` | Node.js 22 binary and npm (same pin as the TypeScript node image) | as above |
+| `node:22-bookworm-slim` | `@sha256:9f0dde62d10e7ff7a310ecaebd66225f6b46c17e6cb778449a77b05d3541bea2` | Node.js 22 binary (same pin as the TypeScript node image); its bundled npm is replaced by npm 11.21.2, see the SECURITY-LOG entry of 2026-11-10 | as above |
 | `golang:1.27-alpine` | `@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb` | Builds the runner | as above |
 | Debian `git`, `build-essential` | the bookworm versions at build time | git, GCC 12, make | trivy at release |
 | UBI `git-core`, `gcc`, `gcc-c++`, `make`, `python3.12`, `python3.12-pip` | the UBI 9 versions at build time | git, GCC 11, make, Python 3.12 | trivy at release |
