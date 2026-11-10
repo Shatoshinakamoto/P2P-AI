@@ -1399,6 +1399,10 @@ func (h *fedHub) audit(event, mid string, fields Map) {
 	if h.g.log != nil {
 		h.g.log.Info("federation_hub", attrs...)
 	}
+	switch event { // low-volume member-initiated events also go to the admin trail (admin_observe.go)
+	case "member_joined", "member_left", "capacity_refused":
+		h.g.recordFederation(event, mid)
+	}
 }
 
 // ---- admin

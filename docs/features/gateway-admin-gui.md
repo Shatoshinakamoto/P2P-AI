@@ -156,3 +156,7 @@ These three serve the same page from byte-identical `admin.html`, `admin.js` and
 - The file holds counters and request records only: method, path, key id, client address, status. No bodies or secrets. Treat it as personal data (client addresses) for retention purposes.
 - Not done: a Redis store for the history, and a usage or audit view in the Python, Rust and TypeScript pages. Those gateways have no usage-history or audit routes yet.
 - Test: `TestAdminHistoryPersists`.
+
+## 13. Federation events in the admin trail (2026-11-10)
+
+On a hub, the trail also records member-initiated events (`member_joined`, `member_left`, `capacity_refused`) with kind `federation` and the member id in `subject`, in a third bounded ring of 200 so they cannot evict admin changes. A hub administrator's own actions (approve, revoke, tokens, leave) were already recorded as admin changes by path. Federated requests are not recorded in the trail (too frequent); they stay in the hub log. Test: `TestFederationHubRevoke`.

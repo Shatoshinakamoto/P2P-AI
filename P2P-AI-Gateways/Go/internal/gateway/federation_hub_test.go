@@ -878,6 +878,12 @@ func TestFederationHubRevoke(t *testing.T) {
 	if !strings.Contains(he.logs.String(), `"event":"member_revoked"`) {
 		t.Fatalf("audit: %s", he.logs.String())
 	}
+	// The admin trail has the member's join and the administrator's revoke (admin_observe.go).
+	if a := he.call("GET", "/v1/admin/audit", adminKey, nil); !strings.Contains(a.text, `"kind":"federation"`) ||
+		!strings.Contains(a.text, `"path":"member_joined"`) || !strings.Contains(a.text, `"subject":"`+rm.id+`"`) ||
+		!strings.Contains(a.text, `"path":"/v1/admin/federation/members/`+rm.id+`"`) {
+		t.Fatalf("admin trail lacks the federation events: %s", a.text)
+	}
 	// An unused token can be revoked on its own.
 	tok := he.token(t, "spare")
 	var tid string
