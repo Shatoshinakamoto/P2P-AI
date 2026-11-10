@@ -273,6 +273,17 @@ only in the dev and test layouts.
 | node attached, no work | gateway approval is on: approve the node |
 | model pull is slow / fails | `docker compose ... run --rm p2p-model-init` again; check disk space (`max_model_disk_gb`) |
 | `permission denied` on `tls/gateway.key` | the key must be owned by UID 10001 and mode 0600 |
+| odd model results, a node serving the wrong model, or port 11434 already in use | an Ollama running **outside** Docker (the desktop app or a service on the host) can conflict with the stack: it holds port 11434 and its loaded models are visible to anything that talks to it. See the next section |
+
+### 12.1 A host-level Ollama running next to the Docker stack
+
+Ollama installed directly on the host (desktop app, tray icon or service) listens on port 11434. This can conflict with the Docker setup:
+
+- **Port clash.** A stack that publishes its own Ollama on 11434 fails to start, or you reach the host's Ollama instead of the container's without noticing.
+- **Wrong models.** A node pointed at the host (`P2P_NODE_OLLAMA_URL=http://host.docker.internal:11434`) advertises the models that are *currently loaded* in that host Ollama, not the ones you configured, so a leftover loaded model can be the one the network sees.
+- **Shared GPU and memory.** A host Ollama that still holds a model in VRAM leaves less for the containers, which can end in out-of-memory errors or a failed model load.
+
+How to avoid it: quit the host Ollama (tray icon, `ollama stop <model>`, or stop the service) before starting a Docker stack that brings its own Ollama, or point the node at the host Ollama on purpose and give nothing else a share of the GPU. Never run both against the same GPU for a test you want to trust. Check what is listening with `ss -ltnp | grep 11434` (Linux) or `netstat -ano | findstr 11434` (Windows).
 | web cannot verify the gateway | set `WEB_GATEWAY_CA_FILE` and mount the CA; the name in `GATEWAY_PUBLIC_HOST` must be in the certificate |
 | `Cannot connect to the Docker daemon` | start Docker Desktop / the daemon; add yourself to the `docker` group |
 | a stale image has no new feature | `docker compose build --no-cache <service>`; the everything setup always rebuilds ingress |
