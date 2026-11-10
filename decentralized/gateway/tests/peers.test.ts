@@ -104,3 +104,29 @@ test("DGW_PEER_DIRECTORIES rules", () => {
   for (const bad of ["http://a.example.org", "https://127.0.0.1", Array.from({ length: 9 }, (_, i) => `https://d${i}.example.org`).join(",")])
     assert.throws(() => dConfigFromEnv({ DGW_PEER_DIRECTORIES: bad }), DConfigError, bad);
 });
+
+test("directory outage keeps the last good peers, flagged stale, until their adverts expire; reputation fields are measured here", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "dgw-pe-")); const d = await directory();
+  const remote = await remoteGateway(d.url, dir, "remote.key");
+  let t = Math.floor(Date.now() / 1000);
+  const mine = new DecentralizedGateway(cfg(), { ...defaultDConfig(), peerDirectories: [d.url] }, true, () => t);
+  await mine.listen(0, "127.0.0.1");
+  try {
+    await remote.advertiser!.publishOnce();
+    await mine.peers!.refresh();
+    const p0 = mine.peers!.list()[0];
+    assert.equal(p0.stale, false); assert.equal(typeof p0.first_seen_unix, "number"); assert.equal(p0.reliability, null, "fewer than 3 probes: no score");
+    await mine.peers!.refresh(); await mine.peers!.refresh();
+    assert.equal(mine.peers!.list()[0].reliability, 1);
+    // the directory goes away: the peer stays, flagged stale, with its first_seen unchanged
+    d.srv.closeAllConnections(); await new Promise<void>((r) => d.srv.close(() => r()));
+    await mine.peers!.refresh();
+    const p1 = mine.peers!.list();
+    assert.equal(p1.length, 1); assert.equal(p1[0].stale, true); assert.equal(p1[0].first_seen_unix, p0.first_seen_unix);
+    assert.ok(Object.keys(mine.peers!.lastErrors).length > 0);
+    // after the advert's own expiry the stale record is dropped
+    t = p1[0].advert_expires_unix + 1;
+    await mine.peers!.refresh();
+    assert.equal(mine.peers!.list().length, 0);
+  } finally { await mine.close(); await remote.close(); rmSync(dir, { recursive: true, force: true }); }
+});
