@@ -111,7 +111,8 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [ ] Per-peer compression negotiation; zstd and lz4 outside the C++ runtime; adaptive compression. (REQUIREMENTS R-042; features/compression.md)
 - [ ] Separately sandboxed gateway tool executor (design only). (REQUIREMENTS R-023)
 - [x] Gateway admin GUI (Go gateway): config wizard, cluster map, live job view, presets, node approval controls; deny-by-default admin guard. (docs/features/gateway-admin-gui.md, 2026-11-08)
-- [ ] Gateway admin GUI follow-ups: same page for the Python, Rust and TypeScript gateways; optional admin source-address allow-list; job list across replicas; usage charts and audit log view (gui-roadmap phase 3). (docs/features/gateway-admin-gui.md section 6)
+- [x] Gateway admin GUI catch-up: Scheduler, Discovery and Tools tabs, release info, approval trust level, wizard regrouping (2026-11-10).
+- [ ] Gateway admin GUI follow-ups: a Data tab (projects, key data purge, owner transfer); same page for the Python, Rust and TypeScript gateways; optional admin source-address allow-list; job list across replicas; usage charts and audit log view (gui-roadmap phase 3). (docs/features/gateway-admin-gui.md section 6)
 
 ## 4. Files, workspaces, agents and MCP
 

@@ -1,3 +1,13 @@
+## 2026-11-10 - Admin GUI catch-up: Scheduler, Discovery and Tools tabs, release info
+
+### Added
+- Admin page tabs: Scheduler (node state and trust controls, placement explain, model catalog), Discovery (advertisement and directory status), Tools (tool-call counters). Overview shows node trust and state plus `gateway.build` (Go version, VCS revision) from `/v1/status`. Approving a node can set its trust level.
+- Wizard groups: scheduler, trust, agents, experimental (display only).
+- Tests: `TestAdminPageCatchUp`, `TestReadBuildInfo`.
+
+### Changed
+- `GET /v1/toolkits/stats` is covered by the deny-by-default admin guard.
+
 ## 2026-11-10 - Task markers in the context pool: context_tasks (context-pool 0.5.0, ADR-019 T7)
 
 ### Added

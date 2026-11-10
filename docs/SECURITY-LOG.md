@@ -1,3 +1,12 @@
+## 2026-11-10 — Admin GUI catch-up: tool stats under the deny-by-default guard, build info without paths
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-862, CWE-200, CWE-79. No CVE.
+- **Severity:** not scored.
+- **Affected:** `admin_ui.go` (`isAdminPath`, `readBuildInfo`), `server.go` (`Status`), `assets/admin.js`, `assets/admin.html`.
+- **What changed:** `/v1/toolkits/stats` is refused by `adminGuard` before routing. `/v1/status` shows release info, limited to Go version and VCS revision, time and modified flag. New tabs write values with textContent only and call admin-only routes with the in-memory key.
+- **Why it is secure now:** authorization is decided server side before routing (AC-3, ASVS V4); build flags and paths are left out (CWE-200); no HTML is parsed (CWE-79); the existing page tests forbid innerHTML, inline code and storage.
+- **Verification:** `go vet ./...`, `go test -race ./...`, `TestAdminGuardDenyByDefault`, `TestAdminPageCatchUp`, browser check against the built binary.
+
 ## 2026-11-10 — Task markers extracted from comments with a bounded RE2 pattern
 - **Type:** hardening (new read-only capability with its limits)
 - **CVE / CWE / advisory:** CWE-1333, CWE-770, OWASP LLM01. No CVE.
