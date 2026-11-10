@@ -59,13 +59,16 @@ services:
     environment:
       OLLAMA_HOST: http://ollama:11434
       OLLAMA_MODEL: ${P2P_MODEL:?Set P2P_MODEL, e.g. llama3.2:1b}
+      WARMUP_TIMEOUT_S: ${P2P_WARMUP_TIMEOUT_S:-600}
     entrypoint: ["/bin/sh", "-ec"]
     command:
       - |
         for m in $$(printf '%s' "$${OLLAMA_MODEL}" | tr ',' ' '); do ollama pull "$$m"; done
         first=$$(printf '%s' "$${OLLAMA_MODEL}" | cut -d, -f1)
         # </dev/null: `ollama run` also reads stdin, which `docker compose run` keeps open.
-        ollama run "$$first" "Reply with exactly: ready" </dev/null
+        # Warm-up only: bounded by `timeout` and never fatal, so a slow CPU or a stuck load cannot hang the job
+        # (the model is already downloaded; it loads on first use). WARMUP_TIMEOUT_S, default 600.
+        timeout "$${WARMUP_TIMEOUT_S}" ollama run "$$first" "Reply with exactly: ready" </dev/null || echo "warm-up did not finish; the model is downloaded and loads on first use"
     depends_on:
       ollama: { condition: service_healthy }
     cap_drop: [ALL]

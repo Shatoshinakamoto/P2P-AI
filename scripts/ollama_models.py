@@ -203,7 +203,7 @@ def main():
     if args.json:
         print(json.dumps(result, indent=2))
     else:
-        gtxt = ", ".join("%s %s %.0fGB" % (g["vendor"], g["name"], g["vram_gb"]) for g in gpus) or "none"
+        gtxt = ", ".join("%s %s %.0fGB%s" % (g["vendor"], g["name"], g["vram_gb"], "" if (args.host_ollama or usable_in_docker(g)) else " (not usable in Docker)") for g in gpus) or "none"
         print("RAM %.0f GB, GPUs: %s, free disk %.0f GB" % (ram, gtxt, disk))
         for n in notes:
             print("  note:", n)
