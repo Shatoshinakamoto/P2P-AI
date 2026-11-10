@@ -205,7 +205,10 @@ def run(uk):
 
     # ---- Autopilot
     s, raw = call("POST", "/v1/missions", uk, {"project_id": pid, "kind": "autopilot", "goal": goal, "model": MODEL,
-                                                "acceptance": acc, "max_cycles": 6})
+                                                "acceptance": acc, "max_cycles": 6,
+                                                # EXPERIMENTAL Auto-approve (no web UI in the test stack); the gateway needs
+                                                # GATEWAY_AUTOPILOT_AUTO_APPROVE=true. The harness approvals below stay as a fallback.
+                                                **({"auto_approve": True} if AUTO_APPROVE else {})})
     mid = js(raw).get("id", "")
     if not check("Autopilot mission started", s == 202 and mid, (s, raw[:300])):
         return
@@ -248,7 +251,8 @@ def run(uk):
     check("dossier: the check passed on a named source digest",
           s == 200 and checks and all(c.get("passed") for c in checks) and len(d.get("source_manifest_sha256") or "") == 64, (s, raw[:300]))
     check("dossier: the agent run, its tool calls and tokens are recorded", len(d.get("agent_runs") or []) >= 1 and (d.get("tool_calls") or 0) >= 1 and (d.get("tokens") or 0) > 0, d.get("tool_calls"))
-    check("at least one change waited for approval and was decided", len(approved) >= 1 or not AUTO_APPROVE, approved)
+    check("at least one change waited for approval and was decided", len(approved) + (m.get("auto_approved") or 0) >= 1 or not AUTO_APPROVE,
+          {"harness": approved, "auto_approved": m.get("auto_approved")})
     for rid in d.get("agent_runs") or []:
         save(f"agent-run-{rid}.json", js(call("GET", f"/v1/agents/runs/{rid}", uk)[1]))
         save(f"agent-run-{rid}-events.txt", call("GET", f"/v1/agents/runs/{rid}/events", uk)[1].decode("utf-8", "replace"))

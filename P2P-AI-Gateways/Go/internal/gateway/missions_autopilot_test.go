@@ -583,3 +583,48 @@ func TestWorkModelHandoff(t *testing.T) {
 		t.Fatal("runs hand off to the assist model only after the first escalation")
 	}
 }
+
+func TestAutopilotAutoApprove(t *testing.T) {
+	x := apSetup(t)
+	x.answerChecks(func() bool { return true })
+	x.script.answers = []string{`{"tasks":[{"title":"Change a file"}]}`}
+	s := x.gw.missions
+	s.startRun = func(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string) {
+		x.mu.Lock()
+		defer x.mu.Unlock()
+		r := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, State: agentRunning, Pending: &agentPending{}}
+		x.runs[r.ID] = r
+		return r, ""
+	}
+	approved := 0
+	s.autoApprove = func(runID string) (string, string, bool) { approved++; return "write_file", "calc.py", true }
+	body := Map{"project_id": x.pid, "kind": "autopilot", "goal": "make the parser tests pass", "model": "m", "auto_approve": true,
+		"acceptance": []any{Map{"id": "unit", "kind": "tests", "framework": "pytest"}}}
+	// Off by default: the operator has not allowed Auto-approve.
+	if r := x.call("POST", "/v1/missions", x.owner, body); r.status != 400 || r.json["error"].(map[string]any)["code"] != "auto_approve_not_allowed" {
+		t.Fatalf("Auto-approve must be refused unless the operator allows it: %d %v", r.status, r.json)
+	}
+	x.gw.Cfg.AutopilotAutoApprove = true
+	id := mustStatus(t, x.call("POST", "/v1/missions", x.owner, body), 202, "start").json["id"].(string)
+	runCycleNow(t, x.env, id) // plan and start the run
+	runCycleNow(t, x.env, id) // the run waits: the gateway approves it
+	m := missionState(t, x.env, x.owner, id)
+	if approved != 1 || m["auto_approved"] != float64(1) || m["auto_approve"] != true || m["waiting_approval"] == true {
+		t.Fatalf("the pending call must be auto-approved and logged: approved=%d %v", approved, m)
+	}
+	found := false
+	for _, e := range mustStatus(t, x.call("GET", "/v1/missions/"+id+"/events", x.owner, nil), 200, "events").json["data"].([]any) {
+		if e.(map[string]any)["type"] == "auto_approved" {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatal("every auto-approved call must be in the mission events")
+	}
+	// The operator withdraws it: the mission stops at the next re-authorisation and approves nothing more.
+	x.gw.Cfg.AutopilotAutoApprove = false
+	runCycleNow(t, x.env, id)
+	if m := missionState(t, x.env, x.owner, id); m["state"] == "running" || approved != 1 {
+		t.Fatalf("withdrawn Auto-approve must stop the mission: %v", m)
+	}
+}

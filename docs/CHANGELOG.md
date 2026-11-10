@@ -1,3 +1,9 @@
+## 2026-11-10 - Autopilot Auto-approve (experimental)
+
+### Added
+- Auto-approve for Autopilot: operator switch `GATEWAY_AUTOPILOT_AUTO_APPROVE` (default false) and a per-mission `auto_approve` choice (web form checkbox with a warning). The gateway approves every write and exec call of the mission's runs, logs each one (`auto_approved` events, gateway log, counter), and doubles the run's steps and tool calls within the run limits. Withdrawing the switch stops the mission.
+- The Autopilot e2e turns it on (compose passes `GATEWAY_AUTOPILOT_AUTO_APPROVE` and `GATEWAY_AUTOPILOT_ASSIST_MODELS`; `smoke_autopilot.py` starts the mission with `auto_approve` when `SMOKE_AUTO_APPROVE=1`), since that stack has no web UI.
+
 ## 2026-11-10 - Decentralized gateway: federation test skips when openssl is missing
 
 ### Fixed

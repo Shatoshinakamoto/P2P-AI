@@ -95,7 +95,7 @@ func (m *mission) view() Map {
 		"max_hours": m.MaxHours, "interval_s": m.IntervalS, "tokens": m.Tokens, "failures": m.Failures, "proposals_created": m.Proposed,
 		"created_at": m.CreatedAt, "started_at": m.StartedAt, "updated_at": m.UpdatedAt, "next_at": m.NextAt,
 		"run_id": m.RunID, "waiting_approval": m.Waiting, "tool_calls": m.ToolCalls, "verifications": m.Verifies, "escalations": m.Escalations, "cycle_limit": cycleLimit(m), "has_dossier": m.Dossier != nil,
-		"checks_passed": passedCount(m.Checks), "tests_failed": failedTests(m.Checks), "checks_total": len(m.Checks), "assist_model": m.AssistModel, "assist_calls": m.AssistCalls, "tasks_done": taskCount(m.Tasks, "done") + m.TasksArchived, "tasks_total": len(m.Tasks) + m.TasksArchived, "strategy": m.Strategy}
+		"checks_passed": passedCount(m.Checks), "tests_failed": failedTests(m.Checks), "checks_total": len(m.Checks), "assist_model": m.AssistModel, "auto_approve": m.AutoApprove, "auto_approved": m.AutoApproved, "assist_calls": m.AssistCalls, "tasks_done": taskCount(m.Tasks, "done") + m.TasksArchived, "tasks_total": len(m.Tasks) + m.TasksArchived, "strategy": m.Strategy}
 }
 
 // detail is view plus what an Autopilot mission shows on its own page: the acceptance checks, the
@@ -329,7 +329,7 @@ func (g *Gateway) missionCreate(w http.ResponseWriter, r *http.Request, k *APIKe
 	bad := func(msg string) *apiErr { return newErr(400, msg, "invalid_request") }
 	for key := range body {
 		switch key {
-		case "project_id", "kind", "goal", "model", "interval_s", "max_cycles", "max_hours", "acceptance", "assist_model":
+		case "project_id", "kind", "goal", "model", "interval_s", "max_cycles", "max_hours", "acceptance", "assist_model", "auto_approve":
 		default:
 			return bad("unknown field " + safeField(key))
 		}
@@ -388,6 +388,11 @@ func (g *Gateway) missionCreate(w http.ResponseWriter, r *http.Request, k *APIKe
 			return errModelNotFound()
 		}
 	}
+	// EXPERIMENTAL Auto-approve (Autopilot only): the operator must allow it.
+	autoApprove, _ := body["auto_approve"].(bool)
+	if autoApprove && (kind != missionAutopilot || !g.Cfg.AutopilotAutoApprove) {
+		return newErr(400, "auto_approve needs Autopilot and GATEWAY_AUTOPILOT_AUTO_APPROVE on this gateway", "auto_approve_not_allowed")
+	}
 	// Values can only lower the gateway's caps (CWE-770).
 	interval, ok1 := wholeIn(body, "interval_s", g.Cfg.MissionMinCycleS, 86400, g.Cfg.MissionMinCycleS*4)
 	defCycles := g.Cfg.MissionMaxCycles
@@ -428,7 +433,7 @@ func (g *Gateway) missionCreate(w http.ResponseWriter, r *http.Request, k *APIKe
 		return e
 	}
 	now := time.Now().Unix()
-	m := &mission{ID: "msn_" + randHex(8), Kind: kind, Acceptance: accept, ProjectID: pid, KeyID: k.ID, Model: model, AssistModel: assist, Goal: goal, Scope: fl.Scope,
+	m := &mission{ID: "msn_" + randHex(8), Kind: kind, Acceptance: accept, ProjectID: pid, KeyID: k.ID, Model: model, AssistModel: assist, AutoApprove: autoApprove, Goal: goal, Scope: fl.Scope,
 		State: missionRunning, MaxCycles: cycles, MaxHours: hours, IntervalS: interval, CreatedAt: now, StartedAt: now, UpdatedAt: now, NextAt: now}
 	s.eventLocked(m, "state", "running: started")
 	s.f.Missions = append(s.f.Missions, m)
