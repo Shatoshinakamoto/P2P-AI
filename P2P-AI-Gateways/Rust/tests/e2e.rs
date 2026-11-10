@@ -204,6 +204,14 @@ async fn auth_health_and_registration_security() {
         .to_str()
         .unwrap()
         .contains("frame-ancestors 'none'"));
+    let csp = admin.headers()["content-security-policy"].to_str().unwrap().to_string();
+    assert!(csp.contains("default-src 'none'") && !csp.contains("unsafe"), "{csp}");
+    for (path, ctype) in [("/admin/app.js", "text/javascript"), ("/admin/app.css", "text/css")] {
+        let a = gw.req("GET", path, None, None).await;
+        assert_eq!(a.status(), 200, "{path}");
+        assert!(a.headers()["content-type"].to_str().unwrap().starts_with(ctype), "{path}");
+        assert_eq!(a.headers()["x-frame-options"], "DENY", "{path}");
+    }
     let body = json!({"name": "n1", "vram_gb": 8, "endpoint": "http://127.0.0.1:1"});
     assert_eq!(
         gw.req(

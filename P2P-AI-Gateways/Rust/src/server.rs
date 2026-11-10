@@ -36,6 +36,20 @@ use crate::options::{cap_output, check_options, OPTION_KEYS};
 pub const VERSION: &str = "1.0.0";
 const ADMIN_HTML: &str = include_str!("../assets/admin.html");
 const ADMIN_JS: &str = include_str!("../assets/admin.js");
+const ADMIN_CSS: &str = include_str!("../assets/admin.css");
+
+/// Headers of every admin page asset: strict CSP (no inline script or style), no framing, no caching
+/// (CWE-79, CWE-1021), the same as the Go gateway.
+fn admin_page_headers() -> Vec<(&'static str, String)> {
+    vec![
+        ("Content-Security-Policy", "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'".to_string()),
+        ("X-Frame-Options", "DENY".to_string()),
+        ("Cross-Origin-Opener-Policy", "same-origin".to_string()),
+        ("Cross-Origin-Resource-Policy", "same-origin".to_string()),
+        ("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()".to_string()),
+        ("Cache-Control", "no-store".to_string()),
+    ]
+}
 
 #[derive(Debug, Clone)]
 pub struct ApiErr {
@@ -703,23 +717,13 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
         }
         ("GET", "/metrics") => return g.serve_metrics(ip, &headers),
         ("GET", "/admin") => {
-            return Ok(send(
-                200,
-                ADMIN_HTML.as_bytes().to_vec(),
-                "text/html",
-                &[(
-                    "Content-Security-Policy",
-                    "default-src 'self'; frame-ancestors 'none'".to_string(),
-                )],
-            ));
+            return Ok(send(200, ADMIN_HTML.as_bytes().to_vec(), "text/html; charset=utf-8", &admin_page_headers()));
         }
         ("GET", "/admin/app.js") => {
-            return Ok(send(
-                200,
-                ADMIN_JS.as_bytes().to_vec(),
-                "application/javascript",
-                &[],
-            ))
+            return Ok(send(200, ADMIN_JS.as_bytes().to_vec(), "text/javascript; charset=utf-8", &admin_page_headers()));
+        }
+        ("GET", "/admin/app.css") => {
+            return Ok(send(200, ADMIN_CSS.as_bytes().to_vec(), "text/css; charset=utf-8", &admin_page_headers()));
         }
         ("POST", "/v1/nodes/register") => return node_register(g, &headers, body, ip).await,
         ("POST", "/v1/nodes/heartbeat") => {

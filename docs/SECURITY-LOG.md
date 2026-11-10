@@ -1,3 +1,12 @@
+## 2026-11-10 — Python, Rust and TypeScript admin page: strict CSP, key no longer in sessionStorage
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-79, CWE-1021, CWE-922. No CVE.
+- **Severity:** not scored.
+- **Affected:** `assets/admin.{html,js,css}` and the page handlers of the three gateways.
+- **What changed:** the admin page is served with `default-src 'none'`, no inline code, `X-Frame-Options: DENY`, COOP/CORP same-origin and `no-store`. The admin key stays in a script variable, not `sessionStorage`, and is cleared on Disconnect, 401 and 15 minutes idle.
+- **Why it is secure now:** a script injected in another tab or an XSS in a page on the same origin can no longer read a stored key (ASVS V3.3, NIST AC-11, AC-12); no HTML is parsed (CWE-79).
+- **Verification:** unit tests in all three gateways; browser check at 390 px against the Python gateway.
+
 ## 2026-11-10 — Python gateway: access log with request ids
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-117, CWE-532, CWE-779; NIST AU-3, AU-12. No CVE.
