@@ -1,0 +1,17 @@
+# deploy/gpu/p2p-nvidia.yml -- optional override for the Ollama service named `p2p-ollama`: give it the NVIDIA GPU.
+#
+# Purpose: GPU mode for the provider Ollama (`p2p-ollama`) of docker-compose.yml (--profile p2p-node). Extra -f file:
+#   docker compose --profile p2p-node -f docker-compose.yml -f deploy/gpu/p2p-nvidia.yml up
+# Needs the NVIDIA driver and the NVIDIA Container Toolkit on the host (Linux, or Docker Desktop with
+# the WSL 2 backend on Windows).
+# Security: only the ollama container gets the device and keeps all its other restrictions; the node
+# container gets none (declare the GPU with P2P_NODE_GPUS; the gateway treats it as a claim, CWE-345).
+services:
+  p2p-ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

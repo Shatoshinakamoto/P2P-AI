@@ -1,0 +1,87 @@
+# deploy/compose.ollama.yml -- override for deploy/compose.yml: a REAL Ollama instead of the test mock.
+#
+# Purpose: the dev/integration stack ships a tiny mock Ollama (mock_ollama.py). This override turns the
+# mock off (profile "mock") and runs the pinned official Ollama image, so real models run inside docker,
+# on CPU or, with deploy/gpu/nvidia.yml or deploy/gpu/amd.yml, on the GPU. Use (from the repo root):
+#   python deploy/generate_env.py
+#   export P2P_MODEL=llama3.2:1b
+#   docker compose -f deploy/compose.yml -f deploy/compose.ollama.yml [-f deploy/gpu/nvidia.yml] --env-file deploy/.env up -d --wait ollama
+#   docker compose -f deploy/compose.yml -f deploy/compose.ollama.yml --env-file deploy/.env --profile init run --rm ollama-pull
+#   docker compose -f deploy/compose.yml -f deploy/compose.ollama.yml [-f deploy/gpu/nvidia.yml] --env-file deploy/.env up --build --wait
+# WARNING: stop any Ollama running OUTSIDE docker (desktop app, systemd service) first. It can hold port
+# 11434 and the GPU memory, and a node pointed at it reports that Ollama's models, not this stack's.
+# See docs/tutorials/gpu-ollama.md.
+# Security: same hardening as the other services (all capabilities dropped, no-new-privileges, read-only
+# root filesystem, memory and process limits). The YAML anchor of compose.yml does not cross files, so
+# the fields are spelled out. Only the one-shot ollama-pull job needs the internet.
+services:
+  # The mock is no longer started by default; `--profile mock` brings it back.
+  mock-ollama:
+    profiles: [mock]
+
+  ollama:
+    # Pinned by digest (SLSA/NIST SR-3); same image as deploy/peer-node.
+    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      OLLAMA_KEEP_ALIVE: "-1"
+      # SECURITY: no browser origins; only the node calls Ollama.
+      OLLAMA_ORIGINS: ""
+    volumes: [ollama_models:/root/.ollama]
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5). P2P_OLLAMA_MEM_GB must hold the model plus context.
+    mem_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    memswap_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    pids_limit: 1024
+    restart: "no"
+    networks: [p2p]
+
+  # One-shot model download: `--profile init run --rm ollama-pull`. SECURITY: it is the only job here
+  # that needs the internet, and it is not part of `up`.
+  ollama-pull:
+    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    profiles: [init]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${P2P_MODEL:?Set P2P_MODEL, e.g. llama3.2:1b}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        for m in $$(printf '%s' "$${OLLAMA_MODEL}" | tr ',' ' '); do ollama pull "$$m"; done
+        first=$$(printf '%s' "$${OLLAMA_MODEL}" | cut -d, -f1)
+        # </dev/null: `ollama run` also reads stdin, which `docker compose run` keeps open.
+        ollama run "$$first" "Reply with exactly: ready" </dev/null
+    depends_on:
+      ollama: { condition: service_healthy }
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 256m
+    memswap_limit: 256m
+    pids_limit: 128
+    restart: "no"
+    networks: [p2p]
+
+  node:
+    # !override replaces (not merges) the base list, which would otherwise still wait for mock-ollama.
+    depends_on: !override
+      gateway: { condition: service_healthy }
+      ollama: { condition: service_healthy }
+      sandbox: { condition: service_healthy, required: false }
+    environment:
+      P2P_NODE_OLLAMA_URL: http://ollama:11434
+      # RAM the node advertises: must match what the Ollama container may use.
+      P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-${P2P_OLLAMA_MEM_GB:-8}}
+
+volumes:
+  ollama_models: {}

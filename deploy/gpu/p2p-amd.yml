@@ -1,0 +1,19 @@
+# deploy/gpu/p2p-amd.yml -- optional override for the Ollama service named `p2p-ollama`: give it the AMD GPU (ROCm, Linux).
+#
+# Purpose: GPU mode for the provider Ollama (`p2p-ollama`) of docker-compose.yml (--profile p2p-node). Extra -f file:
+#   docker compose --profile p2p-node -f docker-compose.yml -f deploy/gpu/p2p-amd.yml up   (with P2P_RENDER_GID set)
+#   P2P_RENDER_GID=$(getent group render | cut -d: -f3) docker compose -f ... -f deploy/gpu/p2p-amd.yml up
+# Needs a Linux host with the amdgpu driver and ROCm-supported hardware. Docker Desktop on Windows and
+# macOS cannot pass an AMD GPU into a container (docs/tutorials/gpu-ollama.md).
+# Security: as peer-node/compose.amd.yml: named devices only (/dev/kfd, /dev/dri), no --privileged, group
+# ids instead of root, every other restriction kept. Image: ROCm build of the same Ollama version
+# (digest from the registry, 2026-11-10); update with the base file.
+services:
+  p2p-ollama:
+    image: ollama/ollama:0.40.13-rocm@sha256:9933c98078d794a290f010af7f93746a1f4b0bde11aceb650ef088d386bb2664
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${P2P_RENDER_GID:?set P2P_RENDER_GID to the host render group id: getent group render | cut -d: -f3}"
+      - "${P2P_VIDEO_GID:-44}"

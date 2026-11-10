@@ -64,6 +64,8 @@
     SHA-256 of the gateway's leaf certificate (64 hex), checked as well as the chain.
 .PARAMETER Gpus
     GPUs to report: "none" or vendor:model:vram_gb[,...], for example "nvidia:RTX 4090:24".
+.PARAMETER Amd
+    Not available on Windows: Docker Desktop cannot pass an AMD GPU into a container. Use setup.sh on Linux.
 .PARAMETER Nvidia
     Give Ollama the NVIDIA GPU (Docker Desktop with the WSL 2 GPU support).
 .PARAMETER NoBuild
@@ -118,6 +120,7 @@ param(
     [string]$Pin = "",
     [string]$Gpus = "",
     [switch]$Nvidia,
+    [switch]$Amd,
     [switch]$NoBuild,
     [string]$Preset = "",
     [string]$Sandbox = "",
@@ -293,6 +296,7 @@ foreach ($f in $ComposeFile) {
 # One node per OS, named "<name>-<os>"; the gateway's limit is 64 characters (CWE-20).
 $PrimarySuffix = $Sandbox -replace '^dev-core-', ''
 if ($ExtraOs.Count -gt 0 -and ($Name.Length + 12) -gt 64) { Stop-Setup 2 "-Name is too long for several OSes (at most 52 characters, a suffix is added)" }
+if ($Amd) { Stop-Setup 2 "-Amd is not supported on Windows: Docker Desktop cannot pass an AMD GPU into a container. Use setup.sh on Linux, or -Nvidia." }
 if ($Nvidia -and $Gpus -eq "") { Write-Warn "-Nvidia without -Gpus: the gateway will see this node as CPU-only." }
 
 # ---- 3. Enrollment token. SECURITY: held in memory only until it is written to the secret file.

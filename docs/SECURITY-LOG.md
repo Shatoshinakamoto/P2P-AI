@@ -1,3 +1,12 @@
+## 2026-11-10 — GPU device passthrough for the Ollama containers
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-250, CWE-345. No CVE.
+- **Severity:** not scored.
+- **Affected:** `deploy/gpu/*.yml`, `deploy/peer-node/compose.amd.yml`, `deploy/compose.ollama.yml`, `setup.sh`, `setup.ps1`.
+- **What changed:** AMD passes only `/dev/kfd` and `/dev/dri` plus the render/video group ids to the Ollama container; NVIDIA uses a device reservation. Ollama images stay pinned by digest; the new Ollama service keeps all capabilities dropped, read-only root, memory and process limits. The node container gets no device.
+- **Why it is secure now:** named devices instead of `--privileged` or all of `/dev` (CIS Docker 5.17, NIST CM-7); GPU claims stay claims the gateway caps (SI-10).
+- **Verification:** `docker compose config` on every combination; real GPU runs need a Linux host and go in the batched PC pass.
+
 ## 2026-11-10 — Admin source allow-list and audit persistence in the Python, Rust and TypeScript gateways
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-284, CWE-778, CWE-732, CWE-770. No CVE.
@@ -124,7 +133,7 @@
 - **Affected:** `deploy/Dockerfile.bridge` (legacy, not a release image).
 - **What changed:** base packages upgraded to the APT snapshot, pip removed after the hash-locked install.
 - **Why it is secure now:** fixed zlib1g from the archive, and the vulnerable vendored packages are no longer in the image (NIST SI-2, CM-7; CIS Docker 4.3).
-- **Verification:** `check-dockerfile-pins.py` passes (20 files, 0 violations). The image could not be built in the cloud (snapshot archive unreachable); rebuild and trivy rescan are queued for the next PC pass. Unverified until then.
+- **Verification:** `check-dockerfile-pins.py` passes (20 files, 0 violations). Verified on the PC 2026-11-10 (main 96d8bf9, `--no-cache` build): pip is gone (`NO-PIP`), trivy 0.76.1 reports 0 fixable HIGH/CRITICAL (47 unfixed Debian findings remain, as in the other Debian 13 images).
 
 ## 2026-11-10 — First gateway write tools: task board, behind the editor role and per-call approval
 - **Type:** hardening (a new write capability with its policy)
