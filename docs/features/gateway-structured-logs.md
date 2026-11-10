@@ -77,7 +77,7 @@ Following these controls does not make a deployment compliant with any standard 
 Go standard library only (`log/slog`, Go 1.21+; the module uses Go 1.26). No new package, so nothing new to check for CVEs. `govulncheck` was not run in this session.
 
 ## 6. Limitations and known risks
-* **Gateway only.** The Python, TypeScript and Rust gateways and the five nodes still log free text. Nodes do not yet log the request id they receive (to-do: end-to-end correlation in MASTER-TODO section 2).
+* **Go and Python gateways.** The Python gateway (2026-11-10, `logsetup.py`) has `GATEWAY_LOG_FORMAT`, `GATEWAY_ACCESS_LOG`, `X-Request-Id` and the access line with the fields `request_id`, `client_request_id`, `method`, `route`, `path`, `status`, `duration_ms`, `client_ip`, `key_id` and `error_code`; it has no `job_id`, `model`, `node`, `tier` or `node_attempts` yet, and does not forward the id to nodes. The TypeScript and Rust gateways and the five nodes still log free text. Nodes do not yet log the request id they receive (to-do: end-to-end correlation in MASTER-TODO section 2).
 * `client_ip` is the TCP peer. Behind `ingress` it is the proxy. Forwarded headers are not trusted, on purpose; a trusted-proxy setting would be needed to log the real client.
 * Free-text messages (`node attach: ...`) are JSON objects in JSON mode but keep their details inside `msg`, not as separate fields.
 * No tracing (OpenTelemetry) yet.

@@ -82,6 +82,9 @@ services:
       GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
       GATEWAY_AUTO_IMPROVE: ${GATEWAY_AUTO_IMPROVE:-false}
       GATEWAY_AUTOPILOT: ${GATEWAY_AUTOPILOT:-false}
+      # Context pool (imports, task markers), the task board and the experimental orchestration tools.
+      GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
+      GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}
     # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5); same values as docker-compose.yml.
     mem_limit: 512m
     memswap_limit: 512m
@@ -254,6 +257,28 @@ services:
       SMOKE_AP_TIMEOUT_S: ${SMOKE_AP_TIMEOUT_S:-1800}
       SMOKE_IMPROVE_TIMEOUT_S: ${SMOKE_IMPROVE_TIMEOUT_S:-900}
       SMOKE_OUT_DIR: /tmp/autopilot-e2e
+
+  # Real run of the gateway-side toolkits (deploy/smoke_toolkits.py): context imports/tasks, the task
+  # board and suggest_tools; with SMOKE_MODEL set, an agent run that adds a task behind an approval.
+  # Needs GATEWAY_CONTEXT_POOL, GATEWAY_WORKSPACE_SYNC/TOOLS, GATEWAY_AGENT_RUNS and
+  # GATEWAY_ORCHESTRATION_TOOLS on the gateway. TEST ONLY.
+  toolkits-e2e:
+    <<: *hardening
+    image: p2p-ai/node:dev
+    profiles: [toolkits]
+    depends_on:
+      node: { condition: service_started }
+    command: ["python", "smoke_toolkits.py"]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    environment:
+      GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?run python deploy/generate_env.py}
+      SMOKE_MODEL: ${SMOKE_MODEL:-}
+      SMOKE_SCOPE: ${SMOKE_SCOPE:-public}
+      # SECURITY-WARNING: INSECURE - DEV ONLY. "1" approves every change without a person.
+      SMOKE_AUTO_APPROVE: ${SMOKE_AUTO_APPROVE:-0}
 
 networks:
   p2p: {}

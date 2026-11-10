@@ -1,56 +1,188 @@
-// Minimal admin GUI. SECURITY: all dynamic text goes through textContent (no innerHTML, CWE-79);
-// the admin key lives only in sessionStorage of this tab and is sent only as a Bearer header.
+/*
+ * Admin GUI of the Python, Rust and TypeScript reference gateways (served as /admin/app.js). Byte-identical in the
+ * three; the Go gateway has its own, larger page.
+ *
+ * Talks only to routes all four gateways serve: /v1/status, /v1/admin/{usage,keys,rebalance,nodes/{id}/trust,
+ * models/catalog}.
+ *
+ * Security controls:
+ *  - The admin key lives in a closure variable only (no cookies, localStorage or sessionStorage), is sent only as an
+ *    Authorization: Bearer header to this origin, and is cleared on Disconnect, on any 401 and after 15 minutes
+ *    without user input (ASVS V3.3, NIST AC-11, AC-12). Bearer auth with no cookies leaves no CSRF surface (CWE-352).
+ *  - Every dynamic value is written with textContent or SVG text nodes; no HTML string is ever parsed (CWE-79).
+ * No third-party libraries.
+ */
 (function () {
+  "use strict";
   const $ = (id) => document.getElementById(id);
-  const key = () => sessionStorage.getItem("gwkey") || "";
+  const IDLE_MS = 15 * 60 * 1000;
+  let adminKey = ""; // SECURITY: memory only; never persisted
+  let lastInput = Date.now();
+  let tab = "overview";
+
+  function setMsg(text, cls) { $("msg").textContent = text; $("msg").className = cls || ""; }
+  let flashUntil = 0;
+  function flash(text, cls) { setMsg(text, cls); flashUntil = Date.now() + 5000; }
+  function disconnect(reason) {
+    adminKey = ""; $("disconnect").disabled = true; $("connect").disabled = false;
+    setMsg(reason || "disconnected", reason ? "bad" : "muted");
+  }
+  ["keydown", "pointerdown", "wheel"].forEach((ev) => document.addEventListener(ev, () => { lastInput = Date.now(); }, { passive: true }));
+  setInterval(() => { if (adminKey && Date.now() - lastInput > IDLE_MS) disconnect("signed out after 15 minutes idle"); }, 30000);
+
+  /** Calls the admin API; throws Error(message) on failure and forgets the key on a 401. */
   async function api(method, path, body) {
+    if (!adminKey) throw new Error("not connected");
     const r = await fetch(path, {
-      method, headers: { Authorization: "Bearer " + key(), "Content-Type": "application/json" },
-      body: body ? JSON.stringify(body) : undefined,
+      method, credentials: "omit", cache: "no-store", redirect: "error",
+      headers: { Authorization: "Bearer " + adminKey, "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
     });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || r.status);
+    if (r.status === 401) { disconnect("admin key refused"); throw new Error("admin key refused"); }
+    if (!r.ok) throw new Error((j.error && (j.error.message || j.error)) || ("HTTP " + r.status));
     return j;
   }
+
+  function el(tag, text, cls) { const e = document.createElement(tag); if (text !== undefined) e.textContent = String(text); if (cls) e.className = cls; return e; }
+  function button(text, onclick, cls) { const b = el("button", text, cls); b.onclick = onclick; return b; }
   function fill(id, head, rows) {
     const t = $(id); t.textContent = "";
-    const tr = t.insertRow(); head.forEach((h) => { const th = document.createElement("th"); th.textContent = h; tr.appendChild(th); });
+    const tr = t.insertRow();
+    head.forEach((h) => tr.appendChild(el("th", h)));
+    if (!rows.length) { const c = t.insertRow().insertCell(); c.colSpan = head.length; c.textContent = "none"; c.className = "muted"; }
     rows.forEach((r) => { const row = t.insertRow(); r.forEach((c) => {
-      if (c instanceof Node) row.insertCell().appendChild(c); else row.insertCell().textContent = String(c); }); });
+      const cell = row.insertCell();
+      if (c instanceof Node) cell.appendChild(c); else cell.textContent = c === null || c === undefined ? "" : String(c);
+    }); });
   }
-  const bar = (p) => { const d = document.createElement("div"); d.className = "bar"; const i = document.createElement("i"); i.style.width = Math.min(100, p) + "%"; d.appendChild(i); return d; };
-  async function refresh() {
-    try {
-      const s = await api("GET", "/v1/status");
-      fill("clusters", ["Tier", "Name", "Min VRAM GB", "Online/Total", "Total VRAM"],
-        s.clusters.map((c) => [c.tier, c.name + (c.apex ? " (apex)" : ""), c.min_vram_gb, c.nodes_online + "/" + c.nodes_total, c.total_vram_gb])
-          .concat([["–", "distributed", "–", s.distributed.nodes_online + "/" + s.distributed.nodes_total, s.distributed.total_vram_gb]]));
-      fill("nodes", ["Name", "Kind", "Cluster", "VRAM", "Online", "In-flight", "Last seen (s)"],
-        s.nodes.map((n) => [n.name, n.kind, n.cluster, n.vram_gb, n.online ? "yes" : "no", n.inflight, n.last_seen_s]));
-      $("limits").textContent = "Mode: " + s.gateway.routing_mode + " · key rps " + s.limits.key_rate_rps + " · ip rps " + s.limits.ip_rate_rps +
-        " · default monthly tokens " + s.limits.default_monthly_tokens;
-      const u = await api("GET", "/v1/admin/usage");
-      fill("usage", ["Key", "Role", "Tokens", "Requests", "Cap", "Used"],
-        u.usage.map((k) => [k.name, k.role, k.total_tokens, k.requests, k.monthly_cap === null ? "unlimited" : k.monthly_cap,
-          k.monthly_cap ? bar(100 * k.total_tokens / k.monthly_cap) : ""]));
-      const k = await api("GET", "/v1/admin/keys");
-      fill("keys", ["ID", "Name", "Role", "Cap", ""], k.keys.map((x) => {
-        const b = document.createElement("button"); b.textContent = "Delete"; b.disabled = x.id === "admin-root";
-        b.onclick = async () => { await api("DELETE", "/v1/admin/keys/" + x.id); refresh(); };
-        return [x.id, x.name, x.role, x.monthly_cap === null ? "unlimited" : x.monthly_cap, b]; }));
-      $("msg").textContent = "connected"; $("msg").className = "ok";
-    } catch (e) { $("msg").textContent = String(e.message); $("msg").className = "bad"; }
+  function bar(p) { const d = el("div", undefined, "bar"); const i = el("i"); i.style.width = Math.max(0, Math.min(100, p)) + "%"; d.appendChild(i); return d; }
+  const cap = (v) => (v === null || v === undefined ? "unlimited" : v);
+
+  document.querySelectorAll("nav [data-tab]").forEach((b) => { b.onclick = () => { tab = b.dataset.tab; showTab(); refresh(); }; });
+  function showTab() {
+    document.querySelectorAll("nav [data-tab]").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
+    document.querySelectorAll("[data-panel]").forEach((s) => { s.hidden = s.dataset.panel !== tab; });
   }
-  $("go").onclick = () => { sessionStorage.setItem("gwkey", $("key").value); $("key").value = ""; refresh(); };
-  $("rebalance").onclick = async () => { await api("POST", "/v1/admin/rebalance"); refresh(); };
+
+  // ---- overview ---------------------------------------------------------------------------
+  async function loadOverview() {
+    const s = await api("GET", "/v1/status");
+    fill("clusters", ["Tier", "Name", "Min VRAM GB", "Online/Total", "Total VRAM GB"],
+      s.clusters.map((c) => [c.tier, c.name + (c.apex ? " (apex)" : ""), c.min_vram_gb, c.nodes_online + "/" + c.nodes_total, c.total_vram_gb])
+        .concat([["-", "distributed", "-", s.distributed.nodes_online + "/" + s.distributed.nodes_total, s.distributed.total_vram_gb]]));
+    fill("nodes", ["Name", "Kind", "Cluster", "Trust", "VRAM", "Online", "In-flight", "Last seen (s)"],
+      s.nodes.map((n) => [n.name, n.kind, n.cluster, n.trust, n.vram_gb, n.online ? "yes" : "no", n.inflight, n.last_seen_s]));
+    $("limits").textContent = "Mode " + s.gateway.routing_mode + " · node trust " + s.gateway.node_trust + " · default min trust " + s.gateway.default_min_trust +
+      " · version " + s.gateway.version + " · up " + s.gateway.uptime_s + " s · key rps " + s.limits.key_rate_rps + " · ip rps " + s.limits.ip_rate_rps +
+      " · default monthly tokens " + s.limits.default_monthly_tokens;
+    const u = await api("GET", "/v1/admin/usage");
+    fill("usage", ["Key", "Role", "Tokens", "Requests", "Cap", "Used"],
+      u.usage.map((k) => [k.name, k.role, k.total_tokens, k.requests, cap(k.monthly_cap), k.monthly_cap ? bar(100 * k.total_tokens / k.monthly_cap) : ""]));
+  }
+  $("rebalance").onclick = async () => { try { const r = await api("POST", "/v1/admin/rebalance"); flash("rebalanced, moved " + r.moved, "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); } };
+
+  // ---- cluster map (SVG built with createElementNS) -----------------------------------------
+  const SVG = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs, text) {
+    const e = document.createElementNS(SVG, tag);
+    Object.keys(attrs).forEach((k) => e.setAttribute(k, String(attrs[k])));
+    if (text !== undefined) e.appendChild(document.createTextNode(String(text)));
+    return e;
+  }
+  function nodeDot(n, x, y) {
+    const cls = !n.online ? "node-off" : n.inflight > 0 ? "node-busy" : "node-on";
+    const c = svg("circle", { cx: x, cy: y, r: 7, class: cls });
+    c.appendChild(svg("title", {}, n.name + " · " + n.kind + " · " + n.vram_gb + " GB VRAM · in-flight " + n.inflight + (n.online ? "" : " · offline")));
+    return c;
+  }
+  async function loadMap() {
+    const s = await api("GET", "/v1/status");
+    const W = 900, rowH = 70, tiers = s.clusters.slice().sort((a, b) => b.tier - a.tier);
+    const H = Math.max(tiers.length * rowH + 20, 180);
+    const root = svg("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Cluster map" });
+    const byCluster = {};
+    s.nodes.forEach((n) => { (byCluster[n.cluster] = byCluster[n.cluster] || []).push(n); });
+    tiers.forEach((c, i) => {
+      const y = 10 + i * rowH;
+      root.appendChild(svg("rect", { x: 10, y, width: 640, height: rowH - 12, rx: 8, class: "tier" + (c.apex ? " apex" : "") }));
+      root.appendChild(svg("text", { x: 22, y: y + 20 }, "T" + c.tier + " " + c.name + (c.apex ? " (apex)" : "") + " · ≥" + c.min_vram_gb + " GB"));
+      root.appendChild(svg("text", { x: 22, y: y + 40 }, c.nodes_online + "/" + c.nodes_total + " online · " + c.total_vram_gb + " GB"));
+      (byCluster[c.name] || []).slice(0, 40).forEach((n, k) => root.appendChild(nodeDot(n, 250 + (k % 20) * 19, y + 18 + Math.floor(k / 20) * 20)));
+    });
+    const d = s.distributed, dh = H - 20;
+    root.appendChild(svg("rect", { x: 670, y: 10, width: 220, height: dh, rx: 8, class: "tier" }));
+    root.appendChild(svg("text", { x: 682, y: 30 }, "distributed"));
+    root.appendChild(svg("text", { x: 682, y: 50 }, d.nodes_online + "/" + d.nodes_total + " online · " + d.total_vram_gb + " GB"));
+    (byCluster.distributed || []).slice(0, 60).forEach((n, k) => root.appendChild(nodeDot(n, 690 + (k % 10) * 19, 72 + Math.floor(k / 10) * 20)));
+    const box = $("mapbox"); box.textContent = ""; box.appendChild(root);
+  }
+
+  // ---- nodes and trust ----------------------------------------------------------------------
+  async function loadTrust() {
+    const s = await api("GET", "/v1/status");
+    $("trustsummary").textContent = "Enrolled nodes get " + s.gateway.node_trust + "; keys without a minimum need " + s.gateway.default_min_trust + ".";
+    fill("trustnodes", ["Node", "Cluster", "Online", "Trust", "Set trust"], s.nodes.map((n) => {
+      const box = el("div", undefined, "row"), sel = el("select"); sel.setAttribute("aria-label", "trust of " + n.name);
+      ["private", "trusted", "public"].forEach((o) => { const op = el("option", o); op.value = o; sel.appendChild(op); });
+      sel.value = n.trust;
+      box.appendChild(sel);
+      box.appendChild(button("Set", async () => {
+        try { await api("POST", "/v1/admin/nodes/" + encodeURIComponent(n.id) + "/trust", { trust: sel.value }); flash(n.name + " trust " + sel.value, "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
+      }, "secondary"));
+      return [n.name, n.cluster, n.online ? "yes" : "no", n.trust, box];
+    }));
+  }
+
+  // ---- keys ---------------------------------------------------------------------------------
+  async function loadKeys() {
+    const k = await api("GET", "/v1/admin/keys");
+    fill("keys", ["ID", "Name", "Role", "Cap", ""], k.keys.map((x) => {
+      const b = button("Delete", async () => {
+        if (!window.confirm("Delete key " + x.name + "?")) return;
+        try { await api("DELETE", "/v1/admin/keys/" + encodeURIComponent(x.id)); refresh(); } catch (e) { setMsg(e.message, "bad"); }
+      }, "danger");
+      b.disabled = x.id === "admin-root";
+      return [x.id, x.name, x.role, cap(x.monthly_cap), b];
+    }));
+  }
   $("kcreate").onclick = async () => {
-    const cap = $("kcap").value;
+    const c = $("kcap").value;
     try {
-      const r = await api("POST", "/v1/admin/keys", { name: $("kname").value, role: $("krole").value, monthly_token_cap: cap === "" ? undefined : Number(cap) });
-      $("newkey").textContent = "New key (shown once): " + r.key;
+      const r = await api("POST", "/v1/admin/keys", { name: $("kname").value, role: $("krole").value, monthly_token_cap: c === "" ? undefined : Number(c) });
+      $("newkey").textContent = "New key (shown once, copy it now): " + r.key;
       refresh();
-    } catch (e) { $("newkey").textContent = String(e.message); }
+    } catch (e) { $("newkey").textContent = e.message; }
   };
-  if (key()) refresh();
-  setInterval(() => { if (key()) refresh(); }, 5000);
+
+  // ---- model catalog ------------------------------------------------------------------------
+  async function loadCatalog() {
+    const c = await api("GET", "/v1/admin/models/catalog");
+    $("catstate").textContent = c.enabled ? "Catalog on · allowed sources: " + ((c.allowed_sources || []).join(", ") || "none") : "No model catalog: any model name a node offers is routable.";
+    fill("catalog", ["Model", "Digest", "Source", "VRAM GB"], (c.models || []).map((m) => [m.name, m.digest, m.source, m.vram_gb === undefined ? "" : m.vram_gb]));
+  }
+
+  // ---- refresh loop -------------------------------------------------------------------------
+  const loaders = { overview: loadOverview, map: loadMap, trust: loadTrust, keys: loadKeys, catalog: loadCatalog };
+  let busy = false, again = false;
+  async function refresh() {
+    if (!adminKey) return;
+    if (busy) { again = true; return; }
+    busy = true;
+    try { await loaders[tab](); if (adminKey && Date.now() >= flashUntil) setMsg("connected", "ok"); } catch (e) { if (adminKey) setMsg(e.message, "bad"); } finally {
+      busy = false;
+      if (again) { again = false; refresh(); }
+    }
+  }
+  $("connect").onclick = () => {
+    adminKey = $("key").value.trim();
+    $("key").value = ""; // SECURITY: do not leave the key in the field
+    if (!adminKey) { setMsg("enter the admin key", "bad"); return; }
+    $("disconnect").disabled = false; $("connect").disabled = true; lastInput = Date.now();
+    refresh();
+  };
+  $("key").addEventListener("keydown", (e) => { if (e.key === "Enter") $("connect").click(); });
+  $("disconnect").onclick = () => disconnect();
+  setInterval(() => { if (tab === "overview" || tab === "map") refresh(); }, 5000);
+  showTab();
 })();

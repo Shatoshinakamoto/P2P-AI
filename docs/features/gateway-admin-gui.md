@@ -2,7 +2,7 @@
 
 ## 1. Overview
 
-The Go gateway serves an operator page at `GET /admin`. It has ten tabs:
+The Go gateway serves an operator page at `GET /admin`. It has eleven tabs:
 
 | Tab | What it does | API it uses |
 |---|---|---|
@@ -13,11 +13,12 @@ The Go gateway serves an operator page at `GET /admin`. It has ten tabs:
 | Node approvals | Attached nodes with the hardware they claim; approve with limits, update limits, revoke (PR #38) | `GET /v1/admin/nodes/attached`, `POST /v1/admin/nodes/approve`, `DELETE /v1/admin/nodes/approved/{peer_id}` |
 | API keys | List, create (secret shown once), delete | `GET/POST /v1/admin/keys`, `DELETE /v1/admin/keys/{id}` |
 | Federation | On a hub ([federation-hub.md](federation-hub.md)): hub id and key, member counts, every member with status, level, entries, connection, capacity and request counters, approve or update a member's level and label, revoke; enrollment tokens (issue, shown once; revoke). On a member ([federation-member.md](federation-member.md)): the link state, ids and keys, counters, limits, usage, and "Leave the hub". Shows "Federation is off" otherwise. Refreshes every 5 s | `GET /v1/admin/federation/hub`, `GET /v1/admin/federation/members`, `POST /v1/admin/federation/members/approve`, `DELETE /v1/admin/federation/members/{id}`, `GET/POST /v1/admin/federation/tokens`, `DELETE /v1/admin/federation/tokens/{id}`; `GET /v1/admin/federation`, `POST /v1/admin/federation/leave` |
+| Data | Every project (owner, whether the owner key still exists, members, files, bytes; filter: owner key gone) with a transfer to another user key; a key id box to show what a key holds (files, upload sessions, projects, quota) and to purge it, behind a confirmation | `GET /v1/admin/projects`, `POST /v1/admin/projects/{id}/owner`, `GET`/`DELETE /v1/admin/keys/{id}/data` ([retention-and-data-deletion.md](retention-and-data-deletion.md)) |
 | Discovery | Whether the gateway publishes a signed advertisement, its id and public key, enrollment mode, and how each directory last answered ([discovery-advertise.md](discovery-advertise.md)); "off" when 404 | `GET /v1/admin/discovery` |
 | Tools | Gateway-wide tool-call counts and timings since start, per tool, and the most recent calls ([toolkit-orchestration.md](toolkit-orchestration.md)). No arguments or results. The Experimental page of the web app (missions) is separate | `GET /v1/toolkits/stats` |
 | Config wizard | Presets (home lab, small team, public), a form for every `GATEWAY_*` setting with its range, a check against the gateway's own rules, and a `.env` to copy or download | `GET /v1/admin/config/schema`, `POST /v1/admin/config/validate` (both new) |
 
-This covers items 1 to 4 of [`P2P-AI-Gateways/docs/GUI-PLAN.md`](../../P2P-AI-Gateways/docs/GUI-PLAN.md) and phases 1 and 2 of the gateway part of [gui-roadmap.md](../gui-roadmap.md) for the Go gateway. The Python, Rust and TypeScript reference gateways keep their older single-page admin view.
+This covers items 1 to 4 of [`P2P-AI-Gateways/docs/GUI-PLAN.md`](../../P2P-AI-Gateways/docs/GUI-PLAN.md) and phases 1 and 2 of the gateway part of [gui-roadmap.md](../gui-roadmap.md) for the Go gateway. The Python, Rust and TypeScript reference gateways serve a smaller shared page (section 10).
 
 ## 2. How it works
 
@@ -129,3 +130,13 @@ None added. The page is plain HTML, CSS and JavaScript embedded with Go's `embed
 - `GET /v1/toolkits/stats` is now listed in `isAdminPath`, so `adminGuard` refuses it before routing like every other admin path.
 - The wizard groups settings as network, secrets, limits, routing, scheduler, trust, nodes, discovery, federation, agents, experimental, storage, uploads, logging. Only the display changed; the key set is the same and `TestConfigSchemaMatchesConfig` still enforces it.
 - Tests: `TestAdminPageCatchUp`, `TestReadBuildInfo`, and new paths in `TestAdminGuardDenyByDefault`. A browser check against the real binary at 390 px width showed no overflow and no script errors.
+
+## 9. Data tab (2026-11-10)
+
+The Data tab is a front for the existing operator data routes; it adds no server route. The purge asks for confirmation, reports an incomplete purge as such, and says the scope is this replica. Key ids are checked in the page against `k` plus 10 hex or `admin-root`, and again by the gateway. Test: `TestAdminPageDataTab`.
+
+## 10. Python, Rust and TypeScript gateways (2026-11-10)
+
+These three serve the same page from byte-identical `admin.html`, `admin.js` and `admin.css` (a Python test keeps the copies equal). It has five tabs, built only on routes all four gateways serve: Overview (tiers, nodes with trust, usage, limits, rebalance), Cluster map, Nodes and trust (`POST /v1/admin/nodes/{id}/trust`), API keys, and Model catalog (`GET /v1/admin/models/catalog`). Federation, discovery, scheduler, jobs, approvals, data and the config wizard exist only in the Go gateway, because the routes behind them exist only there.
+
+**Security change:** the old page used an inline `<style>`, which its own CSP (`default-src 'self'`) blocked, and kept the key in `sessionStorage`. The page now has the Go gateway's strict headers (`default-src 'none'`, no inline code, no framing, `no-store`), a separate `/admin/app.css`, and the key in page memory only (cleared on Disconnect, 401 and 15 minutes idle). Tests: Python `test_auth_and_health`, `test_admin_assets_match_the_other_gateways`; TypeScript `gateway.test.ts` (admin page); Rust `e2e.rs`.

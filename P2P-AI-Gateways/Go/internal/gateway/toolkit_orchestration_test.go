@@ -176,3 +176,30 @@ func TestContextTasks(t *testing.T) {
 		t.Errorf("bad max accepted: %s", r.text)
 	}
 }
+
+// suggest_tools ranks the offered tools by word match, leaves out what the caller cannot use,
+// and rejects bad input.
+func TestOrchestrationSuggestTools(t *testing.T) {
+	ae := agentEnv(t, func(c *Config) { poolOn(c); c.OrchestrationTools = true })
+	newToolNode(t, ae, toolCaps(false))
+	owner, _, pid := copiedProject(t, ae)
+	call := func(args Map) resp {
+		return ae.call("POST", "/v1/projects/"+pid+"/workspace/tools/suggest_tools", owner, Map{"arguments": args})
+	}
+	r := mustStatus(t, call(Map{"task": "find where the function Authenticate is defined"}), 200, "suggest")
+	if !strings.Contains(r.text, "context_symbols") || !strings.Contains(r.text, `"untrusted":true`) {
+		t.Fatalf("suggestions: %s", r.text)
+	}
+	// SECURITY: GATEWAY_EXEC is off, so sandbox tools are not suggested.
+	if r := mustStatus(t, call(Map{"task": "run the tests and show git status"}), 200, "exec"); strings.Contains(r.text, "run_tests") || strings.Contains(r.text, "git_status") {
+		t.Fatalf("sandbox tools suggested without GATEWAY_EXEC: %s", r.text)
+	}
+	if r := mustStatus(t, call(Map{"task": "zzzz qqqq"}), 200, "none"); !strings.Contains(r.text, `"suggestions":[]`) {
+		t.Fatalf("expected no suggestions: %s", r.text)
+	}
+	for name, a := range map[string]Map{"missing": {}, "empty": {"task": " "}, "long": {"task": strings.Repeat("a", 501)}, "number": {"task": 5.0}, "filler": {"task": "the and for"}} {
+		if r := call(a); !strings.Contains(r.text, "invalid_argument") && r.status < 400 {
+			t.Errorf("%s accepted: %s", name, r.text)
+		}
+	}
+}

@@ -1,0 +1,45 @@
+/* Admin GUI styles (served as /admin/app.css).
+   SECURITY: a separate file because the page CSP (style-src 'self') forbids inline styles. */
+:root{--bg:#0f1419;--panel:#1a2230;--line:#2c3647;--text:#e6e6e6;--muted:#9aa6b8;--accent:#2a6df4;--ok:#4cd964;--warn:#ffb020;--bad:#ff6b6b}
+@media (prefers-color-scheme: light){:root{--bg:#f4f6fa;--panel:#fff;--line:#d5dbe5;--text:#18202c;--muted:#5a6678;--accent:#1f5fe0;--ok:#1d8f3a;--warn:#a86400;--bad:#c62828}}
+*{box-sizing:border-box}
+body{font:14px system-ui,sans-serif;margin:0;background:var(--bg);color:var(--text)}
+header{padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center;position:sticky;top:0;z-index:1}
+header b{margin-right:8px}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+nav button{background:transparent;color:var(--muted);border:1px solid transparent}
+nav button[aria-selected="true"]{color:var(--text);border-color:var(--line);background:var(--bg)}
+main{padding:16px;display:grid;gap:16px;max-width:1200px;margin:auto}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;overflow-x:auto}
+section[hidden]{display:none}
+h2{margin:0 0 8px;font-size:15px}
+h3{margin:14px 0 6px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+p.help{color:var(--muted);margin:4px 0 10px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+input,select,button,textarea{font:inherit;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:5px 8px}
+input[type=number]{width:8em}
+button{cursor:pointer;background:var(--accent);color:#fff;border:0}
+button.secondary{background:var(--bg);color:var(--text);border:1px solid var(--line)}
+button.danger{background:var(--bad)}
+button:disabled{opacity:.5;cursor:not-allowed}
+textarea{width:100%;min-height:16em;font-family:ui-monospace,monospace;font-size:12px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}.warn{color:var(--warn)}.muted{color:var(--muted)}
+.bar{height:8px;background:var(--line);border-radius:4px;min-width:80px}.bar>i{display:block;height:8px;background:var(--accent);border-radius:4px}
+.grid{display:grid;grid-template-columns:minmax(180px,260px) minmax(160px,1fr) 2fr;gap:6px 12px;align-items:center}
+.grid label{font-family:ui-monospace,monospace;font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.presets{display:flex;flex-wrap:wrap;gap:8px}
+.preset{border:1px solid var(--line);border-radius:6px;padding:8px;max-width:340px;background:var(--bg)}
+.preset p{margin:4px 0 8px;color:var(--muted)}
+svg{max-width:100%;height:auto;display:block}
+svg text{fill:var(--text);font:12px system-ui,sans-serif}
+svg .tier{fill:var(--bg);stroke:var(--line)}
+svg .apex{stroke:var(--accent);stroke-width:2}
+svg .node-on{fill:var(--ok)}
+svg .node-off{fill:var(--bad)}
+svg .node-busy{fill:var(--warn)}
+svg .link{stroke:var(--line);stroke-dasharray:4 3}
+.legend span{margin-right:12px}
+@media (max-width:700px){.grid{grid-template-columns:1fr}}

@@ -54,7 +54,7 @@ flowchart LR
 
 ### Secrets as files
 
-`GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `GATEWAY_METRICS_TOKEN` and `GATEWAY_REDIS_URL` each have a `GATEWAY_<NAME>_FILE` twin (Go gateway). The file's content (one trailing newline removed) is the value. Rules: set only one of the variable and the file (both is a start-up error); the file must be a regular file of at most 4 KiB and not empty; errors never print the content. Use with Compose secrets:
+`GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `GATEWAY_METRICS_TOKEN` and `GATEWAY_REDIS_URL` each have a `GATEWAY_<NAME>_FILE` twin (the Python, TypeScript and Rust gateways read the first four, not the Redis URL). The file's content (one trailing newline removed) is the value. Rules: set only one of the variable and the file (both is a start-up error); the file must be a regular file of at most 4 KiB and not empty; errors never print the content. Use with Compose secrets:
 
 ```yaml
 services:

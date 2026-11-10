@@ -184,7 +184,29 @@ class E2E(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.get("/v1/status", headers=self.H(await self.user_key()))).status, 403)
         self.assertEqual((await self.client.get("/v1/status", headers=self.H())).status, 200)
         r = await self.client.get("/admin")
-        self.assertEqual(r.status, 200); self.assertIn("default-src 'self'", r.headers["Content-Security-Policy"])
+        self.assertEqual(r.status, 200); self.assertIn("default-src 'none'", r.headers["Content-Security-Policy"])
+        self.assertNotIn("unsafe", r.headers["Content-Security-Policy"])
+        # The page has no inline code (the CSP would block it) and its three assets are served with the same strict headers.
+        import re
+        self.assertIsNone(re.search(r"<script>|<style|\son[a-z]+=", await r.text()))
+        for path, ctype in (("/admin/app.js", "text/javascript"), ("/admin/app.css", "text/css")):
+            a = await self.client.get(path)
+            self.assertEqual(a.status, 200); self.assertTrue(a.headers["Content-Type"].startswith(ctype))
+            self.assertIn("frame-ancestors 'none'", a.headers["Content-Security-Policy"]); self.assertEqual(a.headers["X-Frame-Options"], "DENY")
+        js = await (await self.client.get("/admin/app.js")).text()
+        for bad in (".innerHTML", "eval(", "localStorage.", "sessionStorage.", "document.write"):
+            self.assertNotIn(bad, js)
+
+    def test_admin_assets_match_the_other_gateways(self):
+        # The Python, Rust and TypeScript gateways ship byte-identical admin page files (docs/features/gateway-admin-gui.md).
+        from pathlib import Path
+        root = Path(__file__).resolve().parents[2]
+        for name in ("admin.html", "admin.js", "admin.css"):
+            mine = (root / "Python" / "assets" / name).read_bytes()
+            for other in ("Rust", "TypeScript"):
+                f = root / other / "assets" / name
+                if f.exists():
+                    self.assertEqual(mine, f.read_bytes(), f"{other}/assets/{name} differs from Python/assets/{name}")
 
     async def test_unknown_route_answers_not_found(self):
         # Same code as the Go, TypeScript and Rust gateways (conformance case errors.unknown-v1-route).

@@ -7,6 +7,42 @@
 - **Why it is secure now:** off by default; no attachment without the enrollment token; key proof bound to the gateway id; single-use nonces; node trust fixed by the gateway; TLS required off loopback; bounded state; no secrets in logs.
 - **Verification:** `npm test` in `decentralized/gateway` (51 pass: bad token 401, bad signature 401, auth replay 401, allow-list 403, non-loopback refused, signed envelope verified by the fake node); `node scripts/interop-python-node.mjs` with the real Python node (status 200, answer matched).
 
+## 2026-11-10 — Python, Rust and TypeScript admin page: strict CSP, key no longer in sessionStorage
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-79, CWE-1021, CWE-922. No CVE.
+- **Severity:** not scored.
+- **Affected:** `assets/admin.{html,js,css}` and the page handlers of the three gateways.
+- **What changed:** the admin page is served with `default-src 'none'`, no inline code, `X-Frame-Options: DENY`, COOP/CORP same-origin and `no-store`. The admin key stays in a script variable, not `sessionStorage`, and is cleared on Disconnect, 401 and 15 minutes idle.
+- **Why it is secure now:** a script injected in another tab or an XSS in a page on the same origin can no longer read a stored key (ASVS V3.3, NIST AC-11, AC-12); no HTML is parsed (CWE-79).
+- **Verification:** unit tests in all three gateways; browser check at 390 px against the Python gateway.
+
+## 2026-11-10 — Python gateway: access log with request ids
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-117, CWE-532, CWE-779; NIST AU-3, AU-12. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Python/p2p_gateway/` (`logsetup.py`, `server.py`, `config.py`, `__main__.py`).
+- **What changed:** per-request audit line (denials at WARN with error code, client IP and key id), generated request id returned to the client.
+- **Why it is secure now:** only the key id is logged (never keys, bodies, query strings); the path is cut to 128 bytes; client ids are validated; JSON output escapes control characters; probes are not logged; turning the log off needs an explicit `false`.
+- **Verification:** Python tests 78 passed (new access-log tests included). No new dependencies.
+
+## 2026-11-10 — suggest_tools lists only tools the caller could use
+- **Type:** hardening (new read-only capability)
+- **CVE / CWE / advisory:** CWE-200, CWE-770, OWASP LLM01. No CVE.
+- **Severity:** not scored.
+- **Affected:** `orchestration_tools.go`.
+- **What changed:** word-match ranking over the registry, filtered by toolkit gates, the exec policy and `runToolKindOK`; task text bounded and not echoed.
+- **Why it is secure now:** no information about tools beyond what `/v1/toolkits` already shows the caller (AC-3), no execution, bounded input.
+- **Verification:** `TestOrchestrationSuggestTools`; `go test ./... -race`.
+
+## 2026-11-10 — Secrets as files in the other three gateways
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-526, ASVS V2.10.4. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Python/p2p_gateway/config.py`, `TypeScript/src/config.ts`, `Rust/src/config.rs`.
+- **What changed:** the four secret settings accept `GATEWAY_<NAME>_FILE`, as the Go gateway does since #178.
+- **Why it is secure now:** values can stay out of `docker inspect` and `/proc/<pid>/environ`; both-set refused, size bounded (CWE-400), non-regular files refused, errors never include content (CWE-209).
+- **Verification:** Python 73 passed; TypeScript `npm test` 56 pass; Rust `cargo test --test secret_files` 2 pass and the crate builds. No new dependencies.
+
 ## 2026-11-10 — Decentralized gateway: model-written advice (advice only)
 - **Type:** hardening (new optional model call with limits)
 - **CVE / CWE / advisory:** CWE-306, CWE-200, CWE-400, CWE-1427 (OWASP LLM01). No CVE.

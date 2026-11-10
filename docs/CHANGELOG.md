@@ -3,6 +3,47 @@
 ### Added
 - `decentralized/gateway/src/node_attach.ts` (`DGW_NODE_ATTACH=on`, off by default): hello, auth, capabilities, heartbeat, events and command_result, with signed `run_inference` commands and a loopback proxy so attached nodes route like any other node. The advert names the node gateway id and key. Tests in `tests/node_attach.test.ts` (3, with a fake node); `scripts/interop-python-node.mjs` runs the real Python node against it with a stub Ollama (passed). The gateway package has 51 tests.
 
+## 2026-11-10 - Shared admin page for the Python, Rust and TypeScript gateways
+
+### Changed
+- The three gateways serve one page (overview, cluster map, nodes and trust, API keys, model catalog) with a separate `/admin/app.css`, the Go gateway's strict page headers and the key in page memory only (it was `sessionStorage`). The old inline `<style>` was blocked by the old CSP.
+- Tests: page headers and no-inline-code checks in all three; a Python test keeps the three asset copies equal.
+
+## 2026-11-10 - Real-run smoke for the gateway toolkits
+
+### Added
+- `deploy/smoke_toolkits.py` and compose service `toolkits-e2e` (profile `toolkits`): drives a real gateway through the context-pool imports/tasks tools, the task board (roles, cleaning, bounds), `suggest_tools` and, with a model, an agent run whose task-board change waits for approval. Verified in the cloud against a locally built gateway: 18/18 checks (no model). Compose now passes `GATEWAY_CONTEXT_POOL` and `GATEWAY_ORCHESTRATION_TOOLS` to the gateway. See [commands/smoke-toolkits.md](commands/smoke-toolkits.md).
+
+## 2026-11-10 - Python gateway: structured logs and request ids
+
+### Added
+- `GATEWAY_LOG_FORMAT` (`text` or `json`), `GATEWAY_ACCESS_LOG` (`true` default), an `X-Request-Id` header on every response and one access log line per request (not for successful `/health` and `/metrics`). The client's own `X-Request-Id` is logged as `client_request_id` only if it matches `[A-Za-z0-9._:-]{1,64}`. Tests: `tests/test_access_log.py`.
+
+## 2026-11-10 - Admin GUI Data tab
+
+### Added
+- Data tab in the Go admin page: projects list with owner transfer, key data summary and purge (existing admin routes). Test: `TestAdminPageDataTab`.
+
+## 2026-11-10 - `suggest_tools` in the orchestration toolkit (0.2.0)
+
+### Added
+- Read-only tool `suggest_tools`: ranks the tools available to the caller against a short task description (word match) so a model can pick the right toolkit. Leaves out switched-off toolkits and sandbox tools without the exec policy. See [features/toolkit-orchestration.md](features/toolkit-orchestration.md). Test: `TestOrchestrationSuggestTools`.
+
+## 2026-11-10 - Secrets as files in the Python, TypeScript and Rust gateways
+
+### Added
+- `GATEWAY_ADMIN_KEY_FILE`, `GATEWAY_ENROLL_TOKEN_FILE`, `GATEWAY_SIGNING_KEY_FILE` and `GATEWAY_METRICS_TOKEN_FILE`, same rules as the Go gateway (one form only, regular non-empty file of at most 4 KiB, no content in errors). Tests: `tests/test_secret_files.py`, `tests/secret_files.test.ts`, `tests/secret_files.rs`.
+
+## 2026-11-10 - Setup scripts use the release image list and pass the sandbox image digest
+
+### Added
+- `deploy/everything/setup.sh` and `setup.ps1`: when `RELEASE-IMAGES.env` is next to `docker-compose.yml` (a release archive), its `P2P_*_IMAGE` lines are copied into `deploy/.env` (only the exact form `P2P_<NAME>_IMAGE=<name>@sha256:<64 hex>`; a value already in `deploy/.env` is kept) and the ingress image is used for the certificate step, so nothing is built and no manual copy is needed.
+- `deploy/peer-node/setup.sh` and `setup.ps1`: a `--sandbox-image` pinned by digest also writes `P2P_SANDBOX_IMAGE_DIGEST`.
+- `scripts/test_setup_images.py` (4 tests, stub docker/python, 3 mutations caught).
+
+### Known gaps
+- `setup.ps1` was not run (no PowerShell in the cloud container); it is for the PC batch. The peer-node setup does not read `RELEASE-IMAGES.env` yet (its images are passed with `--image`).
+
 ## 2026-11-10 - Decentralized gateway: optional model-written advice on coordinator recommendations
 
 ### Added

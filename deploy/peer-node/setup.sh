@@ -400,6 +400,11 @@ COMPOSE_PROFILES=sandbox
 P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock
 SANDBOX_TOOLKIT=$toolkit
 P2P_SANDBOX_IMAGE=${sandbox_image:-p2p-ai/sandbox:${toolkit:-dev}}"
+    # A runner image pinned by digest: tell the runner its digest, so a gateway holding the release's
+    # signed toolchain manifest can check the capability claims against it (docs/features/toolchain-manifests.md).
+    # SECURITY: the reference was matched against an allow-list above, so the digest is exactly sha256: + 64 hex (CWE-93).
+    case "$sandbox_image" in *@sha256:*) sandbox_env="$sandbox_env
+P2P_SANDBOX_IMAGE_DIGEST=sha256:${sandbox_image##*@sha256:}" ;; esac
 fi
 # Several OSes: every pair is its own node with its own name; the primary one gets its suffix too.
 env_node_name="$node_name"

@@ -168,7 +168,15 @@ test("auth, health, node registration security", async () => {
     assert.equal((await call(e, "GET", "/v1/status", await userKey(e))).status, 403);
     assert.equal((await call(e, "POST", "/v1/nodes/register", "wrong", { name: "n" })).status, 401);
     assert.equal((await call(e, "POST", "/v1/nodes/register", ENROLL, { name: "n", endpoint: "http://169.254.169.254/" })).status, 400);
-    const a = await call(e, "GET", "/admin", null); assert.equal(a.status, 200); assert.match(a.headers.get("content-security-policy") ?? "", /default-src 'self'/);
+    const a = await call(e, "GET", "/admin", null); assert.equal(a.status, 200); assert.match(a.headers.get("content-security-policy") ?? "", /default-src 'none'/);
+    assert.doesNotMatch(a.headers.get("content-security-policy") ?? "", /unsafe/);
+    assert.equal(a.headers.get("x-frame-options"), "DENY");
+    assert.doesNotMatch(a.text, /<script>|<style|\son[a-z]+=/);
+    for (const [pth, ctype] of [["/admin/app.js", "text/javascript"], ["/admin/app.css", "text/css"]] as const) {
+      const r2 = await call(e, "GET", pth, null); assert.equal(r2.status, 200); assert.match(r2.headers.get("content-type") ?? "", new RegExp(ctype));
+      assert.match(r2.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/);
+      if (pth.endsWith(".js")) for (const bad of [".innerHTML", "eval(", "localStorage.", "sessionStorage."]) assert.ok(!r2.text.includes(bad), bad);
+    }
   } finally { await done(e); }
 });
 

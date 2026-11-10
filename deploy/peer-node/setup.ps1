@@ -423,6 +423,9 @@ if ($Sandbox -ne "") {
     $sandboxEnv = @("# Sandbox runner on (setup.ps1 -Sandbox $Sandbox): runs gateway-signed jobs, no network.",
         "COMPOSE_PROFILES=sandbox", "P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock",
         "SANDBOX_TOOLKIT=$toolkit", "P2P_SANDBOX_IMAGE=$sandboxRef")
+    # A runner image pinned by digest: tell the runner its digest for the signed toolchain manifest check
+    # (docs/features/toolchain-manifests.md). SECURITY: $SandboxImage matched an allow-list above (CWE-93).
+    if ($SandboxImage -match '@(sha256:[0-9a-f]{64})\z') { $sandboxEnv += "P2P_SANDBOX_IMAGE_DIGEST=$($Matches[1])" }
 }
 # Several OSes: every pair is its own node with its own name; the primary one gets its suffix too.
 $envName = $Name

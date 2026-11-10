@@ -62,7 +62,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [x] NodeBridge marked legacy, kept only for the Python, TypeScript and Rust gateways (its README says so). ADR written: ADR-017 in [DECISIONS.md](DECISIONS.md), option A accepted by default 2026-11-08 (no answer within 5 minutes): retired from deployments, frozen and test-only, deleted once the other gateways attach natively or the host matrix stops needing it. The maintainer can still pick another option. (NEXT_TODO 1.4, 8.1)
 - [x] Nodes declare their real hardware: the image entrypoint reports the container's cgroup CPU and memory limits (else the node detects them) and takes `P2P_NODE_CPU_CORES`, `P2P_NODE_RAM_GB` and `P2P_NODE_GPUS`; the fixed 2 cores / 4 GB / no GPU is gone. Docker run with all five images, 193/0 each. (docs/commands/node-entrypoint.md, 2026-11-08)
 - [x] Public gateway Compose file `deploy/gateway/compose.yml`: TLS on the API and the node port, node port published, API on loopback, approval on by default, least privilege. Passes the one-host TLS test. (DEPLOYMENT.md production checklist; docs/configuration/gateway-compose.md, 2026-11-08)
-- [x] Gateway secrets as files (`GATEWAY_<NAME>_FILE` for the admin key, enroll token, signing key, metrics token and Redis URL), so `deploy/gateway/compose.yml` can use Compose secrets (Go gateway, 2026-11-10; docs/configuration/gateway-compose.md "Secrets as files"). Open: the Python, TypeScript and Rust gateways.
+- [x] Gateway secrets as files (`GATEWAY_<NAME>_FILE` for the admin key, enroll token, signing key, metrics token and Redis URL), so `deploy/gateway/compose.yml` can use Compose secrets (Go gateway, 2026-11-10; docs/configuration/gateway-compose.md "Secrets as files"). Python, TypeScript and Rust gateways too (2026-11-10, without the Redis URL: they have no Redis).
 - [x] One-command setup for compute suppliers: `deploy/peer-node/setup.sh` and `setup.ps1` (validate, check the gateway key over TLS, write files with safe permissions, download the model, start). (docs/commands/peer-node-setup.md, 2026-11-08)
 - [x] Removed `deploy/Dockerfile.gateway.fixed` and `deploy/entrypoint.sh` from the "Push" commit: nothing built or ran them, and the entrypoint changed ownership as root. (2026-11-08)
 - [~] Two-host test: node on one machine, gateway on another, over TLS with a real certificate. Plan: [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md). Stage 1 (one Linux host, separate Compose projects, test CA and pin, `scripts/peer-node-tls-test.sh`) passed 2026-11-08; stages 2 (LAN, private CA) and 3 (two networks, public CA) to run. **Pending, the maintainer runs it manually** (decided 2026-11-08): steps in [two-host-tls-test-plan.md, Steps](testing/two-host-tls-test-plan.md#steps), pass criteria and where to record results in the same file. (NEXT_TODO 0.4, P0.4; production-readiness Transport)
@@ -112,8 +112,9 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [ ] Per-peer compression negotiation; zstd and lz4 outside the C++ runtime; adaptive compression. (REQUIREMENTS R-042; features/compression.md)
 - [ ] Separately sandboxed gateway tool executor (design only). (REQUIREMENTS R-023)
 - [x] Gateway admin GUI (Go gateway): config wizard, cluster map, live job view, presets, node approval controls; deny-by-default admin guard. (docs/features/gateway-admin-gui.md, 2026-11-08)
+- [x] Gateway admin GUI Data tab (2026-11-10). Shared smaller page for the Python, Rust and TypeScript gateways (2026-11-10).
 - [x] Gateway admin GUI catch-up: Scheduler, Discovery and Tools tabs, release info, approval trust level, wizard regrouping (2026-11-10).
-- [ ] Gateway admin GUI follow-ups: a Data tab (projects, key data purge, owner transfer); same page for the Python, Rust and TypeScript gateways; optional admin source-address allow-list; job list across replicas; usage charts and audit log view (gui-roadmap phase 3). (docs/features/gateway-admin-gui.md section 6)
+- [ ] Gateway admin GUI follow-ups: optional admin source-address allow-list; job list across replicas; usage charts and audit log view (gui-roadmap phase 3). (docs/features/gateway-admin-gui.md section 6)
 
 ## 4. Files, workspaces, agents and MCP
 
@@ -172,7 +173,7 @@ From [../NEXT_TODO.md](../NEXT_TODO.md) section 4:
 
 ## 8. Operations and observability
 
-- [~] Structured JSON logs with request, job, node and model ids; never prompts, keys or seeds. Done for the Go gateway (`GATEWAY_LOG_FORMAT=json`, access log, `X-Request-Id`; features/gateway-structured-logs.md, 2026-11-08). Open: the other gateways, the nodes (log the request id they receive) and the web app. (NEXT_TODO 0.4, section 6; gateway-metrics.md)
+- [~] Structured JSON logs with request, job, node and model ids; never prompts, keys or seeds. Done for the Go gateway (`GATEWAY_LOG_FORMAT=json`, access log, `X-Request-Id`; features/gateway-structured-logs.md, 2026-11-08). Python gateway done 2026-11-10. Open: the TypeScript and Rust gateways, the nodes (log the request id they receive) and the web app. (NEXT_TODO 0.4, section 6; gateway-metrics.md)
 - [ ] OpenTelemetry tracing from web to gateway to node to Ollama. (NEXT_TODO section 6)
 - [x] Automated backup and restore of gateway state, node identity and web database. Done 2026-11-08: `scripts/backup.py` ([commands/backup.md](commands/backup.md)), restore tested on Docker Desktop. (production-readiness Ops)
 - [x] Container checks: seccomp/AppArmor where supported, resource limits on every service. Done 2026-11-08: limits on every service of the three Compose files, `scripts/compose-hardening-check.py` (static and running). (NEXT_TODO section 6)
