@@ -65,7 +65,9 @@
 .PARAMETER Gpus
     GPUs to report: "none" or vendor:model:vram_gb[,...], for example "nvidia:RTX 4090:24".
 .PARAMETER Amd
-    Not available on Windows: Docker Desktop cannot pass an AMD GPU into a container. Use setup.sh on Linux.
+    Not available in Docker on Windows (no AMD GPU passthrough). Use -HostOllama: the Ollama installed on this PC uses the AMD GPU.
+.PARAMETER HostOllama
+    Use the Ollama installed on this host through the allow-listing ollama-guard proxy (the recommended way to use an AMD GPU on Windows). Pull the models on the host; declare the GPU with -Gpus. Opt-in.
 .PARAMETER Nvidia
     Give Ollama the NVIDIA GPU (Docker Desktop with the WSL 2 GPU support).
 .PARAMETER NoBuild
@@ -121,6 +123,7 @@ param(
     [string]$Gpus = "",
     [switch]$Nvidia,
     [switch]$Amd,
+    [switch]$HostOllama,
     [switch]$NoBuild,
     [string]$Preset = "",
     [string]$Sandbox = "",
@@ -296,8 +299,9 @@ foreach ($f in $ComposeFile) {
 # One node per OS, named "<name>-<os>"; the gateway's limit is 64 characters (CWE-20).
 $PrimarySuffix = $Sandbox -replace '^dev-core-', ''
 if ($ExtraOs.Count -gt 0 -and ($Name.Length + 12) -gt 64) { Stop-Setup 2 "-Name is too long for several OSes (at most 52 characters, a suffix is added)" }
-if ($Amd) { Stop-Setup 2 "-Amd is not supported on Windows: Docker Desktop cannot pass an AMD GPU into a container. Use setup.sh on Linux, or -Nvidia." }
-if ($Nvidia -and $Gpus -eq "") { Write-Warn "-Nvidia without -Gpus: the gateway will see this node as CPU-only." }
+if ($Amd) { Stop-Setup 2 "-Amd is not supported in Docker on Windows (no AMD GPU passthrough). Use -HostOllama -Gpus ""amd:RX 7900 XT:20"": the Ollama installed on this PC uses the AMD GPU, behind the allow-listing ollama-guard proxy. See docs/tutorials/host-ollama-amd.md." }
+if ($HostOllama -and $Nvidia) { Stop-Setup 2 "-HostOllama replaces the bundled Ollama: do not combine it with -Nvidia (declare the GPU with -Gpus)." }
+if (($Nvidia -or $HostOllama) -and $Gpus -eq "") { Write-Warn "-Nvidia/-HostOllama without -Gpus: the gateway will see this node as CPU-only." }
 
 # ---- 3. Enrollment token. SECURITY: held in memory only until it is written to the secret file.
 $tokenValue = ""
@@ -415,6 +419,7 @@ $tokenValue = ""
 
 $files = @("compose.yml")
 if ($Nvidia) { $files += "compose.gpu.yml" }
+if ($HostOllama) { $files += "compose.host-ollama.yml" }
 foreach ($o in $ExtraOs) { $files += "compose.os.$o.yml" }
 $files += $ComposeFile
 $imageRef = if ($Image -ne "") { $Image } else { "p2p-ai/node:$Lang" }
@@ -469,9 +474,13 @@ if ($NoStart) {
 # ---- 6. Download the model once, then start.
 Push-Location $here
 try {
-    Write-Step "Downloading $Models (first run only; can take a while)"
-    & docker compose --profile init run --rm model-init
-    if ($LASTEXITCODE -ne 0) { Stop-Setup 5 "model download failed (see the output above)" }
+    if ($HostOllama) {
+        Write-Step "Host Ollama mode: pull the models on this PC yourself (ollama pull $Models); nothing is downloaded here."
+    } else {
+        Write-Step "Downloading $Models (first run only; can take a while)"
+        & docker compose --profile init run --rm model-init
+        if ($LASTEXITCODE -ne 0) { Stop-Setup 5 "model download failed (see the output above)" }
+    }
     $services = if ($Sandbox -ne "") { "p2p-node, ollama and the sandbox runner" } else { "p2p-node and ollama" }
     if ($ExtraOs.Count -gt 0) { $services += " ($($ExtraOs.Count) more node + runner pairs, one shared ollama)" }
     if ($Image -ne "" -or $NoBuild) {

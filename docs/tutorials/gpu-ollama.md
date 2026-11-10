@@ -27,7 +27,7 @@ wiring check.
   Toolkit. Check: `docker run --rm --gpus all ubuntu nvidia-smi`.
 * **AMD** (Linux only): the `amdgpu` driver with ROCm support for your card (check AMD's ROCm support matrix;
   older cards such as the RX 580 are not supported and Ollama falls back to CPU). `/dev/kfd` and `/dev/dri` must
-  exist. Docker Desktop on Windows and macOS **cannot** pass an AMD GPU into a container; there use NVIDIA, or CPU.
+  exist. Docker Desktop on Windows and macOS **cannot** pass an AMD GPU into a container; there use NVIDIA, CPU, or the Ollama installed on the host through a security proxy: [host-ollama-amd.md](host-ollama-amd.md).
 
 ## 3. Production node
 

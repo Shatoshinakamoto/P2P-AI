@@ -1,0 +1,50 @@
+# deploy/peer-node/compose.host-ollama.yml -- optional override: use the Ollama installed ON THE HOST (AMD GPU on Windows/macOS).
+#
+# Purpose: Docker cannot pass an AMD GPU into a container on Windows/macOS, but the native Ollama uses it. This override
+# switches off the bundled Ollama and gives the node the host's Ollama through ollama-guard (deploy/ollama_guard.py), an
+# allow-listing proxy. Used by `setup.sh --host-ollama` / `setup.ps1 -HostOllama`, or by hand with COMPOSE_FILE=compose.yml:compose.host-ollama.yml.
+# Host side: keep Ollama on loopback (the default), pull the models on the host, list them in P2P_NODE_MODELS. Declare the GPU
+# with P2P_NODE_GPUS (the node cannot see it). Docs: docs/tutorials/host-ollama-amd.md, docs/features/host-ollama.md.
+# Security: the node stays on the internal `backend` network and reaches only the guard. Only the guard joins `host_access`
+# (a normal network, so it can reach host.docker.internal); it forwards chat/generate/embed/show/tags/version/ps and nothing
+# that changes the host (no pull/push/create/delete). The bundled Ollama and the model-init job are off (profile "bundled").
+services:
+  ollama:
+    profiles: [bundled]
+  model-init:
+    profiles: [bundled]
+
+  ollama-guard:
+    image: p2p-ai/ollama-guard:dev
+    build: { context: ../.., dockerfile: deploy/Dockerfile.ollama-guard }
+    environment:
+      GUARD_UPSTREAM: ${P2P_HOST_OLLAMA_URL:-http://host.docker.internal:11434}
+      GUARD_LISTEN: 0.0.0.0:11434
+      # The node serves only P2P_NODE_MODELS; the guard enforces the same list on the host.
+      GUARD_MODELS: ${P2P_NODE_MODELS:-}
+      GUARD_ALLOW_CLOUD: ${P2P_HOST_OLLAMA_ALLOW_CLOUD:-0}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:11434/api/version', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 64
+    restart: unless-stopped
+    networks: [backend, host_access]
+
+  p2p-node:
+    depends_on: !override
+      ollama-guard: { condition: service_healthy }
+      sandbox: { condition: service_healthy, required: false }
+    environment:
+      P2P_NODE_OLLAMA_URL: http://ollama-guard:11434
+
+networks:
+  host_access: {}

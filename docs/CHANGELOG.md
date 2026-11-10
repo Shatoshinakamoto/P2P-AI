@@ -4,6 +4,16 @@
 - Auto-approve for Autopilot: operator switch `GATEWAY_AUTOPILOT_AUTO_APPROVE` (default false) and a per-mission `auto_approve` choice (web form checkbox with a warning). The gateway approves every write and exec call of the mission's runs, logs each one (`auto_approved` events, gateway log, counter), and doubles the run's steps and tool calls within the run limits. Withdrawing the switch stops the mission.
 - The Autopilot e2e turns it on (compose passes `GATEWAY_AUTOPILOT_AUTO_APPROVE` and `GATEWAY_AUTOPILOT_ASSIST_MODELS`; `smoke_autopilot.py` starts the mission with `auto_approve` when `SMOKE_AUTO_APPROVE=1`), since that stack has no web UI.
 
+## 2026-11-10 - Decentralized gateway: federation test skips when openssl is missing
+
+### Fixed
+- `decentralized/gateway/tests/federation.test.ts`: the member-joins-a-hub test makes a throw-away certificate with `openssl`. On a PC without it the test failed after opening servers, and the whole test run then never exited. It is now skipped with the reason "openssl is not installed". On the Windows PC the other 50 tests and `scripts/interop-python-node.mjs` (real Python node, stub Ollama) pass; the run was `batch/run-ts-attach.cmd`, `run-ts-attach-files.cmd`, `run-ts-interop.cmd`.
+
+## 2026-11-10 - Host Ollama (AMD GPU on Windows) behind the ollama-guard proxy
+
+### Added
+- Opt-in mode where the node in Docker uses the Ollama installed on the host: `deploy/ollama_guard.py` (allow-listing proxy: chat, generate, embed, show, tags, version, ps only; pull/push/create/delete/blobs/`/v1/*` refused; strict bodies, sampling-only options with caps, fixed upstream, two upstream headers, rate/concurrency/size limits), `deploy/Dockerfile.ollama-guard`, `deploy/compose.host-ollama.yml`, `deploy/peer-node/compose.host-ollama.yml`, `setup.sh --host-ollama`, `setup.ps1 -HostOllama`. `-Amd` on Windows now points to it. `scripts/ollama_models.py --host-ollama` plans for the host's GPU. Tests `scripts/test_ollama_guard.py` (7). Docs: `features/host-ollama.md`, `tutorials/host-ollama-amd.md`.
+
 ## 2026-11-10 - Agent runs read tool calls written as text; compose node file tools
 
 ### Fixed
