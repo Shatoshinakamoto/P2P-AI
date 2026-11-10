@@ -5,11 +5,14 @@
 // still stuck waiting for Ollama after that, the process exits at once without joining it.
 //
 // SECURITY: the signal handler only does a lock-free atomic store (async-signal-safe, CWE-479, CWE-364).
+#include <algorithm>
+#include <chrono>
 #include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <ctime>
 #include <iostream>
+#include <thread>
 #include "p2p.hpp"
 
 static std::atomic<p2p::Node*> g_node{nullptr};
@@ -34,14 +37,30 @@ int main(int argc, char** argv) {
     // Suggest mode only: list, never connect (docs/features/node-discovery.md).
     try {
       p2p::Config cfg = p2p::load_config(cfg_path);
-      if (cfg.discovery != "suggest") { std::cerr << "discovery is off: set \"discovery\": \"suggest\" and \"discovery_directories\" in the config\n"; return 2; }
+      if (cfg.discovery != "suggest" && cfg.discovery != "auto") { std::cerr << "discovery is off: set \"discovery\": \"suggest\" and \"discovery_directories\" in the config\n"; return 2; }
       std::cout << p2p::discover(cfg, (int64_t)std::time(nullptr), p2p::real_fetch(false)).dump(1) << "\n";
       return 0;
     } catch (const std::exception& e) { std::cerr << "config error: " << e.what() << "\n"; return 2; }
   }
   std::unique_ptr<p2p::Node> node;
   try {
-    node.reset(new p2p::Node(p2p::load_config(cfg_path)));
+    p2p::Config cfg = p2p::load_config(cfg_path);
+    if (cfg.discovery == "auto") {
+      // Retry with backoff (5 s doubling to 5 min) until a verified open gateway qualifies; chosen once per start.
+      p2p::Fetch fetch = p2p::real_fetch(false);
+      int wait = 5;
+      for (;;) {
+        p2p::Config resolved;
+        std::string gid, err;
+        double ms = 0;
+        err = p2p::resolve_auto(cfg, (int64_t)std::time(nullptr), fetch, resolved, gid, ms);
+        if (err.empty()) { std::cerr << "discovery auto: gateway " << gid << " (" << (int)ms << " ms)\n"; cfg = resolved; break; }
+        std::cerr << "discovery auto: " << err << "; retrying in " << wait << " s\n";
+        std::this_thread::sleep_for(std::chrono::seconds(wait));
+        wait = std::min(wait * 2, 300);
+      }
+    }
+    node.reset(new p2p::Node(cfg));
   } catch (const std::exception& e) {
     std::cerr << "config error: " << e.what() << "\n";
     return 2;

@@ -467,4 +467,7 @@ Fetch real_fetch(bool allow_private);
 json discover(const Config& cfg, int64_t now, const Fetch& fetch);  // {"gateways": [...], "rejected": {...}}
 // The gateway to use from a ranked list (entries with gateway_id and median_ms), "" for none.
 std::string select_gateway(const std::string& current, const json& ranked);
+// discovery="auto": fills out (a copy of cfg with gateway_url, gateway_id, gateway_public_key_hex) from the fastest verified
+// open-enrollment gateway; returns "" or an error text.
+std::string resolve_auto(const Config& cfg, int64_t now, const Fetch& fetch, Config& out, std::string& chosen_id, double& chosen_ms);
 }  // namespace p2p
