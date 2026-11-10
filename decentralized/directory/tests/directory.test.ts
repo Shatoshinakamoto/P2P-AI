@@ -73,3 +73,20 @@ test("http: rate limit returns 429", async () => {
     assert.deepEqual(codes, [200, 200, 429, 429]);
   } finally { srv.close(); srv.closeAllConnections(); }
 });
+
+test("store: one source cannot hold more than its share of ids; others, refreshes and expiry are unaffected", () => {
+  const s = new Store(100, false, 2);
+  const k3 = new GatewayKey(Buffer.alloc(32, 3));
+  assert.ok(s.publish(signAdvert(k1, body(1)), NOW, "10.0.0.1").ok);
+  assert.ok(s.publish(signAdvert(k2, body(1)), NOW, "10.0.0.1").ok);
+  assert.equal((s.publish(signAdvert(k3, body(1)), NOW, "10.0.0.1") as any).error, "source_limit");
+  assert.ok(s.publish(signAdvert(k1, body(2)), NOW, "10.0.0.1").ok, "refreshing an id it holds is fine");
+  assert.ok(s.publish(signAdvert(k3, body(1)), NOW, "10.0.0.2").ok, "another source is not limited");
+  assert.ok(s.publish(signAdvert(k1, body(3)), NOW, "10.0.0.9").ok, "a refresh from elsewhere does not move the id");
+  assert.equal((s.publish(signAdvert(new GatewayKey(Buffer.alloc(32, 4)), body(1)), NOW, "10.0.0.1") as any).error, "source_limit", "still counted for the first source");
+  // after the records expire the source can publish again
+  assert.ok(s.publish(signAdvert(new GatewayKey(Buffer.alloc(32, 4)), { ...body(1, 1800009000), }), 1800003700, "10.0.0.1").ok);
+  // no source (unknown) and limit 0 mean no limit
+  const u = new Store(100, false, 0);
+  for (let i = 1; i <= 5; i++) assert.ok(u.publish(signAdvert(new GatewayKey(Buffer.alloc(32, 40 + i)), body(1)), NOW, "x").ok);
+});
