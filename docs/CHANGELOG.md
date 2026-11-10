@@ -1,3 +1,15 @@
+## 2026-11-10 - `release.py manifest`: write and sign the toolchain manifest (platform roadmap phase 2/4 follow-up)
+
+### Added
+- `scripts/release.py manifest --version V --prefix P [--key-dir] [--tlog] [--allow-dirty]` (after `publish`, before `sign`): runs `deploy/probe-platform.sh` inside each published sandbox image (no network, read-only root, no capabilities, small limits), keeps the OS family, distro, version and the toolchains, adds the published digest, writes `toolchain-manifest.json` (deterministic bytes) and signs it with cosign (`toolchain-manifest.sigstore.json`). It verifies its own signature with the public key alone.
+- Every value of the probe's output is checked against the gateway's patterns; a strange value, a repeated toolchain or a repeated digest stops the step (nothing is dropped silently).
+- Shared fixture `P2P-AI-Gateways/Go/internal/gateway/testdata/toolchain-manifest.release.json`: `scripts/test_release.py` checks it byte for byte against what `release.py` writes, and the Go gateway tests load it through the signed path.
+- Tests: 8 in `scripts/test_release.py` (entry, hostile probe output, determinism, fixture, signing calls and mounts, refusals) and `TestReleaseManifestFixture`; seven mutations were each caught.
+- Docs: `docs/commands/release.md`, `docs/features/release-process.md`, `docs/features/toolchain-manifests.md`.
+
+### Not done
+- A run with real Docker and a real cosign, and a gateway loading the output (batched PC pass).
+
 ## 2026-11-10 - Signed toolchain manifests: the level "manifest" (platform roadmap phase 2/4 follow-up, gateway side)
 
 ### Added

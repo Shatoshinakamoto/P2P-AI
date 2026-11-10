@@ -551,3 +551,31 @@ func TestManifestStartupFailsClosed(t *testing.T) {
 		t.Fatal("manifest without a key must stop start-up")
 	}
 }
+
+// TestReleaseManifestFixture loads the bytes scripts/release.py writes (scripts/test_release.py
+// checks the same file byte for byte) through the whole signed path, so the writer and the reader
+// of the manifest cannot drift apart.
+func TestReleaseManifestFixture(t *testing.T) {
+	doc, err := os.ReadFile(filepath.Join("testdata", "toolchain-manifest.release.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	m := mustLoadManifest(t, doc)
+	dev := &PlatformCaps{OS: PlatformOS{Family: "linux", Distro: "debian", Version: "12", Arch: "arm64"},
+		Image: &PlatformImage{Name: "p2p-sandbox", Digest: "sha256:" + strings.Repeat("11", 32)},
+		Toolchains: []Toolchain{{Language: "python", Version: "3.13.1", Tools: []string{"pip", "pytest"}},
+			{Language: "c", Runtime: "gcc", Version: "12.2.0", Tools: []string{"make"}}}}
+	if c := m.Check(dev); c.State != manifestMatched || c.Image != "sandbox-dev-core-debian12" || c.Release != "v1.2.3" {
+		t.Fatalf("dev-core entry (the manifest has no arch, so arm64 is not compared): %+v", c)
+	}
+	base := &PlatformCaps{OS: PlatformOS{Family: "linux", Arch: "amd64"},
+		Image:      &PlatformImage{Name: "p2p-sandbox", Digest: "sha256:" + strings.Repeat("22", 32)},
+		Toolchains: []Toolchain{{Language: "python", Version: "3.12.7"}}}
+	if c := m.Check(base); c.State != manifestMatched || c.Image != "sandbox" {
+		t.Fatalf("base entry: %+v", c)
+	}
+	base.Toolchains[0].Tools = []string{"pip"} // the base entry lists no tools
+	if c := m.Check(base); c.State != manifestMismatch {
+		t.Fatalf("a tool the base entry does not list: %+v", c)
+	}
+}

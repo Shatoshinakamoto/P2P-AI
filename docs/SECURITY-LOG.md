@@ -1,3 +1,13 @@
+## 2026-11-10 — `release.py manifest`: the signed list of what the official sandbox images hold
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-345, CWE-20, CWE-78, CWE-347. No CVE.
+- **Severity:** not scored (release tooling; adds no runtime permission).
+- **Affected:** `scripts/release.py`, `scripts/test_release.py`, `docs/commands/release.md`.
+- **What changed:** a new release step reads each published sandbox image's own capability record, checks every value against the gateway's allow-lists, adds the registry digest and signs the result with the release key.
+- **Why it is secure now:** the probe runs with no network, a read-only root, no capabilities and small limits, through an argument list and never a shell (CWE-78, CIS Docker 5.3, 5.10, 5.25); its output is parsed as JSON and a strange value stops the release instead of being dropped, because a signed manifest must say exactly what the image holds (CWE-20, CWE-345); the signing passphrase travels by environment name only (CWE-214); the result is verified with a folder that holds the public key and not the private key (CWE-347).
+- **Accepted risk:** the manifest is only as honest as the build machine that runs the probe and signs; it adds no remote attestation. See `docs/features/toolchain-manifests.md` section 6.
+- **Verification:** `python3 -I scripts/test_release.py` (28 tests, OK); seven mutations each failed a test (distro unchecked, verify mounts the key folder, repeated digest allowed, arch kept, unsorted keys, tools unchecked, network on by default); `go test -race ./internal/gateway -run Manifest`. Not yet run with real Docker and cosign.
+
 ## 2026-11-10 — Signed toolchain manifests: a third check on runner claims
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-345, CWE-347, CWE-327, CWE-636, CWE-732. No CVE.

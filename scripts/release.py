@@ -18,6 +18,11 @@ Purpose
                    (peer node, peer gateway) with that product's Compose folder from the release
                    commit, its images pinned to the published registry digests, and the start
                    commands (docs/features/release-products.md).
+      3c2. manifest (after publish) writes dist/<version>/toolchain-manifest.json: for each sandbox
+                   image, its published digest and the OS and toolchains the image itself reports
+                   (deploy/probe-platform.sh run in the built image, no network), signed with cosign
+                   (toolchain-manifest.sigstore.json). A gateway that pins cosign.pub uses it to
+                   label runners of these images (docs/features/toolchain-manifests.md).
       3d. binaries cross-compiles the Go gateway, federation hub, node and sandbox runner (static,
                    reproducible) for Linux/Windows/macOS on amd64/arm64 into
                    dist/<version>/binaries/, one archive per target.
@@ -43,6 +48,9 @@ Inputs and trust boundaries
     * Tool output (docker, git, cosign, syft) is parsed, never executed.
     * In `products`, published.txt (written by publish) is parsed with an allow-list; the bundled
       files come from the release commit through `git archive`, never from the working tree.
+    * In `manifest`, the probe script's output comes from the image being released: it is parsed
+      as JSON and every value is checked against the same allow-lists the gateway uses before it
+      is signed; anything off stops the step instead of being dropped (CWE-20, CWE-345).
     * In `verify`, dist/<version>/ and SHA256SUMS are untrusted until the signature checks;
       file names in SHA256SUMS are allow-list checked before use (path traversal, CWE-22).
 
@@ -127,6 +135,19 @@ SUMS = "SHA256SUMS"
 # transparency log. Offline (private) signing switches that off and the log upload with it.
 NO_TLOG = ["--use-signing-config=false", "--tlog-upload=false"]
 SUMS_BUNDLE = "SHA256SUMS.sigstore.json"
+# Signed toolchain manifest of the sandbox images (docs/features/toolchain-manifests.md). The names
+# are what the gateway's GATEWAY_TOOLCHAIN_MANIFEST_FILE / _BUNDLE_FILE default to.
+MANIFEST_NAME = "toolchain-manifest.json"
+MANIFEST_BUNDLE = "toolchain-manifest.sigstore.json"
+MANIFEST_IMAGES = ("sandbox", "sandbox-dev-core-debian12", "sandbox-dev-core-ubi9", "sandbox-dev-core-ubuntu2604")
+# The same patterns the gateway applies to capability records and manifests (platform_caps.go);
+# anything that does not match makes `manifest` fail rather than sign a strange value.
+MF_TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
+MF_WORD_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{0,31}$")
+MF_LANG_RE = re.compile(r"^[a-z][a-z0-9+#._-]{0,31}$")
+MF_VERSION_RE = re.compile(r"^[0-9]{1,6}(\.[0-9]{1,6}){0,3}$")
+MF_TOOL_RE = re.compile(r"^[a-z0-9][a-z0-9+._-]{0,31}$")
+MF_OS_FAMILIES = ("linux", "windows", "darwin", "freebsd")
 
 # The two release products (docs/platform-roadmap.md section 2, "Production packaging: two
 # products"; docs/features/release-products.md). Each archive holds these repository paths, taken
@@ -629,6 +650,140 @@ def read_published(out: Path) -> dict[str, str]:
     return found
 
 
+def manifest_entry(name: str, pinned: str, record: object) -> dict:
+    """Distil one manifest entry from an image's own capability record.
+
+    Args:
+        name: release image name (a key of IMAGES).
+        pinned: its registry reference pinned by digest (`repo@sha256:...`, from published.txt).
+        record: the decoded JSON that deploy/probe-platform.sh printed inside the image.
+    Returns:
+        {name, digest, os: {family, distro?, version?}, toolchains: [...]}. The architecture is
+        left out: the digest of a multi-architecture image covers every architecture and the
+        toolchain versions do not depend on it; the gateway's probe confirms the real one.
+    Raises:
+        ReleaseError: any value outside the allow-lists, a repeated toolchain, or a wrong shape.
+    Security: the record is parsed, never executed, and each value is checked against the
+    patterns the gateway uses (CWE-20); a strange value stops the release instead of being
+    dropped, because the manifest is signed and must say exactly what the image holds (CWE-345).
+    """
+    def bad(why: str) -> ReleaseError:
+        return ReleaseError(f"{name}: probe record {why}")
+
+    if not isinstance(record, dict) or record.get("capabilities_version") != 1:
+        raise bad("is not a capability record v1")
+    osr = record.get("os")
+    if not isinstance(osr, dict) or osr.get("family") not in MF_OS_FAMILIES:
+        raise bad("has no valid os.family")
+    out_os = {"family": osr["family"]}
+    for key, pattern in (("distro", MF_WORD_RE), ("version", MF_VERSION_RE)):
+        if key in osr:
+            if not isinstance(osr[key], str) or not pattern.fullmatch(osr[key]):
+                raise bad(f"has an invalid os.{key}")
+            out_os[key] = osr[key]
+    chains = record.get("toolchains", [])
+    if not isinstance(chains, list) or len(chains) > 32:
+        raise bad("has no valid toolchains list")
+    out_chains, seen = [], set()
+    for tc in chains:
+        if not isinstance(tc, dict):
+            raise bad("has a toolchain that is not an object")
+        lang, ver, runtime = tc.get("language"), tc.get("version"), tc.get("runtime")
+        if not (isinstance(lang, str) and MF_LANG_RE.fullmatch(lang) and isinstance(ver, str)
+                and MF_VERSION_RE.fullmatch(ver)):
+            raise bad("has a toolchain with an invalid language or version")
+        if runtime is not None and not (isinstance(runtime, str) and MF_LANG_RE.fullmatch(runtime)):
+            raise bad("has a toolchain with an invalid runtime")
+        tools = tc.get("tools", [])
+        if not isinstance(tools, list) or len(tools) > 16 or not all(
+                isinstance(t, str) and MF_TOOL_RE.fullmatch(t) for t in tools):
+            raise bad("has a toolchain with invalid tools")
+        key = (lang, runtime or "", ver)
+        if key in seen:
+            raise bad(f"lists {lang} {ver} twice")
+        seen.add(key)
+        entry: dict = {"language": lang, "version": ver, "tools": sorted(set(tools))}
+        if runtime:
+            entry["runtime"] = runtime
+        out_chains.append(entry)
+    digest = pinned.rsplit("@", 1)[-1]
+    if not PINNED_RE.fullmatch(pinned) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+        raise ReleaseError(f"{name}: not a digest-pinned reference")
+    out_chains.sort(key=lambda c: (c["language"], c.get("runtime", ""), c["version"]))
+    return {"name": name, "digest": digest, "os": out_os, "toolchains": out_chains}
+
+
+def manifest_bytes(version: str, entries: list[dict]) -> bytes:
+    """The exact bytes that are signed: sorted keys, two-space indent, one trailing newline.
+
+    Deterministic, so the same published images give the same bytes. Two entries with one digest
+    (the same image published under two names) are refused: the gateway refuses them too.
+    """
+    digests = [e["digest"] for e in entries]
+    if not entries or len(set(digests)) != len(digests):
+        raise ReleaseError("the manifest needs at least one image, each with its own digest")
+    doc = {"manifest_version": 1, "release": version, "images": sorted(entries, key=lambda e: e["name"])}
+    return (json.dumps(doc, indent=2, sort_keys=True) + "\n").encode("utf-8")
+
+
+def probe_image(ref: str) -> object:
+    """Run deploy/probe-platform.sh inside a built image and return its decoded JSON.
+
+    Security: the container has no network, a read-only root, no capabilities and small limits;
+    the script is the image's own copy, found at a fixed path; the output is size-bounded here
+    and parsed as JSON only (CWE-78, CWE-400, CIS Docker 5.3, 5.10, 5.25).
+    """
+    out = run(["docker", "run", "--rm", "--network", "none", "--read-only", "--cap-drop", "ALL",
+               "--security-opt", "no-new-privileges", "--pids-limit", "64", "--memory", "256m",
+               "--tmpfs", "/tmp", "--entrypoint", "/bin/sh", ref, "/app/probe-platform.sh"], timeout=300)
+    if len(out) > 65536:
+        raise ReleaseError(f"{ref}: the probe printed more than 64 KiB")
+    try:
+        return json.loads(out)
+    except ValueError:
+        raise ReleaseError(f"{ref}: the probe did not print JSON") from None
+
+
+def cmd_manifest(a: argparse.Namespace) -> None:
+    """Write and sign dist/<version>/toolchain-manifest.json for the published sandbox images."""
+    version, prefix = check_version(a.version), check_prefix(a.prefix)
+    git_state(version, a.allow_dirty)
+    out, kd = dist_dir(version), key_dir(a.key_dir)
+    if not (kd / "cosign.key").is_file():
+        raise ReleaseError(f"no {kd / 'cosign.key'}; run `release.py keygen` first")
+    published = read_published(out)
+    names = [n for n in MANIFEST_IMAGES if n in published]
+    if not names:
+        raise ReleaseError("no sandbox image in published.txt: run `release.py publish` for the sandbox images first")
+    entries = []
+    for name in names:
+        print(f"==> probe {name}")
+        # The local image is the one that was pushed; its digest is the published one.
+        entries.append(manifest_entry(name, published[name], probe_image(image_ref(prefix, name, version))))
+    body = manifest_bytes(version, entries)
+    (out / MANIFEST_NAME).write_bytes(body)
+    env = require_password()
+    args = ["sign-blob", "--yes", "--key", "/keys/cosign.key", "--bundle", f"/out/{MANIFEST_BUNDLE}"]
+    if not a.tlog:
+        args += NO_TLOG
+    tool_run("cosign", args + [f"/out/{MANIFEST_NAME}"], [(kd, "/keys", True), (out, "/out", False)],
+             network=a.tlog, env_names=("COSIGN_PASSWORD",), child_env=env)
+    # SECURITY: check what was just signed with the public key alone, from a folder that does not
+    # hold the private key, the way a gateway operator will (CWE-347).
+    tmp = Path(tempfile.mkdtemp(prefix="p2p-manifest-"))
+    try:
+        shutil.copyfile(kd / "cosign.pub", tmp / "cosign.pub")
+        vargs = ["verify-blob", "--key", "/key/cosign.pub", "--bundle", f"/in/{MANIFEST_BUNDLE}"]
+        if not a.tlog:
+            vargs += ["--insecure-ignore-tlog=true"]
+        tool_run("cosign", vargs + [f"/in/{MANIFEST_NAME}"], [(tmp, "/key", True), (out, "/in", True)], network=a.tlog)
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+    print(f"signed {len(entries)} image(s): {out.name}/{MANIFEST_NAME} + {MANIFEST_BUNDLE}")
+    print("run `release.py sign` next, so SHA256SUMS covers them; gateways pin cosign.pub "
+          "(GATEWAY_TOOLCHAIN_MANIFEST_KEY_FILE)")
+
+
 def product_member_ok(name: str) -> bool:
     """Report whether a repository path may go into a product archive.
 
@@ -922,6 +1077,13 @@ def main(argv: list[str] | None = None) -> int:
     common(pb)
     pb.add_argument("--key-dir", default="~/.p2p-ai-release")
     pb.add_argument("--tlog", action="store_true", help="also record signatures in the public Rekor log")
+    mf = sub.add_parser("manifest", help="write and sign the toolchain manifest of the published sandbox images")
+    mf.add_argument("--version", required=True, help="release version, e.g. v1.0.0 or v1.0.0-rc.1")
+    mf.add_argument("--prefix", default="p2p-ai", help="image name prefix used by build (default p2p-ai)")
+    mf.add_argument("--key-dir", default="~/.p2p-ai-release")
+    mf.add_argument("--tlog", action="store_true", help="also record the signature in the public Rekor log")
+    mf.add_argument("--allow-dirty", action="store_true",
+                    help="TEST RUNS ONLY: allow uncommitted changes and a missing tag")
     pr = sub.add_parser("products", help="write the peer-node and peer-gateway archives (after publish)")
     pr.add_argument("--version", required=True, help="release version, e.g. v1.0.0 or v1.0.0-rc.1")
     pr.add_argument("--products", help=f"comma-separated subset of: {', '.join(PRODUCTS)} (default: all)")
@@ -949,7 +1111,7 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("--tlog", action="store_true", help="require transparency-log entries")
     a = ap.parse_args(argv)
     handlers = {"keygen": cmd_keygen, "build": cmd_build, "package": cmd_package,
-                "publish": cmd_publish, "products": cmd_products, "binaries": cmd_binaries, "scan": cmd_scan, "sign": cmd_sign,
+                "publish": cmd_publish, "manifest": cmd_manifest, "products": cmd_products, "binaries": cmd_binaries, "scan": cmd_scan, "sign": cmd_sign,
                 "verify": cmd_verify}
     try:
         handlers[a.cmd](a)
