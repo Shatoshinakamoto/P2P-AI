@@ -77,6 +77,7 @@ func (j *job) pub() Map {
 type Gateway struct {
 	Cfg             Config
 	audit           auditLog      // admin changes and refused admin requests (admin_observe.go)
+	adminLogAt      atomic.Int64  // last Redis admin-history log line (shared_admin.go)
 	usageHist       *usageHistory // hourly token totals for the admin charts (admin_observe.go)
 	Keys            *KeyStore
 	Reg             *Registry
@@ -344,6 +345,7 @@ func (g *Gateway) UseSharedState(s *SharedState) error {
 	g.ipLimit = NewSharedLimiter(s, "ip", NewRateLimiter(g.Cfg.IPRateRPS, g.Cfg.IPRateBurst, MonoClock, 50000), g.Cfg.IPRateRPS, g.Cfg.IPRateBurst)
 	g.keyLimit = NewSharedLimiter(s, "key", NewRateLimiter(g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst, MonoClock, 50000), g.Cfg.KeyRateRPS, g.Cfg.KeyRateBurst)
 	g.shared = s
+	g.usageHist.collect.Store(true) // flush usage deltas to Redis (shared_admin.go)
 	return nil
 }
 
@@ -481,6 +483,7 @@ func (g *Gateway) Close() {
 	}
 	g.Keys.Save()
 	g.saveAdminHistory()
+	g.flushUsageHistory()
 	if g.shared != nil {
 		_ = g.shared.Close()
 	}
@@ -536,6 +539,7 @@ func (g *Gateway) maintainLoop() {
 			g.Reg.SweepIdle() // idle-TTL unload policy (scheduler.go)
 			g.Keys.Save()
 			g.saveAdminHistory()
+			g.flushUsageHistory()
 		}
 	}
 }

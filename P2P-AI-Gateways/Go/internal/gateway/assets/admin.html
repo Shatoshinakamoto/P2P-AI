@@ -129,7 +129,7 @@
 
 <section data-panel="activity" hidden>
   <h2>Activity</h2>
-  <p class="help">Tokens per hour for the last 7 days, the busiest keys, and the audit trail of admin changes and refused admin requests. Both are kept in memory on this replica and start empty after a restart; the access log is the long-term record.</p>
+  <p class="help">Tokens per hour for the last 7 days, the busiest keys, and the audit trail of admin changes and refused admin requests. Both are kept in memory (on every replica when Redis shared state is on) and start empty after a restart unless a history file is set; the access log is the long-term record.</p>
   <p id="usagesummary" class="muted"></p>
   <div id="usagechart"></div>
   <h3>Busiest keys (7 days)</h3>

@@ -1,3 +1,12 @@
+## 2026-11-10 — Admin audit trail and usage history shared through Redis
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-778, CWE-770, CWE-20. No CVE.
+- **Severity:** not scored.
+- **Affected:** `shared_admin.go`, `admin_observe.go`, `server.go`.
+- **What changed:** with Redis shared state, audit events and hourly usage counters are stored in Redis, so an admin sees changes and refusals made on any replica.
+- **Why it is secure now:** one trail for the deployment (AU-2, AU-6); lists are trimmed and hashes capped by a Lua script, all keys expire (SC-5, AU-4); records read back are size-capped, decoded strictly and clipped; a Redis failure falls back to the local view and never blocks a request.
+- **Verification:** `TestSharedAdminHistory`, `go test -race ./...`.
+
 ## 2026-11-10 — Optional persistent admin audit trail with retention
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-778, CWE-732, CWE-770. No CVE.

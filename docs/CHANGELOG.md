@@ -1,3 +1,8 @@
+## 2026-11-10 - Admin audit trail and usage history shared through Redis
+
+### Added
+- With `GATEWAY_REDIS_URL`, `GET /v1/admin/audit` and `GET /v1/admin/usage/history` cover every replica (`replica_only: false`, events carry `replica`). Bounded, expiring, with a local fallback. Test: `TestSharedAdminHistory`.
+
 ## 2026-11-10 - Audit trail and usage history in the Python, Rust and TypeScript gateways
 
 ### Added

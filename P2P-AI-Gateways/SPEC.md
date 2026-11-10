@@ -116,7 +116,7 @@ model; admin never limited). Listing and every inference route apply the same ch
 | `GET /health` | none | `{"status":"ok","nodes_online":N}` |
 | `GET /admin`, `/admin/app.js`, `/admin/app.css` | none (page asks for key) | operator GUI. **Go gateway:** tabs for overview, cluster map, live jobs, scheduler, node approvals, keys, federation, discovery, tool calls and a config wizard; strict CSP (`default-src 'none'`) and the key kept in page memory only. See `docs/features/gateway-admin-gui.md` |
 | `GET /metrics` | `METRICS_TOKEN` only (not API keys, not the admin key) | Prometheus text format 0.0.4, same metric names and labels in every gateway; 404 when `METRICS_TOKEN` is empty. See docs/features/gateway-metrics.md |
-| `GET /v1/admin/audit` | admin | **All four gateways** (in memory; the Go gateway can persist it and also records federation member events). `{events:[{at, kind: change|denied, method, path, key_id, ip, status}], replica_only}`, newest first, no bodies or secrets |
+| `GET /v1/admin/audit` | admin | **All four gateways** (in memory; the Go gateway can persist it, shares it through Redis and also records federation member events). `{events:[{at, kind: change|denied, method, path, key_id, ip, status}], replica_only}`, newest first, no bodies or secrets |
 | `GET /v1/admin/usage/history` | admin | **All four gateways.** `?hours=1..168` → `{bucket_s:3600, buckets:[{start, tokens, requests}], top_keys:[{key_id, tokens}], replica_only}` |
 | `GET /v1/admin/jobs` | admin | **Go gateway.** Newest 100 jobs (all replicas with `GATEWAY_REDIS_URL`; `replica_only` says which) with `owner_key_id` and `age_s` |
 | `GET /v1/admin/config/schema` | admin | **Go gateway.** Every `GATEWAY_*` setting (type, default, range, help) and the presets |

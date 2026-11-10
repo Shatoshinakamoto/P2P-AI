@@ -164,3 +164,13 @@ On a hub, the trail also records member-initiated events (`member_joined`, `memb
 ## 14. Activity routes in Python, Rust and TypeScript (2026-11-10)
 
 `GET /v1/admin/audit` and `GET /v1/admin/usage/history` now exist in all four gateways with the same JSON (`admin_observe.py`, `admin_observe.ts`, `admin_observe.rs`, `admin_observe.go`), and the shared page has the same Activity tab. The three newer implementations keep the trail and the history in memory only: no persistence, no federation events, no source allow-list, and no `GATEWAY_ADMIN_HISTORY_FILE` (Go only). Recording, bounds and rules are the same: every non-GET admin request and every 401/403 on an admin path, 500 changes and 200 refusals, 168 hourly buckets, no bodies or secrets. Tests: Python `test_admin_audit_and_usage_history`, TypeScript "admin audit trail and usage history", Rust `admin_audit_and_usage_history`.
+
+## 15. Shared history with Redis (2026-11-10)
+
+With `GATEWAY_REDIS_URL` the Go gateway keeps the audit trail and the usage history in Redis too, so every replica's Activity tab shows the whole deployment (`replica_only: false`; each event also carries the `replica` gateway id).
+
+- **Audit:** three Redis lists (`<prefix>:audit:change`, `:denied`, `:fed`), newest first, trimmed to 500, 200 and 200 entries and expiring after `GATEWAY_ADMIN_HISTORY_DAYS`. Events are pushed off the request path; a Redis error never fails a request.
+- **Usage:** each replica adds its new hourly counts to a Redis hash per hour (`<prefix>:usagehist:<hour>`) on the maintenance tick and at shutdown, so the chart can lag by one tick. A Lua script keeps at most 64 key fields per hour plus `other`. Hashes expire after 8 days.
+- **Fallback:** if Redis cannot answer, the page shows this replica's local view (`replica_only: true`) and one log line a minute says so. The local rings and `GATEWAY_ADMIN_HISTORY_FILE` keep working next to Redis.
+- Everything read back is decoded strictly, size-capped and clipped; unknown event kinds are dropped.
+- Test: `TestSharedAdminHistory`. The Python, Rust and TypeScript gateways have no shared state, so nothing changes there.
