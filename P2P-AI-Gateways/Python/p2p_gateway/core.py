@@ -214,6 +214,7 @@ class KeyStore:
         self.by_hash: Dict[str, str] = {}
         self.usage: Dict[str, Dict[str, Dict[str, int]]] = {}  # id -> month -> counters
         self.dirty = False
+        self.hist = None  # UsageHistory for the admin charts (admin_observe.py), set by the server
         self._add(ApiKey("admin-root", "root", "admin", sha256_hex(admin_key), min_trust=default_min_trust))
         self._load()
 
@@ -257,6 +258,8 @@ class KeyStore:
         return self.keys.get(kid) if kid else None
 
     def record(self, kid: str, prompt: int, completion: int) -> None:
+        if self.hist is not None:
+            self.hist.add(kid, prompt + completion)
         with self._lock:
             m = self.usage.setdefault(kid, {}).setdefault(month_key(), {"prompt_tokens": 0, "completion_tokens": 0, "requests": 0})
             m["prompt_tokens"] += prompt

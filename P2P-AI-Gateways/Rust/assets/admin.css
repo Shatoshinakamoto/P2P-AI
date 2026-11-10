@@ -40,6 +40,7 @@ svg .apex{stroke:var(--accent);stroke-width:2}
 svg .node-on{fill:var(--ok)}
 svg .node-off{fill:var(--bad)}
 svg .node-busy{fill:var(--warn)}
+svg .chartbar{fill:var(--accent)}
 svg .link{stroke:var(--line);stroke-dasharray:4 3}
 .legend span{margin-right:12px}
 @media (max-width:700px){.grid{grid-template-columns:1fr}}

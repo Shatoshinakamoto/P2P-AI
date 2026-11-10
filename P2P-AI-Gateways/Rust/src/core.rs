@@ -409,6 +409,8 @@ pub struct KeyStore {
     state_file: String,
     /// GATEWAY_DEFAULT_MIN_TRUST: root admin key, new keys without min_trust, and keys saved before trust levels.
     default_min_trust: Trust,
+    /// Hourly usage for the admin charts (admin_observe.rs).
+    pub hist: crate::admin_observe::UsageHistory,
 }
 
 pub fn valid_name(s: &str) -> bool {
@@ -435,6 +437,7 @@ impl KeyStore {
             default_cap,
             state_file: state_file.to_string(),
             default_min_trust,
+            hist: Default::default(),
         };
         {
             let mut g = lock(&ks.inner);
@@ -543,6 +546,7 @@ impl KeyStore {
     }
 
     pub fn record(&self, id: &str, p: i64, c: i64) {
+        self.hist.add(id, p + c);
         let mut g = lock(&self.inner);
         let u = g
             .usage

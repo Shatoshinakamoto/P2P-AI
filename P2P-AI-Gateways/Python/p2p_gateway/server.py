@@ -25,6 +25,7 @@ from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
 import aiohttp
 from aiohttp import web
 
+from .admin_observe import AuditLog, UsageHistory
 from .api_routes import ApiRoutesMixin, completion_body, finish_reason, model_not_found
 from .config import Config
 from .logsetup import ID_RE, new_request_id
@@ -207,6 +208,9 @@ class Gateway(ApiRoutesMixin):
             cfg = dataclasses.replace(cfg, model_catalog=catalog, model_vram_gb={**catalog.sizes(), **cfg.model_vram_gb})
         self.cfg = cfg
         self.keys = KeyStore(cfg.admin_key, cfg.default_monthly_tokens, cfg.state_file, cfg.default_min_trust)
+        self.audit = AuditLog()  # admin changes and refusals (admin_observe.py)
+        self.usage_hist = UsageHistory()
+        self.keys.hist = self.usage_hist
         self.registry = Registry(cfg.clusters, cfg.heartbeat_timeout_sec)
         self.registry.model_catalog = catalog
         self.ip_limit = RateLimiter(cfg.ip_rate_rps, cfg.ip_rate_burst)
@@ -247,6 +251,8 @@ class Gateway(ApiRoutesMixin):
         r.add_get("/v1/admin/keys", self.key_list)
         r.add_delete("/v1/admin/keys/{id}", self.key_delete)
         r.add_get("/v1/admin/usage", self.admin_usage)
+        r.add_get("/v1/admin/audit", self.admin_audit)
+        r.add_get("/v1/admin/usage/history", self.admin_usage_history)
         r.add_post("/v1/admin/nodes/{id}/trust", self.node_set_trust)
         r.add_get("/v1/admin/models/catalog", self.model_catalog_get)
         r.add_get("/v1/usage", self.usage)
@@ -361,6 +367,7 @@ class Gateway(ApiRoutesMixin):
             resp = self.error(request, ApiError(500, "internal error", "internal"))
         if not resp.prepared:
             self.harden(resp)
+        self.audit.record(request.method, request.path, ip, request.get("p2p_key_id", ""), resp.status)
         # Streaming handlers return only after the stream ends, so the duration includes the whole response.
         # SECURITY: the route label is a fixed class, never the raw path (CWE-400).
         self.metrics.observe_request(classify_route(request.path), resp.status, time.monotonic() - t0)
@@ -518,6 +525,22 @@ class Gateway(ApiRoutesMixin):
             "clusters": r.tiers_status(), "distributed": r.distributed_status(), "nodes": nodes,
             "limits": {"max_body_bytes": c.max_body_bytes, "max_output_tokens": c.max_output_tokens, "key_rate_rps": c.key_rate_rps, "ip_rate_rps": c.ip_rate_rps,
                        "default_monthly_tokens": c.default_monthly_tokens, "max_concurrent_per_key": c.max_concurrent_per_key}})
+
+    async def admin_audit(self, request):
+        """GET /v1/admin/audit: newest-first admin changes and refused admin requests (admin_observe.py)."""
+        self.auth(request, admin=True)
+        return web.json_response({"events": self.audit.view(300), "replica_only": True})
+
+    async def admin_usage_history(self, request):
+        """GET /v1/admin/usage/history?hours=1..168: hourly token and request totals and the top keys."""
+        self.auth(request, admin=True)
+        raw = request.query.get("hours", "")
+        hours = 168
+        if raw:
+            if not raw.isdigit() or not 1 <= int(raw) <= 168:
+                raise ApiError(400, "hours must be 1..168", "invalid_request")
+            hours = int(raw)
+        return web.json_response(self.usage_hist.view(hours))
 
     async def rebalance(self, request):
         self.auth(request, admin=True)

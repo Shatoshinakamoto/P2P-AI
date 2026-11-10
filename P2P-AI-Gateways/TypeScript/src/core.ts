@@ -130,6 +130,8 @@ interface Usage { prompt_tokens: number; completion_tokens: number; requests: nu
 export class KeyStore {
   keys = new Map<string, ApiKey>(); byHash = new Map<string, string>();
   usage: Record<string, Record<string, Usage>> = {}; dirty = false;
+  /** Hourly usage for the admin charts (admin_observe.ts); set by the server. */
+  hist: { add(id: string, tokens: number): void } | null = null;
   /** defaultMinTrust: GATEWAY_DEFAULT_MIN_TRUST, used for the root admin key, new keys without min_trust and stored
    * keys written before trust levels existed. */
   constructor(adminKey: string, private defaultCap: number, private stateFile = "", private defaultMinTrust: Trust = "trusted") {
@@ -163,6 +165,7 @@ export class KeyStore {
     return id ? this.keys.get(id) : undefined;
   }
   record(id: string, p: number, c: number): void {
+    this.hist?.add(id, p + c);
     const m = ((this.usage[id] ??= {})[monthKey()] ??= { prompt_tokens: 0, completion_tokens: 0, requests: 0 });
     m.prompt_tokens += p; m.completion_tokens += c; m.requests += 1; this.dirty = true;
   }

@@ -208,6 +208,27 @@ class E2E(unittest.IsolatedAsyncioTestCase):
                 if f.exists():
                     self.assertEqual(mine, f.read_bytes(), f"{other}/assets/{name} differs from Python/assets/{name}")
 
+    async def test_admin_audit_and_usage_history(self):
+        # Same behaviour as the Go gateway (TestAdminAuditAndUsageHistory): changes and refusals are recorded without
+        # bodies or secrets, usage lands in the hourly history, and non-admins cannot read either.
+        await self.add_node("n1", "gpu", 24)
+        user = await self.user_key()
+        self.assertEqual((await self.client.post("/v1/admin/rebalance", headers=self.H())).status, 200)
+        self.assertEqual((await self.client.get("/v1/admin/keys", headers=self.H("wrong-key-0123456789"))).status, 401)
+        self.assertEqual((await self.client.get("/v1/admin/keys", headers=self.H(user))).status, 403)
+        r = await self.client.post("/v1/chat/completions", headers=self.H(user), json={"model": "m", "messages": [{"role": "user", "content": "hi"}]})
+        self.assertEqual(r.status, 200)
+        a = await self.client.get("/v1/admin/audit", headers=self.H())
+        self.assertEqual(a.status, 200)
+        text = await a.text()
+        kinds = [e["kind"] for e in json.loads(text)["events"]]
+        self.assertEqual(kinds.count("denied"), 2); self.assertGreaterEqual(kinds.count("change"), 2)
+        self.assertNotIn(ADMIN, text); self.assertNotIn(user, text)
+        h = await (await self.client.get("/v1/admin/usage/history?hours=24", headers=self.H())).json()
+        self.assertEqual(len(h["buckets"]), 24); self.assertGreaterEqual(h["buckets"][-1]["requests"], 1); self.assertTrue(h["top_keys"])
+        self.assertEqual((await self.client.get("/v1/admin/usage/history?hours=0", headers=self.H())).status, 400)
+        self.assertEqual((await self.client.get("/v1/admin/audit", headers=self.H(user))).status, 403)
+
     async def test_unknown_route_answers_not_found(self):
         # Same code as the Go, TypeScript and Rust gateways (conformance case errors.unknown-v1-route).
         r = await self.client.get("/v1/no-such-route", headers=self.H())
