@@ -213,6 +213,7 @@ def run(uk):
     if not check("Autopilot mission started", s == 202 and mid, (s, raw[:300])):
         return
     approved, end, last = [], time.time() + AP_TIMEOUT, ""
+    seen = {}  # approval id -> first time the harness saw it waiting
     m = {}
     peak, drops = 0, []  # tasks_done must never go down (finished work is not lost or redone)
     while time.time() < end:
@@ -230,7 +231,14 @@ def run(uk):
         if m.get("waiting_approval") and m.get("run_id"):
             s, raw = call("GET", f"/v1/agents/runs/{m['run_id']}/approvals", uk)
             pend = (js(raw).get("data") or [None])[0]
-            if pend and AUTO_APPROVE:
+            if pend:
+                seen.setdefault(pend.get("id"), time.time())
+            if pend and AUTO_APPROVE and m.get("auto_approve") and time.time() - seen[pend.get("id")] < 90:
+                # The gateway's own Auto-approve owns this mission: the harness does NOT approve, otherwise it wins the
+                # race and the run never shows that the gateway approved anything (the e8 PC run had 0 auto_approved).
+                # After 90 s the harness steps in as a fallback, and the auto_approved check below then fails.
+                pass
+            elif pend and AUTO_APPROVE:
                 args = pend.get("arguments") or {}
                 print(f"  AUTO-APPROVE (test harness only): {pend.get('tool')} {args.get('path', '')}", flush=True)
                 s, raw = call("POST", f"/v1/agents/runs/{m['run_id']}/approvals", uk,
@@ -253,9 +261,19 @@ def run(uk):
     check("dossier: the agent run, its tool calls and tokens are recorded", len(d.get("agent_runs") or []) >= 1 and (d.get("tool_calls") or 0) >= 1 and (d.get("tokens") or 0) > 0, d.get("tool_calls"))
     check("at least one change waited for approval and was decided", len(approved) + (m.get("auto_approved") or 0) >= 1 or not AUTO_APPROVE,
           {"harness": approved, "auto_approved": m.get("auto_approved")})
+    if AUTO_APPROVE and m.get("auto_approve"):
+        # Evidence that the GATEWAY approved (counter and audit events), not the harness fallback.
+        evs = (js(call("GET", f"/v1/missions/{mid}/events", uk)[1]).get("data") or [])
+        n_ev = sum(1 for e in evs if isinstance(e, dict) and e.get("type") == "auto_approved")
+        check("gateway Auto-approve approved the changes (auto_approved counter and events)", (m.get("auto_approved") or 0) >= 1 and n_ev >= 1,
+              {"auto_approved": m.get("auto_approved"), "events": n_ev, "harness": len(approved)})
     for rid in d.get("agent_runs") or []:
         save(f"agent-run-{rid}.json", js(call("GET", f"/v1/agents/runs/{rid}", uk)[1]))
-        save(f"agent-run-{rid}-events.txt", call("GET", f"/v1/agents/runs/{rid}/events", uk)[1].decode("utf-8", "replace"))
+        evtxt = call("GET", f"/v1/agents/runs/{rid}/events", uk)[1].decode("utf-8", "replace")
+        save(f"agent-run-{rid}-events.txt", evtxt)
+        # INFO only: whether the model used text-written tool calls (fallback parser) or got finish-guard reminders.
+        # Neither is required: a model with native tool calls never needs the fallback.
+        print(f"INFO run {rid}: tool.text_calls={evtxt.count('tool.text_calls')} run.nudged={evtxt.count('run.nudged')}", flush=True)
     s, out = tool(uk, pid, "run_tests", {"framework": "unittest"})
     check("independent re-run: the test passes now", s == 200 and (out.get("structured") or {}).get("exit_code") == 0, (s, (out.get("structured") or {}).get("stderr")))
     s, out = tool(uk, pid, "read_file", {"path": "calc.py"})
