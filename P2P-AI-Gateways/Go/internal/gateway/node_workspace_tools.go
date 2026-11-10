@@ -58,6 +58,7 @@ import (
 	"net/http"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -396,7 +397,8 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 // outcome. via names the agent run that made the call ("" for a client's direct call).
 //
 // SECURITY: the log line carries key, project, tool, outcome and duration only, never the
-// arguments or the result (NIST AU-3, CWE-532).
+// arguments or the result (NIST AU-3, CWE-532). A tool error adds a short reason built from the
+// numbers and enums of the result (toolFailReason), never from its output text.
 func (g *Gateway) execWorkspaceTool(c *toolCall, via string) (Map, *apiErr) {
 	run := toolRunners[c.tool.Kind]
 	if run == nil {
@@ -414,7 +416,15 @@ func (g *Gateway) execWorkspaceTool(c *toolCall, via string) (Map, *apiErr) {
 		log.Printf("workspace tools: key %s ran %s on project %s%s: refused (%s) after %d ms", c.keyID, c.tool.Name, c.pr.ID, via, e.code, ms)
 	case res["is_error"] == true:
 		g.tstats.record(c.tool.Name, "tool_error", via, ms)
-		log.Printf("workspace tools: key %s ran %s on project %s%s: tool error in %d ms", c.keyID, c.tool.Name, c.pr.ID, via, ms)
+		// A command or test that ran and exited non-zero is an ordinary failing result (the seeded
+		// bug of a mission is expected to fail its test); a command that could not start, was not
+		// found, timed out or was killed is a real tool error. The two read differently in the log.
+		reason, infra := toolFailReason(res)
+		kind := "failing result"
+		if infra {
+			kind = "TOOL ERROR"
+		}
+		log.Printf("workspace tools: key %s ran %s on project %s%s: %s (%s) in %d ms", c.keyID, c.tool.Name, c.pr.ID, via, kind, reason, ms)
 	default:
 		g.tstats.record(c.tool.Name, "ok", via, ms)
 		log.Printf("workspace tools: key %s ran %s on project %s%s: ok in %d ms", c.keyID, c.tool.Name, c.pr.ID, via, ms)
@@ -625,4 +635,36 @@ func toolResultView(res Map, cp *projectSync, c *toolCall) (Map, *apiErr) {
 		return nil, newErr(502, "the node sent an invalid tool result", "node_error")
 	}
 	return out, nil
+}
+
+// toolFailReason says in a few words why a sandbox tool call counted as an error and whether the
+// cause is the toolkit itself (infra true: the command could not start, was not found or not
+// executable, timed out or was killed) or only a failing result (tests failed, exit code n). It
+// reads only the numbers and fixed fields of the result, so a model-written or self-reported
+// string cannot reach the log (CWE-117, CWE-532).
+func toolFailReason(res Map) (string, bool) {
+	st, _ := res["structured"].(Map)
+	if st == nil {
+		return "no detail", true
+	}
+	if _, has := st["start_error"]; has {
+		return "command could not start", true
+	}
+	if st["timed_out"] == true {
+		return "timed out", true
+	}
+	if sig, has := st["signal"]; has && sig != nil && sig != "" {
+		return "killed by a signal", true
+	}
+	code := toInt(st["exit_code"])
+	switch code {
+	case 127:
+		return "exit 127: command not found in the sandbox image", true
+	case 126:
+		return "exit 126: command not executable", true
+	}
+	if t, _ := st["tests"].(Map); t != nil {
+		return "tests failed: " + strconv.Itoa(toInt(t["passed"])) + " passed, " + strconv.Itoa(toInt(t["failed"])) + " failed, exit " + strconv.Itoa(code), false
+	}
+	return "exit " + strconv.Itoa(code), false
 }
