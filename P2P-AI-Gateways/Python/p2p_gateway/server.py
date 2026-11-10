@@ -237,6 +237,7 @@ class Gateway(ApiRoutesMixin):
         r.add_get("/metrics", self.serve_metrics)
         r.add_get("/admin", self.admin_page)
         r.add_get("/admin/app.js", self.admin_js)
+        r.add_get("/admin/app.css", self.admin_css)
         r.add_post("/v1/nodes/register", self.node_register)
         r.add_post("/v1/nodes/heartbeat", self.node_heartbeat)
         r.add_delete("/v1/nodes/{id}", self.node_delete)
@@ -447,12 +448,24 @@ class Gateway(ApiRoutesMixin):
         return web.Response(text=body, headers={"Content-Type": "text/plain; version=0.0.4; charset=utf-8",
                                                 "Cache-Control": "no-store"})
 
+    # SECURITY: strict page headers, the same as the Go gateway: no inline script or style, no framing, no referrer,
+    # no caching (CWE-79, CWE-1021, ASVS V14.4). The assets hold no data; the page asks for the admin key.
+    ADMIN_PAGE_HEADERS = {
+        "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+        "X-Frame-Options": "DENY", "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Resource-Policy": "same-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()", "Cache-Control": "no-store"}
+
+    def _admin_asset(self, name, ctype):
+        return web.Response(body=(ASSETS / name).read_bytes(), headers={**self.ADMIN_PAGE_HEADERS, "Content-Type": ctype})
+
     async def admin_page(self, request):
-        return web.Response(body=(ASSETS / "admin.html").read_bytes(), content_type="text/html", headers={
-            "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'"})
+        return self._admin_asset("admin.html", "text/html; charset=utf-8")
 
     async def admin_js(self, request):
-        return web.Response(body=(ASSETS / "admin.js").read_bytes(), content_type="application/javascript")
+        return self._admin_asset("admin.js", "text/javascript; charset=utf-8")
+
+    async def admin_css(self, request):
+        return self._admin_asset("admin.css", "text/css; charset=utf-8")
 
     async def version(self, request):
         self.auth(request)

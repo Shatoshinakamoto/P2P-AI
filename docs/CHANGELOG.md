@@ -1,3 +1,9 @@
+## 2026-11-10 - Shared admin page for the Python, Rust and TypeScript gateways
+
+### Changed
+- The three gateways serve one page (overview, cluster map, nodes and trust, API keys, model catalog) with a separate `/admin/app.css`, the Go gateway's strict page headers and the key in page memory only (it was `sessionStorage`). The old inline `<style>` was blocked by the old CSP.
+- Tests: page headers and no-inline-code checks in all three; a Python test keeps the three asset copies equal.
+
 ## 2026-11-10 - Real-run smoke for the gateway toolkits
 
 ### Added
