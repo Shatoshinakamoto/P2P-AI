@@ -5,6 +5,7 @@ import logging
 import os
 import signal
 import sys
+import time
 
 from .config import VERSION, ConfigError, load
 
@@ -31,13 +32,26 @@ def main(argv=None):
         return 2
     if a.discover:
         # Suggest mode only: list, never connect (docs/features/node-discovery.md).
-        if cfg["discovery"] != "suggest":
+        if cfg["discovery"] not in ("suggest", "auto"):
             print('discovery is off: set "discovery": "suggest" and "discovery_directories" in the config', file=sys.stderr)
             return 2
         from . import discovery
         ranked, rejected = discovery.discover(cfg)
         print(json.dumps({"gateways": ranked, "rejected": rejected}, indent=1))
         return 0
+    if cfg["discovery"] == "auto":
+        # Retry with backoff (5 s doubling to 5 min) until a verified open gateway qualifies; chosen once per start.
+        from . import discovery
+        wait = 5.0
+        while True:
+            try:
+                cfg, pick = discovery.resolve_auto(cfg)
+                logging.info("discovery auto: gateway %s (%.0f ms)", pick["gateway_id"], pick["median_ms"])
+                break
+            except discovery.AutoError as e:
+                logging.warning("discovery auto: %s; retrying in %.0f s", e, wait)
+                time.sleep(wait)
+                wait = min(wait * 2, 300.0)
     from .keyfile import KeyFileError
     from .node import Node
     try:

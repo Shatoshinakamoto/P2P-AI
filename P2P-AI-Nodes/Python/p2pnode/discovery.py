@@ -51,12 +51,12 @@ class DiscoveryConfigError(ValueError):
 
 
 def validate_config(cfg):
-    """Raises DiscoveryConfigError for a bad discovery setting. SECURITY: "auto" is refused until it exists (CWE-1188)."""
+    """Raises DiscoveryConfigError for a bad discovery setting. """
     mode = cfg.get("discovery", "off")
     if mode == "off":
         return
-    if mode != "suggest":
-        raise DiscoveryConfigError("discovery must be off or suggest")
+    if mode not in ("suggest", "auto"):
+        raise DiscoveryConfigError("discovery must be off, suggest or auto")
     dirs = cfg.get("discovery_directories", [])
     if not isinstance(dirs, list) or not 1 <= len(dirs) <= MAX_DIRS:
         raise DiscoveryConfigError("discovery_directories must list 1-%d https URLs" % MAX_DIRS)
@@ -384,7 +384,7 @@ def discover(cfg, now=time.time, allow_private=False, ctx=None):
     """Fetches, verifies, filters and probes; returns (ranked entries best first, rejected reasons).
     Never connects to a gateway for work. Reasons never contain record text."""
     rejected = {}
-    if cfg.get("discovery", "off") != "suggest":
+    if cfg.get("discovery", "off") not in ("suggest", "auto"):
         return [], {"discovery": "off"}
     best = {}
     for d in cfg["discovery_directories"]:
@@ -441,3 +441,30 @@ def select_gateway(current_id, ranked):
             return best
         return e
     return best
+
+
+class AutoError(Exception):
+    pass
+
+
+def resolve_auto(cfg, now=time.time, allow_private=False, ctx=None):
+    """Turns discovery="auto" into a connectable config: keeps only verified gateways whose enrollment is "open" (the only
+    mode that takes a node without a token), picks the lowest measured latency and fills gateway_url, gateway_id and
+    gateway_public_key_hex from that advert. Returns (new cfg, chosen entry). The node never gets a token for a discovered
+    gateway, so it joins at the public trust level only.
+    SECURITY: only entries that passed every advert and probe check qualify (CWE-345); the attach URL is https by the advert
+    rules (CWE-319); nothing is chosen when no gateway qualifies (fail closed)."""
+    if cfg.get("discovery") != "auto":
+        raise AutoError("discovery is not auto")
+    ranked, _ = discover(cfg, now, allow_private, ctx)
+    pick = select_gateway("", [e for e in ranked if e["enrollment"] == "open"])
+    if pick is None:
+        raise AutoError("no open gateway found")
+    gid, key = pick.get("node_gateway_id"), pick.get("node_public_key")
+    if not isinstance(gid, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", gid) or not isinstance(key, str) or not re.fullmatch(r"[0-9a-f]{64}", key):
+        raise AutoError("advertised gateway identity is malformed")
+    out = dict(cfg)
+    out["gateway_url"] = pick["attach"].rstrip("/")
+    out["gateway_id"] = gid
+    out["gateway_public_key_hex"] = key
+    return out, pick
