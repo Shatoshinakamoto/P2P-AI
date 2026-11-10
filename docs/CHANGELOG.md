@@ -1,3 +1,8 @@
+## 2026-11-10 - Experimental page in the web app (slice X5)
+
+### Added
+- `P2P-AI-Web/TypeScript`: page `/app/experimental` and the allow-listed proxy `/api/experimental/*` for Auto Improve toggles, missions, status log, stats and proposals (needs a gateway with `GATEWAY_AUTO_IMPROVE` and per-user gateway keys). See [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md) section 3a.
+
 ## 2026-11-10 - Experimental Auto Improve missions (slice X3, ADR-022)
 
 ### Added
