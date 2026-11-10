@@ -209,10 +209,28 @@ type runRequest struct {
 	// Set by resolveRunInputs: the references sent in the signed command and their total size.
 	refs       []syncRef
 	inputBytes int64
+	// inputOwner is the pseudo-owner whose records the grant covers: the caller's key id for the
+	// caller's own files, "project:<id>" for the files of one project. All inputs of a run share
+	// one owner, because a run has one grant (set by resolveRunInputs).
+	inputOwner string
+	// inputProject is the project the inputs come from ("" for the caller's own files), and
+	// inputPaths the project path of each ref, in order, for the answer.
+	inputProject string
+	inputPaths   []string
 }
 
-// runInput is one {name, file_id} entry of a request's inputs.
-type runInput struct{ name, fileID string }
+// runInput is one entry of a request's inputs: {name, file_id} (a record of the caller) or
+// {name?, project_id, path} (a file of a project the caller can read). projectID is "" for the
+// first kind.
+type runInput struct{ name, fileID, projectID, path string }
+
+// btoi is 1 for true and 0 for false.
+func btoi(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
+}
 
 func badRun(msg string) *apiErr { return newErr(400, msg, "invalid_request") }
 
@@ -329,20 +347,44 @@ func parseRunRequest(b Map) (*runRequest, *apiErr) {
 		}
 		for _, x := range inputs {
 			f, isMap := x.(Map)
-			if !isMap || len(f) != 2 {
-				return nil, badRun("inputs[] must be {name, file_id}")
+			if !isMap {
+				return nil, badRun("inputs[] must be {name, file_id} or {name, project_id, path}")
 			}
-			name, _ := f["name"].(string)
+			in := runInput{}
+			name, hasName := f["name"].(string)
+			if pid, isProject := f["project_id"]; isProject {
+				// A file of a project: allowed keys are exactly project_id, path and (optionally) name.
+				var ok bool
+				in.projectID, ok = pid.(string)
+				in.path, _ = f["path"].(string)
+				if _, hasFile := f["file_id"]; hasFile || !ok || !runFileIDRe.MatchString(in.projectID) ||
+					len(f) != 2+btoi(hasName) || in.path == "" || len(in.path) > maxWorkspacePathBytes {
+					return nil, badRun("inputs[] of a project must be {project_id, path} and optionally name")
+				}
+				if !hasName {
+					name = in.path // the file keeps its project path inside the job
+				}
+			} else {
+				if len(f) != 2 || !hasName {
+					return nil, badRun("inputs[] must be {name, file_id} or {name, project_id, path}")
+				}
+				in.fileID, _ = f["file_id"].(string)
+				if !runFileIDRe.MatchString(in.fileID) {
+					return nil, badRun("inputs[].file_id must be 32 lowercase hex characters")
+				}
+			}
 			clean, good := cleanRunPath(name)
 			if !good || clean == "" || seen[clean] {
 				return nil, badRun("inputs[].name is invalid or repeats a file or input")
 			}
 			seen[clean] = true
-			id, _ := f["file_id"].(string)
-			if !runFileIDRe.MatchString(id) {
-				return nil, badRun("inputs[].file_id must be 32 lowercase hex characters")
+			in.name = clean
+			// SECURITY: one grant covers one owner's records, so a run takes all its inputs from the
+			// caller's own files or all from one project, never a mix (CWE-639, NIST AC-4).
+			if len(out.inputs) > 0 && (in.projectID != out.inputs[0].projectID || (in.projectID == "") != (out.inputs[0].projectID == "")) {
+				return nil, badRun("inputs must all be your own files, or all files of one project")
 			}
-			out.inputs = append(out.inputs, runInput{name: clean, fileID: id})
+			out.inputs = append(out.inputs, in)
 		}
 		out.nFiles += len(out.inputs)
 	}
@@ -400,8 +442,32 @@ func (g *Gateway) resolveRunInputs(key *APIKey, rr *runRequest) *apiErr {
 		return newErr(400, "inputs need the gateway's file store, which is not configured", "invalid_request")
 	}
 	refs := make([]any, 0, len(rr.inputs))
+	rr.inputOwner = key.ID
+	var proj *Project
+	if rr.inputs[0].projectID != "" {
+		// SECURITY: a project the caller cannot read is "not found", like an unknown one (OWASP API1,
+		// CWE-639, CWE-204). Reading the project's files for a job needs at least the viewer role.
+		if g.projects == nil {
+			return newErr(400, "project inputs need the gateway's workspaces, which are not configured", "invalid_request")
+		}
+		p, role, err := g.projects.Get(key.ID, rr.inputs[0].projectID)
+		if err != nil || p == nil || !roleAtLeast(role, roleViewer) {
+			return newErr(404, "inputs[0] was not found", "not_found")
+		}
+		proj, rr.inputOwner, rr.inputProject = p, p.recordOwner(), p.ID
+	}
 	for i, in := range rr.inputs {
-		_, rec, err := g.AttachmentStore.ContentPath(key.ID, in.fileID)
+		fileID := in.fileID
+		if proj != nil {
+			// The record id comes from the project's manifest (the current version), never from the client.
+			entry := proj.Files[in.path]
+			if entry == nil {
+				return newErr(404, fmt.Sprintf("inputs[%d] was not found", i), "not_found")
+			}
+			fileID = entry.FileID
+			rr.inputPaths = append(rr.inputPaths, in.path)
+		}
+		_, rec, err := g.AttachmentStore.ContentPath(rr.inputOwner, fileID)
 		switch {
 		case errors.Is(err, ErrAttachmentNotReady):
 			return newErr(409, fmt.Sprintf("inputs[%d] is not available (quarantined, rejected or not scanned yet)", i), "conflict")
@@ -633,7 +699,7 @@ func (g *Gateway) runs(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 		ttl := time.Duration(rr.wallS+runResultMarginS) * time.Second
 		g.attach.wsync.mu.Lock()
 		peerID, name, cid, ch, e = g.attach.startRun(rr, rr.body, runOrigin(key), need, func(pid string) {
-			tok, h := g.attach.grantFilesLocked(pid, key.ID, rr.refs, ttl)
+			tok, h := g.attach.grantFilesLocked(pid, rr.inputOwner, rr.refs, ttl)
 			rr.body["input_grant"], grantHash = tok, h
 		})
 		g.attach.wsync.mu.Unlock()
@@ -661,8 +727,12 @@ func (g *Gateway) runs(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 			if len(rr.refs) > 0 {
 				// From the gateway's own records (what was signed), not from the peer.
 				in := make([]any, 0, len(rr.refs))
-				for _, ref := range rr.refs {
-					in = append(in, Map{"name": ref.Path, "file_id": ref.FileID, "sha256": ref.SHA256, "bytes": ref.Bytes})
+				for i, ref := range rr.refs {
+					entry := Map{"name": ref.Path, "file_id": ref.FileID, "sha256": ref.SHA256, "bytes": ref.Bytes}
+					if rr.inputProject != "" && i < len(rr.inputPaths) {
+						entry["project_id"], entry["path"] = rr.inputProject, rr.inputPaths[i]
+					}
+					in = append(in, entry)
 				}
 				out["inputs"] = in
 			}

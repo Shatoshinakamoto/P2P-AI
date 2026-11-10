@@ -318,7 +318,7 @@ func inputsRecord(maxFilesBytes float64) Map {
 func TestParseRunRequestInputs(t *testing.T) {
 	id := strings.Repeat("a", 32)
 	rr, e := parseRunRequest(sandboxRunBody(Map{"inputs": []any{Map{"name": "data/in.csv", "file_id": id}}}))
-	if e != nil || len(rr.inputs) != 1 || rr.inputs[0] != (runInput{"data/in.csv", id}) || rr.nFiles != 1 {
+	if e != nil || len(rr.inputs) != 1 || rr.inputs[0] != (runInput{name: "data/in.csv", fileID: id}) || rr.nFiles != 1 {
 		t.Fatalf("valid inputs: %v %+v", e, rr)
 	}
 	// The client never supplies size or digest; nothing reaches the body before resolveRunInputs.
@@ -826,4 +826,140 @@ func TestRunsTrustLevels(t *testing.T) {
 	pub := trustKey(t, ae.env, "public")
 	eq(t, ae.call("POST", "/v1/runs", pub, sandboxRunBody(nil)).status, 200, "public key, public peer")
 	eq(t, len(f.runJobs()), 3, "run_jobs at the end")
+}
+
+// TestParseRunRequestProjectInputs: the {project_id, path} form of inputs is checked against an
+// allow-list; one run takes its inputs from the caller's own files or from one project, never a mix.
+func TestParseRunRequestProjectInputs(t *testing.T) {
+	pid, other, fid := strings.Repeat("b", 32), strings.Repeat("c", 32), strings.Repeat("a", 32)
+	one := func(m Map) *apiErr {
+		_, e := parseRunRequest(sandboxRunBody(Map{"inputs": []any{m}}))
+		return e
+	}
+	// Valid: the name defaults to the project path, or is given.
+	rr, e := parseRunRequest(sandboxRunBody(Map{"inputs": []any{Map{"project_id": pid, "path": "src/a.txt"}, Map{"project_id": pid, "path": "b.txt", "name": "data/b.txt"}}}))
+	if e != nil || len(rr.inputs) != 2 || rr.inputs[0] != (runInput{name: "src/a.txt", projectID: pid, path: "src/a.txt"}) ||
+		rr.inputs[1] != (runInput{name: "data/b.txt", projectID: pid, path: "b.txt"}) || rr.nFiles != 2 {
+		t.Fatalf("valid project inputs: %v %+v", e, rr)
+	}
+	bad := map[string]Map{
+		"file_id and project_id": {"project_id": pid, "path": "a", "file_id": fid},
+		"extra key":              {"project_id": pid, "path": "a", "size": 1},
+		"no path":                {"project_id": pid},
+		"empty path":             {"project_id": pid, "path": ""},
+		"path too long":          {"project_id": pid, "path": strings.Repeat("a", maxWorkspacePathBytes+1)},
+		"path not a string":      {"project_id": pid, "path": 7},
+		"project id not hex":     {"project_id": "../x", "path": "a"},
+		"project id not string":  {"project_id": 7, "path": "a"},
+		"name invalid":           {"project_id": pid, "path": "a", "name": "../up"},
+		"default name invalid":   {"project_id": pid, "path": "../up"},
+		"no name for own file":   {"file_id": fid},
+	}
+	for what, m := range bad {
+		if e := one(m); e == nil || e.status != 400 {
+			t.Fatalf("%s accepted: %v", what, e)
+		}
+	}
+	// No mixing of kinds or projects, and no repeated name.
+	for what, list := range map[string][]any{
+		"own then project": {Map{"name": "x", "file_id": fid}, Map{"project_id": pid, "path": "a"}},
+		"project then own": {Map{"project_id": pid, "path": "a"}, Map{"name": "x", "file_id": fid}},
+		"two projects":     {Map{"project_id": pid, "path": "a"}, Map{"project_id": other, "path": "b"}},
+		"repeated name":    {Map{"project_id": pid, "path": "a"}, Map{"project_id": pid, "path": "b", "name": "a"}},
+	} {
+		if _, e := parseRunRequest(sandboxRunBody(Map{"inputs": list})); e == nil || e.status != 400 {
+			t.Fatalf("%s accepted: %v", what, e)
+		}
+	}
+}
+
+// TestRunsInputsFromProject: a member who can read a project runs a job on its files. The grant
+// covers the project's records and the listed ids only; outsiders, unknown projects and paths are
+// the same 404; a project record id is not usable as a caller's own file id.
+func TestRunsInputsFromProject(t *testing.T) {
+	ae := setupAttach(t, func(c *Config) {
+		c.Exec, c.MaxBodyBytes, c.AttachmentDir = "all", 64<<10, t.TempDir()
+		c.KeyRateRPS, c.KeyRateBurst = 1000, 1000
+		c.RunProbe = "off"
+	})
+	f := newFakeNode(t, ae)
+	f.attach(enroll)
+	f.run()
+	defer f.shutdown()
+	f.sendCapsWith(Map{"sandbox": inputsRecord(8 << 20), "mode": "PUBLIC"})
+	owner, _ := projectKey(t, ae.env)
+	viewer, viewerID := projectKey(t, ae.env)
+	outsider, _ := projectKey(t, ae.env)
+	pid := newProject(t, ae.env, owner, "Run inputs")
+	mustStatus(t, ae.call("PATCH", "/v1/projects/"+pid, owner, Map{"members": Map{viewerID: "viewer"}}), 200, "member")
+	content := []byte("print('hello from the project')\n")
+	up := simpleUpload(t, ae.env, owner, "main.py", content)
+	mustStatus(t, commitTo(ae.env, owner, pid, 0, Map{"path": "src/main.py", "file_id": up}), 200, "commit")
+	secret := simpleUpload(t, ae.env, owner, "secret.txt", []byte("owner's own file\n"))
+	sum := sha256.Sum256(content)
+
+	var mu sync.Mutex
+	var gotRef Map
+	var dl, dlOwn, dlOther int
+	var data []byte
+	f.setRunJob(func(b Map) Map {
+		refs, _ := b["inputs"].([]any)
+		g, _ := b["input_grant"].(string)
+		mu.Lock()
+		defer mu.Unlock()
+		if len(refs) == 1 {
+			gotRef, _ = refs[0].(Map)
+			rid, _ := gotRef["file_id"].(string)
+			dl, data = f.get("/v1/node/files/"+rid, f.token, g)
+			// The same grant does not open the owner's own upload or any other id (403, not in the grant).
+			dlOwn, _ = f.get("/v1/node/files/"+secret, f.token, g)
+			dlOther, _ = f.get("/v1/node/files/"+strings.Repeat("d", 32), f.token, g)
+		}
+		return evidenceFor(b, nil, "")
+	})
+	run := func(key string, inputs ...any) resp {
+		return ae.call("POST", "/v1/runs", key, sandboxRunBody(Map{"inputs": inputs}))
+	}
+
+	// The owner runs on a project file; so does a viewer (reading is enough).
+	for who, key := range map[string]string{"owner": owner, "viewer": viewer} {
+		r := run(key, Map{"project_id": pid, "path": "src/main.py"})
+		eq(t, r.status, 200, who+": "+r.text)
+		mu.Lock()
+		want := Map{"path": "src/main.py", "sha256": hex.EncodeToString(sum[:]), "bytes": float64(len(content))}
+		if gotRef["path"] != want["path"] || gotRef["sha256"] != want["sha256"] || gotRef["bytes"] != want["bytes"] {
+			t.Fatalf("%s: signed ref %v", who, gotRef)
+		}
+		if dl != 200 || string(data) != string(content) || dlOwn != 403 || dlOther != 403 {
+			t.Fatalf("%s: node downloads: project file %d, owner's own upload %d, other id %d", who, dl, dlOwn, dlOther)
+		}
+		mu.Unlock()
+		l, _ := r.json["inputs"].([]any)
+		if len(l) != 1 || l[0].(Map)["project_id"] != pid || l[0].(Map)["path"] != "src/main.py" || l[0].(Map)["name"] != "src/main.py" {
+			t.Fatalf("%s: answer inputs %v", who, r.json["inputs"])
+		}
+	}
+	// A different name inside the job.
+	r := run(owner, Map{"project_id": pid, "path": "src/main.py", "name": "app/run.py"})
+	eq(t, r.status, 200, r.text)
+	if l, _ := r.json["inputs"].([]any); len(l) != 1 || l[0].(Map)["name"] != "app/run.py" || l[0].(Map)["path"] != "src/main.py" {
+		t.Fatalf("renamed input: %v", r.json["inputs"])
+	}
+	// Outsider, unknown project and unknown path are the same 404, and no job reaches the node.
+	jobs := len(f.runJobs())
+	for what, rr := range map[string]resp{
+		"outsider":                   run(outsider, Map{"project_id": pid, "path": "src/main.py"}),
+		"unknown project":            run(owner, Map{"project_id": strings.Repeat("e", 32), "path": "src/main.py"}),
+		"unknown path":               run(owner, Map{"project_id": pid, "path": "src/none.py"}),
+		"project record as own file": run(owner, Map{"name": "x", "file_id": gotRef["file_id"]}),
+	} {
+		if rr.status != 404 || strings.Contains(rr.text, pid) {
+			t.Fatalf("%s: %d %s", what, rr.status, rr.text)
+		}
+	}
+	if len(f.runJobs()) != jobs {
+		t.Fatal("a refused request reached the node")
+	}
+	// A mixed request is refused before anything is looked up.
+	eq(t, run(owner, Map{"project_id": pid, "path": "src/main.py"}, Map{"name": "y", "file_id": secret}).status, 400, "mixed")
 }
