@@ -360,3 +360,21 @@ func TestAutopilotReadsParsedTests(t *testing.T) {
 		t.Fatalf("failure text: %q", txt)
 	}
 }
+
+func TestAutopilotPlanSeesAcceptedIdeas(t *testing.T) {
+	x := apSetup(t)
+	x.answerChecks(func() bool { return true })
+	var prompt string
+	s := x.gw.missions
+	s.ask = func(_ context.Context, _ *APIKey, _ Trust, _ string, msgs []Map) (string, int, *apiErr) {
+		prompt = msgs[1]["content"].(string)
+		return `{"tasks":[{"title":"Work on it"}]}`, 10, nil
+	}
+	s.mu.Lock()
+	s.f.Props[x.pid] = []*proposal{{ID: "prp_1", Title: "Add a CLI quick start", State: propAccepted}, {ID: "prp_2", Title: "Dismissed idea", State: propDismissed}}
+	s.mu.Unlock()
+	runCycleNow(t, x.env, x.start(t))
+	if !strings.Contains(prompt, "Add a CLI quick start") || strings.Contains(prompt, "Dismissed idea") {
+		t.Fatalf("plan prompt: %q", prompt)
+	}
+}

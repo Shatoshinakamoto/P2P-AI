@@ -492,6 +492,13 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		}
 	}
 	failText := failureText(results)
+	// Ideas the owner accepted in Auto Improve guide the plan (titles only, cleaned, marked as data).
+	var ideas []string
+	for _, p := range s.f.Props[m.ProjectID] {
+		if p.State == propAccepted && len(ideas) < 10 {
+			ideas = append(ideas, cleanText(p.Title, 120))
+		}
+	}
 	goal, model := m.Goal, m.Model
 	files := make([]string, 0, len(pr.Files))
 	for p := range pr.Files {
@@ -510,6 +517,9 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 				break
 			}
 			b.WriteString("- " + p + "\n")
+		}
+		if len(ideas) > 0 {
+			b.WriteString("\nIdeas the owner accepted (use only where they help the goal):\n- " + strings.Join(ideas, "\n- ") + "\n")
 		}
 		b.WriteString("\nFailed acceptance checks:\n" + failText)
 		text, tk, e := s.ask(ctx, key, need, model, []Map{{"role": "system", "content": planSystem}, {"role": "user", "content": b.String()}})
