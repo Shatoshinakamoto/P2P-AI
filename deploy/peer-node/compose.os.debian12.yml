@@ -1,0 +1,63 @@
+# deploy/peer-node/compose.os.debian12.yml -- optional override: one more node + sandbox runner pair, on Debian 12.
+#
+# Purpose: the "multi-OS dev environment" of docs/release-variants.md. One peer host offers code
+# jobs on several operating systems at once: each OS is its own pair of containers, here
+# `p2p-node-debian12` and `sandbox-debian12`. The pair copies every setting of compose.yml's `p2p-node` and
+# `sandbox` (Compose `extends`) and changes only what must differ: the node's name, the node's
+# identity volume, the runner's image and the socket volume that joins the two. Every pair shares
+# this host's one Ollama (`ollama` in compose.yml) and the same gateway, token and models.
+# Used by `setup.sh --sandbox <os>,<os>,...` / `setup.ps1 -Sandbox` (they list this file in
+# COMPOSE_FILE), or by hand: COMPOSE_FILE=compose.yml:compose.os.debian12.yml and
+# COMPOSE_PROFILES=sandbox in .env. The gateway routes a run to this pair when the run's
+# `requirements.distro` names this OS (docs/features/peer-capabilities.md).
+#
+# Security: the pair keeps every restriction of the two services it extends (non-root, all
+# capabilities dropped, no privilege escalation, read-only root, memory and process limits; the
+# runner with no network at all and its own UID). The node has its own identity key in
+# `node_data_debian12`, so the gateway sees a separate node and approves it separately (CWE-345,
+# NIST AC-3), and this runner's socket is reachable only by this node (CWE-668). One more OS is
+# one more runner: the same attack surface per OS as a single sandbox (docs/release-variants.md
+# section 4), and nothing here starts unless this file is listed in COMPOSE_FILE.
+# Every setting: docs/configuration/peer-node-compose.md.
+services:
+  p2p-node-debian12:
+    extends:
+      file: compose.yml
+      service: p2p-node
+    # Only with the sandbox profile (setup.sh sets COMPOSE_PROFILES=sandbox): a pair without its
+    # runner would be a second plain chat node, which nobody asked for.
+    profiles: [sandbox]
+    environment:
+      # Its own name, so the operator can tell the pairs apart: P2P_NODE_NAME_DEBIAN12 (setup.sh writes
+      # it), else the shared name plus "-debian12".
+      P2P_NODE_NAME: ${P2P_NODE_NAME_DEBIAN12:-${P2P_NODE_NAME}-debian12}
+      # This node always has a runner next to it: a pair without one makes no sense.
+      P2P_NODE_SANDBOX_SOCKET: /run/p2p-sandbox/sandbox.sock
+    depends_on:
+      sandbox-debian12:
+        condition: service_healthy
+    volumes:
+      # SECURITY: its own identity key, never the first node's (one identity per node).
+      - node_data_debian12:/data
+      # Its own runner's socket, read-only (connect, not create or remove).
+      - sandbox_sock_debian12:/run/p2p-sandbox:ro
+
+  sandbox-debian12:
+    extends:
+      file: compose.yml
+      service: sandbox
+    # The Debian 12 dev-core runner image (docs/features/dev-images.md); P2P_SANDBOX_IMAGE_DEBIAN12 uses a
+    # prebuilt one instead (pin it by digest).
+    image: ${P2P_SANDBOX_IMAGE_DEBIAN12:-p2p-ai/sandbox:dev-core-debian12}
+    build:
+      dockerfile: deploy/Dockerfile.sandbox.dev-core-debian12
+    volumes:
+      - sandbox_sock_debian12:/run/p2p-sandbox
+
+volumes:
+  node_data_debian12:
+  # This pair's socket directory: tmpfs (the socket never touches disk), owned by the runner
+  # (10002), searchable by the node's group (10001), nobody else (mode 0750), as in compose.yml.
+  sandbox_sock_debian12:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10002,gid=10001,mode=0750" }

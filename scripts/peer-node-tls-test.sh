@@ -9,13 +9,18 @@
 # deploy/smoke.py runs against the gateway API over https (approval, limits, chat, auth checks).
 # It is the one-machine stage of docs/testing/two-host-tls-test-plan.md.
 #
-# Synopsis: scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG] [--sandbox]
+# Synopsis: scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG] [--sandbox] [--multi-os]
 #   --no-build   use the existing images p2p-ai/gateway:go, p2p-ai/node:<lang>, p2p-ai/node:dev
 #   --keep       leave both Compose projects and the temp dir running for inspection
 #   --lang LANG  node implementation (default go)
 #   --sandbox    also run the peer's sandbox runner (setup.sh --sandbox base, Go node only) with
 #                GATEWAY_EXEC=all, and the smoke's sandbox run and probe checks over https
 #                (with --no-build it needs the image p2p-ai/sandbox:dev too)
+#   --multi-os   instead of the smoke: setup.sh --sandbox with all three dev-core OSes (three node +
+#                runner pairs, one shared Ollama) and GATEWAY_EXEC=all; checks that every pair runs,
+#                every runner has only loopback, and the gateway lists three attached nodes with
+#                three different peer ids and the names <name>-debian12|ubi9|ubuntu2604
+#                (with --no-build it needs the images p2p-ai/sandbox:dev-core-<os> too)
 # Needs: Linux Docker Engine with Compose v2, openssl, curl. Runs as a user that may use Docker.
 # Exit: 0 all checks passed, 1 a check failed, 2 usage, 3 missing tool.
 #
@@ -32,14 +37,15 @@ export LC_ALL=C
 umask 077
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-build=1 keep=0 lang=go sandbox=0
+build=1 keep=0 lang=go sandbox=0 multi=0
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --no-build) build=0; shift ;;
         --keep) keep=1; shift ;;
         --lang) [ "$#" -ge 2 ] || exit 2; lang="$2"; shift 2 ;;
         --sandbox) sandbox=1; shift ;;
-        -h | --help) sed -n '2,25p' "$0"; exit 0 ;;
+        --multi-os) multi=1; sandbox=1; shift ;;
+        -h | --help) sed -n '2,31p' "$0"; exit 0 ;;
         *) echo "unknown option $1" >&2; exit 2 ;;
     esac
 done
@@ -88,6 +94,11 @@ if [ "$build" -eq 1 ]; then
     docker build -q -f "$repo/deploy/Dockerfile.node" -t p2p-ai/node:dev "$repo" >/dev/null
     if [ "$sandbox" -eq 1 ]; then
         docker build -q -f "$repo/deploy/Dockerfile.sandbox" -t p2p-ai/sandbox:dev "$repo" >/dev/null
+    fi
+    if [ "$multi" -eq 1 ]; then
+        for os in debian12 ubi9 ubuntu2604; do
+            docker build -q -f "$repo/deploy/Dockerfile.sandbox.dev-core-$os" -t "p2p-ai/sandbox:dev-core-$os" "$repo" >/dev/null
+        done
     fi
 fi
 
@@ -161,13 +172,42 @@ expect_exit 1 "setup refuses the token as an argument" \
     "$pn_dir/setup.sh" "${common[@]}" --pubkey "$pubkey" --token "$enroll"
 sandbox_args=()
 [ "$sandbox" -eq 1 ] && sandbox_args=(--sandbox base --sandbox-image p2p-ai/sandbox:dev)
+[ "$multi" -eq 1 ] && sandbox_args=(--sandbox "dev-core-debian12,dev-core-ubi9,dev-core-ubuntu2604")
 expect_exit 0 "setup.sh sets up and starts the peer node" \
     "$pn_dir/setup.sh" "${common[@]}" --pubkey "$pubkey" --pin "$pin" "${sandbox_args[@]}"
 [ "$(stat -c %a "$pn_dir/secrets")" = "700" ] && pass "secrets/ is owner-only" || fail "secrets/ mode"
 grep -q "$enroll" "$pn_dir/.env" && fail "token leaked into .env" || pass "token is not in .env"
 (cd "$pn_dir" && docker compose ps --format '{{.Service}} {{.State}}') | grep -q '^p2p-node running' &&
     pass "p2p-node is running" || fail "p2p-node not running"
-if [ "$sandbox" -eq 1 ]; then
+if [ "$multi" -eq 1 ]; then
+    for svc in p2p-node sandbox p2p-node-ubi9 sandbox-ubi9 p2p-node-ubuntu2604 sandbox-ubuntu2604; do
+        (cd "$pn_dir" && docker compose ps --format '{{.Service}} {{.State}}') | grep -q "^$svc running" &&
+            pass "multi-OS: $svc is running" || fail "multi-OS: $svc is not running"
+    done
+    for svc in sandbox sandbox-ubi9 sandbox-ubuntu2604; do
+        nets="$(cd "$pn_dir" && docker compose exec -T "$svc" python3 -c "import os; print(' '.join(sorted(os.listdir('/sys/class/net'))))" 2>/dev/null | tr -d '\r')"
+        [ "$nets" = "lo" ] && pass "multi-OS: $svc has only loopback" || fail "multi-OS: $svc sees network interfaces: $nets"
+    done
+    # Every pair attaches as its own node: three names, three peer ids (one identity key each).
+    attached=""
+    for _ in $(seq 1 40); do
+        attached="$(curl -sS --fail --cacert "$work/ca.pem" -H "Authorization: Bearer $admin_key" \
+            "https://$host_ip:$api_port/v1/admin/nodes/attached" 2>/dev/null || true)"
+        [ "$(printf '%s' "$attached" | grep -o '"node_name"' | wc -l)" -ge 3 ] && break
+        sleep 1
+    done
+    printf '%s' "$attached" | python3 -I -c '
+import json, sys
+d = json.load(sys.stdin)
+nodes = d.get("data", d.get("nodes", d)) if isinstance(d, dict) else d
+names = sorted(n["node_name"].rsplit("-", 1)[0] for n in nodes)
+ids = {n.get("peer_id") for n in nodes}
+want = ["tls-test-node-debian12", "tls-test-node-ubi9", "tls-test-node-ubuntu2604"]
+sys.exit(0 if names == want and len(ids) == 3 and None not in ids else 1)' &&
+        pass "multi-OS: the gateway lists three nodes, three names, three peer ids" ||
+        fail "multi-OS: attached nodes are not the expected three: $attached"
+fi
+if [ "$sandbox" -eq 1 ] && [ "$multi" -eq 0 ]; then
     (cd "$pn_dir" && docker compose ps --format '{{.Service}} {{.State}}') | grep -q '^sandbox running' &&
         pass "the sandbox runner is running" || fail "the sandbox runner is not running"
     # SECURITY: the runner must have no network interface but loopback (NIST SC-7).
@@ -175,6 +215,7 @@ if [ "$sandbox" -eq 1 ]; then
     [ "$nets" = "lo" ] && pass "the sandbox runner has only loopback" || fail "the sandbox runner sees network interfaces: $nets"
 fi
 
+if [ "$multi" -eq 0 ]; then
 echo "== smoke over https (approval on)"
 # smoke.py uses Python's default TLS context, which honours SSL_CERT_FILE: the test CA, verified.
 if docker run --rm --network host --read-only --cap-drop ALL --security-opt no-new-privileges:true \
@@ -187,6 +228,7 @@ else
     fail "smoke.py over https"
 fi
 sed 's/^/    /' "$work/smoke.log"
+fi
 
 echo "== wrong token is refused"
 (cd "$pn_dir" && docker compose stop p2p-node >/dev/null 2>&1)
