@@ -145,6 +145,10 @@ services:
       # 503 no_capacity. 4 GiB fits the mock's 1b model. Real stacks report the Ollama host's memory
       # (docker-compose.yml and deploy/peer-node: P2P_OLLAMA_MEM_GB).
       P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-4}
+      # Workspace file tools (read_file, write_file, ...) on the node: off unless set. Go node image only:
+      # P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node (docs/features/node-workspace-tools.md). Autopilot and
+      # agent runs need it; without it read_file fails with tools_unsupported while sandbox tools still work.
+      P2P_NODE_MCP_NODE_PATH: ${P2P_NODE_MCP_NODE_PATH:-}
     # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5). No CPU cap, as in docker-compose.yml.
     mem_limit: 512m
     memswap_limit: 512m

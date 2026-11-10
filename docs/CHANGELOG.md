@@ -1,3 +1,9 @@
+## 2026-11-10 - Agent runs read tool calls written as text; compose node file tools
+
+### Fixed
+- PC run e7 (qwen2.5-coder:7b): every agent run ended after one model call. The model wrote its tool call as JSON text, not as native `tool_calls`. Agent runs now read such calls (plain JSON, fenced, `<tool_call>` or `{"function":...}` shapes) for the run's allowed tools only and put them through the same checks, approvals and budgets (`agent_runs_texttools.go`, event `tool.text_calls`).
+- `deploy/compose.yml` passes `P2P_NODE_MCP_NODE_PATH` to the node. Without it the node runs no workspace file tools, so `read_file` failed with `tools_unsupported` while sandbox `run_tests` worked. The Autopilot e2e sets it to `/usr/local/bin/node`.
+
 ## 2026-11-10 - Autopilot assist model (Ollama cloud), check reuse, write detection fix
 
 ### Added
