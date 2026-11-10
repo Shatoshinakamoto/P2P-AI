@@ -137,6 +137,8 @@ type mission struct {
 	AssistCalls   int           `json:"assist_calls,omitempty"`
 	lastWrote     int           // files the last agent run wrote (memory only)
 	noEditRun     bool          // the run just followed wrote nothing (memory only)
+	AutoApprove   bool          `json:"auto_approve,omitempty"` // EXPERIMENTAL: approve every write/exec call of its runs without a person
+	AutoApproved  int           `json:"auto_approved,omitempty"`
 	inflight      bool          // a cycle is running now (memory only)
 	cancelFunc    context.CancelFunc
 }
@@ -196,13 +198,15 @@ type missionStore struct {
 	byID map[string]*mission
 	ask  missionAsk
 	// Seams of Autopilot that tests replace (missions_autopilot.go).
-	follow   func(k *APIKey, id string) (*agentRun, error)
-	startRun func(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string)
-	ctx      context.Context
-	cancel   context.CancelFunc
-	wg       sync.WaitGroup
-	closed   bool
-	saveFail bool
+	follow func(k *APIKey, id string) (*agentRun, error)
+	// autoApprove approves the pending write or exec call of an agent run (EXPERIMENTAL Auto-approve). Tests replace it.
+	autoApprove func(runID string) (tool, path string, ok bool)
+	startRun    func(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string)
+	ctx         context.Context
+	cancel      context.CancelFunc
+	wg          sync.WaitGroup
+	closed      bool
+	saveFail    bool
 }
 
 // initMissions opens the store when GATEWAY_AUTO_IMPROVE is on (called by New).
@@ -217,6 +221,17 @@ func (g *Gateway) initMissions() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &missionStore{g: g, path: filepath.Join(dir, "missions.json"), byID: map[string]*mission{}, ctx: ctx, cancel: cancel}
 	s.ask = g.askMissionModel
+	s.autoApprove = func(runID string) (string, string, bool) {
+		p := g.agents.pendingApproval(runID)
+		if p == nil {
+			return "", "", false
+		}
+		if _, err := g.agents.decide(runID, p.ID, approvalApproved, p.ArgsSHA); err != nil {
+			return "", "", false
+		}
+		path, _ := p.Args["path"].(string)
+		return p.Tool, path, true
+	}
 	s.follow = func(k *APIKey, id string) (*agentRun, error) {
 		if g.agents == nil {
 			return nil, errAgentNotFound
@@ -561,6 +576,10 @@ func (g *Gateway) missionGate(m *mission) string {
 	if m.AssistModel != "" && (!key.MayUse(m.AssistModel) || !s.g.assistAllowed(m.AssistModel)) {
 		// SECURITY: the operator removed the assist model from the allow-list or the key lost it: stop (NIST AC-3).
 		return "assist_model_not_allowed"
+	}
+	if m.AutoApprove && !s.g.Cfg.AutopilotAutoApprove {
+		// SECURITY: the operator withdrew Auto-approve: stop instead of carrying on unreviewed (NIST AC-3).
+		return "auto_approve_not_allowed"
 	}
 	if m.Kind == missionAutopilot {
 		// SECURITY: code runs only while the operator's policy still lets this key run code and

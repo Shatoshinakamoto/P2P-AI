@@ -511,6 +511,19 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	if m.RunID != "" {
 		run, err := s.follow(key, m.RunID)
 		if err == nil && !run.terminal() {
+			if run.Pending != nil && m.AutoApprove {
+				// EXPERIMENTAL Auto-approve: the gateway approves the call the owner chose not to review. The mission gate
+				// re-checked the operator switch this cycle. SECURITY: audit record per call (NIST AU-2, AU-3).
+				if tool, path, ok := s.autoApprove(m.RunID); ok {
+					s.mu.Lock()
+					m.AutoApproved++
+					s.eventLocked(m, "auto_approved", "auto-approved "+cleanText(tool, 40)+" "+cleanText(path, 160))
+					m.NextAt = time.Now().Unix() + 2
+					s.mu.Unlock()
+					log.Printf("missions: %s auto-approved %s on run %s (key %s)", m.ID, cleanText(tool, 40), m.RunID, m.KeyID)
+					return
+				}
+			}
 			s.mu.Lock()
 			waiting := run.Pending != nil
 			if waiting != m.Waiting {
@@ -946,6 +959,9 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 		return nil, e.code
 	}
 	f := escalationFactor(level)
+	if m.AutoApprove {
+		f *= 2 // Auto-approve: no person waits per call, so a run may make more tool calls and steps (caps below still hold)
+	}
 	model := workModel(m, level)
 	user := "GOAL: " + m.Goal + "\n\nYOUR TASK: " + title + "\n" + detail + "\n\nDATA (failed acceptance checks, copied output):\n" + failText
 	user, _ = capUTF8(user, g.promptBudgetFor(model).userBytes) // keeps the prompt inside the model context budget

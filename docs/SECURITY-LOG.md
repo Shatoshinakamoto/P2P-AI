@@ -1,3 +1,12 @@
+## 2026-11-10 — Autopilot Auto-approve (accepted risk, experimental)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; OWASP LLM06 (excessive agency) considered
+- **Severity:** n/a (off by default)
+- **Affected:** Go gateway missions, `deploy/compose.yml`, `deploy/smoke_autopilot.py`, web Autopilot form
+- **What changed:** an operator switch plus a per-mission owner choice let the gateway approve an Autopilot mission's write and exec calls without a person.
+- **Why it is secure now:** two explicit opt-ins (operator, owner), default off; re-checked every cycle; every approval logged with tool and path (NIST AU-2, AU-3); caps, kill switch, re-authorisation, roles and sandbox unchanged. Accepted risk: no human review of changes for such missions.
+- **Verification:** `go test ./internal/gateway -race` (TestAutopilotAutoApprove), web tsc/eslint/vitest.
+
 ## 2026-11-10 — Autopilot assist model allow-list (accepted risk, experimental)
 - **Type:** accepted risk / hardening
 - **CVE / CWE / advisory:** none; CWE-359 (exposure of private information) considered
