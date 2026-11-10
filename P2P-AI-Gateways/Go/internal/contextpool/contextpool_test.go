@@ -450,3 +450,29 @@ func TestStorePermissionsAndRemove(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestFindDefsImports(t *testing.T) {
+	var got []string
+	for _, d := range FindDefs("a.go", []byte("package a\n\nimport \"fmt\"\nimport (\n\t\"os\"\n\tx \"net/http\"\n)\nvar s = \"nope\"\nfunc F() {}\n")) {
+		got = append(got, d.Kind+":"+d.Name)
+	}
+	if strings.Join(got, ",") != "import:fmt,import:os,import:net/http,func:F" {
+		t.Fatalf("go: %v", got)
+	}
+	got = nil
+	for _, d := range FindDefs("a.ts", []byte("import a from 'x'\nimport 'side'\nconst b = require(\"y\")\n")) {
+		got = append(got, d.Name)
+	}
+	if strings.Join(got, ",") != "x,side,y" {
+		t.Fatalf("ts: %v", got)
+	}
+	// Bounded: thousands of imports and definitions never exceed their limits (CWE-770).
+	big := strings.Repeat("import \"m\"\nfunc F() {}\n", 3000)
+	n := map[string]int{}
+	for _, d := range FindDefs("a.go", []byte(big)) {
+		n[d.Kind]++
+	}
+	if n["import"] != MaxImportsPerFile || n["func"] != MaxDefsPerFile {
+		t.Fatalf("limits: %v", n)
+	}
+}

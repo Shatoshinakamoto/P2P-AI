@@ -103,3 +103,43 @@ func TestOrchestrationOffByDefault(t *testing.T) {
 		t.Fatal("a switched-off toolkit is listed")
 	}
 }
+
+// context_imports lists a file's imports; context_symbols with kind import finds the importers;
+// the outline keeps to definitions.
+func TestContextImports(t *testing.T) {
+	ae := agentEnv(t, func(c *Config) { poolOn(c) })
+	newToolNode(t, ae, toolCaps(false))
+	owner, viewer, pid := copiedProject(t, ae)
+	src := "package pkg\n\nimport \"fmt\"\n\nimport (\n\t\"os\"\n\tlog \"log/slog\"\n)\n\nvar s = \"not/an/import\"\n\nfunc Run() { fmt.Println(os.Args, log.Default()) }\n"
+	py := "import json\nfrom a.b import c\n\ndef f():\n    pass\n"
+	mustStatus(t, commitTo(ae.env, owner, pid, 1,
+		Map{"path": "pkg/run.go", "file_id": simpleUpload(t, ae.env, owner, "run.go", []byte(src))},
+		Map{"path": "tool.py", "file_id": simpleUpload(t, ae.env, owner, "tool.py", []byte(py))}), 200, "commit")
+	buildPool(t, ae.env, owner, pid)
+	call := func(tool string, args Map) resp {
+		return ae.call("POST", "/v1/projects/"+pid+"/workspace/tools/"+tool, viewer, Map{"arguments": args})
+	}
+	r := mustStatus(t, call("context_imports", Map{"path": "pkg/run.go"}), 200, "imports")
+	for _, want := range []string{`"fmt"`, `"os"`, `"log/slog"`} {
+		if !strings.Contains(r.text, want) {
+			t.Errorf("missing %s: %s", want, r.text)
+		}
+	}
+	if strings.Contains(r.text, "not/an/import") {
+		t.Errorf("a string outside an import block was listed: %s", r.text)
+	}
+	if r := mustStatus(t, call("context_imports", Map{"path": "tool.py"}), 200, "py"); !strings.Contains(r.text, `"a.b"`) || !strings.Contains(r.text, `"json"`) {
+		t.Errorf("python imports: %s", r.text)
+	}
+	if r := call("context_symbols", Map{"name": "log/slog", "kind": "import"}); !strings.Contains(r.text, "pkg/run.go") {
+		t.Errorf("importers: %s", r.text)
+	}
+	if r := mustStatus(t, call("context_outline", Map{"path": "pkg/run.go"}), 200, "outline"); strings.Contains(r.text, `"import"`) || !strings.Contains(r.text, "Run") {
+		t.Errorf("outline: %s", r.text)
+	}
+	for _, a := range []Map{{}, {"path": "nope.go"}, {"path": "pkg"}} {
+		if r := call("context_imports", a); !strings.Contains(r.text, "invalid_argument") && !strings.Contains(r.text, "not_found") && r.status < 400 {
+			t.Errorf("%v accepted: %s", a, r.text)
+		}
+	}
+}
