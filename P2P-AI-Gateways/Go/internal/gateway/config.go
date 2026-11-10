@@ -178,6 +178,12 @@ type Config struct {
 	// sandbox record (probe.go). While on, runs with requirements go only to runners whose probe
 	// confirmed them; "off" matches the self-reported record instead.
 	RunProbe string
+	// ToolchainManifestFile, ToolchainManifestBundleFile and ToolchainManifestKeyFile
+	// (GATEWAY_TOOLCHAIN_MANIFEST_FILE, _BUNDLE_FILE, _KEY_FILE; optional) name the signed
+	// toolchain manifest of the official sandbox images, its cosign bundle and the release
+	// public key (toolchain_manifest.go). The manifest and the key go together; the bundle
+	// defaults to <manifest>.sigstore.json. Empty = off.
+	ToolchainManifestFile, ToolchainManifestBundleFile, ToolchainManifestKeyFile string
 	// Scheduler knobs (scheduler.go). ModelIdleTTLSec (GATEWAY_MODEL_IDLE_TTL_SEC, default 900,
 	// 0 = never) unloads models idle that long; NodeQuarantineSec (GATEWAY_NODE_QUARANTINE_SEC,
 	// default 30) is how long a node is skipped after 3 failures in a row; NodeMaxInflight
@@ -559,6 +565,9 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.RunMaxResultBytes = int64(num("RUN_MAX_RESULT_BYTES", float64(c.RunMaxResultBytes)))
 	c.RunMaxConcurrent = int(num("RUN_MAX_CONCURRENT", float64(c.RunMaxConcurrent)))
 	c.RunProbe = strings.ToLower(strings.TrimSpace(g("RUN_PROBE", c.RunProbe)))
+	c.ToolchainManifestFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_FILE", ""))
+	c.ToolchainManifestBundleFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_BUNDLE_FILE", ""))
+	c.ToolchainManifestKeyFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_KEY_FILE", ""))
 	for _, p := range strings.Split(g("NODE_ALLOWED_PEERS", ""), ",") {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
 			c.NodeAllowedPeers = append(c.NodeAllowedPeers, p)

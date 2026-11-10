@@ -288,6 +288,9 @@ type Requirements struct {
 	Arch      string
 	Tools     []string
 	Toolkit   string
+	// Verification is the lowest level the record must have: "probed" or "manifest"
+	// ("self_reported" asks for nothing). Empty = no minimum.
+	Verification string
 }
 
 // parseVersion turns "3.12.1" into [3 12 1]. The pattern already guaranteed digits and dots.
@@ -372,6 +375,13 @@ func ParseRequirements(v any) (*Requirements, *apiErr) {
 				}
 				r.Tools = append(r.Tools, s)
 			}
+		case "verification":
+			// SECURITY: allow-list of level names (CWE-20); the rank compare in Meets never sees free text.
+			s, isStr := val.(string)
+			if !isStr || verificationRank(s) < 0 {
+				return bad("verification must be self_reported, probed or manifest")
+			}
+			r.Verification = s
 		case "os", "distro", "arch", "mcp_toolkit":
 			s, isStr := val.(string)
 			if !isStr || !platWordRe.MatchString(s) {
@@ -438,6 +448,11 @@ func (r *Requirements) Meets(p *PlatformCaps) bool {
 	if r.Toolkit != "" && !p.hasToolkit(r.Toolkit) {
 		return false
 	}
+	// A record is only as verified as the level it carries; the node's own record is always
+	// self_reported, so a minimum above that matches runner records only.
+	if r.Verification != "" && verificationRank(p.Verification) < verificationRank(r.Verification) {
+		return false
+	}
 	for _, c := range r.Languages {
 		found := false
 		for _, t := range p.Toolchains {
@@ -474,7 +489,7 @@ func (r *Requirements) Describe() string {
 		parts = append(parts, c.raw)
 	}
 	parts = append(parts, r.Tools...)
-	for _, kv := range [][2]string{{"os", r.OS}, {"distro", r.Distro}, {"arch", r.Arch}, {"mcp_toolkit", r.Toolkit}} {
+	for _, kv := range [][2]string{{"os", r.OS}, {"distro", r.Distro}, {"arch", r.Arch}, {"mcp_toolkit", r.Toolkit}, {"verification", r.Verification}} {
 		if kv[1] != "" {
 			parts = append(parts, kv[0]+"="+kv[1])
 		}

@@ -1,3 +1,13 @@
+## 2026-11-10 — Signed toolchain manifests: a third check on runner claims
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-345, CWE-347, CWE-327, CWE-636, CWE-732. No CVE.
+- **Severity:** not scored (a new, optional check; it adds no permission).
+- **Affected:** `internal/gateway/toolchain_manifest.go`, `probe.go`, `platform_caps.go`, `config.go`, `server.go`, `deploy/probe-platform.sh`, `P2P-AI-Nodes/Go/cmd/p2psandbox/main.go`, `deploy/peer-node/compose.yml`.
+- **What changed:** a manifest of the official sandbox images (per digest: OS, toolchains, tools) is loaded at start after an ECDSA P-256 signature over its bytes verifies with the pinned release key. A runner that passed its probe in full and reports a listed digest with claims inside the entry is labelled `manifest`; a claim beyond the entry is a `mismatch` and stays `probed`. Callers can require a level with `requirements.verification`.
+- **Why it is secure now:** nothing of the manifest is used before the signature checks (SC-13, SI-7); only P-256 keys, and the key file must not be group/other writable (CWE-327, CWE-732); a configured manifest that fails stops start-up (CWE-636); strict, bounded schema (CWE-20, CWE-770); the label is `manifest`, not `verified`.
+- **Accepted risk:** the digest in a record is the runner's claim, so a runner that reports an official digest and fakes the probe output gets `manifest` without running the image. Remote attestation would close it and is not built. There is no revocation or expiry; the file is read at start. `TODO(security)`: the `release.py manifest` step and a check with a real cosign bundle.
+- **Verification:** `go test -race ./...` for the gateway (new `toolchain_manifest_test.go`); ten mutations each failed a test (partial probe raised, match not required, signature skipped, pending level, rank reversed, arch ignored, extra tool allowed, bundle digest unchecked, key permissions unchecked, curve unchecked); the probe script was run with good and hostile digest values.
+
 ## 2026-11-10 — Import extraction in the context pool: bounded linear patterns, read-only tool
 - **Type:** hardening (new read-only capability with its limits)
 - **CVE / CWE / advisory:** CWE-1333 (RE2 only), CWE-770. No CVE.

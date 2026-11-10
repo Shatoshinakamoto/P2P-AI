@@ -176,9 +176,9 @@ the cloud container (vuln.go.dev is blocked there); run it on a machine with acc
 ## 6. Limitations and known risks
 
 - **A dishonest peer can fake the probe.** The output comes from the peer, so a peer that lies in its record can also
-  lie in its probe answer. The probe catches stale and misconfigured records, not malicious ones. Signed image
-  manifests (roadmap section 3, item 2) are the stronger check and are not built yet. Evidence of real runs still shows
-  what ran.
+  lie in its probe answer. The probe catches stale and misconfigured records, not malicious ones. Signed toolchain
+  manifests ([toolchain-manifests.md](toolchain-manifests.md)) add a check against the official images' contents, but the
+  image digest in a record is a claim too. Evidence of real runs still shows what ran.
 - **Distro and OS version are not probed.** They are kept as claimed when the OS family and architecture match.
 - **Only the eight toolchains in the table can be confirmed.** Any other language in an operator's own record stays
   unconfirmed, so requirements for it match no runner while probing is on.

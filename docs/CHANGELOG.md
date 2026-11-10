@@ -1,3 +1,19 @@
+## 2026-11-10 - Signed toolchain manifests: the level "manifest" (platform roadmap phase 2/4 follow-up, gateway side)
+
+### Added
+- Go gateway: `GATEWAY_TOOLCHAIN_MANIFEST_FILE`, `GATEWAY_TOOLCHAIN_MANIFEST_BUNDLE_FILE` and `GATEWAY_TOOLCHAIN_MANIFEST_KEY_FILE` (also in the admin wizard schema). The manifest lists, per official image digest, the OS, toolchains and tools it holds. It is read only after its cosign bundle verifies with the pinned release public key (ECDSA P-256, SHA-256); a manifest that does not verify, or a key without a manifest, stops start-up.
+- A sandbox runner that passed its probe in full and reports an image digest the manifest lists, with claims that do not go beyond the entry, is raised from `probed` to `manifest`. `GET /v1/peers/capabilities` shows `sandbox.image_manifest` (`matched`, `mismatch` with reasons, `unlisted`, `no_digest`).
+- `requirements.verification` (`self_reported`, `probed`, `manifest`): the lowest level a record must have (runs and chat; the node's own record is always `self_reported`).
+- `deploy/probe-platform.sh` writes `image.digest` from `P2P_NODE_IMAGE_DIGEST` (exact `sha256:` + 64 hex only); the sandbox runner passes `P2P_SANDBOX_IMAGE_DIGEST` to it; the peer-node Compose sandbox service passes it through.
+- `docs/features/toolchain-manifests.md`; config, command and SPEC pages updated.
+- Tests (`toolchain_manifest_test.go`): good, tampered, wrong-key, foreign-bundle and P-384-signed manifests, key permissions, strict schema, the match matrix, requirement ranks, the whole flow with the probe (pending, passed, unlisted, mismatch, partial, no digest, no manifest) and fail-closed start-up. Ten mutations were each caught.
+
+### Changed
+- A run that asks for a minimum level waits for a pending probe like any other requirement.
+
+### Not done
+- `scripts/release.py manifest` (writes and signs the manifest), the digest from the setup scripts, and a check with a real cosign bundle on the PC (batched pass).
+
 ## 2026-11-10 - Import lookups in the context pool (context-pool 0.4.0, ADR-019 T6)
 
 ### Added

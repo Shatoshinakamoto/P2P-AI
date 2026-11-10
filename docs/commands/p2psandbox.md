@@ -33,6 +33,7 @@ There are no other flags. Unknown flags exit 2.
 | `P2P_SANDBOX_WORK_DIR` | no | existing directory | `/work` | Root of the per-job workspaces. Use a tmpfs with `nosuid,nodev` and a size limit |
 | `P2P_SANDBOX_PLATFORM` | no | `auto`, `off` or an absolute path | `auto` | Capability record v1 of the runner image. `auto` runs `/app/probe-platform.sh` ([probe-platform.md](probe-platform.md)) with a 30 s limit; a path reads an operator file (at most 16384 bytes, version 1). The gateway matches `requirements` against it |
 | `P2P_SANDBOX_IMAGE_TAG` | no | text | empty | Passed to the probe as the image tag in the record |
+| `P2P_SANDBOX_IMAGE_DIGEST` | no | `sha256:` + 64 lower-case hex | empty | Passed to the probe as the image digest in the record (anything else is not passed). Lets a gateway with the release's signed toolchain manifest check the record ([../features/toolchain-manifests.md](../features/toolchain-manifests.md)) |
 | `P2P_SANDBOX_MAX_WALL_S` | no | 1-3600 | 600 | Longest job and longest step, in seconds |
 | `P2P_SANDBOX_MAX_OUTPUT_BYTES` | no | 1024-1048576 | 131072 | Bytes of stdout and of stderr kept per step (the rest is counted, `truncated: true`) |
 | `P2P_SANDBOX_MAX_FILES_BYTES` | no | 0-67108864 | 8388608 | Decoded input bytes per job (also bounds decompression) |
