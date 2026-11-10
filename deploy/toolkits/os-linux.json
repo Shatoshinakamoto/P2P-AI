@@ -3,8 +3,8 @@
   "name": "os-linux",
   "version": "0.1.0",
   "kind": "sandbox",
-  "status": "planned",
-  "description": "Read-only operating-system tools for Linux sandbox environments (Debian, Ubuntu, UBI): os_info, packages_list, services_status, journal_tail, disk_usage, processes. Lets a model inspect the environment it works in without a shell.",
+  "status": "available",
+  "description": "Read-only operating-system tools for Linux sandbox environments (Debian, Ubuntu, UBI): os_info, packages_list, disk_usage, processes, toolchains. Lets a model inspect the environment it works in without a shell. No services or journal tools: the sandbox images have no init system.",
   "tools": [
     {
       "name": "os_info",
@@ -15,19 +15,15 @@
       "access": "read"
     },
     {
-      "name": "services_status",
-      "access": "read"
-    },
-    {
-      "name": "journal_tail",
-      "access": "read"
-    },
-    {
       "name": "disk_usage",
       "access": "read"
     },
     {
       "name": "processes",
+      "access": "read"
+    },
+    {
+      "name": "toolchains",
       "access": "read"
     }
   ],

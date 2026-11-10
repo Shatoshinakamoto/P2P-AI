@@ -11,6 +11,33 @@
 - Windows Go gateway tests for manifest, probe, platform and run code pass; web `typecheck`, lint, unit tests and `next build` pass; browser e2e 17 of 19 pass (the 2 failures were the registration limit above).
 - Not mine, seen in the same run: `go vet` of `P2P-AI-Nodes/Go` on the PC's Go fails on `internal/node/discovery_test.go` (`testing.B.Context` needs Go 1.24, module says 1.22).
 
+## 2026-11-10 - Autopilot assist model (Ollama cloud), check reuse, write detection fix
+
+### Added
+- EXPERIMENTAL assist model for Autopilot (`assist_model` on start, operator allow-list `GATEWAY_AUTOPILOT_ASSIST_MODELS`, default empty = off): it writes every plan and takes over the agent runs after the first fail-safe retry. Meant for Ollama cloud models; a cloud model receives file names, failing output and the files it reads. The web app's Autopilot form has an optional "Assist model" picker and shows assist calls.
+- Checks are not re-run when the last agent run wrote no file (`checks_reused`), saving sandbox time.
+
+### Fixed
+- Run write detection reads the run's written files (artifacts). Writes go to the node copy, so the project-version comparison from #225/#228 marked every run as `no_edit`/`noop`.
+
+## 2026-11-10 - Model picker: Windows GPU detection and realistic CPU plans
+
+### Fixed
+- `scripts/ollama_models.py` found no GPU on Windows with AMD cards and planned 43 GB models for a 96 GB RAM CPU run. It now reads display adapters from the registry on Windows, leaves out GPUs the Docker Ollama cannot use (AMD on Windows/macOS, Intel) with a note, and caps the CPU plan at 16 GB of fast memory.
+
+## 2026-11-10 - Model picker script and Ollama image with baked-in models
+
+### Added
+- `scripts/ollama_models.py` reads RAM, GPU vendor, VRAM and free disk, picks per role (embedding, fast, general, coder) the largest model that fits from `deploy/ollama-models.json`, prints the stack command with the right GPU file, and with `--pull` downloads them through the dev stack's `ollama-pull` job. Cloud entries only with `--allow-cloud`.
+- `deploy/Dockerfile.ollama-dev`: the digest-pinned Ollama with `P2P_PRELOAD_MODELS` baked in at build time; `deploy/compose.ollama.yml` builds the `ollama` service from it.
+- Tests `scripts/test_ollama_models.py`; docs `docs/commands/ollama-models.md`, `docs/files/ollama-models.md`.
+
+## 2026-11-10 - os-linux toolkit implemented; toolkit smoke covers it with a real model
+
+### Added
+- Toolkit `os-linux` 0.1.0 is now `available`: `os_info`, `packages_list` (optional literal filter), `disk_usage`, `processes`, `toolchains`. Each runs one fixed read-only script in the sandbox runner (no network, no approval, filter allow-listed and passed as a positional parameter, CWE-78). Services and journal tools were dropped from the manifest: the sandbox images have no init system. `TestOSLinuxToolsRunForReal` runs every script for real.
+- `deploy/smoke_toolkits.py` calls the OS tools when the sandbox profile is on, and with `SMOKE_MODEL` a tool-capable model must call `os_info` and `toolchains` in an agent run (the call must show in the run's tool record).
+
 ## 2026-11-10 - Clear log wording for failing results versus real tool errors
 
 ### Changed

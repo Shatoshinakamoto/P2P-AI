@@ -78,7 +78,7 @@ Go standard library only; no new third-party code. CVE check: nothing added; `go
 
 - `environments` reports what nodes say about themselves; a node can lie. Routing still enforces trust levels.
 - Agent runs can call sandbox-kind tools since 2026-11-10 (approval policy in [agent-runs.md](agent-runs.md#sandbox-tools-in-runs-t4-policy)); the planned OS toolkits still need runners. MCP sessions cannot call them.
-- `os-linux` and `os-windows` are planned manifests only (status `planned`); nothing implements them yet.
+- `os-linux` is implemented (`os_linux_tools.go`: `os_info`, `packages_list`, `disk_usage`, `processes`, `toolchains`, fixed read-only scripts in the sandbox runner). `os-windows` stays a planned manifest: there is no Windows sandbox runner yet.
 - Statistics are per gateway process and reset on restart.
 
 ## 7. Troubleshooting

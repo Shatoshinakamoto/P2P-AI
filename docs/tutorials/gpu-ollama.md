@@ -55,6 +55,16 @@ docker compose $F --env-file deploy/.env up --build --wait
 For AMD export `P2P_RENDER_GID=$(getent group render | cut -d: -f3)` first. The smoke test (`--profile test`) needs
 the mock; run it with the plain `deploy/compose.yml` instead.
 
+### Pick and download models for this machine
+
+```bash
+python scripts/ollama_models.py            # prints the models this RAM/GPU/disk can run
+python scripts/ollama_models.py --pull     # and downloads them with the ollama-pull job
+```
+
+To bake them into the Ollama image (no download on the first run): `P2P_PRELOAD_MODELS="llama3.2:1b,qwen2.5:7b"
+docker compose $F build ollama`. Reference: [../commands/ollama-models.md](../commands/ollama-models.md).
+
 ## 5. Check that the GPU is used
 
 ```bash

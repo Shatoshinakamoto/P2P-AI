@@ -1,0 +1,19 @@
+{
+  "_comment": "Candidate models for scripts/ollama_models.py. size_gb is the approximate download (Ollama library, default quantisation, checked 2026-11-10 from memory: verify with `ollama show`); a model needs roughly size_gb * 1.3 of fast memory (VRAM on a GPU, RAM on a CPU) for weights plus context. role: general | coder | fast | embed. tools: true when the model supports tool calling in Ollama. Add or change entries through a reviewed commit; tags are pulled from the Ollama library over the internet.",
+  "local": [
+    {"tag": "nomic-embed-text", "size_gb": 0.3, "role": "embed", "tools": false, "note": "context pool embeddings (GATEWAY_CONTEXT_POOL_EMBED_MODEL)"},
+    {"tag": "llama3.2:1b", "size_gb": 1.3, "role": "fast", "tools": true, "note": "smoke tests, tiny machines"},
+    {"tag": "qwen2.5:3b", "size_gb": 1.9, "role": "general", "tools": true},
+    {"tag": "qwen2.5-coder:3b", "size_gb": 1.9, "role": "coder", "tools": true},
+    {"tag": "qwen2.5:7b", "size_gb": 4.7, "role": "general", "tools": true},
+    {"tag": "qwen2.5-coder:7b", "size_gb": 4.7, "role": "coder", "tools": true},
+    {"tag": "qwen2.5:14b", "size_gb": 9.0, "role": "general", "tools": true},
+    {"tag": "qwen2.5-coder:14b", "size_gb": 9.0, "role": "coder", "tools": true},
+    {"tag": "qwen2.5:32b", "size_gb": 20.0, "role": "general", "tools": true},
+    {"tag": "qwen2.5-coder:32b", "size_gb": 20.0, "role": "coder", "tools": true},
+    {"tag": "llama3.3:70b", "size_gb": 43.0, "role": "general", "tools": true}
+  ],
+  "cloud": [
+    {"tag": "gpt-oss:120b-cloud", "role": "general", "tools": true, "note": "ASSUMED reading of the 'beam:cloud' request: an Ollama cloud model. Runs on Ollama's servers (prompts leave the machine), needs `ollama signin`. Off unless --allow-cloud."}
+  ]
+}
