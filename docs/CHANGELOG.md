@@ -1,3 +1,8 @@
+## 2026-11-10 - Clear log wording for failing results versus real tool errors
+
+### Changed
+- The gateway log no longer calls every non-zero exit a "tool error". A command or test that ran and failed logs `failing result (tests failed: 1 passed, 1 failed, exit 1)`; a command that could not start, was not found (exit 127), timed out or was killed logs `TOOL ERROR (reason)`. Autopilot's `checks` event names each failing check with its reason. The reasons are built from numbers and fixed codes only, never runner text (CWE-117). Found in the live 7b Autopilot run: the repeating sandbox `failed` lines were the seeded failing unit test, not a toolkit fault.
+
 ## 2026-11-10 - Autopilot smoke checks that finished tasks are never lost
 
 ### Added

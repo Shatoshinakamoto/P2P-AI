@@ -41,6 +41,7 @@ import (
 	"log"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -395,6 +396,37 @@ func cleanLog(s string) string {
 	}, s)
 }
 
+// failedCheckDetail names each failing check with a short reason built from numbers and fixed codes
+// only (id, exit code, test counts, timeout, error code), so the event and the gateway log show why
+// a mission keeps failing without carrying runner text (CWE-117).
+func failedCheckDetail(rs []checkResult) string {
+	var parts []string
+	for _, r := range rs {
+		if r.Passed {
+			continue
+		}
+		why := "exit " + strconv.Itoa(r.ExitCode)
+		switch {
+		case r.Error != "":
+			why = "could not run: " + r.Error
+		case r.TimedOut:
+			why = "timed out"
+		case r.ExitCode == 127:
+			why = "exit 127: command not found in the sandbox image"
+		case r.Tests != nil:
+			why = fmt.Sprintf("%d passed, %d failed, exit %d", r.Tests.Passed, r.Tests.Failed, r.ExitCode)
+		}
+		parts = append(parts, cleanText(r.ID, 40)+": "+why)
+		if len(parts) == 4 {
+			break
+		}
+	}
+	if len(parts) == 0 {
+		return ""
+	}
+	return " (failing: " + strings.Join(parts, "; ") + ")"
+}
+
 // failSignature identifies the set of failing checks, to notice a mission that goes nowhere.
 func failSignature(rs []checkResult) string {
 	var parts []string
@@ -583,7 +615,7 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 			errs = r.Error
 		}
 	}
-	s.eventLocked(m, "checks", fmt.Sprintf("%d of %d checks passed", passed, len(results)))
+	s.eventLocked(m, "checks", fmt.Sprintf("%d of %d checks passed%s", passed, len(results), failedCheckDetail(results)))
 	if errs != "" {
 		// SECURITY: a check that cannot run says nothing about the source; stop rather than let a
 		// model work blind. The owner fixes the copy or the policy and resumes (fail closed).
