@@ -1,3 +1,8 @@
+## 2026-11-10 - Autopilot: assist model call cap
+
+### Added
+- `GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS` (default 40, 1-1000): plans and agent runs done by a mission's assist model count in `assist_calls`; at the cap the mission goes on with its own model (`assist_capped` event). Test `TestAutopilotAssistCap`.
+
 ## 2026-11-10 - Docs: Autopilot e2e on CPU
 
 ### Changed

@@ -86,6 +86,8 @@ services:
       # agent-run writes are approved without a person. Never on for real projects you have not chosen it for.
       GATEWAY_AUTOPILOT_AUTO_APPROVE: ${GATEWAY_AUTOPILOT_AUTO_APPROVE:-false}
       GATEWAY_AUTOPILOT_ASSIST_MODELS: ${GATEWAY_AUTOPILOT_ASSIST_MODELS:-}
+      # Most assist-model calls per mission (default 40, 1-1000): bounds cloud cost and data sent (NIST SC-5).
+      GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS: ${GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS:-40}
       # Context pool (imports, task markers), the task board and the experimental orchestration tools.
       GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
       GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}

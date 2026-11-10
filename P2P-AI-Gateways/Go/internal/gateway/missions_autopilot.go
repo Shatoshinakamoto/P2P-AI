@@ -132,7 +132,7 @@ func (g *Gateway) assistAllowed(model string) bool {
 // workModel is the model of an agent run at an escalation level: the mission model, or the assist model once the
 // local model has used up its first budget (a stuck small model hands the edits to a stronger one).
 func workModel(m *mission, level int) string {
-	if m.AssistModel != "" && level >= 1 {
+	if m.AssistModel != "" && level >= 1 && !m.assistSpent {
 		return m.AssistModel
 	}
 	return m.Model
@@ -795,7 +795,16 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		}
 	}
 	goal, model := m.Goal, m.Model
-	if m.AssistModel != "" {
+	// Cost and data guard (EXPERIMENTAL assist model): after GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS plans and runs the mission
+	// goes on with its own model, so a long mission cannot run up an unbounded cloud bill or send the project off the
+	// machine without end (NIST SC-5, OWASP LLM10 unbounded consumption). Re-computed every cycle from the stored counter.
+	if m.AssistModel != "" && m.AssistCalls >= g.Cfg.AutopilotAssistMaxCalls {
+		if !m.assistSpent {
+			s.eventLocked(m, "assist_capped", "the assist model used its "+itoa(g.Cfg.AutopilotAssistMaxCalls)+" calls; going on with "+m.Model)
+		}
+		m.assistSpent = true
+	}
+	if m.AssistModel != "" && !m.assistSpent {
 		model = m.AssistModel // the assist model plans (EXPERIMENTAL; operator allow-list, owner choice)
 		m.AssistCalls++
 	}
@@ -871,6 +880,9 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	title, detail := task.Title, task.Detail
 	tid := task.ID
 	level := m.Escalations
+	if m.AssistModel != "" && workModel(m, level) == m.AssistModel {
+		m.AssistCalls++ // the run is done by the assist model and counts toward its cap
+	}
 	if m.NoEdit > 0 {
 		failText = "IMPORTANT: your previous attempt(s) changed no file. Do not only describe a fix: read the failing code, then call write_file with the complete corrected file content.\n\n" + failText
 	}
