@@ -96,7 +96,7 @@ var agentRunIDRe = regexp.MustCompile(`^run_[0-9a-f]{32}$`)
 var agentEventTypes = map[string]bool{
 	"run.created": true, "run.queued": true, "inference.started": true, "inference.completed": true,
 	"tool.proposed": true, "tool.approval_required": true, "tool.started": true, "tool.completed": true, "tool.failed": true,
-	"artifact.created": true, "context.injected": true, "run.completed": true, "run.failed": true, "run.cancelled": true,
+	"artifact.created": true, "tool.text_calls": true, "context.injected": true, "run.completed": true, "run.failed": true, "run.cancelled": true,
 }
 
 // agentRun is a run's record. The JSON form is the file on disk; view builds the API answer.
