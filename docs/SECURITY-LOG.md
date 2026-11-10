@@ -1,3 +1,12 @@
+## 2026-11-10 — Decentralized gateway: signed node attachment
+- **Type:** hardening (new authenticated listener)
+- **CVE / CWE / advisory:** CWE-306, CWE-307, CWE-287, CWE-294, CWE-345, CWE-319, CWE-770, CWE-807. No CVE.
+- **Severity:** not scored.
+- **Affected:** `decentralized/gateway/src/node_attach.ts`, `dgateway.ts`, `config.ts`
+- **What changed:** an optional node listener with token-gated hello, Ed25519 challenge auth, session tokens, signed short-lived commands and a loopback-only proxy.
+- **Why it is secure now:** off by default; no attachment without the enrollment token; key proof bound to the gateway id; single-use nonces; node trust fixed by the gateway; TLS required off loopback; bounded state; no secrets in logs.
+- **Verification:** `npm test` in `decentralized/gateway` (51 pass: bad token 401, bad signature 401, auth replay 401, allow-list 403, non-loopback refused, signed envelope verified by the fake node); `node scripts/interop-python-node.mjs` with the real Python node (status 200, answer matched).
+
 ## 2026-11-10 — Decentralized gateway: model-written advice (advice only)
 - **Type:** hardening (new optional model call with limits)
 - **CVE / CWE / advisory:** CWE-306, CWE-200, CWE-400, CWE-1427 (OWASP LLM01). No CVE.
