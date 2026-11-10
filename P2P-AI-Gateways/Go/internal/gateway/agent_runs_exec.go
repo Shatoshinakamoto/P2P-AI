@@ -60,7 +60,9 @@ var (
 	agentMaxContextBytes = 2 << 20
 	// agentRetryWait and agentMaxRetries: how a run waits for a busy project, a full gateway
 	// or the key's rate limit before giving up.
-	agentRetryWait  = time.Second
+	agentRetryWait = time.Second
+	// agentSlowLog: how often a model call that is still waiting is logged.
+	agentSlowLog    = 60 * time.Second
 	agentMaxRetries = 30
 )
 
@@ -181,7 +183,7 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			return
 		}
 		g.agents.emit(id, "inference.started", "", Map{"step": step}, nil)
-		res, jobID, pt, ct, e := g.agentComplete(ctx, key, g.agentTrust(run, key), run.Model, msgs, defs, in.options)
+		res, jobID, pt, ct, e := g.loggedAgentComplete(ctx, run, step, key, msgs, defs, in.options)
 		if e != nil {
 			g.agentStop(ctx, id, e.code)
 			return
@@ -338,7 +340,13 @@ func (g *Gateway) agentRetry(ctx context.Context, fn func() *apiErr, retry ...st
 			again = again || e.code == c
 		}
 		if !again || attempt >= agentMaxRetries {
+			if again {
+				log.Printf("agent runs: gave up waiting after %d tries (%s)", attempt, e.code)
+			}
 			return e
+		}
+		if attempt == 0 {
+			log.Printf("agent runs: waiting for capacity (%s), up to %d tries", e.code, agentMaxRetries)
 		}
 		wait := agentRetryWait
 		if r := time.Duration(e.retry * float64(time.Second)); r > 0 && r < wait {
@@ -358,6 +366,38 @@ func (g *Gateway) agentRetry(ctx context.Context, fn func() *apiErr, retry ...st
 // is waited out (agentRetry), as a durable run should.
 func (g *Gateway) agentComplete(ctx context.Context, key *APIKey, need Trust, model string, msgs, tools []Map, opts Map) (Map, string, int, int, *apiErr) {
 	return g.completeOnce(ctx, key, need, model, msgs, tools, opts, true)
+}
+
+// loggedAgentComplete is agentComplete with log lines that make a stuck model call visible:
+// one when the call starts, one every agentSlowLog while it waits, one when it ends (with its
+// duration and error code). SECURITY: the lines hold the run id, step, model name, counts and
+// codes only: never prompts, answers, tool arguments or keys (CWE-532).
+func (g *Gateway) loggedAgentComplete(ctx context.Context, run *agentRun, step int, key *APIKey, msgs, defs []Map, opts Map) (Map, string, int, int, *apiErr) {
+	started := time.Now()
+	log.Printf("agent runs: %s step %d: model call started (model %s, %d messages)", run.ID, step, run.Model, len(msgs))
+	done := make(chan struct{})
+	go func() {
+		t := time.NewTicker(agentSlowLog)
+		defer t.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				log.Printf("agent runs: %s step %d: still waiting for the model after %ds", run.ID, step, int(time.Since(started).Seconds()))
+			}
+		}
+	}()
+	res, jobID, pt, ct, e := g.agentComplete(ctx, key, g.agentTrust(run, key), run.Model, msgs, defs, opts)
+	close(done)
+	code := "ok"
+	if e != nil {
+		code = e.code
+	}
+	log.Printf("agent runs: %s step %d: model call ended after %dms (%s)", run.ID, step, time.Since(started).Milliseconds(), code)
+	return res, jobID, pt, ct, e
 }
 
 // completeOnce is agentComplete with a choice: wait for a free slot (wait true, agent runs)

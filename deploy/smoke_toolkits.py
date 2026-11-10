@@ -224,7 +224,13 @@ def run(owner, viewer, vid):
             else:
                 print(f"WAITING for a person to approve {a.get('tool')} in the web app (run {rid})", flush=True)
         time.sleep(3)
-    check("the run completed", run_state.get("state") == "completed", run_state.get("error") or run_state.get("state"))
+    ok_run = check("the run completed", run_state.get("state") == "completed", run_state.get("error") or run_state.get("state"))
+    if not ok_run:
+        # Evidence for a stuck run: counters (steps = model calls finished, events) and the tool policy/outcomes.
+        # Compare with the gateway log lines "agent runs: <id> step N: model call started/ended".
+        print("RUN STATE:", json.dumps({k: run_state.get(k) for k in ("id", "state", "error", "steps", "tool_calls", "events", "created_at", "started_at", "timeout_s")}))
+        print("RUN TOOLS:", call("GET", f"/v1/agents/runs/{rid}/tools", owner)[1][:600])
+        call("POST", f"/v1/agents/runs/{rid}/cancel", owner)
     if AUTO_APPROVE:
         check("the task is on the board after the approval", "Smoke test task" in tool(owner, pid, "task_list", {})[1])
 

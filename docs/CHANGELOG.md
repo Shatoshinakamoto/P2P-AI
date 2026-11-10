@@ -1,3 +1,9 @@
+## 2026-11-10 - Agent runs log each model call; smoke prints evidence of a stuck run
+
+### Added
+- Gateway log lines per agent-run step: `agent runs: <run> step N: model call started (model, messages)`, a `still waiting for the model after Ns` line every 60 s, and `model call ended after Nms (<code>)`. Also `waiting for capacity (<code>)` and `gave up waiting` when a run waits for a slot or the rate limit. The lines hold ids, counts, model name and codes only. A hang is now visible in the gateway log (batch 4 re-run 3: a run stayed `running` with no log line).
+- `deploy/smoke_toolkits.py` prints the run counters and tool outcomes when the run does not complete, and cancels it.
+
 ## 2026-11-10 - Toolkit smoke waits for the node's models
 
 ### Fixed
