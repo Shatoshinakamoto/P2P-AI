@@ -1,3 +1,12 @@
+## 2026-11-10 — TypeScript federation member
+- **Type:** hardening (new opt-in feature)
+- **CVE / CWE / advisory:** CWE-345, CWE-294, CWE-319, CWE-770, CWE-200
+- **Severity:** n/a (off by default)
+- **Affected:** decentralized/gateway/src/federation.ts, config.ts, dgateway.ts
+- **What changed:** the TypeScript main gateway can join a federation hub; it accepts only signed `fed_infer`/`fed_cancel` from pinned hub keys, with replay protection, effective-trust floor and private requests refused.
+- **Why it is secure now:** strict envelope verification, https-only link without redirects, in-memory internal key on loopback, coarse capacity record.
+- **Verification:** `npm test` in decentralized/gateway (30 pass), including forged, replayed and private commands.
+
 ## 2026-11-09 — Node auto discovery attach
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-522, CWE-1188
