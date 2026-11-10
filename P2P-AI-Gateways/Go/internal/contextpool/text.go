@@ -329,6 +329,10 @@ func Ext(path string) string {
 // patterns for the file's language, at most MaxDefsPerFile. Patterns are RE2 (linear time) and
 // lines over maxDefLine bytes are skipped. It is an outline aid, not a parser.
 func FindDefs(path string, data []byte) []Def {
+	// Package manifests list their dependencies (kind "dep", slice T10) instead of definitions.
+	if IsManifest(path) {
+		return findDeps(path, data)
+	}
 	ext := Ext(path)
 	pats, imps := defsByExt[ext], importsByExt[ext]
 	isGo := ext == ".go"
