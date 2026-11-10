@@ -109,6 +109,14 @@ type Config struct {
 	// AgentRuns (GATEWAY_AGENT_RUNS, default false; agent_runs.go, docs/features/agent-runs.md)
 	// turns on durable agent runs (/v1/agents/runs). Tools in a run also need WorkspaceTools.
 	AgentRuns bool
+	// AutoImprove (GATEWAY_AUTO_IMPROVE, default false; missions.go,
+	// docs/features/autopilot-and-auto-improve.md) turns on experimental Auto Improve missions:
+	// background model requests that only write proposals. It also needs the owner's per-project
+	// toggle and an explicit mission start (ADR-022).
+	AutoImprove bool
+	// Mission caps (GATEWAY_MISSION_*): the defaults are the limits; a mission can only lower them.
+	MissionMaxActive, MissionMaxPerKey, MissionMaxCycles, MissionMaxHours, MissionMinCycleS int
+	MissionTokensPerDay                                                                     int64
 	// MCPEndpoint (GATEWAY_MCP_ENDPOINT, default false; mcp_endpoint.go,
 	// docs/features/remote-mcp-endpoint.md) turns on the remote MCP endpoint
 	// /v1/projects/{id}/mcp for MCP clients such as Hermes. Needs WorkspaceTools.
@@ -277,7 +285,9 @@ func DefaultConfig() Config {
 		ContextBudgetTokens: 32768, MaxOutputTokens: 4096, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
-		UploadMaxFileBytes: 1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
+		MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
+		MissionTokensPerDay: 200000,
+		UploadMaxFileBytes:  1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
 		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4, RunProbe: "on",
@@ -470,6 +480,16 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.AgentRuns = true
 	}
+	switch strings.ToLower(g("AUTO_IMPROVE", "false")) {
+	case "1", "true", "yes", "on":
+		c.AutoImprove = true
+	}
+	c.MissionMaxActive = int(num("MISSION_MAX_ACTIVE", float64(c.MissionMaxActive)))
+	c.MissionMaxPerKey = int(num("MISSION_MAX_PER_KEY", float64(c.MissionMaxPerKey)))
+	c.MissionMaxCycles = int(num("MISSION_MAX_CYCLES", float64(c.MissionMaxCycles)))
+	c.MissionMaxHours = int(num("MISSION_MAX_HOURS", float64(c.MissionMaxHours)))
+	c.MissionMinCycleS = int(num("MISSION_MIN_CYCLE_S", float64(c.MissionMinCycleS)))
+	c.MissionTokensPerDay = int64(num("MISSION_TOKENS_PER_DAY", float64(c.MissionTokensPerDay)))
 	switch strings.ToLower(g("MCP_ENDPOINT", "false")) {
 	case "1", "true", "yes", "on":
 		c.MCPEndpoint = true
@@ -709,6 +729,17 @@ func (c *Config) validateRules() error {
 	}
 	if c.ContextPoolEmbedModel != "" && (!c.ContextPool || len(c.ContextPoolEmbedModel) > 128 || !modelNameRe.MatchString(c.ContextPoolEmbedModel)) {
 		return errors.New("GATEWAY_CONTEXT_POOL_EMBED_MODEL needs GATEWAY_CONTEXT_POOL and must be a model name")
+	}
+	// SECURITY: mission caps are limits, so a zero, negative or absurd value is a start-up error
+	// rather than "unlimited" (fail closed, CWE-770, CWE-20).
+	switch {
+	case c.MissionMaxActive < 1 || c.MissionMaxActive > 32,
+		c.MissionMaxPerKey < 1 || c.MissionMaxPerKey > 8,
+		c.MissionMaxCycles < 1 || c.MissionMaxCycles > 1000,
+		c.MissionMaxHours < 1 || c.MissionMaxHours > 720,
+		c.MissionMinCycleS < 60 || c.MissionMinCycleS > 86400,
+		c.MissionTokensPerDay < 1000 || c.MissionTokensPerDay > 1e9:
+		return errors.New("GATEWAY_MISSION_* caps are out of range (active 1-32, per key 1-8, cycles 1-1000, hours 1-720, min cycle 60-86400 s, tokens per day 1000-1e9)")
 	}
 	if c.MCPEndpoint && !c.WorkspaceTools {
 		// SECURITY: fail closed at start-up rather than offering an endpoint with no tools.

@@ -1,3 +1,8 @@
+## 2026-11-10 - Experimental Auto Improve missions (slice X3, ADR-022)
+
+### Added
+- Go gateway: `GATEWAY_AUTO_IMPROVE` (off by default) and `GATEWAY_MISSION_*` caps; `/v1/experimental`, per-project owner toggle, `/v1/missions` (start, list, events, pause, resume, stop, stats), proposals with accept/dismiss/snooze, admin kill switch. Auto Improve only writes proposals; it has no tools. See [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md) section 3a.
+
 ## 2026-11-10 - Toolkit orchestration: environments, symbol lookup, tool statistics, OS tags (experimental)
 
 ### Added

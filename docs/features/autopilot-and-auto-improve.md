@@ -1,6 +1,6 @@
 # Experimental: Autopilot, Auto Improve and better tool orchestration (design)
 
-Design page for [ADR-022](../DECISIONS.md). **Nothing on this page is built yet.** Every feature here is experimental,
+Design page for [ADR-022](../DECISIONS.md). **Status 2026-11-10: slice X3 (mission engine core and Auto Improve in the Go gateway) is built; everything else is design.** Every feature here is experimental,
 **off by default**, fails closed, respects the existing approval and trust policy, and has hard usage caps. Requested by
 Pheonix on 2026-11-10. Sections 1 to 9 follow the project's feature-page layout; section 10 lists the slices and section 11
 the open questions with the recommended answer applied meanwhile.
@@ -211,7 +211,17 @@ Threat model (STRIDE) and controls:
 
 Not claimed: this design does not make a deployment compliant with any framework; that needs an assessment.
 
-## 4. How to use it (target experience, not yet available)
+## 3a. What slice X3 ships (built)
+
+- Settings `GATEWAY_AUTO_IMPROVE` (default `false`) and `GATEWAY_MISSION_MAX_ACTIVE` (2), `_MAX_PER_KEY` (1), `_MAX_CYCLES` (20), `_MAX_HOURS` (12), `_MIN_CYCLE_S` (900), `_TOKENS_PER_DAY` (200000). Out-of-range values are start-up errors. All are in the admin wizard schema.
+- Routes: `GET /v1/experimental`; `GET`/`PUT /v1/projects/{id}/experimental` (owner flips `auto_improve` and `resource_scope` `own`|`public`; `autopilot: true` is refused); `POST`/`GET /v1/missions`, `GET /v1/missions/{id}`, `.../events?after=N`, `POST .../pause|resume|stop`, `GET /v1/missions/stats`; `GET /v1/projects/{id}/proposals`, `POST .../proposals/{id}/accept|dismiss|snooze`; `POST /v1/admin/experimental/disable|enable` (kill switch). Events are polled with `after` (no SSE yet).
+- Storage: `GATEWAY_WORKSPACE_DIR/missions/missions.json`, owner-only, atomic. A damaged file stops start-up. Running missions come back `paused` (`gateway_restart`); the kill switch survives a restart. Deleting a project deletes its flags, missions and proposals.
+- Every cycle re-checks the kill switch, feature, project toggle, key, model allow-list, project role (editor or owner), scope and caps before the model is called. Reasons recorded: `admin_kill`, `feature_off`, `project_toggle_off`, `key_revoked`, `model_not_allowed`, `access_lost`, `role_lost`, `scope_changed`, `max_hours`, `max_cycles` (completed), `daily_tokens`, `quota_exceeded`, `model_errors` (3 failed cycles).
+- Cycle: scope summary (project name, description, up to 60 file paths; no file contents, no summaries yet) plus the goal go to a model on nodes of at least `trusted` (scope `own`) or the key's level (`public`); the answer is parsed as strict JSON (max 10 proposals, cleaned and capped text, https links shown as text only, duplicates by title skipped, 200 per project).
+- Tests: `missions_test.go` (access, toggles, caps, kill switch, revoked key, lost role, restart, parser). Cloud `go vet` and `go test ./... -race` pass.
+- Not yet: the pool summary in the prompt, Autopilot, the task board, dashboards, Prometheus counters.
+
+## 4. How to use it (target experience; Auto Improve part available since X3)
 
 ```sh
 # operator: turn the features on (they are off by default)

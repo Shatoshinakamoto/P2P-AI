@@ -118,9 +118,11 @@ type Gateway struct {
 	plans *planSigner
 	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
 	agents *agentStore
-	pool   *poolState // context pool (context_pool.go); nil unless GATEWAY_CONTEXT_POOL
-	tstats toolStats  // tool-call counters (tool_stats.go)
-	mcp    *mcpStore  // remote MCP sessions (mcp_endpoint.go); nil unless GATEWAY_MCP_ENDPOINT
+	// missions holds experimental missions and proposals when GATEWAY_AUTO_IMPROVE is on (missions.go).
+	missions *missionStore
+	pool     *poolState // context pool (context_pool.go); nil unless GATEWAY_CONTEXT_POOL
+	tstats   toolStats  // tool-call counters (tool_stats.go)
+	mcp      *mcpStore  // remote MCP sessions (mcp_endpoint.go); nil unless GATEWAY_MCP_ENDPOINT
 	// fed is the federation member client (GATEWAY_FEDERATION=on, federation_member.go); nil when off.
 	fed *fedMember
 	// disc advertises this gateway to discovery directories (discovery_advertise.go); nil when off.
@@ -144,6 +146,9 @@ func New(cfg Config) *Gateway {
 		} else if err := g.initAgentRuns(); err != nil {
 			// SECURITY: fail closed on an unreadable run store (CWE-636).
 			g.initErr = fmt.Errorf("agent runs: %w", err)
+		} else if err := g.initMissions(); err != nil {
+			// SECURITY: fail closed on an unreadable missions file (CWE-636).
+			g.initErr = fmt.Errorf("missions: %w", err)
 		} else if err := g.initContextPool(); err != nil {
 			// SECURITY: fail closed on an unusable pool folder (CWE-636).
 			g.initErr = fmt.Errorf("context pool: %w", err)
@@ -439,6 +444,9 @@ func (g *Gateway) Close() {
 	}
 	if g.mcp != nil {
 		g.mcp.closeAll() // ends every MCP session and cancels its calls in flight
+	}
+	if g.missions != nil {
+		g.missions.close() // stops the clock and any cycle in flight, then saves
 	}
 	if g.agents != nil {
 		// Active runs fail with gateway_stopping; their token use is recorded before the save.
@@ -871,6 +879,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleArtifacts(w, r, ip)
 	case p == "/v1/exports":
 		return g.handleExports(w, r, ip)
+	case isMissionRoute(p):
+		return g.handleMissions(w, r, ip)
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):
 		return g.handleProjects(w, r, ip)
 	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/"):
