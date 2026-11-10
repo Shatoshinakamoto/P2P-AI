@@ -1,6 +1,7 @@
 ## 2026-11-10 - Design: experimental Autopilot and Auto Improve (ADR-022)
 
 ### Added
+- `decentralized/gateway/scripts/interop-go-hub.mjs`: end-to-end check of the TypeScript federation member against the real Go federation hub.
 - [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md) and ADR-022: missions with owner-written acceptance checks, proposals-only Auto Improve, tool orchestrator and ledger, caps, toggles and dashboards for both web apps. Docs only; nothing is built.
 
 ## 2026-11-10 - npm 11.21.2 in the dev-core sandbox images
