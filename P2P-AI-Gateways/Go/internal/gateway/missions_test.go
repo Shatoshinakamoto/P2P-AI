@@ -480,3 +480,22 @@ func TestCleanText(t *testing.T) {
 		t.Fatalf("utf8: %q", got)
 	}
 }
+
+func TestMissionMetrics(t *testing.T) {
+	e := missionEnv(t, func(c *Config) { c.MetricsToken = metricsToken })
+	owner, _ := projectKey(t, e)
+	pid := newProject(t, e, owner, "P")
+	e.gw.missions.ask = (&missionScript{answers: []string{goodAnswer}, tokens: 50}).ask
+	id := startMission(t, e, owner, pid, nil)
+	runCycleNow(t, e, id)
+	txt := e.call("GET", "/metrics", metricsToken, nil).text
+	if metricValue(t, txt, `p2p_gateway_missions{kind="improve",state="running"}`) != 1 ||
+		metricValue(t, txt, "p2p_gateway_mission_tokens_total") != 50 ||
+		metricValue(t, txt, `p2p_gateway_proposals{state="new"}`) != 2 ||
+		metricValue(t, txt, "p2p_gateway_experimental_disabled") != 0 {
+		t.Fatalf("mission metrics missing or wrong:\n%s", txt)
+	}
+	if strings.Contains(txt, id) {
+		t.Fatal("a mission id leaked into the metrics")
+	}
+}

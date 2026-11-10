@@ -52,6 +52,7 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 | `context-pool` | gateway | available (0.3.0: `context_search`, `context_outline`, `context_chunk`, `context_summary`, `context_symbols`) | Search and outline over a project's whole content across many context windows (ADR-020, [features/context-pool.md](../features/context-pool.md)) | Pheonix | 2026-11-09 |
 | `exec-sandbox` | sandbox | available | `run_command` and `run_tests` in the dev images (platform roadmap, slice T2); built 2026-11-09, access class `exec` | Pheonix | 2026-11-09 |
 | `git` | sandbox | available | `git_status`, `git_diff`, `git_log` read tools in the dev images (slice T2); built 2026-11-09. They run under the exec policy but only one fixed read-only program, so the class is `read` | Pheonix | 2026-11-09 |
+| `task-board` | gateway | available | `task_list` read; `task_add`, `task_update` write (editor role, approval per call in runs); built 2026-11-10 | Pheonix | 2026-11-10 |
 | `orchestration` | gateway | available (0.1.0: `environments`) | Tells a model which OS environments, toolkits and languages the network offers ([features/toolkit-orchestration.md](../features/toolkit-orchestration.md)) | Pheonix | 2026-11-10 |
 | `os-linux` | sandbox | planned | Read-only OS inspection (`os_info`, `packages_list`, `services_status`, `journal_tail`, `disk_usage`, `processes`) in the Linux sandbox images | Pheonix | 2026-11-10 |
 | `os-windows` | sandbox | planned | The same for a Windows sandbox runner (does not exist yet) | Pheonix | 2026-11-10 |

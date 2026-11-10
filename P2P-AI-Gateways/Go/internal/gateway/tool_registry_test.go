@@ -119,7 +119,9 @@ func loadRegistry(t *testing.T) map[string]registryManifest {
 				bad("tool " + tool.Name + ": access must be read, write or exec")
 			case tool.Access == "exec" && m.Kind != toolKindSandbox:
 				bad("tool " + tool.Name + ": only sandbox toolkits have exec tools")
-			case tool.Access == "write" && m.Kind == toolKindGateway:
+			case tool.Access == "write" && m.Kind == toolKindGateway && m.Name != "task-board":
+				// SECURITY: gateway write tools are an exception granted per toolkit (T8); each
+				// needs the editor role and an approval in runs.
 				bad("tool " + tool.Name + ": gateway toolkits are read-only")
 			}
 			seen[tool.Name] = true

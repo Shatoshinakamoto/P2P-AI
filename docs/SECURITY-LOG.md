@@ -8,6 +8,52 @@
 - **Accepted risk:** the digest in a record is the runner's claim, so a runner that reports an official digest and fakes the probe output gets `manifest` without running the image. Remote attestation would close it and is not built. There is no revocation or expiry; the file is read at start. `TODO(security)`: the `release.py manifest` step and a check with a real cosign bundle.
 - **Verification:** `go test -race ./...` for the gateway (new `toolchain_manifest_test.go`); ten mutations each failed a test (partial probe raised, match not required, signature skipped, pending level, rank reversed, arch ignored, extra tool allowed, bundle digest unchecked, key permissions unchecked, curve unchecked); the probe script was run with good and hostile digest values.
 
+## 2026-11-10 — First gateway write tools: task board, behind the editor role and per-call approval
+- **Type:** hardening (a new write capability with its policy)
+- **CVE / CWE / advisory:** CWE-862, CWE-20, CWE-117, CWE-770, CWE-362, OWASP LLM06. No CVE.
+- **Severity:** not scored.
+- **Affected:** `tool_registry.go`, `task_board_tools.go`, `internal/contextpool/tasks.go`.
+- **What changed:** the registry no longer refuses gateway write tools outright; `task_add` and `task_update` set Write, so the tool route, MCP and runs require the editor role (and a write MCP session) and, in runs, an owner approval bound to the arguments. The manifest test allows gateway write tools for `task-board` only.
+- **Why it is secure now:** deny by default and least privilege (AC-3, AC-6), human approval of changes (LLM06), bounded and cleaned input (SI-10), untrusted output (LLM01), serialized read-modify-write.
+- **Verification:** `TestTaskBoardRoute` (viewer refused, bounds, bad input), `TestTaskBoardInRuns` (nothing changes before the approval); `go test ./... -race`.
+
+## 2026-11-10 — Multi-OS peer node: more runners, same limits
+- **Type:** hardening (new capability designed with its controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-668, CWE-345, CWE-20, CWE-770; NIST SC-7, AC-3, CM-7.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `deploy/peer-node/compose.os.*.yml` (new), `setup.sh`, `setup.ps1`, `scripts/peer-node-tls-test.sh`.
+- **What changed:** a peer can offer code jobs on several operating systems at once. Each OS is a separate node + runner pair.
+- **Why it is secure now:** the extra pairs `extend` the existing `p2p-node` and `sandbox` services, so they cannot drift from them: runner with no network, UID 10002, read-only root, no capabilities, memory/pids/CPU limits; node with no published port. Each pair has its own identity key and its own socket volume, so a runner is reachable only by its node and the gateway approves each OS separately. Nothing starts unless the operator lists the OS (`--sandbox` list; allow-listed, each OS once, `base` first only, 52-character name limit). More runners mean more attack surface and memory; documented.
+- **Verification:** `compose-hardening-check.py` 140 passed / 0 failed over all overrides; TLS test `--multi-os` ALL PASS (stand-in images): each runner has only loopback, three nodes with three peer ids.
+
+## 2026-11-10 — Admin GUI catch-up: tool stats under the deny-by-default guard, build info without paths
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-862, CWE-200, CWE-79. No CVE.
+- **Severity:** not scored.
+- **Affected:** `admin_ui.go` (`isAdminPath`, `readBuildInfo`), `server.go` (`Status`), `assets/admin.js`, `assets/admin.html`.
+- **What changed:** `/v1/toolkits/stats` is refused by `adminGuard` before routing. `/v1/status` shows release info, limited to Go version and VCS revision, time and modified flag. New tabs write values with textContent only and call admin-only routes with the in-memory key.
+- **Why it is secure now:** authorization is decided server side before routing (AC-3, ASVS V4); build flags and paths are left out (CWE-200); no HTML is parsed (CWE-79); the existing page tests forbid innerHTML, inline code and storage.
+- **Verification:** `go vet ./...`, `go test -race ./...`, `TestAdminGuardDenyByDefault`, `TestAdminPageCatchUp`, browser check against the built binary.
+
+## 2026-11-10 — Task markers extracted from comments with a bounded RE2 pattern
+- **Type:** hardening (new read-only capability with its limits)
+- **CVE / CWE / advisory:** CWE-1333, CWE-770, OWASP LLM01. No CVE.
+- **Severity:** not scored.
+- **Affected:** `internal/contextpool/text.go`, `index.go`, `store.go`, `internal/gateway/context_pool_tools.go`.
+- **What changed:** one linear pattern finds comment-leading markers, text cut at 120 bytes, 50 per file; `context_tasks` returns them through the same path, staleness and trust handling as `context_symbols`, with text cleaned by `poolClean`.
+- **Why it is secure now:** fixed limits (SC-5), no execution of project text, output marked untrusted.
+- **Verification:** `TestContextTasks`, `TestFindDefsImports`; `go test ./... -race`.
+
+## 2026-11-10 — Run inputs from a project's files: viewer role, project-only grant, one owner per run
+- **Type:** hardening (new capability on an opt-in route)
+- **CVE / CWE / advisory:** CWE-639 (authorization bypass through user-controlled key, prevented), CWE-204 (observable response discrepancy, prevented), CWE-345 (size and digest from the record, not the client). No CVE.
+- **Severity:** not scored. New code path, off unless `GATEWAY_EXEC` is on and workspaces are configured.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/runs.go`, `runs_test.go`.
+- **What changed:** `POST /v1/runs` accepts `{project_id, path}` inputs for a project the caller can read.
+- **Why it is secure now:** object-level authorization (OWASP API1, NIST AC-3): a project the caller cannot read is a 404 like an unknown one. The grant names the project's pseudo-owner and the listed record ids only, so the peer can read nothing of the caller's own files (NIST AC-6); one owner per run keeps one grant per run. Size and SHA-256 come from the gateway's record; the runner still checks every entry against the signed list.
+- **Accepted risks:** the run sees the project's version at request time only; a viewer can run code on files they may already read, within the usual `GATEWAY_EXEC` policy.
+- **Verification (2026-11-10, cloud Linux container):** Go gateway tests pass; mutations caught as listed in the changelog.
+
 ## 2026-11-10 — Import extraction in the context pool: bounded linear patterns, read-only tool
 - **Type:** hardening (new read-only capability with its limits)
 - **CVE / CWE / advisory:** CWE-1333 (RE2 only), CWE-770. No CVE.

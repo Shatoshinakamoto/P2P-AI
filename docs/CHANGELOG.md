@@ -14,6 +14,56 @@
 ### Not done
 - `scripts/release.py manifest` (writes and signs the manifest), the digest from the setup scripts, and a check with a real cosign bundle on the PC (batched pass).
 
+## 2026-11-10 - Task board toolkit (`task-board` 0.1.0, ADR-019 T8)
+
+### Added
+- Gateway toolkit `task-board` (on with the context pool): `task_list` (read), `task_add`, `task_update` (write, editor role, approval per call in agent runs). Tasks live in `tasks.json` in the project's pool folder (200 tasks, 120-byte titles, 500-byte notes). Docs: [features/task-board.md](features/task-board.md). Tests: `TestTaskBoardRoute`, `TestTaskBoardInRuns`.
+
+### Changed
+- Gateway toolkits may now contain write tools (registry check allows it for `task-board` only); write tools of any kind keep the editor role and the approval path.
+
+## 2026-11-10 - Multi-OS node setup: several node + runner pairs from one call
+
+### Added
+- `setup.sh --sandbox a,b,c` and `setup.ps1 -Sandbox a,b,c` (and the preset `dev-all`): one node + sandbox runner pair per operating system (Debian 12, UBI 9, Ubuntu 26.04) with one shared Ollama. Each pair is its own node (own identity volume, name `<name>-<os>`), so the gateway operator approves and routes each OS separately. The extra pairs come from the new `deploy/peer-node/compose.os.{debian12,ubi9,ubuntu2604}.yml` (Compose `extends` of `p2p-node` and `sandbox`, so every limit is the same).
+- `setup.sh --no-build` / `setup.ps1 -NoBuild`: use the `p2p-ai/*` images already on the host (implied by `--image`).
+- `scripts/peer-node-tls-test.sh --multi-os`: checks the six containers, loopback-only runners and three distinct attached nodes against the TLS gateway.
+- Docs: [commands/peer-node-setup.md](commands/peer-node-setup.md) (multi-OS section), [configuration/peer-node-compose.md](configuration/peer-node-compose.md), [release-variants.md](release-variants.md), [commands/peer-node-tls-test.md](commands/peer-node-tls-test.md).
+
+### Verification
+- `setup.sh` option checks, `docker compose config` with all overrides, `compose-hardening-check.py` 140/0, `check-dockerfile-pins.py` 0 violations, shellcheck clean, and `peer-node-tls-test.sh --no-build --multi-os` ALL PASS with stand-in runner and mock images (cloud container). `setup.ps1` multi-OS was not run (no PowerShell there); the real dev-core images still need the PC Docker pass.
+
+## 2026-11-10 - Admin GUI catch-up: Scheduler, Discovery and Tools tabs, release info
+
+### Added
+- Admin page tabs: Scheduler (node state and trust controls, placement explain, model catalog), Discovery (advertisement and directory status), Tools (tool-call counters). Overview shows node trust and state plus `gateway.build` (Go version, VCS revision) from `/v1/status`. Approving a node can set its trust level.
+- Wizard groups: scheduler, trust, agents, experimental (display only).
+- Tests: `TestAdminPageCatchUp`, `TestReadBuildInfo`.
+
+### Changed
+- `GET /v1/toolkits/stats` is covered by the deny-by-default admin guard.
+
+## 2026-11-10 - Task markers in the context pool: context_tasks (context-pool 0.5.0, ADR-019 T7)
+
+### Added
+- New read-only tool `context_tasks`: lists TODO, FIXME, HACK and XXX markers found in comments of indexed files (path, line, text up to 120 bytes), optionally below a folder, at most 50 per file. This is the read-only task view chosen over a writable board (gateway tools stay read-only). Tests: `TestContextTasks`, `TestFindDefsImports`.
+
+### Changed
+- `context_outline` hides import and marker entries; `context_symbols` cleans names.
+
+## 2026-11-10 - Run inputs from a project's files (platform roadmap phase 3 follow-up)
+
+### Added
+- `POST /v1/runs` (Go gateway): `inputs` entries may be `{project_id, path}` (optional `name`) next to `{name, file_id}`. The caller needs at least the viewer role in the project; a project the caller cannot read, an unknown project and an unknown path are the same 404. The record id comes from the project's current manifest and the size and SHA-256 from the stored record. The grant covers the project's records only (owner `project:<id>`), so the peer cannot read the caller's own uploads or any unlisted id. One run takes all inputs from the caller's own files or all from one project (a mix or two projects is 400). The answer adds `project_id` and `path` to each input.
+- Tests: `TestParseRunRequestProjectInputs` (valid forms, 11 malformed entries, mixing, two projects, repeated names) and `TestRunsInputsFromProject` (owner and viewer run, signed ref, the node downloads the project file with the grant and gets 403 for the owner's own upload and any other id, a renamed input, outsider, unknown project and path and a project record id given as the caller's own file are 404, a refused request never reaches the node, a mixed request is 400).
+
+### Changed
+- `runInput` has `projectID` and `path`; `runRequest` has `inputOwner`, `inputProject` and `inputPaths`; the grant owner is `rr.inputOwner`.
+- Docs: [features/sandbox-runner.md](features/sandbox-runner.md) ("Files of a project"), [MASTER-TODO.md](MASTER-TODO.md).
+
+### Verification
+- Cloud Linux container, 2026-11-10: `gofmt -l` clean, `go vet`, `go test -race ./internal/gateway` pass. Mutations: the grant owner set back to the caller's key and mixing allowed each fail the tests; the viewer-role check is defense in depth (the store already refuses non-members), so it has no separate test.
+
 ## 2026-11-10 - Import lookups in the context pool (context-pool 0.4.0, ADR-019 T6)
 
 ### Added
@@ -33,7 +83,7 @@
 
 ### Added
 - Decentralized TypeScript gateway: context-pool compatible project routes (`GET .../context`, `POST .../context/build`, `chunk_id`, `snippet_line`, `max_results`, `path_prefix`, plus `POST .../context/chunk`).
-- Go node `discovery: auto` re-selects the gateway while running (every 15 min, hysteresis 20 ms and 25 %), stopping cleanly before it switches (`ReselectAuto`). Python and TypeScript nodes: same (`reselect_auto`, `reselectAuto`).
+- Go node `discovery: auto` re-selects the gateway while running (every 15 min, hysteresis 20 ms and 25 %), stopping cleanly before it switches (`ReselectAuto`). Python, TypeScript and Rust nodes: same (`reselect_auto`, `reselectAuto`).
 - `max_tool_calls` (1 to 64) on agent runs and in the chat `p2p` object: a soft budget of calls that reach a tool. Past it, a call gets the tool error `tool_budget_exhausted` and never reaches a node, so the model can answer with what it has (the hard cap `tool_call_limit` is unchanged). The run shows `max_tool_calls`.
 - A per-run read cache: an identical call (same tool, same arguments) of a read-only host or gateway tool is answered from the run's memory, with `cached: true` on its events, and does not count against the budget. Any write, exec or sandbox call empties the cache first. Errors are never cached.
 - Test: `TestAgentRunCacheAndBudget`.
@@ -51,6 +101,11 @@
 ### Changed
 - `TestDiscoveryPublishesAndHandlesHostileDirectories` looked for a bare `n1` in the signed advertisement, which a base64 signature contains in about 1 run in 60; it now looks for the quoted name.
 - Agent-run tool calls now carry the run's key (`toolCall.key`), which the sandbox runner needs to check `GATEWAY_EXEC`. The planned `test-runner` manifest is dropped: its job is done inside `run_tests`.
+
+## 2026-11-10 - Prometheus metrics for missions
+
+### Added
+- `/metrics` (Go gateway): missions by kind and state, cycles, tokens, tool calls, proposals by state and the kill-switch flag, plus a `missions` route class. Fixed label sets only, no ids. See [features/gateway-metrics.md](features/gateway-metrics.md).
 
 ## 2026-11-10 - Accepted Auto Improve ideas steer Autopilot
 

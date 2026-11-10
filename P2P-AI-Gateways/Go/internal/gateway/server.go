@@ -1389,7 +1389,8 @@ func (g *Gateway) Status() Map {
 	c := g.Cfg
 	return Map{
 		"gateway": Map{"version": Version, "routing_mode": c.RoutingMode, "uptime_s": int(time.Since(g.started).Seconds()),
-			"node_trust": c.nodeTrustLevel().String(), "default_min_trust": c.defaultMinTrustLevel().String()},
+			"node_trust": c.nodeTrustLevel().String(), "default_min_trust": c.defaultMinTrustLevel().String(),
+			"build": buildInfo}, // release info for operators (admin_ui.go readBuildInfo)
 		"clusters":    g.Reg.TiersStatus(),
 		"distributed": g.Reg.DistributedStatus(),
 		"nodes":       nodes,

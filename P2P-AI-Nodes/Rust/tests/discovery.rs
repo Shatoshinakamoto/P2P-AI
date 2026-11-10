@@ -346,3 +346,58 @@ fn resolve_auto_rejects_non_auto_mode() {
     };
     assert!(resolve_auto(&auto, 0, &fetch).is_err());
 }
+
+#[test]
+fn reselect_auto_switches_only_when_worth_it() {
+    const NOW: i64 = 1800000000;
+    let (fast, slow) = (
+        SigningKey::from_bytes(&[1; 32]),
+        SigningKey::from_bytes(&[2; 32]),
+    );
+    let (gf, tf) = signed(&fast, 5, "open");
+    let (gs, ts) = signed(&slow, 5, "open");
+    let keys = vec![(gf.clone(), fast), (gs.clone(), slow)];
+    let adverts = json!({"adverts": [tf, ts]}).to_string();
+    let slow_id = gs.clone();
+    let fetch = move |url: &str, _max: u64| -> Result<String, String> {
+        if url.ends_with("/v1/adverts") {
+            return Ok(adverts.clone());
+        }
+        let (gid, key) = keys
+            .iter()
+            .find(|(g, _)| url.starts_with(&format!("https://{}.example.org", &g[..6])))
+            .ok_or("unknown")?;
+        let nonce = url.split("nonce=").nth(1).unwrap();
+        if *gid == slow_id {
+            std::thread::sleep(std::time::Duration::from_millis(80));
+        }
+        let sig = B64.encode(
+            key.sign(format!("P2PPROBE-V1\n{nonce}\n{NOW}\n{gid}").as_bytes())
+                .to_bytes(),
+        );
+        Ok(json!({"gateway_id": gid, "nonce": nonce, "ts": NOW, "sig": sig}).to_string())
+    };
+    let cfg = DiscoveryConfig {
+        mode: "auto".into(),
+        directories: vec!["https://dir.example.org".into()],
+        probes: 2,
+        ..Default::default()
+    };
+    let (p, changed) = reselect_auto(&cfg, &gs, NOW, &fetch).unwrap();
+    assert!(
+        changed && p.gateway_id == gf,
+        "a clearly faster gateway wins"
+    );
+    let (p, changed) = reselect_auto(&cfg, &gf, NOW, &fetch).unwrap();
+    assert!(!changed && p.gateway_id == gf, "the best gateway stays");
+    let (p, changed) = reselect_auto(&cfg, "gone", NOW, &fetch).unwrap();
+    assert!(
+        changed && p.gateway_id == gf,
+        "the current gateway left the list"
+    );
+    let down = |_: &str, _: u64| -> Result<String, String> { Err("down".into()) };
+    assert!(
+        reselect_auto(&cfg, &gf, NOW, &down).is_err(),
+        "a failed discovery never switches"
+    );
+}

@@ -66,12 +66,16 @@
     GPUs to report: "none" or vendor:model:vram_gb[,...], for example "nvidia:RTX 4090:24".
 .PARAMETER Nvidia
     Give Ollama the NVIDIA GPU (Docker Desktop with the WSL 2 GPU support).
+.PARAMETER NoBuild
+    Do not build images: use the p2p-ai/* images already on this host (implied by -Image).
 .PARAMETER Preset
     A bundle of options: minimal (node + Ollama), dev (+ sandbox on Debian 12), dev-debian12, dev-ubi9, dev-ubuntu2604
-    (+ sandbox on that OS), gpu (+ NVIDIA). An explicit -Sandbox or -Nvidia wins over the preset. dev-* needs the Go node.
+    (+ sandbox on that OS), dev-all (a node + sandbox pair on each of the three OSes, one shared Ollama), gpu (+ NVIDIA). An explicit -Sandbox or -Nvidia wins over the preset. dev-* needs the Go node.
 .PARAMETER Sandbox
     Also run the sandbox runner, so the gateway can run signed jobs here (Go node only): base,
-    dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604. Off by default: without it the node refuses every job.
+    dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604. A comma-separated list runs one node + runner pair per OS,
+    each its own node (own identity, name "<name>-<os>") that the gateway operator approves separately.
+    Off by default: without it the node refuses every job.
 .PARAMETER SandboxImage
     Use this runner image instead of building one (pin it by digest). Needs -Sandbox.
 .PARAMETER ComposeFile
@@ -114,6 +118,7 @@ param(
     [string]$Pin = "",
     [string]$Gpus = "",
     [switch]$Nvidia,
+    [switch]$NoBuild,
     [string]$Preset = "",
     [string]$Sandbox = "",
     [string]$SandboxImage = "",
@@ -228,17 +233,39 @@ switch -CaseSensitive ($Preset) {
     { $_ -in @("dev", "dev-debian12") } { if ($Sandbox -eq "") { $Sandbox = "dev-core-debian12" } }
     "dev-ubi9" { if ($Sandbox -eq "") { $Sandbox = "dev-core-ubi9" } }
     "dev-ubuntu2604" { if ($Sandbox -eq "") { $Sandbox = "dev-core-ubuntu2604" } }
+    "dev-all" { if ($Sandbox -eq "") { $Sandbox = "dev-core-debian12,dev-core-ubi9,dev-core-ubuntu2604" } }
     "gpu" { $Nvidia = [switch]$true }
-    default { Stop-Setup 2 "-Preset must be minimal, dev, dev-debian12, dev-ubi9, dev-ubuntu2604 or gpu" }
+    default { Stop-Setup 2 "-Preset must be minimal, dev, dev-debian12, dev-ubi9, dev-ubuntu2604, dev-all or gpu" }
 }
-if (@("", "base", "dev-core-debian12", "dev-core-ubi9", "dev-core-ubuntu2604") -cnotcontains $Sandbox) { Stop-Setup 2 "-Sandbox must be base, dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604" }
+# A list means several pairs: the first is the primary (compose.yml's own `sandbox`), the others come
+# from compose.os.<os>.yml. Each entry is allow-listed and may appear once (CWE-20).
+$ExtraOs = @()
+if ($Sandbox -ne "") {
+    $sbMsg = "-Sandbox must be base, dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604 (or a comma-separated list)"
+    if ($Sandbox -cnotmatch '\A[a-z0-9,-]{1,120}\z') { Stop-Setup 2 $sbMsg }
+    $sbList = $Sandbox.Split(",")
+    $seen = @()
+    foreach ($o in $sbList) {
+        if (@("base", "dev-core-debian12", "dev-core-ubi9", "dev-core-ubuntu2604") -cnotcontains $o) { Stop-Setup 2 $sbMsg }
+        if ($seen -ccontains $o) { Stop-Setup 2 "-Sandbox lists $o twice" }
+        $seen += $o
+    }
+    $Sandbox = $sbList[0]
+    foreach ($o in ($sbList | Select-Object -Skip 1)) {
+        if ($o -ceq "base") { Stop-Setup 2 "-Sandbox: base can only be the first entry" }
+        $ExtraOs += $o.Substring("dev-core-".Length)
+    }
+    if ($ExtraOs.Count -gt 0) {
+        if ($SandboxImage -ne "") { Stop-Setup 1 "-SandboxImage is for a single OS; several OSes use p2p-ai/sandbox:<os>" }
+    }
+}
 if ($Sandbox -ne "" -and $Lang -ne "go") { Stop-Setup 2 "-Sandbox needs the Go node (-Lang go); the other node languages cannot forward jobs yet" }
 if ($SandboxImage -ne "") {
     if ($Sandbox -eq "") { Stop-Setup 1 "-SandboxImage needs -Sandbox" }
     if ($SandboxImage -cnotmatch '\A[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?\z') { Stop-Setup 2 "-SandboxImage is not a valid image reference" }
     if ($SandboxImage -notlike "*@sha256:*") { Write-Warn "-SandboxImage is not pinned by digest; a re-pushed tag could change what runs." }
 }
-if ($Image -ne "" -and $Sandbox -ne "" -and $SandboxImage -eq "") { Stop-Setup 1 "-Image starts without building, so -Sandbox then needs -SandboxImage too" }
+if ($Image -ne "" -and $Sandbox -ne "" -and $SandboxImage -eq "" -and $ExtraOs.Count -eq 0) { Stop-Setup 1 "-Image starts without building, so -Sandbox then needs -SandboxImage too" }
 if ($Pin -ne "") {
     $Pin = ($Pin -replace ':', '').ToLowerInvariant()
     if ($Pin -cnotmatch $Hex64Re) { Stop-Setup 2 "-Pin must be 64 hex characters (SHA-256 of the leaf certificate)" }
@@ -263,6 +290,9 @@ foreach ($f in $ComposeFile) {
     if ($f -cnotmatch '\A[A-Za-z0-9._-]{1,64}\.ya?ml\z') { Stop-Setup 2 "-ComposeFile must be a .yml file name in $here" }
     if (-not (Test-Path -LiteralPath (Join-Path $here $f) -PathType Leaf)) { Stop-Setup 2 "-ComposeFile $f not found in $here" }
 }
+# One node per OS, named "<name>-<os>"; the gateway's limit is 64 characters (CWE-20).
+$PrimarySuffix = $Sandbox -replace '^dev-core-', ''
+if ($ExtraOs.Count -gt 0 -and ($Name.Length + 12) -gt 64) { Stop-Setup 2 "-Name is too long for several OSes (at most 52 characters, a suffix is added)" }
 if ($Nvidia -and $Gpus -eq "") { Write-Warn "-Nvidia without -Gpus: the gateway will see this node as CPU-only." }
 
 # ---- 3. Enrollment token. SECURITY: held in memory only until it is written to the secret file.
@@ -381,6 +411,7 @@ $tokenValue = ""
 
 $files = @("compose.yml")
 if ($Nvidia) { $files += "compose.gpu.yml" }
+foreach ($o in $ExtraOs) { $files += "compose.os.$o.yml" }
 $files += $ComposeFile
 $imageRef = if ($Image -ne "") { $Image } else { "p2p-ai/node:$Lang" }
 # The sandbox runner: on only with -Sandbox (deny by default, NIST CM-7).
@@ -393,6 +424,13 @@ if ($Sandbox -ne "") {
         "COMPOSE_PROFILES=sandbox", "P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock",
         "SANDBOX_TOOLKIT=$toolkit", "P2P_SANDBOX_IMAGE=$sandboxRef")
 }
+# Several OSes: every pair is its own node with its own name; the primary one gets its suffix too.
+$envName = $Name
+if ($ExtraOs.Count -gt 0) {
+    $envName = "$Name-$PrimarySuffix"
+    $sandboxEnv += "# One more node + runner pair per extra OS (compose.os.<os>.yml): own identity, own name."
+    foreach ($o in $ExtraOs) { $sandboxEnv += "P2P_NODE_NAME_$($o.ToUpperInvariant())=$Name-$o" }
+}
 $stamp = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 # Values are allow-listed above (no quote, no newline). P2P_NODE_GPUS may hold spaces, so it is
 # single-quoted, which Compose reads literally.
@@ -403,7 +441,7 @@ $envBody = @(
     "COMPOSE_PATH_SEPARATOR=:",
     "NODE_LANG=$Lang",
     "P2P_NODE_IMAGE=$imageRef",
-    "P2P_NODE_NAME=$Name",
+    "P2P_NODE_NAME=$envName",
     "P2P_GATEWAY_NODE_URL=$GatewayUrl",
     "P2P_GATEWAY_ID=$GatewayId",
     "P2P_NODE_MODELS=$Models",
@@ -428,8 +466,9 @@ try {
     & docker compose --profile init run --rm model-init
     if ($LASTEXITCODE -ne 0) { Stop-Setup 5 "model download failed (see the output above)" }
     $services = if ($Sandbox -ne "") { "p2p-node, ollama and the sandbox runner" } else { "p2p-node and ollama" }
-    if ($Image -ne "") {
-        Write-Step "Starting $services ($Image)"
+    if ($ExtraOs.Count -gt 0) { $services += " ($($ExtraOs.Count) more node + runner pairs, one shared ollama)" }
+    if ($Image -ne "" -or $NoBuild) {
+        Write-Step "Starting $services (no build)"
         & docker compose up -d --no-build
     } else {
         Write-Step "Building and starting $services"
@@ -457,12 +496,21 @@ try {
             Stop-Setup 5 "the sandbox runner is not running (log above)"
         }
     }
+    foreach ($o in $ExtraOs) {
+        foreach ($svc in @("p2p-node-$o", "sandbox-$o")) {
+            $line = & docker compose ps --format "{{.Service}} {{.State}}" 2>$null | Where-Object { $_ -like "$svc *" }
+            if (-not $line -or ($line -split ' ')[1] -ne "running") {
+                & docker compose logs --tail 40 $svc
+                Stop-Setup 5 "$svc is not running (log above)"
+            }
+        }
+    }
 } finally { Pop-Location }
 
 Write-Host ""
-Write-Host "Peer node `"$Name`" is running and connecting to $GatewayUrl."
+Write-Host "Peer node `"$envName`" is running and connecting to $GatewayUrl."
 Write-Host "  Logs:   cd $here; docker compose logs -f p2p-node"
 Write-Host "  Stop:   cd $here; docker compose down          (keeps models and the node identity)"
 Write-Host "Tell the gateway operator your node name. If their gateway requires approval, your node"
-Write-Host "gets work once they approve it; they will see it as `"$Name-<6 hex>`" in their node list."
+Write-Host "gets work once they approve it; they will see it as `"$envName-<6 hex>`" in their node list."
 exit 0

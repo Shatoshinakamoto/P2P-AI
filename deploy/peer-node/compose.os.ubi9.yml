@@ -1,0 +1,63 @@
+# deploy/peer-node/compose.os.ubi9.yml -- optional override: one more node + sandbox runner pair, on UBI 9.
+#
+# Purpose: the "multi-OS dev environment" of docs/release-variants.md. One peer host offers code
+# jobs on several operating systems at once: each OS is its own pair of containers, here
+# `p2p-node-ubi9` and `sandbox-ubi9`. The pair copies every setting of compose.yml's `p2p-node` and
+# `sandbox` (Compose `extends`) and changes only what must differ: the node's name, the node's
+# identity volume, the runner's image and the socket volume that joins the two. Every pair shares
+# this host's one Ollama (`ollama` in compose.yml) and the same gateway, token and models.
+# Used by `setup.sh --sandbox <os>,<os>,...` / `setup.ps1 -Sandbox` (they list this file in
+# COMPOSE_FILE), or by hand: COMPOSE_FILE=compose.yml:compose.os.ubi9.yml and
+# COMPOSE_PROFILES=sandbox in .env. The gateway routes a run to this pair when the run's
+# `requirements.distro` names this OS (docs/features/peer-capabilities.md).
+#
+# Security: the pair keeps every restriction of the two services it extends (non-root, all
+# capabilities dropped, no privilege escalation, read-only root, memory and process limits; the
+# runner with no network at all and its own UID). The node has its own identity key in
+# `node_data_ubi9`, so the gateway sees a separate node and approves it separately (CWE-345,
+# NIST AC-3), and this runner's socket is reachable only by this node (CWE-668). One more OS is
+# one more runner: the same attack surface per OS as a single sandbox (docs/release-variants.md
+# section 4), and nothing here starts unless this file is listed in COMPOSE_FILE.
+# Every setting: docs/configuration/peer-node-compose.md.
+services:
+  p2p-node-ubi9:
+    extends:
+      file: compose.yml
+      service: p2p-node
+    # Only with the sandbox profile (setup.sh sets COMPOSE_PROFILES=sandbox): a pair without its
+    # runner would be a second plain chat node, which nobody asked for.
+    profiles: [sandbox]
+    environment:
+      # Its own name, so the operator can tell the pairs apart: P2P_NODE_NAME_UBI9 (setup.sh writes
+      # it), else the shared name plus "-ubi9".
+      P2P_NODE_NAME: ${P2P_NODE_NAME_UBI9:-${P2P_NODE_NAME}-ubi9}
+      # This node always has a runner next to it: a pair without one makes no sense.
+      P2P_NODE_SANDBOX_SOCKET: /run/p2p-sandbox/sandbox.sock
+    depends_on:
+      sandbox-ubi9:
+        condition: service_healthy
+    volumes:
+      # SECURITY: its own identity key, never the first node's (one identity per node).
+      - node_data_ubi9:/data
+      # Its own runner's socket, read-only (connect, not create or remove).
+      - sandbox_sock_ubi9:/run/p2p-sandbox:ro
+
+  sandbox-ubi9:
+    extends:
+      file: compose.yml
+      service: sandbox
+    # The UBI 9 dev-core runner image (docs/features/dev-images.md); P2P_SANDBOX_IMAGE_UBI9 uses a
+    # prebuilt one instead (pin it by digest).
+    image: ${P2P_SANDBOX_IMAGE_UBI9:-p2p-ai/sandbox:dev-core-ubi9}
+    build:
+      dockerfile: deploy/Dockerfile.sandbox.dev-core-ubi9
+    volumes:
+      - sandbox_sock_ubi9:/run/p2p-sandbox
+
+volumes:
+  node_data_ubi9:
+  # This pair's socket directory: tmpfs (the socket never touches disk), owned by the runner
+  # (10002), searchable by the node's group (10001), nobody else (mode 0750), as in compose.yml.
+  sandbox_sock_ubi9:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10002,gid=10001,mode=0750" }
