@@ -11,8 +11,10 @@ import type http from "node:http";
 import { Readable } from "node:stream";
 import { Gateway, ApiError, type Ctx } from "p2p-gateway";
 import type { Config } from "p2p-gateway/config";
+import { AuthFailTracker } from "p2p-gateway/core";
 import { Advertiser } from "./advertiser.js";
 import { FederationMember } from "./federation.js";
+import { AdminSecondFactor } from "./totp.js";
 import { type DecentralizedConfig, defaultDConfig } from "./config.js";
 import { ProjectStore, ProjectError } from "./projects.js";
 import { PeerView } from "./peers.js";
@@ -25,6 +27,9 @@ import { isProjectPath, projectRoute } from "./project_routes.js";
 export class DecentralizedGateway extends Gateway {
   advertiser?: Advertiser;
   federation?: FederationMember;
+  totp?: AdminSecondFactor;
+  /** Failed second-factor attempts per IP: separate from the key tracker because a correct admin key resets that one (auth success). */
+  private totpFails: AuthFailTracker;
   projects?: ProjectStore;
   peers?: PeerView;
   web?: WebApp;
@@ -33,6 +38,8 @@ export class DecentralizedGateway extends Gateway {
   constructor(cfg: Config, public dcfg: DecentralizedConfig = defaultDConfig(), allowPrivate = false, private clock?: () => number) {
     super(cfg);
     this.adminNet = new AllowList(dcfg.adminAllow);
+    this.totpFails = new AuthFailTracker(cfg.authFailLimit);
+    if (dcfg.adminTotpFile) this.totp = new AdminSecondFactor(dcfg.adminTotpFile); // a bad file stops start-up (fail closed)
     this.decisions = new Decisions(dcfg.projectsDir ? dcfg.projectsDir + "/recommendations.json" : "");
     if (dcfg.webDir) this.web = new WebApp(dcfg.webDir);
     if (dcfg.projectsDir) this.projects = new ProjectStore(dcfg.projectsDir);
@@ -68,6 +75,7 @@ export class DecentralizedGateway extends Gateway {
 
   override async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const url = new URL(req.url ?? "/", "http://x");
+    if (this.totp && url.pathname.startsWith("/v1/admin/") && !(await this.secondFactor(req, res, url))) return;
     if (this.web && (req.method === "GET" || req.method === "HEAD") && this.web.owns(url.pathname)) return this.web.serve(req, res, url.pathname);
     if (isProjectPath(url.pathname)) return this.guarded(req, res, url, (c) => projectRoute(this, this.projects, c));
     if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview" || url.pathname === "/v1/admin/recommendations" || url.pathname === "/v1/admin/federation")) ||
@@ -121,6 +129,37 @@ export class DecentralizedGateway extends Gateway {
     const clone = Object.assign(Readable.from([buf]), { headers: { ...req.headers, "content-length": String(buf.length) }, method: req.method, url: req.url,
       socket: req.socket, httpVersion: req.httpVersion }) as unknown as http.IncomingMessage;
     return super.handle(clone, res);
+  }
+
+  /**
+   * Second factor for every /v1/admin/ route (DGW_ADMIN_TOTP_FILE). POST /v1/admin/totp/login {code} (admin key + a fresh code)
+   * returns a 15-minute session; every other admin call must carry it in X-P2P-Admin-Session. Returns true to continue.
+   * SECURITY: the admin key is checked first, so the factor is not an oracle for strangers; wrong codes and wrong sessions count
+   * towards the per-IP lockout, a missing session does not (the web app asks for it on its first call) (CWE-307, NIST IA-2(1)).
+   */
+  private async secondFactor(req: http.IncomingMessage, res: http.ServerResponse, url: URL): Promise<boolean> {
+    const c: Ctx = { ip: req.socket.remoteAddress ?? "?", req, res, url };
+    try {
+      const lock = Math.max(this.fails.lockedFor(c.ip), this.totpFails.lockedFor(c.ip));
+      if (lock > 0) throw new ApiError(429, "too many failed authentication attempts", "locked_out", lock);
+      this.auth(c, true);
+      if (req.method === "POST" && url.pathname === "/v1/admin/totp/login") {
+        const body = await this.body(c);
+        if (!this.totp!.verifyCode(body.code)) { this.totpFails.failure(c.ip); throw new ApiError(401, "invalid code", "invalid_code"); }
+        this.totpFails.success(c.ip);
+        const s = this.totp!.newSession();
+        if (!s) throw new ApiError(429, "too many admin sessions", "too_many_sessions", 60);
+        this.send(res, 200, { session: s.token, expires_in: s.expiresIn });
+        return false;
+      }
+      const sess = req.headers["x-p2p-admin-session"];
+      if (sess === undefined) throw new ApiError(401, "second factor required", "second_factor_required");
+      if (!this.totp!.validSession(Array.isArray(sess) ? sess[0] : sess)) { this.totpFails.failure(c.ip); throw new ApiError(401, "second factor required", "second_factor_required"); }
+      return true;
+    } catch (e) {
+      if (e instanceof ApiError) { this.send(res, e.status, { error: { message: e.message, type: e.code, code: e.code } }, e.retryAfter ? { "Retry-After": String(Math.ceil(e.retryAfter)) } : {}); return false; }
+      throw e;
+    }
   }
 
   /** Runs a decentralized route behind the base gateway's lockout and per-IP limiter, with its error answer format. */

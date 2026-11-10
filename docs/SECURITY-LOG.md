@@ -1,3 +1,12 @@
+## 2026-11-10 — Admin second factor (TOTP)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-287, CWE-294, CWE-307, CWE-613
+- **Severity:** n/a (opt-in)
+- **Affected:** decentralized/gateway/src/totp.ts, dgateway.ts; decentralized/web admin page
+- **What changed:** with `DGW_ADMIN_TOTP_FILE` set, all `/v1/admin/` routes need an admin session obtained with admin key plus a one-time code.
+- **Why it is secure now:** a stolen admin key alone no longer reaches admin routes; codes are single use; sessions are short and capped; separate lockout.
+- **Verification:** `npm test` in decentralized/gateway (35 pass) and decentralized/web (16 pass), RFC 6238 vectors included.
+
 ## 2026-11-10 — TypeScript federation member
 - **Type:** hardening (new opt-in feature)
 - **CVE / CWE / advisory:** CWE-345, CWE-294, CWE-319, CWE-770, CWE-200
