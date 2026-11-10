@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { Badge, Button, Card, ErrorText, Field, Input } from "@/components/ui";
+import { proposalsToMarkdown } from "@/lib/proposals-md";
 import { ApMission, AutopilotDetail, AutopilotStart } from "@/components/autopilot-panel";
 
 type GwProject = { id: string; name: string; role: string };
@@ -19,6 +20,14 @@ type Model = { tag: string; name: string };
 
 const tone = (s: string) => (s === "running" ? "green" : s === "paused" ? "amber" : s === "stopped" ? "red" : "slate") as "green" | "amber" | "red" | "slate";
 const E = "/api/experimental";
+
+// Saves text as a file in the browser; nothing is sent anywhere.
+function downloadMd(text: string) {
+  const url = URL.createObjectURL(new Blob([text], { type: "text/markdown" }));
+  const a = document.createElement("a");
+  a.href = url; a.download = "auto-improve-proposals.md"; a.click();
+  URL.revokeObjectURL(url);
+}
 
 export default function ExperimentalPage() {
   const overview = useApi<Overview>(`${E}/overview`);
@@ -148,6 +157,7 @@ export default function ExperimentalPage() {
       {pid && (
         <Card title="Proposals">
           {props.length === 0 && <p className="text-sm text-slate-500">None yet.</p>}
+          {props.length > 0 && <div className="mb-2"><Button variant="ghost" onClick={() => downloadMd(proposalsToMarkdown(props, props.some((x) => x.state === "accepted")))}>Download {props.some((x) => x.state === "accepted") ? "accepted proposals" : "proposals"} (Markdown)</Button></div>}
           <ul className="space-y-3">
             {props.map((p) => (
               <li key={p.id} className="rounded-lg border border-white/10 p-3" data-testid="exp-proposal">
