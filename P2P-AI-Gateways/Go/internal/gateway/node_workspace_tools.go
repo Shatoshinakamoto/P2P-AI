@@ -336,6 +336,9 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 		avail := offered[n] && toolRunners[t.Kind] != nil
 		if t.Kind == toolKindGateway {
 			avail = toolRunners[t.Kind] != nil // runs in the gateway: no node needed
+			for _, dep := range gatewayToolNeeds[n] {
+				avail = avail && offered[dep] // a gateway tool built on node tools needs them on the copy's node
+			}
 		}
 		allowed := roleAtLeast(role, need) && (!t.Exec || g.execAllowed(k))
 		data = append(data, Map{"name": n, "toolkit": t.Toolkit, "kind": t.Kind, "access": access,
