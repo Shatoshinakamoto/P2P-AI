@@ -1,3 +1,12 @@
+## 2026-11-10 — Admin source allow-list and audit persistence in the Python, Rust and TypeScript gateways
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-284, CWE-778, CWE-732, CWE-770. No CVE.
+- **Severity:** not scored.
+- **Affected:** `admin_observe.{py,ts,rs}`, the config and server of the three gateways.
+- **What changed:** admin API paths can be limited to listed TCP peer addresses (403 before the key check); the audit trail and usage history can be kept in an owner-only, atomically written file with a retention and a size cap on read.
+- **Why it is secure now:** access narrows (AC-3(7), SC-7); records survive a restart (AU-4, AU-9, AU-11); files are owner-only and bounded; a damaged file cannot stop start-up.
+- **Verification:** unit and end-to-end tests in all three; `cargo test`, `npm test`, `python -m unittest`.
+
 ## 2026-11-10 — Admin audit trail and usage history shared through Redis
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-778, CWE-770, CWE-20. No CVE.

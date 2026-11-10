@@ -296,8 +296,9 @@
     const box = $("usagechart"); box.textContent = ""; box.appendChild(root);
     fill("topkeys", ["Key", "Tokens"], h.top_keys.map((k) => [k.key_id, k.tokens]));
     const a = await api("GET", "/v1/admin/audit");
-    fill("audit", ["When", "Kind", "Method", "Path", "Key", "Address", "Status"],
-      a.events.map((e) => [when(e.at), el("span", e.kind, e.kind === "denied" ? "bad" : e.kind === "federation" ? "muted" : "warn"), e.method, e.path, e.key_id || (e.subject ? "member " + shortId(e.subject) : ""), e.ip, e.status || ""]));
+    const multi = a.events.some((e) => e.replica); // events carry the gateway id only with Redis shared state
+    fill("audit", ["When", "Kind", "Method", "Path", "Key", "Address", "Status"].concat(multi ? ["Replica"] : []),
+      a.events.map((e) => [when(e.at), el("span", e.kind, e.kind === "denied" ? "bad" : e.kind === "federation" ? "muted" : "warn"), e.method, e.path, e.key_id || (e.subject ? "member " + shortId(e.subject) : ""), e.ip, e.status || ""].concat(multi ? [e.replica || ""] : [])));
   }
 
   // ---- data (projects, key data, owner transfer) ------------------------------------------

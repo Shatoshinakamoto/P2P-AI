@@ -24,6 +24,11 @@ pub struct Config {
     pub ollama_url: String,
     pub signing_key: String,
     pub state_file: String,
+    /// GATEWAY_ADMIN_ALLOW_CIDRS: only these client addresses may use admin API paths (admin_observe.rs).
+    pub admin_allow_cidrs: Vec<String>,
+    /// GATEWAY_ADMIN_HISTORY_FILE keeps the admin usage history and audit trail across restarts; _DAYS is the audit retention.
+    pub admin_history_file: String,
+    pub admin_history_days: i64,
     pub tls_cert: String,
     pub tls_key: String,
     pub allow_insecure_http: bool,
@@ -73,6 +78,9 @@ impl Default for Config {
             ollama_url: String::new(),
             signing_key: String::new(),
             state_file: String::new(),
+            admin_allow_cidrs: Vec::new(),
+            admin_history_file: String::new(),
+            admin_history_days: 30,
             tls_cert: String::new(),
             tls_key: String::new(),
             allow_insecure_http: false,
@@ -284,6 +292,9 @@ impl Config {
                 .map_err(|_| "GATEWAY_MODEL_VRAM_GB must be JSON".to_string())?;
         }
         c.state_file = g("STATE_FILE", "");
+        c.admin_allow_cidrs = g("ADMIN_ALLOW_CIDRS", "").split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect();
+        c.admin_history_file = g("ADMIN_HISTORY_FILE", "");
+        c.admin_history_days = g("ADMIN_HISTORY_DAYS", "30").trim().parse().map_err(|_| "GATEWAY_ADMIN_HISTORY_DAYS must be 1..90".to_string())?;
         c.metrics_token = g("METRICS_TOKEN", "");
         c.tls_cert = g("TLS_CERT", "");
         c.tls_key = g("TLS_KEY", "");
@@ -317,6 +328,10 @@ impl Config {
 
     /// Enforces secure minimums.
     pub fn validate(&self) -> Result<(), String> {
+        crate::admin_observe::parse_admin_allow(&self.admin_allow_cidrs)?;
+        if !(1..=90).contains(&self.admin_history_days) {
+            return Err("GATEWAY_ADMIN_HISTORY_DAYS must be 1..90".into());
+        }
         if self.admin_key.len() < 16 {
             return Err("GATEWAY_ADMIN_KEY is required and must be at least 16 characters".into());
         }

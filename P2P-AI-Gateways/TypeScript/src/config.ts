@@ -1,6 +1,7 @@
 // Configuration (SPEC.md section 1). SECURITY: fail closed on weak/missing secrets (CWE-798).
 import { readFileSync, statSync } from "node:fs";
 import { Trust, parseTrust, safeEqual } from "./core.js";
+import { parseAdminAllow } from "./admin_observe.js";
 import { CatalogError, ModelCatalog, loadModelCatalog } from "./model_catalog.js";
 
 export class ConfigError extends Error {}
@@ -42,6 +43,10 @@ export interface Config {
   maxConcurrentPerKey: number; maxConcurrentGlobal: number; authFailLimit: number; defaultMonthlyTokens: number;
   heartbeatTimeoutSec: number; rebalanceIntervalSec: number; nodeTimeoutSec: number; compressMinBytes: number;
   contextBudgetTokens: number; allowPrivateNodes: boolean; modelVramGb: Record<string, number>; stateFile: string;
+  /** GATEWAY_ADMIN_ALLOW_CIDRS: only these client addresses may use admin API paths (admin_observe.ts). */
+  adminAllowCidrs: string[];
+  /** GATEWAY_ADMIN_HISTORY_FILE keeps the admin usage history and audit trail across restarts; _DAYS is the audit retention. */
+  adminHistoryFile: string; adminHistoryDays: number;
   tlsCert: string; tlsKey: string; allowInsecureHttp: boolean;
   /** Bearer token for GET /metrics (secret, from a secrets manager). Empty: the endpoint does not exist (404). */
   metricsToken: string;
@@ -84,7 +89,7 @@ export function defaultConfig(): Config {
     maxBodyBytes: 4194304, ipRateRps: 20, ipRateBurst: 40, keyRateRps: 5, keyRateBurst: 10, maxConcurrentPerKey: 4,
     maxConcurrentGlobal: 256, authFailLimit: 10, defaultMonthlyTokens: 1000000, heartbeatTimeoutSec: 30,
     rebalanceIntervalSec: 15, nodeTimeoutSec: 300, compressMinBytes: 1024, contextBudgetTokens: 32768,
-    allowPrivateNodes: true, modelVramGb: {}, stateFile: "", tlsCert: "", tlsKey: "", allowInsecureHttp: false, metricsToken: "",
+    allowPrivateNodes: true, modelVramGb: {}, stateFile: "", adminAllowCidrs: [], adminHistoryFile: "", adminHistoryDays: 30, tlsCert: "", tlsKey: "", allowInsecureHttp: false, metricsToken: "",
     nodeTrust: "trusted", defaultMinTrust: "trusted",
     maxOutputTokens: 4096, modelCatalogFile: "", modelAutoProvision: false,
   };
@@ -115,7 +120,9 @@ export function configFromEnv(envIn: Record<string, string | undefined> = proces
     nodeTimeoutSec: num("NODE_TIMEOUT_SEC", 300), compressMinBytes: num("COMPRESS_MIN_BYTES", 1024),
     contextBudgetTokens: num("CONTEXT_BUDGET_TOKENS", 32768),
     allowPrivateNodes: !["0", "false", "no", "off"].includes(g("ALLOW_PRIVATE_NODES", "true").toLowerCase()),
-    modelVramGb: mv, stateFile: g("STATE_FILE"), tlsCert: g("TLS_CERT"), tlsKey: g("TLS_KEY"),
+    modelVramGb: mv, stateFile: g("STATE_FILE"),
+    adminAllowCidrs: g("ADMIN_ALLOW_CIDRS").split(",").map((x) => x.trim()).filter((x) => x !== ""),
+    adminHistoryFile: g("ADMIN_HISTORY_FILE"), adminHistoryDays: Number(g("ADMIN_HISTORY_DAYS", "30")), tlsCert: g("TLS_CERT"), tlsKey: g("TLS_KEY"),
     allowInsecureHttp: ["1", "true", "yes", "on"].includes(g("ALLOW_INSECURE_HTTP", "false").toLowerCase()),
     metricsToken: g("METRICS_TOKEN"), maxOutputTokens: num("MAX_OUTPUT_TOKENS", 4096),
     // Parsed by validateConfig; an unknown value stays as typed so the error names it (fail closed, CWE-20).
@@ -134,6 +141,8 @@ export function configFromEnv(envIn: Record<string, string | undefined> = proces
 }
 
 export function validateConfig(c: Config): void {
+  try { parseAdminAllow(c.adminAllowCidrs); } catch (e) { throw new ConfigError((e as Error).message); }
+  if (!Number.isInteger(c.adminHistoryDays) || c.adminHistoryDays < 1 || c.adminHistoryDays > 90) throw new ConfigError("GATEWAY_ADMIN_HISTORY_DAYS must be 1..90");
   if (c.adminKey.length < 16) throw new ConfigError("GATEWAY_ADMIN_KEY is required and must be at least 16 characters");
   if (c.enrollToken && c.enrollToken.length < 16) throw new ConfigError("GATEWAY_ENROLL_TOKEN must be at least 16 characters");
   // SECURITY: the scrape token is its own least-privilege credential (NIST AC-6): long enough to resist guessing and

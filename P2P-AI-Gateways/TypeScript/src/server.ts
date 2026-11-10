@@ -4,7 +4,7 @@
 // no tool execution anywhere (CWE-78/94), trust-level routing (docs/public-network.md section 2), and the optional
 // model catalog (model_catalog.ts: unlisted models 404, catalog models only from nodes proving the pinned digest,
 // CWE-494/CWE-345). See ../../SPEC.md.
-import { AuditLog, UsageHistory, USAGE_HOURS } from "./admin_observe.js";
+import { AuditLog, UsageHistory, USAGE_HOURS, adminSourceAllowed, isAdminPath, loadHistory, parseAdminAllow, saveHistory } from "./admin_observe.js";
 import http from "node:http";
 import https from "node:https";
 import { readFileSync } from "node:fs";
@@ -152,6 +152,7 @@ export interface Ctx { ip: string; req: http.IncomingMessage; res: http.ServerRe
 export class Gateway {
   audit = new AuditLog(); // admin changes and refusals (admin_observe.ts)
   usageHist = new UsageHistory();
+  private adminNets: ReturnType<typeof parseAdminAllow> = null;
   keys: KeyStore; registry: Registry; ipLimit: RateLimiter; keyLimit: RateLimiter; fails: AuthFailTracker;
   signingKey: Buffer; jobs = new Map<string, Job>(); keyInflight = new Map<string, number>(); globalInflight = 0;
   avgStageS = 2; started = Date.now(); server?: http.Server; timer?: NodeJS.Timeout; metrics = new Metrics();
@@ -169,6 +170,8 @@ export class Gateway {
     if (catalog) this.cfg = cfg = { ...cfg, modelCatalog: catalog, modelVramGb: { ...catalog.sizes(), ...cfg.modelVramGb } };
     this.keys = new KeyStore(cfg.adminKey, cfg.defaultMonthlyTokens, cfg.stateFile, cfg.defaultMinTrust);
     this.keys.hist = this.usageHist;
+    this.adminNets = parseAdminAllow(cfg.adminAllowCidrs);
+    loadHistory(cfg.adminHistoryFile, this.audit, this.usageHist, cfg.adminHistoryDays);
     this.registry = new Registry(cfg.clusters, cfg.heartbeatTimeoutSec);
     this.registry.modelCatalog = catalog;
     this.ipLimit = new RateLimiter(cfg.ipRateRps, cfg.ipRateBurst);
@@ -223,12 +226,13 @@ export class Gateway {
   async close(): Promise<void> {
     if (this.timer) clearInterval(this.timer);
     this.keys.save();
+    saveHistory(this.cfg.adminHistoryFile, this.audit, this.usageHist, this.cfg.adminHistoryDays);
     this.server?.closeAllConnections?.();
     await new Promise<void>((r) => (this.server ? this.server.close(() => r()) : r()));
   }
 
   async maintain(): Promise<void> {
-    try { await this.refreshLocal(); this.registry.rebalance(); this.keys.save(); } catch { /* loop must survive */ }
+    try { await this.refreshLocal(); this.registry.rebalance(); this.keys.save(); saveHistory(this.cfg.adminHistoryFile, this.audit, this.usageHist, this.cfg.adminHistoryDays); } catch { /* loop must survive */ }
   }
 
   async refreshLocal(): Promise<void> {
@@ -283,6 +287,12 @@ export class Gateway {
       if (lock > 0) throw new ApiError(429, "too many failed authentication attempts", "locked_out", lock);
       const [ok, ra] = this.ipLimit.allow(ip); // pre-auth flood protection (NIST SC-5)
       if (!ok) throw new ApiError(429, "rate limit exceeded", "rate_limit_exceeded", ra);
+      // SECURITY: with GATEWAY_ADMIN_ALLOW_CIDRS set, other addresses are refused before the key is checked (NIST AC-3(7),
+      // CWE-284); the address is the TCP peer, so a forwarded header cannot fake it.
+      if (this.adminNets && isAdminPath(c.url.pathname) && !adminSourceAllowed(this.adminNets, ip)) {
+        this.metrics.observeAuthFailure();
+        throw new ApiError(403, "admin access is not allowed from this address", "forbidden");
+      }
       await this.route(c);
     } catch (e) {
       if (e instanceof ApiError) this.sendError(c, e);

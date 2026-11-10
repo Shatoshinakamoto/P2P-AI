@@ -25,7 +25,8 @@ from typing import Any, AsyncIterator, Dict, List, Optional, Tuple
 import aiohttp
 from aiohttp import web
 
-from .admin_observe import AuditLog, UsageHistory
+from .admin_observe import (AuditLog, UsageHistory, admin_source_allowed, is_admin_path, load_history, parse_admin_allow,
+                            save_history)
 from .api_routes import ApiRoutesMixin, completion_body, finish_reason, model_not_found
 from .config import Config
 from .logsetup import ID_RE, new_request_id
@@ -211,6 +212,8 @@ class Gateway(ApiRoutesMixin):
         self.audit = AuditLog()  # admin changes and refusals (admin_observe.py)
         self.usage_hist = UsageHistory()
         self.keys.hist = self.usage_hist
+        self._admin_nets = parse_admin_allow(cfg.admin_allow_cidrs)
+        load_history(cfg.admin_history_file, self.audit, self.usage_hist, cfg.admin_history_days)
         self.registry = Registry(cfg.clusters, cfg.heartbeat_timeout_sec)
         self.registry.model_catalog = catalog
         self.ip_limit = RateLimiter(cfg.ip_rate_rps, cfg.ip_rate_burst)
@@ -273,8 +276,12 @@ class Gateway(ApiRoutesMixin):
     async def _cleanup(self, app: web.Application) -> None:
         self._task.cancel()
         self.keys.save()
+        self._save_admin_history()
         if self.session:
             await self.session.close()
+
+    def _save_admin_history(self) -> None:
+        save_history(self.cfg.admin_history_file, self.audit, self.usage_hist, self.cfg.admin_history_days)
 
     async def _loop(self) -> None:
         while True:
@@ -282,6 +289,7 @@ class Gateway(ApiRoutesMixin):
                 await self.refresh_local()
                 self.registry.rebalance()
                 self.keys.save()
+                self._save_admin_history()
             except asyncio.CancelledError:
                 raise
             except Exception:  # noqa: BLE001 - background loop must survive
@@ -351,6 +359,11 @@ class Gateway(ApiRoutesMixin):
             ok, ra = self.ip_limit.allow(ip)
             if not ok:  # SECURITY: pre-auth flood protection (NIST SC-5, CWE-770)
                 raise ApiError(429, "rate limit exceeded", "rate_limit_exceeded", ra)
+            # SECURITY: with GATEWAY_ADMIN_ALLOW_CIDRS set, other addresses are refused before the key is checked
+            # (NIST AC-3(7), CWE-284); the address is the TCP peer, so a forwarded header cannot fake it.
+            if self._admin_nets and is_admin_path(request.path) and not admin_source_allowed(self._admin_nets, ip):
+                self.metrics.observe_auth_failure()
+                raise ApiError(403, "admin access is not allowed from this address", "forbidden")
             resp = await handler(request)
         except ApiError as e:
             resp = self.error(request, e)

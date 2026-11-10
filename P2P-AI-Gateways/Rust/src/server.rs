@@ -126,6 +126,7 @@ pub struct Gateway {
     fails: AuthFailTracker,
     /// Admin changes and refusals (admin_observe.rs).
     audit: crate::admin_observe::AuditLog,
+    admin_nets: Vec<crate::admin_observe::Net>,
     sign_key: Vec<u8>,
     state: Mutex<State_>,
     avg_stage_s: Mutex<f64>,
@@ -192,7 +193,7 @@ impl Gateway {
         } else {
             cfg.signing_key.clone().into_bytes()
         };
-        Arc::new(Gateway {
+        let gw = Arc::new(Gateway {
             keys: KeyStore::with_min_trust(
                 &cfg.admin_key,
                 cfg.default_monthly_tokens,
@@ -209,6 +210,7 @@ impl Gateway {
             ),
             fails: AuthFailTracker::new(cfg.auth_fail_limit, 60.0, 60.0, clock),
             audit: Default::default(),
+            admin_nets: crate::admin_observe::parse_admin_allow(&cfg.admin_allow_cidrs).unwrap_or_default(),
             sign_key,
             state: Mutex::new(State_::default()),
             avg_stage_s: Mutex::new(2.0),
@@ -220,7 +222,13 @@ impl Gateway {
             rejected_local: Mutex::new(HashMap::new()),
             pulling: AtomicBool::new(false),
             cfg,
-        })
+        });
+        crate::admin_observe::load_history(&gw.cfg.admin_history_file, &gw.audit, &gw.keys.hist, gw.cfg.admin_history_days);
+        gw
+    }
+
+    fn save_admin_history(&self) {
+        crate::admin_observe::save_history(&self.cfg.admin_history_file, &self.audit, &self.keys.hist, self.cfg.admin_history_days);
     }
 
     pub fn router(self: &Arc<Self>) -> Router {
@@ -284,6 +292,7 @@ impl Gateway {
     pub fn close(&self) {
         let _ = self.stop.send(true);
         self.keys.save();
+        self.save_admin_history();
     }
 
     async fn maintain_loop(self: Arc<Self>) {
@@ -298,6 +307,7 @@ impl Gateway {
                     self.refresh_local().await;
                     self.reg.rebalance();
                     self.keys.save();
+                    self.save_admin_history();
                 }
             }
         }
@@ -663,6 +673,17 @@ async fn handle_inner(g: &Arc<Gateway>, req: Request) -> Response {
                 l,
             ),
         );
+    }
+    // SECURITY: with GATEWAY_ADMIN_ALLOW_CIDRS set, other addresses are refused before the key is checked (NIST AC-3(7),
+    // CWE-284); the address is the TCP peer, so a forwarded header cannot fake it.
+    if !g.admin_nets.is_empty()
+        && crate::admin_observe::is_admin_path(&path)
+        && !crate::admin_observe::admin_source_allowed(&g.admin_nets, &ip)
+    {
+        g.auth_failed(&ip);
+        let resp = error_response(g, &path, &err(403, "admin access is not allowed from this address", "forbidden"));
+        g.audit.record(req.method().as_str(), &path, &ip, "", 403);
+        return resp;
     }
     let (ok, ra) = g.ip_limit.allow(&ip, 0.0, 0.0); // pre-auth flood protection (NIST SC-5)
     if !ok {

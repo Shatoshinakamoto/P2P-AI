@@ -3,10 +3,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import https from "node:https";
-import path from "node:path";
+import path, { join } from "node:path";
 import { createHash, createHmac } from "node:crypto";
 import { gunzipSync } from "node:zlib";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { AuditLog, UsageHistory, adminSourceAllowed, loadHistory, parseAdminAllow, saveHistory } from "../src/admin_observe.js";
 import { tmpdir } from "node:os";
 import { configFromEnv, defaultConfig, parseClusters, validateConfig, ConfigError, Config } from "../src/config.js";
 import { AuthFailTracker, KeyStore, RateLimiter, TokenBucket, checkEndpoint, compressMessages, filterToolCalls, meetsTrust, modelVramGb, parseTrust, signRequest, stricterTrust, validateTools } from "../src/core.js";
@@ -598,4 +599,36 @@ test("admin audit trail and usage history", async () => {
     assert.equal((await call(e, "GET", "/v1/admin/usage/history?hours=0", ADMIN)).status, 400);
     assert.equal((await call(e, "GET", "/v1/admin/audit", user)).status, 403);
   } finally { await done(e); }
+});
+
+test("admin source allow-list", async () => {
+  for (const [list, status] of [[["203.0.113.0/24"], 403], [["127.0.0.0/8", "::1"], 200]] as const) {
+    const e = await setup({ adminAllowCidrs: [...list] });
+    try {
+      assert.equal((await call(e, "GET", "/v1/admin/keys", ADMIN)).status, status);
+      assert.equal((await call(e, "GET", "/health", null)).status, 200);
+    } finally { await done(e); }
+  }
+  assert.ok(adminSourceAllowed(parseAdminAllow(["::ffff:10.1.2.3", "2001:db8::1", "10.0.0.0/8"]), "10.1.2.3"));
+  assert.ok(!adminSourceAllowed(parseAdminAllow(["10.0.0.0/8"]), "garbage"));
+  assert.ok(adminSourceAllowed(null, "anything"));
+  for (const bad of [["nonsense"], ["10.0.0.0/33"], ["fe80::1%eth0"], Array.from({ length: 33 }, (_, i) => `10.0.0.${i}`)]) assert.throws(() => parseAdminAllow(bad));
+});
+
+test("admin history persists across restarts", () => {
+  const path = join(mkdtempSync(join(tmpdir(), "hist-")), "history.json");
+  const a = new AuditLog(), u = new UsageHistory();
+  a.record("POST", "/v1/admin/rebalance", "127.0.0.1", "admin-root", 200);
+  a.record("GET", "/v1/admin/keys", "127.0.0.1", "", 401);
+  a.changes.push({ at: Math.floor(Date.now() / 1000) - 10 * 86400, kind: "change", method: "POST", path: "/v1/admin/old", key_id: "", ip: "", status: 200 });
+  u.add("k1", 42);
+  saveHistory(path, a, u, 7);
+  assert.equal(statSync(path).mode & 0o077, 0, "history file is not owner-only");
+  const a2 = new AuditLog(), u2 = new UsageHistory();
+  loadHistory(path, a2, u2, 7);
+  assert.deepEqual(a2.view().map((e) => e.kind).sort(), ["change", "denied"]); // past the retention: dropped
+  assert.equal((u2.view(2) as any).top_keys[0].tokens, 42);
+  writeFileSync(path, "{not json");
+  const a3 = new AuditLog(); loadHistory(path, a3, new UsageHistory(), 7);
+  assert.equal(a3.view().length, 0);
 });
