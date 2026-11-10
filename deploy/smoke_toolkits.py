@@ -19,7 +19,7 @@ Checks (each prints PASS/FAIL; exit 0 only if every check passes):
 Environment: SMOKE_GATEWAY (default http://gateway:8080), GATEWAY_ADMIN_KEY (required; makes and deletes
 the throw-away keys), SMOKE_MODEL (optional), SMOKE_SCOPE ("public" default or "own"),
 SMOKE_AUTO_APPROVE ("1" approves without a person; INSECURE - DEV ONLY, throw-away stack),
-SMOKE_RUN_TIMEOUT_S (default 600).
+SMOKE_RUN_TIMEOUT_S (default 600), SMOKE_MODEL_WAIT_S (default 90).
 Gateway settings needed: GATEWAY_CONTEXT_POOL=true, GATEWAY_WORKSPACE_TOOLS=true,
 GATEWAY_WORKSPACE_SYNC=true (with the node listener), GATEWAY_AGENT_RUNS=true (part 6),
 GATEWAY_ORCHESTRATION_TOOLS=true (step 4).
@@ -40,6 +40,7 @@ MODEL = os.environ.get("SMOKE_MODEL", "")
 SCOPE = os.environ.get("SMOKE_SCOPE", "public")
 AUTO_APPROVE = os.environ.get("SMOKE_AUTO_APPROVE", "0").strip().lower() in ("1", "true")
 RUN_TIMEOUT = int(os.environ.get("SMOKE_RUN_TIMEOUT_S", "600"))
+MODEL_WAIT = int(os.environ.get("SMOKE_MODEL_WAIT_S", "90"))
 results = []
 
 FILES = {
@@ -185,8 +186,16 @@ def run(owner, viewer, vid):
         print("SKIP agent run (set SMOKE_MODEL for a real run)")
         return
     # The run needs a node that serves the model; say so plainly instead of failing later with no_capacity.
-    s, raw = call("GET", "/v1/models", owner)
-    served = [m.get("id") for m in js(raw).get("data", []) if isinstance(m, dict)]
+    # The node reports its models some seconds after the stack is up (compose has no node health check),
+    # so poll up to SMOKE_MODEL_WAIT_S (default 90) before failing.
+    served = []
+    end = time.time() + MODEL_WAIT
+    while True:
+        s, raw = call("GET", "/v1/models", owner)
+        served = [m.get("id") for m in js(raw).get("data", []) if isinstance(m, dict)]
+        if MODEL in served or time.time() > end:
+            break
+        time.sleep(3)
     if not check(f"the gateway sees the model {MODEL} (a node must reach Ollama and serve it)", MODEL in served, served[:10]):
         return
     s, raw = call("POST", "/v1/agents/runs", owner, {

@@ -1,3 +1,8 @@
+## 2026-11-10 - Toolkit smoke waits for the node's models
+
+### Fixed
+- `deploy/smoke_toolkits.py` polls `GET /v1/models` for `SMOKE_MODEL` for up to `SMOKE_MODEL_WAIT_S` (default 90 s) before failing: the node reports its models some seconds after the stack is up, and the batch 4 re-run failed the check at once.
+
 ## 2026-11-10 - Fixes from batched PC pass 4
 
 ### Fixed
