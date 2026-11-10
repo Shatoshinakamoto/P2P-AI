@@ -323,8 +323,9 @@ func (g *Gateway) deleteProject(w http.ResponseWriter, k *APIKey, id string) *ap
 		log.Printf("projects: %d record(s) of deleted project %s could not be removed; an operator purge retries them", failed, id)
 	}
 	log.Printf("projects: key %s deleted project %s (%d record(s))", k.ID, id, n)
-	g.forgetProjectSync(id)    // and the node's copy, if one was made
-	g.forgetProjectContext(id) // and its context pool (derived data)
+	g.forgetProjectSync(id)      // and the node's copy, if one was made
+	g.forgetProjectContext(id)   // and its context pool (derived data)
+	g.missions.forgetProject(id) // and its experimental flags, missions and proposals (nil-safe)
 	return ok(w, Map{"id": id, "object": "project.deleted", "deleted": true})
 }
 

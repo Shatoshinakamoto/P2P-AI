@@ -1,3 +1,12 @@
+## 2026-11-10 — Experimental missions: off by default, capped, re-authorised every cycle
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-1188, CWE-770, CWE-613, CWE-117, CWE-20; OWASP LLM01, LLM06
+- **Severity:** not applicable (new feature, no known vulnerability); EPSS and KEV: not applicable
+- **Affected:** `internal/gateway/missions.go`, `missions_api.go`, `config.go`, `server.go`, `projects_api.go`
+- **What changed:** Auto Improve missions (background model requests that only store proposals). Three switches default off (gateway setting, owner toggle, explicit start) plus an admin kill switch; caps on active missions, cycles, hours, interval and daily tokens; every cycle re-checks key, role, model allow-list, toggles and caps; restart pauses missions; prompts carry names only; model output is strict bounded JSON with control characters removed.
+- **Why it is secure now:** the feature cannot act without three explicit choices, cannot spend beyond fixed limits, cannot outlive its key or role, and produces text that nothing executes (NIST CM-7, AC-2, AC-6, SC-5; ADR-022).
+- **Verification:** `go vet ./...` and `go test ./... -race -count=1` in `P2P-AI-Gateways/Go` pass (new `missions_test.go`). No new dependency. Semgrep, govulncheck and a Docker pass were not run (batched).
+
 ## 2026-11-10 — npm in the dev-core sandbox images: fixable HIGH findings
 - **Type:** CVE remediation
 - **CVE / CWE / advisory:** CVE-2026-102276, CVE-2026-102278, CVE-2026-13149, CVE-2026-14257, CVE-2026-69152 (brace-expansion), CVE-2026-69192 (ip-address), CVE-2026-9496 (pacote), CVE-2026-33671 (picomatch), CVE-2026-48815 (sigstore), as reported by trivy 0.76.1; CWE-1395 (vulnerable dependency)
