@@ -252,6 +252,7 @@ services:
       GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?run python deploy/generate_env.py}
       SMOKE_MODEL: ${P2P_MODEL:-mock-model:1b}
       SMOKE_SCOPE: ${SMOKE_SCOPE:-public}
+      SMOKE_REQUIRE_REAL: ${SMOKE_REQUIRE_REAL:-1}
       # SECURITY-WARNING: INSECURE - DEV ONLY. "1" approves every change without a person.
       SMOKE_AUTO_APPROVE: ${SMOKE_AUTO_APPROVE:-0}
       SMOKE_AP_TIMEOUT_S: ${SMOKE_AP_TIMEOUT_S:-1800}

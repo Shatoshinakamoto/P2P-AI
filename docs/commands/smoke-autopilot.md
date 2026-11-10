@@ -5,6 +5,7 @@
 **Synopsis.** `python smoke_autopilot.py` (inside the `p2p-ai/node:dev` test image) or `python deploy/smoke_autopilot.py` with the environment below. Needs no privileges; it talks only to `SMOKE_GATEWAY`. Exit 0 only if every check passes, 1 if a check fails, 2 if `GATEWAY_ADMIN_KEY` or `SMOKE_MODEL` is missing.
 
 ## What it checks
+0. The node is attached and serves `SMOKE_MODEL`, and the model is real: a probe chat must not answer the mock's "hi there" (`SMOKE_REQUIRE_REAL=1`, default). The project copy is requested until the gateway accepts it (the node may attach a little after the stack is up), and its failure shows the gateway's answer.
 1. A throw-away user key; both features are on.
 2. A tiny project with a bug (`calc.py`) and a failing `unittest`, committed and copied to the node; the baseline test fails in the sandbox.
 3. Negative checks: Autopilot is refused before the owner's toggle (403 `project_toggle_off`), without acceptance checks (400) and with a shell string as a check (400).
@@ -21,6 +22,7 @@
 | `GATEWAY_ADMIN_KEY` | required | Used only to make and delete the throw-away key and for the kill switch. Never printed. |
 | `SMOKE_MODEL` | required | A model the node serves. Use a real one for a real run. |
 | `SMOKE_SCOPE` | `public` | `own` needs a node the gateway trusts; the compose node is not trusted. |
+| `SMOKE_REQUIRE_REAL` | `1` | Fail early when the model answering is the test-only mock. |
 | `SMOKE_AUTO_APPROVE` | `0` | `1` approves every waiting change without a person. **INSECURE - DEV ONLY**: throw-away stack and project only. Each approved tool and path is printed. |
 | `SMOKE_AP_TIMEOUT_S` / `SMOKE_IMPROVE_TIMEOUT_S` | `1800` / `900` | Wait limits. |
 | `SMOKE_OUT_DIR` | `/tmp/autopilot-e2e` | Evidence directory. |
@@ -38,6 +40,8 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox up
 docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile autopilot run --rm -e SMOKE_AUTO_APPROVE=1 autopilot-e2e
 ```
 The batch file `run-autopilot-e2e.cmd` (project files, `batch/`) does this on the PC and keeps the log in `logs\ap-*`. Run it with `SMOKE_AUTO_APPROVE=0` for a human-in-the-loop run: open the web app Experimental page and approve each change.
+
+Real-model stacks also need `P2P_NODE_RAM_GB` large enough for the model (the compose default of 4 makes the gateway refuse a 14b model with `no_capacity`), and the host Ollama must be reachable from the container (on Windows set `OLLAMA_HOST=0.0.0.0` for Ollama if `host.docker.internal` does not reach it).
 
 ## Dependencies
 Python standard library only. Test image `p2p-ai/node:dev` (copies the script). CVE check: no third-party package added; scanners were not run for this file.

@@ -247,6 +247,11 @@
 - `TestDiscoveryPublishesAndHandlesHostileDirectories` looked for a bare `n1` in the signed advertisement, which a base64 signature contains in about 1 run in 60; it now looks for the quoted name.
 - Agent-run tool calls now carry the run's key (`toolCall.key`), which the sandbox runner needs to check `GATEWAY_EXEC`. The planned `test-runner` manifest is dropped: its job is done inside `run_tests`.
 
+## 2026-11-10 - Real-run script waits for the node and refuses the mock model
+
+### Fixed
+- `deploy/smoke_autopilot.py`: waits until the node serves the model, checks the model is not the test-only mock (`SMOKE_REQUIRE_REAL`), and retries the project copy until the gateway accepts it (the first PC run failed with copy state `none` and ran against the mock).
+
 ## 2026-11-10 - Download Auto Improve proposals as Markdown
 
 ### Added
