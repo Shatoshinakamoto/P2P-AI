@@ -53,12 +53,12 @@ impl Default for DiscoveryConfig {
     }
 }
 
-/// Checks the discovery keys. SECURITY: "auto" is refused until it exists (CWE-1188).
+/// Checks the discovery keys.
 pub fn validate_config(c: &DiscoveryConfig) -> Result<(), String> {
     match c.mode.as_str() {
         "off" => return Ok(()),
-        "suggest" => {}
-        _ => return Err("discovery must be off or suggest".into()),
+        "suggest" | "auto" => {}
+        _ => return Err("discovery must be off, suggest or auto".into()),
     }
     if c.directories.is_empty() || c.directories.len() > MAX_DIRS {
         return Err(format!(
@@ -613,7 +613,7 @@ pub fn discover(
     fetch: Fetch,
 ) -> (Vec<DiscoveryEntry>, BTreeMap<String, String>) {
     let mut rejected = BTreeMap::new();
-    if cfg.mode != "suggest" {
+    if cfg.mode != "suggest" && cfg.mode != "auto" {
         rejected.insert("discovery".to_string(), "off".to_string());
         return (vec![], rejected);
     }
@@ -725,4 +725,42 @@ pub fn to_json(list: &[DiscoveryEntry], rejected: &BTreeMap<String, String>) -> 
         "terms_url": e.terms_url, "models": e.models, "median_ms": e.median_ms, "public_key": e.public_key,
         "node_gateway_id": e.node_gateway_id, "node_public_key": e.node_public_key})).collect::<Vec<_>>(),
         "rejected": rejected})
+}
+
+/// For discovery="auto": keeps only verified gateways whose enrollment is "open" (the only mode that takes a node without a
+/// token), picks the lowest measured latency and returns that entry. The caller copies attach, node_gateway_id and
+/// node_public_key into the node config; the node never gets a token for a discovered gateway, so it joins at public trust.
+/// SECURITY: only entries that passed every advert and probe check qualify (CWE-345); fail closed when none does or the
+/// advertised identity is malformed.
+pub fn resolve_auto(
+    cfg: &DiscoveryConfig,
+    now: i64,
+    fetch: Fetch,
+) -> Result<DiscoveryEntry, String> {
+    if cfg.mode != "auto" {
+        return Err("discovery is not auto".into());
+    }
+    let (list, _) = discover(cfg, now, fetch);
+    let open: Vec<DiscoveryEntry> = list
+        .into_iter()
+        .filter(|e| e.enrollment == "open")
+        .collect();
+    let pick = select_gateway("", &open)
+        .ok_or("no open gateway found")?
+        .clone();
+    let id_ok = !pick.node_gateway_id.is_empty()
+        && pick.node_gateway_id.len() <= 64
+        && pick
+            .node_gateway_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'));
+    let key_ok = pick.node_public_key.len() == 64
+        && pick
+            .node_public_key
+            .chars()
+            .all(|c| matches!(c, '0'..='9' | 'a'..='f'));
+    if !id_ok || !key_ok {
+        return Err("advertised gateway identity is malformed".into());
+    }
+    Ok(pick)
 }

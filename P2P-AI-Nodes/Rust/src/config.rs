@@ -99,7 +99,7 @@ fn b(v: &Value, k: &str, d: bool) -> Result<bool, String> {
     }
 }
 
-/// Reads the `discovery*` keys and validates them. SECURITY: strict types, "auto" refused (CWE-1188, CWE-20).
+/// Reads the `discovery*` keys and validates them. SECURITY: strict types (CWE-20).
 fn discovery_cfg(v: &Value) -> Result<crate::discovery::DiscoveryConfig, String> {
     let list = |k: &str| -> Result<Vec<String>, String> {
         match get(v, k) {
@@ -243,11 +243,27 @@ pub fn parse(text: &str) -> Result<Config, String> {
             })
             .unwrap_or_default(),
     };
-    if c.node_name.is_empty() || c.gateway_url.is_empty() || c.gateway_id.is_empty() {
-        return Err("node_name, gateway_url and gateway_id are required".into());
-    }
-    if !(c.gateway_url.starts_with("http://") || c.gateway_url.starts_with("https://")) {
-        return Err("gateway_url must be http(s)".into());
+    let auto = c.discovery.mode == "auto";
+    if auto {
+        // SECURITY: auto mode joins discovered open gateways tokenless; a fixed gateway or token must not be set, so no
+        // credential can reach a gateway the operator did not name (CWE-522).
+        if c.node_name.is_empty() {
+            return Err("node_name is required".into());
+        }
+        if !c.gateway_url.is_empty()
+            || !c.gateway_id.is_empty()
+            || !c.gateway_public_key_hex.is_empty()
+            || !c.enroll_token_file.as_os_str().is_empty()
+        {
+            return Err("gateway_url, gateway_id, gateway_public_key_hex and enroll_token_file must be empty when discovery is auto".into());
+        }
+    } else {
+        if c.node_name.is_empty() || c.gateway_url.is_empty() || c.gateway_id.is_empty() {
+            return Err("node_name, gateway_url and gateway_id are required".into());
+        }
+        if !(c.gateway_url.starts_with("http://") || c.gateway_url.starts_with("https://")) {
+            return Err("gateway_url must be http(s)".into());
+        }
     }
     // SECURITY: 1..=100 only; 0 would refuse every load and job, and above 100 would silently disable the RAM check
     // that refuses gateway overcommit (NODE-SPEC section 4; CWE-1287, CWE-770). 100 turns it off on purpose.
@@ -264,7 +280,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
         ));
     }
     // SECURITY: TLS settings on a plain-HTTP gateway would be silently ignored; refuse instead (fail closed).
-    if c.tls.any() && !c.gateway_url.starts_with("https://") {
+    if !auto && c.tls.any() && !c.gateway_url.starts_with("https://") {
         return Err("tls.* is set but gateway_url is not https://".into());
     }
     if !c.tls.client_key_file.as_os_str().is_empty()
@@ -274,11 +290,12 @@ pub fn parse(text: &str) -> Result<Config, String> {
     }
     // SECURITY: NODE-SPEC 10.1 ollama_url policy; refuse metadata/remote endpoints at startup (CWE-918).
     crate::netpolicy::check_url(&c.ollama_url, c.ollama_allow_remote)?;
-    if c.gateway_public_key_hex.len() != 64
-        || !c
-            .gateway_public_key_hex
-            .chars()
-            .all(|x| matches!(x, '0'..='9' | 'a'..='f'))
+    if !auto
+        && (c.gateway_public_key_hex.len() != 64
+            || !c
+                .gateway_public_key_hex
+                .chars()
+                .all(|x| matches!(x, '0'..='9' | 'a'..='f')))
     {
         return Err("gateway_public_key_hex must be 64 hex chars".into());
     }
