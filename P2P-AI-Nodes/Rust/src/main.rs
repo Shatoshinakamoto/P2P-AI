@@ -1,5 +1,7 @@
 //! CLI: p2pnode --config node.json [--once] [--print-capabilities] [--version]
 use p2pnode::{config, lifecycle, node::Node};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 
 fn main() {
     std::process::exit(run());
@@ -57,64 +59,117 @@ fn run() -> i32 {
         );
         return 0;
     }
-    if cfg.discovery.mode == "auto" {
-        // Retry with backoff (5 s doubling to 5 min) until a verified open gateway qualifies; chosen once per start.
-        let fetch = p2pnode::discovery::real_fetch(false);
-        let mut wait = 5u64;
-        loop {
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map(|d| d.as_secs() as i64)
-                .unwrap_or(0);
-            match p2pnode::discovery::resolve_auto(&cfg.discovery, now, &fetch) {
-                Ok(p) => {
-                    eprintln!(
-                        "discovery auto: gateway {} ({:.0} ms)",
-                        p.gateway_id, p.median_ms
-                    );
-                    cfg.gateway_url = p.attach.trim_end_matches('/').to_string();
-                    cfg.gateway_id = p.node_gateway_id;
-                    cfg.gateway_public_key_hex = p.node_public_key;
-                    break;
+    let base = cfg.clone(); // the config as written (no gateway yet): every re-selection starts from it
+    let mut current = String::new();
+    if base.discovery.mode == "auto" {
+        current = pick_gateway(&base, &mut cfg);
+    }
+    // NODE-SPEC 11: SIGINT/SIGTERM (Windows: Ctrl+C, Ctrl+Break) start a graceful shutdown. The handler only sets a
+    // flag; the watcher below copies it into the node's stop flag.
+    lifecycle::install_signal_handlers();
+    loop {
+        let node = match Node::new(cfg.clone()) {
+            Ok(n) => n,
+            Err(e) => {
+                eprintln!("init error: {e}");
+                return 2;
+            }
+        };
+        if caps {
+            println!(
+                "{}",
+                serde_json::to_string_pretty(&node.capabilities()).unwrap()
+            );
+            return 0;
+        }
+        let stop = node.stop_handle();
+        let done = Arc::new(AtomicBool::new(false));
+        let switched = Arc::new(AtomicBool::new(false));
+        {
+            let (stop, done, switched) = (stop.clone(), done.clone(), switched.clone());
+            let (dcfg, cur, auto) = (
+                base.discovery.clone(),
+                current.clone(),
+                base.discovery.mode == "auto" && !once,
+            );
+            std::thread::spawn(move || {
+                let mut waited = std::time::Duration::ZERO;
+                let tick = std::time::Duration::from_millis(50);
+                while !done.load(Ordering::SeqCst) {
+                    if lifecycle::signalled() {
+                        stop.store(true, Ordering::SeqCst);
+                        return;
+                    }
+                    std::thread::sleep(tick);
+                    waited += tick;
+                    if auto && waited >= RESELECT_EVERY {
+                        waited = std::time::Duration::ZERO;
+                        let fetch = p2pnode::discovery::real_fetch(false);
+                        // A clearly better open gateway (or the loss of the current one) stops this node cleanly (running
+                        // jobs are answered unavailable, as on any shutdown); a failed discovery never switches.
+                        if let Ok((p, true)) =
+                            p2pnode::discovery::reselect_auto(&dcfg, &cur, now_secs(), &fetch)
+                        {
+                            eprintln!(
+                                "discovery auto: switching to gateway {} ({:.0} ms)",
+                                p.gateway_id, p.median_ms
+                            );
+                            switched.store(true, Ordering::SeqCst);
+                            stop.store(true, Ordering::SeqCst);
+                            return;
+                        }
+                    }
                 }
-                Err(e) => {
-                    eprintln!("discovery auto: {e}; retrying in {wait} s");
-                    std::thread::sleep(std::time::Duration::from_secs(wait));
-                    wait = (wait * 2).min(300);
-                }
+            });
+        }
+        let code = node.run(once);
+        done.store(true, Ordering::SeqCst);
+        // After a drained shutdown every job has ended; after an abandoned one, process::exit ends the stuck jobs so the
+        // shutdown stays bounded (their Ollama connections close with the process).
+        let drained = node.drained();
+        if drained {
+            node.wait_jobs();
+        }
+        if !switched.load(Ordering::SeqCst) || lifecycle::signalled() || !drained {
+            return code;
+        }
+        current = pick_gateway(&base, &mut cfg);
+    }
+}
+
+/// How often an auto-mode node looks at the discovery directories again.
+const RESELECT_EVERY: std::time::Duration = std::time::Duration::from_secs(15 * 60);
+
+fn now_secs() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
+/// Fills `cfg` (a copy of `base`) with the best open gateway, retrying with backoff (5 s doubling to 5 min) until one
+/// qualifies; returns that gateway's advert id.
+fn pick_gateway(base: &config::Config, cfg: &mut config::Config) -> String {
+    let fetch = p2pnode::discovery::real_fetch(false);
+    let mut wait = 5u64;
+    loop {
+        match p2pnode::discovery::resolve_auto(&base.discovery, now_secs(), &fetch) {
+            Ok(p) => {
+                eprintln!(
+                    "discovery auto: gateway {} ({:.0} ms)",
+                    p.gateway_id, p.median_ms
+                );
+                *cfg = base.clone();
+                cfg.gateway_url = p.attach.trim_end_matches('/').to_string();
+                cfg.gateway_id = p.node_gateway_id;
+                cfg.gateway_public_key_hex = p.node_public_key;
+                return p.gateway_id;
+            }
+            Err(e) => {
+                eprintln!("discovery auto: {e}; retrying in {wait} s");
+                std::thread::sleep(std::time::Duration::from_secs(wait));
+                wait = (wait * 2).min(300);
             }
         }
     }
-    let node = match Node::new(cfg) {
-        Ok(n) => n,
-        Err(e) => {
-            eprintln!("init error: {e}");
-            return 2;
-        }
-    };
-    if caps {
-        println!(
-            "{}",
-            serde_json::to_string_pretty(&node.capabilities()).unwrap()
-        );
-        return 0;
-    }
-    // NODE-SPEC 11: SIGINT/SIGTERM (Windows: Ctrl+C, Ctrl+Break) start a graceful shutdown. The handler only sets a
-    // flag; this watcher copies it into the node's stop flag.
-    lifecycle::install_signal_handlers();
-    let stop = node.stop_handle();
-    std::thread::spawn(move || loop {
-        if lifecycle::signalled() {
-            stop.store(true, std::sync::atomic::Ordering::SeqCst);
-            return;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(50));
-    });
-    let code = node.run(once);
-    // After a drained shutdown every job has ended; after an abandoned one, process::exit ends the stuck jobs so the
-    // shutdown stays bounded (their Ollama connections close with the process).
-    if node.drained() {
-        node.wait_jobs();
-    }
-    code
 }
