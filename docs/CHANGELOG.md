@@ -1,3 +1,8 @@
+## 2026-11-10 - Admin GUI Data tab
+
+### Added
+- Data tab in the Go admin page: projects list with owner transfer, key data summary and purge (existing admin routes). Test: `TestAdminPageDataTab`.
+
 ## 2026-11-10 - `suggest_tools` in the orchestration toolkit (0.2.0)
 
 ### Added

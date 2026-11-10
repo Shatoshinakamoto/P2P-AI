@@ -303,3 +303,26 @@ func TestReadBuildInfo(t *testing.T) {
 		t.Fatal("build settings leaked")
 	}
 }
+
+// TestAdminPageDataTab pins the Data tab: the page has it and the script names only the data routes
+// the gateway serves (admin_data_api.go), with the purge behind a confirmation.
+func TestAdminPageDataTab(t *testing.T) {
+	e := setup(t, nil)
+	page := e.call("GET", "/admin", "", nil).text
+	for _, want := range []string{`data-tab="data"`, `data-panel="data"`, `id="projects"`, `id="dpurge"`, `id="orphaned"`} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("admin page lacks %s", want)
+		}
+	}
+	js := e.call("GET", "/admin/app.js", "", nil).text
+	for _, want := range []string{`"/v1/admin/projects`, `"/data"`, `"/owner"`, `window.confirm("Permanently delete`} {
+		if !strings.Contains(js, want) {
+			t.Fatalf("admin.js lacks %s", want)
+		}
+	}
+	// SECURITY: the data routes refuse non-admins like every admin path.
+	user := e.userKey(-1)
+	for _, x := range []struct{ m, p string }{{"GET", "/v1/admin/projects"}, {"GET", "/v1/admin/keys/k0123456789/data"}, {"DELETE", "/v1/admin/keys/k0123456789/data"}} {
+		eq(t, e.call(x.m, x.p, user, Map{}).status, 403, x.m+" "+x.p)
+	}
+}
