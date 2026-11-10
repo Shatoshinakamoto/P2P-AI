@@ -145,7 +145,7 @@ fn config_rules() {
     assert!(validate_config(&ok).is_ok());
     for bad in [
         DiscoveryConfig {
-            mode: "auto".into(),
+            mode: "bogus".into(),
             ..ok.clone()
         },
         DiscoveryConfig {
@@ -303,4 +303,46 @@ fn node_config_rejects_bad_discovery() {
     let f = dir.join("c.json");
     std::fs::write(&f, json!({"gateway_url": "https://g.example.org", "gateway_id": "g", "gateway_public_key_hex": "00".repeat(32), "discovery": "auto"}).to_string()).unwrap();
     assert!(p2pnode::config::load(Some(f.to_str().unwrap())).is_err());
+}
+
+#[test]
+fn auto_config_rules() {
+    let dir = std::env::temp_dir().join(format!("p2pauto-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let f = dir.join("c.json");
+    let ok = json!({"node_name": "n", "discovery": "auto", "discovery_directories": ["https://dir.example.org"]});
+    std::fs::write(&f, ok.to_string()).unwrap();
+    assert!(p2pnode::config::load(Some(f.to_str().unwrap())).is_ok());
+    for extra in [
+        json!({"gateway_url": "https://g.example.org"}),
+        json!({"gateway_id": "g"}),
+        json!({"enroll_token_file": "t"}),
+        json!({"node_name": ""}),
+    ] {
+        let mut v = ok.clone();
+        for (k, x) in extra.as_object().unwrap() {
+            v[k] = x.clone();
+        }
+        std::fs::write(&f, v.to_string()).unwrap();
+        assert!(
+            p2pnode::config::load(Some(f.to_str().unwrap())).is_err(),
+            "{extra}"
+        );
+    }
+}
+
+#[test]
+fn resolve_auto_rejects_non_auto_mode() {
+    let cfg = DiscoveryConfig {
+        mode: "suggest".into(),
+        directories: vec!["https://dir.example.org".into()],
+        ..Default::default()
+    };
+    let fetch = |_: &str, _: u64| -> Result<String, String> { Err("x".into()) };
+    assert!(resolve_auto(&cfg, 0, &fetch).is_err());
+    let auto = DiscoveryConfig {
+        mode: "auto".into(),
+        ..cfg
+    };
+    assert!(resolve_auto(&auto, 0, &fetch).is_err());
 }

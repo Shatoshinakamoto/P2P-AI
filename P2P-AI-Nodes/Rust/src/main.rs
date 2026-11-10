@@ -32,7 +32,7 @@ fn run() -> i32 {
         }
         i += 1;
     }
-    let cfg = match config::load(cfg_path.as_deref()) {
+    let mut cfg = match config::load(cfg_path.as_deref()) {
         Ok(c) => c,
         Err(e) => {
             eprintln!("config error: {e}");
@@ -41,7 +41,7 @@ fn run() -> i32 {
     };
     if disc {
         // Suggest mode only: list, never connect (docs/features/node-discovery.md).
-        if cfg.discovery.mode != "suggest" {
+        if cfg.discovery.mode != "suggest" && cfg.discovery.mode != "auto" {
             eprintln!("discovery is off: set \"discovery\": \"suggest\" and \"discovery_directories\" in the config");
             return 2;
         }
@@ -56,6 +56,34 @@ fn run() -> i32 {
             serde_json::to_string_pretty(&p2pnode::discovery::to_json(&list, &rejected)).unwrap()
         );
         return 0;
+    }
+    if cfg.discovery.mode == "auto" {
+        // Retry with backoff (5 s doubling to 5 min) until a verified open gateway qualifies; chosen once per start.
+        let fetch = p2pnode::discovery::real_fetch(false);
+        let mut wait = 5u64;
+        loop {
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map(|d| d.as_secs() as i64)
+                .unwrap_or(0);
+            match p2pnode::discovery::resolve_auto(&cfg.discovery, now, &fetch) {
+                Ok(p) => {
+                    eprintln!(
+                        "discovery auto: gateway {} ({:.0} ms)",
+                        p.gateway_id, p.median_ms
+                    );
+                    cfg.gateway_url = p.attach.trim_end_matches('/').to_string();
+                    cfg.gateway_id = p.node_gateway_id;
+                    cfg.gateway_public_key_hex = p.node_public_key;
+                    break;
+                }
+                Err(e) => {
+                    eprintln!("discovery auto: {e}; retrying in {wait} s");
+                    std::thread::sleep(std::time::Duration::from_secs(wait));
+                    wait = (wait * 2).min(300);
+                }
+            }
+        }
     }
     let node = match Node::new(cfg) {
         Ok(n) => n,
