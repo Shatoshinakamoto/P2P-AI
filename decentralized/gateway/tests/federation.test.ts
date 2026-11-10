@@ -111,7 +111,10 @@ function fakeHub(cert: string, key: string) {
 }
 const until = async (f: () => boolean, ms = 12000) => { const t = Date.now(); while (!f()) { if (Date.now() - t > ms) throw new Error("timeout"); await new Promise((r) => setTimeout(r, 50)); } };
 
-test("member joins a hub, reports capacity and runs signed commands through the gateway", { timeout: 60000 }, async () => {
+// The test makes a throw-away TLS certificate with the openssl program; where it is not installed (a plain Windows PC) the test is
+// skipped, and says so, instead of failing after it has opened servers that would keep the test process alive.
+const HAS_OPENSSL = spawnSync("openssl", ["version"], { stdio: "ignore" }).status === 0;
+test("member joins a hub, reports capacity and runs signed commands through the gateway", { timeout: 60000, skip: HAS_OPENSSL ? false : "openssl is not installed" }, async () => {
   const dir = mkdtempSync(path.join(tmpdir(), "fedts-"));
   const mock = http.createServer((req, res) => {
     const ch: Buffer[] = []; req.on("data", (c) => ch.push(c));
