@@ -3,6 +3,11 @@
 ### Added
 - `deploy/smoke_toolkits.py` and compose service `toolkits-e2e` (profile `toolkits`): drives a real gateway through the context-pool imports/tasks tools, the task board (roles, cleaning, bounds), `suggest_tools` and, with a model, an agent run whose task-board change waits for approval. Verified in the cloud against a locally built gateway: 18/18 checks (no model). Compose now passes `GATEWAY_CONTEXT_POOL` and `GATEWAY_ORCHESTRATION_TOOLS` to the gateway. See [commands/smoke-toolkits.md](commands/smoke-toolkits.md).
 
+## 2026-11-10 - Python gateway: structured logs and request ids
+
+### Added
+- `GATEWAY_LOG_FORMAT` (`text` or `json`), `GATEWAY_ACCESS_LOG` (`true` default), an `X-Request-Id` header on every response and one access log line per request (not for successful `/health` and `/metrics`). The client's own `X-Request-Id` is logged as `client_request_id` only if it matches `[A-Za-z0-9._:-]{1,64}`. Tests: `tests/test_access_log.py`.
+
 ## 2026-11-10 - Admin GUI Data tab
 
 ### Added

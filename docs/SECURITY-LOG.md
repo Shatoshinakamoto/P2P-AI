@@ -1,3 +1,12 @@
+## 2026-11-10 — Python gateway: access log with request ids
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-117, CWE-532, CWE-779; NIST AU-3, AU-12. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Python/p2p_gateway/` (`logsetup.py`, `server.py`, `config.py`, `__main__.py`).
+- **What changed:** per-request audit line (denials at WARN with error code, client IP and key id), generated request id returned to the client.
+- **Why it is secure now:** only the key id is logged (never keys, bodies, query strings); the path is cut to 128 bytes; client ids are validated; JSON output escapes control characters; probes are not logged; turning the log off needs an explicit `false`.
+- **Verification:** Python tests 78 passed (new access-log tests included). No new dependencies.
+
 ## 2026-11-10 — suggest_tools lists only tools the caller could use
 - **Type:** hardening (new read-only capability)
 - **CVE / CWE / advisory:** CWE-200, CWE-770, OWASP LLM01. No CVE.
