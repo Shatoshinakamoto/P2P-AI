@@ -464,6 +464,22 @@ func failSignature(rs []checkResult) string {
 	return hex.EncodeToString(h[:8])
 }
 
+// failScore ranks a check result set: each failing check counts 1000, each failing test 1 (lower is better).
+// Bounded: at most a few dozen checks with parsed test counts.
+func failScore(rs []checkResult) int {
+	n := 0
+	for _, r := range rs {
+		if r.Passed {
+			continue
+		}
+		n += 1000
+		if r.Tests != nil && r.Tests.Failed > 0 {
+			n += min(r.Tests.Failed, 999)
+		}
+	}
+	return n
+}
+
 const planSystem = `You plan the next steps of a software project so that its acceptance checks pass.
 Reply with ONE JSON object and nothing else: {"tasks":[{"title":"...","detail":"..."}]}
 Give 1 to 8 small tasks in the order to do them. Each task is something a person with file-editing tools can do in one sitting.
@@ -681,11 +697,18 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		return
 	}
 	// ---- no progress on the same failures: ask the owner
-	sig := failSignature(results)
-	if sig == m.FailSig {
-		m.SameFails++
+	// Progress is a strictly better failure score than the best seen so far (fewer failing checks, then fewer
+	// failing tests). A different but not better set of failures is NOT progress: before, any change of the
+	// signature reset the counter, so a mission that bounced between two states never stalled or changed direction.
+	sig, score := failSignature(results), failScore(results)
+	if m.BestFail == 0 || score+1 < m.BestFail {
+		m.BestFail, m.FailSig, m.SameFails = score+1, sig, 1
 	} else {
-		m.FailSig, m.SameFails = sig, 1
+		if sig != m.FailSig {
+			s.eventLocked(m, "no_progress", "the failures changed but are not fewer than the best so far ("+itoa(m.BestFail-1)+")")
+		}
+		m.FailSig = sig
+		m.SameFails++
 	}
 	baseTries, maxEsc := g.attemptPolicy(m.Model)
 	if m.SameFails >= stallLimit(baseTries, m.Escalations) {
@@ -781,6 +804,10 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		files = append(files, cleanText(p, 120))
 	}
 	sort.Strings(files)
+	// Files the failing output or the goal names go first, so a small budget never cuts them off the list,
+	// and the run is told to read them first (a small model otherwise spends its steps searching).
+	hot := relevantFiles(files, failText+"\n"+goal, 8)
+	files = append(append([]string{}, hot...), withoutFiles(files, hot)...)
 	s.mu.Unlock()
 	var plan []missionTask
 	var tokens int
@@ -788,6 +815,9 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	if needPlan {
 		var b strings.Builder
 		b.WriteString("GOAL: " + goal + "\n\nDATA\nProject files (" + itoa(len(files)) + "):\n")
+		if len(hot) > 0 {
+			b.WriteString("(the first " + itoa(len(hot)) + " are named in the failing output or the goal)\n")
+		}
 		for i, p := range files {
 			if i >= bud.files {
 				break
@@ -845,6 +875,9 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		failText = "IMPORTANT: your previous attempt(s) changed no file. Do not only describe a fix: read the failing code, then call write_file with the complete corrected file content.\n\n" + failText
 	}
 	s.mu.Unlock()
+	if len(hot) > 0 {
+		failText = "Files named in the failing output (read these first): " + strings.Join(hot, ", ") + "\n\n" + failText
+	}
 	run, rerr := s.startRun(m, key, need, title, detail, failText+attempts, level)
 	s.mu.Lock()
 	if m.State != missionRunning {
@@ -872,6 +905,41 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	}
 	s.eventLocked(m, "run_started", "cycle "+itoa(m.Cycle)+": "+title)
 	m.NextAt = time.Now().Unix() + autopilotPollS
+}
+
+// relevantFiles returns up to n project paths (from files, already cleaned and sorted) that text names, by full path
+// or by a base name of at least 4 characters with an extension, in list order. Pure string matching on bounded inputs
+// (the failing output is capped by the prompt budget), no regular expressions (no ReDoS, CWE-1333).
+func relevantFiles(files []string, text string, n int) []string {
+	var out []string
+	for _, p := range files {
+		if len(out) >= n {
+			break
+		}
+		base := p
+		if i := strings.LastIndex(p, "/"); i >= 0 {
+			base = p[i+1:]
+		}
+		if strings.Contains(text, p) || (len(base) >= 4 && strings.Contains(base, ".") && strings.Contains(text, base)) {
+			out = append(out, p)
+		}
+	}
+	return out
+}
+
+// withoutFiles returns files minus the entries in drop, keeping order.
+func withoutFiles(files, drop []string) []string {
+	skip := make(map[string]bool, len(drop))
+	for _, d := range drop {
+		skip[d] = true
+	}
+	out := make([]string, 0, len(files))
+	for _, p := range files {
+		if !skip[p] {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // trimTasks keeps the board within maxBoard entries without losing finished work: the oldest skipped, failed or no-change

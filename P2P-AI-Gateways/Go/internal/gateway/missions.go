@@ -124,6 +124,7 @@ type mission struct {
 	Attempts      []string      `json:"attempts,omitempty"` // what earlier runs reported, newest last (bounded)
 	FailSig       string        `json:"fail_sig,omitempty"`
 	SameFails     int           `json:"same_fails,omitempty"`
+	BestFail      int           `json:"best_fail,omitempty"`   // best failure score seen + 1 (0 = none yet); see failScore
 	Escalations   int           `json:"escalations,omitempty"` // fail-safe retries used (0..3); each doubles attempts, cycles, steps and tool calls
 	Dossier       *dossier      `json:"dossier,omitempty"`
 	LastVer       int64         `json:"last_ver,omitempty"`
