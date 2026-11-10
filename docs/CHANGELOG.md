@@ -6,6 +6,27 @@
 ### Changed
 - Gateway toolkits may now contain write tools (registry check allows it for `task-board` only); write tools of any kind keep the editor role and the approval path.
 
+## 2026-11-10 - Multi-OS node setup: several node + runner pairs from one call
+
+### Added
+- `setup.sh --sandbox a,b,c` and `setup.ps1 -Sandbox a,b,c` (and the preset `dev-all`): one node + sandbox runner pair per operating system (Debian 12, UBI 9, Ubuntu 26.04) with one shared Ollama. Each pair is its own node (own identity volume, name `<name>-<os>`), so the gateway operator approves and routes each OS separately. The extra pairs come from the new `deploy/peer-node/compose.os.{debian12,ubi9,ubuntu2604}.yml` (Compose `extends` of `p2p-node` and `sandbox`, so every limit is the same).
+- `setup.sh --no-build` / `setup.ps1 -NoBuild`: use the `p2p-ai/*` images already on the host (implied by `--image`).
+- `scripts/peer-node-tls-test.sh --multi-os`: checks the six containers, loopback-only runners and three distinct attached nodes against the TLS gateway.
+- Docs: [commands/peer-node-setup.md](commands/peer-node-setup.md) (multi-OS section), [configuration/peer-node-compose.md](configuration/peer-node-compose.md), [release-variants.md](release-variants.md), [commands/peer-node-tls-test.md](commands/peer-node-tls-test.md).
+
+### Verification
+- `setup.sh` option checks, `docker compose config` with all overrides, `compose-hardening-check.py` 140/0, `check-dockerfile-pins.py` 0 violations, shellcheck clean, and `peer-node-tls-test.sh --no-build --multi-os` ALL PASS with stand-in runner and mock images (cloud container). `setup.ps1` multi-OS was not run (no PowerShell there); the real dev-core images still need the PC Docker pass.
+
+## 2026-11-10 - Admin GUI catch-up: Scheduler, Discovery and Tools tabs, release info
+
+### Added
+- Admin page tabs: Scheduler (node state and trust controls, placement explain, model catalog), Discovery (advertisement and directory status), Tools (tool-call counters). Overview shows node trust and state plus `gateway.build` (Go version, VCS revision) from `/v1/status`. Approving a node can set its trust level.
+- Wizard groups: scheduler, trust, agents, experimental (display only).
+- Tests: `TestAdminPageCatchUp`, `TestReadBuildInfo`.
+
+### Changed
+- `GET /v1/toolkits/stats` is covered by the deny-by-default admin guard.
+
 ## 2026-11-10 - Task markers in the context pool: context_tasks (context-pool 0.5.0, ADR-019 T7)
 
 ### Added
@@ -64,6 +85,11 @@
 ### Changed
 - `TestDiscoveryPublishesAndHandlesHostileDirectories` looked for a bare `n1` in the signed advertisement, which a base64 signature contains in about 1 run in 60; it now looks for the quoted name.
 - Agent-run tool calls now carry the run's key (`toolCall.key`), which the sandbox runner needs to check `GATEWAY_EXEC`. The planned `test-runner` manifest is dropped: its job is done inside `run_tests`.
+
+## 2026-11-10 - Prometheus metrics for missions
+
+### Added
+- `/metrics` (Go gateway): missions by kind and state, cycles, tokens, tool calls, proposals by state and the kill-switch flag, plus a `missions` route class. Fixed label sets only, no ids. See [features/gateway-metrics.md](features/gateway-metrics.md).
 
 ## 2026-11-10 - Accepted Auto Improve ideas steer Autopilot
 

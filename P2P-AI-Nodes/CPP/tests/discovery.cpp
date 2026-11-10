@@ -187,8 +187,16 @@ TEST(discovery_auto_picks_fastest_open) {
   CHECK_EQ(out.gateway_url, std::string("https://" + fast.host() + ".example.org:8090"));
   CHECK_EQ(out.gateway_id, std::string("gw-1"));
   CHECK_EQ(out.gateway_public_key_hex, std::string(64, '1'));
+  // Re-selection: staying on a gateway that is still verified and not clearly slower reports no change; a gone one changes.
+  bool changed = true;
+  CHECK_EQ(resolve_auto(cfg, NOW, fetch, out, id, ms, fast.gid, &changed), std::string());
+  CHECK(!changed);
+  CHECK_EQ(resolve_auto(cfg, NOW, fetch, out, id, ms, "gone", &changed), std::string());
+  CHECK(changed);
+  CHECK_EQ(id, fast.gid);
   adverts = json::array({appr.advert(5, "approval", NOW)});
   CHECK(!resolve_auto(cfg, NOW, fetch, out, id, ms).empty());
+  CHECK(!resolve_auto(cfg, NOW, fetch, out, id, ms, fast.gid, &changed).empty());
   cfg.discovery = "suggest";
   CHECK(!resolve_auto(cfg, NOW, fetch, out, id, ms).empty());
 }

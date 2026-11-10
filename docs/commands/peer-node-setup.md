@@ -53,9 +53,10 @@ Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker
 | `--pin` | `-Pin` | hex | none | 64 hex (colons allowed) | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. |
 | `--gpus` | `-Gpus` | list | detected (usually none in a container) | `none` or `vendor:model:vram_gb[,...]` | GPUs reported to the gateway, for example `nvidia:RTX 4090:24`. |
 | `--nvidia` | `-Nvidia` | flag | off | | Adds `compose.gpu.yml`, which gives Ollama the NVIDIA GPU. Needs the NVIDIA Container Toolkit (Linux) or Docker Desktop GPU support (WSL 2). Use it with `--gpus`. |
-| `--preset` | `-Preset` | name | none | `minimal`, `dev`, `dev-debian12`, `dev-ubi9`, `dev-ubuntu2604`, `gpu` | A bundle of existing options: `minimal` is node + Ollama only; `dev` and `dev-debian12` add the sandbox on Debian 12, `dev-ubi9` on UBI 9, `dev-ubuntu2604` on Ubuntu 26.04 (the Go node only); `gpu` adds `--nvidia`. An explicit `--sandbox` or `--nvidia` wins over the preset. To serve several OS images from one machine, run the setup once per OS in a separate checkout with its own `--name` (each OS is then its own node; a single shared Ollama is planned, see [../release-variants.md](../release-variants.md)). |
-| `--sandbox` | `-Sandbox` | name | off | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604` | Also runs the sandbox runner, so a gateway with `GATEWAY_EXEC` on can run signed code jobs here ([sandbox-runner.md](../features/sandbox-runner.md)). Writes `COMPOSE_PROFILES=sandbox`, `P2P_NODE_SANDBOX_SOCKET`, `SANDBOX_TOOLKIT` and `P2P_SANDBOX_IMAGE`. Go node only (any other `--lang` is exit 2). `base` has `sh`, coreutils and Python; `dev-core-*` add git, gcc/g++/make, Python with pytest and Node.js. |
-| `--sandbox-image` | `-SandboxImage` | image | build locally | `name[:tag][@sha256:<64 hex>]` | Use a published runner image. Needs `--sandbox`; required when `--image` is given (nothing is built then). Warns when it is not pinned by digest. |
+| `--preset` | `-Preset` | name | none | `minimal`, `dev`, `dev-debian12`, `dev-ubi9`, `dev-ubuntu2604`, `dev-all`, `gpu` | A bundle of existing options: `minimal` is node + Ollama only; `dev` and `dev-debian12` add the sandbox on Debian 12, `dev-ubi9` on UBI 9, `dev-ubuntu2604` on Ubuntu 26.04 (the Go node only); `dev-all` runs all three at once (see `--sandbox` with a list); `gpu` adds `--nvidia`. An explicit `--sandbox` or `--nvidia` wins over the preset. |
+| `--sandbox` | `-Sandbox` | name or list | off | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, or several separated by commas (`base` only first, each once) | Also runs the sandbox runner, so a gateway with `GATEWAY_EXEC` on can run signed code jobs here ([sandbox-runner.md](../features/sandbox-runner.md)). Writes `COMPOSE_PROFILES=sandbox`, `P2P_NODE_SANDBOX_SOCKET`, `SANDBOX_TOOLKIT` and `P2P_SANDBOX_IMAGE`. Go node only (any other `--lang` is exit 2). `base` has `sh`, coreutils and Python; `dev-core-*` add git, gcc/g++/make, Python with pytest and Node.js. **A list runs one node + runner pair per OS** (multi-OS, below): the first entry is the primary pair, every other entry adds `compose.os.<os>.yml`. |
+| `--sandbox-image` | `-SandboxImage` | image | build locally | `name[:tag][@sha256:<64 hex>]` | Use a published runner image. Needs `--sandbox`; required when `--image` is given with a single OS (nothing is built then). Not allowed with several OSes. Warns when it is not pinned by digest. |
+| `--no-build` | `-NoBuild` | flag | off | | Do not build images; use the `p2p-ai/*` images already on this host (a registry pull or a release archive). Implied by `--image`. With several OSes the runner images `p2p-ai/sandbox:dev-core-<os>` must be present. |
 | `--cpu-cores` | `-CpuCores` | integer | detected | 1-4096 | CPU cores reported to the gateway. |
 | `--ram-gb` | `-RamGb` | number | detected | above 0, 2 decimals | RAM in GiB reported to the gateway. |
 | `--compose-file` | `-ComposeFile` | file name | none | `*.yml` in `deploy/peer-node/`, no path | Extra Compose override, added to `COMPOSE_FILE` (repeatable). Used by the TLS attach test. |
@@ -72,13 +73,24 @@ Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker
 * `--image` without a digest can change under you when the tag is re-pushed.
 * `--compose-file` changes what runs. The script accepts only a plain file name inside `deploy/peer-node/` (CWE-22). Do not add overrides you did not review; the shipped `compose.tls-test.yml` is for tests only.
 * `--sandbox` lets the gateway run code on this machine, inside the runner container only: no network, its own non-root user, read-only root, no capabilities, memory, CPU and process limits, and only jobs the gateway signed. Leave it off unless you want to offer that. Without it the node refuses every code job.
+* Several OSes mean several runners on one machine: each keeps every limit of the single runner (no network, own UID, read-only root, no capabilities, limits), and each pair is its own node with its own identity, so the gateway operator approves each OS separately. Ask for only the OSes you want to offer.
 * There is **no option to switch TLS verification off**.
+
+## Several operating systems in one call (multi-OS)
+
+```bash
+deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
+    --pubkey 3f1c...9a2e --token-file ~/Downloads/enroll_token --name rig-01 \
+    --sandbox dev-core-debian12,dev-core-ubi9,dev-core-ubuntu2604        # or --preset dev-all
+```
+
+Starts one `ollama` and three pairs: `p2p-node` + `sandbox` (Debian 12), `p2p-node-ubi9` + `sandbox-ubi9`, `p2p-node-ubuntu2604` + `sandbox-ubuntu2604`. The gateway operator sees three nodes, `rig-01-debian12-<6 hex>`, `rig-01-ubi9-<6 hex>` and `rig-01-ubuntu2604-<6 hex>`, each with its own identity key (volume `node_data_<os>`), approves them one by one, and a run with `"requirements": {"distro": "rhel"}` (the `ID` in the image's `/etc/os-release`: `debian`, `rhel` for UBI 9, `ubuntu`) goes to the pair whose runner reports that OS ([peer-capabilities.md](../features/peer-capabilities.md)). The extra pairs come from `compose.os.<os>.yml`; `COMPOSE_FILE` in `.env` lists them. The `--name` may be at most 52 characters because a suffix is added. Memory: each node container is limited to 512 MiB and each runner to `P2P_SANDBOX_MEM_GB` (default 1 GiB), on top of Ollama's `P2P_OLLAMA_MEM_GB`; start with one or two OSes on a small machine.
 
 ## Files written
 
 | Path | Mode (Linux/macOS) | Windows | Secret | Content |
 |---|---|---|---|---|
-| `deploy/peer-node/.env` | 0600 | inherited | no | Settings, see [peer-node-compose.md](../configuration/peer-node-compose.md). `COMPOSE_FILE` lists the Compose files. |
+| `deploy/peer-node/.env` | 0600 | inherited | no | Settings, see [peer-node-compose.md](../configuration/peer-node-compose.md). `COMPOSE_FILE` lists the Compose files (with several OSes also `compose.os.<os>.yml`, and `P2P_NODE_NAME_<OS>`). |
 | `deploy/peer-node/gateway/` | 0755 | inherited | no | Public files, mounted read-only at `/gateway`. |
 | `gateway/gateway_public_key_hex` | 0644 | inherited | no | The gateway's public key. |
 | `gateway/ca.pem` | 0644 | inherited | no | With `--ca-file` only. |
@@ -111,6 +123,13 @@ Basic, a gateway with a public (Let's Encrypt or similar) certificate:
 ```bash
 deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
     --pubkey 3f1c...9a2e --token-file ~/Downloads/enroll_token
+```
+
+Offering code jobs on all three OSes at once (Go node, one shared Ollama):
+
+```bash
+deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
+    --pubkey 3f1c...9a2e --token-file ~/Downloads/enroll_token --preset dev-all
 ```
 
 Offering code jobs as well, with the dev-core toolkit (Go node):
@@ -169,6 +188,8 @@ TLS 1.2 is the minimum for the check: `curl --tlsv1.2` in `setup.sh`, `SslProtoc
 * `setup.ps1` on Windows 11, in Windows PowerShell 5.1 and PowerShell 7, against an https stand-in for the identity endpoint with a test CA: 15/15 checks each (http, token argument, bad GPU value and override path refused; unknown CA, host name mismatch, wrong key, wrong id and wrong pin refused; valid run writes the files; existing `.env` kept; token UTF-8 without BOM with LF; `secrets` ACL has one rule and no inheritance; token not in `.env`; `docker compose config` reads the written `.env` with the GPU override). The full start on Windows (model download and containers) was not run in this test.
 
 * `--sandbox` (2026-11-08, cloud Linux container): `setup.sh --no-start --no-gateway-check -y` with `--sandbox dev-core-debian12` writes the four sandbox lines and `docker compose config --services` then lists `sandbox`; without `--sandbox` the lines are commented out and only `ollama` and `p2p-node` are listed; `--sandbox evil` and `--sandbox base --lang rust` exit 2. `scripts/peer-node-tls-test.sh --sandbox` then ran `setup.sh --sandbox base` against a TLS gateway: the runner started, had only loopback, and the smoke's sandbox checks passed (38/38). `setup.ps1 -Sandbox` was not run (no PowerShell in that container).
+
+* Multi-OS (2026-11-10, cloud Linux container, Docker Engine 29.9.2): `setup.sh` option checks (`--preset dev-all` writes the three pairs, the shared names and `COMPOSE_FILE`; a repeated OS, `base` after the first entry, an unknown OS, `--sandbox-image` with a list and `--lang rust` all exit 1 or 2); `docker compose config` lists `ollama` plus three node and three runner services; `scripts/compose-hardening-check.py` 140 passed, 0 failed over the overrides; `scripts/peer-node-tls-test.sh --multi-os`: all six containers run, each runner has only loopback, and the TLS gateway lists three nodes with three different peer ids. That run used stand-in runner and mock Ollama images, because the images could not be built in that container (no route to the Debian snapshot archive), so it shows the wiring, not the toolchains in each OS image. `setup.ps1` multi-OS is the same logic but was not run (no PowerShell there).
 
 ## Troubleshooting
 
