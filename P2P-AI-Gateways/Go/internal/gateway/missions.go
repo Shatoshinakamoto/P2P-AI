@@ -113,24 +113,28 @@ type mission struct {
 	Events    []missionEvent `json:"events"`
 	Proposed  int            `json:"proposals_created"`
 	// Autopilot only (missions_autopilot.go).
-	Acceptance  []acceptCheck `json:"acceptance,omitempty"`
-	Tasks       []missionTask `json:"tasks,omitempty"`
-	Checks      []checkResult `json:"checks,omitempty"`
-	RunID       string        `json:"run_id,omitempty"`
-	Runs        []string      `json:"runs,omitempty"`
-	Waiting     bool          `json:"waiting_approval,omitempty"`
-	ToolCalls   int           `json:"tool_calls,omitempty"`
-	Verifies    int           `json:"verifications,omitempty"`
-	Attempts    []string      `json:"attempts,omitempty"` // what earlier runs reported, newest last (bounded)
-	FailSig     string        `json:"fail_sig,omitempty"`
-	SameFails   int           `json:"same_fails,omitempty"`
-	Escalations int           `json:"escalations,omitempty"` // fail-safe retries used (0..3); each doubles attempts, cycles, steps and tool calls
-	Dossier     *dossier      `json:"dossier,omitempty"`
-	LastVer     int64         `json:"last_ver,omitempty"`
-	NoEdit      int           `json:"no_edit,omitempty"` // consecutive runs that changed no file
-	ranRun      bool          // an agent run just ended (memory only)
-	inflight    bool          // a cycle is running now (memory only)
-	cancelFunc  context.CancelFunc
+	Acceptance    []acceptCheck `json:"acceptance,omitempty"`
+	Tasks         []missionTask `json:"tasks,omitempty"`
+	Checks        []checkResult `json:"checks,omitempty"`
+	RunID         string        `json:"run_id,omitempty"`
+	Runs          []string      `json:"runs,omitempty"`
+	Waiting       bool          `json:"waiting_approval,omitempty"`
+	ToolCalls     int           `json:"tool_calls,omitempty"`
+	Verifies      int           `json:"verifications,omitempty"`
+	Attempts      []string      `json:"attempts,omitempty"` // what earlier runs reported, newest last (bounded)
+	FailSig       string        `json:"fail_sig,omitempty"`
+	SameFails     int           `json:"same_fails,omitempty"`
+	Escalations   int           `json:"escalations,omitempty"` // fail-safe retries used (0..3); each doubles attempts, cycles, steps and tool calls
+	Dossier       *dossier      `json:"dossier,omitempty"`
+	LastVer       int64         `json:"last_ver,omitempty"`
+	NoEdit        int           `json:"no_edit,omitempty"` // consecutive runs that changed no file
+	ranRun        bool          // an agent run just ended (memory only)
+	TasksArchived int           `json:"tasks_archived,omitempty"` // done tasks folded off the board
+	Strategy      int           `json:"strategy,omitempty"`       // changes of direction after repeated failures
+	LastTask      string        `json:"-"`
+	stratAt       int           // SameFails value of the last change of direction (memory only)
+	inflight      bool          // a cycle is running now (memory only)
+	cancelFunc    context.CancelFunc
 }
 
 // projectFlags are the owner's per-project toggles. Both false means the project is not

@@ -261,14 +261,19 @@ func TestAutopilotStallsOnTheSameFailure(t *testing.T) {
 	if want := stallBase * escalationFactor(1); len(x.started) != want {
 		t.Fatalf("attempts = %d, want %d", len(x.started), want)
 	}
-	esc, noEdit := 0, 0
+	esc, noEdit, strat := 0, 0, 0
 	for _, e := range mustStatus(t, x.call("GET", "/v1/missions/"+id+"/events", x.owner, nil), 200, "events").json["data"].([]any) {
 		switch e.(map[string]any)["type"] {
 		case "escalated":
 			esc++
+		case "strategy":
+			strat++
 		case "no_edit": // the stub runs change no file: the engine notes it so the next run is told to write
 			noEdit++
 		}
+	}
+	if strat == 0 {
+		t.Fatal("repeated failures must change the direction (strategy event)")
 	}
 	if noEdit == 0 {
 		t.Fatal("runs that changed no file must be noted (no_edit)")
@@ -414,7 +419,7 @@ func TestAutopilotReadsParsedTests(t *testing.T) {
 	if failSignature(before) == failSignature(after) || failSignature(before) != failSignature(before) {
 		t.Fatal("progress must change the signature")
 	}
-	if txt := failureText(before); !strings.Contains(txt, "2 failed") || !strings.Contains(txt, "test_a, test_b") {
+	if txt := failureText(before, 3000); !strings.Contains(txt, "2 failed") || !strings.Contains(txt, "test_a, test_b") {
 		t.Fatalf("failure text: %q", txt)
 	}
 }
@@ -472,5 +477,52 @@ func TestAutopilotReplansWithEarlierAttempts(t *testing.T) {
 	m := missionState(t, x.env, x.owner, id)
 	if tasks := m["tasks"].([]any); tasks[1].(map[string]any)["state"] != "skipped" {
 		t.Fatalf("the abandoned part of the old plan is marked skipped: %v", tasks)
+	}
+}
+
+func TestTrimTasksKeepsFinishedWork(t *testing.T) {
+	m := &mission{}
+	for i := 0; i < maxBoard; i++ {
+		state := "done"
+		if i%2 == 1 {
+			state = "skipped"
+		}
+		m.Tasks = append(m.Tasks, missionTask{ID: itoa(i), Title: "t" + itoa(i), State: state})
+	}
+	m.Tasks = append(m.Tasks, missionTask{ID: "x", Title: "new", State: "todo"}, missionTask{ID: "y", Title: "new2", State: "todo"})
+	trimTasks(m)
+	if len(m.Tasks) != maxBoard {
+		t.Fatalf("board size = %d", len(m.Tasks))
+	}
+	done := 0
+	for _, tk := range m.Tasks {
+		if tk.State == "done" {
+			done++
+		}
+	}
+	if done != maxBoard/2 || m.TasksArchived != 0 {
+		t.Fatalf("skipped tasks must go first, never done ones: done=%d archived=%d", done, m.TasksArchived)
+	}
+	// When only finished tasks remain they are archived and still counted.
+	m2 := &mission{}
+	for i := 0; i < maxBoard+3; i++ {
+		m2.Tasks = append(m2.Tasks, missionTask{ID: itoa(i), Title: "t", State: "done"})
+	}
+	trimTasks(m2)
+	if len(m2.Tasks) != maxBoard || m2.TasksArchived != 3 {
+		t.Fatalf("archived = %d, board = %d", m2.TasksArchived, len(m2.Tasks))
+	}
+	if l := doneLedger(&mission{Tasks: []missionTask{{Title: "fix add", State: "done"}, {Title: "other", State: "noop"}}}); !strings.Contains(l, "fix add") || strings.Contains(l, "other") {
+		t.Fatalf("ledger: %q", l)
+	}
+}
+
+func TestPromptBudgetBySize(t *testing.T) {
+	g := &Gateway{}
+	if b := g.promptBudgetFor("qwen2.5-coder:7b"); b.userBytes != 8<<10 || b.attempts != 3 {
+		t.Errorf("small model budget: %+v", b)
+	}
+	if b := g.promptBudgetFor("qwen2.5:14b"); b.userBytes != 24<<10 || b.attempts != maxAttempts {
+		t.Errorf("large model budget: %+v", b)
 	}
 }
