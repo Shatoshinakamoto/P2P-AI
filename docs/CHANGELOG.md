@@ -1,3 +1,9 @@
+## 2026-11-10 - Advice endpoint: real-model run on the PC; shorter prompt
+
+### Changed
+- `decentralized/gateway/src/advice.ts`: the model gets the 12 most severe recommendations (it said how many exist) and is asked for a first action plus at most 4 more. On the PC with the local Ollama and `qwen2.5:3b` the first run rambled through about 40 items in 10 s; the shorter prompt gave a 4-line answer in 1 s. A failed model call now shows this gateway's own routing message (for example "upstream rejected request (410)" for a delisted model) instead of only "model_error".
+- `scripts/advice-real-model.mjs` skips models under 100 MB (cloud stubs); `batch/run-ts-advice.cmd` defaults to `qwen2.5:3b`. Result: exit 0, status 200, recommendations still open. Not yet run with the bundled Ollama (the toolkit and release threads own that).
+
 ## 2026-11-10 - context_deps: what a project's manifests declare (context-pool 0.6.0)
 
 ### Added
