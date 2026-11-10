@@ -3,6 +3,27 @@
 ### Added
 - Read-only tool `suggest_tools`: ranks the tools available to the caller against a short task description (word match) so a model can pick the right toolkit. Leaves out switched-off toolkits and sandbox tools without the exec policy. See [features/toolkit-orchestration.md](features/toolkit-orchestration.md). Test: `TestOrchestrationSuggestTools`.
 
+## 2026-11-10 - Secrets as files in the Python, TypeScript and Rust gateways
+
+### Added
+- `GATEWAY_ADMIN_KEY_FILE`, `GATEWAY_ENROLL_TOKEN_FILE`, `GATEWAY_SIGNING_KEY_FILE` and `GATEWAY_METRICS_TOKEN_FILE`, same rules as the Go gateway (one form only, regular non-empty file of at most 4 KiB, no content in errors). Tests: `tests/test_secret_files.py`, `tests/secret_files.test.ts`, `tests/secret_files.rs`.
+
+## 2026-11-10 - Setup scripts use the release image list and pass the sandbox image digest
+
+### Added
+- `deploy/everything/setup.sh` and `setup.ps1`: when `RELEASE-IMAGES.env` is next to `docker-compose.yml` (a release archive), its `P2P_*_IMAGE` lines are copied into `deploy/.env` (only the exact form `P2P_<NAME>_IMAGE=<name>@sha256:<64 hex>`; a value already in `deploy/.env` is kept) and the ingress image is used for the certificate step, so nothing is built and no manual copy is needed.
+- `deploy/peer-node/setup.sh` and `setup.ps1`: a `--sandbox-image` pinned by digest also writes `P2P_SANDBOX_IMAGE_DIGEST`.
+- `scripts/test_setup_images.py` (4 tests, stub docker/python, 3 mutations caught).
+
+### Known gaps
+- `setup.ps1` was not run (no PowerShell in the cloud container); it is for the PC batch. The peer-node setup does not read `RELEASE-IMAGES.env` yet (its images are passed with `--image`).
+
+## 2026-11-10 - Decentralized gateway: optional model-written advice on coordinator recommendations
+
+### Added
+- `decentralized/gateway/src/advice.ts` and `POST /v1/admin/recommendations/advice` (`DGW_ADVICE_MODEL`, off by default): a model on the gateway's own private nodes explains and ranks the open recommendations. Advice only: it cannot approve, dismiss or run anything. Tests in `tests/advice.test.ts` (3); the gateway package now has 48.
+- All five nodes re-select the gateway while running in `discovery: auto` (Rust #185, C++ #188).
+
 ## 2026-11-10 - Check plan for setup.ps1 on the PC
 
 ### Added

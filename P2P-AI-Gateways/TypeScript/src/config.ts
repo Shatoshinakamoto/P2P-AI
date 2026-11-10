@@ -1,8 +1,39 @@
 // Configuration (SPEC.md section 1). SECURITY: fail closed on weak/missing secrets (CWE-798).
+import { readFileSync, statSync } from "node:fs";
 import { Trust, parseTrust, safeEqual } from "./core.js";
 import { CatalogError, ModelCatalog, loadModelCatalog } from "./model_catalog.js";
 
 export class ConfigError extends Error {}
+
+const SECRET_FILE_VARS = ["ADMIN_KEY", "ENROLL_TOKEN", "SIGNING_KEY", "METRICS_TOKEN"];
+export const MAX_SECRET_FILE_BYTES = 4096;
+
+/**
+ * Returns a copy of env where GATEWAY_<NAME>_FILE supplies GATEWAY_<NAME> for the secret settings.
+ * Security: secrets in files (Compose/Kubernetes secrets) stay out of `docker inspect` and
+ * /proc/<pid>/environ (CWE-526, ASVS V2.10.4). Both forms set is an error; the file must be a regular,
+ * non-empty file of at most 4 KiB (CWE-400); errors never include the content (CWE-209).
+ */
+export function withSecretFiles(env: Record<string, string | undefined>): Record<string, string | undefined> {
+  const out = { ...env };
+  for (const n of SECRET_FILE_VARS) {
+    const path = (env[`GATEWAY_${n}_FILE`] ?? "").trim();
+    if (!path) continue;
+    if (env[`GATEWAY_${n}`]) throw new ConfigError(`set only one of GATEWAY_${n} and GATEWAY_${n}_FILE`);
+    let v: string;
+    try {
+      const st = statSync(path);
+      if (!st.isFile() || st.size > MAX_SECRET_FILE_BYTES) throw new Error("x");
+      v = readFileSync(path, "utf8");
+    } catch {
+      throw new ConfigError(`GATEWAY_${n}_FILE must name a readable regular file of at most ${MAX_SECRET_FILE_BYTES} bytes`);
+    }
+    v = v.replace(/\r?\n$/, "");
+    if (!v) throw new ConfigError(`GATEWAY_${n}_FILE is empty`);
+    out[`GATEWAY_${n}`] = v;
+  }
+  return out;
+}
 
 export interface Config {
   listen: string; adminKey: string; enrollToken: string; ollamaUrl: string; localVramGb: number;
@@ -59,7 +90,8 @@ export function defaultConfig(): Config {
   };
 }
 
-export function configFromEnv(env: Record<string, string | undefined> = process.env): Config {
+export function configFromEnv(envIn: Record<string, string | undefined> = process.env): Config {
+  const env = withSecretFiles(envIn);
   const g = (k: string, d = ""): string => env["GATEWAY_" + k] ?? d;
   const num = (k: string, d: number): number => {
     const v = Number(g(k, String(d)));
