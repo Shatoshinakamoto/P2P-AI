@@ -495,3 +495,36 @@ func TestRunJobInputsRefusedBeforeTheRunner(t *testing.T) {
 		t.Fatalf("after refusals: %v", r)
 	}
 }
+
+// Moved from discovery_test.go: it needs the fake runner, which exists only where Unix sockets are tested
+// (!windows), so a Windows `go test` compiles again.
+func TestPublicNetworkOriginRefusedUnlessOptedIn(t *testing.T) {
+	gw, _, n := setup(t)
+	f := &fakeRunner{}
+	n.Cfg.SandboxSocket = startRunner(t, f)
+	cycle(t, n)
+	gw.Send(runJob("pn1", OriginPublicNetwork), EnvOpts{})
+	cycle(t, n)
+	r := gw.Result("pn1")
+	if r["ok"] != false || errCode(r) != "permission_denied" || errMsg(r) != "origin_denied" {
+		t.Fatalf("default must refuse: %v", r)
+	}
+	if len(f.got()) != 0 {
+		t.Fatal("a refused public-network job reached the runner")
+	}
+	n.Cfg.ServePublicNetwork = true
+	gw.Send(runJob("pn2", OriginPublicNetwork), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("pn2") != nil })
+	if gw.Result("pn2")["ok"] != true {
+		t.Fatalf("opted-in node must serve: %v", gw.Result("pn2"))
+	}
+	// An owner request is unaffected by the setting.
+	n.Cfg.ServePublicNetwork = false
+	gw.Send(runJob("pn3", "owner"), EnvOpts{})
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("pn3") != nil })
+	if gw.Result("pn3")["ok"] != true {
+		t.Fatalf("owner origin: %v", gw.Result("pn3"))
+	}
+}

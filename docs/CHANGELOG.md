@@ -1,3 +1,8 @@
+## 2026-11-10 - Fix Windows build of the Go node tests
+
+### Fixed
+- `P2P-AI-Nodes/Go/internal/node`: `TestPublicNetworkOriginRefusedUnlessOptedIn` used the fake sandbox runner, which only exists in a `!windows` test file, so `go test` on Windows failed to compile (found in the second batched PC pass). The test moved next to the runner helpers. Checked with `GOOS=windows go vet ./internal/node/`.
+
 ## 2026-11-09 - Operator network gate and coordinator recommendations (phases 4c-2, 6a)
 
 ### Added
