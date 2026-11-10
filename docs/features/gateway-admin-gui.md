@@ -148,3 +148,11 @@ These three serve the same page from byte-identical `admin.html`, `admin.js` and
 - **Audit trail** (`GET /v1/admin/audit`): two bounded rings, 500 admin changes and 200 refusals, so a flood of refused requests cannot push out the record of real changes. It stores method, path (cut at 120 characters), key id, TCP peer address and status. It never stores bodies, secrets, tokens or prompts. Both the usage history and the trail are per replica and start empty after a restart; ship the access log (`GATEWAY_ACCESS_LOG`) for long-term records.
 - **`GATEWAY_ADMIN_ALLOW_CIDRS`** (default empty, up to 32 CIDR blocks or addresses): admin API paths (`/v1/status`, `/v1/admin/*`, `/api/pull`, `/v1/toolkits/stats`) answer 403 to any other address, before the key is checked. The address is the TCP peer, never `X-Forwarded-For`, so behind a reverse proxy it is the proxy's address: list the proxy and enforce the client allow-list at the proxy. The page, the health route and the inference API are unaffected. Recovery from a wrong list: start the gateway without the setting.
 - Tests: `TestAdminAuditAndUsageHistory`, `TestAuditRingsAreBounded`, `TestAdminSourceAllowList`, `TestSharedAdminJobList`.
+
+## 12. Keeping the history across restarts (2026-11-10)
+
+- **`GATEWAY_ADMIN_HISTORY_FILE`** (default empty = memory only): owner-only JSON file that holds the usage history and the audit trail. It is written atomically with the maintenance tick and at shutdown, read once at start with an 8 MiB cap, and a damaged file is logged and ignored (it never blocks start-up). Use a path on a volume that survives restarts. Each replica needs its own file.
+- **`GATEWAY_ADMIN_HISTORY_DAYS`** (default 30, 1 to 90): audit events older than this are dropped when saving and loading. The rings stay bounded (500 changes, 200 refusals) and the usage chart always covers 7 days, so the file stays small.
+- The file holds counters and request records only: method, path, key id, client address, status. No bodies or secrets. Treat it as personal data (client addresses) for retention purposes.
+- Not done: a Redis store for the history, and a usage or audit view in the Python, Rust and TypeScript pages. Those gateways have no usage-history or audit routes yet.
+- Test: `TestAdminHistoryPersists`.

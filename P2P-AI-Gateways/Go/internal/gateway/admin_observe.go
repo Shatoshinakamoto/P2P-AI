@@ -20,15 +20,25 @@
 //   - Admin source allow-list (GATEWAY_ADMIN_ALLOW_CIDRS): when set, admin API paths answer 403 to any other
 //     address before the key is checked (NIST AC-3(7), SC-7; CWE-284). It narrows access and never widens it.
 //
-// Limits: the trail and the history are per replica and are lost on restart; ship the access log for
-// long-term records (docs/features/gateway-admin-gui.md).
+// Persistence (opt-in): with GATEWAY_ADMIN_HISTORY_FILE the history and the trail are saved with the
+// maintenance tick and at shutdown, and loaded at start. The file is written owner-only and atomically
+// (writeFileAtomic), read with a size cap, and events older than GATEWAY_ADMIN_HISTORY_DAYS are dropped
+// (NIST AU-4, AU-11; CWE-732, CWE-770). A damaged file is logged and ignored: this is a record, not
+// state the gateway needs, so it never blocks start-up.
+//
+// Limits: the trail and the history are per replica. Without the file they are lost on restart; ship the
+// access log for long-term records (docs/features/gateway-admin-gui.md).
 package gateway
 
 import (
+	"encoding/json"
 	"errors"
+	"log"
 	"net/netip"
+	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -54,12 +64,14 @@ type auditEvent struct {
 
 // auditLog is the pair of bounded rings.
 type auditLog struct {
+	dirty   atomic.Bool
 	mu      sync.Mutex
 	changes []auditEvent
 	denied  []auditEvent
 }
 
 func (a *auditLog) add(e auditEvent) {
+	a.dirty.Store(true)
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	ring, max := &a.changes, auditChangesMax
@@ -114,6 +126,7 @@ func (g *Gateway) recordAdmin(method, path, ip, keyID string, status int) {
 
 // usageHistory keeps hourly token totals.
 type usageHistory struct {
+	dirty   atomic.Bool
 	mu      sync.Mutex
 	buckets map[int64]*usageBucket // hour start (unix) -> totals
 }
@@ -130,6 +143,7 @@ func (h *usageHistory) add(id string, tokens int) {
 	if h == nil {
 		return
 	}
+	h.dirty.Store(true)
 	hour := time.Now().Unix() / 3600 * 3600
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -229,4 +243,131 @@ func (c Config) adminSourceAllowed(ip string) bool {
 		}
 	}
 	return false
+}
+
+// adminHistoryFile is the on-disk form of the usage history and the audit trail.
+type adminHistoryFile struct {
+	Version int                `json:"version"`
+	Usage   map[int64]usageRow `json:"usage"`
+	Changes []auditEvent       `json:"changes"`
+	Denied  []auditEvent       `json:"denied"`
+}
+
+type usageRow struct {
+	Tokens   int64            `json:"tokens"`
+	Requests int64            `json:"requests"`
+	ByKey    map[string]int64 `json:"by_key"`
+}
+
+const adminHistoryMaxBytes = 8 << 20 // larger files are ignored (CWE-770)
+
+// loadAdminHistory restores the history and the trail from GATEWAY_ADMIN_HISTORY_FILE, dropping what is
+// past its retention. Problems are logged and the gateway starts with empty history.
+func (g *Gateway) loadAdminHistory() {
+	path := g.Cfg.AdminHistoryFile
+	if path == "" {
+		return
+	}
+	fi, err := os.Stat(path)
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			log.Printf("gateway: GATEWAY_ADMIN_HISTORY_FILE unreadable (%v); starting with empty admin history", err)
+		}
+		return
+	}
+	if fi.Size() > adminHistoryMaxBytes {
+		log.Printf("gateway: GATEWAY_ADMIN_HISTORY_FILE is larger than %d bytes; ignoring it", adminHistoryMaxBytes)
+		return
+	}
+	b, err := os.ReadFile(path)
+	var f adminHistoryFile
+	if err == nil {
+		err = json.Unmarshal(b, &f)
+	}
+	if err != nil || f.Version != 1 {
+		log.Printf("gateway: GATEWAY_ADMIN_HISTORY_FILE is not valid; starting with empty admin history")
+		return
+	}
+	now := time.Now().Unix()
+	oldest := now - g.historyDays()*86400
+	keep := func(in []auditEvent, max int) []auditEvent {
+		out := make([]auditEvent, 0, len(in))
+		for _, e := range in {
+			if e.At >= oldest && e.At <= now+60 {
+				e.Path = clip(e.Path, auditPathMax)
+				out = append(out, e)
+			}
+		}
+		if len(out) > max {
+			out = out[len(out)-max:]
+		}
+		return out
+	}
+	g.audit.mu.Lock()
+	g.audit.changes, g.audit.denied = keep(f.Changes, auditChangesMax), keep(f.Denied, auditDeniedMax)
+	g.audit.mu.Unlock()
+	h := g.usageHist
+	h.mu.Lock()
+	for t, r := range f.Usage {
+		if t%3600 == 0 && t >= now-int64(usageHours)*3600 && t <= now && len(r.ByKey) <= usageKeysPerHr+1 {
+			h.buckets[t] = &usageBucket{tokens: r.Tokens, requests: r.Requests, byKey: r.ByKey}
+		}
+	}
+	h.mu.Unlock()
+}
+
+func clip(s string, n int) string {
+	if len(s) > n {
+		return s[:n]
+	}
+	return s
+}
+
+// saveAdminHistory writes the history and the trail when they changed since the last save.
+func (g *Gateway) saveAdminHistory() {
+	path := g.Cfg.AdminHistoryFile
+	if path == "" || (!g.audit.dirty.Load() && !g.usageHist.dirty.Load()) {
+		return
+	}
+	g.audit.dirty.Store(false)
+	g.usageHist.dirty.Store(false)
+	f := adminHistoryFile{Version: 1, Usage: map[int64]usageRow{}}
+	oldest := time.Now().Unix() - g.historyDays()*86400
+	g.audit.mu.Lock()
+	for _, e := range g.audit.changes {
+		if e.At >= oldest {
+			f.Changes = append(f.Changes, e)
+		}
+	}
+	for _, e := range g.audit.denied {
+		if e.At >= oldest {
+			f.Denied = append(f.Denied, e)
+		}
+	}
+	g.audit.mu.Unlock()
+	g.usageHist.mu.Lock()
+	for t, b := range g.usageHist.buckets {
+		by := make(map[string]int64, len(b.byKey))
+		for k, v := range b.byKey {
+			by[k] = v
+		}
+		f.Usage[t] = usageRow{Tokens: b.tokens, Requests: b.requests, ByKey: by}
+	}
+	g.usageHist.mu.Unlock()
+	b, err := json.Marshal(f)
+	if err == nil {
+		err = writeFileAtomic(path, b) // owner-only temp file, fsync, rename
+	}
+	if err != nil {
+		g.audit.dirty.Store(true) // retry on the next tick
+		log.Printf("gateway: saving GATEWAY_ADMIN_HISTORY_FILE failed (%v); retrying", err)
+	}
+}
+
+// historyDays is the audit retention in days; a Config built without the default gets 30.
+func (g *Gateway) historyDays() int64 {
+	if d := g.Cfg.AdminHistoryDays; d >= 1 && d <= 90 {
+		return int64(d)
+	}
+	return 30
 }

@@ -1,3 +1,8 @@
+## 2026-11-10 - Admin history and audit trail can persist across restarts
+
+### Added
+- `GATEWAY_ADMIN_HISTORY_FILE` (owner-only JSON, atomic writes) and `GATEWAY_ADMIN_HISTORY_DAYS` (audit retention, default 30). Test: `TestAdminHistoryPersists`.
+
 ## 2026-11-10 - Node discovery tests build under the module's Go 1.22 language level
 
 ### Fixed

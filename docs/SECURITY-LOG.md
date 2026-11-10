@@ -1,3 +1,12 @@
+## 2026-11-10 — Optional persistent admin audit trail with retention
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-778, CWE-732, CWE-770. No CVE.
+- **Severity:** not scored.
+- **Affected:** `admin_observe.go`, `config.go`, `server.go`.
+- **What changed:** the audit trail and usage history can be kept in an owner-only file, saved atomically, with a retention in days and a size cap on read.
+- **Why it is secure now:** audit records survive a restart (AU-4, AU-9, AU-11); the file is owner-only and replaced atomically (CWE-732); old events are dropped and reads are capped (CWE-770); a damaged file cannot stop the gateway (availability).
+- **Verification:** `TestAdminHistoryPersists`, `go test -race`.
+
 ## 2026-11-10 — Admin audit trail and optional admin source-address allow-list
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-778, CWE-284, CWE-532, CWE-770. No CVE.
