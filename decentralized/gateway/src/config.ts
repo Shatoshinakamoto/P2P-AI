@@ -36,10 +36,12 @@ export interface DecentralizedConfig {
   adminTotpFile: string;
   /** DGW_AUTO_IMPROVE=on: experimental Auto Improve missions (needs DGW_PROJECTS_DIR). null = off. Caps: DGW_MISSION_*. */
   missions: MissionConfig | null;
+  /** DGW_ADVICE_MODEL: model that writes plain-language advice about recommendations (advice only). "" = off. */
+  adviceModel: string;
 }
 
 export const defaultDConfig = (): DecentralizedConfig => ({ advertise: false, directories: [], keyFile: "", publicUrl: "", attachUrl: "",
-  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], webDir: "", adminAllow: [], federation: null, adminTotpFile: "", missions: null });
+  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], webDir: "", adminAllow: [], federation: null, adminTotpFile: "", missions: null, adviceModel: "" });
 
 /** Reads DGW_* from env. @throws DConfigError. `allowPrivate` is for tests only and never comes from the environment. */
 export function dConfigFromEnv(env: Record<string, string | undefined> = process.env, allowPrivate = false): DecentralizedConfig {
@@ -57,6 +59,8 @@ export function dConfigFromEnv(env: Record<string, string | undefined> = process
   c.adminTotpFile = g("ADMIN_TOTP_FILE");
   c.federation = federationFromEnv(g, allowPrivate);
   c.missions = missionsFromEnv(g, c.projectsDir);
+  c.adviceModel = g("ADVICE_MODEL");
+  if (c.adviceModel && !/^[A-Za-z0-9._:\/-]{1,100}$/.test(c.adviceModel)) throw new DConfigError("DGW_ADVICE_MODEL must be a model name (letters, digits, . _ : / -)");
   if (!c.advertise) return c;
   c.directories = g("DISCOVERY_DIRECTORIES").split(",").map((s) => s.trim()).filter(Boolean);
   if (c.directories.length < 1 || c.directories.length > 8) throw new DConfigError("DGW_DISCOVERY_DIRECTORIES must list 1-8 https URLs");
