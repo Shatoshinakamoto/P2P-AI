@@ -1,3 +1,8 @@
+## 2026-11-10 - Federation member events in the admin audit trail
+
+### Added
+- Hub events `member_joined`, `member_left`, `capacity_refused` appear in `GET /v1/admin/audit` (kind `federation`, `subject` = member id) and in the Activity tab.
+
 ## 2026-11-10 - Admin history and audit trail can persist across restarts
 
 ### Added

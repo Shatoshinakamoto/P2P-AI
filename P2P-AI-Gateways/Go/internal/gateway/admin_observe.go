@@ -54,12 +54,14 @@ const (
 // auditEvent is one audit record.
 type auditEvent struct {
 	At     int64  `json:"at"`
-	Kind   string `json:"kind"` // "change" or "denied"
+	Kind   string `json:"kind"` // "change", "denied" or "federation"
 	Method string `json:"method"`
 	Path   string `json:"path"`
 	KeyID  string `json:"key_id"`
 	IP     string `json:"ip"`
 	Status int    `json:"status"`
+	// Subject is the member id for federation events (40 hex, pattern-checked); empty for admin requests.
+	Subject string `json:"subject,omitempty"`
 }
 
 // auditLog is the pair of bounded rings.
@@ -68,6 +70,7 @@ type auditLog struct {
 	mu      sync.Mutex
 	changes []auditEvent
 	denied  []auditEvent
+	fed     []auditEvent // member-initiated federation events (joined, left, refused)
 }
 
 func (a *auditLog) add(e auditEvent) {
@@ -75,8 +78,11 @@ func (a *auditLog) add(e auditEvent) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	ring, max := &a.changes, auditChangesMax
-	if e.Kind == "denied" {
+	switch e.Kind {
+	case "denied":
 		ring, max = &a.denied, auditDeniedMax
+	case "federation":
+		ring, max = &a.fed, auditDeniedMax
 	}
 	*ring = append(*ring, e)
 	if len(*ring) > max {
@@ -88,9 +94,10 @@ func (a *auditLog) add(e auditEvent) {
 func (a *auditLog) view(n int) []auditEvent {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	all := make([]auditEvent, 0, len(a.changes)+len(a.denied))
+	all := make([]auditEvent, 0, len(a.changes)+len(a.denied)+len(a.fed))
 	all = append(all, a.changes...)
 	all = append(all, a.denied...)
+	all = append(all, a.fed...)
 	// Insertion sort by time, newest first: both rings are already ordered, so this is a merge in practice.
 	for i := 1; i < len(all); i++ {
 		for j := i; j > 0 && all[j].At > all[j-1].At; j-- {
@@ -251,6 +258,7 @@ type adminHistoryFile struct {
 	Usage   map[int64]usageRow `json:"usage"`
 	Changes []auditEvent       `json:"changes"`
 	Denied  []auditEvent       `json:"denied"`
+	Fed     []auditEvent       `json:"federation,omitempty"`
 }
 
 type usageRow struct {
@@ -304,7 +312,7 @@ func (g *Gateway) loadAdminHistory() {
 		return out
 	}
 	g.audit.mu.Lock()
-	g.audit.changes, g.audit.denied = keep(f.Changes, auditChangesMax), keep(f.Denied, auditDeniedMax)
+	g.audit.changes, g.audit.denied, g.audit.fed = keep(f.Changes, auditChangesMax), keep(f.Denied, auditDeniedMax), keep(f.Fed, auditDeniedMax)
 	g.audit.mu.Unlock()
 	h := g.usageHist
 	h.mu.Lock()
@@ -344,6 +352,11 @@ func (g *Gateway) saveAdminHistory() {
 			f.Denied = append(f.Denied, e)
 		}
 	}
+	for _, e := range g.audit.fed {
+		if e.At >= oldest {
+			f.Fed = append(f.Fed, e)
+		}
+	}
 	g.audit.mu.Unlock()
 	g.usageHist.mu.Lock()
 	for t, b := range g.usageHist.buckets {
@@ -370,4 +383,11 @@ func (g *Gateway) historyDays() int64 {
 		return int64(d)
 	}
 	return 30
+}
+
+// recordFederation notes a member-initiated federation event (a member joined, left or was refused for
+// capacity) in the admin trail. Hub administrators' own actions (approve, revoke, tokens) are already
+// recorded as admin changes; federated requests are too frequent for the trail and stay in the hub log.
+func (g *Gateway) recordFederation(event, member string) {
+	g.audit.add(auditEvent{At: time.Now().Unix(), Kind: "federation", Path: event, Subject: member})
 }
