@@ -22,6 +22,6 @@ COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
 # tests/mocks.py is reused (not duplicated) by deploy/mock_ollama.py
 COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
 COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py \
-     deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py ./
+     deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/smoke_toolkits.py ./
 USER 10001:10001
 CMD ["python", "smoke.py"]
