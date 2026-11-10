@@ -737,6 +737,19 @@ pub fn resolve_auto(
     now: i64,
     fetch: Fetch,
 ) -> Result<DiscoveryEntry, String> {
+    reselect_auto(cfg, "", now, fetch).map(|(p, _)| p)
+}
+
+/// `resolve_auto` for a node already joined to the gateway with advert id `current` ("" = none yet). The flag is true only when
+/// the best open gateway beats the current one by the hysteresis rule (at least 20 ms and 25 % faster) or the current one left
+/// the verified open list; otherwise the entry is the current gateway. An error (nothing found, a directory down) means the
+/// caller keeps its gateway.
+pub fn reselect_auto(
+    cfg: &DiscoveryConfig,
+    current: &str,
+    now: i64,
+    fetch: Fetch,
+) -> Result<(DiscoveryEntry, bool), String> {
     if cfg.mode != "auto" {
         return Err("discovery is not auto".into());
     }
@@ -745,9 +758,12 @@ pub fn resolve_auto(
         .into_iter()
         .filter(|e| e.enrollment == "open")
         .collect();
-    let pick = select_gateway("", &open)
+    let pick = select_gateway(current, &open)
         .ok_or("no open gateway found")?
         .clone();
+    if !current.is_empty() && pick.gateway_id == current {
+        return Ok((pick, false));
+    }
     let id_ok = !pick.node_gateway_id.is_empty()
         && pick.node_gateway_id.len() <= 64
         && pick
@@ -762,5 +778,5 @@ pub fn resolve_auto(
     if !id_ok || !key_ok {
         return Err("advertised gateway identity is malformed".into());
     }
-    Ok(pick)
+    Ok((pick, true))
 }

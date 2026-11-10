@@ -50,7 +50,23 @@ flowchart LR
 | HTTP-registered node pointing at internal hosts | `GATEWAY_ALLOW_PRIVATE_NODES=false` | CWE-918 |
 | A stranger's node reads prompts meant for known suppliers | Trust levels: a node's level comes only from the gateway (`GATEWAY_NODE_TRUST`, the approval's `trust`, or the admin call); a request goes only to nodes at or above its key's `min_trust` and never falls back ([features/gateway-trust-levels.md](../features/gateway-trust-levels.md)) | CWE-807, NIST AC-4, SC-24 |
 
-**SECURITY-WARNING:** the gateway reads `GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN` and `GATEWAY_SIGNING_KEY` from environment variables only, so `docker inspect` shows them to anyone who may use Docker on the host (CWE-526). Restrict Docker access on the gateway host (the `docker` group is root-equivalent). `TODO(security)`: `*_FILE` variants in the gateway, so they can be Compose secrets.
+**SECURITY-WARNING:** the gateway reads `GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN` and `GATEWAY_SIGNING_KEY` from environment variables only, so `docker inspect` shows them to anyone who may use Docker on the host (CWE-526). Restrict Docker access on the gateway host (the `docker` group is root-equivalent). The gateway can read them from files instead, see "Secrets as files" below.
+
+### Secrets as files
+
+`GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `GATEWAY_METRICS_TOKEN` and `GATEWAY_REDIS_URL` each have a `GATEWAY_<NAME>_FILE` twin (Go gateway). The file's content (one trailing newline removed) is the value. Rules: set only one of the variable and the file (both is a start-up error); the file must be a regular file of at most 4 KiB and not empty; errors never print the content. Use with Compose secrets:
+
+```yaml
+services:
+  gateway:
+    environment:
+      GATEWAY_ADMIN_KEY_FILE: /run/secrets/gateway_admin_key
+    secrets: [gateway_admin_key]
+secrets:
+  gateway_admin_key: { file: ./secrets/admin_key }   # chmod 600, outside git
+```
+
+This keeps the values out of `docker inspect` and `/proc/<pid>/environ` (CWE-526, ASVS V2.10.4). The admin config wizard does not read these files.
 
 Following these controls does not make a deployment compliant with any standard by itself; that needs an assessment.
 
