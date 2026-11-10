@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { GatewayKey } from "../src/protocol/keys.js";
 import { signAdvert } from "../src/protocol/advert.js";
 import { answerProbe } from "../src/protocol/probe.js";
-import { resolveAuto, discover, selectGateway, validateDiscoveryConfig, privateAddress, DiscoveryConfig, DiscoveryEntry } from "../src/discovery.js";
+import { reselectAuto, resolveAuto, discover, selectGateway, validateDiscoveryConfig, privateAddress, DiscoveryConfig, DiscoveryEntry } from "../src/discovery.js";
 import { verifyAdvert } from "../src/protocol/advert.js";
 import { canonicalize, parseStrict } from "../src/protocol/canonical.js";
 import { parse, ConfigError } from "../src/config.js";
@@ -91,4 +91,17 @@ test("auto config rules and resolution", async () => {
   assert.equal(r.cfg.gateway_id, "gw-o1");
   await assert.rejects(resolveAuto(cfg, Date.now, {}, async () => ({ gateways: [e("c", 5, "approval")], rejected: {} })));
   await assert.rejects(resolveAuto({ ...cfg, discovery: "suggest" }));
+});
+
+test("reselectAuto switches only when worth it", async () => {
+  const e = (id: string, ms: number) => ({ gateway_id: id, api: "", attach: `https://${id}.example.org/`, enrollment: "open", region: "", terms_url: "", models: [], median_ms: ms, public_key: "", node_gateway_id: "gw-" + id, node_public_key: "ab".repeat(32) });
+  const cfg = { discovery: "auto", discovery_directories: ["https://dir.example.org"], discovery_denylist: [], discovery_allow_regions: [], discovery_require_terms: false, discovery_probes: 3 };
+  const ok = async () => ({ gateways: [e("fast", 10), e("slow", 100)], rejected: {} });
+  let r = await reselectAuto(cfg, "slow", Date.now, {}, ok);
+  assert.ok(r.changed); assert.equal(r.pick.gateway_id, "fast"); assert.equal(r.cfg.gateway_id, "gw-fast");
+  r = await reselectAuto(cfg, "fast", Date.now, {}, ok);
+  assert.ok(!r.changed); assert.equal(r.cfg, cfg);
+  r = await reselectAuto(cfg, "gone", Date.now, {}, ok);
+  assert.ok(r.changed && r.pick.gateway_id === "fast");
+  await assert.rejects(reselectAuto(cfg, "fast", Date.now, {}, async () => ({ gateways: [], rejected: {} })));
 });

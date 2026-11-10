@@ -5,6 +5,7 @@ import logging
 import os
 import signal
 import sys
+import threading
 import time
 
 from .config import VERSION, ConfigError, load
@@ -39,43 +40,75 @@ def main(argv=None):
         ranked, rejected = discovery.discover(cfg)
         print(json.dumps({"gateways": ranked, "rejected": rejected}, indent=1))
         return 0
+    base = cfg  # the config as written (no gateway yet): every re-selection starts from it
+    current = ""
     if cfg["discovery"] == "auto":
-        # Retry with backoff (5 s doubling to 5 min) until a verified open gateway qualifies; chosen once per start.
-        from . import discovery
-        wait = 5.0
-        while True:
-            try:
-                cfg, pick = discovery.resolve_auto(cfg)
-                logging.info("discovery auto: gateway %s (%.0f ms)", pick["gateway_id"], pick["median_ms"])
-                break
-            except discovery.AutoError as e:
-                logging.warning("discovery auto: %s; retrying in %.0f s", e, wait)
-                time.sleep(wait)
-                wait = min(wait * 2, 300.0)
+        cfg, current = _pick_gateway(base)
     from .keyfile import KeyFileError
     from .node import Node
-    try:
-        node = Node(cfg)
-    except KeyFileError as e:
-        # An unsafe or malformed identity key file stops the node like a bad config (exit 2, the C++ node's rule).
-        print("config error:", e, file=sys.stderr)
-        return 2
-    if a.print_capabilities:
-        print(json.dumps(node.capabilities(), indent=1))
-        return 0
-    # NODE-SPEC 11: SIGINT and SIGTERM (Windows: Ctrl+C, and Ctrl+Break as SIGBREAK) start a graceful shutdown.
-    # The handler only sets an event, so it is safe whatever the main thread is doing.
-    for name in ("SIGINT", "SIGTERM", "SIGBREAK"):
-        if hasattr(signal, name):
-            signal.signal(getattr(signal, name), lambda *_: node.shutdown())
-    code = node.run(once=a.once)
-    if not node.drained:
-        # Jobs still blocked in Ollama after the grace period: exit now instead of joining their threads, so shutdown
-        # stays bounded (NODE-SPEC 11 step 3). Their connections close with the process.
-        logging.shutdown()
-        sys.stdout.flush()
-        os._exit(code)
-    return code
+    while True:
+        try:
+            node = Node(cfg)
+        except KeyFileError as e:
+            # An unsafe or malformed identity key file stops the node like a bad config (exit 2, the C++ node's rule).
+            print("config error:", e, file=sys.stderr)
+            return 2
+        if a.print_capabilities:
+            print(json.dumps(node.capabilities(), indent=1))
+            return 0
+        switched = threading.Event()
+        if base["discovery"] == "auto" and not a.once:
+            threading.Thread(target=_watch_gateway, args=(base, current, node, switched), daemon=True).start()
+        # NODE-SPEC 11: SIGINT and SIGTERM (Windows: Ctrl+C, and Ctrl+Break as SIGBREAK) start a graceful shutdown.
+        # The handler only sets an event, so it is safe whatever the main thread is doing.
+        for name in ("SIGINT", "SIGTERM", "SIGBREAK"):
+            if hasattr(signal, name):
+                signal.signal(getattr(signal, name), lambda *_, n=node: n.shutdown())
+        code = node.run(once=a.once)
+        if not node.drained:
+            # Jobs still blocked in Ollama after the grace period: exit now instead of joining their threads, so shutdown
+            # stays bounded (NODE-SPEC 11 step 3). Their connections close with the process.
+            logging.shutdown()
+            sys.stdout.flush()
+            os._exit(code)
+        if not switched.is_set():
+            return code
+        cfg, current = _pick_gateway(base)
+
+
+RESELECT_EVERY_S = 900.0  # an auto-mode node looks at the discovery directories again every 15 minutes
+
+
+def _pick_gateway(base):
+    """base with the best open gateway filled in; retries with backoff (5 s doubling to 5 min) until one qualifies."""
+    from . import discovery
+    wait = 5.0
+    while True:
+        try:
+            cfg, pick = discovery.resolve_auto(base)
+            logging.info("discovery auto: gateway %s (%.0f ms)", pick["gateway_id"], pick["median_ms"])
+            return cfg, pick["gateway_id"]
+        except discovery.AutoError as e:
+            logging.warning("discovery auto: %s; retrying in %.0f s", e, wait)
+            time.sleep(wait)
+            wait = min(wait * 2, 300.0)
+
+
+def _watch_gateway(base, current, node, switched, every=None):
+    """Re-checks discovery while the node runs; a clearly better open gateway (or the loss of the current one) stops the node
+    cleanly (running jobs are answered unavailable, as on any shutdown) so main joins the better one. A failed discovery
+    never switches."""
+    from . import discovery
+    while not node.stop.wait(RESELECT_EVERY_S if every is None else every):
+        try:
+            _, pick, changed = discovery.reselect_auto(base, current)
+        except discovery.AutoError:
+            continue
+        if changed:
+            logging.info("discovery auto: switching to gateway %s (%.0f ms)", pick["gateway_id"], pick["median_ms"])
+            switched.set()
+            node.shutdown()
+            return
 
 
 if __name__ == "__main__":
