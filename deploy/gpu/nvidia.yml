@@ -1,0 +1,19 @@
+# deploy/gpu/nvidia.yml -- optional override for the Ollama service named `ollama`: give it the NVIDIA GPU.
+#
+# Purpose: GPU mode for the real Ollama of the docker stacks that name the service `ollama`
+# (docker-compose.yml with --profile direct-ollama, and deploy/compose.ollama.yml, the real-Ollama
+# replacement of the test mock). Use it as an extra -f file:
+#   docker compose -f deploy/compose.yml -f deploy/compose.ollama.yml -f deploy/gpu/nvidia.yml ...
+# Needs the NVIDIA driver and the NVIDIA Container Toolkit on the host (Linux, or Docker Desktop with
+# the WSL 2 backend on Windows).
+# Security: only the ollama container gets the device and keeps all its other restrictions; the node
+# container gets none (declare the GPU with P2P_NODE_GPUS; the gateway treats it as a claim, CWE-345).
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

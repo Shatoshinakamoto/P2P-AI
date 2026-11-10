@@ -1,3 +1,12 @@
+## 2026-11-10 — GPU device passthrough for the Ollama containers
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-250, CWE-345. No CVE.
+- **Severity:** not scored.
+- **Affected:** `deploy/gpu/*.yml`, `deploy/peer-node/compose.amd.yml`, `deploy/compose.ollama.yml`, `setup.sh`, `setup.ps1`.
+- **What changed:** AMD passes only `/dev/kfd` and `/dev/dri` plus the render/video group ids to the Ollama container; NVIDIA uses a device reservation. Ollama images stay pinned by digest; the new Ollama service keeps all capabilities dropped, read-only root, memory and process limits. The node container gets no device.
+- **Why it is secure now:** named devices instead of `--privileged` or all of `/dev` (CIS Docker 5.17, NIST CM-7); GPU claims stay claims the gateway caps (SI-10).
+- **Verification:** `docker compose config` on every combination; real GPU runs need a Linux host and go in the batched PC pass.
+
 ## 2026-11-10 — Admin source allow-list and audit persistence in the Python, Rust and TypeScript gateways
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-284, CWE-778, CWE-732, CWE-770. No CVE.
