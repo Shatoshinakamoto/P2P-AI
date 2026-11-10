@@ -1,0 +1,58 @@
+# deploy/compose.host-ollama.yml -- override for deploy/compose.yml: use the Ollama installed ON THE HOST (for its GPU).
+#
+# Purpose: Docker on Windows/macOS cannot give a container an AMD GPU, but the native Ollama can use it. This override
+# turns off the mock and the bundled Ollama (use it INSTEAD of compose.ollama.yml) and points the node at the host's
+# Ollama through ollama-guard, an allow-listing proxy (deploy/ollama_guard.py). Opt-in; nothing else changes.
+#   python deploy/generate_env.py
+#   docker compose -f deploy/compose.yml -f deploy/compose.host-ollama.yml --env-file deploy/.env up --build --wait
+# Host side: install Ollama, keep it bound to loopback (the default 127.0.0.1:11434; do NOT set OLLAMA_HOST=0.0.0.0),
+# pull the models on the host (`ollama pull ...`), and set P2P_MODEL to a model it has. Docker Desktop reaches the host's
+# loopback service through host.docker.internal. If it cannot, see docs/tutorials/host-ollama-amd.md.
+# Security: the node never talks to the host directly; only ollama-guard does, and it forwards nothing but chat,
+# generate, embed, show, tags, version and ps (no pull/push/create/delete), with strict body checks. See the header of
+# deploy/ollama_guard.py and docs/features/host-ollama.md for the full list and the residual risks.
+services:
+  mock-ollama:
+    profiles: [mock]
+
+  ollama-guard:
+    image: p2p-ai/ollama-guard:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.ollama-guard }
+    environment:
+      GUARD_UPSTREAM: ${P2P_HOST_OLLAMA_URL:-http://host.docker.internal:11434}
+      GUARD_LISTEN: 0.0.0.0:11434
+      # Optional allow-list of model names (comma-separated); empty allows any well-formed name.
+      GUARD_MODELS: ${P2P_HOST_OLLAMA_MODELS:-}
+      # SECURITY-WARNING: "1" lets *-cloud models through; their prompts then leave this machine.
+      GUARD_ALLOW_CLOUD: ${P2P_HOST_OLLAMA_ALLOW_CLOUD:-0}
+    # Linux hosts need the mapping; Docker Desktop already provides host.docker.internal.
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    healthcheck:
+      # Healthy only while the host Ollama answers through the guard.
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:11434/api/version', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 64
+    restart: "no"
+    networks: [p2p]
+
+  node:
+    # !override replaces the base list, which would wait for the mock.
+    depends_on: !override
+      gateway: { condition: service_healthy }
+      ollama-guard: { condition: service_healthy }
+      sandbox: { condition: service_healthy, required: false }
+    environment:
+      P2P_NODE_OLLAMA_URL: http://ollama-guard:11434
+      # RAM the node advertises: the host Ollama's memory budget, which the node cannot see.
+      P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-16}
+      # Declare the host GPU honestly (vendor:model:vram_gb), e.g. "amd:RX 7900 XT:20"; the gateway treats it as a claim.
+      P2P_NODE_GPUS: ${P2P_NODE_GPUS:-}

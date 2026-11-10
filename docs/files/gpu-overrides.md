@@ -7,6 +7,7 @@ Added 2026-11-10 at the maintainer's request (Pheonix). Extra `-f` files for Doc
 | `deploy/compose.ollama.yml` | `deploy/compose.yml` | Moves the test mock to profile `mock`, adds the pinned real `ollama`, the `ollama-pull` job (profile `init`) and a `node` that waits for it. |
 | `deploy/gpu/nvidia.yml`, `deploy/gpu/amd.yml` | service `ollama` (root compose `direct-ollama`, `compose.ollama.yml`) | NVIDIA reservation / AMD ROCm image plus `/dev/kfd`, `/dev/dri`, `group_add`. |
 | `deploy/gpu/p2p-nvidia.yml`, `deploy/gpu/p2p-amd.yml` | service `p2p-ollama` (root compose `p2p-node`) | Same for the provider node's Ollama. |
+| `deploy/compose.host-ollama.yml`, `deploy/peer-node/compose.host-ollama.yml` | dev stack / production node | Use the host Ollama (AMD on Windows/macOS) through `ollama-guard`; replaces the bundled Ollama. See [../features/host-ollama.md](../features/host-ollama.md). |
 | `deploy/peer-node/compose.amd.yml` | `deploy/peer-node/compose.yml` | Same for the production node (`setup.sh --amd`). |
 
 AMD files need `P2P_RENDER_GID` (and optionally `P2P_VIDEO_GID`, default 44). Images are pinned by digest

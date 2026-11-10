@@ -1,3 +1,12 @@
+## 2026-11-10 — Host Ollama reachable only through an allow-listing proxy
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-441, CWE-918, CWE-20, CWE-770, CWE-200. No CVE.
+- **Severity:** not scored.
+- **Affected:** `deploy/ollama_guard.py`, `deploy/Dockerfile.ollama-guard`, both `compose.host-ollama.yml`, `setup.sh`, `setup.ps1`.
+- **What changed:** an opt-in mode lets the node use the unsandboxed Ollama on the host (AMD GPU on Windows). The node never connects to it; the guard forwards six inference calls, refuses everything else, rewrites bodies to an allow-listed shape and bounds rate, size and time.
+- **Why it is secure now:** the host's state-changing API (pull, create, delete, push, blobs) is unreachable from containers via the guard (SC-7, AC-3); inputs are validated (SI-10); the guard runs non-root with no capabilities. Residual: other containers can still reach `host.docker.internal` directly; documented.
+- **Verification:** `python -m unittest scripts/test_ollama_guard.py` (blocked paths never reach a fake upstream; headers, options, sizes, rate, cloud, config); `docker compose config` on both overlays. A real host run goes in the PC batch.
+
 ## 2026-11-10 — Autopilot assist model allow-list (accepted risk, experimental)
 - **Type:** accepted risk / hardening
 - **CVE / CWE / advisory:** none; CWE-359 (exposure of private information) considered
