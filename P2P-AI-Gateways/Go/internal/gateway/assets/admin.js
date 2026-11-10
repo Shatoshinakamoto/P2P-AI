@@ -2,7 +2,7 @@
  * Gateway admin GUI behaviour (served as /admin/app.js by admin_ui.go).
  *
  * Talks only to the gateway's documented admin API (docs/features/gateway-admin-gui.md):
- * /v1/status, /v1/admin/{usage,keys,rebalance,jobs,nodes/*,config/schema,config/validate,discovery,projects,keys/{id}/data,
+ * /v1/status, /v1/admin/{usage,keys,rebalance,jobs,nodes/*,config/schema,config/validate,audit,usage/history,discovery,projects,keys/{id}/data,
  * scheduler/explain,models/catalog}, /v1/toolkits/stats and the
  * federation routes /v1/admin/federation{,/leave,/hub,/members,/members/approve,/tokens}.
  *
@@ -164,10 +164,10 @@
 
   async function loadJobs() {
     const j = await api("GET", "/v1/admin/jobs");
-    $("jobsummary").textContent = j.running + " running · showing " + j.jobs.length + " most recent (this replica)";
-    fill("jobs", ["Job", "State", "Stage", "Tier", "Model", "Progress", "ETA s", "Age s", "Key"],
+    $("jobsummary").textContent = j.running + " running · showing " + j.jobs.length + " most recent (" + (j.replica_only ? "this replica" : "all replicas") + ")";
+    fill("jobs", ["Job", "State", "Stage", "Tier", "Model", "Progress", "ETA s", j.replica_only ? "Age s" : "Last update s ago", "Key"],
       j.jobs.map((x) => [x.id, el("span", x.state, x.state === "failed" ? "bad" : x.state === "done" ? "ok" : "warn"),
-        x.stage, x.tier, x.model, bar(100 * x.progress), x.eta_s, x.age_s, x.owner_key_id]));
+        x.stage, x.tier, x.model, bar(100 * x.progress), x.eta_s, x.age_s === undefined ? x.updated_s : x.age_s, x.owner_key_id]));
   }
 
   // ---- node approvals --------------------------------------------------------------------
@@ -276,6 +276,29 @@
       fill("exexcluded", ["Node", "Cluster", "Trust", "Reason"], r.excluded.map((x) => [x.node, x.cluster, x.trust, x.reason]));
     } catch (e) { $("exsummary").textContent = e.message; }
   };
+
+  // ---- activity (usage chart and audit trail) ----------------------------------------------
+
+  async function loadActivity() {
+    const h = await api("GET", "/v1/admin/usage/history");
+    const rows = h.buckets, max = Math.max(1, ...rows.map((b) => b.tokens)), total = rows.reduce((a, b) => a + b.tokens, 0);
+    $("usagesummary").textContent = total + " tokens and " + rows.reduce((a, b) => a + b.requests, 0) + " requests in " + rows.length + " h (peak hour " + max + " tokens)" + (h.replica_only ? " · this replica" : "");
+    const W = 900, H = 160, bw = W / rows.length, root = svg("svg", { viewBox: "0 0 " + W + " " + (H + 20), role: "img", "aria-label": "Tokens per hour" });
+    rows.forEach((b, i) => {
+      const bh = Math.round((H - 4) * b.tokens / max);
+      const r = svg("rect", { x: i * bw + 0.5, y: H - bh, width: Math.max(1, bw - 1), height: Math.max(b.tokens > 0 ? 1 : 0, bh), class: "chartbar" });
+      r.appendChild(svg("title", {}, when(b.start) + " · " + b.tokens + " tokens · " + b.requests + " requests"));
+      root.appendChild(r);
+    });
+    root.appendChild(svg("line", { x1: 0, y1: H, x2: W, y2: H, class: "link" }));
+    root.appendChild(svg("text", { x: 2, y: H + 15 }, when(rows[0].start).slice(0, 13) + "Z"));
+    root.appendChild(svg("text", { x: W - 2, y: H + 15, "text-anchor": "end" }, "now"));
+    const box = $("usagechart"); box.textContent = ""; box.appendChild(root);
+    fill("topkeys", ["Key", "Tokens"], h.top_keys.map((k) => [k.key_id, k.tokens]));
+    const a = await api("GET", "/v1/admin/audit");
+    fill("audit", ["When", "Kind", "Method", "Path", "Key", "Address", "Status"],
+      a.events.map((e) => [when(e.at), el("span", e.kind, e.kind === "denied" ? "bad" : "warn"), e.method, e.path, e.key_id, e.ip, e.status]));
+  }
 
   // ---- data (projects, key data, owner transfer) ------------------------------------------
 
@@ -546,7 +569,7 @@
 
   // ---- refresh loop ----------------------------------------------------------------------
 
-  const loaders = { overview: loadOverview, map: loadMap, jobs: loadJobs, scheduler: loadScheduler, data: loadData, discovery: loadDiscovery, tools: loadTools, approvals: loadApprovals, keys: loadKeys, federation: loadFederation, wizard: loadWizard };
+  const loaders = { overview: loadOverview, map: loadMap, jobs: loadJobs, scheduler: loadScheduler, activity: loadActivity, data: loadData, discovery: loadDiscovery, tools: loadTools, approvals: loadApprovals, keys: loadKeys, federation: loadFederation, wizard: loadWizard };
   let busy = false, again = false;
   async function refresh() {
     if (!adminKey) return;
@@ -568,6 +591,6 @@
   $("disconnect").onclick = () => disconnect();
   // Live job view refreshes every 2 s, other tabs every 5 s (wizard and keys do not poll).
   setInterval(() => { if (tab === "jobs") refresh(); }, 2000);
-  setInterval(() => { if (tab === "overview" || tab === "map" || tab === "approvals" || tab === "federation" || tab === "discovery" || tab === "tools") refresh(); }, 5000);
+  setInterval(() => { if (tab === "overview" || tab === "map" || tab === "approvals" || tab === "federation" || tab === "discovery" || tab === "tools" || tab === "activity") refresh(); }, 5000);
   showTab();
 })();

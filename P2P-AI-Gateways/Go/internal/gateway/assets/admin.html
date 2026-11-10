@@ -28,6 +28,7 @@
   <button role="tab" data-tab="scheduler" aria-selected="false">Scheduler</button>
   <button role="tab" data-tab="approvals" aria-selected="false">Node approvals</button>
   <button role="tab" data-tab="keys" aria-selected="false">API keys</button>
+  <button role="tab" data-tab="activity" aria-selected="false">Activity</button>
   <button role="tab" data-tab="data" aria-selected="false">Data</button>
   <button role="tab" data-tab="federation" aria-selected="false">Federation</button>
   <button role="tab" data-tab="discovery" aria-selected="false">Discovery</button>
@@ -124,6 +125,17 @@
     <table id="fedlink"></table>
     <div class="row"><button id="fedleave" class="danger">Leave the hub</button></div>
   </div>
+</section>
+
+<section data-panel="activity" hidden>
+  <h2>Activity</h2>
+  <p class="help">Tokens per hour for the last 7 days, the busiest keys, and the audit trail of admin changes and refused admin requests. Both are kept in memory on this replica and start empty after a restart; the access log is the long-term record.</p>
+  <p id="usagesummary" class="muted"></p>
+  <div id="usagechart"></div>
+  <h3>Busiest keys (7 days)</h3>
+  <table id="topkeys"></table>
+  <h3>Audit trail</h3>
+  <table id="audit"></table>
 </section>
 
 <section data-panel="data" hidden>

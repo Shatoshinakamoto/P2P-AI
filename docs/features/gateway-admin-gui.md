@@ -2,17 +2,18 @@
 
 ## 1. Overview
 
-The Go gateway serves an operator page at `GET /admin`. It has eleven tabs:
+The Go gateway serves an operator page at `GET /admin`. It has twelve tabs:
 
 | Tab | What it does | API it uses |
 |---|---|---|
 | Overview | Tiers, the distributed cluster, every node (VRAM, RAM, cores, in-flight work), per-key usage and limits, "Rebalance now" | `GET /v1/status`, `GET /v1/admin/usage`, `POST /v1/admin/rebalance` |
 | Cluster map | A drawing of the tiers climbing to the apex, the distributed cluster beside them, one dot per node coloured by health and load | `GET /v1/status` |
-| Live jobs | The newest 100 jobs on this replica (state, stage, tier, model, progress, ETA, age, owning key id), refreshed every 2 s | `GET /v1/admin/jobs` (new) |
+| Live jobs | The newest 100 jobs (on every replica when `GATEWAY_REDIS_URL` is set, otherwise on this replica) (state, stage, tier, model, progress, ETA, age, owning key id), refreshed every 2 s | `GET /v1/admin/jobs` (new) |
 | Scheduler | Per node: state, trust, resident models, free memory, speed and failure rate, with Drain, Quarantine and Ready buttons and a trust selector; an Explain form (model, optional context tokens, required trust) that shows every candidate's score parts and every excluded node with the reason; the model catalog and provisioning in progress | `GET /v1/status`, `POST /v1/admin/nodes/state`, `POST /v1/admin/nodes/{id}/trust`, `POST /v1/admin/scheduler/explain`, `GET /v1/admin/models/catalog` |
 | Node approvals | Attached nodes with the hardware they claim; approve with limits, update limits, revoke (PR #38) | `GET /v1/admin/nodes/attached`, `POST /v1/admin/nodes/approve`, `DELETE /v1/admin/nodes/approved/{peer_id}` |
 | API keys | List, create (secret shown once), delete | `GET/POST /v1/admin/keys`, `DELETE /v1/admin/keys/{id}` |
 | Federation | On a hub ([federation-hub.md](federation-hub.md)): hub id and key, member counts, every member with status, level, entries, connection, capacity and request counters, approve or update a member's level and label, revoke; enrollment tokens (issue, shown once; revoke). On a member ([federation-member.md](federation-member.md)): the link state, ids and keys, counters, limits, usage, and "Leave the hub". Shows "Federation is off" otherwise. Refreshes every 5 s | `GET /v1/admin/federation/hub`, `GET /v1/admin/federation/members`, `POST /v1/admin/federation/members/approve`, `DELETE /v1/admin/federation/members/{id}`, `GET/POST /v1/admin/federation/tokens`, `DELETE /v1/admin/federation/tokens/{id}`; `GET /v1/admin/federation`, `POST /v1/admin/federation/leave` |
+| Activity | Tokens per hour for the last 7 days as a bar chart, the ten busiest keys, and the audit trail: every admin change (non-GET on an admin path, with its result) and every refused (401/403) admin request, each with time, method, path, key id, client address and status | `GET /v1/admin/usage/history`, `GET /v1/admin/audit` |
 | Data | Every project (owner, whether the owner key still exists, members, files, bytes; filter: owner key gone) with a transfer to another user key; a key id box to show what a key holds (files, upload sessions, projects, quota) and to purge it, behind a confirmation | `GET /v1/admin/projects`, `POST /v1/admin/projects/{id}/owner`, `GET`/`DELETE /v1/admin/keys/{id}/data` ([retention-and-data-deletion.md](retention-and-data-deletion.md)) |
 | Discovery | Whether the gateway publishes a signed advertisement, its id and public key, enrollment mode, and how each directory last answered ([discovery-advertise.md](discovery-advertise.md)); "off" when 404 | `GET /v1/admin/discovery` |
 | Tools | Gateway-wide tool-call counts and timings since start, per tool, and the most recent calls ([toolkit-orchestration.md](toolkit-orchestration.md)). No arguments or results. The Experimental page of the web app (missions) is separate | `GET /v1/toolkits/stats` |
@@ -103,7 +104,7 @@ None added. The page is plain HTML, CSS and JavaScript embedded with Go's `embed
 ## 6. Limitations and known risks
 
 - The page itself is public (it holds no data), as before. Put the admin API behind a private network or VPN on a public gateway; an allow-list for admin source addresses is a possible follow-up.
-- Live jobs lists only this replica's jobs. With Redis shared state, a job started on another replica is still readable by id (`GET /v1/jobs/{id}`), but not listed.
+- Without Redis shared state, Live jobs lists only this replica's jobs. With it, the list covers all replicas (a Redis sorted set of the newest 500 job ids, each record expiring after one hour); if Redis cannot answer, the page shows this replica only.
 - The admin key is typed into the page. A malicious browser extension could read it; use a dedicated admin key, rotate it, and revoke it with `DELETE /v1/admin/keys/{id}`.
 - The wizard ranges are for the wizard; start-up validation of numbers is looser (for example it does not reject a negative rate). Tightening start-up validation is a follow-up.
 - The cluster map draws at most 40 nodes per tier and 60 in the distributed cluster; the overview table lists all of them.
@@ -140,3 +141,10 @@ The Data tab is a front for the existing operator data routes; it adds no server
 These three serve the same page from byte-identical `admin.html`, `admin.js` and `admin.css` (a Python test keeps the copies equal). It has five tabs, built only on routes all four gateways serve: Overview (tiers, nodes with trust, usage, limits, rebalance), Cluster map, Nodes and trust (`POST /v1/admin/nodes/{id}/trust`), API keys, and Model catalog (`GET /v1/admin/models/catalog`). Federation, discovery, scheduler, jobs, approvals, data and the config wizard exist only in the Go gateway, because the routes behind them exist only there.
 
 **Security change:** the old page used an inline `<style>`, which its own CSP (`default-src 'self'`) blocked, and kept the key in `sessionStorage`. The page now has the Go gateway's strict headers (`default-src 'none'`, no inline code, no framing, `no-store`), a separate `/admin/app.css`, and the key in page memory only (cleared on Disconnect, 401 and 15 minutes idle). Tests: Python `test_auth_and_health`, `test_admin_assets_match_the_other_gateways`; TypeScript `gateway.test.ts` (admin page); Rust `e2e.rs`.
+
+## 11. Activity, audit trail, admin source allow-list, all-replica jobs (2026-11-10)
+
+- **Usage history** (`GET /v1/admin/usage/history?hours=1..168`): hourly totals of tokens and requests plus the top keys, held in memory (at most 64 keys per hour, the rest counted as `other`).
+- **Audit trail** (`GET /v1/admin/audit`): two bounded rings, 500 admin changes and 200 refusals, so a flood of refused requests cannot push out the record of real changes. It stores method, path (cut at 120 characters), key id, TCP peer address and status. It never stores bodies, secrets, tokens or prompts. Both the usage history and the trail are per replica and start empty after a restart; ship the access log (`GATEWAY_ACCESS_LOG`) for long-term records.
+- **`GATEWAY_ADMIN_ALLOW_CIDRS`** (default empty, up to 32 CIDR blocks or addresses): admin API paths (`/v1/status`, `/v1/admin/*`, `/api/pull`, `/v1/toolkits/stats`) answer 403 to any other address, before the key is checked. The address is the TCP peer, never `X-Forwarded-For`, so behind a reverse proxy it is the proxy's address: list the proxy and enforce the client allow-list at the proxy. The page, the health route and the inference API are unaffected. Recovery from a wrong list: start the gateway without the setting.
+- Tests: `TestAdminAuditAndUsageHistory`, `TestAuditRingsAreBounded`, `TestAdminSourceAllowList`, `TestSharedAdminJobList`.

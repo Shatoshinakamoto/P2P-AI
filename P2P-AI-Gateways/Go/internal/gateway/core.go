@@ -232,6 +232,8 @@ type KeyStore struct {
 	// defaultMinTrust (GATEWAY_DEFAULT_MIN_TRUST) is the level of keys without their own
 	// min_trust, including admin-root. NewKeyStore sets trusted; New applies the setting.
 	defaultMinTrust Trust
+	// hist counts finished requests per hour for the admin usage charts (admin_observe.go); nil = off.
+	hist *usageHistory
 }
 
 // SetDefaultMinTrust sets the level used by keys without their own min_trust.
@@ -441,6 +443,7 @@ func (k *KeyStore) Authenticate(token string) *APIKey {
 }
 
 func (k *KeyStore) Record(id string, p, c int) {
+	k.hist.add(id, p+c)
 	k.mu.Lock()
 	s := k.shared
 	k.mu.Unlock()

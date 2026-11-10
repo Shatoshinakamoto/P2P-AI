@@ -1,0 +1,232 @@
+// admin_observe.go: what an operator can see of the gateway's own history on the admin page: an audit
+// trail of admin changes and refused admin requests, hourly token usage for charts, and the optional
+// source-address allow-list for admin API paths.
+//
+// Routes (admin only, see adminGuard):
+//
+//	GET /v1/admin/audit           newest-first admin changes and refused admin requests on this replica
+//	GET /v1/admin/usage/history   hourly token and request totals (up to 7 days) with the top keys
+//
+// Trust boundaries: every admin request (method, path, client address, key id and result); the client
+// address is the TCP peer, never a forwarded header, so the allow-list cannot be spoofed by a client.
+//
+// Security controls:
+//   - Audit trail: every non-GET request to an admin path is recorded with the result, and every 401/403
+//     on an admin path with the address, so a changed setting or a guessing attempt leaves a record
+//     (NIST AU-2, AU-3, AU-12; ASVS V7.1; CWE-778). The trail holds method, path, key id, address and
+//     status only: never request bodies, key secrets, tokens or prompts (CWE-532). Two bounded rings keep
+//     a flood of refused requests from pushing out the record of real changes (CWE-770).
+//   - Usage history holds counters only (key id, tokens, requests), in memory, bounded (CWE-770).
+//   - Admin source allow-list (GATEWAY_ADMIN_ALLOW_CIDRS): when set, admin API paths answer 403 to any other
+//     address before the key is checked (NIST AC-3(7), SC-7; CWE-284). It narrows access and never widens it.
+//
+// Limits: the trail and the history are per replica and are lost on restart; ship the access log for
+// long-term records (docs/features/gateway-admin-gui.md).
+package gateway
+
+import (
+	"errors"
+	"net/netip"
+	"strings"
+	"sync"
+	"time"
+)
+
+const (
+	auditChangesMax = 500 // admin changes kept
+	auditDeniedMax  = 200 // refused admin requests kept
+	auditPathMax    = 120 // longest path stored (the path of a refused request is client text)
+	usageHours      = 168 // 7 days of hourly buckets
+	usageKeysPerHr  = 64  // distinct keys per bucket before the rest count as "other"
+	adminAllowMax   = 32  // most entries in GATEWAY_ADMIN_ALLOW_CIDRS
+)
+
+// auditEvent is one audit record.
+type auditEvent struct {
+	At     int64  `json:"at"`
+	Kind   string `json:"kind"` // "change" or "denied"
+	Method string `json:"method"`
+	Path   string `json:"path"`
+	KeyID  string `json:"key_id"`
+	IP     string `json:"ip"`
+	Status int    `json:"status"`
+}
+
+// auditLog is the pair of bounded rings.
+type auditLog struct {
+	mu      sync.Mutex
+	changes []auditEvent
+	denied  []auditEvent
+}
+
+func (a *auditLog) add(e auditEvent) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	ring, max := &a.changes, auditChangesMax
+	if e.Kind == "denied" {
+		ring, max = &a.denied, auditDeniedMax
+	}
+	*ring = append(*ring, e)
+	if len(*ring) > max {
+		*ring = append([]auditEvent(nil), (*ring)[len(*ring)-max:]...)
+	}
+}
+
+// view returns up to n events of both rings, newest first.
+func (a *auditLog) view(n int) []auditEvent {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	all := make([]auditEvent, 0, len(a.changes)+len(a.denied))
+	all = append(all, a.changes...)
+	all = append(all, a.denied...)
+	// Insertion sort by time, newest first: both rings are already ordered, so this is a merge in practice.
+	for i := 1; i < len(all); i++ {
+		for j := i; j > 0 && all[j].At > all[j-1].At; j-- {
+			all[j], all[j-1] = all[j-1], all[j]
+		}
+	}
+	if len(all) > n {
+		all = all[:n]
+	}
+	return all
+}
+
+// recordAdmin notes the result of one request when it touched an admin path: a change (non-GET that
+// ran, successful or not) or a refusal (401/403). Called once per request from handle.
+func (g *Gateway) recordAdmin(method, path, ip, keyID string, status int) {
+	if !isAdminPath(path) {
+		return
+	}
+	kind := ""
+	switch {
+	case status == 401 || status == 403:
+		kind = "denied"
+	case method != "GET" && method != "HEAD" && method != "OPTIONS":
+		kind = "change"
+	default:
+		return
+	}
+	if len(path) > auditPathMax {
+		path = path[:auditPathMax]
+	}
+	g.audit.add(auditEvent{At: time.Now().Unix(), Kind: kind, Method: method, Path: path, KeyID: keyID, IP: ip, Status: status})
+}
+
+// usageHistory keeps hourly token totals.
+type usageHistory struct {
+	mu      sync.Mutex
+	buckets map[int64]*usageBucket // hour start (unix) -> totals
+}
+
+type usageBucket struct {
+	tokens, requests int64
+	byKey            map[string]int64
+}
+
+func newUsageHistory() *usageHistory { return &usageHistory{buckets: map[int64]*usageBucket{}} }
+
+// add counts one finished request of key id that used tokens tokens. Safe on a nil receiver.
+func (h *usageHistory) add(id string, tokens int) {
+	if h == nil {
+		return
+	}
+	hour := time.Now().Unix() / 3600 * 3600
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	b := h.buckets[hour]
+	if b == nil {
+		b = &usageBucket{byKey: map[string]int64{}}
+		h.buckets[hour] = b
+		for t := range h.buckets { // drop buckets older than the window
+			if t < hour-int64(usageHours)*3600 {
+				delete(h.buckets, t)
+			}
+		}
+	}
+	b.tokens += int64(tokens)
+	b.requests++
+	if _, known := b.byKey[id]; !known && len(b.byKey) >= usageKeysPerHr {
+		id = "other"
+	}
+	b.byKey[id] += int64(tokens)
+}
+
+// view returns the last hours hourly buckets, oldest first (empty hours included), and the keys with
+// the most tokens in that window.
+func (h *usageHistory) view(hours int) Map {
+	if hours < 1 || hours > usageHours {
+		hours = usageHours
+	}
+	now := time.Now().Unix() / 3600 * 3600
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	rows := make([]Map, 0, hours)
+	perKey := map[string]int64{}
+	for i := hours - 1; i >= 0; i-- {
+		t := now - int64(i)*3600
+		tok, req := int64(0), int64(0)
+		if b := h.buckets[t]; b != nil {
+			tok, req = b.tokens, b.requests
+			for k, v := range b.byKey {
+				perKey[k] += v
+			}
+		}
+		rows = append(rows, Map{"start": t, "tokens": tok, "requests": req})
+	}
+	top := make([]Map, 0, len(perKey))
+	for k, v := range perKey {
+		top = append(top, Map{"key_id": k, "tokens": v})
+	}
+	for i := 1; i < len(top); i++ { // few entries: insertion sort, most tokens first
+		for j := i; j > 0 && top[j]["tokens"].(int64) > top[j-1]["tokens"].(int64); j-- {
+			top[j], top[j-1] = top[j-1], top[j]
+		}
+	}
+	if len(top) > 10 {
+		top = top[:10]
+	}
+	return Map{"bucket_s": 3600, "buckets": rows, "top_keys": top, "replica_only": true}
+}
+
+// parseAdminAllow turns GATEWAY_ADMIN_ALLOW_CIDRS entries (CIDR blocks or single addresses) into prefixes.
+func parseAdminAllow(list []string) ([]netip.Prefix, error) {
+	if len(list) > adminAllowMax {
+		return nil, errors.New("GATEWAY_ADMIN_ALLOW_CIDRS lists at most 32 entries")
+	}
+	out := make([]netip.Prefix, 0, len(list))
+	for _, e := range list {
+		if p, err := netip.ParsePrefix(e); err == nil {
+			out = append(out, p.Masked())
+			continue
+		}
+		a, err := netip.ParseAddr(e)
+		if err != nil || strings.Contains(e, "%") {
+			return nil, errors.New("GATEWAY_ADMIN_ALLOW_CIDRS must list CIDR blocks or IP addresses")
+		}
+		out = append(out, netip.PrefixFrom(a.Unmap(), a.Unmap().BitLen()))
+	}
+	return out, nil
+}
+
+// adminSourceAllowed reports whether ip may reach admin API paths. With no allow-list every address may
+// (the key still decides). An address that does not parse is refused when a list is set (fail closed).
+func (c Config) adminSourceAllowed(ip string) bool {
+	if len(c.AdminAllowCIDRs) == 0 {
+		return true
+	}
+	prefixes, err := parseAdminAllow(c.AdminAllowCIDRs)
+	if err != nil {
+		return false
+	}
+	a, err := netip.ParseAddr(ip)
+	if err != nil {
+		return false
+	}
+	a = a.Unmap()
+	for _, p := range prefixes {
+		if p.Contains(a) {
+			return true
+		}
+	}
+	return false
+}

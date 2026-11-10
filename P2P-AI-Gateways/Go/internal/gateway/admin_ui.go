@@ -4,7 +4,8 @@
 // Routes (all JSON routes need an admin API key; the static page and its assets hold no data):
 //
 //	GET  /admin, /admin/app.js, /admin/app.css  the page (strict CSP, no inline code)
-//	GET  /v1/admin/jobs                         recent jobs on this replica, newest first
+//	GET  /v1/admin/jobs                         recent jobs (all replicas with shared state), newest first
+//	GET  /v1/admin/audit, /v1/admin/usage/history   audit trail and hourly usage (admin_observe.go)
 //	GET  /v1/admin/config/schema                every GATEWAY_* setting (type, range) + presets
 //	POST /v1/admin/config/validate              run the gateway's own config rules on a
 //	                                            proposed setting set; nothing is applied
@@ -33,6 +34,7 @@ package gateway
 
 import (
 	"embed"
+	"log"
 	"math"
 	"net/http"
 	"regexp"
@@ -110,6 +112,12 @@ func (g *Gateway) adminGuard(r *http.Request, ip string) *apiErr {
 	if !isAdminPath(r.URL.Path) {
 		return nil
 	}
+	// SECURITY: with GATEWAY_ADMIN_ALLOW_CIDRS set, other addresses are refused before the key is checked
+	// (NIST AC-3(7), CWE-284). The address is the TCP peer, so a forwarded header cannot fake it.
+	if !g.Cfg.adminSourceAllowed(ip) {
+		g.metrics.observeAuthFailure()
+		return newErr(403, "admin access is not allowed from this address", "forbidden")
+	}
 	_, e := g.auth(ip, r, true)
 	return e
 }
@@ -130,6 +138,24 @@ func (g *Gateway) adminUIRoute(w http.ResponseWriter, r *http.Request, ip string
 			return true, e
 		}
 		return true, ok(w, g.adminJobs())
+	case m == "GET" && p == "/v1/admin/audit":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return true, e
+		}
+		return true, ok(w, Map{"events": g.audit.view(300), "replica_only": true})
+	case m == "GET" && p == "/v1/admin/usage/history":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return true, e
+		}
+		hours := 168
+		if v := r.URL.Query().Get("hours"); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 1 || n > usageHours {
+				return true, newErr(400, "hours must be 1..168", "invalid_request")
+			}
+			hours = n
+		}
+		return true, ok(w, g.usageHist.view(hours))
 	case m == "GET" && p == "/v1/admin/config/schema":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return true, e
@@ -169,6 +195,20 @@ const adminJobsMax = 100
 // adminJobs lists this replica's most recent jobs, newest first, with the owning key id.
 // Jobs started on other replicas are not listed (their status is only readable by id).
 func (g *Gateway) adminJobs() Map {
+	// With shared state (Redis) the list covers every replica; if Redis cannot answer, fall back to this replica.
+	if g.shared != nil {
+		if jobs, err := g.shared.ListJobs(adminJobsMax); err == nil {
+			running := 0
+			for _, j := range jobs {
+				if j["state"] == "running" {
+					running++
+				}
+			}
+			return Map{"jobs": jobs, "running": running, "replica_only": false}
+		} else {
+			log.Printf("gateway: shared job list failed (%s); showing this replica only", sanitizeRedisErr(err))
+		}
+	}
 	now := time.Now()
 	g.mu.Lock()
 	out := make([]Map, 0, adminJobsMax)
@@ -220,6 +260,7 @@ func fp(f float64) *float64 { return &f }
 // TestAdminPageCatchUp), so an entry may be added anywhere in this list.
 var configSchema = []configSetting{
 	{"LISTEN", "network", "string", "127.0.0.1:8080", nil, nil, nil, "API listen address host:port. Non-loopback needs TLS."},
+	{"ADMIN_ALLOW_CIDRS", "network", "list", "", nil, nil, nil, "Only these client addresses (CIDR blocks or IPs, at most 32) may use the admin API; others get 403. The address is the TCP peer, so behind a reverse proxy it is the proxy. Empty = any address with an admin key."},
 	{"ID", "network", "string", "gw-1", nil, nil, nil, "Gateway id shown to nodes and in logs."},
 	{"TLS_CERT", "network", "string", "", nil, nil, nil, "Path to the PEM certificate (set with TLS_KEY)."},
 	{"TLS_KEY", "network", "string", "", nil, nil, nil, "Path to the PEM private key (owner-only file)."},
