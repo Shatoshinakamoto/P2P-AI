@@ -144,7 +144,7 @@ func apSetup(t *testing.T) *apEnv {
 	x := &apEnv{attachEnv: ae, sn: sn, owner: owner, pid: pid, script: &missionScript{tokens: 100}, runs: map[string]*agentRun{}}
 	s := ae.gw.missions
 	s.ask = x.script.ask
-	s.startRun = func(m *mission, key *APIKey, need Trust, title, detail, failText string) (*agentRun, string) {
+	s.startRun = func(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string) {
 		x.mu.Lock()
 		defer x.mu.Unlock()
 		r := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, State: agentCompleted, ToolCalls: 3, PromptTokens: 40, CompletionTokens: 10}
@@ -235,25 +235,72 @@ func TestAutopilotStallsOnTheSameFailure(t *testing.T) {
 	x := apSetup(t)
 	x.answerChecks(func() bool { return true })
 	plan := `{"tasks":[{"title":"Try a fix"}]}`
-	x.script.answers = []string{plan, plan, plan, plan}
+	for i := 0; i < 80; i++ {
+		x.script.answers = append(x.script.answers, plan)
+	}
 	id := x.start(t)
-	for i := 0; i < stallAfter-1; i++ { // three attempts that change nothing
+	for i := 0; i < stallBase; i++ { // the base allowance: three attempts that change nothing
 		runCycleNow(t, x.env, id)
 	}
 	m := missionState(t, x.env, x.owner, id)
-	if m["state"] != "running" || len(x.started) != stallAfter-1 {
-		t.Fatalf("a mission gets %d attempts before it is called stalled: %v", stallAfter-1, m)
+	if m["state"] != "running" || len(x.started) != stallBase || m["escalations"] != float64(0) {
+		t.Fatalf("a mission gets %d attempts at the base level: %v", stallBase, m)
 	}
-	runCycleNow(t, x.env, id)
-	m = missionState(t, x.env, x.owner, id)
+	// The fail-safe retry doubles the allowance up to three times (3, 6, 12, 24 attempts), then it pauses.
+	for i := 0; i < 60 && m["state"] == "running"; i++ {
+		runCycleNow(t, x.env, id)
+		m = missionState(t, x.env, x.owner, id)
+	}
 	if m["state"] != "paused" || m["reason"] != "stalled" {
-		t.Fatalf("a mission that goes nowhere must pause: %v", m)
+		t.Fatalf("a mission that goes nowhere must pause after the last escalation: %v", m)
+	}
+	// The test model "m" has no size in its name, so it counts as large: 3 attempts and one doubling.
+	if m["escalations"] != float64(1) {
+		t.Fatalf("a large model gets one escalation: %v", m)
+	}
+	if want := stallBase * escalationFactor(1); len(x.started) != want {
+		t.Fatalf("attempts = %d, want %d", len(x.started), want)
+	}
+	esc := 0
+	for _, e := range mustStatus(t, x.call("GET", "/v1/missions/"+id+"/events", x.owner, nil), 200, "events").json["data"].([]any) {
+		if e.(map[string]any)["type"] == "escalated" {
+			esc++
+		}
+	}
+	if esc != 1 {
+		t.Fatalf("escalated events = %d", esc)
 	}
 	// A paused mission starts no more runs.
 	n := len(x.started)
 	runCycleNow(t, x.env, id)
 	if len(x.started) != n {
 		t.Fatal("a paused mission started a run")
+	}
+}
+
+func TestAttemptPolicyBySize(t *testing.T) {
+	g := &Gateway{Cfg: Config{AutopilotModelSizes: parseModelSizes("tuned=2, bad, x=-1, big=70")}}
+	for model, want := range map[string][2]int{
+		"llama3.2:1b": {9, 3}, "qwen2.5:3b": {9, 3}, "qwen2.5-coder:7b": {6, 3}, "granite4:3b": {9, 3}, "hermes3:8b": {3, 1},
+		"qwen2.5:14b": {3, 1}, "qwen3-coder:30b": {3, 1}, "mystery": {3, 1}, "tuned": {9, 3}, "big": {3, 1}, "qwen3:30b-a3b": {3, 1},
+	} {
+		if b, e := g.attemptPolicy(model); b != want[0] || e != want[1] {
+			t.Errorf("%s: got %d,%d want %v", model, b, e, want)
+		}
+	}
+}
+
+func TestEscalationLimits(t *testing.T) {
+	for level, want := range []int{4, 7, 13, 25} {
+		if got := stallLimit(3, level); got != want {
+			t.Errorf("stallLimit(%d) = %d, want %d", level, got, want)
+		}
+	}
+	if escalationFactor(-1) != 1 || escalationFactor(99) != 8 {
+		t.Error("the escalation factor must stay between 1 and 8")
+	}
+	if got := cycleLimit(&mission{MaxCycles: 500, Escalations: 3}); got != 1000 {
+		t.Errorf("cycleLimit must stay under 1000, got %d", got)
 	}
 }
 
@@ -277,7 +324,7 @@ func TestAutopilotWaitsForApproval(t *testing.T) {
 	x.answerChecks(func() bool { return true })
 	x.script.answers = []string{`{"tasks":[{"title":"Change a file"}]}`}
 	s := x.gw.missions
-	s.startRun = func(m *mission, key *APIKey, need Trust, title, detail, failText string) (*agentRun, string) {
+	s.startRun = func(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string) {
 		x.mu.Lock()
 		defer x.mu.Unlock()
 		r := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, State: agentRunning, Pending: &agentPending{}}
@@ -394,7 +441,7 @@ func TestAutopilotReplansWithEarlierAttempts(t *testing.T) {
 		// Two tasks, so a blind walk down the plan would not plan again.
 		return `{"tasks":[{"title":"First try"},{"title":"Second try"}]}`, 10, nil
 	}
-	s.startRun = func(m *mission, key *APIKey, need Trust, title, detail, failText string) (*agentRun, string) {
+	s.startRun = func(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string) {
 		x.mu.Lock()
 		defer x.mu.Unlock()
 		r := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, State: agentCompleted, Result: "I edited calc.py\x1b[31m but the test still fails"}

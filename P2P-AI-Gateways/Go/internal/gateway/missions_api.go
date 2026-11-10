@@ -94,7 +94,7 @@ func (m *mission) view() Map {
 		"goal": m.Goal, "resource_scope": m.Scope, "state": m.State, "reason": m.Reason, "cycle": m.Cycle, "max_cycles": m.MaxCycles,
 		"max_hours": m.MaxHours, "interval_s": m.IntervalS, "tokens": m.Tokens, "failures": m.Failures, "proposals_created": m.Proposed,
 		"created_at": m.CreatedAt, "started_at": m.StartedAt, "updated_at": m.UpdatedAt, "next_at": m.NextAt,
-		"run_id": m.RunID, "waiting_approval": m.Waiting, "tool_calls": m.ToolCalls, "verifications": m.Verifies, "has_dossier": m.Dossier != nil,
+		"run_id": m.RunID, "waiting_approval": m.Waiting, "tool_calls": m.ToolCalls, "verifications": m.Verifies, "escalations": m.Escalations, "cycle_limit": cycleLimit(m), "has_dossier": m.Dossier != nil,
 		"checks_passed": passedCount(m.Checks), "tests_failed": failedTests(m.Checks), "checks_total": len(m.Checks), "tasks_done": taskCount(m.Tasks, "done"), "tasks_total": len(m.Tasks)}
 }
 

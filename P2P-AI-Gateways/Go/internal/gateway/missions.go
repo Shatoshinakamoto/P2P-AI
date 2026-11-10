@@ -113,20 +113,21 @@ type mission struct {
 	Events    []missionEvent `json:"events"`
 	Proposed  int            `json:"proposals_created"`
 	// Autopilot only (missions_autopilot.go).
-	Acceptance []acceptCheck `json:"acceptance,omitempty"`
-	Tasks      []missionTask `json:"tasks,omitempty"`
-	Checks     []checkResult `json:"checks,omitempty"`
-	RunID      string        `json:"run_id,omitempty"`
-	Runs       []string      `json:"runs,omitempty"`
-	Waiting    bool          `json:"waiting_approval,omitempty"`
-	ToolCalls  int           `json:"tool_calls,omitempty"`
-	Verifies   int           `json:"verifications,omitempty"`
-	Attempts   []string      `json:"attempts,omitempty"` // what earlier runs reported, newest last (bounded)
-	FailSig    string        `json:"fail_sig,omitempty"`
-	SameFails  int           `json:"same_fails,omitempty"`
-	Dossier    *dossier      `json:"dossier,omitempty"`
-	inflight   bool          // a cycle is running now (memory only)
-	cancelFunc context.CancelFunc
+	Acceptance  []acceptCheck `json:"acceptance,omitempty"`
+	Tasks       []missionTask `json:"tasks,omitempty"`
+	Checks      []checkResult `json:"checks,omitempty"`
+	RunID       string        `json:"run_id,omitempty"`
+	Runs        []string      `json:"runs,omitempty"`
+	Waiting     bool          `json:"waiting_approval,omitempty"`
+	ToolCalls   int           `json:"tool_calls,omitempty"`
+	Verifies    int           `json:"verifications,omitempty"`
+	Attempts    []string      `json:"attempts,omitempty"` // what earlier runs reported, newest last (bounded)
+	FailSig     string        `json:"fail_sig,omitempty"`
+	SameFails   int           `json:"same_fails,omitempty"`
+	Escalations int           `json:"escalations,omitempty"` // fail-safe retries used (0..3); each doubles attempts, cycles, steps and tool calls
+	Dossier     *dossier      `json:"dossier,omitempty"`
+	inflight    bool          // a cycle is running now (memory only)
+	cancelFunc  context.CancelFunc
 }
 
 // projectFlags are the owner's per-project toggles. Both false means the project is not
@@ -185,7 +186,7 @@ type missionStore struct {
 	ask  missionAsk
 	// Seams of Autopilot that tests replace (missions_autopilot.go).
 	follow   func(k *APIKey, id string) (*agentRun, error)
-	startRun func(m *mission, key *APIKey, need Trust, title, detail, failText string) (*agentRun, string)
+	startRun func(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string)
 	ctx      context.Context
 	cancel   context.CancelFunc
 	wg       sync.WaitGroup
