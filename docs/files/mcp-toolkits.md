@@ -29,6 +29,7 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 | `description` | string | yes | one sentence | What the toolkit is for |
 | `tools` | list | yes | objects `{name, access}` | Every tool; `access` is `read`, `write` or `exec` |
 | `images` | list | yes | image names | Node images that bundle the toolkit (empty for `gateway` kind) |
+| `os` | list | no | `linux`, `windows`, `darwin`, `freebsd`, `debian`, `ubuntu`, `rhel`, `alpine` (at most 8) | OS environments the toolkit is meant for; absent means any ([features/toolkit-orchestration.md](../features/toolkit-orchestration.md)) |
 | `docs` | string | yes | repo path, optional `#anchor` | The page that describes the toolkit |
 | `owner` | string | yes | thread or person | Who maintains the entry |
 | `added` | string | yes | `YYYY-MM-DD` | Date added |
@@ -48,9 +49,18 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 | Toolkit | Kind | Status | Why it is there | Requested by | Added |
 |---|---|---|---|---|---|
 | `fs-workspace` | host | available | Workspace file tools for models: list, read, search, extract text, write with approval | Pheonix (files and MCP slice) | 2026-11-09 |
-| `context-pool` | gateway | available (0.2.0: `context_search`, `context_outline`, `context_chunk`, `context_summary`) | Search and outline over a project's whole content across many context windows (ADR-020, [features/context-pool.md](../features/context-pool.md)) | Pheonix | 2026-11-09 |
+| `context-pool` | gateway | available (0.3.0: `context_search`, `context_outline`, `context_chunk`, `context_summary`, `context_symbols`) | Search and outline over a project's whole content across many context windows (ADR-020, [features/context-pool.md](../features/context-pool.md)) | Pheonix | 2026-11-09 |
 | `exec-sandbox` | sandbox | available | `run_command` and `run_tests` in the dev images (platform roadmap, slice T2); built 2026-11-09, access class `exec` | Pheonix | 2026-11-09 |
 | `git` | sandbox | available | `git_status`, `git_diff`, `git_log` read tools in the dev images (slice T2); built 2026-11-09. They run under the exec policy but only one fixed read-only program, so the class is `read` | Pheonix | 2026-11-09 |
+| `orchestration` | gateway | available (0.1.0: `environments`) | Tells a model which OS environments, toolkits and languages the network offers ([features/toolkit-orchestration.md](../features/toolkit-orchestration.md)) | Pheonix | 2026-11-10 |
+| `os-linux` | sandbox | planned | Read-only OS inspection (`os_info`, `packages_list`, `services_status`, `journal_tail`, `disk_usage`, `processes`) in the Linux sandbox images | Pheonix | 2026-11-10 |
+| `os-windows` | sandbox | planned | The same for a Windows sandbox runner (does not exist yet) | Pheonix | 2026-11-10 |
+| `test-runner` | sandbox | planned | Structured test results (`detect_tests`, `run_tests_structured`) for the autopilot and dashboards | Pheonix | 2026-11-10 |
+
+## The route `GET /v1/toolkits/stats`
+
+Admin keys only: counters per tool since the gateway started, and the last 100 calls (no arguments, results or ids). Shape and
+fields: [features/toolkit-orchestration.md](../features/toolkit-orchestration.md).
 
 ## The route `GET /v1/toolkits`
 

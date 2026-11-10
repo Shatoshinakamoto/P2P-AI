@@ -118,6 +118,9 @@ type Config struct {
 	// outline over a project's text files (/v1/projects/{id}/context) and the context-pool
 	// toolkit. Derived data is stored under GATEWAY_WORKSPACE_DIR/context-pool.
 	ContextPool bool
+	// OrchestrationTools (GATEWAY_ORCHESTRATION_TOOLS, default false; orchestration_tools.go) offers the experimental
+	// `orchestration` toolkit (the environments tool) to runs and MCP sessions.
+	OrchestrationTools bool
 	// ContextPoolSummaryModel (GATEWAY_CONTEXT_POOL_SUMMARY_MODEL) is the model that builds summaries when a
 	// build request names none.
 	ContextPoolSummaryModel string
@@ -458,6 +461,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	switch strings.ToLower(g("CONTEXT_POOL", "false")) {
 	case "1", "true", "yes", "on":
 		c.ContextPool = true
+	}
+	switch strings.ToLower(g("ORCHESTRATION_TOOLS", "false")) {
+	case "1", "true", "yes", "on":
+		c.OrchestrationTools = true
 	}
 	switch strings.ToLower(g("AGENT_RUNS", "false")) {
 	case "1", "true", "yes", "on":

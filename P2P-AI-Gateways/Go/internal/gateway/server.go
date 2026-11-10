@@ -119,6 +119,7 @@ type Gateway struct {
 	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
 	agents *agentStore
 	pool   *poolState // context pool (context_pool.go); nil unless GATEWAY_CONTEXT_POOL
+	tstats toolStats  // tool-call counters (tool_stats.go)
 	mcp    *mcpStore  // remote MCP sessions (mcp_endpoint.go); nil unless GATEWAY_MCP_ENDPOINT
 	// fed is the federation member client (GATEWAY_FEDERATION=on, federation_member.go); nil when off.
 	fed *fedMember
@@ -1181,6 +1182,12 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 			return e
 		}
 		return ok(w, g.Keys.Report(k.ID))
+	case m == "GET" && p == "/v1/toolkits/stats":
+		// Tool-call counters since start (tool_stats.go): counts and timings only, admin keys only.
+		if _, e := g.auth(ip, r, true); e != nil {
+			return e
+		}
+		return g.toolStatsRoute(w)
 	case m == "GET" && p == "/v1/toolkits":
 		// The toolkit registry as the gateway sees it (ADR-019, tool_registry.go): static tool
 		// names, access classes and argument schemas. Any API key may read it, like

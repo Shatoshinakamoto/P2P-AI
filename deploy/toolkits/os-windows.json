@@ -1,0 +1,42 @@
+{
+  "registry_version": 1,
+  "name": "os-windows",
+  "version": "0.1.0",
+  "kind": "sandbox",
+  "status": "planned",
+  "description": "Read-only operating-system tools for Windows sandbox environments: os_info, packages_list (winget/choco listing), services_status, event_log_tail, disk_usage, processes. Needs a Windows sandbox runner, which does not exist yet.",
+  "tools": [
+    {
+      "name": "os_info",
+      "access": "read"
+    },
+    {
+      "name": "packages_list",
+      "access": "read"
+    },
+    {
+      "name": "services_status",
+      "access": "read"
+    },
+    {
+      "name": "event_log_tail",
+      "access": "read"
+    },
+    {
+      "name": "disk_usage",
+      "access": "read"
+    },
+    {
+      "name": "processes",
+      "access": "read"
+    }
+  ],
+  "os": [
+    "windows"
+  ],
+  "images": [],
+  "docs": "docs/files/mcp-toolkits.md",
+  "owner": "thread: Prebundle dev MCP tools and context pooling",
+  "added": "2026-11-10",
+  "requested_by": "Pheonix, 2026-11-10 (OS-specific toolkits bundled with OS environment spaces)"
+}
