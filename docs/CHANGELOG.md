@@ -1,3 +1,9 @@
+## 2026-11-10 - Real Ollama with NVIDIA and AMD GPU passthrough in the Docker stacks
+
+### Added
+- `deploy/compose.ollama.yml` replaces the test mock of `deploy/compose.yml` with the pinned real Ollama plus an `ollama-pull` job; `deploy/gpu/{nvidia,amd,p2p-nvidia,p2p-amd}.yml` give it the GPU in the root compose stack; `deploy/peer-node/compose.amd.yml` and `setup.sh --amd` add AMD (ROCm, Linux) to the production node. `setup.ps1 -Amd` explains that Windows cannot do it.
+- Tutorial `docs/tutorials/gpu-ollama.md` and `docs/files/gpu-overrides.md`, with the warning that an Ollama running outside Docker can conflict (port, GPU memory, wrong models).
+
 ## 2026-11-10 - Autopilot fail-safe retry, size-based attempt budget, more tools
 
 ### Added

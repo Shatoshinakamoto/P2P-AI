@@ -60,7 +60,7 @@ readonly token_re='^[!-~]+$'
 
 gateway_url="" gateway_id="" pubkey="" pubkey_file="" token_file="" token_stdin=0
 node_name="" models="llama3.2:1b" lang="go" ca_file="" pin="" gpus="" cpu_cores="" ram_gb=""
-image="" no_build=0 nvidia=0 start=1 check_gateway=1 force=0 assume_yes=0 extra_compose=()
+image="" no_build=0 nvidia=0 amd=0 start=1 check_gateway=1 force=0 assume_yes=0 extra_compose=()
 sandbox="" sandbox_image="" preset="" extra_os=()
 
 usage() {
@@ -88,6 +88,7 @@ Optional:
   --pin HEX             SHA-256 of the gateway's leaf certificate (64 hex), checked as well
   --gpus SPEC           GPUs to report: "none" or vendor:model:vram_gb[,...]
   --nvidia              Give Ollama the NVIDIA GPU (needs the NVIDIA Container Toolkit)
+  --amd                 Give Ollama the AMD GPU through ROCm (Linux host only; not with --nvidia)
   --preset NAME         A bundle of options: minimal (node + Ollama), dev (+ sandbox on Debian 12),
                         dev-debian12, dev-ubi9, dev-ubuntu2604 (+ sandbox on that OS), dev-all (a node +
                         sandbox pair on each of the three OSes, one shared Ollama), gpu (+ NVIDIA).
@@ -141,6 +142,7 @@ while [ "$#" -gt 0 ]; do
         --pin) need_arg "$@"; pin="$2"; shift 2 ;;
         --gpus) need_arg "$@"; gpus="$2"; shift 2 ;;
         --nvidia) nvidia=1; shift ;;
+        --amd) amd=1; shift ;;
         --preset) need_arg "$@"; preset="$2"; shift 2 ;;
         --sandbox) need_arg "$@"; sandbox="$2"; shift 2 ;;
         --no-build) no_build=1; shift ;;
@@ -306,8 +308,20 @@ sb_primary_suffix="${sandbox#dev-core-}"
 if [ "${#extra_os[@]}" -gt 0 ]; then
     [ "$(( ${#node_name} + 12 ))" -le 64 ] || die 2 "--name is too long for several OSes (at most 52 characters, a suffix is added)"
 fi
-if [ "$nvidia" -eq 1 ] && [ -z "$gpus" ]; then
-    printf 'setup: warning: --nvidia without --gpus: the gateway will see this node as CPU-only.\n' >&2
+# SECURITY: one GPU vendor per Ollama container; AMD passthrough needs a Linux host (device nodes).
+[ "$nvidia" -eq 1 ] && [ "$amd" -eq 1 ] && die 2 "--nvidia and --amd cannot be combined"
+render_gid="" video_gid=44
+if [ "$amd" -eq 1 ]; then
+    [ "$(uname -s)" = "Linux" ] || die 2 "--amd needs a Linux host: Docker Desktop cannot pass an AMD GPU into a container"
+    [ -e /dev/kfd ] || die 2 "--amd: /dev/kfd not found (amdgpu/ROCm driver missing?)"
+    # The numeric group ids the container user needs to open the devices; read, validated as digits.
+    render_gid="$(getent group render | cut -d: -f3 || true)"
+    video_gid="$(getent group video | cut -d: -f3 || true)"; video_gid="${video_gid:-44}"
+    match "$render_gid" '^[0-9]{1,10}$' || die 2 "--amd: cannot read the host render group id (getent group render)"
+    match "$video_gid" '^[0-9]{1,10}$' || die 2 "--amd: bad video group id"
+fi
+if [ "$((nvidia + amd))" -ge 1 ] && [ -z "$gpus" ]; then
+    printf 'setup: warning: --nvidia/--amd without --gpus: the gateway will see this node as CPU-only.\n' >&2
 fi
 
 # ---- 3. Enrollment token. SECURITY: held in a shell variable only until it is written to the
@@ -384,6 +398,7 @@ token=""
 
 compose_files="compose.yml"
 [ "$nvidia" -eq 1 ] && compose_files="$compose_files:compose.gpu.yml"
+[ "$amd" -eq 1 ] && compose_files="$compose_files:compose.amd.yml"
 for o in "${extra_os[@]}"; do compose_files="$compose_files:compose.os.$o.yml"; done
 for f in "${extra_compose[@]}"; do compose_files="$compose_files:$f"; done
 # The sandbox runner: on only with --sandbox (deny by default, NIST CM-7).
@@ -435,6 +450,7 @@ P2P_NODE_TLS_PIN_SHA256=$pin
 P2P_NODE_CPU_CORES=$cpu_cores
 P2P_NODE_RAM_GB=$ram_gb
 P2P_NODE_GPUS='$gpus'
+$([ "$amd" -eq 1 ] && printf 'P2P_RENDER_GID=%s\nP2P_VIDEO_GID=%s\n' "$render_gid" "$video_gid")
 $sandbox_env"
 # .env is read only by docker compose on the host, so it stays owner-only.
 write_file "$here/.env" 600 "$env_body"

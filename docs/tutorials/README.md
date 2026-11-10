@@ -9,6 +9,7 @@ disagree, the script wins and the guide is a bug (please open an issue).
 | Set up a machine so I can compile, test and change the code (contributors) | [contributor-setup.md](contributor-setup.md) |
 | Build, run and test one project in one language (Go, Python, Rust, TypeScript, C++, web) in the development space | [language-dev-guide.md](language-dev-guide.md) |
 | Run every Docker layout: dev stack, real Ollama, peer node, peer gateway, everything bundle, sandboxes, federation, test suites | [docker-environments.md](docker-environments.md) |
+| Run a real Ollama in Docker on an NVIDIA or AMD GPU (and avoid clashing with an Ollama outside Docker) | [gpu-ollama.md](gpu-ollama.md) |
 | Download a signed release, check it, and run it as a service (end users) | [run-signed-release.md](run-signed-release.md) |
 | Produce a signed release (maintainers) | [../features/release-process.md](../features/release-process.md) |
 

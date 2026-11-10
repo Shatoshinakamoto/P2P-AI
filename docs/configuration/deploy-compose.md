@@ -11,6 +11,7 @@
   `${VAR:?message}` makes a variable required, `${VAR:-x}` gives a default.
 * **Reload:** `docker compose -f deploy/compose.yml --env-file deploy/.env up -d --build <service>` recreates a changed
   service. Environment changes need a recreate, not a restart.
+* **Real Ollama instead of the mock:** add `-f deploy/compose.ollama.yml` (and `deploy/gpu/nvidia.yml` or `amd.yml`); see [../tutorials/gpu-ollama.md](../tutorials/gpu-ollama.md). Quit any Ollama running outside Docker first: it can clash on port 11434 and GPU memory.
 * **Purpose:** a **development and integration** stack: Go gateway, one node, a mock Ollama, and optionally the
   sandbox runner. CPU only. Not a public or volunteer deployment: use
   [peer-node-compose.md](peer-node-compose.md) for a compute supplier and `deploy/gateway/compose.yml` for a public

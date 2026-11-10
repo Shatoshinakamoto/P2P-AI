@@ -135,6 +135,7 @@ Every option: [../commands/peer-node-setup.md](../commands/peer-node-setup.md). 
 | Sandbox on one OS | `--sandbox base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604` (Go node only) |
 | Several OS images | run the setup once per OS in a separate checkout with its own `--name` (each OS is its own node) |
 | NVIDIA GPU | `--nvidia --gpus "nvidia:RTX 4090:24"` |
+| AMD GPU (Linux) | `--amd --gpus "amd:RX 7900 XT:20"` |
 | Private CA / pinning | `--ca-file ca.pem`, `--pin <sha256 of the leaf cert>` |
 | Published images | `--image ghcr.io/...@sha256:<digest>` (and `--sandbox-image` with `--sandbox`) |
 | Write files only | `--no-start`; start later with `docker compose up -d` in the same folder |
@@ -253,7 +254,9 @@ docker compose -f deploy/peer-node/compose.yml -f deploy/peer-node/compose.gpu.y
 ```
 
 Replicas and shared state: [../features/gateway-replicas.md](../features/gateway-replicas.md),
-[../features/gateway-shared-state.md](../features/gateway-shared-state.md). AMD GPUs (ROCm) are not wired into Compose yet.
+[../features/gateway-shared-state.md](../features/gateway-shared-state.md). AMD GPUs (ROCm, Linux only) and a real Ollama for the dev stack: [gpu-ollama.md](gpu-ollama.md).
+
+> **Warning:** an Ollama running outside Docker (desktop app or service on port 11434) can clash with the one in these stacks (port, GPU memory, wrong models reported). Quit it first.
 
 ## 11. How it is secure
 
