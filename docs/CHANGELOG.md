@@ -3,6 +3,12 @@
 ### Added
 - `GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS` (default 40, 1-1000): plans and agent runs done by a mission's assist model count in `assist_calls`; at the cap the mission goes on with its own model (`assist_capped` event). Test `TestAutopilotAssistCap`.
 
+## 2026-11-10 - Bounded model warm-up; the model picker names GPUs Docker cannot use
+
+### Changed
+- The warm-up call at the end of `model-init` (peer node) and `ollama-pull` (dev stack) is bounded by `timeout` (`P2P_WARMUP_TIMEOUT_S`, default 600) and no longer fails the job: a slow CPU can no longer hang the first start.
+- `scripts/ollama_models.py` prints `amd RX 7900 XT 20GB (not usable in Docker)` instead of hiding the GPU behind "GPUs: none" when Docker cannot use it.
+
 ## 2026-11-10 - Docs: Autopilot e2e on CPU
 
 ### Changed
