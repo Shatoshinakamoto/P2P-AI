@@ -1,3 +1,8 @@
+## 2026-11-10 - Autopilot e2e: proves the gateway auto-approved
+
+### Fixed
+- `deploy/smoke_autopilot.py`: with `SMOKE_AUTO_APPROVE=1` the harness also approved waiting changes and won the race against the gateway, so the e8 PC run showed no `auto_approved` events. The harness now leaves approvals to the gateway when the mission has `auto_approve` (fallback after 90 s) and checks the `auto_approved` counter and events. It prints the `tool.text_calls` and `run.nudged` counts per agent run (these are run events at `/v1/agents/runs/{id}/events`, saved as `agent-run-*-events.txt`, not gateway log lines).
+
 ## 2026-11-10 - Autopilot: progress means fewer failures; failing files listed first
 
 ### Changed
