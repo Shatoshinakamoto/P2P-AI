@@ -79,6 +79,8 @@ func classifyRoute(p string) string {
 	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/"):
 		// One class for agent run routes; run ids stay out of labels (CWE-400).
 		return "agents"
+	case p == "/v1/missions" || strings.HasPrefix(p, "/v1/missions/") || p == "/v1/experimental":
+		return "missions" // experimental missions (missions.go); ids stay out of labels (CWE-400)
 	case p == "/v1/usage" || p == "/v1/status":
 		return "account"
 	case p == "/health":
@@ -395,6 +397,7 @@ func (g *Gateway) writeMetrics(b *strings.Builder) {
 	}
 	family("p2p_gateway_shared_state_enabled", "gauge", "1 when rate limits, keys and usage are shared through Redis (GATEWAY_REDIS_URL).")
 	fmt.Fprintf(b, "p2p_gateway_shared_state_enabled %d\n", shared)
+	g.writeMissionMetrics(b, family)
 	family("p2p_gateway_build_info", "gauge", "Gateway version.")
 	fmt.Fprintf(b, "p2p_gateway_build_info{version=%q} 1\n", Version)
 	family("p2p_gateway_start_time_seconds", "gauge", "Start time of this replica, Unix seconds.")
@@ -409,4 +412,54 @@ func formatFloat(v float64) string {
 		return "+Inf"
 	}
 	return strings.TrimRight(strings.TrimRight(fmt.Sprintf("%.6f", v), "0"), ".")
+}
+
+// writeMissionMetrics renders the experimental missions (missions.go) when they are on. Labels come
+// from fixed sets (kind, state), never from ids or text, so cardinality stays bounded (CWE-400).
+func (g *Gateway) writeMissionMetrics(b *strings.Builder, family func(name, typ, help string)) {
+	s := g.missions
+	if s == nil {
+		return
+	}
+	kinds, states := []string{missionImprove, missionAutopilot}, []string{missionRunning, missionPaused, missionStopped, missionCompleted}
+	count := map[[2]string]int{}
+	var cycles, tokens int64
+	var toolCalls int
+	props := map[string]int{}
+	s.mu.Lock()
+	for _, m := range s.f.Missions {
+		count[[2]string{m.Kind, m.State}]++
+		cycles += int64(m.Cycle)
+		tokens += m.Tokens
+		toolCalls += m.ToolCalls
+	}
+	for _, l := range s.f.Props {
+		for _, p := range l {
+			props[p.view()["state"].(string)]++
+		}
+	}
+	disabled := s.f.Disabled
+	s.mu.Unlock()
+	family("p2p_gateway_missions", "gauge", "Experimental missions by kind and state.")
+	for _, k := range kinds {
+		for _, st := range states {
+			fmt.Fprintf(b, "p2p_gateway_missions{kind=%q,state=%q} %d\n", k, st, count[[2]string{k, st}])
+		}
+	}
+	family("p2p_gateway_mission_cycles_total", "counter", "Cycles run by stored missions.")
+	fmt.Fprintf(b, "p2p_gateway_mission_cycles_total %d\n", cycles)
+	family("p2p_gateway_mission_tokens_total", "counter", "Tokens used by stored missions.")
+	fmt.Fprintf(b, "p2p_gateway_mission_tokens_total %d\n", tokens)
+	family("p2p_gateway_mission_tool_calls_total", "counter", "Agent tool calls made for stored Autopilot missions.")
+	fmt.Fprintf(b, "p2p_gateway_mission_tool_calls_total %d\n", toolCalls)
+	family("p2p_gateway_proposals", "gauge", "Auto Improve proposals by state.")
+	for _, st := range []string{propNew, propAccepted, propDismissed, propSnoozed} {
+		fmt.Fprintf(b, "p2p_gateway_proposals{state=%q} %d\n", st, props[st])
+	}
+	family("p2p_gateway_experimental_disabled", "gauge", "1 when an administrator has switched experimental features off.")
+	off := 0
+	if disabled {
+		off = 1
+	}
+	fmt.Fprintf(b, "p2p_gateway_experimental_disabled %d\n", off)
 }
