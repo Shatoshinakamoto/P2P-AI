@@ -1,0 +1,285 @@
+# Experimental: Autopilot, Auto Improve and better tool orchestration (design)
+
+Design page for [ADR-022](../DECISIONS.md). **Nothing on this page is built yet.** Every feature here is experimental,
+**off by default**, fails closed, respects the existing approval and trust policy, and has hard usage caps. Requested by
+Pheonix on 2026-11-10. Sections 1 to 9 follow the project's feature-page layout; section 10 lists the slices and section 11
+the open questions with the recommended answer applied meanwhile.
+
+## 1. Overview
+
+What exists today: a model can work on a project through **agent runs** (`POST /v1/agents/runs`: a bounded loop of model
+calls and tool calls, write tools wait for the owner's approval), through **inline tool use** in chat completions
+(read tools only), and through the **remote MCP endpoint**. Toolkits are `fs-workspace` (host), `context-pool` (gateway),
+`exec-sandbox` and `git` (sandbox; models cannot call them yet). The **context pool** lets a model search a project
+larger than its window. What is missing for "the network is fully capable for development workflow tasks":
+
+| Gap | Today | Proposed |
+|---|---|---|
+| Tools for the whole dev loop | files, search, pool; `run_tests` and git reads exist but are closed to models | T4 `test-runner`, `lang-tools`, `git_commit`; new `repo-map`, `task-board`, `web-fetch`; later an MCP client bridge (section 2.2) |
+| Orchestrating many tool calls | one call at a time, no loop control, no per-tool numbers | an **orchestrator** in the gateway: parallel read calls, de-duplication, loop detection, per-tool budgets, small tool menus, a hash-chained **tool ledger** (section 2.1) |
+| Finishing a project | a person drives each run | **Autopilot**: a mission that plans, works, runs tests, attaches evidence and stops only when the owner's **acceptance checks** pass (section 2.3) |
+| Growing a project | a person brainstorms | **Auto Improve**: a background mission that only produces *proposals* (ideas, routes, integrations, risks), never changes files (section 2.4) |
+| Seeing and controlling it | none | per-project toggles, status, event log, tool-call ledger and stats in the Go gateway's bundled web app and in the decentralized web app (section 2.5) |
+
+The concrete step that is new for the industry is the **acceptance contract**: an autonomous loop is not "done" because the model says
+so. It is done when executable checks the *owner* wrote (commands in the sandbox, exit codes, file expectations) pass on the
+current source, and the result is a **completion dossier**: source digest, check logs, outputs, tool ledger head hash, all
+attached to the project. The model cannot edit the contract and cannot mark a mission complete.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  U[Owner: toggle + goal + acceptance checks + caps] --> M[Mission engine on the gateway]
+  M -->|every cycle| P[Plan: task-board tasks]
+  P --> R[Agent run via orchestrator]
+  R --> T[Tools: fs-workspace, context-pool, test-runner, lang-tools, git, repo-map, task-board]
+  T --> L[(Tool ledger, hash chain)]
+  R -->|writes| A{Owner approval}
+  A -->|approve| R
+  R --> C[Acceptance checks in sandbox]
+  C -->|all pass| D[Completion dossier -> project]
+  C -->|fail| P
+  M -. caps / kill switch / key revoked .-> S[Stop, record reason]
+  I[Auto Improve mission] -->|prompts: scope summary only| Q[Model on allowed nodes]
+  Q --> Pr[(Proposals: ideas, routes, integrations)]
+  Pr --> O[Owner triage: accept -> task-board, dismiss]
+```
+
+### 2.1 Tool-call orchestration (slice X1)
+
+Lives in the gateway's agent-run loop; the model and the nodes stay untrusted.
+
+- **Parallel read calls.** When the model proposes several `read` class calls in one turn they run concurrently (max 4),
+  results are returned in proposal order. `write` and `exec` calls stay one at a time and still wait for approval.
+- **De-duplication and a short result cache** per run: an identical read call (same tool, canonical arguments) within one
+  run returns the earlier result marked `cached`. Cuts repeated `read_file` loops. The cache never crosses runs or keys.
+- **Loop detection.** The same call three times, or no new information (all results cached) for four steps ends the
+  run with failure code `tool_loop`; the model gets one warning step first.
+- **Per-tool budgets** (`max_calls`, `max_result_bytes`) set by the run, capped by gateway settings.
+- **Tool menus.** A run (or mission) states its goal; the gateway offers a small subset of the toolkit schemas (fewer tokens, fewer
+  wrong calls). The set is a deterministic function of the goal's declared task type (`code`, `test`, `docs`, `research`), never a
+  model decision.
+- **Repair.** A call with invalid arguments returns a structured error with the schema path once (counted against the
+  budget); no silent fixing, so a compromised model cannot widen a call.
+- **Tool ledger.** Every proposed call and its outcome is appended to a per-run JSON-lines file with
+  `entry_hash = SHA-256(prev_hash || canonical entry)`. The head hash is shown in the dashboard and stored in the dossier. It is
+  tamper-evident for the operator, not a signature; signing the head with the gateway plan-signing key is a later option
+  ([gateway-plan-signing.md](gateway-plan-signing.md)).
+- **Stats (shared).** The per-tool counters are the toolkit thread's work; missions only add per-mission usage on top and read the same source. Counters per toolkit/tool: calls, errors, refusals, cache hits, approvals asked/granted/rejected, bytes, latency;
+  per mission: steps, tokens, wall time, test pass rate. Exposed at `GET /v1/missions/stats` and Prometheus
+  ([gateway-metrics.md](gateway-metrics.md)), label values only from the registry (no free text; CWE-117).
+
+### 2.2 New and finished toolkits (owned by the "Prebundle dev MCP tools and context pooling" thread)
+
+**Ownership (coordinator, 2026-11-10):** the toolkit work is that thread's. It is adding symbol lookup (`repo-map` below), a toolkit catalog tool and tool-call stats. This thread does **not** build toolkits; it needs from them: T4 `test-runner` (structured results) and sandbox-tool access with per-call approval, `repo-map`, and one shared tool-call stats source (section 2.1) that the missions dashboards read. The table is the wish list this design depends on, kept here so the dependencies are explicit.
+
+All are registry manifests plus a runner plus tests, as ADR-019 requires. Order of value:
+
+| Toolkit | Kind | Tools (class) | Notes |
+|---|---|---|---|
+| `test-runner` (T4) | sandbox | `run_tests` (exec) with a structured report; `rerun_failures` (exec) with tracebacks | the "debugging" tool: parses pytest, `go test -json`, `node --test`, `cargo test` output into `{passed, failed, errors, failures[{name, message, trace}]}` |
+| `lang-tools` (T4) | sandbox | `lint`, `format_check`, `type_check` (exec, fixed program list per language) | read-only; no auto-fix without a `write_file` through approval |
+| `git` (T4) | sandbox | `git_commit` (exec) in the project copy; no remote, no credentials | commits only paths the run wrote |
+| `repo-map` | gateway | `symbols`, `references`, `dependency_graph` (read) | extends the context pool with a symbol index from the pool's chunks (regex per language, no code execution); lets a model navigate a big project cheaply |
+| `task-board` | gateway | `task_list`, `task_get` (read); `task_update` (write class, project data, no node) | the plan of a mission lives here; humans edit it in both web apps; only the gateway-kind rule "no write tools" needs an ADR-019 change, see ADR-022 |
+| `web-fetch` | gateway | `fetch_page` (read) | **allow-listed hosts only** (`GATEWAY_FETCH_ALLOW`, empty = off), HTTPS, no redirects off-list, SSRF block of private/link-local/metadata ranges after DNS resolution, size and time caps, result text-only and untrusted (CWE-918) |
+| `mcp-bridge` (long route, X7) | gateway | tools of operator-listed external MCP servers, wrapped | the gateway acts as MCP *client* for servers the operator lists with a pinned tool-manifest digest; each external tool gets an access class chosen by the operator (default `exec`: approval required). Gives third-party integrations (issue trackers, CI, docs) without adding code per service |
+
+Model access to `sandbox` tools (today refused): exec-class calls from a model always create an approval for the run's key,
+the program and arguments are shown verbatim, the sandbox runner policy ([sandbox-runner.md](sandbox-runner.md)) still applies.
+An owner may later grant a **scoped standing approval** (open question O1); the default is none.
+
+### 2.3 Autopilot (slice X4)
+
+A **mission** (`kind: autopilot`) belongs to one project and the key that started it (its *delegate*). Fields: `goal` text,
+`acceptance` (list of checks, section 2.3.1), `caps` (section 2.6), `state`, usage counters, `dossier`.
+
+One cycle:
+
+1. **Orient.** Read the task board and the last cycle summary; ask the context pool for the relevant chunks. Prompt is built by the
+   gateway from stored data; project text is placed in tool/user messages marked untrusted, never in the system message (as ADR-020).
+2. **Plan.** The model returns at most 8 tasks (JSON, schema-checked); the gateway writes them to the task board with state `todo`.
+   Malformed output = a failed cycle, not a guess.
+3. **Work.** One agent run per task via the orchestrator with the task-type tool menu. Write calls create approvals for the delegate key
+   (visible in both web apps, phone-sized). A mission with a pending approval is `waiting_approval` and uses no tokens while waiting.
+4. **Verify.** The gateway (not the model) runs the acceptance checks in the sandbox on the project copy. Logs, exit codes and
+   output files are stored as mission artifacts ([artifacts-and-exports.md](artifacts-and-exports.md)) with SHA-256.
+5. **Decide.** All checks pass: build the **completion dossier** (source digest of the copy, check results, ledger head, usage) and set
+   `completed`. Otherwise failing check output is fed back into step 1 of the next cycle. Cycle cap or no-progress rule
+   (same failing check set for 3 cycles) = `stalled`, ask the owner.
+
+#### 2.3.1 Acceptance checks
+
+```json
+{"acceptance": [
+  {"id": "unit", "kind": "command", "program": "go", "args": ["test", "./..."], "expect_exit": 0, "timeout_s": 600},
+  {"id": "readme", "kind": "file_exists", "path": "README.md"}
+]}
+```
+
+Kinds: `command` (only programs from the sandbox runner's allow-list, no shell, arguments as an array; CWE-78), `file_exists`,
+`file_contains` (fixed string). Only the owner or an editor can set or change them; changing them while running restarts the
+cycle counter and is recorded. A mission with no acceptance checks cannot enter `completed`; it can only be `stopped` or `stalled`.
+
+### 2.4 Auto Improve / Goal (slice X3)
+
+A mission (`kind: improve`) with a **goal statement** ("grow adoption among self-hosters", "find integrations for CI systems").
+It never gets file-write or exec tools. Each cycle (default every 6 h, minimum 15 min, capped per day):
+
+- builds a **scope summary** from the project (instructions, memory notes, pool summaries, task board titles; not file contents, not secrets),
+- asks a model for proposals in a fixed schema `{title, kind: feature|route|integration|risk|experiment, rationale, effort, steps[], sources[]}`
+  (max 10 per cycle, text length caps),
+- stores them in the project's **proposals** list, de-duplicated by normalised title,
+- for `integration` proposals the model may use `web-fetch` (allow-listed hosts) to cite public documentation; citations are just URLs.
+
+An owner **triages**: `accept` (creates a task-board task, optionally seeds an Autopilot goal), `dismiss`, or `snooze`. Nothing a proposal says is
+executed. Which model resources it may use is the project's *resource scope*:
+
+| Scope | Meaning | Default |
+|---|---|---|
+| `own` | nodes of trust `private`/`trusted` only (the operator's and known contributors') | **yes** |
+| `public` | also `public` trust nodes and, via federation/discovery, the public network | no; separate toggle; prompts contain only the scope summary, never file contents ([public-network.md](../public-network.md)) |
+
+### 2.5 Toggles, status and dashboards (slices X5, X6)
+
+API (Go gateway; the decentralized TypeScript gateway implements the same shapes, section 10 for the order):
+
+| Method | Path | Meaning |
+|---|---|---|
+| `GET` | `/v1/experimental` | which features this gateway has, whether the operator enabled them, global caps and usage today (any valid key; no secrets) |
+| `PUT` | `/v1/projects/{id}/experimental` | project owner: `{autopilot: bool, auto_improve: bool, resource_scope: "own"\|"public"}` |
+| `POST`/`GET` | `/v1/missions`, `/v1/missions/{id}` | create (owner/editor of the project, feature on both globally and per project) / read |
+| `POST` | `/v1/missions/{id}/pause\|resume\|stop` | delegate key or project owner; stop is final |
+| `GET` | `/v1/missions/{id}/events` | SSE like agent runs (replayable by sequence) |
+| `GET` | `/v1/missions/{id}/ledger` | tool ledger page with `entry_hash`/`prev_hash` |
+| `GET` | `/v1/missions/{id}/dossier` | completion dossier + attached artifacts |
+| `GET` | `/v1/missions/stats` | counters of section 2.1 for the caller's missions (admin: all) |
+| `GET`/`POST` | `/v1/projects/{id}/proposals`, `.../{pid}/accept\|dismiss\|snooze` | Auto Improve results |
+| `POST` | `/v1/admin/experimental/disable` | admin kill switch: stops every mission now and refuses new ones until re-enabled |
+
+Both web apps get an **Experimental** section on the project page and an overview card:
+
+- toggles (Autopilot, Auto Improve, resource scope) with a plain-language warning and the current caps,
+- mission list with state, cycle, tokens/limits used, last event, and Pause/Stop,
+- live **status log** (event stream), **tool-call table** (tool, class, outcome, cached, approval, duration), **stats** (calls per tool,
+  tests passing over time, usage against caps), pending **approvals**, **proposals** with Accept/Dismiss, and the **dossier** download.
+
+Frontends: the gateway-bundled app (`P2P-AI-Web/TypeScript`, Next.js, and the Go gateway's admin page for the operator switches/kill)
+and the decentralized public app (`decentralized/web`, React). They call only the API above, same-origin, `Authorization` header,
+and render all model text as text (no HTML), as the existing apps do.
+
+### 2.6 Caps (fail closed)
+
+Gateway settings (all optional; the **defaults are the limits**, and a missing or unparsable value uses the default):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GATEWAY_AUTOPILOT` | `false` | feature exists on this gateway; needs `GATEWAY_AGENT_RUNS` and `GATEWAY_WORKSPACE_TOOLS` |
+| `GATEWAY_AUTO_IMPROVE` | `false` | feature exists on this gateway |
+| `GATEWAY_MISSION_MAX_ACTIVE` | `2` | concurrent missions per gateway |
+| `GATEWAY_MISSION_MAX_PER_KEY` | `1` | concurrent missions per key |
+| `GATEWAY_MISSION_TOKENS_PER_DAY` | `200000` | tokens (prompt + completion) per key per UTC day across missions |
+| `GATEWAY_MISSION_MAX_CYCLES` | `20` | cycles per mission |
+| `GATEWAY_MISSION_MAX_HOURS` | `12` | wall clock per mission |
+| `GATEWAY_MISSION_MIN_CYCLE_S` | `900` | minimum time between cycles (Auto Improve: also the idle floor) |
+| `GATEWAY_FETCH_ALLOW` | empty | hosts `web-fetch` may reach; empty = tool absent |
+
+A per-mission `caps` object can only lower these. Reaching any cap ends or pauses the mission with a recorded reason. Mission usage bills to the
+delegate key's normal quotas and rate limits ([gateway-key-quotas]); a quota refusal pauses the mission.
+
+## 3. How it is secure
+
+Threat model (STRIDE) and controls:
+
+| # | Threat | Control | Reference |
+|---|---|---|---|
+| T1 | A feature is on without anyone choosing it | three switches, all default off: gateway env, per-project toggle by the owner, a mission started explicitly; admin kill switch; unparsable setting = off | NIST CM-7, SA-8; CWE-1188; OWASP LLM06 (excessive agency) |
+| T2 | Autonomous loop spends without bound | caps of 2.6 enforced by the engine before every model call; a counter that cannot be read is a refusal | NIST SC-5; CWE-770; OWASP API4 |
+| T3 | Model writes or runs something nobody approved | writes and exec keep the per-call approval of the run's key; admins cannot approve; the engine has no approval power; no standing approval by default | NIST AC-3, AC-6; ADR-004; CWE-862 |
+| T4 | Model declares itself done | completion only from acceptance checks the gateway runs; model cannot edit them | CWE-345; NIST SI-7 |
+| T5 | Prompt injection through project files, web pages, tool output | all such text is an untrusted tool/user message, never system; model output only becomes (a) schema-checked JSON, (b) a proposal, (c) a tool call checked by policy | OWASP LLM01, LLM02; CWE-77 |
+| T6 | Exfiltration through `web-fetch` or proposals | fetch is allow-listed, GET only, no query strings from the model beyond the listed host's path rules, no cookies, size cap; Auto Improve prompts hold the scope summary only; `public` resource scope is a separate opt-in and sends no file contents | CWE-918, CWE-200; NIST SC-7 |
+| T7 | SSRF via redirects or DNS rebinding | resolve, check every address against the block list, connect to the checked address, re-check on each redirect (max 2, same allow-list) | CWE-918 |
+| T8 | Mission outlives the right to act | every cycle and every step re-checks: key valid and not revoked, project membership and role, feature switches, caps. Failure stops the mission | NIST AC-2, AU-2; CWE-613 |
+| T9 | Cross-project or cross-key leakage | mission, ledger, proposals and dossier are keyed by project and delegate; reads follow project roles; deleted with the project or key purge | CWE-639; OWASP API1 |
+| T10 | Tampered or lost evidence | hash-chained ledger, dossier stores source digest, check log hashes; files are written owner-only | NIST AU-9, AU-10; CWE-345 |
+| T11 | Log injection / secrets in logs | event text escapes control characters, length-capped; check output is truncated (64 KiB per check) and stored as an artifact, never in metrics labels; known secret patterns are redacted before storage (best effort, documented as such) | CWE-117, CWE-532 |
+| T12 | Dishonest or compromised public node sees prompts | `own` scope by default; trust levels apply to every mission call; public nodes get no file contents and no tools | trust levels, ADR-013 |
+| T13 | Dashboard XSS | model text rendered as text; CSP unchanged; no HTML from the API | ASVS V5, V14.4; CWE-79 |
+| T14 | Runaway restarts after a crash | mission state is stored; after restart a `running` mission becomes `paused` with reason `gateway_restart` until a person resumes | fail closed |
+
+Not claimed: this design does not make a deployment compliant with any framework; that needs an assessment.
+
+## 4. How to use it (target experience, not yet available)
+
+```sh
+# operator: turn the features on (they are off by default)
+GATEWAY_AGENT_RUNS=true GATEWAY_WORKSPACE_SYNC=true GATEWAY_WORKSPACE_TOOLS=true GATEWAY_AUTOPILOT=true GATEWAY_AUTO_IMPROVE=true ./gateway
+# owner: switch on for one project, in the web app's Experimental section, or:
+curl -X PUT -H "Authorization: Bearer $KEY" -d '{"autopilot":true,"auto_improve":true,"resource_scope":"own"}' $GW/v1/projects/$PID/experimental
+# start an Autopilot mission with an acceptance contract
+curl -X POST -H "Authorization: Bearer $KEY" -d @mission.json $GW/v1/missions
+```
+
+## 5. Dependencies
+
+No new third-party dependency is planned for slices X1 to X6 (Go standard library; React/Next already in use). `mcp-bridge`
+(X7) would use the MCP wire format only; whether to add an SDK is decided in that slice with a live CVE check (CLAUDE.md section 2).
+
+## 6. Limitations and known risks
+
+- Latency: each tool call is a node heartbeat round trip; a cycle takes minutes. Autopilot is a background worker, not an interactive tool.
+- Small local models plan poorly. The orchestrator limits damage (menus, caps, checks) but cannot make a weak model good; quality improves with
+  a better model assigned to the project.
+- Redaction of secrets in stored logs is pattern based and will miss some; keep secrets out of project files and acceptance commands.
+- The ledger is tamper-evident to someone who holds the head hash, not tamper-proof against a gateway operator who rewrites everything.
+- `public` resource scope reveals the project's scope summary to nodes the operator does not know; keep it off for private projects.
+- Auto Improve proposals can be wrong or unoriginal; they are a prompt for a person, never a plan to execute unattended.
+
+## 7. Troubleshooting (target)
+
+- Toggle is greyed out: `GET /v1/experimental` shows which gateway switch is off or which dependency (agent runs, workspace tools) is missing.
+- Mission `paused: gateway_restart`: resume it; nothing was lost, the cycle restarts.
+- Mission `stalled`: the same checks failed three cycles; read the dossier-in-progress logs, adjust the goal or checks, resume.
+- `quota_exceeded`: the delegate key's daily mission token budget is used; it resumes at 00:00 UTC if the mission is not past a cap.
+
+## 8. Tests and verification plan
+
+Unit: orchestrator (parallel order, cache, loop detection, budgets, ledger chain verification, tamper detection), mission state machine
+(every transition incl. restart, revoke, cap hit), cap arithmetic (overflow, negative, unparsable settings), acceptance check parser
+(argument arrays only, program allow-list), web-fetch SSRF table (IPv4/IPv6 private, mapped, metadata, rebinding, redirects),
+proposal schema (oversize, wrong types, duplicates). Fuzz the plan/proposal JSON parsers (as [fuzz-testing.md](fuzz-testing.md)). Frontends: Vitest for the components,
+the phone-width browser check for the decentralized app, Playwright for the Next.js app. Cloud `go vet`, `go test -race`, `tsc`, `npm test`
+only; one Docker pass after the batch. Security scans: Semgrep/CodeQL on the slice, `govulncheck`/`npm audit` in the batch.
+
+## 9. Files and docs that will change
+
+`internal/gateway/missions*.go`, `tool_orchestrator.go`, `toolkit_*.go`, `deploy/toolkits/*.json`, `admin_ui.go` `configSchema`,
+`docs/features/*`, `docs/files/mcp-toolkits.md`, `docs/configuration` for the new `GATEWAY_*` settings, `docs/SECURITY-LOG.md` per slice.
+
+## 10. Slices and order
+
+| Slice | Content | Depends on |
+|---|---|---|
+| X0 | this design + ADR-022 | |
+| X1 | tool orchestrator (parallel reads, cache, loop detection, budgets, menus) and tool ledger; stats shared with the toolkit thread | agent runs |
+| X2 | *toolkit thread:* T4 `test-runner`, `lang-tools`, `git_commit`; model access to sandbox tools with per-call approval. Autopilot verifies with its own gateway-run checks, so it does not wait for this | #107 |
+| X3 | mission engine core (state machine, caps, store, events, kill switch, `/v1/experimental`) + Auto Improve + proposals | X1 |
+| X4 | Autopilot: task board, cycles, acceptance checks, dossier | X3 |
+| X5 | Go gateway: admin operator switches/kill; Next.js project page Experimental section (toggles, status, tools, stats, proposals, approvals) | X3 (stub ok), X4 |
+| X6 | decentralized: protocol types and vectors, TS gateway Auto Improve (model-only, needs no tools), React Experimental page; Autopilot there waits until the TS gateway has tools | X3 |
+| X7 | `web-fetch`, `mcp-bridge` (`repo-map` is the toolkit thread's) | X1 |
+
+Slices after X1 are independent enough to run in parallel PRs (X5 starts with a read-only dashboard against X3's API). Each ends with its
+tests, docs, CHANGELOG and SECURITY-LOG entries.
+
+## 11. Open questions (recommended answer applied meanwhile)
+
+| # | Question | Recommended (applied) |
+|---|---|---|
+| O1 | Should an owner be able to grant standing approvals (e.g. "approve `write_file` under `src/`, up to 20 per mission")? | **No in v1.** Every write waits for a person. Revisit after X4 shows how often approvals block. |
+| O2 | May Auto Improve use the public network? | **Off**; separate opt-in per project (`resource_scope: public`), scope summary only. |
+| O3 | Autopilot on the decentralized TS gateway? | **Later**: Auto Improve first (needs no tools); Autopilot when that gateway has a tool runner. |
+| O4 | Add a Go `mcp-bridge` with an external MCP SDK? | **No SDK**; hand-written minimal client for the listed servers; decide in X7. |
+| O5 | One mission per project or several? | **One active mission per project and kind** in v1. |
