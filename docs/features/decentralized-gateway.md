@@ -173,3 +173,25 @@ The project routes now use the Go gateway's context-pool names, so a client writ
 Not compatible (Go pool only): model-built summaries, embeddings and hybrid search, the outline tool, `context: {pool: "auto"}` run
 option, tool routes. Memory notes are searchable here (as `memory/<id>`, chunk ids `note-<id>:<n>`); the Go pool indexes files only.
 The index is built lazily from the current version, so `stale` is always false. Hits and chunks are untrusted project content.
+
+
+## Signed node attachment (`DGW_NODE_ATTACH`)
+The TypeScript gateway can serve the same node protocol as the Go gateway (NODE-SPEC section 3), so the Go, Python, TypeScript, Rust and C++ `p2pnode` programs attach to it: `hello` with the enrollment token, an Ed25519 `auth` over fresh nonces and the gateway id, `capabilities`, `heartbeat` (the command channel), `events` and `command_result`. Chat requests reach the node as signed `run_inference` commands (60 s life, random nonce, signed with the node key below). The node pins the gateway id and public key it is configured with.
+
+**How it fits.** An attached node is added to the base gateway's registry with a loopback proxy endpoint (`http://127.0.0.1:<port>/n/<random>`) that speaks Ollama `/api/chat`, so routing, trust levels, failover, quotas, metering and the model catalog digest pin work as for any node. Its trust is `GATEWAY_NODE_TRUST`, never anything the node sends. Nodes in `PUBLIC` mode serve these requests (the same origin rule as the Go gateway: a `TRUSTED` or `PRIVATE` node refuses origin `public`).
+
+**Setup.**
+| Variable | Default | Meaning |
+|---|---|---|
+| `DGW_NODE_ATTACH` | `off` | `on` turns it on. |
+| `DGW_NODE_KEY_FILE` | required | Ed25519 seed (64 hex), created owner-only on first start; must differ from the discovery and federation key files. |
+| `DGW_NODE_LISTEN` | `127.0.0.1:8091` | host:port of the node listener. Anything but loopback needs TLS. |
+| `DGW_NODE_TLS_CERT`, `DGW_NODE_TLS_KEY` | empty | PEM files for the node listener (set both). |
+| `DGW_NODE_ALLOW_INSECURE_HTTP` | `false` | `true` allows plain http on a non-loopback address (INSECURE - DEV ONLY). |
+| `DGW_NODE_ALLOWED_PEERS` | empty | Comma-separated 40-hex peer ids; when set, other nodes are refused. |
+
+The enrollment token is `GATEWAY_ENROLL_TOKEN` (also needed by the HTTP registration route). At start the gateway prints its `gateway_id` and `gateway_public_key_hex` (public values): put them in each node's `node.json` as `gateway_id` and `gateway_public_key_hex`, point `gateway_url` at the node listener, and give the node an `enroll_token_file`. When discovery advertising is also on, the advert names this id and key. Check: `node scripts/interop-python-node.mjs` runs the real Python node against a stub Ollama.
+
+**How it is secure.** No hello without the token (constant-time compare, per-IP lockout, CWE-306/307); the peer id must be sha256 of the key and the node proves the key (CWE-287); a nonce pair is single use and expires after 60 s (CWE-294); command envelopes are signed and short lived (CWE-345); bounded peers, hellos, queues, events and bodies (CWE-770); the loopback proxy path holds a random 128-bit secret and listens on 127.0.0.1 only; prompts and tokens are never logged (CWE-532).
+
+**Limits.** Open (tokenless) enrollment, the workspace extension, `run_job` sandbox runs, inputs by reference and operator approval of nodes are not implemented here; the Go gateway has them. A node keeps its session in memory, so a gateway restart makes nodes re-attach (they do, with backoff). Tested in the cloud with a fake node and with the real Python node; the Go, Rust, TypeScript and C++ nodes use the same wire protocol but were not run against this gateway.

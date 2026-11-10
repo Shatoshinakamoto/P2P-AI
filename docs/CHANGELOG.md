@@ -1,3 +1,8 @@
+## 2026-11-10 - Decentralized gateway: signed node attachment (NODE-SPEC section 3)
+
+### Added
+- `decentralized/gateway/src/node_attach.ts` (`DGW_NODE_ATTACH=on`, off by default): hello, auth, capabilities, heartbeat, events and command_result, with signed `run_inference` commands and a loopback proxy so attached nodes route like any other node. The advert names the node gateway id and key. Tests in `tests/node_attach.test.ts` (3, with a fake node); `scripts/interop-python-node.mjs` runs the real Python node against it with a stub Ollama (passed). The gateway package has 51 tests.
+
 ## 2026-11-10 - Shared admin page for the Python, Rust and TypeScript gateways
 
 ### Changed

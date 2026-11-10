@@ -12,7 +12,7 @@ import { Readable } from "node:stream";
 import { Gateway, ApiError, type Ctx } from "p2p-gateway";
 import type { Config } from "p2p-gateway/config";
 import { AuthFailTracker } from "p2p-gateway/core";
-import { Advertiser } from "./advertiser.js";
+import { Advertiser, loadOrCreateKey } from "./advertiser.js";
 import { FederationMember } from "./federation.js";
 import { AdminSecondFactor } from "./totp.js";
 import { type DecentralizedConfig, defaultDConfig } from "./config.js";
@@ -22,6 +22,7 @@ import { WebApp } from "./static.js";
 import { AllowList } from "./allow.js";
 import { Decisions, recommend } from "./coordinator.js";
 import { Advisor, AdviceError } from "./advice.js";
+import { NodeAttach } from "./node_attach.js";
 import { projectContext } from "./project_routes.js";
 import { isProjectPath, projectRoute } from "./project_routes.js";
 import { MissionEngine } from "./missions.js";
@@ -42,6 +43,9 @@ export class DecentralizedGateway extends Gateway {
   private selfBase = "";
   decisions: Decisions;
   advisor?: Advisor;
+  nodeAttach?: NodeAttach;
+  /** Port of the node attach listener once listening (0 when off). */
+  nodePort = 0;
   constructor(cfg: Config, public dcfg: DecentralizedConfig = defaultDConfig(), allowPrivate = false, private clock?: () => number) {
     super(cfg);
     this.adminNet = new AllowList(dcfg.adminAllow);
@@ -71,6 +75,13 @@ export class DecentralizedGateway extends Gateway {
     const p = await super.listen(port, host);
     if (this.dcfg.adviceModel) { this.selfBase = `http://${this.cfg.listen.startsWith("[") ? "[::1]" : "127.0.0.1"}:${p}`; this.advisor = new Advisor(this, this.dcfg.adviceModel, () => this.selfBase); }
     if (this.missions) { this.selfBase = `http://${this.cfg.listen.startsWith("[") ? "[::1]" : "127.0.0.1"}:${p}`; this.missions.start(); }
+    if (this.dcfg.nodeAttach) {
+      this.nodeAttach = new NodeAttach(this, loadOrCreateKey(this.dcfg.nodeAttach.keyFile), this.dcfg.nodeAttach);
+      this.nodePort = await this.nodeAttach.start();
+      console.error(`node attach: listening on port ${this.nodePort}; gateway_id=${this.nodeAttach.gatewayId} gateway_public_key_hex=${this.nodeAttach.key.publicKey.toString("hex")}`); // public values
+      // The advert names the id and key nodes pin when they attach, so a node that discovered this gateway can verify it.
+      if (this.advertiser) (this.advertiser as unknown as { identity: { nodeGatewayId: string; nodePublicKeyHex: string } }).identity = { nodeGatewayId: this.nodeAttach.gatewayId, nodePublicKeyHex: this.nodeAttach.key.publicKey.toString("hex") };
+    }
     this.advertiser?.start();
     this.peers?.start();
     if (this.dcfg.federation) {
@@ -85,6 +96,7 @@ export class DecentralizedGateway extends Gateway {
     this.advertiser?.stop();
     this.peers?.stop();
     this.federation?.stop();
+    await this.nodeAttach?.close();
     return super.close();
   }
 
