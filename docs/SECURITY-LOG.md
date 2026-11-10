@@ -1,3 +1,12 @@
+## 2026-11-10 — Secrets as files in the other three gateways
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-526, ASVS V2.10.4. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Python/p2p_gateway/config.py`, `TypeScript/src/config.ts`, `Rust/src/config.rs`.
+- **What changed:** the four secret settings accept `GATEWAY_<NAME>_FILE`, as the Go gateway does since #178.
+- **Why it is secure now:** values can stay out of `docker inspect` and `/proc/<pid>/environ`; both-set refused, size bounded (CWE-400), non-regular files refused, errors never include content (CWE-209).
+- **Verification:** Python 73 passed; TypeScript `npm test` 56 pass; Rust `cargo test --test secret_files` 2 pass and the crate builds. No new dependencies.
+
 ## 2026-11-10 — Decentralized gateway: model-written advice (advice only)
 - **Type:** hardening (new optional model call with limits)
 - **CVE / CWE / advisory:** CWE-306, CWE-200, CWE-400, CWE-1427 (OWASP LLM01). No CVE.

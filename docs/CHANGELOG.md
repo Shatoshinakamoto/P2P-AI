@@ -1,3 +1,8 @@
+## 2026-11-10 - Secrets as files in the Python, TypeScript and Rust gateways
+
+### Added
+- `GATEWAY_ADMIN_KEY_FILE`, `GATEWAY_ENROLL_TOKEN_FILE`, `GATEWAY_SIGNING_KEY_FILE` and `GATEWAY_METRICS_TOKEN_FILE`, same rules as the Go gateway (one form only, regular non-empty file of at most 4 KiB, no content in errors). Tests: `tests/test_secret_files.py`, `tests/secret_files.test.ts`, `tests/secret_files.rs`.
+
 ## 2026-11-10 - Setup scripts use the release image list and pass the sandbox image digest
 
 ### Added
