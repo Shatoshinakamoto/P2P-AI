@@ -82,6 +82,10 @@ services:
       GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
       GATEWAY_AUTO_IMPROVE: ${GATEWAY_AUTO_IMPROVE:-false}
       GATEWAY_AUTOPILOT: ${GATEWAY_AUTOPILOT:-false}
+      # SECURITY-WARNING: EXPERIMENTAL Auto-approve, off by default. The Autopilot e2e (no web UI) turns it on so
+      # agent-run writes are approved without a person. Never on for real projects you have not chosen it for.
+      GATEWAY_AUTOPILOT_AUTO_APPROVE: ${GATEWAY_AUTOPILOT_AUTO_APPROVE:-false}
+      GATEWAY_AUTOPILOT_ASSIST_MODELS: ${GATEWAY_AUTOPILOT_ASSIST_MODELS:-}
       # Context pool (imports, task markers), the task board and the experimental orchestration tools.
       GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
       GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}
@@ -145,6 +149,10 @@ services:
       # 503 no_capacity. 4 GiB fits the mock's 1b model. Real stacks report the Ollama host's memory
       # (docker-compose.yml and deploy/peer-node: P2P_OLLAMA_MEM_GB).
       P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-4}
+      # Workspace file tools (read_file, write_file, ...) on the node: off unless set. Go node image only:
+      # P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node (docs/features/node-workspace-tools.md). Autopilot and
+      # agent runs need it; without it read_file fails with tools_unsupported while sandbox tools still work.
+      P2P_NODE_MCP_NODE_PATH: ${P2P_NODE_MCP_NODE_PATH:-}
     # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5). No CPU cap, as in docker-compose.yml.
     mem_limit: 512m
     memswap_limit: 512m

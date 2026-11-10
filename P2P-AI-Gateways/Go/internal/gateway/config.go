@@ -134,6 +134,11 @@ type Config struct {
 	// over the agent runs after the first escalation. SECURITY: it is an allow-list (deny by default, NIST AC-3); a cloud
 	// model sends file names, failing output and read file contents off the machine, so only list models you accept that for.
 	AutopilotAssistModels []string
+	// AutopilotAutoApprove (GATEWAY_AUTOPILOT_AUTO_APPROVE, default false): EXPERIMENTAL. Lets an owner start an Autopilot
+	// mission with Auto-approve, where every write and exec call of its agent runs is approved by the gateway instead of a
+	// person. SECURITY-WARNING: removes the human review step (OWASP LLM06 excessive agency); for throw-away or trusted
+	// projects only. Every auto-approved call is logged and shown in the mission's events.
+	AutopilotAutoApprove bool
 	// Mission caps (GATEWAY_MISSION_*): the defaults are the limits; a mission can only lower them.
 	MissionMaxActive, MissionMaxPerKey, MissionMaxCycles, MissionMaxHours, MissionMinCycleS int
 	MissionTokensPerDay                                                                     int64
@@ -567,6 +572,10 @@ func parseEnv(get func(string) string) (Config, error) {
 		if n = strings.TrimSpace(n); n != "" && modelNameRe.MatchString(n) && len(c.AutopilotAssistModels) < 16 {
 			c.AutopilotAssistModels = append(c.AutopilotAssistModels, n)
 		}
+	}
+	switch strings.ToLower(g("AUTOPILOT_AUTO_APPROVE", "false")) {
+	case "1", "true", "yes", "on":
+		c.AutopilotAutoApprove = true
 	}
 	switch strings.ToLower(g("AUTOPILOT", "false")) {
 	case "1", "true", "yes", "on":

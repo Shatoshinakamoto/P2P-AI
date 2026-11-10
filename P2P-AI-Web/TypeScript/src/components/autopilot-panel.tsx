@@ -19,7 +19,7 @@ type Check = { id: string; kind: "tests" | "command"; framework?: string; argv?:
 type CheckResult = { id: string; passed: boolean; exit_code: number; timed_out?: boolean; error?: string; stdout?: string; stderr?: string; evidence_sha256?: string; duration_ms: number; tests?: { passed: number; failed: number; skipped: number; total: number; failures?: string[] } };
 type Task = { id: string; title: string; detail?: string; state: string };
 export type ApMission = {
-  id: string; state: string; reason: string; run_id?: string; waiting_approval?: boolean; tool_calls?: number; verifications?: number; escalations?: number; cycle_limit?: number; assist_model?: string; assist_calls?: number;
+  id: string; state: string; reason: string; run_id?: string; waiting_approval?: boolean; tool_calls?: number; verifications?: number; escalations?: number; cycle_limit?: number; assist_model?: string; assist_calls?: number; auto_approve?: boolean; auto_approved?: number;
   checks_passed?: number; checks_total?: number; tasks_done?: number; tasks_total?: number; has_dossier?: boolean;
   acceptance?: Check[]; tasks?: Task[]; checks?: CheckResult[];
 };
@@ -33,6 +33,7 @@ export function AutopilotStart({ pid, models, onStart }: { pid: string; models: 
   const [goal, setGoal] = useState("");
   const [model, setModel] = useState("");
   const [assist, setAssist] = useState("");
+  const [autoApprove, setAutoApprove] = useState(false);
   const [rows, setRows] = useState<Row[]>([blank(1)]);
   const patch = (i: number, p: Partial<Row>) => setRows(rows.map((r, j) => (j === i ? { ...r, ...p } : r)));
   function submit() {
@@ -41,7 +42,7 @@ export function AutopilotStart({ pid, models, onStart }: { pid: string; models: 
       ...(r.kind === "tests" ? { framework: r.framework } : { argv: r.argv.trim().split(/\s+/).filter(Boolean) }),
       ...(r.cwd.trim() ? { cwd: r.cwd.trim() } : {}),
     }));
-    onStart({ project_id: pid, kind: "autopilot", goal, model, acceptance, ...(assist ? { assist_model: assist } : {}) });
+    onStart({ project_id: pid, kind: "autopilot", goal, model, acceptance, ...(assist ? { assist_model: assist } : {}), ...(autoApprove ? { auto_approve: true } : {}) });
   }
   return (
     <form className="space-y-2" data-testid="ap-start" onSubmit={(e) => { e.preventDefault(); submit(); }}>
@@ -68,6 +69,11 @@ export function AutopilotStart({ pid, models, onStart }: { pid: string; models: 
         <Field label="Model"><select value={model} onChange={(e) => setModel(e.target.value)} required className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm"><option value="">Choose</option>{models.map((m) => <option key={m.tag} value={m.tag}>{m.name}</option>)}</select></Field>
         {/* EXPERIMENTAL: the gateway accepts only models on its GATEWAY_AUTOPILOT_ASSIST_MODELS allow-list. */}
         <Field label="Assist model (optional, experimental)" hint="Plans every cycle and takes over the edits after the first retry. A cloud model (for example an Ollama cloud model) receives file names, failing test output and the files it reads."><select aria-label="Assist model" value={assist} onChange={(e) => setAssist(e.target.value)} className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm"><option value="">None</option>{models.map((m) => <option key={m.tag} value={m.tag}>{m.name}</option>)}</select></Field>
+        {/* EXPERIMENTAL Auto-approve: the gateway refuses it unless GATEWAY_AUTOPILOT_AUTO_APPROVE is on. */}
+        <label className="flex items-start gap-2 text-sm sm:col-span-3">
+          <input type="checkbox" aria-label="Auto-approve" checked={autoApprove} onChange={(e) => setAutoApprove(e.target.checked)} className="mt-1" />
+          <span><strong>Auto-approve</strong> (experimental): every file write and command of this mission is approved automatically, without you. Use it only for throw-away or fully trusted projects; each auto-approved call is listed in the mission log.</span>
+        </label>
         <div className="flex items-end"><Button type="submit">Start Autopilot</Button></div>
       </div>
     </form>
@@ -122,6 +128,7 @@ export function AutopilotDetail({ summary, onChanged }: { summary: ApMission; on
         <div>Tasks <strong>{m.tasks_done ?? 0}/{m.tasks_total ?? 0}</strong> done</div>
         <div>Tool calls <strong>{m.tool_calls ?? 0}</strong></div>
         <div>Verifications <strong>{m.verifications ?? 0}</strong></div>
+        {m.auto_approve && <div>Auto-approve <strong>on</strong> ({m.auto_approved ?? 0} approved)</div>}
         {m.assist_model && <div>Assist model <strong>{m.assist_model}</strong> ({m.assist_calls ?? 0} plans)</div>}
         {(m.escalations ?? 0) > 0 && <div>Fail-safe retries <strong>{m.escalations}</strong></div>}
       </div>

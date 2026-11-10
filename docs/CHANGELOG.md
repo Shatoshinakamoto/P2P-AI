@@ -12,6 +12,45 @@
 - Windows Go gateway tests for manifest, probe, platform and run code pass; web `typecheck`, lint, unit tests and `next build` pass; browser e2e 17 of 19 pass (the 2 failures were the registration limit above).
 - Not mine, seen in the same run: `go vet` of `P2P-AI-Nodes/Go` on the PC's Go fails on `internal/node/discovery_test.go` (`testing.B.Context` needs Go 1.24, module says 1.22).
 
+## 2026-11-10 - Directory: per-source cap on advertised gateway ids; advice script for a real model
+
+### Added
+- `decentralized/directory`: `Store` limits how many distinct gateway ids one source address holds (`DIRECTORY_MAX_PER_SOURCE`, default 20, 0 = off). Over the limit the publish answers 429 `source_limit`; refreshing a held id, other sources and expired records are unaffected. Before, one source could fill all 5000 slots with throw-away keys and lock honest gateways out (CWE-770). Test added (6 directory tests pass).
+- `decentralized/gateway/scripts/advice-real-model.mjs`: runs the advice endpoint against a real Ollama model (skips cloud and embedding models). A PC run on 2026-11-10 found Ollama stopped, so the real-model result is pending the bundled Ollama.
+
+## 2026-11-10 - replace_in_file edit tool for small models
+
+### Added
+- Gateway toolkit `edit` with `replace_in_file` (`edit_tools.go`, manifest `deploy/toolkits/edit.json`): reads the file from the node copy, replaces one exact `old_text` (or all with `all: true`), writes back with `expected_sha256` of what it read. Write tool: editor role, approval per call in agent runs, also in MCP write sessions. Listed as available only where the copy's node offers read_file and write_file.
+- Autopilot runs offer it and the prompt prefers it for small edits; each extra run tool is added only if offered. Agent runs count successful write calls (`writes`), which Autopilot uses to tell a run that changed files.
+
+## 2026-11-10 - Test plan for node auto discovery on real hosts
+
+### Added
+- [testing/discovery-test-plan.md](testing/discovery-test-plan.md): directory, two gateways and an auto-mode node on public hosts; steps for attach, chat, re-selection (switch and no-flap) and outages; seven pass criteria. It also records why this cannot run on one machine: the address checks refuse loopback and private addresses on purpose.
+
+## 2026-11-10 - Autopilot Auto-approve (experimental)
+
+### Added
+- Auto-approve for Autopilot: operator switch `GATEWAY_AUTOPILOT_AUTO_APPROVE` (default false) and a per-mission `auto_approve` choice (web form checkbox with a warning). The gateway approves every write and exec call of the mission's runs, logs each one (`auto_approved` events, gateway log, counter), and doubles the run's steps and tool calls within the run limits. Withdrawing the switch stops the mission.
+- The Autopilot e2e turns it on (compose passes `GATEWAY_AUTOPILOT_AUTO_APPROVE` and `GATEWAY_AUTOPILOT_ASSIST_MODELS`; `smoke_autopilot.py` starts the mission with `auto_approve` when `SMOKE_AUTO_APPROVE=1`), since that stack has no web UI.
+
+## 2026-11-10 - Decentralized gateway: federation test skips when openssl is missing
+
+### Fixed
+- `decentralized/gateway/tests/federation.test.ts`: the member-joins-a-hub test makes a throw-away certificate with `openssl`. On a PC without it the test failed after opening servers, and the whole test run then never exited. It is now skipped with the reason "openssl is not installed". On the Windows PC the other 50 tests and `scripts/interop-python-node.mjs` (real Python node, stub Ollama) pass; the run was `batch/run-ts-attach.cmd`, `run-ts-attach-files.cmd`, `run-ts-interop.cmd`.
+
+## 2026-11-10 - Host Ollama (AMD GPU on Windows) behind the ollama-guard proxy
+
+### Added
+- Opt-in mode where the node in Docker uses the Ollama installed on the host: `deploy/ollama_guard.py` (allow-listing proxy: chat, generate, embed, show, tags, version, ps only; pull/push/create/delete/blobs/`/v1/*` refused; strict bodies, sampling-only options with caps, fixed upstream, two upstream headers, rate/concurrency/size limits), `deploy/Dockerfile.ollama-guard`, `deploy/compose.host-ollama.yml`, `deploy/peer-node/compose.host-ollama.yml`, `setup.sh --host-ollama`, `setup.ps1 -HostOllama`. `-Amd` on Windows now points to it. `scripts/ollama_models.py --host-ollama` plans for the host's GPU. Tests `scripts/test_ollama_guard.py` (7). Docs: `features/host-ollama.md`, `tutorials/host-ollama-amd.md`.
+
+## 2026-11-10 - Agent runs read tool calls written as text; compose node file tools
+
+### Fixed
+- PC run e7 (qwen2.5-coder:7b): every agent run ended after one model call. The model wrote its tool call as JSON text, not as native `tool_calls`. Agent runs now read such calls (plain JSON, fenced, `<tool_call>` or `{"function":...}` shapes) for the run's allowed tools only and put them through the same checks, approvals and budgets (`agent_runs_texttools.go`, event `tool.text_calls`).
+- `deploy/compose.yml` passes `P2P_NODE_MCP_NODE_PATH` to the node. Without it the node runs no workspace file tools, so `read_file` failed with `tools_unsupported` while sandbox `run_tests` worked. The Autopilot e2e sets it to `/usr/local/bin/node`.
+
 ## 2026-11-10 - Autopilot assist model (Ollama cloud), check reuse, write detection fix
 
 ### Added

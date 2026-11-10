@@ -1,0 +1,13 @@
+# deploy/Dockerfile.ollama-guard -- the allow-listing proxy in front of a HOST Ollama (deploy/ollama_guard.py).
+# Used only by the opt-in overlays compose.host-ollama.yml (dev stack and peer-node), for AMD GPUs on Windows/macOS where
+# Docker cannot pass the GPU through. Build context: repository root.
+# SECURITY: Python standard library only (no pip, no apt), non-root UID, no secrets, base pinned by digest like
+# deploy/Dockerfile.node. The compose service adds: all capabilities dropped, read-only root, memory/pid limits.
+FROM python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+RUN useradd --system --uid 10003 --no-create-home guard
+WORKDIR /app
+COPY deploy/ollama_guard.py ./
+USER 10003:10003
+EXPOSE 11434
+CMD ["python", "ollama_guard.py"]

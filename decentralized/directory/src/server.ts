@@ -58,10 +58,10 @@ export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () =
       });
       req.on("end", () => {
         if (done) return; done = true;
-        const r = store.publish(Buffer.concat(chunks).toString("utf8"), now());
+        const r = store.publish(Buffer.concat(chunks).toString("utf8"), now(), src);
         if (r.ok) return send(res, 200, { ok: true, gateway_id: r.id });
         // 409 for a replayed seq so a publisher knows to increase it; 507 when full; 400 otherwise.
-        return send(res, r.error === "stale_seq" ? 409 : r.error === "full" ? 507 : 400, { error: r.error });
+        return send(res, r.error === "stale_seq" ? 409 : r.error === "full" ? 507 : r.error === "source_limit" ? 429 : 400, { error: r.error });
       });
       return;
     }

@@ -1,3 +1,30 @@
+## 2026-11-10 — Directory: Sybil slot hogging limited per source
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770. No CVE.
+- **Severity:** not scored.
+- **Affected:** `decentralized/directory/src/store.ts`, `server.ts`, `main.ts`
+- **What changed:** a source address may hold at most `DIRECTORY_MAX_PER_SOURCE` (default 20) distinct gateway ids; the 21st gets 429 `source_limit`.
+- **Why it is secure now:** signing an advert costs nothing, so the old global cap alone let one machine fill every slot. The per-source count is released when records expire. Limit: attackers with many addresses can still add up; the global cap and rate limit remain, and behind a proxy `DIRECTORY_TRUST_PROXY=1` must be set so the real address is counted. TODO(security): reputation signals and proof of work for new ids.
+- **Verification:** `npm test` in `decentralized/directory` (6 pass, including the new source-limit test).
+
+## 2026-11-10 — Autopilot Auto-approve (accepted risk, experimental)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; OWASP LLM06 (excessive agency) considered
+- **Severity:** n/a (off by default)
+- **Affected:** Go gateway missions, `deploy/compose.yml`, `deploy/smoke_autopilot.py`, web Autopilot form
+- **What changed:** an operator switch plus a per-mission owner choice let the gateway approve an Autopilot mission's write and exec calls without a person.
+- **Why it is secure now:** two explicit opt-ins (operator, owner), default off; re-checked every cycle; every approval logged with tool and path (NIST AU-2, AU-3); caps, kill switch, re-authorisation, roles and sandbox unchanged. Accepted risk: no human review of changes for such missions.
+- **Verification:** `go test ./internal/gateway -race` (TestAutopilotAutoApprove), web tsc/eslint/vitest.
+
+## 2026-11-10 — Host Ollama reachable only through an allow-listing proxy
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-441, CWE-918, CWE-20, CWE-770, CWE-200. No CVE.
+- **Severity:** not scored.
+- **Affected:** `deploy/ollama_guard.py`, `deploy/Dockerfile.ollama-guard`, both `compose.host-ollama.yml`, `setup.sh`, `setup.ps1`.
+- **What changed:** an opt-in mode lets the node use the unsandboxed Ollama on the host (AMD GPU on Windows). The node never connects to it; the guard forwards six inference calls, refuses everything else, rewrites bodies to an allow-listed shape and bounds rate, size and time.
+- **Why it is secure now:** the host's state-changing API (pull, create, delete, push, blobs) is unreachable from containers via the guard (SC-7, AC-3); inputs are validated (SI-10); the guard runs non-root with no capabilities. Residual: other containers can still reach `host.docker.internal` directly; documented.
+- **Verification:** `python -m unittest scripts/test_ollama_guard.py` (blocked paths never reach a fake upstream; headers, options, sizes, rate, cloud, config); `docker compose config` on both overlays. A real host run goes in the PC batch.
+
 ## 2026-11-10 — Autopilot assist model allow-list (accepted risk, experimental)
 - **Type:** accepted risk / hardening
 - **CVE / CWE / advisory:** none; CWE-359 (exposure of private information) considered

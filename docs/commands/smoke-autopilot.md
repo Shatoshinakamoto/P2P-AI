@@ -23,7 +23,7 @@
 | `SMOKE_MODEL` | required | A model the node serves. Use a real one for a real run. |
 | `SMOKE_SCOPE` | `public` | `own` needs a node the gateway trusts; the compose node is not trusted. |
 | `SMOKE_REQUIRE_REAL` | `1` | Fail early when the model answering is the test-only mock. |
-| `SMOKE_AUTO_APPROVE` | `0` | `1` approves every waiting change without a person. **INSECURE - DEV ONLY**: throw-away stack and project only. Each approved tool and path is printed. |
+| `SMOKE_AUTO_APPROVE` | `0` | `1` starts the mission with Auto-approve (needs `GATEWAY_AUTOPILOT_AUTO_APPROVE=true` on the gateway; the e2e cmd sets both) and also approves any change still waiting, as a fallback. **INSECURE - DEV ONLY**: throw-away stack and project only. Each approved tool and path is printed. |
 | `SMOKE_AP_TIMEOUT_S` / `SMOKE_IMPROVE_TIMEOUT_S` | `1800` / `900` | Wait limits. |
 | `SMOKE_OUT_DIR` | `/tmp/autopilot-e2e` | Evidence directory. |
 
@@ -31,7 +31,7 @@
 The gateway needs `GATEWAY_EXEC=all`, `GATEWAY_WORKSPACE_SYNC=true`, `GATEWAY_WORKSPACE_TOOLS=true`, `GATEWAY_AGENT_RUNS=true`, `GATEWAY_AUTO_IMPROVE=true`, `GATEWAY_AUTOPILOT=true`, the `sandbox` profile, and `P2P_NODE_OLLAMA_URL` / `P2P_MODEL` pointing at a real Ollama:
 ```
 python deploy/generate_env.py
-set NODE_LANG=go  GATEWAY_NODE_REQUIRE_APPROVAL=false  GATEWAY_EXEC=all
+set NODE_LANG=go  GATEWAY_NODE_REQUIRE_APPROVAL=false  GATEWAY_EXEC=all  P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node
 set GATEWAY_WORKSPACE_SYNC=true  GATEWAY_WORKSPACE_TOOLS=true  GATEWAY_AGENT_RUNS=true
 set GATEWAY_AUTO_IMPROVE=true  GATEWAY_AUTOPILOT=true
 set P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock  SANDBOX_TOOLKIT=dev-core-debian12
@@ -48,6 +48,7 @@ Python standard library only. Test image `p2p-ai/node:dev` (copies the script). 
 
 ## Limitations and troubleshooting
 - A small model may not fix the bug within the 6-cycle cap; the script then reports FAIL with the mission state. That is a finding about the model, not the gateway: read `autopilot-events.json`.
+- `tools_unsupported` on `read_file`/`write_file` while `run_tests` works: the node runs no workspace file tools; set `P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node` (Go node image).
 - `checks_unavailable_no_copy` / `tools_unsupported` pause: the node is not approved or holds no copy; check `GATEWAY_NODE_REQUIRE_APPROVAL=false` and the sandbox profile.
 - `exec_not_allowed`: `GATEWAY_EXEC` is `off` or `admin` with a non-admin key.
 - Proposals missing: the model did not return the strict JSON shape; see `improve-events.json` (`cycle_failed` with `bad_json` / `no_json`).

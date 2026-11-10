@@ -1,0 +1,111 @@
+// edit_tools.go -- the "edit" gateway toolkit: replace_in_file, a search-and-replace edit for agent runs.
+//
+// Purpose: small models fail at rewriting a whole file with write_file (they drop lines or truncate), but they manage a
+// small "replace this text with that text" edit. replace_in_file reads the file from the node copy (read_file), replaces
+// one exact occurrence of old_text (or every one, when all is true), and writes the result back with write_file pinned to
+// the SHA-256 of what it read, so a file that changed in between is never overwritten (CWE-367).
+//
+// Inputs / trust boundary: the arguments come from a model (untrusted). The path goes through the same path checks as the
+// node tools (PathArgs, node-side checkRel); old_text and new_text are bounded strings. The tool is a write tool: the tool
+// route, MCP and agent runs require the editor role and, in runs, an approval of this exact call (OWASP LLM06), which shows
+// old_text and new_text to the reviewer. The inner read_file and write_file run as the same key, trust level and deadline.
+// Security controls: deny by default (registered only through registerGatewayToolkit, write toolkit allow-list), bounded
+// sizes (CWE-400), precondition hash (CWE-367), no shell (CWE-78). Standards: ASVS V5, NIST AC-3/AC-6, SI-10.
+// Dependencies: standard library only.
+package gateway
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"strings"
+	"unicode/utf8"
+)
+
+const (
+	editToolkitVersion = "0.1.0"
+	editMaxFileBytes   = 256 << 10 // the node's read_file limit: larger files are refused, not cut
+	editMaxTextBytes   = 64 << 10  // old_text / new_text
+)
+
+func init() {
+	text := func(d string) Map { return Map{"type": "string", "maxLength": editMaxTextBytes, "description": d} }
+	tools := []workspaceTool{{Name: "replace_in_file", Write: true, PathArgs: []string{"path"},
+		Desc: "Edit a text file by replacing exact text: old_text must appear exactly once (copy it from read_file, with its spaces and line breaks) " +
+			"unless all is true. Prefer this over write_file for small changes. Needs the user's approval.",
+		Params: Map{"type": "object", "additionalProperties": false, "required": []string{"path", "old_text", "new_text"}, "properties": Map{
+			"path":     Map{"type": "string", "maxLength": 1024, "description": "File, relative to the workspace root."},
+			"old_text": text("Exact text to replace (at least 1 character)."),
+			"new_text": text("Replacement text (may be empty to delete)."),
+			"all":      Map{"type": "boolean", "description": "Replace every occurrence (default false: exactly one must exist)."}}}}}
+	gatewayWriteToolkits["edit"] = true
+	gatewayToolNeeds["replace_in_file"] = []string{"read_file", "write_file"}
+	registerGatewayToolkit("edit", editToolkitVersion, tools, map[string]gatewayToolHandler{"replace_in_file": editReplace})
+	// Offered wherever the node file tools are: it only combines read_file and write_file.
+	toolkitGates["edit"] = func(g *Gateway) bool { return g.toolOffered(workspaceTools["write_file"]) }
+}
+
+// editErr is a tool-level error answer for the model (is_error true), with a fixed code and a short hint.
+func editErr(code, msg string) (Map, bool, *apiErr) {
+	return Map{"error": Map{"code": code, "message": msg}}, true, nil
+}
+
+// editReplace runs replace_in_file. See the file header for the contract and controls.
+func editReplace(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
+	path, _ := c.args["path"].(string)
+	oldText, _ := c.args["old_text"].(string)
+	newText, _ := c.args["new_text"].(string)
+	all, _ := c.args["all"].(bool)
+	// SECURITY: allow-list the argument shapes again here (the schema check ran already; defence in depth, CWE-20).
+	if path == "" || oldText == "" || len(oldText) > editMaxTextBytes || len(newText) > editMaxTextBytes ||
+		!utf8.ValidString(oldText) || !utf8.ValidString(newText) {
+		return editErr("invalid_argument", "path and old_text are required; old_text and new_text are UTF-8 text of at most 64 KB")
+	}
+	sub := func(name string, args Map) (Map, *apiErr) {
+		call := *c
+		call.tool, call.args = workspaceTools[name], args
+		res, e := g.execWorkspaceTool(&call, "replace_in_file")
+		if e != nil {
+			return nil, e
+		}
+		if res["is_error"] == true {
+			st, _ := res["structured"].(Map)
+			return st, newErr(422, "the node refused "+name, "tool_error")
+		}
+		st, _ := res["structured"].(Map)
+		return st, nil
+	}
+	got, e := sub("read_file", Map{"path": path, "length": editMaxFileBytes})
+	if e != nil {
+		if e.code == "tool_error" {
+			return editErr("read_failed", "could not read the file (it may not exist or not be UTF-8 text); check the path with list_files")
+		}
+		return nil, false, e
+	}
+	content, _ := got["text"].(string)
+	if eof, _ := got["eof"].(bool); !eof {
+		return editErr("file_too_large", "the file is larger than 256 KB; replace_in_file cannot edit it")
+	}
+	n := strings.Count(content, oldText)
+	switch {
+	case n == 0:
+		// Help a small model recover: say how big the file is, never echo more of it than it asked for.
+		return editErr("old_text_not_found", "old_text does not appear in the file ("+itoa(strings.Count(content, "\n")+1)+
+			" lines); read the file again and copy the text exactly, including spaces and line breaks")
+	case n > 1 && !all:
+		return editErr("old_text_ambiguous", "old_text appears "+itoa(n)+" times; add surrounding lines to make it unique, or set all to true")
+	}
+	updated := strings.Replace(content, oldText, newText, map[bool]int{true: -1, false: 1}[all])
+	if len(updated) > editMaxFileBytes {
+		return editErr("file_too_large", "the edited file would be larger than 256 KB")
+	}
+	sum := sha256.Sum256([]byte(content))
+	// SECURITY: pinned to what was read: a file that changed meanwhile is not overwritten (CWE-367).
+	wrote, e := sub("write_file", Map{"path": path, "text": updated, "expected_sha256": hex.EncodeToString(sum[:])})
+	if e != nil {
+		if e.code == "tool_error" {
+			return editErr("write_failed", "the file changed while editing or could not be written; read it again and retry")
+		}
+		return nil, false, e
+	}
+	return Map{"path": path, "replaced": map[bool]int{true: n, false: 1}[all], "bytes": wrote["bytes"], "sha256": wrote["sha256"]}, false, nil
+}

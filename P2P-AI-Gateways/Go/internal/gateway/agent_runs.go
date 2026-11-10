@@ -96,7 +96,7 @@ var agentRunIDRe = regexp.MustCompile(`^run_[0-9a-f]{32}$`)
 var agentEventTypes = map[string]bool{
 	"run.created": true, "run.queued": true, "inference.started": true, "inference.completed": true,
 	"tool.proposed": true, "tool.approval_required": true, "tool.started": true, "tool.completed": true, "tool.failed": true,
-	"artifact.created": true, "context.injected": true, "run.completed": true, "run.failed": true, "run.cancelled": true,
+	"artifact.created": true, "tool.text_calls": true, "context.injected": true, "run.completed": true, "run.failed": true, "run.cancelled": true,
 }
 
 // agentRun is a run's record. The JSON form is the file on disk; view builds the API answer.
@@ -138,6 +138,8 @@ type agentRun struct {
 	// content); the list is replaced, never changed in place (addArtifact).
 	KeepArtifacts bool            `json:"keep_artifacts,omitempty"`
 	Artifacts     []agentArtifact `json:"artifacts,omitempty"`
+	// Writes counts the write calls that succeeded (any write tool).
+	Writes int `json:"writes,omitempty"`
 }
 
 func (r *agentRun) terminal() bool {
