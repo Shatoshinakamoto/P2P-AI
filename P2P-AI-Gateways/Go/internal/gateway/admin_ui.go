@@ -142,7 +142,8 @@ func (g *Gateway) adminUIRoute(w http.ResponseWriter, r *http.Request, ip string
 		if _, e := g.auth(ip, r, true); e != nil {
 			return true, e
 		}
-		return true, ok(w, Map{"events": g.audit.view(300), "replica_only": true})
+		events, local := g.auditView(300)
+		return true, ok(w, Map{"events": events, "replica_only": local})
 	case m == "GET" && p == "/v1/admin/usage/history":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return true, e
@@ -155,7 +156,7 @@ func (g *Gateway) adminUIRoute(w http.ResponseWriter, r *http.Request, ip string
 			}
 			hours = n
 		}
-		return true, ok(w, g.usageHist.view(hours))
+		return true, ok(w, g.usageHistoryView(hours))
 	case m == "GET" && p == "/v1/admin/config/schema":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return true, e

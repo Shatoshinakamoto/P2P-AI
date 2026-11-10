@@ -8,6 +8,7 @@ package gateway
 
 import (
 	"path/filepath"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -514,4 +515,69 @@ func TestSharedAdminJobList(t *testing.T) {
 	if mr.TTL("test:jobs") <= 0 {
 		t.Fatal("job index has no TTL")
 	}
+}
+
+// TestSharedAdminHistory: with shared state the audit trail and the usage history cover every replica,
+// stay bounded and expire, and fall back to the local view when Redis is gone.
+func TestSharedAdminHistory(t *testing.T) {
+	mr, a, b := sharedPair(t, nil)
+	registerNode(t, a, "n1", newMock(t).srv.URL)
+	registerNode(t, b, "n2", newMock(t).srv.URL)
+	k := a.userKey(1000000)
+	eq(t, a.call("POST", "/v1/admin/rebalance", adminKey, Map{}).status, 200, "change on A")
+	eq(t, b.call("GET", "/v1/admin/keys", "wrong-key-0123456789", nil).status, 401, "denied on B")
+	eq(t, a.call("POST", "/v1/chat/completions", k, chat("on a", nil)).status, 200, "chat A")
+	eq(t, b.call("POST", "/v1/chat/completions", k, chat("on b", nil)).status, 200, "chat B")
+	a.gw.flushUsageHistory()
+	b.gw.flushUsageHistory()
+	deadline := time.Now().Add(3 * time.Second)
+	var text string
+	for { // the audit write is asynchronous
+		r := b.call("GET", "/v1/admin/audit", adminKey, nil)
+		eq(t, r.status, 200, r.text)
+		text = r.text
+		if strings.Contains(text, `"path":"/v1/admin/rebalance"`) && strings.Contains(text, `"kind":"denied"`) || time.Now().After(deadline) {
+			break
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	if !strings.Contains(text, `"path":"/v1/admin/rebalance"`) || !strings.Contains(text, `"kind":"denied"`) || !strings.Contains(text, `"replica_only":false`) {
+		t.Fatalf("B's trail lacks A's change or B's denial: %s", text)
+	}
+	for _, key := range mr.Keys() {
+		if strings.Contains(key, ":audit:") && mr.TTL(key) <= 0 {
+			t.Fatalf("%s has no expiry", key)
+		}
+	}
+	for _, e := range []*env{a, b} {
+		h := e.call("GET", "/v1/admin/usage/history?hours=2", adminKey, nil)
+		eq(t, h.status, 200, h.text)
+		eq(t, h.json["replica_only"], false, "all replicas")
+		rows := h.json["buckets"].([]any)
+		var req float64
+		for _, r := range rows {
+			req += r.(map[string]any)["requests"].(float64)
+		}
+		if req < 2 {
+			t.Fatalf("history lacks the other replica's request: %s", h.text)
+		}
+	}
+	// A key id past the per-hour limit is folded into "other" in Redis too.
+	many := map[string]int64{}
+	for i := 0; i < usageKeysPerHr+5; i++ {
+		many["key"+strconv.Itoa(i)] = 1
+	}
+	hour := time.Now().Unix() / 3600 * 3600
+	if err := a.gw.shared.AddUsage(map[int64]*usageBucket{hour: {tokens: 69, requests: 69, byKey: many}}); err != nil {
+		t.Fatal(err)
+	}
+	win, err := a.gw.shared.UsageWindow(1)
+	if err != nil || len(win[hour].byKey) > usageKeysPerHr+2 || win[hour].byKey["other"] == 0 {
+		t.Fatalf("per-hour key limit: %v %v", err, win[hour])
+	}
+	// Redis gone: the page falls back to this replica's view.
+	mr.Close()
+	r := a.call("GET", "/v1/admin/audit", adminKey, nil)
+	eq(t, r.status, 200, "fallback")
+	eq(t, r.json["replica_only"], true, "local fallback")
 }

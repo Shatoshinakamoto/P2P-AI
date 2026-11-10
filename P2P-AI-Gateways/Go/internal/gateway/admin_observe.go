@@ -62,6 +62,8 @@ type auditEvent struct {
 	Status int    `json:"status"`
 	// Subject is the member id for federation events (40 hex, pattern-checked); empty for admin requests.
 	Subject string `json:"subject,omitempty"`
+	// Replica is the gateway id that recorded the event; set only with shared state (GATEWAY_REDIS_URL).
+	Replica string `json:"replica,omitempty"`
 }
 
 // auditLog is the pair of bounded rings.
@@ -128,11 +130,13 @@ func (g *Gateway) recordAdmin(method, path, ip, keyID string, status int) {
 	if len(path) > auditPathMax {
 		path = path[:auditPathMax]
 	}
-	g.audit.add(auditEvent{At: time.Now().Unix(), Kind: kind, Method: method, Path: path, KeyID: keyID, IP: ip, Status: status})
+	g.auditAdd(auditEvent{At: time.Now().Unix(), Kind: kind, Method: method, Path: path, KeyID: keyID, IP: ip, Status: status})
 }
 
 // usageHistory keeps hourly token totals.
 type usageHistory struct {
+	collect atomic.Bool // true with shared state: also keep deltas to flush to Redis
+	pending map[int64]*usageBucket
 	dirty   atomic.Bool
 	mu      sync.Mutex
 	buckets map[int64]*usageBucket // hour start (unix) -> totals
@@ -144,6 +148,16 @@ type usageBucket struct {
 }
 
 func newUsageHistory() *usageHistory { return &usageHistory{buckets: map[int64]*usageBucket{}} }
+
+// addTo counts tokens of key id in b, folding keys past the per-bucket limit into "other".
+func addTo(b *usageBucket, id string, tokens int) {
+	b.tokens += int64(tokens)
+	b.requests++
+	if _, known := b.byKey[id]; !known && len(b.byKey) >= usageKeysPerHr {
+		id = "other"
+	}
+	b.byKey[id] += int64(tokens)
+}
 
 // add counts one finished request of key id that used tokens tokens. Safe on a nil receiver.
 func (h *usageHistory) add(id string, tokens int) {
@@ -164,29 +178,70 @@ func (h *usageHistory) add(id string, tokens int) {
 			}
 		}
 	}
-	b.tokens += int64(tokens)
-	b.requests++
-	if _, known := b.byKey[id]; !known && len(b.byKey) >= usageKeysPerHr {
-		id = "other"
+	addTo(b, id, tokens)
+	if h.collect.Load() {
+		if h.pending == nil {
+			h.pending = map[int64]*usageBucket{}
+		}
+		p := h.pending[hour]
+		if p == nil {
+			p = &usageBucket{byKey: map[string]int64{}}
+			h.pending[hour] = p
+		}
+		addTo(p, id, tokens)
 	}
-	b.byKey[id] += int64(tokens)
 }
 
-// view returns the last hours hourly buckets, oldest first (empty hours included), and the keys with
-// the most tokens in that window.
+// takePending hands over the deltas not yet flushed to Redis.
+func (h *usageHistory) takePending() map[int64]*usageBucket {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	p := h.pending
+	h.pending = nil
+	return p
+}
+
+// restorePending puts back deltas whose flush failed, so they are retried (the window bounds them).
+func (h *usageHistory) restorePending(old map[int64]*usageBucket) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.pending == nil {
+		h.pending = map[int64]*usageBucket{}
+	}
+	for t, b := range old {
+		p := h.pending[t]
+		if p == nil {
+			h.pending[t] = b
+			continue
+		}
+		p.tokens += b.tokens
+		p.requests += b.requests
+		for k, v := range b.byKey {
+			p.byKey[k] += v
+		}
+	}
+}
+
+// view returns the last hours hourly buckets of this replica, oldest first (empty hours included), and the
+// keys with the most tokens in that window.
 func (h *usageHistory) view(hours int) Map {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return buildUsageView(hours, h.buckets, true)
+}
+
+// buildUsageView renders buckets (hour start -> totals) as the response of GET /v1/admin/usage/history.
+func buildUsageView(hours int, buckets map[int64]*usageBucket, replicaOnly bool) Map {
 	if hours < 1 || hours > usageHours {
 		hours = usageHours
 	}
 	now := time.Now().Unix() / 3600 * 3600
-	h.mu.Lock()
-	defer h.mu.Unlock()
 	rows := make([]Map, 0, hours)
 	perKey := map[string]int64{}
 	for i := hours - 1; i >= 0; i-- {
 		t := now - int64(i)*3600
 		tok, req := int64(0), int64(0)
-		if b := h.buckets[t]; b != nil {
+		if b := buckets[t]; b != nil {
 			tok, req = b.tokens, b.requests
 			for k, v := range b.byKey {
 				perKey[k] += v
@@ -206,7 +261,7 @@ func (h *usageHistory) view(hours int) Map {
 	if len(top) > 10 {
 		top = top[:10]
 	}
-	return Map{"bucket_s": 3600, "buckets": rows, "top_keys": top, "replica_only": true}
+	return Map{"bucket_s": 3600, "buckets": rows, "top_keys": top, "replica_only": replicaOnly}
 }
 
 // parseAdminAllow turns GATEWAY_ADMIN_ALLOW_CIDRS entries (CIDR blocks or single addresses) into prefixes.
@@ -389,5 +444,5 @@ func (g *Gateway) historyDays() int64 {
 // capacity) in the admin trail. Hub administrators' own actions (approve, revoke, tokens) are already
 // recorded as admin changes; federated requests are too frequent for the trail and stay in the hub log.
 func (g *Gateway) recordFederation(event, member string) {
-	g.audit.add(auditEvent{At: time.Now().Unix(), Kind: "federation", Path: event, Subject: member})
+	g.auditAdd(auditEvent{At: time.Now().Unix(), Kind: "federation", Path: event, Subject: member})
 }
