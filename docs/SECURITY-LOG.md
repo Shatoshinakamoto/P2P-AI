@@ -1,3 +1,12 @@
+## 2026-11-10 — Legacy NodeBridge image: fixable HIGH findings removed
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** zlib1g CVE-2026-76844, CVE-2026-85091; urllib3 CVE-2026-97687, CVE-2026-97689; msgpack CVE-2026-114613, GHSA-6v7p-g79w-8964; setuptools CVE-2025-47273 (IDs from the 2026-11-10 trivy scan; not re-verified against NVD).
+- **Severity:** HIGH as scored by trivy; EPSS not checked; no KEV match in the scan output.
+- **Affected:** `deploy/Dockerfile.bridge` (legacy, not a release image).
+- **What changed:** base packages upgraded to the APT snapshot, pip removed after the hash-locked install.
+- **Why it is secure now:** fixed zlib1g from the archive, and the vulnerable vendored packages are no longer in the image (NIST SI-2, CM-7; CIS Docker 4.3).
+- **Verification:** `check-dockerfile-pins.py` passes (20 files, 0 violations). The image could not be built in the cloud (snapshot archive unreachable); rebuild and trivy rescan are queued for the next PC pass. Unverified until then.
+
 ## 2026-11-10 — First gateway write tools: task board, behind the editor role and per-call approval
 - **Type:** hardening (a new write capability with its policy)
 - **CVE / CWE / advisory:** CWE-862, CWE-20, CWE-117, CWE-770, CWE-362, OWASP LLM06. No CVE.
