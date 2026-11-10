@@ -8,6 +8,8 @@
 #   docker compose -f deploy/compose.yml -f deploy/compose.ollama.yml [-f deploy/gpu/nvidia.yml] --env-file deploy/.env up -d --wait ollama
 #   docker compose -f deploy/compose.yml -f deploy/compose.ollama.yml --env-file deploy/.env --profile init run --rm ollama-pull
 #   docker compose -f deploy/compose.yml -f deploy/compose.ollama.yml [-f deploy/gpu/nvidia.yml] --env-file deploy/.env up --build --wait
+# This Ollama publishes NO host port (it is reachable only by the node on the compose network), so it cannot clash with an
+# Ollama on the host at 11434; add deploy/compose.ollama-port.yml to reach it from the host on 127.0.0.1:11500.
 # WARNING: stop any Ollama running OUTSIDE docker (desktop app, systemd service) first. It can hold port
 # 11434 and the GPU memory, and a node pointed at it reports that Ollama's models, not this stack's.
 # See docs/tutorials/gpu-ollama.md.

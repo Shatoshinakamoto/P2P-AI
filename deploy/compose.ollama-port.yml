@@ -1,0 +1,12 @@
+# deploy/compose.ollama-port.yml -- optional: reach the bundled Ollama from the host on a NON-CONFLICTING port.
+#
+# Purpose: the bundled Ollama (deploy/compose.ollama.yml) publishes no host port, so it can never clash with an Ollama
+# installed on the host (11434). To use the host's `ollama` CLI or a browser tool against the bundled one, add this file:
+#   docker compose -f deploy/compose.yml -f deploy/compose.ollama.yml -f deploy/compose.ollama-port.yml ... up
+#   OLLAMA_HOST=127.0.0.1:11500 ollama ps
+# Default host port 11500 (P2P_OLLAMA_HOST_PORT changes it); never 11434.
+# Security: bound to loopback only, so nothing on the network reaches it (CIS Docker 5.13, NIST SC-7). Anything on this
+# machine can then use the bundled Ollama, including pulling models: leave this file out unless you need it.
+services:
+  ollama:
+    ports: ["127.0.0.1:${P2P_OLLAMA_HOST_PORT:-11500}:11434"]
