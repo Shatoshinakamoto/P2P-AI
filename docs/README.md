@@ -88,6 +88,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 
 | [features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md) | `exec-sandbox` and `git` workspace tools: run commands, tests and read-only git on a project's node copy in its sandbox runner (editors, `GATEWAY_EXEC`) |
 | [features/dev-images.md](features/dev-images.md) | dev-core sandbox images (Debian 12, UBI 9): git, gcc/g++/make, Python with pytest, Node.js for jobs; release SBOM and signing |
+| [features/toolchain-manifests.md](features/toolchain-manifests.md) | Go gateway: signed toolchain manifests of the official sandbox images raise a probed runner to the level `manifest` (`GATEWAY_TOOLCHAIN_MANIFEST_*`, `requirements.verification`) |
+| [files/toolchain-manifest.md](files/toolchain-manifest.md) | The signed toolchain manifest of the official sandbox images and its cosign bundle: format, who changes it, risks |
 | [features/probe-jobs.md](features/probe-jobs.md) | Go gateway: toolchain probe jobs check a runner's claimed toolchains before runs with requirements go to it (`GATEWAY_RUN_PROBE`) |
 | [commands/p2psandbox.md](commands/p2psandbox.md) | `p2psandbox`: the sandbox runner; every flag, variable, socket route and exit code |
 | [configuration/deploy-compose.md](configuration/deploy-compose.md) | `deploy/compose.yml`: the integration test stack (gateway, node, mock Ollama, optional sandbox); every variable and hardening key |

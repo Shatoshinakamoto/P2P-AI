@@ -85,8 +85,9 @@ type Gateway struct {
 	fails           *AuthFailTracker
 	AttachmentStore *AttachmentStore
 	Workspaces      *WorkspaceStore
-	uploads         *uploadState  // resumable upload sessions and scan queue (uploads_api.go)
-	projects        *ProjectStore // projects, workspace manifests and snapshots (projects.go)
+	uploads         *uploadState       // resumable upload sessions and scan queue (uploads_api.go)
+	projects        *ProjectStore      // projects, workspace manifests and snapshots (projects.go)
+	manifest        *ToolchainManifest // verified toolchain manifest of the official images; nil = off (toolchain_manifest.go)
 	signKey         []byte
 	mu              sync.Mutex
 	jobs            map[string]*job
@@ -168,6 +169,16 @@ func New(cfg Config) *Gateway {
 		// SECURITY: fail closed. Starting without the stored keys would lock their owners out
 		// and the next save would overwrite the file (CWE-636).
 		g.initErr = fmt.Errorf("state file (GATEWAY_STATE_FILE): %w", err)
+	}
+	// SECURITY: a toolchain manifest that is configured but fails its signature or syntax checks
+	// stops start-up (fail closed, CWE-636): running without it would show "probed" where the
+	// operator expects "manifest".
+	if man, err := LoadToolchainManifest(cfg.ToolchainManifestFile, cfg.ToolchainManifestBundleFile, cfg.ToolchainManifestKeyFile); err != nil {
+		if g.initErr == nil {
+			g.initErr = fmt.Errorf("toolchain manifest (GATEWAY_TOOLCHAIN_MANIFEST_FILE): %w", err)
+		}
+	} else {
+		g.manifest = man
 	}
 	g.Reg = NewRegistry(cfg.Clusters, cfg.HeartbeatTimeoutSec, MonoClock)
 	g.Reg.sched = SchedulerConfig{IdleTTLSec: cfg.ModelIdleTTLSec, QuarantineSec: cfg.NodeQuarantineSec, MaxInflight: cfg.NodeMaxInflight,

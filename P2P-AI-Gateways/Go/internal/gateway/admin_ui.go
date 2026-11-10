@@ -353,6 +353,9 @@ var configSchema = []configSetting{
 	{"FEDERATION_HUB_OPEN", "federation", "bool", "false", nil, nil, nil, "Let member gateways join without a token: auto-approved at public trust, capped (FEDERATION_HUB_OPEN_MAX). Public network consume side."},
 	{"FEDERATION_HUB_OPEN_MAX", "federation", "integer", "20", fp(1), fp(1000), nil, "Most open-joined members at one time."},
 	{"FEDERATION_HUB_MEMBERS_FILE", "federation", "string", "", nil, nil, nil, "Enrollment token digests, member approvals and the pseudonym key (owner-only)."},
+	{"TOOLCHAIN_MANIFEST_FILE", "agents", "string", "", nil, nil, nil, "Signed toolchain manifest of the official sandbox images (toolchain-manifest.json). Needs TOOLCHAIN_MANIFEST_KEY_FILE. A probed runner whose image digest it lists reaches the level manifest (docs/features/toolchain-manifests.md). Empty = off."},
+	{"TOOLCHAIN_MANIFEST_BUNDLE_FILE", "agents", "string", "", nil, nil, nil, "Cosign bundle of the manifest. Empty = the manifest file name with .json replaced by .sigstore.json."},
+	{"TOOLCHAIN_MANIFEST_KEY_FILE", "agents", "string", "", nil, nil, nil, "Release public key (cosign.pub, ECDSA P-256) that must verify the manifest. Not writable by group or others."},
 	{"RUN_PROBE", "agents", "enum", "on", nil, nil, []string{"on", "off"}, "Probe each runner's claimed toolchains; runs with requirements use only what the probe confirmed (docs/features/probe-jobs.md)."},
 }
 
