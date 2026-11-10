@@ -5,7 +5,7 @@
 - **Affected:** the npm bundled with `node:22-bookworm-slim` (npm 10.x), copied into `sandbox-dev-core-debian12`, `-ubi9` and `-ubuntu2604` (seen in the Ubuntu scan of the second batched pass; the other two share the same npm and are expected to be affected)
 - **What changed:** the three Dockerfiles replace the bundled npm with npm 11.21.2, fetched with `npm pack` and checked against a SHA-256 (equal to the registry file). The bundled brace-expansion 5.0.12, picomatch 4.0.4, pacote 21.5.2, sigstore 4.1.1 and ip-address 10.7.5 are at or above every fixed version trivy lists. npm is kept, by decision of the maintainer.
 - **Why it is secure now:** no fixable HIGH/CRITICAL finding is left in the installed packages (to be confirmed by the rescan below); the download is integrity-checked (SLSA, NIST SI-7). Sandbox jobs run with no network, so even before the change these npm packages could not fetch anything.
-- **Verification:** `check-dockerfile-pins.py` passes (20 Dockerfiles). Image build, `npm --version`, trivy rescan and the Ubuntu sandbox smoke run in the next PC pass; results are added to this entry.
+- **Verification:** `check-dockerfile-pins.py` passes (20 Dockerfiles). PC run 2026-11-10: all three images built; `release.py scan` (trivy 0.76.1) reports no fixable HIGH/CRITICAL finding in any of them; in each image `node --version` v22.23.4, `npm --version` 11.21.2, pytest 9.2.0 and `npm init -y` work. The Ubuntu image before the change had 10 fixable HIGH findings.
 
 ## 2026-11-10 — Admin second factor (TOTP)
 - **Type:** hardening
