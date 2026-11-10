@@ -3,6 +3,11 @@
 ### Changed
 - The gateway log no longer calls every non-zero exit a "tool error". A command or test that ran and failed logs `failing result (tests failed: 1 passed, 1 failed, exit 1)`; a command that could not start, was not found (exit 127), timed out or was killed logs `TOOL ERROR (reason)`. Autopilot's `checks` event names each failing check with its reason. The reasons are built from numbers and fixed codes only, never runner text (CWE-117). Found in the live 7b Autopilot run: the repeating sandbox `failed` lines were the seeded failing unit test, not a toolkit fault.
 
+## 2026-11-10 - Autopilot smoke checks that finished tasks are never lost
+
+### Added
+- `deploy/smoke_autopilot.py` records the highest `tasks_done` seen and fails "finished tasks are never lost: tasks_done never went down" if it drops (the live 7b run bounced 7/64 to 9/64 for 17 cycles before #228 kept finished tasks on the board).
+
 ## 2026-11-10 - Autopilot: progress ledger, change of direction, chunking, small-model prompt budget
 
 ### Fixed
