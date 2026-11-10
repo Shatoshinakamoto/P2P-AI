@@ -183,6 +183,22 @@ def run(owner, viewer, vid):
 
     # ---- os-linux toolkit (needs the sandbox profile and GATEWAY_EXEC; skipped otherwise)
     os_ok = False
+    # Sandbox tools run on a copy of the project that a node holds: ask for the copy (the node may attach
+    # a little after the stack is up) and wait until it is ready, as smoke_autopilot.py does.
+    last, end = (0, b""), time.time() + 60
+    while time.time() < end:
+        last = call("POST", f"/v1/projects/{pid}/workspace/sync", owner)
+        if last[0] in (200, 202):
+            break
+        time.sleep(5)
+    copy_state = {}
+    if last[0] in (200, 202):
+        for _ in range(90):
+            copy_state = js(call("GET", f"/v1/projects/{pid}/workspace/sync", owner)[1])
+            if copy_state.get("state") not in ("pending", "none"):
+                break
+            time.sleep(2)
+        check("the project is copied to the node for the sandbox tools", copy_state.get("state") == "ready", copy_state)
     s, text, _ = tool(owner, pid, "os_info", {})
     if s == 200:
         os_ok = True
