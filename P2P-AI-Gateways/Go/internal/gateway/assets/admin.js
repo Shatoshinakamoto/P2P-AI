@@ -2,7 +2,7 @@
  * Gateway admin GUI behaviour (served as /admin/app.js by admin_ui.go).
  *
  * Talks only to the gateway's documented admin API (docs/features/gateway-admin-gui.md):
- * /v1/status, /v1/admin/{usage,keys,rebalance,jobs,nodes/*,config/schema,config/validate,discovery,
+ * /v1/status, /v1/admin/{usage,keys,rebalance,jobs,nodes/*,config/schema,config/validate,discovery,projects,keys/{id}/data,
  * scheduler/explain,models/catalog}, /v1/toolkits/stats and the
  * federation routes /v1/admin/federation{,/leave,/hub,/members,/members/approve,/tokens}.
  *
@@ -277,6 +277,47 @@
     } catch (e) { $("exsummary").textContent = e.message; }
   };
 
+  // ---- data (projects, key data, owner transfer) ------------------------------------------
+
+  const KEY_ID = /^(k[0-9a-f]{10}|admin-root)$/;
+  async function loadData() {
+    const q = $("orphaned").checked ? "?orphaned=1&limit=200" : "?limit=200";
+    const r = await api("GET", "/v1/admin/projects" + q);
+    $("projsummary").textContent = "Showing " + r.data.length + " of " + r.total + " projects (this replica).";
+    fill("projects", ["Project", "Name", "Owner key", "Owner exists", "Members", "Files", "Bytes", "Updated", "Give to key"],
+      r.data.map((x) => {
+        const to = textInput("user key id", "new owner key id of " + x.name, 32), box = el("div", undefined, "row");
+        box.appendChild(to);
+        box.appendChild(button("Transfer", async () => {
+          if (!KEY_ID.test(to.value.trim())) { setMsg("enter an existing user key id", "bad"); return; }
+          if (!window.confirm("Give project " + x.name + " to key " + to.value.trim() + "?")) return;
+          try { await api("POST", "/v1/admin/projects/" + encodeURIComponent(x.id) + "/owner", { owner_key_id: to.value.trim() }); flash("project transferred", "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
+        }, "secondary"));
+        return [shortId(x.id), x.name, x.owner_key_id, el("span", x.owner_exists ? "yes" : "no", x.owner_exists ? "ok" : "bad"), x.member_count, x.file_count, x.bytes, when(x.updated_at), box];
+      }));
+  }
+  $("projreload").onclick = () => refresh();
+  $("orphaned").onchange = () => refresh();
+  function keyId() { const k = $("dkey").value.trim(); if (!KEY_ID.test(k)) { $("dresult").textContent = "enter a key id like k0123456789"; return ""; } return k; }
+  $("dsummary").onclick = async () => {
+    const k = keyId(); if (!k) return;
+    try {
+      const d = await api("GET", "/v1/admin/keys/" + encodeURIComponent(k) + "/data");
+      $("dresult").textContent = "Key " + (d.key_exists ? "exists" : "no longer exists") + " · scope: " + d.scope;
+      kv("dsummarytable", [["Files", d.files.count + " (" + d.files.bytes + " bytes)"], ["Upload sessions", d.upload_sessions.count + " (" + d.upload_sessions.reserved_bytes + " bytes reserved)"],
+        ["Projects owned", d.projects_owned.map((p) => p.name + " (" + p.file_count + " files)").join(", ") || "none"], ["Project memberships", d.project_memberships], ["Quota used (bytes)", d.quota_used_bytes]]);
+    } catch (e) { $("dresult").textContent = e.message; }
+  };
+  $("dpurge").onclick = async () => {
+    const k = keyId(); if (!k) return;
+    if (!window.confirm("Permanently delete ALL data of key " + k + " (files, upload sessions, the projects it owns and their records)? This cannot be undone.")) return;
+    try {
+      const r = await api("DELETE", "/v1/admin/keys/" + encodeURIComponent(k) + "/data");
+      $("dresult").textContent = (r.complete ? "Purged. " : "Incomplete (retry): ") + r.files_deleted + " files, " + r.bytes_freed + " bytes, " + r.projects_deleted + " projects, " + r.upload_sessions_aborted + " upload sessions; not removed " + r.records_not_removed + ", busy " + r.upload_sessions_busy + ".";
+      refresh();
+    } catch (e) { $("dresult").textContent = e.message; }
+  };
+
   // ---- discovery ---------------------------------------------------------------------------
 
   async function loadDiscovery() {
@@ -505,7 +546,7 @@
 
   // ---- refresh loop ----------------------------------------------------------------------
 
-  const loaders = { overview: loadOverview, map: loadMap, jobs: loadJobs, scheduler: loadScheduler, discovery: loadDiscovery, tools: loadTools, approvals: loadApprovals, keys: loadKeys, federation: loadFederation, wizard: loadWizard };
+  const loaders = { overview: loadOverview, map: loadMap, jobs: loadJobs, scheduler: loadScheduler, data: loadData, discovery: loadDiscovery, tools: loadTools, approvals: loadApprovals, keys: loadKeys, federation: loadFederation, wizard: loadWizard };
   let busy = false, again = false;
   async function refresh() {
     if (!adminKey) return;

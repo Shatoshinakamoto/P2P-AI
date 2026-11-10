@@ -28,6 +28,7 @@
   <button role="tab" data-tab="scheduler" aria-selected="false">Scheduler</button>
   <button role="tab" data-tab="approvals" aria-selected="false">Node approvals</button>
   <button role="tab" data-tab="keys" aria-selected="false">API keys</button>
+  <button role="tab" data-tab="data" aria-selected="false">Data</button>
   <button role="tab" data-tab="federation" aria-selected="false">Federation</button>
   <button role="tab" data-tab="discovery" aria-selected="false">Discovery</button>
   <button role="tab" data-tab="tools" aria-selected="false">Tools</button>
@@ -123,6 +124,26 @@
     <table id="fedlink"></table>
     <div class="row"><button id="fedleave" class="danger">Leave the hub</button></div>
   </div>
+</section>
+
+<section data-panel="data" hidden>
+  <h2>Data</h2>
+  <p class="help">What each key holds on this gateway replica, and the projects. Deleting a key leaves its files and projects behind: move a project to another user key first, then purge. A purge deletes files for good.</p>
+  <h3>Projects</h3>
+  <div class="row">
+    <label><input id="orphaned" type="checkbox"> only projects whose owner key is gone</label>
+    <button id="projreload" class="secondary">Reload</button>
+  </div>
+  <p id="projsummary" class="muted"></p>
+  <table id="projects"></table>
+  <h3>Key data</h3>
+  <div class="row">
+    <input id="dkey" placeholder="key id, e.g. k0123456789" maxlength="32" aria-label="Key id">
+    <button id="dsummary" class="secondary">Show data</button>
+    <button id="dpurge" class="danger">Purge data</button>
+  </div>
+  <p id="dresult" class="muted"></p>
+  <table id="dsummarytable"></table>
 </section>
 
 <section data-panel="discovery" hidden>
