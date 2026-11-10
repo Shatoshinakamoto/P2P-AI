@@ -87,8 +87,7 @@ other pages do. Lockfile unchanged. `npm audit` is part of the batched checks.
 - **No delete, no share links, no Range.** Download is one 200 answer; resuming is not supported.
 - **No preview.** By design, files are never rendered.
 - **Not tested against a real gateway yet.** The browser check used a fake gateway with the real route shapes.
-- **The menu is not made for phones.** At 390 px width the fixed sidebar takes most of the screen for every page, not only
-  this one. The page itself wraps and truncates correctly.
+- **Phone layout.** Below 768 px the menu opens from a top bar (see the web changelog); checked at 390 px against a fake gateway only.
 
 ## 7. Troubleshooting
 

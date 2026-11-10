@@ -1,3 +1,9 @@
+## 2026-11-10 - Web app: phone layout for the app shell
+
+### Changed
+- `P2P-AI-Web/TypeScript/src/components/shell.tsx`: below the `md` breakpoint (768 px) the 240 px sidebar is hidden and a top bar with a Menu/Close button (`aria-expanded`, `aria-controls`) opens it full screen; choosing a page closes it. The desktop layout is unchanged and `nav[aria-label="Main"]` is kept for the tests. No new dependency, no data or security change.
+- Browser check against a fake gateway at 390 px (menu closed, open, closed after navigation, no horizontal scroll) and 1280 px (sidebar as before): all passed. `tsc`, eslint and `next build` clean.
+
 ## 2026-11-10 - Web app: Results page with a download button for run outputs and exports (platform roadmap phase 3 follow-up)
 
 ### Added
