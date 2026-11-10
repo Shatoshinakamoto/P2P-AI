@@ -180,7 +180,11 @@ function Set-OwnerOnly([string]$Dir) {
     $rule = New-Object System.Security.AccessControl.FileSystemAccessRule(
         $me, "FullControl", "ContainerInherit,ObjectInherit", "None", "Allow")
     $acl.AddAccessRule($rule)
-    Set-Acl -LiteralPath $Dir -AclObject $acl
+    # SECURITY: write only the access list (DACL). Set-Acl with a fresh object also tries the audit list and fails
+    # with "SeSecurityPrivilege" when the folder already exists (found on the PC when setup.ps1 -Force ran a second
+    # time); the DirectoryInfo call touches only the sections that were changed, so it needs no extra privilege.
+    $di = New-Object System.IO.DirectoryInfo($Dir)
+    if ($PSVersionTable.PSEdition -eq "Core") { [System.IO.FileSystemAclExtensions]::SetAccessControl($di, $acl) } else { $di.SetAccessControl($acl) }
 }
 
 # SECURITY: refuse the token as a parameter instead of silently accepting it (CWE-214).

@@ -4,6 +4,7 @@
 - `REGISTER_PER_MIN` (web app, default 10, clamped 1-1000): self-registrations per client address and minute; the browser e2e suite sets 200 because it registers more than 10 users in a minute (the PC run of main d5589f4 failed 2 of 19 tests with `rate_limited` for that reason). Documented in `docs/configuration/web-env.md`.
 
 ### Fixed
+- `deploy/peer-node/setup.ps1` failed on a second run with `-Force` ("SeSecurityPrivilege" from `Set-Acl` on the existing `secrets` folder, found by the PC batch): `Set-OwnerOnly` now writes only the access list through `DirectoryInfo.SetAccessControl`; the folder is still owner-only and not inherited (CWE-732).
 - `scripts/test_setup_images.py` skips the POSIX-shell tests where no `sh` exists (Windows).
 
 ### Verified on the PC (main d5589f4, Windows, no containers)
