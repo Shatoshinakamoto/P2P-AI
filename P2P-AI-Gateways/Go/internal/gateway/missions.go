@@ -121,6 +121,7 @@ type mission struct {
 	Waiting    bool          `json:"waiting_approval,omitempty"`
 	ToolCalls  int           `json:"tool_calls,omitempty"`
 	Verifies   int           `json:"verifications,omitempty"`
+	Attempts   []string      `json:"attempts,omitempty"` // what earlier runs reported, newest last (bounded)
 	FailSig    string        `json:"fail_sig,omitempty"`
 	SameFails  int           `json:"same_fails,omitempty"`
 	Dossier    *dossier      `json:"dossier,omitempty"`

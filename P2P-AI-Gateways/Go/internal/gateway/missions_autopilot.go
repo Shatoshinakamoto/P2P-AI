@@ -54,7 +54,8 @@ const (
 	evidenceStream   = 16 << 10 // bytes kept per stdout/stderr of a check
 	autopilotGapS    = 20       // seconds between steps of an Autopilot mission
 	autopilotPollS   = 10       // seconds between looks at a running agent run
-	stallAfter       = 3        // verifications with the same failing checks before "stalled"
+	stallAfter       = 4        // verifications with the same failing checks (3 attempts that changed nothing) before "stalled"
+	maxAttempts      = 6        // earlier run reports kept and shown to the planner and the next run
 	autopilotRunStep = 12
 	autopilotRunSecs = 900
 )
@@ -397,6 +398,21 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 				state = "done"
 			}
 			s.eventLocked(m, "run_finished", "agent run "+run.State+" ("+itoa(run.ToolCalls)+" tool calls)")
+			// What the run reported is kept (cleaned, capped) so the next plan and run do not repeat it.
+			title := ""
+			for _, t := range m.Tasks {
+				if t.RunID == m.RunID {
+					title = t.Title
+				}
+			}
+			note := cleanText(run.Result, 500)
+			if note == "" {
+				note = "(" + run.State + ", no summary)"
+			}
+			m.Attempts = append(m.Attempts, cleanText(title, 120)+": "+note)
+			if len(m.Attempts) > maxAttempts {
+				m.Attempts = m.Attempts[len(m.Attempts)-maxAttempts:]
+			}
 		} else {
 			s.eventLocked(m, "run_lost", "the agent run is no longer stored")
 		}
@@ -491,7 +507,21 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 			needPlan = false
 		}
 	}
+	if m.SameFails >= 2 && !needPlan {
+		// A run that changed nothing about the failures means the old plan is not working: drop the rest
+		// of it and plan again with the attempts in view, instead of walking the same plan down.
+		for i := range m.Tasks {
+			if m.Tasks[i].State == "todo" {
+				m.Tasks[i].State = "skipped"
+			}
+		}
+		needPlan = true
+	}
 	failText := failureText(results)
+	attempts := ""
+	if len(m.Attempts) > 0 {
+		attempts = "\nEarlier attempts that did not make the checks pass (do not repeat them; try something different):\n- " + strings.Join(m.Attempts, "\n- ") + "\n"
+	}
 	// Ideas the owner accepted in Auto Improve guide the plan (titles only, cleaned, marked as data).
 	var ideas []string
 	for _, p := range s.f.Props[m.ProjectID] {
@@ -521,7 +551,7 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		if len(ideas) > 0 {
 			b.WriteString("\nIdeas the owner accepted (use only where they help the goal):\n- " + strings.Join(ideas, "\n- ") + "\n")
 		}
-		b.WriteString("\nFailed acceptance checks:\n" + failText)
+		b.WriteString("\nFailed acceptance checks:\n" + failText + attempts)
 		text, tk, e := s.ask(ctx, key, need, model, []Map{{"role": "system", "content": planSystem}, {"role": "user", "content": b.String()}})
 		tokens = tk
 		if e != nil {
@@ -564,7 +594,7 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	title, detail := task.Title, task.Detail
 	tid := task.ID
 	s.mu.Unlock()
-	run, rerr := s.startRun(m, key, need, title, detail, failText)
+	run, rerr := s.startRun(m, key, need, title, detail, failText+attempts)
 	s.mu.Lock()
 	if m.State != missionRunning {
 		if run != nil {

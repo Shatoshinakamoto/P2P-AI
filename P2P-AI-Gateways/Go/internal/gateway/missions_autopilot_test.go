@@ -237,10 +237,15 @@ func TestAutopilotStallsOnTheSameFailure(t *testing.T) {
 	plan := `{"tasks":[{"title":"Try a fix"}]}`
 	x.script.answers = []string{plan, plan, plan, plan}
 	id := x.start(t)
-	for i := 0; i < 3; i++ {
+	for i := 0; i < stallAfter-1; i++ { // three attempts that change nothing
 		runCycleNow(t, x.env, id)
 	}
 	m := missionState(t, x.env, x.owner, id)
+	if m["state"] != "running" || len(x.started) != stallAfter-1 {
+		t.Fatalf("a mission gets %d attempts before it is called stalled: %v", stallAfter-1, m)
+	}
+	runCycleNow(t, x.env, id)
+	m = missionState(t, x.env, x.owner, id)
 	if m["state"] != "paused" || m["reason"] != "stalled" {
 		t.Fatalf("a mission that goes nowhere must pause: %v", m)
 	}
@@ -376,5 +381,43 @@ func TestAutopilotPlanSeesAcceptedIdeas(t *testing.T) {
 	runCycleNow(t, x.env, x.start(t))
 	if !strings.Contains(prompt, "Add a CLI quick start") || strings.Contains(prompt, "Dismissed idea") {
 		t.Fatalf("plan prompt: %q", prompt)
+	}
+}
+
+func TestAutopilotReplansWithEarlierAttempts(t *testing.T) {
+	x := apSetup(t)
+	x.answerChecks(func() bool { return true })
+	var prompts []string
+	s := x.gw.missions
+	s.ask = func(_ context.Context, _ *APIKey, _ Trust, _ string, msgs []Map) (string, int, *apiErr) {
+		prompts = append(prompts, msgs[1]["content"].(string))
+		// Two tasks, so a blind walk down the plan would not plan again.
+		return `{"tasks":[{"title":"First try"},{"title":"Second try"}]}`, 10, nil
+	}
+	s.startRun = func(m *mission, key *APIKey, need Trust, title, detail, failText string) (*agentRun, string) {
+		x.mu.Lock()
+		defer x.mu.Unlock()
+		r := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, State: agentCompleted, Result: "I edited calc.py\x1b[31m but the test still fails"}
+		x.runs[r.ID] = r
+		x.started = append(x.started, title+"|"+failText)
+		return r, ""
+	}
+	id := x.start(t)
+	for i := 0; i < 3; i++ {
+		runCycleNow(t, x.env, id)
+	}
+	if len(prompts) != 3 { // plan, then a new plan after each run that changed nothing
+		t.Fatalf("after a run that changed nothing the mission must plan again: %d plans", len(prompts))
+	}
+	if strings.Contains(prompts[0], "Earlier attempts") || !strings.Contains(prompts[1], "First try: I edited calc.py") || strings.ContainsRune(prompts[1], 0x1b) {
+		t.Fatalf("second plan prompt: %q", prompts[1])
+	}
+	last := x.started[len(x.started)-1]
+	if !strings.Contains(last, "Earlier attempts") {
+		t.Fatalf("the next run must see the earlier attempts: %q", last)
+	}
+	m := missionState(t, x.env, x.owner, id)
+	if tasks := m["tasks"].([]any); tasks[1].(map[string]any)["state"] != "skipped" {
+		t.Fatalf("the abandoned part of the old plan is marked skipped: %v", tasks)
 	}
 }

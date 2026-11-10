@@ -253,6 +253,11 @@
 - `TestDiscoveryPublishesAndHandlesHostileDirectories` looked for a bare `n1` in the signed advertisement, which a base64 signature contains in about 1 run in 60; it now looks for the quoted name.
 - Agent-run tool calls now carry the run's key (`toolCall.key`), which the sandbox runner needs to check `GATEWAY_EXEC`. The planned `test-runner` manifest is dropped: its job is done inside `run_tests`.
 
+## 2026-11-10 - Autopilot retries learn from earlier attempts
+
+### Changed
+- After the first real-model run (qwen2.5:14b: plumbing worked, the model did not fix the bug before `stalled`): Autopilot now keeps what each agent run reported, shows it to the planner and the next run, re-plans after a run that changed nothing, and calls a mission stalled after 3 such attempts instead of 2.
+
 ## 2026-11-10 - Real-run script waits for the node and refuses the mock model
 
 ### Fixed
