@@ -1,3 +1,8 @@
+## 2026-11-10 - Python gateway: structured logs and request ids
+
+### Added
+- `GATEWAY_LOG_FORMAT` (`text` or `json`), `GATEWAY_ACCESS_LOG` (`true` default), an `X-Request-Id` header on every response and one access log line per request (not for successful `/health` and `/metrics`). The client's own `X-Request-Id` is logged as `client_request_id` only if it matches `[A-Za-z0-9._:-]{1,64}`. Tests: `tests/test_access_log.py`.
+
 ## 2026-11-10 - Admin GUI Data tab
 
 ### Added
