@@ -31,11 +31,11 @@ export interface DiscoveryEntry {
   median_ms: number; public_key: string; node_gateway_id: string; node_public_key: string;
 }
 
-/** Checks the discovery keys; returns an error text or "". SECURITY: "auto" is refused until it exists (CWE-1188). */
+/** Checks the discovery keys; returns an error text or "". */
 export function validateDiscoveryConfig(c: Partial<DiscoveryConfig>): string {
   const mode = c.discovery ?? "off";
   if (mode === "off") return "";
-  if (mode !== "suggest") return "discovery must be off or suggest";
+  if (mode !== "suggest" && mode !== "auto") return "discovery must be off, suggest or auto";
   const dirs = c.discovery_directories;
   if (!Array.isArray(dirs) || dirs.length < 1 || dirs.length > MAX_DIRS) return `discovery_directories must list 1-${MAX_DIRS} https URLs`;
   if (dirs.some((d) => validateEndpoint(d) === null)) return "discovery_directories entries must be public https URLs";
@@ -114,7 +114,7 @@ async function probeMedian(a: Advert, n: number, now: () => number, o: GetOption
  */
 export async function discover(cfg: DiscoveryConfig, now: () => number = Date.now, o: GetOptions = {}): Promise<{ gateways: DiscoveryEntry[]; rejected: Record<string, string> }> {
   const rejected: Record<string, string> = {};
-  if (cfg.discovery !== "suggest") return { gateways: [], rejected: { discovery: "off" } };
+  if (cfg.discovery !== "suggest" && cfg.discovery !== "auto") return { gateways: [], rejected: { discovery: "off" } };
   const best = new Map<string, Advert>();
   for (const d of cfg.discovery_directories) {
     let list: unknown;
@@ -156,4 +156,22 @@ export function selectGateway(currentId: string, ranked: DiscoveryEntry[]): Disc
   if (!cur) return best;
   const gain = cur.median_ms - best.median_ms;
   return best.gateway_id !== currentId && gain >= SWITCH_MIN_GAIN_MS && gain >= cur.median_ms * SWITCH_MIN_GAIN_PCT ? best : cur;
+}
+
+/**
+ * Turns discovery="auto" into a connectable config: keeps only verified gateways whose enrollment is "open" (the only mode
+ * that takes a node without a token), picks the lowest measured latency and fills gateway_url, gateway_id and
+ * gateway_public_key_hex from that advert. Throws when none qualifies. The node never gets a token for a discovered gateway,
+ * so it joins at the public trust level only.
+ * SECURITY: only entries that passed every advert and probe check qualify (CWE-345); the attach URL is https by the advert
+ * rules (CWE-319); fail closed.
+ */
+export async function resolveAuto<C extends DiscoveryConfig>(cfg: C, now: () => number = Date.now, o: GetOptions = {},
+  disc: typeof discover = discover): Promise<{ cfg: C & { gateway_url: string; gateway_id: string; gateway_public_key_hex: string }; pick: DiscoveryEntry }> {
+  if (cfg.discovery !== "auto") throw new Error("discovery is not auto");
+  const { gateways } = await disc(cfg, now, o);
+  const pick = selectGateway("", gateways.filter((e) => e.enrollment === "open"));
+  if (!pick) throw new Error("no open gateway found");
+  if (!/^[A-Za-z0-9._-]{1,64}$/.test(pick.node_gateway_id) || !/^[0-9a-f]{64}$/.test(pick.node_public_key)) throw new Error("advertised gateway identity is malformed");
+  return { cfg: { ...cfg, gateway_url: pick.attach.replace(/\/+$/, ""), gateway_id: pick.node_gateway_id, gateway_public_key_hex: pick.node_public_key }, pick };
 }
