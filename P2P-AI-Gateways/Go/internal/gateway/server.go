@@ -76,6 +76,8 @@ func (j *job) pub() Map {
 // Gateway is the server.
 type Gateway struct {
 	Cfg             Config
+	audit           auditLog      // admin changes and refused admin requests (admin_observe.go)
+	usageHist       *usageHistory // hourly token totals for the admin charts (admin_observe.go)
 	Keys            *KeyStore
 	Reg             *Registry
 	ipLimit         Limiter // *RateLimiter, or *SharedLimiter when GATEWAY_REDIS_URL is set
@@ -164,6 +166,8 @@ func New(cfg Config) *Gateway {
 		}
 	}
 	g.Keys = NewKeyStore(cfg.AdminKey, cfg.DefaultMonthlyTokens, cfg.StateFile)
+	g.usageHist = newUsageHistory()
+	g.Keys.hist = g.usageHist
 	g.Keys.SetDefaultMinTrust(cfg.defaultMinTrustLevel()) // GATEWAY_DEFAULT_MIN_TRUST (trust.go)
 	if err := g.Keys.loadErr; err != nil {
 		// SECURITY: fail closed. Starting without the stored keys would lock their owners out
@@ -693,9 +697,19 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 		fail(e)
 		return
 	}
-	if e := g.route(w, r, ip); e != nil {
+	e := g.route(w, r, ip)
+	if e != nil {
 		fail(e)
 	}
+	// Audit trail of admin changes and refusals (admin_observe.go); status 200 stands for any success.
+	status := 200
+	if e != nil {
+		status = e.status
+	}
+	ri.mu.Lock()
+	keyID := ri.keyID
+	ri.mu.Unlock()
+	g.recordAdmin(r.Method, r.URL.Path, ip, keyID, status)
 }
 
 func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr) {

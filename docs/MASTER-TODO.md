@@ -114,7 +114,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [x] Gateway admin GUI (Go gateway): config wizard, cluster map, live job view, presets, node approval controls; deny-by-default admin guard. (docs/features/gateway-admin-gui.md, 2026-11-08)
 - [x] Gateway admin GUI Data tab (2026-11-10). Shared smaller page for the Python, Rust and TypeScript gateways (2026-11-10).
 - [x] Gateway admin GUI catch-up: Scheduler, Discovery and Tools tabs, release info, approval trust level, wizard regrouping (2026-11-10).
-- [ ] Gateway admin GUI follow-ups: optional admin source-address allow-list; job list across replicas; usage charts and audit log view (gui-roadmap phase 3). (docs/features/gateway-admin-gui.md section 6)
+- [x] Gateway admin GUI: Activity tab (usage chart, audit trail), `GATEWAY_ADMIN_ALLOW_CIDRS`, job list across replicas (2026-11-10).
 
 ## 4. Files, workspaces, agents and MCP
 

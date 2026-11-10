@@ -1,3 +1,11 @@
+## 2026-11-10 - Admin Activity tab, audit trail, admin source allow-list, job list across replicas
+
+### Added
+- `GET /v1/admin/usage/history` and `GET /v1/admin/audit` with an Activity tab (hourly token chart, busiest keys, audit trail of admin changes and refused admin requests).
+- `GATEWAY_ADMIN_ALLOW_CIDRS`: limit the admin API to listed client addresses.
+- With Redis shared state, `GET /v1/admin/jobs` lists the newest jobs of every replica (`replica_only: false`).
+- Tests: `TestAdminAuditAndUsageHistory`, `TestAuditRingsAreBounded`, `TestAdminSourceAllowList`, `TestSharedAdminJobList`.
+
 ## 2026-11-10 - Decentralized gateway: signed node attachment (NODE-SPEC section 3)
 
 ### Added

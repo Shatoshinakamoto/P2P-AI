@@ -1,3 +1,12 @@
+## 2026-11-10 — Admin audit trail and optional admin source-address allow-list
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-778, CWE-284, CWE-532, CWE-770. No CVE.
+- **Severity:** not scored.
+- **Affected:** `admin_observe.go`, `admin_ui.go` (`adminGuard`), `server.go` (`handle`), `config.go`, `shared_registry.go`.
+- **What changed:** admin changes and refused admin requests are recorded (method, path, key id, TCP peer address, status; no bodies or secrets) in two bounded rings and shown to admins. `GATEWAY_ADMIN_ALLOW_CIDRS` makes admin paths answer 403 to other addresses before the key check. The shared job index in Redis is bounded to 500 ids with a TTL.
+- **Why it is secure now:** security-relevant events are recorded (AU-2, AU-3, AU-12); the allow-list narrows access (AC-3(7), SC-7) and uses the TCP peer so it cannot be spoofed with a header; bounded rings and index (SC-5).
+- **Verification:** `go vet ./...`, `go test -race ./...`, the four new tests, browser check.
+
 ## 2026-11-10 — Decentralized gateway: signed node attachment
 - **Type:** hardening (new authenticated listener)
 - **CVE / CWE / advisory:** CWE-306, CWE-307, CWE-287, CWE-294, CWE-345, CWE-319, CWE-770, CWE-807. No CVE.

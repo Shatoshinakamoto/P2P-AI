@@ -481,3 +481,37 @@ func TestSharedLeaseLimitsAndOutage(t *testing.T) {
 		t.Fatalf("outage must fail closed: ok=%v err=%v", ok, err)
 	}
 }
+
+// TestSharedAdminJobList: the admin job list covers every replica when Redis is shared, newest first,
+// with the owner key id, and a user key still cannot read it.
+func TestSharedAdminJobList(t *testing.T) {
+	mr, a, b := sharedPair(t, nil)
+	registerNode(t, a, "n1", newMock(t).srv.URL)
+	registerNode(t, b, "n2", newMock(t).srv.URL)
+	k := a.userKey(1000000)
+	ida := a.call("POST", "/v1/chat/completions", k, chat("on a", nil)).h.Get("X-P2P-Job-Id")
+	idb := b.call("POST", "/v1/chat/completions", k, chat("on b", nil)).h.Get("X-P2P-Job-Id")
+	if ida == "" || idb == "" {
+		t.Fatal("missing job ids")
+	}
+	for _, e := range []*env{a, b} {
+		r := e.call("GET", "/v1/admin/jobs", adminKey, nil)
+		eq(t, r.status, 200, r.text)
+		eq(t, r.json["replica_only"], false, "all replicas")
+		seen := map[string]bool{}
+		for _, j := range r.json["jobs"].([]any) {
+			m := j.(map[string]any)
+			seen[m["id"].(string)] = true
+			if m["owner_key_id"] == "" {
+				t.Fatal("no owner")
+			}
+		}
+		if !seen[ida] || !seen[idb] {
+			t.Fatalf("job list lacks a replica's job: %v", seen)
+		}
+		eq(t, e.call("GET", "/v1/admin/jobs", k, nil).status, 403, "user key")
+	}
+	if mr.TTL("test:jobs") <= 0 {
+		t.Fatal("job index has no TTL")
+	}
+}

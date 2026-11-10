@@ -52,6 +52,9 @@ type Config struct {
 	// optional, comma-separated 40-hex peer ids) restricts which node identities may attach.
 	NodeListen, NodeKeyFile, NodePubKeyFile string
 	NodeAllowedPeers                        []string
+	// AdminAllowCIDRs (GATEWAY_ADMIN_ALLOW_CIDRS, optional, comma-separated CIDR blocks or addresses) limits
+	// the admin API paths to those client addresses (admin_observe.go). The address is the TCP peer.
+	AdminAllowCIDRs []string
 	// NodeRequireApproval (GATEWAY_NODE_REQUIRE_APPROVAL, default false) keeps every newly
 	// attached node out of routing until an admin approves its peer id; the approval caps the
 	// hardware the gateway believes (node_approval.go). NodeApprovalsFile
@@ -573,6 +576,7 @@ func parseEnv(get func(string) string) (Config, error) {
 			c.NodeAllowedPeers = append(c.NodeAllowedPeers, p)
 		}
 	}
+	c.AdminAllowCIDRs = splitList(g("ADMIN_ALLOW_CIDRS", ""))
 	if mv := g("MODEL_VRAM_GB", ""); mv != "" {
 		if err := json.Unmarshal([]byte(mv), &c.ModelVRAMGB); err != nil {
 			return c, errors.New("GATEWAY_MODEL_VRAM_GB must be JSON")
@@ -817,6 +821,9 @@ func (c *Config) validateRules() error {
 	if c.MCPEndpoint && !c.WorkspaceTools {
 		// SECURITY: fail closed at start-up rather than offering an endpoint with no tools.
 		return errors.New("GATEWAY_MCP_ENDPOINT needs GATEWAY_WORKSPACE_TOOLS")
+	}
+	if _, err := parseAdminAllow(c.AdminAllowCIDRs); err != nil {
+		return err
 	}
 	for _, p := range c.NodeAllowedPeers {
 		if !peerIDRe.MatchString(p) {

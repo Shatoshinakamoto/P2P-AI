@@ -23,6 +23,7 @@ func TestAdminGuardDenyByDefault(t *testing.T) {
 		{"GET", "/v1/admin/not-a-route"}, {"DELETE", "/v1/admin/anything/at/all"}, {"GET", "/v1/admin"},
 		{"POST", "/api/pull"}, {"GET", "/v1/toolkits/stats"}, {"GET", "/v1/admin/discovery"},
 		{"POST", "/v1/admin/scheduler/explain"}, {"POST", "/v1/admin/nodes/state"}, {"GET", "/v1/admin/models/catalog"},
+		{"GET", "/v1/admin/audit"}, {"GET", "/v1/admin/usage/history"},
 	}
 	for _, x := range paths {
 		eq(t, e.call(x.m, x.p, "", Map{}).status, 401, x.m+" "+x.p+" no key")
@@ -324,5 +325,78 @@ func TestAdminPageDataTab(t *testing.T) {
 	user := e.userKey(-1)
 	for _, x := range []struct{ m, p string }{{"GET", "/v1/admin/projects"}, {"GET", "/v1/admin/keys/k0123456789/data"}, {"DELETE", "/v1/admin/keys/k0123456789/data"}} {
 		eq(t, e.call(x.m, x.p, user, Map{}).status, 403, x.m+" "+x.p)
+	}
+}
+
+// TestAdminAuditAndUsageHistory: admin changes and refused admin requests are recorded without bodies
+// or secrets, usage lands in the hourly history, and non-admins cannot read either.
+func TestAdminAuditAndUsageHistory(t *testing.T) {
+	e := setup(t, nil)
+	e.addNode("n1", 24, nil)
+	user := e.userKey(-1)
+	eq(t, e.call("POST", "/v1/admin/rebalance", adminKey, Map{}).status, 200, "rebalance")
+	eq(t, e.call("GET", "/v1/admin/keys", "wrong-key-0123456789", nil).status, 401, "bad key")
+	eq(t, e.call("GET", "/v1/admin/keys", user, nil).status, 403, "user key")
+	eq(t, e.call("POST", "/v1/chat/completions", user, chat("hi", nil)).status, 200, "chat")
+	r := e.call("GET", "/v1/admin/audit", adminKey, nil)
+	eq(t, r.status, 200, r.text)
+	kinds := map[string]int{}
+	for _, x := range r.json["events"].([]any) {
+		m := x.(map[string]any)
+		kinds[m["kind"].(string)]++
+		if m["method"] == "POST" && m["path"] == "/v1/admin/rebalance" && m["key_id"] != "admin-root" {
+			t.Fatalf("change not attributed to the admin key: %v", m)
+		}
+	}
+	if kinds["change"] < 2 || kinds["denied"] != 2 { // key creation by userKey() and the rebalance; two refusals
+		t.Fatalf("audit kinds %v", kinds)
+	}
+	if strings.Contains(r.text, adminKey) || strings.Contains(r.text, user) {
+		t.Fatal("audit trail contains a key secret")
+	}
+	h := e.call("GET", "/v1/admin/usage/history?hours=24", adminKey, nil)
+	eq(t, h.status, 200, h.text)
+	b := h.json["buckets"].([]any)
+	eq(t, len(b), 24, "buckets")
+	if b[len(b)-1].(map[string]any)["requests"].(float64) < 1 || len(h.json["top_keys"].([]any)) == 0 {
+		t.Fatalf("usage not recorded: %s", h.text)
+	}
+	eq(t, e.call("GET", "/v1/admin/usage/history?hours=0", adminKey, nil).status, 400, "hours range")
+	eq(t, e.call("GET", "/v1/admin/audit", user, nil).status, 403, "user key")
+}
+
+func TestAuditRingsAreBounded(t *testing.T) {
+	var a auditLog
+	for i := 0; i < auditDeniedMax*3; i++ {
+		a.add(auditEvent{At: int64(i), Kind: "denied"})
+	}
+	a.add(auditEvent{At: 1, Kind: "change"})
+	if len(a.denied) != auditDeniedMax || len(a.changes) != 1 {
+		t.Fatalf("rings %d/%d", len(a.denied), len(a.changes))
+	}
+	if len(a.view(10)) != 10 {
+		t.Fatal("view limit")
+	}
+}
+
+// TestAdminSourceAllowList: with GATEWAY_ADMIN_ALLOW_CIDRS set, admin paths refuse other addresses even
+// with a valid admin key; the test client connects from 127.0.0.1.
+func TestAdminSourceAllowList(t *testing.T) {
+	deny := setup(t, func(c *Config) { c.AdminAllowCIDRs = []string{"203.0.113.0/24", "2001:db8::1"} })
+	eq(t, deny.call("GET", "/v1/admin/keys", adminKey, nil).status, 403, "other address")
+	eq(t, deny.call("GET", "/v1/status", adminKey, nil).status, 403, "status too")
+	eq(t, deny.call("GET", "/health", "", nil).status, 200, "public routes stay open")
+	allow := setup(t, func(c *Config) { c.AdminAllowCIDRs = []string{"127.0.0.0/8"} })
+	eq(t, allow.call("GET", "/v1/admin/keys", adminKey, nil).status, 200, "listed address")
+	for _, bad := range [][]string{{"nonsense"}, {"10.0.0.0/33"}, {"fe80::1%eth0"}} {
+		if _, err := parseAdminAllow(bad); err == nil {
+			t.Fatalf("accepted %v", bad)
+		}
+	}
+	if !(Config{AdminAllowCIDRs: []string{"::ffff:10.1.2.3"}}).adminSourceAllowed("10.1.2.3") {
+		t.Fatal("mapped address not matched")
+	}
+	if (Config{AdminAllowCIDRs: []string{"10.0.0.0/8"}}).adminSourceAllowed("garbage") {
+		t.Fatal("unparsable address allowed")
 	}
 }
