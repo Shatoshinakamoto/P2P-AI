@@ -1,3 +1,12 @@
+## 2026-11-10 - Fixes from batched PC pass 4
+
+### Fixed
+- Access log: `ttft_ms` was missing for a stream when the time to the first token read 0 on Windows' coarse clock (`TestAccessLogInference` failed on the PC). The first-token time is now at least 1 ns, so the field is always logged for streams.
+- `deploy/smoke_toolkits.py` checks that the gateway sees `SMOKE_MODEL` before the agent run and fails with that message (pass 4: the node served no model, so the run ended `no_capacity`).
+
+### Checked
+- govulncheck on the PC reported Go standard library findings fixed in go1.27.2/1.27.3. The images are pinned to `golang:1.27-alpine@sha256:fa3d5968...`, which Docker Hub shows as the digest of `golang:1.27.3-alpine` (2026-11-10), so images already build with the patched compiler; the findings come from the PC's host Go. Action for the PC: update the host Go to 1.27.3 or later and re-run govulncheck.
+
 ## 2026-11-10 - Admin allow-list and history file for the Python, Rust and TypeScript gateways; replica column
 
 ### Added

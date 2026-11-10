@@ -37,5 +37,6 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile toolkits r
 ## Limitations and troubleshooting
 - 429 answers are retried (up to 20 times, 1.5 s apart); a gateway with a tight per-key limit makes the run slow.
 - The registry version check compares strings, which is right while versions stay below 0.10.
+- `the gateway sees the model ... FAIL`, or the run ends `no_capacity`: no attached node serves `SMOKE_MODEL`. The node must reach Ollama (`P2P_NODE_OLLAMA_URL`, on Docker Desktop `http://host.docker.internal:11434`) and the model must be pulled with exactly that name; check `logs\\tk-stack.log` (node) and `ollama list`.
 - `index_missing` / build not completed: the project has no readable files; check the commit step.
 - Dependencies: Python standard library only; no third-party package added.
