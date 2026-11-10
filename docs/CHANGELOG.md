@@ -1,3 +1,9 @@
+## 2026-11-10 - Autopilot: progress means fewer failures; failing files listed first
+
+### Changed
+- Autopilot counts a check result as progress only when it has fewer failing checks or tests than the best so far. Changed or worse failures now count toward the stall limit and change of direction (`no_progress` event); a mission that bounced between two failure states never escalated before.
+- Files named in the failing output or the goal go first in the planner's file list (up to 8) and are named in the run prompt as "read these first".
+
 ## 2026-11-10 - Autopilot runs test their change before finishing
 
 ### Added

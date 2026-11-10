@@ -628,3 +628,34 @@ func TestAutopilotAutoApprove(t *testing.T) {
 		t.Fatalf("withdrawn Auto-approve must stop the mission: %v", m)
 	}
 }
+
+// TestRelevantFilesFirst: files named in the failing output come first and are bounded.
+func TestRelevantFilesFirst(t *testing.T) {
+	files := []string{"README.md", "src/app.py", "src/util.py", "tests/test_app.py"}
+	hot := relevantFiles(files, "FAILED tests/test_app.py::test_x - in app.py line 3", 8)
+	if len(hot) != 2 || hot[0] != "src/app.py" || hot[1] != "tests/test_app.py" {
+		t.Fatalf("hot = %v", hot)
+	}
+	if got := relevantFiles(files, "app.py util.py test_app.py", 1); len(got) != 1 {
+		t.Fatalf("limit not applied: %v", got)
+	}
+	if rest := withoutFiles(files, hot); len(rest) != 2 || rest[0] != "README.md" {
+		t.Fatalf("rest = %v", rest)
+	}
+	// Short base names without an extension never match by base name (no false hits on words like "src").
+	if got := relevantFiles([]string{"a/run"}, "run the tests", 8); len(got) != 0 {
+		t.Fatalf("false hit: %v", got)
+	}
+}
+
+// TestFailScoreOrdersProgress: fewer failing checks beat fewer failing tests; passes count zero.
+func TestFailScoreOrdersProgress(t *testing.T) {
+	two := []checkResult{{ID: "a"}, {ID: "b"}}
+	one := []checkResult{{ID: "a"}, {ID: "b", Passed: true}}
+	if failScore(one) >= failScore(two) {
+		t.Fatal("one failing check must score better than two")
+	}
+	if failScore([]checkResult{{Passed: true}}) != 0 {
+		t.Fatal("passing set must score 0")
+	}
+}
