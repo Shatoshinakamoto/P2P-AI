@@ -1,3 +1,8 @@
+## 2026-11-10 - Docs: a host-level Ollama can conflict with the Docker stacks
+
+### Changed
+- `docs/tutorials/docker-environments.md` troubleshooting: new section 12.1 on a host Ollama next to the Docker stack (port 11434 clash, node advertising whatever model is loaded on the host, shared GPU memory) and how to avoid it. Found during the real-model PC runs.
+
 ## 2026-11-10 - Autopilot fail-safe retry, size-based attempt budget, more tools
 
 ### Added
