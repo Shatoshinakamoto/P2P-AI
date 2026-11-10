@@ -131,8 +131,8 @@ Go standard library only (`archive/zip`, `crypto/sha256`). No new module. CVE st
 - Exports are built synchronously in the request (up to `GATEWAY_UPLOAD_MAX_FILE_BYTES` of input). Large exports take
   as long as reading and writing that many bytes; a client timeout does not cancel the build.
 - No share links yet (`POST /v1/artifacts/{id}/share` in the spec): downloads always need the owner's key.
-- The web app has no download button yet; it needs per-user ownership in the web database first, because the web
-  app uses one service key for all users (MASTER-TODO section 7).
+- The web app downloads artifacts of its per-user gateway key through the Results page
+  ([web-results.md](web-results.md)); files made with another key you hold are not listed there.
 - Generated artifacts never expire unless a TTL is given or `GATEWAY_ARTIFACT_RETENTION_SEC` is set ([retention-and-data-deletion.md](retention-and-data-deletion.md)).
 
 ## 7. Troubleshooting
