@@ -77,6 +77,11 @@ services:
       # sandbox tools also need GATEWAY_EXEC and the sandbox profile (NIST CM-7).
       GATEWAY_WORKSPACE_SYNC: ${GATEWAY_WORKSPACE_SYNC:-false}
       GATEWAY_WORKSPACE_TOOLS: ${GATEWAY_WORKSPACE_TOOLS:-false}
+      # EXPERIMENTAL missions (docs/features/autopilot-and-auto-improve.md). All off by default.
+      # Autopilot needs GATEWAY_AGENT_RUNS, GATEWAY_WORKSPACE_TOOLS and GATEWAY_EXEC (admin or all).
+      GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
+      GATEWAY_AUTO_IMPROVE: ${GATEWAY_AUTO_IMPROVE:-false}
+      GATEWAY_AUTOPILOT: ${GATEWAY_AUTOPILOT:-false}
     # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5); same values as docker-compose.yml.
     mem_limit: 512m
     memswap_limit: 512m
@@ -111,7 +116,9 @@ services:
       # environment. A production node mounts it as a secret file (deploy/peer-node).
       # SECURITY-WARNING: INSECURE - DEV ONLY. `docker inspect` still shows this value (CWE-526).
       P2P_NODE_ENROLL_TOKEN: ${GATEWAY_ENROLL_TOKEN:?run python deploy/generate_env.py}
-      P2P_NODE_OLLAMA_URL: http://mock-ollama:11434
+      # The test-only mock by default. A real model run (deploy/smoke_autopilot.py) points this at a real
+      # Ollama, e.g. http://host.docker.internal:11434, and P2P_MODEL at a model it has loaded.
+      P2P_NODE_OLLAMA_URL: ${P2P_NODE_OLLAMA_URL:-http://mock-ollama:11434}
       P2P_NODE_MODELS: ${P2P_MODEL:-mock-model:1b}
       # Capability record v1 sent to the gateway (docs/platform-roadmap.md phase 2): "auto" probes
       # the image's toolchains, "off" sends none, or a path to an operator-written JSON file. A
@@ -223,6 +230,30 @@ services:
       # The test-only mock's counters (GET /mock/stats), so the cancellation check can prove the node
       # closed its Ollama request for each stream the client dropped. Private compose network only.
       SMOKE_MOCK_OLLAMA_URL: http://mock-ollama:11434
+
+  # Real end-to-end run of Autopilot and Auto Improve (deploy/smoke_autopilot.py). Needs the sandbox
+  # profile, GATEWAY_EXEC=all, GATEWAY_WORKSPACE_SYNC/TOOLS, GATEWAY_AGENT_RUNS, GATEWAY_AUTO_IMPROVE,
+  # GATEWAY_AUTOPILOT and a real model (P2P_NODE_OLLAMA_URL, P2P_MODEL). TEST ONLY.
+  autopilot-e2e:
+    <<: *hardening
+    image: p2p-ai/node:dev
+    profiles: [autopilot]
+    depends_on:
+      node: { condition: service_started }
+    command: ["python", "smoke_autopilot.py"]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    environment:
+      GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?run python deploy/generate_env.py}
+      SMOKE_MODEL: ${P2P_MODEL:-mock-model:1b}
+      SMOKE_SCOPE: ${SMOKE_SCOPE:-public}
+      # SECURITY-WARNING: INSECURE - DEV ONLY. "1" approves every change without a person.
+      SMOKE_AUTO_APPROVE: ${SMOKE_AUTO_APPROVE:-0}
+      SMOKE_AP_TIMEOUT_S: ${SMOKE_AP_TIMEOUT_S:-1800}
+      SMOKE_IMPROVE_TIMEOUT_S: ${SMOKE_IMPROVE_TIMEOUT_S:-900}
+      SMOKE_OUT_DIR: /tmp/autopilot-e2e
 
 networks:
   p2p: {}
