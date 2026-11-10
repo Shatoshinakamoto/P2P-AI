@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { GatewayKey } from "../src/protocol/keys.js";
 import { signAdvert } from "../src/protocol/advert.js";
 import { answerProbe } from "../src/protocol/probe.js";
-import { discover, selectGateway, validateDiscoveryConfig, privateAddress, DiscoveryConfig, DiscoveryEntry } from "../src/discovery.js";
+import { resolveAuto, discover, selectGateway, validateDiscoveryConfig, privateAddress, DiscoveryConfig, DiscoveryEntry } from "../src/discovery.js";
 import { verifyAdvert } from "../src/protocol/advert.js";
 import { canonicalize, parseStrict } from "../src/protocol/canonical.js";
 import { parse, ConfigError } from "../src/config.js";
@@ -25,7 +25,7 @@ test("shared vector verifies and canonical form reproduces its bytes", () => {
 test("discovery config rules", () => {
   const ok = { discovery: "suggest", discovery_directories: ["https://dir.example.org"], discovery_probes: 5 };
   assert.equal(validateDiscoveryConfig(ok), "");
-  for (const bad of [{ discovery: "auto" }, { discovery_directories: [] }, { discovery_directories: ["http://x.org"] }, { discovery_probes: 0 }, { discovery_denylist: [""] }])
+  for (const bad of [{ discovery: "bogus" }, { discovery_directories: [] }, { discovery_directories: ["http://x.org"] }, { discovery_probes: 0 }, { discovery_denylist: [""] }])
     assert.notEqual(validateDiscoveryConfig({ ...ok, ...bad }), "");
   assert.equal(validateDiscoveryConfig({ discovery: "off", discovery_directories: "garbage" as unknown as string[] }), "");
   assert.throws(() => parse(JSON.stringify({ gateway_url: "https://g.example.org", gateway_id: "g", gateway_public_key_hex: "00".repeat(32), discovery: "auto" })), ConfigError);
@@ -76,4 +76,19 @@ test("discover ranks, filters and probes", async () => {
   r = await run({ ...cfg, discovery_allow_regions: ["us"] });
   assert.deepEqual(r.gateways, []);
   assert.deepEqual((await run({ ...cfg, discovery: "off" })).rejected, { discovery: "off" });
+});
+
+test("auto config rules and resolution", async () => {
+  const ok = { node_name: "n", discovery: "auto", discovery_directories: ["https://dir.example.org"] };
+  parse(JSON.stringify(ok));
+  for (const bad of [{ gateway_url: "https://g.example.org" }, { gateway_id: "g" }, { enroll_token_file: "t" }, { node_name: "" }])
+    assert.throws(() => parse(JSON.stringify({ ...ok, ...bad })), ConfigError);
+  const e = (id: string, ms: number, enr: string) => ({ gateway_id: id, api: "", attach: `https://${id}.example.org/`, enrollment: enr, region: "", terms_url: "", models: [], median_ms: ms, public_key: "", node_gateway_id: "gw-" + id, node_public_key: "ab".repeat(32) });
+  const cfg = { ...ok, discovery_denylist: [], discovery_allow_regions: [], discovery_require_terms: false, discovery_probes: 3 };
+  const r = await resolveAuto(cfg, Date.now, {}, async () => ({ gateways: [e("c", 5, "approval"), e("o1", 40, "open"), e("o2", 90, "open")], rejected: {} }));
+  assert.equal(r.pick.gateway_id, "o1");
+  assert.equal(r.cfg.gateway_url, "https://o1.example.org");
+  assert.equal(r.cfg.gateway_id, "gw-o1");
+  await assert.rejects(resolveAuto(cfg, Date.now, {}, async () => ({ gateways: [e("c", 5, "approval")], rejected: {} })));
+  await assert.rejects(resolveAuto({ ...cfg, discovery: "suggest" }));
 });

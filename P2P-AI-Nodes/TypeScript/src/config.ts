@@ -53,13 +53,22 @@ export function parse(text: string): Config {
     else cfg[k] = v;
   }
   cfg.gateway_public_key_hex = String(cfg.gateway_public_key_hex).toLowerCase();
-  for (const k of ["node_name", "gateway_url", "gateway_id"])
-    if (typeof cfg[k] !== "string" || !cfg[k]) throw new ConfigError(`${k} is required`);
-  if (!/^https?:\/\//.test(cfg.gateway_url)) throw new ConfigError("gateway_url must be http(s)");
+  const auto = cfg.discovery === "auto";
+  if (auto) {
+    // SECURITY: auto mode joins discovered open gateways tokenless; a fixed gateway or token must not be set, so no
+    // credential can reach a gateway the operator did not name (CWE-522).
+    if (typeof cfg.node_name !== "string" || !cfg.node_name) throw new ConfigError("node_name is required");
+    for (const k of ["gateway_url", "gateway_id", "gateway_public_key_hex", "enroll_token_file"])
+      if (cfg[k] !== "") throw new ConfigError(`${k} must be empty when discovery is auto`);
+  } else {
+    for (const k of ["node_name", "gateway_url", "gateway_id"])
+      if (typeof cfg[k] !== "string" || !cfg[k]) throw new ConfigError(`${k} is required`);
+    if (!/^https?:\/\//.test(cfg.gateway_url)) throw new ConfigError("gateway_url must be http(s)");
+  }
   if (typeof cfg.ollama_allow_remote !== "boolean") throw new ConfigError("ollama_allow_remote must be true or false");
   // SECURITY: NODE-SPEC 10.1 ollama_url policy; refuse metadata/remote endpoints at startup (CWE-918).
   try { checkUrl(cfg.ollama_url, cfg.ollama_allow_remote); } catch (e) { throw new ConfigError(e instanceof PolicyError ? e.message : "ollama_url invalid"); }
-  if (!/^[0-9a-f]{64}$/.test(cfg.gateway_public_key_hex)) throw new ConfigError("gateway_public_key_hex must be 64 hex chars");
+  if (!auto && !/^[0-9a-f]{64}$/.test(cfg.gateway_public_key_hex)) throw new ConfigError("gateway_public_key_hex must be 64 hex chars");
   if (!MODES.includes(cfg.mode)) throw new ConfigError("mode invalid");
   if (!(Number(cfg.max_loaded_models) >= 0)) throw new ConfigError("max_loaded_models must be >= 0");
   for (const k of ["max_context_tokens", "rate_limit_per_min", "max_concurrent_jobs", "compress_min_bytes", "max_decompressed_bytes", "max_prompt_bytes", "heartbeat_interval_s"])
@@ -81,7 +90,7 @@ export function parse(text: string): Config {
   if (typeof cfg.auto_load !== "boolean") throw new ConfigError("auto_load must be true or false");
   // SECURITY: strict type check so a string such as "true" cannot turn public-network serving on (CWE-20).
   if (typeof cfg.serve_public_network !== "boolean") throw new ConfigError("serve_public_network must be true or false");
-  const dErr = validateDiscoveryConfig(cfg); // SECURITY: strict discovery keys, "auto" refused until it exists (CWE-1188)
+  const dErr = validateDiscoveryConfig(cfg); // SECURITY: strict discovery keys, 
   if (dErr) throw new ConfigError(dErr);
   if (typeof cfg.enroll_token_file !== "string") throw new ConfigError("enroll_token_file must be a string");
   if (typeof cfg.platform_file !== "string") throw new ConfigError("platform_file must be a string");
