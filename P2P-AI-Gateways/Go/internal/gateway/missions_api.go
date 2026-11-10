@@ -95,7 +95,7 @@ func (m *mission) view() Map {
 		"max_hours": m.MaxHours, "interval_s": m.IntervalS, "tokens": m.Tokens, "failures": m.Failures, "proposals_created": m.Proposed,
 		"created_at": m.CreatedAt, "started_at": m.StartedAt, "updated_at": m.UpdatedAt, "next_at": m.NextAt,
 		"run_id": m.RunID, "waiting_approval": m.Waiting, "tool_calls": m.ToolCalls, "verifications": m.Verifies, "has_dossier": m.Dossier != nil,
-		"checks_passed": passedCount(m.Checks), "checks_total": len(m.Checks), "tasks_done": taskCount(m.Tasks, "done"), "tasks_total": len(m.Tasks)}
+		"checks_passed": passedCount(m.Checks), "tests_failed": failedTests(m.Checks), "checks_total": len(m.Checks), "tasks_done": taskCount(m.Tasks, "done"), "tasks_total": len(m.Tasks)}
 }
 
 // detail is view plus what an Autopilot mission shows on its own page: the acceptance checks, the
@@ -567,6 +567,17 @@ func taskCount(ts []missionTask, state string) int {
 	for _, t := range ts {
 		if t.State == state {
 			n++
+		}
+	}
+	return n
+}
+
+// failedTests sums the failing tests the last verification read from "tests" checks (0 when none was parsed).
+func failedTests(rs []checkResult) int {
+	n := 0
+	for _, r := range rs {
+		if r.Tests != nil {
+			n += r.Tests.Failed
 		}
 	}
 	return n

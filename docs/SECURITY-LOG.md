@@ -7,6 +7,15 @@
 - **Why it is secure now:** linear-time patterns and fixed limits (SI-10, SC-5); module names are cleaned and returned as untrusted project content (OWASP LLM01).
 - **Verification:** `TestFindDefsImports` (limits), `TestContextImports`; `go test ./... -race`.
 
+## 2026-11-10 — Gateway secrets can be read from files
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-526 (secrets in environment variables), ASVS V2.10.4. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/config.go` (`withSecretFiles`), `deploy/gateway/compose.yml` comments, `docs/configuration/gateway-compose.md`.
+- **What changed:** `GATEWAY_<NAME>_FILE` for the five secret settings. Closes the 2026-11-08 `TODO(security)`. The compose file still uses environment values by default; switching is an operator choice.
+- **Why it is secure now:** values can stay out of `docker inspect` and `/proc/<pid>/environ`. Both-set is refused, size is bounded (CWE-400), non-regular files are refused, errors never include content (CWE-209).
+- **Verification:** `go vet` and `go test ./internal/gateway` (config, schema and new secret-file tests) pass in the cloud. No new dependencies.
+
 ## 2026-11-10 — Soft tool budget and invalidated read cache for agent runs
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770, CWE-367 (stale cached read), OWASP LLM10. No CVE.
@@ -397,6 +406,7 @@
 - **Why it is secure now:** bounded work and fail-closed handling; output control characters removed (CWE-150).
 - **Accepted risks:** text can be garbled for PDFs with custom font encodings; reading order is file order. Outside review of the parsers stays open.
 - **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-09 — Context pool auto option: pool hits enter a run as untrusted tool output only
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-74 / OWASP LLM01 (prompt injection through project files), CWE-532. No CVE.
@@ -405,6 +415,7 @@
 - **What changed:** the hits are added as a tool call plus a size-capped, `untrusted` tool message, never a system message; the query is the user's message cut to 512 bytes; the role is re-checked; the event log keeps the count only; failures leave the run unchanged.
 - **Why it is secure now:** project text keeps the same untrusted marking as any tool result (OWASP LLM01), access follows the key's role (NIST AC-3), logs hold no content (AU-3).
 - **Verification:** `TestContextPoolAutoRunOption`, `TestContextPoolAutoRefusedWhenOff`.
+
 ## 2026-11-09 — Federation quota and key-rotation behaviour now tested end to end
 - **Type:** hardening (test coverage of security controls)
 - **CVE / CWE / advisory:** CWE-770 (allocation without limits, quota), CWE-345 (insufficient verification of data authenticity, command signatures). No CVE.
@@ -552,6 +563,7 @@
 - **Accepted risks:** kept files count toward the run key's quota next to the project's files; files outside the upload allow-list are not kept (the write still happens on the node copy); artifacts outlive the run record until their own retention.
 - **Dependencies & CVE status:** Go standard library only; no module added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
 - **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-09 — Go gateway: context pool summaries (ADR-020 slice 2a)
 - **Type:** hardening (a new capability built with its controls)
 - **CVE / CWE / advisory:** none fixed. Designed against OWASP LLM01 and LLM06 (injected text in files, excessive agency), CWE-639 (model allow-list), CWE-400 and CWE-770 (model-call cost), CWE-532.
@@ -1264,6 +1276,7 @@
 
   - The seeds reach the success path of every parser (coverage checked: `parseOpenAI` 89%, `parseOllama` 89%, `sign` 79%, `decodeSharedNode` 65%).
   - `govulncheck` was not run (no vulnerability database access from the sandbox). No module was added.
+
 ## 2026-11-08 — Fuzzing of the C++ runtime's decoders; GGUF tensor table over-allocation fixed
 - **Type:** patch (GGUF parser) and hardening (fuzz testing of every untrusted-input decoder; a Clang build fix)
 - **CVE / CWE / advisory:** CWE-789 (memory allocation with an excessive size value), CWE-770 (allocation without limits). The fuzz targets also check for CWE-125, CWE-787, CWE-190, CWE-409, CWE-347, CWE-117 and CWE-150. No CVE: this is project code.
@@ -1282,6 +1295,7 @@
   - The corpora libFuzzer built pass the GCC replay binaries.
   - A probe build confirmed that every `FUZZ_CHECK` line is reached by the seeds.
   - The sanitizer runtimes came from Ubuntu's `libclang-rt-18-dev` 1:18.1.3-1ubuntu1, a build-time tool that is never shipped. No live CVE lookup was possible from the development sandbox.
+
 ## 2026-11-08 — Two-container sharded inference test harness (test tooling)
 - **Type:** hardening (test tooling that exercises the security controls end to end) and accepted risk
 - **CVE / CWE / advisory:** CWE-494 (download of code or data without an integrity check), CWE-319 (cleartext transmission), CWE-732 (permissions on keys), CWE-798 (hard-coded credentials), CWE-78 (OS command injection), CWE-250 (unnecessary privileges), CWE-294 (replay). No CVE.

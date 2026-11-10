@@ -366,3 +366,38 @@ func TestSelectGatewayHysteresis(t *testing.T) {
 		}
 	}
 }
+
+func TestReselectAutoSwitchesOnlyWhenWorthIt(t *testing.T) {
+	open := func(g *testGW, id string) string {
+		return g.advert(t, func(m map[string]any) {
+			m["enrollment"] = "open"
+			m["node_gateway_id"] = id
+			m["node_public_key"] = strings.Repeat("ab", 32)
+		})
+	}
+	slow, fast := newTestGW(t, 1, 80*time.Millisecond), newTestGW(t, 2, 0)
+	dir := dirServer(t, open(slow, "slow-gw"), open(fast, "fast-gw"))
+	cfg := discCfg(dir.URL)
+	cfg.Discovery, cfg.DiscoveryProbes = "auto", 2
+	now := func() time.Time { return time.Unix(dNow, 0) }
+	cl := trustClient(dir, slow.srv, fast.srv)
+	// On the slow gateway, the clearly faster one wins.
+	got, pick, changed, err := ReselectAuto(t.Context(), cfg, slow.id, now, cl, true)
+	if err != nil || !changed || pick.GatewayID != fast.id || got.GatewayID != "fast-gw" {
+		t.Fatalf("expected a switch to the fast gateway: %v %v %+v", err, changed, pick)
+	}
+	// On the best gateway nothing changes and the config is returned untouched.
+	got, pick, changed, err = ReselectAuto(t.Context(), cfg, fast.id, now, cl, true)
+	if err != nil || changed || pick.GatewayID != fast.id || got.GatewayID != "" {
+		t.Fatalf("expected to stay: %v %v %+v", err, changed, got)
+	}
+	// The current gateway left the list: switch to whatever is best.
+	if _, pick, changed, err = ReselectAuto(t.Context(), cfg, "gone", now, cl, true); err != nil || !changed || pick.GatewayID != fast.id {
+		t.Fatalf("expected a switch when the current gateway is gone: %v %v", err, changed)
+	}
+	// Directory down: an error, so the caller keeps its gateway.
+	cfg.DiscoveryDirectories = []string{"https://127.0.0.1:1"}
+	if _, _, changed, err = ReselectAuto(t.Context(), cfg, fast.id, now, cl, true); err == nil || changed {
+		t.Fatal("a failed discovery must not switch")
+	}
+}
