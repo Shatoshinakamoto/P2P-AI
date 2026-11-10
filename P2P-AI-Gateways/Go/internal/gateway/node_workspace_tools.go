@@ -410,10 +410,13 @@ func (g *Gateway) execWorkspaceTool(c *toolCall, via string) (Map, *apiErr) {
 	ms := time.Since(start).Milliseconds()
 	switch {
 	case e != nil:
+		g.tstats.record(c.tool.Name, "refused", via, ms)
 		log.Printf("workspace tools: key %s ran %s on project %s%s: refused (%s) after %d ms", c.keyID, c.tool.Name, c.pr.ID, via, e.code, ms)
 	case res["is_error"] == true:
+		g.tstats.record(c.tool.Name, "tool_error", via, ms)
 		log.Printf("workspace tools: key %s ran %s on project %s%s: tool error in %d ms", c.keyID, c.tool.Name, c.pr.ID, via, ms)
 	default:
+		g.tstats.record(c.tool.Name, "ok", via, ms)
 		log.Printf("workspace tools: key %s ran %s on project %s%s: ok in %d ms", c.keyID, c.tool.Name, c.pr.ID, via, ms)
 	}
 	return res, e

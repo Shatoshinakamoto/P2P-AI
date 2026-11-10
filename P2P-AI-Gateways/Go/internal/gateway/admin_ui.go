@@ -254,6 +254,7 @@ var configSchema = []configSetting{
 	{"WORKSPACE_SYNC", "nodes", "bool", "false", nil, nil, nil, "Let project editors copy a workspace onto an attached node (files leave the gateway). Needs NODE_LISTEN."},
 	{"WORKSPACE_TOOLS", "nodes", "bool", "false", nil, nil, nil, "Let project members run workspace tools on a project's node copy (viewers read, editors write). Needs WORKSPACE_SYNC."},
 	{"AGENT_RUNS", "nodes", "bool", "false", nil, nil, nil, "Durable agent runs (/v1/agents/runs): a model works on a project for several steps. Tools in a run need WORKSPACE_TOOLS."},
+	{"ORCHESTRATION_TOOLS", "storage", "bool", "false", nil, nil, nil, "Experimental: offer the orchestration toolkit (the environments tool, which lists the OS environments, images, languages and toolkits the network offers) to agent runs and MCP sessions. Needs WORKSPACE_TOOLS."},
 	{"CONTEXT_POOL", "storage", "bool", "false", nil, nil, nil, "Per-project context pool (/v1/projects/{id}/context): search and outline over a project's text files, and the context-pool tools for runs and MCP. Derived data is stored under WORKSPACE_DIR/context-pool."},
 	{"CONTEXT_POOL_SUMMARY_MODEL", "storage", "string", "", nil, nil, nil, "Model that builds context pool summaries when a build request names none. Needs CONTEXT_POOL."},
 	{"CONTEXT_POOL_EMBED_MODEL", "storage", "string", "", nil, nil, nil, "Embedding model for context pool chunk vectors when a build asks for embeddings and names none. Needs CONTEXT_POOL."},

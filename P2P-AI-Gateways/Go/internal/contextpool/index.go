@@ -14,6 +14,7 @@ package contextpool
 
 import (
 	"math"
+	"sort"
 	"strings"
 )
 
@@ -40,6 +41,7 @@ type posting struct {
 // searches.
 type Index struct {
 	docs  []DocRef
+	defs  []FileDefs
 	post  map[string][]posting
 	total int
 	avg   float64
@@ -131,4 +133,81 @@ func (ix *Index) Search(query string, max int, prefix string) ([]Hit, []string) 
 	}
 	out := topHits(hits, max)
 	return out, terms
+}
+
+// FileDefs are the definitions found in one indexed file (line patterns, text.go).
+type FileDefs struct {
+	Path, SHA string
+	Defs      []Def
+}
+
+// AddDefs records the definitions of one file for symbol lookup.
+func (ix *Index) AddDefs(path, sha string, defs []Def) {
+	if len(defs) > 0 {
+		ix.defs = append(ix.defs, FileDefs{Path: path, SHA: sha, Defs: defs})
+	}
+}
+
+// Symbol is one definition found by Symbols.
+type Symbol struct {
+	Path, SHA, Kind, Name string
+	Line                  int
+}
+
+// Symbols finds definitions whose name equals (exact) or contains name, ignoring case, optionally
+// of one kind and only below a path prefix. Exact matches come first, then names that start
+// with the query, then the rest, each group by path and line. At most max are returned.
+func (ix *Index) Symbols(name, kind, prefix string, exact bool, max int) []Symbol {
+	q := strings.ToLower(name)
+	if q == "" || max < 1 {
+		return nil
+	}
+	type ranked struct {
+		s    Symbol
+		rank int
+	}
+	var all []ranked
+	for _, f := range ix.defs {
+		if prefix != "" && !MatchPrefix(f.Path, prefix) {
+			continue
+		}
+		for _, d := range f.Defs {
+			if kind != "" && d.Kind != kind {
+				continue
+			}
+			n := strings.ToLower(d.Name)
+			rank := 3
+			switch {
+			case n == q:
+				rank = 0
+			case exact:
+				continue
+			case strings.HasPrefix(n, q):
+				rank = 1
+			case strings.Contains(n, q):
+				rank = 2
+			default:
+				continue
+			}
+			all = append(all, ranked{Symbol{f.Path, f.SHA, d.Kind, d.Name, d.Line}, rank})
+		}
+	}
+	sort.Slice(all, func(i, j int) bool {
+		a, b := all[i], all[j]
+		if a.rank != b.rank {
+			return a.rank < b.rank
+		}
+		if a.s.Path != b.s.Path {
+			return a.s.Path < b.s.Path
+		}
+		return a.s.Line < b.s.Line
+	})
+	out := make([]Symbol, 0, min(max, len(all)))
+	for _, r := range all {
+		if len(out) >= max {
+			break
+		}
+		out = append(out, r.s)
+	}
+	return out
 }

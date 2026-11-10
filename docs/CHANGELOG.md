@@ -1,3 +1,11 @@
+## 2026-11-10 - Toolkit orchestration: environments, symbol lookup, tool statistics, OS tags (experimental)
+
+### Added
+- Gateway toolkit `orchestration` 0.1.0 with the read tool `environments`: the OS environments, images, languages and toolkits the network offers to the run, without node names; the run's system note points models to it ([features/toolkit-orchestration.md](features/toolkit-orchestration.md)).
+- `context_symbols` (context-pool 0.3.0): find definitions by name across the project.
+- `GET /v1/toolkits/stats` (admin): per-tool calls, errors, refusals, approvals and timings, plus the last 100 calls; one source for dashboards.
+- Registry key `os` (optional) and planned manifests `os-linux`, `os-windows`, `test-runner` ([files/mcp-toolkits.md](files/mcp-toolkits.md)).
+- Tests: `TestContextSymbolsAndToolStats`, `TestOrchestrationEnvironments`, `TestSymbolsRankingAndFilters`; the registry test validates `os`.
 ## 2026-11-10 - Design: experimental Autopilot and Auto Improve (ADR-022)
 
 ### Added

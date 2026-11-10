@@ -98,3 +98,32 @@ func TestVectorStoreAndHybridSearch(t *testing.T) {
 		t.Fatalf("damaged vectors: %v", err)
 	}
 }
+
+func TestSymbolsRankingAndFilters(t *testing.T) {
+	ix := NewIndex()
+	ix.AddDefs("b.go", "s1", []Def{{Line: 3, Kind: "func", Name: "SaveRecord"}, {Line: 9, Kind: "type", Name: "Save"}})
+	ix.AddDefs("a.go", "s2", []Def{{Line: 1, Kind: "func", Name: "autosave"}, {Line: 5, Kind: "func", Name: "save"}})
+	got := ix.Symbols("save", "", "", false, 10)
+	// Exact (case-insensitive) first by path, then prefix matches, then substring matches.
+	want := []string{"a.go:save", "b.go:Save", "b.go:SaveRecord", "a.go:autosave"}
+	if len(got) != len(want) {
+		t.Fatalf("got %v", got)
+	}
+	for i, s := range got {
+		if s.Path+":"+s.Name != want[i] {
+			t.Fatalf("order %d: %v", i, got)
+		}
+	}
+	if n := len(ix.Symbols("save", "", "", true, 10)); n != 2 {
+		t.Fatalf("exact: %d", n)
+	}
+	if n := len(ix.Symbols("save", "type", "", false, 10)); n != 1 {
+		t.Fatalf("kind: %d", n)
+	}
+	if n := len(ix.Symbols("save", "", "a.go", false, 10)); n != 2 {
+		t.Fatalf("prefix: %d", n)
+	}
+	if n := len(ix.Symbols("save", "", "", false, 1)); n != 1 || ix.Symbols("", "", "", false, 5) != nil {
+		t.Fatal("limit or empty query")
+	}
+}

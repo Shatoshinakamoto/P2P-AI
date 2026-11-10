@@ -227,6 +227,7 @@ services:
       # files. SECURITY: derived data is deleted with the project; viewers read, editors build
       # (NIST AC-3, SI-12; docs/features/context-pool.md).
       GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
+      GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}
       # Trust levels (docs/features/gateway-trust-levels.md): private > trusted > public.
       # GATEWAY_NODE_TRUST is the level a node that enrolls or attaches gets ("trusted" or
       # "public"; never "private", which only the gateway's own GATEWAY_OLLAMA_URL node has).

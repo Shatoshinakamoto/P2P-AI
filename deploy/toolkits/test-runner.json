@@ -1,0 +1,31 @@
+{
+  "registry_version": 1,
+  "name": "test-runner",
+  "version": "0.1.0",
+  "kind": "sandbox",
+  "status": "planned",
+  "description": "Structured test runs in the dev images: detect the project's test command, run it with a time limit, and return per-test results (pass, fail, skip, duration, failure message) as data instead of raw output. The structured result is what the autopilot thread reads.",
+  "tools": [
+    {
+      "name": "detect_tests",
+      "access": "read"
+    },
+    {
+      "name": "run_tests_structured",
+      "access": "exec"
+    }
+  ],
+  "os": [
+    "linux",
+    "windows"
+  ],
+  "images": [
+    "dev-core-debian12",
+    "dev-core-ubuntu2604",
+    "dev-core-ubi9"
+  ],
+  "docs": "docs/files/mcp-toolkits.md",
+  "owner": "thread: Prebundle dev MCP tools and context pooling",
+  "added": "2026-11-10",
+  "requested_by": "Pheonix, 2026-11-10 (OS-specific toolkits bundled with OS environment spaces)"
+}

@@ -29,14 +29,16 @@ package gateway
 
 import (
 	"errors"
+	"math"
 	"sort"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool"
 )
 
-const contextPoolToolkitVersion = "0.2.0"
+const contextPoolToolkitVersion = "0.3.0"
 
 func init() {
 	pathArg := func(desc string) Map { return Map{"type": "string", "description": desc} }
@@ -66,6 +68,18 @@ func init() {
 			Params: Map{"type": "object", "additionalProperties": false, "properties": Map{
 				"path": pathArg("File (workspace path); empty or missing for the project summary."),
 			}}},
+		{Name: "context_symbols",
+			Desc: "Find where functions, types, classes and other definitions are defined by name (case-insensitive; exact " +
+				"matches first). Returns path, line, kind and name of each definition; read the code with context_chunk or " +
+				"read_file. Definitions come from line patterns, so they are a guide, not a parser.",
+			PathArgs: []string{"path_prefix"}, RootOK: map[string]bool{"path_prefix": true},
+			Params: Map{"type": "object", "additionalProperties": false, "required": []string{"name"}, "properties": Map{
+				"name":        Map{"type": "string", "maxLength": 128, "description": "Name or part of a name."},
+				"kind":        Map{"type": "string", "maxLength": 32, "description": "Only this kind (for example func, class, type)."},
+				"exact":       Map{"type": "boolean", "description": "Only names equal to name (default false)."},
+				"path_prefix": pathArg("Only files below this folder (or this file)."),
+				"max_results": Map{"type": "integer", "minimum": 1, "maximum": poolMaxSymbols, "description": "Most results (default 20)."},
+			}}},
 		{Name: "context_chunk",
 			Desc: "Read the exact text of one chunk by its id from context_search (\"<sha256>:<n>\"). Fails with code changed " +
 				"when the file was edited since the index was built.",
@@ -80,6 +94,7 @@ func init() {
 		"context_outline": poolToolOutline,
 		"context_chunk":   poolToolChunk,
 		"context_summary": poolToolSummary,
+		"context_symbols": poolToolSymbols,
 	})
 	toolkitGates["context-pool"] = (*Gateway).contextPoolOn
 }
@@ -200,4 +215,65 @@ func poolToolChunk(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 		out["same_content_paths"] = paths[1:min(len(paths), 6)]
 	}
 	return out, false, nil
+}
+
+const poolMaxSymbols = 50
+
+// poolToolSymbols finds definitions by name in the indexed files.
+//
+// SECURITY: arguments are allow-listed by type and length (CWE-20); only definitions of files
+// whose digest still equals the project's current one are returned, so a changed file never
+// serves a stale line number as current (SI-12); the answer is data from project files and is
+// marked untrusted by the caller (OWASP LLM01).
+func poolToolSymbols(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
+	if g.pool == nil {
+		return nil, false, errPoolOff()
+	}
+	name, isStr := c.args["name"].(string)
+	if !isStr || strings.TrimSpace(name) == "" || len(name) > 128 || !utf8.ValidString(name) {
+		return poolToolErr("invalid_argument", "name must be a non-empty string of at most 128 bytes")
+	}
+	kind := ""
+	if v, present := c.args["kind"]; present && v != nil {
+		k, isStr := v.(string)
+		if !isStr || len(k) > 32 || !utf8.ValidString(k) {
+			return poolToolErr("invalid_argument", "kind must be a string of at most 32 bytes")
+		}
+		kind = k
+	}
+	exact := false
+	if v, present := c.args["exact"]; present && v != nil {
+		b, isBool := v.(bool)
+		if !isBool {
+			return poolToolErr("invalid_argument", "exact must be true or false")
+		}
+		exact = b
+	}
+	prefix, _ := c.args["path_prefix"].(string)
+	max := 20
+	if v, present := c.args["max_results"]; present && v != nil {
+		f, isNum := v.(float64)
+		if !isNum || f < 1 || f > poolMaxSymbols || f != math.Trunc(f) {
+			return poolToolErr("invalid_argument", "max_results must be a whole number from 1 to 50")
+		}
+		max = int(f)
+	}
+	cached, e := g.pool.index(c.pr.ID)
+	if e != nil {
+		return poolFail(e)
+	}
+	// Ask for more than max: entries of changed files are dropped below.
+	found := cached.ix.Symbols(name, kind, prefix, exact, max*2+10)
+	out := make([]Map, 0, min(max, len(found)))
+	for _, s := range found {
+		if len(out) >= max {
+			break
+		}
+		if entry := c.pr.Files[s.Path]; entry == nil || entry.SHA256 != s.SHA {
+			continue
+		}
+		out = append(out, Map{"path": s.Path, "line": s.Line, "kind": s.Kind, "name": s.Name})
+	}
+	return Map{"object": "context.symbols", "project_id": c.pr.ID, "index_version": cached.ixf.ProjectVersion,
+		"project_version": c.pr.Version, "stale": cached.ixf.ProjectVersion != c.pr.Version, "symbols": out, "untrusted": true}, false, nil
 }

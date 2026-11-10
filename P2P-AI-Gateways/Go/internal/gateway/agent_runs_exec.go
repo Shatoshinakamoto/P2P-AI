@@ -90,6 +90,11 @@ const agentSystemNote = "You can use tools to work with the files of the user's 
 const agentWriteNote = " Calls that change files wait for the user's approval; the user may reject them, " +
 	"and then the result is an error: do not repeat a rejected call."
 
+// agentEnvironmentsNote is added when a run has the environments tool: the model learns that the
+// network may bundle several operating-system environments and where to look (orchestration_tools.go).
+const agentEnvironmentsNote = " The network can offer more than one operating-system environment, each with its own toolkits " +
+	"and languages; call the environments tool to see them before choosing where work should run."
+
 // agentInput is what the executor needs and the store never sees: the conversation.
 type agentInput struct {
 	messages []Map
@@ -136,6 +141,12 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 		for _, t := range in.tools {
 			if t.Write {
 				note += agentWriteNote
+				break
+			}
+		}
+		for _, t := range in.tools {
+			if t.Name == "environments" {
+				note += agentEnvironmentsNote
 				break
 			}
 		}
@@ -490,9 +501,12 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 		}
 		switch g.awaitApproval(ctx, run, step, n, t, args) {
 		case approvalApproved:
+			g.tstats.approval(t.Name, "approved")
 		case approvalRejected:
+			g.tstats.approval(t.Name, "rejected")
 			return refuse("approval_rejected", "the user rejected this call")
 		case approvalExpired:
+			g.tstats.approval(t.Name, "expired")
 			return refuse("approval_timeout", "no decision was made in time, so the call did not run")
 		default: // the run was cancelled, hit its deadline or the gateway is stopping
 			return "", nil

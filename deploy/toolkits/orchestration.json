@@ -1,0 +1,19 @@
+{
+  "registry_version": 1,
+  "name": "orchestration",
+  "version": "0.1.0",
+  "kind": "gateway",
+  "status": "available",
+  "description": "Helps a model plan its tool use: `environments` lists the operating-system environments the network can run work in right now (OS, image, bundled toolkits and languages, node count), so a model knows what exists when a dev image bundles more than one OS environment.",
+  "tools": [
+    {
+      "name": "environments",
+      "access": "read"
+    }
+  ],
+  "images": [],
+  "docs": "docs/features/toolkit-orchestration.md",
+  "owner": "thread: Prebundle dev MCP tools and context pooling",
+  "added": "2026-11-10",
+  "requested_by": "Pheonix, 2026-11-10 (tools that help orchestrate tool calls; models aware of OS environments)"
+}

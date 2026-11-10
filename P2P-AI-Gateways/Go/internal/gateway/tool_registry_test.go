@@ -42,6 +42,7 @@ type registryManifest struct {
 		Access string `json:"access"`
 	} `json:"tools"`
 	Images      []string `json:"images"`
+	OS          []string `json:"os"`
 	Docs        string   `json:"docs"`
 	Owner       string   `json:"owner"`
 	Added       string   `json:"added"`
@@ -99,6 +100,13 @@ func loadRegistry(t *testing.T) map[string]registryManifest {
 			bad("a host toolkit needs server.manifest_sha256 (64 hex)")
 		case m.Images == nil:
 			bad("images must be a list (empty for gateway toolkits)")
+		case len(m.OS) > 8:
+			bad("os lists at most 8 environments")
+		}
+		for _, o := range m.OS {
+			if !registryOSValues[o] {
+				bad("os value " + safeField(o) + " is not one of linux, windows, darwin, freebsd, debian, ubuntu, rhel, alpine")
+			}
 		}
 		seen := map[string]bool{}
 		for _, tool := range m.Tools {
@@ -120,6 +128,11 @@ func loadRegistry(t *testing.T) map[string]registryManifest {
 	}
 	return out
 }
+
+// registryOSValues are the values the optional "os" field of a manifest may list: the toolkit is
+// meant for sandbox environments of these operating systems (absent = any).
+var registryOSValues = map[string]bool{"linux": true, "windows": true, "darwin": true, "freebsd": true,
+	"debian": true, "ubuntu": true, "rhel": true, "alpine": true}
 
 // TestToolkitRegistryMatchesTable: every toolkit in the gateway's table has a manifest with the
 // same kind, version and tool access classes; every manifest marked available is in the table;

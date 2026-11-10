@@ -1,0 +1,46 @@
+{
+  "registry_version": 1,
+  "name": "os-linux",
+  "version": "0.1.0",
+  "kind": "sandbox",
+  "status": "planned",
+  "description": "Read-only operating-system tools for Linux sandbox environments (Debian, Ubuntu, UBI): os_info, packages_list, services_status, journal_tail, disk_usage, processes. Lets a model inspect the environment it works in without a shell.",
+  "tools": [
+    {
+      "name": "os_info",
+      "access": "read"
+    },
+    {
+      "name": "packages_list",
+      "access": "read"
+    },
+    {
+      "name": "services_status",
+      "access": "read"
+    },
+    {
+      "name": "journal_tail",
+      "access": "read"
+    },
+    {
+      "name": "disk_usage",
+      "access": "read"
+    },
+    {
+      "name": "processes",
+      "access": "read"
+    }
+  ],
+  "os": [
+    "linux"
+  ],
+  "images": [
+    "dev-core-debian12",
+    "dev-core-ubuntu2604",
+    "dev-core-ubi9"
+  ],
+  "docs": "docs/files/mcp-toolkits.md",
+  "owner": "thread: Prebundle dev MCP tools and context pooling",
+  "added": "2026-11-10",
+  "requested_by": "Pheonix, 2026-11-10 (OS-specific toolkits bundled with OS environment spaces)"
+}
