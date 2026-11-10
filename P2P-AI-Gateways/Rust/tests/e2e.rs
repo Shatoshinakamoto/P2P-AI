@@ -1640,3 +1640,14 @@ async fn admin_audit_and_usage_history() {
     assert_eq!(gw.req("GET", "/v1/admin/usage/history?hours=0", Some(ADMIN), None).await.status(), 400);
     assert_eq!(gw.req("GET", "/v1/admin/audit", Some(&user), None).await.status(), 403);
 }
+
+#[tokio::test]
+async fn admin_source_allow_list() {
+    for (list, status) in [(vec!["203.0.113.0/24".to_string()], 403), (vec!["127.0.0.0/8".to_string(), "::1".to_string()], 200)] {
+        let mut cfg = base_cfg();
+        cfg.admin_allow_cidrs = list;
+        let gw = start_gw(cfg).await;
+        assert_eq!(gw.req("GET", "/v1/admin/keys", Some(ADMIN), None).await.status(), status);
+        assert_eq!(gw.req("GET", "/health", None, None).await.status(), 200);
+    }
+}

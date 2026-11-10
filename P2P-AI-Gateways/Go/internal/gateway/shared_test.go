@@ -541,6 +541,9 @@ func TestSharedAdminHistory(t *testing.T) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
+	if !strings.Contains(text, `"replica":"`) {
+		t.Fatalf("events carry no replica id: %s", text)
+	}
 	if !strings.Contains(text, `"path":"/v1/admin/rebalance"`) || !strings.Contains(text, `"kind":"denied"`) || !strings.Contains(text, `"replica_only":false`) {
 		t.Fatalf("B's trail lacks A's change or B's denial: %s", text)
 	}

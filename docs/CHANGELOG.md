@@ -1,3 +1,9 @@
+## 2026-11-10 - Admin allow-list and history file for the Python, Rust and TypeScript gateways; replica column
+
+### Added
+- `GATEWAY_ADMIN_ALLOW_CIDRS`, `GATEWAY_ADMIN_HISTORY_FILE`, `GATEWAY_ADMIN_HISTORY_DAYS` in Python, Rust and TypeScript, with the Go gateway's rules. Tests in all three.
+- Go Activity tab: Replica column with Redis shared state.
+
 ## 2026-11-10 - Admin audit trail and usage history shared through Redis
 
 ### Added

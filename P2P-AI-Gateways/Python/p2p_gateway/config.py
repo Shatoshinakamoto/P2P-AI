@@ -121,6 +121,11 @@ class Config:
     allow_private_nodes: bool = True
     model_vram_gb: Dict[str, float] = field(default_factory=dict)
     state_file: str = ""
+    # GATEWAY_ADMIN_ALLOW_CIDRS: only these client addresses may use admin API paths (admin_observe.py).
+    admin_allow_cidrs: List[str] = field(default_factory=list)
+    # GATEWAY_ADMIN_HISTORY_FILE keeps the admin usage history and audit trail across restarts; _DAYS is the audit retention.
+    admin_history_file: str = ""
+    admin_history_days: int = 30
     tls_cert: str = ""
     tls_key: str = ""
     allow_insecure_http: bool = False
@@ -174,6 +179,9 @@ class Config:
                 allow_private_nodes=_b(g("ALLOW_PRIVATE_NODES"), True),
                 model_vram_gb={k: float(v) for k, v in json.loads(g("MODEL_VRAM_GB") or "{}").items()},
                 state_file=g("STATE_FILE"),
+                admin_allow_cidrs=[x.strip() for x in g("ADMIN_ALLOW_CIDRS").split(",") if x.strip()],
+                admin_history_file=g("ADMIN_HISTORY_FILE"),
+                admin_history_days=int(g("ADMIN_HISTORY_DAYS", "30")),
                 tls_cert=g("TLS_CERT"),
                 tls_key=g("TLS_KEY"),
                 allow_insecure_http=_b(g("ALLOW_INSECURE_HTTP"), False),
@@ -198,6 +206,10 @@ class Config:
         return c
 
     def validate(self) -> None:
+        from .admin_observe import parse_admin_allow
+        parse_admin_allow(self.admin_allow_cidrs)  # raises ConfigError on a bad entry
+        if not 1 <= self.admin_history_days <= 90:
+            raise ConfigError("GATEWAY_ADMIN_HISTORY_DAYS must be 1..90")
         if self.log_format not in ("text", "json"):
             raise ConfigError("GATEWAY_LOG_FORMAT must be text or json")
         # SECURITY: refuse to start with a missing/weak admin secret (CWE-798, ASVS V2.10)

@@ -592,5 +592,54 @@ class MetricsE2E(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn(leak, out)
 
 
+class AdminObserveExtras(unittest.IsolatedAsyncioTestCase):
+    """Admin source allow-list and persistence of the audit trail and usage history (same rules as the Go gateway)."""
+
+    async def test_source_allow_list(self):
+        from p2p_gateway.admin_observe import admin_source_allowed, parse_admin_allow
+        for bad in (["nonsense"], ["10.0.0.0/33"], ["fe80::1%eth0"], ["10.0.0.%d" % i for i in range(33)]):
+            with self.assertRaises(ConfigError):
+                parse_admin_allow(bad)
+        nets = parse_admin_allow(["203.0.113.0/24", "2001:db8::1", "::ffff:10.1.2.3"])
+        self.assertTrue(admin_source_allowed(nets, "203.0.113.9"))
+        self.assertTrue(admin_source_allowed(nets, "2001:db8::1"))
+        self.assertFalse(admin_source_allowed(nets, "198.51.100.1"))
+        self.assertFalse(admin_source_allowed(nets, "garbage"))
+        self.assertTrue(admin_source_allowed([], "anything"))
+        for allowed, status in ((["203.0.113.0/24"], 403), (["127.0.0.0/8"], 200)):
+            app, _ = make_app(Config(admin_key=ADMIN, enroll_token=ENROLL, signing_key=SIGN, rebalance_interval_sec=3600,
+                                     ip_rate_rps=1000, ip_rate_burst=1000, admin_allow_cidrs=allowed))
+            c = TestClient(TestServer(app))
+            await c.start_server()
+            try:
+                self.assertEqual((await c.get("/v1/admin/keys", headers={"Authorization": "Bearer " + ADMIN})).status, status)
+                self.assertEqual((await c.get("/health")).status, 200)
+            finally:
+                await c.close()
+
+    def test_history_persists(self):
+        import os, tempfile, time
+        from p2p_gateway.admin_observe import AuditLog, UsageHistory, load_history, save_history
+        path = os.path.join(tempfile.mkdtemp(), "history.json")
+        a, u = AuditLog(), UsageHistory()
+        a.record("POST", "/v1/admin/rebalance", "127.0.0.1", "admin-root", 200)
+        a.record("GET", "/v1/admin/keys", "127.0.0.1", "", 401)
+        a._changes.append({"at": int(time.time()) - 10 * 86400, "kind": "change", "method": "POST", "path": "/v1/admin/old",
+                           "key_id": "", "ip": "", "status": 200})
+        u.add("k1", 42)
+        save_history(path, a, u, 7)
+        self.assertEqual(os.stat(path).st_mode & 0o077, 0)  # owner-only
+        a2, u2 = AuditLog(), UsageHistory()
+        load_history(path, a2, u2, 7)
+        kinds = sorted(e["kind"] for e in a2.view())
+        self.assertEqual(kinds, ["change", "denied"])  # the event past the retention is gone
+        self.assertEqual(u2.view(2)["top_keys"][0]["tokens"], 42)
+        with open(path, "w") as f:
+            f.write("{not json")
+        a3, u3 = AuditLog(), UsageHistory()
+        load_history(path, a3, u3, 7)  # a damaged file never raises
+        self.assertEqual(a3.view(), [])
+
+
 if __name__ == "__main__":
     unittest.main()

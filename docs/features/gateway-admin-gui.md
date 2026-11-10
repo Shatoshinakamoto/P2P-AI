@@ -174,3 +174,9 @@ With `GATEWAY_REDIS_URL` the Go gateway keeps the audit trail and the usage hist
 - **Fallback:** if Redis cannot answer, the page shows this replica's local view (`replica_only: true`) and one log line a minute says so. The local rings and `GATEWAY_ADMIN_HISTORY_FILE` keep working next to Redis.
 - Everything read back is decoded strictly, size-capped and clipped; unknown event kinds are dropped.
 - Test: `TestSharedAdminHistory`. The Python, Rust and TypeScript gateways have no shared state, so nothing changes there.
+
+## 16. Allow-list and persistence in Python, Rust and TypeScript; replica column (2026-11-10)
+
+- **`GATEWAY_ADMIN_ALLOW_CIDRS`** and **`GATEWAY_ADMIN_HISTORY_FILE` / `GATEWAY_ADMIN_HISTORY_DAYS`** now exist in all four gateways with the same meaning (sections 11 and 12): up to 32 CIDR blocks or addresses; the TCP peer address decides; an owner-only history file written atomically, read with an 8 MiB cap, events past the retention dropped, a damaged file ignored. In these three gateways the file holds the audit trail and usage history of that process.
+- **Still Go only:** federation events in the trail, the Redis-shared history, the `replica` field. The Go Activity tab shows a Replica column whenever events carry the gateway id (Redis shared state).
+- Tests: Python `AdminObserveExtras`, TypeScript "admin source allow-list" and "admin history persists across restarts", Rust `admin_source_allow_list` and the `admin_observe` unit tests.
