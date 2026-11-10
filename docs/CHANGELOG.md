@@ -9,9 +9,57 @@
 ### Verification
 - `setup.sh` option checks, `docker compose config` with all overrides, `compose-hardening-check.py` 140/0, `check-dockerfile-pins.py` 0 violations, shellcheck clean, and `peer-node-tls-test.sh --no-build --multi-os` ALL PASS with stand-in runner and mock images (cloud container). `setup.ps1` multi-OS was not run (no PowerShell there); the real dev-core images still need the PC Docker pass.
 
+## 2026-11-10 - Admin GUI catch-up: Scheduler, Discovery and Tools tabs, release info
+
+### Added
+- Admin page tabs: Scheduler (node state and trust controls, placement explain, model catalog), Discovery (advertisement and directory status), Tools (tool-call counters). Overview shows node trust and state plus `gateway.build` (Go version, VCS revision) from `/v1/status`. Approving a node can set its trust level.
+- Wizard groups: scheduler, trust, agents, experimental (display only).
+- Tests: `TestAdminPageCatchUp`, `TestReadBuildInfo`.
+
+### Changed
+- `GET /v1/toolkits/stats` is covered by the deny-by-default admin guard.
+
+## 2026-11-10 - Task markers in the context pool: context_tasks (context-pool 0.5.0, ADR-019 T7)
+
+### Added
+- New read-only tool `context_tasks`: lists TODO, FIXME, HACK and XXX markers found in comments of indexed files (path, line, text up to 120 bytes), optionally below a folder, at most 50 per file. This is the read-only task view chosen over a writable board (gateway tools stay read-only). Tests: `TestContextTasks`, `TestFindDefsImports`.
+
+### Changed
+- `context_outline` hides import and marker entries; `context_symbols` cleans names.
+
+## 2026-11-10 - Run inputs from a project's files (platform roadmap phase 3 follow-up)
+
+### Added
+- `POST /v1/runs` (Go gateway): `inputs` entries may be `{project_id, path}` (optional `name`) next to `{name, file_id}`. The caller needs at least the viewer role in the project; a project the caller cannot read, an unknown project and an unknown path are the same 404. The record id comes from the project's current manifest and the size and SHA-256 from the stored record. The grant covers the project's records only (owner `project:<id>`), so the peer cannot read the caller's own uploads or any unlisted id. One run takes all inputs from the caller's own files or all from one project (a mix or two projects is 400). The answer adds `project_id` and `path` to each input.
+- Tests: `TestParseRunRequestProjectInputs` (valid forms, 11 malformed entries, mixing, two projects, repeated names) and `TestRunsInputsFromProject` (owner and viewer run, signed ref, the node downloads the project file with the grant and gets 403 for the owner's own upload and any other id, a renamed input, outsider, unknown project and path and a project record id given as the caller's own file are 404, a refused request never reaches the node, a mixed request is 400).
+
+### Changed
+- `runInput` has `projectID` and `path`; `runRequest` has `inputOwner`, `inputProject` and `inputPaths`; the grant owner is `rr.inputOwner`.
+- Docs: [features/sandbox-runner.md](features/sandbox-runner.md) ("Files of a project"), [MASTER-TODO.md](MASTER-TODO.md).
+
+### Verification
+- Cloud Linux container, 2026-11-10: `gofmt -l` clean, `go vet`, `go test -race ./internal/gateway` pass. Mutations: the grant owner set back to the caller's key and mixing allowed each fail the tests; the viewer-role check is defense in depth (the store already refuses non-members), so it has no separate test.
+
+## 2026-11-10 - Import lookups in the context pool (context-pool 0.4.0, ADR-019 T6)
+
+### Added
+- New tool `context_imports` (read): the imports of one indexed file with line numbers. Who imports a module: `context_symbols` with `kind: "import"` and the module name. Imports are found by single-line patterns for Go (single and block form), Python, JS/TS (import, require), Rust (`use`), Java/Kotlin/Scala/C# and C/C++ (`#include`); they are kept apart from the 200-definition limit (at most 100 per file, `MaxImportsPerFile`).
+- Tests: `TestFindDefsImports`, `TestContextImports`.
+
+### Changed
+- `context_outline` lists definitions only (imports are not shown there).
+- Files already indexed show imports after they change or after a fresh index store; stored metadata of unchanged files is reused as it was.
+
+## 2026-11-10 - Gateway secrets as files (`GATEWAY_<NAME>_FILE`)
+
+### Added
+- Go gateway: `GATEWAY_ADMIN_KEY_FILE`, `GATEWAY_ENROLL_TOKEN_FILE`, `GATEWAY_SIGNING_KEY_FILE`, `GATEWAY_METRICS_TOKEN_FILE` and `GATEWAY_REDIS_URL_FILE`, so Compose or Kubernetes secrets can replace environment values. Both forms set is an error; the file is a regular file, at most 4 KiB, not empty. Test: `TestSecretFilesSupplyAndReject`.
+
 ## 2026-11-10 - Per-run tool budget and read cache for agent runs (ADR-019 T5)
 
 ### Added
+- Decentralized TypeScript gateway: context-pool compatible project routes (`GET .../context`, `POST .../context/build`, `chunk_id`, `snippet_line`, `max_results`, `path_prefix`, plus `POST .../context/chunk`).
+- Go node `discovery: auto` re-selects the gateway while running (every 15 min, hysteresis 20 ms and 25 %), stopping cleanly before it switches (`ReselectAuto`). Python, TypeScript and Rust nodes: same (`reselect_auto`, `reselectAuto`).
 - `max_tool_calls` (1 to 64) on agent runs and in the chat `p2p` object: a soft budget of calls that reach a tool. Past it, a call gets the tool error `tool_budget_exhausted` and never reaches a node, so the model can answer with what it has (the hard cap `tool_call_limit` is unchanged). The run shows `max_tool_calls`.
 - A per-run read cache: an identical call (same tool, same arguments) of a read-only host or gateway tool is answered from the run's memory, with `cached: true` on its events, and does not count against the budget. Any write, exec or sandbox call empties the cache first. Errors are never cached.
 - Test: `TestAgentRunCacheAndBudget`.
@@ -29,6 +77,21 @@
 ### Changed
 - `TestDiscoveryPublishesAndHandlesHostileDirectories` looked for a bare `n1` in the signed advertisement, which a base64 signature contains in about 1 run in 60; it now looks for the quoted name.
 - Agent-run tool calls now carry the run's key (`toolCall.key`), which the sandbox runner needs to check `GATEWAY_EXEC`. The planned `test-runner` manifest is dropped: its job is done inside `run_tests`.
+
+## 2026-11-10 - Prometheus metrics for missions
+
+### Added
+- `/metrics` (Go gateway): missions by kind and state, cycles, tokens, tool calls, proposals by state and the kill-switch flag, plus a `missions` route class. Fixed label sets only, no ids. See [features/gateway-metrics.md](features/gateway-metrics.md).
+
+## 2026-11-10 - Accepted Auto Improve ideas steer Autopilot
+
+### Changed
+- Autopilot's planning prompt includes the titles of up to 10 proposals the project's owner or an editor accepted in Auto Improve (cleaned text, marked as data).
+
+## 2026-11-10 - Autopilot scores test runs
+
+### Changed
+- Autopilot reads the parsed test result of `run_tests` (counts and failing test names): the planner sees which tests fail, partial progress no longer counts toward `stalled`, the mission view has `tests_failed` and the web page shows test counts per check.
 
 ## 2026-11-10 - Real end-to-end run for Autopilot and Auto Improve
 
@@ -72,6 +135,7 @@
 - `GET /v1/toolkits/stats` (admin): per-tool calls, errors, refusals, approvals and timings, plus the last 100 calls; one source for dashboards.
 - Registry key `os` (optional) and planned manifests `os-linux`, `os-windows`, `test-runner` ([files/mcp-toolkits.md](files/mcp-toolkits.md)).
 - Tests: `TestContextSymbolsAndToolStats`, `TestOrchestrationEnvironments`, `TestSymbolsRankingAndFilters`; the registry test validates `os`.
+
 ## 2026-11-10 - Design: experimental Autopilot and Auto Improve (ADR-022)
 
 ### Added
@@ -308,11 +372,13 @@
 
 ### Verification
 - Toolkit `node --test test/*.test.mjs` 46 pass; Go node and gateway `go vet` and `go test` pass. Cloud only; no Windows-specific code.
+
 ## 2026-11-09 - Context pool: run option `context: {"pool": "auto"}` (slice 3)
 
 ### Added
 - Agent run request field `context: {"pool": "auto"}`: before step 1 the gateway searches the project's context pool with the last user message and adds the hits as a `context_search` tool call and its untrusted result. New event `context.injected` (hit count only). Pool off gives 503, other values 400; no index or no hit adds nothing ([features/context-pool.md](features/context-pool.md), [features/agent-runs.md](features/agent-runs.md)).
 - `TestContextPoolAutoRunOption`, `TestContextPoolAutoRefusedWhenOff`.
+
 ## 2026-11-09 - Federation: end-to-end tests for quota exhaustion and hub key rotation (platform roadmap phase 7)
 
 ### Added
@@ -393,6 +459,7 @@
 
 ### Fixed
 - `deploy/mock_ollama.py` gets `pull_events`, `pull_delay` and `pull_size` (compose keeps the one-shot pull), so it matches the node suite mock again after the disk quota (#105). `scripts/test_mock_ollama.py` passes 9/9.
+
 ## 2026-11-09 - Federation v1 design (platform roadmap phase 7)
 
 ### Added
@@ -493,6 +560,7 @@
 - Go gateway: `go vet` (Linux and Windows) and `go test ./...` pass; the agent run and MCP tests also pass with `-race`.
 - Mutation check of the artifact code: 29 mutants (the content comparison field by field, the cap before and after storing, replacement, deletion of a file that is not recorded, saving the record, the skip codes, provenance, listing access, the option, the events); the first pass left 4 alive (the cap in `addArtifact`, its off-by-one, a stored file left when the record is full, the record not saved), tests were added for them, and all 29 are killed.
 - Cloud Docker check on `docker-compose.yml` with the Go gateway and Go node built from this branch and the scripted mock model: 22 checks passed. A run with `read_file` and `write_file` wrote four files through four approvals (text, base64, a rewrite of the first path, a `.sh`): the listing holds the two kept paths with run id, peer id, model, the real toolkit's SHA-256 and sizes and the right media types; the downloads return the same bytes; `GET /v1/jobs/{run}/files` lists the same two; `tool.completed` carries three `artifact_id`s and `type_not_allowed` for the `.sh`; no `content_mismatch` against the real Go node; `artifact.created` three times with `replaced` on the rewrite and no paths; the replaced first version is gone (404); `GET …/tools` shows each call's outcome; a viewer gets 404 and an admin 403 on the run's files, and a viewer cannot download them; `POST /v1/exports` packs the two files with `SHA256SUMS`; the node copy holds the rewritten text and the `.sh`; a run with `keep_artifacts: false` keeps nothing. No file text or workspace path in the gateway or node logs; the smoke passed 31/31..
+
 ## 2026-11-09 - Context pool summaries (ADR-020 slice 2a)
 
 ### Added

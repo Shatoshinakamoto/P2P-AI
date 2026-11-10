@@ -338,7 +338,7 @@ func TestContextPoolToolRoute(t *testing.T) {
 	// SECURITY: an outsider gets the project 404; the registry and the project tool list show the toolkit.
 	eq(t, call(outsider, "context_search", Map{"query": "x"}).status, 404, "outsider")
 	tk := toolkitEntry(t, mustStatus(t, ae.call("GET", "/v1/toolkits", viewer, nil), 200, "toolkits"), "context-pool")
-	if tk["kind"] != toolKindGateway || tk["version"] != contextPoolToolkitVersion || len(tk["tools"].([]any)) != 5 {
+	if tk["kind"] != toolKindGateway || tk["version"] != contextPoolToolkitVersion || len(tk["tools"].([]any)) != 7 {
 		t.Fatalf("toolkit entry: %v", tk)
 	}
 	for _, x := range tk["tools"].([]any) {
@@ -413,7 +413,7 @@ func TestContextPoolRunsAndMCP(t *testing.T) {
 	cl := newMCP(t, ae, viewer, pid, "")
 	cl.initialize("2025-06-18")
 	listed := "," + strings.Join(toolNames(t, cl.request("tools/list", nil)), ",") + ","
-	for _, n := range []string{"context_search", "context_outline", "context_chunk", "context_summary", "context_symbols"} {
+	for _, n := range []string{"context_search", "context_outline", "context_chunk", "context_summary", "context_symbols", "context_imports", "context_tasks"} {
 		if !strings.Contains(listed, ","+n+",") {
 			t.Errorf("%s not listed in MCP: %s", n, listed)
 		}

@@ -61,6 +61,19 @@ test("create, files, memory and search work for the owner; everyone else is refu
     assert.equal(s1.hits[0].path, "src/auth.ts"); assert.equal(s1.hits[0].untrusted, true); assert.equal(s1.retrieval, "lexical");
     assert.ok((await e.call("POST", `${base}/context/search`, alice.key, { query: "postgres audit" })).json.hits[0].path.startsWith("memory/note-"));
     assert.deepEqual((await e.call("POST", `${base}/context/search`, alice.key, { query: "zzzzqq" })).json.hits, []);
+    // Go-pool compatible shapes: chunk ids, snippet_line, max_results, path_prefix, state, build and the exact chunk text
+    const h0 = s1.hits[0];
+    assert.match(h0.chunk_id, /^[0-9a-f]{64}:\d+$/); assert.equal(h0.snippet_line, h0.start_line); assert.equal(s1.stale, false);
+    const ch = (await e.call("POST", `${base}/context/chunk`, alice.key, { chunk_id: h0.chunk_id, path: "src/auth.ts" })).json;
+    assert.equal(ch.path, "src/auth.ts"); assert.ok(ch.text.includes("Bearer") || ch.text.toLowerCase().includes("bearer")); assert.equal(ch.untrusted, true);
+    assert.equal((await e.call("POST", `${base}/context/chunk`, alice.key, { chunk_id: "../etc/passwd" })).status, 400);
+    assert.equal((await e.call("POST", `${base}/context/chunk`, alice.key, { chunk_id: "a".repeat(64) + ":0" })).status, 404);
+    const pre = (await e.call("POST", `${base}/context/search`, alice.key, { query: "gateway backups bearer", max_results: 5, path_prefix: "docs" })).json.hits;
+    assert.ok(pre.length >= 1 && pre.every((x: any) => x.path.startsWith("docs/")));
+    assert.deepEqual((await e.call("POST", `${base}/context/search`, alice.key, { query: "bearer", path_prefix: "sr" })).json.hits, [], "a prefix is a folder or file, not a string prefix");
+    const st = (await e.call("GET", `${base}/context`, alice.key)).json;
+    assert.equal(st.enabled, true); assert.equal(st.retrieval, "lexical"); assert.equal(st.index.stale, false); assert.ok(st.index.chunks >= 2);
+    assert.equal((await e.call("POST", `${base}/context/build`, alice.key, {})).status, 202);
     // roles: viewer reads and searches but cannot write; editor writes but cannot delete the project or manage members
     assert.equal((await e.call("POST", `${base}/members`, alice.key, { key_id: bob.id, role: "viewer" })).status, 200);
     assert.equal((await e.call("POST", `${base}/members`, alice.key, { key_id: carol.id, role: "editor" })).status, 200);

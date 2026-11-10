@@ -447,19 +447,21 @@ class AutoError(Exception):
     pass
 
 
-def resolve_auto(cfg, now=time.time, allow_private=False, ctx=None):
-    """Turns discovery="auto" into a connectable config: keeps only verified gateways whose enrollment is "open" (the only
-    mode that takes a node without a token), picks the lowest measured latency and fills gateway_url, gateway_id and
-    gateway_public_key_hex from that advert. Returns (new cfg, chosen entry). The node never gets a token for a discovered
-    gateway, so it joins at the public trust level only.
-    SECURITY: only entries that passed every advert and probe check qualify (CWE-345); the attach URL is https by the advert
-    rules (CWE-319); nothing is chosen when no gateway qualifies (fail closed)."""
+def reselect_auto(cfg, current_id="", now=time.time, allow_private=False, ctx=None):
+    """resolve_auto for a node that already joined the gateway with advert id current_id ("" = none yet). Returns
+    (cfg, entry, changed). changed is True only when the best open gateway beats the current one by the hysteresis rule (at
+    least 20 ms and 25 % faster) or the current one left the verified open list; otherwise the entry is the current gateway
+    and cfg is returned unchanged, so a node does not flap. Raises AutoError when discovery finds nothing (a directory is
+    down): the caller keeps its gateway. Same SECURITY properties as resolve_auto."""
     if cfg.get("discovery") != "auto":
         raise AutoError("discovery is not auto")
     ranked, _ = discover(cfg, now, allow_private, ctx)
-    pick = select_gateway("", [e for e in ranked if e["enrollment"] == "open"])
+    open_list = [e for e in ranked if e["enrollment"] == "open"]
+    pick = select_gateway(current_id, open_list)
     if pick is None:
         raise AutoError("no open gateway found")
+    if current_id and pick["gateway_id"] == current_id:
+        return cfg, pick, False
     gid, key = pick.get("node_gateway_id"), pick.get("node_public_key")
     if not isinstance(gid, str) or not re.fullmatch(r"[A-Za-z0-9._-]{1,64}", gid) or not isinstance(key, str) or not re.fullmatch(r"[0-9a-f]{64}", key):
         raise AutoError("advertised gateway identity is malformed")
@@ -467,4 +469,15 @@ def resolve_auto(cfg, now=time.time, allow_private=False, ctx=None):
     out["gateway_url"] = pick["attach"].rstrip("/")
     out["gateway_id"] = gid
     out["gateway_public_key_hex"] = key
+    return out, pick, True
+
+
+def resolve_auto(cfg, now=time.time, allow_private=False, ctx=None):
+    """Turns discovery="auto" into a connectable config: keeps only verified gateways whose enrollment is "open" (the only
+    mode that takes a node without a token), picks the lowest measured latency and fills gateway_url, gateway_id and
+    gateway_public_key_hex from that advert. Returns (new cfg, chosen entry). The node never gets a token for a discovered
+    gateway, so it joins at the public trust level only.
+    SECURITY: only entries that passed every advert and probe check qualify (CWE-345); the attach URL is https by the advert
+    rules (CWE-319); nothing is chosen when no gateway qualifies (fail closed)."""
+    out, pick, _ = reselect_auto(cfg, "", now, allow_private, ctx)
     return out, pick

@@ -168,10 +168,23 @@ export function selectGateway(currentId: string, ranked: DiscoveryEntry[]): Disc
  */
 export async function resolveAuto<C extends DiscoveryConfig>(cfg: C, now: () => number = Date.now, o: GetOptions = {},
   disc: typeof discover = discover): Promise<{ cfg: C & { gateway_url: string; gateway_id: string; gateway_public_key_hex: string }; pick: DiscoveryEntry }> {
+  const r = await reselectAuto(cfg, "", now, o, disc);
+  return { cfg: r.cfg, pick: r.pick };
+}
+
+/**
+ * resolveAuto for a node already joined to the gateway with advert id `currentId` ("" = none yet). `changed` is true only when
+ * the best open gateway beats the current one by the hysteresis rule (at least 20 ms and 25 % faster) or the current one left
+ * the verified open list; otherwise `pick` is the current gateway and `cfg` is the config passed in. Throws when discovery
+ * finds nothing (a directory is down): the caller keeps its gateway.
+ */
+export async function reselectAuto<C extends DiscoveryConfig>(cfg: C, currentId: string, now: () => number = Date.now, o: GetOptions = {},
+  disc: typeof discover = discover): Promise<{ cfg: C & { gateway_url: string; gateway_id: string; gateway_public_key_hex: string }; pick: DiscoveryEntry; changed: boolean }> {
   if (cfg.discovery !== "auto") throw new Error("discovery is not auto");
   const { gateways } = await disc(cfg, now, o);
-  const pick = selectGateway("", gateways.filter((e) => e.enrollment === "open"));
+  const pick = selectGateway(currentId, gateways.filter((e) => e.enrollment === "open"));
   if (!pick) throw new Error("no open gateway found");
+  if (currentId && pick.gateway_id === currentId) return { cfg: cfg as never, pick, changed: false };
   if (!/^[A-Za-z0-9._-]{1,64}$/.test(pick.node_gateway_id) || !/^[0-9a-f]{64}$/.test(pick.node_public_key)) throw new Error("advertised gateway identity is malformed");
-  return { cfg: { ...cfg, gateway_url: pick.attach.replace(/\/+$/, ""), gateway_id: pick.node_gateway_id, gateway_public_key_hex: pick.node_public_key }, pick };
+  return { cfg: { ...cfg, gateway_url: pick.attach.replace(/\/+$/, ""), gateway_id: pick.node_gateway_id, gateway_public_key_hex: pick.node_public_key }, pick, changed: true };
 }

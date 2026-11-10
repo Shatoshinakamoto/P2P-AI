@@ -54,7 +54,11 @@ const (
 	maxTokens        = 40000
 	// MaxDefsPerFile bounds the definitions listed for one file.
 	MaxDefsPerFile = 200
-	maxDefLine     = 300
+	// MaxImportsPerFile bounds the imports listed for one file (kind "import", slice T6).
+	MaxImportsPerFile = 100
+	// MaxTodosPerFile bounds the task markers (TODO, FIXME, HACK, XXX) listed for one file (kind "todo").
+	MaxTodosPerFile = 50
+	maxDefLine      = 300
 )
 
 // Errors of chunking.
@@ -294,6 +298,24 @@ var (
 	}
 )
 
+// importPats find the module a line imports (kind "import"); group 1 is the module. They are
+// line patterns, so they miss multi-line forms.
+var (
+	importJS     = []*regexp.Regexp{regexp.MustCompile(`^\s{0,2}import\b.*?\bfrom\s+['"]([^'"]{1,200})['"]`), regexp.MustCompile(`^\s{0,2}import\s+['"]([^'"]{1,200})['"]`), regexp.MustCompile(`\brequire\(\s*['"]([^'"]{1,200})['"]\s*\)`)}
+	importPy     = []*regexp.Regexp{regexp.MustCompile(`^\s{0,4}from\s+([\w.]{1,200})\s+import\b`), regexp.MustCompile(`^\s{0,4}import\s+([\w.]{1,200})`)}
+	importRs     = []*regexp.Regexp{regexp.MustCompile(`^\s{0,4}(?:pub(?:\([^)]*\))?\s+)?use\s+([\w:]{1,200})`)}
+	importJava   = []*regexp.Regexp{regexp.MustCompile(`^import\s+(?:static\s+)?([\w.]{1,200})`), regexp.MustCompile(`^using\s+(?:static\s+)?([\w.]{1,200})\s*;`)}
+	importC      = []*regexp.Regexp{regexp.MustCompile(`^\s*#\s*include\s+[<"]([^>"]{1,200})[>"]`)}
+	todoRe       = regexp.MustCompile(`(?:^|\s)(?://|#|--|/\*|\*|<!--)\s*(TODO|FIXME|HACK|XXX)\b[:\s]*(.{0,120})`)
+	importGo1    = regexp.MustCompile(`^import\s+(?:[\w.]+\s+)?"([^"]{1,200})"`)
+	importGoIn   = regexp.MustCompile(`^\s+(?:[\w.]+\s+)?"([^"]{1,200})"`)
+	importsByExt = map[string][]*regexp.Regexp{
+		".js": importJS, ".jsx": importJS, ".mjs": importJS, ".cjs": importJS, ".ts": importJS, ".tsx": importJS,
+		".py": importPy, ".rs": importRs, ".java": importJava, ".kt": importJava, ".scala": importJava, ".cs": importJava,
+		".c": importC, ".h": importC, ".cc": importC, ".cpp": importC, ".hpp": importC,
+	}
+)
+
 // Ext returns the lower-case extension of the last path segment, with its dot ("" if none).
 func Ext(path string) string {
 	base := path[strings.LastIndexByte(path, '/')+1:]
@@ -307,26 +329,69 @@ func Ext(path string) string {
 // patterns for the file's language, at most MaxDefsPerFile. Patterns are RE2 (linear time) and
 // lines over maxDefLine bytes are skipped. It is an outline aid, not a parser.
 func FindDefs(path string, data []byte) []Def {
-	pats := defsByExt[Ext(path)]
+	ext := Ext(path)
+	pats, imps := defsByExt[ext], importsByExt[ext]
+	isGo := ext == ".go"
 	if pats == nil {
 		return nil
 	}
 	var defs []Def
-	line := 0
-	for i := 0; i < len(data) && len(defs) < MaxDefsPerFile; {
+	line, nDefs, nImps, nTodos, inGoBlock := 0, 0, 0, 0, false
+	for i := 0; i < len(data) && (nDefs < MaxDefsPerFile || nImps < MaxImportsPerFile || nTodos < MaxTodosPerFile); {
 		end := len(data)
 		if j := bytes.IndexByte(data[i:], '\n'); j >= 0 {
 			end = i + j
 		}
 		line++
 		if l := bytes.TrimRight(data[i:end], "\r"); len(l) <= maxDefLine {
+			// Imports (slice T6): kept apart from the definitions' limit.
+			if nImps < MaxImportsPerFile {
+				var mod []byte
+				switch {
+				case isGo && inGoBlock:
+					if bytes.HasPrefix(l, []byte(")")) {
+						inGoBlock = false
+					} else if m := importGoIn.FindSubmatch(l); m != nil {
+						mod = m[1]
+					}
+				case isGo:
+					if bytes.HasPrefix(l, []byte("import (")) || bytes.Equal(bytes.TrimSpace(l), []byte("import(")) {
+						inGoBlock = true
+					} else if m := importGo1.FindSubmatch(l); m != nil {
+						mod = m[1]
+					}
+				default:
+					for _, re := range imps {
+						if m := re.FindSubmatch(l); m != nil {
+							mod = m[1]
+							break
+						}
+					}
+				}
+				if mod != nil {
+					defs = append(defs, Def{Line: line, Kind: "import", Name: string(mod)})
+					nImps++
+				}
+			}
+			// Task markers in comments (slice T7), also bounded on their own.
+			if nTodos < MaxTodosPerFile {
+				if m := todoRe.FindSubmatch(l); m != nil {
+					text := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(string(m[2])), "*/"))
+					defs = append(defs, Def{Line: line, Kind: "todo", Name: strings.TrimSpace(string(m[1]) + ": " + text)})
+					nTodos++
+				}
+			}
 			for _, p := range pats {
+				if nDefs >= MaxDefsPerFile {
+					break
+				}
 				if m := p.re.FindSubmatch(l); m != nil {
 					kind := p.fixed
 					if p.kind > 0 {
 						kind = string(m[p.kind])
 					}
 					defs = append(defs, Def{Line: line, Kind: kind, Name: string(m[p.name])})
+					nDefs++
 					break
 				}
 			}

@@ -48,44 +48,105 @@ func run() int {
 		fmt.Println(string(b))
 		return 0
 	}
-	if cfg.Discovery == "auto" {
-		// Opt-in auto mode: choose the lowest-latency open gateway from verified adverts, retrying with a growing pause
-		// until one qualifies. Chosen once per start; a restart re-evaluates (docs/features/node-discovery.md).
-		wait := 5 * time.Second
-		for {
-			ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
-			c2, pick, rerr := node.ResolveAuto(ctx, cfg, time.Now, nil, false)
-			cancel()
-			if rerr == nil {
-				cfg = c2
-				fmt.Fprintf(os.Stderr, "discovery: joining gateway %s (%.0f ms, region %q) without a token; this node will be public trust there\n", pick.GatewayID, pick.MedianMS, pick.Region)
-				break
-			}
-			fmt.Fprintf(os.Stderr, "discovery: %v; retrying in %s\n", rerr, wait)
-			time.Sleep(wait)
-			if wait < 5*time.Minute {
-				wait *= 2
-			}
+	auto := cfg.Discovery == "auto"
+	base := cfg // the config as written (no gateway yet): every re-selection starts from it
+	currentID := ""
+	if auto {
+		var ok bool
+		if cfg, currentID, ok = pickGateway(base, nil); !ok {
+			return 1
 		}
 	}
-	n, err := node.NewNode(cfg)
-	if err != nil {
-		fmt.Fprintln(os.Stderr, "init error:", err)
-		return 2
-	}
-	// Stops the workspace toolkit (and removes its folder) on every way out, including
-	// --print-capabilities; Shutdown is idempotent.
-	defer n.Shutdown()
-	if *caps {
-		b, _ := json.MarshalIndent(n.Capabilities(), "", " ")
-		fmt.Println(string(b))
-		return 0
-	}
-	// NODE-SPEC 11: SIGINT and SIGTERM start a graceful shutdown. On Windows Go delivers Ctrl+C and Ctrl+Break as
-	// os.Interrupt, and closing the console, logoff and system shutdown as SIGTERM. Run returns after draining the
-	// jobs (at most ShutdownGraceS); os.Exit then ends any job still blocked in Ollama.
+	stop := make(chan struct{}) // closed by SIGINT/SIGTERM: the process is ending, not switching gateways
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
-	go func() { <-sig; n.Shutdown() }()
-	return n.Run(*once)
+	go func() { <-sig; close(stop) }()
+	for {
+		n, err := node.NewNode(cfg)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "init error:", err)
+			return 2
+		}
+		if *caps {
+			b, _ := json.MarshalIndent(n.Capabilities(), "", " ")
+			fmt.Println(string(b))
+			n.Shutdown()
+			return 0
+		}
+		switched := make(chan struct{})
+		runDone := make(chan struct{})
+		if auto && !*once {
+			// Re-check the discovery directories every reselectEvery; a clearly better open gateway (or the loss of the
+			// current one) drains this node gracefully and joins the better one. Same hysteresis as the first choice.
+			go func(cur string) {
+				t := time.NewTicker(reselectEvery)
+				defer t.Stop()
+				for {
+					select {
+					case <-runDone:
+						return
+					case <-stop:
+						return
+					case <-t.C:
+						ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+						_, pick, changed, rerr := node.ReselectAuto(ctx, base, cur, time.Now, nil, false)
+						cancel()
+						if rerr == nil && changed {
+							fmt.Fprintf(os.Stderr, "discovery: switching to gateway %s (%.0f ms)\n", pick.GatewayID, pick.MedianMS)
+							close(switched)
+							n.Shutdown()
+							return
+						}
+					}
+				}
+			}(currentID)
+		}
+		go func() {
+			select {
+			case <-stop:
+				n.Shutdown()
+			case <-runDone:
+			}
+		}()
+		code := n.Run(*once)
+		close(runDone)
+		n.Shutdown() // stops the workspace toolkit and removes its folder; idempotent
+		select {
+		case <-switched:
+			var ok bool // the watcher already applied the hysteresis rule
+			if cfg, currentID, ok = pickGateway(base, stop); !ok {
+				return 0
+			}
+			continue
+		default:
+			return code
+		}
+	}
+}
+
+// reselectEvery is how often an auto-mode node looks at the discovery directories again.
+const reselectEvery = 15 * time.Minute
+
+// pickGateway returns base with the best open gateway filled in, retrying with a growing pause until one qualifies, and that
+// gateway's advert id.
+func pickGateway(base node.Config, stop <-chan struct{}) (node.Config, string, bool) {
+	wait := 5 * time.Second
+	for {
+		ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		c2, pick, _, rerr := node.ReselectAuto(ctx, base, "", time.Now, nil, false)
+		cancel()
+		if rerr == nil {
+			fmt.Fprintf(os.Stderr, "discovery: joining gateway %s (%.0f ms, region %q) without a token; this node will be public trust there\n", pick.GatewayID, pick.MedianMS, pick.Region)
+			return c2, pick.GatewayID, true
+		}
+		fmt.Fprintf(os.Stderr, "discovery: %v; retrying in %s\n", rerr, wait)
+		select { // a SIGINT/SIGTERM during the pause ends the process
+		case <-stop:
+			return base, "", false
+		case <-time.After(wait):
+		}
+		if wait < 5*time.Minute {
+			wait *= 2
+		}
+	}
 }

@@ -7,6 +7,52 @@
 - **Why it is secure now:** the extra pairs `extend` the existing `p2p-node` and `sandbox` services, so they cannot drift from them: runner with no network, UID 10002, read-only root, no capabilities, memory/pids/CPU limits; node with no published port. Each pair has its own identity key and its own socket volume, so a runner is reachable only by its node and the gateway approves each OS separately. Nothing starts unless the operator lists the OS (`--sandbox` list; allow-listed, each OS once, `base` first only, 52-character name limit). More runners mean more attack surface and memory; documented.
 - **Verification:** `compose-hardening-check.py` 140 passed / 0 failed over all overrides; TLS test `--multi-os` ALL PASS (stand-in images): each runner has only loopback, three nodes with three peer ids.
 
+## 2026-11-10 — Admin GUI catch-up: tool stats under the deny-by-default guard, build info without paths
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-862, CWE-200, CWE-79. No CVE.
+- **Severity:** not scored.
+- **Affected:** `admin_ui.go` (`isAdminPath`, `readBuildInfo`), `server.go` (`Status`), `assets/admin.js`, `assets/admin.html`.
+- **What changed:** `/v1/toolkits/stats` is refused by `adminGuard` before routing. `/v1/status` shows release info, limited to Go version and VCS revision, time and modified flag. New tabs write values with textContent only and call admin-only routes with the in-memory key.
+- **Why it is secure now:** authorization is decided server side before routing (AC-3, ASVS V4); build flags and paths are left out (CWE-200); no HTML is parsed (CWE-79); the existing page tests forbid innerHTML, inline code and storage.
+- **Verification:** `go vet ./...`, `go test -race ./...`, `TestAdminGuardDenyByDefault`, `TestAdminPageCatchUp`, browser check against the built binary.
+
+## 2026-11-10 — Task markers extracted from comments with a bounded RE2 pattern
+- **Type:** hardening (new read-only capability with its limits)
+- **CVE / CWE / advisory:** CWE-1333, CWE-770, OWASP LLM01. No CVE.
+- **Severity:** not scored.
+- **Affected:** `internal/contextpool/text.go`, `index.go`, `store.go`, `internal/gateway/context_pool_tools.go`.
+- **What changed:** one linear pattern finds comment-leading markers, text cut at 120 bytes, 50 per file; `context_tasks` returns them through the same path, staleness and trust handling as `context_symbols`, with text cleaned by `poolClean`.
+- **Why it is secure now:** fixed limits (SC-5), no execution of project text, output marked untrusted.
+- **Verification:** `TestContextTasks`, `TestFindDefsImports`; `go test ./... -race`.
+
+## 2026-11-10 — Run inputs from a project's files: viewer role, project-only grant, one owner per run
+- **Type:** hardening (new capability on an opt-in route)
+- **CVE / CWE / advisory:** CWE-639 (authorization bypass through user-controlled key, prevented), CWE-204 (observable response discrepancy, prevented), CWE-345 (size and digest from the record, not the client). No CVE.
+- **Severity:** not scored. New code path, off unless `GATEWAY_EXEC` is on and workspaces are configured.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/runs.go`, `runs_test.go`.
+- **What changed:** `POST /v1/runs` accepts `{project_id, path}` inputs for a project the caller can read.
+- **Why it is secure now:** object-level authorization (OWASP API1, NIST AC-3): a project the caller cannot read is a 404 like an unknown one. The grant names the project's pseudo-owner and the listed record ids only, so the peer can read nothing of the caller's own files (NIST AC-6); one owner per run keeps one grant per run. Size and SHA-256 come from the gateway's record; the runner still checks every entry against the signed list.
+- **Accepted risks:** the run sees the project's version at request time only; a viewer can run code on files they may already read, within the usual `GATEWAY_EXEC` policy.
+- **Verification (2026-11-10, cloud Linux container):** Go gateway tests pass; mutations caught as listed in the changelog.
+
+## 2026-11-10 — Import extraction in the context pool: bounded linear patterns, read-only tool
+- **Type:** hardening (new read-only capability with its limits)
+- **CVE / CWE / advisory:** CWE-1333 (RE2 only), CWE-770. No CVE.
+- **Severity:** not scored.
+- **Affected:** `internal/contextpool/text.go`, `store.go`, `internal/gateway/context_pool_tools.go`.
+- **What changed:** import lines are recorded with RE2 patterns, each capture capped at 200 bytes, at most 100 per file, lines over the existing line-length limit skipped; the stored-meta check allows the extra entries. `context_imports` reads them through the same path checks and trust handling as the other pool tools.
+- **Why it is secure now:** linear-time patterns and fixed limits (SI-10, SC-5); module names are cleaned and returned as untrusted project content (OWASP LLM01).
+- **Verification:** `TestFindDefsImports` (limits), `TestContextImports`; `go test ./... -race`.
+
+## 2026-11-10 — Gateway secrets can be read from files
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-526 (secrets in environment variables), ASVS V2.10.4. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/config.go` (`withSecretFiles`), `deploy/gateway/compose.yml` comments, `docs/configuration/gateway-compose.md`.
+- **What changed:** `GATEWAY_<NAME>_FILE` for the five secret settings. Closes the 2026-11-08 `TODO(security)`. The compose file still uses environment values by default; switching is an operator choice.
+- **Why it is secure now:** values can stay out of `docker inspect` and `/proc/<pid>/environ`. Both-set is refused, size is bounded (CWE-400), non-regular files are refused, errors never include content (CWE-209).
+- **Verification:** `go vet` and `go test ./internal/gateway` (config, schema and new secret-file tests) pass in the cloud. No new dependencies.
+
 ## 2026-11-10 — Soft tool budget and invalidated read cache for agent runs
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770, CWE-367 (stale cached read), OWASP LLM10. No CVE.
@@ -397,6 +443,7 @@
 - **Why it is secure now:** bounded work and fail-closed handling; output control characters removed (CWE-150).
 - **Accepted risks:** text can be garbled for PDFs with custom font encodings; reading order is file order. Outside review of the parsers stays open.
 - **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-09 — Context pool auto option: pool hits enter a run as untrusted tool output only
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-74 / OWASP LLM01 (prompt injection through project files), CWE-532. No CVE.
@@ -405,6 +452,7 @@
 - **What changed:** the hits are added as a tool call plus a size-capped, `untrusted` tool message, never a system message; the query is the user's message cut to 512 bytes; the role is re-checked; the event log keeps the count only; failures leave the run unchanged.
 - **Why it is secure now:** project text keeps the same untrusted marking as any tool result (OWASP LLM01), access follows the key's role (NIST AC-3), logs hold no content (AU-3).
 - **Verification:** `TestContextPoolAutoRunOption`, `TestContextPoolAutoRefusedWhenOff`.
+
 ## 2026-11-09 — Federation quota and key-rotation behaviour now tested end to end
 - **Type:** hardening (test coverage of security controls)
 - **CVE / CWE / advisory:** CWE-770 (allocation without limits, quota), CWE-345 (insufficient verification of data authenticity, command signatures). No CVE.
@@ -552,6 +600,7 @@
 - **Accepted risks:** kept files count toward the run key's quota next to the project's files; files outside the upload allow-list are not kept (the write still happens on the node copy); artifacts outlive the run record until their own retention.
 - **Dependencies & CVE status:** Go standard library only; no module added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
 - **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-09 — Go gateway: context pool summaries (ADR-020 slice 2a)
 - **Type:** hardening (a new capability built with its controls)
 - **CVE / CWE / advisory:** none fixed. Designed against OWASP LLM01 and LLM06 (injected text in files, excessive agency), CWE-639 (model allow-list), CWE-400 and CWE-770 (model-call cost), CWE-532.
@@ -1264,6 +1313,7 @@
 
   - The seeds reach the success path of every parser (coverage checked: `parseOpenAI` 89%, `parseOllama` 89%, `sign` 79%, `decodeSharedNode` 65%).
   - `govulncheck` was not run (no vulnerability database access from the sandbox). No module was added.
+
 ## 2026-11-08 — Fuzzing of the C++ runtime's decoders; GGUF tensor table over-allocation fixed
 - **Type:** patch (GGUF parser) and hardening (fuzz testing of every untrusted-input decoder; a Clang build fix)
 - **CVE / CWE / advisory:** CWE-789 (memory allocation with an excessive size value), CWE-770 (allocation without limits). The fuzz targets also check for CWE-125, CWE-787, CWE-190, CWE-409, CWE-347, CWE-117 and CWE-150. No CVE: this is project code.
@@ -1282,6 +1332,7 @@
   - The corpora libFuzzer built pass the GCC replay binaries.
   - A probe build confirmed that every `FUZZ_CHECK` line is reached by the seeds.
   - The sanitizer runtimes came from Ubuntu's `libclang-rt-18-dev` 1:18.1.3-1ubuntu1, a build-time tool that is never shipped. No live CVE lookup was possible from the development sandbox.
+
 ## 2026-11-08 — Two-container sharded inference test harness (test tooling)
 - **Type:** hardening (test tooling that exercises the security controls end to end) and accepted risk
 - **CVE / CWE / advisory:** CWE-494 (download of code or data without an integrity check), CWE-319 (cleartext transmission), CWE-732 (permissions on keys), CWE-798 (hard-coded credentials), CWE-78 (OS command injection), CWE-250 (unnecessary privileges), CWE-294 (replay). No CVE.

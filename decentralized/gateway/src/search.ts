@@ -5,8 +5,9 @@
 // Security controls: hard caps on chunk count and size so one file cannot exhaust memory (CWE-400, CWE-770); text is
 //   only data here, never executed or interpreted; callers mark every hit untrusted (OWASP LLM01).
 
-export interface Chunk { path: string; startLine: number; endLine: number; text: string }
-export interface Hit { path: string; start_line: number; end_line: number; score: number; snippet: string; untrusted: true }
+export interface Chunk { path: string; startLine: number; endLine: number; text: string; id: string }
+/** chunk_id is `<file sha256>:<n>` (notes: `note-<id>:<n>`), the same shape as the Go pool's ids; snippet_line is the first line of the snippet. */
+export interface Hit { chunk_id: string; path: string; start_line: number; end_line: number; score: number; snippet: string; snippet_line: number; untrusted: true }
 
 export const CHUNK_BYTES = 4800;      // about 1,200 tokens, as in ADR-020
 export const MAX_CHUNKS_PER_FILE = 2000;
@@ -26,11 +27,11 @@ export function tokenize(s: string): string[] {
 function push(out: string[], t: string): void { t = t.toLowerCase(); if (t.length >= 2 && t.length <= 48) out.push(t); }
 
 /** Cuts text into line-aligned chunks of about CHUNK_BYTES; lines over 2 KiB are cut. Stops at MAX_CHUNKS_PER_FILE. */
-export function chunkText(path: string, text: string): Chunk[] {
+export function chunkText(path: string, text: string, idPrefix = ""): Chunk[] {
   const chunks: Chunk[] = [];
   const lines = text.split("\n");
   let cur: string[] = []; let bytes = 0; let start = 1;
-  const flush = (end: number) => { if (cur.length && chunks.length < MAX_CHUNKS_PER_FILE) chunks.push({ path, startLine: start, endLine: end, text: cur.join("\n") }); cur = []; bytes = 0; };
+  const flush = (end: number) => { if (cur.length && chunks.length < MAX_CHUNKS_PER_FILE) chunks.push({ path, startLine: start, endLine: end, text: cur.join("\n"), id: `${idPrefix}:${chunks.length}` }); cur = []; bytes = 0; };
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i].length > 2048 ? lines[i].slice(0, 2048) : lines[i];
     if (bytes + line.length + 1 > CHUNK_BYTES && cur.length) { flush(i); start = i + 1; }
@@ -54,10 +55,11 @@ export class Bm25Index {
     this.avg = chunks.length ? total / chunks.length : 0;
   }
   /** Top-k chunks (at most 3 per path), Okapi BM25 with k1 1.2 and b 0.75. Empty query or no overlap: no hits. */
-  search(query: string, k: number): Hit[] {
+  search(query: string, k: number, prefix = ""): Hit[] {
     const q = [...new Set(tokenize(query))]; const N = this.chunks.length; const scored: [number, number][] = [];
     if (!q.length || !N) return [];
     for (let i = 0; i < N; i++) {
+      if (prefix && !inPrefix(this.chunks[i].path, prefix)) continue; // path_prefix: a folder or one file
       let s = 0;
       for (const t of q) {
         const f = this.tf[i].get(t); if (!f) continue;
@@ -71,9 +73,12 @@ export class Bm25Index {
     for (const [s, i] of scored) {
       const c = this.chunks[i]; const n = perPath.get(c.path) ?? 0;
       if (n >= 3) continue; perPath.set(c.path, n + 1);
-      hits.push({ path: c.path, start_line: c.startLine, end_line: c.endLine, score: Math.round(s * 1000) / 1000, snippet: c.text.slice(0, SNIPPET_BYTES), untrusted: true });
+      hits.push({ chunk_id: c.id, path: c.path, start_line: c.startLine, end_line: c.endLine, score: Math.round(s * 1000) / 1000, snippet: c.text.slice(0, SNIPPET_BYTES), snippet_line: c.startLine, untrusted: true });
       if (hits.length >= k) break;
     }
     return hits;
   }
 }
+
+/** True when path is the prefix itself or lies under it as a folder ("src" matches "src/a.ts", not "src2/a.ts"). */
+export function inPrefix(path: string, prefix: string): boolean { const p = prefix.replace(/\/+$/, ""); return path === p || path.startsWith(p + "/"); }
