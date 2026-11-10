@@ -7,6 +7,7 @@
 import { validateEndpoint } from "p2p-decentralized-protocol";
 import { AllowList } from "./allow.js";
 import type { FederationConfig } from "./federation.js";
+import { defaultMissionConfig, type MissionConfig } from "./missions.js";
 
 export class DConfigError extends Error {}
 
@@ -33,10 +34,12 @@ export interface DecentralizedConfig {
   federation: FederationConfig | null;
   /** DGW_ADMIN_TOTP_FILE: TOTP secret file; when set every /v1/admin/ route also needs an admin session from POST /v1/admin/totp/login. */
   adminTotpFile: string;
+  /** DGW_AUTO_IMPROVE=on: experimental Auto Improve missions (needs DGW_PROJECTS_DIR). null = off. Caps: DGW_MISSION_*. */
+  missions: MissionConfig | null;
 }
 
 export const defaultDConfig = (): DecentralizedConfig => ({ advertise: false, directories: [], keyFile: "", publicUrl: "", attachUrl: "",
-  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], webDir: "", adminAllow: [], federation: null, adminTotpFile: "" });
+  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], webDir: "", adminAllow: [], federation: null, adminTotpFile: "", missions: null });
 
 /** Reads DGW_* from env. @throws DConfigError. `allowPrivate` is for tests only and never comes from the environment. */
 export function dConfigFromEnv(env: Record<string, string | undefined> = process.env, allowPrivate = false): DecentralizedConfig {
@@ -53,6 +56,7 @@ export function dConfigFromEnv(env: Record<string, string | undefined> = process
   for (const d of c.peerDirectories) if (validateEndpoint(d, allowPrivate) === null) throw new DConfigError("DGW_PEER_DIRECTORIES entries must be public https URLs");
   c.adminTotpFile = g("ADMIN_TOTP_FILE");
   c.federation = federationFromEnv(g, allowPrivate);
+  c.missions = missionsFromEnv(g, c.projectsDir);
   if (!c.advertise) return c;
   c.directories = g("DISCOVERY_DIRECTORIES").split(",").map((s) => s.trim()).filter(Boolean);
   if (c.directories.length < 1 || c.directories.length > 8) throw new DConfigError("DGW_DISCOVERY_DIRECTORIES must list 1-8 https URLs");
@@ -93,4 +97,20 @@ function federationFromEnv(g: (k: string) => string, allowPrivate: boolean): Fed
   const models = g("FEDERATION_MODELS").split(",").map((x) => x.trim()).filter(Boolean);
   if (models.length > 64) throw new DConfigError("DGW_FEDERATION_MODELS lists at most 64 models");
   return { hubUrl, tokenFile, keyFile, hubKeys, caFile: g("FEDERATION_CA_FILE"), minNodeTrust: minNodeTrust as FederationConfig["minNodeTrust"], maxConcurrent, monthlyTokens, models };
+}
+
+/** DGW_AUTO_IMPROVE (off by default) and the DGW_MISSION_* caps. Out-of-range values are errors, never "unlimited" (CWE-770, CWE-20). */
+function missionsFromEnv(g: (k: string) => string, projectsDir: string): MissionConfig | null {
+  const mode = (g("AUTO_IMPROVE") || "off").toLowerCase();
+  if (mode !== "off" && mode !== "on") throw new DConfigError("DGW_AUTO_IMPROVE must be off or on");
+  if (mode === "off") return null;
+  if (!projectsDir) throw new DConfigError("DGW_AUTO_IMPROVE needs DGW_PROJECTS_DIR");
+  const d = defaultMissionConfig();
+  const n = (k: string, def: number, lo: number, hi: number): number => {
+    const v = g(k) === "" ? def : Number(g(k));
+    if (!Number.isInteger(v) || v < lo || v > hi) throw new DConfigError(`DGW_${k} must be a whole number from ${lo} to ${hi}`);
+    return v;
+  };
+  return { maxActive: n("MISSION_MAX_ACTIVE", d.maxActive, 1, 32), maxPerKey: n("MISSION_MAX_PER_KEY", d.maxPerKey, 1, 8), maxCycles: n("MISSION_MAX_CYCLES", d.maxCycles, 1, 1000),
+    maxHours: n("MISSION_MAX_HOURS", d.maxHours, 1, 720), minCycleS: n("MISSION_MIN_CYCLE_S", d.minCycleS, 60, 86400), tokensPerDay: n("MISSION_TOKENS_PER_DAY", d.tokensPerDay, 1000, 1e9) };
 }

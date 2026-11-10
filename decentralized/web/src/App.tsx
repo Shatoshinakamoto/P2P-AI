@@ -9,12 +9,13 @@ import { Api, ApiError } from "./api";
 import { Chat } from "./pages/Chat";
 import { Projects } from "./pages/Projects";
 import { Admin } from "./pages/Admin";
+import { Experimental } from "./pages/Experimental";
 
 const KEY = "p2p.key";
 const read = (s: Storage): string => { try { return s.getItem(KEY) ?? ""; } catch { return ""; } };
 const write = (s: Storage, v: string): void => { try { v ? s.setItem(KEY, v) : s.removeItem(KEY); } catch { /* storage blocked: stay in memory */ } };
 
-type Tab = "chat" | "projects" | "admin";
+type Tab = "chat" | "projects" | "experimental" | "admin";
 
 export function App({ fetcher }: { fetcher?: typeof fetch }) {
   const [key, setKey] = useState<string>(() => read(sessionStorage) || read(localStorage));
@@ -31,11 +32,11 @@ export function App({ fetcher }: { fetcher?: typeof fetch }) {
   }, [api]);
 
   if (!api) return <SignIn error={err} onKey={(k, remember) => { write(sessionStorage, k); write(localStorage, remember ? k : ""); setErr(""); setKey(k); }} />;
-  const tabs: [Tab, string][] = [["chat", "Chat"], ["projects", "Projects"], ...(admin ? [["admin", "Admin"] as [Tab, string]] : [])];
+  const tabs: [Tab, string][] = [["chat", "Chat"], ["projects", "Projects"], ["experimental", "Experimental"], ...(admin ? [["admin", "Admin"] as [Tab, string]] : [])];
   return (
     <div className="app">
       <header className="top"><h1>P2P AI</h1><button className="link" onClick={() => { write(sessionStorage, ""); write(localStorage, ""); setKey(""); setAdmin(false); }}>Sign out</button></header>
-      <main>{tab === "chat" ? <Chat api={api} /> : tab === "projects" ? <Projects api={api} /> : <Admin api={api} />}</main>
+      <main>{tab === "chat" ? <Chat api={api} /> : tab === "projects" ? <Projects api={api} /> : tab === "experimental" ? <Experimental api={api} /> : <Admin api={api} />}</main>
       <nav className="tabs" aria-label="Sections">
         {tabs.map(([t, label]) => <button key={t} aria-current={tab === t ? "page" : undefined} onClick={() => setTab(t)}>{label}</button>)}
       </nav>

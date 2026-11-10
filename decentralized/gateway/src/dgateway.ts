@@ -23,6 +23,8 @@ import { AllowList } from "./allow.js";
 import { Decisions, recommend } from "./coordinator.js";
 import { projectContext } from "./project_routes.js";
 import { isProjectPath, projectRoute } from "./project_routes.js";
+import { MissionEngine } from "./missions.js";
+import { isMissionPath, isMissionAdminPath, missionRoute } from "./mission_routes.js";
 
 export class DecentralizedGateway extends Gateway {
   advertiser?: Advertiser;
@@ -32,8 +34,11 @@ export class DecentralizedGateway extends Gateway {
   private totpFails: AuthFailTracker;
   projects?: ProjectStore;
   peers?: PeerView;
+  /** Experimental Auto Improve missions (DGW_AUTO_IMPROVE); undefined when off. */
+  missions?: MissionEngine;
   web?: WebApp;
   private adminNet: AllowList;
+  private selfBase = "";
   decisions: Decisions;
   constructor(cfg: Config, public dcfg: DecentralizedConfig = defaultDConfig(), allowPrivate = false, private clock?: () => number) {
     super(cfg);
@@ -43,6 +48,8 @@ export class DecentralizedGateway extends Gateway {
     this.decisions = new Decisions(dcfg.projectsDir ? dcfg.projectsDir + "/recommendations.json" : "");
     if (dcfg.webDir) this.web = new WebApp(dcfg.webDir);
     if (dcfg.projectsDir) this.projects = new ProjectStore(dcfg.projectsDir);
+    // A damaged missions file stops start-up (fail closed).
+    if (dcfg.missions && this.projects) this.missions = new MissionEngine(this, this.projects, dcfg.projectsDir + "/missions.json", dcfg.missions, () => this.selfBase);
     if (dcfg.peerDirectories.length) this.peers = new PeerView(dcfg.peerDirectories, () => this.advertiser?.key.id ?? "", allowPrivate, 3, clock);
     if (dcfg.advertise) {
       // The HTTP-registration node port has no signed attach identity yet: the advert names this gateway's discovery id
@@ -56,7 +63,10 @@ export class DecentralizedGateway extends Gateway {
   override async listen(port?: number, host?: string): Promise<number> {
     // The member calls this gateway's own API on loopback over plain HTTP, so it cannot run with TLS_CERT (fail closed, CWE-636).
     if (this.dcfg.federation && this.cfg.tlsCert) throw new Error("DGW_FEDERATION cannot be combined with GATEWAY_TLS_CERT: terminate TLS in front of a loopback listener");
+    // Missions call this gateway on loopback over plain HTTP, so they cannot run with TLS_CERT (fail closed, CWE-636).
+    if (this.missions && this.cfg.tlsCert) throw new Error("DGW_AUTO_IMPROVE cannot be combined with GATEWAY_TLS_CERT: terminate TLS in front of a loopback listener");
     const p = await super.listen(port, host);
+    if (this.missions) { this.selfBase = `http://${this.cfg.listen.startsWith("[") ? "[::1]" : "127.0.0.1"}:${p}`; this.missions.start(); }
     this.advertiser?.start();
     this.peers?.start();
     if (this.dcfg.federation) {
@@ -67,6 +77,7 @@ export class DecentralizedGateway extends Gateway {
     return p;
   }
   override async close(): Promise<void> {
+    this.missions?.stop();
     this.advertiser?.stop();
     this.peers?.stop();
     this.federation?.stop();
@@ -77,7 +88,13 @@ export class DecentralizedGateway extends Gateway {
     const url = new URL(req.url ?? "/", "http://x");
     if (this.totp && url.pathname.startsWith("/v1/admin/") && !(await this.secondFactor(req, res, url))) return;
     if (this.web && (req.method === "GET" || req.method === "HEAD") && this.web.owns(url.pathname)) return this.web.serve(req, res, url.pathname);
-    if (isProjectPath(url.pathname)) return this.guarded(req, res, url, (c) => projectRoute(this, this.projects, c));
+    if (isMissionPath(url.pathname)) return this.guarded(req, res, url, (c) => { if (isMissionAdminPath(url.pathname)) this.operatorGate(c); return missionRoute(this, this.projects, this.missions, c); });
+    if (isProjectPath(url.pathname)) {
+      const del = this.missions && req.method === "DELETE" ? /^\/v1\/projects\/(prj-[0-9a-f]{16})$/.exec(url.pathname) : null;
+      await this.guarded(req, res, url, (c) => projectRoute(this, this.projects, c));
+      if (del && res.statusCode === 200) this.missions!.forgetProject(del[1]); // no mission outlives its project
+      return;
+    }
     if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview" || url.pathname === "/v1/admin/recommendations" || url.pathname === "/v1/admin/federation")) ||
         (req.method === "POST" && (url.pathname === "/v1/admin/overview/refresh" || url.pathname === "/v1/admin/federation/leave" || /^\/v1\/admin\/recommendations\/rec-[0-9a-f]{12}\/(approve|dismiss)$/.test(url.pathname)))) {
       return this.guarded(req, res, url, (c) => this.decentralizedRoute(c));
@@ -86,7 +103,7 @@ export class DecentralizedGateway extends Gateway {
     const revoke = this.projects && req.method === "DELETE" ? /^\/v1\/admin\/keys\/([^/]+)$/.exec(url.pathname) : null;
     await super.handle(req, res);
     // Right to erasure: when the operator deletes a key and the base gateway accepted it, the key's projects go too (NIST SI-12).
-    if (revoke && res.statusCode === 200) { try { this.projects!.purgeOwner(decodeURIComponent(revoke[1])); } catch { /* malformed id: nothing to purge */ } }
+    if (revoke && res.statusCode === 200) { try { const id = decodeURIComponent(revoke[1]); for (const pr of this.projects!.list(id, false)) if (pr.owner === id) this.missions?.forgetProject(String(pr.id)); this.projects!.purgeOwner(id); } catch { /* malformed id: nothing to purge */ } }
   }
 
   /**

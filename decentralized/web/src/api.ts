@@ -85,11 +85,29 @@ export class Api {
   addNote = (id: string, title: string, text: string) => this.json<Note>("POST", this.fp(id, "/memory"), { title: title || undefined, text });
   deleteNote = (id: string, noteId: string) => this.json("DELETE", this.fp(id, "/memory/" + encodeURIComponent(noteId)));
   search = (id: string, query: string) => this.json<{ hits: Hit[] }>("POST", this.fp(id, "/context/search"), { query }).then((r) => r.hits);
+  // Experimental features (ADR-022): Auto Improve toggles, missions, status log, stats and proposals.
+  expOverview = () => this.json<ExpOverview>("GET", "/v1/experimental");
+  expFlags = (id: string) => this.json<ExpFlags>("GET", this.fp(id, "/experimental"));
+  setExpFlags = (id: string, v: { auto_improve: boolean; resource_scope: "own" | "public" }) => this.json<ExpFlags>("PUT", this.fp(id, "/experimental"), v);
+  missions = () => this.json<{ data: Mission[] }>("GET", "/v1/missions").then((r) => r.data);
+  missionStats = () => this.json<MissionStats>("GET", "/v1/missions/stats");
+  startMission = (project_id: string, goal: string, model: string) => this.json<Mission>("POST", "/v1/missions", { project_id, kind: "improve", goal, model });
+  controlMission = (id: string, verb: "pause" | "resume" | "stop") => this.json<Mission>("POST", `/v1/missions/${encodeURIComponent(id)}/${verb}`, {});
+  missionEvents = (id: string) => this.json<{ data: MissionEvent[] }>("GET", `/v1/missions/${encodeURIComponent(id)}/events`).then((r) => r.data);
+  proposals = (id: string) => this.json<{ data: Proposal[] }>("GET", this.fp(id, "/proposals")).then((r) => r.data);
+  decideProposal = (id: string, pid: string, verb: "accept" | "dismiss" | "snooze") => this.json<Proposal>("POST", this.fp(id, `/proposals/${encodeURIComponent(pid)}/${verb}`), verb === "snooze" ? { days: 7 } : {});
   overview = () => this.json<Overview>("GET", "/v1/admin/overview");
   recommendations = () => this.json<{ data: Recommendation[]; note: string }>("GET", "/v1/admin/recommendations").then((r) => r.data);
   decide = (id: string, action: "approve" | "dismiss") => this.json<Recommendation>("POST", `/v1/admin/recommendations/${encodeURIComponent(id)}/${action}`);
   refreshOverview = () => this.json<Overview>("POST", "/v1/admin/overview/refresh");
 }
+
+export interface ExpOverview { auto_improve: { available: boolean }; autopilot: { available: boolean }; disabled?: boolean; tokens_today?: number; caps?: Record<string, number> }
+export interface ExpFlags { auto_improve: boolean; autopilot: boolean; resource_scope: "own" | "public" }
+export interface Mission { id: string; kind: string; project_id: string; state: string; reason: string; goal: string; cycle: number; max_cycles: number; tokens: number; proposals_created: number; resource_scope: string; model: string }
+export interface MissionEvent { seq: number; at: number; type: string; text?: string }
+export interface Proposal { id: string; title: string; kind: string; rationale: string; effort: string; steps: string[]; sources: string[]; state: string }
+export interface MissionStats { missions: Record<string, number>; cycles: number; tokens: number; tokens_today: number; tokens_per_day_cap: number; proposals: Record<string, number> }
 
 export interface Overview {
   gateway: { id: string | null; discovery: boolean; projects: boolean; uptime_s: number };
