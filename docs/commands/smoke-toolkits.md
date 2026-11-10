@@ -20,6 +20,7 @@
 | `SMOKE_SCOPE` | `public` | `own` needs a node the gateway trusts. |
 | `SMOKE_AUTO_APPROVE` | `0` | `1` approves without a person. **INSECURE - DEV ONLY**, throw-away stack. |
 | `SMOKE_RUN_TIMEOUT_S` | `600` | Wait limit for the agent run. |
+| `SMOKE_MODEL_WAIT_S` | `90` | How long to poll `GET /v1/models` for `SMOKE_MODEL` (the node reports its models some seconds after start-up). |
 
 The gateway needs `GATEWAY_CONTEXT_POOL=true`, `GATEWAY_WORKSPACE_TOOLS=true` with `GATEWAY_WORKSPACE_SYNC=true` (and the node listener), `GATEWAY_AGENT_RUNS=true` for the run, `GATEWAY_ORCHESTRATION_TOOLS=true` for `suggest_tools`. The compose file passes `GATEWAY_CONTEXT_POOL` and `GATEWAY_ORCHESTRATION_TOOLS` through (default false).
 
