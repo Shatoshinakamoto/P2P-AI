@@ -56,7 +56,9 @@ const (
 	MaxDefsPerFile = 200
 	// MaxImportsPerFile bounds the imports listed for one file (kind "import", slice T6).
 	MaxImportsPerFile = 100
-	maxDefLine        = 300
+	// MaxTodosPerFile bounds the task markers (TODO, FIXME, HACK, XXX) listed for one file (kind "todo").
+	MaxTodosPerFile = 50
+	maxDefLine      = 300
 )
 
 // Errors of chunking.
@@ -304,6 +306,7 @@ var (
 	importRs     = []*regexp.Regexp{regexp.MustCompile(`^\s{0,4}(?:pub(?:\([^)]*\))?\s+)?use\s+([\w:]{1,200})`)}
 	importJava   = []*regexp.Regexp{regexp.MustCompile(`^import\s+(?:static\s+)?([\w.]{1,200})`), regexp.MustCompile(`^using\s+(?:static\s+)?([\w.]{1,200})\s*;`)}
 	importC      = []*regexp.Regexp{regexp.MustCompile(`^\s*#\s*include\s+[<"]([^>"]{1,200})[>"]`)}
+	todoRe       = regexp.MustCompile(`(?:^|\s)(?://|#|--|/\*|\*|<!--)\s*(TODO|FIXME|HACK|XXX)\b[:\s]*(.{0,120})`)
 	importGo1    = regexp.MustCompile(`^import\s+(?:[\w.]+\s+)?"([^"]{1,200})"`)
 	importGoIn   = regexp.MustCompile(`^\s+(?:[\w.]+\s+)?"([^"]{1,200})"`)
 	importsByExt = map[string][]*regexp.Regexp{
@@ -333,8 +336,8 @@ func FindDefs(path string, data []byte) []Def {
 		return nil
 	}
 	var defs []Def
-	line, nDefs, nImps, inGoBlock := 0, 0, 0, false
-	for i := 0; i < len(data) && (nDefs < MaxDefsPerFile || nImps < MaxImportsPerFile); {
+	line, nDefs, nImps, nTodos, inGoBlock := 0, 0, 0, 0, false
+	for i := 0; i < len(data) && (nDefs < MaxDefsPerFile || nImps < MaxImportsPerFile || nTodos < MaxTodosPerFile); {
 		end := len(data)
 		if j := bytes.IndexByte(data[i:], '\n'); j >= 0 {
 			end = i + j
@@ -368,6 +371,14 @@ func FindDefs(path string, data []byte) []Def {
 				if mod != nil {
 					defs = append(defs, Def{Line: line, Kind: "import", Name: string(mod)})
 					nImps++
+				}
+			}
+			// Task markers in comments (slice T7), also bounded on their own.
+			if nTodos < MaxTodosPerFile {
+				if m := todoRe.FindSubmatch(l); m != nil {
+					text := strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(string(m[2])), "*/"))
+					defs = append(defs, Def{Line: line, Kind: "todo", Name: strings.TrimSpace(string(m[1]) + ": " + text)})
+					nTodos++
 				}
 			}
 			for _, p := range pats {
