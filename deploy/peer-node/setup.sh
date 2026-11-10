@@ -60,7 +60,7 @@ readonly token_re='^[!-~]+$'
 
 gateway_url="" gateway_id="" pubkey="" pubkey_file="" token_file="" token_stdin=0
 node_name="" models="llama3.2:1b" lang="go" ca_file="" pin="" gpus="" cpu_cores="" ram_gb=""
-image="" no_build=0 nvidia=0 amd=0 start=1 check_gateway=1 force=0 assume_yes=0 extra_compose=()
+image="" no_build=0 nvidia=0 amd=0 host_ollama=0 start=1 check_gateway=1 force=0 assume_yes=0 extra_compose=()
 sandbox="" sandbox_image="" preset="" extra_os=()
 
 usage() {
@@ -89,6 +89,7 @@ Optional:
   --gpus SPEC           GPUs to report: "none" or vendor:model:vram_gb[,...]
   --nvidia              Give Ollama the NVIDIA GPU (needs the NVIDIA Container Toolkit)
   --amd                 Give Ollama the AMD GPU through ROCm (Linux host only; not with --nvidia)
+  --host-ollama         Use the Ollama installed on this host (e.g. AMD GPU on Windows/macOS) through the allow-listing ollama-guard proxy
   --preset NAME         A bundle of options: minimal (node + Ollama), dev (+ sandbox on Debian 12),
                         dev-debian12, dev-ubi9, dev-ubuntu2604 (+ sandbox on that OS), dev-all (a node +
                         sandbox pair on each of the three OSes, one shared Ollama), gpu (+ NVIDIA).
@@ -143,6 +144,7 @@ while [ "$#" -gt 0 ]; do
         --gpus) need_arg "$@"; gpus="$2"; shift 2 ;;
         --nvidia) nvidia=1; shift ;;
         --amd) amd=1; shift ;;
+        --host-ollama) host_ollama=1; shift ;;
         --preset) need_arg "$@"; preset="$2"; shift 2 ;;
         --sandbox) need_arg "$@"; sandbox="$2"; shift 2 ;;
         --no-build) no_build=1; shift ;;
@@ -310,6 +312,7 @@ if [ "${#extra_os[@]}" -gt 0 ]; then
 fi
 # SECURITY: one GPU vendor per Ollama container; AMD passthrough needs a Linux host (device nodes).
 [ "$nvidia" -eq 1 ] && [ "$amd" -eq 1 ] && die 2 "--nvidia and --amd cannot be combined"
+[ "$host_ollama" -eq 1 ] && [ "$((nvidia + amd))" -ge 1 ] && die 2 "--host-ollama replaces the bundled Ollama: do not combine it with --nvidia or --amd (declare the GPU with --gpus)"
 render_gid="" video_gid=44
 if [ "$amd" -eq 1 ]; then
     [ "$(uname -s)" = "Linux" ] || die 2 "--amd needs a Linux host: Docker Desktop cannot pass an AMD GPU into a container"
@@ -320,8 +323,8 @@ if [ "$amd" -eq 1 ]; then
     match "$render_gid" '^[0-9]{1,10}$' || die 2 "--amd: cannot read the host render group id (getent group render)"
     match "$video_gid" '^[0-9]{1,10}$' || die 2 "--amd: bad video group id"
 fi
-if [ "$((nvidia + amd))" -ge 1 ] && [ -z "$gpus" ]; then
-    printf 'setup: warning: --nvidia/--amd without --gpus: the gateway will see this node as CPU-only.\n' >&2
+if [ "$((nvidia + amd + host_ollama))" -ge 1 ] && [ -z "$gpus" ]; then
+    printf 'setup: warning: --nvidia/--amd/--host-ollama without --gpus: the gateway will see this node as CPU-only.\n' >&2
 fi
 
 # ---- 3. Enrollment token. SECURITY: held in a shell variable only until it is written to the
@@ -399,6 +402,7 @@ token=""
 compose_files="compose.yml"
 [ "$nvidia" -eq 1 ] && compose_files="$compose_files:compose.gpu.yml"
 [ "$amd" -eq 1 ] && compose_files="$compose_files:compose.amd.yml"
+[ "$host_ollama" -eq 1 ] && compose_files="$compose_files:compose.host-ollama.yml"
 for o in "${extra_os[@]}"; do compose_files="$compose_files:compose.os.$o.yml"; done
 for f in "${extra_compose[@]}"; do compose_files="$compose_files:$f"; done
 # The sandbox runner: on only with --sandbox (deny by default, NIST CM-7).
@@ -466,7 +470,11 @@ fi
 # ---- 6. Download the model once, then start.
 cd "$here"
 info "Downloading $models (first run only; can take a while)"
-docker compose --profile init run --rm model-init || die 5 "model download failed (see the output above)"
+if [ "$host_ollama" -eq 1 ]; then
+    info "Host Ollama mode: pull the models on the host yourself (ollama pull $models); nothing is downloaded here."
+else
+    docker compose --profile init run --rm model-init || die 5 "model download failed (see the output above)"
+fi
 services="p2p-node and ollama"
 [ -n "$sandbox" ] && services="p2p-node, ollama and the sandbox runner"
 [ "${#extra_os[@]}" -gt 0 ] && services="$services (${#extra_os[@]} more node + runner pairs, one shared ollama)"

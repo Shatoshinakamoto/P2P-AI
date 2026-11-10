@@ -1,3 +1,8 @@
+## 2026-11-10 - Host Ollama (AMD GPU on Windows) behind the ollama-guard proxy
+
+### Added
+- Opt-in mode where the node in Docker uses the Ollama installed on the host: `deploy/ollama_guard.py` (allow-listing proxy: chat, generate, embed, show, tags, version, ps only; pull/push/create/delete/blobs/`/v1/*` refused; strict bodies, sampling-only options with caps, fixed upstream, two upstream headers, rate/concurrency/size limits), `deploy/Dockerfile.ollama-guard`, `deploy/compose.host-ollama.yml`, `deploy/peer-node/compose.host-ollama.yml`, `setup.sh --host-ollama`, `setup.ps1 -HostOllama`. `-Amd` on Windows now points to it. `scripts/ollama_models.py --host-ollama` plans for the host's GPU. Tests `scripts/test_ollama_guard.py` (7). Docs: `features/host-ollama.md`, `tutorials/host-ollama-amd.md`.
+
 ## 2026-11-10 - Autopilot assist model (Ollama cloud), check reuse, write detection fix
 
 ### Added

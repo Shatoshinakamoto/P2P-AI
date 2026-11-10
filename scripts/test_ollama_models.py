@@ -34,8 +34,15 @@ class PlanTests(unittest.TestCase):
     def test_unusable_gpu_is_noted(self):
         gpus = [{"vendor": "intel", "name": "iGPU", "vram_gb": 24.0}]
         chosen, notes = om.plan(CAND["local"], 16, gpus, 500, False, [], 4)
-        self.assertTrue(any("cannot be used by Docker" in n for n in notes))
+        self.assertTrue(any("cannot be passed into Docker" in n for n in notes))
         self.assertNotIn("qwen2.5:14b", [m["tag"] for m in chosen])
+
+    def test_host_mode_uses_the_amd_gpu(self):
+        gpus = [{"vendor": "amd", "name": "RX 7900 XT", "vram_gb": 20.0}]
+        docker_plan, notes = om.plan(CAND["local"], 96, gpus, 1000, False, [], 4)
+        host_plan, _ = om.plan(CAND["local"], 96, gpus, 1000, False, [], 4, True)
+        self.assertTrue(any("--host-ollama" in n for n in notes) or sys.platform.startswith("linux"))
+        self.assertIn("qwen2.5:14b", [m["tag"] for m in host_plan])
 
     def test_tiny_machine_still_gets_the_fast_model(self):
         self.assertEqual(pick(3, 0, 20)[:2], ["nomic-embed-text", "llama3.2:1b"])
