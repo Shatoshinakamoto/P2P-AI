@@ -4,6 +4,16 @@
 - `deploy/compose.ollama.yml` replaces the test mock of `deploy/compose.yml` with the pinned real Ollama plus an `ollama-pull` job; `deploy/gpu/{nvidia,amd,p2p-nvidia,p2p-amd}.yml` give it the GPU in the root compose stack; `deploy/peer-node/compose.amd.yml` and `setup.sh --amd` add AMD (ROCm, Linux) to the production node. `setup.ps1 -Amd` explains that Windows cannot do it.
 - Tutorial `docs/tutorials/gpu-ollama.md` and `docs/files/gpu-overrides.md`, with the warning that an Ollama running outside Docker can conflict (port, GPU memory, wrong models).
 
+## 2026-11-10 - Autopilot notices runs that change no file
+
+### Added
+- PC run with qwen2.5-coder:7b: the escalations worked (3, to cycle 48) but the model never called write_file. After each agent run the mission compares the project version: a run that changed no file adds an `no_edit` event and a note to the attempts, and the next run's prompt starts with an instruction to read the failing code and call `write_file`. The system prompt also says a reply that only describes a change does nothing. Mission field `no_edit` (consecutive such runs).
+
+## 2026-11-10 - Docs: a host-level Ollama can conflict with the Docker stacks
+
+### Changed
+- `docs/tutorials/docker-environments.md` troubleshooting: new section 12.1 on a host Ollama next to the Docker stack (port 11434 clash, node advertising whatever model is loaded on the host, shared GPU memory) and how to avoid it. Found during the real-model PC runs.
+
 ## 2026-11-10 - Autopilot fail-safe retry, size-based attempt budget, more tools
 
 ### Added
@@ -76,6 +86,7 @@
 
 ### Fixed
 - `discovery_test.go` called `t.Context()`, which needs Go 1.24, but the node module declares `go 1.22`; the PC pass 3 Windows run failed to compile the `internal/node` tests ("testing.(*B).Context requires go1.24 or later"). The tests now use `context.Background()`. No production code changed.
+
 ## 2026-11-10 - Admin Activity tab, audit trail, admin source allow-list, job list across replicas
 
 ### Added
