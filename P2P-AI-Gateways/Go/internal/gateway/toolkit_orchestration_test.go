@@ -103,3 +103,103 @@ func TestOrchestrationOffByDefault(t *testing.T) {
 		t.Fatal("a switched-off toolkit is listed")
 	}
 }
+
+// context_imports lists a file's imports; context_symbols with kind import finds the importers;
+// the outline keeps to definitions.
+func TestContextImports(t *testing.T) {
+	ae := agentEnv(t, func(c *Config) { poolOn(c) })
+	newToolNode(t, ae, toolCaps(false))
+	owner, viewer, pid := copiedProject(t, ae)
+	src := "package pkg\n\nimport \"fmt\"\n\nimport (\n\t\"os\"\n\tlog \"log/slog\"\n)\n\nvar s = \"not/an/import\"\n\nfunc Run() { fmt.Println(os.Args, log.Default()) }\n"
+	py := "import json\nfrom a.b import c\n\ndef f():\n    pass\n"
+	mustStatus(t, commitTo(ae.env, owner, pid, 1,
+		Map{"path": "pkg/run.go", "file_id": simpleUpload(t, ae.env, owner, "run.go", []byte(src))},
+		Map{"path": "tool.py", "file_id": simpleUpload(t, ae.env, owner, "tool.py", []byte(py))}), 200, "commit")
+	buildPool(t, ae.env, owner, pid)
+	call := func(tool string, args Map) resp {
+		return ae.call("POST", "/v1/projects/"+pid+"/workspace/tools/"+tool, viewer, Map{"arguments": args})
+	}
+	r := mustStatus(t, call("context_imports", Map{"path": "pkg/run.go"}), 200, "imports")
+	for _, want := range []string{`"fmt"`, `"os"`, `"log/slog"`} {
+		if !strings.Contains(r.text, want) {
+			t.Errorf("missing %s: %s", want, r.text)
+		}
+	}
+	if strings.Contains(r.text, "not/an/import") {
+		t.Errorf("a string outside an import block was listed: %s", r.text)
+	}
+	if r := mustStatus(t, call("context_imports", Map{"path": "tool.py"}), 200, "py"); !strings.Contains(r.text, `"a.b"`) || !strings.Contains(r.text, `"json"`) {
+		t.Errorf("python imports: %s", r.text)
+	}
+	if r := call("context_symbols", Map{"name": "log/slog", "kind": "import"}); !strings.Contains(r.text, "pkg/run.go") {
+		t.Errorf("importers: %s", r.text)
+	}
+	if r := mustStatus(t, call("context_outline", Map{"path": "pkg/run.go"}), 200, "outline"); strings.Contains(r.text, `"import"`) || !strings.Contains(r.text, "Run") {
+		t.Errorf("outline: %s", r.text)
+	}
+	for _, a := range []Map{{}, {"path": "nope.go"}, {"path": "pkg"}} {
+		if r := call("context_imports", a); !strings.Contains(r.text, "invalid_argument") && !strings.Contains(r.text, "not_found") && r.status < 400 {
+			t.Errorf("%v accepted: %s", a, r.text)
+		}
+	}
+}
+
+// context_tasks lists TODO-style markers; the outline does not show them.
+func TestContextTasks(t *testing.T) {
+	ae := agentEnv(t, func(c *Config) { poolOn(c) })
+	newToolNode(t, ae, toolCaps(false))
+	owner, viewer, pid := copiedProject(t, ae)
+	src := "package pkg\n\n// TODO: rotate the signing key\nfunc A() {}\n\nvar s = \"TODO not a comment\"\n\n/* FIXME(bob) handle EOF */\nfunc B() {}\n"
+	mustStatus(t, commitTo(ae.env, owner, pid, 1,
+		Map{"path": "pkg/a.go", "file_id": simpleUpload(t, ae.env, owner, "a.go", []byte(src))},
+		Map{"path": "other/b.py", "file_id": simpleUpload(t, ae.env, owner, "b.py", []byte("# HACK: temporary\nx = 1\n"))}), 200, "commit")
+	buildPool(t, ae.env, owner, pid)
+	call := func(tool string, args Map) resp {
+		return ae.call("POST", "/v1/projects/"+pid+"/workspace/tools/"+tool, viewer, Map{"arguments": args})
+	}
+	r := mustStatus(t, call("context_tasks", Map{}), 200, "tasks")
+	for _, want := range []string{"TODO: rotate the signing key", "handle EOF", "HACK: temporary", `"untrusted":true`} {
+		if !strings.Contains(r.text, want) {
+			t.Errorf("missing %q: %s", want, r.text)
+		}
+	}
+	if strings.Contains(r.text, "not a comment") {
+		t.Errorf("a string literal was listed: %s", r.text)
+	}
+	if r := mustStatus(t, call("context_tasks", Map{"path_prefix": "other"}), 200, "prefix"); strings.Contains(r.text, "rotate") || !strings.Contains(r.text, "HACK") {
+		t.Errorf("prefix: %s", r.text)
+	}
+	if r := mustStatus(t, call("context_outline", Map{"path": "pkg/a.go"}), 200, "outline"); strings.Contains(r.text, "todo") {
+		t.Errorf("outline shows markers: %s", r.text)
+	}
+	if r := call("context_tasks", Map{"max_results": 99.0}); !strings.Contains(r.text, "invalid_argument") && r.status < 400 {
+		t.Errorf("bad max accepted: %s", r.text)
+	}
+}
+
+// suggest_tools ranks the offered tools by word match, leaves out what the caller cannot use,
+// and rejects bad input.
+func TestOrchestrationSuggestTools(t *testing.T) {
+	ae := agentEnv(t, func(c *Config) { poolOn(c); c.OrchestrationTools = true })
+	newToolNode(t, ae, toolCaps(false))
+	owner, _, pid := copiedProject(t, ae)
+	call := func(args Map) resp {
+		return ae.call("POST", "/v1/projects/"+pid+"/workspace/tools/suggest_tools", owner, Map{"arguments": args})
+	}
+	r := mustStatus(t, call(Map{"task": "find where the function Authenticate is defined"}), 200, "suggest")
+	if !strings.Contains(r.text, "context_symbols") || !strings.Contains(r.text, `"untrusted":true`) {
+		t.Fatalf("suggestions: %s", r.text)
+	}
+	// SECURITY: GATEWAY_EXEC is off, so sandbox tools are not suggested.
+	if r := mustStatus(t, call(Map{"task": "run the tests and show git status"}), 200, "exec"); strings.Contains(r.text, "run_tests") || strings.Contains(r.text, "git_status") {
+		t.Fatalf("sandbox tools suggested without GATEWAY_EXEC: %s", r.text)
+	}
+	if r := mustStatus(t, call(Map{"task": "zzzz qqqq"}), 200, "none"); !strings.Contains(r.text, `"suggestions":[]`) {
+		t.Fatalf("expected no suggestions: %s", r.text)
+	}
+	for name, a := range map[string]Map{"missing": {}, "empty": {"task": " "}, "long": {"task": strings.Repeat("a", 501)}, "number": {"task": 5.0}, "filler": {"task": "the and for"}} {
+		if r := call(a); !strings.Contains(r.text, "invalid_argument") && r.status < 400 {
+			t.Errorf("%s accepted: %s", name, r.text)
+		}
+	}
+}

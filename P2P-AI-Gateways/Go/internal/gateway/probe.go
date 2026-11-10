@@ -481,6 +481,13 @@ func (a *nodeAttach) finishProbe(peerID string, pr *runProbe, plan *probePlan, s
 		pr.state, pr.reason, pr.verified = probeFailed, reason, nil
 	} else {
 		evaluateProbe(pr, plan, steps)
+		// A record the probe fully confirmed, whose image digest a verified manifest lists with
+		// the same claims, is raised one level. A partial probe is never raised: the claims it
+		// left out are exactly the ones the manifest could not vouch for.
+		if a.g.manifest != nil && pr.state == probePassed && pr.verified != nil &&
+			a.g.manifest.Check(pr.claimed).State == manifestMatched {
+			pr.verified.Verification = manifestLevel
+		}
 	}
 	pr.checkedAt = a.now()
 	state := pr.state
@@ -503,7 +510,11 @@ func (a *nodeAttach) routingPlatform(p *attachedPeer, req *Requirements) (plat *
 	if p.probe != nil && (p.probe.state == probePassed || p.probe.state == probePartial) {
 		return p.probe.verified, false
 	}
-	return nil, p.probe != nil && p.probe.state == probePending && req.Meets(p.sandbox.Platform)
+	// The claimed record is self_reported by definition, so while the probe is pending it is
+	// matched without the minimum level: the level is what the probe is about to decide.
+	claimedReq := *req
+	claimedReq.Verification = ""
+	return nil, p.probe != nil && p.probe.state == probePending && claimedReq.Meets(p.sandbox.Platform)
 }
 
 // probeListing is the public view of p's sandbox for GET /v1/peers/capabilities, or nil when
@@ -517,6 +528,10 @@ func (a *nodeAttach) probeListing(p *attachedPeer) Map {
 		plat = p.sandbox.Platform
 	}
 	out := Map{"runner_version": p.sandbox.Version, "platform": plat}
+	if a.g.manifest != nil {
+		// Shown whether or not probing is on: it says what the signed manifest makes of the claim.
+		out["image_manifest"] = a.g.manifest.Check(p.sandbox.Platform).listing()
+	}
 	switch {
 	case !a.probeEnabled():
 		out["probe"] = Map{"state": "off"}

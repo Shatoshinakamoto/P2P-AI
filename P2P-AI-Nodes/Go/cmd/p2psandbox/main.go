@@ -60,6 +60,9 @@ import (
 
 var gatewayIDRe = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 
+// imageDigestRe is the only form of P2P_SANDBOX_IMAGE_DIGEST the probe is given (CWE-20).
+var imageDigestRe = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+
 type cfgError struct{ msg string }
 
 func (e cfgError) Error() string { return e.msg }
@@ -98,6 +101,11 @@ func probePlatform(mode string) (map[string]any, error) {
 		// SECURITY: a fixed script path and a cleared environment; output bounded below.
 		cmd := exec.Command("/bin/sh", "/app/probe-platform.sh")
 		cmd.Env = []string{"P2P_NODE_IMAGE_NAME=p2p-sandbox", "P2P_NODE_IMAGE_TAG=" + os.Getenv("P2P_SANDBOX_IMAGE_TAG")}
+		// The registry digest the operator pulled (an image cannot know it). SECURITY: passed only
+		// in its exact form, so nothing else reaches the script; the script and the gateway check it again.
+		if d := os.Getenv("P2P_SANDBOX_IMAGE_DIGEST"); imageDigestRe.MatchString(d) {
+			cmd.Env = append(cmd.Env, "P2P_NODE_IMAGE_DIGEST="+d)
+		}
 		var out bytes.Buffer
 		cmd.Stdout = &out
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)

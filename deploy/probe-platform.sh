@@ -13,6 +13,10 @@
 #   P2P_NODE_LANG        the node's own language (cpp | go | rust | typescript | python), optional
 #   P2P_NODE_IMAGE_NAME  image name to report (default p2p-node)
 #   P2P_NODE_IMAGE_TAG   image tag to report (default: P2P_NODE_LANG, or left out)
+#   P2P_NODE_IMAGE_DIGEST registry digest of the image ("sha256:" + 64 hex), optional. An image cannot
+#                        know its own registry digest, so the operator sets it (the sandbox runner passes
+#                        P2P_SANDBOX_IMAGE_DIGEST). With the signed toolchain manifest of a release the
+#                        gateway checks the claims against that digest (docs/features/toolchain-manifests.md)
 #   P2P_NODE_MCP_TOOLKIT optional "name:version" of a bundled MCP toolkit (phase 5)
 #   P2P_NODE_MCP_TOOLKITS optional comma-separated "name:version" list of every bundled MCP toolkit
 #                        (ADR-019; written as mcp_toolkits, P2P_NODE_MCP_TOOLKIT as its first entry)
@@ -40,6 +44,7 @@ word_re='[a-z0-9][a-z0-9._-]{0,31}'
 lang_re='[a-z][a-z0-9+#._-]{0,31}'
 ver_re='[0-9]{1,6}(\.[0-9]{1,6}){0,3}'
 tag_re='[A-Za-z0-9][A-Za-z0-9._-]{0,127}'
+digest_re='sha256:[0-9a-f]{64}'
 
 matches() { printf '%s' "$1" | grep -Eqx -- "$2"; }
 
@@ -122,6 +127,9 @@ img_tag="${P2P_NODE_IMAGE_TAG:-$lang}"
 if matches "$img_name" "$tag_re"; then
     img="{\"name\": \"$img_name\""
     if [ -n "$img_tag" ] && matches "$img_tag" "$tag_re"; then img="$img, \"tag\": \"$img_tag\""; fi
+    # SECURITY: only the exact digest form is written; anything else is left out, never escaped (CWE-20, CWE-74).
+    img_digest="${P2P_NODE_IMAGE_DIGEST:-}"
+    if [ -n "$img_digest" ] && matches "$img_digest" "$digest_re"; then img="$img, \"digest\": \"$img_digest\""; fi
     extra="$extra, \"image\": $img}"
 fi
 # ---- MCP toolkits (ADR-019). P2P_NODE_MCP_TOOLKITS lists every bundled toolkit; the single

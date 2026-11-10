@@ -19,6 +19,47 @@ class ConfigError(ValueError):
     pass
 
 
+SECRET_FILE_VARS = ("ADMIN_KEY", "ENROLL_TOKEN", "SIGNING_KEY", "METRICS_TOKEN")
+MAX_SECRET_FILE_BYTES = 4096
+
+
+def with_secret_files(e: Mapping[str, str]) -> Dict[str, str]:
+    """Returns a copy of ``e`` where GATEWAY_<NAME>_FILE supplies GATEWAY_<NAME> for the secret settings.
+
+    Security: secrets in files (Compose/Kubernetes secrets) stay out of `docker inspect` and
+    /proc/<pid>/environ (CWE-526, ASVS V2.10.4). Both forms set is an error (no silent precedence); the file
+    must be a regular, non-empty file of at most 4 KiB (CWE-400); errors never include the content (CWE-209).
+    """
+    out = dict(e)
+    for n in SECRET_FILE_VARS:
+        path = (e.get("GATEWAY_" + n + "_FILE") or "").strip()
+        if not path:
+            continue
+        if e.get("GATEWAY_" + n):
+            raise ConfigError(f"set only one of GATEWAY_{n} and GATEWAY_{n}_FILE")
+        try:
+            if not os.path.isfile(path) or os.path.getsize(path) > MAX_SECRET_FILE_BYTES:
+                raise OSError
+            with open(path, "r", encoding="utf-8") as fh:
+                v = fh.read()
+        except (OSError, UnicodeDecodeError):
+            raise ConfigError(f"GATEWAY_{n}_FILE must name a readable regular file of at most {MAX_SECRET_FILE_BYTES} bytes") from None
+        v = v[:-1] if v.endswith("\n") else v
+        v = v[:-1] if v.endswith("\r") else v
+        if not v:
+            raise ConfigError(f"GATEWAY_{n}_FILE is empty")
+        out["GATEWAY_" + n] = v
+    return out
+
+
+def _access_log(v: str) -> bool:
+    """GATEWAY_ACCESS_LOG: only an explicit true/false is accepted (turning audit lines off must be deliberate)."""
+    v = v.strip().lower()
+    if v not in ("true", "false"):
+        raise ConfigError("GATEWAY_ACCESS_LOG must be true or false")
+    return v == "true"
+
+
 def _b(v: str, d: bool) -> bool:
     if v == "":
         return d
@@ -85,6 +126,9 @@ class Config:
     allow_insecure_http: bool = False
     # Bearer token for GET /metrics (secret, from a secrets manager). Empty: the endpoint does not exist (404).
     metrics_token: str = ""
+    # GATEWAY_LOG_FORMAT: "text" (default) or "json" (one object per line); GATEWAY_ACCESS_LOG: one line per request.
+    log_format: str = "text"
+    access_log: bool = True
     # GATEWAY_NODE_TRUST: level of every node that enrolls with the shared token (trusted or public, never private).
     node_trust: str = "trusted"
     # GATEWAY_DEFAULT_MIN_TRUST: lowest node level a key may use when its admin did not set min_trust.
@@ -98,7 +142,7 @@ class Config:
 
     @staticmethod
     def from_env(env: Optional[Mapping[str, str]] = None) -> "Config":
-        e = os.environ if env is None else env
+        e = with_secret_files(os.environ if env is None else env)
         g = lambda k, d="": e.get("GATEWAY_" + k, d)
         apex = g("APEX_MIN_VRAM_GB")
         try:
@@ -134,6 +178,8 @@ class Config:
                 tls_key=g("TLS_KEY"),
                 allow_insecure_http=_b(g("ALLOW_INSECURE_HTTP"), False),
                 metrics_token=g("METRICS_TOKEN"),
+                log_format=g("LOG_FORMAT", "text").strip().lower(),
+                access_log=_access_log(g("ACCESS_LOG", "true")),
                 # Checked in validate(); an unknown value stops start-up (fail closed, CWE-20).
                 node_trust=g("NODE_TRUST", "trusted"),
                 default_min_trust=g("DEFAULT_MIN_TRUST", "trusted"),
@@ -152,6 +198,8 @@ class Config:
         return c
 
     def validate(self) -> None:
+        if self.log_format not in ("text", "json"):
+            raise ConfigError("GATEWAY_LOG_FORMAT must be text or json")
         # SECURITY: refuse to start with a missing/weak admin secret (CWE-798, ASVS V2.10)
         if len(self.admin_key) < 16:
             raise ConfigError("GATEWAY_ADMIN_KEY is required and must be at least 16 characters")

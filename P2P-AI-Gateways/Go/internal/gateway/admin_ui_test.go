@@ -6,6 +6,7 @@ package gateway
 import (
 	"os"
 	"regexp"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"testing"
@@ -20,7 +21,9 @@ func TestAdminGuardDenyByDefault(t *testing.T) {
 		{"POST", "/v1/admin/config/validate"}, {"GET", "/v1/admin/usage"}, {"GET", "/v1/admin/keys"},
 		{"POST", "/v1/admin/rebalance"}, {"GET", "/v1/admin/nodes/attached"},
 		{"GET", "/v1/admin/not-a-route"}, {"DELETE", "/v1/admin/anything/at/all"}, {"GET", "/v1/admin"},
-		{"POST", "/api/pull"},
+		{"POST", "/api/pull"}, {"GET", "/v1/toolkits/stats"}, {"GET", "/v1/admin/discovery"},
+		{"POST", "/v1/admin/scheduler/explain"}, {"POST", "/v1/admin/nodes/state"}, {"GET", "/v1/admin/models/catalog"},
+		{"GET", "/v1/admin/audit"}, {"GET", "/v1/admin/usage/history"},
 	}
 	for _, x := range paths {
 		eq(t, e.call(x.m, x.p, "", Map{}).status, 401, x.m+" "+x.p+" no key")
@@ -250,5 +253,150 @@ func TestAdminPageFederationTab(t *testing.T) {
 	// With federation off, both status routes answer 404, which the page shows as "off".
 	for _, p := range []string{"/v1/admin/federation/hub", "/v1/admin/federation"} {
 		eq(t, e.call("GET", p, adminKey, nil).status, 404, p)
+	}
+}
+
+// TestAdminPageCatchUp pins the scheduler, discovery and tools tabs: the page has them, the script
+// names only routes the gateway serves, and /v1/status carries the build info.
+func TestAdminPageCatchUp(t *testing.T) {
+	e := setup(t, nil)
+	page := e.call("GET", "/admin", "", nil).text
+	for _, want := range []string{`data-tab="scheduler"`, `data-panel="scheduler"`, `id="schednodes"`, `id="explain"`, `id="catalog"`,
+		`data-tab="discovery"`, `id="discdirs"`, `data-tab="tools"`, `id="toolstats"`} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("admin page lacks %s", want)
+		}
+	}
+	js := e.call("GET", "/admin/app.js", "", nil).text
+	for _, want := range []string{`"/v1/admin/discovery"`, `"/v1/admin/scheduler/explain"`, `"/v1/admin/nodes/state"`,
+		`"/v1/admin/models/catalog"`, `"/v1/toolkits/stats"`, `GROUP_ORDER`} {
+		if !strings.Contains(js, want) {
+			t.Fatalf("admin.js lacks %s", want)
+		}
+	}
+	// Every group in the schema is placed by GROUP_ORDER, so no setting lands in a stray trailing group.
+	for _, s := range configSchema {
+		if !strings.Contains(js, `"`+s.Group+`"`) {
+			t.Fatalf("group %q of %s is missing from GROUP_ORDER", s.Group, s.Key)
+		}
+	}
+	// With discovery off the page's route answers 404, which it shows as "off".
+	eq(t, e.call("GET", "/v1/admin/discovery", adminKey, nil).status, 404, "discovery off")
+	// Admin sees the tool counters; build info is present and carries no paths.
+	eq(t, e.call("GET", "/v1/toolkits/stats", adminKey, nil).status, 200, "tool stats")
+	st := e.call("GET", "/v1/status", adminKey, nil)
+	eq(t, st.status, 200, "status")
+	b, _ := st.json["gateway"].(map[string]any)["build"].(map[string]any)
+	if b == nil || b["version"] != Version {
+		t.Fatalf("status lacks build info: %v", st.json["gateway"])
+	}
+}
+
+func TestReadBuildInfo(t *testing.T) {
+	none := readBuildInfo(func() (*debug.BuildInfo, bool) { return nil, false })
+	eq(t, none["vcs_revision"], "", "no build info")
+	got := readBuildInfo(func() (*debug.BuildInfo, bool) {
+		return &debug.BuildInfo{GoVersion: "go1.x", Settings: []debug.BuildSetting{{Key: "vcs.revision", Value: "abc"}, {Key: "vcs.modified", Value: "true"}, {Key: "-ldflags", Value: "/secret/path"}}}, true
+	})
+	eq(t, got["vcs_revision"], "abc", "revision")
+	eq(t, got["vcs_modified"], true, "modified")
+	if strings.Contains(strings.Join([]string{got["go_version"].(string), got["vcs_time"].(string)}, ""), "/secret") {
+		t.Fatal("build settings leaked")
+	}
+}
+
+// TestAdminPageDataTab pins the Data tab: the page has it and the script names only the data routes
+// the gateway serves (admin_data_api.go), with the purge behind a confirmation.
+func TestAdminPageDataTab(t *testing.T) {
+	e := setup(t, nil)
+	page := e.call("GET", "/admin", "", nil).text
+	for _, want := range []string{`data-tab="data"`, `data-panel="data"`, `id="projects"`, `id="dpurge"`, `id="orphaned"`} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("admin page lacks %s", want)
+		}
+	}
+	js := e.call("GET", "/admin/app.js", "", nil).text
+	for _, want := range []string{`"/v1/admin/projects`, `"/data"`, `"/owner"`, `window.confirm("Permanently delete`} {
+		if !strings.Contains(js, want) {
+			t.Fatalf("admin.js lacks %s", want)
+		}
+	}
+	// SECURITY: the data routes refuse non-admins like every admin path.
+	user := e.userKey(-1)
+	for _, x := range []struct{ m, p string }{{"GET", "/v1/admin/projects"}, {"GET", "/v1/admin/keys/k0123456789/data"}, {"DELETE", "/v1/admin/keys/k0123456789/data"}} {
+		eq(t, e.call(x.m, x.p, user, Map{}).status, 403, x.m+" "+x.p)
+	}
+}
+
+// TestAdminAuditAndUsageHistory: admin changes and refused admin requests are recorded without bodies
+// or secrets, usage lands in the hourly history, and non-admins cannot read either.
+func TestAdminAuditAndUsageHistory(t *testing.T) {
+	e := setup(t, nil)
+	e.addNode("n1", 24, nil)
+	user := e.userKey(-1)
+	eq(t, e.call("POST", "/v1/admin/rebalance", adminKey, Map{}).status, 200, "rebalance")
+	eq(t, e.call("GET", "/v1/admin/keys", "wrong-key-0123456789", nil).status, 401, "bad key")
+	eq(t, e.call("GET", "/v1/admin/keys", user, nil).status, 403, "user key")
+	eq(t, e.call("POST", "/v1/chat/completions", user, chat("hi", nil)).status, 200, "chat")
+	r := e.call("GET", "/v1/admin/audit", adminKey, nil)
+	eq(t, r.status, 200, r.text)
+	kinds := map[string]int{}
+	for _, x := range r.json["events"].([]any) {
+		m := x.(map[string]any)
+		kinds[m["kind"].(string)]++
+		if m["method"] == "POST" && m["path"] == "/v1/admin/rebalance" && m["key_id"] != "admin-root" {
+			t.Fatalf("change not attributed to the admin key: %v", m)
+		}
+	}
+	if kinds["change"] < 2 || kinds["denied"] != 2 { // key creation by userKey() and the rebalance; two refusals
+		t.Fatalf("audit kinds %v", kinds)
+	}
+	if strings.Contains(r.text, adminKey) || strings.Contains(r.text, user) {
+		t.Fatal("audit trail contains a key secret")
+	}
+	h := e.call("GET", "/v1/admin/usage/history?hours=24", adminKey, nil)
+	eq(t, h.status, 200, h.text)
+	b := h.json["buckets"].([]any)
+	eq(t, len(b), 24, "buckets")
+	if b[len(b)-1].(map[string]any)["requests"].(float64) < 1 || len(h.json["top_keys"].([]any)) == 0 {
+		t.Fatalf("usage not recorded: %s", h.text)
+	}
+	eq(t, e.call("GET", "/v1/admin/usage/history?hours=0", adminKey, nil).status, 400, "hours range")
+	eq(t, e.call("GET", "/v1/admin/audit", user, nil).status, 403, "user key")
+}
+
+func TestAuditRingsAreBounded(t *testing.T) {
+	var a auditLog
+	for i := 0; i < auditDeniedMax*3; i++ {
+		a.add(auditEvent{At: int64(i), Kind: "denied"})
+	}
+	a.add(auditEvent{At: 1, Kind: "change"})
+	if len(a.denied) != auditDeniedMax || len(a.changes) != 1 {
+		t.Fatalf("rings %d/%d", len(a.denied), len(a.changes))
+	}
+	if len(a.view(10)) != 10 {
+		t.Fatal("view limit")
+	}
+}
+
+// TestAdminSourceAllowList: with GATEWAY_ADMIN_ALLOW_CIDRS set, admin paths refuse other addresses even
+// with a valid admin key; the test client connects from 127.0.0.1.
+func TestAdminSourceAllowList(t *testing.T) {
+	deny := setup(t, func(c *Config) { c.AdminAllowCIDRs = []string{"203.0.113.0/24", "2001:db8::1"} })
+	eq(t, deny.call("GET", "/v1/admin/keys", adminKey, nil).status, 403, "other address")
+	eq(t, deny.call("GET", "/v1/status", adminKey, nil).status, 403, "status too")
+	eq(t, deny.call("GET", "/health", "", nil).status, 200, "public routes stay open")
+	allow := setup(t, func(c *Config) { c.AdminAllowCIDRs = []string{"127.0.0.0/8"} })
+	eq(t, allow.call("GET", "/v1/admin/keys", adminKey, nil).status, 200, "listed address")
+	for _, bad := range [][]string{{"nonsense"}, {"10.0.0.0/33"}, {"fe80::1%eth0"}} {
+		if _, err := parseAdminAllow(bad); err == nil {
+			t.Fatalf("accepted %v", bad)
+		}
+	}
+	if !(Config{AdminAllowCIDRs: []string{"::ffff:10.1.2.3"}}).adminSourceAllowed("10.1.2.3") {
+		t.Fatal("mapped address not matched")
+	}
+	if (Config{AdminAllowCIDRs: []string{"10.0.0.0/8"}}).adminSourceAllowed("garbage") {
+		t.Fatal("unparsable address allowed")
 	}
 }

@@ -27,7 +27,7 @@ The refusal gate sits in `HandleEnvelope`, right after the signed envelope verif
 
 Each list entry also carries `node_gateway_id` and `node_public_key`, the values to put in `gateway_id` and `gateway_public_key_hex` to attach.
 
-**Selection rule for auto mode (built, not wired).** `selectGateway` keeps the gateway in use unless it left the verified list or the best one is at least 20 ms and 25 % faster, so a node does not flap between close gateways. `discovery: "auto"` (Go node) uses this rule once per start: see section 6.
+**Selection rule for auto mode.** `selectGateway` keeps the gateway in use unless it left the verified list or the best one is at least 20 ms and 25 % faster, so a node does not flap between close gateways. `discovery: "auto"` (Go node) uses this rule at start and, every 15 minutes while running (all five nodes): see section 6.
 
 ## 3. How it is secure
 | Control | Reference |
@@ -59,7 +59,7 @@ Exit code 2 when discovery is off or the config is invalid. The list is advice: 
 Go standard library only.
 
 ## 6. Limitations and known risks
-Auto mode (all five nodes; the C++ node needs a TLS build): the node resolves the fastest verified gateway whose advert says `enrollment: open`, attaches without a token at `public` trust, and retries with backoff (5 s to 5 min) until one qualifies. The gateway is chosen once per start; re-selection needs a restart. Earlier limitation, now lifted for open gateways: auto-connect needed a credential path: the Go gateway's node port requires an enrollment token on `hello`, and open (tokenless) enrollment is phase 3. Sending one shared token to every discovered gateway would leak it, so auto mode waits for phase 3; `open` enrollment is not offered by any gateway yet; a hostile directory can hide records (list several); the node trusts a gateway to label `origin` honestly (the gateway is already trusted with prompts); only the Go node has `discovery`, so a config file that sets `discovery` is for the Go node until the others get it.
+Auto mode (all five nodes; the C++ node needs a TLS build): the node resolves the fastest verified gateway whose advert says `enrollment: open`, attaches without a token at `public` trust, and retries with backoff (5 s to 5 min) until one qualifies. The gateway is chosen at start. All five nodes also check the directories every 15 minutes and, when a clearly better open gateway exists (at least 20 ms and 25 % faster) or the current one left the verified list, stop cleanly (the normal shutdown: running jobs are answered `unavailable` so the gateway can retry them elsewhere) and join the better one; a failed discovery never switches. Earlier limitation, now lifted for open gateways: auto-connect needed a credential path: the Go gateway's node port requires an enrollment token on `hello`, and open (tokenless) enrollment is phase 3. Sending one shared token to every discovered gateway would leak it, so auto mode waits for phase 3; `open` enrollment is not offered by any gateway yet; a hostile directory can hide records (list several); the node trusts a gateway to label `origin` honestly (the gateway is already trusted with prompts); only the Go node has `discovery`, so a config file that sets `discovery` is for the Go node until the others get it.
 
 ## 7. Troubleshooting
 | Symptom | Cause |

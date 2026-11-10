@@ -18,6 +18,7 @@
 //	                     level in the record, and is deleted with the node, so a node that
 //	                     registers again starts at GATEWAY_NODE_TRUST
 //	P:job:<h>     STRING JSON job status, expires after jobTTL (h = SHA-256(job ID))
+//	P:jobs        ZSET   job ids by last update (unix s), newest 500, for the admin job list (ListJobs)
 //
 // Inputs and trust boundaries: registration and heartbeat bodies are validated by the
 // HTTP handlers (server.go) before they reach this file. Redis is a trusted store, but
@@ -440,7 +441,10 @@ type jobRecord struct {
 	Job   Map    `json:"job"`
 }
 
-// PutJob stores a job's public status for jobTTL.
+// jobIndexMax bounds the admin job index (CWE-770); the job records themselves expire after jobTTL.
+const jobIndexMax = 500
+
+// PutJob stores a job's public status for jobTTL and notes it in the job index (newest by last update).
 func (s *SharedState) PutJob(id, owner string, pub Map) error {
 	b, err := json.Marshal(jobRecord{Owner: owner, Job: pub})
 	if err != nil {
@@ -448,7 +452,47 @@ func (s *SharedState) PutJob(id, owner string, pub Map) error {
 	}
 	ctx, cancel := s.ctx()
 	defer cancel()
-	return s.c.Set(ctx, s.name("job", id), b, jobTTL).Err()
+	now := time.Now()
+	idx := s.prefix + ":jobs"
+	pipe := s.c.Pipeline()
+	pipe.Set(ctx, s.name("job", id), b, jobTTL)
+	pipe.ZAdd(ctx, idx, redis.Z{Score: float64(now.Unix()), Member: id})
+	pipe.ZRemRangeByRank(ctx, idx, 0, -jobIndexMax-1) // keep the newest jobIndexMax
+	pipe.ZRemRangeByScore(ctx, idx, "-inf", strconv.FormatInt(now.Add(-jobTTL).Unix(), 10))
+	pipe.Expire(ctx, idx, jobTTL)
+	_, err = pipe.Exec(ctx)
+	return err
+}
+
+// ListJobs returns up to n of the newest jobs of every replica, newest first, each with its owner and the
+// seconds since its last update. Records that expired or fail the integrity checks of GetJob are skipped.
+func (s *SharedState) ListJobs(n int) ([]Map, error) {
+	ctx, cancel := s.ctx()
+	defer cancel()
+	zs, err := s.c.ZRevRangeWithScores(ctx, s.prefix+":jobs", 0, int64(n)-1).Result()
+	if err != nil {
+		return nil, err
+	}
+	out := make([]Map, 0, len(zs))
+	now := time.Now().Unix()
+	for _, z := range zs {
+		id, _ := z.Member.(string)
+		b, err := s.c.Get(ctx, s.name("job", id)).Bytes()
+		if err != nil || len(b) > maxJobRecordBytes {
+			continue // expired between the two calls, or oversized: skip
+		}
+		var rec jobRecord
+		if json.Unmarshal(b, &rec) != nil || rec.Owner == "" || rec.Job == nil {
+			continue
+		}
+		if jid, _ := rec.Job["id"].(string); jid != id { // SECURITY: the record must describe the job asked for (CWE-345)
+			continue
+		}
+		rec.Job["owner_key_id"] = rec.Owner
+		rec.Job["updated_s"] = max(0, now-int64(z.Score))
+		out = append(out, rec.Job)
+	}
+	return out, nil
 }
 
 // GetJob returns a job's owner and public status (pub == nil when unknown or expired).

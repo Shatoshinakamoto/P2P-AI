@@ -9,7 +9,7 @@
 # Usage: sh deploy/everything/setup.sh [--names localhost,127.0.0.1,my-host.lan] [--image REF]
 #   --names  DNS names and IP addresses the certificate is valid for (default localhost,127.0.0.1)
 #   --image  ingress image to run gencert with (default p2p-ai/ingress:dev, always built here;
-#            a release archive passes the signed one from RELEASE-IMAGES.env)
+#            a release archive uses the signed one from RELEASE-IMAGES.env on its own)
 # Needs: Docker with Compose v2, Python 3 (for deploy/generate_env.py). Run as a normal user.
 # Exit codes: 0 done, 1 usage, 2 a file already exists (remove it deliberately), 3 tool missing.
 # Security: secrets come from generate_env.py (OS CSPRNG, never printed); the CA key stays on the
@@ -34,6 +34,25 @@ for t in docker python3; do command -v "$t" >/dev/null 2>&1 || { echo "setup: mi
 # 1. Secrets. generate_env.py refuses to overwrite an existing deploy/.env.
 if [ -f deploy/.env ]; then echo "setup: deploy/.env exists, keeping it"; else python3 deploy/generate_env.py; fi
 
+# 1b. Release archive: RELEASE-IMAGES.env (next to docker-compose.yml) lists the signed images. Copy its
+# P2P_*_IMAGE lines into deploy/.env so Compose runs those and builds nothing; use the ingress one for gencert.
+# SECURITY: only lines of the exact form P2P_<NAME>_IMAGE=<name>@sha256:<64 hex> are taken, so the file
+# cannot add other settings or shell syntax to deploy/.env (CWE-93, CWE-454); a variable already set in
+# deploy/.env is never overwritten, and the images are digest-pinned (SLSA, NIST SA-12).
+release_env=0
+if [ -f RELEASE-IMAGES.env ]; then
+    release_env=1
+    ri='^P2P_[A-Z_]{1,40}_IMAGE=[a-z0-9][a-z0-9._/:-]{0,199}@sha256:[0-9a-f]{64}$'
+    while IFS= read -r line; do
+        var="${line%%=*}"
+        grep -q "^$var=" deploy/.env || printf '%s\n' "$line" >> deploy/.env
+        [ "$var" = "P2P_INGRESS_IMAGE" ] && [ -z "$image" ] && image="${line#*=}"
+    done <<EOF
+$(grep -E "$ri" RELEASE-IMAGES.env || true)
+EOF
+    echo "setup: using the signed images listed in RELEASE-IMAGES.env (start with --no-build)"
+fi
+
 # 2. Local CA + server certificate.
 if [ -e .local-tls ]; then echo "setup: .local-tls exists; remove it to create a new certificate" >&2; exit 2; fi
 if [ -z "$image" ]; then
@@ -55,7 +74,7 @@ cat <<MSG
 
 Done. Start everything (HTTPS on this machine):
   docker compose --env-file deploy/.env -f docker-compose.yml -f deploy/everything/compose.tls.yml --profile p2p-node up -d --build
-  (a release archive: add --no-build and the P2P_*_IMAGE lines from RELEASE-IMAGES.env to deploy/.env)
+  (a release archive: setup copied the signed image lines into deploy/.env; add --no-build instead of --build)
 Then open https://localhost:3000 (web app) or call https://localhost:8080 (API).
 
 Browsers warn until they trust the local CA. To trust it, import this public file:

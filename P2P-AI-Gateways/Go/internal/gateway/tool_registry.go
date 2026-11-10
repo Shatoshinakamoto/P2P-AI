@@ -29,8 +29,9 @@ package gateway
 // SECURITY controls:
 //   - Deny by default: a model may call a tool kind only when it is in modelToolKinds; a gateway
 //     tool without a handler is refused with 501 (NIST AC-3, AC-6, CWE-862).
-//   - Gateway tools are read-only in this version: registration refuses a write tool, so nothing
-//     of this kind can change a project without the approval path (OWASP LLM06).
+//   - Gateway tools are read-only except the task-board toolkit (T8): a gateway write tool has
+//     Write set, so the tool route, MCP and agent runs require the editor role and, in runs, the
+//     approval path for it like any write tool (OWASP LLM06).
 //   - A tool's access class comes from the gateway's table, never from a node or a client
 //     (CWE-863).
 //   - A handler runs under the call's deadline and the caller's context (CWE-400); its answer is
@@ -84,6 +85,9 @@ var toolkitVersions = map[string]string{"fs-workspace": "1.2.0"}
 // Preconditions: c.args passed parseToolRequest, c.pr is the project the caller may read (the
 // route or run checked the role), c.keyID is the caller's key and c.need the trust level the
 // handler's own model or embedding calls must honour (never lower).
+// gatewayWriteToolkits are the gateway toolkits reviewed to hold write tools.
+var gatewayWriteToolkits = map[string]bool{"task-board": true}
+
 type gatewayToolHandler func(g *Gateway, c *toolCall) (result Map, isError bool, e *apiErr)
 
 // gatewayToolHandlers maps a gateway tool name to its handler (filled by registerGatewayToolkit).
@@ -158,7 +162,10 @@ func registerGatewayToolkit(name, version string, tools []workspaceTool, handler
 		if handlers[t.Name] == nil {
 			panic("tool registry: tool " + t.Name + " has no handler")
 		}
-		if t.Write {
+		// SECURITY: a gateway write tool is refused unless its toolkit is on the short list of
+		// reviewed ones (the task board, T8); such a tool has Write set, so the tool route, MCP and
+		// agent runs require the editor role and, in runs, an approval for it (OWASP LLM06).
+		if t.Write && !gatewayWriteToolkits[name] {
 			panic("tool registry: gateway tools are read-only in this version: " + t.Name)
 		}
 		t.Toolkit, t.Kind = name, toolKindGateway

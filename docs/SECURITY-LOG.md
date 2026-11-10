@@ -1,3 +1,177 @@
+## 2026-11-10 — Admin audit trail and optional admin source-address allow-list
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-778, CWE-284, CWE-532, CWE-770. No CVE.
+- **Severity:** not scored.
+- **Affected:** `admin_observe.go`, `admin_ui.go` (`adminGuard`), `server.go` (`handle`), `config.go`, `shared_registry.go`.
+- **What changed:** admin changes and refused admin requests are recorded (method, path, key id, TCP peer address, status; no bodies or secrets) in two bounded rings and shown to admins. `GATEWAY_ADMIN_ALLOW_CIDRS` makes admin paths answer 403 to other addresses before the key check. The shared job index in Redis is bounded to 500 ids with a TTL.
+- **Why it is secure now:** security-relevant events are recorded (AU-2, AU-3, AU-12); the allow-list narrows access (AC-3(7), SC-7) and uses the TCP peer so it cannot be spoofed with a header; bounded rings and index (SC-5).
+- **Verification:** `go vet ./...`, `go test -race ./...`, the four new tests, browser check.
+
+## 2026-11-10 — Decentralized gateway: signed node attachment
+- **Type:** hardening (new authenticated listener)
+- **CVE / CWE / advisory:** CWE-306, CWE-307, CWE-287, CWE-294, CWE-345, CWE-319, CWE-770, CWE-807. No CVE.
+- **Severity:** not scored.
+- **Affected:** `decentralized/gateway/src/node_attach.ts`, `dgateway.ts`, `config.ts`
+- **What changed:** an optional node listener with token-gated hello, Ed25519 challenge auth, session tokens, signed short-lived commands and a loopback-only proxy.
+- **Why it is secure now:** off by default; no attachment without the enrollment token; key proof bound to the gateway id; single-use nonces; node trust fixed by the gateway; TLS required off loopback; bounded state; no secrets in logs.
+- **Verification:** `npm test` in `decentralized/gateway` (51 pass: bad token 401, bad signature 401, auth replay 401, allow-list 403, non-loopback refused, signed envelope verified by the fake node); `node scripts/interop-python-node.mjs` with the real Python node (status 200, answer matched).
+
+## 2026-11-10 — Python, Rust and TypeScript admin page: strict CSP, key no longer in sessionStorage
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-79, CWE-1021, CWE-922. No CVE.
+- **Severity:** not scored.
+- **Affected:** `assets/admin.{html,js,css}` and the page handlers of the three gateways.
+- **What changed:** the admin page is served with `default-src 'none'`, no inline code, `X-Frame-Options: DENY`, COOP/CORP same-origin and `no-store`. The admin key stays in a script variable, not `sessionStorage`, and is cleared on Disconnect, 401 and 15 minutes idle.
+- **Why it is secure now:** a script injected in another tab or an XSS in a page on the same origin can no longer read a stored key (ASVS V3.3, NIST AC-11, AC-12); no HTML is parsed (CWE-79).
+- **Verification:** unit tests in all three gateways; browser check at 390 px against the Python gateway.
+
+## 2026-11-10 — Python gateway: access log with request ids
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-117, CWE-532, CWE-779; NIST AU-3, AU-12. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Python/p2p_gateway/` (`logsetup.py`, `server.py`, `config.py`, `__main__.py`).
+- **What changed:** per-request audit line (denials at WARN with error code, client IP and key id), generated request id returned to the client.
+- **Why it is secure now:** only the key id is logged (never keys, bodies, query strings); the path is cut to 128 bytes; client ids are validated; JSON output escapes control characters; probes are not logged; turning the log off needs an explicit `false`.
+- **Verification:** Python tests 78 passed (new access-log tests included). No new dependencies.
+
+## 2026-11-10 — suggest_tools lists only tools the caller could use
+- **Type:** hardening (new read-only capability)
+- **CVE / CWE / advisory:** CWE-200, CWE-770, OWASP LLM01. No CVE.
+- **Severity:** not scored.
+- **Affected:** `orchestration_tools.go`.
+- **What changed:** word-match ranking over the registry, filtered by toolkit gates, the exec policy and `runToolKindOK`; task text bounded and not echoed.
+- **Why it is secure now:** no information about tools beyond what `/v1/toolkits` already shows the caller (AC-3), no execution, bounded input.
+- **Verification:** `TestOrchestrationSuggestTools`; `go test ./... -race`.
+
+## 2026-11-10 — Secrets as files in the other three gateways
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-526, ASVS V2.10.4. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Python/p2p_gateway/config.py`, `TypeScript/src/config.ts`, `Rust/src/config.rs`.
+- **What changed:** the four secret settings accept `GATEWAY_<NAME>_FILE`, as the Go gateway does since #178.
+- **Why it is secure now:** values can stay out of `docker inspect` and `/proc/<pid>/environ`; both-set refused, size bounded (CWE-400), non-regular files refused, errors never include content (CWE-209).
+- **Verification:** Python 73 passed; TypeScript `npm test` 56 pass; Rust `cargo test --test secret_files` 2 pass and the crate builds. No new dependencies.
+
+## 2026-11-10 — Decentralized gateway: model-written advice (advice only)
+- **Type:** hardening (new optional model call with limits)
+- **CVE / CWE / advisory:** CWE-306, CWE-200, CWE-400, CWE-1427 (OWASP LLM01). No CVE.
+- **Severity:** not scored.
+- **Affected:** `decentralized/gateway/src/advice.ts`, `dgateway.ts`, `config.ts`
+- **What changed:** an operator-only route asks a model to explain the recommendations.
+- **Why it is secure now:** off unless configured; admin route; private nodes only so names stay on trusted nodes; recommendation text is passed as data and the answer is only displayed, so injected text cannot trigger an action; one call at a time, 60 s cache, size and time caps; no model error detail is echoed.
+- **Verification:** `npm test` in `decentralized/gateway` (48 pass), including a 401 without the key, 404 when off, 429 while busy, and no decision recorded.
+
+## 2026-11-10 — Web app: artifact downloads through the user's own gateway key
+- **Type:** hardening (new read-only relay with its limits)
+- **CVE / CWE / advisory:** CWE-639, CWE-79, CWE-434, CWE-113, CWE-918, CWE-522. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Web/TypeScript/src/lib/artifacts.ts`, `src/app/api/artifacts/**`, `src/app/app/results/page.tsx`.
+- **What changed:** the web app relays the signed-in user's artifact list and file downloads from the gateway.
+- **Why it is secure now:** the user's own per-user key signs each call and the page is refused without per-user keys, so users stay apart (API1, CWE-639, CWE-636); the id is checked against its exact format before it reaches the gateway (CWE-20, CWE-918); the response always carries `attachment`, `application/octet-stream` and `nosniff`, with a cleaned file name, so a file is never rendered (CWE-79, CWE-434, CWE-113); redirects are not followed and non-200 answers are errors, so the key stays on the gateway (CWE-601, CWE-522); the body is streamed and the list bounded (CWE-400, CWE-770).
+- **Verification:** `npx vitest run` (112 tests), `npx tsc --noEmit`, `npx eslint src tests`, `next build`; eight mutations each failed a test (id unchecked, content type relayed, redirects followed, name not cleaned, 401 not mapped, unsorted list, non-200 relayed, unbounded list); browser check with a fake gateway.
+
+## 2026-11-10 — `release.py manifest`: the signed list of what the official sandbox images hold
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-345, CWE-20, CWE-78, CWE-347. No CVE.
+- **Severity:** not scored (release tooling; adds no runtime permission).
+- **Affected:** `scripts/release.py`, `scripts/test_release.py`, `docs/commands/release.md`.
+- **What changed:** a new release step reads each published sandbox image's own capability record, checks every value against the gateway's allow-lists, adds the registry digest and signs the result with the release key.
+- **Why it is secure now:** the probe runs with no network, a read-only root, no capabilities and small limits, through an argument list and never a shell (CWE-78, CIS Docker 5.3, 5.10, 5.25); its output is parsed as JSON and a strange value stops the release instead of being dropped, because a signed manifest must say exactly what the image holds (CWE-20, CWE-345); the signing passphrase travels by environment name only (CWE-214); the result is verified with a folder that holds the public key and not the private key (CWE-347).
+- **Accepted risk:** the manifest is only as honest as the build machine that runs the probe and signs; it adds no remote attestation. See `docs/features/toolchain-manifests.md` section 6.
+- **Verification:** `python3 -I scripts/test_release.py` (28 tests, OK); seven mutations each failed a test (distro unchecked, verify mounts the key folder, repeated digest allowed, arch kept, unsorted keys, tools unchecked, network on by default); `go test -race ./internal/gateway -run Manifest`. Not yet run with real Docker and cosign.
+
+## 2026-11-10 — Signed toolchain manifests: a third check on runner claims
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-345, CWE-347, CWE-327, CWE-636, CWE-732. No CVE.
+- **Severity:** not scored (a new, optional check; it adds no permission).
+- **Affected:** `internal/gateway/toolchain_manifest.go`, `probe.go`, `platform_caps.go`, `config.go`, `server.go`, `deploy/probe-platform.sh`, `P2P-AI-Nodes/Go/cmd/p2psandbox/main.go`, `deploy/peer-node/compose.yml`.
+- **What changed:** a manifest of the official sandbox images (per digest: OS, toolchains, tools) is loaded at start after an ECDSA P-256 signature over its bytes verifies with the pinned release key. A runner that passed its probe in full and reports a listed digest with claims inside the entry is labelled `manifest`; a claim beyond the entry is a `mismatch` and stays `probed`. Callers can require a level with `requirements.verification`.
+- **Why it is secure now:** nothing of the manifest is used before the signature checks (SC-13, SI-7); only P-256 keys, and the key file must not be group/other writable (CWE-327, CWE-732); a configured manifest that fails stops start-up (CWE-636); strict, bounded schema (CWE-20, CWE-770); the label is `manifest`, not `verified`.
+- **Accepted risk:** the digest in a record is the runner's claim, so a runner that reports an official digest and fakes the probe output gets `manifest` without running the image. Remote attestation would close it and is not built. There is no revocation or expiry; the file is read at start. `TODO(security)`: the `release.py manifest` step and a check with a real cosign bundle.
+- **Verification:** `go test -race ./...` for the gateway (new `toolchain_manifest_test.go`); ten mutations each failed a test (partial probe raised, match not required, signature skipped, pending level, rank reversed, arch ignored, extra tool allowed, bundle digest unchecked, key permissions unchecked, curve unchecked); the probe script was run with good and hostile digest values.
+
+## 2026-11-10 — Legacy NodeBridge image: fixable HIGH findings removed
+- **Type:** CVE remediation
+- **CVE / CWE / advisory:** zlib1g CVE-2026-76844, CVE-2026-85091; urllib3 CVE-2026-97687, CVE-2026-97689; msgpack CVE-2026-114613, GHSA-6v7p-g79w-8964; setuptools CVE-2025-47273 (IDs from the 2026-11-10 trivy scan; not re-verified against NVD).
+- **Severity:** HIGH as scored by trivy; EPSS not checked; no KEV match in the scan output.
+- **Affected:** `deploy/Dockerfile.bridge` (legacy, not a release image).
+- **What changed:** base packages upgraded to the APT snapshot, pip removed after the hash-locked install.
+- **Why it is secure now:** fixed zlib1g from the archive, and the vulnerable vendored packages are no longer in the image (NIST SI-2, CM-7; CIS Docker 4.3).
+- **Verification:** `check-dockerfile-pins.py` passes (20 files, 0 violations). The image could not be built in the cloud (snapshot archive unreachable); rebuild and trivy rescan are queued for the next PC pass. Unverified until then.
+
+## 2026-11-10 — First gateway write tools: task board, behind the editor role and per-call approval
+- **Type:** hardening (a new write capability with its policy)
+- **CVE / CWE / advisory:** CWE-862, CWE-20, CWE-117, CWE-770, CWE-362, OWASP LLM06. No CVE.
+- **Severity:** not scored.
+- **Affected:** `tool_registry.go`, `task_board_tools.go`, `internal/contextpool/tasks.go`.
+- **What changed:** the registry no longer refuses gateway write tools outright; `task_add` and `task_update` set Write, so the tool route, MCP and runs require the editor role (and a write MCP session) and, in runs, an owner approval bound to the arguments. The manifest test allows gateway write tools for `task-board` only.
+- **Why it is secure now:** deny by default and least privilege (AC-3, AC-6), human approval of changes (LLM06), bounded and cleaned input (SI-10), untrusted output (LLM01), serialized read-modify-write.
+- **Verification:** `TestTaskBoardRoute` (viewer refused, bounds, bad input), `TestTaskBoardInRuns` (nothing changes before the approval); `go test ./... -race`.
+
+## 2026-11-10 — Multi-OS peer node: more runners, same limits
+- **Type:** hardening (new capability designed with its controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-668, CWE-345, CWE-20, CWE-770; NIST SC-7, AC-3, CM-7.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `deploy/peer-node/compose.os.*.yml` (new), `setup.sh`, `setup.ps1`, `scripts/peer-node-tls-test.sh`.
+- **What changed:** a peer can offer code jobs on several operating systems at once. Each OS is a separate node + runner pair.
+- **Why it is secure now:** the extra pairs `extend` the existing `p2p-node` and `sandbox` services, so they cannot drift from them: runner with no network, UID 10002, read-only root, no capabilities, memory/pids/CPU limits; node with no published port. Each pair has its own identity key and its own socket volume, so a runner is reachable only by its node and the gateway approves each OS separately. Nothing starts unless the operator lists the OS (`--sandbox` list; allow-listed, each OS once, `base` first only, 52-character name limit). More runners mean more attack surface and memory; documented.
+- **Verification:** `compose-hardening-check.py` 140 passed / 0 failed over all overrides; TLS test `--multi-os` ALL PASS (stand-in images): each runner has only loopback, three nodes with three peer ids.
+
+## 2026-11-10 — Admin GUI catch-up: tool stats under the deny-by-default guard, build info without paths
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-862, CWE-200, CWE-79. No CVE.
+- **Severity:** not scored.
+- **Affected:** `admin_ui.go` (`isAdminPath`, `readBuildInfo`), `server.go` (`Status`), `assets/admin.js`, `assets/admin.html`.
+- **What changed:** `/v1/toolkits/stats` is refused by `adminGuard` before routing. `/v1/status` shows release info, limited to Go version and VCS revision, time and modified flag. New tabs write values with textContent only and call admin-only routes with the in-memory key.
+- **Why it is secure now:** authorization is decided server side before routing (AC-3, ASVS V4); build flags and paths are left out (CWE-200); no HTML is parsed (CWE-79); the existing page tests forbid innerHTML, inline code and storage.
+- **Verification:** `go vet ./...`, `go test -race ./...`, `TestAdminGuardDenyByDefault`, `TestAdminPageCatchUp`, browser check against the built binary.
+
+## 2026-11-10 — Task markers extracted from comments with a bounded RE2 pattern
+- **Type:** hardening (new read-only capability with its limits)
+- **CVE / CWE / advisory:** CWE-1333, CWE-770, OWASP LLM01. No CVE.
+- **Severity:** not scored.
+- **Affected:** `internal/contextpool/text.go`, `index.go`, `store.go`, `internal/gateway/context_pool_tools.go`.
+- **What changed:** one linear pattern finds comment-leading markers, text cut at 120 bytes, 50 per file; `context_tasks` returns them through the same path, staleness and trust handling as `context_symbols`, with text cleaned by `poolClean`.
+- **Why it is secure now:** fixed limits (SC-5), no execution of project text, output marked untrusted.
+- **Verification:** `TestContextTasks`, `TestFindDefsImports`; `go test ./... -race`.
+
+## 2026-11-10 — Run inputs from a project's files: viewer role, project-only grant, one owner per run
+- **Type:** hardening (new capability on an opt-in route)
+- **CVE / CWE / advisory:** CWE-639 (authorization bypass through user-controlled key, prevented), CWE-204 (observable response discrepancy, prevented), CWE-345 (size and digest from the record, not the client). No CVE.
+- **Severity:** not scored. New code path, off unless `GATEWAY_EXEC` is on and workspaces are configured.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/runs.go`, `runs_test.go`.
+- **What changed:** `POST /v1/runs` accepts `{project_id, path}` inputs for a project the caller can read.
+- **Why it is secure now:** object-level authorization (OWASP API1, NIST AC-3): a project the caller cannot read is a 404 like an unknown one. The grant names the project's pseudo-owner and the listed record ids only, so the peer can read nothing of the caller's own files (NIST AC-6); one owner per run keeps one grant per run. Size and SHA-256 come from the gateway's record; the runner still checks every entry against the signed list.
+- **Accepted risks:** the run sees the project's version at request time only; a viewer can run code on files they may already read, within the usual `GATEWAY_EXEC` policy.
+- **Verification (2026-11-10, cloud Linux container):** Go gateway tests pass; mutations caught as listed in the changelog.
+
+## 2026-11-10 — Import extraction in the context pool: bounded linear patterns, read-only tool
+- **Type:** hardening (new read-only capability with its limits)
+- **CVE / CWE / advisory:** CWE-1333 (RE2 only), CWE-770. No CVE.
+- **Severity:** not scored.
+- **Affected:** `internal/contextpool/text.go`, `store.go`, `internal/gateway/context_pool_tools.go`.
+- **What changed:** import lines are recorded with RE2 patterns, each capture capped at 200 bytes, at most 100 per file, lines over the existing line-length limit skipped; the stored-meta check allows the extra entries. `context_imports` reads them through the same path checks and trust handling as the other pool tools.
+- **Why it is secure now:** linear-time patterns and fixed limits (SI-10, SC-5); module names are cleaned and returned as untrusted project content (OWASP LLM01).
+- **Verification:** `TestFindDefsImports` (limits), `TestContextImports`; `go test ./... -race`.
+
+## 2026-11-10 — Gateway secrets can be read from files
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-526 (secrets in environment variables), ASVS V2.10.4. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/config.go` (`withSecretFiles`), `deploy/gateway/compose.yml` comments, `docs/configuration/gateway-compose.md`.
+- **What changed:** `GATEWAY_<NAME>_FILE` for the five secret settings. Closes the 2026-11-08 `TODO(security)`. The compose file still uses environment values by default; switching is an operator choice.
+- **Why it is secure now:** values can stay out of `docker inspect` and `/proc/<pid>/environ`. Both-set is refused, size is bounded (CWE-400), non-regular files are refused, errors never include content (CWE-209).
+- **Verification:** `go vet` and `go test ./internal/gateway` (config, schema and new secret-file tests) pass in the cloud. No new dependencies.
+
+## 2026-11-10 — Soft tool budget and invalidated read cache for agent runs
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770, CWE-367 (stale cached read), OWASP LLM10. No CVE.
+- **Severity:** not scored.
+- **Affected:** `agent_runs_exec.go` (`agentBudgetedCall`), `agent_runs_api.go`, `agent_runs.go`.
+- **What changed:** a run can be given `max_tool_calls`; past it calls are refused locally. Read-only calls repeat from a per-run cache that holds no errors, is bounded by the per-run call cap, is never shared across runs, and is emptied before any write, exec or sandbox call.
+- **Why it is secure now:** bounded resource use (SC-5, CWE-770); the cache cannot outlive a change the run itself made, and mutating tools are never cached (SI-10 integrity of what the model sees).
+- **Verification:** `TestAgentRunCacheAndBudget`; `go test ./... -race`.
+
 ## 2026-11-10 — Models may call sandbox tools in agent runs, only behind GATEWAY_EXEC, the editor role and a per-call approval
 - **Type:** hardening (a new capability with its policy)
 - **CVE / CWE / advisory:** CWE-862, CWE-78 (code chosen by a model), CWE-1333, OWASP LLM06 (excessive agency). No CVE.
@@ -379,6 +553,7 @@
 - **Why it is secure now:** bounded work and fail-closed handling; output control characters removed (CWE-150).
 - **Accepted risks:** text can be garbled for PDFs with custom font encodings; reading order is file order. Outside review of the parsers stays open.
 - **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-09 — Context pool auto option: pool hits enter a run as untrusted tool output only
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-74 / OWASP LLM01 (prompt injection through project files), CWE-532. No CVE.
@@ -387,6 +562,7 @@
 - **What changed:** the hits are added as a tool call plus a size-capped, `untrusted` tool message, never a system message; the query is the user's message cut to 512 bytes; the role is re-checked; the event log keeps the count only; failures leave the run unchanged.
 - **Why it is secure now:** project text keeps the same untrusted marking as any tool result (OWASP LLM01), access follows the key's role (NIST AC-3), logs hold no content (AU-3).
 - **Verification:** `TestContextPoolAutoRunOption`, `TestContextPoolAutoRefusedWhenOff`.
+
 ## 2026-11-09 — Federation quota and key-rotation behaviour now tested end to end
 - **Type:** hardening (test coverage of security controls)
 - **CVE / CWE / advisory:** CWE-770 (allocation without limits, quota), CWE-345 (insufficient verification of data authenticity, command signatures). No CVE.
@@ -534,6 +710,7 @@
 - **Accepted risks:** kept files count toward the run key's quota next to the project's files; files outside the upload allow-list are not kept (the write still happens on the node copy); artifacts outlive the run record until their own retention.
 - **Dependencies & CVE status:** Go standard library only; no module added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
 - **Verification:** see the CHANGELOG entry of the same date.
+
 ## 2026-11-09 — Go gateway: context pool summaries (ADR-020 slice 2a)
 - **Type:** hardening (a new capability built with its controls)
 - **CVE / CWE / advisory:** none fixed. Designed against OWASP LLM01 and LLM06 (injected text in files, excessive agency), CWE-639 (model allow-list), CWE-400 and CWE-770 (model-call cost), CWE-532.
@@ -1246,6 +1423,7 @@
 
   - The seeds reach the success path of every parser (coverage checked: `parseOpenAI` 89%, `parseOllama` 89%, `sign` 79%, `decodeSharedNode` 65%).
   - `govulncheck` was not run (no vulnerability database access from the sandbox). No module was added.
+
 ## 2026-11-08 — Fuzzing of the C++ runtime's decoders; GGUF tensor table over-allocation fixed
 - **Type:** patch (GGUF parser) and hardening (fuzz testing of every untrusted-input decoder; a Clang build fix)
 - **CVE / CWE / advisory:** CWE-789 (memory allocation with an excessive size value), CWE-770 (allocation without limits). The fuzz targets also check for CWE-125, CWE-787, CWE-190, CWE-409, CWE-347, CWE-117 and CWE-150. No CVE: this is project code.
@@ -1264,6 +1442,7 @@
   - The corpora libFuzzer built pass the GCC replay binaries.
   - A probe build confirmed that every `FUZZ_CHECK` line is reached by the seeds.
   - The sanitizer runtimes came from Ubuntu's `libclang-rt-18-dev` 1:18.1.3-1ubuntu1, a build-time tool that is never shipped. No live CVE lookup was possible from the development sandbox.
+
 ## 2026-11-08 — Two-container sharded inference test harness (test tooling)
 - **Type:** hardening (test tooling that exercises the security controls end to end) and accepted risk
 - **CVE / CWE / advisory:** CWE-494 (download of code or data without an integrity check), CWE-319 (cleartext transmission), CWE-732 (permissions on keys), CWE-798 (hard-coded credentials), CWE-78 (OS command injection), CWE-250 (unnecessary privileges), CWE-294 (replay). No CVE.

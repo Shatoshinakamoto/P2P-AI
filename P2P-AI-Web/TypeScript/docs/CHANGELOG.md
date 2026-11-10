@@ -1,5 +1,15 @@
 # Web changelog
 
+## 2026-11-10 - Phone layout
+
+### Changed
+- App shell: below 768 px the sidebar becomes a menu opened from a top bar; desktop unchanged.
+
+## 2026-11-10 - Results page (download run outputs and exports)
+
+### Added
+- `/app/results` and `/api/artifacts`, `/api/artifacts/{id}/download`: the signed-in user's gateway artifacts with a Download button, relayed with the user's own per-user gateway key (see `docs/features/web-results.md` in the repository root).
+
 ## 2026-11-01 - Auth and quota hardening
 
 ### Changed (breaking defaults)

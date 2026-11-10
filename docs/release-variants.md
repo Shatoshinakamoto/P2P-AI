@@ -20,11 +20,11 @@ Every variant image is built, scanned, SBOM'd and cosign-signed by the same `rel
 |---|---|---|
 | Node language | go (default), python, rust, typescript, cpp (`node-<lang>` images) | built |
 | Sandbox OS, single | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604` (`--sandbox`) | built (Ubuntu in the variants PR; PC build check pending) |
-| Sandbox OS, several at once ("multi-OS dev environment") | one node + runner pair per OS, each its own node name and identity, so the gateway routes a job by the OS in the capability record | planned, step B |
+| Sandbox OS, several at once ("multi-OS dev environment") | one node + runner pair per OS, each its own node name and identity, so the gateway routes a job by the OS in the capability record | built (`setup.sh --sandbox a,b,c` / `--preset dev-all`, 2026-11-10); PC Docker pass with the real images pending |
 | Ollama | bundled in the product Compose (internal network, no internet route); GPU: `--nvidia` | built |
 | MCP toolkit bundle | the toolkits the gateway offers (`exec-sandbox`, `git`, `fs-workspace`, `context-pool`) are enabled on the gateway; a node preset turns on the sandbox they need | built (gateway side), preset planned |
-| Presets (opt-in bundles) | `minimal`, `dev`/`dev-debian12`, `dev-ubi9`, `dev-ubuntu2604`, `gpu` | built (`setup.sh --preset`, `setup.ps1 -Preset`) |
-| Multi-OS in one setup call | see the row above; needs one Ollama shared by several node + runner pairs | not built: today run the setup once per OS in separate checkouts, each its own node |
+| Presets (opt-in bundles) | `minimal`, `dev`/`dev-debian12`, `dev-ubi9`, `dev-ubuntu2604`, `dev-all` (all three OSes), `gpu` | built (`setup.sh --preset`, `setup.ps1 -Preset`) |
+| Multi-OS in one setup call | see the row above; needs one Ollama shared by several node + runner pairs | built: one Ollama, N pairs from `compose.os.<os>.yml` ([commands/peer-node-setup.md](commands/peer-node-setup.md#several-operating-systems-in-one-call-multi-os)) |
 | Executables | `p2pnode`, `p2psandbox` for linux/windows/darwin, amd64/arm64 | built (`release.py binaries`, PR #122) |
 
 ## 3. Peer gateway product
@@ -52,7 +52,7 @@ Every variant image is built, scanned, SBOM'd and cosign-signed by the same `rel
 1. **Done:** executables (`release.py binaries`), Ubuntu sandbox image.
 2. **Step A (gateway):** release images for all four gateway languages; `web` profile in `deploy/gateway/compose.yml`;
    presets; product archive carries them.
-3. **Step B (node):** `--preset`, multi-OS (N node + runner pairs from one setup call); product archive carries them.
+3. **Step B (node):** `--preset`, multi-OS (N node + runner pairs from one setup call); built 2026-11-10. The peer-node archive carries `deploy/peer-node/` whole, so it carries the `compose.os.*` files.
 4. **Docker pass on the PC** for A and B (batch), then a signed release candidate (`v1.0.0-rc.1`).
 5. **Everything bundle** (maintainer decision 2026-11-09): single-host gateway + node + Ollama + web with a locally generated HTTPS certificate; built, see [features/everything-bundle.md](features/everything-bundle.md).
 

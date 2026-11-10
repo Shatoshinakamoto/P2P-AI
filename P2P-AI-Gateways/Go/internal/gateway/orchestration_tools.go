@@ -26,9 +26,10 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
-const orchestrationToolkitVersion = "0.1.0"
+const orchestrationToolkitVersion = "0.2.0"
 
 const (
 	maxEnvironments = 32
@@ -44,9 +45,17 @@ func init() {
 				"Use it to choose where a tool should run when more than one OS environment exists. The data is reported " +
 				"by the nodes themselves.",
 			Params: Map{"type": "object", "additionalProperties": false, "properties": Map{}}},
+		{Name: "suggest_tools",
+			Desc: "Given a short description of the work to do, suggest which of the tools available to this run fit it best " +
+				"(name, toolkit, whether it reads, writes or runs code, and the words that matched). It matches words only, " +
+				"so it is a hint; read the tool descriptions before choosing.",
+			Params: Map{"type": "object", "additionalProperties": false, "required": []string{"task"}, "properties": Map{
+				"task": Map{"type": "string", "maxLength": 500, "description": "What you want to do, in a few words."},
+			}}},
 	}
 	registerGatewayToolkit("orchestration", orchestrationToolkitVersion, tools, map[string]gatewayToolHandler{
-		"environments": orchestrationEnvironments,
+		"environments":  orchestrationEnvironments,
+		"suggest_tools": orchestrationSuggestTools,
 	})
 	// Experimental: off unless GATEWAY_ORCHESTRATION_TOOLS (NIST CM-7, least functionality).
 	toolkitGates["orchestration"] = func(g *Gateway) bool { return g.Cfg.OrchestrationTools }
@@ -105,6 +114,97 @@ func orchestrationEnvironments(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 			"languages": capStrings(e.langs, maxEnvLanguages), "toolkits": capStrings(e.kits, maxEnvToolkits), "nodes": e.nodes})
 	}
 	return Map{"object": "orchestration.environments", "environments": out, "verification": "self_reported", "untrusted": true}, false, nil
+}
+
+var suggestStop = map[string]bool{"the": true, "and": true, "for": true, "with": true, "that": true, "this": true, "from": true, "into": true,
+	"you": true, "use": true, "all": true, "any": true, "are": true, "can": true, "not": true, "one": true, "its": true, "has": true}
+
+// suggestWords splits text into lower-case words of 3 or more letters or digits, without common
+// filler words, at most 64 of them.
+func suggestWords(s string) []string {
+	var out []string
+	for _, w := range strings.FieldsFunc(strings.ToLower(s), func(r rune) bool { return !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9') }) {
+		if len(w) >= 3 && !suggestStop[w] {
+			out = append(out, w)
+			if len(out) == 64 {
+				break
+			}
+		}
+	}
+	return out
+}
+
+// orchestrationSuggestTools ranks the tools this call could use by word overlap with the task.
+//
+// SECURITY: it only lists tools the caller could already use: toolkits switched off on this
+// gateway and sandbox tools without the exec policy are left out, and kinds that agent runs may
+// not use are skipped (AC-3, CWE-200). It runs nothing and changes nothing; the task text is
+// bounded (500 bytes, 64 words) and never echoed (CWE-770, OWASP LLM01).
+func orchestrationSuggestTools(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
+	task, isStr := c.args["task"].(string)
+	if !isStr || strings.TrimSpace(task) == "" || len(task) > 500 || !utf8.ValidString(task) {
+		return poolToolErr("invalid_argument", "task must be a non-empty string of at most 500 bytes")
+	}
+	want := suggestWords(task)
+	if len(want) == 0 {
+		return poolToolErr("invalid_argument", "describe the task in a few words")
+	}
+	type scored struct {
+		t       workspaceTool
+		score   int
+		matched []string
+	}
+	var all []scored
+	for _, t := range workspaceTools {
+		if t.Name == "suggest_tools" || !runToolKindOK(t.Kind) || !g.toolOffered(t) {
+			continue
+		}
+		if t.Kind == toolKindSandbox && !g.execAllowed(c.key) {
+			continue
+		}
+		nameWords, descWords := map[string]bool{}, map[string]bool{}
+		for _, w := range suggestWords(strings.ReplaceAll(t.Name, "_", " ")) {
+			nameWords[w] = true
+		}
+		for _, w := range suggestWords(t.Desc) {
+			descWords[w] = true
+		}
+		sc := scored{t: t}
+		seen := map[string]bool{}
+		for _, w := range want {
+			if seen[w] {
+				continue
+			}
+			seen[w] = true
+			switch {
+			case nameWords[w]:
+				sc.score += 3
+			case descWords[w]:
+				sc.score++
+			default:
+				continue
+			}
+			sc.matched = append(sc.matched, w)
+		}
+		if sc.score > 0 {
+			all = append(all, sc)
+		}
+	}
+	sort.Slice(all, func(i, j int) bool {
+		if all[i].score != all[j].score {
+			return all[i].score > all[j].score
+		}
+		return all[i].t.Name < all[j].t.Name
+	})
+	out := []Map{}
+	for _, sc := range all {
+		if len(out) == 5 {
+			break
+		}
+		out = append(out, Map{"tool": sc.t.Name, "toolkit": sc.t.Toolkit, "access": toolAccessClass(sc.t),
+			"approval": toolApproval(sc.t), "matched": capStrings(sc.matched, 5)})
+	}
+	return Map{"object": "orchestration.suggestions", "suggestions": out, "method": "word_match", "untrusted": true}, false, nil
 }
 
 func nonEmpty(v ...string) []string {

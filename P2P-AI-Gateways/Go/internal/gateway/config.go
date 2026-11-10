@@ -52,6 +52,9 @@ type Config struct {
 	// optional, comma-separated 40-hex peer ids) restricts which node identities may attach.
 	NodeListen, NodeKeyFile, NodePubKeyFile string
 	NodeAllowedPeers                        []string
+	// AdminAllowCIDRs (GATEWAY_ADMIN_ALLOW_CIDRS, optional, comma-separated CIDR blocks or addresses) limits
+	// the admin API paths to those client addresses (admin_observe.go). The address is the TCP peer.
+	AdminAllowCIDRs []string
 	// NodeRequireApproval (GATEWAY_NODE_REQUIRE_APPROVAL, default false) keeps every newly
 	// attached node out of routing until an admin approves its peer id; the approval caps the
 	// hardware the gateway believes (node_approval.go). NodeApprovalsFile
@@ -178,6 +181,12 @@ type Config struct {
 	// sandbox record (probe.go). While on, runs with requirements go only to runners whose probe
 	// confirmed them; "off" matches the self-reported record instead.
 	RunProbe string
+	// ToolchainManifestFile, ToolchainManifestBundleFile and ToolchainManifestKeyFile
+	// (GATEWAY_TOOLCHAIN_MANIFEST_FILE, _BUNDLE_FILE, _KEY_FILE; optional) name the signed
+	// toolchain manifest of the official sandbox images, its cosign bundle and the release
+	// public key (toolchain_manifest.go). The manifest and the key go together; the bundle
+	// defaults to <manifest>.sigstore.json. Empty = off.
+	ToolchainManifestFile, ToolchainManifestBundleFile, ToolchainManifestKeyFile string
 	// Scheduler knobs (scheduler.go). ModelIdleTTLSec (GATEWAY_MODEL_IDLE_TTL_SEC, default 900,
 	// 0 = never) unloads models idle that long; NodeQuarantineSec (GATEWAY_NODE_QUARANTINE_SEC,
 	// default 30) is how long a node is skipped after 3 failures in a row; NodeMaxInflight
@@ -348,11 +357,62 @@ func ParseClusters(spec string, apex float64) ([]Cluster, error) {
 
 // ConfigFromEnv reads and validates configuration from a lookup function.
 func ConfigFromEnv(get func(string) string) (Config, error) {
+	// SECURITY: secrets may come from files (Compose/Kubernetes secrets) instead of environment
+	// values, which `docker inspect` and /proc/<pid>/environ expose (CWE-526, ASVS V2.10.4).
+	get, err := withSecretFiles(get)
+	if err != nil {
+		return Config{}, err
+	}
 	c, err := parseEnv(get)
 	if err != nil {
 		return c, err
 	}
 	return c, c.Validate()
+}
+
+// secretFileVars are the secret settings that also accept GATEWAY_<NAME>_FILE.
+var secretFileVars = []string{"ADMIN_KEY", "ENROLL_TOKEN", "SIGNING_KEY", "METRICS_TOKEN", "REDIS_URL"}
+
+// maxSecretFileBytes bounds a secret file so a wrong path (a log, a device) cannot exhaust memory.
+const maxSecretFileBytes = 4096
+
+// withSecretFiles wraps get so GATEWAY_<NAME>_FILE supplies GATEWAY_<NAME> for the secret
+// settings. Setting both the variable and the file is an error (no silent precedence). The file
+// must be a regular file of at most 4 KiB; one trailing newline is removed. Errors never
+// include the file's content. Compose secrets mount files 0444, so no mode check is made.
+func withSecretFiles(get func(string) string) (func(string) string, error) {
+	vals := map[string]string{}
+	for _, n := range secretFileVars {
+		path := strings.TrimSpace(get("GATEWAY_" + n + "_FILE"))
+		if path == "" {
+			continue
+		}
+		if get("GATEWAY_"+n) != "" {
+			return nil, fmt.Errorf("set only one of GATEWAY_%s and GATEWAY_%s_FILE", n, n)
+		}
+		st, err := os.Stat(path)
+		if err != nil || !st.Mode().IsRegular() {
+			return nil, fmt.Errorf("GATEWAY_%s_FILE must name a readable regular file", n)
+		}
+		if st.Size() > maxSecretFileBytes {
+			return nil, fmt.Errorf("GATEWAY_%s_FILE is larger than %d bytes", n, maxSecretFileBytes)
+		}
+		b, err := os.ReadFile(path)
+		if err != nil {
+			return nil, fmt.Errorf("GATEWAY_%s_FILE cannot be read", n)
+		}
+		v := strings.TrimSuffix(strings.TrimSuffix(string(b), "\n"), "\r")
+		if v == "" {
+			return nil, fmt.Errorf("GATEWAY_%s_FILE is empty", n)
+		}
+		vals["GATEWAY_"+n] = v
+	}
+	return func(k string) string {
+		if v, ok := vals[k]; ok {
+			return v
+		}
+		return get(k)
+	}, nil
 }
 
 // parseEnv reads configuration from a lookup function without running Validate. It does no
@@ -508,11 +568,15 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.RunMaxResultBytes = int64(num("RUN_MAX_RESULT_BYTES", float64(c.RunMaxResultBytes)))
 	c.RunMaxConcurrent = int(num("RUN_MAX_CONCURRENT", float64(c.RunMaxConcurrent)))
 	c.RunProbe = strings.ToLower(strings.TrimSpace(g("RUN_PROBE", c.RunProbe)))
+	c.ToolchainManifestFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_FILE", ""))
+	c.ToolchainManifestBundleFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_BUNDLE_FILE", ""))
+	c.ToolchainManifestKeyFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_KEY_FILE", ""))
 	for _, p := range strings.Split(g("NODE_ALLOWED_PEERS", ""), ",") {
 		if p = strings.ToLower(strings.TrimSpace(p)); p != "" {
 			c.NodeAllowedPeers = append(c.NodeAllowedPeers, p)
 		}
 	}
+	c.AdminAllowCIDRs = splitList(g("ADMIN_ALLOW_CIDRS", ""))
 	if mv := g("MODEL_VRAM_GB", ""); mv != "" {
 		if err := json.Unmarshal([]byte(mv), &c.ModelVRAMGB); err != nil {
 			return c, errors.New("GATEWAY_MODEL_VRAM_GB must be JSON")
@@ -757,6 +821,9 @@ func (c *Config) validateRules() error {
 	if c.MCPEndpoint && !c.WorkspaceTools {
 		// SECURITY: fail closed at start-up rather than offering an endpoint with no tools.
 		return errors.New("GATEWAY_MCP_ENDPOINT needs GATEWAY_WORKSPACE_TOOLS")
+	}
+	if _, err := parseAdminAllow(c.AdminAllowCIDRs); err != nil {
+		return err
 	}
 	for _, p := range c.NodeAllowedPeers {
 		if !peerIDRe.MatchString(p) {

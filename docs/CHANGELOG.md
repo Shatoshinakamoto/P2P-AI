@@ -2,6 +2,199 @@
 
 ### Fixed
 - `discovery_test.go` called `t.Context()`, which needs Go 1.24, but the node module declares `go 1.22`; the PC pass 3 Windows run failed to compile the `internal/node` tests ("testing.(*B).Context requires go1.24 or later"). The tests now use `context.Background()`. No production code changed.
+## 2026-11-10 - Admin Activity tab, audit trail, admin source allow-list, job list across replicas
+
+### Added
+- `GET /v1/admin/usage/history` and `GET /v1/admin/audit` with an Activity tab (hourly token chart, busiest keys, audit trail of admin changes and refused admin requests).
+- `GATEWAY_ADMIN_ALLOW_CIDRS`: limit the admin API to listed client addresses.
+- With Redis shared state, `GET /v1/admin/jobs` lists the newest jobs of every replica (`replica_only: false`).
+- Tests: `TestAdminAuditAndUsageHistory`, `TestAuditRingsAreBounded`, `TestAdminSourceAllowList`, `TestSharedAdminJobList`.
+
+## 2026-11-10 - Decentralized gateway: signed node attachment (NODE-SPEC section 3)
+
+### Added
+- `decentralized/gateway/src/node_attach.ts` (`DGW_NODE_ATTACH=on`, off by default): hello, auth, capabilities, heartbeat, events and command_result, with signed `run_inference` commands and a loopback proxy so attached nodes route like any other node. The advert names the node gateway id and key. Tests in `tests/node_attach.test.ts` (3, with a fake node); `scripts/interop-python-node.mjs` runs the real Python node against it with a stub Ollama (passed). The gateway package has 51 tests.
+
+## 2026-11-10 - Shared admin page for the Python, Rust and TypeScript gateways
+
+### Changed
+- The three gateways serve one page (overview, cluster map, nodes and trust, API keys, model catalog) with a separate `/admin/app.css`, the Go gateway's strict page headers and the key in page memory only (it was `sessionStorage`). The old inline `<style>` was blocked by the old CSP.
+- Tests: page headers and no-inline-code checks in all three; a Python test keeps the three asset copies equal.
+
+## 2026-11-10 - Real-run smoke for the gateway toolkits
+
+### Added
+- `deploy/smoke_toolkits.py` and compose service `toolkits-e2e` (profile `toolkits`): drives a real gateway through the context-pool imports/tasks tools, the task board (roles, cleaning, bounds), `suggest_tools` and, with a model, an agent run whose task-board change waits for approval. Verified in the cloud against a locally built gateway: 18/18 checks (no model). Compose now passes `GATEWAY_CONTEXT_POOL` and `GATEWAY_ORCHESTRATION_TOOLS` to the gateway. See [commands/smoke-toolkits.md](commands/smoke-toolkits.md).
+
+## 2026-11-10 - Python gateway: structured logs and request ids
+
+### Added
+- `GATEWAY_LOG_FORMAT` (`text` or `json`), `GATEWAY_ACCESS_LOG` (`true` default), an `X-Request-Id` header on every response and one access log line per request (not for successful `/health` and `/metrics`). The client's own `X-Request-Id` is logged as `client_request_id` only if it matches `[A-Za-z0-9._:-]{1,64}`. Tests: `tests/test_access_log.py`.
+
+## 2026-11-10 - Admin GUI Data tab
+
+### Added
+- Data tab in the Go admin page: projects list with owner transfer, key data summary and purge (existing admin routes). Test: `TestAdminPageDataTab`.
+
+## 2026-11-10 - `suggest_tools` in the orchestration toolkit (0.2.0)
+
+### Added
+- Read-only tool `suggest_tools`: ranks the tools available to the caller against a short task description (word match) so a model can pick the right toolkit. Leaves out switched-off toolkits and sandbox tools without the exec policy. See [features/toolkit-orchestration.md](features/toolkit-orchestration.md). Test: `TestOrchestrationSuggestTools`.
+
+## 2026-11-10 - Secrets as files in the Python, TypeScript and Rust gateways
+
+### Added
+- `GATEWAY_ADMIN_KEY_FILE`, `GATEWAY_ENROLL_TOKEN_FILE`, `GATEWAY_SIGNING_KEY_FILE` and `GATEWAY_METRICS_TOKEN_FILE`, same rules as the Go gateway (one form only, regular non-empty file of at most 4 KiB, no content in errors). Tests: `tests/test_secret_files.py`, `tests/secret_files.test.ts`, `tests/secret_files.rs`.
+
+## 2026-11-10 - Setup scripts use the release image list and pass the sandbox image digest
+
+### Added
+- `deploy/everything/setup.sh` and `setup.ps1`: when `RELEASE-IMAGES.env` is next to `docker-compose.yml` (a release archive), its `P2P_*_IMAGE` lines are copied into `deploy/.env` (only the exact form `P2P_<NAME>_IMAGE=<name>@sha256:<64 hex>`; a value already in `deploy/.env` is kept) and the ingress image is used for the certificate step, so nothing is built and no manual copy is needed.
+- `deploy/peer-node/setup.sh` and `setup.ps1`: a `--sandbox-image` pinned by digest also writes `P2P_SANDBOX_IMAGE_DIGEST`.
+- `scripts/test_setup_images.py` (4 tests, stub docker/python, 3 mutations caught).
+
+### Known gaps
+- `setup.ps1` was not run (no PowerShell in the cloud container); it is for the PC batch. The peer-node setup does not read `RELEASE-IMAGES.env` yet (its images are passed with `--image`).
+
+## 2026-11-10 - Decentralized gateway: optional model-written advice on coordinator recommendations
+
+### Added
+- `decentralized/gateway/src/advice.ts` and `POST /v1/admin/recommendations/advice` (`DGW_ADVICE_MODEL`, off by default): a model on the gateway's own private nodes explains and ranks the open recommendations. Advice only: it cannot approve, dismiss or run anything. Tests in `tests/advice.test.ts` (3); the gateway package now has 48.
+- All five nodes re-select the gateway while running in `discovery: auto` (Rust #185, C++ #188).
+
+## 2026-11-10 - Check plan for setup.ps1 on the PC
+
+### Added
+- [testing/setup-ps1-pc-check-plan.md](testing/setup-ps1-pc-check-plan.md): ten steps with pass criteria for the Windows PC pass (refusals, single node, multi-OS `-Preset dev-all`, loopback-only runners, routing by `distro`), in PowerShell 5.1 and 7. Linked from [MASTER-TODO.md](MASTER-TODO.md) section 1 and the docs index. Documentation only; the plan has not been run.
+
+## 2026-11-10 - Web app: phone layout for the app shell
+
+### Changed
+- `P2P-AI-Web/TypeScript/src/components/shell.tsx`: below the `md` breakpoint (768 px) the 240 px sidebar is hidden and a top bar with a Menu/Close button (`aria-expanded`, `aria-controls`) opens it full screen; choosing a page closes it. The desktop layout is unchanged and `nav[aria-label="Main"]` is kept for the tests. No new dependency, no data or security change.
+- Browser check against a fake gateway at 390 px (menu closed, open, closed after navigation, no horizontal scroll) and 1280 px (sidebar as before): all passed. `tsc`, eslint and `next build` clean.
+
+## 2026-11-10 - Web app: Results page with a download button for run outputs and exports (platform roadmap phase 3 follow-up)
+
+### Added
+- `P2P-AI-Web/TypeScript`: page `/app/results` (menu entry "Results") listing the signed-in user's gateway artifacts with a Download button, and the routes `GET /api/artifacts` and `GET /api/artifacts/{id}/download` (`src/lib/artifacts.ts`). The user's own per-user gateway key signs both calls; ids must be 32 lower-case hex digits; downloads leave with fixed headers (`application/octet-stream`, `attachment`, `nosniff`) and a cleaned file name; redirects are not followed; the list is reduced to known fields and 200 rows.
+- Tests: `tests/unit/artifacts.test.ts` (12) and an access test in `tests/e2e/smoke.spec.ts`; eight mutations were each caught. A browser check against a fake gateway at 390 px and 1280 px width.
+- `docs/features/web-results.md`.
+
+### Changed
+- `docs/features/artifacts-and-exports.md` and `sandbox-runner.md` no longer say the web app has no download button.
+
+### Known gaps
+- The page shows what the web app's key owns (not files of a different key). The app shell has no phone layout (the sidebar fills a 390 px screen) for every page. No check against a real gateway yet.
+
+## 2026-11-10 - `release.py manifest`: write and sign the toolchain manifest (platform roadmap phase 2/4 follow-up)
+
+### Added
+- `scripts/release.py manifest --version V --prefix P [--key-dir] [--tlog] [--allow-dirty]` (after `publish`, before `sign`): runs `deploy/probe-platform.sh` inside each published sandbox image (no network, read-only root, no capabilities, small limits), keeps the OS family, distro, version and the toolchains, adds the published digest, writes `toolchain-manifest.json` (deterministic bytes) and signs it with cosign (`toolchain-manifest.sigstore.json`). It verifies its own signature with the public key alone.
+- Every value of the probe's output is checked against the gateway's patterns; a strange value, a repeated toolchain or a repeated digest stops the step (nothing is dropped silently).
+- Shared fixture `P2P-AI-Gateways/Go/internal/gateway/testdata/toolchain-manifest.release.json`: `scripts/test_release.py` checks it byte for byte against what `release.py` writes, and the Go gateway tests load it through the signed path.
+- Tests: 8 in `scripts/test_release.py` (entry, hostile probe output, determinism, fixture, signing calls and mounts, refusals) and `TestReleaseManifestFixture`; seven mutations were each caught.
+- Docs: `docs/commands/release.md`, `docs/features/release-process.md`, `docs/features/toolchain-manifests.md`.
+
+### Not done
+- A run with real Docker and a real cosign, and a gateway loading the output (batched PC pass).
+
+## 2026-11-10 - Signed toolchain manifests: the level "manifest" (platform roadmap phase 2/4 follow-up, gateway side)
+
+### Added
+- Go gateway: `GATEWAY_TOOLCHAIN_MANIFEST_FILE`, `GATEWAY_TOOLCHAIN_MANIFEST_BUNDLE_FILE` and `GATEWAY_TOOLCHAIN_MANIFEST_KEY_FILE` (also in the admin wizard schema). The manifest lists, per official image digest, the OS, toolchains and tools it holds. It is read only after its cosign bundle verifies with the pinned release public key (ECDSA P-256, SHA-256); a manifest that does not verify, or a key without a manifest, stops start-up.
+- A sandbox runner that passed its probe in full and reports an image digest the manifest lists, with claims that do not go beyond the entry, is raised from `probed` to `manifest`. `GET /v1/peers/capabilities` shows `sandbox.image_manifest` (`matched`, `mismatch` with reasons, `unlisted`, `no_digest`).
+- `requirements.verification` (`self_reported`, `probed`, `manifest`): the lowest level a record must have (runs and chat; the node's own record is always `self_reported`).
+- `deploy/probe-platform.sh` writes `image.digest` from `P2P_NODE_IMAGE_DIGEST` (exact `sha256:` + 64 hex only); the sandbox runner passes `P2P_SANDBOX_IMAGE_DIGEST` to it; the peer-node Compose sandbox service passes it through.
+- `docs/features/toolchain-manifests.md`; config, command and SPEC pages updated.
+- Tests (`toolchain_manifest_test.go`): good, tampered, wrong-key, foreign-bundle and P-384-signed manifests, key permissions, strict schema, the match matrix, requirement ranks, the whole flow with the probe (pending, passed, unlisted, mismatch, partial, no digest, no manifest) and fail-closed start-up. Ten mutations were each caught.
+
+### Changed
+- A run that asks for a minimum level waits for a pending probe like any other requirement.
+
+### Not done
+- `scripts/release.py manifest` (writes and signs the manifest), the digest from the setup scripts, and a check with a real cosign bundle on the PC (batched pass).
+
+## 2026-11-10 - NodeBridge image: base package upgrade and pip removed
+
+### Changed
+- `deploy/Dockerfile.bridge` runs `apt-install-pinned.sh` (APT snapshot) and removes pip after the hash-locked install, like `deploy/Dockerfile.node.python`. Fixes the 7 fixable HIGH findings the 2026-11-10 image scan reported (zlib1g, and msgpack, urllib3 and setuptools inside pip's vendored copies).
+
+## 2026-11-10 - Task board toolkit (`task-board` 0.1.0, ADR-019 T8)
+
+### Added
+- Gateway toolkit `task-board` (on with the context pool): `task_list` (read), `task_add`, `task_update` (write, editor role, approval per call in agent runs). Tasks live in `tasks.json` in the project's pool folder (200 tasks, 120-byte titles, 500-byte notes). Docs: [features/task-board.md](features/task-board.md). Tests: `TestTaskBoardRoute`, `TestTaskBoardInRuns`.
+
+### Changed
+- Gateway toolkits may now contain write tools (registry check allows it for `task-board` only); write tools of any kind keep the editor role and the approval path.
+
+## 2026-11-10 - Multi-OS node setup: several node + runner pairs from one call
+
+### Added
+- `setup.sh --sandbox a,b,c` and `setup.ps1 -Sandbox a,b,c` (and the preset `dev-all`): one node + sandbox runner pair per operating system (Debian 12, UBI 9, Ubuntu 26.04) with one shared Ollama. Each pair is its own node (own identity volume, name `<name>-<os>`), so the gateway operator approves and routes each OS separately. The extra pairs come from the new `deploy/peer-node/compose.os.{debian12,ubi9,ubuntu2604}.yml` (Compose `extends` of `p2p-node` and `sandbox`, so every limit is the same).
+- `setup.sh --no-build` / `setup.ps1 -NoBuild`: use the `p2p-ai/*` images already on the host (implied by `--image`).
+- `scripts/peer-node-tls-test.sh --multi-os`: checks the six containers, loopback-only runners and three distinct attached nodes against the TLS gateway.
+- Docs: [commands/peer-node-setup.md](commands/peer-node-setup.md) (multi-OS section), [configuration/peer-node-compose.md](configuration/peer-node-compose.md), [release-variants.md](release-variants.md), [commands/peer-node-tls-test.md](commands/peer-node-tls-test.md).
+
+### Verification
+- `setup.sh` option checks, `docker compose config` with all overrides, `compose-hardening-check.py` 140/0, `check-dockerfile-pins.py` 0 violations, shellcheck clean, and `peer-node-tls-test.sh --no-build --multi-os` ALL PASS with stand-in runner and mock images (cloud container). `setup.ps1` multi-OS was not run (no PowerShell there); the real dev-core images still need the PC Docker pass.
+
+## 2026-11-10 - Admin GUI catch-up: Scheduler, Discovery and Tools tabs, release info
+
+### Added
+- Admin page tabs: Scheduler (node state and trust controls, placement explain, model catalog), Discovery (advertisement and directory status), Tools (tool-call counters). Overview shows node trust and state plus `gateway.build` (Go version, VCS revision) from `/v1/status`. Approving a node can set its trust level.
+- Wizard groups: scheduler, trust, agents, experimental (display only).
+- Tests: `TestAdminPageCatchUp`, `TestReadBuildInfo`.
+
+### Changed
+- `GET /v1/toolkits/stats` is covered by the deny-by-default admin guard.
+
+## 2026-11-10 - Task markers in the context pool: context_tasks (context-pool 0.5.0, ADR-019 T7)
+
+### Added
+- New read-only tool `context_tasks`: lists TODO, FIXME, HACK and XXX markers found in comments of indexed files (path, line, text up to 120 bytes), optionally below a folder, at most 50 per file. This is the read-only task view chosen over a writable board (gateway tools stay read-only). Tests: `TestContextTasks`, `TestFindDefsImports`.
+
+### Changed
+- `context_outline` hides import and marker entries; `context_symbols` cleans names.
+
+## 2026-11-10 - Run inputs from a project's files (platform roadmap phase 3 follow-up)
+
+### Added
+- `POST /v1/runs` (Go gateway): `inputs` entries may be `{project_id, path}` (optional `name`) next to `{name, file_id}`. The caller needs at least the viewer role in the project; a project the caller cannot read, an unknown project and an unknown path are the same 404. The record id comes from the project's current manifest and the size and SHA-256 from the stored record. The grant covers the project's records only (owner `project:<id>`), so the peer cannot read the caller's own uploads or any unlisted id. One run takes all inputs from the caller's own files or all from one project (a mix or two projects is 400). The answer adds `project_id` and `path` to each input.
+- Tests: `TestParseRunRequestProjectInputs` (valid forms, 11 malformed entries, mixing, two projects, repeated names) and `TestRunsInputsFromProject` (owner and viewer run, signed ref, the node downloads the project file with the grant and gets 403 for the owner's own upload and any other id, a renamed input, outsider, unknown project and path and a project record id given as the caller's own file are 404, a refused request never reaches the node, a mixed request is 400).
+
+### Changed
+- `runInput` has `projectID` and `path`; `runRequest` has `inputOwner`, `inputProject` and `inputPaths`; the grant owner is `rr.inputOwner`.
+- Docs: [features/sandbox-runner.md](features/sandbox-runner.md) ("Files of a project"), [MASTER-TODO.md](MASTER-TODO.md).
+
+### Verification
+- Cloud Linux container, 2026-11-10: `gofmt -l` clean, `go vet`, `go test -race ./internal/gateway` pass. Mutations: the grant owner set back to the caller's key and mixing allowed each fail the tests; the viewer-role check is defense in depth (the store already refuses non-members), so it has no separate test.
+
+## 2026-11-10 - Import lookups in the context pool (context-pool 0.4.0, ADR-019 T6)
+
+### Added
+- New tool `context_imports` (read): the imports of one indexed file with line numbers. Who imports a module: `context_symbols` with `kind: "import"` and the module name. Imports are found by single-line patterns for Go (single and block form), Python, JS/TS (import, require), Rust (`use`), Java/Kotlin/Scala/C# and C/C++ (`#include`); they are kept apart from the 200-definition limit (at most 100 per file, `MaxImportsPerFile`).
+- Tests: `TestFindDefsImports`, `TestContextImports`.
+
+### Changed
+- `context_outline` lists definitions only (imports are not shown there).
+- Files already indexed show imports after they change or after a fresh index store; stored metadata of unchanged files is reused as it was.
+
+## 2026-11-10 - Gateway secrets as files (`GATEWAY_<NAME>_FILE`)
+
+### Added
+- Go gateway: `GATEWAY_ADMIN_KEY_FILE`, `GATEWAY_ENROLL_TOKEN_FILE`, `GATEWAY_SIGNING_KEY_FILE`, `GATEWAY_METRICS_TOKEN_FILE` and `GATEWAY_REDIS_URL_FILE`, so Compose or Kubernetes secrets can replace environment values. Both forms set is an error; the file is a regular file, at most 4 KiB, not empty. Test: `TestSecretFilesSupplyAndReject`.
+
+## 2026-11-10 - Per-run tool budget and read cache for agent runs (ADR-019 T5)
+
+### Added
+- Decentralized TypeScript gateway: context-pool compatible project routes (`GET .../context`, `POST .../context/build`, `chunk_id`, `snippet_line`, `max_results`, `path_prefix`, plus `POST .../context/chunk`).
+- Go node `discovery: auto` re-selects the gateway while running (every 15 min, hysteresis 20 ms and 25 %), stopping cleanly before it switches (`ReselectAuto`). Python, TypeScript and Rust nodes: same (`reselect_auto`, `reselectAuto`).
+- `max_tool_calls` (1 to 64) on agent runs and in the chat `p2p` object: a soft budget of calls that reach a tool. Past it, a call gets the tool error `tool_budget_exhausted` and never reaches a node, so the model can answer with what it has (the hard cap `tool_call_limit` is unchanged). The run shows `max_tool_calls`.
+- A per-run read cache: an identical call (same tool, same arguments) of a read-only host or gateway tool is answered from the run's memory, with `cached: true` on its events, and does not count against the budget. Any write, exec or sandbox call empties the cache first. Errors are never cached.
+- Test: `TestAgentRunCacheAndBudget`.
+
+### Changed
+- `TestAgentRunLimits` uses distinct arguments per call, since repeated identical reads are now cached.
 
 ## 2026-11-10 - Sandbox tools in agent runs with a per-call approval; structured test results (ADR-019 T4)
 
@@ -13,6 +206,31 @@
 ### Changed
 - `TestDiscoveryPublishesAndHandlesHostileDirectories` looked for a bare `n1` in the signed advertisement, which a base64 signature contains in about 1 run in 60; it now looks for the quoted name.
 - Agent-run tool calls now carry the run's key (`toolCall.key`), which the sandbox runner needs to check `GATEWAY_EXEC`. The planned `test-runner` manifest is dropped: its job is done inside `run_tests`.
+
+## 2026-11-10 - Download Auto Improve proposals as Markdown
+
+### Added
+- Experimental page: a button downloads the proposals (only the accepted ones when any exist) as a Markdown file built in the browser (`src/lib/proposals-md.ts`); model text is escaped and sources are inline code, never links.
+
+## 2026-11-10 - Prometheus metrics for missions
+
+### Added
+- `/metrics` (Go gateway): missions by kind and state, cycles, tokens, tool calls, proposals by state and the kill-switch flag, plus a `missions` route class. Fixed label sets only, no ids. See [features/gateway-metrics.md](features/gateway-metrics.md).
+
+## 2026-11-10 - Accepted Auto Improve ideas steer Autopilot
+
+### Changed
+- Autopilot's planning prompt includes the titles of up to 10 proposals the project's owner or an editor accepted in Auto Improve (cleaned text, marked as data).
+
+## 2026-11-10 - Autopilot scores test runs
+
+### Changed
+- Autopilot reads the parsed test result of `run_tests` (counts and failing test names): the planner sees which tests fail, partial progress no longer counts toward `stalled`, the mission view has `tests_failed` and the web page shows test counts per check.
+
+## 2026-11-10 - Real end-to-end run for Autopilot and Auto Improve
+
+### Added
+- `deploy/smoke_autopilot.py` and the compose profile `autopilot` (service `autopilot-e2e`): a scripted run with a real node, model and approval flow. The compose gateway passes `GATEWAY_AGENT_RUNS`, `GATEWAY_AUTO_IMPROVE`, `GATEWAY_AUTOPILOT` (all default off) and the node's Ollama URL can be overridden (`P2P_NODE_OLLAMA_URL`). See [commands/smoke-autopilot.md](commands/smoke-autopilot.md).
 
 ## 2026-11-10 - Autopilot dashboard in the web app (slice X4b)
 
@@ -51,6 +269,7 @@
 - `GET /v1/toolkits/stats` (admin): per-tool calls, errors, refusals, approvals and timings, plus the last 100 calls; one source for dashboards.
 - Registry key `os` (optional) and planned manifests `os-linux`, `os-windows`, `test-runner` ([files/mcp-toolkits.md](files/mcp-toolkits.md)).
 - Tests: `TestContextSymbolsAndToolStats`, `TestOrchestrationEnvironments`, `TestSymbolsRankingAndFilters`; the registry test validates `os`.
+
 ## 2026-11-10 - Design: experimental Autopilot and Auto Improve (ADR-022)
 
 ### Added
@@ -287,11 +506,13 @@
 
 ### Verification
 - Toolkit `node --test test/*.test.mjs` 46 pass; Go node and gateway `go vet` and `go test` pass. Cloud only; no Windows-specific code.
+
 ## 2026-11-09 - Context pool: run option `context: {"pool": "auto"}` (slice 3)
 
 ### Added
 - Agent run request field `context: {"pool": "auto"}`: before step 1 the gateway searches the project's context pool with the last user message and adds the hits as a `context_search` tool call and its untrusted result. New event `context.injected` (hit count only). Pool off gives 503, other values 400; no index or no hit adds nothing ([features/context-pool.md](features/context-pool.md), [features/agent-runs.md](features/agent-runs.md)).
 - `TestContextPoolAutoRunOption`, `TestContextPoolAutoRefusedWhenOff`.
+
 ## 2026-11-09 - Federation: end-to-end tests for quota exhaustion and hub key rotation (platform roadmap phase 7)
 
 ### Added
@@ -372,6 +593,7 @@
 
 ### Fixed
 - `deploy/mock_ollama.py` gets `pull_events`, `pull_delay` and `pull_size` (compose keeps the one-shot pull), so it matches the node suite mock again after the disk quota (#105). `scripts/test_mock_ollama.py` passes 9/9.
+
 ## 2026-11-09 - Federation v1 design (platform roadmap phase 7)
 
 ### Added
@@ -472,6 +694,7 @@
 - Go gateway: `go vet` (Linux and Windows) and `go test ./...` pass; the agent run and MCP tests also pass with `-race`.
 - Mutation check of the artifact code: 29 mutants (the content comparison field by field, the cap before and after storing, replacement, deletion of a file that is not recorded, saving the record, the skip codes, provenance, listing access, the option, the events); the first pass left 4 alive (the cap in `addArtifact`, its off-by-one, a stored file left when the record is full, the record not saved), tests were added for them, and all 29 are killed.
 - Cloud Docker check on `docker-compose.yml` with the Go gateway and Go node built from this branch and the scripted mock model: 22 checks passed. A run with `read_file` and `write_file` wrote four files through four approvals (text, base64, a rewrite of the first path, a `.sh`): the listing holds the two kept paths with run id, peer id, model, the real toolkit's SHA-256 and sizes and the right media types; the downloads return the same bytes; `GET /v1/jobs/{run}/files` lists the same two; `tool.completed` carries three `artifact_id`s and `type_not_allowed` for the `.sh`; no `content_mismatch` against the real Go node; `artifact.created` three times with `replaced` on the rewrite and no paths; the replaced first version is gone (404); `GET …/tools` shows each call's outcome; a viewer gets 404 and an admin 403 on the run's files, and a viewer cannot download them; `POST /v1/exports` packs the two files with `SHA256SUMS`; the node copy holds the rewritten text and the `.sh`; a run with `keep_artifacts: false` keeps nothing. No file text or workspace path in the gateway or node logs; the smoke passed 31/31..
+
 ## 2026-11-09 - Context pool summaries (ADR-020 slice 2a)
 
 ### Added

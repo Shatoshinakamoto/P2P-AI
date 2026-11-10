@@ -25,9 +25,14 @@
   <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
   <button role="tab" data-tab="map" aria-selected="false">Cluster map</button>
   <button role="tab" data-tab="jobs" aria-selected="false">Live jobs</button>
+  <button role="tab" data-tab="scheduler" aria-selected="false">Scheduler</button>
   <button role="tab" data-tab="approvals" aria-selected="false">Node approvals</button>
   <button role="tab" data-tab="keys" aria-selected="false">API keys</button>
+  <button role="tab" data-tab="activity" aria-selected="false">Activity</button>
+  <button role="tab" data-tab="data" aria-selected="false">Data</button>
   <button role="tab" data-tab="federation" aria-selected="false">Federation</button>
+  <button role="tab" data-tab="discovery" aria-selected="false">Discovery</button>
+  <button role="tab" data-tab="tools" aria-selected="false">Tools</button>
   <button role="tab" data-tab="wizard" aria-selected="false">Config wizard</button>
 </nav>
 <main>
@@ -54,6 +59,27 @@
   <p class="help">The newest jobs on this gateway replica, refreshed every 2 seconds while this tab is open.</p>
   <p id="jobsummary" class="muted"></p>
   <table id="jobs"></table>
+</section>
+
+<section data-panel="scheduler" hidden>
+  <h2>Scheduler</h2>
+  <p class="help">Per-node state and trust, a dry-run of a placement, and the model catalog. Drain stops new work, quarantine stops all work, ready clears both. A trust change applies to the next request.</p>
+  <table id="schednodes"></table>
+  <h3>Explain a placement</h3>
+  <div class="row">
+    <input id="exmodel" placeholder="model, e.g. llama3:8b" maxlength="200" aria-label="Model to explain">
+    <input id="exctx" type="number" min="1" max="131072" step="1" placeholder="context tokens (optional)" aria-label="Context tokens">
+    <select id="extrust" aria-label="Required trust level"><option>public</option><option>trusted</option><option>private</option></select>
+    <button id="explain">Explain</button>
+  </div>
+  <p id="exsummary" class="muted"></p>
+  <table id="excands"></table>
+  <h3>Excluded nodes</h3>
+  <table id="exexcluded"></table>
+  <h3>Model catalog</h3>
+  <p id="catstate" class="muted"></p>
+  <table id="catalog"></table>
+  <table id="catprov"></table>
 </section>
 
 <section data-panel="approvals" hidden>
@@ -99,6 +125,55 @@
     <table id="fedlink"></table>
     <div class="row"><button id="fedleave" class="danger">Leave the hub</button></div>
   </div>
+</section>
+
+<section data-panel="activity" hidden>
+  <h2>Activity</h2>
+  <p class="help">Tokens per hour for the last 7 days, the busiest keys, and the audit trail of admin changes and refused admin requests. Both are kept in memory on this replica and start empty after a restart; the access log is the long-term record.</p>
+  <p id="usagesummary" class="muted"></p>
+  <div id="usagechart"></div>
+  <h3>Busiest keys (7 days)</h3>
+  <table id="topkeys"></table>
+  <h3>Audit trail</h3>
+  <table id="audit"></table>
+</section>
+
+<section data-panel="data" hidden>
+  <h2>Data</h2>
+  <p class="help">What each key holds on this gateway replica, and the projects. Deleting a key leaves its files and projects behind: move a project to another user key first, then purge. A purge deletes files for good.</p>
+  <h3>Projects</h3>
+  <div class="row">
+    <label><input id="orphaned" type="checkbox"> only projects whose owner key is gone</label>
+    <button id="projreload" class="secondary">Reload</button>
+  </div>
+  <p id="projsummary" class="muted"></p>
+  <table id="projects"></table>
+  <h3>Key data</h3>
+  <div class="row">
+    <input id="dkey" placeholder="key id, e.g. k0123456789" maxlength="32" aria-label="Key id">
+    <button id="dsummary" class="secondary">Show data</button>
+    <button id="dpurge" class="danger">Purge data</button>
+  </div>
+  <p id="dresult" class="muted"></p>
+  <table id="dsummarytable"></table>
+</section>
+
+<section data-panel="discovery" hidden>
+  <h2>Discovery</h2>
+  <p class="help">Whether this gateway publishes a signed advertisement, and how each directory last answered. Settings are in the Config wizard (discovery group).</p>
+  <p id="discstate" class="muted"></p>
+  <table id="discinfo"></table>
+  <h3>Directories</h3>
+  <table id="discdirs"></table>
+</section>
+
+<section data-panel="tools" hidden>
+  <h2>Tool calls</h2>
+  <p class="help">Counts and timings of tool calls since this gateway started (agent runs and MCP sessions). No arguments or results are kept.</p>
+  <p id="toolsummary" class="muted"></p>
+  <table id="toolstats"></table>
+  <h3>Recent calls</h3>
+  <table id="toolrecent"></table>
 </section>
 
 <section data-panel="wizard" hidden>

@@ -236,6 +236,10 @@ mid-write) is cut back to the last whole line, event logs without a record and t
 record that cannot be read stops the start (fail closed). Finished runs are removed 7 days after they ended (checked
 at start and every hour), and a key keeps at most 200 runs (starting a new one removes the oldest finished one).
 
+### Tool budget and read cache (T5)
+
+`max_tool_calls` (1 to 64, optional) limits the calls that reach a tool. Past it each call returns the tool error `tool_budget_exhausted` and the model can finish. Identical read-only calls (same tool and arguments) in one run are answered from memory (`cached: true` on the events) and do not count; any write, exec or sandbox call empties the cache, and errors are not cached.
+
 ## 3. How it is secure
 
 Threat model (STRIDE): the client's messages and the model's output are untrusted; the model may be steered by

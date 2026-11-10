@@ -1,0 +1,265 @@
+"""Real end-to-end run of the EXPERIMENTAL Autopilot and Auto Improve missions (ADR-022, slices X3/X4).
+
+Purpose: the cloud tests replace the model, the node and the approvals with stubs. This script drives the
+real thing through the public API of a running gateway: a real node with a sandbox runner, a real model, a
+real agent run, and the real approval flow. It proves the loop works with real parts; it does NOT judge
+model quality beyond "the model fixed a small bug within the cap".
+
+What it does (each step prints PASS/FAIL, exit 0 only if every check passes):
+  1. creates a throw-away user key, checks that both features are on;
+  2. makes a tiny project with a bug (calc.py) and a failing unittest, commits it, copies it to the node;
+  3. checks the baseline: the test fails in the sandbox;
+  4. negative checks: Autopilot is refused without the owner's toggle and without acceptance checks;
+  5. starts an Autopilot mission whose only acceptance check is `unittest`, follows it, and handles every
+     change that waits for approval (a person approves it in the web app, or SMOKE_AUTO_APPROVE=1 does);
+  6. checks the mission ended "completed" with a dossier, and that the check really passes now;
+  7. starts an Auto Improve mission, waits for one cycle, checks that proposals were stored;
+  8. checks the admin kill switch stops the running mission, then switches it back on;
+  9. writes the evidence (mission, events, dossier, agent run events, proposals, final source) to
+     SMOKE_OUT_DIR for the report.
+
+Environment: SMOKE_GATEWAY (default http://gateway:8080), GATEWAY_ADMIN_KEY (needed to make the user key and
+use the kill switch), SMOKE_MODEL (a model the node serves; a real one for a real run), SMOKE_SCOPE
+("own" or "public", default "public": the compose node is not "trusted"; use "own" with an approved node),
+SMOKE_AUTO_APPROVE ("1": approve every waiting change without a person; TEST HARNESS ONLY, labelled in the
+log), SMOKE_AP_TIMEOUT_S (Autopilot wait, default 1800), SMOKE_IMPROVE_TIMEOUT_S (default 900),
+SMOKE_OUT_DIR (default /tmp/autopilot-e2e). The evidence is also printed at the end of the log.
+
+Security: a test client. It talks only to SMOKE_GATEWAY, sends the admin key only as a bearer header, uses
+the user key (not the admin key) for every mission call, bounds every read and wait, never prints keys, and
+removes its key at the end. SMOKE_AUTO_APPROVE removes the human from the approval step: use it only on a
+throw-away stack with a throw-away project, as here. It prints each approved change's tool and path.
+"""
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+G = os.environ.get("SMOKE_GATEWAY", "http://gateway:8080").rstrip("/")
+ADMIN = os.environ.get("GATEWAY_ADMIN_KEY", "")
+MODEL = os.environ.get("SMOKE_MODEL", "")
+SCOPE = os.environ.get("SMOKE_SCOPE", "public")
+AUTO_APPROVE = os.environ.get("SMOKE_AUTO_APPROVE", "0").strip().lower() in ("1", "true")
+AP_TIMEOUT = int(os.environ.get("SMOKE_AP_TIMEOUT_S", "1800"))
+IMPROVE_TIMEOUT = int(os.environ.get("SMOKE_IMPROVE_TIMEOUT_S", "900"))
+OUT = os.environ.get("SMOKE_OUT_DIR", "/tmp/autopilot-e2e")
+results = []
+saved = []
+
+CALC = b"def add(a, b):\n    return a - b\n\n\ndef mul(a, b):\n    return a * b\n"
+TEST = (b"import unittest\nfrom calc import add, mul\n\n\nclass T(unittest.TestCase):\n"
+        b"    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n"
+        b"    def test_mul(self):\n        self.assertEqual(mul(2, 3), 6)\n")
+
+
+def call(method, path, key=None, body=None, timeout=60):
+    h = {"Content-Type": "application/json"}
+    if key:
+        h["Authorization"] = "Bearer " + key
+    req = urllib.request.Request(G + path, method=method, headers=h, data=None if body is None else json.dumps(body).encode())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        return 0, str(e).encode()
+
+
+def js(raw):
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return {}
+
+
+def check(name, ok, detail=""):
+    results.append(bool(ok))
+    print(("PASS " if ok else "FAIL ") + name + ((" :: " + str(detail)[:300]) if not ok and detail else ""), flush=True)
+    return bool(ok)
+
+
+def save(name, data):
+    """Writes one evidence file under OUT and remembers it, so main() can also print it: a one-shot
+    container has no volume, so its log is the record."""
+    os.makedirs(OUT, exist_ok=True)
+    text = data if isinstance(data, str) else json.dumps(data, indent=2, sort_keys=True)
+    with open(os.path.join(OUT, name), "w", encoding="utf-8") as f:
+        f.write(text)
+    saved.append((name, text))
+
+
+def upload(key, name, content):
+    boundary = "ap" + os.urandom(12).hex()
+    body = (b"--" + boundary.encode() + b"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + name.encode()
+            + b"\"\r\nContent-Type: application/octet-stream\r\n\r\n" + content + b"\r\n--" + boundary.encode() + b"--\r\n")
+    req = urllib.request.Request(G + "/v1/files", method="POST", data=body,
+                                 headers={"Authorization": "Bearer " + key, "Content-Type": "multipart/form-data; boundary=" + boundary})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return js(r.read())
+    except urllib.error.HTTPError as e:
+        return js(e.read())
+
+
+def tool(key, pid, name, args, wait_s=90):
+    """POST a workspace tool; retries while the runner is busy."""
+    end = time.time() + wait_s
+    while True:
+        s, raw = call("POST", f"/v1/projects/{pid}/workspace/tools/{name}", key, {"arguments": args, "timeout_ms": 120000}, timeout=150)
+        if s != 409 and s != 503 or time.time() > end:
+            return s, js(raw)
+        time.sleep(3)
+
+
+def mission(key, mid):
+    return js(call("GET", f"/v1/missions/{mid}", key)[1])
+
+
+def main():
+    if not ADMIN or not MODEL:
+        print("GATEWAY_ADMIN_KEY and SMOKE_MODEL are required")
+        return 2
+    s, raw = call("POST", "/v1/admin/keys", ADMIN, {"name": "autopilot-e2e", "monthly_token_cap": 5_000_000})
+    uk, kid = js(raw).get("key") or "", js(raw).get("id") or ""
+    if not check("a throw-away user key", s == 201 and uk, (s, raw[:200])):
+        return 1
+    try:
+        run(uk)
+    finally:
+        call("DELETE", f"/v1/admin/keys/{kid}", ADMIN)
+        call("POST", "/v1/admin/experimental/enable", ADMIN)
+    for name, text in saved:  # bounded: 20 KB per file
+        print(f"\n===== evidence/{name} =====\n{text[:20000]}")
+    print(f"\n{sum(results)}/{len(results)} checks passed; evidence in {OUT}")
+    return 0 if all(results) else 1
+
+
+def run(uk):
+    s, raw = call("GET", "/v1/experimental", uk)
+    ov = js(raw)
+    save("overview.json", ov)
+    if not check("both experimental features are on (GATEWAY_AUTOPILOT, GATEWAY_AUTO_IMPROVE)",
+                 s == 200 and (ov.get("autopilot") or {}).get("available") and (ov.get("auto_improve") or {}).get("available"), raw[:300]):
+        return
+
+    # ---- project with a bug, copied to the node
+    s, raw = call("POST", "/v1/projects", uk, {"name": "autopilot-e2e"})
+    pid = js(raw).get("id", "")
+    changes = []
+    for name, content in (("calc.py", CALC), ("test_calc.py", TEST)):
+        changes.append({"path": name, "file_id": upload(uk, name, content).get("id") or ""})
+    s, raw = call("POST", f"/v1/projects/{pid}/workspace/commit", uk, {"base_version": 0, "changes": changes})
+    check("project with a bug and a failing test", s == 200 and pid and all(c["file_id"] for c in changes), (s, raw[:300]))
+    call("POST", f"/v1/projects/{pid}/workspace/sync", uk)
+    state = {}
+    for _ in range(90):
+        state = js(call("GET", f"/v1/projects/{pid}/workspace/sync", uk)[1])
+        if state.get("state") != "pending":
+            break
+        time.sleep(1)
+    check("project copied to the node", state.get("state") == "ready", state)
+    s, out = tool(uk, pid, "run_tests", {"framework": "unittest"})
+    st = out.get("structured") or {}
+    check("baseline: the test fails in the sandbox", s == 200 and st.get("exit_code") not in (0, None), (s, st.get("stderr")))
+
+    # ---- negative checks
+    goal = "Fix calc.py so that every unit test in test_calc.py passes. Change only calc.py."
+    acc = [{"id": "unit", "kind": "tests", "framework": "unittest"}]
+    s, raw = call("POST", "/v1/missions", uk, {"project_id": pid, "kind": "autopilot", "goal": goal, "model": MODEL, "acceptance": acc})
+    check("Autopilot is refused until the owner switches it on", s == 403 and js(raw).get("error", {}).get("code") == "project_toggle_off", (s, raw[:200]))
+    s, raw = call("PUT", f"/v1/projects/{pid}/experimental", uk, {"autopilot": True, "auto_improve": True, "resource_scope": SCOPE})
+    check("owner switches both features on", s == 200 and js(raw).get("autopilot") is True and js(raw).get("auto_improve") is True, (s, raw[:200]))
+    s, raw = call("POST", "/v1/missions", uk, {"project_id": pid, "kind": "autopilot", "goal": goal, "model": MODEL})
+    check("a mission without acceptance checks is refused", s == 400, (s, raw[:200]))
+    s, raw = call("POST", "/v1/missions", uk, {"project_id": pid, "kind": "autopilot", "goal": goal, "model": MODEL,
+                                                "acceptance": [{"id": "x", "kind": "command", "argv": "rm -rf /"}]})
+    check("a shell string as a check is refused", s == 400, (s, raw[:200]))
+
+    # ---- Autopilot
+    s, raw = call("POST", "/v1/missions", uk, {"project_id": pid, "kind": "autopilot", "goal": goal, "model": MODEL,
+                                                "acceptance": acc, "max_cycles": 6})
+    mid = js(raw).get("id", "")
+    if not check("Autopilot mission started", s == 202 and mid, (s, raw[:300])):
+        return
+    approved, end, last = [], time.time() + AP_TIMEOUT, ""
+    m = {}
+    while time.time() < end:
+        m = mission(uk, mid)
+        line = f"  state={m.get('state')} reason={m.get('reason')} cycle={m.get('cycle')} checks={m.get('checks_passed')}/{m.get('checks_total')} tasks={m.get('tasks_done')}/{m.get('tasks_total')} waiting={m.get('waiting_approval')}"
+        if line != last:
+            print(line, flush=True)
+            last = line
+        if m.get("state") in ("completed", "stopped", "paused"):
+            break
+        if m.get("waiting_approval") and m.get("run_id"):
+            s, raw = call("GET", f"/v1/agents/runs/{m['run_id']}/approvals", uk)
+            pend = (js(raw).get("data") or [None])[0]
+            if pend and AUTO_APPROVE:
+                args = pend.get("arguments") or {}
+                print(f"  AUTO-APPROVE (test harness only): {pend.get('tool')} {args.get('path', '')}", flush=True)
+                s, raw = call("POST", f"/v1/agents/runs/{m['run_id']}/approvals", uk,
+                              {"approval_id": pend["id"], "decision": "approve", "arguments_sha256": pend["arguments_sha256"]})
+                approved.append({"tool": pend.get("tool"), "path": args.get("path"), "status": s})
+            elif pend:
+                print(f"  waiting for a person to approve {pend.get('tool')} in the web app (Experimental page)", flush=True)
+        time.sleep(5)
+    save("autopilot-mission.json", m)
+    save("autopilot-events.json", js(call("GET", f"/v1/missions/{mid}/events", uk)[1]))
+    save("autopilot-approved.json", approved)
+    check("Autopilot ended completed because the checks passed", m.get("state") == "completed" and m.get("reason") == "checks_passed", {k: m.get(k) for k in ("state", "reason", "cycle")})
+    s, raw = call("GET", f"/v1/missions/{mid}/dossier", uk)
+    d = (js(raw).get("dossier") or {})
+    save("autopilot-dossier.json", js(raw))
+    checks = d.get("checks") or []
+    check("dossier: the check passed on a named source digest",
+          s == 200 and checks and all(c.get("passed") for c in checks) and len(d.get("source_manifest_sha256") or "") == 64, (s, raw[:300]))
+    check("dossier: the agent run, its tool calls and tokens are recorded", len(d.get("agent_runs") or []) >= 1 and (d.get("tool_calls") or 0) >= 1 and (d.get("tokens") or 0) > 0, d.get("tool_calls"))
+    check("at least one change waited for approval and was decided", len(approved) >= 1 or not AUTO_APPROVE, approved)
+    for rid in d.get("agent_runs") or []:
+        save(f"agent-run-{rid}.json", js(call("GET", f"/v1/agents/runs/{rid}", uk)[1]))
+        save(f"agent-run-{rid}-events.txt", call("GET", f"/v1/agents/runs/{rid}/events", uk)[1].decode("utf-8", "replace"))
+    s, out = tool(uk, pid, "run_tests", {"framework": "unittest"})
+    check("independent re-run: the test passes now", s == 200 and (out.get("structured") or {}).get("exit_code") == 0, (s, (out.get("structured") or {}).get("stderr")))
+    s, out = tool(uk, pid, "read_file", {"path": "calc.py"})
+    save("final-calc.py", (out.get("structured") or {}).get("text") or json.dumps(out))
+
+    # ---- Auto Improve
+    s, raw = call("POST", "/v1/missions", uk, {"project_id": pid, "kind": "improve", "model": MODEL, "max_cycles": 2,
+                                                "goal": "Ideas to turn this tiny calculator library into something other developers would adopt."})
+    iid = js(raw).get("id", "")
+    if not check("Auto Improve mission started", s == 202 and iid, (s, raw[:300])):
+        return
+    end = time.time() + IMPROVE_TIMEOUT
+    while time.time() < end:
+        m = mission(uk, iid)
+        if (m.get("cycle") or 0) >= 1 or m.get("state") in ("paused", "stopped", "completed"):
+            break
+        time.sleep(5)
+    props = js(call("GET", f"/v1/projects/{pid}/proposals", uk)[1])
+    save("improve-mission.json", m)
+    save("improve-events.json", js(call("GET", f"/v1/missions/{iid}/events", uk)[1]))
+    save("improve-proposals.json", props)
+    check("Auto Improve stored proposals from a real model", (m.get("cycle") or 0) >= 1 and len(props.get("data") or []) >= 1,
+          {k: m.get(k) for k in ("state", "reason", "cycle", "failures")})
+
+    # ---- kill switch
+    if mission(uk, iid).get("state") == "running":
+        call("POST", "/v1/admin/experimental/disable", ADMIN)
+        m = mission(uk, iid)
+        check("the admin kill switch stops the running mission", m.get("state") == "stopped" and m.get("reason") == "admin_kill", m)
+        s, raw = call("POST", "/v1/missions", uk, {"project_id": pid, "kind": "improve", "model": MODEL, "goal": "while switched off"})
+        check("no new mission starts while the kill switch is on", s == 403, (s, raw[:200]))
+        call("POST", "/v1/admin/experimental/enable", ADMIN)
+    else:
+        print("INFO the Auto Improve mission was not running at the kill-switch step; see improve-events.json")
+    call("PUT", f"/v1/projects/{pid}/experimental", uk, {"autopilot": False, "auto_improve": False})
+    check("switching the features off leaves no mission running",
+          all(mission(uk, x).get("state") != "running" for x in (mid, iid)))
+
+
+if __name__ == "__main__":
+    sys.exit(main())

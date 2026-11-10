@@ -172,9 +172,46 @@ pub fn parse_clusters(spec: &str, apex: f64) -> Result<Vec<Cluster>, String> {
     Ok(out)
 }
 
+const SECRET_FILE_VARS: [&str; 4] = ["ADMIN_KEY", "ENROLL_TOKEN", "SIGNING_KEY", "METRICS_TOKEN"];
+const MAX_SECRET_FILE_BYTES: u64 = 4096;
+
+/// Reads GATEWAY_<NAME>_FILE for the secret settings into GATEWAY_<NAME> values.
+/// SECURITY: secrets in files (Compose/Kubernetes secrets) stay out of `docker inspect` and
+/// /proc/<pid>/environ (CWE-526, ASVS V2.10.4). Both forms set is an error (no silent precedence); the file
+/// must be a regular, non-empty file of at most 4 KiB (CWE-400); errors never include the content (CWE-209).
+fn read_secret_files(get: &dyn Fn(&str) -> Option<String>) -> Result<HashMap<String, String>, String> {
+    let mut out = HashMap::new();
+    for n in SECRET_FILE_VARS {
+        let path = get(&format!("GATEWAY_{n}_FILE")).unwrap_or_default();
+        let path = path.trim();
+        if path.is_empty() {
+            continue;
+        }
+        if get(&format!("GATEWAY_{n}")).map_or(false, |v| !v.is_empty()) {
+            return Err(format!("set only one of GATEWAY_{n} and GATEWAY_{n}_FILE"));
+        }
+        let bad = || format!("GATEWAY_{n}_FILE must name a readable regular file of at most {MAX_SECRET_FILE_BYTES} bytes");
+        let meta = std::fs::metadata(path).map_err(|_| bad())?;
+        if !meta.is_file() || meta.len() > MAX_SECRET_FILE_BYTES {
+            return Err(bad());
+        }
+        let v = std::fs::read_to_string(path).map_err(|_| bad())?;
+        let v = v.strip_suffix('\n').unwrap_or(&v);
+        let v = v.strip_suffix('\r').unwrap_or(v);
+        if v.is_empty() {
+            return Err(format!("GATEWAY_{n}_FILE is empty"));
+        }
+        out.insert(format!("GATEWAY_{n}"), v.to_string());
+    }
+    Ok(out)
+}
+
 impl Config {
     /// Builds and validates a configuration from an env-style lookup.
-    pub fn from_lookup(get: &dyn Fn(&str) -> Option<String>) -> Result<Config, String> {
+    pub fn from_lookup(get_in: &dyn Fn(&str) -> Option<String>) -> Result<Config, String> {
+        let files = read_secret_files(get_in)?;
+        let get = |k: &str| -> Option<String> { files.get(k).cloned().or_else(|| get_in(k)) };
+        let get: &dyn Fn(&str) -> Option<String> = &get;
         let mut c = Config::default();
         let g = |k: &str, d: &str| -> String {
             match get(&format!("GATEWAY_{k}")) {

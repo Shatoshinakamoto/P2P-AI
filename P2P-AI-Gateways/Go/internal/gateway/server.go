@@ -76,6 +76,8 @@ func (j *job) pub() Map {
 // Gateway is the server.
 type Gateway struct {
 	Cfg             Config
+	audit           auditLog      // admin changes and refused admin requests (admin_observe.go)
+	usageHist       *usageHistory // hourly token totals for the admin charts (admin_observe.go)
 	Keys            *KeyStore
 	Reg             *Registry
 	ipLimit         Limiter // *RateLimiter, or *SharedLimiter when GATEWAY_REDIS_URL is set
@@ -85,8 +87,9 @@ type Gateway struct {
 	fails           *AuthFailTracker
 	AttachmentStore *AttachmentStore
 	Workspaces      *WorkspaceStore
-	uploads         *uploadState  // resumable upload sessions and scan queue (uploads_api.go)
-	projects        *ProjectStore // projects, workspace manifests and snapshots (projects.go)
+	uploads         *uploadState       // resumable upload sessions and scan queue (uploads_api.go)
+	projects        *ProjectStore      // projects, workspace manifests and snapshots (projects.go)
+	manifest        *ToolchainManifest // verified toolchain manifest of the official images; nil = off (toolchain_manifest.go)
 	signKey         []byte
 	mu              sync.Mutex
 	jobs            map[string]*job
@@ -163,11 +166,23 @@ func New(cfg Config) *Gateway {
 		}
 	}
 	g.Keys = NewKeyStore(cfg.AdminKey, cfg.DefaultMonthlyTokens, cfg.StateFile)
+	g.usageHist = newUsageHistory()
+	g.Keys.hist = g.usageHist
 	g.Keys.SetDefaultMinTrust(cfg.defaultMinTrustLevel()) // GATEWAY_DEFAULT_MIN_TRUST (trust.go)
 	if err := g.Keys.loadErr; err != nil {
 		// SECURITY: fail closed. Starting without the stored keys would lock their owners out
 		// and the next save would overwrite the file (CWE-636).
 		g.initErr = fmt.Errorf("state file (GATEWAY_STATE_FILE): %w", err)
+	}
+	// SECURITY: a toolchain manifest that is configured but fails its signature or syntax checks
+	// stops start-up (fail closed, CWE-636): running without it would show "probed" where the
+	// operator expects "manifest".
+	if man, err := LoadToolchainManifest(cfg.ToolchainManifestFile, cfg.ToolchainManifestBundleFile, cfg.ToolchainManifestKeyFile); err != nil {
+		if g.initErr == nil {
+			g.initErr = fmt.Errorf("toolchain manifest (GATEWAY_TOOLCHAIN_MANIFEST_FILE): %w", err)
+		}
+	} else {
+		g.manifest = man
 	}
 	g.Reg = NewRegistry(cfg.Clusters, cfg.HeartbeatTimeoutSec, MonoClock)
 	g.Reg.sched = SchedulerConfig{IdleTTLSec: cfg.ModelIdleTTLSec, QuarantineSec: cfg.NodeQuarantineSec, MaxInflight: cfg.NodeMaxInflight,
@@ -682,9 +697,19 @@ func (g *Gateway) handle(rw http.ResponseWriter, r *http.Request) {
 		fail(e)
 		return
 	}
-	if e := g.route(w, r, ip); e != nil {
+	e := g.route(w, r, ip)
+	if e != nil {
 		fail(e)
 	}
+	// Audit trail of admin changes and refusals (admin_observe.go); status 200 stands for any success.
+	status := 200
+	if e != nil {
+		status = e.status
+	}
+	ri.mu.Lock()
+	keyID := ri.keyID
+	ri.mu.Unlock()
+	g.recordAdmin(r.Method, r.URL.Path, ip, keyID, status)
 }
 
 func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr) {
@@ -1378,7 +1403,8 @@ func (g *Gateway) Status() Map {
 	c := g.Cfg
 	return Map{
 		"gateway": Map{"version": Version, "routing_mode": c.RoutingMode, "uptime_s": int(time.Since(g.started).Seconds()),
-			"node_trust": c.nodeTrustLevel().String(), "default_min_trust": c.defaultMinTrustLevel().String()},
+			"node_trust": c.nodeTrustLevel().String(), "default_min_trust": c.defaultMinTrustLevel().String(),
+			"build": buildInfo}, // release info for operators (admin_ui.go readBuildInfo)
 		"clusters":    g.Reg.TiersStatus(),
 		"distributed": g.Reg.DistributedStatus(),
 		"nodes":       nodes,

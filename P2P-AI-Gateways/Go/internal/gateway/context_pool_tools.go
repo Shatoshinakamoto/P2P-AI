@@ -38,7 +38,7 @@ import (
 	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool"
 )
 
-const contextPoolToolkitVersion = "0.3.0"
+const contextPoolToolkitVersion = "0.5.0"
 
 func init() {
 	pathArg := func(desc string) Map { return Map{"type": "string", "description": desc} }
@@ -80,6 +80,23 @@ func init() {
 				"path_prefix": pathArg("Only files below this folder (or this file)."),
 				"max_results": Map{"type": "integer", "minimum": 1, "maximum": poolMaxSymbols, "description": "Most results (default 20)."},
 			}}},
+		{Name: "context_tasks",
+			Desc: "List the task markers (TODO, FIXME, HACK, XXX) found in comments of the indexed files, by path and line, " +
+				"optionally below a folder. Use it to see open work in a project. Markers come from line patterns, so " +
+				"they are a guide.",
+			PathArgs: []string{"path_prefix"}, RootOK: map[string]bool{"path_prefix": true},
+			Params: Map{"type": "object", "additionalProperties": false, "properties": Map{
+				"path_prefix": pathArg("Only files below this folder (or this file)."),
+				"max_results": Map{"type": "integer", "minimum": 1, "maximum": poolMaxSymbols, "description": "Most results (default 20)."},
+			}}},
+		{Name: "context_imports",
+			Desc: "List what one indexed file imports (modules, packages, headers), with line numbers. To find who imports a " +
+				"module, use context_symbols with kind import and the module name. Imports come from line patterns " +
+				"(single-line forms only), so they are a guide, not a parser.",
+			PathArgs: []string{"path"}, RootOK: map[string]bool{"path": false},
+			Params: Map{"type": "object", "additionalProperties": false, "required": []string{"path"}, "properties": Map{
+				"path": pathArg("The file (workspace path)."),
+			}}},
 		{Name: "context_chunk",
 			Desc: "Read the exact text of one chunk by its id from context_search (\"<sha256>:<n>\"). Fails with code changed " +
 				"when the file was edited since the index was built.",
@@ -95,6 +112,8 @@ func init() {
 		"context_chunk":   poolToolChunk,
 		"context_summary": poolToolSummary,
 		"context_symbols": poolToolSymbols,
+		"context_imports": poolToolImports,
+		"context_tasks":   poolToolTasks,
 	})
 	toolkitGates["context-pool"] = (*Gateway).contextPoolOn
 }
@@ -156,11 +175,60 @@ func poolToolOutline(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 		if err != nil {
 			return nil
 		}
-		return m.Defs
+		return withoutImports(m.Defs)
 	})
 	if !found {
 		return poolToolErr("not_found", "no indexed file or folder at this path")
 	}
+	return out, false, nil
+}
+
+// withoutImports drops import entries: the outline lists definitions (context_imports lists those).
+func withoutImports(defs []contextpool.Def) []contextpool.Def {
+	out := make([]contextpool.Def, 0, len(defs))
+	for _, d := range defs {
+		if d.Kind != "import" && d.Kind != "todo" {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// poolToolImports lists the imports of one indexed file.
+//
+// SECURITY: read-only; the path is checked like every pool path (PathArgs), names are cleaned
+// with poolClean and the result is marked untrusted (OWASP LLM01).
+func poolToolImports(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
+	if g.pool == nil {
+		return nil, false, errPoolOff()
+	}
+	path, isStr := c.args["path"].(string)
+	if !isStr || path == "" {
+		return poolToolErr("invalid_argument", "path must be the path of a file")
+	}
+	cached, e := g.pool.index(c.pr.ID)
+	if e != nil {
+		return poolFail(e)
+	}
+	if fs, isFile := cached.ixf.Files[path]; !isFile || fs.State != contextpool.StateIndexed {
+		return poolToolErr("not_found", "no indexed file at this path")
+	}
+	out, _ := poolOutline(cached, c.pr, path, 1, func(sha string) []contextpool.Def {
+		m, err := g.pool.st.GetMeta(c.pr.ID, sha)
+		if err != nil {
+			return nil
+		}
+		var imps []contextpool.Def
+		for _, d := range m.Defs {
+			if d.Kind == "import" {
+				imps = append(imps, d)
+			}
+		}
+		return imps
+	})
+	out["object"] = "context.imports"
+	out["imports"] = out["definitions"]
+	delete(out, "definitions")
 	return out, false, nil
 }
 
@@ -272,8 +340,45 @@ func poolToolSymbols(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 		if entry := c.pr.Files[s.Path]; entry == nil || entry.SHA256 != s.SHA {
 			continue
 		}
-		out = append(out, Map{"path": s.Path, "line": s.Line, "kind": s.Kind, "name": s.Name})
+		out = append(out, Map{"path": s.Path, "line": s.Line, "kind": s.Kind, "name": poolClean(s.Name)})
 	}
 	return Map{"object": "context.symbols", "project_id": c.pr.ID, "index_version": cached.ixf.ProjectVersion,
 		"project_version": c.pr.Version, "stale": cached.ixf.ProjectVersion != c.pr.Version, "symbols": out, "untrusted": true}, false, nil
+}
+
+// poolToolTasks lists task markers (kind todo) of the indexed files.
+//
+// SECURITY: read-only; marker text is project content, cleaned with poolClean, cut at 120 bytes
+// when indexed, and returned as untrusted (OWASP LLM01). Entries of files changed since the
+// index was built are dropped like in context_symbols (SI-12).
+func poolToolTasks(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
+	if g.pool == nil {
+		return nil, false, errPoolOff()
+	}
+	prefix, _ := c.args["path_prefix"].(string)
+	max := 20
+	if v, present := c.args["max_results"]; present && v != nil {
+		f, isNum := v.(float64)
+		if !isNum || f < 1 || f > poolMaxSymbols || f != math.Trunc(f) {
+			return poolToolErr("invalid_argument", "max_results must be a whole number from 1 to 50")
+		}
+		max = int(f)
+	}
+	cached, e := g.pool.index(c.pr.ID)
+	if e != nil {
+		return poolFail(e)
+	}
+	found := cached.ix.ByKind("todo", prefix, max*2+10)
+	out := make([]Map, 0, min(max, len(found)))
+	for _, s := range found {
+		if len(out) >= max {
+			break
+		}
+		if entry := c.pr.Files[s.Path]; entry == nil || entry.SHA256 != s.SHA {
+			continue
+		}
+		out = append(out, Map{"path": s.Path, "line": s.Line, "text": poolClean(s.Name)})
+	}
+	return Map{"object": "context.tasks", "project_id": c.pr.ID, "index_version": cached.ixf.ProjectVersion,
+		"project_version": c.pr.Version, "stale": cached.ixf.ProjectVersion != c.pr.Version, "tasks": out, "untrusted": true}, false, nil
 }

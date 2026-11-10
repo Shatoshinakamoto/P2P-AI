@@ -49,6 +49,10 @@ flowchart LR
 | `p2p_gateway_node_prompt_eval_seconds` | histogram | `cluster` | Prompt evaluation time the node reports (Ollama `prompt_eval_duration`). Node-reported. Duration buckets. All four gateways. |
 | `p2p_gateway_generation_tokens_per_second` | histogram | `cluster` | Generation speed the node reports (`eval_count / eval_duration`). Node-reported. Buckets: 1, 2, 5, 10, 20, 50, 100, 200, 500, 1000 and 2000 tokens/s. All four gateways. |
 | `p2p_gateway_shared_state_enabled` | gauge | none | 1 when `GATEWAY_REDIS_URL` is in use. |
+| `p2p_gateway_missions` | gauge | `kind` (improve, autopilot), `state` (running, paused, stopped, completed) | Experimental missions (Go gateway, only with `GATEWAY_AUTO_IMPROVE` or `GATEWAY_AUTOPILOT`). |
+| `p2p_gateway_mission_cycles_total`, `p2p_gateway_mission_tokens_total`, `p2p_gateway_mission_tool_calls_total` | counter | none | Cycles, tokens and Autopilot agent tool calls of the stored missions (they fall when old finished missions are dropped). |
+| `p2p_gateway_proposals` | gauge | `state` (new, accepted, dismissed, snoozed) | Auto Improve proposals. |
+| `p2p_gateway_experimental_disabled` | gauge | none | 1 while an administrator's kill switch is on. |
 | `p2p_gateway_build_info` | gauge | `version` | Always 1; carries the gateway version. |
 | `p2p_gateway_start_time_seconds` | gauge | none | Start time of this replica (Unix seconds). |
 | `go_goroutines` | gauge | none | Goroutines in the process. **Go gateway only.** |

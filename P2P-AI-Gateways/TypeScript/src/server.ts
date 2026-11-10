@@ -25,6 +25,12 @@ export const VERSION = "1.0.0";
 /** Highest generation speed recorded in the latency metrics (tokens/s); a node reporting more is ignored (CWE-20). */
 const MAX_TOKEN_RATE = 100000;
 const ASSETS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "assets");
+/** Headers of every admin page asset (admin.html, admin.js, admin.css): strict CSP, no framing, no caching. */
+const ADMIN_PAGE_HEADERS: Record<string, string> = {
+  "Content-Security-Policy": "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "X-Frame-Options": "DENY", "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Resource-Policy": "same-origin",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()", "Cache-Control": "no-store",
+};
 const NAME_RE = /^[\w .@-]{1,64}$/;
 
 export class ApiError extends Error {
@@ -347,9 +353,11 @@ export class Gateway {
     if (await routeApi(this, c)) return;
     if (m === "GET" && p === "/health") return ok({ status: "ok", nodes_online: [...r.nodes.values()].filter((n) => r.online(n)).length });
     if (m === "GET" && p === "/metrics") return this.serveMetrics(c);
-    if (m === "GET" && p === "/admin") return this.send(c.res, 200, readFileSync(path.join(ASSETS, "admin.html")),
-      { "Content-Type": "text/html", "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'" });
-    if (m === "GET" && p === "/admin/app.js") return this.send(c.res, 200, readFileSync(path.join(ASSETS, "admin.js")), { "Content-Type": "application/javascript" });
+    // SECURITY: strict page headers like the Go gateway: no inline script or style, no framing, no caching (CWE-79, CWE-1021).
+    if (m === "GET" && (p === "/admin" || p === "/admin/app.js" || p === "/admin/app.css")) {
+      const [file, ctype] = p === "/admin" ? ["admin.html", "text/html; charset=utf-8"] : p === "/admin/app.js" ? ["admin.js", "text/javascript; charset=utf-8"] : ["admin.css", "text/css; charset=utf-8"];
+      return this.send(c.res, 200, readFileSync(path.join(ASSETS, file)), { ...ADMIN_PAGE_HEADERS, "Content-Type": ctype });
+    }
     if (m === "POST" && p === "/v1/nodes/register") return this.nodeRegister(c);
     if (m === "POST" && p === "/v1/nodes/heartbeat") {
       const n = this.nodeAuth(c); const b = await this.body(c);

@@ -7,6 +7,7 @@
 import { validateEndpoint } from "p2p-decentralized-protocol";
 import { AllowList } from "./allow.js";
 import type { FederationConfig } from "./federation.js";
+import type { NodeAttachConfig } from "./node_attach.js";
 import { defaultMissionConfig, type MissionConfig } from "./missions.js";
 
 export class DConfigError extends Error {}
@@ -36,10 +37,14 @@ export interface DecentralizedConfig {
   adminTotpFile: string;
   /** DGW_AUTO_IMPROVE=on: experimental Auto Improve missions (needs DGW_PROJECTS_DIR). null = off. Caps: DGW_MISSION_*. */
   missions: MissionConfig | null;
+  /** DGW_ADVICE_MODEL: model that writes plain-language advice about recommendations (advice only). "" = off. */
+  adviceModel: string;
+  /** DGW_NODE_ATTACH=on: the signed node attachment protocol (NODE-SPEC 3) for p2pnode nodes. null = off. */
+  nodeAttach: NodeAttachConfig | null;
 }
 
 export const defaultDConfig = (): DecentralizedConfig => ({ advertise: false, directories: [], keyFile: "", publicUrl: "", attachUrl: "",
-  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], webDir: "", adminAllow: [], federation: null, adminTotpFile: "", missions: null });
+  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], webDir: "", adminAllow: [], federation: null, adminTotpFile: "", missions: null, adviceModel: "", nodeAttach: null });
 
 /** Reads DGW_* from env. @throws DConfigError. `allowPrivate` is for tests only and never comes from the environment. */
 export function dConfigFromEnv(env: Record<string, string | undefined> = process.env, allowPrivate = false): DecentralizedConfig {
@@ -57,6 +62,9 @@ export function dConfigFromEnv(env: Record<string, string | undefined> = process
   c.adminTotpFile = g("ADMIN_TOTP_FILE");
   c.federation = federationFromEnv(g, allowPrivate);
   c.missions = missionsFromEnv(g, c.projectsDir);
+  c.nodeAttach = nodeAttachFromEnv(g);
+  c.adviceModel = g("ADVICE_MODEL");
+  if (c.adviceModel && !/^[A-Za-z0-9._:\/-]{1,100}$/.test(c.adviceModel)) throw new DConfigError("DGW_ADVICE_MODEL must be a model name (letters, digits, . _ : / -)");
   if (!c.advertise) return c;
   c.directories = g("DISCOVERY_DIRECTORIES").split(",").map((s) => s.trim()).filter(Boolean);
   if (c.directories.length < 1 || c.directories.length > 8) throw new DConfigError("DGW_DISCOVERY_DIRECTORIES must list 1-8 https URLs");
@@ -72,6 +80,23 @@ export function dConfigFromEnv(env: Record<string, string | undefined> = process
   if (!Number.isInteger(n) || n < 60 || n > 1800) throw new DConfigError("DGW_DISCOVERY_INTERVAL_SEC must be 60-1800");
   c.intervalSec = n;
   return c;
+}
+
+/** DGW_NODE_* (off by default). Fails closed on a missing key file, a bad listen address or a bad peer id. */
+function nodeAttachFromEnv(g: (k: string) => string): NodeAttachConfig | null {
+  const mode = (g("NODE_ATTACH") || "off").toLowerCase();
+  if (mode !== "off" && mode !== "on") throw new DConfigError("DGW_NODE_ATTACH must be off or on");
+  if (mode === "off") return null;
+  const keyFile = g("NODE_KEY_FILE");
+  if (!keyFile) throw new DConfigError("DGW_NODE_KEY_FILE is required (created owner-only on first start)");
+  if (keyFile === g("DISCOVERY_KEY_FILE") || keyFile === g("FEDERATION_KEY_FILE")) throw new DConfigError("DGW_NODE_KEY_FILE must differ from the discovery and federation key files (one key, one purpose)");
+  const listen = g("NODE_LISTEN") || "127.0.0.1:8091";
+  if (!/^(\[[^\]]+\]|[^:]+):\d{1,5}$/.test(listen)) throw new DConfigError("DGW_NODE_LISTEN must be host:port");
+  const allowedPeers = g("NODE_ALLOWED_PEERS").split(",").map((x) => x.trim().toLowerCase()).filter(Boolean);
+  if (allowedPeers.length > 1024 || allowedPeers.some((x) => !/^[0-9a-f]{40}$/.test(x))) throw new DConfigError("DGW_NODE_ALLOWED_PEERS must list 40-hex peer ids");
+  const tlsCert = g("NODE_TLS_CERT"), tlsKey = g("NODE_TLS_KEY");
+  if (!!tlsCert !== !!tlsKey) throw new DConfigError("DGW_NODE_TLS_CERT and DGW_NODE_TLS_KEY must be set together");
+  return { listen, keyFile, allowedPeers, tlsCert, tlsKey, allowInsecureHttp: g("NODE_ALLOW_INSECURE_HTTP").toLowerCase() === "true" };
 }
 
 const TRUSTS = ["private", "trusted", "public"] as const;

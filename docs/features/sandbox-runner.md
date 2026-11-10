@@ -116,6 +116,23 @@ archive) without sending them again: `"inputs": [{"name": "data/in.csv", "file_i
 
 The answer lists the inputs (`inputs: [{name, file_id, sha256, bytes}]`) from the gateway's own records.
 
+#### Files of a project
+
+An input can also be a file of a project the caller can read: `"inputs": [{"project_id": "<32 hex>", "path":
+"src/main.py"}]`, with an optional `"name"` for the path inside the job (default: the project path).
+
+* The caller needs at least the viewer role. A project the caller cannot read, an unknown project and an unknown path
+  are the same `404` (`inputs[N] was not found`), so ids and paths cannot be probed.
+* The gateway takes the record id from the project's current manifest and the size and SHA-256 from the stored record,
+  never from the client. The record belongs to the project, so the grant (one token, one owner) covers the project's
+  records only: the peer cannot read the caller's own uploads or any id that is not listed.
+* One run takes all its inputs from the caller's own files or all from one project. A mix, or two projects, is `400`
+  (`inputs must all be your own files, or all files of one project`).
+* The answer adds `project_id` and `path` to each input. The run uses the version of the project at request time; a
+  later commit does not change a job in flight, because the records are immutable.
+* Peer choice, trust levels and limits are the same as for the caller's own files. Nothing else about the project is
+  sent: not its other files, name or members.
+
 ### Workspace snapshots
 
 `POST /v1/runs` does not take them; the gateway's sandbox workspace tools do (`run_command`, `run_tests`, `git_status`,
@@ -316,8 +333,9 @@ By hand, for any other set-up:
   `P2P_SANDBOX_MAX_FILES_BYTES` on fast links only.
 - **The archive is a ZIP of untrusted content.** The gateway checks its member names, types, sizes and digests, but
   the content itself is whatever the job wrote. Treat it like any download from an untrusted source.
-- **No download button in the web app yet.** The archive is downloadable through the API
-  (`GET /v1/artifacts/{id}/download`); the web UI part belongs to the web app's work stream.
+- **The web download button lists the web app key's artifacts only.** The archive is downloadable through the API
+  (`GET /v1/artifacts/{id}/download`) and, for the web app's own key, from the Results page
+  ([web-results.md](web-results.md)).
 - **The base image has few tools** (sh, coreutils, Python 3.13). The dev-core images add git, gcc/g++/make, pytest and
   Node.js ([dev-images.md](dev-images.md)).
 - **Not in the root `docker-compose.yml`.** The dev stack there has no `sandbox` service; use `deploy/compose.yml`

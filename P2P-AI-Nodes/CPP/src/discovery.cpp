@@ -388,14 +388,18 @@ std::string select_gateway(const std::string& current, const json& ranked) {
 // never gets a token for a discovered gateway, so it joins at public trust. Returns "" or an error text.
 // SECURITY: only entries that passed every advert and probe check qualify (CWE-345); fail closed on none or a malformed
 // identity.
-std::string resolve_auto(const Config& cfg, int64_t now, const Fetch& fetch, Config& out, std::string& chosen_id, double& chosen_ms) {
+std::string resolve_auto(const Config& cfg, int64_t now, const Fetch& fetch, Config& out, std::string& chosen_id, double& chosen_ms,
+                         const std::string& current, bool* changed) {
   if (cfg.discovery != "auto") return "discovery is not auto";
   json r = discover(cfg, now, fetch);
   json open = json::array();
   for (auto& e : r["gateways"])
     if (e["enrollment"] == "open") open.push_back(e);
-  std::string id = select_gateway("", open);
+  // With `current` set this is re-selection: the hysteresis in select_gateway keeps the gateway in use unless it left the
+  // verified list or the best one is clearly faster. A failed discovery returns an error and never switches.
+  std::string id = select_gateway(current, open);
   if (id.empty()) return "no open gateway found";
+  if (changed) *changed = id != current;
   for (auto& e : open) {
     if (e["gateway_id"].get<std::string>() != id) continue;
     std::string gid = e["node_gateway_id"].get<std::string>(), key = e["node_public_key"].get<std::string>(), url = e["attach"].get<std::string>();

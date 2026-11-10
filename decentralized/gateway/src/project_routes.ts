@@ -9,7 +9,9 @@
 //   GET  /v1/projects/{id}/files               list; PUT|GET|DELETE /v1/projects/{id}/files/{path}  raw bytes
 //   GET|POST /v1/projects/{id}/memory          list / add a note;  DELETE /v1/projects/{id}/memory/{note}
 //   POST|DELETE /v1/projects/{id}/members      owner: {key_id, role} / {key_id}
-//   POST /v1/projects/{id}/context/search      {query, k}  -> ranked chunks over files and memory, marked untrusted
+//   GET  /v1/projects/{id}/context             state (Go pool shape); POST .../context/build rebuilds the index now
+//   POST /v1/projects/{id}/context/search      {query, max_results|k, path_prefix} -> ranked chunks (chunk_id, snippet_line) over files and memory, untrusted
+//   POST /v1/projects/{id}/context/chunk       {chunk_id, path?} -> the exact chunk text
 // Security controls: authentication before anything else (CWE-306), role check per call (CWE-639), body caps with a
 //   streaming limit (CWE-770), file download as attachment with nosniff so stored content cannot run in the page's
 //   origin (CWE-79, CWE-434), percent-decoded paths validated after decoding (CWE-22).
@@ -89,9 +91,16 @@ async function dispatch(gw: Gateway, store: ProjectStore, c: Ctx): Promise<void>
   } else if (sub === "members" && parts.length === 2) {
     if (method === "POST") { const m = need("owner"); const b = await readJson(c.req, small); store.setMember(m, b.key_id, b.role); return send(store.view(m, key.id, admin)); }
     if (method === "DELETE") { const m = need("owner"); const b = await readJson(c.req, small); store.removeMember(m, String(b.key_id ?? "")); return send(store.view(m, key.id, admin)); }
-  } else if (sub === "context" && parts.length === 3 && parts[2] === "search" && method === "POST") {
-    const m = need("viewer"); const b = await readJson(c.req, small);
-    return send({ retrieval: "lexical", untrusted: true, hits: store.search(m, b.query, b.k) });
+  } else if (sub === "context") {
+    // Same routes and field names as the Go gateway's context pool (docs/features/context-pool.md); `k` still works for
+    // max_results. Extra here: POST .../context/chunk, because this gateway has no workspace tool route.
+    if (parts.length === 2 && method === "GET") return send(store.contextState(need("viewer")));
+    if (parts.length === 3 && parts[2] === "build" && method === "POST") return send(store.rebuild(need("editor")), 202);
+    if (parts.length === 3 && parts[2] === "search" && method === "POST") {
+      const m = need("viewer"); const b = await readJson(c.req, small);
+      return send({ retrieval: "lexical", stale: false, untrusted: true, hits: store.search(m, b.query, b.max_results ?? b.k, b.path_prefix ?? "") });
+    }
+    if (parts.length === 3 && parts[2] === "chunk" && method === "POST") { const m = need("viewer"); const b = await readJson(c.req, small); return send(store.chunk(m, b.chunk_id, b.path)); }
   }
   throw new ApiError(404, "not found", "not_found");
 }

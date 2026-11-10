@@ -4,10 +4,16 @@
 // Routes (all JSON routes need an admin API key; the static page and its assets hold no data):
 //
 //	GET  /admin, /admin/app.js, /admin/app.css  the page (strict CSP, no inline code)
-//	GET  /v1/admin/jobs                         recent jobs on this replica, newest first
+//	GET  /v1/admin/jobs                         recent jobs (all replicas with shared state), newest first
+//	GET  /v1/admin/audit, /v1/admin/usage/history   audit trail and hourly usage (admin_observe.go)
 //	GET  /v1/admin/config/schema                every GATEWAY_* setting (type, range) + presets
 //	POST /v1/admin/config/validate              run the gateway's own config rules on a
 //	                                            proposed setting set; nothing is applied
+//
+// The page also reads routes other files serve (all admin-only, see docs/features/gateway-admin-gui.md):
+// /v1/status (with the build info below), /v1/admin/discovery, /v1/admin/scheduler/explain,
+// /v1/admin/nodes/state, /v1/admin/nodes/{id}/trust, /v1/admin/models/catalog, /v1/toolkits/stats
+// and the federation routes. isAdminPath lists every admin-only path, so adminGuard covers them all.
 //
 // Trust boundaries: the browser (admin key typed by the operator, kept in page memory only) and
 // the request body of /v1/admin/config/validate (untrusted text, allow-listed by key).
@@ -28,9 +34,11 @@ package gateway
 
 import (
 	"embed"
+	"log"
 	"math"
 	"net/http"
 	"regexp"
+	"runtime/debug"
 	"sort"
 	"strconv"
 	"strings"
@@ -56,9 +64,40 @@ var adminPageHeaders = map[string]string{
 }
 
 // isAdminPath reports whether p is an admin-only API path: /v1/status, everything under
-// /v1/admin, and the admin-only Ollama-style /api/pull (api_pull.go).
+// /v1/admin, the admin-only Ollama-style /api/pull (api_pull.go) and the gateway-wide tool-call
+// counters /v1/toolkits/stats (tool_stats.go; per-tool timings are operator data, CWE-200).
 func isAdminPath(p string) bool {
-	return p == "/v1/status" || p == "/v1/admin" || strings.HasPrefix(p, "/v1/admin/") || p == "/api/pull"
+	return p == "/v1/status" || p == "/v1/admin" || strings.HasPrefix(p, "/v1/admin/") || p == "/api/pull" || p == "/v1/toolkits/stats"
+}
+
+// buildInfo is the release information /v1/status shows admins under gateway.build: the Go
+// version and, when the binary was built from a checkout, the VCS revision, commit time and
+// whether the tree was modified. It is read once at start.
+//
+// SECURITY: admin-only (adminGuard); the module path and build settings such as -ldflags or
+// the build directory are left out, so no file system paths leak (CWE-200, CWE-209).
+var buildInfo = readBuildInfo(debug.ReadBuildInfo)
+
+// readBuildInfo turns the runtime's build info into the gateway.build map. read is a parameter so
+// the test can cover a binary without VCS stamps.
+func readBuildInfo(read func() (*debug.BuildInfo, bool)) Map {
+	out := Map{"version": Version, "go_version": "", "vcs_revision": "", "vcs_time": "", "vcs_modified": false}
+	bi, ok := read()
+	if !ok || bi == nil {
+		return out
+	}
+	out["go_version"] = bi.GoVersion
+	for _, kv := range bi.Settings {
+		switch kv.Key {
+		case "vcs.revision":
+			out["vcs_revision"] = kv.Value
+		case "vcs.time":
+			out["vcs_time"] = kv.Value
+		case "vcs.modified":
+			out["vcs_modified"] = kv.Value == "true"
+		}
+	}
+	return out
 }
 
 // adminGuard is the deny-by-default check for admin API paths.
@@ -72,6 +111,12 @@ func isAdminPath(p string) bool {
 func (g *Gateway) adminGuard(r *http.Request, ip string) *apiErr {
 	if !isAdminPath(r.URL.Path) {
 		return nil
+	}
+	// SECURITY: with GATEWAY_ADMIN_ALLOW_CIDRS set, other addresses are refused before the key is checked
+	// (NIST AC-3(7), CWE-284). The address is the TCP peer, so a forwarded header cannot fake it.
+	if !g.Cfg.adminSourceAllowed(ip) {
+		g.metrics.observeAuthFailure()
+		return newErr(403, "admin access is not allowed from this address", "forbidden")
 	}
 	_, e := g.auth(ip, r, true)
 	return e
@@ -93,6 +138,24 @@ func (g *Gateway) adminUIRoute(w http.ResponseWriter, r *http.Request, ip string
 			return true, e
 		}
 		return true, ok(w, g.adminJobs())
+	case m == "GET" && p == "/v1/admin/audit":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return true, e
+		}
+		return true, ok(w, Map{"events": g.audit.view(300), "replica_only": true})
+	case m == "GET" && p == "/v1/admin/usage/history":
+		if _, e := g.auth(ip, r, true); e != nil {
+			return true, e
+		}
+		hours := 168
+		if v := r.URL.Query().Get("hours"); v != "" {
+			n, err := strconv.Atoi(v)
+			if err != nil || n < 1 || n > usageHours {
+				return true, newErr(400, "hours must be 1..168", "invalid_request")
+			}
+			hours = n
+		}
+		return true, ok(w, g.usageHist.view(hours))
 	case m == "GET" && p == "/v1/admin/config/schema":
 		if _, e := g.auth(ip, r, true); e != nil {
 			return true, e
@@ -132,6 +195,20 @@ const adminJobsMax = 100
 // adminJobs lists this replica's most recent jobs, newest first, with the owning key id.
 // Jobs started on other replicas are not listed (their status is only readable by id).
 func (g *Gateway) adminJobs() Map {
+	// With shared state (Redis) the list covers every replica; if Redis cannot answer, fall back to this replica.
+	if g.shared != nil {
+		if jobs, err := g.shared.ListJobs(adminJobsMax); err == nil {
+			running := 0
+			for _, j := range jobs {
+				if j["state"] == "running" {
+					running++
+				}
+			}
+			return Map{"jobs": jobs, "running": running, "replica_only": false}
+		} else {
+			log.Printf("gateway: shared job list failed (%s); showing this replica only", sanitizeRedisErr(err))
+		}
+	}
 	now := time.Now()
 	g.mu.Lock()
 	out := make([]Map, 0, adminJobsMax)
@@ -178,9 +255,12 @@ type configSetting struct {
 func fp(f float64) *float64 { return &f }
 
 // configSchema lists every setting ConfigFromEnv reads. TestConfigSchemaMatchesConfig keeps the
-// two in step: a setting added to config.go without an entry here fails the test.
+// two in step: a setting added to config.go without an entry here fails the test. Group is a
+// display label only: the page orders the groups itself (GROUP_ORDER in admin.js, pinned by
+// TestAdminPageCatchUp), so an entry may be added anywhere in this list.
 var configSchema = []configSetting{
 	{"LISTEN", "network", "string", "127.0.0.1:8080", nil, nil, nil, "API listen address host:port. Non-loopback needs TLS."},
+	{"ADMIN_ALLOW_CIDRS", "network", "list", "", nil, nil, nil, "Only these client addresses (CIDR blocks or IPs, at most 32) may use the admin API; others get 403. The address is the TCP peer, so behind a reverse proxy it is the proxy. Empty = any address with an admin key."},
 	{"ID", "network", "string", "gw-1", nil, nil, nil, "Gateway id shown to nodes and in logs."},
 	{"TLS_CERT", "network", "string", "", nil, nil, nil, "Path to the PEM certificate (set with TLS_KEY)."},
 	{"TLS_KEY", "network", "string", "", nil, nil, nil, "Path to the PEM private key (owner-only file)."},
@@ -198,8 +278,8 @@ var configSchema = []configSetting{
 	{"P2P_ONLY", "routing", "bool", "false", nil, nil, nil, "Serve only from network nodes (no Ollama fallback)."},
 	{"MODEL_VRAM_GB", "routing", "json", "", nil, nil, nil, `JSON object model -> VRAM GB, e.g. {"llama3:70b":40}.`},
 	// Model catalog (models_catalog.go); start-up checks the file and the combination.
-	{"MODEL_CATALOG_FILE", "routing", "string", "", nil, nil, nil, "Allow-list of models pinned to sha256 digests (not group/other writable). Empty = off."},
-	{"MODEL_AUTO_PROVISION", "routing", "bool", "false", nil, nil, nil, "Ask an attached node to pull an auto_provision catalog model. Needs MODEL_CATALOG_FILE and NODE_LISTEN."},
+	{"MODEL_CATALOG_FILE", "scheduler", "string", "", nil, nil, nil, "Allow-list of models pinned to sha256 digests (not group/other writable). Empty = off."},
+	{"MODEL_AUTO_PROVISION", "scheduler", "bool", "false", nil, nil, nil, "Ask an attached node to pull an auto_provision catalog model. Needs MODEL_CATALOG_FILE and NODE_LISTEN."},
 	{"COMPRESS_MIN_BYTES", "routing", "integer", "1024", fp(0), fp(1 << 30), nil, "Gzip node requests at or above this size."},
 	{"CONTEXT_BUDGET_TOKENS", "routing", "integer", "32768", fp(256), fp(1 << 24), nil, "Context budget for prompt compression."},
 	{"MAX_OUTPUT_TOKENS", "limits", "integer", "4096", fp(1), fp(1000000), nil, "Default and cap for the tokens one request may generate."},
@@ -220,19 +300,19 @@ var configSchema = []configSetting{
 	{"NODE_LISTEN", "nodes", "string", "", nil, nil, nil, "Node attachment listener host:port, e.g. 0.0.0.0:8090."},
 	{"NODE_KEY_FILE", "nodes", "string", "", nil, nil, nil, "Private Ed25519 seed file for node commands (0600)."},
 	{"NODE_PUBKEY_FILE", "nodes", "string", "", nil, nil, nil, "Where to publish the public key for nodes."},
-	{"NODE_ALLOWED_PEERS", "nodes", "list", "", nil, nil, nil, "Comma-separated 40-hex peer ids allowed to attach."},
-	{"NODE_REQUIRE_APPROVAL", "nodes", "bool", "false", nil, nil, nil, "New nodes wait for admin approval before routing."},
-	{"NODE_OPEN_ENROLLMENT", "nodes", "bool", "false", nil, nil, nil, "Let nodes attach without the enrollment token. They are always public trust and capped (NODE_OPEN_MAX). Set GATEWAY_DISCOVERY_ENROLLMENT=open to match."},
-	{"NODE_OPEN_MAX", "nodes", "integer", "20", fp(1), fp(1000), nil, "Most open-enrolled nodes at one time."},
-	{"NODE_APPROVALS_FILE", "nodes", "string", "", nil, nil, nil, "Owner-only file that keeps approvals across restarts."},
-	{"NODE_TRUST", "nodes", "enum", "trusted", nil, nil, []string{"trusted", "public"}, "Trust level of enrolled nodes; public for an open network."},
-	{"DEFAULT_MIN_TRUST", "nodes", "enum", "trusted", nil, nil, []string{"private", "trusted", "public"}, "Lowest node level for keys without min_trust."},
+	{"NODE_ALLOWED_PEERS", "trust", "list", "", nil, nil, nil, "Comma-separated 40-hex peer ids allowed to attach."},
+	{"NODE_REQUIRE_APPROVAL", "trust", "bool", "false", nil, nil, nil, "New nodes wait for admin approval before routing."},
+	{"NODE_OPEN_ENROLLMENT", "trust", "bool", "false", nil, nil, nil, "Let nodes attach without the enrollment token. They are always public trust and capped (NODE_OPEN_MAX). Set GATEWAY_DISCOVERY_ENROLLMENT=open to match."},
+	{"NODE_OPEN_MAX", "trust", "integer", "20", fp(1), fp(1000), nil, "Most open-enrolled nodes at one time."},
+	{"NODE_APPROVALS_FILE", "trust", "string", "", nil, nil, nil, "Owner-only file that keeps approvals across restarts."},
+	{"NODE_TRUST", "trust", "enum", "trusted", nil, nil, []string{"trusted", "public"}, "Trust level of enrolled nodes; public for an open network."},
+	{"DEFAULT_MIN_TRUST", "trust", "enum", "trusted", nil, nil, []string{"private", "trusted", "public"}, "Lowest node level for keys without min_trust."},
 	// Scheduler (scheduler.go); the ranges match Config.Validate.
-	{"MODEL_IDLE_TTL_SEC", "nodes", "number", "900", fp(0), fp(7 * 86400), nil, "Unload a model after this long unused (a node keeps its last model); 0 = never."},
-	{"NODE_QUARANTINE_SEC", "nodes", "number", "30", fp(1), fp(86400), nil, "A node that fails 3 requests in a row gets no work for this long."},
-	{"NODE_MAX_INFLIGHT", "nodes", "integer", "0", fp(0), fp(100000), nil, "Most requests in flight per node; 0 = no cap."},
-	{"KV_CACHE_RATIO", "nodes", "number", "0.025", fp(0), fp(1), nil, "GB of context memory reserved per 1,000 tokens above the default context, per GB of model; 0 = off."},
-	{"DEFAULT_CONTEXT_TOKENS", "nodes", "integer", "4096", fp(256), fp(131072), nil, "Context the model memory estimates already cover; longer requests reserve more."},
+	{"MODEL_IDLE_TTL_SEC", "scheduler", "number", "900", fp(0), fp(7 * 86400), nil, "Unload a model after this long unused (a node keeps its last model); 0 = never."},
+	{"NODE_QUARANTINE_SEC", "scheduler", "number", "30", fp(1), fp(86400), nil, "A node that fails 3 requests in a row gets no work for this long."},
+	{"NODE_MAX_INFLIGHT", "scheduler", "integer", "0", fp(0), fp(100000), nil, "Most requests in flight per node; 0 = no cap."},
+	{"KV_CACHE_RATIO", "scheduler", "number", "0.025", fp(0), fp(1), nil, "GB of context memory reserved per 1,000 tokens above the default context, per GB of model; 0 = off."},
+	{"DEFAULT_CONTEXT_TOKENS", "scheduler", "integer", "4096", fp(256), fp(131072), nil, "Context the model memory estimates already cover; longer requests reserve more."},
 	{"STATE_FILE", "storage", "string", "", nil, nil, nil, "Keys and usage file. Empty = in memory only."},
 	{"ATTACHMENT_DIR", "storage", "string", "/data/attachments", nil, nil, nil, "Uploaded file storage."},
 	{"WORKSPACE_DIR", "storage", "string", "/data/workspaces", nil, nil, nil, "Agent workspace storage."},
@@ -251,30 +331,30 @@ var configSchema = []configSetting{
 	{"EXPORT_MAX_FILES", "uploads", "integer", "1000", fp(1), fp(10000), nil, "Most files in one export ZIP."},
 	{"FILE_RETENTION_SEC", "uploads", "integer", "0", fp(0), fp(315360000), nil, "Keep uploaded files this long; 0 = until deleted, otherwise at least 3600."},
 	{"ARTIFACT_RETENTION_SEC", "uploads", "integer", "0", fp(0), fp(315360000), nil, "Keep job outputs this long; 0 = until deleted, otherwise at least 3600."},
-	{"WORKSPACE_SYNC", "nodes", "bool", "false", nil, nil, nil, "Let project editors copy a workspace onto an attached node (files leave the gateway). Needs NODE_LISTEN."},
-	{"WORKSPACE_TOOLS", "nodes", "bool", "false", nil, nil, nil, "Let project members run workspace tools on a project's node copy (viewers read, editors write). Needs WORKSPACE_SYNC."},
-	{"AGENT_RUNS", "nodes", "bool", "false", nil, nil, nil, "Durable agent runs (/v1/agents/runs): a model works on a project for several steps. Tools in a run need WORKSPACE_TOOLS."},
-	{"AUTO_IMPROVE", "nodes", "bool", "false", nil, nil, nil, "EXPERIMENTAL Auto Improve missions (/v1/missions): background model requests that only write proposals for a person to triage. Also needs the project owner's toggle and an explicit start."},
-	{"AUTOPILOT", "nodes", "bool", "false", nil, nil, nil, "EXPERIMENTAL Autopilot missions: the gateway runs the owner's acceptance checks in the sandbox and starts agent runs whose writes wait for approval. Needs AGENT_RUNS, WORKSPACE_TOOLS and EXEC, the owner's toggle and an explicit start."},
-	{"MISSION_MAX_ACTIVE", "nodes", "integer", "2", fp(1), fp(32), nil, "Most missions running at once on this gateway."},
-	{"MISSION_MAX_PER_KEY", "nodes", "integer", "1", fp(1), fp(8), nil, "Most missions one key may have running."},
-	{"MISSION_MAX_CYCLES", "nodes", "integer", "20", fp(1), fp(1000), nil, "Most cycles one mission runs; a mission can only lower it."},
-	{"MISSION_MAX_HOURS", "nodes", "integer", "12", fp(1), fp(720), nil, "Longest wall-clock time of one mission; a mission can only lower it."},
-	{"MISSION_MIN_CYCLE_S", "nodes", "integer", "900", fp(60), fp(86400), nil, "Shortest wait between two cycles of a mission."},
-	{"MISSION_TOKENS_PER_DAY", "nodes", "integer", "200000", fp(1000), fp(1e9), nil, "Tokens (prompt and completion) all missions of one key may use per UTC day."},
-	{"ORCHESTRATION_TOOLS", "storage", "bool", "false", nil, nil, nil, "Experimental: offer the orchestration toolkit (the environments tool, which lists the OS environments, images, languages and toolkits the network offers) to agent runs and MCP sessions. Needs WORKSPACE_TOOLS."},
-	{"CONTEXT_POOL", "storage", "bool", "false", nil, nil, nil, "Per-project context pool (/v1/projects/{id}/context): search and outline over a project's text files, and the context-pool tools for runs and MCP. Derived data is stored under WORKSPACE_DIR/context-pool."},
-	{"CONTEXT_POOL_SUMMARY_MODEL", "storage", "string", "", nil, nil, nil, "Model that builds context pool summaries when a build request names none. Needs CONTEXT_POOL."},
-	{"CONTEXT_POOL_EMBED_MODEL", "storage", "string", "", nil, nil, nil, "Embedding model for context pool chunk vectors when a build asks for embeddings and names none. Needs CONTEXT_POOL."},
-	{"MCP_ENDPOINT", "nodes", "bool", "false", nil, nil, nil, "Remote MCP endpoint (/v1/projects/{id}/mcp) for MCP clients such as Hermes: a project's workspace tools. Needs WORKSPACE_TOOLS."},
+	{"WORKSPACE_SYNC", "agents", "bool", "false", nil, nil, nil, "Let project editors copy a workspace onto an attached node (files leave the gateway). Needs NODE_LISTEN."},
+	{"WORKSPACE_TOOLS", "agents", "bool", "false", nil, nil, nil, "Let project members run workspace tools on a project's node copy (viewers read, editors write). Needs WORKSPACE_SYNC."},
+	{"AGENT_RUNS", "agents", "bool", "false", nil, nil, nil, "Durable agent runs (/v1/agents/runs): a model works on a project for several steps. Tools in a run need WORKSPACE_TOOLS."},
+	{"AUTO_IMPROVE", "experimental", "bool", "false", nil, nil, nil, "EXPERIMENTAL Auto Improve missions (/v1/missions): background model requests that only write proposals for a person to triage. Also needs the project owner's toggle and an explicit start."},
+	{"AUTOPILOT", "experimental", "bool", "false", nil, nil, nil, "EXPERIMENTAL Autopilot missions: the gateway runs the owner's acceptance checks in the sandbox and starts agent runs whose writes wait for approval. Needs AGENT_RUNS, WORKSPACE_TOOLS and EXEC, the owner's toggle and an explicit start."},
+	{"MISSION_MAX_ACTIVE", "experimental", "integer", "2", fp(1), fp(32), nil, "Most missions running at once on this gateway."},
+	{"MISSION_MAX_PER_KEY", "experimental", "integer", "1", fp(1), fp(8), nil, "Most missions one key may have running."},
+	{"MISSION_MAX_CYCLES", "experimental", "integer", "20", fp(1), fp(1000), nil, "Most cycles one mission runs; a mission can only lower it."},
+	{"MISSION_MAX_HOURS", "experimental", "integer", "12", fp(1), fp(720), nil, "Longest wall-clock time of one mission; a mission can only lower it."},
+	{"MISSION_MIN_CYCLE_S", "experimental", "integer", "900", fp(60), fp(86400), nil, "Shortest wait between two cycles of a mission."},
+	{"MISSION_TOKENS_PER_DAY", "experimental", "integer", "200000", fp(1000), fp(1e9), nil, "Tokens (prompt and completion) all missions of one key may use per UTC day."},
+	{"ORCHESTRATION_TOOLS", "agents", "bool", "false", nil, nil, nil, "Experimental: offer the orchestration toolkit (the environments tool, which lists the OS environments, images, languages and toolkits the network offers) to agent runs and MCP sessions. Needs WORKSPACE_TOOLS."},
+	{"CONTEXT_POOL", "agents", "bool", "false", nil, nil, nil, "Per-project context pool (/v1/projects/{id}/context): search and outline over a project's text files, and the context-pool tools for runs and MCP. Derived data is stored under WORKSPACE_DIR/context-pool."},
+	{"CONTEXT_POOL_SUMMARY_MODEL", "agents", "string", "", nil, nil, nil, "Model that builds context pool summaries when a build request names none. Needs CONTEXT_POOL."},
+	{"CONTEXT_POOL_EMBED_MODEL", "agents", "string", "", nil, nil, nil, "Embedding model for context pool chunk vectors when a build asks for embeddings and names none. Needs CONTEXT_POOL."},
+	{"MCP_ENDPOINT", "agents", "bool", "false", nil, nil, nil, "Remote MCP endpoint (/v1/projects/{id}/mcp) for MCP clients such as Hermes: a project's workspace tools. Needs WORKSPACE_TOOLS."},
 	{"LOG_FORMAT", "logging", "enum", "text", nil, nil, []string{"text", "json"}, "Log line format: text or json (one JSON object per line)."},
 	{"ACCESS_LOG", "logging", "bool", "true", nil, nil, nil, "One access log line per request (audit record); false turns it off."},
-	{"PLAN_KEY_FILE", "nodes", "string", "", nil, nil, nil, "Ed25519 seed file for signing execution plans (0600). Empty = off. Must differ from NODE_KEY_FILE."},
+	{"PLAN_KEY_FILE", "agents", "string", "", nil, nil, nil, "Ed25519 seed file for signing execution plans (0600). Empty = off. Must differ from NODE_KEY_FILE."},
 	// SECURITY: runs execute code on volunteer peers; off by default (docs/features/sandbox-runner.md).
-	{"EXEC", "nodes", "enum", "off", nil, nil, []string{"off", "admin", "all"}, "POST /v1/runs: jobs in an attached peer's sandbox runner. off = 404, admin = admin key only, all = any key. Needs NODE_LISTEN."},
-	{"RUN_MAX_REQUEST_BYTES", "limits", "integer", "12582912", fp(65536), fp(33554432), nil, "Largest POST /v1/runs body."},
-	{"RUN_MAX_RESULT_BYTES", "limits", "integer", "25165824", fp(1048576), fp(67108864), nil, "Largest result a peer may return for a run it was sent."},
-	{"RUN_MAX_CONCURRENT", "limits", "integer", "4", fp(1), fp(64), nil, "Runs in flight gateway-wide."},
+	{"EXEC", "agents", "enum", "off", nil, nil, []string{"off", "admin", "all"}, "POST /v1/runs: jobs in an attached peer's sandbox runner. off = 404, admin = admin key only, all = any key. Needs NODE_LISTEN."},
+	{"RUN_MAX_REQUEST_BYTES", "agents", "integer", "12582912", fp(65536), fp(33554432), nil, "Largest POST /v1/runs body."},
+	{"RUN_MAX_RESULT_BYTES", "agents", "integer", "25165824", fp(1048576), fp(67108864), nil, "Largest result a peer may return for a run it was sent."},
+	{"RUN_MAX_CONCURRENT", "agents", "integer", "4", fp(1), fp(64), nil, "Runs in flight gateway-wide."},
 	// Federation member (federation_member.go, docs/features/federation-member.md). SECURITY: off by
 	// default; the token and key are files, never values in this form (CWE-526).
 	{"FEDERATION", "federation", "enum", "off", nil, nil, []string{"off", "on"}, "Join a federation hub: it may send this gateway inference requests over an outbound HTTPS link."},
@@ -314,7 +394,10 @@ var configSchema = []configSetting{
 	{"FEDERATION_HUB_OPEN", "federation", "bool", "false", nil, nil, nil, "Let member gateways join without a token: auto-approved at public trust, capped (FEDERATION_HUB_OPEN_MAX). Public network consume side."},
 	{"FEDERATION_HUB_OPEN_MAX", "federation", "integer", "20", fp(1), fp(1000), nil, "Most open-joined members at one time."},
 	{"FEDERATION_HUB_MEMBERS_FILE", "federation", "string", "", nil, nil, nil, "Enrollment token digests, member approvals and the pseudonym key (owner-only)."},
-	{"RUN_PROBE", "nodes", "enum", "on", nil, nil, []string{"on", "off"}, "Probe each runner's claimed toolchains; runs with requirements use only what the probe confirmed (docs/features/probe-jobs.md)."},
+	{"TOOLCHAIN_MANIFEST_FILE", "agents", "string", "", nil, nil, nil, "Signed toolchain manifest of the official sandbox images (toolchain-manifest.json). Needs TOOLCHAIN_MANIFEST_KEY_FILE. A probed runner whose image digest it lists reaches the level manifest (docs/features/toolchain-manifests.md). Empty = off."},
+	{"TOOLCHAIN_MANIFEST_BUNDLE_FILE", "agents", "string", "", nil, nil, nil, "Cosign bundle of the manifest. Empty = the manifest file name with .json replaced by .sigstore.json."},
+	{"TOOLCHAIN_MANIFEST_KEY_FILE", "agents", "string", "", nil, nil, nil, "Release public key (cosign.pub, ECDSA P-256) that must verify the manifest. Not writable by group or others."},
+	{"RUN_PROBE", "agents", "enum", "on", nil, nil, []string{"on", "off"}, "Probe each runner's claimed toolchains; runs with requirements use only what the probe confirmed (docs/features/probe-jobs.md)."},
 }
 
 // configPreset is a named set of values the wizard applies on top of the defaults.

@@ -2,7 +2,8 @@
  * Gateway admin GUI behaviour (served as /admin/app.js by admin_ui.go).
  *
  * Talks only to the gateway's documented admin API (docs/features/gateway-admin-gui.md):
- * /v1/status, /v1/admin/{usage,keys,rebalance,jobs,nodes/*,config/schema,config/validate} and the
+ * /v1/status, /v1/admin/{usage,keys,rebalance,jobs,nodes/*,config/schema,config/validate,audit,usage/history,discovery,projects,keys/{id}/data,
+ * scheduler/explain,models/catalog}, /v1/toolkits/stats and the
  * federation routes /v1/admin/federation{,/leave,/hub,/members,/members/approve,/tokens}.
  *
  * Security controls:
@@ -108,9 +109,12 @@
     fill("clusters", ["Tier", "Name", "Min VRAM GB", "Online/Total", "Total VRAM GB"],
       s.clusters.map((c) => [c.tier, c.name + (c.apex ? " (apex)" : ""), c.min_vram_gb, c.nodes_online + "/" + c.nodes_total, c.total_vram_gb])
         .concat([["-", "distributed", "-", s.distributed.nodes_online + "/" + s.distributed.nodes_total, s.distributed.total_vram_gb]]));
-    fill("nodes", ["Name", "Kind", "Cluster", "VRAM", "RAM", "Cores", "Online", "In-flight", "Last seen (s)"],
-      s.nodes.map((n) => [n.name, n.kind, n.cluster, n.vram_gb, n.ram_gb, n.cpu_cores, n.online ? "yes" : "no", n.inflight, n.last_seen_s]));
-    $("limits").textContent = "Mode " + s.gateway.routing_mode + " · version " + s.gateway.version + " · up " + s.gateway.uptime_s + " s · key rps " +
+    fill("nodes", ["Name", "Kind", "Cluster", "Trust", "State", "VRAM", "RAM", "Cores", "Online", "In-flight", "Last seen (s)"],
+      s.nodes.map((n) => [n.name, n.kind, n.cluster, n.trust, n.state, n.vram_gb, n.ram_gb, n.cpu_cores, n.online ? "yes" : "no", n.inflight, n.last_seen_s]));
+    const b = s.gateway.build || {};
+    const rel = b.vcs_revision ? " (" + String(b.vcs_revision).slice(0, 12) + (b.vcs_modified ? ", modified" : "") + (b.go_version ? ", " + b.go_version : "") + ")" : (b.go_version ? " (" + b.go_version + ")" : "");
+    $("limits").textContent = "Mode " + s.gateway.routing_mode + " · node trust " + s.gateway.node_trust + " · default min trust " + s.gateway.default_min_trust +
+      " · version " + s.gateway.version + rel + " · up " + s.gateway.uptime_s + " s · key rps " +
       s.limits.key_rate_rps + " · ip rps " + s.limits.ip_rate_rps + " · default monthly tokens " + s.limits.default_monthly_tokens;
     const u = await api("GET", "/v1/admin/usage");
     fill("usage", ["Key", "Role", "Tokens", "Requests", "Cap", "Used"],
@@ -160,10 +164,10 @@
 
   async function loadJobs() {
     const j = await api("GET", "/v1/admin/jobs");
-    $("jobsummary").textContent = j.running + " running · showing " + j.jobs.length + " most recent (this replica)";
-    fill("jobs", ["Job", "State", "Stage", "Tier", "Model", "Progress", "ETA s", "Age s", "Key"],
+    $("jobsummary").textContent = j.running + " running · showing " + j.jobs.length + " most recent (" + (j.replica_only ? "this replica" : "all replicas") + ")";
+    fill("jobs", ["Job", "State", "Stage", "Tier", "Model", "Progress", "ETA s", j.replica_only ? "Age s" : "Last update s ago", "Key"],
       j.jobs.map((x) => [x.id, el("span", x.state, x.state === "failed" ? "bad" : x.state === "done" ? "ok" : "warn"),
-        x.stage, x.tier, x.model, bar(100 * x.progress), x.eta_s, x.age_s, x.owner_key_id]));
+        x.stage, x.tier, x.model, bar(100 * x.progress), x.eta_s, x.age_s === undefined ? x.updated_s : x.age_s, x.owner_key_id]));
   }
 
   // ---- node approvals --------------------------------------------------------------------
@@ -182,14 +186,18 @@
         const box = el("div", undefined, "row");
         const v = numInput(n.claimed.vram_gb, "max VRAM GB"), r = numInput(n.claimed.ram_gb, "max RAM GB"), c = numInput(n.claimed.cpu_cores, "max CPU cores");
         c.step = "1";
+        const tr = el("select"); tr.setAttribute("aria-label", "node trust level");
+        [["", "default trust"], ["private", "private"], ["trusted", "trusted"], ["public", "public"]].forEach(([v, t]) => { const op = el("option", t); op.value = v; tr.appendChild(op); });
         const go = button(n.approved ? "Update" : "Approve", async () => {
           try {
-            await api("POST", "/v1/admin/nodes/approve", { peer_id: n.peer_id, max_vram_gb: Number(v.value), max_ram_gb: Number(r.value), max_cpu_cores: Number(c.value) });
+            const body = { peer_id: n.peer_id, max_vram_gb: Number(v.value), max_ram_gb: Number(r.value), max_cpu_cores: Number(c.value) };
+            if (tr.value !== "") body.trust = tr.value;
+            await api("POST", "/v1/admin/nodes/approve", body);
             flash("approved " + n.node_name, "ok"); refresh();
           } catch (e) { setMsg(e.message, "bad"); }
         });
         go.disabled = !a.approval_required;
-        [v, r, c, go].forEach((x) => box.appendChild(x));
+        [v, r, c, tr, go].forEach((x) => box.appendChild(x));
         return [n.peer_id, n.node_name, n.claimed.vram_gb + " / " + n.claimed.ram_gb + " / " + n.claimed.cpu_cores,
           (n.models || []).join(", "), n.routed ? "yes" : "no", a.approval_required ? (n.approved ? "yes" : "no") : "-", box];
       }));
@@ -223,6 +231,141 @@
       refresh();
     } catch (e) { $("newkey").textContent = e.message; }
   };
+
+  // ---- scheduler (node state and trust, explain, model catalog) ---------------------------
+
+  const stateCls = (st) => (st === "ready" ? "ok" : st === "busy" || st === "provisioning" ? "warn" : "bad");
+  async function loadScheduler() {
+    const s = await api("GET", "/v1/status");
+    fill("schednodes", ["Node", "Cluster", "State", "Trust", "Models resident", "Free GB", "Tokens/s", "Failure rate", "Served", "Set state", "Set trust"],
+      s.nodes.map((n) => {
+        const st = el("div", undefined, "row"), tc = el("div", undefined, "row");
+        [["draining", "Drain"], ["quarantined", "Quarantine"], ["ready", "Ready"]].forEach(([v, t]) => st.appendChild(button(t, async () => {
+          try { await api("POST", "/v1/admin/nodes/state", { node: n.name, state: v }); flash(n.name + " set to " + v, "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
+        }, v === "ready" ? "secondary" : "danger")));
+        const sel = el("select"); sel.setAttribute("aria-label", "trust of " + n.name);
+        ["private", "trusted", "public"].forEach((o) => { const op = el("option", o); op.value = o; sel.appendChild(op); });
+        sel.value = n.trust;
+        tc.appendChild(sel);
+        tc.appendChild(button("Set", async () => {
+          try { await api("POST", "/v1/admin/nodes/" + encodeURIComponent(n.id) + "/trust", { trust: sel.value }); flash(n.name + " trust " + sel.value, "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
+        }, "secondary"));
+        const free = (n.devices || []).reduce((a, d) => a + d.free_gb, 0);
+        return [n.name, n.cluster, el("span", n.state || "", stateCls(n.state)) , n.trust,
+          (n.resident_models || []).map((m) => m.model).join(", "), n.devices ? Math.round(free * 100) / 100 : "", n.tokens_per_s, n.failure_rate, n.served, st, tc];
+      }));
+    const c = await apiOptional("/v1/admin/models/catalog");
+    if (!c || !c.enabled) {
+      $("catstate").textContent = "No model catalog (GATEWAY_MODEL_CATALOG_FILE is empty): any model name a node offers is routable.";
+      fill("catalog", ["Model"], []); fill("catprov", ["Peer", "Model"], []);
+    } else {
+      $("catstate").textContent = "Catalog on · auto-provision " + (c.auto_provision ? "on" : "off") + " · allowed sources: " + ((c.allowed_sources || []).join(", ") || "none");
+      fill("catalog", ["Model", "Digest", "Source", "Auto-provision", "VRAM GB"], (c.models || []).map((m) => [m.name, m.digest, m.source, m.auto_provision ? "yes" : "no", m.vram_gb === undefined ? "" : m.vram_gb]));
+      fill("catprov", ["Provisioning on peer", "Model"], (c.provisioning || []).map((p) => [p.peer_id, p.model]));
+    }
+  }
+  $("explain").onclick = async () => {
+    const body = { model: $("exmodel").value.trim(), trust: $("extrust").value };
+    if ($("exctx").value !== "") body.context_tokens = Number($("exctx").value);
+    try {
+      const r = await api("POST", "/v1/admin/scheduler/explain", body);
+      $("exsummary").textContent = "Needs " + r.need_gb + " GB (+" + r.context_gb + " GB context) · trust " + r.trust + " · order: " + r.order;
+      fill("excands", ["Node", "Cluster", "State", "Score", "Affinity", "Headroom", "Queue", "Speed", "Health", "Resident", "Free after GB", "Evicts"],
+        r.candidates.map((x) => { const k = x.components || {};
+          return [x.node, x.cluster, x.state, x.score, k.affinity, k.headroom, k.queue, k.speed, k.health, x.resident ? "yes" : "no", x.free_after_gb, (x.evicts || []).join(", ")]; }));
+      fill("exexcluded", ["Node", "Cluster", "Trust", "Reason"], r.excluded.map((x) => [x.node, x.cluster, x.trust, x.reason]));
+    } catch (e) { $("exsummary").textContent = e.message; }
+  };
+
+  // ---- activity (usage chart and audit trail) ----------------------------------------------
+
+  async function loadActivity() {
+    const h = await api("GET", "/v1/admin/usage/history");
+    const rows = h.buckets, max = Math.max(1, ...rows.map((b) => b.tokens)), total = rows.reduce((a, b) => a + b.tokens, 0);
+    $("usagesummary").textContent = total + " tokens and " + rows.reduce((a, b) => a + b.requests, 0) + " requests in " + rows.length + " h (peak hour " + max + " tokens)" + (h.replica_only ? " · this replica" : "");
+    const W = 900, H = 160, bw = W / rows.length, root = svg("svg", { viewBox: "0 0 " + W + " " + (H + 20), role: "img", "aria-label": "Tokens per hour" });
+    rows.forEach((b, i) => {
+      const bh = Math.round((H - 4) * b.tokens / max);
+      const r = svg("rect", { x: i * bw + 0.5, y: H - bh, width: Math.max(1, bw - 1), height: Math.max(b.tokens > 0 ? 1 : 0, bh), class: "chartbar" });
+      r.appendChild(svg("title", {}, when(b.start) + " · " + b.tokens + " tokens · " + b.requests + " requests"));
+      root.appendChild(r);
+    });
+    root.appendChild(svg("line", { x1: 0, y1: H, x2: W, y2: H, class: "link" }));
+    root.appendChild(svg("text", { x: 2, y: H + 15 }, when(rows[0].start).slice(0, 13) + "Z"));
+    root.appendChild(svg("text", { x: W - 2, y: H + 15, "text-anchor": "end" }, "now"));
+    const box = $("usagechart"); box.textContent = ""; box.appendChild(root);
+    fill("topkeys", ["Key", "Tokens"], h.top_keys.map((k) => [k.key_id, k.tokens]));
+    const a = await api("GET", "/v1/admin/audit");
+    fill("audit", ["When", "Kind", "Method", "Path", "Key", "Address", "Status"],
+      a.events.map((e) => [when(e.at), el("span", e.kind, e.kind === "denied" ? "bad" : "warn"), e.method, e.path, e.key_id, e.ip, e.status]));
+  }
+
+  // ---- data (projects, key data, owner transfer) ------------------------------------------
+
+  const KEY_ID = /^(k[0-9a-f]{10}|admin-root)$/;
+  async function loadData() {
+    const q = $("orphaned").checked ? "?orphaned=1&limit=200" : "?limit=200";
+    const r = await api("GET", "/v1/admin/projects" + q);
+    $("projsummary").textContent = "Showing " + r.data.length + " of " + r.total + " projects (this replica).";
+    fill("projects", ["Project", "Name", "Owner key", "Owner exists", "Members", "Files", "Bytes", "Updated", "Give to key"],
+      r.data.map((x) => {
+        const to = textInput("user key id", "new owner key id of " + x.name, 32), box = el("div", undefined, "row");
+        box.appendChild(to);
+        box.appendChild(button("Transfer", async () => {
+          if (!KEY_ID.test(to.value.trim())) { setMsg("enter an existing user key id", "bad"); return; }
+          if (!window.confirm("Give project " + x.name + " to key " + to.value.trim() + "?")) return;
+          try { await api("POST", "/v1/admin/projects/" + encodeURIComponent(x.id) + "/owner", { owner_key_id: to.value.trim() }); flash("project transferred", "ok"); refresh(); } catch (e) { setMsg(e.message, "bad"); }
+        }, "secondary"));
+        return [shortId(x.id), x.name, x.owner_key_id, el("span", x.owner_exists ? "yes" : "no", x.owner_exists ? "ok" : "bad"), x.member_count, x.file_count, x.bytes, when(x.updated_at), box];
+      }));
+  }
+  $("projreload").onclick = () => refresh();
+  $("orphaned").onchange = () => refresh();
+  function keyId() { const k = $("dkey").value.trim(); if (!KEY_ID.test(k)) { $("dresult").textContent = "enter a key id like k0123456789"; return ""; } return k; }
+  $("dsummary").onclick = async () => {
+    const k = keyId(); if (!k) return;
+    try {
+      const d = await api("GET", "/v1/admin/keys/" + encodeURIComponent(k) + "/data");
+      $("dresult").textContent = "Key " + (d.key_exists ? "exists" : "no longer exists") + " · scope: " + d.scope;
+      kv("dsummarytable", [["Files", d.files.count + " (" + d.files.bytes + " bytes)"], ["Upload sessions", d.upload_sessions.count + " (" + d.upload_sessions.reserved_bytes + " bytes reserved)"],
+        ["Projects owned", d.projects_owned.map((p) => p.name + " (" + p.file_count + " files)").join(", ") || "none"], ["Project memberships", d.project_memberships], ["Quota used (bytes)", d.quota_used_bytes]]);
+    } catch (e) { $("dresult").textContent = e.message; }
+  };
+  $("dpurge").onclick = async () => {
+    const k = keyId(); if (!k) return;
+    if (!window.confirm("Permanently delete ALL data of key " + k + " (files, upload sessions, the projects it owns and their records)? This cannot be undone.")) return;
+    try {
+      const r = await api("DELETE", "/v1/admin/keys/" + encodeURIComponent(k) + "/data");
+      $("dresult").textContent = (r.complete ? "Purged. " : "Incomplete (retry): ") + r.files_deleted + " files, " + r.bytes_freed + " bytes, " + r.projects_deleted + " projects, " + r.upload_sessions_aborted + " upload sessions; not removed " + r.records_not_removed + ", busy " + r.upload_sessions_busy + ".";
+      refresh();
+    } catch (e) { $("dresult").textContent = e.message; }
+  };
+
+  // ---- discovery ---------------------------------------------------------------------------
+
+  async function loadDiscovery() {
+    const d = await apiOptional("/v1/admin/discovery");
+    if (!d) {
+      $("discstate").textContent = "Discovery is off (GATEWAY_DISCOVERY_ADVERTISE=off): this gateway publishes no advertisement and answers no probe.";
+      fill("discinfo", ["Field", "Value"], []); fill("discdirs", ["Directory"], []); return;
+    }
+    $("discstate").textContent = "Publishing a signed advertisement. Nodes join by: " + d.enrollment + ".";
+    kv("discinfo", [["Gateway id", d.gateway_id], ["Public key (base64)", d.public_key], ["Enrollment", d.enrollment], ["Last sequence", d.last_seq]]);
+    fill("discdirs", ["Directory", "Last attempt", "Last status", "Last success"],
+      (d.directories || []).map((x) => [x.url, when(x.last_attempt_unix), el("span", x.last_status === 0 ? "no answer" : x.last_status, x.last_status >= 200 && x.last_status < 300 ? "ok" : "bad"), when(x.last_ok_unix)]));
+  }
+
+  // ---- tool calls ---------------------------------------------------------------------------
+
+  async function loadTools() {
+    const t = await api("GET", "/v1/toolkits/stats");
+    const tot = t.totals || {};
+    $("toolsummary").textContent = "Since " + when(t.since) + " · calls " + tot.calls + " · tool errors " + tot.tool_errors + " · refused " + tot.refused;
+    fill("toolstats", ["Tool", "Toolkit", "Kind", "Calls", "OK", "Errors", "Refused", "Approved / rejected / expired", "Avg ms", "Max ms", "Last call"],
+      (t.tools || []).map((x) => { const a = x.approvals || {};
+        return [x.tool, x.toolkit, x.kind, x.calls, x.ok, x.tool_errors, x.refused, a.approved + " / " + a.rejected + " / " + a.expired, x.avg_ms, x.max_ms, when(x.last_at)]; }));
+    fill("toolrecent", ["When", "Tool", "Outcome", "ms", "Source"], (t.recent || []).slice().reverse().map((x) => [when(x.at), x.tool, x.outcome, x.ms, x.source]));
+  }
 
   // ---- federation (hub: members and tokens; member: the link) ------------------------------
 
@@ -336,11 +479,14 @@
     });
     renderSettings();
   }
+  // GROUP_ORDER: the order the wizard shows the setting groups in; unknown groups follow, in schema order.
+  const GROUP_ORDER = ["network", "secrets", "limits", "routing", "scheduler", "trust", "nodes", "discovery", "federation", "agents", "experimental", "storage", "uploads", "logging"];
   function renderSettings() {
     const box = $("settings"); box.textContent = "";
     let group = "";
     let grid = null;
-    schema.settings.forEach((s) => {
+    const rank = (g) => { const i = GROUP_ORDER.indexOf(g); return i < 0 ? GROUP_ORDER.length : i; };
+    schema.settings.map((s, i) => [s, i]).sort((a, b) => rank(a[0].group) - rank(b[0].group) || a[1] - b[1]).map((x) => x[0]).forEach((s) => {
       if (s.group !== group) { group = s.group; box.appendChild(el("h3", group)); grid = el("div", undefined, "grid"); box.appendChild(grid); }
       const id = "cfg-" + s.key;
       const label = el("label", "GATEWAY_" + s.key); label.htmlFor = id;
@@ -423,7 +569,7 @@
 
   // ---- refresh loop ----------------------------------------------------------------------
 
-  const loaders = { overview: loadOverview, map: loadMap, jobs: loadJobs, approvals: loadApprovals, keys: loadKeys, federation: loadFederation, wizard: loadWizard };
+  const loaders = { overview: loadOverview, map: loadMap, jobs: loadJobs, scheduler: loadScheduler, activity: loadActivity, data: loadData, discovery: loadDiscovery, tools: loadTools, approvals: loadApprovals, keys: loadKeys, federation: loadFederation, wizard: loadWizard };
   let busy = false, again = false;
   async function refresh() {
     if (!adminKey) return;
@@ -445,6 +591,6 @@
   $("disconnect").onclick = () => disconnect();
   // Live job view refreshes every 2 s, other tabs every 5 s (wizard and keys do not poll).
   setInterval(() => { if (tab === "jobs") refresh(); }, 2000);
-  setInterval(() => { if (tab === "overview" || tab === "map" || tab === "approvals" || tab === "federation") refresh(); }, 5000);
+  setInterval(() => { if (tab === "overview" || tab === "map" || tab === "approvals" || tab === "federation" || tab === "discovery" || tab === "tools" || tab === "activity") refresh(); }, 5000);
   showTab();
 })();

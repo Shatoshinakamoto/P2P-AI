@@ -23,6 +23,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/retention-and-data-deletion.md](features/retention-and-data-deletion.md) | Go gateway: file and job-output retention, an operator view and purge of a key's data, orphaned projects, project ownership transfer |
 | [features/node-workspace-tools.md](features/node-workspace-tools.md) | Go node: the `fs-workspace` MCP toolkit (list, stat, read, search, write, mkdir, move, delete) run in a supervised, permission-limited Node.js process and called with the signed `workspace_tool` command; `mcp_host` config. Go gateway: `/v1/projects/{id}/workspace/tools` routes (viewers read, editors write) and `GATEWAY_WORKSPACE_TOOLS` |
 | [features/agent-runs.md](features/agent-runs.md) | Go gateway: durable agent runs (`/v1/agents/runs`) where a model works on a project for several steps with the workspace tools; tool policy, approvals of write calls by the run's key, per-step access checks, limits, an event log with SSE replay, cancellation, deadlines, restart handling; `GATEWAY_AGENT_RUNS` |
+| [features/task-board.md](features/task-board.md) | Task board toolkit: `task_list`, `task_add`, `task_update` per project, editor role and approval for changes |
 | [features/toolkit-orchestration.md](features/toolkit-orchestration.md) | Experimental toolkit helpers: `environments` (OS environments for models), `context_symbols`, tool-call statistics for dashboards, registry `os` tag, planned OS toolkits |
 | [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md) | Design (ADR-022, nothing built): experimental Autopilot and Auto Improve missions, tool orchestrator, caps, toggles and dashboards |
 | [features/context-pool.md](features/context-pool.md) | Per-project context pool: BM25 search, outline and chunk tools over a project's text files, builds, limits, deletion with the project (ADR-020) |
@@ -87,6 +88,9 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 
 | [features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md) | `exec-sandbox` and `git` workspace tools: run commands, tests and read-only git on a project's node copy in its sandbox runner (editors, `GATEWAY_EXEC`) |
 | [features/dev-images.md](features/dev-images.md) | dev-core sandbox images (Debian 12, UBI 9): git, gcc/g++/make, Python with pytest, Node.js for jobs; release SBOM and signing |
+| [features/web-results.md](features/web-results.md) | Web app: the Results page lists a user's run outputs and exports and has a download button (`/api/artifacts`) |
+| [features/toolchain-manifests.md](features/toolchain-manifests.md) | Go gateway: signed toolchain manifests of the official sandbox images raise a probed runner to the level `manifest` (`GATEWAY_TOOLCHAIN_MANIFEST_*`, `requirements.verification`) |
+| [files/toolchain-manifest.md](files/toolchain-manifest.md) | The signed toolchain manifest of the official sandbox images and its cosign bundle: format, who changes it, risks |
 | [features/probe-jobs.md](features/probe-jobs.md) | Go gateway: toolchain probe jobs check a runner's claimed toolchains before runs with requirements go to it (`GATEWAY_RUN_PROBE`) |
 | [commands/p2psandbox.md](commands/p2psandbox.md) | `p2psandbox`: the sandbox runner; every flag, variable, socket route and exit code |
 | [configuration/deploy-compose.md](configuration/deploy-compose.md) | `deploy/compose.yml`: the integration test stack (gateway, node, mock Ollama, optional sandbox); every variable and hardening key |
@@ -126,6 +130,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [configuration/gateway-compose.md](configuration/gateway-compose.md) | `deploy/gateway/compose.yml`: the public gateway peer nodes attach to (TLS on both ports, approval on) |
 | [configuration/protocol-buf-yaml.md](configuration/protocol-buf-yaml.md) | `p2p-ai-model-network/protocol/buf.yaml`: lint and breaking rules for `control.proto`, with the reason for each |
 | [commands/peer-node-tls-test.md](commands/peer-node-tls-test.md) | `scripts/peer-node-tls-test.sh`: public gateway + installer-built peer node over TLS on one Linux host |
+| [testing/setup-ps1-pc-check-plan.md](testing/setup-ps1-pc-check-plan.md) | Check plan for the Windows PC: `setup.ps1` single node and multi-OS (steps, pass criteria) |
 | [testing/two-host-tls-test-plan.md](testing/two-host-tls-test-plan.md) | Test plan: node and gateway on two machines over TLS (stages, steps, pass criteria) |
 | [features/gateway-replicas.md](features/gateway-replicas.md) | Design: several Go gateway replicas with attached nodes (options, recommended phases, controls) |
 | [features/decentralized-network-design.md](features/decentralized-network-design.md) | Design: opt-in decentralized discovery (signed advertisements, node-measured latency), public network access, node opt-out, and the `decentralized/` project (TypeScript gateway, React app, admin view), threat model and phases (ADR-021) |
@@ -150,6 +155,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/compose-hardening-check.md](commands/compose-hardening-check.md) | `scripts/compose-hardening-check.py`: check every Compose service for capabilities, seccomp, read-only root and resource limits (static or running) |
 | [commands/release.md](commands/release.md) | `scripts/release.py`: build, package (image tarballs, SBOMs, source), trivy-scan, publish, product archives, cosign-sign and verify a release |
 | [commands/backup.md](commands/backup.md) | `scripts/backup.py`: back up, verify and restore a stack's Docker volumes (gateway keys and state, web database, node identity) |
+| [commands/smoke-toolkits.md](commands/smoke-toolkits.md) | Real run of the gateway-side toolkits (context imports/tasks, task board, suggest_tools, approval run) against a running gateway |
+| [commands/smoke-autopilot.md](commands/smoke-autopilot.md) | `deploy/smoke_autopilot.py`: real end-to-end run of Autopilot and Auto Improve (real node and model, approvals, dossier, kill switch) |
 | [commands/compose-smoke.md](commands/compose-smoke.md) | `scripts/compose-smoke.py`: end-to-end smoke test of the root compose stack (CI job `compose-smoke`) |
 | [commands/proto-lint.md](commands/proto-lint.md) | `npm run lint` / `npm run breaking` in `p2p-ai-model-network/protocol`: compile, lint and breaking-change check of `control.proto` with the pinned buf CLI |
 | [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md) | Real Ollama + Go gateway + node (any of five languages, `--node-lang`) Docker integration test |

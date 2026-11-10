@@ -1,13 +1,17 @@
 {
   "registry_version": 1,
   "name": "orchestration",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "gateway",
   "status": "available",
-  "description": "Helps a model plan its tool use: `environments` lists the operating-system environments the network can run work in right now (OS, image, bundled toolkits and languages, node count), so a model knows what exists when a dev image bundles more than one OS environment.",
+  "description": "Helps a model plan its tool use: `environments` lists the operating-system environments the network can run work in right now (OS, image, bundled toolkits and languages, node count), so a model knows what exists when a dev image bundles more than one OS environment. `suggest_tools` ranks the tools available to a run against a short task description (word match).",
   "tools": [
     {
       "name": "environments",
+      "access": "read"
+    },
+    {
+      "name": "suggest_tools",
       "access": "read"
     }
   ],

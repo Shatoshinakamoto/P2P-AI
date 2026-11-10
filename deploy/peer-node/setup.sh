@@ -60,8 +60,8 @@ readonly token_re='^[!-~]+$'
 
 gateway_url="" gateway_id="" pubkey="" pubkey_file="" token_file="" token_stdin=0
 node_name="" models="llama3.2:1b" lang="go" ca_file="" pin="" gpus="" cpu_cores="" ram_gb=""
-image="" nvidia=0 start=1 check_gateway=1 force=0 assume_yes=0 extra_compose=()
-sandbox="" sandbox_image="" preset=""
+image="" no_build=0 nvidia=0 start=1 check_gateway=1 force=0 assume_yes=0 extra_compose=()
+sandbox="" sandbox_image="" preset="" extra_os=()
 
 usage() {
     cat <<'EOF'
@@ -89,11 +89,18 @@ Optional:
   --gpus SPEC           GPUs to report: "none" or vendor:model:vram_gb[,...]
   --nvidia              Give Ollama the NVIDIA GPU (needs the NVIDIA Container Toolkit)
   --preset NAME         A bundle of options: minimal (node + Ollama), dev (+ sandbox on Debian 12),
-                        dev-debian12, dev-ubi9, dev-ubuntu2604 (+ sandbox on that OS), gpu (+ NVIDIA).
+                        dev-debian12, dev-ubi9, dev-ubuntu2604 (+ sandbox on that OS), dev-all (a node +
+                        sandbox pair on each of the three OSes, one shared Ollama), gpu (+ NVIDIA).
                         Explicit --sandbox / --nvidia win over the preset. Needs the Go node for dev-*.
-  --sandbox TOOLKIT     Also run the sandbox runner, so the gateway can run signed jobs here
-                        (Go node only): base, dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604
-  --sandbox-image REF   Use this runner image instead of building one (pin it by digest)
+  --sandbox LIST        Also run the sandbox runner, so the gateway can run signed jobs here
+                        (Go node only): base, dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604.
+                        A comma-separated list (e.g. dev-core-debian12,dev-core-ubi9) runs one node +
+                        runner pair per OS: each pair is its own node (own identity, own name
+                        "<name>-<os>") that the gateway operator approves separately.
+  --no-build            Do not build images: use the p2p-ai/* images already on this host (implied
+                        by --image). Several OSes with --image need their runner images present.
+  --sandbox-image REF   Use this runner image instead of building one (pin it by digest);
+                        for a single OS only
   --compose-file FILE   Extra Compose override in this folder, added after compose.yml
                         (repeatable; used by the TLS attach test to swap in a mock Ollama)
   --cpu-cores N         CPU cores to report (1-4096); default: detected
@@ -136,6 +143,7 @@ while [ "$#" -gt 0 ]; do
         --nvidia) nvidia=1; shift ;;
         --preset) need_arg "$@"; preset="$2"; shift 2 ;;
         --sandbox) need_arg "$@"; sandbox="$2"; shift 2 ;;
+        --no-build) no_build=1; shift ;;
         --sandbox-image) need_arg "$@"; sandbox_image="$2"; shift 2 ;;
         --compose-file) need_arg "$@"; extra_compose+=("$2"); shift 2 ;;
         --cpu-cores) need_arg "$@"; cpu_cores="$2"; shift 2 ;;
@@ -227,12 +235,32 @@ case "$preset" in
     dev | dev-debian12) [ -n "$sandbox" ] || sandbox="dev-core-debian12" ;;
     dev-ubi9) [ -n "$sandbox" ] || sandbox="dev-core-ubi9" ;;
     dev-ubuntu2604) [ -n "$sandbox" ] || sandbox="dev-core-ubuntu2604" ;;
+    dev-all) [ -n "$sandbox" ] || sandbox="dev-core-debian12,dev-core-ubi9,dev-core-ubuntu2604" ;;
     gpu) nvidia=1 ;;
-    *) die 2 "--preset must be minimal, dev, dev-debian12, dev-ubi9, dev-ubuntu2604 or gpu" ;;
+    *) die 2 "--preset must be minimal, dev, dev-debian12, dev-ubi9, dev-ubuntu2604, dev-all or gpu" ;;
 esac
 
 # The sandbox runner (docs/features/sandbox-runner.md): a fixed list of images, Go node only.
-case "$sandbox" in "" | base | dev-core-debian12 | dev-core-ubi9 | dev-core-ubuntu2604) ;; *) die 2 "--sandbox must be base, dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604" ;; esac
+# A list means several pairs: the first is the primary (compose.yml's own `sandbox`), the others
+# come from compose.os.<os>.yml. Each entry is allow-listed and may appear once (CWE-20).
+if [ -n "$sandbox" ]; then
+    match "$sandbox" '^[a-z0-9,-]{1,120}$' || die 2 "--sandbox must be base, dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604 (or a comma-separated list)"
+    IFS=, read -r -a sb_list <<< "$sandbox"
+    seen=","
+    for o in "${sb_list[@]}"; do
+        case "$o" in base | dev-core-debian12 | dev-core-ubi9 | dev-core-ubuntu2604) ;; *) die 2 "--sandbox must be base, dev-core-debian12, dev-core-ubi9 or dev-core-ubuntu2604 (or a comma-separated list)" ;; esac
+        case "$seen" in *",$o,"*) die 2 "--sandbox lists $o twice" ;; esac
+        seen="$seen$o,"
+    done
+    sandbox="${sb_list[0]}"
+    for o in "${sb_list[@]:1}"; do
+        [ "$o" != "base" ] || die 2 "--sandbox: base can only be the first entry"
+        extra_os+=("${o#dev-core-}")
+    done
+    if [ "${#extra_os[@]}" -gt 0 ]; then
+        [ -z "$sandbox_image" ] || die 1 "--sandbox-image is for a single OS; several OSes use p2p-ai/sandbox:<os>"
+    fi
+fi
 if [ -n "$sandbox" ] && [ "$lang" != "go" ]; then
     die 2 "--sandbox needs the Go node (--lang go); the other node languages cannot forward jobs yet"
 fi
@@ -241,7 +269,7 @@ if [ -n "$sandbox_image" ]; then
     match "$sandbox_image" '^[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?$' || die 2 "--sandbox-image is not a valid image reference"
     case "$sandbox_image" in *@sha256:*) ;; *) printf 'setup: warning: --sandbox-image is not pinned by digest; a re-pushed tag could change what runs.\n' >&2 ;; esac
 fi
-if [ -n "$image" ] && [ -n "$sandbox" ] && [ -z "$sandbox_image" ]; then
+if [ -n "$image" ] && [ -n "$sandbox" ] && [ -z "$sandbox_image" ] && [ "${#extra_os[@]}" -eq 0 ]; then
     die 1 "--image starts without building, so --sandbox then needs --sandbox-image too"
 fi
 
@@ -273,6 +301,11 @@ for f in "${extra_compose[@]}"; do
     match "$f" '^[A-Za-z0-9._-]{1,64}\.ya?ml$' || die 2 "--compose-file must be a .yml file name in $here"
     [ -r "$here/$f" ] || die 2 "--compose-file $f not found in $here"
 done
+# One node per OS, named "<name>-<os>"; the gateway's limit is 64 characters (CWE-20).
+sb_primary_suffix="${sandbox#dev-core-}"
+if [ "${#extra_os[@]}" -gt 0 ]; then
+    [ "$(( ${#node_name} + 12 ))" -le 64 ] || die 2 "--name is too long for several OSes (at most 52 characters, a suffix is added)"
+fi
 if [ "$nvidia" -eq 1 ] && [ -z "$gpus" ]; then
     printf 'setup: warning: --nvidia without --gpus: the gateway will see this node as CPU-only.\n' >&2
 fi
@@ -351,6 +384,7 @@ token=""
 
 compose_files="compose.yml"
 [ "$nvidia" -eq 1 ] && compose_files="$compose_files:compose.gpu.yml"
+for o in "${extra_os[@]}"; do compose_files="$compose_files:compose.os.$o.yml"; done
 for f in "${extra_compose[@]}"; do compose_files="$compose_files:$f"; done
 # The sandbox runner: on only with --sandbox (deny by default, NIST CM-7).
 sandbox_env="# Sandbox runner off (setup.sh --sandbox turns it on).
@@ -366,6 +400,23 @@ COMPOSE_PROFILES=sandbox
 P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock
 SANDBOX_TOOLKIT=$toolkit
 P2P_SANDBOX_IMAGE=${sandbox_image:-p2p-ai/sandbox:${toolkit:-dev}}"
+    # A runner image pinned by digest: tell the runner its digest, so a gateway holding the release's
+    # signed toolchain manifest can check the capability claims against it (docs/features/toolchain-manifests.md).
+    # SECURITY: the reference was matched against an allow-list above, so the digest is exactly sha256: + 64 hex (CWE-93).
+    case "$sandbox_image" in *@sha256:*) sandbox_env="$sandbox_env
+P2P_SANDBOX_IMAGE_DIGEST=sha256:${sandbox_image##*@sha256:}" ;; esac
+fi
+# Several OSes: every pair is its own node with its own name; the primary one gets its suffix too.
+env_node_name="$node_name"
+if [ "${#extra_os[@]}" -gt 0 ]; then
+    env_node_name="$node_name-$sb_primary_suffix"
+    sandbox_env="$sandbox_env
+# One more node + runner pair per extra OS (compose.os.<os>.yml): own identity, own name."
+    for o in "${extra_os[@]}"; do
+        up="$(printf '%s' "$o" | tr '[:lower:]' '[:upper:]')"
+        sandbox_env="$sandbox_env
+P2P_NODE_NAME_$up=$node_name-$o"
+    done
 fi
 # Values are allow-listed above (no quote, no newline). P2P_NODE_GPUS may hold spaces, so it is
 # single-quoted, which Compose reads literally.
@@ -375,7 +426,7 @@ COMPOSE_FILE=$compose_files
 COMPOSE_PATH_SEPARATOR=:
 NODE_LANG=$lang
 P2P_NODE_IMAGE=${image:-p2p-ai/node:$lang}
-P2P_NODE_NAME=$node_name
+P2P_NODE_NAME=$env_node_name
 P2P_GATEWAY_NODE_URL=$gateway_url
 P2P_GATEWAY_ID=$gateway_id
 P2P_NODE_MODELS=$models
@@ -391,7 +442,7 @@ info "Wrote $here/.env, gateway/ and secrets/enroll_token (secrets/ is owner-onl
 
 if [ "$start" -eq 0 ]; then
     build_flag="--build"
-    [ -n "$image" ] && build_flag="--no-build"
+    [ -n "$image" ] || [ "$no_build" -eq 1 ] && build_flag="--no-build"
     info "Files written. Start later with: cd $here && docker compose --profile init run --rm model-init && docker compose up -d $build_flag"
     exit 0
 fi
@@ -402,8 +453,9 @@ info "Downloading $models (first run only; can take a while)"
 docker compose --profile init run --rm model-init || die 5 "model download failed (see the output above)"
 services="p2p-node and ollama"
 [ -n "$sandbox" ] && services="p2p-node, ollama and the sandbox runner"
-if [ -n "$image" ]; then
-    info "Starting $services ($image)"
+[ "${#extra_os[@]}" -gt 0 ] && services="$services (${#extra_os[@]} more node + runner pairs, one shared ollama)"
+if [ -n "$image" ] || [ "$no_build" -eq 1 ]; then
+    info "Starting $services (no build)"
     docker compose up -d --no-build || die 5 "docker compose up failed (see the output above)"
 else
     info "Building and starting $services"
@@ -424,11 +476,18 @@ if [ -n "$sandbox" ]; then
     [ "$sb_state" = "running" ] || { docker compose logs --tail 40 sandbox >&2 || true; die 5 "the sandbox runner is not running (log above)"; }
 fi
 
+for o in "${extra_os[@]}"; do
+    for svc in "p2p-node-$o" "sandbox-$o"; do
+        st="$(docker compose ps --format '{{.Service}} {{.State}}' 2>/dev/null | awk -v s="$svc" '$1==s{print $2}')"
+        [ "$st" = "running" ] || { docker compose logs --tail 40 "$svc" >&2 || true; die 5 "$svc is not running (log above)"; }
+    done
+done
+
 cat <<EOF
 
-Peer node "$node_name" is running and connecting to $gateway_url.
+Peer node "$env_node_name" is running and connecting to $gateway_url.
   Logs:   cd $here && docker compose logs -f p2p-node
   Stop:   cd $here && docker compose down          (keeps models and the node identity)
 Tell the gateway operator your node name. If their gateway requires approval, your node
-gets work once they approve it; they will see it as "$node_name-<6 hex>" in their node list.
+gets work once they approve it; they will see it as "$env_node_name-<6 hex>" in their node list.
 EOF

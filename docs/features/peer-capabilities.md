@@ -103,6 +103,7 @@ Unknown keys are ignored, so later versions can add fields. Any known field that
 | `tools` | list of at most 16 strings | each tool must appear in some toolchain's `tools` |
 | `os`, `distro`, `arch` | string | exact match on `os.family`, `os.distro`, `os.arch` |
 | `mcp_toolkit` | string | the name is any entry of `mcp_toolkits` (or the single `mcp_toolkit`) |
+| `verification` | string | the lowest level the record must have: `self_reported`, `probed` or `manifest` ([probe-jobs.md](probe-jobs.md), [toolchain-manifests.md](toolchain-manifests.md)). A node's own record is always `self_reported`; runner records reach `probed` through the probe and `manifest` through a signed manifest |
 
 Every key is optional; all given keys must hold. An unknown key (for example `language` instead of `languages`) is a
 `400`, so a typo cannot silently route to any peer. A peer without a valid record never meets requirements.
@@ -114,7 +115,7 @@ operator who lies or sends hostile text; an API client who sends hostile require
 
 | Threat | Control | Reference |
 |---|---|---|
-| A peer claims toolchains it does not have (spoofing) | The record is a **routing hint, never a permission**: nothing grants access because of it. It is labelled `self_reported` and a node cannot change that. A wrong claim makes the peer fail the work it gets. Probe jobs and signed image manifests (phase 4) will raise the level | ASVS V1.4, CWE-345 |
+| A peer claims toolchains it does not have (spoofing) | The record is a **routing hint, never a permission**: nothing grants access because of it. It is labelled `self_reported` and a node cannot change that. A wrong claim makes the peer fail the work it gets. Probe jobs raise the level to `probed` and, with the release's signed toolchain manifest, to `manifest` ([toolchain-manifests.md](toolchain-manifests.md)) | ASVS V1.4, CWE-345 |
 | HTML, control characters or newlines in a record reach a dashboard or log (tampering) | Every string is allow-listed to `[A-Za-z0-9._+#-]` style characters; the probe applies the same patterns before it prints; the gateway's log line for a bad record names only the field, never the value | CWE-79, CWE-117, CWE-20 |
 | Huge records or lists exhaust memory (denial of service) | Nodes read at most 16384 bytes; the gateway's request body limit applies; at most 32 toolchains x 16 tools; at most 8 language and 16 tool requirements | CWE-770, NIST SC-5 |
 | A regular expression is slow on crafted input | Only anchored Go `regexp` (RE2, linear time) on the gateway; POSIX `grep -E` with bounds of at most 255 in the probe | CWE-1333 |
@@ -181,9 +182,10 @@ CVE check: not applicable (nothing added or upgraded), 2026-11-08.
 
 - **Self-reported only, except for sandbox runs.** A sandbox runner's record is checked by a probe job before runs
   with requirements go to it ([probe-jobs.md](probe-jobs.md)), and those runs match only what the probe confirmed. The
-  node's own record (used for chat requirements) is not probed, and image digests are not checked against signed
-  manifests.
-  Both are phase 4 (MASTER-TODO section 11). Until then, treat the record as a hint.
+  node's own record (used for chat requirements) is not probed. With the release's signed toolchain manifest
+  configured, a probed runner whose image digest the manifest lists is raised to `manifest`
+  ([toolchain-manifests.md](toolchain-manifests.md)); the node's own record is not checked against it. Treat the
+  record as a hint.
 - **Node image, not a sandbox.** The record describes the node's own image. Code does not run there: the sandbox runner
   (phase 3) will have its own record. Today the Python image reports Python, the TypeScript image reports Node.js, and
   the Go, Rust and C++ runtime images report no toolchain at all.
