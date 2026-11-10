@@ -1,3 +1,9 @@
+## 2026-11-10 - Directory: per-source cap on advertised gateway ids; advice script for a real model
+
+### Added
+- `decentralized/directory`: `Store` limits how many distinct gateway ids one source address holds (`DIRECTORY_MAX_PER_SOURCE`, default 20, 0 = off). Over the limit the publish answers 429 `source_limit`; refreshing a held id, other sources and expired records are unaffected. Before, one source could fill all 5000 slots with throw-away keys and lock honest gateways out (CWE-770). Test added (6 directory tests pass).
+- `decentralized/gateway/scripts/advice-real-model.mjs`: runs the advice endpoint against a real Ollama model (skips cloud and embedding models). A PC run on 2026-11-10 found Ollama stopped, so the real-model result is pending the bundled Ollama.
+
 ## 2026-11-10 - Test plan for node auto discovery on real hosts
 
 ### Added

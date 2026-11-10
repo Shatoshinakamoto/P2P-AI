@@ -11,8 +11,8 @@ const url = (process.env.OLLAMA_URL || "http://127.0.0.1:11434").replace(/\/+$/,
 let model = process.env.ADVICE_MODEL || "";
 if (!model) {
   const tags = await (await fetch(url + "/api/tags")).json();
-  const ms = (tags.models || []).filter((m) => !/embed/i.test(m.name)).sort((a, b) => a.size - b.size);
-  if (!ms.length) { console.error("no model installed in Ollama"); process.exit(3); }
+  const ms = (tags.models || []).filter((m) => !/embed|cloud/i.test(m.name) && m.size > 0).sort((a, b) => a.size - b.size);
+  if (!ms.length) { console.error("no local chat model installed in Ollama (cloud and embedding models are skipped); set ADVICE_MODEL"); process.exit(3); }
   model = ms[0].name;
 }
 console.log("model:", model);

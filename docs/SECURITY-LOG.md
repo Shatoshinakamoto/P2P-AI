@@ -1,3 +1,12 @@
+## 2026-11-10 — Directory: Sybil slot hogging limited per source
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770. No CVE.
+- **Severity:** not scored.
+- **Affected:** `decentralized/directory/src/store.ts`, `server.ts`, `main.ts`
+- **What changed:** a source address may hold at most `DIRECTORY_MAX_PER_SOURCE` (default 20) distinct gateway ids; the 21st gets 429 `source_limit`.
+- **Why it is secure now:** signing an advert costs nothing, so the old global cap alone let one machine fill every slot. The per-source count is released when records expire. Limit: attackers with many addresses can still add up; the global cap and rate limit remain, and behind a proxy `DIRECTORY_TRUST_PROXY=1` must be set so the real address is counted. TODO(security): reputation signals and proof of work for new ids.
+- **Verification:** `npm test` in `decentralized/directory` (6 pass, including the new source-limit test).
+
 ## 2026-11-10 — Autopilot Auto-approve (accepted risk, experimental)
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none; OWASP LLM06 (excessive agency) considered
