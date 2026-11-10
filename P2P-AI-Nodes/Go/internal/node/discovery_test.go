@@ -6,6 +6,7 @@ package node
 // redirects, and config validation.
 
 import (
+	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
 	"crypto/tls"
@@ -199,7 +200,7 @@ func TestDiscoverRanksByMeasuredLatencyAndFilters(t *testing.T) {
 	cfg.DiscoveryDenylist = []string{denied.id}
 	cfg.DiscoveryRegions = []string{"eu"}
 	cfg.DiscoveryProbes = 3
-	list, rej := Discover(t.Context(), cfg, func() time.Time { return time.Unix(dNow, 0) }, trustClient(servers...), true)
+	list, rej := Discover(context.Background(), cfg, func() time.Time { return time.Unix(dNow, 0) }, trustClient(servers...), true)
 	ids := []string{}
 	for _, e := range list {
 		ids = append(ids, e.GatewayID)
@@ -220,7 +221,7 @@ func TestDiscoverRanksByMeasuredLatencyAndFilters(t *testing.T) {
 	}
 	// Requiring terms leaves only the gateway that published them.
 	cfg.DiscoveryRequireTerms = true
-	list, _ = Discover(t.Context(), cfg, func() time.Time { return time.Unix(dNow, 0) }, trustClient(servers...), true)
+	list, _ = Discover(context.Background(), cfg, func() time.Time { return time.Unix(dNow, 0) }, trustClient(servers...), true)
 	if len(list) != 1 || list[0].GatewayID != fast.id {
 		t.Fatalf("terms filter: %+v", list)
 	}
@@ -230,7 +231,7 @@ func TestDiscoverRefusesPrivateAddressesAndRedirects(t *testing.T) {
 	g := newTestGW(t, 1, 0)
 	dir := dirServer(t, g.advert(t, nil))
 	// Production client (allowPrivate=false): the dialer refuses the loopback address after resolution.
-	list, rej := Discover(t.Context(), discCfg(dir.URL), func() time.Time { return time.Unix(dNow, 0) }, nil, false)
+	list, rej := Discover(context.Background(), discCfg(dir.URL), func() time.Time { return time.Unix(dNow, 0) }, nil, false)
 	if len(list) != 0 || rej[dir.URL] == "" {
 		t.Fatalf("loopback directory must be refused: %v %v", list, rej)
 	}
@@ -239,7 +240,7 @@ func TestDiscoverRefusesPrivateAddressesAndRedirects(t *testing.T) {
 	defer target.Close()
 	redir := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { http.Redirect(w, r, target.URL, http.StatusFound) }))
 	defer redir.Close()
-	list, rej = Discover(t.Context(), discCfg(redir.URL), func() time.Time { return time.Unix(dNow, 0) }, trustClient(redir, target), true)
+	list, rej = Discover(context.Background(), discCfg(redir.URL), func() time.Time { return time.Unix(dNow, 0) }, trustClient(redir, target), true)
 	if len(list) != 0 || hits.Load() != 0 || rej[redir.URL] == "" {
 		t.Fatalf("redirect followed: hits=%d %v", hits.Load(), rej)
 	}
@@ -247,7 +248,7 @@ func TestDiscoverRefusesPrivateAddressesAndRedirects(t *testing.T) {
 
 func TestDiscoverOffDoesNothing(t *testing.T) {
 	cfg := Defaults()
-	list, rej := Discover(t.Context(), cfg, time.Now, nil, false)
+	list, rej := Discover(context.Background(), cfg, time.Now, nil, false)
 	if list != nil || rej["discovery"] != "off" {
 		t.Fatalf("%v %v", list, rej)
 	}
@@ -320,7 +321,7 @@ func TestResolveAutoPicksFastestOpenGateway(t *testing.T) {
 	dir := dirServer(t, open(slow, "slow-gw"), open(fast, "fast-gw"), appr.advert(t, nil)) // appr: enrollment "approval"
 	cfg := discCfg(dir.URL)
 	cfg.Discovery, cfg.DiscoveryProbes = "auto", 2
-	got, pick, err := ResolveAuto(t.Context(), cfg, func() time.Time { return time.Unix(dNow, 0) }, trustClient(dir, slow.srv, fast.srv, appr.srv), true)
+	got, pick, err := ResolveAuto(context.Background(), cfg, func() time.Time { return time.Unix(dNow, 0) }, trustClient(dir, slow.srv, fast.srv, appr.srv), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -330,12 +331,12 @@ func TestResolveAutoPicksFastestOpenGateway(t *testing.T) {
 	// Nothing qualifies: an approval-only gateway is not joined (a node has no token for it).
 	only := dirServer(t, appr.advert(t, nil))
 	cfg.DiscoveryDirectories = []string{only.URL}
-	if _, _, err := ResolveAuto(t.Context(), cfg, func() time.Time { return time.Unix(dNow, 0) }, trustClient(only, appr.srv), true); err == nil {
+	if _, _, err := ResolveAuto(context.Background(), cfg, func() time.Time { return time.Unix(dNow, 0) }, trustClient(only, appr.srv), true); err == nil {
 		t.Fatal("joined a gateway that is not open")
 	}
 	// Not in auto mode: refused.
 	cfg.Discovery = "suggest"
-	if _, _, err := ResolveAuto(t.Context(), cfg, time.Now, nil, false); err == nil {
+	if _, _, err := ResolveAuto(context.Background(), cfg, time.Now, nil, false); err == nil {
 		t.Fatal("resolved outside auto mode")
 	}
 }

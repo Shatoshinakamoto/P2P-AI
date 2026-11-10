@@ -1,3 +1,7 @@
+## 2026-11-10 - Node discovery tests build under the module's Go 1.22 language level
+
+### Fixed
+- `discovery_test.go` called `t.Context()`, which needs Go 1.24, but the node module declares `go 1.22`; the PC pass 3 Windows run failed to compile the `internal/node` tests ("testing.(*B).Context requires go1.24 or later"). The tests now use `context.Background()`. No production code changed.
 ## 2026-11-10 - Admin Activity tab, audit trail, admin source allow-list, job list across replicas
 
 ### Added
