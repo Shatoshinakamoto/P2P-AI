@@ -1,6 +1,7 @@
 ## 2026-11-09 - Operator network gate and coordinator recommendations (phases 4c-2, 6a)
 
 ### Added
+- TypeScript main gateway: federation member (`DGW_FEDERATION*`, `GET /v1/admin/federation`, `POST /v1/admin/federation/leave`), same protocol as the Go member. Base gateway package exports `p2p-gateway/options`.
 - `DGW_ADMIN_ALLOW`: operator routes of the main gateway reachable from loopback (default) or listed addresses only, in addition to the admin key.
 - `GET /v1/admin/recommendations`, `POST .../{id}/approve|dismiss` and an Admin tab section: deterministic, explainable advice with steps; approval records a decision and changes nothing. See [features/decentralized-gateway.md](features/decentralized-gateway.md).
 

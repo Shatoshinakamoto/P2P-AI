@@ -93,3 +93,40 @@ Add the discovery settings to advertise:
 - `configuration error: DGW_...`: the named setting is missing or invalid.
 - `discovery key file must not be readable by group or others`: `chmod 600` the file.
 - Probe answers 404: discovery is off.
+
+## Federation member (TypeScript)
+
+`DGW_FEDERATION=on` makes this gateway a member of a federation hub with the same wire protocol as the Go gateway
+([federation-member.md](federation-member.md)): hello/auth handshake, a capacity record every 5 s, and the two signed
+commands `fed_infer` and `fed_cancel`. Code: `decentralized/gateway/src/federation.ts`, tests
+`tests/federation.test.ts` (fake HTTPS hub and mock Ollama node, 30 tests in the package).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `DGW_FEDERATION` | `off` | `on` joins a hub |
+| `DGW_FEDERATION_URL` | none | hub base URL, `https://` only, public address |
+| `DGW_FEDERATION_TOKEN_FILE` | none | owner-only file with the enrollment token (16-512 printable characters) |
+| `DGW_FEDERATION_KEY_FILE` | none | owner-only Ed25519 seed (created on first start); must differ from the discovery key file |
+| `DGW_FEDERATION_HUB_KEYS` | none | one or two pinned hub public keys (64 hex each) |
+| `DGW_FEDERATION_CA_FILE` | none | optional private CA for the hub's certificate |
+| `DGW_FEDERATION_MIN_NODE_TRUST` | `trusted` | lowest node level that sees federated prompts |
+| `DGW_FEDERATION_MAX_CONCURRENT` | `2` | federation slots (1-64); one hub user holds at most half |
+| `DGW_FEDERATION_MONTHLY_TOKENS` | `1000000` | monthly token cap of the internal `federation` key |
+| `DGW_FEDERATION_MODELS` | all | optional model allow-list |
+
+Admin routes (operator gate: allow-listed network plus admin key): `GET /v1/admin/federation` (state, counters, last
+capacity; never a token or session) and `POST /v1/admin/federation/leave` (drops the link, cancels running requests, writes
+`<key file>.left` so the gateway stays out after a restart until the file is removed).
+
+**How it is secure.** Commands need a signature from a pinned hub key over the tagged layout `P2PFED-CMD-V1`, a lifetime of
+at most 300 s, a nonce not seen before (replay cache that fails closed when full), and exactly the three payload keys; only
+`fed_infer` and `fed_cancel` exist. Requests run as an internal key with a random per-process secret held in memory and used
+on loopback only, so routing, trust, model catalog, quotas and rate limits are the base gateway's. Effective trust is the
+higher of the request's `min_trust` and `DGW_FEDERATION_MIN_NODE_TRUST`; `private` is refused. The capacity record lists model
+names, digests and node counts per level, never node ids or addresses. The hub link is https only with TLS 1.2+, no redirects
+and bounded answers (CWE-345, CWE-294, CWE-319, CWE-770, CWE-200; NIST AC-4, AC-6, SC-8).
+
+**Limits.** Non-streaming requests only. No leaf pin or client certificate for the hub link (use a private CA file). Error
+codes for failed requests are mapped from the gateway's HTTP answer, so they match the Go member for the common cases only.
+The member cannot run with `GATEWAY_TLS_CERT` (it calls the gateway on plain loopback): terminate TLS in front. Not tested
+against the Go hub in this change; the fake hub follows the documented protocol.

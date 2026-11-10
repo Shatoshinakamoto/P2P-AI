@@ -12,6 +12,7 @@ import { Readable } from "node:stream";
 import { Gateway, ApiError, type Ctx } from "p2p-gateway";
 import type { Config } from "p2p-gateway/config";
 import { Advertiser } from "./advertiser.js";
+import { FederationMember } from "./federation.js";
 import { type DecentralizedConfig, defaultDConfig } from "./config.js";
 import { ProjectStore, ProjectError } from "./projects.js";
 import { PeerView } from "./peers.js";
@@ -23,12 +24,13 @@ import { isProjectPath, projectRoute } from "./project_routes.js";
 
 export class DecentralizedGateway extends Gateway {
   advertiser?: Advertiser;
+  federation?: FederationMember;
   projects?: ProjectStore;
   peers?: PeerView;
   web?: WebApp;
   private adminNet: AllowList;
   decisions: Decisions;
-  constructor(cfg: Config, public dcfg: DecentralizedConfig = defaultDConfig(), allowPrivate = false, clock?: () => number) {
+  constructor(cfg: Config, public dcfg: DecentralizedConfig = defaultDConfig(), allowPrivate = false, private clock?: () => number) {
     super(cfg);
     this.adminNet = new AllowList(dcfg.adminAllow);
     this.decisions = new Decisions(dcfg.projectsDir ? dcfg.projectsDir + "/recommendations.json" : "");
@@ -45,14 +47,22 @@ export class DecentralizedGateway extends Gateway {
   }
 
   override async listen(port?: number, host?: string): Promise<number> {
+    // The member calls this gateway's own API on loopback over plain HTTP, so it cannot run with TLS_CERT (fail closed, CWE-636).
+    if (this.dcfg.federation && this.cfg.tlsCert) throw new Error("DGW_FEDERATION cannot be combined with GATEWAY_TLS_CERT: terminate TLS in front of a loopback listener");
     const p = await super.listen(port, host);
     this.advertiser?.start();
     this.peers?.start();
+    if (this.dcfg.federation) {
+      const host = this.cfg.listen.startsWith("[") ? "[::1]" : "127.0.0.1";
+      this.federation = new FederationMember(this, this.dcfg.federation, () => `http://${host}:${p}`, this.clock);
+      this.federation.start();
+    }
     return p;
   }
   override async close(): Promise<void> {
     this.advertiser?.stop();
     this.peers?.stop();
+    this.federation?.stop();
     return super.close();
   }
 
@@ -60,8 +70,8 @@ export class DecentralizedGateway extends Gateway {
     const url = new URL(req.url ?? "/", "http://x");
     if (this.web && (req.method === "GET" || req.method === "HEAD") && this.web.owns(url.pathname)) return this.web.serve(req, res, url.pathname);
     if (isProjectPath(url.pathname)) return this.guarded(req, res, url, (c) => projectRoute(this, this.projects, c));
-    if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview" || url.pathname === "/v1/admin/recommendations")) ||
-        (req.method === "POST" && (url.pathname === "/v1/admin/overview/refresh" || /^\/v1\/admin\/recommendations\/rec-[0-9a-f]{12}\/(approve|dismiss)$/.test(url.pathname)))) {
+    if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview" || url.pathname === "/v1/admin/recommendations" || url.pathname === "/v1/admin/federation")) ||
+        (req.method === "POST" && (url.pathname === "/v1/admin/overview/refresh" || url.pathname === "/v1/admin/federation/leave" || /^\/v1\/admin\/recommendations\/rec-[0-9a-f]{12}\/(approve|dismiss)$/.test(url.pathname)))) {
       return this.guarded(req, res, url, (c) => this.decentralizedRoute(c));
     }
     if (this.projects && req.method === "POST" && url.pathname === "/v1/chat/completions") return this.chatWithProject(req, res, url);
@@ -140,6 +150,13 @@ export class DecentralizedGateway extends Gateway {
       this.operatorGate(c); // network first, then the admin key (CWE-306)
       if (c.url.pathname.endsWith("/refresh")) { if (!this.peers) throw new ApiError(404, "not found", "not_found"); await this.peers.refresh(); }
       this.send(c.res, 200, this.overview());
+      return;
+    }
+    if (c.url.pathname.startsWith("/v1/admin/federation")) {
+      this.operatorGate(c);
+      if (!this.federation) throw new ApiError(404, "not found", "not_found");
+      if (c.req.method === "POST") await this.federation.leave();
+      this.send(c.res, 200, this.federation.status());
       return;
     }
     if (c.url.pathname.startsWith("/v1/admin/recommendations")) {
