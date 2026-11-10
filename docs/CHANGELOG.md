@@ -4,6 +4,11 @@
 - `decentralized/gateway/src/advice.ts` and `POST /v1/admin/recommendations/advice` (`DGW_ADVICE_MODEL`, off by default): a model on the gateway's own private nodes explains and ranks the open recommendations. Advice only: it cannot approve, dismiss or run anything. Tests in `tests/advice.test.ts` (3); the gateway package now has 48.
 - All five nodes re-select the gateway while running in `discovery: auto` (Rust #185, C++ #188).
 
+## 2026-11-10 - Check plan for setup.ps1 on the PC
+
+### Added
+- [testing/setup-ps1-pc-check-plan.md](testing/setup-ps1-pc-check-plan.md): ten steps with pass criteria for the Windows PC pass (refusals, single node, multi-OS `-Preset dev-all`, loopback-only runners, routing by `distro`), in PowerShell 5.1 and 7. Linked from [MASTER-TODO.md](MASTER-TODO.md) section 1 and the docs index. Documentation only; the plan has not been run.
+
 ## 2026-11-10 - Web app: phone layout for the app shell
 
 ### Changed
@@ -143,6 +148,11 @@
 ### Changed
 - `TestDiscoveryPublishesAndHandlesHostileDirectories` looked for a bare `n1` in the signed advertisement, which a base64 signature contains in about 1 run in 60; it now looks for the quoted name.
 - Agent-run tool calls now carry the run's key (`toolCall.key`), which the sandbox runner needs to check `GATEWAY_EXEC`. The planned `test-runner` manifest is dropped: its job is done inside `run_tests`.
+
+## 2026-11-10 - Download Auto Improve proposals as Markdown
+
+### Added
+- Experimental page: a button downloads the proposals (only the accepted ones when any exist) as a Markdown file built in the browser (`src/lib/proposals-md.ts`); model text is escaped and sources are inline code, never links.
 
 ## 2026-11-10 - Prometheus metrics for missions
 
