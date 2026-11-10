@@ -16,7 +16,7 @@ operator has no single place to see which tools are used, fail or are refused. T
 | `environments` tool (toolkit `orchestration` 0.1.0, gateway kind, read) | The OS environments the network offers right now: OS family, distribution, version, architecture, image, languages, bundled toolkits and how many nodes have each |
 | `context_symbols` tool (toolkit `context-pool` 0.3.0) | Find definitions (functions, types, classes) by name across the whole project, from the pool's definition lists |
 | `GET /v1/toolkits/stats` (admin) | Per tool: calls, ok, tool errors, refusals, approvals, time; plus the last 100 calls (time, tool, outcome, ms, source) |
-| Registry `os` tag and planned toolkits | Each manifest may list the OS environments it is meant for; `os-linux`, `os-windows` and `test-runner` are recorded as `planned` |
+| Registry `os` tag and planned toolkits | Each manifest may list the OS environments it is meant for; `os-linux` and `os-windows` are recorded as `planned`; structured test results shipped inside `run_tests` |
 
 ## 2. How it works
 
@@ -77,9 +77,8 @@ Go standard library only; no new third-party code. CVE check: nothing added; `go
 ## 6. Limitations and known risks
 
 - `environments` reports what nodes say about themselves; a node can lie. Routing still enforces trust levels.
-- Models cannot yet call sandbox-kind tools (exec, git, the planned OS toolkits): that needs its own approval policy
-  (ADR-019 point 3). The `environments` tool prepares the ground by making environments visible.
-- `os-linux`, `os-windows` and `test-runner` are planned manifests only (status `planned`); nothing implements them yet.
+- Agent runs can call sandbox-kind tools since 2026-11-10 (approval policy in [agent-runs.md](agent-runs.md#sandbox-tools-in-runs-t4-policy)); the planned OS toolkits still need runners. MCP sessions cannot call them.
+- `os-linux` and `os-windows` are planned manifests only (status `planned`); nothing implements them yet.
 - Statistics are per gateway process and reset on restart.
 
 ## 7. Troubleshooting

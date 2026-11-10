@@ -250,7 +250,7 @@ func TestDiscoveryPublishesAndHandlesHostileDirectories(t *testing.T) {
 	if a2["seq"].(float64) <= a1["seq"].(float64) {
 		t.Fatalf("seq must rise on every publication: %v then %v", a1["seq"], a2["seq"])
 	}
-	if strings.Contains(bodies[0], "127.0.0.1") || strings.Contains(bodies[0], "n1") {
+	if strings.Contains(bodies[0], "127.0.0.1") || strings.Contains(bodies[0], `"n1"`) // quoted: a bare n1 can occur in a base64 signature (1 run in 60 failed) {
 		t.Error("the advertisement must not carry node addresses or names")
 	}
 	// The record verifies under its own key.

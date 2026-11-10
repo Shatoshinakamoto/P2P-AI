@@ -1,3 +1,14 @@
+## 2026-11-10 - Sandbox tools in agent runs with a per-call approval; structured test results (ADR-019 T4)
+
+### Added
+- Agent runs may name `run_command`, `run_tests`, `git_status`, `git_diff`, `git_log`. Start needs `GATEWAY_EXEC` for the key (403 `exec_not_allowed`) and the editor role; calls that run caller-chosen code wait for the run owner's approval like writes (approval shows `access: "exec"`); the fixed read-only git tools run at once. Re-checked at every call and after approval. MCP sessions still cannot call sandbox tools. `/v1/toolkits` reports `agent_runs` true for them only while `GATEWAY_EXEC` is on ([features/agent-runs.md](features/agent-runs.md#sandbox-tools-in-runs-t4-policy)).
+- `run_tests` returns `structured.tests` (counts and failures) parsed from pytest, unittest, go, cargo and npm (jest, node:test) output; `parsed: false` when the summary is not recognized (`test_results.go`).
+- Tests: `TestAgentRunSandboxToolsPolicy`, `TestAgentRunSandboxToolsNeedExecAndStayOutOfMCP`, `TestParseTestOutput`.
+
+### Changed
+- `TestDiscoveryPublishesAndHandlesHostileDirectories` looked for a bare `n1` in the signed advertisement, which a base64 signature contains in about 1 run in 60; it now looks for the quoted name.
+- Agent-run tool calls now carry the run's key (`toolCall.key`), which the sandbox runner needs to check `GATEWAY_EXEC`. The planned `test-runner` manifest is dropped: its job is done inside `run_tests`.
+
 ## 2026-11-10 - Autopilot dashboard in the web app (slice X4b)
 
 ### Added

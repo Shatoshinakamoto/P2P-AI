@@ -364,6 +364,17 @@ curl -sS -H "Authorization: Bearer $KEY" -o CHANGES.md "$GW/v1/artifacts/4c1e…
 cd P2P-AI-Gateways/Go && go test ./internal/gateway/ -run 'AgentRun|WrittenContent' -race -count=1   # TestAgentRunTrust* for trust levels, TestAgentRunArtifact* for artifacts
 ```
 
+### Sandbox tools in runs (T4 policy)
+
+A run may name the sandbox tools `run_command`, `run_tests` and `git_status`, `git_diff`, `git_log` ([sandbox-workspace-tools.md](sandbox-workspace-tools.md)).
+The policy is the one of the project tool route plus an approval: the operator must allow the key with `GATEWAY_EXEC` (403 `exec_not_allowed`
+otherwise) and the key needs the editor role on the project, checked at the start, at every call and again after an approval. `run_command` and
+`run_tests` run caller-chosen code, so every call waits for the run owner's approval exactly like a write call (the approval shows the arguments,
+their SHA-256 and `access: "exec"`); the fixed read-only git tools run at once. Rejected or expired calls never reach the sandbox. MCP sessions
+have no approval path, so sandbox tools stay out of MCP. `run_tests` also returns `structured.tests` (`framework`, `parsed`, `passed`, `failed`,
+`skipped`, `total`, `failures[{name, message}]`) read from the framework's output (pytest, unittest, go, cargo, npm with jest or node:test styles);
+`parsed: false` carries no numbers.
+
 ### Inline tool use in chat completions (T3)
 
 `POST /v1/chat/completions` and `/api/chat` accept `"p2p": {"project_id", "tools", "max_steps", "context"}`. The gateway runs a bounded
@@ -425,7 +436,8 @@ curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' "$G
 |---|---|
 | 503 `service_unavailable` "agent runs are not enabled" | Set `GATEWAY_AGENT_RUNS=true`. |
 | 503 `service_unavailable` "workspace tools are not enabled" when naming tools | Set `GATEWAY_WORKSPACE_TOOLS=true` and `GATEWAY_WORKSPACE_SYNC=true`, or start the run without tools. |
-| 400 `tool_not_allowed` | Only tools of the workspace toolkit (`fs-workspace`) and the gateway's own read toolkits (see `GET /v1/toolkits`, kind `gateway`) can be used in runs for now; sandbox-kind tools (slice T2) are not allowed yet. |
+| 400 `tool_not_allowed` | The tool's kind cannot be used in runs. Runs may use workspace (`fs-workspace`), gateway-kind and sandbox-kind tools (see "Sandbox tools in runs"). |
+| 403 `exec_not_allowed` | A sandbox tool was named and `GATEWAY_EXEC` does not let this key run code. |
 | 403 `forbidden` when starting with a write tool | The key is a viewer of the project; write tools need the editor role. |
 | The run stays `running` with `pending_approval` | A write call waits for a decision: `GET …/approvals`, then `POST …/approvals`. |
 | 403 `forbidden` on `…/approvals` | Only the key that started the run can see and decide its approvals (admins cannot). |

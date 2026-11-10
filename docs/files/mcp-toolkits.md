@@ -42,7 +42,7 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 |---|---|---|
 | `read` | Reads project data, no side effects | any project member; usable in runs and the remote MCP endpoint |
 | `write` | Changes project files | editor or owner; every call in an agent run needs an approval |
-| `exec` | Runs code chosen by the caller on a node (`run_command`, `run_tests`) | available (slice T2, sandbox kind): off unless `GATEWAY_EXEC`, editor role, signed `run_job`, sandbox runner; approval `required`. Models cannot call sandbox tools yet (`modelToolKinds` is host and gateway only) |
+| `exec` | Runs code chosen by the caller on a node (`run_command`, `run_tests`) | available (slice T2, sandbox kind): off unless `GATEWAY_EXEC`, editor role, signed `run_job`, sandbox runner; approval `required`. Agent runs may call them with a per-call approval (not `git`'s fixed read tools); MCP sessions may not (`modelToolKinds` is host and gateway only) |
 
 ## Entries
 
@@ -55,7 +55,6 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 | `orchestration` | gateway | available (0.1.0: `environments`) | Tells a model which OS environments, toolkits and languages the network offers ([features/toolkit-orchestration.md](../features/toolkit-orchestration.md)) | Pheonix | 2026-11-10 |
 | `os-linux` | sandbox | planned | Read-only OS inspection (`os_info`, `packages_list`, `services_status`, `journal_tail`, `disk_usage`, `processes`) in the Linux sandbox images | Pheonix | 2026-11-10 |
 | `os-windows` | sandbox | planned | The same for a Windows sandbox runner (does not exist yet) | Pheonix | 2026-11-10 |
-| `test-runner` | sandbox | planned | Structured test results (`detect_tests`, `run_tests_structured`) for the autopilot and dashboards | Pheonix | 2026-11-10 |
 
 ## The route `GET /v1/toolkits/stats`
 

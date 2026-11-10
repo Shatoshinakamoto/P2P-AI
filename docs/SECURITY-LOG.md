@@ -1,3 +1,12 @@
+## 2026-11-10 — Models may call sandbox tools in agent runs, only behind GATEWAY_EXEC, the editor role and a per-call approval
+- **Type:** hardening (a new capability with its policy)
+- **CVE / CWE / advisory:** CWE-862, CWE-78 (code chosen by a model), CWE-1333, OWASP LLM06 (excessive agency). No CVE.
+- **Severity:** not scored. The capability is off unless the operator sets `GATEWAY_EXEC` (default off).
+- **Affected:** `tool_registry.go` (`runToolKinds`), `agent_runs_api.go`, `agent_runs_exec.go`, `agent_runs_approvals.go`, `test_results.go`.
+- **What changed:** sandbox tools join agent runs (not MCP). Start needs the operator's exec policy for the key and the editor role; `run_command` and `run_tests` need an approval of the run's key for every call, bound to the arguments' SHA-256; the exec policy and role are re-checked at every call and after the approval; fixed git read tools run without approval. Test output parsing is bounded, linear and copies only short names and messages.
+- **Why it is secure now:** deny by default (CM-7), least privilege and re-checked authorization (AC-3, AC-6), human approval of side effects (OWASP LLM06), sandbox with no network (existing runner), bounded untrusted-text parsing (SI-10, SC-5).
+- **Verification:** `TestAgentRunSandboxToolsPolicy`, `TestAgentRunSandboxToolsNeedExecAndStayOutOfMCP`, `TestParseTestOutput`; full `go test ./... -race`.
+
 ## 2026-11-10 — Autopilot dashboard: approvals shown with exact arguments, two narrow proxy routes
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-79, CWE-367, CWE-918, CWE-639; OWASP API1
