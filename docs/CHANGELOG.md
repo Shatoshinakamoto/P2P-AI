@@ -2526,7 +2526,7 @@ Planned capabilities are documented as future work. They do not change active ru
 ## [Unreleased] - 2026-11-09
 
 ### Added
-- Go node `discovery: "auto"`: picks the fastest verified open-enrollment gateway and attaches tokenless at public trust (`ResolveAuto`).
+- Go node `discovery: "auto"`: picks the fastest verified open-enrollment gateway and attaches tokenless at public trust (`ResolveAuto`). Python node: same (`resolve_auto`).
 
 ## [2026-11-02] - Fixed
 - Added gateway_data volume mount to gateway service in docker-compose.yml to provide persistent /data directory.

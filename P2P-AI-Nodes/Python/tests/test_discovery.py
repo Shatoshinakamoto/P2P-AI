@@ -72,7 +72,8 @@ def test_url_rules(url, ok):
 def test_config_validation():
     base = {"discovery": "suggest", "discovery_directories": ["https://dir.example.org"], "discovery_probes": 5}
     d.validate_config(base)
-    for bad in ({"discovery": "auto"}, {"discovery_directories": []}, {"discovery_directories": ["http://x.org"]},
+    d.validate_config({**base, "discovery": "auto"})
+    for bad in ({"discovery": "bogus"}, {"discovery_directories": []}, {"discovery_directories": ["http://x.org"]},
                 {"discovery_probes": 0}, {"discovery_probes": True}, {"discovery_denylist": [""]}):
         with pytest.raises(d.DiscoveryConfigError):
             d.validate_config({**base, **bad})
@@ -138,3 +139,27 @@ def test_node_config_rejects_bad_discovery(tmp_path):
     p.write_text(json.dumps({"gateway_url": "https://g.example.org", "gateway_id": "g", "gateway_public_key_hex": "00" * 32, "discovery": "auto"}))
     with pytest.raises(ConfigError):
         config.load(str(p))
+
+
+def test_auto_config_rules():
+    from p2pnode import config
+    ok = {"node_name": "n", "discovery": "auto", "discovery_directories": ["https://dir.example.org"]}
+    config.parse(json.dumps(ok))
+    for bad in ({"gateway_url": "https://g.example.org"}, {"gateway_id": "g"}, {"enroll_token_file": "t"}, {"node_name": ""}):
+        with pytest.raises(ConfigError):
+            config.parse(json.dumps({**ok, **bad}))
+
+
+def test_resolve_auto_picks_fastest_open(monkeypatch):
+    cfg = {"discovery": "auto", "discovery_directories": ["https://dir.example.org"], "tls": {}}
+    ent = lambda gid, ms, enr: {"gateway_id": gid, "attach": "https://%s.example.org/" % gid, "enrollment": enr, "median_ms": ms,
+                                "node_gateway_id": "gw-" + gid, "node_public_key": "ab" * 32}
+    monkeypatch.setattr(d, "discover", lambda *a, **k: ([ent("c", 5, "approval"), ent("o1", 40, "open"), ent("o2", 90, "open")], {}))
+    out, pick = d.resolve_auto(cfg)
+    assert pick["gateway_id"] == "o1" and out["gateway_url"] == "https://o1.example.org" and out["gateway_id"] == "gw-o1"
+    assert out["gateway_public_key_hex"] == "ab" * 32 and cfg.get("gateway_url") is None
+    monkeypatch.setattr(d, "discover", lambda *a, **k: ([ent("c", 5, "approval")], {}))
+    with pytest.raises(d.AutoError):
+        d.resolve_auto(cfg)
+    with pytest.raises(d.AutoError):
+        d.resolve_auto({**cfg, "discovery": "suggest"})

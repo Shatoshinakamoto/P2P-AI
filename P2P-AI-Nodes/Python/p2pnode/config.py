@@ -36,11 +36,21 @@ def _is_hex(s, n):
 
 
 def validate(cfg):
-    for k in ("node_name", "gateway_url", "gateway_id"):
-        if not isinstance(cfg[k], str) or not cfg[k]:
-            raise ConfigError(f"{k} is required")
-    if not cfg["gateway_url"].startswith(("http://", "https://")):
-        raise ConfigError("gateway_url must be http(s)")
+    auto = cfg.get("discovery") == "auto"
+    if auto:
+        # SECURITY: auto mode joins discovered open gateways tokenless; a fixed gateway or token must not be set, so no
+        # credential can reach a gateway the operator did not name (CWE-522).
+        if not isinstance(cfg["node_name"], str) or not cfg["node_name"]:
+            raise ConfigError("node_name is required")
+        for k in ("gateway_url", "gateway_id", "gateway_public_key_hex", "enroll_token_file"):
+            if cfg[k] != "":
+                raise ConfigError(f"{k} must be empty when discovery is auto")
+    else:
+        for k in ("node_name", "gateway_url", "gateway_id"):
+            if not isinstance(cfg[k], str) or not cfg[k]:
+                raise ConfigError(f"{k} is required")
+        if not cfg["gateway_url"].startswith(("http://", "https://")):
+            raise ConfigError("gateway_url must be http(s)")
     if not isinstance(cfg["ollama_allow_remote"], bool):
         raise ConfigError("ollama_allow_remote must be true or false")
     try:
@@ -48,7 +58,7 @@ def validate(cfg):
         netpolicy.check_url(cfg["ollama_url"], cfg["ollama_allow_remote"])
     except netpolicy.PolicyError as e:
         raise ConfigError(str(e)) from e
-    if not _is_hex(cfg["gateway_public_key_hex"].lower(), 64):
+    if not auto and not _is_hex(cfg["gateway_public_key_hex"].lower(), 64):
         raise ConfigError("gateway_public_key_hex must be 64 hex chars")
     if cfg["mode"] not in MODES:
         raise ConfigError("mode invalid")
