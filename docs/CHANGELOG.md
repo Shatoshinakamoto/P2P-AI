@@ -138,6 +138,11 @@
 - `TestDiscoveryPublishesAndHandlesHostileDirectories` looked for a bare `n1` in the signed advertisement, which a base64 signature contains in about 1 run in 60; it now looks for the quoted name.
 - Agent-run tool calls now carry the run's key (`toolCall.key`), which the sandbox runner needs to check `GATEWAY_EXEC`. The planned `test-runner` manifest is dropped: its job is done inside `run_tests`.
 
+## 2026-11-10 - Download Auto Improve proposals as Markdown
+
+### Added
+- Experimental page: a button downloads the proposals (only the accepted ones when any exist) as a Markdown file built in the browser (`src/lib/proposals-md.ts`); model text is escaped and sources are inline code, never links.
+
 ## 2026-11-10 - Prometheus metrics for missions
 
 ### Added
