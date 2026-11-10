@@ -9,6 +9,11 @@
 - `TestDiscoveryPublishesAndHandlesHostileDirectories` looked for a bare `n1` in the signed advertisement, which a base64 signature contains in about 1 run in 60; it now looks for the quoted name.
 - Agent-run tool calls now carry the run's key (`toolCall.key`), which the sandbox runner needs to check `GATEWAY_EXEC`. The planned `test-runner` manifest is dropped: its job is done inside `run_tests`.
 
+## 2026-11-10 - Real end-to-end run for Autopilot and Auto Improve
+
+### Added
+- `deploy/smoke_autopilot.py` and the compose profile `autopilot` (service `autopilot-e2e`): a scripted run with a real node, model and approval flow. The compose gateway passes `GATEWAY_AGENT_RUNS`, `GATEWAY_AUTO_IMPROVE`, `GATEWAY_AUTOPILOT` (all default off) and the node's Ollama URL can be overridden (`P2P_NODE_OLLAMA_URL`). See [commands/smoke-autopilot.md](commands/smoke-autopilot.md).
+
 ## 2026-11-10 - Autopilot dashboard in the web app (slice X4b)
 
 ### Added

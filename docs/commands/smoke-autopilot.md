@@ -1,0 +1,49 @@
+# `deploy/smoke_autopilot.py` - real end-to-end run of Autopilot and Auto Improve
+
+**Purpose.** The cloud tests replace the model, the node and the approvals with stubs. This script drives the real thing through a running gateway's public API: a node with a sandbox runner, a real model, a real agent run and the real approval flow. It is EXPERIMENTAL test tooling ([ADR-022](../DECISIONS.md), [feature page](../features/autopilot-and-auto-improve.md)).
+
+**Synopsis.** `python smoke_autopilot.py` (inside the `p2p-ai/node:dev` test image) or `python deploy/smoke_autopilot.py` with the environment below. Needs no privileges; it talks only to `SMOKE_GATEWAY`. Exit 0 only if every check passes, 1 if a check fails, 2 if `GATEWAY_ADMIN_KEY` or `SMOKE_MODEL` is missing.
+
+## What it checks
+1. A throw-away user key; both features are on.
+2. A tiny project with a bug (`calc.py`) and a failing `unittest`, committed and copied to the node; the baseline test fails in the sandbox.
+3. Negative checks: Autopilot is refused before the owner's toggle (403 `project_toggle_off`), without acceptance checks (400) and with a shell string as a check (400).
+4. An Autopilot mission with one acceptance check (`unittest`) runs until it ends. Each change that waits for approval is shown and approved by a person in the web app (Experimental page), or by the script when `SMOKE_AUTO_APPROVE=1`.
+5. The mission ended `completed` with reason `checks_passed`; the dossier names the check result, a 64-hex source digest, the agent run(s), tool calls and tokens; an independent `run_tests` passes.
+6. An Auto Improve mission completes a cycle and stores proposals from the real model.
+7. The admin kill switch stops the running mission and blocks new ones, then is switched back on; switching the features off leaves nothing running.
+8. The key is deleted at the end. Evidence (mission, events, dossier, agent run records and events, proposals, final `calc.py`) is written to `SMOKE_OUT_DIR` and printed at the end of the log.
+
+## Environment
+| Variable | Default | Meaning / security effect |
+|---|---|---|
+| `SMOKE_GATEWAY` | `http://gateway:8080` | Gateway to test; the only host contacted. |
+| `GATEWAY_ADMIN_KEY` | required | Used only to make and delete the throw-away key and for the kill switch. Never printed. |
+| `SMOKE_MODEL` | required | A model the node serves. Use a real one for a real run. |
+| `SMOKE_SCOPE` | `public` | `own` needs a node the gateway trusts; the compose node is not trusted. |
+| `SMOKE_AUTO_APPROVE` | `0` | `1` approves every waiting change without a person. **INSECURE - DEV ONLY**: throw-away stack and project only. Each approved tool and path is printed. |
+| `SMOKE_AP_TIMEOUT_S` / `SMOKE_IMPROVE_TIMEOUT_S` | `1800` / `900` | Wait limits. |
+| `SMOKE_OUT_DIR` | `/tmp/autopilot-e2e` | Evidence directory. |
+
+## Run on the compose stack with a real model
+The gateway needs `GATEWAY_EXEC=all`, `GATEWAY_WORKSPACE_SYNC=true`, `GATEWAY_WORKSPACE_TOOLS=true`, `GATEWAY_AGENT_RUNS=true`, `GATEWAY_AUTO_IMPROVE=true`, `GATEWAY_AUTOPILOT=true`, the `sandbox` profile, and `P2P_NODE_OLLAMA_URL` / `P2P_MODEL` pointing at a real Ollama:
+```
+python deploy/generate_env.py
+set NODE_LANG=go  GATEWAY_NODE_REQUIRE_APPROVAL=false  GATEWAY_EXEC=all
+set GATEWAY_WORKSPACE_SYNC=true  GATEWAY_WORKSPACE_TOOLS=true  GATEWAY_AGENT_RUNS=true
+set GATEWAY_AUTO_IMPROVE=true  GATEWAY_AUTOPILOT=true
+set P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock  SANDBOX_TOOLKIT=dev-core-debian12
+set P2P_NODE_OLLAMA_URL=http://host.docker.internal:11434  P2P_MODEL=qwen2.5:14b
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox up --build --wait
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile autopilot run --rm -e SMOKE_AUTO_APPROVE=1 autopilot-e2e
+```
+The batch file `run-autopilot-e2e.cmd` (project files, `batch/`) does this on the PC and keeps the log in `logs\ap-*`. Run it with `SMOKE_AUTO_APPROVE=0` for a human-in-the-loop run: open the web app Experimental page and approve each change.
+
+## Dependencies
+Python standard library only. Test image `p2p-ai/node:dev` (copies the script). CVE check: no third-party package added; scanners were not run for this file.
+
+## Limitations and troubleshooting
+- A small model may not fix the bug within the 6-cycle cap; the script then reports FAIL with the mission state. That is a finding about the model, not the gateway: read `autopilot-events.json`.
+- `checks_unavailable_no_copy` / `tools_unsupported` pause: the node is not approved or holds no copy; check `GATEWAY_NODE_REQUIRE_APPROVAL=false` and the sandbox profile.
+- `exec_not_allowed`: `GATEWAY_EXEC` is `off` or `admin` with a non-admin key.
+- Proposals missing: the model did not return the strict JSON shape; see `improve-events.json` (`cycle_failed` with `bad_json` / `no_json`).
