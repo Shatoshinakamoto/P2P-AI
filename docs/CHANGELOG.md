@@ -1,3 +1,11 @@
+## 2026-11-10 - /app/welcome fits a 390 px phone screen
+
+### Fixed
+- Getting started page: smaller side padding on phones, `min-w-0` and word-breaking on the step text column, the greeting and the admin steps, so long names or tokens cannot push it past the screen (reported 396 px at 390 px).
+
+### Added
+- Browser regression check "phone layout" in `tests/e2e/smoke.spec.ts` (390 px viewport): no page of the app is wider than the screen for an admin, and the welcome page is also checked for content poking out of the right edge, including with a 60-character unbroken display name. Note: the overflow did not reproduce in the simulated-engine suite before the fix, so this is a defensive fix plus a guard; the original 6 px report needs a recheck on the PC browser pass.
+
 ## 2026-11-10 - Agent runs log each model call; smoke prints evidence of a stuck run
 
 ### Added

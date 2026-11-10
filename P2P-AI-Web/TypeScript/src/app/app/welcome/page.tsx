@@ -62,10 +62,10 @@ export default function WelcomePage() {
   const pct = s && s.total ? Math.round((s.done / s.total) * 100) : 0;
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-6">
+    <div className="mx-auto max-w-3xl space-y-4 p-4 sm:p-6">
       <div>
         <h1 className="text-2xl font-semibold">Getting started</h1>
-        <p className="text-sm text-slate-400">Welcome, {me.user.name}. These steps take a few minutes and cover what most people need.</p>
+        <p className="break-words text-sm text-slate-400">Welcome, {me.user.name}. These steps take a few minutes and cover what most people need.</p>
       </div>
       <ErrorText>{state.error}</ErrorText>
       {s && (
@@ -83,7 +83,7 @@ export default function WelcomePage() {
             <li key={step.id} data-testid={`step-${step.id}`} data-done={step.done ? "true" : "false"} className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
               <div className="flex items-start gap-3">
                 <span aria-hidden className={`mt-0.5 ${step.done ? "text-emerald-300" : "text-slate-500"}`}>{step.done ? <Check size={18} /> : <Circle size={18} />}</span>
-                <div className="flex-1 space-y-1">
+                <div className="min-w-0 flex-1 space-y-1 break-words">
                   <h2 className="font-medium">
                     {c.title} <span className="sr-only">{step.done ? "(done)" : "(to do)"}</span>
                     {step.done && <span className="ml-2 text-xs text-emerald-300">Done</span>}
@@ -102,7 +102,7 @@ export default function WelcomePage() {
       </ol>
       {me.user.role === "admin" && (
         <Card title="Running this network (admins)">
-          <ol className="list-decimal space-y-2 pl-5 text-sm text-slate-300" data-testid="admin-steps">
+          <ol className="list-decimal space-y-2 break-words pl-5 text-sm text-slate-300" data-testid="admin-steps">
             {ADMIN_STEPS.map((a) => (
               <li key={a.text}>{a.text} {a.href && <Link href={a.href} className="text-indigo-300 underline">{a.label}</Link>}</li>
             ))}

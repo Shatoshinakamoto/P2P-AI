@@ -338,3 +338,52 @@ test.describe("browser UI", () => {
     await expect(page.getByTestId("admin-steps").locator("li")).toHaveCount(5);
   });
 });
+
+test.describe("phone layout", () => {
+  // Regression: /app/welcome rendered 396 px wide at a 390 px viewport (horizontal scroll). No page of the app
+  // may be wider than the screen at phone width, for a user and for an admin (the admin steps are the longest).
+  test.use({ viewport: { width: 390, height: 844 } });
+  const PAGES = ["/app/welcome", "/app", "/app/projects", "/app/keys", "/app/security", "/app/experimental"];
+
+  async function signIn(page: import("@playwright/test").Page, email: string, password: string) {
+    await page.goto("/login");
+    await page.getByLabel("Email").fill(email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: /Sign in|Log in/ }).click();
+    await expect(page).toHaveURL(/\/app/);
+  }
+  async function overflow(page: import("@playwright/test").Page, deep: boolean) {
+    // Also finds content poking out of the right edge inside a clipping container (scrollWidth alone misses that).
+    return page.evaluate((deep) => {
+      const inner = window.innerWidth;
+      let max = document.documentElement.scrollWidth;
+      for (const el of deep ? Array.from(document.querySelectorAll("main *")) : []) {
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && r.right > max && getComputedStyle(el).position !== "fixed") max = Math.ceil(r.right);
+      }
+      return { scroll: max, inner };
+    }, deep);
+  }
+
+  test("no page is wider than a 390 px screen (user and admin)", async ({ page }) => {
+    await signIn(page, ADMIN.email, ADMIN.password);
+    for (const p of PAGES) {
+      await page.goto(p);
+      await page.waitForLoadState("networkidle");
+      const w = await overflow(page, p === "/app/welcome"); // welcome: also check clipped content
+      expect(w.scroll, `${p} (admin) is ${w.scroll}px wide on a ${w.inner}px screen`).toBeLessThanOrEqual(w.inner);
+    }
+  });
+
+  test("welcome page stays inside the screen for a long unbroken display name", async ({ page }) => {
+    const email = `u${uniq()}@e2e.test`;
+    const name = "N".repeat(60);
+    const reg = await session("register", { email, name, password: "user-password-12345" });
+    await reg.ctx.dispose();
+    await signIn(page, email, "user-password-12345");
+    await page.goto("/app/welcome");
+    await page.waitForLoadState("networkidle");
+    const w = await overflow(page, true);
+    expect(w.scroll, `welcome is ${w.scroll}px wide on a ${w.inner}px screen`).toBeLessThanOrEqual(w.inner);
+  });
+});
