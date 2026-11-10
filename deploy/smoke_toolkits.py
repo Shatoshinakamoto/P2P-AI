@@ -181,6 +181,23 @@ def run(owner, viewer, vid):
     kits = {k["name"]: k.get("version", "") for k in js(raw).get("data", js(raw).get("toolkits", [])) if isinstance(k, dict)}
     check("toolkit versions", kits.get("context-pool", "0") >= "0.5.0" and kits.get("task-board", "") >= "0.1.0", kits)
 
+    # ---- os-linux toolkit (needs the sandbox profile and GATEWAY_EXEC; skipped otherwise)
+    os_ok = False
+    s, text, _ = tool(owner, pid, "os_info", {})
+    if s == 200:
+        os_ok = True
+        check("os_info reports the sandbox OS", "Linux" in text and "PRETTY_NAME" in text, text[:300])
+        s, text, _ = tool(owner, pid, "toolchains", {})
+        check("toolchains lists python3 and git", s == 200 and "python3:" in text and "git:" in text and "python3: not installed" not in text, (s, text[:300]))
+        s, text, _ = tool(owner, pid, "packages_list", {"filter": "bash"})
+        check("packages_list finds bash", s == 200 and "bash" in text, (s, text[:300]))
+        s, text, _ = tool(owner, pid, "packages_list", {"filter": "a;id"})
+        check("packages_list refuses a hostile filter", s == 400, (s, text[:200]))
+        s, text, _ = tool(owner, pid, "disk_usage", {})
+        check("disk_usage and processes run", s == 200 and tool(owner, pid, "processes", {})[0] == 200, (s, text[:200]))
+    else:
+        print("SKIP os-linux tools (start the sandbox profile with GATEWAY_EXEC=all):", s, text[:160])
+
     # ---- agent run with a real model: the task board change waits for approval
     if not MODEL:
         print("SKIP agent run (set SMOKE_MODEL for a real run)")
@@ -245,6 +262,25 @@ def run(owner, viewer, vid):
         call("POST", f"/v1/agents/runs/{rid}/cancel", owner)
     if AUTO_APPROVE:
         check("the task is on the board after the approval", "Smoke test task" in tool(owner, pid, "task_list", {})[1])
+    if not os_ok:
+        return
+    # A tool-capable model uses the OS toolkit on its own: read tools need no approval.
+    s, raw = call("POST", "/v1/agents/runs", owner, {
+        "project_id": pid, "model": MODEL, "tools": ["os_info", "toolchains"], "max_steps": 6, "max_tool_calls": 6,
+        "messages": [{"role": "user", "content": "Call os_info, then call toolchains, then tell me the Linux distribution name and whether python3 is installed."}]})
+    rid2 = js(raw).get("id", "")
+    if not check("agent run with the OS toolkit started", s == 202 and rid2, (s, raw[:300])):
+        return
+    end = time.time() + RUN_TIMEOUT
+    st2 = {}
+    while time.time() < end:
+        st2 = js(call("GET", f"/v1/agents/runs/{rid2}", owner)[1])
+        if st2.get("state") in ("completed", "failed", "cancelled"):
+            break
+        time.sleep(3)
+    check("the OS toolkit run completed", st2.get("state") == "completed", st2.get("error") or st2.get("state"))
+    used = call("GET", f"/v1/agents/runs/{rid2}/tools", owner)[1].decode("utf-8", "replace")
+    check("the model called os_info (the call was registered)", "os_info" in used, used[:300])
 
 
 if __name__ == "__main__":

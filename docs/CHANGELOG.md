@@ -1,3 +1,9 @@
+## 2026-11-10 - os-linux toolkit implemented; toolkit smoke covers it with a real model
+
+### Added
+- Toolkit `os-linux` 0.1.0 is now `available`: `os_info`, `packages_list` (optional literal filter), `disk_usage`, `processes`, `toolchains`. Each runs one fixed read-only script in the sandbox runner (no network, no approval, filter allow-listed and passed as a positional parameter, CWE-78). Services and journal tools were dropped from the manifest: the sandbox images have no init system. `TestOSLinuxToolsRunForReal` runs every script for real.
+- `deploy/smoke_toolkits.py` calls the OS tools when the sandbox profile is on, and with `SMOKE_MODEL` a tool-capable model must call `os_info` and `toolchains` in an agent run (the call must show in the run's tool record).
+
 ## 2026-11-10 - Clear log wording for failing results versus real tool errors
 
 ### Changed
