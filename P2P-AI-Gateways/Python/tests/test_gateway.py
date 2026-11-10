@@ -628,7 +628,8 @@ class AdminObserveExtras(unittest.IsolatedAsyncioTestCase):
                            "key_id": "", "ip": "", "status": 200})
         u.add("k1", 42)
         save_history(path, a, u, 7)
-        self.assertEqual(os.stat(path).st_mode & 0o077, 0)  # owner-only
+        if os.name != "nt":  # Windows has no POSIX mode bits
+            self.assertEqual(os.stat(path).st_mode & 0o077, 0)  # owner-only
         a2, u2 = AuditLog(), UsageHistory()
         load_history(path, a2, u2, 7)
         kinds = sorted(e["kind"] for e in a2.view())

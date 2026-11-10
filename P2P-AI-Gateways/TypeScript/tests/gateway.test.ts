@@ -623,7 +623,7 @@ test("admin history persists across restarts", () => {
   a.changes.push({ at: Math.floor(Date.now() / 1000) - 10 * 86400, kind: "change", method: "POST", path: "/v1/admin/old", key_id: "", ip: "", status: 200 });
   u.add("k1", 42);
   saveHistory(path, a, u, 7);
-  assert.equal(statSync(path).mode & 0o077, 0, "history file is not owner-only");
+  if (process.platform !== "win32") assert.equal(statSync(path).mode & 0o077, 0, "history file is not owner-only"); // Windows has no POSIX mode bits
   const a2 = new AuditLog(), u2 = new UsageHistory();
   loadHistory(path, a2, u2, 7);
   assert.deepEqual(a2.view().map((e) => e.kind).sort(), ["change", "denied"]); // past the retention: dropped
