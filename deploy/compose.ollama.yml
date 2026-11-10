@@ -20,8 +20,14 @@ services:
     profiles: [mock]
 
   ollama:
-    # Pinned by digest (SLSA/NIST SR-3); same image as deploy/peer-node.
-    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    # Built from the same digest-pinned Ollama as deploy/peer-node; P2P_PRELOAD_MODELS (comma-separated tags,
+    # see scripts/ollama_models.py) bakes models into the image so the first run needs no download.
+    image: p2p-ai/ollama:dev
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.ollama-dev
+      args:
+        OLLAMA_PRELOAD: ${P2P_PRELOAD_MODELS:-}
     environment:
       OLLAMA_HOST: 0.0.0.0:11434
       OLLAMA_KEEP_ALIVE: "-1"

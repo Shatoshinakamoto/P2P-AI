@@ -1,0 +1,22 @@
+# deploy/Dockerfile.ollama-dev -- the pinned official Ollama with development models baked in.
+#
+# Purpose: development stacks (deploy/compose.ollama.yml) start with models already on disk, so the first
+# run needs no download. Build: P2P_PRELOAD_MODELS="llama3.2:1b,qwen2.5:7b" docker compose ... build ollama
+# (scripts/ollama_models.py prints the list this machine can run). With the build argument empty (the
+# default) the image is the plain Ollama and models come from the ollama-pull job instead.
+# Security: runs the same pinned base as the production node's Ollama; the models are pulled at BUILD time
+# over the internet from the Ollama library (the build is the only step with egress), not at run time. The
+# argument is checked against a tag allow-list before it reaches a command (CWE-78, CWE-88). The runtime
+# container is hardened by compose (no capabilities, read-only root; the model store is a volume).
+# The base is the Ollama image pinned by digest (D1); nothing is installed with apt/pip/npm here.
+FROM ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+ARG OLLAMA_PRELOAD=""
+# A temporary server on loopback pulls the models into /root/.ollama, then stops. Comma-separated tags.
+RUN set -eu; \
+    if [ -n "${OLLAMA_PRELOAD}" ]; then \
+      case "${OLLAMA_PRELOAD}" in *[!A-Za-z0-9.:_,-]*) echo "bad OLLAMA_PRELOAD" >&2; exit 2 ;; esac; \
+      OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/serve.log 2>&1 & pid=$!; \
+      i=0; until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do i=$((i+1)); [ "$i" -lt 60 ] || { cat /tmp/serve.log; exit 1; }; sleep 1; done; \
+      for m in $(printf '%s' "${OLLAMA_PRELOAD}" | tr ',' ' '); do OLLAMA_HOST=127.0.0.1:11434 ollama pull "$m"; done; \
+      kill "$pid"; wait "$pid" || true; \
+    fi
