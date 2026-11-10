@@ -4,6 +4,11 @@
 - Gateway toolkit `edit` with `replace_in_file` (`edit_tools.go`, manifest `deploy/toolkits/edit.json`): reads the file from the node copy, replaces one exact `old_text` (or all with `all: true`), writes back with `expected_sha256` of what it read. Write tool: editor role, approval per call in agent runs, also in MCP write sessions. Listed as available only where the copy's node offers read_file and write_file.
 - Autopilot runs offer it and the prompt prefers it for small edits; each extra run tool is added only if offered. Agent runs count successful write calls (`writes`), which Autopilot uses to tell a run that changed files.
 
+## 2026-11-10 - Test plan for node auto discovery on real hosts
+
+### Added
+- [testing/discovery-test-plan.md](testing/discovery-test-plan.md): directory, two gateways and an auto-mode node on public hosts; steps for attach, chat, re-selection (switch and no-flap) and outages; seven pass criteria. It also records why this cannot run on one machine: the address checks refuse loopback and private addresses on purpose.
+
 ## 2026-11-10 - Autopilot Auto-approve (experimental)
 
 ### Added
