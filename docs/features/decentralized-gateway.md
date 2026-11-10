@@ -130,3 +130,24 @@ and bounded answers (CWE-345, CWE-294, CWE-319, CWE-770, CWE-200; NIST AC-4, AC-
 codes for failed requests are mapped from the gateway's HTTP answer, so they match the Go member for the common cases only.
 The member cannot run with `GATEWAY_TLS_CERT` (it calls the gateway on plain loopback): terminate TLS in front. Not tested
 against the Go hub in this change; the fake hub follows the documented protocol.
+
+## Admin second factor (TOTP)
+
+`DGW_ADMIN_TOTP_FILE=<file>` adds a second factor to **every** `/v1/admin/` route of the decentralized gateway, including the
+base gateway's own admin routes (keys, nodes, usage). Code: `src/totp.ts`, `src/totp_setup.ts`, tests `tests/totp.test.ts`.
+
+1. Create the secret and enrol an authenticator app: `node dist/src/totp_setup.js /etc/p2p/admin.totp my-name` prints an
+   `otpauth://` URI (it contains the secret, so show it only on your own terminal). The file is created owner-only and never overwritten.
+2. Start the gateway with `DGW_ADMIN_TOTP_FILE=/etc/p2p/admin.totp`. A missing, group/other-readable or malformed file stops start-up.
+3. `POST /v1/admin/totp/login` with the admin key and `{"code": "123456"}` returns `{session, expires_in: 900}`. Send the session as
+   `X-P2P-Admin-Session` on every admin call. The web app asks for the code on the Admin page and keeps the session in memory only.
+
+**How it is secure.** RFC 6238 (HMAC-SHA-1, 6 digits, 30 s step, window of one step each side); a code works once, so an
+intercepted code cannot be replayed; the code is compared in constant time; sessions are 256-bit random tokens held as digests in
+memory, last 15 minutes without extension, and at most 8 exist; wrong codes or sessions count towards a separate per-IP lockout
+(the admin key's own lockout resets on every correct key). The admin key is checked first, so the factor is no oracle for strangers.
+CWE-287, CWE-294, CWE-307, CWE-613; NIST IA-2(1), IA-5; ASVS V2.8.
+
+**Limits.** One shared secret for all operators of the gateway (no per-user factors); no recovery codes (delete the file's setting
+and restart with a new secret to reset); sessions are lost on restart; HMAC-SHA-1 is what authenticator apps use and is still
+approved for HMAC, but a FIPS-only deployment should front the gateway with its own identity provider.

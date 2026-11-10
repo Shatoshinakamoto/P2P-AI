@@ -8,8 +8,14 @@ import { Api, ApiError, type Overview, type Recommendation } from "../api";
 export function Admin({ api }: { api: Api }) {
   const [o, setO] = useState<Overview | null>(null); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [recs, setRecs] = useState<Recommendation[]>([]);
-  const load = (refresh: boolean) => { setBusy(true); (refresh ? api.refreshOverview() : api.overview()).then((x) => { setO(x); setErr(""); }).catch((e) => setErr(e instanceof ApiError ? e.message : "Could not reach the gateway.")).finally(() => setBusy(false)); };
+  const [needCode, setNeedCode] = useState(false); const [code, setCode] = useState("");
+  const load = (refresh: boolean) => { setBusy(true); (refresh ? api.refreshOverview() : api.overview()).then((x) => { setO(x); setErr(""); }).catch((e) => { if (e instanceof ApiError && e.code === "second_factor_required") { setNeedCode(true); setErr(""); } else setErr(e instanceof ApiError ? e.message : "Could not reach the gateway."); }).finally(() => setBusy(false)); };
+  const login = (ev: React.FormEvent) => { ev.preventDefault(); api.totpLogin(code.trim()).then(() => { setNeedCode(false); setCode(""); setErr(""); api.recommendations().then(setRecs).catch(() => setRecs([])); load(false); }).catch((e) => setErr(e instanceof ApiError ? e.message : "Could not reach the gateway.")); };
   useEffect(() => { api.recommendations().then(setRecs).catch(() => setRecs([])); load(false); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [api]);
+  if (needCode) return (
+    <section><h2>Admin</h2><form onSubmit={login}><label>Authenticator code
+      <input inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} value={code} onChange={(e) => setCode(e.target.value)} /></label>
+      <button type="submit" disabled={code.trim().length !== 6}>Unlock admin</button>{err && <p role="alert" className="error">{err}</p>}</form></section>);
   if (!o) return <section><h2>Admin</h2>{err ? <p role="alert" className="error">{err}</p> : <p className="muted">Loading…</p>}</section>;
   return (
     <section>

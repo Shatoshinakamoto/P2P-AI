@@ -31,10 +31,12 @@ export interface DecentralizedConfig {
   adminAllow: string[];
   /** DGW_FEDERATION=on: join a federation hub as a member (docs/features/federation-member.md). null = off. */
   federation: FederationConfig | null;
+  /** DGW_ADMIN_TOTP_FILE: TOTP secret file; when set every /v1/admin/ route also needs an admin session from POST /v1/admin/totp/login. */
+  adminTotpFile: string;
 }
 
 export const defaultDConfig = (): DecentralizedConfig => ({ advertise: false, directories: [], keyFile: "", publicUrl: "", attachUrl: "",
-  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], webDir: "", adminAllow: [], federation: null });
+  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], webDir: "", adminAllow: [], federation: null, adminTotpFile: "" });
 
 /** Reads DGW_* from env. @throws DConfigError. `allowPrivate` is for tests only and never comes from the environment. */
 export function dConfigFromEnv(env: Record<string, string | undefined> = process.env, allowPrivate = false): DecentralizedConfig {
@@ -49,6 +51,7 @@ export function dConfigFromEnv(env: Record<string, string | undefined> = process
   c.peerDirectories = g("PEER_DIRECTORIES").split(",").map((x) => x.trim()).filter(Boolean);
   if (c.peerDirectories.length > 8) throw new DConfigError("DGW_PEER_DIRECTORIES must list at most 8 https URLs");
   for (const d of c.peerDirectories) if (validateEndpoint(d, allowPrivate) === null) throw new DConfigError("DGW_PEER_DIRECTORIES entries must be public https URLs");
+  c.adminTotpFile = g("ADMIN_TOTP_FILE");
   c.federation = federationFromEnv(g, allowPrivate);
   if (!c.advertise) return c;
   c.directories = g("DISCOVERY_DIRECTORIES").split(",").map((s) => s.trim()).filter(Boolean);

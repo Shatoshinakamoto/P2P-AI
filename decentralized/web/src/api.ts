@@ -34,11 +34,14 @@ export function deltaOf(event: string): string {
 }
 
 export class Api {
+  /** Admin session from the TOTP login; memory only, never stored (CWE-922). */
+  private adminSession = "";
   constructor(private key: string, private fetcher: typeof fetch = (...a) => fetch(...a)) {}
 
   private async req(method: string, path: string, body?: unknown, raw?: BodyInit, signal?: AbortSignal): Promise<Response> {
     const headers: Record<string, string> = { Authorization: "Bearer " + this.key };
     if (body !== undefined) headers["Content-Type"] = "application/json";
+    if (this.adminSession && path.startsWith("/v1/admin/")) headers["X-P2P-Admin-Session"] = this.adminSession;
     const r = await this.fetcher(path, { method, headers, body: raw ?? (body !== undefined ? JSON.stringify(body) : undefined), signal, cache: "no-store", credentials: "omit" });
     if (!r.ok) {
       let msg = "request failed", code = "error";
@@ -52,7 +55,11 @@ export class Api {
 
   models = async (): Promise<string[]> => ((await this.json<{ data: { id: string }[] }>("GET", "/v1/models")).data ?? []).map((m) => m.id);
   /** True when the key is accepted and has the admin role. */
-  isAdmin = async (): Promise<boolean> => { try { await this.req("GET", "/v1/admin/keys"); return true; } catch (e) { if (e instanceof ApiError && (e.status === 403 || e.status === 404)) return false; throw e; } };
+  isAdmin = async (): Promise<boolean> => { try { await this.req("GET", "/v1/admin/keys"); return true; } catch (e) {
+    if (e instanceof ApiError && e.code === "second_factor_required") return true; // an admin key; the code is asked on the Admin page
+    if (e instanceof ApiError && (e.status === 403 || e.status === 404)) return false; throw e; } };
+  /** Exchanges a 6-digit authenticator code for an admin session (kept in memory). */
+  totpLogin = async (code: string): Promise<void> => { const r = await this.json<{ session: string }>("POST", "/v1/admin/totp/login", { code }); this.adminSession = r.session; };
 
   /** Streams a chat answer; onDelta gets each piece of text. Resolves with the full text. */
   async chat(messages: ChatMessage[], opts: { model: string; project?: string; onDelta: (t: string) => void; signal?: AbortSignal }): Promise<string> {

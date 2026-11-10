@@ -62,3 +62,20 @@ describe("Api", () => {
     expect(JSON.parse(((f.mock.calls[0] as any)[1] as RequestInit).body as string)).toMatchObject({ model: "m", stream: true, project: "prj-1" });
   });
 });
+
+it("admin second factor: isAdmin accepts a missing factor, totpLogin stores the session and sends it only on admin paths", async () => {
+  const seen: Record<string, string | undefined>[] = [];
+  const f = (async (url: string, init: any) => {
+    seen.push({ url, session: init.headers["X-P2P-Admin-Session"] });
+    if (url === "/v1/admin/totp/login") return new Response(JSON.stringify({ session: "adm-abc" }), { status: 200 });
+    if (url === "/v1/admin/keys" && !init.headers["X-P2P-Admin-Session"]) return new Response(JSON.stringify({ error: { message: "second factor required", code: "second_factor_required" } }), { status: 401 });
+    return new Response("{}", { status: 200 });
+  }) as unknown as typeof fetch;
+  const api = new Api("k", f);
+  expect(await api.isAdmin()).toBe(true);
+  await api.totpLogin("123456");
+  await api.models();
+  await api.isAdmin();
+  expect(seen.find((s) => s.url === "/v1/models")!.session).toBeUndefined(); // the session never goes to non-admin paths
+  expect(seen.at(-1)!.session).toBe("adm-abc");
+});
