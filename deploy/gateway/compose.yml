@@ -87,6 +87,7 @@ services:
       # SECURITY: derived data is stored next to the workspaces and deleted with the project; viewers
       # read, editors build (NIST AC-3, SI-12; docs/features/context-pool.md).
       GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
+      GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}
       # Only attached nodes serve requests; the gateway never calls an Ollama itself.
       GATEWAY_P2P_ONLY: "true"
       # SECURITY: no HTTP-registered node may sit on a private address (SSRF guard, CWE-918).

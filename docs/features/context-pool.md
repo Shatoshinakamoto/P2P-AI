@@ -91,6 +91,7 @@ trust level on the next build starts the vectors again. `GET …/context` shows 
 | Tool | Arguments | Answer |
 |---|---|---|
 | `context_search` | `query` (1-512 bytes), `max_results` (1-20, default 8; 8 at most in agent runs), `path_prefix` (a folder or file) | `hits[{chunk_id, path, start_line, end_line, score, snippet, snippet_line}]`, `retrieval`, `stale` |
+| `context_symbols` | `name`, `kind`, `exact`, `path_prefix`, `max_results` (1-50, default 20) | `symbols[{path, line, kind, name}]`: definitions found by line patterns, exact matches first; entries of changed files are dropped |
 | `context_outline` | `path` (empty = project), `max_entries` (1-200, default 100; 100 at most in agent runs) | `kind` project/folder/file, `entries` (folders with counts, files with size, lines, chunks), for a file `definitions[{line, kind, name}]` |
 | `context_summary` | `path` (empty = project) | `state` fresh/stale/missing, `text`, `model`, `trust`, `built_at` |
 | `context_chunk` | `chunk_id` (`<sha256>:<n>` from a search), `path` (optional: which file when several have identical content) | `path`, `start_line`, `end_line`, `text` |

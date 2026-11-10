@@ -7,6 +7,15 @@
 - **Why it is secure now:** the feature cannot act without three explicit choices, cannot spend beyond fixed limits, cannot outlive its key or role, and produces text that nothing executes (NIST CM-7, AC-2, AC-6, SC-5; ADR-022).
 - **Verification:** `go vet ./...` and `go test ./... -race -count=1` in `P2P-AI-Gateways/Go` pass (new `missions_test.go`). No new dependency. Semgrep, govulncheck and a Docker pass were not run (batched).
 
+## 2026-11-10 — Toolkit orchestration: environment listing without node identities, counters without data
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200, CWE-532, CWE-400. No CVE.
+- **Severity:** not scored. New read-only tools and one admin-only route.
+- **Affected:** `orchestration_tools.go`, `tool_stats.go`, `context_pool_tools.go`, `node_workspace_tools.go`, `server.go`.
+- **What changed:** `environments` lists environments grouped, trust-filtered and untrusted-marked, with no node names, ids, endpoints or digests; tool statistics hold counts and timings only and are admin-only; `context_symbols` drops entries of changed files.
+- **Why it is secure now:** least disclosure (CWE-200), no content in telemetry (AU-3, CWE-532), bounded memory (SC-5), trust level respected (AC-4).
+- **Verification:** `TestContextSymbolsAndToolStats`, `TestOrchestrationEnvironments`; full `go test ./... -race`.
+
 ## 2026-11-10 — npm in the dev-core sandbox images: fixable HIGH findings
 - **Type:** CVE remediation
 - **CVE / CWE / advisory:** CVE-2026-102276, CVE-2026-102278, CVE-2026-13149, CVE-2026-14257, CVE-2026-69152 (brace-expansion), CVE-2026-69192 (ip-address), CVE-2026-9496 (pacote), CVE-2026-33671 (picomatch), CVE-2026-48815 (sigstore), as reported by trivy 0.76.1; CWE-1395 (vulnerable dependency)

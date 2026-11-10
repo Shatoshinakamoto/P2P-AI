@@ -3,9 +3,18 @@
 ### Added
 - Go gateway: `GATEWAY_AUTO_IMPROVE` (off by default) and `GATEWAY_MISSION_*` caps; `/v1/experimental`, per-project owner toggle, `/v1/missions` (start, list, events, pause, resume, stop, stats), proposals with accept/dismiss/snooze, admin kill switch. Auto Improve only writes proposals; it has no tools. See [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md) section 3a.
 
+## 2026-11-10 - Toolkit orchestration: environments, symbol lookup, tool statistics, OS tags (experimental)
+
+### Added
+- Gateway toolkit `orchestration` 0.1.0 with the read tool `environments`: the OS environments, images, languages and toolkits the network offers to the run, without node names; the run's system note points models to it ([features/toolkit-orchestration.md](features/toolkit-orchestration.md)).
+- `context_symbols` (context-pool 0.3.0): find definitions by name across the project.
+- `GET /v1/toolkits/stats` (admin): per-tool calls, errors, refusals, approvals and timings, plus the last 100 calls; one source for dashboards.
+- Registry key `os` (optional) and planned manifests `os-linux`, `os-windows`, `test-runner` ([files/mcp-toolkits.md](files/mcp-toolkits.md)).
+- Tests: `TestContextSymbolsAndToolStats`, `TestOrchestrationEnvironments`, `TestSymbolsRankingAndFilters`; the registry test validates `os`.
 ## 2026-11-10 - Design: experimental Autopilot and Auto Improve (ADR-022)
 
 ### Added
+- `decentralized/gateway/scripts/interop-go-hub.mjs`: end-to-end check of the TypeScript federation member against the real Go federation hub.
 - [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md) and ADR-022: missions with owner-written acceptance checks, proposals-only Auto Improve, tool orchestrator and ledger, caps, toggles and dashboards for both web apps. Docs only; nothing is built.
 
 ## 2026-11-10 - npm 11.21.2 in the dev-core sandbox images

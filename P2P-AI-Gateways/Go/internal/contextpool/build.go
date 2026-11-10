@@ -209,6 +209,7 @@ func LoadSearchIndex(st *Store, pid string, ixf *IndexFile) (*Index, int) {
 			missing++
 			continue
 		}
+		ix.AddDefs(p, sha, m.Defs)
 		for _, c := range m.Chunks {
 			ix.Add(p, sha, Chunk{N: c.N, Start: c.Start, End: c.End, Off: c.Off, Len: c.Len, Terms: c.Terms, TF: c.TF})
 		}

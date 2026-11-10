@@ -128,8 +128,9 @@ and bounded answers (CWE-345, CWE-294, CWE-319, CWE-770, CWE-200; NIST AC-4, AC-
 
 **Limits.** Non-streaming requests only. No leaf pin or client certificate for the hub link (use a private CA file). Error
 codes for failed requests are mapped from the gateway's HTTP answer, so they match the Go member for the common cases only.
-The member cannot run with `GATEWAY_TLS_CERT` (it calls the gateway on plain loopback): terminate TLS in front. Not tested
-against the Go hub in this change; the fake hub follows the documented protocol.
+The member cannot run with `GATEWAY_TLS_CERT` (it calls the gateway on plain loopback): terminate TLS in front. Checked against the real Go hub
+with `node scripts/interop-go-hub.mjs <federation-hub binary>` (build it with `go build ./cmd/federation-hub` in `P2P-AI-Gateways/Go`):
+token, join, approval and a hub user's request answered through the TypeScript member (2026-11-10, cloud).
 
 ## Admin second factor (TOTP)
 

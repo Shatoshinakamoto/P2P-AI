@@ -261,6 +261,7 @@ var configSchema = []configSetting{
 	{"MISSION_MAX_HOURS", "nodes", "integer", "12", fp(1), fp(720), nil, "Longest wall-clock time of one mission; a mission can only lower it."},
 	{"MISSION_MIN_CYCLE_S", "nodes", "integer", "900", fp(60), fp(86400), nil, "Shortest wait between two cycles of a mission."},
 	{"MISSION_TOKENS_PER_DAY", "nodes", "integer", "200000", fp(1000), fp(1e9), nil, "Tokens (prompt and completion) all missions of one key may use per UTC day."},
+	{"ORCHESTRATION_TOOLS", "storage", "bool", "false", nil, nil, nil, "Experimental: offer the orchestration toolkit (the environments tool, which lists the OS environments, images, languages and toolkits the network offers) to agent runs and MCP sessions. Needs WORKSPACE_TOOLS."},
 	{"CONTEXT_POOL", "storage", "bool", "false", nil, nil, nil, "Per-project context pool (/v1/projects/{id}/context): search and outline over a project's text files, and the context-pool tools for runs and MCP. Derived data is stored under WORKSPACE_DIR/context-pool."},
 	{"CONTEXT_POOL_SUMMARY_MODEL", "storage", "string", "", nil, nil, nil, "Model that builds context pool summaries when a build request names none. Needs CONTEXT_POOL."},
 	{"CONTEXT_POOL_EMBED_MODEL", "storage", "string", "", nil, nil, nil, "Embedding model for context pool chunk vectors when a build asks for embeddings and names none. Needs CONTEXT_POOL."},
