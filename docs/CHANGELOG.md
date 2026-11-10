@@ -1,3 +1,8 @@
+## 2026-11-10 - Docs: Autopilot e2e on CPU
+
+### Changed
+- `docs/commands/smoke-autopilot.md`: running on CPU with the bundled Ollama (expect 1-3 hours for a 7b, set `SMOKE_AP_TIMEOUT_S`, bound the warm-up; an unbounded warm-up hung for an hour on the PC).
+
 ## 2026-11-10 - Autopilot e2e: proves the gateway auto-approved
 
 ### Fixed
