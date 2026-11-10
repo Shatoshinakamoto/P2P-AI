@@ -78,7 +78,7 @@ TEST(discovery_config_rules) {
     try { validate_discovery(x); } catch (const std::runtime_error&) { threw = true; }
     return threw;
   };
-  CHECK(bad([](Config& x) { x.discovery = "auto"; }));
+  CHECK(bad([](Config& x) { x.discovery = "bogus"; }));
   CHECK(bad([](Config& x) { x.discovery_directories.clear(); }));
   CHECK(bad([](Config& x) { x.discovery_directories = {"http://x.org"}; }));
   CHECK(bad([](Config& x) { x.discovery_probes = 0; }));
@@ -157,4 +157,38 @@ TEST(discovery_ranks_filters_and_probes) {
   c2 = cfg;
   c2.discovery = "off";
   CHECK_EQ(discover(c2, NOW, fetch)["rejected"]["discovery"].get<std::string>(), std::string("off"));
+}
+
+TEST(discovery_auto_picks_fastest_open) {
+  const int64_t NOW = 1800000000;
+  Gw fast(1), slow(2), appr(3);
+  json adverts = json::array({fast.advert(5, "open", NOW), slow.advert(5, "open", NOW), appr.advert(5, "approval", NOW)});
+  Fetch fetch = [&](const std::string& url, size_t, std::string& body) {
+    if (url.size() > 11 && url.compare(url.size() - 11, 11, "/v1/adverts") == 0) { body = json{{"adverts", adverts}}.dump(); return true; }
+    for (const Gw* g : {&fast, &slow, &appr}) {
+      if (url.rfind("https://" + g->host() + ".example.org", 0) != 0) continue;
+      std::string nonce = url.substr(url.find("nonce=") + 6);
+      if (g == &slow) std::this_thread::sleep_for(std::chrono::milliseconds(40));
+      std::string msg = "P2PPROBE-V1\n" + nonce + "\n" + std::to_string(NOW) + "\n" + g->gid;
+      body = json{{"gateway_id", g->gid}, {"nonce", nonce}, {"ts", NOW}, {"sig", base64_encode(g->id.sign(std::vector<uint8_t>(msg.begin(), msg.end())))}}.dump();
+      return true;
+    }
+    return false;
+  };
+  Config cfg;
+  cfg.discovery = "auto";
+  cfg.discovery_directories = {"https://dir.example.org"};
+  cfg.discovery_probes = 3;
+  Config out;
+  std::string id;
+  double ms = 0;
+  CHECK_EQ(resolve_auto(cfg, NOW, fetch, out, id, ms), std::string());
+  CHECK_EQ(id, fast.gid);
+  CHECK_EQ(out.gateway_url, std::string("https://" + fast.host() + ".example.org:8090"));
+  CHECK_EQ(out.gateway_id, std::string("gw-1"));
+  CHECK_EQ(out.gateway_public_key_hex, std::string(64, '1'));
+  adverts = json::array({appr.advert(5, "approval", NOW)});
+  CHECK(!resolve_auto(cfg, NOW, fetch, out, id, ms).empty());
+  cfg.discovery = "suggest";
+  CHECK(!resolve_auto(cfg, NOW, fetch, out, id, ms).empty());
 }

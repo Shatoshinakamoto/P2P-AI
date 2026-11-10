@@ -259,7 +259,7 @@ bool verify_probe_reply(const std::string& body, const std::string& nonce, const
 
 void validate_discovery(const Config& c) {
   if (c.discovery == "off") return;
-  if (c.discovery != "suggest") throw std::runtime_error("discovery must be off or suggest");
+  if (c.discovery != "suggest" && c.discovery != "auto") throw std::runtime_error("discovery must be off, suggest or auto");
   if (c.discovery_directories.empty() || c.discovery_directories.size() > MAX_DIRS) throw std::runtime_error("discovery_directories must list 1-8 https URLs");
   for (auto& d : c.discovery_directories)
     if (!valid_ad_url(d, false)) throw std::runtime_error("discovery_directories entries must be public https URLs");
@@ -329,7 +329,7 @@ bool probe_median(const Advert& a, int n, int64_t now, const Fetch& fetch, doubl
 
 json discover(const Config& cfg, int64_t now, const Fetch& fetch) {
   json rejected = json::object();
-  if (cfg.discovery != "suggest") { rejected["discovery"] = "off"; return {{"gateways", json::array()}, {"rejected", rejected}}; }
+  if (cfg.discovery != "suggest" && cfg.discovery != "auto") { rejected["discovery"] = "off"; return {{"gateways", json::array()}, {"rejected", rejected}}; }
   std::map<std::string, Advert> best;
   for (auto d : cfg.discovery_directories) {
     std::string url = d;
@@ -381,5 +381,37 @@ std::string select_gateway(const std::string& current, const json& ranked) {
     return current;
   }
   return best["gateway_id"];
+}
+
+// For discovery="auto": keeps only verified gateways whose enrollment is "open" (the only mode that takes a node without a
+// token), picks the lowest measured latency and copies attach, node_gateway_id and node_public_key into out. The node
+// never gets a token for a discovered gateway, so it joins at public trust. Returns "" or an error text.
+// SECURITY: only entries that passed every advert and probe check qualify (CWE-345); fail closed on none or a malformed
+// identity.
+std::string resolve_auto(const Config& cfg, int64_t now, const Fetch& fetch, Config& out, std::string& chosen_id, double& chosen_ms) {
+  if (cfg.discovery != "auto") return "discovery is not auto";
+  json r = discover(cfg, now, fetch);
+  json open = json::array();
+  for (auto& e : r["gateways"])
+    if (e["enrollment"] == "open") open.push_back(e);
+  std::string id = select_gateway("", open);
+  if (id.empty()) return "no open gateway found";
+  for (auto& e : open) {
+    if (e["gateway_id"].get<std::string>() != id) continue;
+    std::string gid = e["node_gateway_id"].get<std::string>(), key = e["node_public_key"].get<std::string>(), url = e["attach"].get<std::string>();
+    std::vector<uint8_t> kb;
+    bool id_ok = !gid.empty() && gid.size() <= 64;
+    for (char ch : gid) id_ok = id_ok && (isalnum((unsigned char)ch) || ch == '.' || ch == '_' || ch == '-');
+    if (!id_ok || key.size() != 64 || !hex_decode(key, kb)) return "advertised gateway identity is malformed";
+    while (!url.empty() && url.back() == '/') url.pop_back();
+    out = cfg;
+    out.gateway_url = url;
+    out.gateway_id = gid;
+    out.gateway_public_key_hex = key;
+    chosen_id = id;
+    chosen_ms = e["median_ms"].get<double>();
+    return "";
+  }
+  return "no open gateway found";
 }
 }  // namespace p2p

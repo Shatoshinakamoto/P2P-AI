@@ -103,7 +103,7 @@ Config parse_config(const std::string& text) {
     double pr = F(v, "discovery_probes", 5);
     c.discovery_probes = (pr == std::floor(pr) && pr >= 0 && pr <= 1000) ? (int)pr : 0;
   }
-  validate_discovery(c);  // SECURITY: strict discovery keys, "auto" refused until it exists (CWE-1188)
+  validate_discovery(c);  // SECURITY: strict discovery keys
   // SECURITY: a number from 0 to MAX_MODEL_DISK_GB only; a boolean, string or out-of-range value could silently lift
   // the disk bound (NODE-SPEC 4.1; CWE-770, CWE-1287). 0 = no quota, every pull refused.
   c.max_model_disk_gb = F(v, "max_model_disk_gb", 0);
@@ -143,15 +143,25 @@ Config parse_config(const std::string& text) {
         c.hw_gpu_models.push_back(x.is_object() && x.contains("model") && x["model"].is_string() ? x["model"].get<std::string>() : "");
       }
 
-  if (c.node_name.empty() || c.gateway_url.empty() || c.gateway_id.empty()) throw runtime_error("node_name, gateway_url and gateway_id are required");
+  const bool auto_mode = c.discovery == "auto";
   auto plain = [](const std::string& u) { return u.rfind("http://", 0) == 0; };
   const bool https = c.gateway_url.rfind("https://", 0) == 0;
-  if (!plain(c.gateway_url) && !https) throw runtime_error("gateway_url must be http:// or https://");
-  if (https && !tls_supported()) throw runtime_error("gateway_url is https:// but this build has no TLS (rebuild with OpenSSL, -DP2PNODE_TLS=ON)");
+  if (auto_mode) {
+    // SECURITY: auto mode joins discovered open gateways tokenless; a fixed gateway or token must not be set, so no
+    // credential can reach a gateway the operator did not name (CWE-522).
+    if (c.node_name.empty()) throw runtime_error("node_name is required");
+    if (!c.gateway_url.empty() || !c.gateway_id.empty() || !c.gateway_public_key_hex.empty() || !c.enroll_token_file.empty())
+      throw runtime_error("gateway_url, gateway_id, gateway_public_key_hex and enroll_token_file must be empty when discovery is auto");
+    if (!tls_supported()) throw runtime_error("discovery auto needs a build with OpenSSL (-DP2PNODE_TLS=ON): discovered gateways are https://");
+  } else {
+    if (c.node_name.empty() || c.gateway_url.empty() || c.gateway_id.empty()) throw runtime_error("node_name, gateway_url and gateway_id are required");
+    if (!plain(c.gateway_url) && !https) throw runtime_error("gateway_url must be http:// or https://");
+    if (https && !tls_supported()) throw runtime_error("gateway_url is https:// but this build has no TLS (rebuild with OpenSSL, -DP2PNODE_TLS=ON)");
+  }
   if (c.tls.any()) {
     if (!tls_supported()) throw runtime_error("tls.* needs a build with OpenSSL (-DP2PNODE_TLS=ON)");
     // SECURITY: TLS settings on a plain-HTTP gateway would be silently ignored; refuse instead.
-    if (!https) throw runtime_error("tls.* is set but gateway_url is not https://");
+    if (!auto_mode && !https) throw runtime_error("tls.* is set but gateway_url is not https://");
   }
   if (!c.tls.pin_sha256.empty()) {
     std::vector<uint8_t> pin;
@@ -163,7 +173,7 @@ Config parse_config(const std::string& text) {
   // SECURITY: NODE-SPEC 10.1 ollama_url policy; refuse metadata/remote endpoints at startup (CWE-918).
   check_ollama_url(c.ollama_url, c.ollama_allow_remote);
   std::vector<uint8_t> k;
-  if (c.gateway_public_key_hex.size() != 64 || !hex_decode(c.gateway_public_key_hex, k)) throw runtime_error("gateway_public_key_hex must be 64 hex chars");
+  if (!auto_mode && (c.gateway_public_key_hex.size() != 64 || !hex_decode(c.gateway_public_key_hex, k))) throw runtime_error("gateway_public_key_hex must be 64 hex chars");
   if (c.mode != "PUBLIC" && c.mode != "PRIVATE" && c.mode != "TRUSTED" && c.mode != "ADMIN_ONLY" && c.mode != "DISABLED") throw runtime_error("mode invalid");
   struct { const char* n; double v; } pos[] = {{"max_context_tokens", c.max_context_tokens}, {"rate_limit_per_min", (double)c.rate_limit_per_min},
       {"max_concurrent_jobs", (double)c.max_concurrent_jobs}, {"compress_min_bytes", (double)c.compress_min_bytes},
