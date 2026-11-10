@@ -30,6 +30,16 @@ RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p
 # Node.js 22 for Debian 12 (bookworm), from the same pinned image as deploy/Dockerfile.node.typescript.
 # Only the node binary and npm are copied; the image's other files never reach the runtime.
 FROM node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS node
+# SECURITY: the npm bundled with node 22 carries fixable HIGH findings in its own packages (brace-expansion,
+# picomatch, pacote, sigstore, ip-address; found by the trivy scan of 2026-11-10). npm stays, but is replaced
+# with 11.21.2, whose bundled packages are fixed and which supports node 22.9+. The tarball is checked against
+# a SHA-256 written here (it equals the registry's file), so a changed download fails the build (CWE-494,
+# SLSA). Move the version and the hash together, after a trivy scan (docs/files/image-vulnerability-review.md).
+RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null; \
+    echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -; \
+    rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm; \
+    tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz; \
+    node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
 
 # Runtime: Debian 12 (bookworm) slim with Python 3.13, pinned by digest.
 FROM python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
