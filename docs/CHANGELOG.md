@@ -1,3 +1,10 @@
+## 2026-11-10 - Gateway peer view: works through a directory outage; reputation signals
+
+### Added
+- `decentralized/gateway/src/peers.ts`: when every directory fails, the peer list keeps the last good records (flagged `stale: true`) until each peer's own advert expires, instead of going empty. Nothing is added from a failed fetch, so blocking the directory can hide peers for at most one advert lifetime and never invents one.
+- Per-peer `first_seen_unix` and `reliability` (share of this gateway's own probes answered correctly, `null` until 3 probes). Both are measured here and never come from an advert; age is a weak signal because a throw-away key is always young. The admin page shows them and a "directory unreachable, last known record" note.
+- Tests: outage test in `tests/peers.test.ts` (gateway package 52, web 20 pass).
+
 ## 2026-11-10 - Bounded model warm-up; the model picker names GPUs Docker cannot use
 
 ### Changed
