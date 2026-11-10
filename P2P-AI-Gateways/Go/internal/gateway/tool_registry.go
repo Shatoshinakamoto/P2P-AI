@@ -88,6 +88,10 @@ var toolkitVersions = map[string]string{"fs-workspace": "1.2.0"}
 // gatewayWriteToolkits are the gateway toolkits reviewed to hold write tools.
 var gatewayWriteToolkits = map[string]bool{"task-board": true}
 
+// gatewayToolNeeds names the node tools a gateway tool calls (edit_tools.go): the tool list shows it as available only
+// when the copy's node offers them.
+var gatewayToolNeeds = map[string][]string{}
+
 type gatewayToolHandler func(g *Gateway, c *toolCall) (result Map, isError bool, e *apiErr)
 
 // gatewayToolHandlers maps a gateway tool name to its handler (filled by registerGatewayToolkit).

@@ -138,6 +138,8 @@ type agentRun struct {
 	// content); the list is replaced, never changed in place (addArtifact).
 	KeepArtifacts bool            `json:"keep_artifacts,omitempty"`
 	Artifacts     []agentArtifact `json:"artifacts,omitempty"`
+	// Writes counts the write calls that succeeded (any write tool).
+	Writes int `json:"writes,omitempty"`
 }
 
 func (r *agentRun) terminal() bool {
