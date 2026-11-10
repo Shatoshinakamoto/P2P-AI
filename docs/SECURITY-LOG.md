@@ -1,3 +1,12 @@
+## 2026-11-10 — Autopilot assist model allow-list (accepted risk, experimental)
+- **Type:** accepted risk / hardening
+- **CVE / CWE / advisory:** none; CWE-359 (exposure of private information) considered
+- **Severity:** n/a (off by default)
+- **Affected:** Go gateway missions (`missions_autopilot.go`, `missions_api.go`, `config.go`), web Autopilot form
+- **What changed:** an Autopilot mission may name an assist model (planning, and agent runs after the first retry), only from the operator's `GATEWAY_AUTOPILOT_ASSIST_MODELS` allow-list and only if the key may use it; re-checked every cycle.
+- **Why it is secure now:** deny by default (NIST AC-3, CM-7); explicit operator and owner opt-in; approvals, caps and the kill switch unchanged. Accepted risk: a cloud model sees file names, failing output and files read by its runs; documented in the feature page and the admin wizard text.
+- **Verification:** `go test ./internal/gateway -race` (TestAutopilotAssistModel, TestWorkModelHandoff), web tsc/eslint/vitest.
+
 ## 2026-11-10 — GPU device passthrough for the Ollama containers
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-250, CWE-345. No CVE.

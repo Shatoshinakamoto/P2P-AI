@@ -129,6 +129,11 @@ type Config struct {
 	// AutopilotModelSizes (GATEWAY_AUTOPILOT_MODEL_SIZES, "name=billions,..."): operator override of the parameter size
 	// used to size a mission's attempt budget (missions_autopilot.go attemptPolicy). A hint only: it grants no access.
 	AutopilotModelSizes map[string]float64
+	// AutopilotAssistModels (GATEWAY_AUTOPILOT_ASSIST_MODELS, comma list, default empty = off): EXPERIMENTAL models an owner
+	// may name as a mission's assist model, for example an Ollama cloud model. The assist model plans every cycle and takes
+	// over the agent runs after the first escalation. SECURITY: it is an allow-list (deny by default, NIST AC-3); a cloud
+	// model sends file names, failing output and read file contents off the machine, so only list models you accept that for.
+	AutopilotAssistModels []string
 	// Mission caps (GATEWAY_MISSION_*): the defaults are the limits; a mission can only lower them.
 	MissionMaxActive, MissionMaxPerKey, MissionMaxCycles, MissionMaxHours, MissionMinCycleS int
 	MissionTokensPerDay                                                                     int64
@@ -557,6 +562,12 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.AutoImprove = true
 	}
 	c.AutopilotModelSizes = parseModelSizes(g("AUTOPILOT_MODEL_SIZES", ""))
+	for _, n := range strings.Split(g("AUTOPILOT_ASSIST_MODELS", ""), ",") {
+		// SECURITY: only well-formed model names enter the allow-list (CWE-20).
+		if n = strings.TrimSpace(n); n != "" && modelNameRe.MatchString(n) && len(c.AutopilotAssistModels) < 16 {
+			c.AutopilotAssistModels = append(c.AutopilotAssistModels, n)
+		}
+	}
 	switch strings.ToLower(g("AUTOPILOT", "false")) {
 	case "1", "true", "yes", "on":
 		c.Autopilot = true

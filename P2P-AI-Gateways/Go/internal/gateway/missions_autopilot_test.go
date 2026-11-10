@@ -112,10 +112,11 @@ func TestAutopilotTextHelpers(t *testing.T) {
 // agent run replaced by a stub that the test controls.
 type apEnv struct {
 	*attachEnv
-	sn     *sandboxToolNode
-	owner  string
-	pid    string
-	script *missionScript
+	sn       *sandboxToolNode
+	owner    string
+	noWrites bool // the stub agent runs write no file
+	pid      string
+	script   *missionScript
 
 	mu      sync.Mutex
 	started []string
@@ -148,6 +149,9 @@ func apSetup(t *testing.T) *apEnv {
 		x.mu.Lock()
 		defer x.mu.Unlock()
 		r := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, State: agentCompleted, ToolCalls: 3, PromptTokens: 40, CompletionTokens: 10}
+		if !x.noWrites {
+			r.Artifacts = []agentArtifact{{ID: "art_1", Path: "parser.py"}}
+		}
 		x.runs[r.ID] = r
 		x.started = append(x.started, title)
 		return r, ""
@@ -233,6 +237,7 @@ func TestAutopilotCompletesWithDossier(t *testing.T) {
 
 func TestAutopilotStallsOnTheSameFailure(t *testing.T) {
 	x := apSetup(t)
+	x.noWrites = true // runs that write nothing: noted as no_edit, and the unchanged source is not re-checked
 	x.answerChecks(func() bool { return true })
 	plan := `{"tasks":[{"title":"Try a fix"}]}`
 	for i := 0; i < 80; i++ {
@@ -261,16 +266,21 @@ func TestAutopilotStallsOnTheSameFailure(t *testing.T) {
 	if want := stallBase * escalationFactor(1); len(x.started) != want {
 		t.Fatalf("attempts = %d, want %d", len(x.started), want)
 	}
-	esc, noEdit, strat := 0, 0, 0
+	esc, noEdit, strat, reused := 0, 0, 0, 0
 	for _, e := range mustStatus(t, x.call("GET", "/v1/missions/"+id+"/events", x.owner, nil), 200, "events").json["data"].([]any) {
 		switch e.(map[string]any)["type"] {
 		case "escalated":
 			esc++
 		case "strategy":
 			strat++
+		case "checks_reused":
+			reused++
 		case "no_edit": // the stub runs change no file: the engine notes it so the next run is told to write
 			noEdit++
 		}
+	}
+	if reused == 0 {
+		t.Fatal("an unchanged source must not be re-checked (checks_reused)")
 	}
 	if strat == 0 {
 		t.Fatal("repeated failures must change the direction (strategy event)")
@@ -524,5 +534,52 @@ func TestPromptBudgetBySize(t *testing.T) {
 	}
 	if b := g.promptBudgetFor("qwen2.5:14b"); b.userBytes != 24<<10 || b.attempts != maxAttempts {
 		t.Errorf("large model budget: %+v", b)
+	}
+}
+
+func TestAutopilotAssistModel(t *testing.T) {
+	x := apSetup(t)
+	x.answerChecks(func() bool { return true })
+	x.script.answers = []string{`{"tasks":[{"title":"Try a fix"}]}`, `{"tasks":[{"title":"Try a fix"}]}`}
+	start := func(assist string) (int, Map) {
+		r := x.call("POST", "/v1/missions", x.owner, Map{"project_id": x.pid, "kind": "autopilot", "goal": "make the parser tests pass", "model": "m",
+			"assist_model": assist, "acceptance": []any{Map{"id": "unit", "kind": "tests", "framework": "pytest"}}})
+		return r.status, Map(r.json)
+	}
+	// Off by default: no allow-list, no assist model.
+	if st, j := start("big:120b-cloud"); st != 400 || j["error"].(map[string]any)["code"] != "assist_model_not_allowed" {
+		t.Fatalf("an assist model off the allow-list must be refused: %d %v", st, j)
+	}
+	x.gw.Cfg.AutopilotAssistModels = []string{"assist:1b"}
+	var models []string
+	x.script.onAsk = func(model string) { models = append(models, model) }
+	var runModels []string
+	inner := x.gw.missions.startRun
+	x.gw.missions.startRun = func(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string) {
+		runModels = append(runModels, workModel(m, level))
+		return inner(m, key, need, title, detail, failText, level)
+	}
+	st, j := start("assist:1b")
+	if st != 202 || j["assist_model"] != "assist:1b" {
+		t.Fatalf("start with an allowed assist model: %d %v", st, j)
+	}
+	id := j["id"].(string)
+	runCycleNow(t, x.env, id)
+	// The assist model plans; the first run (level 0) is still the mission model.
+	if len(models) != 1 || models[0] != "assist:1b" || len(runModels) != 1 || runModels[0] != "m" {
+		t.Fatalf("models used: plan %v runs %v", models, runModels)
+	}
+	// The operator takes the model off the list: the mission stops at its next re-authorisation.
+	x.gw.Cfg.AutopilotAssistModels = nil
+	runCycleNow(t, x.env, id)
+	if m := missionState(t, x.env, x.owner, id); m["state"] == "running" {
+		t.Fatalf("a mission whose assist model was removed must not run on: %v", m)
+	}
+}
+
+func TestWorkModelHandoff(t *testing.T) {
+	m := &mission{Model: "small:3b", AssistModel: "big:120b-cloud"}
+	if workModel(m, 0) != "small:3b" || workModel(m, 1) != "big:120b-cloud" || workModel(&mission{Model: "a"}, 3) != "a" {
+		t.Fatal("runs hand off to the assist model only after the first escalation")
 	}
 }

@@ -133,6 +133,10 @@ type mission struct {
 	Strategy      int           `json:"strategy,omitempty"`       // changes of direction after repeated failures
 	LastTask      string        `json:"-"`
 	stratAt       int           // SameFails value of the last change of direction (memory only)
+	AssistModel   string        `json:"assist_model,omitempty"` // EXPERIMENTAL: plans, and runs after the first escalation (operator allow-list)
+	AssistCalls   int           `json:"assist_calls,omitempty"`
+	lastWrote     int           // files the last agent run wrote (memory only)
+	noEditRun     bool          // the run just followed wrote nothing (memory only)
 	inflight      bool          // a cycle is running now (memory only)
 	cancelFunc    context.CancelFunc
 }
@@ -553,6 +557,10 @@ func (g *Gateway) missionGate(m *mission) string {
 	}
 	if !roleAtLeast(role, roleEditor) {
 		return "role_lost"
+	}
+	if m.AssistModel != "" && (!key.MayUse(m.AssistModel) || !s.g.assistAllowed(m.AssistModel)) {
+		// SECURITY: the operator removed the assist model from the allow-list or the key lost it: stop (NIST AC-3).
+		return "assist_model_not_allowed"
 	}
 	if m.Kind == missionAutopilot {
 		// SECURITY: code runs only while the operator's policy still lets this key run code and
