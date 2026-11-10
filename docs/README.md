@@ -33,7 +33,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/upload-sessions.md](features/upload-sessions.md) | Go gateway: resumable uploads, quotas, file-type allow-list, clamd quarantine, Range downloads; every setting |
 | [build-matrix.md](build-matrix.md) | Build/run/test per language, env vars, scans |
 | [tutorials-quickstart.md](tutorials-quickstart.md) | Run a gateway/node, join, chat, contribute |
-| [tutorials/README.md](tutorials/README.md) | Tutorial index: [contributor setup](tutorials/contributor-setup.md), [per-language compile/run/test](tutorials/language-dev-guide.md), [every Docker layout](tutorials/docker-environments.md), [run the signed release](tutorials/run-signed-release.md), [GPU Ollama](tutorials/gpu-ollama.md) |
+| [tutorials/README.md](tutorials/README.md) | Tutorial index: [contributor setup](tutorials/contributor-setup.md), [per-language compile/run/test](tutorials/language-dev-guide.md), [every Docker layout](tutorials/docker-environments.md), [run the signed release](tutorials/run-signed-release.md), [GPU Ollama](tutorials/gpu-ollama.md), [model picker](commands/ollama-models.md) |
 | [language-roadmap.md](language-roadmap.md) | Which languages and why |
 | [platform-roadmap.md](platform-roadmap.md) | Plan: language-aware peers, 4-container dev stacks, bundled images, gateway of gateways, MCP toolkits |
 | [gui-roadmap.md](gui-roadmap.md) | Nodes and Gateways GUIs |

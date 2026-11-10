@@ -1,3 +1,10 @@
+## 2026-11-10 - Model picker script and Ollama image with baked-in models
+
+### Added
+- `scripts/ollama_models.py` reads RAM, GPU vendor, VRAM and free disk, picks per role (embedding, fast, general, coder) the largest model that fits from `deploy/ollama-models.json`, prints the stack command with the right GPU file, and with `--pull` downloads them through the dev stack's `ollama-pull` job. Cloud entries only with `--allow-cloud`.
+- `deploy/Dockerfile.ollama-dev`: the digest-pinned Ollama with `P2P_PRELOAD_MODELS` baked in at build time; `deploy/compose.ollama.yml` builds the `ollama` service from it.
+- Tests `scripts/test_ollama_models.py`; docs `docs/commands/ollama-models.md`, `docs/files/ollama-models.md`.
+
 ## 2026-11-10 - os-linux toolkit implemented; toolkit smoke covers it with a real model
 
 ### Added
