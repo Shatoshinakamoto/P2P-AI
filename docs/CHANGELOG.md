@@ -1,3 +1,8 @@
+## 2026-11-10 - Check plan for setup.ps1 on the PC
+
+### Added
+- [testing/setup-ps1-pc-check-plan.md](testing/setup-ps1-pc-check-plan.md): ten steps with pass criteria for the Windows PC pass (refusals, single node, multi-OS `-Preset dev-all`, loopback-only runners, routing by `distro`), in PowerShell 5.1 and 7. Linked from [MASTER-TODO.md](MASTER-TODO.md) section 1 and the docs index. Documentation only; the plan has not been run.
+
 ## 2026-11-10 - Web app: phone layout for the app shell
 
 ### Changed
