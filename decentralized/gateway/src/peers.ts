@@ -18,6 +18,12 @@ import { verifyAdvert, verifyProbe, newNonce, type Advert } from "p2p-decentrali
 export interface Peer {
   gateway_id: string; api: string; region: string; enrollment: string; offers_public: boolean; terms_url: string;
   models: string[]; nodes: Advert["summary"]["nodes"]; median_ms: number | null; probe_ok: number; probe_fail: number; seen_unix: number; advert_expires_unix: number;
+  /** When THIS gateway first saw the peer (age is a weak reputation signal: a throw-away key is always young). */
+  first_seen_unix: number;
+  /** Share of this gateway's own probes the peer answered correctly, 0-1; null until 3 probes. Measured here, never advertised. */
+  reliability: number | null;
+  /** true when the directories could not be reached and this is the last good record (kept until its advert expires). */
+  stale: boolean;
 }
 
 const BLOCKED = new net.BlockList();
@@ -58,6 +64,7 @@ export function safeGet(url: string, maxBytes: number, allowPrivate = false, tim
 export class PeerView {
   private peers = new Map<string, Peer>();
   private counts = new Map<string, { ok: number; fail: number }>();
+  private firstSeen = new Map<string, number>();
   private timer?: NodeJS.Timeout;
   lastRefreshUnix = 0; lastErrors: Record<string, string> = {};
   constructor(private dirs: string[], private selfId: () => string, private allowPrivate = false, private probes = 3, private clock: () => number = () => Math.floor(Date.now() / 1000)) {}
@@ -77,13 +84,24 @@ export class PeerView {
         if (!cur || v.advert.seq > cur.seq) best.set(v.advert.gateway_id, v.advert);
       }
     }
+    // SECURITY/availability: when EVERY directory failed (outage, or a hostile network blocking them) keep the last good
+    // records until their own adverts expire, flagged stale, instead of showing an empty list. Nothing is added from a
+    // failed fetch, so an attacker who blocks the directory can hide peers for at most one advert lifetime, never invent one.
+    if (this.dirs.length > 0 && this.dirs.every((d) => errors[d] !== undefined)) {
+      const kept = new Map<string, Peer>();
+      for (const [id, p] of this.peers) if (p.advert_expires_unix > this.clock()) kept.set(id, { ...p, stale: true });
+      this.peers = kept; this.lastRefreshUnix = this.clock(); this.lastErrors = errors;
+      return;
+    }
     const next = new Map<string, Peer>();
     for (const [id, a] of best) {
       if (id === this.selfId()) continue;
       const c = this.counts.get(id) ?? { ok: 0, fail: 0 }; this.counts.set(id, c);
       const ms = await this.probe(a);
       if (ms === null) c.fail++; else c.ok++;
-      next.set(id, { gateway_id: id, api: a.endpoints.api, region: a.summary.region, enrollment: a.enrollment, offers_public: a.offers_public, terms_url: a.terms_url,
+      if (!this.firstSeen.has(id)) { if (this.firstSeen.size >= 5000) this.firstSeen.clear(); this.firstSeen.set(id, this.clock()); } // bounded (CWE-770)
+      const n = c.ok + c.fail;
+      next.set(id, { first_seen_unix: this.firstSeen.get(id)!, reliability: n >= 3 ? Math.round((c.ok / n) * 100) / 100 : null, stale: false, gateway_id: id, api: a.endpoints.api, region: a.summary.region, enrollment: a.enrollment, offers_public: a.offers_public, terms_url: a.terms_url,
         models: a.summary.models, nodes: a.summary.nodes, median_ms: ms, probe_ok: c.ok, probe_fail: c.fail, seen_unix: this.clock(), advert_expires_unix: a.expires_at });
     }
     this.peers = next; this.lastRefreshUnix = this.clock(); this.lastErrors = errors;
