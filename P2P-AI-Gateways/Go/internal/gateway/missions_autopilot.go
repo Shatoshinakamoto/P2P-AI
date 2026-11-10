@@ -973,7 +973,7 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 		MaxSteps: min(autopilotRunStep*f, agentMaxSteps), MaxToolCalls: autopilotRunCalls * f,
 		TimeoutS: min(autopilotRunSecs*f, int(agentMaxTimeout.Seconds())), Trust: need.String(), CreatedAt: time.Now().Unix(),
 		ApprovalTimeoutS: int(agentDefaultApprovalTimeout.Seconds()), KeepArtifacts: true}
-	in := &agentInput{messages: []Map{{"role": "system", "content": workSystem}, {"role": "user", "content": user}}, options: Map{}, tools: tools, poolAuto: g.pool != nil}
+	in := &agentInput{messages: []Map{{"role": "system", "content": workSystem}, {"role": "user", "content": user}}, options: Map{}, tools: tools, poolAuto: g.pool != nil, finishGuard: true}
 	if err := g.startAgentRun(run, in); err != nil {
 		log.Printf("missions: %s could not start an agent run", m.ID)
 		return nil, "run_not_started"

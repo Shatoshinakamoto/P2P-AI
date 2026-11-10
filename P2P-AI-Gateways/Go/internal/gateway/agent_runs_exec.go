@@ -104,7 +104,19 @@ type agentInput struct {
 	options  Map // temperature, num_predict
 	tools    []workspaceTool
 	poolAuto bool // context: {"pool": "auto"} (context_pool_auto.go)
+	// finishGuard (Autopilot runs): when the model tries to finish without having changed a file, or after a change
+	// without running the tests, the run answers with one short reminder instead of ending, at most agentMaxNudges times.
+	finishGuard bool
 }
+
+// agentMaxNudges bounds the finish-guard reminders of one run (CWE-770).
+const agentMaxNudges = 2
+
+// Fixed reminder texts (gateway-written, never model or file text).
+const (
+	nudgeNoChange = "You have not changed any file yet. Do not only describe the fix: read the failing code, then call replace_in_file (small edit) or write_file to make the change."
+	nudgeNoTest   = "Before you finish, call run_tests to check your change. If it still fails, read the output, fix the code and run the tests again."
+)
 
 // startAgentRun stores a new run and starts its executor.
 func (g *Gateway) startAgentRun(run *agentRun, in *agentInput) error {
@@ -164,6 +176,7 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 		allowed[t.Name] = t
 	}
 	calls := 0
+	nudges, wrote, untested := 0, false, false // finish guard state (Autopilot runs)
 	// Slice T5: executed counts calls that reached a tool (cache hits do not), against the
 	// run's soft max_tool_calls budget; cache holds results of repeated read-only calls.
 	executed := 0
@@ -206,6 +219,21 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			g.agents.emit(id, "tool.text_calls", "", Map{"step": step, "calls": len(raw)}, nil)
 			text = "" // the text was the call; it is echoed below as a structured call
 		}
+		if len(raw) == 0 && in.finishGuard && nudges < agentMaxNudges && step < run.MaxSteps {
+			nudge := ""
+			switch {
+			case !wrote:
+				nudge = nudgeNoChange
+			case untested && allowed["run_tests"].Name != "":
+				nudge = nudgeNoTest
+			}
+			if nudge != "" {
+				nudges++
+				g.agents.emit(id, "run.nudged", "", Map{"step": step, "reason": map[bool]string{true: "no_change", false: "no_test"}[!wrote]}, nil)
+				msgs = append(msgs, Map{"role": "assistant", "content": text}, Map{"role": "user", "content": nudge})
+				continue
+			}
+		}
 		if len(raw) == 0 {
 			result, cut := capUTF8(text, agentMaxResultBytes)
 			g.agents.finish(id, agentCompleted, "", func(r *agentRun) { r.Result, r.ResultTruncated = result, cut })
@@ -236,6 +264,11 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 				return
 			}
 			msgs = append(msgs, Map{"role": "tool", "content": content, "tool_name": c.name})
+			if t, isTool := allowed[c.name]; isTool && t.Write {
+				wrote, untested = true, true
+			} else if c.name == "run_tests" {
+				untested = false
+			}
 		}
 		if !g.agentContextOK(msgs) {
 			g.agents.finish(id, agentFailed, "context_limit", nil)

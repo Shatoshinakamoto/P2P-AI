@@ -1,3 +1,8 @@
+## 2026-11-10 - Autopilot runs test their change before finishing
+
+### Added
+- Finish guard for Autopilot agent runs: a run that would end without changing a file, or after a change without `run_tests`, gets one of two fixed reminders and goes on (at most 2 per run; event `run.nudged`). Ordinary agent runs are unchanged.
+
 ## 2026-11-10 - Fix go vet failure in the Nodes Go module (found on the PC)
 
 ### Fixed
