@@ -1,3 +1,13 @@
+## 2026-11-10 — Run inputs from a project's files: viewer role, project-only grant, one owner per run
+- **Type:** hardening (new capability on an opt-in route)
+- **CVE / CWE / advisory:** CWE-639 (authorization bypass through user-controlled key, prevented), CWE-204 (observable response discrepancy, prevented), CWE-345 (size and digest from the record, not the client). No CVE.
+- **Severity:** not scored. New code path, off unless `GATEWAY_EXEC` is on and workspaces are configured.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/runs.go`, `runs_test.go`.
+- **What changed:** `POST /v1/runs` accepts `{project_id, path}` inputs for a project the caller can read.
+- **Why it is secure now:** object-level authorization (OWASP API1, NIST AC-3): a project the caller cannot read is a 404 like an unknown one. The grant names the project's pseudo-owner and the listed record ids only, so the peer can read nothing of the caller's own files (NIST AC-6); one owner per run keeps one grant per run. Size and SHA-256 come from the gateway's record; the runner still checks every entry against the signed list.
+- **Accepted risks:** the run sees the project's version at request time only; a viewer can run code on files they may already read, within the usual `GATEWAY_EXEC` policy.
+- **Verification (2026-11-10, cloud Linux container):** Go gateway tests pass; mutations caught as listed in the changelog.
+
 ## 2026-11-10 — Import extraction in the context pool: bounded linear patterns, read-only tool
 - **Type:** hardening (new read-only capability with its limits)
 - **CVE / CWE / advisory:** CWE-1333 (RE2 only), CWE-770. No CVE.

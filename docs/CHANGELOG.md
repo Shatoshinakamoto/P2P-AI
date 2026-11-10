@@ -1,3 +1,16 @@
+## 2026-11-10 - Run inputs from a project's files (platform roadmap phase 3 follow-up)
+
+### Added
+- `POST /v1/runs` (Go gateway): `inputs` entries may be `{project_id, path}` (optional `name`) next to `{name, file_id}`. The caller needs at least the viewer role in the project; a project the caller cannot read, an unknown project and an unknown path are the same 404. The record id comes from the project's current manifest and the size and SHA-256 from the stored record. The grant covers the project's records only (owner `project:<id>`), so the peer cannot read the caller's own uploads or any unlisted id. One run takes all inputs from the caller's own files or all from one project (a mix or two projects is 400). The answer adds `project_id` and `path` to each input.
+- Tests: `TestParseRunRequestProjectInputs` (valid forms, 11 malformed entries, mixing, two projects, repeated names) and `TestRunsInputsFromProject` (owner and viewer run, signed ref, the node downloads the project file with the grant and gets 403 for the owner's own upload and any other id, a renamed input, outsider, unknown project and path and a project record id given as the caller's own file are 404, a refused request never reaches the node, a mixed request is 400).
+
+### Changed
+- `runInput` has `projectID` and `path`; `runRequest` has `inputOwner`, `inputProject` and `inputPaths`; the grant owner is `rr.inputOwner`.
+- Docs: [features/sandbox-runner.md](features/sandbox-runner.md) ("Files of a project"), [MASTER-TODO.md](MASTER-TODO.md).
+
+### Verification
+- Cloud Linux container, 2026-11-10: `gofmt -l` clean, `go vet`, `go test -race ./internal/gateway` pass. Mutations: the grant owner set back to the caller's key and mixing allowed each fail the tests; the viewer-role check is defense in depth (the store already refuses non-members), so it has no separate test.
+
 ## 2026-11-10 - Import lookups in the context pool (context-pool 0.4.0, ADR-019 T6)
 
 ### Added
