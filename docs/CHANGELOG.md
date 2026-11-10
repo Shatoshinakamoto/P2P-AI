@@ -6,6 +6,7 @@
 ## 2026-11-10 - Per-run tool budget and read cache for agent runs (ADR-019 T5)
 
 ### Added
+- Decentralized TypeScript gateway: context-pool compatible project routes (`GET .../context`, `POST .../context/build`, `chunk_id`, `snippet_line`, `max_results`, `path_prefix`, plus `POST .../context/chunk`).
 - Go node `discovery: auto` re-selects the gateway while running (every 15 min, hysteresis 20 ms and 25 %), draining jobs before it switches (`ReselectAuto`).
 - `max_tool_calls` (1 to 64) on agent runs and in the chat `p2p` object: a soft budget of calls that reach a tool. Past it, a call gets the tool error `tool_budget_exhausted` and never reaches a node, so the model can answer with what it has (the hard cap `tool_call_limit` is unchanged). The run shows `max_tool_calls`.
 - A per-run read cache: an identical call (same tool, same arguments) of a read-only host or gateway tool is answered from the run's memory, with `cached: true` on its events, and does not count against the budget. Any write, exec or sandbox call empties the cache first. Errors are never cached.
