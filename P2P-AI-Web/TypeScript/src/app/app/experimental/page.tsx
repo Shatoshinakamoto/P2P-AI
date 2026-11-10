@@ -1,16 +1,17 @@
 "use client";
-// Experimental: Auto Improve (and later Autopilot) for the user's gateway projects (ADR-022).
+// Experimental: Auto Improve and Autopilot for the user's gateway projects (ADR-022).
 // Everything here is OFF until the project owner switches it on; the gateway enforces the roles, caps and the
 // administrator's kill switch, this page only shows state and sends the owner's choices through /api/experimental.
 // All model-written text (goals, events, proposals) is rendered as text by React (no dangerouslySetInnerHTML, CWE-79).
 import { useCallback, useEffect, useState } from "react";
 import { api, useApi } from "@/lib/client";
 import { Badge, Button, Card, ErrorText, Field, Input } from "@/components/ui";
+import { ApMission, AutopilotDetail, AutopilotStart } from "@/components/autopilot-panel";
 
 type GwProject = { id: string; name: string; role: string };
 type Flags = { auto_improve: boolean; autopilot: boolean; resource_scope: "own" | "public" };
 type Overview = { auto_improve: { available: boolean }; autopilot: { available: boolean }; disabled?: boolean; tokens_today?: number; caps?: Record<string, number> };
-type Mission = { id: string; kind: string; project_id: string; state: string; reason: string; goal: string; cycle: number; max_cycles: number; tokens: number; proposals_created: number; resource_scope: string; next_at: number; model: string };
+type Mission = ApMission & { id: string; kind: string; project_id: string; state: string; reason: string; goal: string; cycle: number; max_cycles: number; tokens: number; proposals_created: number; resource_scope: string; next_at: number; model: string };
 type MEvent = { seq: number; at: number; type: string; text?: string };
 type Proposal = { id: string; title: string; kind: string; rationale: string; effort: string; steps: string[]; sources: string[]; state: string };
 type Stats = { missions: Record<string, number>; cycles: number; tokens: number; tokens_today: number; tokens_per_day_cap: number; proposals: Record<string, number> };
@@ -64,15 +65,17 @@ export default function ExperimentalPage() {
     setError("");
     try { await fn(); await Promise.all([missions.reload(), stats.reload(), loadProject()]); } catch (e) { setError(e instanceof Error ? e.message : "Failed"); }
   }
-  const setFlag = (patch: Partial<Flags>) => act(() => api(`${E}/projects/${pid}/experimental`, { method: "PUT", body: { auto_improve: flags?.auto_improve ?? false, resource_scope: flags?.resource_scope ?? "own", ...patch } }));
+  // The gateway merges a change into the stored flags, so only the changed field is sent.
+  const setFlag = (patch: Partial<Flags>) => act(() => api(`${E}/projects/${pid}/experimental`, { method: "PUT", body: patch }));
 
   if (overview.error) return <div className="mx-auto max-w-4xl p-6"><Card title="Experimental"><ErrorText>{overview.error}</ErrorText><p className="mt-2 text-sm text-slate-400">This page needs a gateway with per-user keys (GATEWAY_URL and GATEWAY_PER_USER_KEYS).</p></Card></div>;
   const available = overview.data?.auto_improve.available;
+  const apAvailable = overview.data?.autopilot.available;
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-6">
       <div className="flex items-center gap-3"><h1 className="text-2xl font-semibold">Experimental</h1><Badge tone="amber">experimental</Badge></div>
-      <p className="text-sm text-slate-400">Auto Improve asks a model, in the background and within fixed limits, for ideas, routes and integrations for a project. It only writes proposals for you to accept or dismiss; it never changes files or runs code. It is off until the project owner switches it on, and the gateway administrator can stop it at any time.</p>
+      <p className="text-sm text-slate-400">Auto Improve asks a model, in the background and within fixed limits, for ideas, routes and integrations for a project. It only writes proposals for you to accept or dismiss; it never changes files or runs code. Autopilot keeps working a project until the acceptance checks YOU write pass: the gateway runs them in a sandbox, a model plans and edits, and every change waits for your approval. Both are off until the project owner switches them on, and the gateway administrator can stop them at any time.</p>
       {overview.data?.disabled && <p role="status" className="rounded-lg border border-red-400/30 bg-red-500/10 p-3 text-sm text-red-200">An administrator has switched experimental features off on this gateway.</p>}
       {overview.data && !available && <p role="status" className="rounded-lg border border-white/10 p-3 text-sm text-slate-300">Auto Improve is not enabled on this gateway (GATEWAY_AUTO_IMPROVE).</p>}
       <ErrorText>{error}</ErrorText>
@@ -98,13 +101,20 @@ export default function ExperimentalPage() {
               Auto Improve {proj?.role !== "owner" && <span className="text-slate-500">(only the project owner can change this)</span>}
             </label>
             <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={flags.autopilot} disabled={!apAvailable || proj?.role !== "owner"} onChange={(e) => void setFlag({ autopilot: e.target.checked })} />
+              Autopilot (runs your checks in a sandbox and edits files with your approval) {!apAvailable && <span className="text-slate-500">(not enabled on this gateway: GATEWAY_AUTOPILOT)</span>}
+            </label>
+            <label className="flex items-center gap-2 text-sm">
               Models may run on
               <select value={flags.resource_scope} disabled={proj?.role !== "owner"} onChange={(e) => void setFlag({ resource_scope: e.target.value as "own" | "public" })} className="rounded-lg border border-white/10 bg-black/30 px-2 py-1 text-sm">
                 <option value="own">the gateway&apos;s own and trusted nodes</option>
                 <option value="public">also public network nodes (sends the project name and file names)</option>
               </select>
             </label>
-            {flags.auto_improve && !mine.some((m) => m.state === "running" || m.state === "paused") && (
+            {flags.autopilot && !mine.some((m) => m.kind === "autopilot" && (m.state === "running" || m.state === "paused")) && (
+              <AutopilotStart pid={pid} models={models.data?.models ?? []} onStart={(body) => void act(() => api(`${E}/missions`, { method: "POST", body }))} />
+            )}
+            {flags.auto_improve && !mine.some((m) => m.kind === "improve" && (m.state === "running" || m.state === "paused")) && (
               <form className="grid gap-2 sm:grid-cols-3" onSubmit={(e) => { e.preventDefault(); void act(() => api(`${E}/missions`, { method: "POST", body: { project_id: pid, kind: "improve", goal, model } })); }}>
                 <div className="sm:col-span-3"><Field label="Goal" hint="What should the ideas aim at? For example: grow adoption among self-hosters."><Input value={goal} onChange={(e) => setGoal(e.target.value)} minLength={3} maxLength={1000} required /></Field></div>
                 <Field label="Model"><select value={model} onChange={(e) => setModel(e.target.value)} required className="w-full rounded-lg border border-white/10 bg-black/30 px-3 py-2 text-sm"><option value="">Choose</option>{(models.data?.models ?? []).map((m) => <option key={m.tag} value={m.tag}>{m.name}</option>)}</select></Field>
@@ -118,7 +128,8 @@ export default function ExperimentalPage() {
       {mine.map((m) => (
         <Card key={m.id} title={`${m.kind} mission`} right={<Badge tone={tone(m.state)}>{m.state}{m.reason ? `: ${m.reason}` : ""}</Badge>}>
           <p className="text-sm text-slate-300">{m.goal}</p>
-          <p className="mt-1 text-xs text-slate-500">cycle {m.cycle}/{m.max_cycles} · {m.tokens} tokens · {m.proposals_created} proposals · model {m.model} · scope {m.resource_scope}</p>
+          <p className="mt-1 text-xs text-slate-500">cycle {m.cycle}/{m.max_cycles} · {m.tokens} tokens · {m.kind === "improve" ? `${m.proposals_created} proposals · ` : ""}model {m.model} · scope {m.resource_scope}</p>
+          {m.kind === "autopilot" && <AutopilotDetail summary={m} onChanged={() => void missions.reload()} />}
           <div className="mt-2 flex flex-wrap gap-2">
             {m.state === "running" && <Button variant="ghost" onClick={() => void act(() => api(`${E}/missions/${m.id}/pause`, { method: "POST", body: {} }))}>Pause</Button>}
             {m.state === "paused" && <Button variant="ghost" onClick={() => void act(() => api(`${E}/missions/${m.id}/resume`, { method: "POST", body: {} }))}>Resume</Button>}

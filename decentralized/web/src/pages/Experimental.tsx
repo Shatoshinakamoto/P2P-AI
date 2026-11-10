@@ -48,6 +48,7 @@ export function Experimental({ api }: { api: Api }) {
       <p className="muted">Auto Improve asks a model, in the background and within fixed limits, for ideas, routes and integrations for a project. It only writes proposals for you to accept or dismiss; it never changes files or runs code. It is off until the project owner switches it on, and the gateway administrator can stop it at any time.</p>
       {ov?.disabled && <p role="status" className="error">An administrator has switched experimental features off on this gateway.</p>}
       {ov && !available && <p role="status" className="muted">Auto Improve is not enabled on this gateway.</p>}
+      <p className="muted">Autopilot (acceptance checks run in a sandbox, with approved edits) needs a gateway that holds project files on nodes, such as the Go gateway; it is not offered on this network gateway.</p>
       {err && <p role="alert" className="error">{err}</p>}
       {stats && <div className="stats" data-testid="exp-stats">
         <div className="card"><strong>{Object.entries(stats.missions).map(([k, v]) => `${v} ${k}`).join(", ") || "none"}</strong><span className="muted">missions</span></div>

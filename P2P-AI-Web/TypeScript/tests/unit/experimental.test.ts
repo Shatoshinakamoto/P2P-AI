@@ -15,6 +15,7 @@ import { perUserKeysEnabled } from "@/lib/gateway-credentials";
 const pid = "0123456789abcdef0123456789abcdef";
 const msn = "msn_0123456789abcdef";
 const prp = "prp_0123456789abcdef";
+const run = "run_0123456789abcdef0123456789abcdef";
 
 describe("mapExperimental", () => {
   it("maps the allowed routes", () => {
@@ -24,6 +25,8 @@ describe("mapExperimental", () => {
     expect(mapExperimental(["missions"], "POST")).toBe("/v1/missions");
     expect(mapExperimental(["missions", "stats"], "GET")).toBe("/v1/missions/stats");
     expect(mapExperimental(["missions", msn, "stop"], "POST")).toBe(`/v1/missions/${msn}/stop`);
+    expect(mapExperimental(["missions", msn, "dossier"], "GET")).toBe(`/v1/missions/${msn}/dossier`);
+    expect(mapExperimental(["runs", run, "approvals"], "POST")).toBe(`/v1/agents/runs/${run}/approvals`);
   });
   it("refuses everything else", () => {
     const bad: [string[], string][] = [
@@ -31,6 +34,8 @@ describe("mapExperimental", () => {
       [["projects", "x", "experimental"], "GET"], [["projects", pid.toUpperCase(), "experimental"], "GET"],
       [["projects", pid, "experimental", "extra"], "GET"], [["missions", "..", "admin"], "GET"],
       [["admin", "experimental", "disable"], "POST"], [["missions", `${msn}%2f..`], "GET"], [[], "GET"],
+      [["missions", msn, "dossier"], "POST"], [["runs", run, "cancel"], "POST"], [["runs", run], "GET"], [["runs", "run_1", "approvals"], "GET"],
+      [["runs", run, "approvals"], "DELETE"], [["agents", "runs", run, "approvals"], "GET"],
       [["projects", pid, "proposals", "prp_zz", "accept"], "POST"], [["projects", pid, "proposals", prp, "delete"], "POST"],
     ];
     for (const [seg, m] of bad) expect(mapExperimental(seg, m), `${m} ${seg.join("/")}`).toBeNull();

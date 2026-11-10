@@ -1,4 +1,4 @@
-// Experimental features (Auto Improve, later Autopilot): a narrow, allow-listed proxy from the signed-in user to the
+// Experimental features (Auto Improve and Autopilot): a narrow, allow-listed proxy from the signed-in user to the
 // P2P-AI gateway's /v1/experimental, /v1/missions and per-project toggle/proposal routes (ADR-022).
 //
 // Inputs: the browser's request path and body (untrusted). Outputs: the gateway's JSON answer.
@@ -21,6 +21,7 @@ import { perUserKeysEnabled, userGatewayKey } from "./gateway-credentials";
 const PID = "[0-9a-f]{32}";
 const MSN = "msn_[0-9a-f]{16}";
 const PRP = "prp_[0-9a-f]{16}";
+const RUN = "run_[0-9a-f]{32}";
 
 type Rule = { methods: string[]; re: RegExp; to: (m: RegExpMatchArray) => string };
 const rules: Rule[] = [
@@ -34,6 +35,9 @@ const rules: Rule[] = [
   { methods: ["GET"], re: new RegExp(`^missions/(${MSN})$`), to: (m) => `/v1/missions/${m[1]}` },
   { methods: ["GET"], re: new RegExp(`^missions/(${MSN})/events$`), to: (m) => `/v1/missions/${m[1]}/events` },
   { methods: ["POST"], re: new RegExp(`^missions/(${MSN})/(pause|resume|stop)$`), to: (m) => `/v1/missions/${m[1]}/${m[2]}` },
+  { methods: ["GET"], re: new RegExp(`^missions/(${MSN})/dossier$`), to: (m) => `/v1/missions/${m[1]}/dossier` },
+  // Autopilot: a person decides the writes of the mission's agent run (the gateway lets only the run's own key do so).
+  { methods: ["GET", "POST"], re: new RegExp(`^runs/(${RUN})/approvals$`), to: (m) => `/v1/agents/runs/${m[1]}/approvals` },
 ];
 
 /**

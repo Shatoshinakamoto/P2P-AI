@@ -1,3 +1,12 @@
+## 2026-11-10 — Autopilot dashboard: approvals shown with exact arguments, two narrow proxy routes
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-79, CWE-367, CWE-918, CWE-639; OWASP API1
+- **Severity:** not applicable (new feature); EPSS and KEV: not applicable
+- **Affected:** `P2P-AI-Web/TypeScript/src/lib/experimental.ts`, `src/components/autopilot-panel.tsx`
+- **What changed:** the proxy allow-list gained `GET missions/{id}/dossier` and `GET|POST runs/{id}/approvals` (exact id formats, the user's own key signs; the gateway lets only the run's own key decide). The page shows a waiting write with its exact arguments and sends the arguments' SHA-256 with an approval; model, project and runner text is rendered as text only. Nothing is approved automatically.
+- **Why it is secure now:** least privilege and allow-listing (NIST AC-6, CWE-918); approval bound to what was shown (CWE-367).
+- **Verification:** `npx vitest run` (100 pass), `eslint` and `tsc --noEmit` clean. No new dependency. Phone-width browser check and `npm audit` not run (batched).
+
 ## 2026-11-10 — Autopilot missions: code runs only from owner-written checks, writes stay approval-gated
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-78, CWE-20, CWE-1188, CWE-770, CWE-117, CWE-345, CWE-532; OWASP LLM01, LLM06, LLM09

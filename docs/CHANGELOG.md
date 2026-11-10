@@ -1,3 +1,8 @@
+## 2026-11-10 - Autopilot dashboard in the web app (slice X4b)
+
+### Added
+- Experimental page: Autopilot toggle, acceptance-check editor and start form, progress counters, task board, check results, approval of waiting changes (Approve/Reject bound to the arguments' SHA-256) and the completion dossier. Proxy routes `missions/{id}/dossier` and `runs/{id}/approvals`. The decentralized Experimental tab states that Autopilot is not offered there.
+
 ## 2026-11-10 - Autopilot missions in the Go gateway (slice X4)
 
 ### Added
