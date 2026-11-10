@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"runtime/debug"
 	"sort"
 	"strings"
@@ -415,7 +416,8 @@ func TestAdminHistoryPersists(t *testing.T) {
 	eq(t, e.call("GET", "/v1/admin/keys", "wrong-key-0123456789", nil).status, 401, "denied")
 	e.gw.audit.add(auditEvent{At: time.Now().Add(-10 * 24 * time.Hour).Unix(), Kind: "change", Method: "POST", Path: "/v1/admin/old"})
 	e.gw.saveAdminHistory()
-	if fi, err := os.Stat(path); err != nil || fi.Mode().Perm()&0o077 != 0 {
+	// Windows has no POSIX mode bits, so owner-only is checked on Unix only.
+	if fi, err := os.Stat(path); err != nil || (runtime.GOOS != "windows" && fi.Mode().Perm()&0o077 != 0) {
 		t.Fatalf("history file missing or not owner-only: %v %v", fi, err)
 	}
 	e2 := setup(t, mod) // a new gateway on the same file
