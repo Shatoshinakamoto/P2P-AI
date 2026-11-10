@@ -3,6 +3,17 @@
 ### Fixed
 - `decentralized/gateway/tests/federation.test.ts`: the member-joins-a-hub test makes a throw-away certificate with `openssl`. On a PC without it the test failed after opening servers, and the whole test run then never exited. It is now skipped with the reason "openssl is not installed". On the Windows PC the other 50 tests and `scripts/interop-python-node.mjs` (real Python node, stub Ollama) pass; the run was `batch/run-ts-attach.cmd`, `run-ts-attach-files.cmd`, `run-ts-interop.cmd`.
 
+## 2026-11-10 - Host Ollama (AMD GPU on Windows) behind the ollama-guard proxy
+
+### Added
+- Opt-in mode where the node in Docker uses the Ollama installed on the host: `deploy/ollama_guard.py` (allow-listing proxy: chat, generate, embed, show, tags, version, ps only; pull/push/create/delete/blobs/`/v1/*` refused; strict bodies, sampling-only options with caps, fixed upstream, two upstream headers, rate/concurrency/size limits), `deploy/Dockerfile.ollama-guard`, `deploy/compose.host-ollama.yml`, `deploy/peer-node/compose.host-ollama.yml`, `setup.sh --host-ollama`, `setup.ps1 -HostOllama`. `-Amd` on Windows now points to it. `scripts/ollama_models.py --host-ollama` plans for the host's GPU. Tests `scripts/test_ollama_guard.py` (7). Docs: `features/host-ollama.md`, `tutorials/host-ollama-amd.md`.
+
+## 2026-11-10 - Agent runs read tool calls written as text; compose node file tools
+
+### Fixed
+- PC run e7 (qwen2.5-coder:7b): every agent run ended after one model call. The model wrote its tool call as JSON text, not as native `tool_calls`. Agent runs now read such calls (plain JSON, fenced, `<tool_call>` or `{"function":...}` shapes) for the run's allowed tools only and put them through the same checks, approvals and budgets (`agent_runs_texttools.go`, event `tool.text_calls`).
+- `deploy/compose.yml` passes `P2P_NODE_MCP_NODE_PATH` to the node. Without it the node runs no workspace file tools, so `read_file` failed with `tools_unsupported` while sandbox `run_tests` worked. The Autopilot e2e sets it to `/usr/local/bin/node`.
+
 ## 2026-11-10 - Autopilot assist model (Ollama cloud), check reuse, write detection fix
 
 ### Added
