@@ -211,9 +211,14 @@ def run(uk):
         return
     approved, end, last = [], time.time() + AP_TIMEOUT, ""
     m = {}
+    peak, drops = 0, []  # tasks_done must never go down (finished work is not lost or redone)
     while time.time() < end:
         m = mission(uk, mid)
         line = f"  state={m.get('state')} reason={m.get('reason')} cycle={m.get('cycle')} checks={m.get('checks_passed')}/{m.get('checks_total')} tasks={m.get('tasks_done')}/{m.get('tasks_total')} waiting={m.get('waiting_approval')}"
+        done_now = m.get("tasks_done") or 0
+        if done_now < peak:
+            drops.append((m.get("cycle"), peak, done_now))
+        peak = max(peak, done_now)
         if line != last:
             print(line, flush=True)
             last = line
@@ -232,6 +237,7 @@ def run(uk):
                 print(f"  waiting for a person to approve {pend.get('tool')} in the web app (Experimental page)", flush=True)
         time.sleep(5)
     save("autopilot-mission.json", m)
+    check("finished tasks are never lost: tasks_done never went down", not drops, drops[:5])
     save("autopilot-events.json", js(call("GET", f"/v1/missions/{mid}/events", uk)[1]))
     save("autopilot-approved.json", approved)
     check("Autopilot ended completed because the checks passed", m.get("state") == "completed" and m.get("reason") == "checks_passed", {k: m.get(k) for k in ("state", "reason", "cycle")})

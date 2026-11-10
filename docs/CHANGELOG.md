@@ -1,3 +1,8 @@
+## 2026-11-10 - Autopilot smoke checks that finished tasks are never lost
+
+### Added
+- `deploy/smoke_autopilot.py` records the highest `tasks_done` seen and fails "finished tasks are never lost: tasks_done never went down" if it drops (the live 7b run bounced 7/64 to 9/64 for 17 cycles before #228 kept finished tasks on the board).
+
 ## 2026-11-10 - Autopilot: progress ledger, change of direction, chunking, small-model prompt budget
 
 ### Fixed
