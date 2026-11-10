@@ -261,11 +261,17 @@ func TestAutopilotStallsOnTheSameFailure(t *testing.T) {
 	if want := stallBase * escalationFactor(1); len(x.started) != want {
 		t.Fatalf("attempts = %d, want %d", len(x.started), want)
 	}
-	esc := 0
+	esc, noEdit := 0, 0
 	for _, e := range mustStatus(t, x.call("GET", "/v1/missions/"+id+"/events", x.owner, nil), 200, "events").json["data"].([]any) {
-		if e.(map[string]any)["type"] == "escalated" {
+		switch e.(map[string]any)["type"] {
+		case "escalated":
 			esc++
+		case "no_edit": // the stub runs change no file: the engine notes it so the next run is told to write
+			noEdit++
 		}
+	}
+	if noEdit == 0 {
+		t.Fatal("runs that changed no file must be noted (no_edit)")
 	}
 	if esc != 1 {
 		t.Fatalf("escalated events = %d", esc)
