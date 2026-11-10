@@ -25,6 +25,11 @@
 - `TestDiscoveryPublishesAndHandlesHostileDirectories` looked for a bare `n1` in the signed advertisement, which a base64 signature contains in about 1 run in 60; it now looks for the quoted name.
 - Agent-run tool calls now carry the run's key (`toolCall.key`), which the sandbox runner needs to check `GATEWAY_EXEC`. The planned `test-runner` manifest is dropped: its job is done inside `run_tests`.
 
+## 2026-11-10 - Accepted Auto Improve ideas steer Autopilot
+
+### Changed
+- Autopilot's planning prompt includes the titles of up to 10 proposals the project's owner or an editor accepted in Auto Improve (cleaned text, marked as data).
+
 ## 2026-11-10 - Autopilot scores test runs
 
 ### Changed
