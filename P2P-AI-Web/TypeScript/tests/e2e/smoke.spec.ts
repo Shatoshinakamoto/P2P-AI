@@ -66,6 +66,18 @@ test.describe("security & access control", () => {
     expect((await request.post("/api/v1/chat/completions", { data: {} })).status()).toBe(401);
   });
 
+  test("results relay: anonymous is refused, a user without a gateway gets a clear 503, bad ids never reach a gateway", async ({ request }) => {
+    const id = "0123456789abcdef0123456789abcdef";
+    expect((await request.get("/api/artifacts")).status()).toBe(401);
+    expect((await request.get(`/api/artifacts/${id}/download`)).status()).toBe(401);
+    const u = await makeUser();
+    const list = await u.ctx.get("/api/artifacts");
+    expect(list.status()).toBe(503);
+    expect((await list.json()).error.code).toBe("gateway_disabled");
+    expect((await u.ctx.get("/api/artifacts/not-an-id/download")).status()).toBe(400);
+    expect((await u.ctx.get(`/api/artifacts/${id}/download`)).status()).toBe(503);
+  });
+
   test("regular users cannot reach admin APIs; admin can", async () => {
     const u = await makeUser();
     expect((await u.ctx.get("/api/peers")).status()).toBe(403);

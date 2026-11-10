@@ -333,8 +333,9 @@ By hand, for any other set-up:
   `P2P_SANDBOX_MAX_FILES_BYTES` on fast links only.
 - **The archive is a ZIP of untrusted content.** The gateway checks its member names, types, sizes and digests, but
   the content itself is whatever the job wrote. Treat it like any download from an untrusted source.
-- **No download button in the web app yet.** The archive is downloadable through the API
-  (`GET /v1/artifacts/{id}/download`); the web UI part belongs to the web app's work stream.
+- **The web download button lists the web app key's artifacts only.** The archive is downloadable through the API
+  (`GET /v1/artifacts/{id}/download`) and, for the web app's own key, from the Results page
+  ([web-results.md](web-results.md)).
 - **The base image has few tools** (sh, coreutils, Python 3.13). The dev-core images add git, gcc/g++/make, pytest and
   Node.js ([dev-images.md](dev-images.md)).
 - **Not in the root `docker-compose.yml`.** The dev stack there has no `sandbox` service; use `deploy/compose.yml`

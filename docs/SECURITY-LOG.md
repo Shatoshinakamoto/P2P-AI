@@ -1,3 +1,12 @@
+## 2026-11-10 — Web app: artifact downloads through the user's own gateway key
+- **Type:** hardening (new read-only relay with its limits)
+- **CVE / CWE / advisory:** CWE-639, CWE-79, CWE-434, CWE-113, CWE-918, CWE-522. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Web/TypeScript/src/lib/artifacts.ts`, `src/app/api/artifacts/**`, `src/app/app/results/page.tsx`.
+- **What changed:** the web app relays the signed-in user's artifact list and file downloads from the gateway.
+- **Why it is secure now:** the user's own per-user key signs each call and the page is refused without per-user keys, so users stay apart (API1, CWE-639, CWE-636); the id is checked against its exact format before it reaches the gateway (CWE-20, CWE-918); the response always carries `attachment`, `application/octet-stream` and `nosniff`, with a cleaned file name, so a file is never rendered (CWE-79, CWE-434, CWE-113); redirects are not followed and non-200 answers are errors, so the key stays on the gateway (CWE-601, CWE-522); the body is streamed and the list bounded (CWE-400, CWE-770).
+- **Verification:** `npx vitest run` (112 tests), `npx tsc --noEmit`, `npx eslint src tests`, `next build`; eight mutations each failed a test (id unchecked, content type relayed, redirects followed, name not cleaned, 401 not mapped, unsorted list, non-200 relayed, unbounded list); browser check with a fake gateway.
+
 ## 2026-11-10 — `release.py manifest`: the signed list of what the official sandbox images hold
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-345, CWE-20, CWE-78, CWE-347. No CVE.

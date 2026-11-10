@@ -1,3 +1,16 @@
+## 2026-11-10 - Web app: Results page with a download button for run outputs and exports (platform roadmap phase 3 follow-up)
+
+### Added
+- `P2P-AI-Web/TypeScript`: page `/app/results` (menu entry "Results") listing the signed-in user's gateway artifacts with a Download button, and the routes `GET /api/artifacts` and `GET /api/artifacts/{id}/download` (`src/lib/artifacts.ts`). The user's own per-user gateway key signs both calls; ids must be 32 lower-case hex digits; downloads leave with fixed headers (`application/octet-stream`, `attachment`, `nosniff`) and a cleaned file name; redirects are not followed; the list is reduced to known fields and 200 rows.
+- Tests: `tests/unit/artifacts.test.ts` (12) and an access test in `tests/e2e/smoke.spec.ts`; eight mutations were each caught. A browser check against a fake gateway at 390 px and 1280 px width.
+- `docs/features/web-results.md`.
+
+### Changed
+- `docs/features/artifacts-and-exports.md` and `sandbox-runner.md` no longer say the web app has no download button.
+
+### Known gaps
+- The page shows what the web app's key owns (not files of a different key). The app shell has no phone layout (the sidebar fills a 390 px screen) for every page. No check against a real gateway yet.
+
 ## 2026-11-10 - `release.py manifest`: write and sign the toolchain manifest (platform roadmap phase 2/4 follow-up)
 
 ### Added
