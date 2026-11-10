@@ -125,7 +125,7 @@ Every variable: [../configuration/gateway-compose.md](../configuration/gateway-c
 ```bash
 tar -xzf p2p-ai-v1.0.0/products/p2p-ai-everything-v1.0.0.tar.gz && cd p2p-ai-everything-v1.0.0
 sh deploy/everything/setup.sh --names localhost,127.0.0.1,my-pc.lan     # Windows: .\deploy\everything\setup.ps1
-# add the P2P_*_IMAGE lines from RELEASE-IMAGES.env to deploy/.env, then:
+# setup.sh (above) already copied the P2P_*_IMAGE lines from RELEASE-IMAGES.env into deploy/.env, then:
 docker compose --env-file deploy/.env -f docker-compose.yml -f deploy/everything/compose.tls.yml --profile p2p-node up -d --no-build
 ```
 
