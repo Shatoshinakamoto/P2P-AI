@@ -21,6 +21,7 @@ import { PeerView } from "./peers.js";
 import { WebApp } from "./static.js";
 import { AllowList } from "./allow.js";
 import { Decisions, recommend } from "./coordinator.js";
+import { Advisor, AdviceError } from "./advice.js";
 import { projectContext } from "./project_routes.js";
 import { isProjectPath, projectRoute } from "./project_routes.js";
 import { MissionEngine } from "./missions.js";
@@ -40,6 +41,7 @@ export class DecentralizedGateway extends Gateway {
   private adminNet: AllowList;
   private selfBase = "";
   decisions: Decisions;
+  advisor?: Advisor;
   constructor(cfg: Config, public dcfg: DecentralizedConfig = defaultDConfig(), allowPrivate = false, private clock?: () => number) {
     super(cfg);
     this.adminNet = new AllowList(dcfg.adminAllow);
@@ -64,8 +66,10 @@ export class DecentralizedGateway extends Gateway {
     // The member calls this gateway's own API on loopback over plain HTTP, so it cannot run with TLS_CERT (fail closed, CWE-636).
     if (this.dcfg.federation && this.cfg.tlsCert) throw new Error("DGW_FEDERATION cannot be combined with GATEWAY_TLS_CERT: terminate TLS in front of a loopback listener");
     // Missions call this gateway on loopback over plain HTTP, so they cannot run with TLS_CERT (fail closed, CWE-636).
+    if (this.dcfg.adviceModel && this.cfg.tlsCert) throw new Error("DGW_ADVICE_MODEL cannot be combined with GATEWAY_TLS_CERT: terminate TLS in front of a loopback listener");
     if (this.missions && this.cfg.tlsCert) throw new Error("DGW_AUTO_IMPROVE cannot be combined with GATEWAY_TLS_CERT: terminate TLS in front of a loopback listener");
     const p = await super.listen(port, host);
+    if (this.dcfg.adviceModel) { this.selfBase = `http://${this.cfg.listen.startsWith("[") ? "[::1]" : "127.0.0.1"}:${p}`; this.advisor = new Advisor(this, this.dcfg.adviceModel, () => this.selfBase); }
     if (this.missions) { this.selfBase = `http://${this.cfg.listen.startsWith("[") ? "[::1]" : "127.0.0.1"}:${p}`; this.missions.start(); }
     this.advertiser?.start();
     this.peers?.start();
@@ -96,7 +100,7 @@ export class DecentralizedGateway extends Gateway {
       return;
     }
     if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview" || url.pathname === "/v1/admin/recommendations" || url.pathname === "/v1/admin/federation")) ||
-        (req.method === "POST" && (url.pathname === "/v1/admin/overview/refresh" || url.pathname === "/v1/admin/federation/leave" || /^\/v1\/admin\/recommendations\/rec-[0-9a-f]{12}\/(approve|dismiss)$/.test(url.pathname)))) {
+        (req.method === "POST" && (url.pathname === "/v1/admin/overview/refresh" || url.pathname === "/v1/admin/federation/leave" || url.pathname === "/v1/admin/recommendations/advice" || /^\/v1\/admin\/recommendations\/rec-[0-9a-f]{12}\/(approve|dismiss)$/.test(url.pathname)))) {
       return this.guarded(req, res, url, (c) => this.decentralizedRoute(c));
     }
     if (this.projects && req.method === "POST" && url.pathname === "/v1/chat/completions") return this.chatWithProject(req, res, url);
@@ -219,6 +223,13 @@ export class DecentralizedGateway extends Gateway {
       this.operatorGate(c);
       const current = recommend(this.registry, this.peers?.list() ?? []);
       if (c.req.method === "GET") { this.send(c.res, 200, { data: this.decisions.apply(current), note: "Recommendations are advice; nothing changes until you run the steps yourself." }); return; }
+      if (c.url.pathname === "/v1/admin/recommendations/advice") {
+        if (c.req.method !== "POST") throw new ApiError(405, "use POST", "method_not_allowed");
+        if (!this.advisor) throw new ApiError(404, "not found", "not_found");
+        try { this.send(c.res, 200, { ...(await this.advisor.explain(this.decisions.apply(current))), note: "Model-written advice. Nothing reads it; run the steps yourself if you agree." }); }
+        catch (e) { if (e instanceof AdviceError) throw new ApiError(e.status, e.message, e.code); throw e; }
+        return;
+      }
       const [, , , , id, action] = c.url.pathname.split("/");
       if (!this.decisions.decide(id, action === "approve" ? "approved" : "dismissed", current)) throw new ApiError(404, "recommendation not found", "not_found");
       this.send(c.res, 200, this.decisions.apply(current).find((r) => r.id === id));

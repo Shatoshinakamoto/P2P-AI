@@ -1,3 +1,12 @@
+## 2026-11-10 — Decentralized gateway: model-written advice (advice only)
+- **Type:** hardening (new optional model call with limits)
+- **CVE / CWE / advisory:** CWE-306, CWE-200, CWE-400, CWE-1427 (OWASP LLM01). No CVE.
+- **Severity:** not scored.
+- **Affected:** `decentralized/gateway/src/advice.ts`, `dgateway.ts`, `config.ts`
+- **What changed:** an operator-only route asks a model to explain the recommendations.
+- **Why it is secure now:** off unless configured; admin route; private nodes only so names stay on trusted nodes; recommendation text is passed as data and the answer is only displayed, so injected text cannot trigger an action; one call at a time, 60 s cache, size and time caps; no model error detail is echoed.
+- **Verification:** `npm test` in `decentralized/gateway` (48 pass), including a 401 without the key, 404 when off, 429 while busy, and no decision recorded.
+
 ## 2026-11-10 — Web app: artifact downloads through the user's own gateway key
 - **Type:** hardening (new read-only relay with its limits)
 - **CVE / CWE / advisory:** CWE-639, CWE-79, CWE-434, CWE-113, CWE-918, CWE-522. No CVE.

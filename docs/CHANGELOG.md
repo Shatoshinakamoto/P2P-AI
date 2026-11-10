@@ -1,3 +1,9 @@
+## 2026-11-10 - Decentralized gateway: optional model-written advice on coordinator recommendations
+
+### Added
+- `decentralized/gateway/src/advice.ts` and `POST /v1/admin/recommendations/advice` (`DGW_ADVICE_MODEL`, off by default): a model on the gateway's own private nodes explains and ranks the open recommendations. Advice only: it cannot approve, dismiss or run anything. Tests in `tests/advice.test.ts` (3); the gateway package now has 48.
+- All five nodes re-select the gateway while running in `discovery: auto` (Rust #185, C++ #188).
+
 ## 2026-11-10 - Web app: phone layout for the app shell
 
 ### Changed
