@@ -14,7 +14,7 @@ with open(om.CANDIDATES, encoding="utf-8") as f:
 
 
 def pick(ram, vram, disk, cloud=False):
-    gpus = [{"vendor": "x", "name": "x", "vram_gb": vram}] if vram else []
+    gpus = [{"vendor": "override", "name": "x", "vram_gb": vram}] if vram else []
     chosen, _ = om.plan(CAND["local"], ram, gpus, disk, cloud, CAND["cloud"], 4)
     return [m["tag"] for m in chosen]
 
@@ -26,6 +26,16 @@ class PlanTests(unittest.TestCase):
         small = pick(8, 0, 30)
         self.assertIn("qwen2.5:3b", small)
         self.assertNotIn("qwen2.5:7b", small)  # 8 GB RAM * 0.6 = 4.8 GB fast memory: 7b needs 6.1
+
+    def test_big_ram_cpu_is_capped(self):
+        self.assertNotIn("llama3.3:70b", pick(96, 0, 1000))
+        self.assertNotIn("qwen2.5-coder:32b", pick(96, 0, 1000))
+
+    def test_unusable_gpu_is_noted(self):
+        gpus = [{"vendor": "intel", "name": "iGPU", "vram_gb": 24.0}]
+        chosen, notes = om.plan(CAND["local"], 16, gpus, 500, False, [], 4)
+        self.assertTrue(any("cannot be used by Docker" in n for n in notes))
+        self.assertNotIn("qwen2.5:14b", [m["tag"] for m in chosen])
 
     def test_tiny_machine_still_gets_the_fast_model(self):
         self.assertEqual(pick(3, 0, 20)[:2], ["nomic-embed-text", "llama3.2:1b"])

@@ -1,3 +1,8 @@
+## 2026-11-10 - Model picker: Windows GPU detection and realistic CPU plans
+
+### Fixed
+- `scripts/ollama_models.py` found no GPU on Windows with AMD cards and planned 43 GB models for a 96 GB RAM CPU run. It now reads display adapters from the registry on Windows, leaves out GPUs the Docker Ollama cannot use (AMD on Windows/macOS, Intel) with a note, and caps the CPU plan at 16 GB of fast memory.
+
 ## 2026-11-10 - Model picker script and Ollama image with baked-in models
 
 ### Added
