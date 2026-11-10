@@ -31,6 +31,21 @@ if (-not ((Test-Path docker-compose.yml) -and (Test-Path deploy\generate_env.py)
 
 if (Test-Path deploy\.env) { Write-Host "setup: deploy\.env exists, keeping it" } else { python deploy\generate_env.py; if ($LASTEXITCODE) { Stop-Setup 3 "generate_env.py failed" } }
 
+# Release archive: RELEASE-IMAGES.env lists the signed images. Copy its P2P_*_IMAGE lines into deploy\.env so
+# Compose runs them and builds nothing; use the ingress one for gencert. SECURITY: only lines of the exact
+# form P2P_<NAME>_IMAGE=<name>@sha256:<64 hex> are taken (no other setting, no shell syntax: CWE-93, CWE-454);
+# a variable already in deploy\.env is never overwritten; the images are digest-pinned (SLSA, NIST SA-12).
+if (Test-Path RELEASE-IMAGES.env) {
+    $envText = Get-Content deploy\.env -Raw
+    foreach ($line in Get-Content RELEASE-IMAGES.env) {
+        if ($line -cmatch '\A(P2P_[A-Z_]{1,40}_IMAGE)=([a-z0-9][a-z0-9._/:-]{0,199}@sha256:[0-9a-f]{64})\z') {
+            if ($envText -notmatch "(?m)^$($Matches[1])=") { Add-Content -Path deploy\.env -Value $line }
+            if ($Matches[1] -eq "P2P_INGRESS_IMAGE" -and -not $Image) { $Image = $Matches[2] }
+        }
+    }
+    Write-Host "setup: using the signed images listed in RELEASE-IMAGES.env (start with --no-build)"
+}
+
 if (Test-Path .local-tls) { Stop-Setup 2 ".local-tls exists; remove it to create a new certificate" }
 if (-not $Image) {
     $Image = "p2p-ai/ingress:dev"
@@ -50,7 +65,7 @@ Write-Host @"
 
 Done. Start everything (HTTPS on this machine):
   docker compose --env-file deploy\.env -f docker-compose.yml -f deploy\everything\compose.tls.yml --profile p2p-node up -d --build
-  (a release archive: add --no-build and the P2P_*_IMAGE lines from RELEASE-IMAGES.env to deploy\.env)
+  (a release archive: setup copied the signed image lines into deploy\.env; add --no-build instead of --build)
 Then open https://localhost:3000 (web app) or call https://localhost:8080 (API).
 
 Browsers warn until they trust the local CA. To trust it (current user only):

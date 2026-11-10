@@ -1,3 +1,13 @@
+## 2026-11-10 - Setup scripts use the release image list and pass the sandbox image digest
+
+### Added
+- `deploy/everything/setup.sh` and `setup.ps1`: when `RELEASE-IMAGES.env` is next to `docker-compose.yml` (a release archive), its `P2P_*_IMAGE` lines are copied into `deploy/.env` (only the exact form `P2P_<NAME>_IMAGE=<name>@sha256:<64 hex>`; a value already in `deploy/.env` is kept) and the ingress image is used for the certificate step, so nothing is built and no manual copy is needed.
+- `deploy/peer-node/setup.sh` and `setup.ps1`: a `--sandbox-image` pinned by digest also writes `P2P_SANDBOX_IMAGE_DIGEST`.
+- `scripts/test_setup_images.py` (4 tests, stub docker/python, 3 mutations caught).
+
+### Known gaps
+- `setup.ps1` was not run (no PowerShell in the cloud container); it is for the PC batch. The peer-node setup does not read `RELEASE-IMAGES.env` yet (its images are passed with `--image`).
+
 ## 2026-11-10 - Web app: phone layout for the app shell
 
 ### Changed
