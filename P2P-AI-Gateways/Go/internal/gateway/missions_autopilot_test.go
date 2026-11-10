@@ -335,3 +335,28 @@ func (x *apEnv) start2(t *testing.T) string {
 }
 
 var _ = context.Background
+
+func TestAutopilotReadsParsedTests(t *testing.T) {
+	st := Map{"tests": Map{"framework": "pytest", "parsed": true, "passed": 2, "failed": 2, "skipped": 0, "total": 4,
+		"failures": []Map{{"name": "test_a\x1b[31m"}, {"name": "test_b"}}}}
+	ts := readTests(st)
+	if ts == nil || ts.Failed != 2 || ts.Total != 4 || len(ts.Failures) != 2 || strings.ContainsRune(ts.Failures[0], 0x1b) {
+		t.Fatalf("readTests = %+v", ts)
+	}
+	// Hostile numbers are clamped; an output the gateway did not understand gives no summary.
+	if h := readTests(Map{"tests": Map{"parsed": true, "passed": -5.0, "failed": 1e12}}); h.Passed != 0 || h.Failed != 1_000_000 {
+		t.Fatalf("clamp: %+v", h)
+	}
+	if readTests(Map{"tests": Map{"parsed": false}}) != nil || readTests(Map{}) != nil {
+		t.Fatal("an unparsed run must give no summary")
+	}
+	// Fewer failing tests is progress: the stall signature changes although the exit code is the same.
+	before := []checkResult{{ID: "unit", ExitCode: 1, Tests: &testSummary{Failed: 2, Failures: []string{"test_a", "test_b"}}}}
+	after := []checkResult{{ID: "unit", ExitCode: 1, Tests: &testSummary{Failed: 1, Failures: []string{"test_b"}}}}
+	if failSignature(before) == failSignature(after) || failSignature(before) != failSignature(before) {
+		t.Fatal("progress must change the signature")
+	}
+	if txt := failureText(before); !strings.Contains(txt, "2 failed") || !strings.Contains(txt, "test_a, test_b") {
+		t.Fatalf("failure text: %q", txt)
+	}
+}
