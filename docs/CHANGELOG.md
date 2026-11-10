@@ -1,3 +1,8 @@
+## 2026-11-10 - Audit trail and usage history in the Python, Rust and TypeScript gateways
+
+### Added
+- `GET /v1/admin/audit` and `GET /v1/admin/usage/history` with the Go gateway's JSON, and an Activity tab in the shared admin page. In memory only. Tests in all three.
+
 ## 2026-11-10 - Federation member events in the admin audit trail
 
 ### Added

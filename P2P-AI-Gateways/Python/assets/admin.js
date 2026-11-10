@@ -2,8 +2,8 @@
  * Admin GUI of the Python, Rust and TypeScript reference gateways (served as /admin/app.js). Byte-identical in the
  * three; the Go gateway has its own, larger page.
  *
- * Talks only to routes all four gateways serve: /v1/status, /v1/admin/{usage,keys,rebalance,nodes/{id}/trust,
- * models/catalog}.
+ * Talks only to routes all four gateways serve: /v1/status, /v1/admin/{usage,usage/history,audit,keys,rebalance,
+ * nodes/{id}/trust,models/catalog}.
  *
  * Security controls:
  *  - The admin key lives in a closure variable only (no cookies, localStorage or sessionStorage), is sent only as an
@@ -155,6 +155,29 @@
     } catch (e) { $("newkey").textContent = e.message; }
   };
 
+  // ---- activity (usage chart and audit trail) -----------------------------------------------
+  const when = (unix) => (unix ? new Date(unix * 1000).toISOString() : "");
+  async function loadActivity() {
+    const h = await api("GET", "/v1/admin/usage/history");
+    const rows = h.buckets, max = Math.max(1, ...rows.map((b) => b.tokens)), total = rows.reduce((a, b) => a + b.tokens, 0);
+    $("usagesummary").textContent = total + " tokens and " + rows.reduce((a, b) => a + b.requests, 0) + " requests in " + rows.length + " h (peak hour " + max + " tokens)";
+    const W = 900, H = 160, bw = W / rows.length, root = svg("svg", { viewBox: "0 0 " + W + " " + (H + 20), role: "img", "aria-label": "Tokens per hour" });
+    rows.forEach((b, i) => {
+      const bh = Math.round((H - 4) * b.tokens / max);
+      const r = svg("rect", { x: i * bw + 0.5, y: H - bh, width: Math.max(1, bw - 1), height: Math.max(b.tokens > 0 ? 1 : 0, bh), class: "chartbar" });
+      r.appendChild(svg("title", {}, when(b.start) + " · " + b.tokens + " tokens · " + b.requests + " requests"));
+      root.appendChild(r);
+    });
+    root.appendChild(svg("line", { x1: 0, y1: H, x2: W, y2: H, class: "link" }));
+    root.appendChild(svg("text", { x: 2, y: H + 15 }, when(rows[0].start).slice(0, 13) + "Z"));
+    root.appendChild(svg("text", { x: W - 2, y: H + 15, "text-anchor": "end" }, "now"));
+    const box = $("usagechart"); box.textContent = ""; box.appendChild(root);
+    fill("topkeys", ["Key", "Tokens"], h.top_keys.map((k) => [k.key_id, k.tokens]));
+    const a = await api("GET", "/v1/admin/audit");
+    fill("audit", ["When", "Kind", "Method", "Path", "Key", "Address", "Status"],
+      a.events.map((e) => [when(e.at), el("span", e.kind, e.kind === "denied" ? "bad" : "warn"), e.method, e.path, e.key_id, e.ip, e.status]));
+  }
+
   // ---- model catalog ------------------------------------------------------------------------
   async function loadCatalog() {
     const c = await api("GET", "/v1/admin/models/catalog");
@@ -163,7 +186,7 @@
   }
 
   // ---- refresh loop -------------------------------------------------------------------------
-  const loaders = { overview: loadOverview, map: loadMap, trust: loadTrust, keys: loadKeys, catalog: loadCatalog };
+  const loaders = { overview: loadOverview, map: loadMap, trust: loadTrust, keys: loadKeys, activity: loadActivity, catalog: loadCatalog };
   let busy = false, again = false;
   async function refresh() {
     if (!adminKey) return;
@@ -183,6 +206,6 @@
   };
   $("key").addEventListener("keydown", (e) => { if (e.key === "Enter") $("connect").click(); });
   $("disconnect").onclick = () => disconnect();
-  setInterval(() => { if (tab === "overview" || tab === "map") refresh(); }, 5000);
+  setInterval(() => { if (tab === "overview" || tab === "map" || tab === "activity") refresh(); }, 5000);
   showTab();
 })();

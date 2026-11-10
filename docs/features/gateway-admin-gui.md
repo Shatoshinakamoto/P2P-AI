@@ -138,7 +138,7 @@ The Data tab is a front for the existing operator data routes; it adds no server
 
 ## 10. Python, Rust and TypeScript gateways (2026-11-10)
 
-These three serve the same page from byte-identical `admin.html`, `admin.js` and `admin.css` (a Python test keeps the copies equal). It has five tabs, built only on routes all four gateways serve: Overview (tiers, nodes with trust, usage, limits, rebalance), Cluster map, Nodes and trust (`POST /v1/admin/nodes/{id}/trust`), API keys, and Model catalog (`GET /v1/admin/models/catalog`). Federation, discovery, scheduler, jobs, approvals, data and the config wizard exist only in the Go gateway, because the routes behind them exist only there.
+These three serve the same page from byte-identical `admin.html`, `admin.js` and `admin.css` (a Python test keeps the copies equal). It has six tabs, built only on routes all four gateways serve (the Activity routes were added to all of them, section 14): Overview (tiers, nodes with trust, usage, limits, rebalance), Cluster map, Nodes and trust (`POST /v1/admin/nodes/{id}/trust`), API keys, Activity (usage chart, busiest keys, audit trail), and Model catalog (`GET /v1/admin/models/catalog`). Federation, discovery, scheduler, jobs, approvals, data and the config wizard exist only in the Go gateway, because the routes behind them exist only there.
 
 **Security change:** the old page used an inline `<style>`, which its own CSP (`default-src 'self'`) blocked, and kept the key in `sessionStorage`. The page now has the Go gateway's strict headers (`default-src 'none'`, no inline code, no framing, `no-store`), a separate `/admin/app.css`, and the key in page memory only (cleared on Disconnect, 401 and 15 minutes idle). Tests: Python `test_auth_and_health`, `test_admin_assets_match_the_other_gateways`; TypeScript `gateway.test.ts` (admin page); Rust `e2e.rs`.
 
@@ -160,3 +160,7 @@ These three serve the same page from byte-identical `admin.html`, `admin.js` and
 ## 13. Federation events in the admin trail (2026-11-10)
 
 On a hub, the trail also records member-initiated events (`member_joined`, `member_left`, `capacity_refused`) with kind `federation` and the member id in `subject`, in a third bounded ring of 200 so they cannot evict admin changes. A hub administrator's own actions (approve, revoke, tokens, leave) were already recorded as admin changes by path. Federated requests are not recorded in the trail (too frequent); they stay in the hub log. Test: `TestFederationHubRevoke`.
+
+## 14. Activity routes in Python, Rust and TypeScript (2026-11-10)
+
+`GET /v1/admin/audit` and `GET /v1/admin/usage/history` now exist in all four gateways with the same JSON (`admin_observe.py`, `admin_observe.ts`, `admin_observe.rs`, `admin_observe.go`), and the shared page has the same Activity tab. The three newer implementations keep the trail and the history in memory only: no persistence, no federation events, no source allow-list, and no `GATEWAY_ADMIN_HISTORY_FILE` (Go only). Recording, bounds and rules are the same: every non-GET admin request and every 401/403 on an admin path, 500 changes and 200 refusals, 168 hourly buckets, no bodies or secrets. Tests: Python `test_admin_audit_and_usage_history`, TypeScript "admin audit trail and usage history", Rust `admin_audit_and_usage_history`.

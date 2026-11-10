@@ -1617,3 +1617,26 @@ fn trust_min_trust_persists_and_old_keys_get_default() {
     assert!(levels.iter().all(|l| l == "private"), "{levels:?}");
     let _ = std::fs::remove_dir_all(dir);
 }
+
+// Same behaviour as the Go gateway (TestAdminAuditAndUsageHistory): changes and refusals are recorded without
+// bodies or secrets, usage lands in the hourly history, and non-admins cannot read either.
+#[tokio::test]
+async fn admin_audit_and_usage_history() {
+    let gw = start_gw(base_cfg()).await;
+    let user = gw.user_key(None).await;
+    assert_eq!(gw.req("POST", "/v1/admin/rebalance", Some(ADMIN), Some(json!({}))).await.status(), 200);
+    assert_eq!(gw.req("GET", "/v1/admin/keys", Some("wrong-key-0123456789"), None).await.status(), 401);
+    assert_eq!(gw.req("GET", "/v1/admin/keys", Some(&user), None).await.status(), 403);
+    let a = gw.req("GET", "/v1/admin/audit", Some(ADMIN), None).await;
+    assert_eq!(a.status(), 200);
+    let text = a.text().await.unwrap();
+    let v: Value = serde_json::from_str(&text).unwrap();
+    let kinds: Vec<&str> = v["events"].as_array().unwrap().iter().map(|e| e["kind"].as_str().unwrap()).collect();
+    assert_eq!(kinds.iter().filter(|k| **k == "denied").count(), 2, "{text}");
+    assert!(kinds.iter().filter(|k| **k == "change").count() >= 2, "{text}");
+    assert!(!text.contains(ADMIN) && !text.contains(&user), "trail holds a key secret");
+    let h: Value = gw.req("GET", "/v1/admin/usage/history?hours=24", Some(ADMIN), None).await.json().await.unwrap();
+    assert_eq!(h["buckets"].as_array().unwrap().len(), 24);
+    assert_eq!(gw.req("GET", "/v1/admin/usage/history?hours=0", Some(ADMIN), None).await.status(), 400);
+    assert_eq!(gw.req("GET", "/v1/admin/audit", Some(&user), None).await.status(), 403);
+}

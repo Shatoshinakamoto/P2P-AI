@@ -579,3 +579,23 @@ test("trust: min_trust persists; keys saved before trust levels get the default"
     assert.equal(b.keys.get("admin-root")!.minTrust, "private");
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test("admin audit trail and usage history", async () => {
+  const e = await setup();
+  try {
+    await call(e, "POST", "/v1/admin/rebalance", ADMIN, {});
+    const user = await userKey(e);
+    assert.equal((await call(e, "GET", "/v1/admin/keys", "wrong-key-0123456789")).status, 401);
+    assert.equal((await call(e, "GET", "/v1/admin/keys", user)).status, 403);
+    const a = await call(e, "GET", "/v1/admin/audit", ADMIN);
+    assert.equal(a.status, 200);
+    const kinds = a.json.events.map((x: any) => x.kind);
+    assert.equal(kinds.filter((k: string) => k === "denied").length, 2);
+    assert.ok(kinds.filter((k: string) => k === "change").length >= 2);
+    assert.ok(!a.text.includes(ADMIN) && !a.text.includes(user), "trail holds a key secret");
+    const h = await call(e, "GET", "/v1/admin/usage/history?hours=24", ADMIN);
+    assert.equal(h.status, 200); assert.equal(h.json.buckets.length, 24);
+    assert.equal((await call(e, "GET", "/v1/admin/usage/history?hours=0", ADMIN)).status, 400);
+    assert.equal((await call(e, "GET", "/v1/admin/audit", user)).status, 403);
+  } finally { await done(e); }
+});

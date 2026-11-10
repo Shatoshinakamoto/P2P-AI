@@ -124,6 +124,8 @@ pub struct Gateway {
     ip_limit: RateLimiter,
     key_limit: RateLimiter,
     fails: AuthFailTracker,
+    /// Admin changes and refusals (admin_observe.rs).
+    audit: crate::admin_observe::AuditLog,
     sign_key: Vec<u8>,
     state: Mutex<State_>,
     avg_stage_s: Mutex<f64>,
@@ -206,6 +208,7 @@ impl Gateway {
                 50_000,
             ),
             fails: AuthFailTracker::new(cfg.auth_fail_limit, 60.0, 60.0, clock),
+            audit: Default::default(),
             sign_key,
             state: Mutex::new(State_::default()),
             avg_stage_s: Mutex::new(2.0),
@@ -669,10 +672,18 @@ async fn handle_inner(g: &Arc<Gateway>, req: Request) -> Response {
             &err_retry(429, "rate limit exceeded", "rate_limit_exceeded", ra),
         );
     }
-    match route(g, req, &ip).await {
+    let method = req.method().as_str().to_string();
+    let headers = req.headers().clone();
+    let resp = match route(g, req, &ip).await {
         Ok(r) => r,
         Err(e) => error_response(g, &path, &e),
+    };
+    // Audit trail of admin changes and refusals (admin_observe.rs): the key id, never the key (CWE-532).
+    if crate::admin_observe::is_admin_path(&path) {
+        let key_id = g.keys.authenticate(&bearer(&headers)).map(|k| k.id).unwrap_or_default();
+        g.audit.record(&method, &path, &ip, &key_id, resp.status().as_u16());
     }
+    resp
 }
 
 fn str_list(v: &Value, max: usize) -> Option<Vec<String>> {
@@ -698,6 +709,7 @@ fn num(b: &Value, k: &str, d: f64) -> (f64, bool) {
 async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, ApiErr> {
     let method = req.method().as_str().to_string();
     let path = req.uri().path().to_string();
+    let query = req.uri().query().unwrap_or("").to_string();
     let headers = req.headers().clone();
     let arrived = req
         .extensions()
@@ -806,6 +818,21 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
         ("GET", "/v1/admin/keys") => {
             g.auth(ip, &headers, true)?;
             return ok(json!({"keys": g.keys.list()}));
+        }
+        ("GET", "/v1/admin/audit") => {
+            g.auth(ip, &headers, true)?;
+            return ok(g.audit.view(300));
+        }
+        ("GET", "/v1/admin/usage/history") => {
+            g.auth(ip, &headers, true)?;
+            let mut hours = crate::admin_observe::USAGE_HOURS;
+            if let Some(raw) = query.split('&').find_map(|kv| kv.strip_prefix("hours=")) {
+                match raw.parse::<i64>() {
+                    Ok(h) if raw.len() <= 3 && (1..=crate::admin_observe::USAGE_HOURS).contains(&h) => hours = h,
+                    _ => return Err(err(400, "hours must be 1..168", "invalid_request")),
+                }
+            }
+            return ok(g.keys.hist.view(hours));
         }
         ("GET", "/v1/admin/usage") => {
             g.auth(ip, &headers, true)?;

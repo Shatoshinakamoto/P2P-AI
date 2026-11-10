@@ -4,6 +4,7 @@
 // no tool execution anywhere (CWE-78/94), trust-level routing (docs/public-network.md section 2), and the optional
 // model catalog (model_catalog.ts: unlisted models 404, catalog models only from nodes proving the pinned digest,
 // CWE-494/CWE-345). See ../../SPEC.md.
+import { AuditLog, UsageHistory, USAGE_HOURS } from "./admin_observe.js";
 import http from "node:http";
 import https from "node:https";
 import { readFileSync } from "node:fs";
@@ -146,9 +147,11 @@ const nowIso = (): string => new Date().toISOString();
 const msgText = (msgs: Json[]): string => msgs.map((m) => m.content ?? "").join(" ");
 
 /** t0: arrival time (performance.now()), for the latency metrics (time to first token, dispatch wait). */
-export interface Ctx { ip: string; req: http.IncomingMessage; res: http.ServerResponse; url: URL; t0?: number; }
+export interface Ctx { ip: string; req: http.IncomingMessage; res: http.ServerResponse; url: URL; t0?: number; keyId?: string; }
 
 export class Gateway {
+  audit = new AuditLog(); // admin changes and refusals (admin_observe.ts)
+  usageHist = new UsageHistory();
   keys: KeyStore; registry: Registry; ipLimit: RateLimiter; keyLimit: RateLimiter; fails: AuthFailTracker;
   signingKey: Buffer; jobs = new Map<string, Job>(); keyInflight = new Map<string, number>(); globalInflight = 0;
   avgStageS = 2; started = Date.now(); server?: http.Server; timer?: NodeJS.Timeout; metrics = new Metrics();
@@ -165,6 +168,7 @@ export class Gateway {
     // caller's Config is not changed.
     if (catalog) this.cfg = cfg = { ...cfg, modelCatalog: catalog, modelVramGb: { ...catalog.sizes(), ...cfg.modelVramGb } };
     this.keys = new KeyStore(cfg.adminKey, cfg.defaultMonthlyTokens, cfg.stateFile, cfg.defaultMinTrust);
+    this.keys.hist = this.usageHist;
     this.registry = new Registry(cfg.clusters, cfg.heartbeatTimeoutSec);
     this.registry.modelCatalog = catalog;
     this.ipLimit = new RateLimiter(cfg.ipRateRps, cfg.ipRateBurst);
@@ -287,6 +291,7 @@ export class Gateway {
     // route() returns only after a streamed response has ended, so the duration covers the whole response.
     // SECURITY: the route label is a fixed class, never the raw path (CWE-400).
     this.metrics.observeRequest(classifyRoute(c.url.pathname), res.statusCode, (performance.now() - t0) / 1000);
+    this.audit.record(req.method ?? "", c.url.pathname, ip, c.keyId ?? "", res.statusCode);
   }
 
   /** Count a failed authentication: feeds the per-IP lockout (CWE-307) and the auth-failure metric. */
@@ -318,6 +323,7 @@ export class Gateway {
     const key = this.keys.authenticate(this.bearer(c.req));
     if (!key) { this.authFailed(c); throw new ApiError(401, "invalid or missing API key", "unauthenticated"); }
     this.fails.success(c.ip);
+    c.keyId = key.id; // the id, never the key, for the audit trail (CWE-532)
     if (admin && key.role !== "admin") throw new ApiError(403, "admin key required", "forbidden");
     return key;
   }
@@ -393,6 +399,14 @@ export class Gateway {
       this.auth(c, true);
       if (!this.keys.delete(mm[1])) throw new ApiError(404, "key not found", "not_found");
       return ok({ deleted: true });
+    }
+    if (m === "GET" && p === "/v1/admin/audit") { this.auth(c, true); return ok({ events: this.audit.view(300), replica_only: true }); }
+    if (m === "GET" && p === "/v1/admin/usage/history") {
+      this.auth(c, true);
+      const raw = c.url.searchParams.get("hours");
+      let hours = USAGE_HOURS;
+      if (raw !== null) { if (!/^\d{1,3}$/.test(raw) || +raw < 1 || +raw > USAGE_HOURS) throw new ApiError(400, "hours must be 1..168", "invalid_request"); hours = +raw; }
+      return ok(this.usageHist.view(hours));
     }
     if (m === "GET" && p === "/v1/admin/usage") { this.auth(c, true); return ok({ usage: [...this.keys.keys.keys()].map((k) => this.keys.report(k)) }); }
     if (m === "GET" && p === "/v1/usage") return ok(this.keys.report(this.auth(c).id));
