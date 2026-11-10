@@ -220,7 +220,7 @@ func (s *Store) GetMeta(pid, sha string) (*FileMeta, error) {
 	}
 	var m FileMeta
 	if json.Unmarshal(b, &m) != nil || m.Version != formatVersion || m.SHA256 != sha || m.Bytes < 0 ||
-		len(m.Chunks) > MaxChunksPerFile || len(m.Defs) > MaxDefsPerFile {
+		len(m.Chunks) > MaxChunksPerFile || len(m.Defs) > MaxDefsPerFile+MaxImportsPerFile {
 		return nil, ErrCorrupt
 	}
 	for i, c := range m.Chunks {

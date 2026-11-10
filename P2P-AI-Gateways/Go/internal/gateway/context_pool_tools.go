@@ -38,7 +38,7 @@ import (
 	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool"
 )
 
-const contextPoolToolkitVersion = "0.3.0"
+const contextPoolToolkitVersion = "0.4.0"
 
 func init() {
 	pathArg := func(desc string) Map { return Map{"type": "string", "description": desc} }
@@ -80,6 +80,14 @@ func init() {
 				"path_prefix": pathArg("Only files below this folder (or this file)."),
 				"max_results": Map{"type": "integer", "minimum": 1, "maximum": poolMaxSymbols, "description": "Most results (default 20)."},
 			}}},
+		{Name: "context_imports",
+			Desc: "List what one indexed file imports (modules, packages, headers), with line numbers. To find who imports a " +
+				"module, use context_symbols with kind import and the module name. Imports come from line patterns " +
+				"(single-line forms only), so they are a guide, not a parser.",
+			PathArgs: []string{"path"}, RootOK: map[string]bool{"path": false},
+			Params: Map{"type": "object", "additionalProperties": false, "required": []string{"path"}, "properties": Map{
+				"path": pathArg("The file (workspace path)."),
+			}}},
 		{Name: "context_chunk",
 			Desc: "Read the exact text of one chunk by its id from context_search (\"<sha256>:<n>\"). Fails with code changed " +
 				"when the file was edited since the index was built.",
@@ -95,6 +103,7 @@ func init() {
 		"context_chunk":   poolToolChunk,
 		"context_summary": poolToolSummary,
 		"context_symbols": poolToolSymbols,
+		"context_imports": poolToolImports,
 	})
 	toolkitGates["context-pool"] = (*Gateway).contextPoolOn
 }
@@ -156,11 +165,60 @@ func poolToolOutline(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 		if err != nil {
 			return nil
 		}
-		return m.Defs
+		return withoutImports(m.Defs)
 	})
 	if !found {
 		return poolToolErr("not_found", "no indexed file or folder at this path")
 	}
+	return out, false, nil
+}
+
+// withoutImports drops import entries: the outline lists definitions (context_imports lists those).
+func withoutImports(defs []contextpool.Def) []contextpool.Def {
+	out := make([]contextpool.Def, 0, len(defs))
+	for _, d := range defs {
+		if d.Kind != "import" {
+			out = append(out, d)
+		}
+	}
+	return out
+}
+
+// poolToolImports lists the imports of one indexed file.
+//
+// SECURITY: read-only; the path is checked like every pool path (PathArgs), names are cleaned
+// with poolClean and the result is marked untrusted (OWASP LLM01).
+func poolToolImports(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
+	if g.pool == nil {
+		return nil, false, errPoolOff()
+	}
+	path, isStr := c.args["path"].(string)
+	if !isStr || path == "" {
+		return poolToolErr("invalid_argument", "path must be the path of a file")
+	}
+	cached, e := g.pool.index(c.pr.ID)
+	if e != nil {
+		return poolFail(e)
+	}
+	if fs, isFile := cached.ixf.Files[path]; !isFile || fs.State != contextpool.StateIndexed {
+		return poolToolErr("not_found", "no indexed file at this path")
+	}
+	out, _ := poolOutline(cached, c.pr, path, 1, func(sha string) []contextpool.Def {
+		m, err := g.pool.st.GetMeta(c.pr.ID, sha)
+		if err != nil {
+			return nil
+		}
+		var imps []contextpool.Def
+		for _, d := range m.Defs {
+			if d.Kind == "import" {
+				imps = append(imps, d)
+			}
+		}
+		return imps
+	})
+	out["object"] = "context.imports"
+	out["imports"] = out["definitions"]
+	delete(out, "definitions")
 	return out, false, nil
 }
 
