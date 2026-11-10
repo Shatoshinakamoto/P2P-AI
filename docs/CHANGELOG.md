@@ -1,3 +1,8 @@
+## 2026-11-10 - Decentralized gateway: federation test skips when openssl is missing
+
+### Fixed
+- `decentralized/gateway/tests/federation.test.ts`: the member-joins-a-hub test makes a throw-away certificate with `openssl`. On a PC without it the test failed after opening servers, and the whole test run then never exited. It is now skipped with the reason "openssl is not installed". On the Windows PC the other 50 tests and `scripts/interop-python-node.mjs` (real Python node, stub Ollama) pass; the run was `batch/run-ts-attach.cmd`, `run-ts-attach-files.cmd`, `run-ts-interop.cmd`.
+
 ## 2026-11-10 - Host Ollama (AMD GPU on Windows) behind the ollama-guard proxy
 
 ### Added
