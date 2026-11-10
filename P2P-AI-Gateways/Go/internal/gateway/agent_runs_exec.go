@@ -41,6 +41,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log"
+	"strings"
 	"time"
 	"unicode/utf8"
 )
@@ -161,6 +162,10 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 		allowed[t.Name] = t
 	}
 	calls := 0
+	// Slice T5: executed counts calls that reached a tool (cache hits do not), against the
+	// run's soft max_tool_calls budget; cache holds results of repeated read-only calls.
+	executed := 0
+	cache := map[string]string{}
 	for step := 1; ; step++ {
 		if ctx.Err() != nil { // cancelled, past the deadline or stopping before this step
 			g.agentStop(ctx, id, "")
@@ -208,7 +213,7 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 		for i, c := range parsed {
 			calls++
 			g.agents.emit(id, "", "", nil, func(r *agentRun) { r.ToolCalls = calls })
-			content, stop := g.agentToolCall(ctx, run, step, i+1, c, allowed)
+			content, stop := g.agentBudgetedCall(ctx, run, step, i+1, c, allowed, cache, &executed)
 			if ctx.Err() != nil {
 				g.agentStop(ctx, id, "")
 				return
@@ -224,6 +229,48 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			return
 		}
 	}
+}
+
+// agentBudgetedCall wraps agentToolCall with the run's tool-result cache and soft budget (T5).
+//
+// SECURITY: only read-only tools of the host and gateway kinds are cached, and any call to a
+// tool that can change files or run code empties the cache first, so a cached answer is never
+// older than the last change the run made (CWE-367). The cache lives only in the run's executor
+// (no sharing across runs or keys), holds at most agentMaxCallsPerRun entries (CWE-770), and
+// stores no error results. Past max_tool_calls a call is answered with a fixed error and never
+// reaches a node, so the model can finish with what it has (LLM10, CWE-400).
+func (g *Gateway) agentBudgetedCall(ctx context.Context, run *agentRun, step, n int, c agentCall,
+	allowed map[string]workspaceTool, cache map[string]string, executed *int) (string, *apiErr) {
+	t, ok := allowed[c.name]
+	if !ok || c.args == nil {
+		return g.agentToolCall(ctx, run, step, n, c, allowed) // the policy checks there refuse it
+	}
+	mutating := t.Write || t.Exec || t.Kind == toolKindSandbox || toolNeedsApproval(t)
+	key := ""
+	if !mutating {
+		if b, err := json.Marshal(Map{"t": c.name, "a": c.args}); err == nil { // map keys marshal sorted
+			key = string(b)
+			if hit, found := cache[key]; found {
+				g.agents.emit(run.ID, "tool.proposed", "", Map{"step": step, "call": n, "tool": c.name, "cached": true}, nil)
+				g.agents.emit(run.ID, "tool.completed", "", Map{"step": step, "call": n, "tool": c.name, "cached": true, "bytes": len(hit)}, nil)
+				return hit, nil
+			}
+		}
+	}
+	if run.MaxToolCalls > 0 && *executed >= run.MaxToolCalls {
+		g.agents.emit(run.ID, "tool.proposed", "", Map{"step": step, "call": n, "tool": c.name}, nil)
+		g.agents.emit(run.ID, "tool.failed", "", Map{"step": step, "call": n, "tool": c.name, "code": "tool_budget_exhausted"}, nil)
+		return agentToolError(c.name, "tool_budget_exhausted", "this run's tool budget is used up; answer with what you have"), nil
+	}
+	if mutating {
+		clear(cache)
+	}
+	*executed++
+	content, stop := g.agentToolCall(ctx, run, step, n, c, allowed)
+	if stop == nil && key != "" && ctx.Err() == nil && !strings.Contains(content, `"is_error":true`) && len(cache) < agentMaxCallsPerRun {
+		cache[key] = content
+	}
+	return content, stop
 }
 
 // agentStop ends a run that stopped early: the cancellation cause decides the state;
