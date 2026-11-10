@@ -148,6 +148,32 @@ func (ix *Index) AddDefs(path, sha string, defs []Def) {
 	}
 }
 
+// ByKind lists the entries of one kind (for example "todo") below a path prefix, by path and
+// line, at most max.
+func (ix *Index) ByKind(kind, prefix string, max int) []Symbol {
+	var out []Symbol
+	for _, f := range ix.defs {
+		if prefix != "" && !MatchPrefix(f.Path, prefix) {
+			continue
+		}
+		for _, d := range f.Defs {
+			if d.Kind == kind {
+				out = append(out, Symbol{f.Path, f.SHA, d.Kind, d.Name, d.Line})
+			}
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Path != out[j].Path {
+			return out[i].Path < out[j].Path
+		}
+		return out[i].Line < out[j].Line
+	})
+	if len(out) > max {
+		out = out[:max]
+	}
+	return out
+}
+
 // Symbol is one definition found by Symbols.
 type Symbol struct {
 	Path, SHA, Kind, Name string

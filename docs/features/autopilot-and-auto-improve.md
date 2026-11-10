@@ -221,7 +221,7 @@ Not claimed: this design does not make a deployment compliant with any framework
 - Tests: `missions_test.go` (access, toggles, caps, kill switch, revoked key, lost role, restart, parser). Cloud `go vet` and `go test ./... -race` pass.
 - Web app (slice X5, `P2P-AI-Web/TypeScript`): page **Experimental** (`/app/experimental`) with the project picker, Auto Improve toggle and resource scope (owner only), start form, mission cards (state, cycle, tokens, Pause/Resume/Stop), a polled status log, stats cards, and proposals with Accept/Snooze/Dismiss. It talks to the gateway only through `/api/experimental/*`, an allow-listed proxy (`src/lib/experimental.ts`) that signs with the signed-in user's own gateway key and refuses to run without `GATEWAY_PER_USER_KEYS`. The admin kill switch is not reachable from the web app (use the gateway admin key). Tests: `tests/unit/experimental.test.ts`.
 - Decentralized public app (slice X6): `decentralized/gateway` has the same API (`missions.ts`, `mission_routes.ts`, `DGW_AUTO_IMPROVE`, `DGW_MISSION_*`; see [decentralized-gateway.md](decentralized-gateway.md)) and `decentralized/web` has an **Experimental** tab with the same controls as the Next.js page. Autopilot is not offered there.
-- Not yet: the pool summary in the prompt, Prometheus counters.
+- Metrics: `/metrics` exposes mission and proposal gauges and counters (see gateway-metrics.md). Not yet: the pool summary in the Auto Improve prompt.
 
 ## 3b. What slice X4 ships (built): Autopilot in the Go gateway
 

@@ -1,3 +1,11 @@
+## 2026-11-10 - Task markers in the context pool: context_tasks (context-pool 0.5.0, ADR-019 T7)
+
+### Added
+- New read-only tool `context_tasks`: lists TODO, FIXME, HACK and XXX markers found in comments of indexed files (path, line, text up to 120 bytes), optionally below a folder, at most 50 per file. This is the read-only task view chosen over a writable board (gateway tools stay read-only). Tests: `TestContextTasks`, `TestFindDefsImports`.
+
+### Changed
+- `context_outline` hides import and marker entries; `context_symbols` cleans names.
+
 ## 2026-11-10 - Run inputs from a project's files (platform roadmap phase 3 follow-up)
 
 ### Added
@@ -48,6 +56,11 @@
 ### Changed
 - `TestDiscoveryPublishesAndHandlesHostileDirectories` looked for a bare `n1` in the signed advertisement, which a base64 signature contains in about 1 run in 60; it now looks for the quoted name.
 - Agent-run tool calls now carry the run's key (`toolCall.key`), which the sandbox runner needs to check `GATEWAY_EXEC`. The planned `test-runner` manifest is dropped: its job is done inside `run_tests`.
+
+## 2026-11-10 - Prometheus metrics for missions
+
+### Added
+- `/metrics` (Go gateway): missions by kind and state, cycles, tokens, tool calls, proposals by state and the kill-switch flag, plus a `missions` route class. Fixed label sets only, no ids. See [features/gateway-metrics.md](features/gateway-metrics.md).
 
 ## 2026-11-10 - Accepted Auto Improve ideas steer Autopilot
 

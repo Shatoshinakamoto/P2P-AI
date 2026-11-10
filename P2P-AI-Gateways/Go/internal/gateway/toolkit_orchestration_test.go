@@ -143,3 +143,36 @@ func TestContextImports(t *testing.T) {
 		}
 	}
 }
+
+// context_tasks lists TODO-style markers; the outline does not show them.
+func TestContextTasks(t *testing.T) {
+	ae := agentEnv(t, func(c *Config) { poolOn(c) })
+	newToolNode(t, ae, toolCaps(false))
+	owner, viewer, pid := copiedProject(t, ae)
+	src := "package pkg\n\n// TODO: rotate the signing key\nfunc A() {}\n\nvar s = \"TODO not a comment\"\n\n/* FIXME(bob) handle EOF */\nfunc B() {}\n"
+	mustStatus(t, commitTo(ae.env, owner, pid, 1,
+		Map{"path": "pkg/a.go", "file_id": simpleUpload(t, ae.env, owner, "a.go", []byte(src))},
+		Map{"path": "other/b.py", "file_id": simpleUpload(t, ae.env, owner, "b.py", []byte("# HACK: temporary\nx = 1\n"))}), 200, "commit")
+	buildPool(t, ae.env, owner, pid)
+	call := func(tool string, args Map) resp {
+		return ae.call("POST", "/v1/projects/"+pid+"/workspace/tools/"+tool, viewer, Map{"arguments": args})
+	}
+	r := mustStatus(t, call("context_tasks", Map{}), 200, "tasks")
+	for _, want := range []string{"TODO: rotate the signing key", "handle EOF", "HACK: temporary", `"untrusted":true`} {
+		if !strings.Contains(r.text, want) {
+			t.Errorf("missing %q: %s", want, r.text)
+		}
+	}
+	if strings.Contains(r.text, "not a comment") {
+		t.Errorf("a string literal was listed: %s", r.text)
+	}
+	if r := mustStatus(t, call("context_tasks", Map{"path_prefix": "other"}), 200, "prefix"); strings.Contains(r.text, "rotate") || !strings.Contains(r.text, "HACK") {
+		t.Errorf("prefix: %s", r.text)
+	}
+	if r := mustStatus(t, call("context_outline", Map{"path": "pkg/a.go"}), 200, "outline"); strings.Contains(r.text, "todo") {
+		t.Errorf("outline shows markers: %s", r.text)
+	}
+	if r := call("context_tasks", Map{"max_results": 99.0}); !strings.Contains(r.text, "invalid_argument") && r.status < 400 {
+		t.Errorf("bad max accepted: %s", r.text)
+	}
+}

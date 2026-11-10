@@ -1,3 +1,12 @@
+## 2026-11-10 — Task markers extracted from comments with a bounded RE2 pattern
+- **Type:** hardening (new read-only capability with its limits)
+- **CVE / CWE / advisory:** CWE-1333, CWE-770, OWASP LLM01. No CVE.
+- **Severity:** not scored.
+- **Affected:** `internal/contextpool/text.go`, `index.go`, `store.go`, `internal/gateway/context_pool_tools.go`.
+- **What changed:** one linear pattern finds comment-leading markers, text cut at 120 bytes, 50 per file; `context_tasks` returns them through the same path, staleness and trust handling as `context_symbols`, with text cleaned by `poolClean`.
+- **Why it is secure now:** fixed limits (SC-5), no execution of project text, output marked untrusted.
+- **Verification:** `TestContextTasks`, `TestFindDefsImports`; `go test ./... -race`.
+
 ## 2026-11-10 — Run inputs from a project's files: viewer role, project-only grant, one owner per run
 - **Type:** hardening (new capability on an opt-in route)
 - **CVE / CWE / advisory:** CWE-639 (authorization bypass through user-controlled key, prevented), CWE-204 (observable response discrepancy, prevented), CWE-345 (size and digest from the record, not the client). No CVE.
