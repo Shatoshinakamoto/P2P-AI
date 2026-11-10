@@ -21,6 +21,7 @@ What it does (each step prints PASS/FAIL, exit 0 only if every check passes):
 Environment: SMOKE_GATEWAY (default http://gateway:8080), GATEWAY_ADMIN_KEY (needed to make the user key and
 use the kill switch), SMOKE_MODEL (a model the node serves; a real one for a real run), SMOKE_SCOPE
 ("own" or "public", default "public": the compose node is not "trusted"; use "own" with an approved node),
+SMOKE_REQUIRE_REAL ("1", default: fail early when the answering model is the test-only mock, which answers "hi there"),
 SMOKE_AUTO_APPROVE ("1": approve every waiting change without a person; TEST HARNESS ONLY, labelled in the
 log), SMOKE_AP_TIMEOUT_S (Autopilot wait, default 1800), SMOKE_IMPROVE_TIMEOUT_S (default 900),
 SMOKE_OUT_DIR (default /tmp/autopilot-e2e). The evidence is also printed at the end of the log.
@@ -42,6 +43,7 @@ G = os.environ.get("SMOKE_GATEWAY", "http://gateway:8080").rstrip("/")
 ADMIN = os.environ.get("GATEWAY_ADMIN_KEY", "")
 MODEL = os.environ.get("SMOKE_MODEL", "")
 SCOPE = os.environ.get("SMOKE_SCOPE", "public")
+REQUIRE_REAL = os.environ.get("SMOKE_REQUIRE_REAL", "1").strip().lower() in ("1", "true")
 AUTO_APPROVE = os.environ.get("SMOKE_AUTO_APPROVE", "0").strip().lower() in ("1", "true")
 AP_TIMEOUT = int(os.environ.get("SMOKE_AP_TIMEOUT_S", "1800"))
 IMPROVE_TIMEOUT = int(os.environ.get("SMOKE_IMPROVE_TIMEOUT_S", "900"))
@@ -146,6 +148,22 @@ def run(uk):
                  s == 200 and (ov.get("autopilot") or {}).get("available") and (ov.get("auto_improve") or {}).get("available"), raw[:300]):
         return
 
+    # ---- the node must be attached and serving the model, and the model must be a real one
+    ids, end = [], time.time() + 240
+    while time.time() < end:
+        s, raw = call("GET", "/v1/models", uk)
+        ids = [m.get("id") for m in (js(raw).get("data") or [])]
+        if MODEL in ids:
+            break
+        time.sleep(3)
+    if not check("the node is attached and serves " + MODEL, MODEL in ids, ids):
+        return
+    s, raw = call("POST", "/v1/chat/completions", uk, {"model": MODEL, "messages": [{"role": "user", "content": "Reply with the single word OK."}], "max_tokens": 16}, timeout=300)
+    answer = (((js(raw).get("choices") or [{}])[0]).get("message") or {}).get("content", "")
+    save("model-probe.json", {"status": s, "answer": answer})
+    if REQUIRE_REAL and not check("the model is real, not the test-only mock", s == 200 and "hi there" not in answer.lower(), (s, answer or raw[:200])):
+        return
+
     # ---- project with a bug, copied to the node
     s, raw = call("POST", "/v1/projects", uk, {"name": "autopilot-e2e"})
     pid = js(raw).get("id", "")
@@ -154,14 +172,20 @@ def run(uk):
         changes.append({"path": name, "file_id": upload(uk, name, content).get("id") or ""})
     s, raw = call("POST", f"/v1/projects/{pid}/workspace/commit", uk, {"base_version": 0, "changes": changes})
     check("project with a bug and a failing test", s == 200 and pid and all(c["file_id"] for c in changes), (s, raw[:300]))
-    call("POST", f"/v1/projects/{pid}/workspace/sync", uk)
-    state = {}
-    for _ in range(90):
-        state = js(call("GET", f"/v1/projects/{pid}/workspace/sync", uk)[1])
-        if state.get("state") != "pending":
+    # The node may attach a little after the stack is up: ask for the copy until the gateway accepts it.
+    state, last, end = {}, (0, b""), time.time() + 240
+    while time.time() < end:
+        last = call("POST", f"/v1/projects/{pid}/workspace/sync", uk)
+        if last[0] in (200, 202):
             break
-        time.sleep(1)
-    check("project copied to the node", state.get("state") == "ready", state)
+        time.sleep(5)
+    save("sync-request.json", {"status": last[0], "body": last[1].decode("utf-8", "replace")[:500]})
+    for _ in range(180):
+        state = js(call("GET", f"/v1/projects/{pid}/workspace/sync", uk)[1])
+        if state.get("state") not in ("pending", "none"):
+            break
+        time.sleep(2)
+    check("project copied to the node", state.get("state") == "ready", (last[0], last[1][:200], state))
     s, out = tool(uk, pid, "run_tests", {"framework": "unittest"})
     st = out.get("structured") or {}
     check("baseline: the test fails in the sandbox", s == 200 and st.get("exit_code") not in (0, None), (s, st.get("stderr")))
