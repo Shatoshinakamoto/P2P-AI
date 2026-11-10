@@ -32,6 +32,7 @@ def stubs(d: Path) -> Path:
     return b
 
 
+@unittest.skipUnless(shutil.which("sh"), "needs a POSIX sh (the PowerShell twin is checked by rm-ps.ps1)")
 class EverythingSetup(unittest.TestCase):
     def run_setup(self, release_env: str | None):
         with tempfile.TemporaryDirectory() as t:

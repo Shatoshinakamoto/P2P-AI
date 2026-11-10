@@ -38,6 +38,10 @@ export const config = {
   adminPassword: process.env.ADMIN_PASSWORD || "",
   // SECURITY: registration is closed unless explicitly enabled (deny by default, ASVS V4.1).
   registrationOpen: process.env.ALLOW_REGISTRATION === "true",
+  // Self-registrations allowed per client address and minute. SECURITY: bounded 1-1000 so a typo cannot switch the
+  // throttle off (CWE-307, CWE-770); the default 10 suits the public internet. Raise it only behind a shared
+  // address (campus NAT) or for automated tests.
+  registerPerMin: Math.min(1000, Math.max(1, Math.floor(num(process.env.REGISTER_PER_MIN, 10)))),
   trustProxy: process.env.TRUST_PROXY === "true",
   secureCookies: process.env.COOKIE_SECURE ? process.env.COOKIE_SECURE === "true" : isProd,
   sessionTtlSec: num(process.env.SESSION_TTL_SEC, 60 * 60 * 24 * 7),

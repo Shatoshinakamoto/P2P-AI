@@ -3,6 +3,26 @@
 ### Added
 - Finish guard for Autopilot agent runs: a run that would end without changing a file, or after a change without `run_tests`, gets one of two fixed reminders and goes on (at most 2 per run; event `run.nudged`). Ordinary agent runs are unchanged.
 
+## 2026-11-10 - Web: REGISTER_PER_MIN; PC batch fixes
+
+### Added
+- `REGISTER_PER_MIN` (web app, default 10, clamped 1-1000): self-registrations per client address and minute; the browser e2e suite sets 200 because it registers more than 10 users in a minute (the PC run of main d5589f4 failed 2 of 19 tests with `rate_limited` for that reason). Documented in `docs/configuration/web-env.md`.
+
+### Fixed
+- `deploy/peer-node/setup.ps1` failed on a second run with `-Force` ("SeSecurityPrivilege" from `Set-Acl` on the existing `secrets` folder, found by the PC batch): `Set-OwnerOnly` now writes only the access list through `DirectoryInfo.SetAccessControl`; the folder is still owner-only and not inherited (CWE-732).
+- `scripts/test_setup_images.py` skips the POSIX-shell tests where no `sh` exists (Windows).
+
+### Verified on the PC (main d5589f4, Windows, no containers)
+- `deploy/everything/setup.ps1` with stub docker: all 5 checks pass (release image lines copied, bad lines ignored, existing value kept, ingress image used, no build). `peer-node/setup.ps1` writes `P2P_SANDBOX_IMAGE_DIGEST` for a digest-pinned sandbox image (pass); the tag-only case exited 1 in the harness and is being re-checked.
+- Windows Go gateway tests for manifest, probe, platform and run code pass; web `typecheck`, lint, unit tests and `next build` pass; browser e2e 17 of 19 pass (the 2 failures were the registration limit above).
+- Not mine, seen in the same run: `go vet` of `P2P-AI-Nodes/Go` on the PC's Go fails on `internal/node/discovery_test.go` (`testing.B.Context` needs Go 1.24, module says 1.22).
+
+## 2026-11-10 - Directory: per-source cap on advertised gateway ids; advice script for a real model
+
+### Added
+- `decentralized/directory`: `Store` limits how many distinct gateway ids one source address holds (`DIRECTORY_MAX_PER_SOURCE`, default 20, 0 = off). Over the limit the publish answers 429 `source_limit`; refreshing a held id, other sources and expired records are unaffected. Before, one source could fill all 5000 slots with throw-away keys and lock honest gateways out (CWE-770). Test added (6 directory tests pass).
+- `decentralized/gateway/scripts/advice-real-model.mjs`: runs the advice endpoint against a real Ollama model (skips cloud and embedding models). A PC run on 2026-11-10 found Ollama stopped, so the real-model result is pending the bundled Ollama.
+
 ## 2026-11-10 - replace_in_file edit tool for small models
 
 ### Added

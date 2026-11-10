@@ -22,7 +22,7 @@ export default defineConfig({
     timeout: 60_000,
     reuseExistingServer: false,
     env: {
-      DB_PATH: db, ADMIN_EMAIL: "admin@e2e.test", ADMIN_PASSWORD: "e2e-admin-password-123", ALLOW_REGISTRATION: "true",
+      DB_PATH: db, ADMIN_EMAIL: "admin@e2e.test", ADMIN_PASSWORD: "e2e-admin-password-123", ALLOW_REGISTRATION: "true", REGISTER_PER_MIN: "200", // the suite registers more than 10 users a minute
       COOKIE_SECURE: "false", ENGINE_MODE: "simulated", SIM_SPEED: "50", NODE_NO_WARNINGS: "1",
       // Throwaway data key for this test run only (MFA seeds); random each run, never a real secret.
       WEB_DATA_KEY: randomBytes(32).toString("base64"),
