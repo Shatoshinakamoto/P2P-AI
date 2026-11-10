@@ -1,3 +1,12 @@
+## 2026-11-10 — First gateway write tools: task board, behind the editor role and per-call approval
+- **Type:** hardening (a new write capability with its policy)
+- **CVE / CWE / advisory:** CWE-862, CWE-20, CWE-117, CWE-770, CWE-362, OWASP LLM06. No CVE.
+- **Severity:** not scored.
+- **Affected:** `tool_registry.go`, `task_board_tools.go`, `internal/contextpool/tasks.go`.
+- **What changed:** the registry no longer refuses gateway write tools outright; `task_add` and `task_update` set Write, so the tool route, MCP and runs require the editor role (and a write MCP session) and, in runs, an owner approval bound to the arguments. The manifest test allows gateway write tools for `task-board` only.
+- **Why it is secure now:** deny by default and least privilege (AC-3, AC-6), human approval of changes (LLM06), bounded and cleaned input (SI-10), untrusted output (LLM01), serialized read-modify-write.
+- **Verification:** `TestTaskBoardRoute` (viewer refused, bounds, bad input), `TestTaskBoardInRuns` (nothing changes before the approval); `go test ./... -race`.
+
 ## 2026-11-10 — Multi-OS peer node: more runners, same limits
 - **Type:** hardening (new capability designed with its controls)
 - **CVE / CWE / advisory:** none. Controls for CWE-668, CWE-345, CWE-20, CWE-770; NIST SC-7, AC-3, CM-7.

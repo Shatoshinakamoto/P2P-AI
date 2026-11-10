@@ -1,3 +1,11 @@
+## 2026-11-10 - Task board toolkit (`task-board` 0.1.0, ADR-019 T8)
+
+### Added
+- Gateway toolkit `task-board` (on with the context pool): `task_list` (read), `task_add`, `task_update` (write, editor role, approval per call in agent runs). Tasks live in `tasks.json` in the project's pool folder (200 tasks, 120-byte titles, 500-byte notes). Docs: [features/task-board.md](features/task-board.md). Tests: `TestTaskBoardRoute`, `TestTaskBoardInRuns`.
+
+### Changed
+- Gateway toolkits may now contain write tools (registry check allows it for `task-board` only); write tools of any kind keep the editor role and the approval path.
+
 ## 2026-11-10 - Multi-OS node setup: several node + runner pairs from one call
 
 ### Added

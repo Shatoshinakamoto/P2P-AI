@@ -1,0 +1,27 @@
+{
+  "registry_version": 1,
+  "name": "task-board",
+  "version": "0.1.0",
+  "kind": "gateway",
+  "status": "available",
+  "description": "A small shared task board per project (needs the context pool): `task_list` reads it; `task_add` and `task_update` change it and need the editor role and, in agent runs, the user's approval for each call.",
+  "tools": [
+    {
+      "name": "task_list",
+      "access": "read"
+    },
+    {
+      "name": "task_add",
+      "access": "write"
+    },
+    {
+      "name": "task_update",
+      "access": "write"
+    }
+  ],
+  "images": [],
+  "docs": "docs/features/task-board.md",
+  "owner": "thread: Prebundle dev MCP tools and context pooling",
+  "added": "2026-11-10",
+  "requested_by": "Pheonix, 2026-11-10 (writable board with approval, decision card)"
+}
