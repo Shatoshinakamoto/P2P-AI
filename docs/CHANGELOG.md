@@ -1,3 +1,8 @@
+## 2026-11-10 - Test plan for node auto discovery on real hosts
+
+### Added
+- [testing/discovery-test-plan.md](testing/discovery-test-plan.md): directory, two gateways and an auto-mode node on public hosts; steps for attach, chat, re-selection (switch and no-flap) and outages; seven pass criteria. It also records why this cannot run on one machine: the address checks refuse loopback and private addresses on purpose.
+
 ## 2026-11-10 - Autopilot Auto-approve (experimental)
 
 ### Added
