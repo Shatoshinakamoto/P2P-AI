@@ -2,16 +2,19 @@
 
 ## 1. Overview
 
-The Go gateway serves an operator page at `GET /admin`. It has seven tabs:
+The Go gateway serves an operator page at `GET /admin`. It has ten tabs:
 
 | Tab | What it does | API it uses |
 |---|---|---|
 | Overview | Tiers, the distributed cluster, every node (VRAM, RAM, cores, in-flight work), per-key usage and limits, "Rebalance now" | `GET /v1/status`, `GET /v1/admin/usage`, `POST /v1/admin/rebalance` |
 | Cluster map | A drawing of the tiers climbing to the apex, the distributed cluster beside them, one dot per node coloured by health and load | `GET /v1/status` |
 | Live jobs | The newest 100 jobs on this replica (state, stage, tier, model, progress, ETA, age, owning key id), refreshed every 2 s | `GET /v1/admin/jobs` (new) |
+| Scheduler | Per node: state, trust, resident models, free memory, speed and failure rate, with Drain, Quarantine and Ready buttons and a trust selector; an Explain form (model, optional context tokens, required trust) that shows every candidate's score parts and every excluded node with the reason; the model catalog and provisioning in progress | `GET /v1/status`, `POST /v1/admin/nodes/state`, `POST /v1/admin/nodes/{id}/trust`, `POST /v1/admin/scheduler/explain`, `GET /v1/admin/models/catalog` |
 | Node approvals | Attached nodes with the hardware they claim; approve with limits, update limits, revoke (PR #38) | `GET /v1/admin/nodes/attached`, `POST /v1/admin/nodes/approve`, `DELETE /v1/admin/nodes/approved/{peer_id}` |
 | API keys | List, create (secret shown once), delete | `GET/POST /v1/admin/keys`, `DELETE /v1/admin/keys/{id}` |
 | Federation | On a hub ([federation-hub.md](federation-hub.md)): hub id and key, member counts, every member with status, level, entries, connection, capacity and request counters, approve or update a member's level and label, revoke; enrollment tokens (issue, shown once; revoke). On a member ([federation-member.md](federation-member.md)): the link state, ids and keys, counters, limits, usage, and "Leave the hub". Shows "Federation is off" otherwise. Refreshes every 5 s | `GET /v1/admin/federation/hub`, `GET /v1/admin/federation/members`, `POST /v1/admin/federation/members/approve`, `DELETE /v1/admin/federation/members/{id}`, `GET/POST /v1/admin/federation/tokens`, `DELETE /v1/admin/federation/tokens/{id}`; `GET /v1/admin/federation`, `POST /v1/admin/federation/leave` |
+| Discovery | Whether the gateway publishes a signed advertisement, its id and public key, enrollment mode, and how each directory last answered ([discovery-advertise.md](discovery-advertise.md)); "off" when 404 | `GET /v1/admin/discovery` |
+| Tools | Gateway-wide tool-call counts and timings since start, per tool, and the most recent calls ([toolkit-orchestration.md](toolkit-orchestration.md)). No arguments or results. The Experimental page of the web app (missions) is separate | `GET /v1/toolkits/stats` |
 | Config wizard | Presets (home lab, small team, public), a form for every `GATEWAY_*` setting with its range, a check against the gateway's own rules, and a `.env` to copy or download | `GET /v1/admin/config/schema`, `POST /v1/admin/config/validate` (both new) |
 
 This covers items 1 to 4 of [`P2P-AI-Gateways/docs/GUI-PLAN.md`](../../P2P-AI-Gateways/docs/GUI-PLAN.md) and phases 1 and 2 of the gateway part of [gui-roadmap.md](../gui-roadmap.md) for the Go gateway. The Python, Rust and TypeScript reference gateways keep their older single-page admin view.
@@ -30,7 +33,7 @@ flowchart LR
 
 - `P2P-AI-Gateways/Go/internal/gateway/admin_ui.go` embeds `assets/admin.html`, `admin.js` and `admin.css` and serves them with strict headers. It also holds the three new admin routes, the settings schema and the presets.
 - `adminGuard` runs at the top of `route()` for every request. Any path equal to `/v1/status`, `/v1/admin` or `/api/pull`, or starting with `/v1/admin/`, needs an admin key before any route code runs; each route then checks again.
-- The page keeps the admin key in a JavaScript variable. All reads poll the JSON API: the jobs tab every 2 s, overview, map and approvals every 5 s, keys and wizard only when opened.
+- The page keeps the admin key in a JavaScript variable. All reads poll the JSON API: the jobs tab every 2 s, overview, map, approvals, federation, discovery and tools every 5 s (the scheduler tab refreshes when opened or after an action, so a selector is not reset while you use it), keys and wizard only when opened.
 - The config wizard loads the schema (type, default, range, help per setting) and presets from the gateway. "Check settings" sends the proposed values with every secret replaced by a placeholder of the same length (equal secrets get equal placeholders, so the "must differ" rule still works) and the Redis URL without its user and password. The gateway runs its own type and range checks, then `parseEnv` and `validateRules`, the same code it runs at start-up minus loading the TLS files. Nothing is applied to the running gateway.
 - `TestConfigSchemaMatchesConfig` fails if `config.go` reads a `GATEWAY_*` setting the schema does not list, or the other way round, so the wizard cannot fall behind the gateway.
 
@@ -118,3 +121,11 @@ None added. The page is plain HTML, CSS and JavaScript embedded with Go's `embed
 | Wizard check passes but the gateway does not start | The TLS files are not read by the check; confirm the paths and that the key file is readable by the gateway user. |
 | The status line returns to "connected" after about 5 seconds | Expected: the confirmation of an action (approved, revoked, left) is held for 5 seconds, then the page shows the connection state again. |
 | Page unstyled or blank | Something rewrote the response headers or stripped `/admin/app.css` or `/admin/app.js`; check a reverse proxy. |
+
+## 8. Catch-up update (2026-11-10)
+
+- Overview shows each node's trust and scheduler state, the gateway's node trust and default minimum trust, and release info from `gateway.build` in `/v1/status` (Go version, VCS revision, modified flag; no paths or build flags).
+- Node approvals can set the node's trust level when approving (`trust` field of `POST /v1/admin/nodes/approve`; empty keeps the gateway default).
+- `GET /v1/toolkits/stats` is now listed in `isAdminPath`, so `adminGuard` refuses it before routing like every other admin path.
+- The wizard groups settings as network, secrets, limits, routing, scheduler, trust, nodes, discovery, federation, agents, experimental, storage, uploads, logging. Only the display changed; the key set is the same and `TestConfigSchemaMatchesConfig` still enforces it.
+- Tests: `TestAdminPageCatchUp`, `TestReadBuildInfo`, and new paths in `TestAdminGuardDenyByDefault`. A browser check against the real binary at 390 px width showed no overflow and no script errors.

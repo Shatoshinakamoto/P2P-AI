@@ -6,6 +6,7 @@ package gateway
 import (
 	"os"
 	"regexp"
+	"runtime/debug"
 	"sort"
 	"strings"
 	"testing"
@@ -20,7 +21,8 @@ func TestAdminGuardDenyByDefault(t *testing.T) {
 		{"POST", "/v1/admin/config/validate"}, {"GET", "/v1/admin/usage"}, {"GET", "/v1/admin/keys"},
 		{"POST", "/v1/admin/rebalance"}, {"GET", "/v1/admin/nodes/attached"},
 		{"GET", "/v1/admin/not-a-route"}, {"DELETE", "/v1/admin/anything/at/all"}, {"GET", "/v1/admin"},
-		{"POST", "/api/pull"},
+		{"POST", "/api/pull"}, {"GET", "/v1/toolkits/stats"}, {"GET", "/v1/admin/discovery"},
+		{"POST", "/v1/admin/scheduler/explain"}, {"POST", "/v1/admin/nodes/state"}, {"GET", "/v1/admin/models/catalog"},
 	}
 	for _, x := range paths {
 		eq(t, e.call(x.m, x.p, "", Map{}).status, 401, x.m+" "+x.p+" no key")
@@ -250,5 +252,54 @@ func TestAdminPageFederationTab(t *testing.T) {
 	// With federation off, both status routes answer 404, which the page shows as "off".
 	for _, p := range []string{"/v1/admin/federation/hub", "/v1/admin/federation"} {
 		eq(t, e.call("GET", p, adminKey, nil).status, 404, p)
+	}
+}
+
+// TestAdminPageCatchUp pins the scheduler, discovery and tools tabs: the page has them, the script
+// names only routes the gateway serves, and /v1/status carries the build info.
+func TestAdminPageCatchUp(t *testing.T) {
+	e := setup(t, nil)
+	page := e.call("GET", "/admin", "", nil).text
+	for _, want := range []string{`data-tab="scheduler"`, `data-panel="scheduler"`, `id="schednodes"`, `id="explain"`, `id="catalog"`,
+		`data-tab="discovery"`, `id="discdirs"`, `data-tab="tools"`, `id="toolstats"`} {
+		if !strings.Contains(page, want) {
+			t.Fatalf("admin page lacks %s", want)
+		}
+	}
+	js := e.call("GET", "/admin/app.js", "", nil).text
+	for _, want := range []string{`"/v1/admin/discovery"`, `"/v1/admin/scheduler/explain"`, `"/v1/admin/nodes/state"`,
+		`"/v1/admin/models/catalog"`, `"/v1/toolkits/stats"`, `GROUP_ORDER`} {
+		if !strings.Contains(js, want) {
+			t.Fatalf("admin.js lacks %s", want)
+		}
+	}
+	// Every group in the schema is placed by GROUP_ORDER, so no setting lands in a stray trailing group.
+	for _, s := range configSchema {
+		if !strings.Contains(js, `"`+s.Group+`"`) {
+			t.Fatalf("group %q of %s is missing from GROUP_ORDER", s.Group, s.Key)
+		}
+	}
+	// With discovery off the page's route answers 404, which it shows as "off".
+	eq(t, e.call("GET", "/v1/admin/discovery", adminKey, nil).status, 404, "discovery off")
+	// Admin sees the tool counters; build info is present and carries no paths.
+	eq(t, e.call("GET", "/v1/toolkits/stats", adminKey, nil).status, 200, "tool stats")
+	st := e.call("GET", "/v1/status", adminKey, nil)
+	eq(t, st.status, 200, "status")
+	b, _ := st.json["gateway"].(map[string]any)["build"].(map[string]any)
+	if b == nil || b["version"] != Version {
+		t.Fatalf("status lacks build info: %v", st.json["gateway"])
+	}
+}
+
+func TestReadBuildInfo(t *testing.T) {
+	none := readBuildInfo(func() (*debug.BuildInfo, bool) { return nil, false })
+	eq(t, none["vcs_revision"], "", "no build info")
+	got := readBuildInfo(func() (*debug.BuildInfo, bool) {
+		return &debug.BuildInfo{GoVersion: "go1.x", Settings: []debug.BuildSetting{{Key: "vcs.revision", Value: "abc"}, {Key: "vcs.modified", Value: "true"}, {Key: "-ldflags", Value: "/secret/path"}}}, true
+	})
+	eq(t, got["vcs_revision"], "abc", "revision")
+	eq(t, got["vcs_modified"], true, "modified")
+	if strings.Contains(strings.Join([]string{got["go_version"].(string), got["vcs_time"].(string)}, ""), "/secret") {
+		t.Fatal("build settings leaked")
 	}
 }
