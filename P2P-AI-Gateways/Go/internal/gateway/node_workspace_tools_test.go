@@ -167,7 +167,7 @@ func TestWorkspaceToolsEndToEnd(t *testing.T) {
 	r := mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/tools", viewer, nil), 200, "list")
 	data := []any{}
 	for _, x := range r.json["data"].([]any) {
-		if x.(map[string]any)["kind"] != toolKindSandbox {
+		if k := x.(map[string]any)["kind"]; k != toolKindSandbox && k != toolKindGateway {
 			data = append(data, x)
 		}
 	}
