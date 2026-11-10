@@ -9,13 +9,14 @@ It is stage 1 of the [two-host TLS test plan](../testing/two-host-tls-test-plan.
 ## Synopsis
 
 ```bash
-scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG] [--sandbox]
+scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG] [--sandbox] [--multi-os]
 ```
 
 | Option | Default | Allowed values | What it does |
 |---|---|---|---|
 | `--no-build` | build | | Use the existing images `p2p-ai/gateway:go`, `p2p-ai/node:<lang>` and `p2p-ai/node:dev` instead of building them from `deploy/Dockerfile.*`. |
 | `--keep` | clean up | | Leave both Compose projects running and keep the temporary folder, for inspection. Its path is printed. |
+| `--multi-os` | off | | Instead of the smoke: runs `setup.sh --sandbox dev-core-debian12,dev-core-ubi9,dev-core-ubuntu2604` (implies `--sandbox`), checks that all six containers run, that each runner has only loopback, and that the gateway lists three attached nodes with three names and three different peer ids. With `--no-build` it needs `p2p-ai/sandbox:dev-core-<os>` too. |
 | `--lang` | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | Node image to test. The Rust node does not support the CA file and pin yet, so `rust` fails the setup step by design. |
 | `--sandbox` | off | | Also tests the peer's sandbox runner: the gateway gets `GATEWAY_EXEC=all` (test only), `setup.sh` runs with `--sandbox base --sandbox-image p2p-ai/sandbox:dev`, and the smoke runs its sandbox checks (`SMOKE_SANDBOX=1`) over https. Needs `--lang go`; builds `deploy/Dockerfile.sandbox` too, or with `--no-build` needs the image `p2p-ai/sandbox:dev`. |
 | `-h`, `--help` | | | Print the header and exit. |
@@ -68,6 +69,7 @@ scripts/peer-node-tls-test.sh --lang python --keep
 |---|---|---|---|
 | 2026-11-08 | Linux, Docker Engine 29.9.2, Compose v5.6.1 (cloud test container) | Gateway and Go node binaries built from this commit and copied onto the same pinned `alpine:3.24` base as `deploy/Dockerfile.gateway.go` and `Dockerfile.node.go`, with the real entrypoint; the image build itself could not download packages in that container. Tools image: `python:3.13-slim` with `smoke.py` and a standard-library copy of the mock Ollama. | **ALL PASS**: 13 checks plus smoke 16/16 |
 | 2026-11-08 | Linux, Docker Engine 29.9.2 (cloud test container) | `--no-build --sandbox`, commit of the peer-node sandbox change: Go gateway, Go node, mock-Ollama/tools and base sandbox runner images built in that container from the repository's Dockerfiles with the same pinned base digests (mirror registry, dependencies supplied offline) | **ALL PASS**: 16 checks plus smoke 38/38 over https with approval on, including the sandbox run, isolation, cancel and probe checks |
+| 2026-11-10 | Linux, Docker Engine 29.9.2 (cloud test container) | `--no-build --multi-os`: Go gateway and Go node binaries built from this branch onto the pinned `alpine:3.24` base; the three runners and the mock Ollama are stand-ins (the real images could not be built: no route to the Debian snapshot archive or PyPI) | **ALL PASS**: setup checks, all six multi-OS containers running, three runners with only loopback, three attached nodes with three names and peer ids, wrong token refused |
 
 A run with the images built by the Dockerfiles (`scripts/peer-node-tls-test.sh` without `--no-build`) on a Linux machine with normal network access is pending: the maintainer runs it manually (decided 2026-11-08) and adds a row to this table.
 

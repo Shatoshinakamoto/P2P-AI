@@ -1,3 +1,14 @@
+## 2026-11-10 - Multi-OS node setup: several node + runner pairs from one call
+
+### Added
+- `setup.sh --sandbox a,b,c` and `setup.ps1 -Sandbox a,b,c` (and the preset `dev-all`): one node + sandbox runner pair per operating system (Debian 12, UBI 9, Ubuntu 26.04) with one shared Ollama. Each pair is its own node (own identity volume, name `<name>-<os>`), so the gateway operator approves and routes each OS separately. The extra pairs come from the new `deploy/peer-node/compose.os.{debian12,ubi9,ubuntu2604}.yml` (Compose `extends` of `p2p-node` and `sandbox`, so every limit is the same).
+- `setup.sh --no-build` / `setup.ps1 -NoBuild`: use the `p2p-ai/*` images already on the host (implied by `--image`).
+- `scripts/peer-node-tls-test.sh --multi-os`: checks the six containers, loopback-only runners and three distinct attached nodes against the TLS gateway.
+- Docs: [commands/peer-node-setup.md](commands/peer-node-setup.md) (multi-OS section), [configuration/peer-node-compose.md](configuration/peer-node-compose.md), [release-variants.md](release-variants.md), [commands/peer-node-tls-test.md](commands/peer-node-tls-test.md).
+
+### Verification
+- `setup.sh` option checks, `docker compose config` with all overrides, `compose-hardening-check.py` 140/0, `check-dockerfile-pins.py` 0 violations, shellcheck clean, and `peer-node-tls-test.sh --no-build --multi-os` ALL PASS with stand-in runner and mock images (cloud container). `setup.ps1` multi-OS was not run (no PowerShell there); the real dev-core images still need the PC Docker pass.
+
 ## 2026-11-10 - Per-run tool budget and read cache for agent runs (ADR-019 T5)
 
 ### Added

@@ -9,6 +9,8 @@ A peer node offers its machine's CPU or GPU to a P2P-AI network. It needs only t
 * `ollama`: runs the models on this machine.
 * `p2p-node`: connects out to the gateway, receives signed jobs, runs them on the local Ollama and streams the answers back.
 
+Optionally several more (multi-OS): one node + runner pair per operating system, sharing this one Ollama, from the override files `compose.os.<os>.yml` (`setup.sh --sandbox dev-core-debian12,dev-core-ubi9,...`, [commands/peer-node-setup.md](../commands/peer-node-setup.md#several-operating-systems-in-one-call-multi-os)).
+
 Optionally a third container, `sandbox` (profile `sandbox`, Go node only), runs code jobs that the gateway signed (`POST /v1/runs` on a gateway with `GATEWAY_EXEC` on; [features/sandbox-runner.md](../features/sandbox-runner.md)). It is off by default: without it the node refuses every job that is not inference.
 
 The node always calls the gateway; the gateway never calls the node. So the node's machine needs **no open port and no port forwarding**, and the gateway never sees this machine's Ollama.
@@ -102,6 +104,7 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `deploy/peer-node/gateway/ca.pem` | no | Optional CA bundle when the gateway certificate comes from a private CA. |
 | `deploy/peer-node/secrets/enroll_token` | **yes** | The enrollment token, 16-512 printable characters. Ignored by git. Keep the `secrets/` folder `chmod 700` (Windows: an ACL for your user only, which `setup.ps1` sets). The file itself must be readable by the node container's user, UID 10001, because Compose bind-mounts it: a `chmod 600` file owned by you is unreadable there on Linux, and the node exits with `P2P_NODE_ENROLL_TOKEN_FILE is unreadable`. |
 | `deploy/peer-node/compose.gpu.yml` | no | Optional override that gives Ollama the NVIDIA GPU (`setup.sh --nvidia`, or `COMPOSE_FILE=compose.yml:compose.gpu.yml`). |
+| `deploy/peer-node/compose.os.debian12.yml`, `compose.os.ubi9.yml`, `compose.os.ubuntu2604.yml` | no | Optional overrides: one more node (`p2p-node-<os>`, own identity volume `node_data_<os>`, own name `P2P_NODE_NAME_<OS>`) and its own no-network runner (`sandbox-<os>`, own socket volume) on that OS, copying every setting of `p2p-node` and `sandbox` (Compose `extends`). `setup.sh` lists the ones it needs in `COMPOSE_FILE`; each exists for the case where that OS is *not* the primary pair. Need `COMPOSE_PROFILES=sandbox`. |
 | `deploy/peer-node/compose.tls-test.yml` | no | **Test only**: swaps Ollama for the mock, used by `scripts/peer-node-tls-test.sh`. Never use it for a real node. |
 
 ## Configuration keys (`.env`)
@@ -128,6 +131,8 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `P2P_NODE_IMAGE` | image | `p2p-ai/node:<NODE_LANG>` | image reference | no | Use a published image instead of building; pin it by digest. |
 | `COMPOSE_FILE`, `COMPOSE_PATH_SEPARATOR` | Compose | `compose.yml` | file names in this folder, `:`-separated | no | Read by Compose itself. `setup.sh` writes `compose.yml`, plus `compose.gpu.yml` with `--nvidia`. Every file listed changes what runs, so list only files you reviewed. |
 | `COMPOSE_PROFILES` | Compose | empty | `sandbox` | no | Read by Compose itself. `sandbox` adds the sandbox runner container. Leave it empty unless you want this machine to run code jobs. |
+| `P2P_NODE_NAME_DEBIAN12`, `P2P_NODE_NAME_UBI9`, `P2P_NODE_NAME_UBUNTU2604` | string | `<P2P_NODE_NAME>-<os>` | `[A-Za-z0-9._-]{1,64}` | no | Name of the extra node of that OS (multi-OS only). Each is a separate node for the gateway operator. |
+| `P2P_SANDBOX_IMAGE_DEBIAN12`, `P2P_SANDBOX_IMAGE_UBI9`, `P2P_SANDBOX_IMAGE_UBUNTU2604` | image | `p2p-ai/sandbox:dev-core-<os>` | image reference | no | Prebuilt runner image of an extra pair instead of building it; pin it by digest. |
 | `P2P_NODE_SANDBOX_SOCKET` | path | empty | `/run/p2p-sandbox/sandbox.sock` | no | Where the Go node finds the runner. Empty: the node refuses every `run_job` (`permission_denied`). Set it only together with `COMPOSE_PROFILES=sandbox`; the entrypoint refuses it for the other node languages. |
 | `SANDBOX_TOOLKIT` | string | empty (base runner) | empty, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604` | no | Which runner image to build ([features/dev-images.md](../features/dev-images.md)): the base runner has `sh`, coreutils and Python; `dev-core-*` add git, gcc/g++/make, Python with pytest and Node.js. More tools do not widen what a job may do. |
 | `P2P_SANDBOX_IMAGE` | image | `p2p-ai/sandbox:<SANDBOX_TOOLKIT or dev>` | image reference | no | Use a published runner image instead of building; pin it by digest. |
@@ -161,6 +166,7 @@ On the gateway (see [docker-compose.md](docker-compose.md) and [P2P-AI-Gateways/
 
 * **GPU needs declaring.** The node reports its CPU cores and RAM (cgroup limit, else detected) but cannot see a GPU that belongs to the `ollama` container. Set `P2P_NODE_GPUS`, or the gateway schedules the node as CPU-only. Until 2026-11-08 every node reported a fixed 2 cores, 4 GB and no GPU.
 * Hardware is a claim. A gateway with `GATEWAY_NODE_REQUIRE_APPROVAL=true` caps it at what its operator approved; without approval it believes the node. Hardware attestation is still on the roadmap.
+* Multi-OS: each extra pair is a separate node, so the gateway operator approves it separately and sees it separately; the OSes do not share an identity. The extra runners add attack surface and memory (each node 512 MiB, each runner `P2P_SANDBOX_MEM_GB`). The Compose wiring passed the TLS test with stand-in images (2026-11-10); the real dev-core images have not run three at a time yet.
 * An attached node is held by one gateway replica. Several gateway replicas behind one address are not supported for nodes yet.
 * The sandbox profile here uses the same container settings as `deploy/compose.yml`, which the cloud and PC Docker tests run; this file's own sandbox profile passed `scripts/peer-node-tls-test.sh --sandbox` on one host (2026-11-08: a TLS gateway in another Compose project, smoke 38/38 with approval on), not yet across two machines. Sandbox jobs need the Go node.
 * Not yet run against a gateway on another machine over a real network. The same files pass the one-host TLS test, where the node reaches a TLS gateway only through a published port ([commands/peer-node-tls-test.md](../commands/peer-node-tls-test.md), 2026-11-08); the two-machine run is planned in [testing/two-host-tls-test-plan.md](../testing/two-host-tls-test-plan.md).

@@ -1,3 +1,12 @@
+## 2026-11-10 — Multi-OS peer node: more runners, same limits
+- **Type:** hardening (new capability designed with its controls)
+- **CVE / CWE / advisory:** none. Controls for CWE-668, CWE-345, CWE-20, CWE-770; NIST SC-7, AC-3, CM-7.
+- **Severity:** not scored (no vulnerability fixed).
+- **Affected:** `deploy/peer-node/compose.os.*.yml` (new), `setup.sh`, `setup.ps1`, `scripts/peer-node-tls-test.sh`.
+- **What changed:** a peer can offer code jobs on several operating systems at once. Each OS is a separate node + runner pair.
+- **Why it is secure now:** the extra pairs `extend` the existing `p2p-node` and `sandbox` services, so they cannot drift from them: runner with no network, UID 10002, read-only root, no capabilities, memory/pids/CPU limits; node with no published port. Each pair has its own identity key and its own socket volume, so a runner is reachable only by its node and the gateway approves each OS separately. Nothing starts unless the operator lists the OS (`--sandbox` list; allow-listed, each OS once, `base` first only, 52-character name limit). More runners mean more attack surface and memory; documented.
+- **Verification:** `compose-hardening-check.py` 140 passed / 0 failed over all overrides; TLS test `--multi-os` ALL PASS (stand-in images): each runner has only loopback, three nodes with three peer ids.
+
 ## 2026-11-10 — Soft tool budget and invalidated read cache for agent runs
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770, CWE-367 (stale cached read), OWASP LLM10. No CVE.
