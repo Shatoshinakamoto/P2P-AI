@@ -1,0 +1,74 @@
+// File: decentralized/gateway/scripts/interop-go-hub.mjs
+// Purpose: end-to-end check of the TypeScript federation member against the REAL Go federation hub (not a fake): the hub
+//   issues a token, the member joins, the hub admin approves it, a hub user's chat request is routed to the member and answered by
+//   a mock Ollama node behind the member. Run: node scripts/interop-go-hub.mjs <path-to-federation-hub-binary>
+// INSECURE - DEV ONLY: throw-away self-signed certificate and keys in a temp folder; all listeners on 127.0.0.1.
+import { spawn, spawnSync } from "node:child_process";
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import http from "node:http";
+import https from "node:https";
+import { defaultConfig } from "p2p-gateway/config";
+import { DecentralizedGateway } from "../dist/src/dgateway.js";
+import { defaultDConfig } from "../dist/src/config.js";
+
+const bin = process.argv[2];
+if (!bin) { console.error("usage: node scripts/interop-go-hub.mjs <federation-hub binary>"); process.exit(2); }
+const dir = mkdtempSync(path.join(tmpdir(), "interop-")); const ADMIN = "hub-admin-key-0123456789abcdef";
+const cert = path.join(dir, "c.pem"), key = path.join(dir, "k.pem");
+if (spawnSync("openssl", ["req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes", "-keyout", key, "-out", cert, "-days", "1",
+  "-subj", "/CN=127.0.0.1", "-addext", "subjectAltName=IP:127.0.0.1"], { stdio: "ignore" }).status !== 0) { console.error("openssl failed"); process.exit(2); }
+const ca = readFileSync(cert);
+const free = () => new Promise((r) => { const s = http.createServer(); s.listen(0, "127.0.0.1", () => { const p = s.address().port; s.close(() => r(p)); }); });
+const [apiPort, memberPort] = [await free(), await free()];
+const hub = spawn(bin, [], { stdio: ["ignore", "ignore", "pipe"], env: { ...process.env, GATEWAY_ADMIN_KEY: ADMIN, GATEWAY_SIGNING_KEY: "hub-sign-key-0123456789", GATEWAY_ID: "hub-1",
+  GATEWAY_LISTEN: "127.0.0.1:" + apiPort, GATEWAY_FEDERATION_HUB_LISTEN: "127.0.0.1:" + memberPort, GATEWAY_TLS_CERT: cert, GATEWAY_TLS_KEY: key,
+  GATEWAY_FEDERATION_HUB_KEY_FILE: path.join(dir, "hub.key"), GATEWAY_FEDERATION_HUB_MEMBERS_FILE: path.join(dir, "members.json"), GATEWAY_STATE_FILE: path.join(dir, "state.json") } });
+let hubErr = ""; hub.stderr.on("data", (d) => { hubErr += d; });
+const api = (method, p, body, bearer = ADMIN) => new Promise((resolve, reject) => {
+  const data = body ? Buffer.from(JSON.stringify(body)) : null;
+  const r = https.request({ method, hostname: "127.0.0.1", port: apiPort, path: p, ca, headers: { Authorization: "Bearer " + bearer, ...(data ? { "Content-Type": "application/json", "Content-Length": data.length } : {}) } }, (res) => {
+    const ch = []; res.on("data", (c) => ch.push(c)); res.on("end", () => { let j = null; try { j = JSON.parse(Buffer.concat(ch).toString()); } catch { /* not json */ } resolve({ status: res.statusCode, json: j }); });
+  }); r.on("error", reject); r.end(data);
+});
+const until = async (f, ms = 30000) => { const t = Date.now(); for (;;) { const v = await f().catch(() => null); if (v) return v; if (Date.now() - t > ms) throw new Error("timeout"); await new Promise((r) => setTimeout(r, 200)); } };
+let gw, mock, ok = false;
+try {
+  await until(async () => (await api("GET", "/v1/admin/federation/hub")).status === 200);
+  const hubInfo = (await api("GET", "/v1/admin/federation/hub")).json;
+  const hubKey = hubInfo.hub_public_key_hex;
+  const tok = (await api("POST", "/v1/admin/federation/tokens", { label: "ts-member" })).json;
+  const token = tok.token;
+  if (!hubKey || !token) throw new Error("hub answers lacked key or token: " + JSON.stringify(Object.keys({ ...hubInfo, ...tok })));
+  writeFileSync(path.join(dir, "token"), token + "\n", { mode: 0o600 });
+  mock = http.createServer((req, res) => { const ch = []; req.on("data", (c) => ch.push(c)); req.on("end", () => {
+    res.writeHead(200, { "Content-Type": "application/json" });
+    if (req.url === "/api/tags") return res.end(JSON.stringify({ models: [{ name: "m1", digest: "a".repeat(64) }] }));
+    const b = JSON.parse(Buffer.concat(ch).toString());
+    res.end(JSON.stringify({ model: b.model, message: { role: "assistant", content: "member says: " + b.messages.at(-1).content }, done: true, done_reason: "stop", prompt_eval_count: 4, eval_count: 6 }));
+  }); });
+  await new Promise((r) => mock.listen(0, "127.0.0.1", r));
+  const gcfg = defaultConfig(); gcfg.adminKey = "member-admin-key-0123456789"; gcfg.signingKey = "member-sign"; gcfg.ollamaUrl = `http://127.0.0.1:${mock.address().port}`;
+  gw = new DecentralizedGateway(gcfg, { ...defaultDConfig(), federation: { hubUrl: `https://127.0.0.1:${memberPort}`, tokenFile: path.join(dir, "token"), keyFile: path.join(dir, "member.key"),
+    hubKeys: [hubKey], caFile: cert, minNodeTrust: "trusted", maxConcurrent: 2, monthlyTokens: 100000, models: [] } });
+  await gw.listen(0, "127.0.0.1");
+  const member = await until(async () => (await api("GET", "/v1/admin/federation/members")).json?.data?.[0] ?? (await api("GET", "/v1/admin/federation/members")).json?.members?.[0]);
+  const mid = member.member_id ?? member.id;
+  console.log("member joined, pending:", mid);
+  const ap = await api("POST", "/v1/admin/federation/members/approve", { member_id: mid, trust: "trusted" });
+  if (ap.status !== 200) throw new Error("approve failed " + ap.status);
+  const userKey = (await api("POST", "/v1/admin/keys", { name: "hub-user", role: "user", min_trust: "trusted" })).json;
+  const secret = userKey.key ?? userKey.api_key ?? userKey.secret;
+  const answer = await until(async () => { const r = await api("POST", "/v1/chat/completions", { model: "m1", messages: [{ role: "user", content: "hello hub" }] }, secret); return r.status === 200 ? r.json : null; }, 30000);
+  const text = answer.choices[0].message.content;
+  if (text !== "member says: hello hub") throw new Error("unexpected answer: " + text);
+  console.log("OK: hub user request was answered through the TypeScript member:", text);
+  ok = true;
+} catch (e) { console.error("FAILED:", e.message); console.error(hubErr.split("\n").slice(-15).join("\n")); }
+finally {
+  await gw?.close(); mock?.close();
+  await new Promise((r) => { hub.once("exit", r); hub.kill(); setTimeout(r, 3000); }); // let the hub stop writing before the folder goes
+  try { rmSync(dir, { recursive: true, force: true }); } catch { /* temp folder: the OS cleans it */ }
+  process.exit(ok ? 0 : 1);
+}
