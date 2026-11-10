@@ -1,3 +1,12 @@
+## 2026-11-10 - Autopilot: progress ledger, change of direction, chunking, small-model prompt budget
+
+### Fixed
+- Task counts bounced (7/64, 8/64) and finished work was redone: the board kept only the last 64 tasks, so old done tasks fell off and the planner never saw them. Now skipped, failed and no-change tasks are dropped first; finished tasks are never dropped (past 64 they are counted in `tasks_archived`, included in `tasks_done`/`tasks_total`). A task whose run changed no file is `noop`, not `done`. The planner and the run get an "already done, do not redo" list (last 20 titles).
+
+### Added
+- Automatic change of direction: when the same failures repeat (2 verifications), the mission cycles its strategy: very small tasks (one file, one failing test each), then a different approach, then diagnose first (write NOTES.md). Event `strategy`, mission field `strategy`. After a change, runs get a FOCUS line naming ONE failing test (chunking).
+- Prompt budget by model size so a small model context does not fill up: models under 8B get 1500 bytes of failing output, 3 earlier attempts, an 8 KB run prompt and 30 listed files (larger: 3000, 6, 24 KB, 60).
+
 ## 2026-11-10 - Autopilot notices runs that change no file
 
 ### Added

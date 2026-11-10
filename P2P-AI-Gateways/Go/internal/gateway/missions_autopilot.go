@@ -51,6 +51,7 @@ const (
 
 	maxChecks         = 8
 	maxTasks          = 8
+	maxBoard          = 64       // tasks kept on the board
 	evidenceStream    = 16 << 10 // bytes kept per stdout/stderr of a check
 	autopilotGapS     = 20       // seconds between steps of an Autopilot mission
 	autopilotPollS    = 10       // seconds between looks at a running agent run
@@ -115,6 +116,26 @@ func (g *Gateway) attemptPolicy(model string) (base, maxEsc int) {
 	default:
 		return stallBase, 1
 	}
+}
+
+// promptBudget limits what a mission puts in front of the model, by model size, so a small model context does not fill up
+// as the project grows: bytes of failing output, earlier attempts kept, bytes of one run prompt, project files listed.
+type promptBudget struct{ failBytes, attempts, userBytes, files int }
+
+func (g *Gateway) promptBudgetFor(model string) promptBudget {
+	if sz := g.modelSizeB(model); sz > 0 && sz < 8 {
+		return promptBudget{failBytes: 1500, attempts: 3, userBytes: 8 << 10, files: 30}
+	}
+	return promptBudget{failBytes: 3000, attempts: maxAttempts, userBytes: 24 << 10, files: 60}
+}
+
+// strategyHints change the direction of the plan each time the same failures come back (m.Strategy cycles through them):
+// the normal plan, then very small pieces (chunking), then a different approach, then diagnose-first.
+var strategyHints = []string{
+	"",
+	"STRATEGY: split the work into very small tasks. Each task must change ONE file and fix ONE failing test, and name that file and test in its detail.",
+	"STRATEGY: the earlier approach did not work. Pick a different approach: re-read the failing code and consider rewriting the one smallest function that fails instead of patching around it.",
+	"STRATEGY: make the first task a diagnosis: read the failing test and the code it calls, then write the exact cause and the exact change into a file NOTES.md. The next tasks apply that change.",
 }
 
 // stallLimit is how many verifications with the same failures end a mission at a level: one to see the failure
@@ -486,6 +507,11 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 				m.Tasks[i].State = state
 			}
 		}
+		for _, t := range m.Tasks {
+			if t.RunID == m.RunID {
+				m.LastTask = t.ID
+			}
+		}
 		m.RunID = ""
 		m.ranRun = true
 		s.mu.Unlock()
@@ -503,6 +529,11 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	s.mu.Lock()
 	if m.ranRun {
 		m.ranRun = false
+		for i := range m.Tasks {
+			if m.Tasks[i].ID == m.LastTask && m.Tasks[i].State == "done" && pr.Version == m.LastVer {
+				m.Tasks[i].State = "noop" // the run ended but changed no file: not progress
+			}
+		}
 		if pr.Version == m.LastVer {
 			m.NoEdit++
 			m.Attempts = append(m.Attempts, "(that run changed no file; it must call write_file)")
@@ -605,6 +636,13 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 			needPlan = false
 		}
 	}
+	bud := g.promptBudgetFor(m.Model)
+	if m.SameFails >= 2 && m.SameFails != m.stratAt {
+		// The same failures again: change direction (plan in small pieces, then another approach, then diagnose first).
+		m.Strategy++
+		m.stratAt = m.SameFails
+		s.eventLocked(m, "strategy", "same failures again; changing direction (strategy "+itoa(m.Strategy%len(strategyHints))+")")
+	}
 	if m.SameFails >= 2 && !needPlan {
 		// A run that changed nothing about the failures means the old plan is not working: drop the rest
 		// of it and plan again with the attempts in view, instead of walking the same plan down.
@@ -615,11 +653,29 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		}
 		needPlan = true
 	}
-	failText := failureText(results)
+	failText := failureText(results, bud.failBytes)
+	// Chunking: after a change of direction work on ONE failing test at a time.
+	if m.Strategy > 0 {
+		var names []string
+		for _, r := range results {
+			if r.Tests != nil {
+				names = append(names, r.Tests.Failures...)
+			}
+		}
+		if len(names) > 0 {
+			failText = "FOCUS: fix only this failing test now and leave the others: " + cleanText(names[m.Strategy%len(names)], 120) + "\n\n" + failText
+		}
+	}
 	attempts := ""
 	if len(m.Attempts) > 0 {
-		attempts = "\nEarlier attempts that did not make the checks pass (do not repeat them; try something different):\n- " + strings.Join(m.Attempts, "\n- ") + "\n"
+		keep := m.Attempts
+		if len(keep) > bud.attempts {
+			keep = keep[len(keep)-bud.attempts:]
+		}
+		attempts = "\nEarlier attempts that did not make the checks pass (do not repeat them; try something different):\n- " + strings.Join(keep, "\n- ") + "\n"
 	}
+	attempts += doneLedger(m)
+	hint := strategyHints[m.Strategy%len(strategyHints)]
 	// Ideas the owner accepted in Auto Improve guide the plan (titles only, cleaned, marked as data).
 	var ideas []string
 	for _, p := range s.f.Props[m.ProjectID] {
@@ -641,13 +697,16 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		var b strings.Builder
 		b.WriteString("GOAL: " + goal + "\n\nDATA\nProject files (" + itoa(len(files)) + "):\n")
 		for i, p := range files {
-			if i >= 60 {
+			if i >= bud.files {
 				break
 			}
 			b.WriteString("- " + p + "\n")
 		}
 		if len(ideas) > 0 {
 			b.WriteString("\nIdeas the owner accepted (use only where they help the goal):\n- " + strings.Join(ideas, "\n- ") + "\n")
+		}
+		if hint != "" {
+			b.WriteString("\n" + hint + "\n")
 		}
 		b.WriteString("\nFailed acceptance checks:\n" + failText + attempts)
 		text, tk, e := s.ask(ctx, key, need, model, []Map{{"role": "system", "content": planSystem}, {"role": "user", "content": b.String()}})
@@ -676,9 +735,7 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		t.ID, t.Cycle = "tsk_"+randHex(4), m.Cycle+1
 		m.Tasks = append(m.Tasks, t)
 	}
-	if len(m.Tasks) > 64 {
-		m.Tasks = m.Tasks[len(m.Tasks)-64:]
-	}
+	trimTasks(m)
 	var task *missionTask
 	for i := range m.Tasks {
 		if m.Tasks[i].State == "todo" {
@@ -725,9 +782,54 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	m.NextAt = time.Now().Unix() + autopilotPollS
 }
 
+// trimTasks keeps the board within maxBoard entries without losing finished work: the oldest skipped, failed or no-change
+// tasks go first; only if none are left are the oldest done tasks folded into the archived counter (so progress never
+// goes backwards because old done tasks fell off the list).
+func trimTasks(m *mission) {
+	for len(m.Tasks) > maxBoard {
+		cut := -1
+		for i, t := range m.Tasks {
+			if t.State == "skipped" || t.State == "failed" || t.State == "noop" {
+				cut = i
+				break
+			}
+		}
+		if cut < 0 {
+			for i, t := range m.Tasks {
+				if t.State == "done" {
+					cut = i
+					m.TasksArchived++
+					break
+				}
+			}
+		}
+		if cut < 0 {
+			cut = 0
+		}
+		m.Tasks = append(m.Tasks[:cut], m.Tasks[cut+1:]...)
+	}
+}
+
+// doneLedger lists the titles of finished tasks (the last 20, cleaned) so the planner and the run do not redo them.
+func doneLedger(m *mission) string {
+	var titles []string
+	for _, t := range m.Tasks {
+		if t.State == "done" {
+			titles = append(titles, cleanText(t.Title, 100))
+		}
+	}
+	if len(titles) > 20 {
+		titles = titles[len(titles)-20:]
+	}
+	if len(titles) == 0 {
+		return ""
+	}
+	return "\nAlready done (these changed files; do not redo them, build on them):\n- " + strings.Join(titles, "\n- ") + "\n"
+}
+
 // failureText renders the failed checks for the prompt: id, exit code and the tail of the output,
 // bounded. It is data for the model, marked as such by the caller.
-func failureText(rs []checkResult) string {
+func failureText(rs []checkResult, limit int) string {
 	var b strings.Builder
 	for _, r := range rs {
 		if r.Passed {
@@ -742,8 +844,8 @@ func failureText(rs []checkResult) string {
 			b.WriteString("\n")
 		}
 		out := strings.TrimSpace(r.Stderr + "\n" + r.Stdout)
-		b.WriteString(tailUTF8(out, 3000) + "\n\n")
-		if b.Len() > 9000 {
+		b.WriteString(tailUTF8(out, limit) + "\n\n")
+		if b.Len() > 3*limit {
 			break
 		}
 	}
@@ -766,7 +868,7 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 	}
 	f := escalationFactor(level)
 	user := "GOAL: " + m.Goal + "\n\nYOUR TASK: " + title + "\n" + detail + "\n\nDATA (failed acceptance checks, copied output):\n" + failText
-	user, _ = capUTF8(user, 24<<10) // keeps the prompt inside the context budget
+	user, _ = capUTF8(user, g.promptBudgetFor(m.Model).userBytes) // keeps the prompt inside the model context budget
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, Model: m.Model, Tools: names, State: agentQueued,
 		MaxSteps: min(autopilotRunStep*f, agentMaxSteps), MaxToolCalls: autopilotRunCalls * f,
 		TimeoutS: min(autopilotRunSecs*f, int(agentMaxTimeout.Seconds())), Trust: need.String(), CreatedAt: time.Now().Unix(),
@@ -781,6 +883,12 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 
 // finishLocked completes the mission with its dossier.
 func (s *missionStore) finishLocked(m *mission, pr *Project, results []checkResult) {
+	// The run before a passing verification is the one that got the checks to pass.
+	for i := range m.Tasks {
+		if m.Tasks[i].ID == m.LastTask && m.Tasks[i].State == "noop" {
+			m.Tasks[i].State = "done"
+		}
+	}
 	manifest := ""
 	for _, r := range results {
 		if r.Manifest != "" {
