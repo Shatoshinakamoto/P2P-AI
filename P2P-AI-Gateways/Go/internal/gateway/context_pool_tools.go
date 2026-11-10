@@ -38,7 +38,7 @@ import (
 	"github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool"
 )
 
-const contextPoolToolkitVersion = "0.5.0"
+const contextPoolToolkitVersion = "0.6.0"
 
 func init() {
 	pathArg := func(desc string) Map { return Map{"type": "string", "description": desc} }
@@ -89,6 +89,16 @@ func init() {
 				"path_prefix": pathArg("Only files below this folder (or this file)."),
 				"max_results": Map{"type": "integer", "minimum": 1, "maximum": poolMaxSymbols, "description": "Most results (default 20)."},
 			}}},
+		{Name: "context_deps",
+			Desc: "List the dependencies the project's package manifests declare (go.mod, package.json, requirements*.txt, " +
+				"Cargo.toml) with the version or range each file states, and the file they come from. Nothing is looked up " +
+				"online: this is what is declared, not what is installed. To find who uses a package, use context_symbols " +
+				"with kind import.",
+			PathArgs: []string{"path_prefix"}, RootOK: map[string]bool{"path_prefix": true},
+			Params: Map{"type": "object", "additionalProperties": false, "properties": Map{
+				"path_prefix": pathArg("Only manifests below this folder (or this file)."),
+				"max_results": Map{"type": "integer", "minimum": 1, "maximum": poolMaxSymbols, "description": "Most results (default 20)."},
+			}}},
 		{Name: "context_imports",
 			Desc: "List what one indexed file imports (modules, packages, headers), with line numbers. To find who imports a " +
 				"module, use context_symbols with kind import and the module name. Imports come from line patterns " +
@@ -114,6 +124,7 @@ func init() {
 		"context_symbols": poolToolSymbols,
 		"context_imports": poolToolImports,
 		"context_tasks":   poolToolTasks,
+		"context_deps":    poolToolDeps,
 	})
 	toolkitGates["context-pool"] = (*Gateway).contextPoolOn
 }
@@ -187,7 +198,7 @@ func poolToolOutline(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 func withoutImports(defs []contextpool.Def) []contextpool.Def {
 	out := make([]contextpool.Def, 0, len(defs))
 	for _, d := range defs {
-		if d.Kind != "import" && d.Kind != "todo" {
+		if d.Kind != "import" && d.Kind != "todo" && d.Kind != "dep" {
 			out = append(out, d)
 		}
 	}
@@ -381,4 +392,41 @@ func poolToolTasks(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 	}
 	return Map{"object": "context.tasks", "project_id": c.pr.ID, "index_version": cached.ixf.ProjectVersion,
 		"project_version": c.pr.Version, "stale": cached.ixf.ProjectVersion != c.pr.Version, "tasks": out, "untrusted": true}, false, nil
+}
+
+// poolToolDeps lists the dependencies declared by the project's manifests (kind "dep").
+//
+// SECURITY: read-only, like context_tasks; entries are text of an uploaded file, cleaned with
+// poolClean and the result is marked untrusted (OWASP LLM01). Nothing is fetched from the network.
+func poolToolDeps(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
+	if g.pool == nil {
+		return nil, false, errPoolOff()
+	}
+	prefix, _ := c.args["path_prefix"].(string)
+	max := 20
+	if v, present := c.args["max_results"]; present && v != nil {
+		f, isNum := v.(float64)
+		if !isNum || f < 1 || f > poolMaxSymbols || f != math.Trunc(f) {
+			return poolToolErr("invalid_argument", "max_results must be a whole number from 1 to 50")
+		}
+		max = int(f)
+	}
+	cached, e := g.pool.index(c.pr.ID)
+	if e != nil {
+		return poolFail(e)
+	}
+	found := cached.ix.ByKind("dep", prefix, max*2+10)
+	out := make([]Map, 0, min(max, len(found)))
+	for _, s := range found {
+		if len(out) >= max {
+			break
+		}
+		if entry := c.pr.Files[s.Path]; entry == nil || entry.SHA256 != s.SHA {
+			continue
+		}
+		name, rest, _ := strings.Cut(poolClean(s.Name), " ")
+		out = append(out, Map{"path": s.Path, "line": s.Line, "name": name, "declared": rest})
+	}
+	return Map{"object": "context.deps", "project_id": c.pr.ID, "index_version": cached.ixf.ProjectVersion,
+		"project_version": c.pr.Version, "stale": cached.ixf.ProjectVersion != c.pr.Version, "dependencies": out, "untrusted": true}, false, nil
 }

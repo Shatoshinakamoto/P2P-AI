@@ -47,6 +47,7 @@ FILES = {
     "pkg/run.go": ("package pkg\n\nimport \"fmt\"\n\nimport (\n\t\"os\"\n\tlog \"log/slog\"\n)\n\n"
                    "var s = \"not/an/import\"\n\n// TODO: rotate the signing key\nfunc Run() { fmt.Println(os.Args, log.Default()) }\n"),
     "tool.py": "import json\nfrom a.b import c\n\n# FIXME handle empty input\ndef f():\n    pass\n",
+    "web/package.json": '{"dependencies":{"left-pad":"^1.3.0"},"devDependencies":{"vitest":"~1.0.0"}}\n',
     "web/app.ts": "import { x } from './x'\nconst y = require('left-pad')\n// HACK: temporary\nexport function app() {}\n",
 }
 
@@ -155,6 +156,8 @@ def run(owner, viewer, vid):
     s, text, _ = tool(owner, pid, "context_symbols", {"name": "log/slog", "kind": "import"})
     check("context_symbols kind import finds the importer", s == 200 and "pkg/run.go" in text, (s, text[:300]))
     s, text, _ = tool(owner, pid, "context_tasks", {})
+    s, text, _ = tool(owner, pid, "context_deps", {})
+    check("context_deps lists package.json dependencies with their ranges", s == 200 and all(w in text for w in ("left-pad", "^1.3.0", "vitest", "(dev)")), (s, text[:300]))
     check("context_tasks lists TODO, FIXME and HACK", s == 200 and all(w in text for w in ("rotate the signing key", "handle empty input", "temporary")), (s, text[:300]))
     s, text, _ = tool(owner, pid, "context_outline", {"path": "pkg/run.go"})
     check("context_outline shows definitions only", s == 200 and "Run" in text and '"import"' not in text and '"todo"' not in text, (s, text[:300]))

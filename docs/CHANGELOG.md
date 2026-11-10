@@ -1,3 +1,8 @@
+## 2026-11-10 - context_deps: what a project's manifests declare (context-pool 0.6.0)
+
+### Added
+- Tool `context_deps` lists the dependencies declared by `go.mod`, `package.json`, `requirements*.txt` and `Cargo.toml` with their versions or ranges (dev and indirect marked), from the pool index; nothing is looked up online. Parsed with bounded RE2/JSON at most 200 per file; the outline hides them like imports. Uploads now accept `.mod` so `go.mod` can be part of a project. Toolkit smoke checks it.
+
 ## 2026-11-10 - Bounded model warm-up; the model picker names GPUs Docker cannot use
 
 ### Changed

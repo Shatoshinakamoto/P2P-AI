@@ -58,6 +58,7 @@ var knownTypes = map[string]typeRule{
 	".yaml":  {"text/plain", "application/yaml"},
 	".yml":   {"text/plain", "application/yaml"},
 	".toml":  {"text/plain", "application/toml"},
+	".mod":   {"text/plain", "text/plain; charset=utf-8"}, // go.mod, so the project's Go dependencies can be listed (context_deps)
 	".ini":   {"text/plain", "text/plain; charset=utf-8"},
 	".log":   {"text/plain", "text/plain; charset=utf-8"},
 	".py":    {"text/plain", "text/x-python; charset=utf-8"},
