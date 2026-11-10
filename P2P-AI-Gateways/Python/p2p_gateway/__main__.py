@@ -3,16 +3,18 @@ import logging
 import sys
 
 from .config import Config, ConfigError
+from .logsetup import setup_logging
 from .server import serve
 
 
 def main() -> int:
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    setup_logging("text")  # until the configuration is read
     try:
         cfg = Config.from_env()
     except ConfigError as e:
         print(f"configuration error: {e}", file=sys.stderr)
         return 2
+    setup_logging(cfg.log_format)
     logging.getLogger("p2p-gateway").info("listening on %s (tiers=%s)", cfg.listen, [c[0] for c in cfg.clusters])
     serve(cfg)
     return 0

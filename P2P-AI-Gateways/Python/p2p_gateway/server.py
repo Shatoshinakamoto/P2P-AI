@@ -27,6 +27,7 @@ from aiohttp import web
 
 from .api_routes import ApiRoutesMixin, completion_body, finish_reason, model_not_found
 from .config import Config
+from .logsetup import ID_RE, new_request_id
 from .metrics import (LAT_DISPATCH, LAT_FIRST_TOKEN, LAT_NODE_FIRST_CHUNK, LAT_NODE_LOAD, LAT_NODE_PROMPT_EVAL,
                       LAT_TOKEN_RATE, Metrics, classify_route)
 from .options import OPTION_KEYS, cap_output, check_options
@@ -230,6 +231,7 @@ class Gateway(ApiRoutesMixin):
     # ------------------------------------------------------------ plumbing
     def app(self) -> web.Application:
         app = web.Application(middlewares=[self.mw], client_max_size=self.cfg.max_body_bytes)
+        app.on_response_prepare.append(self._add_request_id)  # also reaches streams, whose headers go out early
         r = app.router
         r.add_get("/health", self.health)
         r.add_get("/metrics", self.serve_metrics)
@@ -306,10 +308,34 @@ class Gateway(ApiRoutesMixin):
                 except Exception:  # noqa: BLE001
                     pass
 
+    @staticmethod
+    async def _add_request_id(request: web.Request, resp: web.StreamResponse) -> None:
+        resp.headers["X-Request-Id"] = request.get("p2p_rid", "")
+
+    def _access_log(self, request: web.Request, status: int, t0: float) -> None:
+        """One line per request (docs/features/gateway-structured-logs.md). Never logs bodies, credentials or
+        query strings: the path is request.path (no query), cut to 128 bytes (CWE-532, CWE-117)."""
+        route = classify_route(request.path)
+        if status < 400 and route in ("health", "metrics"):
+            return  # SECURITY: probes would flood the log (CWE-779)
+        f = {"request_id": request.get("p2p_rid", ""), "method": request.method, "route": route,
+             "path": request.path.encode("utf-8", "replace")[:128].decode("utf-8", "ignore"), "status": status,
+             "duration_ms": int((time.monotonic() - t0) * 1000), "client_ip": request.remote or "?"}
+        for k, src in (("client_request_id", "p2p_crid"), ("key_id", "p2p_key_id"), ("error_code", "p2p_err")):
+            if request.get(src):
+                f[k] = request[src]
+        level = logging.ERROR if status >= 500 else logging.WARNING if status >= 400 else logging.INFO
+        log.log(level, "request " + " ".join(f"{k}={v}" for k, v in f.items()) if self.cfg.log_format == "text"
+                else "request", extra={"access": f})
+
     @web.middleware
     async def mw(self, request: web.Request, handler):
         ip = request.remote or "?"
         t0 = time.monotonic()
+        request["p2p_rid"] = new_request_id()  # SECURITY: generated here, never the client's value (CWE-117)
+        crid = request.headers.get("X-Request-Id", "")
+        if ID_RE.match(crid):
+            request["p2p_crid"] = crid
         request["p2p_t0"] = t0  # arrival time, for the latency metrics (time to first token, dispatch wait)
         try:
             lock = self.fails.locked_for(ip)
@@ -337,6 +363,8 @@ class Gateway(ApiRoutesMixin):
         # Streaming handlers return only after the stream ends, so the duration includes the whole response.
         # SECURITY: the route label is a fixed class, never the raw path (CWE-400).
         self.metrics.observe_request(classify_route(request.path), resp.status, time.monotonic() - t0)
+        if self.cfg.access_log:
+            self._access_log(request, resp.status, t0)
         return resp
 
     @staticmethod
@@ -347,6 +375,7 @@ class Gateway(ApiRoutesMixin):
 
     def error(self, request: web.Request, e: ApiError) -> web.Response:
         self.metrics.observe_error(e.code)  # the gateway's own error code constant, never request data
+        request["p2p_err"] = e.code
         body = {"error": e.message} if request.path.startswith("/api/") else \
                {"error": {"message": e.message, "type": e.code, "code": e.code}}
         h = {"Retry-After": str(max(1, int(e.retry_after + 0.999)))} if e.retry_after else {}
@@ -370,6 +399,7 @@ class Gateway(ApiRoutesMixin):
             self.auth_failed(request)
             raise ApiError(401, "invalid or missing API key", "unauthenticated")
         self.fails.success(request.remote or "?")
+        request["p2p_key_id"] = key.id  # the id, never the key (CWE-532)
         if admin and key.role != "admin":
             raise ApiError(403, "admin key required", "forbidden")
         return key
