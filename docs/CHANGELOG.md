@@ -1,3 +1,8 @@
+## 2026-11-10 - Auto Improve in the decentralized gateway and web app (slice X6)
+
+### Added
+- `decentralized/gateway`: `DGW_AUTO_IMPROVE` and `DGW_MISSION_*`, the same missions API as the Go gateway (toggles, missions, status log, stats, proposals, kill switch), 10 tests. `decentralized/web`: **Experimental** tab, 4 tests. See [features/decentralized-gateway.md](features/decentralized-gateway.md).
+
 ## 2026-11-10 - Experimental page in the web app (slice X5)
 
 ### Added

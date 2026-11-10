@@ -24,7 +24,7 @@ async function readRaw(req: http.IncomingMessage, limit: number): Promise<Buffer
   for await (const ch of req) { n += (ch as Buffer).length; if (n > limit) throw new ApiError(413, "request too large", "too_large"); chunks.push(ch as Buffer); }
   return Buffer.concat(chunks);
 }
-async function readJson(req: http.IncomingMessage, limit: number): Promise<Record<string, any>> {
+export async function readJson(req: http.IncomingMessage, limit: number): Promise<Record<string, any>> {
   let b: unknown;
   try { b = JSON.parse((await readRaw(req, limit)).toString("utf8")); } catch (e) { if (e instanceof ApiError) throw e; throw new ApiError(400, "invalid JSON", "invalid_request"); }
   if (!b || typeof b !== "object" || Array.isArray(b)) throw new ApiError(400, "body must be an object", "invalid_request");

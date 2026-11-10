@@ -1,3 +1,12 @@
+## 2026-11-10 — Auto Improve missions in the decentralized gateway: same controls as the Go gateway
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-1188, CWE-770, CWE-613, CWE-117, CWE-20; OWASP LLM01, LLM06
+- **Severity:** not applicable (new feature, no known vulnerability); EPSS and KEV: not applicable
+- **Affected:** `decentralized/gateway/src/missions.ts`, `mission_routes.ts`, `config.ts`, `dgateway.ts`; `decentralized/web/src/pages/Experimental.tsx`
+- **What changed:** the missions engine and routes for the TypeScript main gateway. Off by default (`DGW_AUTO_IMPROVE`, owner toggle, explicit start, operator kill switch), capped, delegate re-checked every cycle, paused after restart, names-only prompts, strict bounded JSON from the model, proposals shown as text and links never fetched. It refuses to run with `GATEWAY_TLS_CERT` (loopback model calls are plain HTTP); the internal key is random and in memory only.
+- **Why it is secure now:** same controls as the Go entry above (NIST CM-7, AC-2, AC-6, SC-5; ADR-022).
+- **Verification:** `npm test` in `decentralized/gateway` (45 pass), `npx vitest run` and `npm run build` in `decentralized/web` (20 pass). No new dependency. npm audit, Semgrep and the phone-width browser check were not run (batched).
+
 ## 2026-11-10 — Experimental missions: off by default, capped, re-authorised every cycle
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-1188, CWE-770, CWE-613, CWE-117, CWE-20; OWASP LLM01, LLM06
