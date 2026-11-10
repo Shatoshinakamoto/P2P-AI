@@ -261,6 +261,8 @@ func fp(f float64) *float64 { return &f }
 var configSchema = []configSetting{
 	{"LISTEN", "network", "string", "127.0.0.1:8080", nil, nil, nil, "API listen address host:port. Non-loopback needs TLS."},
 	{"ADMIN_ALLOW_CIDRS", "network", "list", "", nil, nil, nil, "Only these client addresses (CIDR blocks or IPs, at most 32) may use the admin API; others get 403. The address is the TCP peer, so behind a reverse proxy it is the proxy. Empty = any address with an admin key."},
+	{"ADMIN_HISTORY_FILE", "logging", "string", "", nil, nil, nil, "Keep the admin usage history and audit trail across restarts in this owner-only JSON file (counters and request records only). Empty = in memory only."},
+	{"ADMIN_HISTORY_DAYS", "logging", "integer", "30", fp(1), fp(90), nil, "How many days audit events are kept (the usage chart always shows 7 days)."},
 	{"ID", "network", "string", "gw-1", nil, nil, nil, "Gateway id shown to nodes and in logs."},
 	{"TLS_CERT", "network", "string", "", nil, nil, nil, "Path to the PEM certificate (set with TLS_KEY)."},
 	{"TLS_KEY", "network", "string", "", nil, nil, nil, "Path to the PEM private key (owner-only file)."},

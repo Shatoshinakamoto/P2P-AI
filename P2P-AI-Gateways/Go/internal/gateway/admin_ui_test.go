@@ -5,11 +5,13 @@ package gateway
 
 import (
 	"os"
+	"path/filepath"
 	"regexp"
 	"runtime/debug"
 	"sort"
 	"strings"
 	"testing"
+	"time"
 )
 
 // SECURITY: every admin path, known or not, refuses missing and non-admin keys (CWE-862).
@@ -399,4 +401,40 @@ func TestAdminSourceAllowList(t *testing.T) {
 	if (Config{AdminAllowCIDRs: []string{"10.0.0.0/8"}}).adminSourceAllowed("garbage") {
 		t.Fatal("unparsable address allowed")
 	}
+}
+
+// TestAdminHistoryPersists: with GATEWAY_ADMIN_HISTORY_FILE the usage history and the audit trail survive a
+// restart, the file is owner-only, events past the retention are dropped, and a damaged file never blocks start.
+func TestAdminHistoryPersists(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "history.json")
+	mod := func(c *Config) { c.AdminHistoryFile, c.AdminHistoryDays = path, 7 }
+	e := setup(t, mod)
+	e.addNode("n1", 24, nil)
+	user := e.userKey(-1)
+	eq(t, e.call("POST", "/v1/chat/completions", user, chat("hi", nil)).status, 200, "chat")
+	eq(t, e.call("GET", "/v1/admin/keys", "wrong-key-0123456789", nil).status, 401, "denied")
+	e.gw.audit.add(auditEvent{At: time.Now().Add(-10 * 24 * time.Hour).Unix(), Kind: "change", Method: "POST", Path: "/v1/admin/old"})
+	e.gw.saveAdminHistory()
+	if fi, err := os.Stat(path); err != nil || fi.Mode().Perm()&0o077 != 0 {
+		t.Fatalf("history file missing or not owner-only: %v %v", fi, err)
+	}
+	e2 := setup(t, mod) // a new gateway on the same file
+	r := e2.call("GET", "/v1/admin/audit", adminKey, nil)
+	eq(t, r.status, 200, r.text)
+	if strings.Contains(r.text, "/v1/admin/old") {
+		t.Fatal("event past the retention was restored")
+	}
+	if !strings.Contains(r.text, `"denied"`) || !strings.Contains(r.text, `"change"`) {
+		t.Fatalf("trail not restored: %s", r.text)
+	}
+	h := e2.call("GET", "/v1/admin/usage/history?hours=2", adminKey, nil)
+	if len(h.json["top_keys"].([]any)) == 0 {
+		t.Fatalf("usage not restored: %s", h.text)
+	}
+	// A damaged file is ignored.
+	if err := os.WriteFile(path, []byte("{not json"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	e3 := setup(t, mod)
+	eq(t, e3.call("GET", "/v1/admin/audit", adminKey, nil).status, 200, "start with damaged file")
 }

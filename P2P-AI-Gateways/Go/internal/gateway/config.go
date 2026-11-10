@@ -55,6 +55,11 @@ type Config struct {
 	// AdminAllowCIDRs (GATEWAY_ADMIN_ALLOW_CIDRS, optional, comma-separated CIDR blocks or addresses) limits
 	// the admin API paths to those client addresses (admin_observe.go). The address is the TCP peer.
 	AdminAllowCIDRs []string
+	// AdminHistoryFile (GATEWAY_ADMIN_HISTORY_FILE, optional) keeps the admin usage history and audit trail
+	// across restarts (owner-only JSON, admin_observe.go); AdminHistoryDays (default 30, 1..90) is how long
+	// audit events are kept.
+	AdminHistoryFile string
+	AdminHistoryDays int
 	// NodeRequireApproval (GATEWAY_NODE_REQUIRE_APPROVAL, default false) keeps every newly
 	// attached node out of routing until an admin approves its peer id; the approval caps the
 	// hardware the gateway believes (node_approval.go). NodeApprovalsFile
@@ -307,7 +312,7 @@ func DefaultConfig() Config {
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
-		FederationHub: "off", DiscoveryAdvertise: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, FederationHubOpenMax: 20, PublicOfferProbes: 3, PublicOfferTop: 3,
+		FederationHub: "off", DiscoveryAdvertise: "off", DiscoveryEnrollment: "closed", DiscoveryIntervalSec: 600, NodeOpenMax: 20, AdminHistoryDays: 30, FederationHubOpenMax: 20, PublicOfferProbes: 3, PublicOfferTop: 3,
 	}
 }
 
@@ -577,6 +582,8 @@ func parseEnv(get func(string) string) (Config, error) {
 		}
 	}
 	c.AdminAllowCIDRs = splitList(g("ADMIN_ALLOW_CIDRS", ""))
+	c.AdminHistoryFile = g("ADMIN_HISTORY_FILE", "")
+	c.AdminHistoryDays = int(num("ADMIN_HISTORY_DAYS", float64(c.AdminHistoryDays)))
 	if mv := g("MODEL_VRAM_GB", ""); mv != "" {
 		if err := json.Unmarshal([]byte(mv), &c.ModelVRAMGB); err != nil {
 			return c, errors.New("GATEWAY_MODEL_VRAM_GB must be JSON")
@@ -824,6 +831,9 @@ func (c *Config) validateRules() error {
 	}
 	if _, err := parseAdminAllow(c.AdminAllowCIDRs); err != nil {
 		return err
+	}
+	if c.AdminHistoryDays < 1 || c.AdminHistoryDays > 90 {
+		return errors.New("GATEWAY_ADMIN_HISTORY_DAYS must be 1..90")
 	}
 	for _, p := range c.NodeAllowedPeers {
 		if !peerIDRe.MatchString(p) {

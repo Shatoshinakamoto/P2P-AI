@@ -168,6 +168,7 @@ func New(cfg Config) *Gateway {
 	g.Keys = NewKeyStore(cfg.AdminKey, cfg.DefaultMonthlyTokens, cfg.StateFile)
 	g.usageHist = newUsageHistory()
 	g.Keys.hist = g.usageHist
+	g.loadAdminHistory()
 	g.Keys.SetDefaultMinTrust(cfg.defaultMinTrustLevel()) // GATEWAY_DEFAULT_MIN_TRUST (trust.go)
 	if err := g.Keys.loadErr; err != nil {
 		// SECURITY: fail closed. Starting without the stored keys would lock their owners out
@@ -479,6 +480,7 @@ func (g *Gateway) Close() {
 		g.disc.close()
 	}
 	g.Keys.Save()
+	g.saveAdminHistory()
 	if g.shared != nil {
 		_ = g.shared.Close()
 	}
@@ -533,6 +535,7 @@ func (g *Gateway) maintainLoop() {
 			g.Reg.Rebalance()
 			g.Reg.SweepIdle() // idle-TTL unload policy (scheduler.go)
 			g.Keys.Save()
+			g.saveAdminHistory()
 		}
 	}
 }
