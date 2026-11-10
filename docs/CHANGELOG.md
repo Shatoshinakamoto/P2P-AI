@@ -1,3 +1,8 @@
+## 2026-11-10 - Gateway secrets as files (`GATEWAY_<NAME>_FILE`)
+
+### Added
+- Go gateway: `GATEWAY_ADMIN_KEY_FILE`, `GATEWAY_ENROLL_TOKEN_FILE`, `GATEWAY_SIGNING_KEY_FILE`, `GATEWAY_METRICS_TOKEN_FILE` and `GATEWAY_REDIS_URL_FILE`, so Compose or Kubernetes secrets can replace environment values. Both forms set is an error; the file is a regular file, at most 4 KiB, not empty. Test: `TestSecretFilesSupplyAndReject`.
+
 ## 2026-11-10 - Per-run tool budget and read cache for agent runs (ADR-019 T5)
 
 ### Added
