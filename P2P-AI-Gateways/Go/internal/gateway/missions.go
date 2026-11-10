@@ -90,29 +90,41 @@ type missionEvent struct {
 // mission is the stored record. KeyID is the delegate: the mission acts with that key's
 // limits, project role and model allow-list and never with more.
 type mission struct {
-	ID         string         `json:"id"`
-	Kind       string         `json:"kind"`
-	ProjectID  string         `json:"project_id"`
-	KeyID      string         `json:"key_id"`
-	Model      string         `json:"model"`
-	Goal       string         `json:"goal"`
-	Scope      string         `json:"resource_scope"`
-	State      string         `json:"state"`
-	Reason     string         `json:"reason,omitempty"`
-	Cycle      int            `json:"cycle"`
-	MaxCycles  int            `json:"max_cycles"`
-	MaxHours   int            `json:"max_hours"`
-	IntervalS  int            `json:"interval_s"`
-	Tokens     int64          `json:"tokens"`
-	Failures   int            `json:"failures"`
-	CreatedAt  int64          `json:"created_at"`
-	StartedAt  int64          `json:"started_at"`
-	UpdatedAt  int64          `json:"updated_at"`
-	NextAt     int64          `json:"next_at"`
-	Seq        int            `json:"seq"`
-	Events     []missionEvent `json:"events"`
-	Proposed   int            `json:"proposals_created"`
-	inflight   bool           // a cycle is running now (memory only)
+	ID        string         `json:"id"`
+	Kind      string         `json:"kind"`
+	ProjectID string         `json:"project_id"`
+	KeyID     string         `json:"key_id"`
+	Model     string         `json:"model"`
+	Goal      string         `json:"goal"`
+	Scope     string         `json:"resource_scope"`
+	State     string         `json:"state"`
+	Reason    string         `json:"reason,omitempty"`
+	Cycle     int            `json:"cycle"`
+	MaxCycles int            `json:"max_cycles"`
+	MaxHours  int            `json:"max_hours"`
+	IntervalS int            `json:"interval_s"`
+	Tokens    int64          `json:"tokens"`
+	Failures  int            `json:"failures"`
+	CreatedAt int64          `json:"created_at"`
+	StartedAt int64          `json:"started_at"`
+	UpdatedAt int64          `json:"updated_at"`
+	NextAt    int64          `json:"next_at"`
+	Seq       int            `json:"seq"`
+	Events    []missionEvent `json:"events"`
+	Proposed  int            `json:"proposals_created"`
+	// Autopilot only (missions_autopilot.go).
+	Acceptance []acceptCheck `json:"acceptance,omitempty"`
+	Tasks      []missionTask `json:"tasks,omitempty"`
+	Checks     []checkResult `json:"checks,omitempty"`
+	RunID      string        `json:"run_id,omitempty"`
+	Runs       []string      `json:"runs,omitempty"`
+	Waiting    bool          `json:"waiting_approval,omitempty"`
+	ToolCalls  int           `json:"tool_calls,omitempty"`
+	Verifies   int           `json:"verifications,omitempty"`
+	FailSig    string        `json:"fail_sig,omitempty"`
+	SameFails  int           `json:"same_fails,omitempty"`
+	Dossier    *dossier      `json:"dossier,omitempty"`
+	inflight   bool          // a cycle is running now (memory only)
 	cancelFunc context.CancelFunc
 }
 
@@ -120,6 +132,7 @@ type mission struct {
 // offered to any experimental feature.
 type projectFlags struct {
 	AutoImprove bool   `json:"auto_improve"`
+	Autopilot   bool   `json:"autopilot"`
 	Scope       string `json:"resource_scope"`
 	By          string `json:"by,omitempty"`
 	At          int64  `json:"at,omitempty"`
@@ -163,12 +176,15 @@ type missionFile struct {
 type missionAsk func(ctx context.Context, key *APIKey, need Trust, model string, msgs []Map) (text string, tokens int, e *apiErr)
 
 type missionStore struct {
-	g        *Gateway
-	path     string
-	mu       sync.Mutex
-	f        missionFile
-	byID     map[string]*mission
-	ask      missionAsk
+	g    *Gateway
+	path string
+	mu   sync.Mutex
+	f    missionFile
+	byID map[string]*mission
+	ask  missionAsk
+	// Seams of Autopilot that tests replace (missions_autopilot.go).
+	follow   func(k *APIKey, id string) (*agentRun, error)
+	startRun func(m *mission, key *APIKey, need Trust, title, detail, failText string) (*agentRun, string)
 	ctx      context.Context
 	cancel   context.CancelFunc
 	wg       sync.WaitGroup
@@ -178,7 +194,7 @@ type missionStore struct {
 
 // initMissions opens the store when GATEWAY_AUTO_IMPROVE is on (called by New).
 func (g *Gateway) initMissions() error {
-	if !g.Cfg.AutoImprove {
+	if !g.Cfg.AutoImprove && !g.Cfg.Autopilot {
 		return nil
 	}
 	dir := filepath.Join(g.Cfg.WorkspaceDir, "missions")
@@ -188,6 +204,13 @@ func (g *Gateway) initMissions() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &missionStore{g: g, path: filepath.Join(dir, "missions.json"), byID: map[string]*mission{}, ctx: ctx, cancel: cancel}
 	s.ask = g.askMissionModel
+	s.follow = func(k *APIKey, id string) (*agentRun, error) {
+		if g.agents == nil {
+			return nil, errAgentNotFound
+		}
+		return g.agents.get(k, id)
+	}
+	s.startRun = g.startWorkRun
 	if err := s.load(); err != nil {
 		cancel()
 		return err
@@ -320,6 +343,11 @@ func (s *missionStore) endLocked(m *mission, state, reason string) {
 	if m.cancelFunc != nil {
 		m.cancelFunc()
 	}
+	// SECURITY: a mission that is not running leaves no agent run working for it (and no
+	// approval waiting); the run's record stays for review.
+	if m.RunID != "" && state != missionRunning && s.g != nil && s.g.agents != nil {
+		s.g.agents.cancel(m.RunID, errAgentCancelled)
+	}
 }
 
 // ---- the clock
@@ -395,7 +423,8 @@ func (s *missionStore) runCycle(m *mission) {
 	switch {
 	case time.Since(time.Unix(m.StartedAt, 0)) > time.Duration(m.MaxHours)*time.Hour:
 		s.endLocked(m, missionStopped, "max_hours")
-	case m.Cycle >= m.MaxCycles:
+	case m.Kind != missionAutopilot && m.Cycle >= m.MaxCycles: // Autopilot checks its cap in autopilotCycle
+
 		s.endLocked(m, missionCompleted, "max_cycles")
 	case s.dayTokensLocked(m.KeyID) >= g.Cfg.MissionTokensPerDay:
 		s.endLocked(m, missionPaused, "daily_tokens")
@@ -430,6 +459,10 @@ func (s *missionStore) runCycle(m *mission) {
 	need := g.Keys.TrustOf(key)
 	if m.Scope != scopePublic {
 		need = stricterTrust(need, TrustTrusted) // own nodes only (T12)
+	}
+	if m.Kind == missionAutopilot {
+		s.autopilotCycle(m, key, need)
+		return
 	}
 	msgs, err := g.improvePrompt(m)
 	if err != "" {
@@ -487,9 +520,15 @@ func (g *Gateway) missionGate(m *mission) string {
 	switch {
 	case disabled:
 		return "admin_kill"
-	case !g.Cfg.AutoImprove || g.projects == nil:
+	case g.projects == nil:
 		return "feature_off"
-	case fl == nil || !fl.AutoImprove:
+	case m.Kind == missionAutopilot && (!g.Cfg.Autopilot || g.agents == nil):
+		return "feature_off"
+	case m.Kind != missionAutopilot && !g.Cfg.AutoImprove:
+		return "feature_off"
+	case m.Kind == missionAutopilot && (fl == nil || !fl.Autopilot):
+		return "project_toggle_off"
+	case m.Kind != missionAutopilot && (fl == nil || !fl.AutoImprove):
 		return "project_toggle_off"
 	}
 	key := g.Keys.lookup(m.KeyID)
@@ -505,6 +544,13 @@ func (g *Gateway) missionGate(m *mission) string {
 	}
 	if !roleAtLeast(role, roleEditor) {
 		return "role_lost"
+	}
+	if m.Kind == missionAutopilot {
+		// SECURITY: code runs only while the operator's policy still lets this key run code and
+		// workspace tools stay on (NIST AC-3, AC-6).
+		if !g.execAllowed(key) || g.toolsEnabled() != nil {
+			return "exec_not_allowed"
+		}
 	}
 	if m.Scope == scopePublic && fl.Scope != scopePublic {
 		// The owner narrowed the scope below the mission's: stop rather than carry on (T12).

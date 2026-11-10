@@ -118,7 +118,7 @@ type Gateway struct {
 	plans *planSigner
 	// agents keeps the agent runs (GATEWAY_AGENT_RUNS, agent_runs.go); nil when it is off.
 	agents *agentStore
-	// missions holds experimental missions and proposals when GATEWAY_AUTO_IMPROVE is on (missions.go).
+	// missions holds experimental missions and proposals when GATEWAY_AUTO_IMPROVE or GATEWAY_AUTOPILOT is on (missions.go).
 	missions *missionStore
 	pool     *poolState // context pool (context_pool.go); nil unless GATEWAY_CONTEXT_POOL
 	tstats   toolStats  // tool-call counters (tool_stats.go)
