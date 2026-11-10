@@ -1,3 +1,8 @@
+## 2026-11-10 - Fix go vet failure in the Nodes Go module (found on the PC)
+
+### Fixed
+- `P2P-AI-Nodes/Go/internal/node/discovery_test.go` used `t.Context()` (added in Go 1.24) while the module declares `go 1.22`. It is a real portability bug, not a vet quirk: with Go 1.22/1.23 the test does not compile, and Go 1.24+ reports it through vet's `stdversion` check, which made `go vet ./...` and `go test` fail on the PC. The test now builds its context with `context.WithCancel`. `go vet ./...` is clean for the Nodes and Gateway Go modules.
+
 ## 2026-11-10 - Web: REGISTER_PER_MIN; PC batch fixes
 
 ### Added
