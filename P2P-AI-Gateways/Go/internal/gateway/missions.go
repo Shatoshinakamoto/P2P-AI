@@ -126,6 +126,9 @@ type mission struct {
 	SameFails   int           `json:"same_fails,omitempty"`
 	Escalations int           `json:"escalations,omitempty"` // fail-safe retries used (0..3); each doubles attempts, cycles, steps and tool calls
 	Dossier     *dossier      `json:"dossier,omitempty"`
+	LastVer     int64         `json:"last_ver,omitempty"`
+	NoEdit      int           `json:"no_edit,omitempty"` // consecutive runs that changed no file
+	ranRun      bool          // an agent run just ended (memory only)
 	inflight    bool          // a cycle is running now (memory only)
 	cancelFunc  context.CancelFunc
 }
