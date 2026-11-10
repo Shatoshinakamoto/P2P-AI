@@ -191,10 +191,21 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 		msg, _ := res["message"].(Map)
 		text := contentOf(msg)
 		raw, _ := msg["tool_calls"].([]any)
+		textual := false
+		if len(raw) == 0 {
+			// A small model may write the call as JSON text; read it as a call (same checks as native ones).
+			if raw = textToolCalls(text, allowed); len(raw) > 0 {
+				textual = true
+			}
+		}
 		g.agents.emit(id, "inference.completed", jobID, Map{"step": step, "prompt_tokens": pt, "completion_tokens": ct,
 			"tool_calls": len(raw)}, func(r *agentRun) {
 			r.Steps, r.PromptTokens, r.CompletionTokens = step, r.PromptTokens+pt, r.CompletionTokens+ct
 		})
+		if textual {
+			g.agents.emit(id, "tool.text_calls", "", Map{"step": step, "calls": len(raw)}, nil)
+			text = "" // the text was the call; it is echoed below as a structured call
+		}
 		if len(raw) == 0 {
 			result, cut := capUTF8(text, agentMaxResultBytes)
 			g.agents.finish(id, agentCompleted, "", func(r *agentRun) { r.Result, r.ResultTruncated = result, cut })
