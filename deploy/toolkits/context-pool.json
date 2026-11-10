@@ -1,10 +1,10 @@
 {
   "registry_version": 1,
   "name": "context-pool",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "kind": "gateway",
   "status": "available",
-  "description": "Project-scoped context pool on the gateway (ADR-020): search the chunks of the project's text files (BM25), read the outline of the project, a folder or a file, fetch a chunk by id, and read model-built summaries of a file or the project (built on request). Find definitions (functions, types, classes) by name and list a file's imports (who imports a module: context_symbols with kind import). Chunk embeddings and hybrid search are available when a build asks for them.",
+  "description": "Project-scoped context pool on the gateway (ADR-020): search the chunks of the project's text files (BM25), read the outline of the project, a folder or a file, fetch a chunk by id, and read model-built summaries of a file or the project (built on request). Find definitions (functions, types, classes) by name and list a file's imports (who imports a module: context_symbols with kind import) and the TODO/FIXME markers of the project (context_tasks). Chunk embeddings and hybrid search are available when a build asks for them.",
   "tools": [
     {
       "name": "context_search",
@@ -28,6 +28,10 @@
     },
     {
       "name": "context_imports",
+      "access": "read"
+    },
+    {
+      "name": "context_tasks",
       "access": "read"
     }
   ],
