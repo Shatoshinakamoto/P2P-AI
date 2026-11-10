@@ -189,7 +189,7 @@ func (s *agentStore) decide(id, approvalID, decision, digest string) (*agentAppr
 // approvalView is the API form of a pending approval for the run's owner.
 func approvalView(runID string, a *agentApproval) Map {
 	return Map{"object": "agent.run.approval", "id": a.ID, "run_id": runID, "step": a.Step, "call": a.Call,
-		"tool": a.Tool, "access": "write", "arguments": a.Args, "arguments_sha256": a.ArgsSHA,
+		"tool": a.Tool, "access": toolAccessClass(workspaceTools[a.Tool]), "arguments": a.Args, "arguments_sha256": a.ArgsSHA,
 		"created_at": a.Created.Unix(), "expires_at": a.Expires.Unix(), "state": "pending"}
 }
 

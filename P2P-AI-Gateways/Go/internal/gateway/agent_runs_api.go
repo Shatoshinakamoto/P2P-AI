@@ -226,8 +226,20 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	}
 	writes, writesFiles := false, false
 	for _, t := range tools {
-		writes = writes || t.Write
+		// writes: some call waits for an approval (write tools and tools that run caller-chosen code).
+		writes = writes || toolNeedsApproval(t)
 		writesFiles = writesFiles || t.Name == "write_file"
+		// SECURITY: sandbox tools run code on a node: the operator's GATEWAY_EXEC must allow this
+		// key and the project role must be editor, exactly as for the project tool route
+		// (NIST AC-3, AC-6; OWASP LLM06). Checked again before and after every approval.
+		if t.Kind == toolKindSandbox || t.Exec {
+			if !g.execAllowed(k) {
+				return nil, newErr(403, "this gateway does not run code for this key (GATEWAY_EXEC)", "exec_not_allowed")
+			}
+			if !roleAtLeast(role, roleEditor) {
+				return nil, projectErr(errForbiddenRole)
+			}
+		}
 	}
 	// Runs that write files keep them as artifacts unless the request turns it off (slice E3).
 	keep := writesFiles
@@ -374,11 +386,10 @@ func (g *Gateway) parseRunTools(v any) ([]workspaceTool, []string, *apiErr) {
 		if !g.toolOffered(t) {
 			return nil, nil, newErr(400, "unknown tool "+safeField(name), "unknown_tool") // switched off here
 		}
-		if !modelToolKindOK(t.Kind) {
-			// SECURITY: other tool kinds (sandbox, exec) need their own policy before a model
-			// may call them (NIST AC-6, OWASP LLM06); modelToolKinds (tool_registry.go, ADR-019)
-			// names the kinds that have one.
-			return nil, nil, newErr(400, "only tools of the workspace toolkit and the gateway's own toolkits can be used in agent runs for now", "tool_not_allowed")
+		if !runToolKindOK(t.Kind) {
+			// SECURITY: a tool kind without a run policy stays refused (NIST AC-6, OWASP LLM06);
+			// runToolKinds (tool_registry.go, ADR-019) names the kinds that have one.
+			return nil, nil, newErr(400, "this kind of tool cannot be used in agent runs", "tool_not_allowed")
 		}
 		if seen[name] {
 			return nil, nil, newErr(400, "tool "+name+" is named twice", "invalid_request")

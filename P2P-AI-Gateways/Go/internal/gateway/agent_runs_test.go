@@ -397,9 +397,10 @@ func TestAgentRunRequestChecks(t *testing.T) {
 	otherPid := newProject(t, ae.env, outsider, "Other")
 	m := newScript(f)
 	msg := func(role, content string) Map { return Map{"role": role, "content": content} }
-	// A tool of another kind in the gateway's table (as the sandbox runner will add).
+	// A tool of a kind that has no run policy (sandbox tools do have one since ADR-019 T4; see
+	// agent_runs_exec_tools_test.go).
 	probe := workspaceTools["list_files"]
-	probe.Name, probe.Kind = "sandbox_probe", toolKindSandbox
+	probe.Name, probe.Kind = "sandbox_probe", "unlisted"
 	workspaceTools["sandbox_probe"] = probe
 	t.Cleanup(func() { delete(workspaceTools, "sandbox_probe") })
 	with := func(k string, v any) Map {
@@ -1227,7 +1228,7 @@ func TestAgentRunCallChecks(t *testing.T) {
 	ownerKey := ae.gw.Keys.Authenticate(owner)
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: ownerKey.ID, ProjectID: pid, Model: "m"}
 	sandbox := workspaceTools["list_files"]
-	sandbox.Kind = toolKindSandbox
+	sandbox.Kind = "unlisted" // a kind without a run policy
 	for _, tool := range []workspaceTool{workspaceTools["write_file"], sandbox} {
 		c := agentCall{name: tool.Name, args: Map{"path": "x.txt"}}
 		content, stop := ae.gw.agentToolCall(context.Background(), run, 1, 1, c, map[string]workspaceTool{tool.Name: tool})

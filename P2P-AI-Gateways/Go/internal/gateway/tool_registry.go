@@ -55,8 +55,21 @@ const toolKindGateway = "gateway"
 // sandbox kind joins when its exec policy exists (ADR-019 T2).
 var modelToolKinds = map[string]bool{toolKindHost: true, toolKindGateway: true}
 
-// modelToolKindOK reports whether a model may call tools of this kind.
+// modelToolKindOK reports whether a model may call tools of this kind in an MCP session.
 func modelToolKindOK(kind string) bool { return modelToolKinds[kind] }
+
+// runToolKinds are the kinds an agent run may use: the kinds of modelToolKinds plus sandbox
+// tools, which have their own policy there (runToolAllowed): GATEWAY_EXEC for the key, the
+// editor role, and a per-call approval for every tool that runs caller-chosen code. MCP sessions
+// have no approval path, so they stay on modelToolKinds.
+var runToolKinds = map[string]bool{toolKindHost: true, toolKindGateway: true, toolKindSandbox: true}
+
+// runToolKindOK reports whether an agent run may use tools of this kind.
+func runToolKindOK(kind string) bool { return runToolKinds[kind] }
+
+// toolNeedsApproval reports whether every call of t waits for the run owner's decision: write
+// tools and tools that run code chosen by the caller (the fixed read-only git tools do not).
+func toolNeedsApproval(t workspaceTool) bool { return toolApproval(t) == "required" }
 
 // toolkitVersions is the version of each toolkit in the table, as the registry manifest and
 // /v1/toolkits report it. The host toolkit's version is the one the Go node ships
@@ -216,7 +229,7 @@ func (g *Gateway) listToolkits(w http.ResponseWriter) *apiErr {
 				params = Map{"type": "object"}
 			}
 			list = append(list, Map{"name": t.Name, "access": toolAccessClass(t), "approval": toolApproval(t),
-				"agent_runs": modelToolKindOK(t.Kind), "description": t.Desc, "parameters": params})
+				"agent_runs": runToolKindOK(t.Kind) && (t.Kind != toolKindSandbox || g.Cfg.Exec == "all" || g.Cfg.Exec == "admin"), "description": t.Desc, "parameters": params})
 		}
 		data = append(data, Map{"name": name, "version": toolkitVersions[name], "kind": kind,
 			"runner": toolRunners[kind] != nil, "tools": list})
