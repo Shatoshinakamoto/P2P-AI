@@ -205,6 +205,9 @@ def run(owner, viewer, vid):
     if not check("agent run with the task board started", s == 202 and rid, (s, raw[:300])):
         return
     approved = 0
+    shown_raw = False
+    checked_before = False
+    waiting_said = False
     end = time.time() + RUN_TIMEOUT
     run_state = {}
     while time.time() < end:
@@ -212,17 +215,26 @@ def run(owner, viewer, vid):
         if run_state.get("state") in ("completed", "failed", "cancelled"):
             break
         s, raw = call("GET", f"/v1/agents/runs/{rid}/approvals", owner)
-        a = js(raw).get("pending") or js(raw).get("approval") or {}
+        # GET .../approvals answers {"object": "list", "data": [approval, ...]} (agent_runs_approvals.go).
+        data = js(raw).get("data") or []
+        a = data[0] if data and isinstance(data[0], dict) else {}
+        if s == 200 and data and not a.get("id") and not shown_raw:
+            shown_raw = True
+            print("UNEXPECTED approvals body:", raw[:400], flush=True)
         if a.get("id"):
-            on_board = "Smoke test task" in tool(owner, pid, "task_list", {})[1]
-            check("nothing is on the board before the approval", not on_board)
+            if not checked_before:
+                checked_before = True
+                on_board = "Smoke test task" in tool(owner, pid, "task_list", {})[1]
+                check("nothing is on the board before the approval", not on_board)
             if AUTO_APPROVE:
                 print(f"AUTO-APPROVE (TEST HARNESS ONLY): {a.get('tool')}")
                 call("POST", f"/v1/agents/runs/{rid}/approvals", owner,
                      {"approval_id": a["id"], "decision": "approve", "arguments_sha256": a.get("arguments_sha256")})
                 approved += 1
             else:
-                print(f"WAITING for a person to approve {a.get('tool')} in the web app (run {rid})", flush=True)
+                if not waiting_said:
+                    waiting_said = True
+                    print(f"WAITING for a person to approve {a.get('tool')} in the web app (run {rid})", flush=True)
         time.sleep(3)
     ok_run = check("the run completed", run_state.get("state") == "completed", run_state.get("error") or run_state.get("state"))
     if not ok_run:

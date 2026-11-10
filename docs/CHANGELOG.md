@@ -1,3 +1,8 @@
+## 2026-11-10 - Toolkit smoke reads the approvals list correctly
+
+### Fixed
+- `deploy/smoke_toolkits.py` looked for `pending`/`approval` in `GET /v1/agents/runs/{id}/approvals`, but the route answers `{"object": "list", "data": [...]}`; so the real-model run never approved the waiting `task_add` (batch 4 run 5). It now reads `data`, checks "nothing on the board before the approval" once, says "WAITING" once, and prints the raw body once if an entry has no id.
+
 ## 2026-11-10 - /app/welcome fits a 390 px phone screen
 
 ### Fixed
