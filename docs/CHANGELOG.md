@@ -14,6 +14,11 @@
 ### Not done
 - `scripts/release.py manifest` (writes and signs the manifest), the digest from the setup scripts, and a check with a real cosign bundle on the PC (batched pass).
 
+## 2026-11-10 - NodeBridge image: base package upgrade and pip removed
+
+### Changed
+- `deploy/Dockerfile.bridge` runs `apt-install-pinned.sh` (APT snapshot) and removes pip after the hash-locked install, like `deploy/Dockerfile.node.python`. Fixes the 7 fixable HIGH findings the 2026-11-10 image scan reported (zlib1g, and msgpack, urllib3 and setuptools inside pip's vendored copies).
+
 ## 2026-11-10 - Task board toolkit (`task-board` 0.1.0, ADR-019 T8)
 
 ### Added
