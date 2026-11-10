@@ -16,7 +16,10 @@
 #include "p2p.hpp"
 
 static std::atomic<p2p::Node*> g_node{nullptr};
+static std::atomic<bool> g_signalled{false};
+static const int64_t RESELECT_EVERY_S = 15 * 60;
 static void on_signal(int) {
+  g_signalled = true;
   // SECURITY: only atomic loads and stores here (Node::stop is a std::atomic<bool> store).
   if (auto n = g_node.load()) n->stop();
 }
@@ -42,46 +45,88 @@ int main(int argc, char** argv) {
       return 0;
     } catch (const std::exception& e) { std::cerr << "config error: " << e.what() << "\n"; return 2; }
   }
-  std::unique_ptr<p2p::Node> node;
+  p2p::Config cfg;
   try {
-    p2p::Config cfg = p2p::load_config(cfg_path);
-    if (cfg.discovery == "auto") {
-      // Retry with backoff (5 s doubling to 5 min) until a verified open gateway qualifies; chosen once per start.
-      p2p::Fetch fetch = p2p::real_fetch(false);
-      int wait = 5;
-      for (;;) {
-        p2p::Config resolved;
-        std::string gid, err;
-        double ms = 0;
-        err = p2p::resolve_auto(cfg, (int64_t)std::time(nullptr), fetch, resolved, gid, ms);
-        if (err.empty()) { std::cerr << "discovery auto: gateway " << gid << " (" << (int)ms << " ms)\n"; cfg = resolved; break; }
-        std::cerr << "discovery auto: " << err << "; retrying in " << wait << " s\n";
-        std::this_thread::sleep_for(std::chrono::seconds(wait));
-        wait = std::min(wait * 2, 300);
-      }
-    }
-    node.reset(new p2p::Node(cfg));
+    cfg = p2p::load_config(cfg_path);
   } catch (const std::exception& e) {
     std::cerr << "config error: " << e.what() << "\n";
     return 2;
   }
-  if (caps) { std::cout << node->capabilities().dump(2) << "\n"; return 0; }
-  g_node = node.get();
   std::signal(SIGINT, on_signal);
   std::signal(SIGTERM, on_signal);
 #ifdef SIGBREAK
   std::signal(SIGBREAK, on_signal);  // Windows Ctrl+Break
 #endif
-  int code = node->run(once);
-  if (!node->drained()) {
-    // A job is still blocked inside an Ollama call: joining its thread could take minutes, so exit now
-    // (NODE-SPEC 11 step 3). _Exit skips destructors, so flush the output streams first.
-    std::cout.flush();
-    std::cerr.flush();
-    std::fflush(nullptr);
-    std::_Exit(code);
+  const bool autod = cfg.discovery == "auto";
+  p2p::Fetch fetch = autod ? p2p::real_fetch(false) : p2p::Fetch();
+  std::string current;
+  if (autod) {
+    // Retry with backoff (5 s doubling to 5 min) until a verified open gateway qualifies.
+    int wait = 5;
+    while (!g_signalled) {
+      p2p::Config resolved;
+      std::string gid, err;
+      double ms = 0;
+      err = p2p::resolve_auto(cfg, (int64_t)std::time(nullptr), fetch, resolved, gid, ms);
+      if (err.empty()) { std::cerr << "discovery auto: gateway " << gid << " (" << (int)ms << " ms)\n"; cfg = resolved; current = gid; break; }
+      std::cerr << "discovery auto: " << err << "; retrying in " << wait << " s\n";
+      for (int i = 0; i < wait && !g_signalled; i++) std::this_thread::sleep_for(std::chrono::seconds(1));
+      wait = std::min(wait * 2, 300);
+    }
+    if (g_signalled) return 0;
   }
-  node->wait_jobs();
-  g_node = nullptr;
-  return code;
+  for (;;) {
+    std::unique_ptr<p2p::Node> node;
+    try {
+      node.reset(new p2p::Node(cfg));
+    } catch (const std::exception& e) {
+      std::cerr << "config error: " << e.what() << "\n";
+      return 2;
+    }
+    if (caps) { std::cout << node->capabilities().dump(2) << "\n"; return 0; }
+    g_node = node.get();
+    // Re-selection (auto mode): every 15 minutes re-run discovery; when a clearly better open gateway exists, or the
+    // current one left the verified list, stop cleanly (running jobs are answered "unavailable") and join the better one.
+    // A failed discovery never switches.
+    std::atomic<bool> done{false}, switched{false};
+    p2p::Config next;
+    std::thread watcher;
+    if (autod) {
+      watcher = std::thread([&] {
+        int64_t last = (int64_t)std::time(nullptr);
+        while (!done && !g_signalled) {
+          std::this_thread::sleep_for(std::chrono::milliseconds(200));
+          if ((int64_t)std::time(nullptr) - last < RESELECT_EVERY_S) continue;
+          last = (int64_t)std::time(nullptr);
+          p2p::Config c;
+          std::string gid, err;
+          double ms = 0;
+          bool changed = false;
+          err = p2p::resolve_auto(cfg, last, fetch, c, gid, ms, current, &changed);
+          if (!err.empty() || !changed || done || g_signalled) continue;
+          std::cerr << "discovery auto: switching to gateway " << gid << " (" << (int)ms << " ms)\n";
+          next = c;
+          current = gid;
+          switched = true;
+          node->stop();
+          return;
+        }
+      });
+    }
+    int code = node->run(once);
+    done = true;
+    if (watcher.joinable()) watcher.join();
+    if (!node->drained()) {
+      // A job is still blocked inside an Ollama call: joining its thread could take minutes, so exit now
+      // (NODE-SPEC 11 step 3). _Exit skips destructors, so flush the output streams first.
+      std::cout.flush();
+      std::cerr.flush();
+      std::fflush(nullptr);
+      std::_Exit(code);
+    }
+    node->wait_jobs();
+    g_node = nullptr;
+    if (switched && !g_signalled) { cfg = next; continue; }
+    return code;
+  }
 }
