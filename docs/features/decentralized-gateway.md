@@ -155,3 +155,19 @@ approved for HMAC, but a FIPS-only deployment should front the gateway with its 
 
 ## Experimental: Auto Improve missions (`DGW_AUTO_IMPROVE`)
 Off by default. `DGW_AUTO_IMPROVE=on` (needs `DGW_PROJECTS_DIR`; refused with `GATEWAY_TLS_CERT`, like the federation member, because missions call the gateway on loopback over plain HTTP) turns on the same API as the Go gateway: `GET /v1/experimental`, `GET|PUT /v1/projects/{id}/experimental`, `/v1/missions*`, `/v1/projects/{id}/proposals*`, and the operator kill switch `POST /v1/admin/experimental/disable|enable`. A mission asks a model each cycle for ideas, routes and integrations and stores **proposals** (text only; nothing is executed) for a person to accept, snooze or dismiss. Caps: `DGW_MISSION_MAX_ACTIVE` (2), `_MAX_PER_KEY` (1), `_MAX_CYCLES` (20), `_MAX_HOURS` (12), `_MIN_CYCLE_S` (900), `_TOKENS_PER_DAY` (200000); an out-of-range value stops start-up. The delegate key is re-checked every cycle (key, project role, model allow-list, toggles, caps); the delegate's usage is charged; a running mission comes back paused after a restart. State: `<DGW_PROJECTS_DIR>/missions.json` (owner-only, atomic; a damaged file stops start-up). Design, threat model and the Go side: [autopilot-and-auto-improve.md](autopilot-and-auto-improve.md). Web: the **Experimental** tab in `decentralized/web`. Tests: `decentralized/gateway/tests/missions.test.ts` (10), `decentralized/web/tests/Experimental.test.tsx` (4). Autopilot is not available in this gateway.
+
+## Context pool compatibility (ADR-020, lexical)
+
+The project routes now use the Go gateway's context-pool names, so a client written for one works on the other for lexical retrieval
+([context-pool.md](context-pool.md)):
+
+| Route | Notes |
+|---|---|
+| `GET /v1/projects/{id}/context` (viewer) | `enabled`, `retrieval: "lexical"`, `project_version`, `index {stale, files, indexed, chunks}`, `build` |
+| `POST /v1/projects/{id}/context/build` (editor) | rebuilds the index now; answers 202 with `build.state: "completed"` (the Go pool builds in the background) |
+| `POST /v1/projects/{id}/context/search` (viewer) | body `{query, max_results (or k), path_prefix}`; hits carry `chunk_id` (`<file sha256>:<n>`), `path`, `start_line`, `end_line`, `score`, `snippet`, `snippet_line`, `untrusted: true`; `path_prefix` is a folder or one file |
+| `POST /v1/projects/{id}/context/chunk` (viewer) | TypeScript-only extra: `{chunk_id, path?}` returns the exact chunk text (the Go pool offers this as the `context_chunk` tool) |
+
+Not compatible (Go pool only): model-built summaries, embeddings and hybrid search, the outline tool, `context: {pool: "auto"}` run
+option, tool routes. Memory notes are searchable here (as `memory/<id>`, chunk ids `note-<id>:<n>`); the Go pool indexes files only.
+The index is built lazily from the current version, so `stale` is always false. Hits and chunks are untrusted project content.

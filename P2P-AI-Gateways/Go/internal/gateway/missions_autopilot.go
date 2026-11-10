@@ -77,12 +77,55 @@ type checkResult struct {
 	ExitCode int    `json:"exit_code"`
 	TimedOut bool   `json:"timed_out,omitempty"`
 	Error    string `json:"error,omitempty"` // fixed code when the check could not run
-	Stdout   string `json:"stdout,omitempty"`
-	Stderr   string `json:"stderr,omitempty"`
-	SHA256   string `json:"evidence_sha256,omitempty"`
-	Manifest string `json:"source_manifest_sha256,omitempty"`
-	At       int64  `json:"at"`
-	Ms       int64  `json:"duration_ms"`
+	// Tests is what the gateway read from a "tests" check's output (test_results.go): counts and the
+	// names of failing tests. It is parsed from the runner's own text, so it is as self-reported as the output.
+	Tests    *testSummary `json:"tests,omitempty"`
+	Stdout   string       `json:"stdout,omitempty"`
+	Stderr   string       `json:"stderr,omitempty"`
+	SHA256   string       `json:"evidence_sha256,omitempty"`
+	Manifest string       `json:"source_manifest_sha256,omitempty"`
+	At       int64        `json:"at"`
+	Ms       int64        `json:"duration_ms"`
+}
+
+// testSummary is the parsed result of a test run, bounded: 20 failing names of 120 characters.
+type testSummary struct {
+	Framework string   `json:"framework"`
+	Passed    int      `json:"passed"`
+	Failed    int      `json:"failed"`
+	Skipped   int      `json:"skipped"`
+	Total     int      `json:"total"`
+	Failures  []string `json:"failures,omitempty"`
+}
+
+// readTests turns the structured "tests" record of run_tests into a testSummary, or nil when the
+// framework's output was not understood. Values are untrusted runner text: counts are clamped and
+// names cleaned (CWE-20, CWE-117).
+func readTests(st Map) *testSummary {
+	t, isMap := st["tests"].(Map)
+	if !isMap || t["parsed"] != true {
+		return nil
+	}
+	clamp := func(v any) int { return min(max(toInt(v), 0), 1_000_000) }
+	out := &testSummary{Framework: cleanText(fmt.Sprint(t["framework"]), 20), Passed: clamp(t["passed"]), Failed: clamp(t["failed"]), Skipped: clamp(t["skipped"]), Total: clamp(t["total"])}
+	add := func(name any) {
+		if n := cleanText(fmt.Sprint(name), 120); n != "" && len(out.Failures) < 20 {
+			out.Failures = append(out.Failures, n)
+		}
+	}
+	switch fl := t["failures"].(type) {
+	case []Map:
+		for _, f := range fl {
+			add(f["name"])
+		}
+	case []any:
+		for _, x := range fl {
+			if f, ok := x.(Map); ok {
+				add(f["name"])
+			}
+		}
+	}
+	return out
 }
 
 // missionTask is one line of the task board.
@@ -236,6 +279,9 @@ func (g *Gateway) runCheck(ctx context.Context, m *mission, key *APIKey, need Tr
 	so, _ := st["stdout"].(string)
 	se, _ := st["stderr"].(string)
 	r.Stdout, r.Stderr = cleanLog(tailUTF8(so, evidenceStream)), cleanLog(tailUTF8(se, evidenceStream))
+	if c.Kind == "tests" {
+		r.Tests = readTests(st)
+	}
 	if ws, ok := st["workspace"].(Map); ok {
 		r.Manifest, _ = ws["manifest_sha256"].(string)
 	}
@@ -267,7 +313,12 @@ func failSignature(rs []checkResult) string {
 	var parts []string
 	for _, r := range rs {
 		if !r.Passed {
-			parts = append(parts, fmt.Sprintf("%s:%d:%s", r.ID, r.ExitCode, r.Error))
+			part := fmt.Sprintf("%s:%d:%s", r.ID, r.ExitCode, r.Error)
+			if r.Tests != nil {
+				// Fewer failing tests is progress, even when the exit code stays the same.
+				part += fmt.Sprintf(":%d:%s", r.Tests.Failed, strings.Join(r.Tests.Failures, ","))
+			}
+			parts = append(parts, part)
 		}
 	}
 	sort.Strings(parts)
@@ -441,6 +492,13 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		}
 	}
 	failText := failureText(results)
+	// Ideas the owner accepted in Auto Improve guide the plan (titles only, cleaned, marked as data).
+	var ideas []string
+	for _, p := range s.f.Props[m.ProjectID] {
+		if p.State == propAccepted && len(ideas) < 10 {
+			ideas = append(ideas, cleanText(p.Title, 120))
+		}
+	}
 	goal, model := m.Goal, m.Model
 	files := make([]string, 0, len(pr.Files))
 	for p := range pr.Files {
@@ -459,6 +517,9 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 				break
 			}
 			b.WriteString("- " + p + "\n")
+		}
+		if len(ideas) > 0 {
+			b.WriteString("\nIdeas the owner accepted (use only where they help the goal):\n- " + strings.Join(ideas, "\n- ") + "\n")
 		}
 		b.WriteString("\nFailed acceptance checks:\n" + failText)
 		text, tk, e := s.ask(ctx, key, need, model, []Map{{"role": "system", "content": planSystem}, {"role": "user", "content": b.String()}})
@@ -541,6 +602,13 @@ func failureText(rs []checkResult) string {
 			continue
 		}
 		fmt.Fprintf(&b, "check %s: exit code %d\n", r.ID, r.ExitCode)
+		if t := r.Tests; t != nil {
+			fmt.Fprintf(&b, "tests: %d passed, %d failed, %d skipped of %d", t.Passed, t.Failed, t.Skipped, t.Total)
+			if len(t.Failures) > 0 {
+				b.WriteString("; failing: " + strings.Join(t.Failures, ", "))
+			}
+			b.WriteString("\n")
+		}
 		out := strings.TrimSpace(r.Stderr + "\n" + r.Stdout)
 		b.WriteString(tailUTF8(out, 3000) + "\n\n")
 		if b.Len() > 9000 {

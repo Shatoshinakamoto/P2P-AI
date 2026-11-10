@@ -187,16 +187,34 @@ export class ProjectStore {
       let data: Buffer;
       try { data = readFileSync(path.join(this.pdir(m.id), "blobs", f.sha256)); } catch { continue; }
       if (sha(data) !== f.sha256 || !isText(data)) continue; // skip binaries and damaged blobs
-      chunks.push(...chunkText(p, data.toString("utf8")));
+      chunks.push(...chunkText(p, data.toString("utf8"), f.sha256));
     }
-    for (const n of notes) chunks.push(...chunkText("memory/" + n.id, (n.title ? n.title + "\n" : "") + n.text));
+    for (const n of notes) chunks.push(...chunkText("memory/" + n.id, (n.title ? n.title + "\n" : "") + n.text, "note-" + n.id));
     const idx = new Bm25Index(chunks);
     this.index.set(m.id, { version: m.version, notes: notes.length, idx });
     return idx;
   }
-  search(m: Meta, query: unknown, k: unknown = 8): Hit[] {
+  search(m: Meta, query: unknown, k: unknown = 8, pathPrefix: unknown = ""): Hit[] {
     if (typeof query !== "string" || query.trim() === "" || query.length > 2000) throw new ProjectError(400, "query must be 1-2000 characters", "invalid_request");
+    if (typeof pathPrefix !== "string" || pathPrefix.length > 512) throw new ProjectError(400, "path_prefix must be a path of at most 512 characters", "invalid_request");
     const n = Number.isInteger(k) ? Math.min(Math.max(k as number, 1), 20) : 8;
-    return this.buildIndex(m).search(query, n);
+    return this.buildIndex(m).search(query, n, pathPrefix);
   }
+  /** The exact text of one chunk from a search (Go pool's context_chunk). `path` picks the file when several share a digest. */
+  chunk(m: Meta, chunkId: unknown, p?: unknown): { chunk_id: string; path: string; start_line: number; end_line: number; text: string; untrusted: true } {
+    if (typeof chunkId !== "string" || !/^(?:[0-9a-f]{64}|note-[A-Za-z0-9_-]{1,64}):[0-9]{1,6}$/.test(chunkId)) throw new ProjectError(400, "chunk_id must come from a search", "invalid_request");
+    if (p !== undefined && p !== "" && typeof p !== "string") throw new ProjectError(400, "path must be text", "invalid_request");
+    const c = this.buildIndex(m).chunks.find((x) => x.id === chunkId && (!p || x.path === p));
+    if (!c) throw new ProjectError(404, "chunk not found (the project may have changed; search again)", "not_found");
+    return { chunk_id: c.id, path: c.path, start_line: c.startLine, end_line: c.endLine, text: c.text, untrusted: true };
+  }
+  /** State in the Go pool's GET /context shape. The index is built lazily from the current version, so it is never stale. */
+  contextState(m: Meta): Record<string, unknown> {
+    const idx = this.buildIndex(m);
+    const files = new Set(idx.chunks.filter((c) => !c.path.startsWith("memory/")).map((c) => c.path)).size;
+    return { enabled: true, retrieval: "lexical", project_version: m.version,
+      index: { project_version: m.version, stale: false, files: Object.keys(m.files).length, indexed: files, chunks: idx.chunks.length }, build: null };
+  }
+  /** Forces a rebuild now (the Go pool builds in the background; this one is quick and synchronous) and returns the state. */
+  rebuild(m: Meta): Record<string, unknown> { this.index.delete(m.id); return { ...this.contextState(m), build: { state: "completed" } }; }
 }

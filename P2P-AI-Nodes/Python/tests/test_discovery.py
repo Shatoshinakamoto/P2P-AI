@@ -163,3 +163,38 @@ def test_resolve_auto_picks_fastest_open(monkeypatch):
         d.resolve_auto(cfg)
     with pytest.raises(d.AutoError):
         d.resolve_auto({**cfg, "discovery": "suggest"})
+
+
+def test_reselect_auto_hysteresis(monkeypatch):
+    cfg = {"discovery": "auto", "discovery_directories": ["https://dir.example.org"], "tls": {}}
+    ent = lambda gid, ms: {"gateway_id": gid, "attach": "https://%s.example.org/" % gid, "enrollment": "open", "median_ms": ms,
+                           "node_gateway_id": "gw-" + gid, "node_public_key": "ab" * 32}
+    monkeypatch.setattr(d, "discover", lambda *a, **k: ([ent("fast", 10), ent("slow", 100)], {}))
+    out, pick, changed = d.reselect_auto(cfg, "slow")
+    assert changed and pick["gateway_id"] == "fast" and out["gateway_id"] == "gw-fast"
+    out, pick, changed = d.reselect_auto(cfg, "fast")
+    assert not changed and out is cfg
+    out, pick, changed = d.reselect_auto(cfg, "gone")
+    assert changed and pick["gateway_id"] == "fast"
+    monkeypatch.setattr(d, "discover", lambda *a, **k: ([], {}))
+    with pytest.raises(d.AutoError):
+        d.reselect_auto(cfg, "fast")
+
+
+def test_watch_gateway_stops_node_on_better_gateway(monkeypatch):
+    import threading
+    from p2pnode import __main__ as m
+    seen = []
+    class FakeNode:
+        stop = threading.Event()
+        def shutdown(self): seen.append("shutdown"); self.stop.set()
+    cfg = {"discovery": "auto"}
+    results = iter([d.AutoError("down"), (cfg, {"gateway_id": "b", "median_ms": 5.0}, False), (cfg, {"gateway_id": "b", "median_ms": 5.0}, True)])
+    def fake(base, current):
+        r = next(results)
+        if isinstance(r, Exception): raise r
+        return r
+    monkeypatch.setattr(d, "reselect_auto", fake)
+    sw = threading.Event()
+    m._watch_gateway(cfg, "a", FakeNode(), sw, every=0.01)
+    assert sw.is_set() and seen == ["shutdown"]

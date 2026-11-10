@@ -16,7 +16,7 @@ const E = "/api/experimental";
 const FRAMEWORKS = ["go", "pytest", "unittest", "npm", "cargo", "make"] as const;
 
 type Check = { id: string; kind: "tests" | "command"; framework?: string; argv?: string[]; cwd?: string };
-type CheckResult = { id: string; passed: boolean; exit_code: number; timed_out?: boolean; error?: string; stdout?: string; stderr?: string; evidence_sha256?: string; duration_ms: number };
+type CheckResult = { id: string; passed: boolean; exit_code: number; timed_out?: boolean; error?: string; stdout?: string; stderr?: string; evidence_sha256?: string; duration_ms: number; tests?: { passed: number; failed: number; skipped: number; total: number; failures?: string[] } };
 type Task = { id: string; title: string; detail?: string; state: string };
 export type ApMission = {
   id: string; state: string; reason: string; run_id?: string; waiting_approval?: boolean; tool_calls?: number; verifications?: number;
@@ -142,7 +142,8 @@ export function AutopilotDetail({ summary, onChanged }: { summary: ApMission; on
         <div className="space-y-1" data-testid="ap-checks">
           {m.checks!.map((c) => (
             <details key={c.id} className="rounded-lg border border-white/10 p-2 text-sm">
-              <summary className="cursor-pointer"><Badge tone={c.passed ? "green" : "red"}>{c.passed ? "pass" : "fail"}</Badge> {c.id} <span className="text-xs text-slate-500">exit {c.exit_code}{c.timed_out ? " (timed out)" : ""}{c.error ? ` (${c.error})` : ""} · {c.duration_ms} ms</span></summary>
+              <summary className="cursor-pointer"><Badge tone={c.passed ? "green" : "red"}>{c.passed ? "pass" : "fail"}</Badge> {c.id} <span className="text-xs text-slate-500">{c.tests ? `${c.tests.passed}/${c.tests.total} tests pass · ` : ""}exit {c.exit_code}{c.timed_out ? " (timed out)" : ""}{c.error ? ` (${c.error})` : ""} · {c.duration_ms} ms</span></summary>
+              {c.tests && c.tests.failed > 0 && <p className="mt-1 text-xs text-red-300">Failing: {(c.tests.failures ?? []).join(", ") || `${c.tests.failed} test(s)`}</p>}
               <p className="mt-1 text-xs text-slate-500">Output is reported by the runner node and shown as text. SHA-256 {c.evidence_sha256?.slice(0, 16)}…</p>
               <pre className="mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-all rounded bg-black/30 p-2 text-xs">{(c.stderr ?? "") + (c.stdout ?? "")}</pre>
             </details>
