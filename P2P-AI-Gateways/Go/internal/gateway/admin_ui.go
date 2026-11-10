@@ -255,6 +255,7 @@ var configSchema = []configSetting{
 	{"WORKSPACE_TOOLS", "nodes", "bool", "false", nil, nil, nil, "Let project members run workspace tools on a project's node copy (viewers read, editors write). Needs WORKSPACE_SYNC."},
 	{"AGENT_RUNS", "nodes", "bool", "false", nil, nil, nil, "Durable agent runs (/v1/agents/runs): a model works on a project for several steps. Tools in a run need WORKSPACE_TOOLS."},
 	{"AUTO_IMPROVE", "nodes", "bool", "false", nil, nil, nil, "EXPERIMENTAL Auto Improve missions (/v1/missions): background model requests that only write proposals for a person to triage. Also needs the project owner's toggle and an explicit start."},
+	{"AUTOPILOT", "nodes", "bool", "false", nil, nil, nil, "EXPERIMENTAL Autopilot missions: the gateway runs the owner's acceptance checks in the sandbox and starts agent runs whose writes wait for approval. Needs AGENT_RUNS, WORKSPACE_TOOLS and EXEC, the owner's toggle and an explicit start."},
 	{"MISSION_MAX_ACTIVE", "nodes", "integer", "2", fp(1), fp(32), nil, "Most missions running at once on this gateway."},
 	{"MISSION_MAX_PER_KEY", "nodes", "integer", "1", fp(1), fp(8), nil, "Most missions one key may have running."},
 	{"MISSION_MAX_CYCLES", "nodes", "integer", "20", fp(1), fp(1000), nil, "Most cycles one mission runs; a mission can only lower it."},

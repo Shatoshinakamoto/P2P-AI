@@ -1,3 +1,13 @@
+## 2026-11-10 — Autopilot missions: code runs only from owner-written checks, writes stay approval-gated
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-20, CWE-1188, CWE-770, CWE-117, CWE-345, CWE-532; OWASP LLM01, LLM06, LLM09
+- **Severity:** not applicable (new feature, no known vulnerability); EPSS and KEV: not applicable
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/missions_autopilot.go`, `missions.go`, `missions_api.go`, `config.go`
+- **What changed:** experimental Autopilot missions. Four off switches (`GATEWAY_AUTOPILOT`, owner toggle, explicit start with acceptance checks, admin kill switch). Start-up fails without agent runs, workspace tools and `GATEWAY_EXEC`. Checks are a framework from a fixed list or an argv array (no shell), at most 8, 300 s each, run through the ordinary tool path, so role, exec policy, trust level, node slots and stats apply. The engine has no approval power: agent-run writes wait for the delegate key's approval. Completion is decided by exit codes, never by the model. Evidence is control-character-cleaned, capped at 16 KiB per stream, hashed, and fed back to the model only as marked data. A check that cannot run pauses the mission; three identical failed verifications pause it as stalled. The exec policy is re-checked every cycle. Ending a mission cancels its agent run.
+- **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6, CM-7), bounded resources (SC-5), fixed-code errors (SI-11); the model cannot widen what runs (OWASP LLM06).
+- **Verification:** `go vet ./...` and `go test ./... -race` (cloud) pass, including hostile acceptance input. Not run: Docker pass on a real node and model, govulncheck, Semgrep (batched).
+- **Accepted risk:** check output is self-reported by the runner on a node (trust level and `verification: self_reported` apply); a malicious node can lie about a pass. Use nodes you trust, `scope: own` by default.
+
 ## 2026-11-10 — Auto Improve missions in the decentralized gateway: same controls as the Go gateway
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-1188, CWE-770, CWE-613, CWE-117, CWE-20; OWASP LLM01, LLM06

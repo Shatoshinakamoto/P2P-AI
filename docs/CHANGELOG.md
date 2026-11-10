@@ -1,3 +1,12 @@
+## 2026-11-10 - Autopilot missions in the Go gateway (slice X4)
+
+### Added
+- `GATEWAY_AUTOPILOT` (default off; needs agent runs, workspace tools and `GATEWAY_EXEC`): missions of kind `autopilot` with owner-written acceptance checks run in the sandbox, a model-planned task board, agent runs whose writes wait for approval, stall detection and a completion dossier (`GET /v1/missions/{id}/dossier`). See [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md) section 3b.
+
+### Changed
+- `PUT /v1/projects/{id}/experimental` merges the change into the stored flags instead of replacing them.
+- Stopping, pausing or killing a mission cancels its agent run.
+
 ## 2026-11-10 - Auto Improve in the decentralized gateway and web app (slice X6)
 
 ### Added

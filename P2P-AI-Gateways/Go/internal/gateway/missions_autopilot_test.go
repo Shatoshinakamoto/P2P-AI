@@ -1,0 +1,337 @@
+package gateway
+
+// Tests of Autopilot missions (slice X4, ADR-022): config policy, acceptance parsing, the
+// switches, and the engine against a fake sandbox node with the agent run replaced by a stub.
+
+import (
+	"context"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+)
+
+func TestAutopilotConfigNeedsPolicies(t *testing.T) {
+	for _, mod := range []func(*Config){
+		func(c *Config) { c.AgentRuns, c.WorkspaceTools, c.WorkspaceSync, c.Exec = false, true, true, "all" },
+		func(c *Config) { c.AgentRuns, c.WorkspaceTools, c.WorkspaceSync, c.Exec = true, false, false, "all" },
+		func(c *Config) { c.AgentRuns, c.WorkspaceTools, c.WorkspaceSync, c.Exec = true, true, true, "off" },
+	} {
+		cfg := DefaultConfig()
+		cfg.AdminKey, cfg.EnrollToken, cfg.SigningKey = adminKey, enroll, signKey
+		cfg.Autopilot = true
+		mod(&cfg)
+		if err := cfg.Validate(); err == nil {
+			t.Fatal("Autopilot accepted without agent runs, workspace tools and exec")
+		}
+	}
+}
+
+func TestAutopilotOffByDefault(t *testing.T) {
+	e := missionEnv(t, nil) // Auto Improve on, Autopilot off
+	owner, _ := projectKey(t, e)
+	pid := newProject(t, e, owner, "P")
+	r := mustStatus(t, e.call("GET", "/v1/experimental", owner, nil), 200, "overview")
+	if r.json["autopilot"].(Map)["available"] != false {
+		t.Fatalf("autopilot must be unavailable: %s", r.text)
+	}
+	mustStatus(t, e.call("PUT", "/v1/projects/"+pid+"/experimental", owner, Map{"autopilot": true}), 400, "toggle")
+	mustStatus(t, e.call("POST", "/v1/missions", owner, Map{"project_id": pid, "kind": "autopilot", "goal": "finish it", "model": "m",
+		"acceptance": []any{Map{"id": "t", "kind": "tests", "framework": "go"}}}), 400, "create")
+	// Auto Improve refuses acceptance checks: they belong to Autopilot only.
+	mustStatus(t, e.call("PUT", "/v1/projects/"+pid+"/experimental", owner, Map{"auto_improve": true}), 200, "toggle improve")
+	mustStatus(t, e.call("POST", "/v1/missions", owner, Map{"project_id": pid, "kind": "improve", "goal": "grow it", "model": "m",
+		"acceptance": []any{}}), 400, "improve with acceptance")
+}
+
+func TestParseAcceptance(t *testing.T) {
+	good := []any{
+		Map{"id": "unit", "kind": "tests", "framework": "go", "timeout_s": 60.0},
+		Map{"id": "lint", "kind": "command", "argv": []any{"python3", "-m", "ruff", "check", "."}, "cwd": "src", "expect_exit": 0.0},
+	}
+	cs, e := parseAcceptance(good)
+	if e != nil || len(cs) != 2 || cs[0].TimeoutS != 60 || cs[1].TimeoutS != 120 || cs[1].Cwd != "src" {
+		t.Fatalf("good list: %v %v", cs, e)
+	}
+	bad := map[string]any{
+		"not a list":      "go test",
+		"empty":           []any{},
+		"too many":        make([]any, 9),
+		"not an object":   []any{"x"},
+		"unknown field":   []any{Map{"id": "a", "kind": "tests", "framework": "go", "shell": "rm -rf /"}},
+		"bad id":          []any{Map{"id": "A b", "kind": "tests", "framework": "go"}},
+		"duplicate id":    []any{Map{"id": "a", "kind": "tests", "framework": "go"}, Map{"id": "a", "kind": "tests", "framework": "go"}},
+		"unknown kind":    []any{Map{"id": "a", "kind": "shell", "argv": []any{"ls"}}},
+		"bad framework":   []any{Map{"id": "a", "kind": "tests", "framework": "rm"}},
+		"tests with argv": []any{Map{"id": "a", "kind": "tests", "framework": "go", "argv": []any{"ls"}}},
+		"command string":  []any{Map{"id": "a", "kind": "command", "argv": "ls -la"}},
+		"command empty":   []any{Map{"id": "a", "kind": "command", "argv": []any{}}},
+		"command nul":     []any{Map{"id": "a", "kind": "command", "argv": []any{"a\x00b"}}},
+		"traversal cwd":   []any{Map{"id": "a", "kind": "tests", "framework": "go", "cwd": "../etc"}},
+		"absolute cwd":    []any{Map{"id": "a", "kind": "tests", "framework": "go", "cwd": "/etc"}},
+		"timeout":         []any{Map{"id": "a", "kind": "tests", "framework": "go", "timeout_s": 9999.0}},
+		"expect exit":     []any{Map{"id": "a", "kind": "tests", "framework": "go", "expect_exit": 300.0}},
+	}
+	for name, v := range bad {
+		if _, e := parseAcceptance(v); e == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+func TestAutopilotTextHelpers(t *testing.T) {
+	// A cut never starts in the middle of a multi-byte character.
+	s := strings.Repeat("é", 100)
+	if got := tailUTF8(s, 51); !strings.HasPrefix(got, "[...]") || strings.ContainsRune(got, '�') {
+		t.Fatalf("tailUTF8 = %q", got)
+	}
+	if tailUTF8("short", 100) != "short" {
+		t.Fatal("short text must stay whole")
+	}
+	if got := cleanLog("ok\x1b[31m red\x00‮\n\tend"); got != "ok[31m red\n\tend" {
+		t.Fatalf("cleanLog = %q", got)
+	}
+	a := []checkResult{{ID: "a", ExitCode: 1}, {ID: "b", Passed: true}}
+	b := []checkResult{{ID: "b", Passed: true}, {ID: "a", ExitCode: 1}}
+	if failSignature(a) != failSignature(b) || failSignature(a) == failSignature([]checkResult{{ID: "a", ExitCode: 2}}) {
+		t.Fatal("failSignature must ignore order and notice a different failure")
+	}
+	if _, why := parseTasks(`{"tasks":[]}`); why != "no_tasks" {
+		t.Fatalf("empty plan: %s", why)
+	}
+	if _, why := parseTasks(`nothing`); why != "no_json" {
+		t.Fatalf("no json: %s", why)
+	}
+	ts, why := parseTasks("Plan: {\"tasks\":[{\"title\":\"Fix the parser\",\"detail\":\"see\\u0007 test\"},{\"title\":\"x\"}]}")
+	if why != "" || len(ts) != 1 || ts[0].State != "todo" || strings.ContainsRune(ts[0].Detail, '\a') {
+		t.Fatalf("tasks = %v %s", ts, why)
+	}
+}
+
+// apEnv is a gateway with a fake sandbox node holding a copy of a project, Autopilot on, and the
+// agent run replaced by a stub that the test controls.
+type apEnv struct {
+	*attachEnv
+	sn     *sandboxToolNode
+	owner  string
+	pid    string
+	script *missionScript
+
+	mu      sync.Mutex
+	started []string
+	runs    map[string]*agentRun
+}
+
+func apSetup(t *testing.T) *apEnv {
+	t.Helper()
+	setVar(t, &missionTick, time.Hour)
+	ae := toolsEnv(t, func(c *Config) {
+		c.Exec, c.RunProbe, c.AgentRuns, c.Autopilot = "all", "off", true, true
+		c.AutoImprove = true
+	})
+	f := newFakeNode(t, ae)
+	sn := &sandboxToolNode{tn: &toolNode{m: &materializer{f: f}}, f: f}
+	caps := toolCaps(false)
+	caps["sandbox"] = workspaceRecord()
+	f.extraCaps, f.onCmd = caps, sn.handle
+	f.attach(enroll)
+	f.run()
+	t.Cleanup(f.shutdown)
+	owner, _, pid := copiedProject(t, ae)
+	ae.gw.attach.wsync.mu.Lock()
+	sn.manifest = ae.gw.attach.wsync.projects[pid].Manifest
+	ae.gw.attach.wsync.mu.Unlock()
+	x := &apEnv{attachEnv: ae, sn: sn, owner: owner, pid: pid, script: &missionScript{tokens: 100}, runs: map[string]*agentRun{}}
+	s := ae.gw.missions
+	s.ask = x.script.ask
+	s.startRun = func(m *mission, key *APIKey, need Trust, title, detail, failText string) (*agentRun, string) {
+		x.mu.Lock()
+		defer x.mu.Unlock()
+		r := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, State: agentCompleted, ToolCalls: 3, PromptTokens: 40, CompletionTokens: 10}
+		x.runs[r.ID] = r
+		x.started = append(x.started, title)
+		return r, ""
+	}
+	s.follow = func(k *APIKey, id string) (*agentRun, error) {
+		x.mu.Lock()
+		defer x.mu.Unlock()
+		if r := x.runs[id]; r != nil {
+			c := *r
+			return &c, nil
+		}
+		return nil, errAgentNotFound
+	}
+	// Public scope: the fake node is not "trusted"; the own-nodes rule has its own test in Auto Improve.
+	mustStatus(t, ae.call("PUT", "/v1/projects/"+pid+"/experimental", owner, Map{"autopilot": true, "resource_scope": "public"}), 200, "toggle")
+	return x
+}
+
+// answerChecks makes the fake runner fail (exit 1) while fail() says so, else pass.
+func (x *apEnv) answerChecks(fail func() bool) {
+	x.sn.set(func(b Map) Map {
+		res := honestToolAnswer(b, "ok\n", x.sn.manifest)
+		if fail() {
+			s := res["result"].(Map)["evidence"].(Map)["steps"].([]any)[0].(Map)
+			s["exit_code"], s["stderr"] = 1.0, "FAIL: parser\x1b[31m broken\n"
+			res["result"].(Map)["evidence"].(Map)["status"] = "failed"
+		}
+		return res
+	})
+}
+
+func (x *apEnv) start(t *testing.T) string {
+	t.Helper()
+	r := mustStatus(t, x.call("POST", "/v1/missions", x.owner, Map{"project_id": x.pid, "kind": "autopilot", "goal": "make the parser tests pass", "model": "m",
+		"acceptance": []any{Map{"id": "unit", "kind": "tests", "framework": "pytest"}}}), 202, "start")
+	return r.json["id"].(string)
+}
+
+func TestAutopilotCompletesWithDossier(t *testing.T) {
+	x := apSetup(t)
+	failing := true
+	x.answerChecks(func() bool { return failing })
+	x.script.answers = []string{`{"tasks":[{"title":"Fix the parser","detail":"handle empty input"}]}`}
+	id := x.start(t)
+
+	// Cycle 1: the check fails, a plan is made and one run starts for its first task.
+	runCycleNow(t, x.env, id)
+	m := missionState(t, x.env, x.owner, id)
+	if m["state"] != "running" || m["cycle"] != 1.0 || m["checks_passed"] != 0.0 || m["checks_total"] != 1.0 || m["run_id"] == "" || len(x.started) != 1 {
+		t.Fatalf("after cycle 1: %v", m)
+	}
+	tasks := m["tasks"].([]any)
+	if len(tasks) != 1 || tasks[0].(map[string]any)["state"] != "working" {
+		t.Fatalf("task board: %v", tasks)
+	}
+	// Evidence is stored cleaned: no escape characters from the runner.
+	ev := m["checks"].([]any)[0].(map[string]any)
+	if strings.ContainsRune(ev["stderr"].(string), 0x1b) || ev["evidence_sha256"] == "" || ev["passed"] != false {
+		t.Fatalf("evidence: %v", ev)
+	}
+	mustStatus(t, x.call("GET", "/v1/missions/"+id+"/dossier", x.owner, nil), 404, "no dossier yet")
+
+	// Cycle 2: the run is finished, the code now passes, the mission completes with a dossier.
+	failing = false
+	runCycleNow(t, x.env, id)
+	m = missionState(t, x.env, x.owner, id)
+	if m["state"] != "completed" || m["reason"] != "checks_passed" || m["has_dossier"] != true || m["tool_calls"] != 3.0 {
+		t.Fatalf("after cycle 2: %v", m)
+	}
+	d := mustStatus(t, x.call("GET", "/v1/missions/"+id+"/dossier", x.owner, nil), 200, "dossier").json["dossier"].(map[string]any)
+	if d["source_manifest_sha256"] != x.sn.manifest || len(d["checks"].([]any)) != 1 || d["checks"].([]any)[0].(map[string]any)["passed"] != true ||
+		d["tool_calls"] != 3.0 || len(d["agent_runs"].([]any)) != 1 || d["project_id"] != x.pid {
+		t.Fatalf("dossier: %v", d)
+	}
+	if d["tasks"].([]any)[0].(map[string]any)["state"] != "done" {
+		t.Fatalf("task not done: %v", d["tasks"])
+	}
+	// The model never decides: it was asked once (the plan), not to confirm completion.
+	if x.script.calls != 1 {
+		t.Fatalf("model calls = %d", x.script.calls)
+	}
+}
+
+func TestAutopilotStallsOnTheSameFailure(t *testing.T) {
+	x := apSetup(t)
+	x.answerChecks(func() bool { return true })
+	plan := `{"tasks":[{"title":"Try a fix"}]}`
+	x.script.answers = []string{plan, plan, plan, plan}
+	id := x.start(t)
+	for i := 0; i < 3; i++ {
+		runCycleNow(t, x.env, id)
+	}
+	m := missionState(t, x.env, x.owner, id)
+	if m["state"] != "paused" || m["reason"] != "stalled" {
+		t.Fatalf("a mission that goes nowhere must pause: %v", m)
+	}
+	// A paused mission starts no more runs.
+	n := len(x.started)
+	runCycleNow(t, x.env, id)
+	if len(x.started) != n {
+		t.Fatal("a paused mission started a run")
+	}
+}
+
+func TestAutopilotChecksThatCannotRunPause(t *testing.T) {
+	x := apSetup(t)
+	// A second project has no copy on any node: its check cannot run, which says nothing about the code.
+	pid2 := newProject(t, x.env, x.owner, "NoCopy")
+	mustStatus(t, x.call("PUT", "/v1/projects/"+pid2+"/experimental", x.owner, Map{"autopilot": true, "resource_scope": "public"}), 200, "toggle")
+	r := mustStatus(t, x.call("POST", "/v1/missions", x.owner, Map{"project_id": pid2, "kind": "autopilot", "goal": "finish it", "model": "m",
+		"acceptance": []any{Map{"id": "unit", "kind": "tests", "framework": "go"}}}), 202, "start")
+	id := r.json["id"].(string)
+	runCycleNow(t, x.env, id)
+	m := missionState(t, x.env, x.owner, id)
+	if m["state"] != "paused" || m["reason"] != "checks_unavailable_no_copy" || x.script.calls != 0 || len(x.started) != 0 {
+		t.Fatalf("unrunnable checks must pause without asking a model: %v", m)
+	}
+}
+
+func TestAutopilotWaitsForApproval(t *testing.T) {
+	x := apSetup(t)
+	x.answerChecks(func() bool { return true })
+	x.script.answers = []string{`{"tasks":[{"title":"Change a file"}]}`}
+	s := x.gw.missions
+	s.startRun = func(m *mission, key *APIKey, need Trust, title, detail, failText string) (*agentRun, string) {
+		x.mu.Lock()
+		defer x.mu.Unlock()
+		r := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, State: agentRunning, Pending: &agentPending{}}
+		x.runs[r.ID] = r
+		return r, ""
+	}
+	id := x.start(t)
+	runCycleNow(t, x.env, id)
+	runCycleNow(t, x.env, id) // follows the run: it waits for a person
+	m := missionState(t, x.env, x.owner, id)
+	if m["state"] != "running" || m["waiting_approval"] != true || x.sn.count() != 1 {
+		t.Fatalf("a mission must wait, not check or start again, while a change waits for approval: %v (jobs %d)", m, x.sn.count())
+	}
+	// Pausing cancels nothing it does not own and leaves the run's record; the state is explicit.
+	mustStatus(t, x.call("POST", "/v1/missions/"+id+"/pause", x.owner, nil), 200, "pause")
+}
+
+func TestAutopilotReauthorisesEveryCycle(t *testing.T) {
+	x := apSetup(t)
+	x.answerChecks(func() bool { return true })
+	x.script.answers = []string{`{"tasks":[{"title":"Work"}]}`}
+	id := x.start(t)
+	// The owner switches Autopilot off: the mission stops at once and runs nothing more.
+	mustStatus(t, x.call("PUT", "/v1/projects/"+x.pid+"/experimental", x.owner, Map{"autopilot": false}), 200, "off")
+	m := missionState(t, x.env, x.owner, id)
+	if m["state"] != "stopped" || m["reason"] != "project_toggle_off" {
+		t.Fatalf("toggle off: %v", m)
+	}
+	runCycleNow(t, x.env, id)
+	if x.sn.count() != 0 || x.script.calls != 0 {
+		t.Fatal("a stopped mission ran something")
+	}
+	// Switching Autopilot on again keeps Auto Improve as it was (the change is merged, not replaced).
+	mustStatus(t, x.call("PUT", "/v1/projects/"+x.pid+"/experimental", x.owner, Map{"auto_improve": true}), 200, "improve on")
+	fl := mustStatus(t, x.call("GET", "/v1/projects/"+x.pid+"/experimental", x.owner, nil), 200, "flags").json
+	if fl["auto_improve"] != true || fl["autopilot"] != false || fl["resource_scope"] != "public" {
+		t.Fatalf("flags: %v", fl)
+	}
+}
+
+func TestAutopilotNeedsExecForTheKey(t *testing.T) {
+	x := apSetup(t)
+	x.gw.Cfg.Exec = "admin" // the operator narrows code execution after the mission started
+	id := x.start2(t)
+	runCycleNow(t, x.env, id)
+	m := missionState(t, x.env, x.owner, id)
+	if m["state"] != "stopped" || m["reason"] != "exec_not_allowed" || x.sn.count() != 0 {
+		t.Fatalf("exec policy must stop the mission before anything runs: %v", m)
+	}
+}
+
+// start2 creates the mission while exec is still allowed for the owner, then the test narrows it.
+func (x *apEnv) start2(t *testing.T) string {
+	t.Helper()
+	cfgExec := x.gw.Cfg.Exec
+	x.gw.Cfg.Exec = "all"
+	id := x.start(t)
+	x.gw.Cfg.Exec = cfgExec
+	return id
+}
+
+var _ = context.Background

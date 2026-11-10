@@ -114,6 +114,10 @@ type Config struct {
 	// background model requests that only write proposals. It also needs the owner's per-project
 	// toggle and an explicit mission start (ADR-022).
 	AutoImprove bool
+	// Autopilot (GATEWAY_AUTOPILOT, default false; missions_autopilot.go) turns on experimental
+	// Autopilot missions: they run the owner's acceptance checks in the sandbox and start agent
+	// runs whose writes wait for approval. Needs AgentRuns, WorkspaceTools and Exec != off.
+	Autopilot bool
 	// Mission caps (GATEWAY_MISSION_*): the defaults are the limits; a mission can only lower them.
 	MissionMaxActive, MissionMaxPerKey, MissionMaxCycles, MissionMaxHours, MissionMinCycleS int
 	MissionTokensPerDay                                                                     int64
@@ -484,6 +488,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.AutoImprove = true
 	}
+	switch strings.ToLower(g("AUTOPILOT", "false")) {
+	case "1", "true", "yes", "on":
+		c.Autopilot = true
+	}
 	c.MissionMaxActive = int(num("MISSION_MAX_ACTIVE", float64(c.MissionMaxActive)))
 	c.MissionMaxPerKey = int(num("MISSION_MAX_PER_KEY", float64(c.MissionMaxPerKey)))
 	c.MissionMaxCycles = int(num("MISSION_MAX_CYCLES", float64(c.MissionMaxCycles)))
@@ -740,6 +748,11 @@ func (c *Config) validateRules() error {
 		c.MissionMinCycleS < 60 || c.MissionMinCycleS > 86400,
 		c.MissionTokensPerDay < 1000 || c.MissionTokensPerDay > 1e9:
 		return errors.New("GATEWAY_MISSION_* caps are out of range (active 1-32, per key 1-8, cycles 1-1000, hours 1-720, min cycle 60-86400 s, tokens per day 1000-1e9)")
+	}
+	if c.Autopilot && (!c.AgentRuns || !c.WorkspaceTools || c.Exec == "" || c.Exec == "off") {
+		// SECURITY: Autopilot runs code and starts agent runs; refuse to start without the policies
+		// that govern both (fail closed, NIST CM-7, CWE-1188).
+		return errors.New("GATEWAY_AUTOPILOT needs GATEWAY_AGENT_RUNS, GATEWAY_WORKSPACE_TOOLS and GATEWAY_EXEC (admin or all)")
 	}
 	if c.MCPEndpoint && !c.WorkspaceTools {
 		// SECURITY: fail closed at start-up rather than offering an endpoint with no tools.

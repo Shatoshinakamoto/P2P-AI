@@ -11,6 +11,7 @@
 //	GET  /v1/missions/stats                      counters for the dashboards
 //	GET  /v1/missions/{id}                       one mission
 //	GET  /v1/missions/{id}/events?after=N        status log
+//	GET  /v1/missions/{id}/dossier               Autopilot completion record (404 until the checks have passed)
 //	POST /v1/missions/{id}/pause|resume|stop     the delegate key, the project owner or an admin
 //	GET  /v1/projects/{id}/proposals             Auto Improve results (any member)
 //	POST /v1/projects/{id}/proposals/{pid}/accept|dismiss|snooze   editor or owner
@@ -37,7 +38,7 @@ import (
 
 var (
 	missionIDRe   = regexp.MustCompile(`^msn_[0-9a-f]{16}$`)
-	missionPathRe = regexp.MustCompile(`^/v1/missions/(msn_[0-9a-f]{16})(/events|/pause|/resume|/stop)?$`)
+	missionPathRe = regexp.MustCompile(`^/v1/missions/(msn_[0-9a-f]{16})(/events|/pause|/resume|/stop|/dossier)?$`)
 	projExpRe     = regexp.MustCompile(`^/v1/projects/([0-9a-f]{32})/(experimental|proposals)(/prp_[0-9a-f]{16}/(accept|dismiss|snooze))?$`)
 )
 
@@ -92,7 +93,22 @@ func (m *mission) view() Map {
 	return Map{"object": "mission", "id": m.ID, "kind": m.Kind, "project_id": m.ProjectID, "key_id": m.KeyID, "model": m.Model,
 		"goal": m.Goal, "resource_scope": m.Scope, "state": m.State, "reason": m.Reason, "cycle": m.Cycle, "max_cycles": m.MaxCycles,
 		"max_hours": m.MaxHours, "interval_s": m.IntervalS, "tokens": m.Tokens, "failures": m.Failures, "proposals_created": m.Proposed,
-		"created_at": m.CreatedAt, "started_at": m.StartedAt, "updated_at": m.UpdatedAt, "next_at": m.NextAt}
+		"created_at": m.CreatedAt, "started_at": m.StartedAt, "updated_at": m.UpdatedAt, "next_at": m.NextAt,
+		"run_id": m.RunID, "waiting_approval": m.Waiting, "tool_calls": m.ToolCalls, "verifications": m.Verifies, "has_dossier": m.Dossier != nil,
+		"checks_passed": passedCount(m.Checks), "checks_total": len(m.Checks), "tasks_done": taskCount(m.Tasks, "done"), "tasks_total": len(m.Tasks)}
+}
+
+// detail is view plus what an Autopilot mission shows on its own page: the acceptance checks, the
+// task board and the last check results (bounded: tasks 64, checks 8 x 32 KiB of evidence).
+func (m *mission) detail() Map {
+	v := m.view()
+	if m.Kind == missionAutopilot {
+		v["acceptance"] = m.Acceptance
+		v["tasks"] = m.Tasks
+		v["checks"] = m.Checks
+		v["runs"] = m.Runs
+	}
+	return v
 }
 
 // canSee reports whether k may read and control m: the delegate, the project's owner, or an admin.
@@ -109,7 +125,7 @@ func (g *Gateway) canSee(k *APIKey, m *mission) bool {
 }
 
 func (g *Gateway) expOverview(w http.ResponseWriter, k *APIKey) *apiErr {
-	out := Map{"object": "experimental", "auto_improve": Map{"available": g.missions != nil}, "autopilot": Map{"available": false}}
+	out := Map{"object": "experimental", "auto_improve": Map{"available": g.missions != nil}, "autopilot": Map{"available": g.missions != nil && g.Cfg.Autopilot}}
 	if g.missions != nil {
 		s := g.missions
 		s.mu.Lock()
@@ -169,7 +185,14 @@ func (g *Gateway) projectExperimental(w http.ResponseWriter, r *http.Request, k 
 		if e != nil {
 			return e
 		}
-		fl := &projectFlags{Scope: scopeOwn, By: k.ID, At: time.Now().Unix()}
+		// The change is merged into what is stored, so switching one feature never switches the other.
+		s.mu.Lock()
+		fl := &projectFlags{Scope: scopeOwn}
+		if old := s.f.Flags[pid]; old != nil {
+			*fl = *old
+		}
+		s.mu.Unlock()
+		fl.By, fl.At = k.ID, time.Now().Unix()
 		for key, v := range body {
 			switch key {
 			case "auto_improve":
@@ -185,25 +208,33 @@ func (g *Gateway) projectExperimental(w http.ResponseWriter, r *http.Request, k 
 				}
 				fl.Scope = sc
 			case "autopilot":
-				if b, isBool := v.(bool); !isBool || b {
-					return newErr(400, "autopilot is not available in this version", "not_available")
+				b, isBool := v.(bool)
+				if !isBool {
+					return newErr(400, "autopilot must be true or false", "invalid_request")
 				}
+				if b && !g.Cfg.Autopilot {
+					// SECURITY: nothing to switch on while the operator has not enabled the feature.
+					return newErr(400, "autopilot is not enabled on this gateway", "not_available")
+				}
+				fl.Autopilot = b
 			default:
 				return newErr(400, "unknown field "+safeField(key), "invalid_request")
 			}
 		}
 		s.mu.Lock()
 		s.f.Flags[pid] = fl
-		if !fl.AutoImprove {
-			for _, m := range s.f.Missions { // switching off stops what is running at once
-				if m.ProjectID == pid && (m.State == missionRunning || m.State == missionPaused) {
-					s.endLocked(m, missionStopped, "project_toggle_off")
-				}
+		for _, m := range s.f.Missions { // switching a feature off stops what runs under it at once
+			on := fl.AutoImprove
+			if m.Kind == missionAutopilot {
+				on = fl.Autopilot
+			}
+			if m.ProjectID == pid && !on && (m.State == missionRunning || m.State == missionPaused) {
+				s.endLocked(m, missionStopped, "project_toggle_off")
 			}
 		}
 		s.saveLocked()
 		s.mu.Unlock()
-		log.Printf("missions: key %s set experimental flags of project %s (auto_improve=%v scope=%s)", k.ID, pid, fl.AutoImprove, fl.Scope)
+		log.Printf("missions: key %s set experimental flags of project %s (auto_improve=%v autopilot=%v scope=%s)", k.ID, pid, fl.AutoImprove, fl.Autopilot, fl.Scope)
 		return ok(w, flagsView(pid, fl))
 	case what == "proposals" && action == "" && r.Method == http.MethodGet:
 		s.mu.Lock()
@@ -259,7 +290,7 @@ func flagsView(pid string, fl *projectFlags) Map {
 	if fl == nil {
 		fl = &projectFlags{Scope: scopeOwn}
 	}
-	return Map{"object": "project.experimental", "project_id": pid, "auto_improve": fl.AutoImprove, "autopilot": false, "resource_scope": fl.Scope, "set_at": fl.At}
+	return Map{"object": "project.experimental", "project_id": pid, "auto_improve": fl.AutoImprove, "autopilot": fl.Autopilot, "resource_scope": fl.Scope, "set_at": fl.At}
 }
 
 func (p *proposal) view() Map {
@@ -298,16 +329,20 @@ func (g *Gateway) missionCreate(w http.ResponseWriter, r *http.Request, k *APIKe
 	bad := func(msg string) *apiErr { return newErr(400, msg, "invalid_request") }
 	for key := range body {
 		switch key {
-		case "project_id", "kind", "goal", "model", "interval_s", "max_cycles", "max_hours":
+		case "project_id", "kind", "goal", "model", "interval_s", "max_cycles", "max_hours", "acceptance":
 		default:
 			return bad("unknown field " + safeField(key))
 		}
 	}
-	if body["kind"] == "autopilot" {
-		return newErr(400, "autopilot is not available in this version", "not_available")
+	kind, _ := body["kind"].(string)
+	if kind != missionImprove && kind != missionAutopilot {
+		return bad(`kind must be "improve" or "autopilot"`)
 	}
-	if body["kind"] != missionImprove {
-		return bad(`kind must be "improve"`)
+	if kind == missionAutopilot && !g.Cfg.Autopilot {
+		return newErr(400, "autopilot is not enabled on this gateway", "not_available")
+	}
+	if kind == missionImprove && (!g.Cfg.AutoImprove || body["acceptance"] != nil) {
+		return bad("acceptance belongs to autopilot missions only, and auto improve must be enabled")
 	}
 	pid, _ := body["project_id"].(string)
 	_, role, err := g.projects.Get(k.ID, pid)
@@ -316,6 +351,21 @@ func (g *Gateway) missionCreate(w http.ResponseWriter, r *http.Request, k *APIKe
 	}
 	if !roleAtLeast(role, roleEditor) {
 		return projectErr(errForbiddenRole)
+	}
+	var accept []acceptCheck
+	if kind == missionAutopilot {
+		// SECURITY: Autopilot runs code, so the key needs what POST /v1/runs needs: the editor
+		// role (checked above), the operator's GATEWAY_EXEC for this key, workspace tools on.
+		if !g.execAllowed(k) {
+			return newErr(403, "this gateway does not run code for this key (GATEWAY_EXEC)", "exec_not_allowed")
+		}
+		if e := g.toolsEnabled(); e != nil {
+			return e
+		}
+		var ae *apiErr
+		if accept, ae = parseAcceptance(body["acceptance"]); ae != nil {
+			return ae
+		}
 	}
 	goal, _ := body["goal"].(string)
 	if !goalOK(goal) {
@@ -330,7 +380,11 @@ func (g *Gateway) missionCreate(w http.ResponseWriter, r *http.Request, k *APIKe
 	}
 	// Values can only lower the gateway's caps (CWE-770).
 	interval, ok1 := wholeIn(body, "interval_s", g.Cfg.MissionMinCycleS, 86400, g.Cfg.MissionMinCycleS*4)
-	cycles, ok2 := wholeIn(body, "max_cycles", 1, g.Cfg.MissionMaxCycles, g.Cfg.MissionMaxCycles)
+	defCycles := g.Cfg.MissionMaxCycles
+	if kind == missionAutopilot {
+		defCycles = min(defCycles, 20)
+	}
+	cycles, ok2 := wholeIn(body, "max_cycles", 1, g.Cfg.MissionMaxCycles, defCycles)
 	hours, ok3 := wholeIn(body, "max_hours", 1, g.Cfg.MissionMaxHours, g.Cfg.MissionMaxHours)
 	if !ok1 || !ok2 || !ok3 {
 		return bad("interval_s, max_cycles and max_hours must be whole numbers within the gateway's caps")
@@ -341,8 +395,10 @@ func (g *Gateway) missionCreate(w http.ResponseWriter, r *http.Request, k *APIKe
 	switch {
 	case s.f.Disabled:
 		return newErr(403, "experimental missions are switched off by an administrator", "experimental_disabled")
-	case fl == nil || !fl.AutoImprove:
+	case kind == missionImprove && (fl == nil || !fl.AutoImprove):
 		return newErr(403, "the project owner has not switched Auto Improve on for this project", "project_toggle_off")
+	case kind == missionAutopilot && (fl == nil || !fl.Autopilot):
+		return newErr(403, "the project owner has not switched Autopilot on for this project", "project_toggle_off")
 	}
 	active, perKey := 0, 0
 	for _, m := range s.f.Missions {
@@ -352,8 +408,8 @@ func (g *Gateway) missionCreate(w http.ResponseWriter, r *http.Request, k *APIKe
 				perKey++
 			}
 		}
-		if m.ProjectID == pid && m.Kind == missionImprove && (m.State == missionRunning || m.State == missionPaused) {
-			return newErr(409, "this project already has an Auto Improve mission; stop it first", "mission_exists")
+		if m.ProjectID == pid && m.Kind == kind && (m.State == missionRunning || m.State == missionPaused) {
+			return newErr(409, "this project already has a mission of this kind; stop it first", "mission_exists")
 		}
 	}
 	if active >= g.Cfg.MissionMaxActive || perKey >= g.Cfg.MissionMaxPerKey {
@@ -362,7 +418,7 @@ func (g *Gateway) missionCreate(w http.ResponseWriter, r *http.Request, k *APIKe
 		return e
 	}
 	now := time.Now().Unix()
-	m := &mission{ID: "msn_" + randHex(8), Kind: missionImprove, ProjectID: pid, KeyID: k.ID, Model: model, Goal: goal, Scope: fl.Scope,
+	m := &mission{ID: "msn_" + randHex(8), Kind: kind, Acceptance: accept, ProjectID: pid, KeyID: k.ID, Model: model, Goal: goal, Scope: fl.Scope,
 		State: missionRunning, MaxCycles: cycles, MaxHours: hours, IntervalS: interval, CreatedAt: now, StartedAt: now, UpdatedAt: now, NextAt: now}
 	s.eventLocked(m, "state", "running: started")
 	s.f.Missions = append(s.f.Missions, m)
@@ -423,7 +479,12 @@ func (g *Gateway) missionOne(w http.ResponseWriter, r *http.Request, k *APIKey, 
 	defer s.mu.Unlock()
 	switch {
 	case sub == "" && r.Method == http.MethodGet:
-		return ok(w, m.view())
+		return ok(w, m.detail())
+	case sub == "/dossier" && r.Method == http.MethodGet:
+		if m.Dossier == nil {
+			return newErr(404, "no completion dossier yet", "not_found")
+		}
+		return ok(w, Map{"object": "mission.dossier", "mission_id": m.ID, "goal": m.Goal, "dossier": m.Dossier})
 	case sub == "/events" && r.Method == http.MethodGet:
 		after, _ := strconv.Atoi(r.URL.Query().Get("after"))
 		ev := []missionEvent{}
@@ -433,7 +494,7 @@ func (g *Gateway) missionOne(w http.ResponseWriter, r *http.Request, k *APIKey, 
 			}
 		}
 		return ok(w, Map{"object": "list", "mission_id": m.ID, "last_seq": m.Seq, "data": ev})
-	case r.Method != http.MethodPost || sub == "" || sub == "/events":
+	case r.Method != http.MethodPost || sub == "" || sub == "/events" || sub == "/dossier":
 		return newErr(405, "method not allowed", "method_not_allowed")
 	}
 	finished := m.State == missionStopped || m.State == missionCompleted
@@ -489,4 +550,24 @@ func (g *Gateway) missionStats(w http.ResponseWriter, k *APIKey) *apiErr {
 	}
 	return ok(w, Map{"object": "missions.stats", "missions": states, "cycles": cycles, "tokens": tokens, "proposals_created": proposed,
 		"proposals": props, "tokens_today": s.dayTokensLocked(k.ID), "tokens_per_day_cap": g.Cfg.MissionTokensPerDay, "disabled": s.f.Disabled})
+}
+
+func passedCount(rs []checkResult) int {
+	n := 0
+	for _, r := range rs {
+		if r.Passed {
+			n++
+		}
+	}
+	return n
+}
+
+func taskCount(ts []missionTask, state string) int {
+	n := 0
+	for _, t := range ts {
+		if t.State == state {
+			n++
+		}
+	}
+	return n
 }
