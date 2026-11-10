@@ -2,6 +2,10 @@
 
 ### Added
 - PC run with qwen2.5-coder:7b: the escalations worked (3, to cycle 48) but the model never called write_file. After each agent run the mission compares the project version: a run that changed no file adds an `no_edit` event and a note to the attempts, and the next run's prompt starts with an instruction to read the failing code and call `write_file`. The system prompt also says a reply that only describes a change does nothing. Mission field `no_edit` (consecutive such runs).
+## 2026-11-10 - Docs: a host-level Ollama can conflict with the Docker stacks
+
+### Changed
+- `docs/tutorials/docker-environments.md` troubleshooting: new section 12.1 on a host Ollama next to the Docker stack (port 11434 clash, node advertising whatever model is loaded on the host, shared GPU memory) and how to avoid it. Found during the real-model PC runs.
 
 ## 2026-11-10 - Autopilot fail-safe retry, size-based attempt budget, more tools
 
