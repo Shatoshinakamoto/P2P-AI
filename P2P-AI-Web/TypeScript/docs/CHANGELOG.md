@@ -1,5 +1,10 @@
 # Web changelog
 
+## 2026-11-10 - Phone layout
+
+### Changed
+- App shell: below 768 px the sidebar becomes a menu opened from a top bar; desktop unchanged.
+
 ## 2026-11-10 - Results page (download run outputs and exports)
 
 ### Added
