@@ -10,6 +10,8 @@ the evidence, the artifact and the isolation: no network, read-only root, not ro
 processes, and inputs by reference: an uploaded file used by a run without being sent again),
 SMOKE_SANDBOX_DEV_CORE ("1" with a dev-core sandbox image: also builds C and C++ with make, runs
 Node.js, pytest and git in a job, and checks that runs route by the runner's toolchains),
+SMOKE_SANDBOX_DEV_SYSTEMS ("1" with the dev-systems sandbox image, together with SMOKE_SANDBOX_DEV_CORE: also builds with
+clang and cmake, and compiles and runs a Go and a Rust program, all offline),
 SMOKE_WORKSPACE_TOOLS ("1" with SMOKE_SANDBOX=1 and GATEWAY_WORKSPACE_SYNC / GATEWAY_WORKSPACE_TOOLS on: copies a
 project to the node and runs the sandbox workspace tools on it: the copy's files, writes that stay in the sandbox,
 no network, the project's tests, argv only, editors only).
@@ -52,6 +54,7 @@ EXPECT_NODE_OFFLINE = os.environ.get("SMOKE_EXPECT_NODE_OFFLINE", "0") == "1"
 NODE_APPROVAL = os.environ.get("SMOKE_NODE_APPROVAL", "0").strip().lower() in ("1", "true")
 SANDBOX = os.environ.get("SMOKE_SANDBOX", "0").strip().lower() in ("1", "true")
 SANDBOX_DEV_CORE = os.environ.get("SMOKE_SANDBOX_DEV_CORE", "0").strip().lower() in ("1", "true")
+SANDBOX_DEV_SYSTEMS = os.environ.get("SMOKE_SANDBOX_DEV_SYSTEMS", "0").strip().lower() in ("1", "true")
 WORKSPACE_TOOLS = os.environ.get("SMOKE_WORKSPACE_TOOLS", "0").strip().lower() in ("1", "true")
 # Limits the approval mode grants. They are below what any test host reports for RAM and cores, so
 # the check can see the gateway cap the claim, and RAM x 0.8 still fits a 1b model (1.6 GB estimate).
@@ -371,8 +374,36 @@ def check_dev_core(uk):
     check("dev-core: Node.js runs a script", outs[3].strip() == "node ok", outs[3])
     check("dev-core: pytest runs a test file", "1 passed" in outs[4], outs[4][-300:])
     check("dev-core: git commits in the workspace", outs[8].strip() == "smoke", outs[8])
-    s, _, raw = run_job(uk, {"steps": [{"argv": ["true"]}], "requirements": {"languages": ["rust"]}})
+    s, _, raw = run_job(uk, {"steps": [{"argv": ["true"]}], "requirements": {"languages": ["java"]}})
     check("dev-core: a run needing a toolchain no runner has is refused (503)", s == 503, (s, raw[:200]))
+
+
+def check_dev_systems(uk):
+    """dev-systems sandbox image (docs/features/dev-images.md): clang and cmake build a program, and Go and
+    Rust compile and run one each, all with no network (module and crate caches are empty, so the
+    programs use only the standard libraries)."""
+    need = {"languages": ["go", "rust", "c", "c++"], "tools": ["cmake"]}
+    src = {
+        "CMakeLists.txt": (b"cmake_minimum_required(VERSION 3.10)\nproject(smoke C)\n"
+                           b"add_executable(hello hello.c)\n"),
+        "hello.c": b'#include <stdio.h>\nint main(void) { puts("cmake ok"); return 0; }\n',
+        "go.mod": b"module smoke\n\ngo 1.22\n",
+        "main.go": b'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("go ok") }\n',
+        "main.rs": b'fn main() { println!("rust ok"); }\n',
+    }
+    files = [{"name": n, "gzip_b64": base64.b64encode(gzip.compress(b)).decode(),
+              "sha256": hashlib.sha256(b).hexdigest()} for n, b in src.items()]
+    steps = [{"argv": ["clang", "--version"]},
+             {"argv": ["cmake", "-S", ".", "-B", "build", "-DCMAKE_C_COMPILER=clang"]},
+             {"argv": ["cmake", "--build", "build"]}, {"argv": ["./build/hello"]},
+             {"argv": ["go", "run", "."]},
+             {"argv": ["rustc", "-O", "-o", "rs", "main.rs"]}, {"argv": ["./rs"]}]
+    s, out, raw = run_job(uk, {"files": files, "steps": steps, "requirements": need, "wall_s": 240}, wait_s=90)
+    outs = [step(out, i).get("stdout", "") for i in range(len(steps))]
+    check("dev-systems run routed by the runner's toolchains (200)", s == 200 and out.get("status") == "succeeded", (s, raw[:800]))
+    check("dev-systems: clang and cmake build a program that runs", "clang" in outs[0] and outs[3].strip() == "cmake ok", (outs[0][:80], outs[3]))
+    check("dev-systems: go compiles and runs a program offline", outs[4].strip() == "go ok", outs[4])
+    check("dev-systems: rustc compiles a program that runs", outs[6].strip() == "rust ok", outs[6])
 
 
 def tool(uk, pid, name, args, wait_s=0):
@@ -793,6 +824,8 @@ def main() -> int:
                         check_probe(uk)
                         if SANDBOX_DEV_CORE:
                             check_dev_core(uk)
+                        if SANDBOX_DEV_SYSTEMS:
+                            check_dev_systems(uk)
                         if WORKSPACE_TOOLS:
                             check_workspace_tools(uk)
                 api_route_checks(uk)
