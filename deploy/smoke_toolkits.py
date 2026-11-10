@@ -1,0 +1,219 @@
+"""Real run of the gateway-side toolkits against a running gateway (ADR-019 T5-T9).
+
+Purpose: the Go tests call handlers inside one process. This script drives a REAL gateway binary or
+container through its public API, so it also covers HTTP, the real file store and the real approval
+route. The gateway-only toolkits need no node and no model, so the first part runs anywhere; the
+second part (an agent run that uses the task board) needs a model and is skipped without SMOKE_MODEL.
+
+Checks (each prints PASS/FAIL; exit 0 only if every check passes):
+  1. a throw-away user key and a project with a Go, a Python and a TypeScript file, committed;
+  2. the context pool builds; context_imports lists imports (not strings), context_symbols with
+     kind import finds importers, context_tasks lists TODO/FIXME/HACK, context_outline hides both;
+  3. the task board: a viewer cannot add, an owner can add/update/list, bad input is refused, text with
+     control characters is cleaned;
+  4. suggest_tools (needs GATEWAY_ORCHESTRATION_TOOLS=true) suggests context_symbols for a symbol task;
+  5. toolkit versions in GET /v1/toolkits match the expected minimum;
+  6. optional, with SMOKE_MODEL: an agent run adds a task; the call WAITS for approval (nothing on the
+     board before it), then SMOKE_AUTO_APPROVE=1 (TEST HARNESS ONLY) or a person approves it.
+
+Environment: SMOKE_GATEWAY (default http://gateway:8080), GATEWAY_ADMIN_KEY (required; makes and deletes
+the throw-away keys), SMOKE_MODEL (optional), SMOKE_SCOPE ("public" default or "own"),
+SMOKE_AUTO_APPROVE ("1" approves without a person; INSECURE - DEV ONLY, throw-away stack),
+SMOKE_RUN_TIMEOUT_S (default 600).
+Gateway settings needed: GATEWAY_CONTEXT_POOL=true, GATEWAY_WORKSPACE_TOOLS=true,
+GATEWAY_WORKSPACE_SYNC=true (with the node listener), GATEWAY_AGENT_RUNS=true (part 6),
+GATEWAY_ORCHESTRATION_TOOLS=true (step 4).
+
+Security: a test client. It talks only to SMOKE_GATEWAY, sends the admin key only to make and delete keys,
+uses the user keys for everything else, bounds every read and wait, never prints keys, and deletes its keys.
+"""
+import json
+import os
+import sys
+import time
+import urllib.error
+import urllib.request
+
+G = os.environ.get("SMOKE_GATEWAY", "http://gateway:8080").rstrip("/")
+ADMIN = os.environ.get("GATEWAY_ADMIN_KEY", "")
+MODEL = os.environ.get("SMOKE_MODEL", "")
+SCOPE = os.environ.get("SMOKE_SCOPE", "public")
+AUTO_APPROVE = os.environ.get("SMOKE_AUTO_APPROVE", "0").strip().lower() in ("1", "true")
+RUN_TIMEOUT = int(os.environ.get("SMOKE_RUN_TIMEOUT_S", "600"))
+results = []
+
+FILES = {
+    "pkg/run.go": ("package pkg\n\nimport \"fmt\"\n\nimport (\n\t\"os\"\n\tlog \"log/slog\"\n)\n\n"
+                   "var s = \"not/an/import\"\n\n// TODO: rotate the signing key\nfunc Run() { fmt.Println(os.Args, log.Default()) }\n"),
+    "tool.py": "import json\nfrom a.b import c\n\n# FIXME handle empty input\ndef f():\n    pass\n",
+    "web/app.ts": "import { x } from './x'\nconst y = require('left-pad')\n// HACK: temporary\nexport function app() {}\n",
+}
+
+
+def call(method, path, key=None, body=None, timeout=60):
+    h = {"Content-Type": "application/json"}
+    if key:
+        h["Authorization"] = "Bearer " + key
+    req = urllib.request.Request(G + path, method=method, headers=h, data=None if body is None else json.dumps(body).encode())
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, e.read()
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
+        return 0, str(e).encode()
+
+
+def js(raw):
+    try:
+        return json.loads(raw)
+    except ValueError:
+        return {}
+
+
+def check(name, ok, detail=""):
+    results.append(bool(ok))
+    print(("PASS " if ok else "FAIL ") + name + ((" :: " + str(detail)[:300]) if not ok and detail else ""), flush=True)
+    return bool(ok)
+
+
+def upload(key, name, content):
+    boundary = "tk" + os.urandom(12).hex()
+    body = (b"--" + boundary.encode() + b"\r\nContent-Disposition: form-data; name=\"file\"; filename=\"" + name.encode()
+            + b"\"\r\nContent-Type: application/octet-stream\r\n\r\n" + content + b"\r\n--" + boundary.encode() + b"--\r\n")
+    req = urllib.request.Request(G + "/v1/files", method="POST", data=body,
+                                 headers={"Authorization": "Bearer " + key, "Content-Type": "multipart/form-data; boundary=" + boundary})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return js(r.read())
+    except urllib.error.HTTPError as e:
+        return js(e.read())
+
+
+def tool(key, pid, name, args):
+    """POST a workspace tool; waits and retries (at most 20 times) while the per-key rate limit answers 429."""
+    for _ in range(20):
+        s, raw = call("POST", f"/v1/projects/{pid}/workspace/tools/{name}", key, {"arguments": args})
+        if s != 429:
+            break
+        time.sleep(1.5)
+    return s, raw.decode("utf-8", "replace"), js(raw)
+
+
+def make_key(name):
+    s, raw = call("POST", "/v1/admin/keys", ADMIN, {"name": name, "monthly_token_cap": 1_000_000})
+    d = js(raw)
+    return d.get("key", ""), d.get("id", "")
+
+
+def main():
+    if not ADMIN:
+        print("GATEWAY_ADMIN_KEY is required")
+        return 2
+    owner, oid = make_key("toolkits-smoke-owner")
+    viewer, vid = make_key("toolkits-smoke-viewer")
+    if not check("throw-away keys", owner and viewer):
+        return 1
+    try:
+        run(owner, viewer, vid)
+    finally:
+        for i in (oid, vid):
+            if i:
+                call("DELETE", f"/v1/admin/keys/{i}", ADMIN)
+    print(f"\n{sum(results)}/{len(results)} checks passed")
+    return 0 if all(results) else 1
+
+
+def run(owner, viewer, vid):
+    s, raw = call("POST", "/v1/projects", owner, {"name": "toolkits-smoke"})
+    pid = js(raw).get("id", "")
+    changes = [{"path": p, "file_id": upload(owner, p.split("/")[-1], c.encode()).get("id") or ""} for p, c in FILES.items()]
+    s, raw = call("POST", f"/v1/projects/{pid}/workspace/commit", owner, {"base_version": 0, "changes": changes})
+    if not check("project committed", s == 200 and pid and all(c["file_id"] for c in changes), (s, raw[:300])):
+        return
+    s, raw = call("PATCH", f"/v1/projects/{pid}", owner, {"members": {vid: "viewer"}})
+    check("viewer added to the project", s == 200, (s, raw[:200]))
+    s, raw = call("POST", f"/v1/projects/{pid}/context/build", owner, None)
+    check("context build started", s == 202, (s, raw[:200]))
+    state = {}
+    for _ in range(60):
+        state = (js(call("GET", f"/v1/projects/{pid}/context", owner)[1]).get("build") or {})
+        if state.get("state") not in (None, "running"):
+            break
+        time.sleep(1)
+    if not check("context build completed", state.get("state") == "completed", state):
+        return
+
+    # ---- context_imports / symbols / tasks / outline
+    s, text, _ = tool(owner, pid, "context_imports", {"path": "pkg/run.go"})
+    check("context_imports lists Go imports, not strings", s == 200 and all(w in text for w in ('"fmt"', '"os"', '"log/slog"')) and "not/an/import" not in text, (s, text[:300]))
+    s, text, _ = tool(owner, pid, "context_imports", {"path": "tool.py"})
+    check("context_imports lists Python imports", s == 200 and '"a.b"' in text and '"json"' in text, (s, text[:300]))
+    s, text, _ = tool(owner, pid, "context_imports", {"path": "web/app.ts"})
+    check("context_imports lists TS imports and require", s == 200 and '"./x"' in text and '"left-pad"' in text, (s, text[:300]))
+    s, text, _ = tool(owner, pid, "context_symbols", {"name": "log/slog", "kind": "import"})
+    check("context_symbols kind import finds the importer", s == 200 and "pkg/run.go" in text, (s, text[:300]))
+    s, text, _ = tool(owner, pid, "context_tasks", {})
+    check("context_tasks lists TODO, FIXME and HACK", s == 200 and all(w in text for w in ("rotate the signing key", "handle empty input", "temporary")), (s, text[:300]))
+    s, text, _ = tool(owner, pid, "context_outline", {"path": "pkg/run.go"})
+    check("context_outline shows definitions only", s == 200 and "Run" in text and '"import"' not in text and '"todo"' not in text, (s, text[:300]))
+
+    # ---- task board
+    s, text, _ = tool(viewer, pid, "task_add", {"title": "x"})
+    check("a viewer cannot add a task (403)", s == 403, (s, text[:200]))
+    s, text, d = tool(owner, pid, "task_add", {"title": "Rotate\x1b[31m key", "status": "doing", "note": "after release"})
+    check("owner adds a task; control characters are cleaned", s == 200 and '"id":"t1"' in text.replace(" ", "") and "\\u001b" not in text, (s, text[:300]))
+    s, text, _ = tool(owner, pid, "task_update", {"id": "t1", "status": "done"})
+    check("owner updates it", s == 200 and '"done"' in text, (s, text[:300]))
+    s, text, _ = tool(viewer, pid, "task_list", {"status": "done"})
+    check("a viewer lists it", s == 200 and "Rotate" in text, (s, text[:300]))
+    bad = [("task_add", {}), ("task_add", {"title": "x", "status": "open"}), ("task_update", {"id": "../x", "status": "done"}), ("task_update", {"id": "t1"})]
+    check("bad task input is refused", all(("invalid_argument" in tool(owner, pid, n, a)[1]) or tool(owner, pid, n, a)[0] >= 400 for n, a in bad))
+
+    # ---- suggest_tools and the registry
+    s, text, _ = tool(owner, pid, "suggest_tools", {"task": "find where the function Run is defined"})
+    if s == 200:
+        check("suggest_tools suggests context_symbols", "context_symbols" in text, text[:300])
+    else:
+        print("SKIP suggest_tools (GATEWAY_ORCHESTRATION_TOOLS is off)", s)
+    s, raw = call("GET", "/v1/toolkits", owner)
+    kits = {k["name"]: k.get("version", "") for k in js(raw).get("data", js(raw).get("toolkits", [])) if isinstance(k, dict)}
+    check("toolkit versions", kits.get("context-pool", "0") >= "0.5.0" and kits.get("task-board", "") >= "0.1.0", kits)
+
+    # ---- agent run with a real model: the task board change waits for approval
+    if not MODEL:
+        print("SKIP agent run (set SMOKE_MODEL for a real run)")
+        return
+    s, raw = call("POST", "/v1/agents/runs", owner, {
+        "project_id": pid, "model": MODEL, "tools": ["task_list", "task_add"], "max_steps": 6, "max_tool_calls": 6,
+        "messages": [{"role": "user", "content": "Use task_add to add a task titled 'Smoke test task', then answer done."}]})
+    rid = js(raw).get("id", "")
+    if not check("agent run with the task board started", s == 202 and rid, (s, raw[:300])):
+        return
+    approved = 0
+    end = time.time() + RUN_TIMEOUT
+    run_state = {}
+    while time.time() < end:
+        run_state = js(call("GET", f"/v1/agents/runs/{rid}", owner)[1])
+        if run_state.get("state") in ("completed", "failed", "cancelled"):
+            break
+        s, raw = call("GET", f"/v1/agents/runs/{rid}/approvals", owner)
+        a = js(raw).get("pending") or js(raw).get("approval") or {}
+        if a.get("id"):
+            on_board = "Smoke test task" in tool(owner, pid, "task_list", {})[1]
+            check("nothing is on the board before the approval", not on_board)
+            if AUTO_APPROVE:
+                print(f"AUTO-APPROVE (TEST HARNESS ONLY): {a.get('tool')}")
+                call("POST", f"/v1/agents/runs/{rid}/approvals", owner,
+                     {"approval_id": a["id"], "decision": "approve", "arguments_sha256": a.get("arguments_sha256")})
+                approved += 1
+            else:
+                print(f"WAITING for a person to approve {a.get('tool')} in the web app (run {rid})", flush=True)
+        time.sleep(3)
+    check("the run completed", run_state.get("state") == "completed", run_state.get("error") or run_state.get("state"))
+    if AUTO_APPROVE:
+        check("the task is on the board after the approval", "Smoke test task" in tool(owner, pid, "task_list", {})[1])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

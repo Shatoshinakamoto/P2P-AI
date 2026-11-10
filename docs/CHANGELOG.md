@@ -1,3 +1,8 @@
+## 2026-11-10 - Real-run smoke for the gateway toolkits
+
+### Added
+- `deploy/smoke_toolkits.py` and compose service `toolkits-e2e` (profile `toolkits`): drives a real gateway through the context-pool imports/tasks tools, the task board (roles, cleaning, bounds), `suggest_tools` and, with a model, an agent run whose task-board change waits for approval. Verified in the cloud against a locally built gateway: 18/18 checks (no model). Compose now passes `GATEWAY_CONTEXT_POOL` and `GATEWAY_ORCHESTRATION_TOOLS` to the gateway. See [commands/smoke-toolkits.md](commands/smoke-toolkits.md).
+
 ## 2026-11-10 - Admin GUI Data tab
 
 ### Added

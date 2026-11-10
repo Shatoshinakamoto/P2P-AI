@@ -155,6 +155,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/compose-hardening-check.md](commands/compose-hardening-check.md) | `scripts/compose-hardening-check.py`: check every Compose service for capabilities, seccomp, read-only root and resource limits (static or running) |
 | [commands/release.md](commands/release.md) | `scripts/release.py`: build, package (image tarballs, SBOMs, source), trivy-scan, publish, product archives, cosign-sign and verify a release |
 | [commands/backup.md](commands/backup.md) | `scripts/backup.py`: back up, verify and restore a stack's Docker volumes (gateway keys and state, web database, node identity) |
+| [commands/smoke-toolkits.md](commands/smoke-toolkits.md) | Real run of the gateway-side toolkits (context imports/tasks, task board, suggest_tools, approval run) against a running gateway |
 | [commands/smoke-autopilot.md](commands/smoke-autopilot.md) | `deploy/smoke_autopilot.py`: real end-to-end run of Autopilot and Auto Improve (real node and model, approvals, dossier, kill switch) |
 | [commands/compose-smoke.md](commands/compose-smoke.md) | `scripts/compose-smoke.py`: end-to-end smoke test of the root compose stack (CI job `compose-smoke`) |
 | [commands/proto-lint.md](commands/proto-lint.md) | `npm run lint` / `npm run breaking` in `p2p-ai-model-network/protocol`: compile, lint and breaking-change check of `control.proto` with the pinned buf CLI |
