@@ -6,6 +6,10 @@
 - `GET /v1/toolkits/stats` (admin): per-tool calls, errors, refusals, approvals and timings, plus the last 100 calls; one source for dashboards.
 - Registry key `os` (optional) and planned manifests `os-linux`, `os-windows`, `test-runner` ([files/mcp-toolkits.md](files/mcp-toolkits.md)).
 - Tests: `TestContextSymbolsAndToolStats`, `TestOrchestrationEnvironments`, `TestSymbolsRankingAndFilters`; the registry test validates `os`.
+## 2026-11-10 - Design: experimental Autopilot and Auto Improve (ADR-022)
+
+### Added
+- [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md) and ADR-022: missions with owner-written acceptance checks, proposals-only Auto Improve, tool orchestrator and ledger, caps, toggles and dashboards for both web apps. Docs only; nothing is built.
 
 ## 2026-11-10 - npm 11.21.2 in the dev-core sandbox images
 

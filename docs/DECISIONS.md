@@ -415,3 +415,32 @@ wait for the maintainer's go. Open questions are in section 9 with a recommended
 ### Security notes
 
 Threat model T1 to T14 in the design page; ASVS V2, V4, V5, V13, V14; NIST SC-5, SC-8, SC-12, SC-23, IA-3, AC-6; CWE-295, CWE-345, CWE-807, CWE-636, CWE-770, CWE-918.
+
+## ADR-022 — Experimental Autopilot and Auto Improve: Missions With Owner-Written Acceptance Checks, Proposals Only, Off by Default
+
+* **Status:** Accepted 2026-11-10 on the recommended options by the project's default rule (as ADR-019 to ADR-021). Design only; nothing is built.
+* **Deciders:** the maintainer; thread "Design experimental autopilot and auto-improve"
+* **Sources:** maintainer request 2026-11-10; [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md); ADR-004, ADR-013, ADR-019, ADR-020; [features/agent-runs.md](features/agent-runs.md).
+
+### Context
+
+The maintainer wants (1) a network capable of whole development workflows, (2) an experimental **Autopilot** that keeps working a project until it is finished and testable, attaching logs, outputs and source, (3) an experimental **Auto Improve** that keeps brainstorming routes, features and third-party integrations, using local or public network resources through the gateway, and (4) toggles, status logs, tool calls and stats in both web frontends. Toolkit additions are owned by the "Prebundle dev MCP tools" thread.
+
+### Decision
+
+1. **A mission engine on the gateway**, built on agent runs, the orchestrator and the context pool. Policy stays on the gateway (ADR-004, CWE-602); the model and nodes are untrusted.
+2. **Off by default at three levels** (gateway env, per-project owner toggle, explicit mission start) plus an admin kill switch; an unreadable setting means off.
+3. **Autopilot is done only when the owner's acceptance checks pass**, run by the gateway in the sandbox; the model cannot edit or satisfy them. Completion produces a dossier (source digest, check logs, tool-ledger head hash, usage).
+4. **Auto Improve produces proposals only.** It has no write or exec tools, sends a scope summary rather than file contents, and defaults to own/trusted nodes; `public` scope is a separate opt-in. Proposals are triaged by a person.
+5. **Approvals are not delegated.** Writes and exec keep the per-call approval of the starting key; the engine has no approval power; no standing approvals in v1 (O1).
+6. **Hard caps** (concurrency, tokens per day, cycles, wall time, minimum cycle interval) with defaults as limits; a mission re-checks key, role, switches and caps every step; after a restart missions come back paused.
+7. **A hash-chained tool ledger** and shared tool-call stats are the dashboards' data, in the Go gateway's bundled web app and in the decentralized web app, through one API shape.
+8. **Gateway-kind tools may include project-data writes (`task_update`) if they carry the `write` class and an approval** — a proposed change to ADR-019 rule 3 ("read tools only in version 1"), to be settled in slice X4 with the toolkit thread; until then the task board is written by the engine, not by the model.
+
+### Consequences
+
+Large background spend is possible but bounded; every change to a project still passes a person; a weak model can stall a mission but cannot widen its authority. The slice order and open questions are in the feature page, sections 10 and 11.
+
+### Security notes
+
+Threats T1 to T14 in the feature page. NIST AC-2, AC-3, AC-6, AU-9, CM-7, SC-5, SC-7, SI-7; OWASP LLM01, LLM02, LLM06; ASVS V5, V14; CWE-77, 117, 345, 770, 862, 918. No compliance is claimed.
