@@ -52,3 +52,7 @@ Python standard library only. Test image `p2p-ai/node:dev` (copies the script). 
 - `checks_unavailable_no_copy` / `tools_unsupported` pause: the node is not approved or holds no copy; check `GATEWAY_NODE_REQUIRE_APPROVAL=false` and the sandbox profile.
 - `exec_not_allowed`: `GATEWAY_EXEC` is `off` or `admin` with a non-admin key.
 - Proposals missing: the model did not return the strict JSON shape; see `improve-events.json` (`cycle_failed` with `bad_json` / `no_json`).
+
+## Running on CPU with the bundled Ollama (`deploy/compose.ollama.yml`)
+
+CPU-only inference of a 7b model takes minutes per answer, so a full Autopilot run can take 1 to 3 hours. Set `SMOKE_AP_TIMEOUT_S=7200` (or more) and bound any model warm-up: call it with a timeout (the PC script `run-autopilot-e2e9.cmd` kills a warm-up after 900 s and goes on, since the node loads the model on the first agent call). An unbounded `ollama run` warm-up once hung for an hour. An agent run that hits its own time limit (15 minutes at level 0, doubled per escalation) counts as a failed attempt, so slow hardware also uses up attempts faster; prefer a GPU or a 3b model for quick checks.
