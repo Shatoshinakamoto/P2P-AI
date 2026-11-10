@@ -133,6 +133,7 @@ type mission struct {
 	TasksArchived int           `json:"tasks_archived,omitempty"` // done tasks folded off the board
 	Strategy      int           `json:"strategy,omitempty"`       // changes of direction after repeated failures
 	LastTask      string        `json:"-"`
+	assistSpent   bool          // the assist model reached its call cap (memory only, recomputed each cycle)
 	stratAt       int           // SameFails value of the last change of direction (memory only)
 	AssistModel   string        `json:"assist_model,omitempty"` // EXPERIMENTAL: plans, and runs after the first escalation (operator allow-list)
 	AssistCalls   int           `json:"assist_calls,omitempty"`

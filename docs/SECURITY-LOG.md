@@ -1,3 +1,12 @@
+## 2026-11-10 — Autopilot assist model: call cap
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770 (allocation without limits). No CVE.
+- **Severity:** no CVSS (hardening of an experimental, off-by-default feature).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway` (missions_autopilot.go, config.go, admin_ui.go), `deploy/compose.yml`.
+- **What changed:** an Autopilot mission's assist model (often an Ollama cloud model) is used for at most `GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS` plans and agent runs (default 40); then the mission uses its own model. Out-of-range values stop start-up (fail closed).
+- **Why it is secure now:** bounds cloud spend and the amount of project data sent off the machine per mission (NIST SC-5, OWASP LLM10 unbounded consumption); the operator allow-list and per-cycle re-check are unchanged.
+- **Verification:** `go vet ./internal/gateway`, `go test ./internal/gateway -race` pass, incl. `TestAutopilotAssistCap`.
+
 ## 2026-11-10 — Directory: Sybil slot hogging limited per source
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770. No CVE.

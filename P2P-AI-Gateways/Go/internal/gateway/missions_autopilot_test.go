@@ -659,3 +659,35 @@ func TestFailScoreOrdersProgress(t *testing.T) {
 		t.Fatal("passing set must score 0")
 	}
 }
+
+// TestAutopilotAssistCap: after GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS the mission goes on with its own model.
+func TestAutopilotAssistCap(t *testing.T) {
+	x := apSetup(t)
+	x.answerChecks(func() bool { return true })
+	x.script.answers = []string{`{"tasks":[{"title":"Try a fix"}]}`, `{"tasks":[{"title":"Try again"}]}`, `{"tasks":[{"title":"Third"}]}`}
+	x.gw.Cfg.AutopilotAssistModels = []string{"assist:1b"}
+	x.gw.Cfg.AutopilotAssistMaxCalls = 1
+	var models []string
+	x.script.onAsk = func(model string) { models = append(models, model) }
+	r := x.call("POST", "/v1/missions", x.owner, Map{"project_id": x.pid, "kind": "autopilot", "goal": "make the parser tests pass", "model": "m",
+		"assist_model": "assist:1b", "acceptance": []any{Map{"id": "unit", "kind": "tests", "framework": "pytest"}}})
+	if r.status != 202 {
+		t.Fatalf("start: %d %v", r.status, r.json)
+	}
+	id := Map(r.json)["id"].(string)
+	for i := 0; i < 4; i++ {
+		runCycleNow(t, x.env, id)
+	}
+	if len(models) < 2 || models[0] != "assist:1b" {
+		t.Fatalf("first plan must use the assist model, later ones the mission model: %v", models)
+	}
+	for _, mdl := range models[1:] {
+		if mdl == "assist:1b" {
+			t.Fatalf("the assist model was used past its cap: %v", models)
+		}
+	}
+	ev := x.call("GET", "/v1/missions/"+id+"/events", x.owner, nil)
+	if !strings.Contains(ev.text, "assist_capped") {
+		t.Fatalf("no assist_capped event: %s", ev.text)
+	}
+}
