@@ -184,6 +184,11 @@ def run(owner, viewer, vid):
     if not MODEL:
         print("SKIP agent run (set SMOKE_MODEL for a real run)")
         return
+    # The run needs a node that serves the model; say so plainly instead of failing later with no_capacity.
+    s, raw = call("GET", "/v1/models", owner)
+    served = [m.get("id") for m in js(raw).get("data", []) if isinstance(m, dict)]
+    if not check(f"the gateway sees the model {MODEL} (a node must reach Ollama and serve it)", MODEL in served, served[:10]):
+        return
     s, raw = call("POST", "/v1/agents/runs", owner, {
         "project_id": pid, "model": MODEL, "tools": ["task_list", "task_add"], "max_steps": 6, "max_tool_calls": 6,
         "messages": [{"role": "user", "content": "Use task_add to add a task titled 'Smoke test task', then answer done."}]})

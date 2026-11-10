@@ -2616,6 +2616,11 @@ func (s *streamOut) firstToken() {
 	}
 	s.firstSeen = true
 	d := time.Since(s.accepted)
+	// A coarse clock (Windows) can read 0; keep "set" distinguishable from "none" (ttft 0 = none)
+	// so the access log still carries ttft_ms for every stream.
+	if d <= 0 {
+		d = time.Nanosecond
+	}
 	s.g.metrics.observeLatency(latFirstToken, s.ri.cluster(), d.Seconds())
 	s.ri.update(func(x *reqInfo) { x.ttft = d })
 }
