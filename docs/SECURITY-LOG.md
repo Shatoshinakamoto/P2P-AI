@@ -1,3 +1,12 @@
+## 2026-11-10 — Import extraction in the context pool: bounded linear patterns, read-only tool
+- **Type:** hardening (new read-only capability with its limits)
+- **CVE / CWE / advisory:** CWE-1333 (RE2 only), CWE-770. No CVE.
+- **Severity:** not scored.
+- **Affected:** `internal/contextpool/text.go`, `store.go`, `internal/gateway/context_pool_tools.go`.
+- **What changed:** import lines are recorded with RE2 patterns, each capture capped at 200 bytes, at most 100 per file, lines over the existing line-length limit skipped; the stored-meta check allows the extra entries. `context_imports` reads them through the same path checks and trust handling as the other pool tools.
+- **Why it is secure now:** linear-time patterns and fixed limits (SI-10, SC-5); module names are cleaned and returned as untrusted project content (OWASP LLM01).
+- **Verification:** `TestFindDefsImports` (limits), `TestContextImports`; `go test ./... -race`.
+
 ## 2026-11-10 — Soft tool budget and invalidated read cache for agent runs
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770, CWE-367 (stale cached read), OWASP LLM10. No CVE.

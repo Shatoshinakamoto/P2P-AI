@@ -1,3 +1,13 @@
+## 2026-11-10 - Import lookups in the context pool (context-pool 0.4.0, ADR-019 T6)
+
+### Added
+- New tool `context_imports` (read): the imports of one indexed file with line numbers. Who imports a module: `context_symbols` with `kind: "import"` and the module name. Imports are found by single-line patterns for Go (single and block form), Python, JS/TS (import, require), Rust (`use`), Java/Kotlin/Scala/C# and C/C++ (`#include`); they are kept apart from the 200-definition limit (at most 100 per file, `MaxImportsPerFile`).
+- Tests: `TestFindDefsImports`, `TestContextImports`.
+
+### Changed
+- `context_outline` lists definitions only (imports are not shown there).
+- Files already indexed show imports after they change or after a fresh index store; stored metadata of unchanged files is reused as it was.
+
 ## 2026-11-10 - Per-run tool budget and read cache for agent runs (ADR-019 T5)
 
 ### Added
