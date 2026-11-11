@@ -240,6 +240,9 @@ type missionStore struct {
 	f    missionFile
 	byID map[string]*mission
 	ask  missionAsk
+	// askFormat is ask with a JSON Schema the answer must follow (Autopilot plans, missions_plan_format.go); nil in
+	// tests that only script ask.
+	askFormat func(ctx context.Context, key *APIKey, need Trust, model string, msgs []Map, format Map) (string, int, *apiErr)
 	// Seams of Autopilot that tests replace (missions_autopilot.go).
 	follow func(k *APIKey, id string) (*agentRun, error)
 	// autoApprove approves the pending write or exec call of an agent run (EXPERIMENTAL Auto-approve), unless the guard
@@ -265,6 +268,7 @@ func (g *Gateway) initMissions() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &missionStore{g: g, path: filepath.Join(dir, "missions.json"), byID: map[string]*mission{}, ctx: ctx, cancel: cancel}
 	s.ask = g.askMissionModel
+	s.askFormat = g.askMissionModelFormat
 	s.autoApprove = func(runID string) (string, string, string, bool) {
 		p := g.agents.pendingApproval(runID)
 		if p == nil {
@@ -303,7 +307,14 @@ func (g *Gateway) initMissions() error {
 // askMissionModel is the production model call: one non-streaming completion on a node at
 // or above need, charged to the key (agentComplete path, so quotas and slots apply).
 func (g *Gateway) askMissionModel(ctx context.Context, key *APIKey, need Trust, model string, msgs []Map) (string, int, *apiErr) {
-	res, _, p, c, e := g.completeOnce(ctx, key, need, model, msgs, nil, Map{"num_predict": float64(1500), "temperature": 0.7}, true)
+	return g.askMissionModelFormat(ctx, key, need, model, msgs, nil)
+}
+
+// askMissionModelFormat is askMissionModel with an optional JSON Schema for the answer (nil = none). SECURITY: the
+// schema is a constant of this gateway (planFormat), never client input; the answer is still parsed and bounded by
+// the caller (CWE-20).
+func (g *Gateway) askMissionModelFormat(ctx context.Context, key *APIKey, need Trust, model string, msgs []Map, format Map) (string, int, *apiErr) {
+	res, _, p, c, e := g.completeOnceFormat(ctx, key, need, model, msgs, nil, Map{"num_predict": float64(1500), "temperature": 0.7}, format, true)
 	if e != nil {
 		return "", 0, e
 	}
