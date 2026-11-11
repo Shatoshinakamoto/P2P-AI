@@ -52,3 +52,38 @@ func TestLinuxOnBatteryFixtures(t *testing.T) {
 		t.Error("unreadable directory must be unknown")
 	}
 }
+
+// TestLinuxOnBatteryVectors runs the shared power-supply cases (spec/vectors.json self_training.power_supply; the
+// other node languages run the same ones): directories with their small sysfs files, a plain file where a supply
+// directory is expected, a peripheral battery (scope "Device") that is not the machine's battery, and a directory
+// that cannot be read at all.
+func TestLinuxOnBatteryVectors(t *testing.T) {
+	for _, c := range loadSTVectors(t).PowerSupply {
+		root := filepath.Join(t.TempDir(), "power_supply")
+		if c.Supplies != nil {
+			if err := os.Mkdir(root, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			for name, files := range *c.Supplies {
+				if files == nil {
+					// null in the vectors: a plain file, not a supply directory.
+					if err := os.WriteFile(filepath.Join(root, name), []byte("not a supply\n"), 0o644); err != nil {
+						t.Fatal(err)
+					}
+					continue
+				}
+				if err := os.Mkdir(filepath.Join(root, name), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				for f, content := range files {
+					if err := os.WriteFile(filepath.Join(root, name, f), []byte(content), 0o644); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+		}
+		if got := linuxOnBattery(root); got != triOf(c.Expect) {
+			t.Errorf("%s: got %v want %s", c.Name, got, c.Expect)
+		}
+	}
+}

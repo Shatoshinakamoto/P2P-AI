@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Native end-to-end check of idle evaluation jobs (ADR-023 slice S2c; docs/commands/selftrain-e2e.md).
+"""Native end-to-end check of idle evaluation jobs (ADR-023 slices S2c and S2b; docs/commands/selftrain-e2e.md).
 
-Purpose: the Go gateway half (selftrain.go) and the Go node half (selftrain_eval.go) are unit-tested against
-stand-ins of each other. This script runs the two real binaries against each other, as plain processes on
-loopback (no Docker), with the test-only mock Ollama as the model backend, and checks the whole path:
+Purpose: the Go gateway half (selftrain.go) and the node half (Go: selftrain_eval.go, Python: selftrain_eval.py) are
+unit-tested against stand-ins of each other. This script runs the real gateway against a real node (--node go, the
+default, or --node python), as plain processes on loopback (no Docker), with the test-only mock Ollama as the model
+backend, and checks the whole path:
 
     node opts in and reports idle  ->  gateway sends a signed eval_job  ->  node runs 8 generations
     ->  gateway grades the answers and stores one score row  ->  admin pause switch
@@ -11,7 +12,7 @@ loopback (no Docker), with the test-only mock Ollama as the model backend, and c
 The mock Ollama echoes the prompt, so the expected score is 0 (or, by rare coincidence of the random numbers,
 1 or 2) of 8. The check is about the wiring and the counts, not about model quality.
 
-Inputs: none besides the checkout; --timeout, --idle-after and --keep (see the docs page).
+Inputs: none besides the checkout; --node, --timeout, --idle-after and --keep (see the docs page).
 Outputs: PASS/FAIL lines and a summary on stdout; exit 0 when every check passed, 1 otherwise, 2 on a setup error.
 Trust boundaries: everything listens on 127.0.0.1 with ephemeral ports. Keys and tokens are generated per run
 with a CSPRNG, live in a 0700 temp folder and are never printed (CWE-532). No network access is needed beyond
@@ -21,7 +22,9 @@ Security notes:
   - SECURITY: subprocesses get argument lists, never a shell string (CWE-78).
   - SECURITY: the work folder is created by tempfile.mkdtemp (0700) and removed afterwards unless --keep is set.
   - SECURITY: child processes are always terminated in a finally block, so a failed run leaves no listener behind.
-Dependencies: Python standard library; Go toolchain (to build the two binaries); the repo's mock Ollama.
+Dependencies: Python standard library; Go toolchain (to build the gateway and, for --node go, the node); the repo's
+mock Ollama. --node python runs P2P-AI-Nodes/Python with this interpreter, which then needs the node's one
+dependency (`cryptography`, see P2P-AI-Nodes/Python/requirements.txt).
 """
 from __future__ import annotations
 
@@ -104,6 +107,8 @@ class Checks:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--node", choices=("go", "python"), default="go",
+                    help="which node implementation runs against the Go gateway (default go)")
     ap.add_argument("--timeout", type=int, default=180, help="seconds to wait for the first score (30-900, default 180)")
     ap.add_argument("--idle-after", type=int, default=60, help="the node's self_training.idle_after_s (60-600, default 60)")
     ap.add_argument("--keep", action="store_true", help="keep the work folder (logs, config, score file) and print its path")
@@ -120,9 +125,12 @@ def main() -> int:
     logs = []
     c = Checks()
     try:
-        # 1. Build the two binaries from this checkout.
+        # 1. Build the binaries from this checkout (the Python node needs no build).
         gw_bin, node_bin = work / "gateway", work / "p2pnode"
-        for out, cwd, pkg in ((gw_bin, ROOT / "P2P-AI-Gateways" / "Go", "./cmd/gateway"), (node_bin, ROOT / "P2P-AI-Nodes" / "Go", "./cmd/p2pnode")):
+        builds = [(gw_bin, ROOT / "P2P-AI-Gateways" / "Go", "./cmd/gateway")]
+        if args.node == "go":
+            builds.append((node_bin, ROOT / "P2P-AI-Nodes" / "Go", "./cmd/p2pnode"))
+        for out, cwd, pkg in builds:
             r = subprocess.run(["go", "build", "-o", str(out), pkg], cwd=cwd, capture_output=True, text=True)
             if r.returncode != 0:
                 print(r.stderr[-2000:], file=sys.stderr)
@@ -184,7 +192,16 @@ def main() -> int:
                                  "never_on_battery": False, "allow_gpu_with_loaded_models": True}}
         (work / "node.json").write_text(json.dumps(cfg))
         (work / "node.json").chmod(0o600)
-        node = start("node", [str(node_bin), "--config", str(work / "node.json")], {"PATH": os.environ.get("PATH", ""), "HOME": str(work)}, work)
+        node_env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work)}
+        if args.node == "go":
+            node_argv = [str(node_bin), "--config", str(work / "node.json")]
+        else:
+            # The Python node runs from the checkout as a module; PYTHONPATH names only that folder, and the GPU
+            # probe is off so no vendor tool is started on the test machine.
+            node_env.update({"PYTHONPATH": str(ROOT / "P2P-AI-Nodes" / "Python"), "P2P_NODE_GPU_PROBE": "0",
+                             "PYTHONDONTWRITEBYTECODE": "1"})
+            node_argv = [sys.executable, "-m", "p2pnode", "--config", str(work / "node.json")]
+        node = start("node", node_argv, node_env, work)
         node_status = f"http://127.0.0.1:{st_port}/status"
 
         def node_st():
@@ -252,7 +269,7 @@ def main() -> int:
             print(f"work folder kept: {work}")
         else:
             shutil.rmtree(work, ignore_errors=True)
-    print(f"selftrain-e2e: {c.passed} passed, {c.failed} failed")
+    print(f"selftrain-e2e ({args.node} node): {c.passed} passed, {c.failed} failed")
     return 0 if c.failed == 0 and c.passed > 0 else 1
 
 

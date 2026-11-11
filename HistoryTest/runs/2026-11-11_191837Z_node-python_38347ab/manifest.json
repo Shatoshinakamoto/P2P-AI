@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e27fadbf0a6e1b5d18c9172e8a68216bdb4371fb676feee8eef9fb3841e50646",
+   "size": 1950
+  },
+  "command.txt": {
+   "sha256": "3ef1275d62f0e9ec5f312db1bce15f02cda84b351b54806e031da8125df72f15",
+   "size": 191
+  },
+  "environment.md": {
+   "sha256": "43c4c8be1b778238a6f25fa413851e078daec0b045c8b31ae7fae10c0f02f46a",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "e8afac528e7b0d42d24c9d65e4f156815354dd8fb829dc3dba8a63171436baf5",
+   "size": 922
+  },
+  "results/summary.txt": {
+   "sha256": "a3b5d64e4898a2a8b93b55d78a914e8bac6322415c3c3a9f00939b838394fa33",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2e5671af4d98af57900a0dcfd09f42db6b75b60b860f93af53f7997f2318354b",
+  "run_id": "2026-11-11_191232Z_gateway_85c53d7"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "38347abde8b6c540815f8749524644b21991927d",
+  "count_unit": "",
+  "date_utc": "2026-11-11T19:18:37Z",
+  "dirty": false,
+  "duration_s": 92.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_191837Z_node-python_38347ab",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 772,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node tests incl. idle-time self-training (shared self_training vectors, eval_job worker)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

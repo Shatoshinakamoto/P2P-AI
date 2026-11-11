@@ -18,8 +18,9 @@ var powerSupplyRoot = "/sys/class/power_supply"
 
 // hostIdleReadings returns (on battery, seconds since user input, whether that age is known). Linux: a supply of type
 // Battery that is Discharging means on battery; a Mains supply that is online, or no battery at all (desktop, server,
-// container), means not on battery; an unreadable directory is unknown. macOS is unknown (no tool is run). User input
-// age is not available here, so the user-input rule does not apply on these hosts.
+// container), means not on battery; a battery that powers a peripheral (scope "Device": a wireless mouse or keyboard)
+// is not the machine's battery and is ignored; an unreadable directory is unknown. macOS is unknown (no tool is
+// run). User input age is not available here, so the user-input rule does not apply on these hosts.
 func hostIdleReadings() (onBattery Tri, inputAge float64, inputKnown bool) {
 	if runtime.GOOS != "linux" {
 		return TriUnknown, 0, false
@@ -48,6 +49,11 @@ func linuxOnBattery(root string) Tri {
 		dir := filepath.Join(root, e.Name())
 		switch readSmall(filepath.Join(dir, "type")) {
 		case "Battery":
+			// The kernel marks a battery that powers an attached device, not the system, with scope "Device". A
+			// desktop with a wireless mouse would otherwise count as "on battery" for as long as the mouse discharges.
+			if readSmall(filepath.Join(dir, "scope")) == "Device" {
+				continue
+			}
 			hasBattery = true
 			if readSmall(filepath.Join(dir, "status")) == "Discharging" {
 				discharging = true

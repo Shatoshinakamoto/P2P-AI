@@ -5125,5 +5125,3457 @@
    "expect": "pull_failed",
    "stop_at": null
   }
- ]
+ ],
+ "self_training": {
+  "defaults": {
+   "enabled": false,
+   "kinds": [
+    "eval"
+   ],
+   "idle_after_s": 600,
+   "windows": [],
+   "max_minutes_per_day": 180,
+   "max_disk_gb": 20,
+   "max_gpu_util_pct": 10,
+   "allow_gpu_with_loaded_models": false,
+   "require_no_user_input": true,
+   "never_on_battery": true,
+   "preempt_s": 10
+  },
+  "config": [
+   {
+    "name": "empty block keeps every default",
+    "json": "{}",
+    "ok": true
+   },
+   {
+    "name": "only the switch",
+    "json": "{\"enabled\":true}",
+    "ok": true
+   },
+   {
+    "name": "every key at a limit",
+    "json": "{\"enabled\":true,\"kinds\":[\"eval\",\"train\"],\"idle_after_s\":60,\"windows\":[\"22:00-07:00\",\"12:30-13:00\"],\"max_minutes_per_day\":1440,\"max_disk_gb\":0,\"max_gpu_util_pct\":100,\"preempt_s\":120}",
+    "ok": true
+   },
+   {
+    "name": "upper limits",
+    "json": "{\"idle_after_s\":86400,\"max_minutes_per_day\":1,\"max_disk_gb\":1048576,\"max_gpu_util_pct\":0,\"preempt_s\":1}",
+    "ok": true
+   },
+   {
+    "name": "disabled may list no kind",
+    "json": "{\"enabled\":false,\"kinds\":[]}",
+    "ok": true
+   },
+   {
+    "name": "fail-closed rules switched off",
+    "json": "{\"enabled\":true,\"never_on_battery\":false,\"require_no_user_input\":false,\"allow_gpu_with_loaded_models\":true}",
+    "ok": true
+   },
+   {
+    "name": "fractional caps where a number is allowed",
+    "json": "{\"max_disk_gb\":0.5,\"max_gpu_util_pct\":12.5}",
+    "ok": true
+   },
+   {
+    "name": "eight windows",
+    "json": "{\"windows\":[\"01:00-02:00\",\"01:00-02:00\",\"01:00-02:00\",\"01:00-02:00\",\"01:00-02:00\",\"01:00-02:00\",\"01:00-02:00\",\"01:00-02:00\"]}",
+    "ok": true
+   },
+   {
+    "name": "unknown key is ignored",
+    "json": "{\"enabled\":true,\"future_key\":{\"x\":1}}",
+    "ok": true
+   },
+   {
+    "name": "enabled without a kind",
+    "json": "{\"enabled\":true,\"kinds\":[]}",
+    "ok": false
+   },
+   {
+    "name": "repeated kind",
+    "json": "{\"kinds\":[\"eval\",\"eval\"]}",
+    "ok": false
+   },
+   {
+    "name": "unknown kind",
+    "json": "{\"kinds\":[\"lora\"]}",
+    "ok": false
+   },
+   {
+    "name": "kinds not a list",
+    "json": "{\"kinds\":\"eval\"}",
+    "ok": false
+   },
+   {
+    "name": "kind not a string",
+    "json": "{\"kinds\":[1]}",
+    "ok": false
+   },
+   {
+    "name": "enabled as a string",
+    "json": "{\"enabled\":\"yes\"}",
+    "ok": false
+   },
+   {
+    "name": "enabled as a number",
+    "json": "{\"enabled\":1}",
+    "ok": false
+   },
+   {
+    "name": "block not an object",
+    "json": "[]",
+    "ok": false
+   },
+   {
+    "name": "block as a boolean",
+    "json": "true",
+    "ok": false
+   },
+   {
+    "name": "idle_after_s below the range",
+    "json": "{\"idle_after_s\":59}",
+    "ok": false
+   },
+   {
+    "name": "idle_after_s above the range",
+    "json": "{\"idle_after_s\":86401}",
+    "ok": false
+   },
+   {
+    "name": "idle_after_s as a string",
+    "json": "{\"idle_after_s\":\"600\"}",
+    "ok": false
+   },
+   {
+    "name": "idle_after_s as a boolean",
+    "json": "{\"idle_after_s\":true}",
+    "ok": false
+   },
+   {
+    "name": "idle_after_s fractional",
+    "json": "{\"idle_after_s\":600.5}",
+    "ok": false
+   },
+   {
+    "name": "window without an end",
+    "json": "{\"windows\":[\"22:00\"]}",
+    "ok": false
+   },
+   {
+    "name": "window with the same start and end",
+    "json": "{\"windows\":[\"22:00-22:00\"]}",
+    "ok": false
+   },
+   {
+    "name": "window hour 24",
+    "json": "{\"windows\":[\"24:00-01:00\"]}",
+    "ok": false
+   },
+   {
+    "name": "window hour with one digit",
+    "json": "{\"windows\":[\"9:00-10:00\"]}",
+    "ok": false
+   },
+   {
+    "name": "window minute 60",
+    "json": "{\"windows\":[\"09:60-10:00\"]}",
+    "ok": false
+   },
+   {
+    "name": "window with a sign",
+    "json": "{\"windows\":[\"+1:00-02:00\"]}",
+    "ok": false
+   },
+   {
+    "name": "window minute with a sign",
+    "json": "{\"windows\":[\"01:+5-02:00\"]}",
+    "ok": false
+   },
+   {
+    "name": "window with a leading space",
+    "json": "{\"windows\":[\" 1:00-02:00\"]}",
+    "ok": false
+   },
+   {
+    "name": "window with three times",
+    "json": "{\"windows\":[\"01:00-02:00-03:00\"]}",
+    "ok": false
+   },
+   {
+    "name": "window with non-ASCII digits",
+    "json": "{\"windows\":[\"\\u0661\\u0662:00-13:00\"]}",
+    "ok": false
+   },
+   {
+    "name": "window with seconds",
+    "json": "{\"windows\":[\"01:00:00-02:00:00\"]}",
+    "ok": false
+   },
+   {
+    "name": "window not a string",
+    "json": "{\"windows\":[2200]}",
+    "ok": false
+   },
+   {
+    "name": "windows not a list",
+    "json": "{\"windows\":\"22:00-07:00\"}",
+    "ok": false
+   },
+   {
+    "name": "nine windows",
+    "json": "{\"windows\":[\"01:00-02:00\",\"01:00-02:00\",\"01:00-02:00\",\"01:00-02:00\",\"01:00-02:00\",\"01:00-02:00\",\"01:00-02:00\",\"01:00-02:00\",\"01:00-02:00\"]}",
+    "ok": false
+   },
+   {
+    "name": "max_minutes_per_day zero",
+    "json": "{\"max_minutes_per_day\":0}",
+    "ok": false
+   },
+   {
+    "name": "max_minutes_per_day above the range",
+    "json": "{\"max_minutes_per_day\":1441}",
+    "ok": false
+   },
+   {
+    "name": "max_minutes_per_day as a string",
+    "json": "{\"max_minutes_per_day\":\"180\"}",
+    "ok": false
+   },
+   {
+    "name": "max_disk_gb negative",
+    "json": "{\"max_disk_gb\":-1}",
+    "ok": false
+   },
+   {
+    "name": "max_disk_gb above the cap",
+    "json": "{\"max_disk_gb\":1e9}",
+    "ok": false
+   },
+   {
+    "name": "max_disk_gb as a string",
+    "json": "{\"max_disk_gb\":\"20\"}",
+    "ok": false
+   },
+   {
+    "name": "max_gpu_util_pct above 100",
+    "json": "{\"max_gpu_util_pct\":101}",
+    "ok": false
+   },
+   {
+    "name": "max_gpu_util_pct negative",
+    "json": "{\"max_gpu_util_pct\":-0.1}",
+    "ok": false
+   },
+   {
+    "name": "max_gpu_util_pct as a boolean",
+    "json": "{\"max_gpu_util_pct\":true}",
+    "ok": false
+   },
+   {
+    "name": "preempt_s zero",
+    "json": "{\"preempt_s\":0}",
+    "ok": false
+   },
+   {
+    "name": "preempt_s above the range",
+    "json": "{\"preempt_s\":121}",
+    "ok": false
+   },
+   {
+    "name": "preempt_s fractional",
+    "json": "{\"preempt_s\":1.5}",
+    "ok": false
+   },
+   {
+    "name": "never_on_battery as a string",
+    "json": "{\"never_on_battery\":\"false\"}",
+    "ok": false
+   },
+   {
+    "name": "require_no_user_input as a number",
+    "json": "{\"require_no_user_input\":0}",
+    "ok": false
+   },
+   {
+    "name": "allow_gpu_with_loaded_models as a string",
+    "json": "{\"allow_gpu_with_loaded_models\":\"true\"}",
+    "ok": false
+   }
+  ],
+  "windows": [
+   {
+    "name": "no window means always",
+    "windows": [],
+    "minute": 180,
+    "expect": true
+   },
+   {
+    "name": "wrap: at the start",
+    "windows": [
+     "22:00-07:00"
+    ],
+    "minute": 1320,
+    "expect": true
+   },
+   {
+    "name": "wrap: just before midnight",
+    "windows": [
+     "22:00-07:00"
+    ],
+    "minute": 1439,
+    "expect": true
+   },
+   {
+    "name": "wrap: at midnight",
+    "windows": [
+     "22:00-07:00"
+    ],
+    "minute": 0,
+    "expect": true
+   },
+   {
+    "name": "wrap: last minute",
+    "windows": [
+     "22:00-07:00"
+    ],
+    "minute": 419,
+    "expect": true
+   },
+   {
+    "name": "wrap: the end is outside",
+    "windows": [
+     "22:00-07:00"
+    ],
+    "minute": 420,
+    "expect": false
+   },
+   {
+    "name": "wrap: midday",
+    "windows": [
+     "22:00-07:00"
+    ],
+    "minute": 720,
+    "expect": false
+   },
+   {
+    "name": "wrap: just before the start",
+    "windows": [
+     "22:00-07:00"
+    ],
+    "minute": 1319,
+    "expect": false
+   },
+   {
+    "name": "plain: the start is inside",
+    "windows": [
+     "09:00-10:00"
+    ],
+    "minute": 540,
+    "expect": true
+   },
+   {
+    "name": "plain: the end is outside",
+    "windows": [
+     "09:00-10:00"
+    ],
+    "minute": 600,
+    "expect": false
+   },
+   {
+    "name": "plain: before",
+    "windows": [
+     "09:00-10:00"
+    ],
+    "minute": 539,
+    "expect": false
+   },
+   {
+    "name": "second range matches",
+    "windows": [
+     "09:00-10:00",
+     "12:30-13:00"
+    ],
+    "minute": 765,
+    "expect": true
+   },
+   {
+    "name": "between two ranges",
+    "windows": [
+     "09:00-10:00",
+     "12:30-13:00"
+    ],
+    "minute": 660,
+    "expect": false
+   },
+   {
+    "name": "one minute long",
+    "windows": [
+     "23:59-00:00"
+    ],
+    "minute": 1439,
+    "expect": true
+   },
+   {
+    "name": "one minute long, after it",
+    "windows": [
+     "23:59-00:00"
+    ],
+    "minute": 0,
+    "expect": false
+   }
+  ],
+  "blockers": [
+   {
+    "name": "quiet machine",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "not opted in",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": false,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "disabled"
+    ]
+   },
+   {
+    "name": "inference job running",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 1,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "active_jobs"
+    ]
+   },
+   {
+    "name": "sandbox job running",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": true,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "sandbox_busy"
+    ]
+   },
+   {
+    "name": "background model load",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": true,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "auto_load"
+    ]
+   },
+   {
+    "name": "idle job running",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": true,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "idle_work"
+    ]
+   },
+   {
+    "name": "cpu at the limit",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 95,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "cpu_util"
+    ]
+   },
+   {
+    "name": "cpu just below the limit",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 94.9,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "ram above the limit",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 96,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "ram_util"
+    ]
+   },
+   {
+    "name": "ram at the limit",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 95,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "ram_util"
+    ]
+   },
+   {
+    "name": "ram check off at 100",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 100,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 99,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "gpu above the idle cap",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 11,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "gpu_util"
+    ]
+   },
+   {
+    "name": "gpu at the idle cap",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 10,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "gpu cap 0 and a little use",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 0,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0.5,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "gpu_util"
+    ]
+   },
+   {
+    "name": "no gpu figure and a model loaded",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": false,
+     "loaded_models": 1,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "gpu_unknown_model_loaded"
+    ]
+   },
+   {
+    "name": "no gpu figure and nothing loaded",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": false,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "no gpu figure, loaded model allowed",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": true,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": false,
+     "loaded_models": 2,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "gpu figure known, loaded model",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 1,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "temperature at the limit",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 85,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "temperature"
+    ]
+   },
+   {
+    "name": "temperature unknown",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "temperature limit off",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 0
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 99,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "outside the windows",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [
+      "09:00-17:00"
+     ],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "outside_windows"
+    ]
+   },
+   {
+    "name": "inside a wrapping window",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [
+      "22:00-07:00"
+     ],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "on battery",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "yes",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "on_battery"
+    ]
+   },
+   {
+    "name": "power source unknown",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "unknown",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "battery_unknown"
+    ]
+   },
+   {
+    "name": "battery rule off, source unknown",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": false,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "unknown",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "battery rule off, on battery",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": false,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "yes",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "recent user input",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 30,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "user_input"
+    ]
+   },
+   {
+    "name": "user input exactly idle_after_s ago",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 600,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "user input unknown on this host",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 0,
+     "user_input_known": false,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "user input rule off",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": false,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 1,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "minute budget spent",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 180,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "minutes_budget"
+    ]
+   },
+   {
+    "name": "minute budget almost spent",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 179.9,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "disk budget reached",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 20,
+     "minute": 180
+    },
+    "expect": [
+     "disk_budget"
+    ]
+   },
+   {
+    "name": "disk budget 0 and no files",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 0,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": []
+   },
+   {
+    "name": "disk budget 0 and a file",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 0,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 0,
+     "on_battery": "no",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0.001,
+     "minute": 180
+    },
+    "expect": [
+     "disk_budget"
+    ]
+   },
+   {
+    "name": "everything at once, in order",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": false,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [
+      "09:00-17:00"
+     ],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 2,
+     "sandbox_busy": true,
+     "auto_load_busy": true,
+     "idle_work_busy": true,
+     "cpu_util_pct": 100,
+     "ram_util_pct": 100,
+     "gpu_util_pct": 100,
+     "gpu_known": true,
+     "loaded_models": 0,
+     "temp_c": 100,
+     "on_battery": "yes",
+     "user_input_age_s": 0,
+     "user_input_known": true,
+     "minutes_used": 1000,
+     "disk_used_gb": 100,
+     "minute": 180
+    },
+    "expect": [
+     "disabled",
+     "active_jobs",
+     "sandbox_busy",
+     "auto_load",
+     "idle_work",
+     "cpu_util",
+     "ram_util",
+     "gpu_util",
+     "temperature",
+     "outside_windows",
+     "on_battery",
+     "user_input",
+     "minutes_budget",
+     "disk_budget"
+    ]
+   },
+   {
+    "name": "unknown gpu and unknown battery, in order",
+    "node": {
+     "max_cpu_util_pct": 95,
+     "max_ram_util_pct": 95,
+     "max_temp_c": 85
+    },
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "probe": {
+     "active_jobs": 0,
+     "sandbox_busy": false,
+     "auto_load_busy": false,
+     "idle_work_busy": false,
+     "cpu_util_pct": 0,
+     "ram_util_pct": 0,
+     "gpu_util_pct": 0,
+     "gpu_known": false,
+     "loaded_models": 1,
+     "temp_c": 0,
+     "on_battery": "unknown",
+     "user_input_age_s": 10000,
+     "user_input_known": true,
+     "minutes_used": 0,
+     "disk_used_gb": 0,
+     "minute": 180
+    },
+    "expect": [
+     "gpu_unknown_model_loaded",
+     "battery_unknown"
+    ]
+   }
+  ],
+  "tracker": [
+   {
+    "name": "settles, a job resets the clock, the budget rolls over at midnight",
+    "start": "2026-11-11T03:00:00",
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 600,
+     "windows": [],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "steps": [
+     {
+      "at_s": 0,
+      "active_jobs": 0,
+      "ready": false,
+      "blocked_by": [
+       "settling"
+      ],
+      "minutes_used": 0
+     },
+     {
+      "at_s": 599,
+      "active_jobs": 0,
+      "ready": false,
+      "blocked_by": [
+       "settling"
+      ],
+      "minutes_used": 0
+     },
+     {
+      "at_s": 600,
+      "active_jobs": 0,
+      "ready": true,
+      "blocked_by": [],
+      "minutes_used": 0
+     },
+     {
+      "at_s": 601,
+      "active_jobs": 1,
+      "ready": false,
+      "blocked_by": [
+       "active_jobs"
+      ],
+      "minutes_used": 0
+     },
+     {
+      "at_s": 602,
+      "active_jobs": 0,
+      "ready": false,
+      "blocked_by": [
+       "settling"
+      ],
+      "minutes_used": 0
+     },
+     {
+      "at_s": 2000,
+      "active_jobs": 0,
+      "spend_min": 180,
+      "ready": false,
+      "blocked_by": [
+       "minutes_budget"
+      ],
+      "minutes_used": 180
+     },
+     {
+      "at_s": 86400,
+      "active_jobs": 0,
+      "ready": false,
+      "blocked_by": [
+       "settling"
+      ],
+      "minutes_used": 0
+     },
+     {
+      "at_s": 86999,
+      "active_jobs": 0,
+      "ready": false,
+      "blocked_by": [
+       "settling"
+      ],
+      "minutes_used": 0
+     },
+     {
+      "at_s": 87000,
+      "active_jobs": 0,
+      "ready": true,
+      "blocked_by": [],
+      "minutes_used": 0
+     }
+    ]
+   },
+   {
+    "name": "a window closes while the node is ready",
+    "start": "2026-11-11T03:00:00",
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 60,
+     "windows": [
+      "03:00-03:10"
+     ],
+     "max_minutes_per_day": 180,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "steps": [
+     {
+      "at_s": 0,
+      "active_jobs": 0,
+      "ready": false,
+      "blocked_by": [
+       "settling"
+      ],
+      "minutes_used": 0
+     },
+     {
+      "at_s": 60,
+      "active_jobs": 0,
+      "ready": true,
+      "blocked_by": [],
+      "minutes_used": 0
+     },
+     {
+      "at_s": 599,
+      "active_jobs": 0,
+      "spend_min": 2.5,
+      "ready": true,
+      "blocked_by": [],
+      "minutes_used": 2.5
+     },
+     {
+      "at_s": 600,
+      "active_jobs": 0,
+      "ready": false,
+      "blocked_by": [
+       "outside_windows"
+      ],
+      "minutes_used": 2.5
+     },
+     {
+      "at_s": 86400,
+      "active_jobs": 0,
+      "ready": false,
+      "blocked_by": [
+       "settling"
+      ],
+      "minutes_used": 0
+     }
+    ]
+   },
+   {
+    "name": "minutes add up within one day",
+    "start": "2026-11-11T03:00:00",
+    "self_training": {
+     "enabled": true,
+     "kinds": [
+      "eval"
+     ],
+     "idle_after_s": 60,
+     "windows": [],
+     "max_minutes_per_day": 10,
+     "max_disk_gb": 20,
+     "max_gpu_util_pct": 10,
+     "allow_gpu_with_loaded_models": false,
+     "require_no_user_input": true,
+     "never_on_battery": true,
+     "preempt_s": 10
+    },
+    "steps": [
+     {
+      "at_s": 0,
+      "active_jobs": 0,
+      "spend_min": 4,
+      "ready": false,
+      "blocked_by": [
+       "settling"
+      ],
+      "minutes_used": 4
+     },
+     {
+      "at_s": 60,
+      "active_jobs": 0,
+      "spend_min": 4,
+      "ready": true,
+      "blocked_by": [],
+      "minutes_used": 8
+     },
+     {
+      "at_s": 120,
+      "active_jobs": 0,
+      "spend_min": 2,
+      "ready": false,
+      "blocked_by": [
+       "minutes_budget"
+      ],
+      "minutes_used": 10
+     }
+    ]
+   }
+  ],
+  "eval_job": [
+   {
+    "name": "smallest valid body",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": true
+   },
+   {
+    "name": "sixteen tasks",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "tx",
+       "prompt": "p"
+      },
+      {
+       "id": "txx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxxxxxxxx",
+       "prompt": "p"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": true
+   },
+   {
+    "name": "prompt of 1000 bytes",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": true
+   },
+   {
+    "name": "prompt of 500 two-byte characters",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": true
+   },
+   {
+    "name": "max_tokens 1",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": 1
+    },
+    "ok": true
+   },
+   {
+    "name": "max_tokens 256",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": 256
+    },
+    "ok": true
+   },
+   {
+    "name": "max_tokens as an integral float",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": 32.0
+    },
+    "ok": true
+   },
+   {
+    "name": "task id of 32 characters",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "prompt": "p"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": true
+   },
+   {
+    "name": "task id with digits and underscore",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "arith_1",
+       "prompt": "p"
+      },
+      {
+       "id": "str_2",
+       "prompt": "q"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": true
+   },
+   {
+    "name": "unknown keys are ignored",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "p",
+       "answer": "4"
+      }
+     ],
+     "max_tokens": 32,
+     "note": "x"
+    },
+    "ok": true
+   },
+   {
+    "name": "digest not hex",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "nope",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "digest upper case",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "digest too long",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "11111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "digest missing",
+    "body": {
+     "job_id": "ej1",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "digest not a string",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": 1,
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "no tasks",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "seventeen tasks",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "tx",
+       "prompt": "p"
+      },
+      {
+       "id": "txx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxxxxxxxx",
+       "prompt": "p"
+      },
+      {
+       "id": "txxxxxxxxxxxxxxxxx",
+       "prompt": "p"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "tasks not a list",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": "p",
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "tasks missing",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "task not an object",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      "p"
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "task id upper case",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "A1",
+       "prompt": "p"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "task id with a path",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "../a",
+       "prompt": "p"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "task id of 33 characters",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+       "prompt": "p"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "task id empty",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "",
+       "prompt": "p"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "task id with a trailing newline",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1\n",
+       "prompt": "p"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "task id not a string",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": 1,
+       "prompt": "p"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "task id missing",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "prompt": "p"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "duplicate task id",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "p"
+      },
+      {
+       "id": "a1",
+       "prompt": "q"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "empty prompt",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": ""
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "prompt of 1001 bytes",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "ppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "prompt of 501 two-byte characters",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "prompt not a string",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": 5
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "prompt missing",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "second task invalid",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "p"
+      },
+      {
+       "id": "B2",
+       "prompt": "q"
+      }
+     ],
+     "max_tokens": 32
+    },
+    "ok": false
+   },
+   {
+    "name": "max_tokens zero",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": 0
+    },
+    "ok": false
+   },
+   {
+    "name": "max_tokens 257",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": 257
+    },
+    "ok": false
+   },
+   {
+    "name": "max_tokens negative",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": -1
+    },
+    "ok": false
+   },
+   {
+    "name": "max_tokens fractional",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": 1.5
+    },
+    "ok": false
+   },
+   {
+    "name": "max_tokens missing",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ]
+    },
+    "ok": false
+   },
+   {
+    "name": "max_tokens as a string",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": "32"
+    },
+    "ok": false
+   },
+   {
+    "name": "max_tokens as a boolean",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": true
+    },
+    "ok": false
+   },
+   {
+    "name": "max_tokens null",
+    "body": {
+     "job_id": "ej1",
+     "model_digest": "1111111111111111111111111111111111111111111111111111111111111111",
+     "tasks": [
+      {
+       "id": "a1",
+       "prompt": "What is 2+2?"
+      }
+     ],
+     "max_tokens": null
+    },
+    "ok": false
+   }
+  ],
+  "eval_limits": {
+   "max_tasks": 16,
+   "max_prompt_bytes": 1000,
+   "max_tokens": 256,
+   "max_answer_bytes": 400,
+   "task_timeout_s": 120,
+   "preempt_poll_ms": 100
+  },
+  "eval_answer": [
+   {
+    "name": "short answer",
+    "text": "4",
+    "expect": "4"
+   },
+   {
+    "name": "white space around it",
+    "text": "  \n\t4 \r\n",
+    "expect": "4"
+   },
+   {
+    "name": "inner white space kept",
+    "text": " a  b\nc ",
+    "expect": "a  b\nc"
+   },
+   {
+    "name": "only white space",
+    "text": " \n ",
+    "expect": ""
+   },
+   {
+    "name": "empty",
+    "text": "",
+    "expect": ""
+   },
+   {
+    "name": "exactly 400 bytes",
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "expect": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   {
+    "name": "401 bytes cut to 400",
+    "text": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    "expect": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+   },
+   {
+    "name": "long answer cut to 400",
+    "text": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy",
+    "expect": "yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy"
+   },
+   {
+    "name": "trimmed before it is cut",
+    "text": "                                                  zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz                                                  ",
+    "expect": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz"
+   },
+   {
+    "name": "two-byte characters fill 400 bytes",
+    "text": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
+    "expect": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"
+   },
+   {
+    "name": "a split two-byte character is dropped",
+    "text": "x\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
+    "expect": "x\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9"
+   },
+   {
+    "name": "a split four-byte character is dropped",
+    "text": "ab\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00",
+    "expect": "ab\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00\ud83d\ude00"
+   },
+   {
+    "name": "cut does not trim again",
+    "text": "\u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9",
+    "expect": "\u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 \u00e9 "
+   }
+  ],
+  "eval_stop": [
+   {
+    "name": "nothing blocks",
+    "blockers": [],
+    "expect": ""
+   },
+   {
+    "name": "its own slot",
+    "blockers": [
+     "idle_work"
+    ],
+    "expect": ""
+   },
+   {
+    "name": "its own cpu and gpu load",
+    "blockers": [
+     "idle_work",
+     "cpu_util",
+     "gpu_util"
+    ],
+    "expect": ""
+   },
+   {
+    "name": "its own loaded model on a host without a gpu figure",
+    "blockers": [
+     "idle_work",
+     "gpu_unknown_model_loaded"
+    ],
+    "expect": ""
+   },
+   {
+    "name": "an inference job arrived",
+    "blockers": [
+     "active_jobs",
+     "idle_work"
+    ],
+    "expect": "preempted"
+   },
+   {
+    "name": "a sandbox job arrived",
+    "blockers": [
+     "sandbox_busy",
+     "idle_work"
+    ],
+    "expect": "preempted"
+   },
+   {
+    "name": "a model load started",
+    "blockers": [
+     "auto_load",
+     "idle_work",
+     "cpu_util"
+    ],
+    "expect": "preempted"
+   },
+   {
+    "name": "ram filled up",
+    "blockers": [
+     "idle_work",
+     "ram_util"
+    ],
+    "expect": "idle_lost"
+   },
+   {
+    "name": "too hot",
+    "blockers": [
+     "idle_work",
+     "cpu_util",
+     "temperature"
+    ],
+    "expect": "idle_lost"
+   },
+   {
+    "name": "the window closed",
+    "blockers": [
+     "idle_work",
+     "outside_windows"
+    ],
+    "expect": "idle_lost"
+   },
+   {
+    "name": "unplugged",
+    "blockers": [
+     "idle_work",
+     "on_battery"
+    ],
+    "expect": "idle_lost"
+   },
+   {
+    "name": "power source became unknown",
+    "blockers": [
+     "idle_work",
+     "battery_unknown"
+    ],
+    "expect": "idle_lost"
+   },
+   {
+    "name": "the user came back",
+    "blockers": [
+     "idle_work",
+     "user_input"
+    ],
+    "expect": "idle_lost"
+   },
+   {
+    "name": "the day's minutes ran out",
+    "blockers": [
+     "idle_work",
+     "minutes_budget"
+    ],
+    "expect": "idle_lost"
+   },
+   {
+    "name": "the disk budget ran out",
+    "blockers": [
+     "idle_work",
+     "disk_budget"
+    ],
+    "expect": "idle_lost"
+   },
+   {
+    "name": "real work wins over a lost condition",
+    "blockers": [
+     "active_jobs",
+     "idle_work",
+     "on_battery"
+    ],
+    "expect": "preempted"
+   }
+  ],
+  "eval_probe": [
+   {
+    "preempt_s": 1,
+    "every_ms": 500
+   },
+   {
+    "preempt_s": 2,
+    "every_ms": 1000
+   },
+   {
+    "preempt_s": 3,
+    "every_ms": 1500
+   },
+   {
+    "preempt_s": 4,
+    "every_ms": 2000
+   },
+   {
+    "preempt_s": 5,
+    "every_ms": 2000
+   },
+   {
+    "preempt_s": 10,
+    "every_ms": 2000
+   },
+   {
+    "preempt_s": 120,
+    "every_ms": 2000
+   }
+  ],
+  "power_supply": [
+   {
+    "name": "directory cannot be read",
+    "supplies": null,
+    "expect": "unknown"
+   },
+   {
+    "name": "empty directory (desktop, server, container)",
+    "supplies": {},
+    "expect": "no"
+   },
+   {
+    "name": "desktop with mains only",
+    "supplies": {
+     "AC": {
+      "type": "Mains\n",
+      "online": "1\n"
+     }
+    },
+    "expect": "no"
+   },
+   {
+    "name": "laptop plugged in and charging",
+    "supplies": {
+     "AC": {
+      "type": "Mains\n",
+      "online": "1\n"
+     },
+     "BAT0": {
+      "type": "Battery\n",
+      "status": "Charging\n"
+     }
+    },
+    "expect": "no"
+   },
+   {
+    "name": "laptop unplugged",
+    "supplies": {
+     "AC": {
+      "type": "Mains\n",
+      "online": "0\n"
+     },
+     "BAT0": {
+      "type": "Battery\n",
+      "status": "Discharging\n"
+     }
+    },
+    "expect": "yes"
+   },
+   {
+    "name": "battery discharging although mains is online",
+    "supplies": {
+     "AC": {
+      "type": "Mains\n",
+      "online": "1\n"
+     },
+     "BAT0": {
+      "type": "Battery\n",
+      "status": "Discharging\n"
+     }
+    },
+    "expect": "yes"
+   },
+   {
+    "name": "battery full, no mains entry",
+    "supplies": {
+     "BAT0": {
+      "type": "Battery\n",
+      "status": "Full\n"
+     }
+    },
+    "expect": "no"
+   },
+   {
+    "name": "battery not charging, mains offline",
+    "supplies": {
+     "AC": {
+      "type": "Mains\n",
+      "online": "0\n"
+     },
+     "BAT0": {
+      "type": "Battery\n",
+      "status": "Not charging\n"
+     }
+    },
+    "expect": "no"
+   },
+   {
+    "name": "usb power online",
+    "supplies": {
+     "usb": {
+      "type": "USB\n",
+      "online": "1\n"
+     },
+     "BAT0": {
+      "type": "Battery\n",
+      "status": "Charging\n"
+     }
+    },
+    "expect": "no"
+   },
+   {
+    "name": "second battery discharging",
+    "supplies": {
+     "BAT0": {
+      "type": "Battery\n",
+      "status": "Full\n"
+     },
+     "BAT1": {
+      "type": "Battery\n",
+      "status": "Discharging\n"
+     }
+    },
+    "expect": "yes"
+   },
+   {
+    "name": "battery without a status file",
+    "supplies": {
+     "BAT0": {
+      "type": "Battery\n"
+     }
+    },
+    "expect": "no"
+   },
+   {
+    "name": "wireless mouse battery on a desktop is not the machine's battery",
+    "supplies": {
+     "AC": {
+      "type": "Mains\n",
+      "online": "1\n"
+     },
+     "hidpp_battery_0": {
+      "type": "Battery\n",
+      "scope": "Device\n",
+      "status": "Discharging\n"
+     }
+    },
+    "expect": "no"
+   },
+   {
+    "name": "peripheral battery alone",
+    "supplies": {
+     "hid-dev-battery": {
+      "type": "Battery\n",
+      "scope": "Device\n",
+      "status": "Discharging\n"
+     }
+    },
+    "expect": "no"
+   },
+   {
+    "name": "system-scope battery discharging",
+    "supplies": {
+     "BAT0": {
+      "type": "Battery\n",
+      "scope": "System\n",
+      "status": "Discharging\n"
+     }
+    },
+    "expect": "yes"
+   },
+   {
+    "name": "unknown supply type is ignored",
+    "supplies": {
+     "ucsi": {
+      "type": "Wireless\n",
+      "online": "1\n",
+      "status": "Discharging\n"
+     }
+    },
+    "expect": "no"
+   },
+   {
+    "name": "status longer than the read cap is not a match",
+    "supplies": {
+     "BAT0": {
+      "type": "Battery\n",
+      "status": "Dischargingxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\n"
+     }
+    },
+    "expect": "no"
+   },
+   {
+    "name": "a plain file in the directory is ignored",
+    "supplies": {
+     "README": null,
+     "BAT0": {
+      "type": "Battery\n",
+      "status": "Discharging\n"
+     }
+    },
+    "expect": "yes"
+   }
+  ]
+ }
 }
