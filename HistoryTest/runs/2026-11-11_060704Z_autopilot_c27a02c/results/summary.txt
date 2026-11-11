@@ -1,0 +1,11 @@
+id: 2026-11-11_060704Z_autopilot_c27a02c
+verdict: partial
+verdict_reason: The five product results (missions completed, tests pass) are real for this commit, but one check per task failed because the test script was newer than the build under test, and one finished project is incomplete.
+passed: 95
+failed: 5
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 4459.0
+commit: c27a02c
+machine: pc

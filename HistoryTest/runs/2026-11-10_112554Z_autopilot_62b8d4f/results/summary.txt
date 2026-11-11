@@ -1,0 +1,11 @@
+id: 2026-11-10_112554Z_autopilot_62b8d4f
+verdict: pass
+verdict_reason: All 23 checks of the smoke script passed (last line of logs/ap9-62b8d4f/ap-e2e.log).
+passed: 23
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1518.0
+commit: 62b8d4f29b5dd5d5cd05c8245af1397f28f98e54
+machine: pc
