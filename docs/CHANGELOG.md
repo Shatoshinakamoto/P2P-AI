@@ -1,3 +1,20 @@
+## 2026-11-11 - Web fetch, gateway side: the `web_fetch` tool for clients and agent runs (EXPERIMENTAL, off by default)
+
+Step 3, gateway half, of [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md); requested by Pheonix (volunteer nodes that can read the web, public internet only, kept apart from the volunteer's LAN). Page: [features/web-fetch.md](features/web-fetch.md).
+
+### Added
+- Go gateway: toolkit `web` 0.1.0 with the tool `web_fetch {url, links?, max_chars?}` (kind and access class `net`, approval rule `new_host`), manifest `deploy/toolkits/web.json`. The gateway never fetches a page itself: it signs a `web_fetch` command for an approved node at the caller's trust level whose capabilities carry a valid `net` record (a web runner with `network: internal`), and returns the page as text marked `untrusted: true` with a notice, every field of the node's answer checked.
+- Settings `GATEWAY_NET_TOOLS` (`off` default, `admin`, `all`), `GATEWAY_NET_ALLOWED_HOSTS` (public names or leading-dot domains, at most 256, no wildcard), `GATEWAY_NET_MAX_TEXT_BYTES` (4096 to 1048576, default 65536); in the wizard schema and passed through by `deploy/compose.yml`.
+- Agent runs: the first request of a run to a host that is not in `GATEWAY_NET_ALLOWED_HOSTS` waits for the run owner's approval (`access: "net"`, the full address); approved hosts are listed in the run's `net_hosts` (at most 32, then `net_host_limit`); a run that read a page says `web_content: true`; a system note tells the model that page text is untrusted and that no secrets or file contents belong in an address. New refusal codes `net_not_allowed`, `net_unavailable`, `net_host_limit`.
+- Example arguments of `web_fetch` for small models (`agent_examples.go`).
+
+### Changed
+- Autopilot Auto-approve never approves a `web_fetch` to a new host, and approves nothing more (no write, no command) for a run that holds web content. Not switchable.
+- Chat completions with `p2p.tools` refuse every tool that can wait for an approval (write tools, `run_command`, `web_fetch`), not only write tools.
+- `approval_timeout_s` is accepted for a run whose only approval-capable tool is `web_fetch`; its refusal message names the tools that can wait.
+- The log line of a failed `web_fetch` names the fixed page error code (never the address).
+- Toolkit registry: kind `net` and access class `net` ([files/mcp-toolkits.md](files/mcp-toolkits.md)).
+
 ## 2026-11-11 - Security: Go 1.27.4 in every Go build image
 
 Remediation of GO-2026-6859 / CVE-2026-97054 (an HTTP/1 server can crash through a race in `net/http` `MaxBytesReader`), found by `govulncheck` on the pinned Go 1.27.3. Details: [SECURITY-LOG.md](SECURITY-LOG.md).

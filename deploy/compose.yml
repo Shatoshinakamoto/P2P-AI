@@ -91,6 +91,15 @@ services:
       # written, and the lint gate's findings come back with the write.
       # SECURITY: it acts before the approval prompt is built, so what the owner approves is what is written.
       GATEWAY_AGENT_WRITE_GUARD: ${GATEWAY_AGENT_WRITE_GUARD:-true}
+      # Internet tools (web_fetch, docs/features/web-fetch.md): off, admin or all. Pages are fetched only by an
+      # approved node that runs the web runner behind its egress proxy (deploy/compose.egress.yml, profile "web"), never by the gateway.
+      # SECURITY: off by default (NIST CM-7). A page's text is untrusted data, and an address can carry data out, so
+      # in agent runs the first request to a host that is not in GATEWAY_NET_ALLOWED_HOSTS waits for the run's owner.
+      # ALLOWED_HOSTS: comma-separated public names ("docs.python.org") or domains with a leading dot (".python.org");
+      # there is no wildcard for everything. MAX_TEXT_BYTES: most page text one call returns (4096-1048576).
+      GATEWAY_NET_TOOLS: ${GATEWAY_NET_TOOLS:-off}
+      GATEWAY_NET_ALLOWED_HOSTS: ${GATEWAY_NET_ALLOWED_HOSTS:-}
+      GATEWAY_NET_MAX_TEXT_BYTES: ${GATEWAY_NET_MAX_TEXT_BYTES:-65536}
       # Experience store (ADR-023): records of what worked in Autopilot runs, without project text. Off by default.
       GATEWAY_EXPERIENCE: ${GATEWAY_EXPERIENCE:-false}
       GATEWAY_EXPERIENCE_MAX_RECORDS: ${GATEWAY_EXPERIENCE_MAX_RECORDS:-5000}

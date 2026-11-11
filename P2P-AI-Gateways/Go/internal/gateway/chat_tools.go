@@ -12,8 +12,9 @@ package gateway
 // learning the agent API; the run's id is returned in "p2p.run_id" so its events can be read.
 //
 // SECURITY controls:
-//   - read tools only: a write tool (needs approval, editor role) is a 400 here, because a chat
-//     request has no approval path (CWE-862); sandbox tools are not callable by models anyway;
+//   - read tools only: a tool whose call can wait for an approval (a write tool, a tool that runs
+//     caller-chosen code, an internet tool) is a 400 here, because a chat request has no approval
+//     path (CWE-862);
 //   - the project role and every tool check are those of the agent run (NIST AC-3); the caller's
 //     own tool definitions are refused, so a client cannot add tools (CWE-20);
 //   - at most chatToolMaxSteps model calls and a 120 s deadline (CWE-400); when the client
@@ -65,7 +66,10 @@ func (g *Gateway) chatWithTools(w http.ResponseWriter, r *http.Request, k *APIKe
 		return bad("p2p.tools must name at least one tool")
 	}
 	for _, t := range tools {
-		if t.Write {
+		// SECURITY: no tool whose call can wait for an approval: write tools, tools that run caller-chosen code,
+		// and internet tools (a request to a website the operator did not list waits for the run's owner). A
+		// chat request has nobody to ask (CWE-862).
+		if t.Write || t.Net || toolNeedsApproval(t) {
 			return bad("only read tools are available in chat completions; use /v1/agents/runs for " + safeField(t.Name))
 		}
 	}

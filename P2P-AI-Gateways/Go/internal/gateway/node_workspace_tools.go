@@ -110,6 +110,10 @@ type workspaceTool struct {
 	// (git status, diff and log), never code or arguments chosen by the caller. The exec policy
 	// and the role still apply; the registry names its access class "read" (ADR-019).
 	ExecFixed bool
+	// Net marks a tool that reaches the public internet through a node's web runner (net_tools.go):
+	// the operator's GATEWAY_NET_TOOLS must allow the caller's key, and in agent runs a host that
+	// is not on the operator's list waits for the owner's approval. Access class "net".
+	Net bool
 	// PathArgs names the arguments holding workspace-relative paths; RootOK those that may
 	// be "" (the workspace itself).
 	PathArgs []string
@@ -333,6 +337,9 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 		a.mu.Unlock()
 		out["copy"], out["peer_id"], out["base_version"] = true, cp.PeerID, cp.Version
 	}
+	// Internet tools need no copy: any approved node with a web runner at the caller's level
+	// serves them (net_tools.go). Asked once, and only where the operator turned them on.
+	netAvail := g.toolOffered(webFetchTool) && a.netAvailable(need, runOrigin(k))
 	names := make([]string, 0, len(workspaceTools))
 	for n := range workspaceTools {
 		names = append(names, n)
@@ -346,6 +353,8 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 		}
 		access, need := "read", roleViewer
 		switch {
+		case t.Net:
+			access = "net"
 		case t.Exec:
 			access, need = "exec", roleEditor
 		case t.Write:
@@ -358,7 +367,10 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 				avail = avail && offered[dep] // a gateway tool built on node tools needs them on the copy's node
 			}
 		}
-		allowed := roleAtLeast(role, need) && (!t.Exec || g.execAllowed(k))
+		if t.Kind == toolKindNet {
+			avail = netAvail && toolRunners[t.Kind] != nil
+		}
+		allowed := roleAtLeast(role, need) && (!t.Exec || g.execAllowed(k)) && (!t.Net || g.netAllowed(k))
 		data = append(data, Map{"name": n, "toolkit": t.Toolkit, "kind": t.Kind, "access": access,
 			"available": avail, "allowed": allowed})
 	}
@@ -390,6 +402,12 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 	}
 	if t.Exec && !g.execAllowed(k) {
 		return newErr(403, "this gateway does not run code for this key (GATEWAY_EXEC)", "exec_not_allowed")
+	}
+	// SECURITY: internet tools only for keys the operator's GATEWAY_NET_TOOLS covers (NIST AC-3).
+	// A direct call is a person's or a client's own request for one address, so it waits for no
+	// approval; a model's calls in agent runs do (agent_runs_exec.go).
+	if t.Net && !g.netAllowed(k) {
+		return errNetNotAllowed()
 	}
 	body, e := g.readBody(w, r)
 	if e != nil {
@@ -667,6 +685,15 @@ func toolFailReason(res Map) (string, bool) {
 	st, _ := res["structured"].(Map)
 	if st == nil {
 		return "no detail", true
+	}
+	if res["toolkit"] == netToolkit {
+		// A page that could not be fetched: the code is one of the gateway's own fixed words (netPageErrors),
+		// never text from the node or the page, and the address is not logged (CWE-532, CWE-117).
+		em, _ := st["error"].(Map)
+		if code, _ := em["code"].(string); netPageErrors[code] != "" {
+			return "page not fetched: " + code, false
+		}
+		return "page not fetched", false
 	}
 	if _, has := st["start_error"]; has {
 		return "command could not start", true

@@ -117,11 +117,14 @@ func init() {
 	toolRunners[toolKindGateway] = runGatewayTool
 }
 
-// toolAccessClass is a tool's access class as the registry names it: "read", "write", or "exec"
-// (a tool that runs code in the sandbox runner, ADR-019 T2). A tool that both writes and runs
-// code is "exec", the stricter class.
+// toolAccessClass is a tool's access class as the registry names it: "read", "write", "exec"
+// (a tool that runs code in the sandbox runner, ADR-019 T2) or "net" (a tool that reaches the
+// public internet through a node's web runner). A tool that both writes and runs code is "exec",
+// the stricter class.
 func toolAccessClass(t workspaceTool) string {
 	switch {
+	case t.Net:
+		return "net" // reaches the public internet through a node's web runner (net_tools.go)
 	case t.Exec && !t.ExecFixed:
 		return "exec"
 	case t.Write:
@@ -130,12 +133,18 @@ func toolAccessClass(t workspaceTool) string {
 	return "read"
 }
 
-// toolApproval is the approval rule of a tool in agent runs: "auto" for read tools and
-// "required" for write tools (agent_runs_exec.go awaits an approval of the run's key).
+// toolApproval is the approval rule of a tool in agent runs: "auto" for read tools, "required"
+// for write tools (agent_runs_exec.go awaits an approval of the run's key) and "new_host" for
+// internet tools (the first request of a run to a host the operator did not list waits).
 func toolApproval(t workspaceTool) string {
 	// SECURITY: running code needs an approval like a write does (fail closed, ADR-019).
 	if t.Write || (t.Exec && !t.ExecFixed) {
 		return "required"
+	}
+	// SECURITY: an internet tool asks once per host and run, unless the operator listed the host
+	// (GATEWAY_NET_ALLOWED_HOSTS; agent_runs_exec.go, the exfiltration rule of the design).
+	if t.Net {
+		return "new_host"
 	}
 	return "auto"
 }
