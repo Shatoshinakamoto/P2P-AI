@@ -1,3 +1,9 @@
+## 2026-11-11 - Rust node forwards sandbox jobs (run_job, cancel_run)
+
+### Added
+- Rust node: `sandbox_socket` config key and `src/sandbox.rs`, the same forwarding as the Python and TypeScript nodes: the runner's record as `sandbox` in capabilities (re-checked every 30 s), gateway-signed `run_job` and `cancel_run` envelopes passed unchanged, one job at a time, the mode and origin rules, bounded runner answers. A small HTTP/1.0 client over `std::os::unix::net::UnixStream`, no new crate. Unix hosts only: on Windows `sandbox_socket` is a config error. No `node_features` ([features/sandbox-runner.md](features/sandbox-runner.md)).
+- `deploy/node-native-entrypoint.sh` accepts `P2P_NODE_SANDBOX_SOCKET` for `P2P_NODE_LANG=rust`; only the C++ node is refused now.
+
 ## 2026-11-11 - Nodes: reputation in auto re-selection (all five nodes)
 
 ### Changed

@@ -1,0 +1,144 @@
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 0.11s
+     Running unittests src/lib.rs (target/debug/deps/p2pnode-d6787562aaca1c89)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running unittests src/main.rs (target/debug/deps/p2pnode-8f1aa3b94e75e299)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/discovery.rs (target/debug/deps/discovery-aa080cb8fdd37eb0)
+
+running 10 tests
+test hysteresis ... ok
+test config_rules ... ok
+test node_config_rejects_bad_discovery ... ok
+test auto_config_rules ... ok
+test resolve_auto_rejects_non_auto_mode ... ok
+test shared_vector_verifies_and_canonical_form_reproduces_it ... ok
+test url_rules ... ok
+test refusals ... ok
+test discover_ranks_filters_and_probes ... ok
+test reselect_auto_switches_only_when_worth_it ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+     Running tests/integration.rs (target/debug/deps/integration-1ac0cbb371d241a1)
+
+running 39 tests
+test auto_load_skipped_without_model_slots ... ok
+test auto_load_recovers_after_ollama_restart ... ok
+test allowlist_denied ... ok
+test auto_load_off_by_default_and_never_pulls ... ok
+test concurrency_limit_and_cancel ... ok
+test gateway_identity_mismatch ... ok
+test http_client_never_follows_redirects ... ok
+test inference_compressed_with_files ... ok
+test bad_envelopes_and_replay ... ok
+test completed_event_carries_backend_timings ... ok
+test load_cap_and_unload ... ok
+test platform_file_in_capabilities ... ok
+test cancel_job_ends_running_job ... ok
+test output_token_cap ... ok
+test public_network_origin_refused_unless_opted_in ... ok
+test public_network_origin_served_when_opted_in ... ok
+test real_ollama_opt_in ... ok
+test reconcile_hard_cap ... ok
+test register_and_capabilities ... ok
+test reregister_after_401 ... ok
+test inference_policy_and_bomb ... ok
+test resource_admission_refuses_overcommit ... ok
+test sandbox_forwarding::answer_parser_refuses_chunked_and_short_bodies ... ok
+test sandbox_forwarding::bad_sandbox_socket_values_and_wall_timeout ... ok
+test run_once_exit_codes ... ok
+test sandbox_forwarding::capabilities_carry_the_runner_record_and_run_job_forwards_unchanged ... ok
+test pull_disk_quota ... ok
+test sandbox_forwarding::one_job_at_a_time ... ok
+test sandbox_forwarding::unreachable_runner_is_unavailable_and_not_advertised ... ok
+test serve_public_network_config_is_strict ... ok
+test sandbox_forwarding::runner_answers_are_bounded_and_codes_allow_listed ... ok
+test sandbox_forwarding::refusals_no_socket_mode_origin_public_network_inputs_workspace ... ok
+test status_server_full_status_and_gpu_list ... ok
+test pull_idle_limit ... ok
+test shutdown_abandons_jobs_stuck_in_ollama ... ok
+test unknown_command_rejected ... ok
+test tool_calls_and_chat ... ok
+test shutdown_ends_running_jobs_with_unavailable ... ok
+test terminal_events_and_results_are_retried ... ok
+
+test result: ok. 39 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.68s
+
+     Running tests/keyfile.rs (target/debug/deps/keyfile-1a80a39be8b6a891)
+
+running 6 tests
+test parse_seed_is_strict ... ok
+test unix::refused_when_unsafe_and_owned_by_another_user ... ok
+test identity_uses_key_file ... ok
+test unix::tightened_when_group_readable ... ok
+test unix::rejects_bad_files ... ok
+test unix::created_0600_and_reloaded ... ok
+
+test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/tls.rs (target/debug/deps/tls-7835d0a3c9a5457e)
+
+running 10 tests
+test config_load_resolves_tls_paths_next_to_node_json ... ok
+test config_tls_rules ... ok
+test bad_files_fail_at_start ... ok
+test built_in_roots_refuse_a_private_ca ... ok
+test host_name_mismatch_is_refused ... ok
+test ca_file_trusts_the_private_gateway_ca ... ok
+test wrong_ca_is_refused ... ok
+test pin_never_replaces_chain_verification ... ok
+test pin_match_and_mismatch ... ok
+test mutual_tls_requires_a_client_certificate ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s
+
+     Running tests/unit.rs (target/debug/deps/unit-af25e352461b8839)
+
+running 30 tests
+test backend_timings_bounds ... ok
+test config_max_output_tokens ... ok
+test config_max_ram_util_pct ... ok
+test config_rejects_metadata_ollama_url ... ok
+test config_validation ... ok
+test cpu_sampler_keeps_last_and_throttles ... ok
+test backoff_vectors ... ok
+test enroll_token_file_rules ... ok
+test cpu_util_windows_vectors ... ok
+test catalog_and_select_vectors ... ok
+test compression_vectors ... ok
+test max_tokens_vectors ... ok
+test ollama_address_vectors ... ok
+test ollama_resolver_filters_metadata ... ok
+test meminfo_vectors ... ok
+test parse_nvidia_smi_rows ... ok
+test ollama_url_vectors ... ok
+test peer_id_and_auth_vectors ... ok
+test platform_file_vectors ... ok
+test prepare_prompt_rules ... ok
+test pull_quota_sizes_and_config ... ok
+test policy_vectors ... ok
+test ram_status_live_and_mem_free ... ok
+test rate_limiter_refills ... ok
+test rocm_smi_parse_mocked ... ok
+test pull_quota_vectors ... ok
+test wmi_parse_and_vendor_neutral_helpers ... ok
+test envelope_vector_and_failures ... ok
+test envelope_cases ... ok
+test send_with_retry_is_bounded_and_final_on_4xx ... ok
+
+test result: ok. 30 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.52s
+
+   Doc-tests p2pnode
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+

@@ -91,3 +91,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_192524Z_node-ts_8f60aea,2026-11-11T19:25:24Z,node-ts,8f60aea,claude/project-thread-placvl,cloud container,pass,222,0,0,TypeScript node tests: reputation in auto re-selection
 2026-11-11_192537Z_node-rust_8f60aea,2026-11-11T19:25:37Z,node-rust,8f60aea,claude/project-thread-placvl,cloud container,pass,,,,Rust node tests: reputation in auto re-selection
 2026-11-11_192547Z_node-cpp_8f60aea,2026-11-11T19:25:47Z,node-cpp,8f60aea,claude/project-thread-placvl,cloud container,pass,,,,C++ node tests: reputation in auto re-selection
+2026-11-11_192606Z_node-rust_b3c50cf,2026-11-11T19:26:06Z,node-rust,b3c50cf,claude/project-thread-gz8gbn,cloud container,pass,,,,Rust node cargo test with sandbox job forwarding

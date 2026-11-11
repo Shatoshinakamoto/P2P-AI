@@ -13,6 +13,7 @@ use crate::models::{
 use crate::ollama::{Ollama, Running, Tag};
 use crate::policy::{authorize, PRequest, PState, Policy};
 use crate::pull_quota::{self, PullQuota};
+use crate::sandbox::{self, SandboxClient};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -66,6 +67,48 @@ pub struct Node {
     drained: AtomicBool,
     // How long shutdown waits for jobs (lifecycle::SHUTDOWN_GRACE_S; tests shorten it).
     grace: Mutex<Duration>,
+    // The p2psandbox runner (config sandbox_socket), or None: every run_job is refused then (crate::sandbox).
+    sandbox: Option<Arc<SandboxClient>>,
+    // Set while a run_job is forwarded (one at a time, CWE-770).
+    sandbox_busy: Arc<AtomicBool>,
+    // Whether the last capabilities carried a sandbox record, and when the runner was last asked (refresh_sandbox).
+    sandbox_up: AtomicBool,
+    sandbox_check: Mutex<Option<std::time::Instant>>,
+    // Forwarding threads. Kept apart from `jobs`: a sandbox job can run for an hour, so shutdown does not join
+    // them (the process exit ends the wait; the runner keeps or stops the job by its own wall_s limit).
+    sandbox_jobs: Mutex<Vec<JoinHandle<()>>>,
+}
+
+/// Posts a command result, retried per NODE-SPEC 11 (best effort; nothing is retried once `stop` is set).
+/// `extra` adds one key (e.g. "capabilities" or "result"); `code`/`msg` are used only when `ok` is false.
+fn post_result(
+    gw: &Gateway,
+    stop: &AtomicBool,
+    id: &str,
+    ok: bool,
+    code: &str,
+    msg: &str,
+    extra: Option<(&str, Value)>,
+) {
+    let mut b = json!({"command_id": id, "ok": ok});
+    if let Some((k, v)) = extra {
+        b[k] = v;
+    }
+    if !ok {
+        b["error"] = json!({"code": code, "message": msg});
+    }
+    let _ = lifecycle::send_with_retry(
+        || gw.authed("/v1/node/command_result", &b),
+        || stop.load(Ordering::SeqCst),
+    );
+}
+
+/// Clears the one-job-at-a-time flag when a forwarding thread ends, even if it panics.
+struct BusyGuard(Arc<AtomicBool>);
+impl Drop for BusyGuard {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
 }
 
 /// Sends a job event, best effort. Terminal events are retried (NODE-SPEC 11): a lost "completed" would leave the
@@ -127,6 +170,7 @@ impl Node {
             eprintln!("warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set");
         }
         let exec = Arc::new(Executor::new(cfg.clone(), ollama.clone(), emit));
+        let cfg_sock = cfg.sandbox_socket.clone();
         Ok(Node {
             verifier: EnvelopeVerifier::new(&cfg.gateway_id, &pubkey),
             cfg,
@@ -144,6 +188,13 @@ impl Node {
             status_snap: Arc::new(Mutex::new(json!({}))),
             drained: AtomicBool::new(true),
             grace: Mutex::new(Duration::from_secs_f64(lifecycle::SHUTDOWN_GRACE_S)),
+            sandbox: Some(cfg_sock)
+                .filter(|s| !s.is_empty())
+                .map(|s| Arc::new(SandboxClient::new(&s))),
+            sandbox_busy: Arc::new(AtomicBool::new(false)),
+            sandbox_up: AtomicBool::new(false),
+            sandbox_check: Mutex::new(None),
+            sandbox_jobs: Mutex::new(vec![]),
         })
     }
 
@@ -218,7 +269,123 @@ impl Node {
         if let Some(p) = &self.platform {
             caps["platform"] = p.clone();
         }
+        let sb = self.sandbox.as_ref().and_then(|s| s.info());
+        self.sandbox_up.store(sb.is_some(), Ordering::SeqCst);
+        if let Some(mut sb) = sb {
+            // The runner's own limits and platform record: the gateway routes run_job by these. This node adds no
+            // node_features (no inputs by reference, no workspace snapshots), so the gateway sends neither.
+            if sb.is_object() {
+                sb["node_features"] = json!([]);
+                caps["sandbox"] = sb;
+            }
+        }
         caps
+    }
+
+    /// Re-sends capabilities when the runner has appeared or gone since they were last sent (at most one check per
+    /// 30 s), so the gateway stops routing runs to a runner that stopped, or starts once it is up.
+    fn refresh_sandbox(&self) {
+        let Some(sb) = &self.sandbox else {
+            return;
+        };
+        {
+            let mut last = self.sandbox_check.lock().unwrap();
+            if last.is_some_and(|t| t.elapsed() < Duration::from_secs(30)) {
+                return;
+            }
+            *last = Some(std::time::Instant::now());
+        }
+        if sb.info().is_some() != self.sandbox_up.load(Ordering::SeqCst) {
+            // Best effort; retried at the next check.
+            if self
+                .gw
+                .authed("/v1/node/capabilities", &self.capabilities())
+                .is_err()
+            {
+                eprintln!("capabilities refresh failed");
+            }
+        }
+    }
+
+    /// Applies the node's own policy to a verified run_job, then forwards the original envelope to the runner on a
+    /// background thread; the runner's evidence becomes the command result.
+    ///
+    /// Security: deny by default without a runner, mode and origin rules as for run_inference
+    /// (`sandbox::run_job_refusal`; NIST CM-7, AC-3); one job at a time (CWE-770); no job starts once shutdown has
+    /// begun (NODE-SPEC 11). The envelope is passed unchanged so the runner verifies the signature itself (CWE-345).
+    fn handle_run_job(&self, env: &Value, cid: &str, body: &Value) {
+        if let Some((code, msg)) =
+            sandbox::run_job_refusal(&self.cfg.sandbox_socket, &self.cfg.mode, body)
+        {
+            return self.result(cid, false, code, msg, None);
+        }
+        let Some(sb) = self.sandbox.clone() else {
+            return self.result(cid, false, "permission_denied", "sandbox_disabled", None);
+        };
+        if self.stop.load(Ordering::SeqCst) {
+            return self.result(cid, false, "unavailable", "shutting down", None);
+        }
+        // SECURITY: single-flight flag; a second job while one runs is refused, not queued (CWE-770).
+        if self
+            .sandbox_busy
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            return self.result(cid, false, "resource_exhausted", "sandbox busy", None);
+        }
+        let guard = BusyGuard(self.sandbox_busy.clone());
+        let (gw, stop, env, cid) = (
+            self.gw.clone(),
+            self.stop.clone(),
+            env.clone(),
+            cid.to_string(),
+        );
+        let timeout = sandbox::wall_timeout(body);
+        let h = std::thread::spawn(move || {
+            let _guard = guard;
+            match sb.run(&env, timeout) {
+                Ok(out) => post_result(&gw, &stop, &cid, true, "", "", Some(("result", out))),
+                Err(e) => post_result(&gw, &stop, &cid, false, e.code, &e.message, None),
+            }
+        });
+        self.sandbox_jobs.lock().unwrap().push(h);
+    }
+
+    /// Forwards a verified cancel_run to the runner on a background thread; reports {"cancelled": bool}.
+    ///
+    /// Accepted in every mode: stopping a job never starts work. Security: the runner decides which job stops from
+    /// the signed envelope (CWE-345); deny by default without a runner (NIST CM-7).
+    fn handle_cancel_run(&self, env: &Value, cid: &str) {
+        let Some(sb) = self.sandbox.clone() else {
+            return self.result(cid, false, "permission_denied", "sandbox_disabled", None);
+        };
+        let (gw, stop, env, cid) = (
+            self.gw.clone(),
+            self.stop.clone(),
+            env.clone(),
+            cid.to_string(),
+        );
+        let h = std::thread::spawn(move || match sb.cancel(&env) {
+            Ok(c) => post_result(
+                &gw,
+                &stop,
+                &cid,
+                true,
+                "",
+                "",
+                Some(("result", json!({"cancelled": c}))),
+            ),
+            Err(e) => post_result(&gw, &stop, &cid, false, e.code, &e.message, None),
+        });
+        self.sandbox_jobs.lock().unwrap().push(h);
+    }
+
+    /// Waits for every run_job / cancel_run forwarding thread to finish (tests and `--once`).
+    pub fn wait_sandbox(&self) {
+        let hs: Vec<_> = self.sandbox_jobs.lock().unwrap().drain(..).collect();
+        hs.into_iter().for_each(|h| {
+            let _ = h.join();
+        });
     }
 
     fn live_gpu(&self) -> (f64, f64, f64) {
@@ -284,18 +451,7 @@ impl Node {
     }
 
     fn result(&self, id: &str, ok: bool, code: &str, msg: &str, extra: Option<(&str, Value)>) {
-        let mut b = json!({"command_id": id, "ok": ok});
-        if let Some((k, v)) = extra {
-            b[k] = v;
-        }
-        if !ok {
-            b["error"] = json!({"code": code, "message": msg});
-        }
-        // Best effort, retried per NODE-SPEC 11.
-        let _ = lifecycle::send_with_retry(
-            || self.gw.authed("/v1/node/command_result", &b),
-            || self.stop.load(Ordering::SeqCst),
-        );
+        post_result(&self.gw, &self.stop, id, ok, code, msg, extra);
     }
 
     pub fn handle_envelope(&self, env: &Value) {
@@ -305,13 +461,14 @@ impl Node {
                 // SECURITY: a node that did not opt in never runs public-network work (serve_public_network,
                 // default false). One gate for every command type, before any handler; the gateway filters
                 // too, this is the node's own enforcement (CWE-636, NIST AC-6). Health checks and cancels
-                // carry no user data.
+                // carry no user data; cancel_run only stops a job.
                 let typ = st(&cmd, "type");
                 let body = cmd.get(typ).cloned().unwrap_or(Value::Null);
                 if st(&body, "origin") == "public_network"
                     && !self.cfg.serve_public_network
                     && typ != "health_check"
                     && typ != "cancel_job"
+                    && typ != "cancel_run"
                 {
                     if typ == "run_inference" {
                         self.exec.count("jobs_rejected");
@@ -329,7 +486,13 @@ impl Node {
                     );
                     return;
                 }
-                self.handle_command(&cmd)
+                let cid = st(&cmd, "command_id");
+                match typ {
+                    // Forwarded with the original signed envelope, so the runner can verify it itself.
+                    "run_job" => self.handle_run_job(env, cid, &body),
+                    "cancel_run" => self.handle_cancel_run(env, cid),
+                    _ => self.handle_command(&cmd),
+                }
             }
             Err(code) => {
                 let wire = match code {
@@ -630,6 +793,7 @@ impl Node {
         }
         self.reconcile();
         self.auto_load();
+        self.refresh_sandbox();
         let resp = self
             .gw
             .authed(
@@ -683,6 +847,8 @@ impl Node {
                 hs.into_iter().for_each(|h| {
                     let _ = h.join();
                 });
+                // --once also waits for a forwarded run_job, so its result reaches the gateway before exit.
+                self.wait_sandbox();
                 return 0;
             }
             if !self.sleep(self.cfg.heartbeat_interval_s) {
