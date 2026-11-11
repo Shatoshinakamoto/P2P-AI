@@ -1,9 +1,0 @@
---- input/calc.py
-+++ output/calc.py
-@@ -1,5 +1,5 @@
- def add(a, b):
--    return a - b
-+    return a + b
- 
- 
- def mul(a, b):

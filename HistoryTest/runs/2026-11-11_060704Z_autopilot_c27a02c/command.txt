@@ -1,1 +1,0 @@
-D:\p2p-ai-ci\run-autopilot-evals.cmd  (copy in artifacts/run-autopilot-evals.cmd)

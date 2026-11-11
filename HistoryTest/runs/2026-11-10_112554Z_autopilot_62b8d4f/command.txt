@@ -1,1 +1,0 @@
-D:\p2p-ai-ci\run-ap9-after8.cmd  (calls run-autopilot-e2e9.cmd, then copies logs\ap-* to logs\ap9\). The copy of run-autopilot-e2e9.cmd that exists today was rewritten for a later commit (fdca8cb), so the script text of this run is not kept; the effective compose configuration is in logs/ap9-62b8d4f/ap-config.log.

@@ -72,7 +72,8 @@ class Redaction(unittest.TestCase):
 
     def test_ordinary_text_stays(self) -> None:
         text = ("max_tokens=4096 token_count: 12 Bearer authentication is basic operations PASSWORD=true ok 5 tests "
-                "key: calc.py keyboard=qwertyuiop monkey=bananas123 PUBKEY_FILE: /run/keys/gateway.pub")
+                "key: calc.py keyboard=qwertyuiop monkey=bananas123 PUBKEY_FILE: /run/keys/gateway.pub "
+                "gateway_public_key_hex=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
         clean, counts = H.redact(text)
         self.assertEqual(clean, text)
         self.assertEqual(counts, {})
