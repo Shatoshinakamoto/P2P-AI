@@ -1,3 +1,15 @@
+## 2026-11-11 - Rust gateway: structured logs, access log and request ids
+
+### Added
+- `GATEWAY_LOG_FORMAT` (`text` default, `json`) and `GATEWAY_ACCESS_LOG` (`true` default; must be an explicit true or false value) in the Rust gateway (`src/logging.rs`, `src/config.rs`, `src/server.rs`). Every response carries `X-Request-Id`; one access line per request, written when the response body ends, with the same fields as the Go gateway (`request_id`, `client_request_id`, `method`, `route`, `path`, `status`, `duration_ms`, `client_ip`, `key_id`, `error_code`, `job_id`, `model`, `node`, `tier`, `node_attempts`). Successful `/health` and `/metrics` requests are not logged. HTTP nodes receive the gateway's id in `X-Request-Id`. With this all four gateways share the design in [features/gateway-structured-logs.md](features/gateway-structured-logs.md).
+
+### Changed
+- The Rust gateway's free-text messages (start-up, state file warnings, node trust changes) go through one function and are JSON objects under `GATEWAY_LOG_FORMAT=json`.
+- `P2P-AI-Gateways/SPEC.md`: `LOG_FORMAT` and `ACCESS_LOG` are no longer marked Go only.
+
+### Verified
+- Cloud only: `cargo test --offline` in `P2P-AI-Gateways/Rust` (all suites pass, 3 new tests). No crate added; `cargo audit` was not run.
+
 ## 2026-11-11 - Proposal: idle-time network self-training (ADR-023)
 
 ### Added

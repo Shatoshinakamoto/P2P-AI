@@ -1651,3 +1651,184 @@ async fn admin_source_allow_list() {
         assert_eq!(gw.req("GET", "/health", None, None).await.status(), 200);
     }
 }
+
+// ---------------------------------------------------------------- structured logs and request ids
+
+/// Poll the captured access lines until `n` exist (a line is written when the response body ends).
+async fn wait_lines(buf: &Arc<Mutex<Vec<String>>>, n: usize) -> Vec<String> {
+    for _ in 0..200 {
+        if buf.lock().unwrap().len() >= n {
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
+    }
+    buf.lock().unwrap().clone()
+}
+
+#[test]
+fn log_settings_must_be_explicit_and_lines_are_escaped() {
+    use p2p_gateway::logging::*;
+    let with = |k: &'static str, v: &'static str| {
+        Config::from_lookup(&move |n| match n {
+            "GATEWAY_ADMIN_KEY" => Some(ADMIN.into()),
+            x if x == k => Some(v.into()),
+            _ => None,
+        })
+    };
+    assert_eq!(base_cfg().log_format, "text");
+    assert!(base_cfg().access_log);
+    assert_eq!(with("GATEWAY_LOG_FORMAT", " JSON ").unwrap().log_format, "json");
+    assert_eq!(with("GATEWAY_LOG_FORMAT", "xml").unwrap_err(), "GATEWAY_LOG_FORMAT must be text or json");
+    assert!(!with("GATEWAY_ACCESS_LOG", "off").unwrap().access_log);
+    // SECURITY: a typo must not silently turn the audit record off (fail closed).
+    assert_eq!(with("GATEWAY_ACCESS_LOG", "fasle").unwrap_err(), "GATEWAY_ACCESS_LOG must be true or false");
+
+    // Client ids: allow-list only (CWE-117).
+    assert_eq!(client_request_id(Some("abc-1.2_3:4")), "abc-1.2_3:4");
+    for bad in ["", "a b", "a\nb", "a\"b", &"x".repeat(65), "é"] {
+        assert_eq!(client_request_id(Some(bad)), "", "{bad:?}");
+    }
+    assert_eq!(client_request_id(None), "");
+    let id = new_request_id();
+    assert!(id.len() == 20 && id.starts_with("req-") && id[4..].bytes().all(|b| b.is_ascii_hexdigit()));
+    assert_ne!(id, new_request_id());
+
+    // Path cut at 128 bytes on a character boundary.
+    let long = format!("/{}é", "a".repeat(126));
+    assert_eq!(log_path(&long).len(), 127);
+    assert_eq!(log_path("/v1/x"), "/v1/x");
+
+    assert_eq!((level_for(200), level_for(401), level_for(503)), ("INFO", "WARN", "ERROR"));
+    let f = AccessFields {
+        request_id: "req-0011223344556677".into(),
+        method: "GET".into(),
+        route: "other".into(),
+        path: "/a b\n\"x\"".into(),
+        status: 404,
+        duration_ms: 3,
+        client_ip: "127.0.0.1".into(),
+        ..Default::default()
+    };
+    let j: Value = serde_json::from_str(&format_access(true, &f)).unwrap();
+    assert_eq!(j["msg"], "request");
+    assert_eq!(j["level"], "WARN");
+    assert_eq!(j["path"], "/a b\n\"x\"");
+    assert_eq!(j["status"], 404);
+    assert!(j.get("key_id").is_none() && j.get("node_attempts").is_none());
+    let ts = j["time"].as_str().unwrap();
+    assert!(ts.len() == 20 && ts.ends_with('Z') && ts.as_bytes()[10] == b'T', "{ts}");
+    let t = format_access(false, &f);
+    assert!(!t.contains('\n') && t.contains(" WARN request request_id=req-0011223344556677 ") && t.contains("path=\"/a b\\n\\\"x\\\"\""), "{t}");
+    // Probes are not logged when they succeed, and are when they fail.
+    let log = AccessLog::default();
+    let buf = log.capture();
+    let mut h = AccessFields { route: "health".into(), status: 200, ..Default::default() };
+    assert!(!log.write(true, &h));
+    h.status = 503;
+    assert!(log.write(true, &h));
+    assert_eq!(buf.lock().unwrap().len(), 1);
+    let e: Value = serde_json::from_str(&format_event(true, "WARN", "a \"b\"\nc")).unwrap();
+    assert_eq!((e["level"].as_str(), e["msg"].as_str()), (Some("WARN"), Some("a \"b\"\nc")));
+    assert_eq!(format_event(false, "WARN", "plain"), "plain");
+}
+
+#[tokio::test]
+async fn every_response_has_a_request_id_and_one_access_line_without_secrets() {
+    let (url, mock) = start_mock("a", "ok").await;
+    let mut cfg = base_cfg();
+    cfg.log_format = "json".into();
+    let gw = start_gw(cfg).await;
+    let buf = gw.gw.access.capture();
+    gw.register("a", 8.0, &url, json!({})).await;
+    let key = gw.user_key(None).await;
+    let before = wait_lines(&buf, 2).await.len();
+    assert_eq!(before, 2, "register and key creation are logged");
+
+    // Inference with a client id and a query string.
+    let r = gw
+        .c
+        .post(format!("{}/v1/chat/completions?secret=QUERYVALUE", gw.url))
+        .header("Authorization", format!("Bearer {key}"))
+        .header("X-Request-Id", "client-42")
+        .json(&json!({"model": "tiny", "messages": [{"role": "user", "content": "PROMPTTEXT-xyz"}]}))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 200);
+    let rid = r.headers()["x-request-id"].to_str().unwrap().to_string();
+    assert!(rid.starts_with("req-") && rid.len() == 20 && rid != "client-42");
+    let job = r.headers()["x-p2p-job-id"].to_str().unwrap().to_string();
+    let _ = r.bytes().await.unwrap();
+    let lines = wait_lines(&buf, 3).await;
+    let l: Value = serde_json::from_str(&lines[2]).unwrap();
+    assert_eq!(l["request_id"], rid.as_str());
+    assert_eq!(l["client_request_id"], "client-42");
+    assert_eq!(l["level"], "INFO");
+    assert_eq!(l["method"], "POST");
+    assert_eq!(l["route"], "inference");
+    assert_eq!(l["path"], "/v1/chat/completions");
+    assert_eq!(l["status"], 200);
+    assert_eq!(l["job_id"], job.as_str());
+    assert_eq!(l["model"], "tiny");
+    assert_eq!(l["node_attempts"], 1);
+    assert_eq!(l["tier"], "edge");
+    assert!(l["node"].as_str().is_some_and(|n| !n.is_empty()));
+    assert!(l["key_id"].as_str().is_some_and(|k| !k.is_empty() && k != key));
+    assert_eq!(l["client_ip"], "127.0.0.1");
+    // SECURITY: the node gets the gateway's id only, never the client's header (CWE-113).
+    {
+        let seen = mock.seen.lock().unwrap();
+        assert_eq!(seen[0].0["x-request-id"].to_str().unwrap(), rid);
+    }
+
+    // Refusals: wrong key (401), user key on an admin route (403), unsafe client id dropped.
+    let r = gw.req("GET", "/v1/usage", Some("WRONGKEY-0123456789"), None).await;
+    assert_eq!(r.status(), 401);
+    assert!(r.headers().contains_key("x-request-id"));
+    let r = gw
+        .c
+        .get(format!("{}/v1/admin/keys", gw.url))
+        .header("Authorization", format!("Bearer {key}"))
+        .header("X-Request-Id", "bad id")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), 403);
+    // Successful health probe: id on the response, no line.
+    let r = gw.req("GET", "/health", None, None).await;
+    assert!(r.headers().contains_key("x-request-id"));
+    let lines = wait_lines(&buf, 5).await;
+    assert_eq!(lines.len(), 5, "health is not logged");
+    let l401: Value = serde_json::from_str(&lines[3]).unwrap();
+    assert_eq!((l401["status"].as_i64(), l401["level"].as_str(), l401["error_code"].as_str()), (Some(401), Some("WARN"), Some("unauthenticated")));
+    assert!(l401.get("key_id").is_none());
+    let l403: Value = serde_json::from_str(&lines[4]).unwrap();
+    assert_eq!((l403["status"].as_i64(), l403["error_code"].as_str()), (Some(403), Some("forbidden")));
+    assert!(l403["key_id"].as_str().is_some(), "a recognised key is named even when refused");
+    assert!(l403.get("client_request_id").is_none());
+    // SECURITY: no credential, prompt, answer or query value in any line (CWE-532).
+    let all = lines.join("\n");
+    for secret in [ADMIN, ENROLL, SIGN, key.as_str(), "WRONGKEY-0123456789", "QUERYVALUE", "note from a", "bad id", "PROMPTTEXT"] {
+        assert!(!all.contains(secret), "log leaks {secret}");
+    }
+    assert!(!all.contains("PROMPTTEXT-xyz"));
+}
+
+#[tokio::test]
+async fn access_log_off_writes_nothing_and_text_format_is_one_line() {
+    let mut cfg = base_cfg();
+    cfg.access_log = false;
+    let gw = start_gw(cfg).await;
+    let buf = gw.gw.access.capture();
+    let r = gw.req("GET", "/v1/usage", Some("nope-0123456789abc"), None).await;
+    assert_eq!(r.status(), 401);
+    assert!(r.headers().contains_key("x-request-id"), "the id is returned even without the log");
+    tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+    assert!(buf.lock().unwrap().is_empty());
+
+    let gw = start_gw(base_cfg()).await;
+    let buf = gw.gw.access.capture();
+    gw.req("GET", "/v1/usage", Some("nope-0123456789abc"), None).await;
+    let lines = wait_lines(&buf, 1).await;
+    assert!(lines[0].contains(" WARN request request_id=req-") && lines[0].contains(" status=401 ") && !lines[0].contains('{'), "{}", lines[0]);
+}
