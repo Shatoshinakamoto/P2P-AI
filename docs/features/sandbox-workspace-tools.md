@@ -21,6 +21,9 @@ to run the project's tests, try a command, and see what it changed. These tools 
 | `git` | `git_status` | `cwd`? | `git status --porcelain=v1 --branch --untracked-files=all` |
 | `git` | `git_diff` | `cwd`?, `path`?, `staged`?, `stat`? | `git diff --no-ext-diff --no-textconv --no-color [--cached] [--stat] [-- :(literal)<path>]` |
 | `git` | `git_log` | `cwd`?, `max_count`? (1-200, default 20) | `git log --no-color --no-decorate --max-count=N --format=%H%x09%an%x09%aI%x09%s` |
+| `git` | `git_show` (0.2.0) | `cwd`?, `rev`? (7-64 hex digits, `HEAD` or `HEAD~N`; default `HEAD`), `path`?, `stat`? | `git show --no-ext-diff --no-textconv --no-color --no-decorate --format=... [--stat] --end-of-options REV -- [:(literal)PATH]` |
+| `git` | `git_blame` (0.2.0) | `cwd`?, `path`, `start_line`? (default 1), `end_line`? (at most 400 lines per call) | `git blame --no-textconv --date=short -L START,END -- PATH` |
+| `git` | `git_grep` (0.2.0) | `cwd`?, `pattern` (one line, 1-256 bytes, fixed text), `path`?, `ignore_case`? | `git grep --no-color --line-number -I --fixed-strings --no-textconv --no-recurse-submodules --max-count=50 [--ignore-case] -e PATTERN -- [:(literal)PATH]` |
 
 Every git command starts with `git --no-pager -c core.hooksPath=/dev/null -c core.fsmonitor=false -c core.fileMode=false
 -c color.ui=false -c core.pager=cat` and runs with `GIT_CONFIG_NOSYSTEM=1`, `GIT_CONFIG_GLOBAL=/dev/null`,
@@ -230,3 +233,29 @@ image's git package is part of the release scan (`trivy image`), not of this cha
 | `503 busy` | The runner is running another job (a run, a probe, another project's call); retry after `Retry-After` |
 | `is_error: true`, `start_error: "not_found"` | The program is not installed in the runner image; use a `dev-core` image |
 | `git_status` says `not a git repository` | The project has no `.git` folder; upload the repository with it |
+
+## git 0.2.0: `git_show`, `git_blame`, `git_grep` (2026-11-11)
+
+Three more read-only views (`git_read_tools.go`), added after comparing with the public MCP "Git" reference server
+([tool-capability-plan.md](tool-capability-plan.md)); written on our own fixed-argument runner. Same class as the other
+git tools: `read`, no approval, exec policy and role still apply.
+
+| Tool | Use | Notes |
+|---|---|---|
+| `git_show` | One commit: message and diff, or `stat: true` for a summary per file | Take the hash from `git_log`. Only a hexadecimal hash, `HEAD` or `HEAD~N` is a revision; branch names, ranges and `rev:path` are refused |
+| `git_blame` | Which commit and author last changed each line of a file | At most 400 lines per call; a longer file needs several calls with `start_line` |
+| `git_grep` | Fixed-text search in the files git tracks, with file and line number | Not a regular expression. Ignored files (build output) are not searched. No match is exit code 1 with empty output, which is not a fault |
+
+How they are secure, on top of the fixed prefix and environment of the toolkit:
+
+| Threat | Control |
+|---|---|
+| An argument read as an option (CWE-88) | revisions are allow-listed by pattern and passed after `--end-of-options`; the pattern after `-e`; paths after `--` |
+| Reading outside the project (CWE-22) | paths are clean workspace paths inside `cwd`; `git_show` and `git_grep` pass them as `:(literal)` pathspecs |
+| A program named by the repository runs (CWE-829) | `--no-textconv` on all three (blame runs textconv filters by default), `--no-ext-diff`, hooks, pager and fsmonitor off; a test plants all of them in a real repository and checks none ran |
+| A pattern that never finishes (CWE-1333) | fixed text only, no regular expressions |
+| Huge output (CWE-400) | 50 matches per file, 400 blamed lines, plus the sandbox runner's output caps |
+
+Example: `curl ... -d '{"arguments": {"pattern": "def add", "path": "src"}}' "$GW/v1/projects/$PID/workspace/tools/git_grep"`.
+Dependencies: none new (git is the pinned package of the sandbox images). Troubleshooting: `rev must be a commit hash`
+means a branch or tag name was given; use `git_log` first.
