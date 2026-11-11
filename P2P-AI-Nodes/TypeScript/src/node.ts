@@ -12,6 +12,7 @@ import { DEFAULT_CATALOG, cpuUtilPct, defaultBackend, detect, memFreeBytes, quer
 import { OllamaClient, type OllamaLike, type Tag } from "./ollama.js";
 import { EXCEEDED, FAILED, PullQuota, quotaBytes, resultOf, usedBytes } from "./pull_quota.js";
 import { authorize, type Policy } from "./policy.js";
+import { SandboxClient, SandboxError, runJobRefusal, wallTimeoutMs } from "./sandbox.js";
 
 const GB = 2 ** 30;
 const OPS: Record<string, string> = { load_model: "LOAD_MODEL", unload_model: "UNLOAD_MODEL", run_inference: "RUN_INFERENCE", cancel_job: "CANCEL_JOB", health_check: "HEALTH_CHECK" };
@@ -28,6 +29,13 @@ export class Node {
   private platform?: Record<string, unknown>;
   /** The running background auto-load, if any (at most one at a time). Tests await it. */
   autoLoading?: Promise<void>;
+  /** The p2psandbox runner (sandbox_socket), or undefined: every run_job is refused then (sandbox.ts). */
+  private sandbox?: SandboxClient;
+  /** True while a run_job is forwarded (one at a time). sandboxUp: the last capabilities had a sandbox record;
+   * sandboxCheck: when the runner was last asked (ms). See refreshSandbox. */
+  private sandboxBusy = false; private sandboxUp = false; private sandboxCheck = 0;
+  /** The forwarded job or cancel, if any. Tests await it. */
+  sandboxWork?: Promise<void>;
   constructor(public cfg: Config, ollama?: OllamaLike) {
     this.ident = Identity.loadOrCreate(cfg.identity_key_file);
     this.enroll = readEnrollToken(cfg.enroll_token_file);
@@ -36,6 +44,7 @@ export class Node {
     this.gw = new Http(cfg.gateway_url, cfg.tls);
     this.verifier = new EnvelopeVerifier(cfg.gateway_id, Buffer.from(cfg.gateway_public_key_hex, "hex"));
     this.hw = detect(cfg.hardware);
+    if (cfg.sandbox_socket) this.sandbox = new SandboxClient(cfg.sandbox_socket);
     this.executor = new Executor(cfg, this.ollama, (j, e) => this.postEvent(j, e));
     if (cfg.allow_pull && quotaBytes(cfg.max_model_disk_gb) === 0)
       // NODE-SPEC section 4.1: without a quota every pull is refused; say so once instead of failing silently.
@@ -86,7 +95,62 @@ export class Node {
       devices, max_loaded_models: Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS), serve_public_network: this.cfg.serve_public_network, loaded: this.loadedWire(await this.loaded()),
       mode: this.cfg.mode, recommended_models: this.recommended(), models: modelNames, compression: ["gzip"], version: VERSION };
     if (this.platform) caps.platform = this.platform;
+    const sb = this.sandbox ? await this.sandbox.info() : undefined;
+    if (sb) {
+      // The runner's own limits and platform record: the gateway routes run_job by these. This node adds no
+      // node_features (no inputs by reference, no workspace snapshots), so the gateway sends neither.
+      sb.node_features = [];
+      caps.sandbox = sb;
+    }
+    this.sandboxUp = sb !== undefined;
     return caps;
+  }
+
+  /** Re-send capabilities when the runner has appeared or gone since they were last sent (at most one check per
+   * 30 s), so the gateway stops routing runs to a runner that stopped, or starts once it is up. */
+  async refreshSandbox() {
+    if (!this.sandbox) return;
+    const now = Date.now();
+    if (this.sandboxCheck && now - this.sandboxCheck < 30_000) return;
+    this.sandboxCheck = now;
+    if (((await this.sandbox.info()) !== undefined) !== this.sandboxUp) {
+      try { await this.authed("/v1/node/capabilities", await this.capabilities()); } catch { /* best effort; retried next check */ }
+    }
+  }
+
+  /**
+   * Applies the node's own policy to a verified run_job, then forwards the unchanged envelope in the background.
+   * Security: deny by default without a runner, mode and origin rule (runJobRefusal; NIST CM-7, AC-3); one job at a
+   * time (CWE-770); no job starts once shutdown has begun (NODE-SPEC 11).
+   */
+  private async handleRunJob(env: any, cid: string, body: Record<string, any>) {
+    const refusal = runJobRefusal(this.cfg, body);
+    if (refusal) return this.result(cid, false, refusal[0], refusal[1]);
+    if (this.stopped) return this.result(cid, false, "unavailable", "shutting down");
+    if (this.sandboxBusy) return this.result(cid, false, "resource_exhausted", "sandbox busy");
+    this.sandboxBusy = true;
+    const sb = this.sandbox!;
+    this.sandboxWork = (async () => {
+      try { await this.result(cid, true, undefined, "", { result: await sb.run(env, wallTimeoutMs(body)) }); }
+      catch (e) {
+        if (e instanceof SandboxError) await this.result(cid, false, e.code, e.message);
+        else await this.result(cid, false, "internal", "sandbox call failed");
+      } finally { this.sandboxBusy = false; }
+    })();
+  }
+
+  /** Forwards a verified cancel_run in the background; reports {cancelled}. Accepted in every mode (it starts no work).
+   * Security: the runner decides which job stops from the signed envelope (CWE-345); deny by default without a runner. */
+  private async handleCancelRun(env: any, cid: string) {
+    if (!this.sandbox) return this.result(cid, false, "permission_denied", "sandbox_disabled");
+    const sb = this.sandbox;
+    this.sandboxWork = (async () => {
+      try { await this.result(cid, true, undefined, "", { result: { cancelled: await sb.cancel(env) } }); }
+      catch (e) {
+        if (e instanceof SandboxError) await this.result(cid, false, e.code, e.message);
+        else await this.result(cid, false, "internal", "sandbox call failed");
+      }
+    })();
   }
 
   private liveGpu() { const g = this.hw.gpus.length ? queryGpus() : []; return { gpus: g, util: Math.max(0, ...g.map((x) => x.util_pct ?? 0)), temp: Math.max(0, ...g.map((x) => x.temp_c ?? 0)), free: g.reduce((a, x) => a + (x.vram_free_gb ?? 0), 0) }; }
@@ -127,10 +191,13 @@ export class Node {
     // enforcement (CWE-636, NIST AC-6). Health checks and cancels carry no user data.
     const ctype = String(cmd?.type ?? "");
     const cbody = cmd?.[ctype] && typeof cmd[ctype] === "object" ? cmd[ctype] : {};
-    if (cbody.origin === "public_network" && !this.cfg.serve_public_network && ctype !== "health_check" && ctype !== "cancel_job") {
+    if (cbody.origin === "public_network" && !this.cfg.serve_public_network && ctype !== "health_check" && ctype !== "cancel_job" && ctype !== "cancel_run") {
       if (ctype === "run_inference") { this.executor.counters.jobs_rejected++; await this.postEvent(String(cbody.job_id ?? ""), { type: "error", error: { code: "permission_denied", message: "origin_denied" } }); }
       return this.result(String(cmd.command_id ?? ""), false, "permission_denied", "origin_denied");
     }
+    // Forwarded with the original signed envelope, so the runner verifies the gateway's signature itself.
+    if (ctype === "run_job") return this.handleRunJob(env, String(cmd.command_id ?? ""), cbody);
+    if (ctype === "cancel_run") return this.handleCancelRun(env, String(cmd.command_id ?? ""));
     await this.handleCommand(cmd);
   }
 
@@ -266,6 +333,7 @@ export class Node {
     if (!this.registered) await this.register();
     await this.reconcile();
     void this.autoLoad(); // background: never delays the heartbeat
+    await this.refreshSandbox();
     const resp = await this.authed("/v1/node/heartbeat", { status: await this.workerStatus() });
     for (const env of (resp.commands ?? []).slice(0, 32)) await this.handleEnvelope(env);
   }
