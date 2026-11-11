@@ -13,7 +13,7 @@
 - Autopilot eval round 2 (`HistoryTest/runs/2026-11-11_085500Z_autopilot_be60b4a`): a 7B model lost two of five tasks to files it broke with `write_file` (line breaks escaped twice, a body not indented) and repeated the same write, because the first answer about it was a test log several steps later.
 
 ### Verified
-- Cloud: `go vet ./...` and `go test ./... -race -count=1` in the Go gateway pass (`HistoryTest/runs/2026-11-11_141837Z_gateway_15d7b80`, final code; one commit earlier `HistoryTest/runs/2026-11-11_141450Z_gateway_55c76ec`). The guard's own tests, with an agent run against a fake node: a refused file gets no approval and no write, the approval shows the fixed text, result fields and events are as documented (`HistoryTest/runs/2026-11-11_141659Z_gateway_55c76ec`).
+- Cloud: `go vet ./...` and `go test ./... -race -count=1` in the Go gateway pass (`HistoryTest/runs/2026-11-11_142154Z_gateway_51bf421`, merged with main; before the merge `HistoryTest/runs/2026-11-11_141837Z_gateway_15d7b80`; one commit earlier `HistoryTest/runs/2026-11-11_141450Z_gateway_55c76ec`). The guard's own tests, with an agent run against a fake node: a refused file gets no approval and no write, the approval shows the fixed text, result fields and events are as documented (`HistoryTest/runs/2026-11-11_141659Z_gateway_55c76ec`).
 - Python line check against a real Python 3.13: 9,761 files that Python compiles, none reported; 800 copies broken in the two ways of the eval, none missed, no false alarm (`HistoryTest/runs/2026-11-11_141700Z_gateway_55c76ec`).
 - Not yet run with a real small model: the Autopilot thread repeats the eval on the test PC.
 
