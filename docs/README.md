@@ -163,6 +163,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/backup.md](commands/backup.md) | `scripts/backup.py`: back up, verify and restore a stack's Docker volumes (gateway keys and state, web database, node identity) |
 | [commands/smoke-toolkits.md](commands/smoke-toolkits.md) | Real run of the gateway-side toolkits (context imports/tasks, task board, suggest_tools, approval run) against a running gateway |
 | [commands/smoke-autopilot.md](commands/smoke-autopilot.md) | `deploy/smoke_autopilot.py`: real end-to-end run of Autopilot and Auto Improve (real node and model, approvals, dossier, kill switch) |
+| [commands/check-autopilot-evals.md](commands/check-autopilot-evals.md) | `scripts/check_autopilot_evals.py`: checks that every Autopilot eval task fails as shipped and passes with its reference fix |
 | [commands/compose-smoke.md](commands/compose-smoke.md) | `scripts/compose-smoke.py`: end-to-end smoke test of the root compose stack (CI job `compose-smoke`) |
 | [commands/proto-lint.md](commands/proto-lint.md) | `npm run lint` / `npm run breaking` in `p2p-ai-model-network/protocol`: compile, lint and breaking-change check of `control.proto` with the pinned buf CLI |
 | [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md) | Real Ollama + Go gateway + node (any of five languages, `--node-lang`) Docker integration test |
