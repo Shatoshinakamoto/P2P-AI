@@ -1,3 +1,13 @@
+## 2026-11-10 - Sandbox image dev-systems-debian12 (platform roadmap phase 4, `dev-systems` preset)
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-systems-debian12`: `dev-core-debian12` plus clang, cmake, the Go toolchain (`golang:1.27-bookworm@sha256:4fa7c968...`) and the Rust toolchain (`rust:1.88-bookworm@sha256:af306cfa...`, flattened into `/usr/local` so no `RUSTUP_HOME` is needed). Pins pass `scripts/check-dockerfile-pins.py`.
+- Release image `sandbox-dev-systems-debian12` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept `--sandbox dev-systems-debian12` (as the first and only entry; other entries must be `dev-core-*`).
+- `deploy/smoke.py`: `SMOKE_SANDBOX_DEV_SYSTEMS` (clang + cmake build, a Go program and a Rust program, offline); the "no runner has this toolchain" check now asks for `java`, which no image has.
+
+### Known gaps
+- The image is written but not built yet: the cloud container cannot reach the registries, so the build, probe, trivy scan and smoke run on the PC next. `dev-web`, `dev-data` and the UBI/Ubuntu variants are still to do.
+
 ## 2026-11-11 - Bundled Ollama warms every pulled model; toolkits smoke check order
 
 ### Fixed

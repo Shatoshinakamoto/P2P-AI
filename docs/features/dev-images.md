@@ -20,6 +20,15 @@ download anything:
 | C, C++, make | `build-essential` (GCC 12) | `gcc`, `gcc-c++`, `make` (GCC 11) | `build-essential` (Ubuntu's GCC) |
 | git | `git` | `git-core` | `git` |
 
+`dev-systems-debian12` is `dev-core-debian12` plus the tools for compiled languages (clang 14 and cmake from the dated
+Debian snapshot; Go 1.27 from `golang:1.27-bookworm` and Rust 1.88 from `rust:1.88-bookworm`, both pinned by digest and
+copied into `/usr/local`, so job steps find `go`, `gofmt`, `rustc` and `cargo` on their fixed PATH with a clean
+environment). Jobs run with no network, so a Go module or a Rust crate from the internet cannot be fetched; the programs
+use the standard libraries or vendored code. It is a release image (`sandbox-dev-systems-debian12`) with its own entry in
+the signed toolchain manifest, and `setup.sh --sandbox dev-systems-debian12` starts it (alone: only `dev-core-*` images
+can be added to a list). Smoke: `SANDBOX_TOOLKIT=dev-systems-debian12 SMOKE_SANDBOX_DEV_CORE=1 SMOKE_SANDBOX_DEV_SYSTEMS=1`.
+Still to build: `dev-web`, `dev-data`, and the UBI and Ubuntu variants of `dev-systems`.
+
 The node does not change. A Go node points `sandbox_socket` at whichever runner runs next to it; the node's own
 language (how the node is written) and the toolkit (what jobs can use) are separate choices.
 

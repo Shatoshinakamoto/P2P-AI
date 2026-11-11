@@ -122,6 +122,7 @@ IMAGES: dict[str, tuple[str, str]] = {
     "sandbox-dev-core-debian12": (".", "deploy/Dockerfile.sandbox.dev-core-debian12"),
     "sandbox-dev-core-ubi9": (".", "deploy/Dockerfile.sandbox.dev-core-ubi9"),
     "sandbox-dev-core-ubuntu2604": (".", "deploy/Dockerfile.sandbox.dev-core-ubuntu2604"),
+    "sandbox-dev-systems-debian12": (".", "deploy/Dockerfile.sandbox.dev-systems-debian12"),
 }
 
 # SECURITY: allow-lists for values that reach docker/git arguments or file names (CWE-88, CWE-22).
@@ -139,7 +140,8 @@ SUMS_BUNDLE = "SHA256SUMS.sigstore.json"
 # are what the gateway's GATEWAY_TOOLCHAIN_MANIFEST_FILE / _BUNDLE_FILE default to.
 MANIFEST_NAME = "toolchain-manifest.json"
 MANIFEST_BUNDLE = "toolchain-manifest.sigstore.json"
-MANIFEST_IMAGES = ("sandbox", "sandbox-dev-core-debian12", "sandbox-dev-core-ubi9", "sandbox-dev-core-ubuntu2604")
+MANIFEST_IMAGES = ("sandbox", "sandbox-dev-core-debian12", "sandbox-dev-core-ubi9", "sandbox-dev-core-ubuntu2604",
+                   "sandbox-dev-systems-debian12")
 # The same patterns the gateway applies to capability records and manifests (platform_caps.go);
 # anything that does not match makes `manifest` fail rather than sign a strange value.
 MF_TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
