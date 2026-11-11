@@ -91,7 +91,10 @@ SKIP_FILE_RE = re.compile(
 
 # SECURITY: redaction rules (CWE-532). Each is (name, compiled pattern, replacement). Order matters: blocks first.
 # The {0,40} bounds keep matching linear on long tokens (ReDoS, CWE-1333).
-_SECRET_NAME = (r"[A-Za-z0-9_.-]{0,40}(?:SECRET|TOKEN(?!S)|PASSWORD|PASSWD|PASSPHRASE|API_?KEY|ADMIN_?KEY|PRIVATE_?KEY)"
+# Any setting whose name says secret, token, password, credential, seed or salt, or ends in a _KEY / -KEY part
+# (GATEWAY_SIGNING_KEY, x-api-key, node_key_file). Over-matching is accepted: a blanked path harms nobody.
+_SECRET_NAME = (r"[A-Za-z0-9_.-]{0,40}(?:SECRET|TOKEN(?!S)|PASSWORD|PASSWD|PASSPHRASE|CREDENTIAL|API_?KEY|ADMIN_?KEY"
+                r"|PRIVATE_?KEY|SIGNING_?KEY|[_-]KEYS?(?![A-Za-z])|[_-]SEED(?![A-Za-z])|[_-]SALT(?![A-Za-z]))"
                 r"[A-Za-z0-9_.-]{0,40}")
 RULES = [
     ("private-key", re.compile(r"-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----.*?-----END [A-Z0-9 ]*PRIVATE KEY-----", re.S),
