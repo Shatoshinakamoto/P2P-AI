@@ -839,9 +839,8 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 		// the file as it is now, in the same answer (agent_write_guard.go).
 		res = g.agentWriteAfter(&toolCall{ctx: ctx, pr: pr, keyID: key.ID, key: key, need: g.agentTrust(run, key), tool: t,
 			args: args, timeout: timeout}, res, textFixed)
-		if ctx.Err() != nil {
-			return "", nil
-		}
+		// No early return when the run was cancelled meanwhile: the file is written, so the write is still
+		// counted and its artifact kept below (the lint gate then simply reports nothing).
 	}
 	content, size, tooLarge := agentToolContent(c.name, res)
 	done := Map{"is_error": isErr || tooLarge, "bytes": size, "too_large": tooLarge}
