@@ -873,7 +873,7 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	s.mu.Unlock()
 	var plan []missionTask
 	var tokens int
-	var perr string
+	var perr, planFell string
 	if needPlan {
 		var b strings.Builder
 		b.WriteString("GOAL: " + goal + "\n\nDATA\nProject files (" + itoa(len(files)) + "):\n")
@@ -893,8 +893,8 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 			b.WriteString("\n" + hint + "\n")
 		}
 		b.WriteString("\nFailed acceptance checks:\n" + failText + attempts)
-		text, tk, e := s.ask(ctx, key, need, model, []Map{{"role": "system", "content": planSystem}, {"role": "user", "content": b.String()}})
-		tokens = tk
+		text, tk, fell, e := s.askPlan(ctx, key, need, model, []Map{{"role": "system", "content": planSystem}, {"role": "user", "content": b.String()}})
+		tokens, planFell = tk, fell
 		if e != nil {
 			perr = e.code
 		} else {
@@ -907,6 +907,10 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		return
 	}
 	m.NextAt = time.Now().Unix() + autopilotGapS
+	if planFell != "" {
+		// The constrained call failed and the plan was asked for again without the schema (missions_plan_format.go).
+		s.eventLocked(m, "plan_format_fallback", planFell)
+	}
 	if perr != "" {
 		m.Failures++
 		s.eventLocked(m, "cycle_failed", perr)

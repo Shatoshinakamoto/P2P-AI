@@ -145,6 +145,7 @@ func apSetup(t *testing.T) *apEnv {
 	x := &apEnv{attachEnv: ae, sn: sn, owner: owner, pid: pid, script: &missionScript{tokens: 100}, runs: map[string]*agentRun{}}
 	s := ae.gw.missions
 	s.ask = x.script.ask
+	s.askFormat = nil // these tests script the plain call; missions_plan_format_test.go covers the constrained one
 	s.startRun = func(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string) {
 		x.mu.Lock()
 		defer x.mu.Unlock()

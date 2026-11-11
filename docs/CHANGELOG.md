@@ -4,6 +4,12 @@
 - `diagnostics {checker, cwd?, path?}` (`quality_tools.go`, sandbox toolkit `quality`): checks source files without running them, with the checkers already in the dev images (`python`, `json`, `javascript`, `shell`, `c`, `cpp`, `go`), and returns `structured.diagnostics` with findings as file, line, column, severity, message. Fixed program, read class, no approval. No image change, no new dependency. Page `docs/features/quality-toolkit.md`, manifest `deploy/toolkits/quality.json`.
 - `docs/commands/toolcall-scorecard.md`: PC results with and without `--assist`: `qwen2.5:3b` 73.3% to 90.0%, `qwen2.5-coder:7b` 96.7% to 100%, `llama3.2:1b` 23.3% to 30.0%.
 
+## 2026-11-11 - Autopilot: plans in forced-valid JSON
+
+### Added
+- `missions_plan_format.go` (Go gateway): the Autopilot planning call carries the JSON Schema of a plan through the `format` field of `run_inference` (added with the repair step below), so Go and Python nodes make Ollama answer with valid plan JSON only. New setting `GATEWAY_AUTOPILOT_PLAN_FORMAT` (default true; in the admin wizard and `deploy/compose.yml`). A failed constrained call is repeated once without the schema and recorded as `plan_format_fallback`. Tests `TestPlanFormatFitsNodeBounds`, `TestAskPlanSendsFormatAndFallsBack`, `TestAutopilotPlanFormatFallbackEvent`. Cloud unit tests only; no real-model run yet.
+- `deploy/smoke_autopilot.py` prints an INFO line with the number of `bad_json`, `no_json` and `plan_format_fallback` events of the mission.
+
 ## 2026-11-11 - Agent runs: repair step with a forced schema; nodes forward `format`
 
 ### Added
