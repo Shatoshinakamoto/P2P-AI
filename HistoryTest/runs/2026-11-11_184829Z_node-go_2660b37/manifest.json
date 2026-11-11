@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f9b72e4308d3b38461560526f5e091ccbff7300d49cfc355175a618acbf468e3",
+   "size": 1930
+  },
+  "command.txt": {
+   "sha256": "39981d0f845ef70114ba73ccdac3787e41e0dba38d64a4994e72f11fb3d6d874",
+   "size": 226
+  },
+  "environment.md": {
+   "sha256": "5d5c4c594c399d9666f7dcdb1ee98b1982787e25db80cabe85bbcf0626d9059e",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "c218f1f8221977190df96aafa8f2ac7ff30a0b9e3f471a05ce588264f54697a2",
+   "size": 802
+  },
+  "results/summary.txt": {
+   "sha256": "8c1b2626f3be97272c40561a8d7df82317bb377bfb25f6c6bbba63921f2df5d1",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b639e7e402e99127393d4b9b89abd0c37a5edd2acda1e7e6795a4d27ccb78e0e",
+  "run_id": "2026-11-11_145829Z_node-typescript_3c5379e"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "2660b37081e1b1ba7d92c10477e882fdc40cfbf4",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T18:48:29Z",
+  "dirty": false,
+  "duration_s": 32.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_184829Z_node-go_2660b37",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node module with the web runner: vet for linux, windows and darwin, all tests with the race detector",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

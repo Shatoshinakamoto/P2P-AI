@@ -1,0 +1,14 @@
+ok   go node, web socket set: web_socket is written (exit 0)
+ok   go node, no web socket: no web_socket key (exit 0)
+ok   go node, web and sandbox sockets: both keys (exit 0)
+ok   python node with a web socket: refused (exit 2)
+ok   rust node with a web socket: refused (exit 2)
+ok   relative path: refused (exit 2)
+ok   path with a quote (JSON injection): refused (exit 2)
+ok   path with a space: refused (exit 2)
+ok   path with a newline: refused (exit 2)
+ok   path of 101 bytes: refused (exit 2)
+ok   path of 100 bytes: accepted (exit 0)
+ok   config written to the result folder for a JSON parse outside the container
+12 checks, 0 failed
+ok   the written config parses as JSON; web_socket = /run/p2p-web/web.sock ; top-level keys: 13

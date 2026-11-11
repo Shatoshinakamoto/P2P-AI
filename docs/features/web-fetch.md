@@ -163,14 +163,22 @@ volume into the node container read-only, give the web runner the gateway's publ
 
 ## 5. Dependencies
 
-No new dependency. Go standard library only; the Go node module still has no third-party package, so there is
-nothing to look up for CVEs in this change. HTML is read by the project's own one-pass scanner, not by a parser
-package (a deliberate choice: nothing to keep patched, and the output is plain text that no security decision
-depends on).
+No new dependency. Go standard library only; the Go node module still has no third-party package. HTML is read
+by the project's own one-pass scanner, not by a parser package (a deliberate choice: nothing to keep patched, and
+the output is plain text that no security decision depends on).
+
+Live check on 2026-11-11 with `govulncheck` against the Go vulnerability database: on Go 1.27.3, the version of
+the pinned build image, the module is affected by **one** standard-library advisory, GO-2026-6859 (an HTTP/1
+server can crash through a race in `net/http` `MaxBytesReader`; fixed in Go 1.27.4). It is not new with this
+change: it applies to the egress proxy, the sandbox runner and the node's status server as well, and was first
+reported by the PC run on main `c61c989`. For the web runner the server is a Unix socket that only the node
+container can reach, so the effect would be a crashed runner (the node then answers `unavailable`), not access to
+anything. On Go 1.27.4 the scan finds nothing. The update of the pinned image in all Go Dockerfiles is a separate
+change. CVSS, EPSS and the CISA KEV list were not looked up for this advisory.
 
 | Item | Version | Purpose | Check |
 |---|---|---|---|
-| `golang:1.27-alpine` build image | pinned by digest, the same as `deploy/Dockerfile.egress` and `Dockerfile.node.go` | builds the static binaries | unchanged by this change; see the security log entry of its last update |
+| `golang:1.27-alpine` build image | pinned by digest, the same as `deploy/Dockerfile.egress` and `Dockerfile.node.go` | builds the static binaries | Go 1.27.3: one advisory (above), update pending |
 | CA bundle | the one inside that build image | certificate authorities the runner trusts | changes only when the digest is updated |
 | `scratch` | (empty image) | base of both final images | nothing to scan |
 
@@ -215,4 +223,21 @@ depends on).
 
 ## 8. Test evidence
 
-WEB_FETCH_RUNS
+All runs are on commit `2660b37`, in the cloud container, on 2026-11-11. No run on Windows or on a volunteer's machine exists yet; the PC run is requested.
+
+| Run | What | Result |
+|---|---|---|
+| [2026-11-11_184829Z_node-go_2660b37](../../HistoryTest/runs/2026-11-11_184829Z_node-go_2660b37/RUN.md) | Go node module: `go vet` for Linux, Windows and macOS, `gofmt`, every test with the race detector | pass |
+| [2026-11-11_184913Z_web-fetch_2660b37](../../HistoryTest/runs/2026-11-11_184913Z_web-fetch_2660b37/RUN.md) | Web runner and node forwarding tests by name: page to text, URL rules, fetch through a real egress proxy with a fake resolver, redirects, signatures, node policy | pass, 26 tests (37 with sub-tests) |
+| [2026-11-11_184943Z_web-fetch_2660b37](../../HistoryTest/runs/2026-11-11_184943Z_web-fetch_2660b37/RUN.md) | Fuzzing of the page-to-text code, 60 s | pass, 121,195 inputs, no failure |
+| [2026-11-11_185156Z_web-fetch_2660b37](../../HistoryTest/runs/2026-11-11_185156Z_web-fetch_2660b37/RUN.md) | Real Docker, proxy mode `docs`: the 26 checks of `web-check` over the socket; a documentation page arrived as 3,485 bytes of text with 40 links | pass, 26 of 26 |
+| [2026-11-11_185218Z_web-fetch_2660b37](../../HistoryTest/runs/2026-11-11_185218Z_web-fetch_2660b37/RUN.md) | Real Docker, proxy mode `open`, with a public name that resolves to a private address (refused as `private_address`) | pass, 26 of 26 |
+| [2026-11-11_185250Z_web-fetch_2660b37](../../HistoryTest/runs/2026-11-11_185250Z_web-fetch_2660b37/RUN.md) | Negative check: without trusting the cloud's TLS-intercepting authority the runner refuses every `https` page (`unreachable`) and nothing arrives | pass (3 page checks fail as they must, 23 hold) |
+| [2026-11-11_185356Z_web-fetch_2660b37](../../HistoryTest/runs/2026-11-11_185356Z_web-fetch_2660b37/RUN.md) | The image fails closed at start: default route, root, missing or wrong settings; no shell in the image; `P2P_WEB_ALLOW_DIRECT=1` is reported as `direct` | pass, 16 of 16 |
+| [2026-11-11_185359Z_node-entrypoint_2660b37](../../HistoryTest/runs/2026-11-11_185359Z_node-entrypoint_2660b37/RUN.md) | Node entrypoint: `P2P_NODE_WEB_SOCKET` validated, written for the Go node, refused for other languages, injection attempts refused | pass, 12 of 12 |
+| [2026-11-11_185529Z_node-go_2660b37](../../HistoryTest/runs/2026-11-11_185529Z_node-go_2660b37/RUN.md) | `govulncheck` of the node module on Go 1.27.3 (the pinned image's version) | **fail: 1 advisory**, GO-2026-6859 in `net/http`, fixed in Go 1.27.4 (see section 5) |
+| [2026-11-11_185533Z_node-go_2660b37](../../HistoryTest/runs/2026-11-11_185533Z_node-go_2660b37/RUN.md) | `govulncheck` of the node module on Go 1.27.4 | pass, no vulnerabilities found |
+
+In the two Docker runs that fetch pages, a test-only override made the runner trust the certificate authority with
+which the cloud environment re-terminates outbound TLS (the file is kept in each run's `projects/input`).
+Certificate verification stayed on. The command in section 4 has no override.

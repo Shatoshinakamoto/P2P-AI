@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "77b2ecaa4c0e5cf99a3720cbe2c02a2645b24993cbd5f50c4066668921bbd742",
+   "size": 2531
+  },
+  "command.txt": {
+   "sha256": "b145ba04331e2871dfb1172b471fa2389ab61a3470585748557b3ef3fb44a071",
+   "size": 186
+  },
+  "environment.md": {
+   "sha256": "5334ad117a5d5a4a526179804c2c85ef8b2aa148b8fa0339ad058a85c8671333",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "a843f36f08641e9ef13d1f717139241a2076b02e31b68930cd44830281535aae",
+   "size": 3358
+  },
+  "results/summary.txt": {
+   "sha256": "0cfc1a375f18f5be7524834ab8eff1b3b08d16a58f0b0c2183935f1c4c3450fc",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "18060b9a430e1db2b1be5bf7eae7570286994e276439895a829a22a6cfc593dd",
+  "run_id": "2026-11-11_184829Z_node-go_2660b37"
+ },
+ "run": {
+  "area": "web-fetch",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "2660b37081e1b1ba7d92c10477e882fdc40cfbf4",
+  "count_unit": "tests",
+  "date_utc": "2026-11-11T18:49:13Z",
+  "dirty": false,
+  "duration_s": 7.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_184913Z_web-fetch_2660b37",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 37,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web runner and node forwarding: every test by name (page to text, URL rules, fetch through a real egress proxy, signatur",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

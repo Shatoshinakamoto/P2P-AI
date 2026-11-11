@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0f51a9f47f45b62810bccf2d7f77153f3b133d3c8b816f2120defe9f8380704c",
+   "size": 1765
+  },
+  "command.txt": {
+   "sha256": "125124fca1226719b6d2484d8a4c7346119ef43a7b42471d0131e27c366b770f",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "a5260fa85270ce36adb017fe363a286119019993d1f0a4fa3d4965934a7cd400",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "7f76bae738b066381892979fe5ceb1a49f93637ce0ec55eed24d824c8a5e12c5",
+   "size": 1841
+  },
+  "results/summary.txt": {
+   "sha256": "44e854c13bba956479224f2cdc8717dd4d0f793061df2d50033cc99ba4acd18b",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0c66025d6a3acd31b0863ae8e3da6378aa0ebcb6446c1cffbeb4e0e735097666",
+  "run_id": "2026-11-11_184913Z_web-fetch_2660b37"
+ },
+ "run": {
+  "area": "web-fetch",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "2660b37081e1b1ba7d92c10477e882fdc40cfbf4",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T18:49:43Z",
+  "dirty": false,
+  "duration_s": 65.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_184943Z_web-fetch_2660b37",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web runner page-to-text fuzzing, 60 seconds",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

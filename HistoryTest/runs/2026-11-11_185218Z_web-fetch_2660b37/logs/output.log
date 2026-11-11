@@ -1,0 +1,249 @@
+ Image p2p-ai/web:dev Building 
+ Image p2p-ai/web-probe:dev Building 
+ Image p2p-ai/egress:dev Building 
+ Image p2p-ai/web-probe:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.82kB done
+#1 DONE 0.0s
+
+#2 [web-keygen internal] load build definition from Dockerfile.web
+#2 transferring dockerfile: 34B
+#2 transferring dockerfile: 2.90kB done
+#2 DONE 0.0s
+
+#3 [egress internal] load build definition from Dockerfile.egress
+#3 transferring dockerfile: 2.25kB done
+#3 DONE 0.0s
+
+#4 [web internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#4 DONE 0.2s
+
+#5 [web-check internal] load .dockerignore
+#5 transferring context: 174B done
+#5 DONE 0.0s
+
+#6 [web-keygen internal] load build context
+#6 DONE 0.0s
+
+#7 [web-keygen build 1/4] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#7 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#7 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.2s done
+#7 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.2s done
+#7 DONE 0.2s
+
+#6 [web-check internal] load build context
+#6 transferring context: 8.45kB done
+#6 DONE 0.0s
+
+#8 [egress build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress ./cmd/p2pegress  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress-probe ./cmd/p2pegress-probe
+#8 CACHED
+
+#9 [egress stage-2 1/1] COPY --from=build /out/p2pegress /p2pegress
+#9 CACHED
+
+#10 [web stage-2 1/2] COPY --from=build /out/p2pweb /p2pweb
+#10 CACHED
+
+#11 [web-check probe 1/2] COPY --from=build /out/p2pweb-probe /p2pweb-probe
+#11 CACHED
+
+#12 [web-check build 2/4] WORKDIR /src
+#12 CACHED
+
+#13 [web-check build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb ./cmd/p2pweb  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb-probe ./cmd/p2pweb-probe  && mkdir -p /out/probe-root/keys /out/probe-root/probe  && chmod 0755 /out/probe-root/keys && chmod 0700 /out/probe-root/probe
+#13 CACHED
+
+#14 [web-check build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#14 CACHED
+
+#15 [web stage-2 2/2] COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+#15 CACHED
+
+#16 [web-check probe 2/2] COPY --from=build --chown=10006:10006 /out/probe-root/ /
+#16 CACHED
+
+#17 [web-check] exporting to image
+#17 exporting layers done
+#17 exporting manifest sha256:8892dd1a4930cf1b764b82b96fa52bfb04aaacce33dd14872c14a203d3a86b43 done
+#17 exporting config sha256:7ea97ca47c5f911a5a629dc31a2525f2c1faa8141b586bb3458030d6b5f90460 done
+#17 exporting attestation manifest sha256:7f53c42e308eb1a76e9aa8bda63acddd32e0f4ffad03d265fcfb7f823c6898db 0.0s done
+#17 exporting manifest list sha256:58a4d589a090fac706b7afb307e0c5d8014ab2a3665fbcbc9ae900da599cae0c 0.0s done
+#17 naming to docker.io/p2p-ai/web-probe:dev done
+#17 unpacking to docker.io/p2p-ai/web-probe:dev 0.0s done
+#17 DONE 0.1s
+
+#18 [web] exporting to image
+#18 exporting layers done
+#18 exporting manifest sha256:c82226dd0328841a4d1f1fc5156fa7783682e141248665f83ab3e5b64c79fa42 done
+#18 exporting config sha256:de2338b2967439d8be15af7e580d68fce65f370b553db2536de101a3ddca24fe done
+#18 exporting attestation manifest sha256:29432467f1f6a5155bb10cc3b2d44b4a7e8972abd8bc6e5d9763df6b3f045a84 0.0s done
+#18 exporting manifest list sha256:c233183323b7535b69e9fad13ca8793b5f6fc260412eef9ff810ae4df79808e4 0.0s done
+#18 naming to docker.io/p2p-ai/web:dev done
+#18 unpacking to docker.io/p2p-ai/web:dev done
+#18 DONE 0.1s
+
+#19 [web-keygen] exporting to image
+#19 exporting layers done
+#19 exporting manifest sha256:d7460c0ecaf1f57ebf2ed178e0d124b0592dded8e7becdf234ddb49fada4cdf0 done
+#19 exporting config sha256:9496e035988e74992160412024ac98cc61456f9553bf3ec2a1ad852afa4cddc4 0.0s done
+#19 exporting attestation manifest sha256:44325e9af05010ac56ae51850b3957a05ae68cae86a553b2d00f4eee5d91d773 0.0s done
+#19 exporting manifest list sha256:89c0d9a46d5508e60fd6d40d81e177f83dfbed2b33f18a0face2c1fbee0685c2 done
+#19 naming to docker.io/p2p-ai/web-probe:dev done
+#19 unpacking to docker.io/p2p-ai/web-probe:dev done
+#19 DONE 0.1s
+
+#20 [egress] exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:f376c4308b41e402c5bf22bc3ec62e6a99384582e9291ec11b9a521adbb6a82a done
+#20 exporting config sha256:b03465832760a98d846f5c9cb52fb849b02ebbb88170e74d9f69b40a4bde5690 done
+#20 exporting attestation manifest sha256:918890c743e89f1076e191272c82e3cce0cad380404fbbd7e740a02b8545a0bb 0.0s done
+#20 exporting manifest list sha256:947486da35e0fc2efa013a01a9d9f072a87ba69c0bff17ac78339512482adfc0 0.0s done
+#20 naming to docker.io/p2p-ai/egress:dev done
+#20 unpacking to docker.io/p2p-ai/egress:dev 0.0s done
+#20 DONE 0.1s
+
+#21 [web] resolving provenance for metadata file
+#21 DONE 0.0s
+
+#22 [egress] resolving provenance for metadata file
+#22 DONE 0.0s
+
+#23 [web-check] resolving provenance for metadata file
+#23 DONE 0.1s
+
+#24 [web-keygen] resolving provenance for metadata file
+#24 DONE 0.0s
+ Image p2p-ai/web-probe:dev Built 
+ Image p2p-ai/egress:dev Built 
+ Image p2p-ai/web:dev Built 
+ Image p2p-ai/web-probe:dev Built 
+ Network p2p-egress_net-internal Creating 
+ Network p2p-egress_net-internal Creating 
+ Volume p2p-egress_web_sock Creating 
+ Volume p2p-egress_web_sock Creating 
+ Volume p2p-egress_web_keys Creating 
+ Volume p2p-egress_web_keys Creating 
+ Network p2p-egress_net-out Creating 
+ Network p2p-egress_net-out Creating 
+ Volume p2p-egress_web_probe Creating 
+ Volume p2p-egress_web_probe Creating 
+ Volume p2p-egress_web_sock Created 
+ Volume p2p-egress_web_sock Created 
+ Volume p2p-egress_web_keys Created 
+ Volume p2p-egress_web_keys Created 
+ Volume p2p-egress_web_probe Created 
+ Volume p2p-egress_web_probe Created 
+ Container p2p-egress-web-keygen-1 Creating 
+ Network p2p-egress_net-internal Created 
+ Network p2p-egress_net-internal Created 
+ Container p2p-egress-web-keygen-1 Created 
+ Network p2p-egress_net-out Created 
+ Network p2p-egress_net-out Created 
+ Container p2p-egress-egress-1 Creating 
+ Container p2p-egress-egress-1 Created 
+ Container p2p-egress-web-1 Creating 
+ Container p2p-egress-web-1 Created 
+ Container p2p-egress-web-check-1 Creating 
+ Container p2p-egress-web-check-1 Created 
+Attaching to egress-1, web-1, web-check-1
+ Container p2p-egress-web-keygen-1 Starting 
+ Container p2p-egress-egress-1 Starting 
+ Container p2p-egress-web-keygen-1 Started 
+egress-1  | 2026/11/11 18:52:20 p2pegress 0.1.0: listening on :3128, mode open, every public host, 0 blocked hosts
+ Container p2p-egress-egress-1 Started 
+ Container p2p-egress-web-keygen-1 Waiting 
+ Container p2p-egress-egress-1 Waiting 
+ Container p2p-egress-web-keygen-1 Exited 
+ Container p2p-egress-egress-1 Healthy 
+ Container p2p-egress-web-1 Starting 
+ Container p2p-egress-web-1 Started 
+ Container p2p-egress-web-1 Waiting 
+web-1     | 2026/11/11 18:52:24 p2pweb 0.1.0: serving on /run/p2p-web/web.sock, proxy egress:3128, network internal
+ Container p2p-egress-web-1 Healthy 
+ Container p2p-egress-web-check-1 Starting 
+ Container p2p-egress-web-check-1 Started 
+web-check-1  | ok   runner reports that it has no route of its own             network=internal version=0.1.0
+egress-1     | 2026/11/11 18:52:27 egress kind=connect host=docs.python.org outcome=ok bytes_up=624 bytes_down=7871 ms=71
+web-1        | 2026/11/11 18:52:27 web: fetch wf_27d7e35c373092ca host=docs.python.org outcome=ok status=200 bytes=19632 ms=73
+web-check-1  | ok   an allowed page arrives as text with a title               status 200, 3485 bytes of text, title 27 bytes, 40 links
+web-check-1  | ok   its links are absolute http(s) addresses                   40 links
+egress-1     | 2026/11/11 18:52:27 egress kind=http host=docs.python.org outcome=status:301 bytes_up=0 bytes_down=0 ms=46
+egress-1     | 2026/11/11 18:52:27 egress kind=connect host=docs.python.org outcome=ok bytes_up=624 bytes_down=7871 ms=73
+web-1        | 2026/11/11 18:52:27 web: fetch wf_69c7f51403226fef host=docs.python.org outcome=ok status=200 bytes=19632 ms=122
+web-check-1  | ok   a redirect on the same site is followed (http to https)    status 200, final address starts https://
+egress-1     | 2026/11/11 18:52:27 egress kind=connect host=192.168.1.1.nip.io outcome=refused:private_address bytes_up=0 bytes_down=0 ms=3
+web-1        | 2026/11/11 18:52:27 web: fetch wf_d348f5f56b5a0f37 host=192.168.1.1.nip.io outcome=refused reason=private_address ms=5
+web-check-1  | ok   a public name with a private address is refused            status 403, refused/private_address
+web-1        | 2026/11/11 18:52:27 web: fetch wf_4adcc849f3555817 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: cloud metadata address           status 400, invalid_url/ip_literal
+web-1        | 2026/11/11 18:52:27 web: fetch wf_eedc6769d21f83b3 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: router address                   status 400, invalid_url/ip_literal
+web-1        | 2026/11/11 18:52:27 web: fetch wf_1eaa82f1c5e00daf host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: loopback address                 status 400, invalid_url/ip_literal
+web-check-1  | ok   refused before the proxy: IPv6 loopback                    status 400, invalid_url/ip_literal
+web-1        | 2026/11/11 18:52:27 web: fetch wf_c4bb8476746c9cd3 host=- outcome=invalid_url reason=ip_literal ms=0
+web-1        | 2026/11/11 18:52:27 web: fetch wf_f03e5b29080824f7 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: IPv4 written as one number       status 400, invalid_url/ip_literal
+web-1        | 2026/11/11 18:52:27 web: fetch wf_987dca357f9dc71a host=- outcome=invalid_url reason=local_name ms=0
+web-check-1  | ok   refused before the proxy: localhost                        status 400, invalid_url/local_name
+web-1        | 2026/11/11 18:52:27 web: fetch wf_607f0a3593a54bc2 host=- outcome=invalid_url reason=local_name ms=0
+web-check-1  | ok   refused before the proxy: a single-label name              status 400, invalid_url/local_name
+web-1        | 2026/11/11 18:52:27 web: fetch wf_8de73a4899830682 host=- outcome=invalid_url reason=local_name ms=0
+web-check-1  | ok   refused before the proxy: a .local name                    status 400, invalid_url/local_name
+web-1        | 2026/11/11 18:52:27 web: fetch wf_14d54ff1829df16f host=- outcome=invalid_url reason=port ms=0
+web-check-1  | ok   refused before the proxy: another port                     status 400, invalid_url/port
+web-1        | 2026/11/11 18:52:27 web: fetch wf_f9d1390eb5776590 host=- outcome=invalid_url reason=port ms=0
+web-check-1  | ok   refused before the proxy: the proxy's own port             status 400, invalid_url/port
+web-1        | 2026/11/11 18:52:27 web: fetch wf_0806e73e706ddea0 host=- outcome=invalid_url reason=scheme ms=0
+web-check-1  | ok   refused before the proxy: ftp                              status 400, invalid_url/scheme
+web-1        | 2026/11/11 18:52:27 web: fetch wf_c706062f9b8ad1bd host=- outcome=invalid_url reason=scheme ms=0
+web-check-1  | ok   refused before the proxy: a file address                   status 400, invalid_url/scheme
+web-1        | 2026/11/11 18:52:27 web: fetch wf_6f396bae9678f7c6 host=- outcome=invalid_url reason=credentials ms=0
+web-check-1  | ok   refused before the proxy: credentials in the URL           status 400, invalid_url/credentials
+web-1        | 2026/11/11 18:52:27 web: fetch wf_a97bcfdf1efaef7a host=- outcome=invalid_url reason=length ms=0
+web-check-1  | ok   refused before the proxy: a URL of 3000 bytes              status 400, invalid_url/length
+web-1        | 2026/11/11 18:52:27 web: fetch wf_4804cf6e62641b5b host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   the same signed command is accepted once only              status 403, replay
+web-check-1  | ok   a command signed with another key is refused               status 403, unauthenticated
+web-check-1  | ok   a command of another gateway id is refused                 status 403, permission_denied
+web-check-1  | ok   a command changed after signing is refused                 status 403, unauthenticated
+web-check-1  | ok   a signed command of another type is refused                status 400, invalid_argument
+web-check-1  | ok   a request without a signed command is refused              status 400, invalid_argument
+web-check-1  | ok   the probe itself has no network (results came through the socket) direct dial failed: true
+web-check-1  | 26 checks, 0 failed
+[Kweb-check-1 exited with code 0
+ Compose Stopping Aborting on container exit...
+ Container p2p-egress-web-check-1 Stopping 
+ Container p2p-egress-web-check-1 Stopped 
+ Container p2p-egress-web-1 Stopping 
+ Container p2p-egress-web-1 Stopped 
+ Container p2p-egress-egress-1 Stopping 
+[Kweb-1 exited with code 0
+ Container p2p-egress-egress-1 Stopped 
+[Kegress-1 exited with code 0
+ Container p2p-egress-web-check-1 Stopping 
+ Container p2p-egress-web-check-1 Stopped 
+ Container p2p-egress-web-check-1 Removing 
+ Container p2p-egress-web-check-1 Removed 
+ Container p2p-egress-web-1 Stopping 
+ Container p2p-egress-web-1 Stopped 
+ Container p2p-egress-web-1 Removing 
+ Container p2p-egress-web-1 Removed 
+ Container p2p-egress-egress-1 Stopping 
+ Container p2p-egress-web-keygen-1 Stopping 
+ Container p2p-egress-egress-1 Stopped 
+ Container p2p-egress-egress-1 Removing 
+ Container p2p-egress-web-keygen-1 Stopped 
+ Container p2p-egress-web-keygen-1 Removing 
+ Container p2p-egress-web-keygen-1 Removed 
+ Container p2p-egress-egress-1 Removed 
+ Volume p2p-egress_web_sock Removing 
+ Volume p2p-egress_web_keys Removing 
+ Volume p2p-egress_web_probe Removing 
+ Network p2p-egress_net-internal Removing 
+ Network p2p-egress_net-out Removing 
+ Volume p2p-egress_web_sock Removed 
+ Volume p2p-egress_web_keys Removed 
+ Volume p2p-egress_web_probe Removed 
+ Network p2p-egress_net-internal Removed 
+ Network p2p-egress_net-out Removed 

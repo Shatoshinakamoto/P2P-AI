@@ -1,0 +1,11 @@
+id: 2026-11-11_185356Z_web-fetch_2660b37
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 16
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 3.3
+commit: 2660b37081e1b1ba7d92c10477e882fdc40cfbf4
+machine: cloud

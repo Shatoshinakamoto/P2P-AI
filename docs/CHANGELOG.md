@@ -15,7 +15,9 @@ Requested by Pheonix on 2026-11-11 (volunteer nodes that can read the public int
 - Browser, search and Context7 lookups (design step 6). Only the Go node forwards `web_fetch`.
 
 ### Test evidence
-WEB_FETCH_RUNS_CL
+- Cloud, commit `2660b37`: [2026-11-11_184829Z_node-go_2660b37](../HistoryTest/runs/2026-11-11_184829Z_node-go_2660b37/RUN.md) (node module, vet for three operating systems and all tests with the race detector: pass), [2026-11-11_184913Z_web-fetch_2660b37](../HistoryTest/runs/2026-11-11_184913Z_web-fetch_2660b37/RUN.md) (web runner and node forwarding, 26 tests: pass), [2026-11-11_184943Z_web-fetch_2660b37](../HistoryTest/runs/2026-11-11_184943Z_web-fetch_2660b37/RUN.md) (fuzzing, 121,195 inputs: pass), [2026-11-11_185156Z_web-fetch_2660b37](../HistoryTest/runs/2026-11-11_185156Z_web-fetch_2660b37/RUN.md) and [2026-11-11_185218Z_web-fetch_2660b37](../HistoryTest/runs/2026-11-11_185218Z_web-fetch_2660b37/RUN.md) (real Docker, proxy modes `docs` and `open`: 26 of 26 checks each; the cloud's TLS-intercepting authority was trusted by a test-only override), [2026-11-11_185250Z_web-fetch_2660b37](../HistoryTest/runs/2026-11-11_185250Z_web-fetch_2660b37/RUN.md) (without the override the runner refuses the intercepted certificate: pass), [2026-11-11_185356Z_web-fetch_2660b37](../HistoryTest/runs/2026-11-11_185356Z_web-fetch_2660b37/RUN.md) (fail-closed start, 16 of 16), [2026-11-11_185359Z_node-entrypoint_2660b37](../HistoryTest/runs/2026-11-11_185359Z_node-entrypoint_2660b37/RUN.md) (entrypoint, 12 of 12).
+- Vulnerability scan: [2026-11-11_185529Z_node-go_2660b37](../HistoryTest/runs/2026-11-11_185529Z_node-go_2660b37/RUN.md) (**fail**: GO-2026-6859 in the Go 1.27.3 standard library, not new with this change), [2026-11-11_185533Z_node-go_2660b37](../HistoryTest/runs/2026-11-11_185533Z_node-go_2660b37/RUN.md) (Go 1.27.4: nothing found). The pinned Go image is updated in a separate change.
+- Not run yet: Docker Desktop for Windows (requested from the PC queue).
 
 ## 2026-11-11 - TypeScript node forwards sandbox jobs (run_job, cancel_run)
 
