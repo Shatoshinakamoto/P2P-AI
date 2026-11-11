@@ -273,6 +273,8 @@ export class DecentralizedGateway extends Gateway {
       // What an operator copies into a node's node.json to attach it. Public values only: the enrollment token is never sent.
       attach: this.nodeAttach ? { enabled: true, gateway_id: this.nodeAttach.gatewayId, gateway_public_key_hex: this.nodeAttach.key.publicKey.toString("hex"), port: this.nodePort,
         tls: !!this.dcfg.nodeAttach?.tlsCert } : { enabled: false },
-      advice: { enabled: !!this.advisor, model: this.advisor?.model ?? "" } };
+      advice: { enabled: !!this.advisor, model: this.advisor?.model ?? "" },
+      // Federation membership as the admin page shows it (state, hub id, last error, counts). No session token, no key.
+      federation: this.federation ? { enabled: true, ...this.federation.status() } : { enabled: false } };
   }
 }

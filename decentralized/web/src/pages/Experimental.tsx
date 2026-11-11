@@ -19,7 +19,10 @@ export function Experimental({ api }: { api: Api }) {
 
   const refresh = useCallback(async () => {
     try {
-      const [o, p, s, m] = await Promise.all([api.expOverview(), api.projects(), api.missionStats().catch(() => null), api.missions().catch(() => [] as Mission[])]);
+      const [o, p] = await Promise.all([api.expOverview(), api.projects()]);
+      // The mission routes answer 503 while the feature is off on this gateway, so they are only called when it is on.
+      const on = o.auto_improve.available || o.autopilot.available;
+      const [s, m] = on ? await Promise.all([api.missionStats().catch(() => null), api.missions().catch(() => [] as Mission[])]) : [null, [] as Mission[]];
       setOv(o); setProjects(p); setStats(s); setMissions(m);
     } catch (e) { setErr(msg(e)); }
   }, [api]);

@@ -176,7 +176,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 
 | [files/context-pool-files.md](files/context-pool-files.md) | `GATEWAY_WORKSPACE_DIR/context-pool/`: what the context pool writes, every field, load checks, who may change it |
 | [files/mcp-toolkits.md](files/mcp-toolkits.md) | `deploy/toolkits/*.json`: the MCP toolkit registry, every key, access classes, how to add or change a toolkit |
-| [files/autopilot-evals.md](files/autopilot-evals.md) | `deploy/autopilot_evals.py`: the Autopilot eval suite (5 small projects with failing tests), how a run is scored, how to add a task |
+| [files/autopilot-evals.md](files/autopilot-evals.md) | `deploy/autopilot_evals.py`: the Autopilot eval suite (10 small projects with failing tests), how a run is scored, how to add a task |
 | [files/autopilot-approve-guard.md](files/autopilot-approve-guard.md) | The Auto-approve guard: protected paths and credential patterns Autopilot never approves on its own, why each is listed, how to change the list |
 | [files/model-catalog.md](files/model-catalog.md) | `GATEWAY_MODEL_CATALOG_FILE`: model allow-list format, every key, how to change it safely |
 | [files/gitleaks-config.md](files/gitleaks-config.md) | `.gitleaks.toml` allowlist: every entry, why, and how to change it |

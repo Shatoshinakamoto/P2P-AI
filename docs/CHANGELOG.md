@@ -4,6 +4,13 @@
 - `deploy/autopilot_evals.py`: tasks `inventory`, `lru_cache`, `csv_line`, `intervals`, `config_merge`, each with a reference `solution` that is never uploaded. Reason: the first real baseline (PC, `qwen2.5-coder:7b`, main c27a02c) solved all of the first five tasks in 1 to 4 cycles, so they no longer separate engine versions for 7B models. The first five tasks are unchanged, so earlier scores stay comparable.
 - `scripts/check_autopilot_evals.py` ([docs](commands/check-autopilot-evals.md)): checks that a task's tests fail as shipped and pass with its solution. Result on this change: 5 checked, 0 not sound.
 
+## 2026-11-11 - Admin page: federation status; Experimental tab stops calling routes that are off
+
+### Added
+- `GET /v1/admin/overview` reports `federation` (state, hub id, last error, counts; no session token or key). Web Admin shows a **Federation** card with the state, the non-zero counts and the last problem as escaped text that wraps on a phone.
+
+### Fixed
+- Web Experimental tab called `/v1/missions` and `/v1/missions/stats` every 5 seconds even when Auto Improve is off, which logged two 503 errors per refresh in the browser console. It now reads `/v1/experimental` first and skips the mission routes when the feature is off. Playwright at 390 px: no overflow, no console errors.
 ## 2026-11-11 - Autopilot smoke: the test image is built with the run
 
 ### Fixed
