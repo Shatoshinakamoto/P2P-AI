@@ -62,6 +62,72 @@ class PlanTests(unittest.TestCase):
         for bad in ("a;rm -rf /", "$(id)", "x y", "-v", "a" * 70):
             self.assertIsNone(om.TAG_RE.match(bad), bad)
 
+    def test_windows_registry_detection(self):
+        """A fake winreg: the class key holds an AMD card with only the 32-bit size, the video key holds its
+        64-bit size, plus a second AMD card, a basic display adapter and an unreadable subkey."""
+
+        class Key:
+            def __init__(self, node):
+                self.node = node
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+
+        class FakeReg:
+            HKEY_LOCAL_MACHINE = "HKLM"
+            tree = {
+                om.WIN_CLASS_KEY: {
+                    "0000": {"DriverDesc": "AMD Radeon RX 7900 XT", "HardwareInformation.MemorySize": (0xFFF00000).to_bytes(4, "little")},
+                    "0001": {"DriverDesc": "Microsoft Basic Display Adapter"},
+                    "0002": PermissionError,
+                    "Properties": {},
+                },
+                om.WIN_VIDEO_KEY: {
+                    "{A}": {"0000": {"HardwareInformation.AdapterString": "AMD Radeon RX 7900 XT".encode("utf-16-le"),
+                                     "HardwareInformation.qwMemorySize": 20 * 2**30},
+                            "0001": {"DriverDesc": "AMD Radeon RX 7900 XT", "HardwareInformation.qwMemorySize": 20 * 2**30},
+                            "Video": {}},
+                    "{B}": {"0000": {"DriverDesc": "Radeon RX 580 Series", "HardwareInformation.qwMemorySize": (8 * 2**30).to_bytes(8, "little")}},
+                },
+            }
+
+            def OpenKey(self, parent, name):
+                node = self.tree[name] if parent == "HKLM" else parent.node[name]
+                if node is PermissionError:
+                    raise PermissionError("denied")
+                return Key(node)
+
+            def EnumKey(self, key, i):
+                names = sorted(key.node)
+                if i >= len(names):
+                    raise OSError("no more")
+                return names[i]
+
+            def QueryValueEx(self, key, value):
+                if value not in key.node or isinstance(key.node[value], dict):
+                    raise FileNotFoundError(value)
+                return key.node[value], 0
+
+        del om.DETECT_LOG[:]
+        gpus = om.windows_gpus(FakeReg())
+        self.assertEqual([(g["vendor"], g["name"], round(g["vram_gb"])) for g in gpus],
+                         [("amd", "AMD Radeon RX 7900 XT", 20), ("amd", "Radeon RX 580 Series", 8)])
+        log = " | ".join(om.DETECT_LOG)
+        self.assertIn("2 usable adapter(s)", log)
+        self.assertIn("PermissionError", log)
+        # No registry at all (odd Python build): an empty list and a reason, never an exception.
+
+        class NoReg(FakeReg):
+            tree = {}
+
+            def OpenKey(self, parent, name):
+                raise FileNotFoundError(name)
+
+        self.assertEqual(om.windows_gpus(NoReg()), [])
+
     def test_cli_dry_run(self):
         out = subprocess.run([sys.executable, os.path.join(HERE, "ollama_models.py"), "--json", "--ram-gb", "32", "--vram-gb", "8", "--disk-gb", "200"],
                              capture_output=True, text=True, check=True).stdout

@@ -1,10 +1,10 @@
 {
   "registry_version": 1,
   "name": "git",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "sandbox",
   "status": "available",
-  "description": "Read-only git views of the project copy, run in the sandbox runner: status, diff and log. No credentials, no push.",
+  "description": "Read-only git views of the project copy, run in the sandbox runner: status, diff, log, and since 0.2.0 show (one commit), blame (who changed a line) and grep (fixed-text search in tracked files). No credentials, no push.",
   "tools": [
     {
       "name": "git_status",
@@ -16,6 +16,18 @@
     },
     {
       "name": "git_log",
+      "access": "read"
+    },
+    {
+      "name": "git_show",
+      "access": "read"
+    },
+    {
+      "name": "git_blame",
+      "access": "read"
+    },
+    {
+      "name": "git_grep",
       "access": "read"
     }
   ],

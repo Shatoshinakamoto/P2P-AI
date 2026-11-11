@@ -93,11 +93,11 @@ hex is case-insensitive, so `A1B2…` and `a1b2…` are the same nonce and the s
 file operation for a command):
 `load_model{model:{name,digest}}`, `unload_model{digest}`,
 `run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens},
-messages?, tools?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`,
+messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`,
 `run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}],
 inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`.
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
-and `tool_calls` come back in events. `origin` ∈ public|owner|trusted|admin (default `public`).
+and `tool_calls` come back in events. `format` (optional, since 2026-11-11) is a JSON Schema object for the answer, forwarded to Ollama `/api/chat` as `format` (structured outputs); a node MUST drop it, not fail, when it is not an object, is larger than 16 KiB as JSON or nested deeper than 8 levels (CWE-400: Ollama compiles it into a grammar), and a node that does not implement it ignores it. Implemented in the Go and Python nodes; the Rust, TypeScript and C++ nodes ignore it. `origin` ∈ public|owner|trusted|admin (default `public`).
 
 `run_job` (Go node only so far; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
 `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node applies `mode` and the same

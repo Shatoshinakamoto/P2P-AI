@@ -140,13 +140,13 @@ func workModel(m *mission, level int) string {
 
 // promptBudget limits what a mission puts in front of the model, by model size, so a small model context does not fill up
 // as the project grows: bytes of failing output, earlier attempts kept, bytes of one run prompt, project files listed.
-type promptBudget struct{ failBytes, attempts, userBytes, files int }
+type promptBudget struct{ failBytes, attempts, userBytes, files, mapBytes int }
 
 func (g *Gateway) promptBudgetFor(model string) promptBudget {
 	if sz := g.modelSizeB(model); sz > 0 && sz < 8 {
-		return promptBudget{failBytes: 1500, attempts: 3, userBytes: 8 << 10, files: 30}
+		return promptBudget{failBytes: 1500, attempts: 3, userBytes: 8 << 10, files: 30, mapBytes: 1200}
 	}
-	return promptBudget{failBytes: 3000, attempts: maxAttempts, userBytes: 24 << 10, files: 60}
+	return promptBudget{failBytes: 3000, attempts: maxAttempts, userBytes: 24 << 10, files: 60, mapBytes: 3000}
 }
 
 // strategyHints change the direction of the plan each time the same failures come back (m.Strategy cycles through them):
@@ -257,8 +257,12 @@ type dossier struct {
 	ToolCalls      int           `json:"tool_calls"`
 	Escalations    int           `json:"escalations,omitempty"`
 	EventsHead     string        `json:"events_head_sha256,omitempty"` // head of the mission's event hash chain at completion
-	Tasks          []missionTask `json:"tasks"`
-	Note           string        `json:"note"`
+	// VerifiedOn is the one environment the checks ran on (node-reported); NotVerifiedOn lists other environments the
+	// network offered that this mission did not test on. A pass says nothing about those.
+	VerifiedOn    string        `json:"verified_on,omitempty"`
+	NotVerifiedOn []string      `json:"not_verified_on,omitempty"`
+	Tasks         []missionTask `json:"tasks"`
+	Note          string        `json:"note"`
 }
 
 var checkIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
@@ -646,8 +650,13 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		s.mu.Unlock()
 		return
 	}
+	// Where the checks run, and what else the network has (missions_environment.go). Read outside the store lock.
+	envHere, envOthers := g.missionEnvironment(m.ProjectID, need)
 	// A run that changed no file (a small model that only talks) is noted, and the next run is told to write.
 	s.mu.Lock()
+	if envHere != "" {
+		m.Environment, m.OtherEnvs = envHere, envOthers
+	}
 	m.noEditRun = false
 	if m.ranRun {
 		m.ranRun = false
@@ -864,7 +873,7 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	s.mu.Unlock()
 	var plan []missionTask
 	var tokens int
-	var perr string
+	var perr, planFell string
 	if needPlan {
 		var b strings.Builder
 		b.WriteString("GOAL: " + goal + "\n\nDATA\nProject files (" + itoa(len(files)) + "):\n")
@@ -877,6 +886,16 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 			}
 			b.WriteString("- " + p + "\n")
 		}
+		if g.Cfg.AutopilotRepoMap {
+			// What the named files define, so the plan can point at a function instead of a file (missions_repo_map.go).
+			src := hot
+			if len(src) == 0 {
+				src = files
+			}
+			if rm := g.repoMap(pr, src, bud.mapBytes); rm != "" {
+				b.WriteString("\nWhat these files define (kind, name, line; from the project's saved version):\n" + rm)
+			}
+		}
 		if len(ideas) > 0 {
 			b.WriteString("\nIdeas the owner accepted (use only where they help the goal):\n- " + strings.Join(ideas, "\n- ") + "\n")
 		}
@@ -884,8 +903,8 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 			b.WriteString("\n" + hint + "\n")
 		}
 		b.WriteString("\nFailed acceptance checks:\n" + failText + attempts)
-		text, tk, e := s.ask(ctx, key, need, model, []Map{{"role": "system", "content": planSystem}, {"role": "user", "content": b.String()}})
-		tokens = tk
+		text, tk, fell, e := s.askPlan(ctx, key, need, model, []Map{{"role": "system", "content": planSystem}, {"role": "user", "content": b.String()}})
+		tokens, planFell = tk, fell
 		if e != nil {
 			perr = e.code
 		} else {
@@ -898,6 +917,10 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		return
 	}
 	m.NextAt = time.Now().Unix() + autopilotGapS
+	if planFell != "" {
+		// The constrained call failed and the plan was asked for again without the schema (missions_plan_format.go).
+		s.eventLocked(m, "plan_format_fallback", planFell)
+	}
 	if perr != "" {
 		m.Failures++
 		s.eventLocked(m, "cycle_failed", perr)
@@ -1091,7 +1114,8 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 		f *= 2 // Auto-approve: no person waits per call, so a run may make more tool calls and steps (caps below still hold)
 	}
 	model := workModel(m, level)
-	user := "GOAL: " + m.Goal + "\n\nYOUR TASK: " + title + "\n" + detail + "\n\nDATA (failed acceptance checks, copied output):\n" + failText
+	user := "GOAL: " + m.Goal + "\n\nYOUR TASK: " + title + "\n" + detail + "\n\nDATA (failed acceptance checks, copied output):\n" +
+		environmentNote(m.Environment, m.OtherEnvs) + failText
 	user, _ = capUTF8(user, g.promptBudgetFor(model).userBytes) // keeps the prompt inside the model context budget
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, Model: model, Tools: names, State: agentQueued,
 		MaxSteps: min(autopilotRunStep*f, agentMaxSteps), MaxToolCalls: autopilotRunCalls * f,
@@ -1123,8 +1147,9 @@ func (s *missionStore) finishLocked(m *mission, pr *Project, results []checkResu
 	}
 	m.Dossier = &dossier{CompletedAt: time.Now().Unix(), ProjectID: m.ProjectID, ProjectVersion: pr.Version, SourceManifest: manifest,
 		Checks: results, Cycles: m.Cycle, Tokens: m.Tokens, Runs: append([]string{}, m.Runs...), ToolCalls: m.ToolCalls, Escalations: m.Escalations,
+		VerifiedOn: m.Environment, NotVerifiedOn: append([]string(nil), m.OtherEnvs...),
 		Tasks: append([]missionTask(nil), m.Tasks...),
-		Note:  "Every check passed on the source named by source_manifest_sha256, run in the sandbox by the gateway. Output is self-reported by the runner. Export the project to keep the source with this record."}
+		Note:  "Every check passed on the source named by source_manifest_sha256, run in the sandbox by the gateway. Output is self-reported by the runner. The checks ran on one environment (verified_on); a pass says nothing about other operating systems. Export the project to keep the source with this record."}
 	s.endLocked(m, missionCompleted, "checks_passed")
 	m.Dossier.EventsHead = m.EventHead // the dossier names the event log it belongs to (chain head, incl. the final event)
 }

@@ -115,7 +115,7 @@ func init() {
 	// The versions the registry manifests (deploy/toolkits/exec-sandbox.json, git.json) must carry; TestToolkitRegistryMatchesTable
 	// compares them, so the tool table and the registry cannot drift apart (ADR-019).
 	toolkitVersions["exec-sandbox"] = "0.1.0"
-	toolkitVersions["git"] = "0.1.0"
+	// toolkitVersions["git"] is set by git_read_tools.go, which adds git_show, git_blame and git_grep (0.2.0).
 	cwdOnly := map[string]bool{"cwd": true}
 	// Desc and Params describe each tool to a model in agent runs (workspaceTool, slice E1). They
 	// match the checks of the build functions below, which stay the authority: a schema is only a
@@ -149,11 +149,13 @@ func init() {
 				"description": "Test runner to use."}}, "framework")},
 			args: map[string]bool{"framework": true, "cwd": true}, build: buildRunTests},
 		{tool: workspaceTool{Name: "git_status", Toolkit: "git", PathArgs: []string{"cwd"}, RootOK: cwdOnly,
-			Desc:   "Show git status of the workspace (read only; hooks, pagers and external tools are off).",
+			Desc: "Show git status of the workspace: the branch and which files are changed, staged or untracked and not committed yet " +
+				"(read only; hooks, pagers and external tools are off).",
 			Params: schema(Map{})},
 			args: map[string]bool{"cwd": true}, build: buildGitStatus},
 		{tool: workspaceTool{Name: "git_diff", Toolkit: "git", PathArgs: []string{"cwd", "path"}, RootOK: cwdOnly,
-			Desc: "Show the git diff of the workspace (read only), optionally for one path, staged changes or a summary.",
+			Desc: "Show the git diff of the workspace: the changed lines that are not committed yet (read only), " +
+				"optionally for one path, staged changes or a summary.",
 			Params: schema(Map{
 				"path":   Map{"type": "string", "maxLength": 4096, "description": "Only this file or folder, relative to the workspace root and inside cwd."},
 				"staged": Map{"type": "boolean", "description": "Diff of staged changes (default false)."},
@@ -517,6 +519,13 @@ func sandboxToolView(res Map, jobID, peerName string, cp *projectSync, c *toolCa
 		stderr, _ := s["stderr"].(string)
 		if tests := parseTestOutput(fw, stdout, stderr); tests != nil {
 			structured["tests"] = tests
+		}
+	}
+	// diagnostics: the findings read from the fixed checker script's output (quality_tools.go).
+	if c.tool.Name == "diagnostics" {
+		stdout, _ := s["stdout"].(string)
+		if d := parseDiagnostics(stdout); d != nil {
+			structured["diagnostics"] = d
 		}
 	}
 	isErr := ev["status"] != "succeeded"

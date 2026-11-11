@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-11 - run_inference: optional `format`
+
+### Added
+- Go and Python nodes forward the optional `format` of `run_inference` (a JSON Schema object for the answer) to Ollama `/api/chat`. It is dropped, not an error, when it is not an object, larger than 16 KiB or nested deeper than 8 levels (CWE-400). NODE-SPEC section 4. The Rust, TypeScript and C++ nodes ignore the field.
+
 ## 2026-11-08 - Windows PC run of PR #44; Rust tests made host-independent
 
 ### Fixed

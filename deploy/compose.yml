@@ -84,6 +84,8 @@ services:
       # SECURITY: it changes only what is offered; the run's tool policy and approvals stay as they are (NIST AC-3).
       GATEWAY_AGENT_TOOL_SHORTLIST: ${GATEWAY_AGENT_TOOL_SHORTLIST:-8}
       GATEWAY_AUTO_IMPROVE: ${GATEWAY_AUTO_IMPROVE:-false}
+      # Proposals are asked for with a fixed JSON shape (constrained output on nodes that support it); false = plain call.
+      GATEWAY_AUTO_IMPROVE_FORMAT: ${GATEWAY_AUTO_IMPROVE_FORMAT:-true}
       GATEWAY_AUTOPILOT: ${GATEWAY_AUTOPILOT:-false}
       # SECURITY-WARNING: EXPERIMENTAL Auto-approve, off by default. The Autopilot e2e (no web UI) turns it on so
       # agent-run writes are approved without a person. Never on for real projects you have not chosen it for.
@@ -94,6 +96,10 @@ services:
       GATEWAY_AUTOPILOT_ASSIST_MODELS: ${GATEWAY_AUTOPILOT_ASSIST_MODELS:-}
       # Most assist-model calls per mission (default 40, 1-1000): bounds cloud cost and data sent (NIST SC-5).
       GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS: ${GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS:-40}
+      # Plans are asked for with a fixed JSON shape (constrained output on nodes that support it); false = plain call.
+      GATEWAY_AUTOPILOT_PLAN_FORMAT: ${GATEWAY_AUTOPILOT_PLAN_FORMAT:-true}
+      # The plan prompt lists what the files named in the failing output define (names and lines only); false = file names only.
+      GATEWAY_AUTOPILOT_REPO_MAP: ${GATEWAY_AUTOPILOT_REPO_MAP:-true}
       # Context pool (imports, task markers), the task board and the experimental orchestration tools.
       GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
       GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}

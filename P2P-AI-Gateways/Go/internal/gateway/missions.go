@@ -176,6 +176,8 @@ type mission struct {
 	annotate      bool          // the last attempt still waits for its measured outcome (memory only)
 	noEditRun     bool          // the run just followed wrote nothing (memory only)
 	AutoApprove   bool          `json:"auto_approve,omitempty"` // EXPERIMENTAL: approve every write/exec call of its runs without a person
+	Environment   string        `json:"environment,omitempty"`  // where the checks run (node-reported, cleaned; missions_environment.go)
+	OtherEnvs     []string      `json:"other_envs,omitempty"`   // other environments on the network, not tested by this mission
 	EventHead     string        `json:"event_head,omitempty"`   // hash of the newest event (see eventHash)
 	EventBase     string        `json:"event_base,omitempty"`   // hash of the last event dropped from the kept list
 	AutoHeld      int           `json:"auto_held,omitempty"`    // calls the Auto-approve guard left to a person
@@ -238,6 +240,9 @@ type missionStore struct {
 	f    missionFile
 	byID map[string]*mission
 	ask  missionAsk
+	// askFormat is ask with a JSON Schema the answer must follow (Autopilot plans, missions_plan_format.go); nil in
+	// tests that only script ask.
+	askFormat func(ctx context.Context, key *APIKey, need Trust, model string, msgs []Map, format Map) (string, int, *apiErr)
 	// Seams of Autopilot that tests replace (missions_autopilot.go).
 	follow func(k *APIKey, id string) (*agentRun, error)
 	// autoApprove approves the pending write or exec call of an agent run (EXPERIMENTAL Auto-approve), unless the guard
@@ -263,6 +268,7 @@ func (g *Gateway) initMissions() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &missionStore{g: g, path: filepath.Join(dir, "missions.json"), byID: map[string]*mission{}, ctx: ctx, cancel: cancel}
 	s.ask = g.askMissionModel
+	s.askFormat = g.askMissionModelFormat
 	s.autoApprove = func(runID string) (string, string, string, bool) {
 		p := g.agents.pendingApproval(runID)
 		if p == nil {
@@ -301,7 +307,14 @@ func (g *Gateway) initMissions() error {
 // askMissionModel is the production model call: one non-streaming completion on a node at
 // or above need, charged to the key (agentComplete path, so quotas and slots apply).
 func (g *Gateway) askMissionModel(ctx context.Context, key *APIKey, need Trust, model string, msgs []Map) (string, int, *apiErr) {
-	res, _, p, c, e := g.completeOnce(ctx, key, need, model, msgs, nil, Map{"num_predict": float64(1500), "temperature": 0.7}, true)
+	return g.askMissionModelFormat(ctx, key, need, model, msgs, nil)
+}
+
+// askMissionModelFormat is askMissionModel with an optional JSON Schema for the answer (nil = none). SECURITY: the
+// schema is a constant of this gateway (planFormat), never client input; the answer is still parsed and bounded by
+// the caller (CWE-20).
+func (g *Gateway) askMissionModelFormat(ctx context.Context, key *APIKey, need Trust, model string, msgs []Map, format Map) (string, int, *apiErr) {
+	res, _, p, c, e := g.completeOnceFormat(ctx, key, need, model, msgs, nil, Map{"num_predict": float64(1500), "temperature": 0.7}, format, true)
 	if e != nil {
 		return "", 0, e
 	}
@@ -557,7 +570,7 @@ func (s *missionStore) runCycle(m *mission) {
 		s.mu.Unlock()
 		return
 	}
-	text, tokens, e := s.ask(ctx, key, need, m.Model, msgs)
+	text, tokens, fell, e := s.askShaped(ctx, key, need, m.Model, msgs, improveFormat, g.Cfg.AutoImproveFormat)
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -567,6 +580,10 @@ func (s *missionStore) runCycle(m *mission) {
 	}
 	s.addTokensLocked(m, tokens)
 	m.NextAt = time.Now().Unix() + int64(m.IntervalS)
+	if fell != "" {
+		// The constrained call failed and the proposals were asked for again without the schema.
+		s.eventLocked(m, "proposal_format_fallback", fell)
+	}
 	if e != nil {
 		m.Failures++
 		s.eventLocked(m, "cycle_failed", e.code)
@@ -586,9 +603,14 @@ func (s *missionStore) runCycle(m *mission) {
 	}
 	m.Failures = 0
 	m.Cycle++
-	added := s.addProposalsLocked(m, props)
+	added, dups := s.addProposalsLocked(m, props)
 	m.Proposed += added
-	s.eventLocked(m, "cycle_done", "cycle "+itoa(m.Cycle)+": "+itoa(added)+" new proposal(s)")
+	note := "cycle " + itoa(m.Cycle) + ": " + itoa(added) + " new proposal(s)"
+	if dups > 0 {
+		// Ideas the project already has (any state, including dismissed) are counted, never stored again.
+		note += ", " + itoa(dups) + " already known"
+	}
+	s.eventLocked(m, "cycle_done", note)
 }
 
 func itoa(n int) string {
@@ -709,13 +731,15 @@ func (g *Gateway) improvePrompt(m *mission) ([]Map, string) {
 		b.WriteString("- " + cleanText(p, 120) + "\n")
 	}
 	g.missions.mu.Lock()
-	var titles []string
-	for _, p := range g.missions.f.Props[m.ProjectID] {
-		if len(titles) < 40 {
-			titles = append(titles, p.Title)
+	rejected, titles := knownIdeas(g.missions.f.Props[m.ProjectID])
+	g.missions.mu.Unlock()
+	if len(rejected) > 0 {
+		// "Do not propose again": what the owner dismissed is named first and separately (missions_improve_quality.go).
+		b.WriteString("\nIdeas the owner rejected (never propose these or variations of them):\n")
+		for _, t := range rejected {
+			b.WriteString("- " + t + "\n")
 		}
 	}
-	g.missions.mu.Unlock()
 	if len(titles) > 0 {
 		b.WriteString("\nIdeas already proposed (do not repeat):\n")
 		for _, t := range titles {
@@ -793,27 +817,36 @@ func (s *missionStore) totalPropsLocked() int {
 	return n
 }
 
-// addProposalsLocked stores new proposals, skipping duplicates by normalised title and
-// honouring the caps. It returns how many were stored.
-func (s *missionStore) addProposalsLocked(m *mission, in []*proposal) int {
+// addProposalsLocked stores new proposals, skipping duplicates (the same normalised title, or a title that says the
+// same in other words: similarTitles, missions_improve_quality.go) of anything the project already has in any state,
+// so a dismissed idea does not come back, and honouring the caps. It returns how many were stored and how many were
+// skipped as already known.
+func (s *missionStore) addProposalsLocked(m *mission, in []*proposal) (int, int) {
 	list := s.f.Props[m.ProjectID]
 	seen := map[string]bool{}
+	var known []map[string]bool
 	for _, p := range list {
 		seen[normTitle(p.Title)] = true
+		known = append(known, titleWords(p.Title))
 	}
-	added := 0
+	added, dups := 0, 0
 	for _, p := range in {
-		n := normTitle(p.Title)
-		if seen[n] || len(list) >= proposalsPerProject || s.totalPropsLocked() >= proposalsTotal {
+		n, w := normTitle(p.Title), titleWords(p.Title)
+		if seen[n] || similarToAny(w, known) {
+			dups++
+			continue
+		}
+		if len(list) >= proposalsPerProject || s.totalPropsLocked() >= proposalsTotal {
 			continue
 		}
 		seen[n] = true
+		known = append(known, w)
 		p.ID, p.MissionID, p.State, p.CreatedAt, p.Cycle = "prp_"+randHex(8), m.ID, propNew, time.Now().Unix(), m.Cycle
 		list = append(list, p)
 		s.f.Props[m.ProjectID] = list
 		added++
 	}
-	return added
+	return added, dups
 }
 
 // forgetProject deletes a project's flags, missions and proposals (called when the project is

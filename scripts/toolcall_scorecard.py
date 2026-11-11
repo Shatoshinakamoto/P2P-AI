@@ -10,8 +10,11 @@ and reports a score per kind of task:
   chain    make a first call, read its (canned) result, make the right second call
   decline  answer in text when no tool fits
 
-It measures the model as it comes: one attempt per step, temperature 0, no repair. The gateway's own helpers
-(shortlist, clean-up, refusals with hints) come on top, so a real agent run does at least as well.
+It measures the model as it comes: one attempt per step, temperature 0, no repair. With --assist it applies two of
+the gateway's helpers for small models the same way the gateway does (agent_shortlist.go, agent_examples.go): at
+most 8 tools offered per task, ranked by word match with the request, and one example call in each tool's
+description. Run both to see what the helpers are worth for a model. Clean-up and refusals with hints are not
+simulated, so a real agent run can still do better.
 
 Inputs: an Ollama base URL, a model name, the task file (all chosen by the operator on the command line).
 Outputs: a table on stdout, or JSON with --json. Exit codes: 0 done (and score >= --min-score), 1 score below
@@ -101,6 +104,53 @@ def load_tasks(path):
         if t["kind"] == "chain" and (not isinstance(t.get("then"), dict) or t["then"].get("tool") not in names):
             raise UsageError(f"task {t['id']}: a chain task needs then.tool")
     return doc
+
+
+STOP_WORDS = {"the", "and", "for", "with", "that", "this", "from", "into", "you", "use", "all", "any", "are", "can", "not", "one", "its", "has"}
+ASSIST_LIMIT = 8
+EXAMPLE_NOTE = " Example arguments (use your own values): "
+
+
+def words(text):
+    """Lower-case words of 3 or more letters or digits without filler words, at most 64 (the gateway's suggestWords)."""
+    out = []
+    for w in re.split(r"[^a-z0-9]+", text.lower()):
+        if len(w) >= 3 and w not in STOP_WORDS:
+            out.append(w)
+            if len(out) == 64:
+                break
+    return out
+
+
+def shortlist(tools, prompt, limit=ASSIST_LIMIT):
+    """The gateway's per-step shortlist for a first step: suggest_tools is always kept, then the best word matches
+    (3 for a word of the tool's name, 1 for a word of its description), then the file's order; output in file order."""
+    want = set(words(prompt))
+    keep = {t["name"] for t in tools if t["name"] == "suggest_tools"}
+    scored = []
+    for pos, t in enumerate(tools):
+        if t["name"] in keep:
+            continue
+        name_words = set(words(t["name"].replace("_", " ")))
+        desc_words = set(words(t.get("description", "")))
+        score = sum(3 if w in name_words else 1 if w in desc_words else 0 for w in want)
+        scored.append((-score, pos, t["name"]))
+    for _, _, name in sorted(scored):
+        if len(keep) >= limit:
+            break
+        keep.add(name)
+    return [t for t in tools if t["name"] in keep]
+
+
+def tool_defs(tools, examples):
+    """Tool definitions in the Ollama function form; with examples, each tool's example joins its description."""
+    out = []
+    for t in tools:
+        desc = t.get("description", "")
+        if examples and isinstance(t.get("example"), dict):
+            desc += EXAMPLE_NOTE + json.dumps(t["example"], separators=(",", ":"))
+        out.append({"type": "function", "function": {"name": t["name"], "description": desc, "parameters": t["parameters"]}})
+    return out
 
 
 def text_call(text, names):
@@ -225,11 +275,14 @@ class Ollama:
         return msg, time.monotonic() - started
 
 
-def run_task(client, doc, task, defs, schemas):
-    """Run one task. Returns a result dict with pass (bool), why, text_call, invalid_args, seconds."""
+def run_task(client, doc, task, schemas, assist=False):
+    """Run one task. Returns a result dict with pass (bool), why, text_call, invalid_args, seconds, offered."""
     names = set(schemas)
+    offered = shortlist(doc["tools"], task["prompt"]) if assist else doc["tools"]
+    defs = tool_defs(offered, assist)
     messages = [{"role": "system", "content": doc.get("system", "")}, {"role": "user", "content": task["prompt"]}]
-    out = {"id": task["id"], "kind": task["kind"], "pass": False, "why": "", "text_call": False, "invalid_args": False, "seconds": 0.0}
+    out = {"id": task["id"], "kind": task["kind"], "pass": False, "why": "", "text_call": False, "invalid_args": False, "seconds": 0.0,
+           "offered": len(offered)}
 
     def step(expect):
         """One model call checked against expect; returns (ok, why, message, call)."""
@@ -244,7 +297,7 @@ def run_task(client, doc, task, defs, schemas):
         if not calls:
             return False, "no tool call", msg, None
         name, args = calls[0]
-        if name != want:
+        if name != want and name not in (expect.get("also") or []):
             # SECURITY: only names from the task file are echoed, never free model text.
             return False, "called " + (name if name in names else "an unknown tool"), msg, None
         if not args_valid(schemas[name], args):
@@ -261,6 +314,8 @@ def run_task(client, doc, task, defs, schemas):
                          "tool_calls": [{"function": {"name": call[0], "arguments": call[1]}}]})
         messages.append({"role": "tool", "tool_name": call[0],
                          "content": json.dumps({"tool": call[0], "is_error": False, "untrusted": True, "result": task.get("result")})})
+        # As in the gateway, a tool the run has called stays offered; the expected next tool may now be outside the
+        # shortlist, which is part of what --assist measures.
         ok, why, _, _ = step(task["then"])
         if not ok:
             why = "second step: " + why
@@ -293,6 +348,7 @@ def main(argv=None):
     ap.add_argument("--min-score", type=float, default=0.0, help="exit 1 when the total percent is below this (0-100, default 0)")
     ap.add_argument("--timeout", type=float, default=120.0, help="seconds per model call, 1-3600 (default 120)")
     ap.add_argument("--num-predict", type=int, default=256, help="most tokens per answer, 16-4096 (default 256)")
+    ap.add_argument("--assist", action="store_true", help="apply the gateway's small-model helpers: at most 8 tools per task by word match, and example calls")
     ap.add_argument("--json", action="store_true", help="print the result as JSON")
     a = ap.parse_args(argv)
     try:
@@ -301,13 +357,12 @@ def main(argv=None):
         if not 0 <= a.min_score <= 100 or not 1 <= a.timeout <= 3600 or not 16 <= a.num_predict <= 4096:
             raise UsageError("--min-score is 0-100, --timeout 1-3600, --num-predict 16-4096")
         doc = load_tasks(a.tasks)
-        defs = [{"type": "function", "function": t} for t in doc["tools"]]
         schemas = {t["name"]: t["parameters"] for t in doc["tools"]}
         client = Ollama(a.ollama_url, a.model, a.timeout, a.num_predict)
         tasks = [t for t in doc["tasks"] if not a.only or t["kind"] in a.only]
         results = []
         for t in tasks:
-            results.append(run_task(client, doc, t, defs, schemas))
+            results.append(run_task(client, doc, t, schemas, a.assist))
             if not a.json:
                 r = results[-1]
                 print(f"{'ok  ' if r['pass'] else 'FAIL'} {r['id']:<12} {r['seconds']:>6.1f}s  {r['why']}", flush=True)
@@ -315,13 +370,14 @@ def main(argv=None):
         print(f"error: {e}", file=sys.stderr)
         return 2
     total = score(results)
-    report = {"object": "toolcall.scorecard", "version": doc.get("version"), "model": a.model, "score": total, "tasks": results}
+    report = {"object": "toolcall.scorecard", "version": doc.get("version"), "model": a.model, "assist": a.assist, "score": total, "tasks": results}
     if a.json:
         print(json.dumps(report, indent=2))
     else:
         print()
         for k, v in total["by_kind"].items():
             print(f"{k:<8} {v['passed']:>2}/{v['of']:<2} {v['percent']:>5.1f}%")
+        print(f"mode: {'assist (8 tools per task, examples)' if a.assist else 'plain (all tools, no examples)'}, task set version {doc.get('version')}")
         print(f"{'total':<8} {total['passed']:>2}/{total['of']:<2} {total['percent']:>5.1f}%   calls written as text: {total['text_calls']}, "
               f"calls with invalid arguments: {total['invalid_args']}, median {total['median_seconds']}s per task")
     return 0 if total["percent"] >= a.min_score else 1

@@ -1507,6 +1507,9 @@ type Canon struct {
 	WorkspaceID  string
 	SessionID    string
 	Files        []Map
+	// Format is an optional JSON Schema for the answer (Ollama structured outputs). SECURITY: only the gateway sets
+	// it (the repair step of agent runs, agent_repair.go); it is never read from a client's request body.
+	Format Map
 	// Requirements limits routing to peers whose capability record v1 meets it
 	// (platform_caps.go); nil when the request has none.
 	Requirements *Requirements
@@ -1776,6 +1779,9 @@ func (c *Canon) nodeBody(msgs []Map, stream bool, tools []Map, opts Map) Map {
 	}
 	if len(tools) > 0 {
 		b["tools"] = tools
+	}
+	if len(c.Format) > 0 {
+		b["format"] = c.Format
 	}
 	return b
 }

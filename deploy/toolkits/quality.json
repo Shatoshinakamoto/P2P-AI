@@ -1,0 +1,26 @@
+{
+  "registry_version": 1,
+  "name": "quality",
+  "version": "0.1.0",
+  "kind": "sandbox",
+  "status": "available",
+  "description": "Code diagnostics without running the code: `diagnostics` checks source files with the checkers already in the sandbox images (python and json parse, javascript and shell syntax, gcc and g++ warnings, gofmt and go vet) and returns findings as file, line, column, severity and message.",
+  "tools": [
+    {
+      "name": "diagnostics",
+      "access": "read"
+    }
+  ],
+  "os": [
+    "linux"
+  ],
+  "images": [
+    "dev-core-debian12",
+    "dev-core-ubuntu2604",
+    "dev-core-ubi9"
+  ],
+  "docs": "docs/features/quality-toolkit.md",
+  "owner": "thread: Prebundle dev MCP tools and context pooling",
+  "added": "2026-11-11",
+  "requested_by": "Pheonix, 2026-11-11 (more tool capability for small models); Autopilot thread ask 2 (diagnostics)"
+}

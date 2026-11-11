@@ -3,6 +3,7 @@ package node
 // Minimal Ollama HTTP client (tags/ps/load/unload/pull/stream).
 
 import (
+	"encoding/json"
 	"strings"
 	"time"
 )
@@ -128,6 +129,54 @@ func (o *Ollama) Delete(name string) error {
 }
 func (o *Ollama) Alive() bool { _, err := o.c.JSON("GET", "/api/version", nil, nil); return err == nil }
 
+const (
+	// maxFormatBytes and maxFormatDepth bound the optional "format" schema of run_inference.
+	maxFormatBytes = 16 << 10
+	maxFormatDepth = 8
+)
+
+// chatFormat checks the optional "format" of a run_inference command and returns the value to hand to Ollama's
+// /api/chat: a JSON Schema object, or nothing.
+//
+// SECURITY: the schema comes from the gateway (a signed command, but still input). Ollama compiles it into a
+// grammar, and a huge or deeply nested schema makes that expensive, so it is bounded in size and depth and anything
+// else (a string, a list, an oversized object) is dropped rather than forwarded (CWE-20, CWE-400, CWE-770). A
+// dropped format only means the answer is not constrained; the gateway validates every tool call itself.
+func chatFormat(v any) (map[string]any, bool) {
+	m, isObj := v.(map[string]any)
+	if !isObj || len(m) == 0 || jsonDepth(m, 1) > maxFormatDepth {
+		return nil, false
+	}
+	b, err := json.Marshal(m)
+	if err != nil || len(b) > maxFormatBytes {
+		return nil, false
+	}
+	return m, true
+}
+
+// jsonDepth returns the nesting depth of a decoded JSON value, stopping once it passes maxFormatDepth.
+func jsonDepth(v any, depth int) int {
+	if depth > maxFormatDepth {
+		return depth
+	}
+	deepest := depth
+	switch t := v.(type) {
+	case map[string]any:
+		for _, c := range t {
+			if d := jsonDepth(c, depth+1); d > deepest {
+				deepest = d
+			}
+		}
+	case []any:
+		for _, c := range t {
+			if d := jsonDepth(c, depth+1); d > deepest {
+				deepest = d
+			}
+		}
+	}
+	return deepest
+}
+
 // Stream maps a run_inference body to /api/chat (messages/tools) or /api/generate and calls fn per chunk.
 // numPredict is the output-token cap from OutputTokenLimit (>= 1); it is always sent because Ollama's own default
 // is to generate until the model stops (CWE-770). fn returning false stops reading and closes the response.
@@ -149,6 +198,10 @@ func (o *Ollama) Stream(name string, cmd map[string]any, numPredict int, fn func
 		body := map[string]any{"model": name, "messages": msgs, "stream": true, "keep_alive": -1, "options": options}
 		if len(tools) > 0 {
 			body["tools"] = tools
+		}
+		// NODE-SPEC section 4: an optional JSON Schema that constrains the answer (Ollama structured outputs).
+		if f, ok := chatFormat(cmd["format"]); ok {
+			body["format"] = f
 		}
 		return o.c.Stream("POST", "/api/chat", body, fn)
 	}

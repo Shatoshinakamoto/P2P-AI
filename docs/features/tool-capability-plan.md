@@ -40,7 +40,7 @@ have it.
 | GitHub, GitLab, Sentry, Slack, Notion, Supabase | Remote services | Need the user's account and token | Not bundled. Reach them through the adapter below, with secrets as files, per project, with approval |
 | Docker MCP, Desktop Commander | Control the host | Defeats the sandbox | **No** |
 
-Built so far from this table: `plan_step` and `time_now` (2026-11-11, orchestration 0.3.0, [toolkit-orchestration.md](toolkit-orchestration.md)).
+Built so far from this table: `plan_step` and `time_now` (2026-11-11, orchestration 0.3.0, [toolkit-orchestration.md](toolkit-orchestration.md)). `git_show`, `git_blame` and `git_grep` (2026-11-11, git 0.2.0, [sandbox-workspace-tools.md](sandbox-workspace-tools.md)). The `quality` toolkit started as `diagnostics` with the checkers the images already have (2026-11-11, [quality-toolkit.md](quality-toolkit.md)); ruff, eslint and the like still need image changes.
 
 ### A safe way to run someone else's MCP server ("external toolkit adapter")
 
@@ -74,7 +74,7 @@ What the sources say, in short:
   JSON Schema; its docs advise temperature 0 and repeating the schema in the prompt, and say Ollama cloud does not support
   structured outputs. The docs do not say whether `format` and `tools` can be combined, so that needs a test.
 
-Built so far: item 7 as a script ([../commands/toolcall-scorecard.md](../commands/toolcall-scorecard.md); the score is not yet stored with the model), item 1 (2026-11-11, [agent-runs.md](agent-runs.md), "Tool shortlist for small models", `GATEWAY_AGENT_TOOL_SHORTLIST`) items 5 and 6 (examples and temperature 0 for small models, same page), and items 3 and 4 (2026-11-11, see [agent-runs.md](agent-runs.md), "Argument clean-up and helpful refusals"; the refusal carries the field, the allowed values and the signature, and one example call). Item 2 is not built: the gateway-to-node protocol does not carry Ollama's `format` yet, so it needs a change in the nodes and a real-model test first.
+Built so far: item 7 as a script ([../commands/toolcall-scorecard.md](../commands/toolcall-scorecard.md); the score is not yet stored with the model), item 1 (2026-11-11, [agent-runs.md](agent-runs.md), "Tool shortlist for small models", `GATEWAY_AGENT_TOOL_SHORTLIST`) items 5 and 6 (examples and temperature 0 for small models, same page), and items 3 and 4 (2026-11-11, see [agent-runs.md](agent-runs.md), "Argument clean-up and helpful refusals"; the refusal carries the field, the allowed values and the signature, and one example call). Item 2 is built (2026-11-11, "Repair step with a forced schema" in [agent-runs.md](agent-runs.md)): `format` is a new optional field of `run_inference`, forwarded by the Go and Python nodes.
 
 Proposed changes, in the order I would build them:
 

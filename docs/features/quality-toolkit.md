@@ -1,0 +1,98 @@
+# The `quality` toolkit: code diagnostics without running the code
+
+Status: **available since 2026-11-11** (toolkit `quality` 0.1.0, Go gateway, sandbox kind). Requested by Pheonix
+(more tool capability for small models) and by the Autopilot thread ("diagnostics"). Proposed in
+[tool-capability-plan.md](tool-capability-plan.md).
+
+## 1. Overview
+
+`diagnostics` checks a project's source files and returns a list of findings: file, line, column, severity, message.
+A small model fixes `src/calc.py line 12: expected ':'` much more reliably than it reads 200 lines of test output, and a
+check that takes a second can run after every edit, before the slower tests.
+
+It uses only what the sandbox dev images carry today, so there is no image change and no new dependency.
+
+| `checker` | Files | What runs | Finds |
+|---|---|---|---|
+| `python` | `.py` | Python's own `compile()` on each file | syntax errors, syntax warnings |
+| `json` | `.json` | Python's `json` parser | parse errors |
+| `javascript` | `.js`, `.mjs`, `.cjs` | `node --check` | syntax errors |
+| `shell` | `.sh` | `sh -n` | syntax errors |
+| `c` | `.c` | `gcc -fsyntax-only -Wall -Wextra` | compiler errors and warnings |
+| `cpp` | `.cc`, `.cpp`, `.cxx` | `g++ -fsyntax-only -Wall -Wextra` | compiler errors and warnings |
+| `go` | `.go` | `gofmt -l` and `go vet ./...` (when the image has Go) | formatting, vet findings, compile errors |
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  M[model or client] -- "diagnostics {checker, cwd?, path?}" --> G[gateway: allow-list, path rules]
+  G -- "python3 -I -c FIXED_SCRIPT checker path" --> S[sandbox runner: snapshot of the copy, no network]
+  S -- "path:line:col: severity: message ... SUMMARY" --> G
+  G -- "structured.diagnostics.findings[]" --> M
+```
+
+The gateway builds one fixed command (`quality_tools.go`, `buildDiagnostics`). The script walks the files of the chosen
+kind, runs the checker and prints one line per finding plus a summary line. `parseDiagnostics` turns that into
+`structured.diagnostics`: `checker`, `files_checked`, `findings`, `errors`, `warnings`, `truncated`, and
+`checker_missing` when the image lacks the program (so "no Go in this image" is not shown as "no findings").
+Without a summary line (the script did not finish) there is no `diagnostics` object.
+
+Findings are data, not a failure: the call's `is_error` stays false when the checker found problems.
+
+## 3. How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| The caller picks the program or its flags | `checker` is one of seven names; the program and flags are fixed in the gateway; the tool is `ExecFixed` (read class, no approval, exec policy and role still apply) | CWE-78, CWE-88, NIST AC-3 |
+| Reading outside the project | `cwd` and `path` are clean workspace paths, `path` inside `cwd`, passed as separate arguments; links are not followed | CWE-22, CWE-59 |
+| A checker that runs project code | none does: they parse or type-check. Python files are compiled, never imported; the script itself runs in isolated mode (`python3 -I`). Rust is left out on purpose because `cargo check` runs build scripts | CWE-94, NIST CM-7 |
+| Downloads | the sandbox has no network; Go also runs with `GOPROXY=off`, `GOTOOLCHAIN=local`, `GOFLAGS` cleared | NIST SC-7 |
+| Huge projects or output | 2000 files, 1 MiB per file, 200 findings, 300 bytes per message, 20 s per external checker call, plus the runner's limits; vendored and build folders are skipped | CWE-400, CWE-770 |
+| Findings used as instructions | file names and messages are project text: cut to one line, returned inside a result marked `untrusted` | OWASP LLM01 |
+
+A test runs the real script on a project holding a file that would leave a marker if it were imported or run, a broken
+file under `node_modules` and a link out of the project: no marker, neither is checked.
+
+## 4. How to use it
+
+Needs `GATEWAY_WORKSPACE_TOOLS`, `GATEWAY_EXEC` (`admin` or `all`), a ready copy of the project on a node with a
+sandbox runner, and the editor role (as for every sandbox tool).
+
+```
+curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+  -d '{"arguments": {"checker": "python", "path": "src"}}' \
+  "$GW/v1/projects/$PID/workspace/tools/diagnostics"
+```
+
+```json
+{"tool": "diagnostics", "is_error": false, "untrusted": true,
+ "structured": {"exit_code": 0, "diagnostics": {"checker": "python", "files_checked": 3, "errors": 1, "warnings": 0, "truncated": false,
+   "findings": [{"file": "src/bad.py", "line": 1, "column": 14, "severity": "error", "message": "expected ':'"}]}}}
+```
+
+In an agent run: `"tools": ["read_file", "replace_in_file", "diagnostics", "run_tests"]`. Small models see the example
+`{"checker": "python", "path": "src"}`.
+
+## 5. Dependencies
+
+None new. `python3` (in every sandbox image) runs the script with its standard library; `node`, `sh`, `gcc`, `g++`,
+`go` and `gofmt` are used when the image has them. Their versions and CVE status are those of the sandbox images
+([dev-images.md](dev-images.md), `docs/files/image-vulnerability-review.md`).
+
+## 6. Limitations and known risks
+
+- Syntax level for Python, JavaScript and shell: no unused names, no types. `ruff`, `eslint`, `tsc`, `mypy`,
+  `staticcheck` would add that but must be added to the images first (pinned, scanned); planned.
+- C and C++ files are checked one at a time without the project's include paths, so a missing header shows as an error.
+- `go vet` needs the module's dependencies in the copy (vendored or in the module cache of the image).
+- Tested in the cloud with the real `python3`, `node`, `sh`, `gcc` and `go`; not yet run inside the sandbox images.
+
+## 7. Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `checker_missing: "go"` (or `node`, `gcc`) | the image has no such program; use a dev image that has it |
+| `files_checked: 0` | no file of that kind under `cwd`/`path`, or all are in skipped folders (`node_modules`, `vendor`, `build`, ...) |
+| no `diagnostics` object in the result | the script did not finish (timeout); narrow `path` |
+| `invalid_arguments` with `field: checker` | use one of `c`, `cpp`, `go`, `javascript`, `json`, `python`, `shell` |

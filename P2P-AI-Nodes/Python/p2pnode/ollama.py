@@ -1,8 +1,41 @@
 """Minimal Ollama HTTP client (tags/ps/load/unload/pull/chat/generate). Talks only to the configured ollama_url."""
+import json
+
 from . import netpolicy
 from .httpx import Http
 
 PULL_IDLE_S = 1800  # NODE-SPEC 4.1: longest a pull may go without data
+
+
+# Bounds of the optional "format" schema of run_inference (NODE-SPEC section 4).
+MAX_FORMAT_BYTES = 16 << 10
+MAX_FORMAT_DEPTH = 8
+
+
+def _json_depth(v, depth=1):
+    """Nesting depth of a decoded JSON value; stops once it passes MAX_FORMAT_DEPTH."""
+    if depth > MAX_FORMAT_DEPTH:
+        return depth
+    children = v.values() if isinstance(v, dict) else v if isinstance(v, list) else ()
+    return max([depth] + [_json_depth(c, depth + 1) for c in children])
+
+
+def chat_format(v):
+    """Check the optional ``format`` of a run_inference command; return the JSON Schema object for Ollama or None.
+
+    SECURITY: the schema comes from the gateway (a signed command, but still input). Ollama compiles it into a
+    grammar, and a huge or deeply nested schema makes that expensive, so it is bounded in size and depth and anything
+    else (a string, a list, an oversized object) is dropped rather than forwarded (CWE-20, CWE-400, CWE-770). A dropped
+    format only means the answer is not constrained; the gateway validates every tool call itself.
+    """
+    if not isinstance(v, dict) or not v or _json_depth(v) > MAX_FORMAT_DEPTH:
+        return None
+    try:
+        if len(json.dumps(v)) > MAX_FORMAT_BYTES:
+            return None
+    except (TypeError, ValueError):
+        return None
+    return v
 
 
 class OllamaClient:
@@ -60,6 +93,10 @@ class OllamaClient:
                     "stream": True, "keep_alive": -1, "options": options}
             if cmd.get("tools"):
                 body["tools"] = cmd["tools"]
+            # NODE-SPEC section 4: an optional JSON Schema that constrains the answer (Ollama structured outputs).
+            fmt = chat_format(cmd.get("format"))
+            if fmt is not None:
+                body["format"] = fmt
             return self.h.stream_lines("POST", "/api/chat", body)
         body = {"model": name, "prompt": cmd["prompt"], "stream": True, "keep_alive": -1, "options": options}
         return self.h.stream_lines("POST", "/api/generate", body)

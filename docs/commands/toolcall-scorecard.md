@@ -6,7 +6,7 @@ Added 2026-11-11 at the maintainer's request (Pheonix), item 7 of
 and a reachable Ollama with the model pulled. No root, no Docker.
 
 ```
-python scripts/toolcall_scorecard.py --model TAG [--ollama-url URL] [--tasks FILE] [--only KIND]... [--min-score N] [--timeout S] [--num-predict N] [--json]
+python scripts/toolcall_scorecard.py --model TAG [--ollama-url URL] [--tasks FILE] [--only KIND]... [--assist] [--min-score N] [--timeout S] [--num-predict N] [--json]
 ```
 
 | Flag | Default | Allowed | What it does |
@@ -15,6 +15,7 @@ python scripts/toolcall_scorecard.py --model TAG [--ollama-url URL] [--tasks FIL
 | `--ollama-url` | `http://127.0.0.1:11434` | `http://` or `https://`, a host, no `user:password@` | Base URL of the Ollama. For the bundled Ollama add `deploy/compose.ollama-port.yml` and use `http://127.0.0.1:11500`. **Security:** the tasks (no project data) are sent to this address; point it only at an Ollama you run. Plain `http` is for loopback. Redirects are refused. |
 | `--tasks` | `deploy/toolcall-tasks.json` | a file of at most 1 MiB | The task file ([../files/toolcall-tasks.md](../files/toolcall-tasks.md)). |
 | `--only` | all kinds | `select`, `args`, `chain`, `decline`; may be repeated | Run only these kinds. |
+| `--assist` | off | | Apply two of the gateway's helpers for small models: at most 8 tools per task (word match with the request, `suggest_tools` always kept) and one example call in each tool's description. Run with and without it to see what the helpers are worth for a model. |
 | `--min-score` | 0 | 0-100 | Exit 1 when the total percent is lower. Use it as a gate in a batch. |
 | `--timeout` | 120 | 1-3600 | Seconds per model call. |
 | `--num-predict` | 256 | 16-4096 | Most tokens per answer. |
@@ -29,11 +30,37 @@ python scripts/toolcall_scorecard.py --model TAG [--ollama-url URL] [--tasks FIL
 | `chain` | 4 | the first call is right and, after a canned result, the second call is right |
 | `decline` | 8 | the model answers in text and calls no tool (two tasks also accept `suggest_tools`) |
 
-All 14 tools are offered on every task, with temperature 0 and a fixed seed, one attempt per step and no repair. A call
+Without `--assist` all 14 tools are offered on every task, with temperature 0 and a fixed seed, one attempt per step and no repair. A call
 written as JSON text counts (as in the gateway) and is reported as `text_calls`. The score is the model on its own; the
 gateway's shortlist, argument clean-up and refusals with hints come on top in a real agent run.
 
 No tool is ever run: the "results" in chain tasks are fixed text from the task file.
+
+## First real results (PC, host Ollama 0.40.16, task set version 1, plain mode, 2026-11-11)
+
+| Model | Total | select | args | chain | decline | Calls written as text | Median per task |
+|---|---|---|---|---|---|---|---|
+| `qwen2.5:3b` | 20/30 (66.7%) | 9/10 | 5/8 | 1/4 | 5/8 | 0 | 0.19 s |
+| `qwen2.5-coder:7b` | 29/30 (96.7%) | 10/10 | 8/8 | 3/4 | 8/8 | 23 | 0.24 s |
+| `qwen2.5:14b` | 28/30 (93.3%) | 9/10 | 8/8 | 3/4 | 8/8 | 0 | 6.16 s |
+
+What they showed: the 3B model is weakest at two-step chains and at not calling a tool; the 7B coder model writes
+nearly every call as JSON text, which the gateway reads as a call; two of three models answered "which files have I
+changed but not committed" with `git_diff`, so version 2 of the task set accepts it.
+
+With and without the helpers (PC, task set version 2, main d195067, 2026-11-11):
+
+| Model | Plain | `--assist` | Change |
+|---|---|---|---|
+| `llama3.2:1b` | 7/30 (23.3%) | 9/30 (30.0%) | +7 points; still mostly schema misses and calling a tool when it should not |
+| `qwen2.5:3b` | 22/30 (73.3%) | 27/30 (90.0%) | +17 points: select 8 to 10, args 6 to 7, decline 5 to 7 of their totals |
+| `qwen2.5-coder:7b` | 29/30 (96.7%) | 30/30 (100%) | +3 points |
+
+So the shortlist and the examples are worth most for a 3B model, which they bring close to a 14B model without them
+(93.3%), at about a tenth of the time per task. A 1B model stays unusable for tool work.
+
+On Windows, do not redirect the output to a file named after the model: a `:` in a file name makes an NTFS alternate
+stream. Use a name such as `sc-3b.log`.
 
 ## Output and exit codes
 

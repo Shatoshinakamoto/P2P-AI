@@ -7,6 +7,68 @@
 - `deploy/smoke.py`: `SMOKE_SANDBOX_DEV_DATA` (a run routed by those tools writes and reads a Parquet file offline).
 - Go gateway probe job (`probe.go` `probeToolsScript`): a claimed tool also counts when it is one of those three modules and `python3 -I` finds it, so the probe confirms them (`probed`) instead of dropping them.
 
+## 2026-11-11 - Autopilot: repository map in the plan prompt
+
+### Added
+- `missions_repo_map.go` (Go gateway): the Autopilot planner sees what the files named in the failing output or the goal define (kind, name, line), not only file names. New setting `GATEWAY_AUTOPILOT_REPO_MAP` (default true; wizard and `deploy/compose.yml`). Bounded to 8 files, 12 names per file and 1200 bytes (models under 8B) or 3000 bytes. Test `TestRepoMap`. Cloud unit tests only.
+
+## 2026-11-11 - Auto Improve: valid JSON, near-duplicates, "do not propose again"
+
+### Added
+- `missions_improve_quality.go` (Go gateway): the Auto Improve call carries the JSON Schema of its answer (`GATEWAY_AUTO_IMPROVE_FORMAT`, default true; wizard and `deploy/compose.yml`), with one plain retry on failure (event `proposal_format_fallback`). Titles that say the same in other words are no longer stored twice (shared words, 75% overlap, light stemming). Dismissed ideas are listed to the model as rejected and block their near-duplicates. Tests `TestImproveFormatFitsNodeBounds`, `TestSimilarTitles`, `TestDismissedIdeaDoesNotComeBack`, `TestImproveFormatFallbackEvent`. Cloud unit tests only.
+
+### Changed
+- The `cycle_done` event of an Auto Improve mission adds ", N already known" when duplicates were skipped. The prompt lists the newest 40 known titles (before: the oldest 40).
+## 2026-11-11 - `quality` toolkit 0.1.0: diagnostics; scorecard results with the helpers
+
+### Added
+- `diagnostics {checker, cwd?, path?}` (`quality_tools.go`, sandbox toolkit `quality`): checks source files without running them, with the checkers already in the dev images (`python`, `json`, `javascript`, `shell`, `c`, `cpp`, `go`), and returns `structured.diagnostics` with findings as file, line, column, severity, message. Fixed program, read class, no approval. No image change, no new dependency. Page `docs/features/quality-toolkit.md`, manifest `deploy/toolkits/quality.json`.
+- `docs/commands/toolcall-scorecard.md`: PC results with and without `--assist`: `qwen2.5:3b` 73.3% to 90.0%, `qwen2.5-coder:7b` 96.7% to 100%, `llama3.2:1b` 23.3% to 30.0%.
+
+## 2026-11-11 - Autopilot: plans in forced-valid JSON
+
+### Added
+- `missions_plan_format.go` (Go gateway): the Autopilot planning call carries the JSON Schema of a plan through the `format` field of `run_inference` (added with the repair step below), so Go and Python nodes make Ollama answer with valid plan JSON only. New setting `GATEWAY_AUTOPILOT_PLAN_FORMAT` (default true; in the admin wizard and `deploy/compose.yml`). A failed constrained call is repeated once without the schema and recorded as `plan_format_fallback`. Tests `TestPlanFormatFitsNodeBounds`, `TestAskPlanSendsFormatAndFallsBack`, `TestAutopilotPlanFormatFallbackEvent`. Cloud unit tests only; no real-model run yet.
+- `deploy/smoke_autopilot.py` prints an INFO line with the number of `bad_json`, `no_json` and `plan_format_fallback` events of the mission.
+
+## 2026-11-11 - Agent runs: repair step with a forced schema; nodes forward `format`
+
+### Added
+- `agent_repair.go` (Go gateway): after one call to a tool of the run is refused for its arguments, the next model call is constrained to that tool's schema through Ollama's `format`, at temperature 0 (event `tool.repair`, at most 2 per run). The answer is JSON content, read as a call and checked like any other. Item 2 of `docs/features/tool-capability-plan.md` ("constrain late").
+- `run_inference` has an optional `format` (NODE-SPEC section 4). The Go and Python nodes forward a JSON Schema object of at most 16 KiB and depth 8 to `/api/chat`; anything else is dropped. Other nodes ignore the field.
+
+## 2026-11-11 - Autopilot: environment awareness
+
+### Added
+- Autopilot missions know which environment their checks run on (from the capability record of the node or its sandbox runner) and which other environments the network has. The agent run is told so, the mission view has `environment` and `other_environments`, the dossier has `verified_on` and `not_verified_on`, and the web panel shows "Tested on". Tests `TestEnvironmentNote`, `TestEnvText`, `TestMissionEnvironment`.
+
+## 2026-11-11 - Scorecard: assist mode, first real scores, task set version 2
+
+### Added
+- `scripts/toolcall_scorecard.py --assist`: applies the gateway's shortlist (at most 8 tools per task by word match) and example calls, so the same model can be scored with and without the helpers. The tool copies in `deploy/toolcall-tasks.json` now carry the gateway's `example`, kept in sync by `TestScorecardToolsMatchGateway`.
+- First real scores (PC, plain mode) in `docs/commands/toolcall-scorecard.md`: `qwen2.5:3b` 66.7%, `qwen2.5-coder:7b` 96.7%, `qwen2.5:14b` 93.3%.
+
+### Verified
+- Model picker on the Windows PC (main 3db09fa): both AMD cards are now found (RX 580 8 GB, RX 7900 XT 20 GB) through the `Control\Video` registry key; the display-adapter class key does not exist on that machine. Docker mode says they cannot be used and plans for CPU; `--host-ollama` plans with 20 GB.
+
+### Changed
+- Task set version 2: `select-06` also accepts `git_diff` (`expect.also`).
+- `git_status` and `git_diff` descriptions say in plain words what they show (changed, staged, untracked, not committed yet). Before, the word-match shortlist dropped both git tools for "which files have I changed but not committed"; a new test checks the shortlist keeps the expected tool for all 30 tasks.
+
+## 2026-11-11 - Model picker: Windows GPU detection reads a second registry place; --debug-detect
+
+### Fixed
+- `scripts/ollama_models.py` still printed `GPUs: none` on the Windows PC with two AMD cards. Detection now reads the display-adapter class key and `Control\Video`, accepts the adapter name from three values, prefers the 64-bit memory size and falls back to the 32-bit one, and keeps one entry per card. Tested with a fake registry only; the PC re-run decides whether it is fixed.
+
+### Added
+- `--debug-detect` prints what detection tried (key names, counts, error types; no machine identifiers).
+
+## 2026-11-11 - git toolkit 0.2.0: git_show, git_blame, git_grep
+
+### Added
+- Three read-only sandbox tools (`git_read_tools.go`): `git_show` (one commit: message and diff or a summary; revisions limited to a hexadecimal hash, `HEAD` or `HEAD~N`), `git_blame` (who last changed each line, at most 400 lines per call) and `git_grep` (fixed-text search in tracked files, 50 matches per file). Same class as the other git tools: read, no approval, exec policy and role apply. Example calls for `git_blame` and `git_grep`.
+- Security: revisions after `--end-of-options`, patterns after `-e`, literal pathspecs inside `cwd`, `--no-textconv` on all three (blame runs textconv filters by default; a test with the real git binary plants a textconv filter, an external diff, a pager and an fsmonitor program and checks none ran).
+
 ## 2026-11-10 - Sandbox image dev-systems-debian12 (platform roadmap phase 4, `dev-systems` preset)
 
 ### Added
