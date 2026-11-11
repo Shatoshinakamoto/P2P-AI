@@ -44,9 +44,14 @@ type Node struct {
 	// sandboxCheck is when Cycle last asked the runner (unix nanoseconds). See refreshSandbox.
 	sandboxUp    atomic.Bool
 	sandboxCheck atomic.Int64
-	mu           sync.Mutex // guards token/registered
-	registered   bool
-	modelMu      sync.Mutex
+	// webBusy counts the web_fetch commands being forwarded to the web runner (web_client.go);
+	// webUp and webCheck are for the runner's record in capabilities, like sandboxUp and sandboxCheck.
+	webBusy    atomic.Int32
+	webUp      atomic.Bool
+	webCheck   atomic.Int64
+	mu         sync.Mutex // guards token/registered
+	registered bool
+	modelMu    sync.Mutex
 	// autoLoadBusy is set while a background auto-load runs, so each cycle starts at most one.
 	autoLoadBusy atomic.Bool
 	stop         chan struct{}
@@ -242,6 +247,13 @@ func (n *Node) Capabilities() map[string]any {
 		caps["sandbox"] = sb
 	}
 	n.sandboxUp.Store(sb != nil)
+	// The web runner's record (web_client.go): present only while the runner answers and reports
+	// that it is confined to the egress proxy. The gateway routes web_fetch by it.
+	web := n.webInfo()
+	if web != nil {
+		caps["net"] = web
+	}
+	n.webUp.Store(web != nil)
 	return caps
 }
 
@@ -374,6 +386,10 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 	case "cancel_run":
 		// Also forwarded unchanged: the runner checks the gateway's signature and the job id.
 		n.handleCancelRun(e, cmd)
+		return
+	case "web_fetch":
+		// Forwarded with the original signed envelope so the web runner can verify it itself.
+		n.handleWebFetch(e, cmd)
 		return
 	}
 	n.HandleCommand(cmd)
@@ -663,6 +679,7 @@ func (n *Node) Cycle() error {
 		return err
 	}
 	n.refreshSandbox()
+	n.refreshWeb()
 	cmds, _ := resp["commands"].([]any)
 	if len(cmds) > 32 {
 		cmds = cmds[:32]

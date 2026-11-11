@@ -41,6 +41,9 @@
 #   P2P_NODE_SANDBOX_SOCKET       optional absolute path of a p2psandbox runner's Unix socket
 #                                 (docs/features/sandbox-runner.md). Unset (default) = run_job
 #                                 commands are refused. Go node only (P2P_NODE_LANG=go).
+#   P2P_NODE_WEB_SOCKET           optional absolute path of a p2pweb runner's Unix socket
+#                                 (docs/features/web-fetch.md). Unset (default) = web_fetch
+#                                 commands are refused. Go node only (P2P_NODE_LANG=go).
 #   P2P_NODE_MCP_NODE_PATH        optional, Go node only: absolute path of a Node.js 22.13+ binary
 #                                 in the image; turns on workspace tools (mcp_host, see
 #                                 docs/features/node-workspace-tools.md). Empty: tools stay off.
@@ -321,6 +324,17 @@ if [ -n "${P2P_NODE_SANDBOX_SOCKET:-}" ]; then
     sandbox_line="  \"sandbox_socket\": \"$P2P_NODE_SANDBOX_SOCKET\","
 fi
 
+# ---- Web runner (docs/features/web-fetch.md). The node never fetches a web page itself; with a
+# socket it forwards gateway-signed web_fetch commands to the web runner container, whose only way
+# out is the egress proxy. SECURITY: opt-in (NIST CM-7), and refused for node languages that do
+# not forward web_fetch, instead of being silently ignored (fail closed).
+web_line=""
+if [ -n "${P2P_NODE_WEB_SOCKET:-}" ]; then
+    [ "$lang" = "go" ] || die "P2P_NODE_WEB_SOCKET is supported by the Go node only (P2P_NODE_LANG=go)"
+    check P2P_NODE_WEB_SOCKET "$P2P_NODE_WEB_SOCKET" '/[A-Za-z0-9._/-]{1,99}'
+    web_line="  \"web_socket\": \"$P2P_NODE_WEB_SOCKET\","
+fi
+
 # ---- Workspace tools (Go node only, off unless an operator names a Node.js binary).
 mcp_line=""
 if [ -n "${P2P_NODE_MCP_NODE_PATH:-}" ]; then
@@ -361,6 +375,7 @@ umask 077
     if [ -n "$hw_line" ]; then printf '%s\n' "$hw_line"; fi
     if [ -n "$platform_line" ]; then printf '%s\n' "$platform_line"; fi
     if [ -n "$sandbox_line" ]; then printf '%s\n' "$sandbox_line"; fi
+    if [ -n "$web_line" ]; then printf '%s\n' "$web_line"; fi
     if [ -n "$mcp_line" ]; then printf '%s\n' "$mcp_line"; fi
     # SECURITY: the status server stays on loopback inside the container (CWE-668).
     # Last key, so it carries no trailing comma whichever optional lines were written.
