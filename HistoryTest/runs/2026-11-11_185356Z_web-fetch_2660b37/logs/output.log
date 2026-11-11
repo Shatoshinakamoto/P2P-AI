@@ -1,0 +1,18 @@
+ok   no network: the configuration is accepted and the record says internal (exit 0)
+ok   an ordinary bridge network (default route): refuses to start (exit 2)
+ok   an ordinary bridge network: refuses to serve too (exit 2)
+ok   as root: refuses to start (exit 2)
+ok   no configuration: refuses to start (exit 2)
+ok   no proxy address: refuses to start (there is no direct mode to fall back to) (exit 2)
+ok   a proxy address with a scheme: refused (exit 2)
+ok   a missing key file: refused (exit 2)
+ok   a time limit out of range: refused, not clamped (exit 2)
+ok   a body limit out of range: refused, not clamped (exit 2)
+ok   P2P_WEB_ALLOW_DIRECT with another value: refused (exit 2)
+ok   P2P_WEB_ALLOW_DIRECT=1 on a bridge (DEV ONLY): starts, and the record says direct, which a node refuses (exit 0)
+ok   a relative socket path: refused (exit 2)
+ok   the version (exit 0)
+ok   the image has no shell (exit 127)
+ok   the image's user is 10005:10001
+image p2p-ai/web:dev: 11320461 bytes, 2 layers
+16 checks, 0 failed

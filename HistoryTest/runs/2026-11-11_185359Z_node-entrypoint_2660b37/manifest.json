@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2440f0ca2d6de7b1f0791fc6a974204f00fd28c3d02f098158db8593111f1784",
+   "size": 2729
+  },
+  "command.txt": {
+   "sha256": "cfd55b0c22f9963a618b2f43c48c9152d26aa9806d55f17cb9c49caf73c2267a",
+   "size": 251
+  },
+  "environment.md": {
+   "sha256": "c02dd6ff9a7869af3954d67eab067400ea1bf344c3f4bbe497e2b29ad4fe08c7",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "e1bb59a21574b007a876a3a13a8da69dc1dbcd02d8f0fa11b6ddd8e490926c76",
+   "size": 737
+  },
+  "projects/input/entrypoint-web-socket.sh": {
+   "sha256": "2b07b7a9204e6af32d2c62d0d42e383a8d65db99e1b7e4342b394f539156d7f7",
+   "size": 1288
+  },
+  "projects/input/run-cases.sh": {
+   "sha256": "f2ccd0c8aeb0354b19d8db63ef7f9941842dc8e80798077fe8df9b7547bded75",
+   "size": 3751
+  },
+  "projects/input/stub-p2pnode.sh": {
+   "sha256": "75871422f9a06e4eeeeb086e409c29f2df2e51082433c75c0d98f255071be56c",
+   "size": 143
+  },
+  "results/summary.txt": {
+   "sha256": "8a7745dc695cf5daa0e60d9daae07603516011ce617db3346e1abefff3954dfa",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0b485a018c20298da0b3e07bd0858250c3a709c89c18d22e06778a62d1d4fa69",
+  "run_id": "2026-11-11_185356Z_web-fetch_2660b37"
+ },
+ "run": {
+  "area": "node-entrypoint",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "2660b37081e1b1ba7d92c10477e882fdc40cfbf4",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T18:53:59Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_185359Z_node-entrypoint_2660b37",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 13,
+  "record": "captured",
+  "redactions": {
+   "projects/input/run-cases.sh": {
+    "secret": 2
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Node entrypoint: P2P_NODE_WEB_SOCKET is validated, written as web_socket for the Go node, refused for other languages (1",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

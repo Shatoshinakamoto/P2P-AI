@@ -1,3 +1,24 @@
+## 2026-11-11 - Web fetch, node side: a web runner that can only reach the egress proxy
+
+Requested by Pheonix on 2026-11-11 (volunteer nodes that can read the public internet, "separate from the volunteer's LAN network"). Step 3, node half, of [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md). Experimental and off by default.
+
+### Added
+- Web runner `p2pweb` 0.1.0 (`P2P-AI-Nodes/Go/cmd/p2pweb`, `internal/webrunner`; image `deploy/Dockerfile.web`, 11.3 MB on `scratch`): fetches one public page with `GET` through the egress proxy and returns its text (headings, lists, tables and code kept as plain text), its title and, when asked, up to 40 links. It serves the node on a Unix socket (`GET /v1/web/info`, `POST /v1/web/fetch`) and has no network port. [features/web-fetch.md](features/web-fetch.md), [commands/p2pweb.md](commands/p2pweb.md).
+- Go node: config key `web_socket` (`P2P_NODE_WEB_SOCKET` in `deploy/node-native-entrypoint.sh`, Go node only). With it the node forwards gateway-signed `web_fetch` commands unchanged to the runner, reports the runner's record as `net` in its capabilities, and applies its mode and origin rules. Without it every `web_fetch` is refused (`net_tools_disabled`). The node itself never fetches a page.
+- Node command `web_fetch{request_id, url, links?, origin?}`, the `net` capabilities record and `web_socket` in `P2P-AI-Nodes/spec/NODE-SPEC.md` (sections 3, 3.2, 10).
+- `deploy/compose.egress.yml`, profile `web`: services `web`, `web-keygen` and `web-check`, volumes `web_sock` (tmpfs), `web_keys`, `web_probe`. `p2pweb-probe` plays the gateway with a throw-away key and runs 26 checks over the socket. [configuration/compose-egress.md](configuration/compose-egress.md).
+- Page to text without a new dependency: a one-pass scanner in the Go standard library that drops scripts, styles, hidden elements and invisible characters, with a fuzz target and a linear-time test.
+
+### Not built (stated so nobody assumes it)
+- The gateway half: no `web_fetch` tool for models, no `GATEWAY_NET_TOOLS` switch, no approval of new hosts, no routing by the `net` record. Nothing sends a `web_fetch` command yet except the test client.
+- `deploy/compose.yml` and `deploy/peer-node/compose.yml` do not start the web runner.
+- Browser, search and Context7 lookups (design step 6). Only the Go node forwards `web_fetch`.
+
+### Test evidence
+- Cloud, commit `2660b37`: [2026-11-11_184829Z_node-go_2660b37](../HistoryTest/runs/2026-11-11_184829Z_node-go_2660b37/RUN.md) (node module, vet for three operating systems and all tests with the race detector: pass), [2026-11-11_184913Z_web-fetch_2660b37](../HistoryTest/runs/2026-11-11_184913Z_web-fetch_2660b37/RUN.md) (web runner and node forwarding, 26 tests: pass), [2026-11-11_184943Z_web-fetch_2660b37](../HistoryTest/runs/2026-11-11_184943Z_web-fetch_2660b37/RUN.md) (fuzzing, 121,195 inputs: pass), [2026-11-11_185156Z_web-fetch_2660b37](../HistoryTest/runs/2026-11-11_185156Z_web-fetch_2660b37/RUN.md) and [2026-11-11_185218Z_web-fetch_2660b37](../HistoryTest/runs/2026-11-11_185218Z_web-fetch_2660b37/RUN.md) (real Docker, proxy modes `docs` and `open`: 26 of 26 checks each; the cloud's TLS-intercepting authority was trusted by a test-only override), [2026-11-11_185250Z_web-fetch_2660b37](../HistoryTest/runs/2026-11-11_185250Z_web-fetch_2660b37/RUN.md) (without the override the runner refuses the intercepted certificate: pass), [2026-11-11_185356Z_web-fetch_2660b37](../HistoryTest/runs/2026-11-11_185356Z_web-fetch_2660b37/RUN.md) (fail-closed start, 16 of 16), [2026-11-11_185359Z_node-entrypoint_2660b37](../HistoryTest/runs/2026-11-11_185359Z_node-entrypoint_2660b37/RUN.md) (entrypoint, 12 of 12).
+- Vulnerability scan: [2026-11-11_185529Z_node-go_2660b37](../HistoryTest/runs/2026-11-11_185529Z_node-go_2660b37/RUN.md) (**fail**: GO-2026-6859 in the Go 1.27.3 standard library, not new with this change), [2026-11-11_185533Z_node-go_2660b37](../HistoryTest/runs/2026-11-11_185533Z_node-go_2660b37/RUN.md) (Go 1.27.4: nothing found). The pinned Go image is updated in a separate change.
+- Not run yet: Docker Desktop for Windows (requested from the PC queue).
+
 ## 2026-11-11 - HistoryTest: Autopilot eval round 4 recorded (5 of 10, failures are logic now, not broken files)
 
 ### Added

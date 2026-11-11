@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dbd0c14ce277fbca2d95ac0f8050850c97683427e18ea3001f0a573ab09de4a0",
+   "size": 2605
+  },
+  "command.txt": {
+   "sha256": "3c6306b3411d984531e0b38ac315be96f4fb3c469de9f320a1fa535d6136f293",
+   "size": 246
+  },
+  "environment.md": {
+   "sha256": "bde003679d3c909076b139d14726641e3fa5e822cf94702c998e5ae056fd2e18",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "a03f9db39ef0a024198431064e49d31b73b1a8400d5c7a609788070937fcc5a5",
+   "size": 1018
+  },
+  "projects/input/gateway_public_key_hex": {
+   "sha256": "827d096d92f3deeaa0e8070d79f45beb176768e57a958a1cd325f5f4b754b048",
+   "size": 65
+  },
+  "projects/input/start-checks.sh": {
+   "sha256": "b107553ca7404a40589428d7ddb2e54a5c20b6621c48d402f1a7e1392c34e3c7",
+   "size": 3760
+  },
+  "results/summary.txt": {
+   "sha256": "7c21080ad6170c618907a7eac15a68708239e0ce2bfa41149853b9b4f9454aec",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0aa744a5ae3eea5c4aad460ef7185731bc61d234bb4b19b459e17f7bbb6b5620",
+  "run_id": "2026-11-11_185250Z_web-fetch_2660b37"
+ },
+ "run": {
+  "area": "web-fetch",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "2660b37081e1b1ba7d92c10477e882fdc40cfbf4",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T18:53:56Z",
+  "dirty": false,
+  "duration_s": 3.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_185356Z_web-fetch_2660b37",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web runner image fails closed at start: default route, root, missing or wrong settings (16 checks)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
