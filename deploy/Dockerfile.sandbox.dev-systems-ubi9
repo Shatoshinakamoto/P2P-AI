@@ -25,7 +25,7 @@
 #        with SANDBOX_TOOLKIT=dev-systems-ubi9, or scripts/release.py build.
 
 # Build stage: the same pinned Go toolchain image as deploy/Dockerfile.sandbox.
-FROM golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 AS build
+FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
 WORKDIR /src
 COPY P2P-AI-Nodes/Go/ ./
 # CGO off: a static binary with no dependency on the runtime image's libc.
@@ -47,7 +47,7 @@ RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null; \
 # Runtime: Red Hat UBI 9 minimal (9.8), pinned by digest.
 # Go toolchain: the official image's /usr/local/go (the same version as the pinned build stage's major).
 # SECURITY: pinned by digest (CWE-494, SLSA); only the toolchain directory is copied into the runtime.
-FROM golang:1.27-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS gotool
+FROM golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS gotool
 
 # Rust toolchain: rustup keeps it under /usr/local/rustup/toolchains/<name>/; flatten that one directory
 # so it can be copied to /usr/local (rustc finds its sysroot from its own path, so no RUSTUP_HOME or

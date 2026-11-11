@@ -173,12 +173,16 @@ server can crash through a race in `net/http` `MaxBytesReader`; fixed in Go 1.27
 change: it applies to the egress proxy, the sandbox runner and the node's status server as well, and was first
 reported by the PC run on main `c61c989`. For the web runner the server is a Unix socket that only the node
 container can reach, so the effect would be a crashed runner (the node then answers `unavailable`), not access to
-anything. On Go 1.27.4 the scan finds nothing. The update of the pinned image in all Go Dockerfiles is a separate
-change. CVSS, EPSS and the CISA KEV list were not looked up for this advisory.
+anything. On Go 1.27.4 the scan finds nothing.
+
+**Fixed on 2026-11-11:** the pinned build image of every Go Dockerfile, this one included, is now
+`golang:1.27.4-alpine` (Go 1.27.4). The advisory is CVE-2026-97054 in the CVE list; NVD had not scored it on that
+day, EPSS had no score and it is not in the CISA KEV catalog. See the entry "Go 1.27.4 in every Go build image" in
+[SECURITY-LOG.md](../SECURITY-LOG.md) and the last rows of section 8.
 
 | Item | Version | Purpose | Check |
 |---|---|---|---|
-| `golang:1.27-alpine` build image | pinned by digest, the same as `deploy/Dockerfile.egress` and `Dockerfile.node.go` | builds the static binaries | Go 1.27.3: one advisory (above), update pending |
+| `golang:1.27.4-alpine` build image | `@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf`, the same as `deploy/Dockerfile.egress` and `Dockerfile.node.go` | builds the static binaries | Go 1.27.4: `govulncheck` finds nothing, in the source and in the built `p2pweb` binary (2026-11-11) |
 | CA bundle | the one inside that build image | certificate authorities the runner trusts | changes only when the digest is updated |
 | `scratch` | (empty image) | base of both final images | nothing to scan |
 

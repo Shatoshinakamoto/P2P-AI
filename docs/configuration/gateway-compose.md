@@ -191,7 +191,7 @@ GATEWAY_NODE_PORT=8090
 
 | Component | Version | Purpose | CVE check |
 |---|---|---|---|
-| Go gateway image | built from `deploy/Dockerfile.gateway.go` (Go 1.27, `alpine:3.24`, both pinned by digest) | The gateway | Not re-scanned in this change; run `trivy image p2p-ai/gateway:go` and `govulncheck ./...` in `P2P-AI-Gateways/Go` |
+| Go gateway image | built from `deploy/Dockerfile.gateway.go` (Go 1.27.4, `alpine:3.24`, both pinned by digest) | The gateway | Not re-scanned in this change; run `trivy image p2p-ai/gateway:go` and `govulncheck ./...` in `P2P-AI-Gateways/Go` |
 
 ## Limitations and known risks
 

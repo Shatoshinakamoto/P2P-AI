@@ -126,6 +126,13 @@ None new. Go standard library only (`net/http`, `net/netip`). The image is `scra
 with the Go toolchain image the node already pins by digest. No third-party package was added, so there is nothing to
 check for CVEs in this change; `govulncheck` for the Go node module covers the standard library (PC batch).
 
+Since 2026-11-11 that build image is `golang:1.27.4-alpine`
+(`@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf`, Go 1.27.4). The image before it held
+Go 1.27.3, where `govulncheck` reports GO-2026-6859 / CVE-2026-97054 (an HTTP/1 server can crash through a race in
+`net/http` `MaxBytesReader`; the proxy is an HTTP/1 server). On Go 1.27.4 the scan finds nothing, in the source and
+in the built `p2pegress` binary (section 8; [SECURITY-LOG.md](../SECURITY-LOG.md), "Go 1.27.4 in every Go build
+image").
+
 ## 6. Limitations and known risks
 
 - **Inside a tunnel the proxy sees nothing.** HTTPS is ciphertext to it: it cannot see the URL, the method or a request
