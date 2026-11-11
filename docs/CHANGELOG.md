@@ -23,7 +23,8 @@ Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each ot
 - TypeScript node suite: [HistoryTest/runs/2026-11-11_194614Z_node-typescript_2d18b56](../HistoryTest/runs/2026-11-11_194614Z_node-typescript_2d18b56/RUN.md), `npm test`, cloud: 261 tests, 257 passed, 4 skipped (one needs a real Ollama, three need Windows), 0 failed.
 - End to end, real Go gateway with the real TypeScript node: [HistoryTest/runs/2026-11-11_194627Z_selftrain_2d18b56](../HistoryTest/runs/2026-11-11_194627Z_selftrain_2d18b56/RUN.md), `python3 scripts/selftrain_e2e.py --node typescript`, cloud: 18 of 18 checks.
 - The same script with the Go node ([HistoryTest/runs/2026-11-11_194741Z_selftrain_2d18b56](../HistoryTest/runs/2026-11-11_194741Z_selftrain_2d18b56/RUN.md)) and with the Python node ([HistoryTest/runs/2026-11-11_194852Z_selftrain_2d18b56](../HistoryTest/runs/2026-11-11_194852Z_selftrain_2d18b56/RUN.md)), because the script changed: 18 of 18 checks each.
-- All four runs are on commit `2d18b56`, cloud container. Also done, not archived: 18 deliberate faults put into the node one at a time; each made at least one test fail. Not run: anything on Windows or macOS, anything in Docker, a real model. `gitleaks` is not installed in the cloud container.
+- After merging main (which had changed the node's discovery code): [HistoryTest/runs/2026-11-11_195128Z_node-typescript_c88a7ca](../HistoryTest/runs/2026-11-11_195128Z_node-typescript_c88a7ca/RUN.md), `npm test` on commit `c88a7ca`: 257 passed, 4 skipped, 0 failed.
+- The first four runs are on commit `2d18b56`, cloud container. Also done, not archived: 18 deliberate faults put into the node one at a time; each made at least one test fail. Not run: anything on Windows or macOS, anything in Docker, a real model. `gitleaks` is not installed in the cloud container.
 
 ## 2026-11-11 - Security: Go 1.27.4 in every Go build image
 
