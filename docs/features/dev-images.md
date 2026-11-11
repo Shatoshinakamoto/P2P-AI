@@ -64,7 +64,14 @@ runs). Release image `sandbox-dev-systems-ubuntu2604`; `setup.sh --sandbox dev-s
 `cmake-3.31.8-3.el9` (exact name-version-release, GPG-checked by microdnf; clang brings `gcc-toolset-15` as a dependency)
 and the same Go and Rust stages. Release image `sandbox-dev-systems-ubi9`; `setup.sh --sandbox dev-systems-ubi9` starts it
 (alone). Smoke: `SANDBOX_TOOLKIT=dev-systems-ubi9 SMOKE_SANDBOX_DEV_CORE=1 SMOKE_SANDBOX_DEV_SYSTEMS=1`.
-Still to build: the UBI and Ubuntu variants of `dev-data` and `dev-web`.
+`dev-data-ubuntu2604` and `dev-data-ubi9` are the data toolkit on the other two OSes: the matching `dev-core` image plus
+the same hash lock, which lists the wheels for Python 3.12 (UBI 9), 3.13 (Debian 12) and 3.14 (Ubuntu 26.04), so all three
+images carry the same numpy, pandas and pyarrow versions. Release images `sandbox-dev-data-ubuntu2604` and
+`sandbox-dev-data-ubi9`; `setup.sh --sandbox dev-data-ubuntu2604` (or `dev-data-ubi9`) starts one (alone). Smoke:
+`SANDBOX_TOOLKIT=dev-data-ubi9 SMOKE_SANDBOX_DEV_CORE=1 SMOKE_SANDBOX_DEV_DATA=1`.
+
+`dev-web` exists only for Debian 12. Ubuntu's `chromium` package is a snap wrapper, which cannot run in a container, and
+UBI 9 has no chromium package; variants would need a browser from another source (hash-pinned), which is not planned.
 
 The node does not change. A Go node points `sandbox_socket` at whichever runner runs next to it; the node's own
 language (how the node is written) and the toolkit (what jobs can use) are separate choices.
