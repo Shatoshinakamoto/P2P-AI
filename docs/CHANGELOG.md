@@ -1,3 +1,8 @@
+## 2026-11-11 - Autopilot: repository map in the plan prompt
+
+### Added
+- `missions_repo_map.go` (Go gateway): the Autopilot planner sees what the files named in the failing output or the goal define (kind, name, line), not only file names. New setting `GATEWAY_AUTOPILOT_REPO_MAP` (default true; wizard and `deploy/compose.yml`). Bounded to 8 files, 12 names per file and 1200 bytes (models under 8B) or 3000 bytes. Test `TestRepoMap`. Cloud unit tests only.
+
 ## 2026-11-11 - Auto Improve: valid JSON, near-duplicates, "do not propose again"
 
 ### Added

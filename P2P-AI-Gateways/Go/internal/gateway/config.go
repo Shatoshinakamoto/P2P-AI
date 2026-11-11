@@ -145,6 +145,9 @@ type Config struct {
 	// of a plan so nodes that support it constrain the answer to valid JSON (missions_plan_format.go). The schema is fixed
 	// gateway data; false sends the plain call.
 	AutopilotPlanFormat bool
+	// AutopilotRepoMap (GATEWAY_AUTOPILOT_REPO_MAP, default true): the Autopilot plan prompt lists what the files named in
+	// the failing output define (kind, name, line; missions_repo_map.go). Names only, bounded; false leaves it out.
+	AutopilotRepoMap bool
 	// AutopilotAssistMaxCalls (GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS, default 40, 1-1000): most plans plus agent runs one mission
 	// gives its assist model; then the mission goes on with its own model. SECURITY: bounds cloud cost and data sent (SC-5).
 	AutopilotAssistMaxCalls int
@@ -335,7 +338,7 @@ func DefaultConfig() Config {
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
 		AgentToolShortlist:      8,
-		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutoImproveFormat: true, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
+		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutoImproveFormat: true, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
 		MissionTokensPerDay: 200000,
 		UploadMaxFileBytes:  1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
@@ -600,6 +603,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	switch strings.ToLower(g("AUTO_IMPROVE_FORMAT", "true")) {
 	case "0", "false", "no", "off":
 		c.AutoImproveFormat = false
+	}
+	switch strings.ToLower(g("AUTOPILOT_REPO_MAP", "true")) {
+	case "0", "false", "no", "off":
+		c.AutopilotRepoMap = false
 	}
 	switch strings.ToLower(g("AUTOPILOT_PLAN_FORMAT", "true")) {
 	case "0", "false", "no", "off":

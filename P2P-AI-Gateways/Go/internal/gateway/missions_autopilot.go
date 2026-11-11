@@ -140,13 +140,13 @@ func workModel(m *mission, level int) string {
 
 // promptBudget limits what a mission puts in front of the model, by model size, so a small model context does not fill up
 // as the project grows: bytes of failing output, earlier attempts kept, bytes of one run prompt, project files listed.
-type promptBudget struct{ failBytes, attempts, userBytes, files int }
+type promptBudget struct{ failBytes, attempts, userBytes, files, mapBytes int }
 
 func (g *Gateway) promptBudgetFor(model string) promptBudget {
 	if sz := g.modelSizeB(model); sz > 0 && sz < 8 {
-		return promptBudget{failBytes: 1500, attempts: 3, userBytes: 8 << 10, files: 30}
+		return promptBudget{failBytes: 1500, attempts: 3, userBytes: 8 << 10, files: 30, mapBytes: 1200}
 	}
-	return promptBudget{failBytes: 3000, attempts: maxAttempts, userBytes: 24 << 10, files: 60}
+	return promptBudget{failBytes: 3000, attempts: maxAttempts, userBytes: 24 << 10, files: 60, mapBytes: 3000}
 }
 
 // strategyHints change the direction of the plan each time the same failures come back (m.Strategy cycles through them):
@@ -885,6 +885,16 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 				break
 			}
 			b.WriteString("- " + p + "\n")
+		}
+		if g.Cfg.AutopilotRepoMap {
+			// What the named files define, so the plan can point at a function instead of a file (missions_repo_map.go).
+			src := hot
+			if len(src) == 0 {
+				src = files
+			}
+			if rm := g.repoMap(pr, src, bud.mapBytes); rm != "" {
+				b.WriteString("\nWhat these files define (kind, name, line; from the project's saved version):\n" + rm)
+			}
 		}
 		if len(ideas) > 0 {
 			b.WriteString("\nIdeas the owner accepted (use only where they help the goal):\n- " + strings.Join(ideas, "\n- ") + "\n")

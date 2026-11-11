@@ -98,6 +98,8 @@ services:
       GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS: ${GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS:-40}
       # Plans are asked for with a fixed JSON shape (constrained output on nodes that support it); false = plain call.
       GATEWAY_AUTOPILOT_PLAN_FORMAT: ${GATEWAY_AUTOPILOT_PLAN_FORMAT:-true}
+      # The plan prompt lists what the files named in the failing output define (names and lines only); false = file names only.
+      GATEWAY_AUTOPILOT_REPO_MAP: ${GATEWAY_AUTOPILOT_REPO_MAP:-true}
       # Context pool (imports, task markers), the task board and the experimental orchestration tools.
       GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
       GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}
