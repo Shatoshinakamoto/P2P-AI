@@ -1,3 +1,11 @@
+## 2026-11-11 - HistoryTest: Autopilot eval round 2 recorded (3 of 5 passed)
+
+### Added
+- `HistoryTest/runs/2026-11-11_085500Z_autopilot_be60b4a`: eval round 2 on the PC (qwen2.5-coder:7b, CPU, main be60b4a with constrained plans, repo map, rollback and best-of-N). calc, off_by_one and two_bugs passed; two_files and slugify stopped at max_cycles after the model wrote broken files (literal `\n` text, bad indentation). Baseline was 5 of 5, single samples. Rollback and snapshots worked (rolled_back 5 and 4, no unavailable or failed snapshots); plans were clean; the event-log chain check passes now.
+
+### Found
+- Follow-up candidates: refuse or roll back at once a write that turns a compiling file into one that does not (the lint gate covers `replace_in_file` and `apply_patch`, this run used `write_file`), and normalise literal backslash-n in `write_file` content.
+
 ## 2026-11-11 - HistoryTest: first PC runs recorded, wider redaction rule
 
 ### Added
