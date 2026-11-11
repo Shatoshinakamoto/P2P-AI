@@ -1,0 +1,1377 @@
+ Image p2p-ai/sandbox:dev-core-debian12 Building 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/ollama:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.85kB done
+#1 DONE 0.0s
+
+#2 [ollama internal] load build definition from Dockerfile.ollama-dev
+#2 transferring dockerfile: 1.89kB done
+#2 DONE 0.0s
+
+#3 [node internal] load build definition from Dockerfile.node.go
+#3 transferring dockerfile: 3.27kB done
+#3 DONE 0.0s
+
+#4 [gateway internal] load build definition from Dockerfile.gateway
+#4 transferring dockerfile: 2.04kB done
+#4 DONE 0.0s
+
+#5 [sandbox internal] load build definition from Dockerfile.sandbox.dev-core-debian12
+#5 transferring dockerfile: 6.80kB done
+#5 DONE 0.0s
+
+#6 [sandbox internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 ...
+
+#7 [sandbox internal] load metadata for docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#7 DONE 0.6s
+
+#6 [gateway internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 DONE 0.6s
+
+#8 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#8 DONE 0.7s
+
+#9 [ollama internal] load metadata for docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#9 DONE 0.7s
+
+#10 [gateway internal] load .dockerignore
+#10 transferring context: 173B done
+#10 DONE 0.0s
+
+#11 [sandbox internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#11 DONE 0.7s
+
+#12 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#12 DONE 0.7s
+
+#13 [gateway internal] load build context
+#13 DONE 0.0s
+
+#14 [sandbox build 1/4] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#14 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#14 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.1s done
+#14 DONE 0.1s
+
+#15 [node internal] load build context
+#15 transferring context: 918.19kB 0.1s done
+#15 DONE 0.1s
+
+#16 [ollama 1/2] FROM docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#16 resolve docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429 0.1s done
+#16 DONE 0.1s
+
+#17 [node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#17 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#17 DONE 0.1s
+
+#18 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#18 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#18 DONE 0.1s
+
+#19 [ollama 2/2] RUN set -eu;     if [ -n "" ]; then       case "" in *[!A-Za-z0-9.:_,-]*) echo "bad OLLAMA_PRELOAD" >&2; exit 2 ;; esac;       OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/serve.log 2>&1 & pid=$!;       i=0; until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do i=$((i+1)); [ "$i" -lt 60 ] || { cat /tmp/serve.log; exit 1; }; sleep 1; done;       for m in $(printf '%s' "" | tr ',' ' '); do OLLAMA_HOST=127.0.0.1:11434 ollama pull "$m"; done;       kill "$pid"; wait "$pid" || true;     fi
+#19 CACHED
+
+#20 [sandbox stage-2  1/11] FROM docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#20 resolve docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72 0.1s done
+#20 DONE 0.1s
+
+#21 [sandbox node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#21 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.1s done
+#21 DONE 0.1s
+
+#22 [node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#22 CACHED
+
+#23 [node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#23 CACHED
+
+#24 [node build 2/4] WORKDIR /src
+#24 CACHED
+
+#25 [node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#25 CACHED
+
+#26 [node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#26 CACHED
+
+#27 [node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#27 CACHED
+
+#28 [node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#28 CACHED
+
+#29 [sandbox internal] load build context
+#29 transferring context: 908.74kB 0.1s done
+#29 DONE 0.2s
+
+#30 [ollama] exporting to image
+#30 exporting layers done
+#30 exporting manifest sha256:2b86cc0b7e3b8b84377c9facfa477acdbc31b685d9c25a19e94b87072051a4e8 done
+#30 exporting config sha256:bed34421d777cdc08f77f5f369c1510570a3629f2e3861fb6579517eea617e00 done
+#30 exporting attestation manifest sha256:98f5991da455592188f835b058f7aa80825e48f216cca7dbf0ada777f5996068
+#30 ...
+
+#31 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#31 CACHED
+
+#24 [sandbox build 2/4] WORKDIR /src
+#24 CACHED
+
+#32 [sandbox stage-2 10/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#32 CACHED
+
+#33 [sandbox stage-2  2/11] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential
+#33 CACHED
+
+#34 [sandbox node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#34 CACHED
+
+#35 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#35 CACHED
+
+#36 [sandbox stage-2  9/11] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#36 CACHED
+
+#37 [sandbox stage-2  8/11] RUN python -m pip uninstall -y pip
+#37 CACHED
+
+#38 [sandbox stage-2  3/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#38 CACHED
+
+#39 [sandbox stage-2  4/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#39 CACHED
+
+#40 [sandbox stage-2  6/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#40 CACHED
+
+#41 [sandbox stage-2  5/11] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#41 CACHED
+
+#42 [sandbox stage-2  7/11] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#42 CACHED
+
+#43 [sandbox stage-2 11/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#43 CACHED
+
+#30 [ollama] exporting to image
+#30 exporting attestation manifest sha256:98f5991da455592188f835b058f7aa80825e48f216cca7dbf0ada777f5996068 0.0s done
+#30 exporting manifest list sha256:41cf10e60c0095f8edc8902c5f2ceaa72e73ede65c1f0673b3b2e0772e902ec1
+#30 ...
+
+#13 [gateway internal] load build context
+#13 transferring context: 2.94MB 0.2s done
+#13 DONE 0.2s
+
+#44 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#44 CACHED
+
+#45 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#45 CACHED
+
+#46 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#46 CACHED
+
+#24 [gateway build 2/4] WORKDIR /src
+#24 CACHED
+
+#47 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#47 CACHED
+
+#48 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#48 CACHED
+
+#30 [ollama] exporting to image
+#30 exporting manifest list sha256:41cf10e60c0095f8edc8902c5f2ceaa72e73ede65c1f0673b3b2e0772e902ec1 0.1s done
+#30 naming to docker.io/p2p-ai/ollama:dev 0.0s done
+#30 unpacking to docker.io/p2p-ai/ollama:dev 0.0s done
+#30 DONE 0.3s
+
+#49 [node] exporting to image
+#49 exporting layers done
+#49 exporting manifest sha256:8bb2359aa4c80218f43e9082cf25315101a0f83b638b3982416e86fd42f12a9c done
+#49 exporting config sha256:1befd6e1bbc7726ce65d68400b87b671a9d0156fd54e8fdbb6d049a261e27b76 0.0s done
+#49 exporting attestation manifest sha256:a145567f0f8a217b7e9f0fe4da07c9344357755f31175759b2b159a193365e62 0.0s done
+#49 exporting manifest list sha256:329d03f77f9bf09a3edacf741acfdf58b27c6327601026d3d8d7d2aa7296f87e 0.1s done
+#49 naming to docker.io/p2p-ai/node:go 0.0s done
+#49 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#49 DONE 0.3s
+
+#50 [gateway] exporting to image
+#50 exporting layers done
+#50 exporting manifest sha256:9f4c0461af3d465b28d2c1e5d6b319a7834f615563b2e86309ef7cde654aee6d 0.0s done
+#50 exporting config sha256:5d992aa8fe0588691cf7283c76aaec2464e62a335c5baad9c9d48208f668089a 0.0s done
+#50 exporting attestation manifest sha256:7f91b0bebedfed36af31d02933603fa64d35143b7c9c1c5a33c28272b577cd5b
+#50 exporting attestation manifest sha256:7f91b0bebedfed36af31d02933603fa64d35143b7c9c1c5a33c28272b577cd5b 0.1s done
+#50 exporting manifest list sha256:7589b15b93f3d42eede4390b9f476f0f7137a843987d21fb1e0557b3c0eabfdc 0.0s done
+#50 naming to docker.io/p2p-ai/gateway:dev done
+#50 unpacking to docker.io/p2p-ai/gateway:dev done
+#50 DONE 0.3s
+
+#51 [sandbox] exporting to image
+#51 exporting layers done
+#51 exporting manifest sha256:bbae0bad5f0d72061904619c8795b728dfe5318f321b33cee9a5870a094ecde4 done
+#51 exporting config sha256:99ffec9276a14481e248a2f2b4fa6b5d77361eb65fb672d6aea78ebd2e1c17b8 done
+#51 exporting attestation manifest sha256:d6af9bffe826f20c074e8f398b2d10650c71b5b8ca614662b7b728f95e5d1eae 0.0s done
+#51 exporting manifest list sha256:5d73572fd0ead092208bd91d5a26fd57d51c87da132b55ed06f4fd25d67e0285 0.1s done
+#51 naming to docker.io/p2p-ai/sandbox:dev-core-debian12 0.0s done
+#51 unpacking to docker.io/p2p-ai/sandbox:dev-core-debian12 0.0s done
+#51 DONE 0.4s
+
+#52 [ollama] resolving provenance for metadata file
+#52 DONE 0.1s
+
+#53 [gateway] resolving provenance for metadata file
+#53 DONE 0.0s
+
+#54 [node] resolving provenance for metadata file
+#54 DONE 0.1s
+
+#55 [sandbox] resolving provenance for metadata file
+#55 DONE 0.0s
+ Image p2p-ai/ollama:dev Built 
+ Image p2p-ai/sandbox:dev-core-debian12 Built 
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:go Built 
+ Container ap-e2e-ollama-1 Running 
+ Container ap-e2e-node-1 Running 
+ Container ap-e2e-gateway-1 Running 
+ Container ap-e2e-sandbox-1 Running 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-ollama-1 Waiting 
+ Container ap-e2e-sandbox-1 Waiting 
+ Container ap-e2e-sandbox-1 Healthy 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-ollama-1 Healthy 
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.21kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.31kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 173B done
+#4 DONE 0.0s
+
+#5 [1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#5 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 376.39kB 0.0s done
+#6 DONE 0.0s
+
+#7 [2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#7 CACHED
+
+#8 [3/8] WORKDIR /app
+#8 CACHED
+
+#9 [4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#9 CACHED
+
+#10 [6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#10 CACHED
+
+#11 [5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#11 CACHED
+
+#12 [7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#12 CACHED
+
+#13 [8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py ./
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:f3ec4cc6573ad79c4755c10ed5926a5e301d6e2f47673839169723a1f703070b done
+#14 exporting config sha256:48f2878a661641b5d3bab9fe3e42cc78ac631235768db9be94505b1608a3f08d done
+#14 exporting attestation manifest sha256:9474649a63585561681202de8cafbea9630bd153fadd4d906aeb0c4976d6f563 0.0s done
+#14 exporting manifest list sha256:e49d227cc2070e8b4c942df74d8f5143ccd39684b49a825654c7cdf2c99aef4f 0.0s done
+#14 naming to docker.io/p2p-ai/node:dev done
+#14 unpacking to docker.io/p2p-ai/node:dev done
+#14 DONE 0.1s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+ Container ap-e2e-autopilot-e2e-run-b622f8826222 Creating 
+ Container ap-e2e-autopilot-e2e-run-b622f8826222 Created 
+PASS a throw-away user key
+PASS both experimental features are on (GATEWAY_AUTOPILOT, GATEWAY_AUTO_IMPROVE)
+PASS the node is attached and serves qwen2.5-coder:7b
+PASS the model is real, not the test-only mock
+PASS project with a bug and a failing test
+PASS project copied to the node
+PASS baseline: the test fails in the sandbox
+PASS Autopilot is refused until the owner switches it on
+PASS owner switches both features on
+PASS a mission without acceptance checks is refused
+PASS a shell string as a check is refused
+PASS Autopilot mission started
+  state=running reason= cycle=0 checks=0/0 tasks=0/0 waiting=False
+  state=running reason= cycle=0 checks=0/1 tasks=0/0 waiting=False
+  state=running reason= cycle=1 checks=0/1 tasks=0/1 waiting=False
+  state=running reason= cycle=2 checks=0/1 tasks=0/9 waiting=False
+  state=running reason= cycle=3 checks=0/1 tasks=0/17 waiting=False
+  state=running reason= cycle=3 checks=0/1 tasks=1/17 waiting=False
+  state=running reason= cycle=4 checks=0/1 tasks=0/17 waiting=False
+  state=running reason= cycle=5 checks=0/1 tasks=0/17 waiting=False
+  state=running reason= cycle=6 checks=0/1 tasks=0/19 waiting=False
+  state=running reason= cycle=7 checks=0/1 tasks=0/19 waiting=False
+  state=running reason= cycle=8 checks=0/1 tasks=0/19 waiting=False
+  state=running reason= cycle=9 checks=0/1 tasks=0/26 waiting=False
+  state=running reason= cycle=10 checks=0/1 tasks=0/26 waiting=False
+  state=running reason= cycle=11 checks=0/1 tasks=0/26 waiting=False
+  state=running reason= cycle=12 checks=0/1 tasks=0/34 waiting=False
+  state=running reason= cycle=13 checks=0/1 tasks=0/34 waiting=False
+  state=running reason= cycle=14 checks=0/1 tasks=0/34 waiting=False
+FAIL finished tasks are never lost: tasks_done never went down :: [(4, 1, 0), (4, 1, 0), (4, 1, 0), (4, 1, 0), (4, 1, 0)]
+FAIL Autopilot ended completed because the checks passed :: {'state': 'running', 'reason': '', 'cycle': 14}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '95a2872431fb6d6bc1c88abc325bc5262bef1dff6855fa99816ab86a85bd7638', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=2 candidate=8 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+PASS at least one change waited for approval and was decided
+PASS gateway Auto-approve approved the changes (auto_approved counter and events)
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_escaped_quote (test_parse.T.test_escaped_quote)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-3945926705/test_parse.py", line 13,
+
+===== evidence/overview.json =====
+{
+  "auto_improve": {
+    "available": true
+  },
+  "autopilot": {
+    "available": true
+  },
+  "caps": {
+    "max_active": 2,
+    "max_cycles": 20,
+    "max_hours": 12,
+    "max_per_key": 1,
+    "min_cycle_s": 900,
+    "tokens_per_day": 200000
+  },
+  "disabled": false,
+  "object": "experimental",
+  "tokens_today": 0
+}
+
+===== evidence/model-probe.json =====
+{
+  "answer": "OK",
+  "status": 200
+}
+
+===== evidence/sync-request.json =====
+{
+  "body": "{\"bytes\":750,\"file_count\":2,\"object\":\"workspace.sync\",\"peer_id\":\"6b4b856c4007d31ebef8ea4b0240148e6face9ac\",\"project_id\":\"91672b74869e99827ad6f3c2133b0e3d\",\"started_at\":1794398780,\"state\":\"pending\",\"version\":1,\"workspace_id\":\"prj-91672b74869e99827ad6f3c2133b0e3d\"}",
+  "status": 202
+}
+
+===== evidence/autopilot-mission.json =====
+{
+  "acceptance": [
+    {
+      "expect_exit": 0,
+      "framework": "unittest",
+      "id": "unit",
+      "kind": "tests",
+      "timeout_s": 120
+    }
+  ],
+  "assist_calls": 0,
+  "assist_model": "",
+  "auto_approve": true,
+  "auto_approved": 11,
+  "auto_held": 0,
+  "checks": [
+    {
+      "at": 1794398787,
+      "duration_ms": 356,
+      "evidence_sha256": "38a237e9f9cf3436b8ade12edbe3b0042efaae3b8fded8d01783c24dd5f887a5",
+      "exit_code": 1,
+      "id": "unit",
+      "passed": false,
+      "source_manifest_sha256": "edd7afdc4a618e5a8ef5b2b4781e40acc2fa9180704cb33661f9459ebd6b5095",
+      "stderr": "======================================================================\nFAIL: test_escaped_quote (test_parse.T.test_escaped_quote)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-692763294/test_parse.py\", line 13, in test_escaped_quote\n    self.assertEqual(split_line('\"say \"\"hi\"\"\",2'), ['say \"hi\"', '2'])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['\"say \"\"hi\"\"\"', '2'] != ['say \"hi\"', '2']\n\nFirst differing element 0:\n'\"say \"\"hi\"\"\"'\n'say \"hi\"'\n\n- ['\"say \"\"hi\"\"\"', '2']\n?   -    -    --\n\n+ ['say \"hi\"', '2']\n\n======================================================================\nFAIL: test_quoted_comma (test_parse.T.test_quoted_comma)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-692763294/test_parse.py\", line 11, in test_quoted_comma\n    self.assertEqual(split_line('1,\"Smith, Ann\",x'), ['1', 'Smith, Ann', 'x'])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['1', '\"Smith', ' Ann\"', 'x'] != ['1', 'Smith, Ann', 'x']\n\nFirst differing element 1:\n'\"Smith'\n'Smith, Ann'\n\nFirst list contains 1 additional elements.\nFirst extra element 3:\n'x'\n\n- ['1', '\"Smith', ' Ann\"', 'x']\n?        -     - --    -\n\n+ ['1', 'Smith, Ann', 'x']\n\n----------------------------------------------------------------------\nRan 4 tests in 0.001s\n\nFAILED (failures=2)\n",
+      "tests": {
+        "failed": 2,
+        "failures": [
+          "test_escaped_quote (test_parse.T.test_escaped_quote)",
+          "test_quoted_comma (test_parse.T.test_quoted_comma)"
+        ],
+        "framework": "unittest",
+        "passed": 2,
+        "skipped": 0,
+        "total": 4
+      }
+    }
+  ],
+  "checks_passed": 0,
+  "checks_total": 1,
+  "created_at": 1794398782,
+  "cycle": 14,
+  "cycle_limit": 24,
+  "environment": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)",
+  "escalations": 2,
+  "failures": 0,
+  "goal": "Fix split_line in parse.py so that every unit test in test_parse.py passes. Change only parse.py and do not import the csv module.",
+  "has_dossier": false,
+  "id": "msn_21ec2c57cc8d609f",
+  "interval_s": 3600,
+  "key_id": "ke953254c35",
+  "kind": "autopilot",
+  "max_cycles": 6,
+  "max_hours": 12,
+  "model": "qwen2.5-coder:7b",
+  "next_at": 1794402387,
+  "object": "mission",
+  "other_environments": null,
+  "project_id": "91672b74869e99827ad6f3c2133b0e3d",
+  "proposals_created": 0,
+  "reason": "",
+  "resource_scope": "public",
+  "run_id": "run_23291e0a0af42b7832e48ef79c863b33",
+  "runs": [
+    "run_5a38dfd256a3e0ce79fe3244d9cac616",
+    "run_bf064e15650ccf81b8d164965ba25587",
+    "run_3c930714d1a705c18d2f7f46c5dedada",
+    "run_aa2c01afe460110d827e09d00b87ed9b",
+    "run_1d458a57eab1601a9e0055c0210c3752",
+    "run_f7f2246e33935c87f6c2c096ac2322fb",
+    "run_ce8c162b8e2c1d8950b4d632e5d6b172",
+    "run_f5cc3831d86ebb12d401f2490e475f6a",
+    "run_551afdd7fa04cb90cfa8394ce33a7bf0",
+    "run_d5fcc3a31b978e5859e6fcca4f6c9994",
+    "run_e8e078bc25fae08257d0e4729a4f6070",
+    "run_7b1be120b3824d175a1c7a618e2b24f3",
+    "run_2e6e45b710ed348f045ef86275088350",
+    "run_23291e0a0af42b7832e48ef79c863b33"
+  ],
+  "started_at": 1794398782,
+  "state": "running",
+  "strategy": 13,
+  "tasks": [
+    {
+      "cycle": 1,
+      "detail": "Fix the implementation of the `split_line` function in `parse.py` to correctly handle escaped quotes and quoted commas.",
+      "id": "tsk_18a0cd21",
+      "run_id": "run_5a38dfd256a3e0ce79fe3244d9cac616",
+      "state": "noop",
+      "title": "Fix split_line function"
+    },
+    {
+      "cycle": 2,
+      "detail": "test_parse.py, test_quoted_comma, Before fixing the issue, ensure the current implementation of `split_line` is understood.",
+      "id": "tsk_4ad7c32e",
+      "run_id": "run_bf064e15650ccf81b8d164965ba25587",
+      "state": "noop",
+      "title": "Review the current implementation of split_line"
+    },
+    {
+      "cycle": 2,
+      "detail": "parse.py, split_line, Modify `split_line` to correctly handle quoted commas and escaped quotes. Add a simple test case in `test_parse.py` to check if the function handles quoted commas correctly.",
+      "id": "tsk_d06eb89d",
+      "state": "skipped",
+      "title": "Add a test case for quoted commas"
+    },
+    {
+      "cycle": 2,
+      "detail": "parse.py, split_line, Review the new test case and ensure it fails with the current implementation.",
+      "id": "tsk_e7862594",
+      "state": "skipped",
+      "title": "Run the new test case and verify it fails"
+    },
+    {
+      "cycle": 2,
+      "detail": "parse.py, split_line, Update `split_line` to handle quoted commas. Ensure that the function correctly parses the field and removes the wrapping quotes.",
+      "id": "tsk_d78841e7",
+      "state": "skipped",
+      "title": "Fix quoted comma handling"
+    },
+    {
+      "cycle": 2,
+      "detail": "parse.py, split_line, Run the new test case and verify it passes.",
+      "id": "tsk_fa2b327a",
+      "state": "skipped",
+      "title": "Run the new test case and verify it passes"
+    },
+    {
+      "cycle": 2,
+      "detail": "parse.py, split_line, Review the updated implementation and ensure it does not break other functionalities.",
+      "id": "tsk_74d74f95",
+      "state": "skipped",
+      "title": "Review the updated implementation"
+    },
+    {
+      "cycle": 2,
+      "detail": "test_parse.py, test_quoted_comma, Run the failing test case again to ensure it is now passing.",
+      "id": "tsk_be0cc537",
+      "state": "skipped",
+      "title": "Run the failing test case"
+    },
+    {
+      "cycle": 2,
+      "detail": "test_parse.py, test_quoted_comma, If the test is still failing, review the implementation again and make any necessary adjustments.",
+      "id": "tsk_aad7362c",
+      "state": "skipped",
+      "title": "Review and adjust if needed"
+    },
+    {
+      "cycle": 3,
+      "detail": "Review the implementation of the `split_line` function in `parse.py`.",
+      "id": "tsk_c20de25b",
+      "run_id": "run_1d458a57eab1601a9e0055c0210c3752",
+      "state": "noop",
+      "title": "Review split_line Function"
+    },
+    {
+      "cycle": 3,
+      "detail": "Identify the specific logic causing the failures in `test_escaped_quote` and `test_quoted_comma`.",
+      "id": "tsk_301236cc",
+      "state": "skipped",
+      "title": "Identify Logic Issues"
+    },
+    {
+      "cycle": 3,
+      "detail": "Rewrite the `split_line` function to handle escaped quotes and quoted commas correctly.",
+      "id": "tsk_0b5bf63c",
+      "state": "skipped",
+      "title": "Rewrite split_line Function"
+    },
+    {
+      "cycle": 3,
+      "detail": "Run `test_escaped_quote` to verify that the issue is resolved.",
+      "id": "tsk_4a816e66",
+      "state": "skipped",
+      "title": "Run test_escaped_quote"
+    },
+    {
+      "cycle": 3,
+      "detail": "Run `test_quoted_comma` to verify that the issue is resolved.",
+      "id": "tsk_687ffb41",
+      "state": "skipped",
+      "title": "Run test_quoted_comma"
+    },
+    {
+      "cycle": 3,
+      "detail": "If necessary, run additional tests to ensure all tests pass.",
+      "id": "tsk_47bb30d4",
+      "state": "skipped",
+      "title": "Run Additional Tests"
+    },
+    {
+      "cycle": 3,
+      "detail": "Commit the changes to `parse.py`.",
+      "id": "tsk_c3b16486",
+      "state": "skipped",
+      "title": "Commit Changes"
+    },
+    {
+      "cycle": 3,
+      "detail": "Push the changes to the repository.",
+      "id": "tsk_6d0d8df0",
+      "state": "skipped",
+      "title": "Push Changes to Repository"
+    },
+    {
+      "cycle": 6,
+      "detail": "test_quoted_comma (test_parse.T.test_quoted_comma)",
+      "id": "tsk_d97d5233",
+      "run_id": "run_f5cc3831d86ebb12d401f2490e475f6a",
+      "state": "noop",
+      "title": "Fix handling of quoted commas in split_line"
+    },
+    {
+      "cycle": 6,
+      "detail": "test_escaped_quote (test_parse.T.test_escaped_quote)",
+      "id": "tsk_fe5a82ab",
+      "state": "skipped",
+      "title": "Fix handling of escaped quotes in split_line"
+    },
+    {
+      "cycle": 9,
+      "detail": "Understand the current implementation of `split_line` in `parse.py` and how it handles quoted commas and escaped quotes.",
+      "id": "tsk_8a5105f6",
+      "run_id": "run_e8e078bc25fae08257d0e4729a4f6070",
+      "state": "noop",
+      "title": "Analyze Current Implementation"
+    },
+    {
+      "cycle": 9,
+      "detail": "Modify the `split_line` function in `parse.py` to correctly handle escaped quotes and quoted commas without importing the `csv` module.",
+      "id": "tsk_51b08aeb",
+      "state": "skipped",
+      "title": "Update split_line Function"
+    },
+    {
+      "cycle": 9,
+      "detail": "Run the specific failing test `test_escaped_quote` from `test_parse.py` to verify if the update resolves the issue.",
+      "id": "tsk_88392876",
+      "state": "skipped",
+      "title": "Test Updated split_line Function"
+    },
+    {
+      "cycle": 9,
+      "detail": "If the test still fails, review the output and adjust the `split_line` function accordingly.",
+      "id": "tsk_f7aa62c6",
+      "state": "skipped",
+      "title": "Debug if necessary"
+    },
+    {
+      "cycle": 9,
+      "detail": "Run all unit tests again to ensure that `test_escaped_quote` and other tests pass.",
+      "id": "tsk_d03791f8",
+      "state": "skipped",
+      "title": "Run All Tests"
+    },
+    {
+      "cycle": 9,
+      "detail": "If all tests pass, commit the changes to the repository and proceed to the next check.",
+      "id": "tsk_85f631a3",
+      "state": "skipped",
+      "title": "Commit Changes"
+    },
+    {
+      "cycle": 9,
+      "detail": "If any test still fails, repeat the previous steps until all tests pass.",
+      "id": "tsk_19280f3d",
+      "state": "skipped",
+      "title": "Iterate Until All Tests Pass"
+    },
+    {
+      "cycle": 12,
+      "detail": "Read the failing tests (test_quoted_comma and test_escaped_quote in test_parse.py) and the split_line function in parse.py. Identify the exact cause of the failures.",
+      "id": "tsk_bf82b020",
+      "run_id": "run_23291e0a0af42b7832e48ef79c863b33",
+      "state": "working",
+      "title": "Diagnose the issue"
+    },
+    {
+      "cycle": 12,
+      "detail": "Document the exact cause and the proposed change in a file named NOTES.md.",
+      "id": "tsk_1ee18ae8",
+      "state": "skipped",
+      "title": "Document the diagnosis"
+    },
+    {
+      "cycle": 12,
+      "detail": "Implement the proposed change in split_line in parse.py to handle quoted commas and escaped quotes correctly.",
+      "id": "tsk_7d221730",
+      "state": "skipped",
+      "title": "Modify split_line"
+    },
+    {
+      "cycle": 12,
+      "detail": "Run test_quoted_comma again to ensure it passes with the change.",
+      "id": "tsk_f879982c",
+      "state": "skipped",
+      "title": "Re-run test_quoted_comma"
+    },
+    {
+      "cycle": 12,
+      "detail": "If test_quoted_comma passes, run the full test suite (test_parse.py) to ensure no other tests are affected.",
+      "id": "tsk_d32f0cb2",
+      "state": "skipped",
+      "title": "Run the full test suite"
+    },
+    {
+      "cycle": 12,
+      "detail": "If any other tests fail, diagnose the issues and make necessary adjustments to split_line.",
+      "id": "tsk_2ddda711",
+      "state": "skipped",
+      "title": "Address any additional failures"
+    },
+    {
+      "cycle": 12,
+      "detail": "Commit the changes to parse.py and NOTES.md.",
+      "id": "tsk_97494581",
+      "state": "skipped",
+      "title": "Commit the changes"
+    },
+    {
+      "cycle": 12,
+      "detail": "Push the changes to the repository and run the acceptance checks again.",
+      "id": "tsk_e57bc170",
+      "state": "skipped",
+      "title": "Push changes and re-run checks"
+    }
+  ],
+  "tasks_done": 0,
+  "tasks_total": 34,
+  "tests_failed": 2,
+  "tokens": 89197,
+  "tool_calls": 16,
+  "updated_at": 1794402077,
+  "verifications": 14,
+  "waiting_approval": false
+}
+
+===== evidence/autopilot-events.json =====
+{
+  "chain_ok": true,
+  "data": [
+    {
+      "at": 1794398788,
+      "hash": "ea16e163c518bb5c1652a282f3ab1ec6a5b8e4c56c898748792d5a845d523f41",
+      "seq": 2,
+      "text": "best so far (1002): snapshot 850241c88c4f7155, manifest edd7afdc4a61",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794398788,
+      "hash": "991485069291f2966f5a2c9eea4c53b683b79a520371c5899fd44248b6adaa31",
+      "seq": 3,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794398812,
+      "hash": "707562b6fdae472109237e0927536021d0dfb9634a09313d2a5d427a249b56a6",
+      "seq": 4,
+      "text": "cycle 1: Fix split_line function",
+      "type": "run_started"
+    },
+    {
+      "at": 1794398882,
+      "hash": "0121eb2ecf304a647155bcfe0d8398ead1af21e106a8b6794c794498f1ecec16",
+      "seq": 5,
+      "text": "auto-approved replace_in_file parse.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794398967,
+      "hash": "4f3f8b8ce12c520e1f0a4777a2038035c5a701275d56eff4488d7a8e081be02a",
+      "seq": 6,
+      "text": "auto-approved replace_in_file parse.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794399002,
+      "hash": "a060b02b0eac7c1c39cd8c7b7086a6386cd780476aa120a3f8a37b6f1fb03836",
+      "seq": 7,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794399057,
+      "hash": "0372a3677ead810802b5ee47c2a1d8db69bb1333981999d0d1db0ce03089207c",
+      "seq": 8,
+      "text": "agent run completed (4 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794399057,
+      "hash": "65e0df9b9bba1db81beff74d0df1485316c98c965ddf8379aab2263739725d14",
+      "seq": 9,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794399057,
+      "hash": "e26ad01b236a56a565273600bc50e572fe48ec847596a9270f1a2b454dc5d3bb",
+      "seq": 10,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794399057,
+      "hash": "ca798d910018679019f17efb2381462e146a799acaf1abc3af0e7a633720e53f",
+      "seq": 11,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794399057,
+      "hash": "ce28ed264b84a4969004c28aaa7d6daf5b335964c6290df4235595cb959f12cc",
+      "seq": 12,
+      "text": "same failures again; changing direction (strategy 1)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794399153,
+      "hash": "d5c346cd31debb1ef3ca20b70121aa424ecfa4ca1a30e0c7aa6e2ecb178a2495",
+      "seq": 13,
+      "text": "cycle 2: Review the current implementation of split_line",
+      "type": "run_started"
+    },
+    {
+      "at": 1794399327,
+      "hash": "fc0fc964f6bf2bf9c481f14fd98ba6d3cdffeb766171bc935d331f67c9381b45",
+      "seq": 14,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794399492,
+      "hash": "7af08c8454096b429db1ef8dde0fb9a3f543096de69e3cf1a5c0ce620e1e5cc1",
+      "seq": 15,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794399517,
+      "hash": "1941992d1070c9cc92eb8975d9dd4b226b983ab169fbd5d06e63642c49024250",
+      "seq": 16,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794400302,
+      "hash": "6e45f70954eb5d1cef93e0248e6ed1cca6b8294acfdb4319b73394c2b819f4d4",
+      "seq": 17,
+      "text": "agent run completed (3 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794400302,
+      "hash": "e548a5ea6ceacc7b0146e699cd8c835b7a9ee5ab93b7dfc5d00b7b94f80927d6",
+      "seq": 18,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794400302,
+      "hash": "36a24958b0900b9c3a9bd128e44c04da63c2e3277400dae32dc646a82c68f36a",
+      "seq": 19,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794400302,
+      "hash": "78a6439ff91a19a5473b9bb53f75fa457531dbc001e60eaf3c24163973ffc426",
+      "seq": 20,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794400302,
+      "hash": "a1bc22caa6fe9a0f0be8b57dd4644e5a2b1075b041726ec656c992afc7eaf715",
+      "seq": 21,
+      "text": "same failures again; changing direction (strategy 2)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794400381,
+      "hash": "c2af40aafe97960184dfad34c04d1bad296bf2219b40a5c36ff5f89e8219d559",
+      "seq": 22,
+      "text": "cycle 3: Review split_line Function",
+      "type": "run_started"
+    },
+    {
+      "at": 1794400422,
+      "hash": "561d05ec23e798168e6ddbc9ca91b9769040957bdacae9d530698e6df67b1f84",
+      "seq": 23,
+      "text": "auto-approved write_file parse.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794400467,
+      "hash": "8f897b2b78cabd921185fc7aa071b249b462b93ddbe246585dc836b0a3e28ba2",
+      "seq": 24,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794400542,
+      "hash": "2a07dd59f1deb57986bee4dbf8d8cb6b17d43d487679dc9457bad31c6bc67c3e",
+      "seq": 25,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794400544,
+      "hash": "fe7bd64c7d021bf63ac892ce2e90efaf8a96686f30571b576310b3d9af7bc005",
+      "seq": 26,
+      "text": "the last candidate was no better (1002); restored snapshot 850241c88c4f7155, manifest edd7afdc4a61",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794400544,
+      "hash": "8e07f4c28b2759c35223df187810a5477d3514f53b972d234d9f85a178426b1d",
+      "seq": 27,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794400544,
+      "hash": "ea4c0b72ba03d4e6f94fd837ec83003689faeccaeffe5e13c7c75c07a5f7f2e1",
+      "seq": 28,
+      "text": "same failures again; changing direction (strategy 3)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794400544,
+      "hash": "ff264e091cee8f53e0775b1b6a3b11d07f065df97eb60a9de45694c572740cf4",
+      "seq": 29,
+      "text": "trying the task again from the best state (candidate 2 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794400544,
+      "hash": "e2fe2291cc2ae99c3f50e099917d5a02c6e4eeb37980dc50358f9d9bbeef0c99",
+      "seq": 30,
+      "text": "cycle 4: Review split_line Function",
+      "type": "run_started"
+    },
+    {
+      "at": 1794400697,
+      "hash": "67cb8aa09d3818b8e35af3bd87a76f48c69dba6bd8da34b5fdabbe69448ae714",
+      "seq": 31,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794400697,
+      "hash": "3c9586e9e0924743e0375afde291b4454b82174e808f2039aaf74753ad288c34",
+      "seq": 32,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794400697,
+      "hash": "f5b9c5828cda1481a62875920d6da6179b14a5f9745b120e9e57b0a8ec4fb3ee",
+      "seq": 33,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794400697,
+      "hash": "ae0c7610405d01b0e9af1a041ad189459505981a7c010facd5ea61f0c4f01336",
+      "seq": 34,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794400697,
+      "hash": "2bb64f14cd0c13d964c83ce96fcc6f67031b3be202e079641f89d6637aae3e89",
+      "seq": 35,
+      "text": "same failures again; changing direction (strategy 0)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794400697,
+      "hash": "d9f7888c32d1d347145fa92fbb0532bc68d884da45c890fe199ef653c1da0129",
+      "seq": 36,
+      "text": "trying the task again from the best state (candidate 3 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794400697,
+      "hash": "fd279f8f1f68470466c4f61c85f2fa14a6a0aef285e747307af4572594d15e97",
+      "seq": 37,
+      "text": "cycle 5: Review split_line Function",
+      "type": "run_started"
+    },
+    {
+      "at": 1794400757,
+      "hash": "6f2b39056405c6ce89711503f7b757f576a0a5883ead887cfc34ec3c14a04286",
+      "seq": 38,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794400852,
+      "hash": "11b5621fd7d8a8c25e60ac99530495aac4d4e00a806909ab3ec2bd1397b341d2",
+      "seq": 39,
+      "text": "agent run completed (1 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794400852,
+      "hash": "4b27399e52bb130e686e78abfc2976b36db6aeead100fb5ffbc9812f32f94edd",
+      "seq": 40,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794400852,
+      "hash": "454f2a33900c9b7e2b0fd78eae5c8089dadd80e055f95d89b6324ff62c8a93a8",
+      "seq": 41,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794400852,
+      "hash": "8590eec78659a57bd3c60a8c756d6e43f17df70993cda80e77f768ee4391aaac",
+      "seq": 42,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794400852,
+      "hash": "d516d3727612d3a4399ab23cd56e7512f40823aef3428249862fb51b72ad210a",
+      "seq": 43,
+      "text": "same failures again; changing direction (strategy 1)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794400873,
+      "hash": "5f8cf3d93880ea596eeb854647a7772389694910ac2c7c6906b5116baf31658c",
+      "seq": 44,
+      "text": "cycle 6: Fix handling of quoted commas in split_line",
+      "type": "run_started"
+    },
+    {
+      "at": 1794400947,
+      "hash": "086b4dddc89070608ddf726a791e7d9fd7d0469cac823c96c03c2dbf211281ea",
+      "seq": 45,
+      "text": "agent run completed (0 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794400947,
+      "hash": "3b8c893a6fd35f68237ca8b3149e4bf6d629e00d99dce15630408731f76403a4",
+      "seq": 46,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794400947,
+      "hash": "535356e919804d064f88aa10f19ce7a3114e79bb5c4aedd7424664d1c0b5ba33",
+      "seq": 47,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794400947,
+      "hash": "f7cff5dfe1f982df68ee91db11281d8d65d71d475d86e04940b2ec1647fb8869",
+      "seq": 48,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794400947,
+      "hash": "c202cd87ae223001254fdcddfccfd85a9e30118cd66989673457e16e6151fc67",
+      "seq": 49,
+      "text": "same failures after 6 attempts; trying again with double the allowance (level 1 of 3: 12 attempts, 12 cycles)",
+      "type": "escalated"
+    },
+    {
+      "at": 1794400947,
+      "hash": "f9dd8f0f88fa27c5ed4fb294a291a9468f9a57bb191616400e2b3322a9e81356",
+      "seq": 50,
+      "text": "same failures again; changing direction (strategy 2)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794400947,
+      "hash": "1db56270e027b830fbf142457d8d6d68113853991a7b8547e2cc9b4e241183c4",
+      "seq": 51,
+      "text": "trying the task again from the best state (candidate 2 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794400947,
+      "hash": "a6595f2901097d7bc1cc06f2f28bb8225728e4581b506b5d9c2afdf9182e892d",
+      "seq": 52,
+      "text": "cycle 7: Fix handling of quoted commas in split_line",
+      "type": "run_started"
+    },
+    {
+      "at": 1794401017,
+      "hash": "69264c339f3d13c63c2b2001fb445853920292cb1a5c24fb22c5900b16bb1c53",
+      "seq": 53,
+      "text": "agent run completed (0 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794401017,
+      "hash": "162b013c794be66c1a68ef430e43eeea414d9bbb3cc2d4697d7910ecc3f3c0c8",
+      "seq": 54,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794401017,
+      "hash": "5651734c909036f22ad5e52b9beb023d2f1bf4985d7fc1ba2be97e340c3cb0f0",
+      "seq": 55,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794401017,
+      "hash": "e28a5219c66263c4bea1214e16fbdaba645fdb7312370bd5d42faf5751a588ad",
+      "seq": 56,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794401017,
+      "hash": "64c841f1bf588518bd9b9323f9275505a4c851812c389e77ee49fa7fe700c501",
+      "seq": 57,
+      "text": "same failures again; changing direction (strategy 3)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794401017,
+      "hash": "b4605eeac8345f0c30e4c8238f8b1646eae0544e08f0bfba85261a2712a78219",
+      "seq": 58,
+      "text": "trying the task again from the best state (candidate 3 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794401017,
+      "hash": "982c00e7e110494c7ce5858986a0ae33dc3f97a665ef10d8b24e0500e6c42517",
+      "seq": 59,
+      "text": "cycle 8: Fix handling of quoted commas in split_line",
+      "type": "run_started"
+    },
+    {
+      "at": 1794401087,
+      "hash": "a1b6fc3bd7db5f329c01d99b4490cc1a9c173dec83024a73215508337433f457",
+      "seq": 60,
+      "text": "agent run completed (0 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794401087,
+      "hash": "0983280e154a0513ec0da745ec2b7431d08f6e06b721af0cb5f504855ec93df9",
+      "seq": 61,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794401087,
+      "hash": "0c68ab66f635eb3ebf2b7dec7d50f5ccf1db00f6d7b3aa9cd9e51ef4285fedd3",
+      "seq": 62,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794401087,
+      "hash": "72b991bcd5a375750eb0b608c8e9c451e78740b1d49d766fb1395c7085b58e1b",
+      "seq": 63,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794401087,
+      "hash": "7972ec060afb787ffb6441f04efb6863b71052814ca59c6df763fbe48cdf523c",
+      "seq": 64,
+      "text": "same failures again; changing direction (strategy 0)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794401162,
+      "hash": "93b660cab76203a593d53ca31d1ae7f2779f05d12a5f25f64c81657a03d6d738",
+      "seq": 65,
+      "text": "cycle 9: Analyze Current Implementation",
+      "type": "run_started"
+    },
+    {
+      "at": 1794401232,
+      "hash": "ff9c811c7a40b0524952a686235809c3178f821f0eb2acdea8ef7b9a89f391a5",
+      "seq": 66,
+      "text": "agent run completed (0 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794401232,
+      "hash": "cf453872f62ca0807e926c503fb5dad3b108e4a43b301e10bdf1d57c1cfa1825",
+      "seq": 67,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794401232,
+      "hash": "916871cae95807162feca7a7e0c2d6fe8b610f62c0306aaa0510f2064147d754",
+      "seq": 68,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794401232,
+      "hash": "aeccc8b4cf08bdef2e228dab13835262b320b7ac7699a8e50a7d45583d023cd5",
+      "seq": 69,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794401232,
+      "hash": "20805e4cac7fe2b1446520eb0916e70279972ad7ba84042b09d9dac634b4cd26",
+      "seq": 70,
+      "text": "same failures again; changing direction (strategy 1)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794401232,
+      "hash": "9cde75f94a55fdebf437afaa7e0cbe2818de69d0dec69124fbc69107e2fb3dd4",
+      "seq": 71,
+      "text": "trying the task again from the best state (candidate 2 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794401232,
+      "hash": "f329b4132ccfa5b2ec3ba9037a83cb6a40587a20a440cf0a9ac38bef31ac9499",
+      "seq": 72,
+      "text": "cycle 10: Analyze Current Implementation",
+      "type": "run_started"
+    },
+    {
+      "at": 1794401302,
+      "hash": "f4c7deeacf7b01732739129c828e867003af843ca91f8aeb0ba51f658320b9ab",
+      "seq": 73,
+      "text": "agent run completed (0 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794401302,
+      "hash": "77e878e38a6c6d7e7f01f9cdffb9e2b41c9f1e78d959f63b5a23c95747d42b02",
+      "seq": 74,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794401302,
+      "hash": "a5bfec420b7943d74a33e03c12d8563a1fe089675d2387e7313051b9c8ad8a32",
+      "seq": 75,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794401302,
+      "hash": "d60be3378e456e9557ae4269a43dd173e2408328de7f60bae469c030adbcefb7",
+      "seq": 76,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794401302,
+      "hash": "0c66dc07ff14a263103a01fbbf7208ffed79ea52d9ba8f77c08a7f9bd79e7921",
+      "seq": 77,
+      "text": "same failures again; changing direction (strategy 2)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794401302,
+      "hash": "c6da38c55830732d557536eb77dc61f5074dec2098bb9e3e81fb7034698cb379",
+      "seq": 78,
+      "text": "trying the task again from the best state (candidate 3 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794401302,
+      "hash": "0065ad789e078354363c5ae973a11c1fcf2ad0804fd44f085d518ea5264182e8",
+      "seq": 79,
+      "text": "cycle 11: Analyze Current Implementation",
+      "type": "run_started"
+    },
+    {
+      "at": 1794401372,
+      "hash": "5376d7634d451a6896026171bbc66da8b71232a9f072e8f38e12c297bd2bc310",
+      "seq": 80,
+      "text": "agent run completed (0 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794401372,
+      "hash": "83f097e70fb6a629b24429b13cc920637df1702f2b29e9189ba401dbe238d493",
+      "seq": 81,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794401372,
+      "hash": "54838e9bb19c0673959ccfc79c129b5e6608d5e070425c49f51a122b3c5f6a94",
+      "seq": 82,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794401372,
+      "hash": "3e570c3b0bd68f6ca1de170114dc718044ae31d139b3755388455d2aa59cef6c",
+      "seq": 83,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794401372,
+      "hash": "4ac13259595c58681ab2973fe7ee3a803ecb66856f92d690ad9e1737dfb26086",
+      "seq": 84,
+      "text": "same failures again; changing direction (strategy 3)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794401458,
+      "hash": "d77bd3874d812a547bd722067aafe2df0e128903bd191610375265343e264c83",
+      "seq": 85,
+      "text": "cycle 12: Diagnose the issue",
+      "type": "run_started"
+    },
+    {
+      "at": 1794401642,
+      "hash": "091ed45783adb8ebf4638b2976ce20fc58708294172eb0ecb4fff84c554efd57",
+      "seq": 86,
+      "text": "auto-approved write_file parse.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794401687,
+      "hash": "49059df26291b88ed4caaaeb6a4b0d0ca6addfc0735486384db1b6316ab9317e",
+      "seq": 87,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794401772,
+      "hash": "7f7f0570ac5939413e557e6740e79797334c7a891f745a4fbd960e50efa67f8b",
+      "seq": 88,
+      "text": "agent run completed (4 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794401773,
+      "hash": "f943cf9153092c16c8c60e63f2d22192722d2ba6d3bb71909cffb70ce40fafcc",
+      "seq": 89,
+      "te
+
+===== evidence/autopilot-approved.json =====
+[]
+
+===== evidence/autopilot-dossier.json =====
+{
+  "error": {
+    "code": "not_found",
+    "message": "no completion dossier yet",
+    "type": "not_found"
+  }
+}
+
+===== evidence/final-parse.py =====
+def split_line(line):
+    """Split one CSV line into fields. A field may be wrapped in double quotes: then commas inside belong to
+    the field, two double quotes in a row mean one double quote, and the wrapping quotes are removed."""
+    return line.split(',')
+
+
+===== evidence/eval-result.json =====
+{
+  "auto_approved": 11,
+  "cycles": 14,
+  "escalations": 2,
+  "model": "qwen2.5-coder:7b",
+  "passed": false,
+  "reason": "",
+  "seconds": 3604,
+  "state": "running",
+  "task": "csv_line",
+  "tokens": null,
+  "tool_calls": null
+}
+
+14/20 checks passed; evidence in /tmp/autopilot-e2e
+

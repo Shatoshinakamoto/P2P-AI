@@ -1,0 +1,1005 @@
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/ollama:dev Building 
+ Image p2p-ai/sandbox:dev-core-debian12 Building 
+ Image p2p-ai/gateway:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.85kB done
+#1 DONE 0.0s
+
+#2 [ollama internal] load build definition from Dockerfile.ollama-dev
+#2 transferring dockerfile: 1.89kB done
+#2 DONE 0.0s
+
+#3 [gateway internal] load build definition from Dockerfile.gateway
+#3 transferring dockerfile: 2.04kB done
+#3 DONE 0.0s
+
+#4 [node internal] load build definition from Dockerfile.node.go
+#4 transferring dockerfile: 3.27kB done
+#4 DONE 0.0s
+
+#5 [sandbox internal] load build definition from Dockerfile.sandbox.dev-core-debian12
+#5 transferring dockerfile: 6.80kB done
+#5 DONE 0.0s
+
+#6 [sandbox internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 ...
+
+#7 [ollama internal] load metadata for docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#7 DONE 0.6s
+
+#8 [node internal] load .dockerignore
+#8 transferring context: 173B done
+#8 DONE 0.0s
+
+#9 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#9 DONE 0.6s
+
+#10 [sandbox internal] load metadata for docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#10 DONE 0.6s
+
+#6 [node internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 DONE 0.6s
+
+#11 [sandbox internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#11 DONE 0.6s
+
+#12 [gateway internal] load build context
+#12 DONE 0.0s
+
+#13 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#13 DONE 0.6s
+
+#14 [node internal] load build context
+#14 transferring context: 26.54kB 0.0s done
+#14 DONE 0.1s
+
+#15 [node build 1/5] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#15 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#15 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.1s done
+#15 DONE 0.1s
+
+#16 [ollama 1/2] FROM docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#16 resolve docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429 0.1s done
+#16 DONE 0.1s
+
+#17 [sandbox internal] load build context
+#17 transferring context: 908.74kB 0.1s done
+#17 DONE 0.1s
+
+#18 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#18 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#18 DONE 0.1s
+
+#19 [ollama 2/2] RUN set -eu;     if [ -n "" ]; then       case "" in *[!A-Za-z0-9.:_,-]*) echo "bad OLLAMA_PRELOAD" >&2; exit 2 ;; esac;       OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/serve.log 2>&1 & pid=$!;       i=0; until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do i=$((i+1)); [ "$i" -lt 60 ] || { cat /tmp/serve.log; exit 1; }; sleep 1; done;       for m in $(printf '%s' "" | tr ',' ' '); do OLLAMA_HOST=127.0.0.1:11434 ollama pull "$m"; done;       kill "$pid"; wait "$pid" || true;     fi
+#19 CACHED
+
+#20 [sandbox stage-2  1/11] FROM docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#20 resolve docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72 0.1s done
+#20 DONE 0.1s
+
+#21 [sandbox node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#21 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.1s done
+#21 DONE 0.1s
+
+#22 [node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#22 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#22 DONE 0.1s
+
+#23 [sandbox stage-2  4/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#23 CACHED
+
+#24 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#24 CACHED
+
+#25 [sandbox stage-2  8/11] RUN python -m pip uninstall -y pip
+#25 CACHED
+
+#26 [sandbox stage-2  6/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#26 CACHED
+
+#27 [sandbox stage-2  9/11] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#27 CACHED
+
+#28 [sandbox node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#28 CACHED
+
+#29 [sandbox stage-2  7/11] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#29 CACHED
+
+#30 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#30 CACHED
+
+#31 [sandbox stage-2 10/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#31 CACHED
+
+#32 [sandbox stage-2  3/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#32 CACHED
+
+#33 [sandbox stage-2  5/11] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#33 CACHED
+
+#34 [sandbox stage-2  2/11] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential
+#34 CACHED
+
+#12 [gateway internal] load build context
+#12 transferring context: 15.46kB 0.0s done
+#12 DONE 0.0s
+
+#35 [sandbox stage-2 11/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#35 CACHED
+
+#36 [node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#36 CACHED
+
+#37 [node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#37 CACHED
+
+#38 [node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#38 CACHED
+
+#39 [node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#39 CACHED
+
+#40 [node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#40 CACHED
+
+#41 [node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#41 CACHED
+
+#42 [gateway build 2/5] WORKDIR /src
+#42 CACHED
+
+#43 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#43 CACHED
+
+#44 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#44 CACHED
+
+#45 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#45 CACHED
+
+#46 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#46 CACHED
+
+#47 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#47 CACHED
+
+#48 [sandbox] exporting to image
+#48 exporting layers done
+#48 exporting manifest sha256:bbae0bad5f0d72061904619c8795b728dfe5318f321b33cee9a5870a094ecde4 done
+#48 exporting config sha256:99ffec9276a14481e248a2f2b4fa6b5d77361eb65fb672d6aea78ebd2e1c17b8 0.0s done
+#48 exporting attestation manifest sha256:f5513eacc693b79c55f0c1be5f0a095f0d46c6083172d4109516a4bf21e99f93
+#48 exporting attestation manifest sha256:f5513eacc693b79c55f0c1be5f0a095f0d46c6083172d4109516a4bf21e99f93 0.1s done
+#48 exporting manifest list sha256:282103c86be31cb8b63b36a6626ba9718f4410c0300a80fd307fe58a92b11a42 0.1s done
+#48 naming to docker.io/p2p-ai/sandbox:dev-core-debian12 done
+#48 unpacking to docker.io/p2p-ai/sandbox:dev-core-debian12 0.0s done
+#48 DONE 0.3s
+
+#49 [ollama] exporting to image
+#49 exporting layers done
+#49 exporting manifest sha256:2b86cc0b7e3b8b84377c9facfa477acdbc31b685d9c25a19e94b87072051a4e8 done
+#49 exporting config sha256:bed34421d777cdc08f77f5f369c1510570a3629f2e3861fb6579517eea617e00 done
+#49 exporting attestation manifest sha256:748983ee00c216e7f1adbc93c8bdca0fa3ed381da7f1874eba5f4a3232a4ec18 0.1s done
+#49 exporting manifest list sha256:dd34a617b19b87b832ff76a241a45383005d8a915c48db85136bfd60029a5e85 0.1s done
+#49 naming to docker.io/p2p-ai/ollama:dev 0.0s done
+#49 unpacking to docker.io/p2p-ai/ollama:dev 0.1s done
+#49 DONE 0.3s
+
+#50 [node] exporting to image
+#50 exporting layers done
+#50 exporting manifest sha256:8bb2359aa4c80218f43e9082cf25315101a0f83b638b3982416e86fd42f12a9c done
+#50 exporting config sha256:1befd6e1bbc7726ce65d68400b87b671a9d0156fd54e8fdbb6d049a261e27b76 0.0s done
+#50 exporting attestation manifest sha256:7fe898016a08b3873d8061b53b6175c93dad56aa5d6fe2b9294312ca5b2520b9 0.1s done
+#50 exporting manifest list sha256:556410d4a80171ef7f918f9b0d5f6b075a0dcad7fbbba747e210493f6f359287 0.1s done
+#50 naming to docker.io/p2p-ai/node:go 0.0s done
+#50 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#50 DONE 0.3s
+
+#51 [gateway] exporting to image
+#51 exporting layers done
+#51 exporting manifest sha256:9f4c0461af3d465b28d2c1e5d6b319a7834f615563b2e86309ef7cde654aee6d done
+#51 exporting config sha256:5d992aa8fe0588691cf7283c76aaec2464e62a335c5baad9c9d48208f668089a 0.0s done
+#51 exporting attestation manifest sha256:0606c6ab544eaae61a7282544d4bd7e6f3f189992cdd8bed32d26936ce4ef065 0.1s done
+#51 exporting manifest list sha256:fc1fa3254c7951a35815268e2f0d7a0d2a5b888a005e357b42f1b82bd997807c 0.1s done
+#51 naming to docker.io/p2p-ai/gateway:dev done
+#51 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#51 DONE 0.3s
+
+#52 [ollama] resolving provenance for metadata file
+#52 DONE 0.1s
+
+#53 [gateway] resolving provenance for metadata file
+#53 DONE 0.0s
+
+#54 [sandbox] resolving provenance for metadata file
+#54 DONE 0.0s
+
+#55 [node] resolving provenance for metadata file
+#55 DONE 0.1s
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/ollama:dev Built 
+ Image p2p-ai/sandbox:dev-core-debian12 Built 
+ Container ap-e2e-node-1 Running 
+ Container ap-e2e-ollama-1 Running 
+ Container ap-e2e-sandbox-1 Running 
+ Container ap-e2e-gateway-1 Running 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-ollama-1 Waiting 
+ Container ap-e2e-sandbox-1 Waiting 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-sandbox-1 Healthy 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-ollama-1 Healthy 
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.21kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.31kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 173B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 376.39kB 0.0s done
+#5 DONE 0.0s
+
+#6 [1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#6 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#6 DONE 0.1s
+
+#7 [6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#7 CACHED
+
+#8 [7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#8 CACHED
+
+#9 [2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#9 CACHED
+
+#10 [5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#10 CACHED
+
+#11 [3/8] WORKDIR /app
+#11 CACHED
+
+#12 [4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#12 CACHED
+
+#13 [8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py ./
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:f3ec4cc6573ad79c4755c10ed5926a5e301d6e2f47673839169723a1f703070b done
+#14 exporting config sha256:48f2878a661641b5d3bab9fe3e42cc78ac631235768db9be94505b1608a3f08d done
+#14 exporting attestation manifest sha256:36b51e360d8ce66881a8d771e09dd059e3f2dffaba157772ba1869d69bddc43d 0.0s done
+#14 exporting manifest list sha256:df2c1de37de3e2032c5eafb15d592b3142f5819f0c7b9f8618edcc1fc8571dd3 0.0s done
+#14 naming to docker.io/p2p-ai/node:dev done
+#14 unpacking to docker.io/p2p-ai/node:dev done
+#14 DONE 0.1s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+ Container ap-e2e-autopilot-e2e-run-9256d1fe6035 Creating 
+ Container ap-e2e-autopilot-e2e-run-9256d1fe6035 Created 
+PASS a throw-away user key
+PASS both experimental features are on (GATEWAY_AUTOPILOT, GATEWAY_AUTO_IMPROVE)
+PASS the node is attached and serves qwen2.5-coder:7b
+PASS the model is real, not the test-only mock
+PASS project with a bug and a failing test
+PASS project copied to the node
+PASS baseline: the test fails in the sandbox
+PASS Autopilot is refused until the owner switches it on
+PASS owner switches both features on
+PASS a mission without acceptance checks is refused
+PASS a shell string as a check is refused
+PASS Autopilot mission started
+  state=running reason= cycle=0 checks=0/0 tasks=0/0 waiting=False
+  state=running reason= cycle=0 checks=0/1 tasks=0/0 waiting=False
+  state=running reason= cycle=1 checks=0/1 tasks=0/8 waiting=False
+  state=running reason= cycle=1 checks=0/1 tasks=1/8 waiting=False
+  state=running reason= cycle=2 checks=0/1 tasks=1/8 waiting=False
+  state=running reason= cycle=2 checks=0/1 tasks=2/8 waiting=False
+  state=running reason= cycle=3 checks=0/1 tasks=1/8 waiting=False
+  state=running reason= cycle=3 checks=0/1 tasks=2/8 waiting=False
+  state=running reason= cycle=4 checks=0/1 tasks=1/8 waiting=False
+  state=running reason= cycle=4 checks=0/1 tasks=2/8 waiting=False
+  state=running reason= cycle=5 checks=0/1 tasks=2/11 waiting=False
+  state=running reason= cycle=6 checks=0/1 tasks=2/11 waiting=False
+  state=stopped reason=max_cycles cycle=6 checks=0/1 tasks=3/11 waiting=False
+FAIL finished tasks are never lost: tasks_done never went down :: [(3, 2, 1), (3, 2, 1), (3, 2, 1), (3, 2, 1), (3, 2, 1)]
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 6}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '0946d1c0c59f239cc2b7738d94bbfa9be814fd481b2dff890445340d493b9bff', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=4 candidate=3 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+PASS at least one change waited for approval and was decided
+PASS gateway Auto-approve approved the changes (auto_approved counter and events)
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nERROR: test_cache (unittest.loader._FailedTest.test_cache)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_cache\nTraceback (most recent call last):
+
+===== evidence/overview.json =====
+{
+  "auto_improve": {
+    "available": true
+  },
+  "autopilot": {
+    "available": true
+  },
+  "caps": {
+    "max_active": 2,
+    "max_cycles": 20,
+    "max_hours": 12,
+    "max_per_key": 1,
+    "min_cycle_s": 900,
+    "tokens_per_day": 200000
+  },
+  "disabled": false,
+  "object": "experimental",
+  "tokens_today": 0
+}
+
+===== evidence/model-probe.json =====
+{
+  "answer": "OK",
+  "status": 200
+}
+
+===== evidence/sync-request.json =====
+{
+  "body": "{\"bytes\":1265,\"file_count\":2,\"object\":\"workspace.sync\",\"peer_id\":\"6b4b856c4007d31ebef8ea4b0240148e6face9ac\",\"project_id\":\"d0ef9302794f5475597b631f108e3503\",\"started_at\":1794397080,\"state\":\"pending\",\"version\":1,\"workspace_id\":\"prj-d0ef9302794f5475597b631f108e3503\"}",
+  "status": 202
+}
+
+===== evidence/autopilot-mission.json =====
+{
+  "acceptance": [
+    {
+      "expect_exit": 0,
+      "framework": "unittest",
+      "id": "unit",
+      "kind": "tests",
+      "timeout_s": 120
+    }
+  ],
+  "assist_calls": 0,
+  "assist_model": "",
+  "auto_approve": true,
+  "auto_approved": 25,
+  "auto_held": 0,
+  "checks": [
+    {
+      "at": 1794397437,
+      "duration_ms": 294,
+      "evidence_sha256": "315c72c1d3d54274021d9f4c13adf7f50a1fd963555de6fb0d45feb1e7b095d0",
+      "exit_code": 1,
+      "id": "unit",
+      "passed": false,
+      "source_manifest_sha256": "9479c8ea30f376b7164e43c51f41fad4f035ff8f0b419fc9c989f2814b764920",
+      "stderr": "======================================================================\nERROR: test_cache (unittest.loader._FailedTest.test_cache)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_cache\nTraceback (most recent call last):\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 403, in _find_test_path\n    module = self._get_module_from_name(name)\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 346, in _get_module_from_name\n    __import__(name)\n    ~~~~~~~~~~^^^^^^\n  File \"/work/job-4096439364/test_cache.py\", line 2, in <module>\n    from cache import LRU\n  File \"/work/job-4096439364/cache.py\", line 10\n    def get(self, key):\nIndentationError: unexpected indent\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (errors=1)\n",
+      "tests": {
+        "failed": 1,
+        "failures": [
+          "test_cache (unittest.loader._FailedTest.test_cache)"
+        ],
+        "framework": "unittest",
+        "passed": 0,
+        "skipped": 0,
+        "total": 1
+      }
+    }
+  ],
+  "checks_passed": 0,
+  "checks_total": 1,
+  "created_at": 1794397083,
+  "cycle": 6,
+  "cycle_limit": 6,
+  "environment": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)",
+  "escalations": 0,
+  "failures": 0,
+  "goal": "Implement the LRU class in cache.py so that every unit test in test_cache.py passes. Change only cache.py.",
+  "has_dossier": false,
+  "id": "msn_4344be509a83c4ff",
+  "interval_s": 3600,
+  "key_id": "ke2630d7061",
+  "kind": "autopilot",
+  "max_cycles": 6,
+  "max_hours": 12,
+  "model": "qwen2.5-coder:7b",
+  "next_at": 1794398767,
+  "object": "mission",
+  "other_environments": null,
+  "project_id": "d0ef9302794f5475597b631f108e3503",
+  "proposals_created": 0,
+  "reason": "max_cycles",
+  "resource_scope": "public",
+  "run_id": "",
+  "runs": [
+    "run_ec6b3a2ba91414654c9ba3d4eb367cb2",
+    "run_90d5c459d172b28027c4c27f02ae2abd",
+    "run_2e22f1aeff52ba45eb83ebfd12bca81e",
+    "run_d13f9bb74a3118a0e8350aec883ae316",
+    "run_1728c3d6228b3b862ee744239821a425",
+    "run_63a1c874affe6414d60427231a25de8c"
+  ],
+  "started_at": 1794397083,
+  "state": "stopped",
+  "strategy": 4,
+  "tasks": [
+    {
+      "cycle": 1,
+      "detail": "Open cache.py and implement the LRU class constructor to initialize the cache with a given capacity.",
+      "id": "tsk_052d827d",
+      "run_id": "run_ec6b3a2ba91414654c9ba3d4eb367cb2",
+      "state": "done",
+      "title": "Implement LRU Constructor"
+    },
+    {
+      "cycle": 1,
+      "detail": "Add a data structure to keep track of the cache entries.",
+      "id": "tsk_f2e199dd",
+      "run_id": "run_d13f9bb74a3118a0e8350aec883ae316",
+      "state": "done",
+      "title": "Choose Data Structure for Cache"
+    },
+    {
+      "cycle": 1,
+      "detail": "Implement the get method to retrieve an item from the cache.",
+      "id": "tsk_43aff639",
+      "state": "skipped",
+      "title": "Implement LRU Get Method"
+    },
+    {
+      "cycle": 1,
+      "detail": "Implement the put method to insert an item into the cache.",
+      "id": "tsk_fe8ad435",
+      "state": "skipped",
+      "title": "Implement LRU Put Method"
+    },
+    {
+      "cycle": 1,
+      "detail": "Run the unit tests to ensure the get and put methods work correctly.",
+      "id": "tsk_18dece1a",
+      "state": "skipped",
+      "title": "Test Get and Put Methods"
+    },
+    {
+      "cycle": 1,
+      "detail": "Implement the eviction logic in the put method to remove the least recently used item when the cache is full.",
+      "id": "tsk_3f69fcc4",
+      "state": "skipped",
+      "title": "Implement Eviction Logic"
+    },
+    {
+      "cycle": 1,
+      "detail": "Run the unit tests to ensure the eviction logic works correctly.",
+      "id": "tsk_9162ab91",
+      "state": "skipped",
+      "title": "Test Eviction Logic"
+    },
+    {
+      "cycle": 1,
+      "detail": "Implement the refresh logic in the get method to mark an item as recently used.",
+      "id": "tsk_8fc52a17",
+      "state": "skipped",
+      "title": "Implement Refresh Logic"
+    },
+    {
+      "cycle": 5,
+      "detail": "Read the failing test and the code it calls, then write the exact cause and the exact change into a file NOTES.md.",
+      "id": "tsk_824e04d5",
+      "run_id": "run_63a1c874affe6414d60427231a25de8c",
+      "state": "done",
+      "title": "Diagnose the failure and document the issue"
+    },
+    {
+      "cycle": 5,
+      "detail": "Fix the indentation error in the `put` method of the `LRU` class in `cache.py`.",
+      "id": "tsk_d2dbe4cd",
+      "state": "skipped",
+      "title": "Fix indentation error in cache.py"
+    },
+    {
+      "cycle": 5,
+      "detail": "Run the tests to ensure the issue is resolved.",
+      "id": "tsk_f1ee358d",
+      "state": "skipped",
+      "title": "Run tests after fixing indentation"
+    }
+  ],
+  "tasks_done": 3,
+  "tasks_total": 11,
+  "tests_failed": 1,
+  "tokens": 77716,
+  "tool_calls": 30,
+  "updated_at": 1794398768,
+  "verifications": 7,
+  "waiting_approval": false
+}
+
+===== evidence/autopilot-events.json =====
+{
+  "chain_ok": true,
+  "data": [
+    {
+      "at": 1794397083,
+      "hash": "9a8c442372f5b3334c5940e932d4317240184cd0281b71da4c6fe3383e808d5f",
+      "seq": 1,
+      "text": "running: started",
+      "type": "state"
+    },
+    {
+      "at": 1794397089,
+      "hash": "7879fc79c5430575b9152fb75250ccd18488ab19f4a184144dd0da0bc1adc028",
+      "seq": 2,
+      "text": "best so far (1004): snapshot d32e9e1ea031e46b, manifest d97958a2327a",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794397089,
+      "hash": "03cda9a7bd67890c01425d80d6191bbe5f994bb433bd491f65f38a776a29a7ee",
+      "seq": 3,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 4 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794397184,
+      "hash": "871bac430cc535dff3cec461bb0ca69ca74cfedfaf3c8b87cccdc7e8b8feea47",
+      "seq": 4,
+      "text": "cycle 1: Implement LRU Constructor",
+      "type": "run_started"
+    },
+    {
+      "at": 1794397247,
+      "hash": "2602e6c2b7e840236370ca897078f4661c63a40cac43b503a06f53137852cc24",
+      "seq": 5,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397262,
+      "hash": "6a58b380acba5e6200b8ce857e388c5c977ef0d10c6876e57d5439a63bdde230",
+      "seq": 6,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397307,
+      "hash": "bce2484abb86488e670e2e45b99fb7de8c3bb6b7ae46c95792c25c15bb882719",
+      "seq": 7,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397372,
+      "hash": "215d099781980278808fb74657f431968d2e5fa689846fa2bca367615fa9ec9c",
+      "seq": 8,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397437,
+      "hash": "34adad74049b6b3aea7953a77866d92e643ab86c52c2384643528646c8b87283",
+      "seq": 9,
+      "text": "agent run completed (4 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794397439,
+      "hash": "d2c7a0cc08622afce518e6f6186038bd8aa462cf84a810dcabec775910575bd5",
+      "seq": 10,
+      "text": "best so far (1001): snapshot 9a6b2cbd185a6f6a, manifest 9479c8ea30f3",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794397439,
+      "hash": "8d5556bde9b5c615626bf603522a91f6610ed77e602295a134594d0b5fa44845",
+      "seq": 11,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794397439,
+      "hash": "ba5d59c1efbb7c8a495a5e53583f00cadb996a022e83843521bc6aa1f307bad1",
+      "seq": 12,
+      "text": "cycle 2: Choose Data Structure for Cache",
+      "type": "run_started"
+    },
+    {
+      "at": 1794397492,
+      "hash": "b8eb63da38329dfc3d4f75d4595b332461db009ab138f0682958ccbcb2971645",
+      "seq": 13,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397517,
+      "hash": "7a979a8f7610f5138e7790740e6b1913085e30a5c6e6d31661c3b5fda0fe5290",
+      "seq": 14,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397582,
+      "hash": "b2d150b37f008899ad70ed17e0ccf351522a1bb68ec8a97d7f9a9e7c46ffe31d",
+      "seq": 15,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397617,
+      "hash": "a17521a6c80ad41efba2b57fd6002389c3b212c85cb1292a865118c04eaa340f",
+      "seq": 16,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397652,
+      "hash": "4e316c60cf8f8a6fd94893747548749fa5142dd692fe9adb070f4b914671de61",
+      "seq": 17,
+      "text": "agent run completed (4 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794397653,
+      "hash": "a6c306156a700225b6ee25357ca20a216c75f49a1fbcb51a751de23597f12f9f",
+      "seq": 18,
+      "text": "the last candidate was no better (1001); restored snapshot 9a6b2cbd185a6f6a, manifest 9479c8ea30f3",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794397653,
+      "hash": "540013a1fde301efb2182a91a248d8b6a375242123bb93b7a78ee05a44835020",
+      "seq": 19,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794397653,
+      "hash": "fabaa084ed8db001a7b0ac7828e711ce5a552bdc4c1953b07c087bb3d4af8fe6",
+      "seq": 20,
+      "text": "same failures again; changing direction (strategy 1)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794397653,
+      "hash": "c6e4021e14119a0baae2108c64f746c35bfc887d32be651db1f0924a0bfc5802",
+      "seq": 21,
+      "text": "trying the task again from the best state (candidate 2 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794397653,
+      "hash": "42ea6c9db24b5c3b09d7feef34560f0a13870e82c0111e4c834527cb71d219dd",
+      "seq": 22,
+      "text": "cycle 3: Choose Data Structure for Cache",
+      "type": "run_started"
+    },
+    {
+      "at": 1794397677,
+      "hash": "b40715f12f0232d22474997da91ab8db9afe50c5739ba30bab999322650889de",
+      "seq": 23,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397702,
+      "hash": "afd604431676fa3749525430b6f426da5b1cfc3ecb30fa17467652febb447590",
+      "seq": 24,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397777,
+      "hash": "ced86078b02f096da4a41d7b00a23ae715e2ee2c3c707a3350f48e5ff1b9d23e",
+      "seq": 25,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397802,
+      "hash": "a31982af4c2f2cea12fb26466ac245d0e45bd25fac431128b5b945d754b6f985",
+      "seq": 26,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397827,
+      "hash": "3ea3a0501377b9a66a33d5d4c87df55ca214164e6e72500604897f45fd84a3d7",
+      "seq": 27,
+      "text": "agent run completed (5 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794397829,
+      "hash": "48020424910196ed659dc2a3af260c860bf24bbbe31ea6081ab1aa596a4f256c",
+      "seq": 28,
+      "text": "the last candidate was no better (1001); restored snapshot 9a6b2cbd185a6f6a, manifest 9479c8ea30f3",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794397829,
+      "hash": "05d941ada84e04bfe3b830f0e74ff5ad9be858fba7a2c3da796b1ab711ab9423",
+      "seq": 29,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794397829,
+      "hash": "bd7dcf416c62ff12944eb6bb6fea9608e0f947c5baa79e5c9382c47ebb92de42",
+      "seq": 30,
+      "text": "same failures again; changing direction (strategy 2)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794397829,
+      "hash": "4b79e6399a829347d693dbf77adf624611f2c395029286de23ed05bb21484be9",
+      "seq": 31,
+      "text": "trying the task again from the best state (candidate 3 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794397829,
+      "hash": "7bd06734481a3f41416e88d5a8df236e09ca8ce6f05ee10202cba628a3d2e266",
+      "seq": 32,
+      "text": "cycle 4: Choose Data Structure for Cache",
+      "type": "run_started"
+    },
+    {
+      "at": 1794397842,
+      "hash": "c04db41f45a920483d370e50c4fd346a732157b8c93b5a399d6b0be70f55e709",
+      "seq": 33,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397857,
+      "hash": "c21f45d77dbcfd392127e10a40a5361a7e9c3dbe8c51d987ea0a17d4ffea06aa",
+      "seq": 34,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397872,
+      "hash": "1af70cdb10e36ab9d9526d336e67f8efaed9ac6ff1e3fca906ae6117a7414f1f",
+      "seq": 35,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397927,
+      "hash": "5016879c62d3741c25b1a60e6982303cbb699d5aa8aa187d7d41d927aada81ae",
+      "seq": 36,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794397992,
+      "hash": "1a28e8efbb4649083901e5a9d5b181de28aa00955273ddaabab56a8e03db3633",
+      "seq": 37,
+      "text": "agent run completed (4 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794397993,
+      "hash": "b88fed6a05c148480fbdb50c9930332e86f9681c88794db4ded95242e083a9b8",
+      "seq": 38,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794397993,
+      "hash": "fe32f2ce9a62ecdaecef68d27e52d666174a9ee246e0c04c91ae55314bc45a6b",
+      "seq": 39,
+      "text": "same failures again; changing direction (strategy 3)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794398035,
+      "hash": "a86977330e5f547589f3bef143ca404ec6afc74fdf0cad80881f259dc8accab5",
+      "seq": 40,
+      "text": "cycle 5: Diagnose the failure and document the issue",
+      "type": "run_started"
+    },
+    {
+      "at": 1794398137,
+      "hash": "055c48c433807e2039e633c7365d4a013aa1854b8f98403592f12593f8bafa3f",
+      "seq": 41,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794398162,
+      "hash": "714658c3cdd65201350781e1cb9e6b53c9077d9aef98d291e7405cadaa0a329f",
+      "seq": 42,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794398227,
+      "hash": "7b5b924f963b0b6f2e35448a321ca0bc4099eacda0f31164a4563469a592337a",
+      "seq": 43,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794398282,
+      "hash": "5dfae7e906f25b8dbaed79936c01a65ef69ba764b7452e0fa2e923931c35555b",
+      "seq": 44,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794398317,
+      "hash": "d099aeecec113b48a0c6e6891ff50e4994bd9741ba54229c124ad116b2032ecc",
+      "seq": 45,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794398382,
+      "hash": "f52d40515195ccd3a88141382c673c656e64ce7faf241554aebc0e2a40dca3b8",
+      "seq": 46,
+      "text": "agent run completed (7 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794398383,
+      "hash": "731e552939b7a5ba5bb8d64a5e54a65e763dd4d73c542223f83bda5f40416296",
+      "seq": 47,
+      "text": "the last candidate was no better (1001); restored snapshot 9a6b2cbd185a6f6a, manifest 9479c8ea30f3",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794398383,
+      "hash": "5e30bc3c5217d6944cf60240c39194828876fc5a7fbcc126403f4b3733f8d37b",
+      "seq": 48,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794398383,
+      "hash": "24282e06ee075df0e16a97c7282d4712a8e675310be152f8a397408eb6fd6c40",
+      "seq": 49,
+      "text": "same failures again; changing direction (strategy 0)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794398383,
+      "hash": "3b424cdd1e1f8d8a21b1420cec1595b282828fc2567e39fb26caf373d3e78670",
+      "seq": 50,
+      "text": "trying the task again from the best state (candidate 2 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794398383,
+      "hash": "baf82b1b936d1a1feebeaa6cb0577240b6b20d4e9d36d720649ac829433329c6",
+      "seq": 51,
+      "text": "cycle 6: Diagnose the failure and document the issue",
+      "type": "run_started"
+    },
+    {
+      "at": 1794398507,
+      "hash": "447a646877c471748d7f0f4920ec7e56674ab3ed1fea809c0068998fc6fa5701",
+      "seq": 52,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794398592,
+      "hash": "6994e183effd25da1801d61380dfaa9fdefb9a31bc43f8670218300f2756233c",
+      "seq": 53,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794398647,
+      "hash": "97033160958709e023aa81f4aaa35bebe381e6e1c97f0280022483de67b718dd",
+      "seq": 54,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794398692,
+      "hash": "678e20eb941760a64315ae1fc9316e5921c598a6f1aa0a519cf88ed7694396b8",
+      "seq": 55,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794398767,
+      "hash": "cc585e986470cc5fd06ddfca3f707cde4334a0da5fb1c130cce97e16e3f73c3f",
+      "seq": 56,
+      "text": "agent run completed (6 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794398768,
+      "hash": "d66271e4efc73590f06ab30a0e1b094c9b1fcc6fc2dc81994e2e684b67c4b958",
+      "seq": 57,
+      "text": "the last attempt made it worse (1004 vs best 1001); restored snapshot 9a6b2cbd185a6f6a, manifest 9479c8ea30f3",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794398768,
+      "hash": "12db5cf4a0068f76da4be67b363915b56fe4be66c784491ca54aca5ea6bebce6",
+      "seq": 58,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794398768,
+      "hash": "0946d1c0c59f239cc2b7738d94bbfa9be814fd481b2dff890445340d493b9bff",
+      "seq": 59,
+      "text": "stopped: max_cycles",
+      "type": "state"
+    }
+  ],
+  "head_sha256": "0946d1c0c59f239cc2b7738d94bbfa9be814fd481b2dff890445340d493b9bff",
+  "last_seq": 59,
+  "mission_id": "msn_4344be509a83c4ff",
+  "object": "list"
+}
+
+===== evidence/autopilot-approved.json =====
+[]
+
+===== evidence/autopilot-dossier.json =====
+{
+  "error": {
+    "code": "not_found",
+    "message": "no completion dossier yet",
+    "type": "not_found"
+  }
+}
+
+===== evidence/final-cache.py =====
+class LRU:
+    """A cache of at most `capacity` keys. get returns None for a missing key. Both get and put make the key
+    the most recently used; when a new key does not fit, the least recently used key is dropped."""
+
+    def __init__(self, capacity):
+        self.capacity = capacity
+self.cache = {}
+self.order = []
+
+    def get(self, key):
+        self.capacity = capacity
+self.cache = {}
+self.order = []
+
+    def put(self, key, value):
+        self.capacity = capacity
+self.cache = {}
+self.order = []
+
+
+===== evidence/eval-result.json =====
+{
+  "auto_approved": 25,
+  "cycles": 6,
+  "escalations": 0,
+  "model": "qwen2.5-coder:7b",
+  "passed": false,
+  "reason": "max_cycles",
+  "seconds": 1690,
+  "state": "stopped",
+  "task": "lru_cache",
+  "tokens": null,
+  "tool_calls": null
+}
+
+14/20 checks passed; evidence in /tmp/autopilot-e2e
+
