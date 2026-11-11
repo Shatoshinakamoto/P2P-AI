@@ -1,3 +1,11 @@
+## 2026-11-11 - C++ node forwards sandbox jobs (run_job, cancel_run); every node language now can
+
+### Added
+- C++ node: `sandbox_socket` config key and `src/sandbox.cpp`, the same forwarding as the Python, TypeScript and Rust nodes: the runner's record as `sandbox` in capabilities (re-checked every 30 s), gateway-signed `run_job` and `cancel_run` envelopes passed unchanged, one job at a time, the mode and origin rules, bounded runner answers. Uses the pinned cpp-httplib over `AF_UNIX`, no new dependency. Unix hosts only: on Windows `sandbox_socket` is a config error. No `node_features` ([features/sandbox-runner.md](features/sandbox-runner.md)).
+
+### Changed
+- `deploy/node-native-entrypoint.sh` accepts `P2P_NODE_SANDBOX_SOCKET` for every `P2P_NODE_LANG` (it refused `cpp`).
+
 ## 2026-11-11 - Rust node forwards sandbox jobs (run_job, cancel_run)
 
 ### Added
