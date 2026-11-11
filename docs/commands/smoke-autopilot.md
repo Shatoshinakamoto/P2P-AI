@@ -39,7 +39,7 @@ set GATEWAY_AUTO_IMPROVE=true  GATEWAY_AUTOPILOT=true
 set P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock  SANDBOX_TOOLKIT=dev-core-debian12
 set P2P_NODE_OLLAMA_URL=http://host.docker.internal:11434  P2P_MODEL=qwen2.5:14b
 docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox up --build --wait
-docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile autopilot run --rm -e SMOKE_AUTO_APPROVE=1 autopilot-e2e
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile autopilot run --rm --build -e SMOKE_AUTO_APPROVE=1 autopilot-e2e
 ```
 The batch file `run-autopilot-e2e.cmd` (project files, `batch/`) does this on the PC and keeps the log in `logs\ap-*`. Run it with `SMOKE_AUTO_APPROVE=0` for a human-in-the-loop run: open the web app Experimental page and approve each change.
 
@@ -49,6 +49,8 @@ Real-model stacks also need `P2P_NODE_RAM_GB` large enough for the model (the co
 Python standard library only. Test image `p2p-ai/node:dev` (copies the script). CVE check: no third-party package added; scanners were not run for this file.
 
 ## Limitations and troubleshooting
+
+- **A check fails with `None` values (for example `chain_ok=None`) although the mission passed.** The script in the test image is not from the same commit as the gateway. With a real Ollama nothing else builds `p2p-ai/node:dev`, so an image left by another checkout is reused. Always start the script with `run --rm --build` (the service has its own `build` since 2026-11-11), or build it first with `docker compose ... --profile autopilot build autopilot-e2e`.
 - A small model may not fix the bug within the 6-cycle cap; the script then reports FAIL with the mission state. That is a finding about the model, not the gateway: read `autopilot-events.json`.
 - `tools_unsupported` on `read_file`/`write_file` while `run_tests` works: the node runs no workspace file tools; set `P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node` (Go node image).
 - `checks_unavailable_no_copy` / `tools_unsupported` pause: the node is not approved or holds no copy; check `GATEWAY_NODE_REQUIRE_APPROVAL=false` and the sandbox profile.

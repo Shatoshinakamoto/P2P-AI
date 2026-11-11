@@ -1,3 +1,8 @@
+## 2026-11-11 - Autopilot smoke: the test image is built with the run
+
+### Fixed
+- `deploy/compose.yml`: the `autopilot-e2e` service has its own `build`, and the documented command uses `run --rm --build`. On the PC the eval batch and the 3B run each failed one check ("event log: the hash chain verifies", values `None`) although every mission passed: with the bundled Ollama nothing rebuilt `p2p-ai/node:dev`, so a newer `smoke_autopilot.py` left by another checkout ran against an older gateway. Neither the endpoint nor the check was wrong.
+
 ## 2026-11-11 - Autopilot smoke: INFO line for rollback and best-of-N
 
 ### Added
