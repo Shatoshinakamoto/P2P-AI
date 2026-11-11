@@ -4,6 +4,18 @@
 - `deploy/Dockerfile.sandbox.dev-systems-ubi9`: `dev-core-ubi9` plus `clang-21.1.8-2.el9` and `cmake-3.31.8-3.el9` (pinned UBI RPMs) and the same digest-pinned Go 1.27 and Rust 1.88 stages as the Debian variant.
 - Release image `sandbox-dev-systems-ubi9` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept `--sandbox dev-systems-ubi9` (first and only entry).
 
+## 2026-11-11 - Egress proxy for a node's internet tools (`p2pegress` 0.1.0, experimental)
+
+### Added
+- `p2pegress` (`P2P-AI-Nodes/Go/internal/egress`, `cmd/p2pegress`): an HTTP proxy that is the only way out for a volunteer node's future web runner. It carries `CONNECT host:443` and plain `GET`/`HEAD` on port 80 to public addresses and refuses private, loopback, link-local, carrier-NAT, metadata and other special addresses after resolving the name, IP literals in every spelling, local-only names, other ports, request bodies on plain HTTP and URLs over 2048 bytes. It resolves a name once and connects to the address it judged (DNS rebinding). Modes `docs` (allow-list, [files/egress-docs-allowlist.md](files/egress-docs-allowlist.md)) and `open` (block list); limits per minute, per day, per connection. Step 2 of [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md). Requested by Pheonix. See [features/egress-proxy.md](features/egress-proxy.md), [commands/p2pegress.md](commands/p2pegress.md).
+- `p2pegress-probe` (`cmd/p2pegress-probe`), `deploy/Dockerfile.egress` (two `scratch` images) and `deploy/compose.egress.yml` ([configuration/compose-egress.md](configuration/compose-egress.md)): the proxy between an `internal: true` network and an ordinary one, and a check container that tries a direct connection, the LAN, the host, metadata addresses and other ports from the internal network.
+
+### Changed
+- The design page records the decision of 2026-11-11: tested compose stacks run on the volunteer's own Docker behind the node's broker.
+
+### Verified
+- Cloud: `go vet ./...` (linux and `GOOS=windows`) and `go test ./internal/egress -race -count=1` in the Go node (every refused address class, mixed DNS answers, rebinding, targets, modes, limits, redirects, log content). Real Docker run in the cloud (Linux, Docker 29): `docker compose -f deploy/compose.egress.yml up --build --exit-code-from egress-check` passed every check in mode `docs`, and in mode `open` with a public name that resolves to 192.168.1.1. Not yet run on Docker Desktop for Windows (PC batch). Nothing uses the proxy yet. HistoryTest runs `2026-11-11_134506Z_egress_622c3a8`, `2026-11-11_134530Z_node-go_622c3a8`, `2026-11-11_134613Z_egress_622c3a8`, `2026-11-11_134640Z_egress_622c3a8`.
+
 ## 2026-11-11 - HistoryTest: Autopilot eval round 2 recorded (3 of 5 passed)
 
 ### Added
@@ -26,6 +38,7 @@
 
 ### Verified
 - Cloud: `python3 -I scripts/test_history_test.py` (17 pass, run `HistoryTest/runs/` area `history-test`), `python3 scripts/history_test.py verify --base origin/main` (18 runs ok, including the runs other threads recorded). The unit tests of each rebuilt finished project were re-run in the cloud and pass.
+
 ## 2026-11-11 - Go gateway: experience store (ADR-023 slice S1); trainer backend requirements recorded
 
 ### Added
@@ -34,6 +47,7 @@
 
 ### Verified
 - [HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6](../HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md): `go test ./... -race -count=1` in the Go gateway, cloud, pass (4 packages, 1 skipped). New tests: task-type menu, identity and merging, cap and expiry, tampered and damaged files, tool-sequence extraction, run and mission observation incl. a check that no title, path or id leaks into a record, the API (off, list, admin-only facts, cleaning, size and credential refusals, delete), config caps.
+
 ## 2026-11-11 - Coordinator uses peer reputation
 
 ### Changed
@@ -55,6 +69,7 @@
 
 ### Verified
 - Cloud only: `python3 -I scripts/test_history_test.py` (17 pass); `python3 scripts/history_test.py verify` on the recorded runs. gitleaks is not installed in the cloud container, so only the built-in secret scan ran there.
+
 ## 2026-11-11 - Compose safeguards (`compose-lab` 0.1.0) and the design for internet tools on volunteer nodes
 
 ### Added

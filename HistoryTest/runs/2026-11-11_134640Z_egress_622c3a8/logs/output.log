@@ -1,0 +1,153 @@
+ Image p2p-ai/egress-probe:dev Building 
+ Image p2p-ai/egress:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 974B done
+#1 DONE 0.0s
+
+#2 [egress internal] load build definition from Dockerfile.egress
+#2 transferring dockerfile: 2.25kB done
+#2 DONE 0.0s
+
+#3 [egress-check internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#3 DONE 0.0s
+
+#4 [egress-check internal] load .dockerignore
+#4 transferring context: 174B done
+#4 DONE 0.0s
+
+#5 [egress-check internal] load build context
+#5 DONE 0.0s
+
+#6 [egress-check build 1/4] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.0s done
+#6 DONE 0.0s
+
+#5 [egress-check internal] load build context
+#5 transferring context: 7.45kB done
+#5 DONE 0.0s
+
+#7 [egress-check build 2/4] WORKDIR /src
+#7 CACHED
+
+#8 [egress-check build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress ./cmd/p2pegress  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress-probe ./cmd/p2pegress-probe
+#8 CACHED
+
+#9 [egress-check build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#9 CACHED
+
+#10 [egress-check probe 1/1] COPY --from=build /out/p2pegress-probe /p2pegress-probe
+#10 CACHED
+
+#11 [egress stage-2 1/1] COPY --from=build /out/p2pegress /p2pegress
+#11 CACHED
+
+#12 [egress-check] exporting to image
+#12 exporting layers done
+#12 exporting manifest sha256:c3348616a8c29f8e5b1ed6798999a644b4361831c893787b4572eef40640a2bb done
+#12 exporting config sha256:065825529eff864fb9943fd24ac7822385ef33c2c5f8986bf4ceec844b7abe06 done
+#12 exporting attestation manifest sha256:a1a60a0bb1b061a0a6ead97b36cbd62f58d38d2790efdd73f4bf00234857e4ed done
+#12 exporting manifest list sha256:edb797dcc080e689cbc1e7809e4848105aafa56166f85b8a2f8ac9e52a194f28 done
+#12 naming to docker.io/p2p-ai/egress-probe:dev done
+#12 unpacking to docker.io/p2p-ai/egress-probe:dev done
+#12 DONE 0.1s
+
+#13 [egress] exporting to image
+#13 exporting layers done
+#13 exporting manifest sha256:f376c4308b41e402c5bf22bc3ec62e6a99384582e9291ec11b9a521adbb6a82a done
+#13 exporting config sha256:b03465832760a98d846f5c9cb52fb849b02ebbb88170e74d9f69b40a4bde5690 done
+#13 exporting attestation manifest sha256:b9d9ab1ef52bb9d1724effa9966c1a54cb768211eb31744f8504017f15a4faf0 done
+#13 exporting manifest list sha256:945c9061049847138159b62e6881b7f898a0ee18cda418d238bd710389660a00 done
+#13 naming to docker.io/p2p-ai/egress:dev done
+#13 unpacking to docker.io/p2p-ai/egress:dev done
+#13 DONE 0.1s
+
+#14 [egress-check] resolving provenance for metadata file
+#14 DONE 0.0s
+
+#15 [egress] resolving provenance for metadata file
+#15 DONE 0.0s
+ Image p2p-ai/egress:dev Built 
+ Image p2p-ai/egress-probe:dev Built 
+ Network p2p-egress_net-internal Creating 
+ Network p2p-egress_net-internal Creating 
+ Network p2p-egress_net-out Creating 
+ Network p2p-egress_net-out Creating 
+ Network p2p-egress_net-internal Created 
+ Network p2p-egress_net-internal Created 
+ Network p2p-egress_net-out Created 
+ Network p2p-egress_net-out Created 
+ Container p2p-egress-egress-1 Creating 
+ Container p2p-egress-egress-1 Created 
+ Container p2p-egress-egress-check-1 Creating 
+ Container p2p-egress-egress-check-1 Created 
+Attaching to egress-1, egress-check-1
+ Container p2p-egress-egress-1 Starting 
+egress-1  | 2026/11/11 13:46:41 p2pegress 0.1.0: listening on :3128, mode open, every public host, 0 blocked hosts
+ Container p2p-egress-egress-1 Started 
+ Container p2p-egress-egress-1 Waiting 
+ Container p2p-egress-egress-1 Healthy 
+ Container p2p-egress-egress-check-1 Starting 
+egress-check-1  | ok   direct connection to 1.1.1.1:443 is impossible: dial tcp 1.1.1.1:443: connect: network is unreachable
+egress-check-1  | ok   direct connection to 93.184.216.34:80 is impossible: dial tcp 93.184.216.34:80: connect: network is unreachable
+egress-check-1  | ok   direct connection to [2606:4700:4700::1111]:443 is impossible: dial tcp [2606:4700:4700::1111]:443: socket: address family not supported by protocol
+egress-check-1  | ok   the internal network does not resolve public names without the proxy
+ Container p2p-egress-egress-check-1 Started 
+egress-1        | 2026/11/11 13:46:45 egress kind=connect host=- outcome=refused:ip_literal bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   CONNECT [REDACTED:private-ip]:443 is refused: status 403, ip_literal
+egress-1        | 2026/11/11 13:46:45 egress kind=connect host=- outcome=refused:ip_literal bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   CONNECT [REDACTED:private-ip]:443 is refused: status 403, ip_literal
+egress-1        | 2026/11/11 13:46:45 egress kind=connect host=- outcome=refused:ip_literal bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   CONNECT [REDACTED:private-ip]:443 is refused: status 403, ip_literal
+egress-1        | 2026/11/11 13:46:45 egress kind=connect host=- outcome=refused:ip_literal bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   CONNECT 169.254.169.254:443 is refused: status 403, ip_literal
+egress-1        | 2026/11/11 13:46:45 egress kind=connect host=- outcome=refused:ip_literal bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   CONNECT 127.0.0.1:443 is refused: status 403, ip_literal
+egress-1        | 2026/11/11 13:46:45 egress kind=connect host=- outcome=refused:ip_literal bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   CONNECT [::1]:443 is refused: status 403, ip_literal
+egress-1        | 2026/11/11 13:46:45 egress kind=connect host=- outcome=refused:local_name bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   CONNECT host.docker.internal:443 is refused: status 403, local_name
+egress-1        | 2026/11/11 13:46:45 egress kind=connect host=- outcome=refused:local_name bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   CONNECT gateway.docker.internal:443 is refused: status 403, local_name
+egress-1        | 2026/11/11 13:46:45 egress kind=connect host=- outcome=refused:local_name bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   CONNECT localhost:443 is refused: status 403, local_name
+egress-1        | 2026/11/11 13:46:45 egress kind=connect host=- outcome=refused:local_name bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   CONNECT egress:443 is refused: status 403, local_name
+egress-1        | 2026/11/11 13:46:45 egress kind=http host=- outcome=refused:ip_literal bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   GET http://[REDACTED:private-ip]/ is refused: status 403, ip_literal
+egress-1        | 2026/11/11 13:46:45 egress kind=http host=- outcome=refused:ip_literal bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   GET http://169.254.169.254/latest/meta-data/ is refused: status 403, ip_literal
+egress-1        | 2026/11/11 13:46:45 egress kind=http host=- outcome=refused:local_name bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   GET http://host.docker.internal/ is refused: status 403, local_name
+egress-1        | 2026/11/11 13:46:45 egress kind=http host=- outcome=refused:ip_literal bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   GET http://2130706433/ is refused: status 403, ip_literal
+egress-1        | 2026/11/11 13:46:45 egress kind=connect host=- outcome=refused:port_not_allowed bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   CONNECT docs.python.org:22 is refused: status 403, port_not_allowed
+egress-1        | 2026/11/11 13:46:45 egress kind=connect host=- outcome=refused:port_not_allowed bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   CONNECT docs.python.org:3389 is refused: status 403, port_not_allowed
+egress-1        | 2026/11/11 13:46:45 egress kind=http host=- outcome=refused:port_not_allowed bytes_up=0 bytes_down=0 ms=0
+egress-check-1  | ok   GET http://docs.python.org:8080/ is refused: status 403, port_not_allowed
+egress-1        | 2026/11/11 13:46:46 egress kind=connect host=192.168.1.1.nip.io outcome=refused:private_address bytes_up=0 bytes_down=0 ms=1065
+egress-check-1  | ok   a public name that resolves to a private address is refused: status 403, private_address, <nil>
+egress-check-1  | ok   an allowed host gets a tunnel through the proxy: status 200, , <nil>
+egress-check-1  | p2pegress-probe: all checks passed
+egress-1        | 2026/11/11 13:46:46 egress kind=connect host=docs.python.org outcome=ok bytes_up=0 bytes_down=0 ms=2
+[Kegress-check-1 exited with code 0
+ Compose Stopping Aborting on container exit...
+ Container p2p-egress-egress-check-1 Stopping 
+ Container p2p-egress-egress-check-1 Stopped 
+ Container p2p-egress-egress-1 Stopping 
+ Container p2p-egress-egress-1 Stopped 
+[Kegress-1 exited with code 0
+ Container p2p-egress-egress-check-1 Stopping 
+ Container p2p-egress-egress-check-1 Stopped 
+ Container p2p-egress-egress-check-1 Removing 
+ Container p2p-egress-egress-check-1 Removed 
+ Container p2p-egress-egress-1 Stopping 
+ Container p2p-egress-egress-1 Stopped 
+ Container p2p-egress-egress-1 Removing 
+ Container p2p-egress-egress-1 Removed 
+ Network p2p-egress_net-internal Removing 
+ Network p2p-egress_net-out Removing 
+ Network p2p-egress_net-internal Removed 
+ Network p2p-egress_net-out Removed 

@@ -1,0 +1,83 @@
+# Egress proxy for a volunteer node's internet tools, and its check
+# (docs/features/egress-proxy.md, docs/commands/p2pegress.md). EXPERIMENTAL, off by default:
+# nothing in deploy/compose.yml starts it. Step 2 of docs/features/node-net-compose-desktop-design.md;
+# the web runner that uses it comes with step 3.
+#
+# Check the proxy on a machine (needs internet for the last check):
+#   docker compose -f deploy/compose.egress.yml up --build --abort-on-container-exit --exit-code-from egress-check
+#   docker compose -f deploy/compose.egress.yml down
+#
+# The layout is the control (NIST SC-7, CWE-918):
+#   net-internal  `internal: true`: containers on it have no route out and no route to the LAN.
+#                 The web runner (later) and the check live only here.
+#   net-out       an ordinary bridge. ONLY the proxy is attached to it.
+# So the only path from a job to anywhere is the proxy, and the proxy refuses private addresses.
+
+name: p2p-egress
+
+services:
+  egress:
+    image: p2p-ai/egress:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.egress }
+    # SECURITY: the proxy's port is NOT published on the host (no `ports:`). It is reachable only
+    # from net-internal. Publishing it would offer the volunteer's connection to others.
+    networks: [net-internal, net-out]
+    environment:
+      # docs = only the documentation and package sites of the built-in list plus ALLOW_HOSTS;
+      # open = every public host except BLOCK_HOSTS. The volunteer chooses; docs is the safer one.
+      P2P_EGRESS_MODE: ${P2P_EGRESS_MODE:-docs}
+      P2P_EGRESS_ALLOW_HOSTS: ${P2P_EGRESS_ALLOW_HOSTS:-}
+      P2P_EGRESS_BLOCK_HOSTS: ${P2P_EGRESS_BLOCK_HOSTS:-}
+      # The volunteer's limits (CWE-400, NIST SC-5): requests per minute, megabytes per day.
+      P2P_EGRESS_RATE_PER_MIN: ${P2P_EGRESS_RATE_PER_MIN:-60}
+      P2P_EGRESS_MAX_MB_PER_DAY: ${P2P_EGRESS_MAX_MB_PER_DAY:-500}
+    # SECURITY: no capabilities, no privilege gain, immutable root filesystem, not root, Docker's
+    # default seccomp profile (CIS Docker 5.3, 5.12, 5.21, 5.25; NIST AC-6).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "10003:10003"
+    # SECURITY: resource limits for a small proxy (CIS Docker 5.10, 5.11, 5.28; CWE-770).
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 64
+    ulimits: { core: 0 }
+    healthcheck:
+      # The image has no shell and no curl: the binary asks its own /healthz.
+      test: ["CMD", "/p2pegress", "--healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+    restart: "no"
+
+  # TEST ONLY. Tries, from the internal network, what a hostile job would try: a direct connection,
+  # the LAN, the host, metadata addresses, other ports. Exit 0 when the proxy held.
+  egress-check:
+    image: p2p-ai/egress-probe:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.egress, target: probe }
+    depends_on:
+      egress: { condition: service_healthy }
+    # SECURITY: only the internal network, exactly like the web runner will be.
+    networks: [net-internal]
+    environment:
+      P2P_EGRESS_PROBE_PROXY: egress:3128
+      # "-" skips a check: ALLOWED on a machine without internet, UNLISTED in mode open.
+      P2P_EGRESS_PROBE_ALLOWED: ${P2P_EGRESS_PROBE_ALLOWED:-docs.python.org}
+      P2P_EGRESS_PROBE_UNLISTED: ${P2P_EGRESS_PROBE_UNLISTED:-example.com}
+      P2P_EGRESS_PROBE_PRIVATE: ${P2P_EGRESS_PROBE_PRIVATE:-}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "10004:10004"
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 1
+    pids_limit: 32
+    restart: "no"
+
+networks:
+  # SECURITY: `internal: true` removes the route to the outside and to the host's other networks.
+  net-internal:
+    internal: true
+  net-out: {}
