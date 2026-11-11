@@ -305,6 +305,10 @@ services:
   toolkits-e2e:
     <<: *hardening
     image: p2p-ai/node:dev
+    # Built here too, like autopilot-e2e: with a real Ollama nothing else in the run builds this image, and a stale
+    # p2p-ai/node:dev from another checkout would run a different smoke_toolkits.py than the gateway under test.
+    # Run it with `run --build`.
+    build: { context: .., dockerfile: deploy/Dockerfile.node }
     profiles: [toolkits]
     depends_on:
       node: { condition: service_started }

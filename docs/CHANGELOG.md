@@ -9,6 +9,7 @@
 ### Changed
 - `edit` 0.2.0 to 0.3.0 (`deploy/toolkits/edit.json`, now documented in `docs/features/edit-toolkit.md`). `replace_in_file` answers may carry `diagnostics`.
 - `deploy/compose.yml` passes `GATEWAY_EDIT_LINT`; the setup wizard lists it.
+- `deploy/compose.yml`: the `toolkits-e2e` service builds `p2p-ai/node:dev` itself (as `autopilot-e2e` does since #286), so `run --build` cannot test with a smoke script from another checkout.
 
 ### Verified
 - Cloud only: `go vet ./...`, `go test ./... -race -count=1` in the Go gateway (route tests against a fake node for several files, create, delete, dry run, refused write with undo, path refusals; agent run with dry run, refused patch and approval; lint gate with and without `GATEWAY_EXEC`). Not yet run against real sandbox images (PC queue).
