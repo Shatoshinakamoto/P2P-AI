@@ -1,0 +1,2 @@
+NAME           ID              SIZE     PROCESSOR          CONTEXT    RUNNER      UNTIL   
+qwen2.5:14b    7cdf5a0187d5    48 GB    59%/41% CPU/GPU    32768      llamacpp    Forever    

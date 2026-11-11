@@ -1,0 +1,3 @@
+NAME                       ID              SIZE      PROCESSOR    CONTEXT    RUNNER      UNTIL   
+llama3.2:1b                baf6a787fdff    1.5 GB    100% CPU     4096       llamacpp    Forever    
+nomic-embed-text:latest    0a109f422b47    389 MB    100% CPU     2048       llamacpp    Forever    

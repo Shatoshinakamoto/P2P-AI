@@ -40,8 +40,21 @@ export function recommend(registry: Registry, peers: Peer[]): Omit<Recommendatio
     const fit = [...MODEL_SUGGESTIONS].reverse().find((s) => s.gb <= mem && !served.has(s.model) && !served.has(s.model + ":latest"));
     if (fit && n.kind !== "distributed") out.push(mk("model_to_pull", n.name + "|" + fit.model, "info", `${n.name} could also serve ${fit.model}`, `About ${fit.gb} GB (approximate) fits in ${Math.round(mem)} GB and no online node serves it.`, [`On ${n.name}: ollama pull ${fit.model}`, "The gateway lists it after the node's next heartbeat."]));
   }
-  const reachable = peers.filter((p) => p.median_ms !== null);
-  if (online.length === 0 && reachable.length > 0) { const b = reachable[0]; out.push(mk("peer_capacity", b.gateway_id, "info", "Another gateway is reachable", `${b.gateway_id.slice(0, 12)}… answers in ${b.median_ms} ms with ${b.models.length} models (self-reported).`, ["Join its public network only if you accept its terms: set GATEWAY_PUBLIC_OFFER on a Go gateway, or enroll with its operator."])); }
+  // Peer suggestion: only peers THIS gateway measured as answering lately (CWE-345: never trust a peer's own claims for
+  // the choice). A peer under 80% of its last 20 probes, or a stale record from an unreachable directory, is not suggested.
+  // Among the rest, peers first seen a day or more ago come before new ones (a throw-away key is always new), then latency.
+  const now = Math.floor(Date.now() / 1000);
+  const aged = (p: Peer) => (p.first_seen_unix ?? now) <= now - 86400;
+  const reachable = peers.filter((p) => p.median_ms !== null && !p.stale && (p.reliability_recent == null || p.reliability_recent >= 0.8))
+    .sort((x, y) => Number(aged(y)) - Number(aged(x)) || (x.median_ms ?? Infinity) - (y.median_ms ?? Infinity));
+  if (online.length === 0 && reachable.length > 0) {
+    const b = reachable[0]; const days = Math.floor((now - (b.first_seen_unix ?? now)) / 86400);
+    const seen = days >= 1 ? `first seen ${days} day${days === 1 ? "" : "s"} ago` : "first seen today (new: be careful)";
+    const answered = b.reliability_recent != null ? `, answered ${Math.round(b.reliability_recent * 100)}% of recent probes` : "";
+    out.push(mk("peer_capacity", b.gateway_id, "info", "Another gateway is reachable", `${b.gateway_id.slice(0, 12)}… answers in ${b.median_ms} ms with ${b.models.length} models (self-reported); ${seen}${answered}.`, ["Join its public network only if you accept its terms: set GATEWAY_PUBLIC_OFFER on a Go gateway, or enroll with its operator."]));
+  }
+  // Degraded directory: the peer list is the last known one because no directory answered.
+  if (peers.some((p) => p.stale)) out.push(mk("peer_directories_down", "-", "warning", "Peer directories are unreachable", "No directory in DGW_PEER_DIRECTORIES answered the last refresh, so the peer list is the last known one and drops entries as their adverts expire.", ["Check that this gateway can reach the directories over https (DNS, firewall, proxy).", "Add a second, independent directory to DGW_PEER_DIRECTORIES so one outage does not hide every peer."]));
   const rank = { critical: 0, warning: 1, info: 2 };
   return out.sort((a, b) => rank[a.severity] - rank[b.severity] || a.id.localeCompare(b.id));
 }

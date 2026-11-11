@@ -6,6 +6,13 @@
 
 ### Verified
 - [HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6](../HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md): `go test ./... -race -count=1` in the Go gateway, cloud, pass (4 packages, 1 skipped). New tests: task-type menu, identity and merging, cap and expiry, tampered and damaged files, tool-sequence extraction, run and mission observation incl. a check that no title, path or id leaks into a record, the API (off, list, admin-only facts, cleaning, size and credential refusals, delete), config caps.
+## 2026-11-11 - Coordinator uses peer reputation
+
+### Changed
+- The `peer_capacity` recommendation no longer suggests the fastest peer blindly: stale records and peers under 80% of their last 20 probes are skipped, peers first seen a day or more ago come before new ones, and the text gives the age and recent answer rate.
+
+### Added
+- Recommendation `peer_directories_down` (warning) when no peer directory answered and the peer list is the last known one.
 
 ## 2026-11-11 - HistoryTest: an archive of every test run (development record, not a product feature)
 

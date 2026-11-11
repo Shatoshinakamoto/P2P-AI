@@ -1,0 +1,15 @@
+RAM 96 GB, GPUs: amd AMD Radeon RX 580 2048SP 8GB (not usable in Docker), amd AMD Radeon RX 7900 XT 20GB (not usable in Docker), free disk 1039 GB
+  note: amd AMD Radeon RX 580 2048SP (8 GB) cannot be passed into Docker on this system; planning without it. Re-run with --host-ollama to plan for the Ollama installed on this host (it can use this GPU; see docs/tutorials/host-ollama-amd.md).
+  note: amd AMD Radeon RX 7900 XT (20 GB) cannot be passed into Docker on this system; planning without it. Re-run with --host-ollama to plan for the Ollama installed on this host (it can use this GPU; see docs/tutorials/host-ollama-amd.md).
+  note: fast memory 16.0 GB (cpu), free disk 1039 GB, download budget 519 GB
+  detect: registry class key not readable (FileNotFoundError)
+  detect: registry video key: 3 subkeys
+  detect: windows registry: 2 usable adapter(s)
+  nomic-embed-text         embed    ~0.3 GB  context pool embeddings (GATEWAY_CONTEXT_POOL_EMBED_MODEL)
+  llama3.2:1b              fast     ~1.3 GB  smoke tests, tiny machines
+  qwen2.5:14b              general  ~9.0 GB  
+  qwen2.5-coder:14b        coder    ~9.0 GB  
+
+Stack command (from the repo root):
+  P2P_MODEL=nomic-embed-text,llama3.2:1b,qwen2.5:14b,qwen2.5-coder:14b docker compose -f deploy/compose.yml -f deploy/compose.ollama.yml --env-file deploy/.env up --build --wait
+  (smoke tests: SMOKE_MODEL=qwen2.5:14b; cloud tags need `ollama signin` and are not pulled by --pull)

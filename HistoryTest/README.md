@@ -153,8 +153,17 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-11 09:15:45 | gateway | `c27fda6` | pass | [Go gateway unit tests with the experience store (ADR-023 S1)](runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md) |
+| 2026-11-11 09:15:01 | decentralized-gateway | `d01ccde` | pass | [Decentralized TS gateway tests: coordinator uses peer reputation](runs/2026-11-11_091501Z_decentralized-gateway_d01ccde/RUN.md) |
 | 2026-11-11 09:12:09 | gateway | `8a3a8e0` | pass | [Go gateway: unit tests with the race detector](runs/2026-11-11_091209Z_gateway_8a3a8e0/RUN.md) |
 | 2026-11-11 09:12:08 | history-test | `8a3a8e0` | pass | [Unit tests of the HistoryTest recorder](runs/2026-11-11_091208Z_history-test_8a3a8e0/RUN.md) |
 | 2026-11-11 09:12:08 | gateway | `8a3a8e0` | pass | [Go gateway: go vet (static checks)](runs/2026-11-11_091208Z_gateway_8a3a8e0/RUN.md) |
 | 2026-11-11 09:12:08 | autopilot | `8a3a8e0` | pass | [Autopilot eval tasks are sound (fail as shipped, pass with the reference fix)](runs/2026-11-11_091208Z_autopilot_8a3a8e0/RUN.md) |
+| 2026-11-11 08:44:02 | ollama | `c99bead` | pass | [Diagnosis: is qwen2.5:14b kept loaded in the bundled Ollama under 16 GB](runs/2026-11-11_084402Z_ollama_c99bead/RUN.md) |
+| 2026-11-11 05:47:26 | ollama | `c99bead` | partial | [Bundled Docker Ollama stack, 16 GB limit, preload image and guard deny](runs/2026-11-11_054726Z_ollama_c99bead/RUN.md) |
+| 2026-11-11 05:30:18 | toolkits | `d195067` | pass | [Tool-calling scorecard, plain vs --assist (3b, llama3.2 1b, coder 7b)](runs/2026-11-11_053018Z_toolkits_d195067/RUN.md) |
+| 2026-11-11 05:26:07 | ollama | `3db09fa` | pass | [Model picker detects the AMD GPUs on Windows](runs/2026-11-11_052607Z_ollama_3db09fa/RUN.md) |
+| 2026-11-11 05:10:06 | toolkits | `c8e09f0` | pass | [Tool-calling scorecard on qwen2.5 3b, coder 7b and 14b](runs/2026-11-11_051006Z_toolkits_c8e09f0/RUN.md) |
+| 2026-11-11 05:01:06 | ollama | `b3443f7` | pass | [Host Ollama behind the ollama-guard proxy (PR #237)](runs/2026-11-11_050106Z_ollama_b3443f7/RUN.md) |
+| 2026-11-11 04:54:57 | ollama | `4966571` | partial | [Bundled Docker Ollama stack with model pull job and preload image (first try)](runs/2026-11-11_045457Z_ollama_4966571/RUN.md) |
+| 2026-11-11 04:49:45 | sandbox | `a017d54` | partial | [Toolkit e2e on three sandbox OS images (debian12, ubi9, ubuntu2604)](runs/2026-11-11_044945Z_sandbox_a017d54/RUN.md) |
 <!-- index:end -->

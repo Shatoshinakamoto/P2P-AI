@@ -1,0 +1,11 @@
+id: 2026-11-11_044945Z_sandbox_a017d54
+verdict: partial
+verdict_reason: One check failed on one image; it was a smoke bug, not a product fault.
+passed: 96
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 308.0
+commit: a017d5489ce029105e63d05d0d4427d97087a086
+machine: pc

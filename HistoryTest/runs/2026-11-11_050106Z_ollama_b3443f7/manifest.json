@@ -1,0 +1,124 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b25f77b084979b852277f7ad86f6d8f4718e46a237e9cd51064d1a82e623c097",
+   "size": 2779
+  },
+  "command.txt": {
+   "sha256": "368f3100eb738bbcb99c82233dfc7051a7671f3e2d2c7e5c0f77a693958d9791",
+   "size": 24
+  },
+  "environment.md": {
+   "sha256": "c6973fe4f14374d94002676f5c41238362bcf77cb05286021ec783502a0078e4",
+   "size": 170
+  },
+  "logs/ho/ho-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/ho/ho-deny.log": {
+   "sha256": "d2a1f57432a9294882be208904d51693b4237ac438a1dcb463a39ec7d5b854eb",
+   "size": 864
+  },
+  "logs/ho/ho-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/ho/ho-e2e.log": {
+   "sha256": "7a354444844944cc78d1df1b1bbda77ed8121ecb729353a6a8eaf0db65ed4fd1",
+   "size": 1919
+  },
+  "logs/ho/ho-env.log": {
+   "sha256": "343fc3a6718e99812fdf85fd3aa908e041e7a8de5e5db368c356ee23c4e862eb",
+   "size": 36
+  },
+  "logs/ho/ho-guard.log": {
+   "sha256": "605b00bd3860f756c12c52371afe5064e06307e880cb148e5e8448fc0a3d835b",
+   "size": 157
+  },
+  "logs/ho/ho-host-version.txt": {
+   "sha256": "3040aa776d83d9f6699de4694cb7b2b62de03a5362e3816ebfe3395a2fd2be2f",
+   "size": 42
+  },
+  "logs/ho/ho-plan.txt": {
+   "sha256": "0dd47aca4f7e0a145c9a56134a506921a0d4256c76f65c6b915131b3d5b911ee",
+   "size": 836
+  },
+  "logs/ho/ho-ps.txt": {
+   "sha256": "b01672d51c922c75e6bf7b48b72372dfdbdf9bb6184b981ea2e6ca44d5318d1d",
+   "size": 185
+  },
+  "logs/ho/ho-pull.log": {
+   "sha256": "22bba8497db973eaecc9a93f3d33006133be1389fbef05014a7f2125cd248309",
+   "size": 26449
+  },
+  "logs/ho/ho-sha.txt": {
+   "sha256": "b5b8145342faa951adc1c49580ab82cb7a8ad273a7820a5c1bb0e1521695f54f",
+   "size": 41
+  },
+  "logs/ho/ho-stack.log": {
+   "sha256": "f8ef03e76f75df5a95bab70608e73c7a7562c1732996a9c0ff28e2401f71011b",
+   "size": 38297
+  },
+  "logs/ho/ho-tags-after.json": {
+   "sha256": "56881b09afb293947c2a5e6c28efbf38d5d6f85e076bc3af7238bd497150c8be",
+   "size": 24668
+  },
+  "logs/ho/ho-tags-before.json": {
+   "sha256": "56881b09afb293947c2a5e6c28efbf38d5d6f85e076bc3af7238bd497150c8be",
+   "size": 24668
+  },
+  "logs/ho/ho-up.log": {
+   "sha256": "c749eddddfcf040f29306b3d0917b037a358cd769e375af2ecbe4697aa87b6af",
+   "size": 13172
+  },
+  "results/summary.txt": {
+   "sha256": "81a430b7b894954db32660653883a966d254e7e2fc8d1e6018cd6f8f35c2fda0",
+   "size": 342
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb1bc5d85a303485c3c2432ed74ddf02d66471222937bb69cd8fa5e25c904a06",
+  "run_id": "2026-11-11_091209Z_gateway_8a3a8e0"
+ },
+ "run": {
+  "area": "ollama",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:17:36Z",
+  "commit": "b3443f706805dc00a1376508a42f2b40a51d7804",
+  "count_unit": "",
+  "date_utc": "2026-11-11T05:01:06Z",
+  "dirty": false,
+  "duration_s": 100.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_050106Z_ollama_b3443f7",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 32,
+  "record": "imported",
+  "redactions": {
+   "logs/ho/ho-stack.log": {
+    "private-ip": 78
+   },
+   "logs/ho/ho-tags-after.json": {
+    "username": 7
+   },
+   "logs/ho/ho-tags-before.json": {
+    "username": 7
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Host Ollama behind the ollama-guard proxy (PR #237)",
+  "verdict": "pass",
+  "verdict_reason": "All product checks passed; the one broken probe was a harness quoting error and was re-verified later."
+ },
+ "schema": 1
+}

@@ -1,0 +1,36 @@
+ok   select-01      37.1s  
+ok   select-02       6.9s  
+ok   select-03       7.2s  
+ok   select-04       5.4s  
+ok   select-05       4.9s  
+FAIL select-06       5.2s  called git_diff
+ok   select-07       4.0s  
+ok   select-08       4.1s  
+ok   select-09       4.0s  
+ok   select-10       5.9s  
+ok   args-01         5.4s  
+ok   args-02         4.9s  
+ok   args-03         6.4s  
+ok   args-04         5.3s  
+ok   args-05         5.1s  
+ok   args-06         7.6s  
+ok   args-07        11.7s  
+ok   args-08         6.0s  
+ok   chain-01       24.8s  
+FAIL chain-02       29.4s  second step: no tool call
+ok   chain-03       23.2s  
+ok   chain-04       39.4s  
+ok   decline-01     11.9s  
+ok   decline-02      0.9s  
+ok   decline-03      7.3s  
+ok   decline-04      7.4s  
+ok   decline-05      4.8s  
+ok   decline-06      5.9s  
+ok   decline-07     21.5s  
+ok   decline-08     13.1s  
+
+select    9/10  90.0%
+args      8/8  100.0%
+chain     3/4   75.0%
+decline   8/8  100.0%
+total    28/30  93.3%   calls written as text: 0, calls with invalid arguments: 0, median 6.16s per task
