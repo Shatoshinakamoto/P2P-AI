@@ -10,7 +10,7 @@ by the Go test `TestScorecardToolsMatchGateway`. Added 2026-11-11, requested by 
 | `version` | integer | Version of the task set. Raise it when tasks change, so scores stay comparable. |
 | `about` | string | A note for readers. |
 | `system` | string | The system message sent with every task. |
-| `tools` | list | The tools offered to the model: `name`, `description`, `parameters` (JSON Schema). Exact copies of the Go gateway's tool table. |
+| `tools` | list | The tools offered to the model: `name`, `description`, `parameters` (JSON Schema) and, where the gateway has one, `example` (the example call shown to small models, used by `--assist`). Exact copies of the Go gateway's tool table and `agent_examples.go`. |
 | `tasks` | list | 1 to 200 tasks, see below. |
 
 A task:
@@ -21,6 +21,7 @@ A task:
 | `kind` | yes | `select`, `args`, `chain` or `decline`. |
 | `prompt` | yes | The user message. |
 | `expect.tool` | yes | The expected tool, or `null` for `decline`. |
+| `expect.also` | no | Other tools that are an equally good answer (the arguments must still fit the schema). |
 | `expect.args` | no | Checks per argument: `{"eq": value}` (paths are compared after dropping `./` and a trailing `/`) or `{"contains": text}` (case-insensitive). |
 | `result` | `chain` | The canned result given to the model after its first call. |
 | `then.tool` | `chain` | The expected second tool. |
@@ -33,7 +34,9 @@ Example:
  "expect": {"tool": "read_file", "args": {"path": {"eq": "src/app.py"}}}}
 ```
 
-## Entries (version 1, all added 2026-11-11 with the script)
+## Entries (version 2; all added 2026-11-11 with the script)
+
+Version 2 (2026-11-11): `select-06` also accepts `git_diff`, after the first real runs (two of three models chose it for "which files have I changed but not committed"); the tools carry `example`. Scores of version 1 and 2 differ by at most that one task.
 
 | Tasks | Why they are there |
 |---|---|

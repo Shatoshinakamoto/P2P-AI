@@ -1,3 +1,16 @@
+## 2026-11-11 - Scorecard: assist mode, first real scores, task set version 2
+
+### Added
+- `scripts/toolcall_scorecard.py --assist`: applies the gateway's shortlist (at most 8 tools per task by word match) and example calls, so the same model can be scored with and without the helpers. The tool copies in `deploy/toolcall-tasks.json` now carry the gateway's `example`, kept in sync by `TestScorecardToolsMatchGateway`.
+- First real scores (PC, plain mode) in `docs/commands/toolcall-scorecard.md`: `qwen2.5:3b` 66.7%, `qwen2.5-coder:7b` 96.7%, `qwen2.5:14b` 93.3%.
+
+### Verified
+- Model picker on the Windows PC (main 3db09fa): both AMD cards are now found (RX 580 8 GB, RX 7900 XT 20 GB) through the `Control\Video` registry key; the display-adapter class key does not exist on that machine. Docker mode says they cannot be used and plans for CPU; `--host-ollama` plans with 20 GB.
+
+### Changed
+- Task set version 2: `select-06` also accepts `git_diff` (`expect.also`).
+- `git_status` and `git_diff` descriptions say in plain words what they show (changed, staged, untracked, not committed yet). Before, the word-match shortlist dropped both git tools for "which files have I changed but not committed"; a new test checks the shortlist keeps the expected tool for all 30 tasks.
+
 ## 2026-11-11 - Model picker: Windows GPU detection reads a second registry place; --debug-detect
 
 ### Fixed
