@@ -1,0 +1,11 @@
+id: 2026-11-11_091545Z_gateway_c27fda6
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 1
+count_unit: packages
+exit_code: 0
+duration_s: 97.1
+commit: c27fda6ccb4c4066aa242900ea7529e7fe8628f7
+machine: cloud

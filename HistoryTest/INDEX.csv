@@ -12,3 +12,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_091208Z_history-test_8a3a8e0,2026-11-11T09:12:08Z,history-test,8a3a8e0,claude/project-thread-nnbpxn,cloud container,pass,17,0,0,Unit tests of the HistoryTest recorder
 2026-11-11_091209Z_gateway_8a3a8e0,2026-11-11T09:12:09Z,gateway,8a3a8e0,claude/project-thread-nnbpxn,cloud container,pass,4,0,1,Go gateway: unit tests with the race detector
 2026-11-11_091501Z_decentralized-gateway_d01ccde,2026-11-11T09:15:01Z,decentralized-gateway,d01ccde,claude/project-thread-placvl,cloud container,pass,53,0,0,Decentralized TS gateway tests: coordinator uses peer reputation
+2026-11-11_091545Z_gateway_c27fda6,2026-11-11T09:15:45Z,gateway,c27fda6,claude/project-thread-wray30,cloud container,pass,4,0,1,Go gateway unit tests with the experience store (ADR-023 S1)
