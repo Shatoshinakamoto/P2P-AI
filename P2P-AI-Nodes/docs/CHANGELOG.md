@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-11-11 - Idle-time self-training in the Python node; shared vectors; two Go fixes
+
+### Added
+- Python node: the `self_training` block, the idle detector (`idle_ready`, `idle_blocked_by`), the capabilities summary, the refusal gate for `eval_job` / `train_job` and the `eval_job` worker, as in the Go node (`p2pnode/selftrain.py`, `p2pnode/selftrain_eval.py`; NODE-SPEC 3.2 and 10). Off by default.
+- `spec/vectors.json` section `self_training` (238 cases) and the Go test `selftrain_vectors_test.go`; the Python tests are in `tests/test_selftrain.py`.
+
+### Fixed
+- Go node: a time window with a sign (`"+1:00-02:00"`) was accepted; each part must now be two ASCII digits.
+- Go node: the battery of a wireless mouse or keyboard (`scope` = `Device` in `/sys/class/power_supply`) made a desktop report `on_battery`; it is ignored now.
+
+### Changed
+- Go node: every invalid `eval_job` body is answered with the message `invalid eval_job` (a bad task used to say `invalid eval_job task`); the code `invalid_argument` is unchanged.
+- `spec/gen_vectors.py` writes the same `compression` strings on every Python build (the gzip header byte that names the writer's operating system is fixed).
+
+Full entry and test evidence: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
 ## 2026-11-11 - Go node: workspace snapshots (`fs-workspace` 1.3.0)
 
 ### Added

@@ -41,10 +41,12 @@ class _H(BaseHTTPRequestHandler):
         self.wfile.write(b)
 
     def ndjson(self, objs, delay=0.0):
-        self.send_response(200)
-        self.send_header("Content-Type", "application/x-ndjson")
-        self.end_headers()
         try:
+            # Inside the try as well: a node that gave up while the mock was still "thinking" (hang) has already
+            # closed the connection when the headers are written.
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.end_headers()
             for o in objs:
                 self.wfile.write(json.dumps(o).encode() + b"\n")
                 self.wfile.flush()

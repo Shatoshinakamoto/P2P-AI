@@ -175,7 +175,8 @@ def update_config(path, changes):
     clean = {k: _check(k, v) for k, v in changes.items()}
     raw = _read_raw(path)
     if not raw:
-        raw = {k: v for k, v in node_config.DEFAULTS.items() if k not in ("tls", "hardware")}
+        # Nested blocks are left out: the node fills in their defaults itself, so a new file does not pin them.
+        raw = {k: v for k, v in node_config.DEFAULTS.items() if k not in ("tls", "hardware", "self_training")}
     raw.update(clean)
     text = json.dumps(raw, indent=2) + "\n"
     try:

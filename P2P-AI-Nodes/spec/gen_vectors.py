@@ -124,9 +124,16 @@ v["select"] = [
 ]
 
 text = ("hello distributed world " * 200).encode()
-v["compression"] = {"plain_utf8": text.decode(), "gzip_b64": base64.b64encode(gzip.compress(text, mtime=0)).decode(),
+# gzip with a fixed header, so the file is the same whichever Python build writes it: byte 9 of a gzip stream names
+# the operating system of the writer (10 on the Windows build that wrote the first vectors, 255 since Python 3.13).
+# It carries no data; every decoder ignores it.
+def gz(data):
+    out = bytearray(gzip.compress(data, mtime=0))
+    out[9] = 10
+    return bytes(out)
+v["compression"] = {"plain_utf8": text.decode(), "gzip_b64": base64.b64encode(gz(text)).decode(),
                     "plain_sha256": hashlib.sha256(text).hexdigest(),
-                    "bomb_gzip_b64": base64.b64encode(gzip.compress(b"\0" * 5_000_000, mtime=0)).decode(),
+                    "bomb_gzip_b64": base64.b64encode(gz(b"\0" * 5_000_000)).decode(),
                     "bomb_limit": 1_000_000}
 
 # ollama_url policy (NODE-SPEC section 10.1; SSRF defence, CWE-918). Config-time check of the URL text, and the
@@ -392,6 +399,314 @@ v["pull_quota"] = [
     pq("models after the pull at the quota", 4 * GIB, 1 * GIB, [MANIFEST, layer(LA, GIB), OK], "ok", used_after=4 * GIB),
     pq("status other than success is not success", 10 * GIB, 0, [{"status": "Success"}], "pull_failed", used_after=0),
 ]
+
+# Idle-time self-training (NODE-SPEC sections 3.2 `eval_job` and 10 `self_training`; ADR-023 slices S2a and S2c;
+# CWE-636, CWE-770, CWE-1287). Every node language runs these cases, so the opt-in, the idle detector and the limits
+# of the eval worker behave the same everywhere.
+#   defaults       the `self_training` block with every default (enabled stays false).
+#   config         json = the raw JSON text of the `self_training` value in node.json; ok = whether the node starts.
+#   windows        minute = local minutes after midnight (0-1439); expect = inside one of the ranges (none = always).
+#   blockers       node = the node's own limits, self_training = the whole block, probe = one set of the node's own
+#                  readings (minute = local minutes after midnight); expect = the idle_blocked_by tokens, in this order.
+#   tracker        steps in order against one tracker that starts at local time `start`; at_s = seconds after start;
+#                  spend_min = idle minutes booked just before the observation; ready / blocked_by / minutes_used =
+#                  what the observation reports.
+#   eval_job       body = the `eval_job` object of the command; ok = false means invalid_argument.
+#   eval_answer    text = everything the backend generated; expect = the `text` the node returns (trimmed, at most
+#                  400 bytes, never a split character).
+#   eval_stop      blockers = the tokens of a fresh probe while an eval runs; expect = why the eval stops ("" = it
+#                  keeps running: its own load does not count).
+#   eval_probe     preempt_s -> every_ms, how often a running eval takes a full probe.
+#   power_supply   Linux /sys/class/power_supply look-alike: supplies = directories with their small files (null =
+#                  the directory cannot be read); expect = on battery "yes" | "no" | "unknown".
+ST_DEF = {"enabled": False, "kinds": ["eval"], "idle_after_s": 600, "windows": [], "max_minutes_per_day": 180,
+          "max_disk_gb": 20, "max_gpu_util_pct": 10, "allow_gpu_with_loaded_models": False,
+          "require_no_user_input": True, "never_on_battery": True, "preempt_s": 10}
+ST_ON = {**ST_DEF, "enabled": True}
+ST_NODE = {"max_cpu_util_pct": 95, "max_ram_util_pct": 95, "max_temp_c": 85}
+# A machine where every idle condition holds, at 03:00 local time.
+ST_QUIET = {"active_jobs": 0, "sandbox_busy": False, "auto_load_busy": False, "idle_work_busy": False,
+            "cpu_util_pct": 0, "ram_util_pct": 0, "gpu_util_pct": 0, "gpu_known": True, "loaded_models": 0,
+            "temp_c": 0, "on_battery": "no", "user_input_age_s": 10000, "user_input_known": True,
+            "minutes_used": 0, "disk_used_gb": 0, "minute": 180}
+def stc(name, text, ok):
+    return {"name": name, "json": text, "ok": ok}
+def stw(name, windows, hhmm, expect):
+    h, m = hhmm.split(":")
+    return {"name": name, "windows": windows, "minute": int(h) * 60 + int(m), "expect": expect}
+def stb(name, expect, node=None, st=None, **probe):
+    return {"name": name, "node": {**ST_NODE, **(node or {})}, "self_training": {**ST_ON, **(st or {})},
+            "probe": {**ST_QUIET, **probe}, "expect": expect}
+def ste(name, ok, **over):
+    body = {"job_id": "ej1", "model_digest": "1" * 64, "tasks": [{"id": "a1", "prompt": "What is 2+2?"}], "max_tokens": 32}
+    body.update(over)
+    return {"name": name, "body": {k: x for k, x in body.items() if x is not ...}, "ok": ok}
+def stt(*pairs):
+    return [{"id": i, "prompt": p} for i, p in pairs]
+NINE = ",".join(['"01:00-02:00"'] * 9)
+v["self_training"] = {
+    "defaults": ST_DEF,
+    "config": [
+        stc("empty block keeps every default", '{}', True),
+        stc("only the switch", '{"enabled":true}', True),
+        stc("every key at a limit", '{"enabled":true,"kinds":["eval","train"],"idle_after_s":60,"windows":["22:00-07:00","12:30-13:00"],'
+            '"max_minutes_per_day":1440,"max_disk_gb":0,"max_gpu_util_pct":100,"preempt_s":120}', True),
+        stc("upper limits", '{"idle_after_s":86400,"max_minutes_per_day":1,"max_disk_gb":1048576,"max_gpu_util_pct":0,"preempt_s":1}', True),
+        stc("disabled may list no kind", '{"enabled":false,"kinds":[]}', True),
+        stc("fail-closed rules switched off", '{"enabled":true,"never_on_battery":false,"require_no_user_input":false,'
+            '"allow_gpu_with_loaded_models":true}', True),
+        stc("fractional caps where a number is allowed", '{"max_disk_gb":0.5,"max_gpu_util_pct":12.5}', True),
+        stc("eight windows", '{"windows":[' + ",".join(['"01:00-02:00"'] * 8) + ']}', True),
+        stc("unknown key is ignored", '{"enabled":true,"future_key":{"x":1}}', True),
+        stc("enabled without a kind", '{"enabled":true,"kinds":[]}', False),
+        stc("repeated kind", '{"kinds":["eval","eval"]}', False),
+        stc("unknown kind", '{"kinds":["lora"]}', False),
+        stc("kinds not a list", '{"kinds":"eval"}', False),
+        stc("kind not a string", '{"kinds":[1]}', False),
+        stc("enabled as a string", '{"enabled":"yes"}', False),
+        stc("enabled as a number", '{"enabled":1}', False),
+        stc("block not an object", '[]', False),
+        stc("block as a boolean", 'true', False),
+        stc("idle_after_s below the range", '{"idle_after_s":59}', False),
+        stc("idle_after_s above the range", '{"idle_after_s":86401}', False),
+        stc("idle_after_s as a string", '{"idle_after_s":"600"}', False),
+        stc("idle_after_s as a boolean", '{"idle_after_s":true}', False),
+        stc("idle_after_s fractional", '{"idle_after_s":600.5}', False),
+        stc("window without an end", '{"windows":["22:00"]}', False),
+        stc("window with the same start and end", '{"windows":["22:00-22:00"]}', False),
+        stc("window hour 24", '{"windows":["24:00-01:00"]}', False),
+        stc("window hour with one digit", '{"windows":["9:00-10:00"]}', False),
+        stc("window minute 60", '{"windows":["09:60-10:00"]}', False),
+        stc("window with a sign", '{"windows":["+1:00-02:00"]}', False),
+        stc("window minute with a sign", '{"windows":["01:+5-02:00"]}', False),
+        stc("window with a leading space", '{"windows":[" 1:00-02:00"]}', False),
+        stc("window with three times", '{"windows":["01:00-02:00-03:00"]}', False),
+        stc("window with non-ASCII digits", '{"windows":["\\u0661\\u0662:00-13:00"]}', False),
+        stc("window with seconds", '{"windows":["01:00:00-02:00:00"]}', False),
+        stc("window not a string", '{"windows":[2200]}', False),
+        stc("windows not a list", '{"windows":"22:00-07:00"}', False),
+        stc("nine windows", '{"windows":[' + NINE + ']}', False),
+        stc("max_minutes_per_day zero", '{"max_minutes_per_day":0}', False),
+        stc("max_minutes_per_day above the range", '{"max_minutes_per_day":1441}', False),
+        stc("max_minutes_per_day as a string", '{"max_minutes_per_day":"180"}', False),
+        stc("max_disk_gb negative", '{"max_disk_gb":-1}', False),
+        stc("max_disk_gb above the cap", '{"max_disk_gb":1e9}', False),
+        stc("max_disk_gb as a string", '{"max_disk_gb":"20"}', False),
+        stc("max_gpu_util_pct above 100", '{"max_gpu_util_pct":101}', False),
+        stc("max_gpu_util_pct negative", '{"max_gpu_util_pct":-0.1}', False),
+        stc("max_gpu_util_pct as a boolean", '{"max_gpu_util_pct":true}', False),
+        stc("preempt_s zero", '{"preempt_s":0}', False),
+        stc("preempt_s above the range", '{"preempt_s":121}', False),
+        stc("preempt_s fractional", '{"preempt_s":1.5}', False),
+        stc("never_on_battery as a string", '{"never_on_battery":"false"}', False),
+        stc("require_no_user_input as a number", '{"require_no_user_input":0}', False),
+        stc("allow_gpu_with_loaded_models as a string", '{"allow_gpu_with_loaded_models":"true"}', False),
+    ],
+    "windows": [
+        stw("no window means always", [], "03:00", True),
+        stw("wrap: at the start", ["22:00-07:00"], "22:00", True),
+        stw("wrap: just before midnight", ["22:00-07:00"], "23:59", True),
+        stw("wrap: at midnight", ["22:00-07:00"], "00:00", True),
+        stw("wrap: last minute", ["22:00-07:00"], "06:59", True),
+        stw("wrap: the end is outside", ["22:00-07:00"], "07:00", False),
+        stw("wrap: midday", ["22:00-07:00"], "12:00", False),
+        stw("wrap: just before the start", ["22:00-07:00"], "21:59", False),
+        stw("plain: the start is inside", ["09:00-10:00"], "09:00", True),
+        stw("plain: the end is outside", ["09:00-10:00"], "10:00", False),
+        stw("plain: before", ["09:00-10:00"], "08:59", False),
+        stw("second range matches", ["09:00-10:00", "12:30-13:00"], "12:45", True),
+        stw("between two ranges", ["09:00-10:00", "12:30-13:00"], "11:00", False),
+        stw("one minute long", ["23:59-00:00"], "23:59", True),
+        stw("one minute long, after it", ["23:59-00:00"], "00:00", False),
+    ],
+    "blockers": [
+        stb("quiet machine", []),
+        stb("not opted in", ["disabled"], st={"enabled": False}),
+        stb("inference job running", ["active_jobs"], active_jobs=1),
+        stb("sandbox job running", ["sandbox_busy"], sandbox_busy=True),
+        stb("background model load", ["auto_load"], auto_load_busy=True),
+        stb("idle job running", ["idle_work"], idle_work_busy=True),
+        stb("cpu at the limit", ["cpu_util"], cpu_util_pct=95),
+        stb("cpu just below the limit", [], cpu_util_pct=94.9),
+        stb("ram above the limit", ["ram_util"], ram_util_pct=96),
+        stb("ram at the limit", ["ram_util"], ram_util_pct=95),
+        stb("ram check off at 100", [], node={"max_ram_util_pct": 100}, ram_util_pct=99),
+        stb("gpu above the idle cap", ["gpu_util"], gpu_util_pct=11),
+        stb("gpu at the idle cap", [], gpu_util_pct=10),
+        stb("gpu cap 0 and a little use", ["gpu_util"], st={"max_gpu_util_pct": 0}, gpu_util_pct=0.5),
+        stb("no gpu figure and a model loaded", ["gpu_unknown_model_loaded"], gpu_known=False, loaded_models=1),
+        stb("no gpu figure and nothing loaded", [], gpu_known=False),
+        stb("no gpu figure, loaded model allowed", [], st={"allow_gpu_with_loaded_models": True}, gpu_known=False, loaded_models=2),
+        stb("gpu figure known, loaded model", [], loaded_models=1),
+        stb("temperature at the limit", ["temperature"], temp_c=85),
+        stb("temperature unknown", [], temp_c=0),
+        stb("temperature limit off", [], node={"max_temp_c": 0}, temp_c=99),
+        stb("outside the windows", ["outside_windows"], st={"windows": ["09:00-17:00"]}),
+        stb("inside a wrapping window", [], st={"windows": ["22:00-07:00"]}),
+        stb("on battery", ["on_battery"], on_battery="yes"),
+        stb("power source unknown", ["battery_unknown"], on_battery="unknown"),
+        stb("battery rule off, source unknown", [], st={"never_on_battery": False}, on_battery="unknown"),
+        stb("battery rule off, on battery", [], st={"never_on_battery": False}, on_battery="yes"),
+        stb("recent user input", ["user_input"], user_input_age_s=30),
+        stb("user input exactly idle_after_s ago", [], user_input_age_s=600),
+        stb("user input unknown on this host", [], user_input_age_s=0, user_input_known=False),
+        stb("user input rule off", [], st={"require_no_user_input": False}, user_input_age_s=1),
+        stb("minute budget spent", ["minutes_budget"], minutes_used=180),
+        stb("minute budget almost spent", [], minutes_used=179.9),
+        stb("disk budget reached", ["disk_budget"], disk_used_gb=20),
+        stb("disk budget 0 and no files", [], st={"max_disk_gb": 0}),
+        stb("disk budget 0 and a file", ["disk_budget"], st={"max_disk_gb": 0}, disk_used_gb=0.001),
+        stb("everything at once, in order",
+            ["disabled", "active_jobs", "sandbox_busy", "auto_load", "idle_work", "cpu_util", "ram_util", "gpu_util",
+             "temperature", "outside_windows", "on_battery", "user_input", "minutes_budget", "disk_budget"],
+            st={"enabled": False, "windows": ["09:00-17:00"]}, active_jobs=2, sandbox_busy=True, auto_load_busy=True,
+            idle_work_busy=True, cpu_util_pct=100, ram_util_pct=100, gpu_util_pct=100, temp_c=100, on_battery="yes",
+            user_input_age_s=0, minutes_used=1000, disk_used_gb=100),
+        stb("unknown gpu and unknown battery, in order", ["gpu_unknown_model_loaded", "battery_unknown"],
+            gpu_known=False, loaded_models=1, on_battery="unknown"),
+    ],
+    "tracker": [
+        {"name": "settles, a job resets the clock, the budget rolls over at midnight", "start": "2026-11-11T03:00:00",
+         "self_training": ST_ON, "steps": [
+             {"at_s": 0, "active_jobs": 0, "ready": False, "blocked_by": ["settling"], "minutes_used": 0},
+             {"at_s": 599, "active_jobs": 0, "ready": False, "blocked_by": ["settling"], "minutes_used": 0},
+             {"at_s": 600, "active_jobs": 0, "ready": True, "blocked_by": [], "minutes_used": 0},
+             {"at_s": 601, "active_jobs": 1, "ready": False, "blocked_by": ["active_jobs"], "minutes_used": 0},
+             {"at_s": 602, "active_jobs": 0, "ready": False, "blocked_by": ["settling"], "minutes_used": 0},
+             {"at_s": 2000, "active_jobs": 0, "spend_min": 180, "ready": False, "blocked_by": ["minutes_budget"], "minutes_used": 180},
+             {"at_s": 86400, "active_jobs": 0, "ready": False, "blocked_by": ["settling"], "minutes_used": 0},
+             {"at_s": 86999, "active_jobs": 0, "ready": False, "blocked_by": ["settling"], "minutes_used": 0},
+             {"at_s": 87000, "active_jobs": 0, "ready": True, "blocked_by": [], "minutes_used": 0},
+         ]},
+        {"name": "a window closes while the node is ready", "start": "2026-11-11T03:00:00",
+         "self_training": {**ST_ON, "idle_after_s": 60, "windows": ["03:00-03:10"]}, "steps": [
+             {"at_s": 0, "active_jobs": 0, "ready": False, "blocked_by": ["settling"], "minutes_used": 0},
+             {"at_s": 60, "active_jobs": 0, "ready": True, "blocked_by": [], "minutes_used": 0},
+             {"at_s": 599, "active_jobs": 0, "spend_min": 2.5, "ready": True, "blocked_by": [], "minutes_used": 2.5},
+             {"at_s": 600, "active_jobs": 0, "ready": False, "blocked_by": ["outside_windows"], "minutes_used": 2.5},
+             {"at_s": 86400, "active_jobs": 0, "ready": False, "blocked_by": ["settling"], "minutes_used": 0},
+         ]},
+        {"name": "minutes add up within one day", "start": "2026-11-11T03:00:00",
+         "self_training": {**ST_ON, "idle_after_s": 60, "max_minutes_per_day": 10}, "steps": [
+             {"at_s": 0, "active_jobs": 0, "spend_min": 4, "ready": False, "blocked_by": ["settling"], "minutes_used": 4},
+             {"at_s": 60, "active_jobs": 0, "spend_min": 4, "ready": True, "blocked_by": [], "minutes_used": 8},
+             {"at_s": 120, "active_jobs": 0, "spend_min": 2, "ready": False, "blocked_by": ["minutes_budget"], "minutes_used": 10},
+         ]},
+    ],
+    "eval_job": [
+        ste("smallest valid body", True),
+        ste("sixteen tasks", True, tasks=stt(*[("t" + "x" * (i + 1), "p") for i in range(16)])),
+        ste("prompt of 1000 bytes", True, tasks=stt(("a1", "p" * 1000))),
+        ste("prompt of 500 two-byte characters", True, tasks=stt(("a1", "é" * 500))),
+        ste("max_tokens 1", True, max_tokens=1),
+        ste("max_tokens 256", True, max_tokens=256),
+        ste("max_tokens as an integral float", True, max_tokens=32.0),
+        ste("task id of 32 characters", True, tasks=stt(("a" * 32, "p"))),
+        ste("task id with digits and underscore", True, tasks=stt(("arith_1", "p"), ("str_2", "q"))),
+        ste("unknown keys are ignored", True, tasks=[{"id": "a1", "prompt": "p", "answer": "4"}], note="x"),
+        ste("digest not hex", False, model_digest="nope"),
+        ste("digest upper case", False, model_digest="A" * 64),
+        ste("digest too long", False, model_digest="1" * 65),
+        ste("digest missing", False, model_digest=...),
+        ste("digest not a string", False, model_digest=1),
+        ste("no tasks", False, tasks=[]),
+        ste("seventeen tasks", False, tasks=stt(*[("t" + "x" * (i + 1), "p") for i in range(17)])),
+        ste("tasks not a list", False, tasks="p"),
+        ste("tasks missing", False, tasks=...),
+        ste("task not an object", False, tasks=["p"]),
+        ste("task id upper case", False, tasks=stt(("A1", "p"))),
+        ste("task id with a path", False, tasks=stt(("../a", "p"))),
+        ste("task id of 33 characters", False, tasks=stt(("a" * 33, "p"))),
+        ste("task id empty", False, tasks=stt(("", "p"))),
+        ste("task id with a trailing newline", False, tasks=stt(("a1\n", "p"))),
+        ste("task id not a string", False, tasks=[{"id": 1, "prompt": "p"}]),
+        ste("task id missing", False, tasks=[{"prompt": "p"}]),
+        ste("duplicate task id", False, tasks=stt(("a1", "p"), ("a1", "q"))),
+        ste("empty prompt", False, tasks=stt(("a1", ""))),
+        ste("prompt of 1001 bytes", False, tasks=stt(("a1", "p" * 1001))),
+        ste("prompt of 501 two-byte characters", False, tasks=stt(("a1", "é" * 501))),
+        ste("prompt not a string", False, tasks=[{"id": "a1", "prompt": 5}]),
+        ste("prompt missing", False, tasks=[{"id": "a1"}]),
+        ste("second task invalid", False, tasks=stt(("a1", "p"), ("B2", "q"))),
+        ste("max_tokens zero", False, max_tokens=0),
+        ste("max_tokens 257", False, max_tokens=257),
+        ste("max_tokens negative", False, max_tokens=-1),
+        ste("max_tokens fractional", False, max_tokens=1.5),
+        ste("max_tokens missing", False, max_tokens=...),
+        ste("max_tokens as a string", False, max_tokens="32"),
+        ste("max_tokens as a boolean", False, max_tokens=True),
+        ste("max_tokens null", False, max_tokens=None),
+    ],
+    "eval_limits": {"max_tasks": 16, "max_prompt_bytes": 1000, "max_tokens": 256, "max_answer_bytes": 400,
+                    "task_timeout_s": 120, "preempt_poll_ms": 100},
+    "eval_answer": [
+        {"name": "short answer", "text": "4", "expect": "4"},
+        {"name": "white space around it", "text": "  \n\t4 \r\n", "expect": "4"},
+        {"name": "inner white space kept", "text": " a  b\nc ", "expect": "a  b\nc"},
+        {"name": "only white space", "text": " \n ", "expect": ""},
+        {"name": "empty", "text": "", "expect": ""},
+        {"name": "exactly 400 bytes", "text": "x" * 400, "expect": "x" * 400},
+        {"name": "401 bytes cut to 400", "text": "x" * 401, "expect": "x" * 400},
+        {"name": "long answer cut to 400", "text": "y" * 5000, "expect": "y" * 400},
+        {"name": "trimmed before it is cut", "text": " " * 50 + "z" * 400 + " " * 50, "expect": "z" * 400},
+        {"name": "two-byte characters fill 400 bytes", "text": "é" * 300, "expect": "é" * 200},
+        {"name": "a split two-byte character is dropped", "text": "x" + "é" * 300, "expect": "x" + "é" * 199},
+        {"name": "a split four-byte character is dropped", "text": "ab" + "\U0001F600" * 150, "expect": "ab" + "\U0001F600" * 99},
+        {"name": "cut does not trim again", "text": ("é " * 300).strip(), "expect": "é " * 133},
+    ],
+    "eval_stop": [
+        {"name": "nothing blocks", "blockers": [], "expect": ""},
+        {"name": "its own slot", "blockers": ["idle_work"], "expect": ""},
+        {"name": "its own cpu and gpu load", "blockers": ["idle_work", "cpu_util", "gpu_util"], "expect": ""},
+        {"name": "its own loaded model on a host without a gpu figure", "blockers": ["idle_work", "gpu_unknown_model_loaded"], "expect": ""},
+        {"name": "an inference job arrived", "blockers": ["active_jobs", "idle_work"], "expect": "preempted"},
+        {"name": "a sandbox job arrived", "blockers": ["sandbox_busy", "idle_work"], "expect": "preempted"},
+        {"name": "a model load started", "blockers": ["auto_load", "idle_work", "cpu_util"], "expect": "preempted"},
+        {"name": "ram filled up", "blockers": ["idle_work", "ram_util"], "expect": "idle_lost"},
+        {"name": "too hot", "blockers": ["idle_work", "cpu_util", "temperature"], "expect": "idle_lost"},
+        {"name": "the window closed", "blockers": ["idle_work", "outside_windows"], "expect": "idle_lost"},
+        {"name": "unplugged", "blockers": ["idle_work", "on_battery"], "expect": "idle_lost"},
+        {"name": "power source became unknown", "blockers": ["idle_work", "battery_unknown"], "expect": "idle_lost"},
+        {"name": "the user came back", "blockers": ["idle_work", "user_input"], "expect": "idle_lost"},
+        {"name": "the day's minutes ran out", "blockers": ["idle_work", "minutes_budget"], "expect": "idle_lost"},
+        {"name": "the disk budget ran out", "blockers": ["idle_work", "disk_budget"], "expect": "idle_lost"},
+        {"name": "real work wins over a lost condition", "blockers": ["active_jobs", "idle_work", "on_battery"], "expect": "preempted"},
+    ],
+    "eval_probe": [{"preempt_s": s, "every_ms": ms} for s, ms in
+                   ((1, 500), (2, 1000), (3, 1500), (4, 2000), (5, 2000), (10, 2000), (120, 2000))],
+    "power_supply": [
+        {"name": "directory cannot be read", "supplies": None, "expect": "unknown"},
+        {"name": "empty directory (desktop, server, container)", "supplies": {}, "expect": "no"},
+        {"name": "desktop with mains only", "supplies": {"AC": {"type": "Mains\n", "online": "1\n"}}, "expect": "no"},
+        {"name": "laptop plugged in and charging", "supplies": {"AC": {"type": "Mains\n", "online": "1\n"},
+                                                                "BAT0": {"type": "Battery\n", "status": "Charging\n"}}, "expect": "no"},
+        {"name": "laptop unplugged", "supplies": {"AC": {"type": "Mains\n", "online": "0\n"},
+                                                  "BAT0": {"type": "Battery\n", "status": "Discharging\n"}}, "expect": "yes"},
+        {"name": "battery discharging although mains is online", "supplies": {"AC": {"type": "Mains\n", "online": "1\n"},
+                                                                             "BAT0": {"type": "Battery\n", "status": "Discharging\n"}}, "expect": "yes"},
+        {"name": "battery full, no mains entry", "supplies": {"BAT0": {"type": "Battery\n", "status": "Full\n"}}, "expect": "no"},
+        {"name": "battery not charging, mains offline", "supplies": {"AC": {"type": "Mains\n", "online": "0\n"},
+                                                                    "BAT0": {"type": "Battery\n", "status": "Not charging\n"}}, "expect": "no"},
+        {"name": "usb power online", "supplies": {"usb": {"type": "USB\n", "online": "1\n"},
+                                                  "BAT0": {"type": "Battery\n", "status": "Charging\n"}}, "expect": "no"},
+        {"name": "second battery discharging", "supplies": {"BAT0": {"type": "Battery\n", "status": "Full\n"},
+                                                           "BAT1": {"type": "Battery\n", "status": "Discharging\n"}}, "expect": "yes"},
+        {"name": "battery without a status file", "supplies": {"BAT0": {"type": "Battery\n"}}, "expect": "no"},
+        {"name": "wireless mouse battery on a desktop is not the machine's battery",
+         "supplies": {"AC": {"type": "Mains\n", "online": "1\n"},
+                      "hidpp_battery_0": {"type": "Battery\n", "scope": "Device\n", "status": "Discharging\n"}}, "expect": "no"},
+        {"name": "peripheral battery alone", "supplies": {"hid-dev-battery": {"type": "Battery\n", "scope": "Device\n", "status": "Discharging\n"}},
+         "expect": "no"},
+        {"name": "system-scope battery discharging", "supplies": {"BAT0": {"type": "Battery\n", "scope": "System\n", "status": "Discharging\n"}},
+         "expect": "yes"},
+        {"name": "unknown supply type is ignored", "supplies": {"ucsi": {"type": "Wireless\n", "online": "1\n", "status": "Discharging\n"}},
+         "expect": "no"},
+        {"name": "status longer than the read cap is not a match", "supplies": {"BAT0": {"type": "Battery\n", "status": "Discharging" + "x" * 80 + "\n"}},
+         "expect": "no"},
+        {"name": "a plain file in the directory is ignored", "supplies": {"README": None, "BAT0": {"type": "Battery\n", "status": "Discharging\n"}},
+         "expect": "yes"},
+    ],
+}
 
 out = pathlib.Path(__file__).with_name("vectors.json")
 out.write_text(json.dumps(v, indent=1) + "\n")
