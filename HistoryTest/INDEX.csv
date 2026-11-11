@@ -49,3 +49,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_141700Z_gateway_55c76ec,2026-11-11T14:17:00Z,gateway,55c76ec,claude/project-thread-zbymsc,cloud container,pass,1,0,0,Python line check compared with a real Python: every file on sys.path that Python compiles
 2026-11-11_141837Z_gateway_15d7b80,2026-11-11T14:18:37Z,gateway,15d7b80,claude/project-thread-zbymsc,cloud container,pass,4,0,1,"Go gateway: whole test suite with the write guard, final code (vet, race detector)"
 2026-11-11_142154Z_gateway_51bf421,2026-11-11T14:21:54Z,gateway,51bf421,claude/project-thread-zbymsc,cloud container,pass,4,0,1,"Go gateway: whole test suite with the write guard after merging main (vet, race detector)"
+2026-11-11_143049Z_gateway_9ad2c0c,2026-11-11T14:30:49Z,gateway,9ad2c0c,local/next,cloud container,pass,4,0,1,Go gateway package tests with the /v1/models requirements filter
