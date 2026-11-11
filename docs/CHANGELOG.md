@@ -15,6 +15,11 @@ Step 3, gateway half, of [features/node-net-compose-desktop-design.md](features/
 - The log line of a failed `web_fetch` names the fixed page error code (never the address).
 - Toolkit registry: kind `net` and access class `net` ([files/mcp-toolkits.md](files/mcp-toolkits.md)).
 
+### Test evidence
+- Cloud, commit `ea8a0c2`: the new tests by name with the race detector ([2026-11-11_234759Z_web-fetch_ea8a0c2](../HistoryTest/runs/2026-11-11_234759Z_web-fetch_ea8a0c2/RUN.md), pass, 15 tests); the whole gateway module with `gofmt`, `go vet` and the race detector ([2026-11-11_234832Z_gateway_ea8a0c2](../HistoryTest/runs/2026-11-11_234832Z_gateway_ea8a0c2/RUN.md), pass); `govulncheck` on Go 1.27.4 ([2026-11-11_235018Z_gateway_ea8a0c2](../HistoryTest/runs/2026-11-11_235018Z_gateway_ea8a0c2/RUN.md), no vulnerabilities found).
+- Node side on the PC (Windows, Docker Desktop), main `f31ced4`: [2026-11-11_192112Z_web-fetch_f31ced4](../HistoryTest/runs/2026-11-11_192112Z_web-fetch_f31ced4/RUN.md), pass.
+- Not run yet: a real stack with the gateway, a node and its web runner (next step, needs the runner in `deploy/compose.yml`), and the gateway half on Windows.
+
 ## 2026-11-11 - Security: Go 1.27.4 in every Go build image
 
 Remediation of GO-2026-6859 / CVE-2026-97054 (an HTTP/1 server can crash through a race in `net/http` `MaxBytesReader`), found by `govulncheck` on the pinned Go 1.27.3. Details: [SECURITY-LOG.md](SECURITY-LOG.md).

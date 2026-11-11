@@ -384,7 +384,10 @@ day, EPSS had no score and it is not in the CISA KEV catalog. See the entry "Go 
 
 ## 8. Test evidence
 
-All runs are on commit `2660b37`, in the cloud container, on 2026-11-11. No run on Windows or on a volunteer's machine exists yet; the PC run is requested.
+Node side: the first runs are on commit `2660b37` in the cloud container; the PC (Windows, Docker Desktop) repeated the
+compose checks in both proxy modes on main `f31ced4` without a TLS override. Gateway side: cloud runs on commit
+`ea8a0c2`; no real-stack or Windows run of the gateway half exists yet (it needs the runner in the main stack, the
+next step).
 
 | Run | What | Result |
 |---|---|---|
@@ -401,6 +404,10 @@ All runs are on commit `2660b37`, in the cloud container, on 2026-11-11. No run 
 | [2026-11-11_193348Z_security-scan_c9b6587](../../HistoryTest/runs/2026-11-11_193348Z_security-scan_c9b6587/RUN.md) | After the build image moved to Go 1.27.4 (commit `c9b6587`): the Go stage of `deploy/Dockerfile.web` built from an empty cache; `p2pweb` and `p2pweb-probe` report `go1.27.4`; `govulncheck -mode binary` on both | pass, no vulnerabilities found |
 | [2026-11-11_193256Z_web-fetch_c9b6587](../../HistoryTest/runs/2026-11-11_193256Z_web-fetch_c9b6587/RUN.md) | Real Docker, proxy mode `docs`, images rebuilt with the Go 1.27.4 pin: the 26 checks of `web-check` | pass, 26 of 26 |
 | [2026-11-11_192916Z_node-go_c9b6587](../../HistoryTest/runs/2026-11-11_192916Z_node-go_c9b6587/RUN.md) | Go node module on Go 1.27.4: `go vet` for Linux, Windows and macOS, every test with the race detector | pass |
+| [2026-11-11_192112Z_web-fetch_f31ced4](../../HistoryTest/runs/2026-11-11_192112Z_web-fetch_f31ced4/RUN.md) | **PC, Windows, Docker Desktop**, main `f31ced4`: `web-check` in proxy mode `docs` and in mode `open` with a public name that resolves to a private address, without any TLS override; Go node vet and tests (egress, node, webrunner); fs-workspace node tests | pass, 26 of 26 in each mode, fs-workspace 53 of 53 |
+| [2026-11-11_234759Z_web-fetch_ea8a0c2](../../HistoryTest/runs/2026-11-11_234759Z_web-fetch_ea8a0c2/RUN.md) | Gateway half, the new tests by name with the race detector: URL rules, `net` records, settings, deny by default (MCP sessions and chat completions included), the tool route with a fake node (routing, trust levels, confined runner only, hostile node answers, size caps, page errors), the approval of new hosts in runs, Auto-approve stopping after web content; plus the registry, table, example and scorecard tests | pass, 15 tests |
+| [2026-11-11_234832Z_gateway_ea8a0c2](../../HistoryTest/runs/2026-11-11_234832Z_gateway_ea8a0c2/RUN.md) | Whole Go gateway module: `gofmt`, `go vet`, every test with the race detector | pass, 4 packages (1 without tests) |
+| [2026-11-11_235018Z_gateway_ea8a0c2](../../HistoryTest/runs/2026-11-11_235018Z_gateway_ea8a0c2/RUN.md) | `govulncheck` of the gateway module on Go 1.27.4 (the pinned image's version), live database | pass, no vulnerabilities found |
 
 In the two Docker runs that fetch pages, a test-only override made the runner trust the certificate authority with
 which the cloud environment re-terminates outbound TLS (the file is kept in each run's `projects/input`).
