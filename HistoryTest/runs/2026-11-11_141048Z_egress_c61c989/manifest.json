@@ -1,0 +1,73 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a2d1c538983a2e6cd32e209c8b628a1af50ea4937df566689926fd67835e868f",
+   "size": 2080
+  },
+  "command.txt": {
+   "sha256": "307ff1b23f3063aa6feb272886a317b281bd3d2b046493422384d8c61b8ff444",
+   "size": 26
+  },
+  "environment.md": {
+   "sha256": "b6276c9c9e13d9a893a962a4b2c7188b9545e423b03910e58bdda0453f1748d5",
+   "size": 170
+  },
+  "logs/eg/tkpc-egress-docs.log": {
+   "sha256": "5bf39ddc4611a8a649fb85ac48dbc2476590288f15608c13686f7a6765b16a39",
+   "size": 8826
+  },
+  "logs/eg/tkpc-egress-go.log": {
+   "sha256": "81079667094bbbc9795b37654e7279be59ca21d12c246b3a39d94578c90b690a",
+   "size": 1070
+  },
+  "logs/eg/tkpc-egress-open.log": {
+   "sha256": "7696d347110f3427ea622c3b695238c0e27dab4e73ea33ee1cab1531309a3a04",
+   "size": 8743
+  },
+  "results/summary.txt": {
+   "sha256": "6765b4be1bbda9a614ef5ca1a9ff0df903923f3b880b9a5f83a05b9cda97803c",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0d120d9b65ee8bbc398c5197a48994d95180f4ae59524249f5e09e7000297d0",
+  "run_id": "2026-11-11_144710Z_node-python_b687d96"
+ },
+ "run": {
+  "area": "egress",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T14:54:11Z",
+  "commit": "c61c989ec16fb479313ee568923d0ae4ec47e16b",
+  "count_unit": "",
+  "date_utc": "2026-11-11T14:10:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_141048Z_egress_c61c989",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/eg/tkpc-egress-docs.log": {
+    "private-ip": 4
+   },
+   "logs/eg/tkpc-egress-open.log": {
+    "private-ip": 4
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Egress proxy compose checks (docs mode, open mode) and Go tests",
+  "verdict": "pass",
+  "verdict_reason": "All probes and tests passed."
+ },
+ "schema": 1
+}

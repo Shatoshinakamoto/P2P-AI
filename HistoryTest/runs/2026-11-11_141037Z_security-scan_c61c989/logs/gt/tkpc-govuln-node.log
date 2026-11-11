@@ -1,0 +1,63 @@
+=== Symbol Results ===
+
+Vulnerability #1: GO-2026-6859
+    HTTP/1 server crash due to MaxBytesReader header race in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6859
+  Standard library
+    Found in: net/http@go1.27.3
+    Fixed in: net/http@go1.27.4
+    Example traces found:
+      #1: internal/egress/proxy.go:427:32: egress.copyHeaders calls http.CanonicalHeaderKey
+      #2: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do
+      #3: cmd/p2pegress/main.go:119:20: p2pegress.healthcheck calls http.Client.Get
+      #4: internal/node/sandbox_client.go:323:48: node.handleCancelRun calls http.Client.Post
+      #5: internal/egress/proxy.go:435:11: egress.copyHeaders calls http.Header.Add
+      #6: cmd/p2pegress-probe/main.go:66:41: p2pegress.ask calls http.Header.Get
+      #7: internal/egress/proxy.go:312:17: egress.Proxy.ServeHTTP calls http.Header.Set
+      #8: internal/egress/proxy.go:425:30: egress.copyHeaders calls http.Header.Values
+      #9: internal/node/discovery.go:508:40: node.getLimited calls http.NewRequestWithContext
+      #10: cmd/p2pegress-probe/main.go:61:32: p2pegress.ask calls http.ReadResponse
+      #11: internal/node/node.go:785:16: node.Node.startStatus calls http.ServeMux.HandleFunc
+      #12: internal/node/node.go:728:19: node.Shutdown calls http.Server.Close
+      #13: cmd/p2pegress/main.go:189:30: p2pegress.main calls http.Server.ListenAndServe
+      #14: internal/node/node.go:788:29: node.startStatus calls http.Server.Serve
+      #15: cmd/p2pegress/main.go:181:19: p2pegress.main calls http.Server.Shutdown
+      #16: internal/egress/proxy.go:485:36: egress.Proxy.serveHTTP calls http.Transport.RoundTrip
+      #17: internal/node/httpc.go:126:2: node.Client.JSON calls http.body.Close
+      #18: internal/egress/proxy.go:399:21: egress.Proxy.pipe calls http.body.Read
+      #19: internal/node/httpc.go:126:2: node.Client.JSON calls http.bodyEOFSignal.Close
+      #20: internal/egress/proxy.go:399:21: egress.Proxy.pipe calls http.bodyEOFSignal.Read
+      #21: internal/node/config.go:325:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.bodyLocked.Read
+      #22: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http.bufioFlushWriter.Write
+      #23: internal/node/httpc.go:126:2: node.Client.JSON calls http.cancelTimerBody.Close
+      #24: internal/egress/proxy.go:399:21: egress.Proxy.pipe calls http.cancelTimerBody.Read
+      #25: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http.checkConnErrorWriter.Write
+      #26: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http.chunkWriter.Write
+      #27: internal/node/config.go:325:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.connReader.Read
+      #28: internal/node/httpc.go:126:2: node.Client.JSON calls http2.transportResponseBody.Close, which eventually calls http.expectContinueReader.Close
+      #29: internal/node/config.go:325:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.expectContinueReader.Read
+      #30: internal/node/httpc.go:126:2: node.Client.JSON calls http.gzipReader.Close
+      #31: internal/egress/proxy.go:399:21: egress.Proxy.pipe calls http.gzipReader.Read
+      #32: internal/egress/proxy.go:368:2: egress.Proxy.serveConnect calls http.loggingConn.Close
+      #33: internal/node/workspace.go:546:24: node.WorkspaceManager.ExtractZipBytes calls rand.Read, which eventually calls http.loggingConn.Read
+      #34: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http.loggingConn.Write
+      #35: internal/node/httpc.go:126:2: node.Client.JSON calls http2.transportResponseBody.Close, which eventually calls http.maxBytesReader.Close
+      #36: internal/node/config.go:325:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.maxBytesReader.Read
+      #37: internal/node/toolhost.go:893:14: node.ToolHost.Close calls sync.Once.Do, which eventually calls http.onceCloseListener.Close
+      #38: internal/node/config.go:325:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.persistConn.Read
+      #39: internal/node/workspace.go:481:19: node.CreateZip calls io.Copy, which eventually calls http.persistConnWriter.ReadFrom
+      #40: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http.persistConnWriter.Write
+      #41: internal/node/httpc.go:126:2: node.Client.JSON calls http2.transportResponseBody.Close, which eventually calls http.readTrackingBody.Close
+      #42: internal/node/config.go:325:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.readTrackingBody.Read
+      #43: internal/egress/proxy.go:399:21: egress.Proxy.pipe calls http.readWriteCloserBody.Read
+      #44: internal/egress/proxy.go:363:30: egress.Proxy.serveConnect calls http.response.Hijack
+      #45: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http.response.Write
+      #46: internal/egress/proxy.go:496:15: egress.Proxy.serveHTTP calls http.response.WriteHeader
+      #47: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http.response.WriteString
+      #48: cmd/p2pegress-probe/main.go:124:20: p2pegress.main calls http.transportReadFromServerError.Error
+
+Your code is affected by 1 vulnerability from the Go standard library.
+This scan found no other vulnerabilities in packages you import or modules you
+require.
+Use '-show verbose' for more details.
+rc=3 

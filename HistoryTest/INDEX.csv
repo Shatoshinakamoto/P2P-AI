@@ -39,7 +39,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_135231Z_sandbox_b939f5d,2026-11-11T13:52:31Z,sandbox,b939f5d,local/datavariants,user PC (Windows),pass,53,0,,dev-data-ubi9 sandbox image re-run after the python3 -E -P probe fix
 2026-11-11_140826Z_autopilot_c61c989,2026-11-11T14:08:26Z,autopilot,c61c989,claude/project-thread-nnbpxn,cloud container,pass,5,0,0,Smoke script compiles and eval tasks stay sound after the noop-aware task check
 2026-11-11_140901Z_node-go_200aa36,2026-11-11T14:09:01Z,node-go,200aa36,claude/project-thread-wray30,cloud container,pass,2,0,2,Go node: full test suite with the idle eval_job worker (ADR-023 S2c)
+2026-11-11_140902Z_toolkits_c61c989,2026-11-11T14:09:02Z,toolkits,c61c989,,user PC (Windows),partial,,,,Toolkits e2e (real qwen2.5:3b) and edit/compose/snapshot extra checks
 2026-11-11_140944Z_gateway_200aa36,2026-11-11T14:09:44Z,gateway,200aa36,claude/project-thread-wray30,cloud container,pass,4,0,1,Go gateway: full test suite with idle evaluation jobs and the score store (ADR-023 S2c)
+2026-11-11_141037Z_security-scan_c61c989,2026-11-11T14:10:37Z,security-scan,c61c989,,user PC (Windows),partial,,,,"Windows Go tests (gateway, node), fs-workspace node test, govulncheck"
+2026-11-11_141048Z_egress_c61c989,2026-11-11T14:10:48Z,egress,c61c989,,user PC (Windows),pass,,,,"Egress proxy compose checks (docs mode, open mode) and Go tests"
 2026-11-11_141132Z_selftrain_200aa36,2026-11-11T14:11:32Z,selftrain,200aa36,claude/project-thread-wray30,cloud container,pass,18,0,,"Idle evaluation jobs end to end: real Go gateway with real Go node, native processes"
 2026-11-11_141255Z_node-go_200aa36,2026-11-11T14:12:55Z,node-go,200aa36,claude/project-thread-wray30,cloud container,pass,1,0,,Go node: the package and its test files compile for Windows again (go vet with GOOS=windows)
 2026-11-11_141410Z_node-go_ef1aecc,2026-11-11T14:14:10Z,node-go,ef1aecc,claude/project-thread-wray30,cloud container,pass,3,0,4,Go node: full test suite after merging main into the S2c branch

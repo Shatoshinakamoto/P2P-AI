@@ -1,0 +1,11 @@
+id: 2026-11-11_141037Z_security-scan_c61c989
+verdict: partial
+verdict_reason: Windows-only test failures, one harness error and one standard-library advisory remain.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c61c989ec16fb479313ee568923d0ae4ec47e16b
+machine: pc
