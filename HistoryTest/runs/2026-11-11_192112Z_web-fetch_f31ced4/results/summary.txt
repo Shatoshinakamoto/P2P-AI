@@ -1,0 +1,11 @@
+id: 2026-11-11_192112Z_web-fetch_f31ced4
+verdict: pass
+verdict_reason: All checks passed.
+passed: 54
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 68.0
+commit: f31ced469ae2b825ac04a9f44c440202ca7c4d5d
+machine: pc

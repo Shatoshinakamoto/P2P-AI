@@ -171,6 +171,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-11 19:24:48 | node-go | `8f60aea` | pass | [Go node tests (race): reputation in auto re-selection](runs/2026-11-11_192448Z_node-go_8f60aea/RUN.md) |
 | 2026-11-11 19:23:41 | node-python | `8f60aea` | pass | [Python node tests: reputation in auto re-selection](runs/2026-11-11_192341Z_node-python_8f60aea/RUN.md) |
 | 2026-11-11 19:22:23 | selftrain | `38347ab` | pass | [Idle evaluation end to end: real Go gateway with the real Go node (regression after the vector refactor)](runs/2026-11-11_192223Z_selftrain_38347ab/RUN.md) |
+| 2026-11-11 19:21:12 | web-fetch | `f31ced4` | pass | [Web fetch (node side) compose checks in docs and open mode, node Go tests, fs-workspace tests](runs/2026-11-11_192112Z_web-fetch_f31ced4/RUN.md) |
 | 2026-11-11 19:21:07 | selftrain | `38347ab` | pass | [Idle evaluation end to end: real Go gateway with the real Python node](runs/2026-11-11_192107Z_selftrain_38347ab/RUN.md) |
 | 2026-11-11 19:21:06 | node-go | `38347ab` | pass | [Go node type-check for Windows (go vet with GOOS=windows) after the self-training vector tests](runs/2026-11-11_192106Z_node-go_38347ab/RUN.md) |
 | 2026-11-11 19:20:18 | node-go | `38347ab` | pass | [Go node tests with the race detector, incl. the shared self_training vectors and two fixes they found](runs/2026-11-11_192018Z_node-go_38347ab/RUN.md) |
