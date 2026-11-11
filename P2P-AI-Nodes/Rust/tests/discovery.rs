@@ -383,14 +383,20 @@ fn reselect_auto_switches_only_when_worth_it() {
         probes: 2,
         ..Default::default()
     };
-    let (p, changed) = reselect_auto(&cfg, &gs, NOW, &fetch).unwrap();
+    let mut h = GatewayHistory::default();
+    let (p, changed) = reselect_auto_with(&cfg, &gs, NOW, &fetch, &mut h).unwrap();
+    assert!(
+        !changed && p.gateway_id == gs,
+        "one good round is not enough to move"
+    );
+    let (p, changed) = reselect_auto_with(&cfg, &gs, NOW, &fetch, &mut h).unwrap();
     assert!(
         changed && p.gateway_id == gf,
-        "a clearly faster gateway wins"
+        "a clearly faster gateway that answered twice wins"
     );
-    let (p, changed) = reselect_auto(&cfg, &gf, NOW, &fetch).unwrap();
+    let (p, changed) = reselect_auto_with(&cfg, &gf, NOW, &fetch, &mut h).unwrap();
     assert!(!changed && p.gateway_id == gf, "the best gateway stays");
-    let (p, changed) = reselect_auto(&cfg, "gone", NOW, &fetch).unwrap();
+    let (p, changed) = reselect_auto_with(&cfg, "gone", NOW, &fetch, &mut h).unwrap();
     assert!(
         changed && p.gateway_id == gf,
         "the current gateway left the list"
@@ -400,4 +406,63 @@ fn reselect_auto_switches_only_when_worth_it() {
         reselect_auto(&cfg, &gf, NOW, &down).is_err(),
         "a failed discovery never switches"
     );
+}
+
+#[test]
+fn switch_candidates_use_history() {
+    let e = |id: &str, ms: f64| DiscoveryEntry {
+        gateway_id: id.into(),
+        median_ms: ms,
+        enrollment: "open".into(),
+        ..Default::default()
+    };
+    let up = vec![e("flaky", 5.0), e("steady", 100.0)];
+    let mut fail = std::collections::BTreeMap::new();
+    fail.insert("flaky".to_string(), "probe failed".to_string());
+    let none = std::collections::BTreeMap::new();
+    let mut h = GatewayHistory::default();
+    for (open, rej) in [
+        (&up[..], &none),
+        (&up[1..], &fail),
+        (&up[..], &none),
+        (&up[..], &none),
+        (&up[..], &none),
+    ] {
+        h.record(open, rej);
+        let c = switch_candidates("steady", open, &h);
+        assert_eq!(
+            select_gateway("steady", &c).unwrap().gateway_id,
+            "steady",
+            "recent failure: stay"
+        );
+    }
+    assert_eq!(h.get("flaky"), "0111");
+    h.record(&up, &none);
+    let c = switch_candidates("steady", &up, &h);
+    assert_eq!(select_gateway("steady", &c).unwrap().gateway_id, "flaky");
+    let mut h2 = GatewayHistory::default();
+    h2.record(&up[1..], &none);
+    let with_new = vec![e("new", 5.0), e("steady", 100.0)];
+    h2.record(&with_new, &none);
+    assert_eq!(
+        select_gateway("gone", &switch_candidates("gone", &with_new, &h2))
+            .unwrap()
+            .gateway_id,
+        "steady"
+    );
+    assert_eq!(
+        select_gateway(
+            "",
+            &switch_candidates("", &with_new, &GatewayHistory::default())
+        )
+        .unwrap()
+        .gateway_id,
+        "new"
+    );
+    let mut h3 = GatewayHistory::default();
+    for i in 0..HISTORY_MAX_GATEWAYS + 10 {
+        h3.record(&[e(&format!("g{i}"), 1.0)], &none);
+    }
+    assert_eq!(h3.len(), HISTORY_MAX_GATEWAYS);
+    assert_eq!(h3.get("g0"), "");
 }

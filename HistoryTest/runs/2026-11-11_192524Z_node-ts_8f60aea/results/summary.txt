@@ -1,0 +1,11 @@
+id: 2026-11-11_192524Z_node-ts_8f60aea
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 222
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 6.1
+commit: 8f60aea4e32a28997f5281447b9bbc156348da53
+machine: cloud

@@ -4,6 +4,10 @@
 - Rust node: `sandbox_socket` config key and `src/sandbox.rs`, the same forwarding as the Python and TypeScript nodes: the runner's record as `sandbox` in capabilities (re-checked every 30 s), gateway-signed `run_job` and `cancel_run` envelopes passed unchanged, one job at a time, the mode and origin rules, bounded runner answers. A small HTTP/1.0 client over `std::os::unix::net::UnixStream`, no new crate. Unix hosts only: on Windows `sandbox_socket` is a config error. No `node_features` ([features/sandbox-runner.md](features/sandbox-runner.md)).
 - `deploy/node-native-entrypoint.sh` accepts `P2P_NODE_SANDBOX_SOCKET` for `P2P_NODE_LANG=rust`; only the C++ node is refused now.
 
+## 2026-11-11 - Nodes: reputation in auto re-selection (all five nodes)
+
+### Changed
+- `discovery: "auto"` re-selection in the Python, Go, TypeScript, Rust and C++ nodes now remembers each gateway's probe outcome over the last 4 rounds and switches only to a gateway that answered in at least the last 2 and failed none of the last 4. A new gateway that is fast once, or a gateway that flaps, no longer pulls nodes away. First start still picks the fastest open gateway. Memory only, at most 256 gateways. See [features/node-discovery.md](features/node-discovery.md).
 ## 2026-11-11 - Idle-time self-training in the Python node, with test cases shared by every node (ADR-023 slice S2b, part 1)
 
 ### Added

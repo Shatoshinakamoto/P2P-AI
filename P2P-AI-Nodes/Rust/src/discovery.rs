@@ -572,7 +572,7 @@ pub fn real_fetch(allow_private: bool) -> impl Fn(&str, u64) -> Result<String, S
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct DiscoveryEntry {
     pub gateway_id: String,
     pub api: String,
@@ -740,25 +740,131 @@ pub fn resolve_auto(
     reselect_auto(cfg, "", now, fetch).map(|(p, _)| p)
 }
 
+/// Reputation for re-selection (docs/features/node-discovery.md, "Reputation"): probe outcomes of the last `HISTORY_ROUNDS` discovery rounds per gateway.
+pub const HISTORY_ROUNDS: usize = 4;
+/// At most this many gateways are remembered; the oldest-touched goes first (CWE-770).
+pub const HISTORY_MAX_GATEWAYS: usize = 256;
+
+/// Per-gateway outcomes ("1" answered, "0" probe failed), oldest first, in insertion order. Kept in this process only.
+/// SECURITY: measured by this node, never read from an advert (CWE-345).
+#[derive(Default, Debug, Clone)]
+pub struct GatewayHistory {
+    entries: Vec<(String, String)>,
+}
+
+impl GatewayHistory {
+    /// Appends this round's outcome: "1" for each verified, probed open gateway, "0" for each probe failure. Gateways not
+    /// seen this round are left as they are.
+    pub fn record(&mut self, open: &[DiscoveryEntry], rejected: &BTreeMap<String, String>) {
+        let mut add = |id: &str, v: char| {
+            let mut x = match self.entries.iter().position(|(g, _)| g == id) {
+                Some(i) => self.entries.remove(i).1,
+                None => String::new(),
+            };
+            x.push(v);
+            if x.len() > HISTORY_ROUNDS {
+                x = x[x.len() - HISTORY_ROUNDS..].to_string();
+            }
+            self.entries.push((id.to_string(), x));
+        };
+        for e in open {
+            add(&e.gateway_id, '1');
+        }
+        for (id, why) in rejected {
+            if why == "probe failed" {
+                add(id, '0');
+            }
+        }
+        while self.entries.len() > HISTORY_MAX_GATEWAYS {
+            self.entries.remove(0);
+        }
+    }
+    /// The recorded outcomes of one gateway ("" when unknown).
+    pub fn get(&self, id: &str) -> &str {
+        self.entries
+            .iter()
+            .find(|(g, _)| g == id)
+            .map(|(_, x)| x.as_str())
+            .unwrap_or("")
+    }
+    /// Number of gateways remembered.
+    pub fn len(&self) -> usize {
+        self.entries.len()
+    }
+    /// True when nothing is remembered.
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+    /// True when the gateway answered in at least the last 2 recorded rounds and failed none of them.
+    pub fn proven(&self, id: &str) -> bool {
+        let x = self.get(id);
+        x.len() >= 2 && !x.contains('0')
+    }
+}
+
+/// The open gateways re-selection may choose from, best first: with the current gateway still listed, it plus the proven
+/// others; without it, the proven ones, or every open one when none is proven yet (a node must join somewhere). Pure.
+pub fn switch_candidates(
+    current: &str,
+    open: &[DiscoveryEntry],
+    h: &GatewayHistory,
+) -> Vec<DiscoveryEntry> {
+    let listed = open.iter().any(|e| e.gateway_id == current);
+    let out: Vec<DiscoveryEntry> = open
+        .iter()
+        .filter(|e| (listed && e.gateway_id == current) || h.proven(&e.gateway_id))
+        .cloned()
+        .collect();
+    if !listed && out.is_empty() {
+        open.to_vec()
+    } else {
+        out
+    }
+}
+
+static HISTORY: std::sync::Mutex<GatewayHistory> = std::sync::Mutex::new(GatewayHistory {
+    entries: Vec::new(),
+});
+
 /// `resolve_auto` for a node already joined to the gateway with advert id `current` ("" = none yet). The flag is true only when
 /// the best open gateway beats the current one by the hysteresis rule (at least 20 ms and 25 % faster) or the current one left
 /// the verified open list; otherwise the entry is the current gateway. An error (nothing found, a directory down) means the
-/// caller keeps its gateway.
+/// caller keeps its gateway. Uses this process's history store; see `reselect_auto_with`.
 pub fn reselect_auto(
     cfg: &DiscoveryConfig,
     current: &str,
     now: i64,
     fetch: Fetch,
 ) -> Result<(DiscoveryEntry, bool), String> {
+    // A poisoned lock only means another thread panicked mid-update; the history is advisory, so start it over.
+    let mut h = HISTORY.lock().unwrap_or_else(|p| {
+        let mut g = p.into_inner();
+        *g = GatewayHistory::default();
+        g
+    });
+    reselect_auto_with(cfg, current, now, fetch, &mut h)
+}
+
+/// `reselect_auto` with an explicit history store. Only a gateway that answered in at least the last 2 rounds and failed none
+/// of the last 4 can be switched to.
+pub fn reselect_auto_with(
+    cfg: &DiscoveryConfig,
+    current: &str,
+    now: i64,
+    fetch: Fetch,
+    h: &mut GatewayHistory,
+) -> Result<(DiscoveryEntry, bool), String> {
     if cfg.mode != "auto" {
         return Err("discovery is not auto".into());
     }
-    let (list, _) = discover(cfg, now, fetch);
+    let (list, rejected) = discover(cfg, now, fetch);
     let open: Vec<DiscoveryEntry> = list
         .into_iter()
         .filter(|e| e.enrollment == "open")
         .collect();
-    let pick = select_gateway(current, &open)
+    h.record(&open, &rejected);
+    let cands = switch_candidates(current, &open, h);
+    let pick = select_gateway(current, &cands)
         .ok_or("no open gateway found")?
         .clone();
     if !current.is_empty() && pick.gateway_id == current {

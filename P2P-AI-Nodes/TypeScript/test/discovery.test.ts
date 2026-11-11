@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { GatewayKey } from "../src/protocol/keys.js";
 import { signAdvert } from "../src/protocol/advert.js";
 import { answerProbe } from "../src/protocol/probe.js";
-import { reselectAuto, resolveAuto, discover, selectGateway, validateDiscoveryConfig, privateAddress, DiscoveryConfig, DiscoveryEntry } from "../src/discovery.js";
+import { HISTORY_MAX_GATEWAYS, recordRound, reselectAuto, resolveAuto, discover, selectGateway, validateDiscoveryConfig, privateAddress, DiscoveryConfig, DiscoveryEntry } from "../src/discovery.js";
 import { verifyAdvert } from "../src/protocol/advert.js";
 import { canonicalize, parseStrict } from "../src/protocol/canonical.js";
 import { parse, ConfigError } from "../src/config.js";
@@ -97,11 +97,33 @@ test("reselectAuto switches only when worth it", async () => {
   const e = (id: string, ms: number) => ({ gateway_id: id, api: "", attach: `https://${id}.example.org/`, enrollment: "open", region: "", terms_url: "", models: [], median_ms: ms, public_key: "", node_gateway_id: "gw-" + id, node_public_key: "ab".repeat(32) });
   const cfg = { discovery: "auto", discovery_directories: ["https://dir.example.org"], discovery_denylist: [], discovery_allow_regions: [], discovery_require_terms: false, discovery_probes: 3 };
   const ok = async () => ({ gateways: [e("fast", 10), e("slow", 100)], rejected: {} });
-  let r = await reselectAuto(cfg, "slow", Date.now, {}, ok);
+  const h = new Map<string, string>();
+  // round 1: "fast" answered once only, so the node stays; round 2: twice in a row, so it moves
+  let r = await reselectAuto(cfg, "slow", Date.now, {}, ok, h);
+  assert.ok(!r.changed); assert.equal(r.pick.gateway_id, "slow");
+  r = await reselectAuto(cfg, "slow", Date.now, {}, ok, h);
   assert.ok(r.changed); assert.equal(r.pick.gateway_id, "fast"); assert.equal(r.cfg.gateway_id, "gw-fast");
-  r = await reselectAuto(cfg, "fast", Date.now, {}, ok);
+  r = await reselectAuto(cfg, "fast", Date.now, {}, ok, h);
   assert.ok(!r.changed); assert.equal(r.cfg, cfg);
-  r = await reselectAuto(cfg, "gone", Date.now, {}, ok);
+  r = await reselectAuto(cfg, "gone", Date.now, {}, ok, h);
   assert.ok(r.changed && r.pick.gateway_id === "fast");
-  await assert.rejects(reselectAuto(cfg, "fast", Date.now, {}, async () => ({ gateways: [], rejected: {} })));
+  await assert.rejects(reselectAuto(cfg, "fast", Date.now, {}, async () => ({ gateways: [], rejected: {} }), h));
+
+  // a gateway that failed a probe in the last 4 rounds is not switched to
+  const h2 = new Map<string, string>();
+  const up = async () => ({ gateways: [e("flaky", 5), e("steady", 100)], rejected: {} });
+  const down = async () => ({ gateways: [e("steady", 100)], rejected: { flaky: "probe failed" } as Record<string, string> });
+  for (const f of [up, down, up, up, up]) assert.ok(!(await reselectAuto(cfg, "steady", Date.now, {}, f, h2)).changed);
+  assert.equal(h2.get("flaky"), "0111");
+  r = await reselectAuto(cfg, "steady", Date.now, {}, up, h2);
+  assert.ok(r.changed && r.pick.gateway_id === "flaky");
+  // current gone: a proven gateway beats a faster newcomer; first start: the fastest, as before
+  const h3 = new Map([["steady", "1111"]]);
+  const withNew = async () => ({ gateways: [e("new", 5), e("steady", 100)], rejected: {} });
+  assert.equal((await reselectAuto(cfg, "gone", Date.now, {}, withNew, h3)).pick.gateway_id, "steady");
+  assert.equal((await reselectAuto(cfg, "", Date.now, {}, withNew, new Map())).pick.gateway_id, "new");
+  // bounded
+  const h4 = new Map<string, string>();
+  for (let i = 0; i < HISTORY_MAX_GATEWAYS + 10; i++) recordRound(h4, [e("g" + i, 1)], {});
+  assert.equal(h4.size, HISTORY_MAX_GATEWAYS); assert.ok(!h4.has("g0"));
 });

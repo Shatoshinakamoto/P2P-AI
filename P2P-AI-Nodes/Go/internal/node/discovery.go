@@ -41,6 +41,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 	"unicode/utf8"
@@ -645,6 +646,92 @@ func selectGateway(currentID string, ranked []DiscoveryEntry) (DiscoveryEntry, b
 	return best, true
 }
 
+// Reputation for re-selection (docs/features/node-discovery.md, "Reputation"): the probe outcome of the last historyRounds discovery rounds per
+// gateway, kept in this process only. A node switches only to a gateway that answered in at least the last 2 rounds and
+// failed none of the last historyRounds, so one lucky fast answer from a new or flapping gateway does not move it.
+// SECURITY: measured by this node, never taken from an advert (CWE-345); bounded to historyMaxGateways (CWE-770).
+const (
+	historyRounds      = 4
+	historyMaxGateways = 256
+)
+
+// GatewayHistory holds per-gateway outcomes ("1" answered, "0" probe failed), oldest first, safe for concurrent use.
+type GatewayHistory struct {
+	mu    sync.Mutex
+	out   map[string]string
+	order []string // insertion order; the oldest-touched gateway is dropped first when full
+}
+
+// NewGatewayHistory returns an empty store.
+func NewGatewayHistory() *GatewayHistory { return &GatewayHistory{out: map[string]string{}} }
+
+// defaultHistory is the store ReselectAuto uses: one per process, like the watcher that calls it.
+var defaultHistory = NewGatewayHistory()
+
+// record appends this round's outcome: "1" for each verified, probed open gateway and "0" for each probe failure.
+func (h *GatewayHistory) record(open []DiscoveryEntry, rejected map[string]string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	add := func(id, v string) {
+		for i, o := range h.order {
+			if o == id {
+				h.order = append(h.order[:i], h.order[i+1:]...)
+				break
+			}
+		}
+		h.order = append(h.order, id)
+		x := h.out[id] + v
+		if len(x) > historyRounds {
+			x = x[len(x)-historyRounds:]
+		}
+		h.out[id] = x
+	}
+	for _, e := range open {
+		add(e.GatewayID, "1")
+	}
+	ids := make([]string, 0, len(rejected))
+	for id, why := range rejected {
+		if why == "probe failed" {
+			ids = append(ids, id)
+		}
+	}
+	sort.Strings(ids) // deterministic order
+	for _, id := range ids {
+		add(id, "0")
+	}
+	for len(h.order) > historyMaxGateways {
+		delete(h.out, h.order[0])
+		h.order = h.order[1:]
+	}
+}
+
+// proven reports whether a gateway answered in at least the last 2 rounds and failed none of the recorded ones.
+func (h *GatewayHistory) proven(id string) bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	x := h.out[id]
+	return len(x) >= 2 && !strings.Contains(x, "0")
+}
+
+// switchCandidates returns the open gateways re-selection may choose from, best first: with the current gateway still
+// listed, it plus the proven others; without it, the proven ones, or every open one when none is proven yet.
+func switchCandidates(currentID string, open []DiscoveryEntry, h *GatewayHistory) []DiscoveryEntry {
+	listed := false
+	for _, e := range open {
+		listed = listed || e.GatewayID == currentID
+	}
+	var out []DiscoveryEntry
+	for _, e := range open {
+		if (listed && e.GatewayID == currentID) || h.proven(e.GatewayID) {
+			out = append(out, e)
+		}
+	}
+	if !listed && len(out) == 0 {
+		return open
+	}
+	return out
+}
+
 // ResolveAuto turns config discovery="auto" into a connectable config: it runs Discover, keeps only gateways whose
 // enrollment is "open" (the only mode that takes a node without a token), picks the lowest measured latency with
 // selectGateway and fills gateway_url, gateway_id and gateway_public_key_hex from that verified advert. The node never
@@ -662,17 +749,24 @@ func ResolveAuto(ctx context.Context, cfg Config, now func() time.Time, client *
 // the config is unchanged, so a node does not flap between close gateways. When discovery finds nothing (a directory is
 // down) it returns an error and the caller keeps the current gateway.
 func ReselectAuto(ctx context.Context, cfg Config, currentID string, now func() time.Time, client *http.Client, allowPrivate bool) (Config, DiscoveryEntry, bool, error) {
+	return ReselectAutoWith(ctx, cfg, currentID, now, client, allowPrivate, defaultHistory)
+}
+
+// ReselectAutoWith is ReselectAuto with an explicit history store (tests, or a caller that keeps its own). Only a gateway
+// that answered in at least the last 2 rounds and failed none of the last 4 can be switched to.
+func ReselectAutoWith(ctx context.Context, cfg Config, currentID string, now func() time.Time, client *http.Client, allowPrivate bool, h *GatewayHistory) (Config, DiscoveryEntry, bool, error) {
 	if cfg.Discovery != "auto" {
 		return cfg, DiscoveryEntry{}, false, errors.New("discovery is not auto")
 	}
-	list, _ := Discover(ctx, cfg, now, client, allowPrivate)
+	list, rejected := Discover(ctx, cfg, now, client, allowPrivate)
 	var open []DiscoveryEntry
 	for _, e := range list {
 		if e.Enrollment == "open" {
 			open = append(open, e)
 		}
 	}
-	pick, ok := selectGateway(currentID, open)
+	h.record(open, rejected)
+	pick, ok := selectGateway(currentID, switchCandidates(currentID, open, h))
 	if !ok {
 		return cfg, DiscoveryEntry{}, false, errors.New("no open gateway found")
 	}

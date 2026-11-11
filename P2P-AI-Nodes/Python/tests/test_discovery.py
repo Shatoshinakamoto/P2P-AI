@@ -170,15 +170,58 @@ def test_reselect_auto_hysteresis(monkeypatch):
     ent = lambda gid, ms: {"gateway_id": gid, "attach": "https://%s.example.org/" % gid, "enrollment": "open", "median_ms": ms,
                            "node_gateway_id": "gw-" + gid, "node_public_key": "ab" * 32}
     monkeypatch.setattr(d, "discover", lambda *a, **k: ([ent("fast", 10), ent("slow", 100)], {}))
-    out, pick, changed = d.reselect_auto(cfg, "slow")
+    h = {}
+    # round 1: "fast" answered once only, so the node stays; round 2: it answered twice in a row, so the node moves
+    out, pick, changed = d.reselect_auto(cfg, "slow", history=h)
+    assert not changed and pick["gateway_id"] == "slow"
+    out, pick, changed = d.reselect_auto(cfg, "slow", history=h)
     assert changed and pick["gateway_id"] == "fast" and out["gateway_id"] == "gw-fast"
-    out, pick, changed = d.reselect_auto(cfg, "fast")
+    out, pick, changed = d.reselect_auto(cfg, "fast", history=h)
     assert not changed and out is cfg
-    out, pick, changed = d.reselect_auto(cfg, "gone")
+    out, pick, changed = d.reselect_auto(cfg, "gone", history=h)
     assert changed and pick["gateway_id"] == "fast"
     monkeypatch.setattr(d, "discover", lambda *a, **k: ([], {}))
     with pytest.raises(d.AutoError):
-        d.reselect_auto(cfg, "fast")
+        d.reselect_auto(cfg, "fast", history=h)
+
+
+def test_reselect_avoids_flapping_gateway(monkeypatch):
+    cfg = {"discovery": "auto", "discovery_directories": ["https://dir.example.org"], "tls": {}}
+    ent = lambda gid, ms: {"gateway_id": gid, "attach": "https://%s.example.org/" % gid, "enrollment": "open", "median_ms": ms,
+                           "node_gateway_id": "gw-" + gid, "node_public_key": "ab" * 32}
+    h = {}
+    up = lambda *a, **k: ([ent("flaky", 5), ent("steady", 100)], {})
+    down = lambda *a, **k: ([ent("steady", 100)], {"flaky": "probe failed"})
+    # flaky answers, fails, answers, answers: the failure stays in the last 4 rounds, so the node does not move to it
+    for f in (up, down, up, up):
+        monkeypatch.setattr(d, "discover", f)
+        _, pick, changed = d.reselect_auto(cfg, "steady", history=h)
+        assert not changed and pick["gateway_id"] == "steady"
+    assert h["flaky"] == "1011"
+    # once the failure has aged out of the last 4 rounds it may win on latency
+    monkeypatch.setattr(d, "discover", up)
+    _, pick, changed = d.reselect_auto(cfg, "steady", history=h)
+    assert not changed and h["flaky"] == "0111"
+    _, pick, changed = d.reselect_auto(cfg, "steady", history=h)
+    assert changed and pick["gateway_id"] == "flaky" and h["flaky"] == "1111"
+    # current gateway gone: a proven gateway is preferred over a faster unproven newcomer
+    h2 = {"steady": "1111"}
+    monkeypatch.setattr(d, "discover", lambda *a, **k: ([ent("new", 5), ent("steady", 100)], {}))
+    _, pick, changed = d.reselect_auto(cfg, "gone", history=h2)
+    assert changed and pick["gateway_id"] == "steady"
+    # first start (nothing proven yet): the fastest open gateway, as before
+    _, pick, _ = d.reselect_auto(cfg, "", history={})
+    assert pick["gateway_id"] == "new"
+
+
+def test_history_is_bounded():
+    h = {}
+    for i in range(d.HISTORY_MAX_GATEWAYS + 10):
+        d.record_round(h, [{"gateway_id": "g%d" % i}], {})
+    assert len(h) == d.HISTORY_MAX_GATEWAYS and "g0" not in h
+    for _ in range(9):
+        d.record_round(h, [{"gateway_id": "g300"}], {"g301": "probe failed", "g302": "denylisted"})
+    assert h["g300"] == "1111" and h["g301"] == "0000" and "g302" not in h
 
 
 def test_watch_gateway_stops_node_on_better_gateway(monkeypatch):

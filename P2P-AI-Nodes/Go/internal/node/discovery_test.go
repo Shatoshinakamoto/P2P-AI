@@ -385,7 +385,12 @@ func TestReselectAutoSwitchesOnlyWhenWorthIt(t *testing.T) {
 	cfg.Discovery, cfg.DiscoveryProbes = "auto", 2
 	now := func() time.Time { return time.Unix(dNow, 0) }
 	cl := trustClient(dir, slow.srv, fast.srv)
-	// On the slow gateway, the clearly faster one wins.
+	defaultHistory = NewGatewayHistory()
+	// Round 1: the fast gateway answered once only, so the node stays on the slow one.
+	if _, pick, changed, err := ReselectAuto(ctx, cfg, slow.id, now, cl, true); err != nil || changed || pick.GatewayID != slow.id {
+		t.Fatalf("one good round must not move the node: %v %v %+v", err, changed, pick)
+	}
+	// Round 2: answered twice in a row, so the clearly faster one wins.
 	got, pick, changed, err := ReselectAuto(ctx, cfg, slow.id, now, cl, true)
 	if err != nil || !changed || pick.GatewayID != fast.id || got.GatewayID != "fast-gw" {
 		t.Fatalf("expected a switch to the fast gateway: %v %v %+v", err, changed, pick)
@@ -403,5 +408,48 @@ func TestReselectAutoSwitchesOnlyWhenWorthIt(t *testing.T) {
 	cfg.DiscoveryDirectories = []string{"https://127.0.0.1:1"}
 	if _, _, changed, err = ReselectAuto(ctx, cfg, fast.id, now, cl, true); err == nil || changed {
 		t.Fatal("a failed discovery must not switch")
+	}
+}
+
+// A gateway that failed a probe in the last 4 rounds is not switched to; a proven gateway beats a faster newcomer when the
+// current one is gone; on first start the fastest open gateway is chosen as before; the store is bounded.
+func TestSwitchCandidatesUseHistory(t *testing.T) {
+	e := func(id string, ms float64) DiscoveryEntry {
+		return DiscoveryEntry{GatewayID: id, MedianMS: ms, Enrollment: "open"}
+	}
+	h := NewGatewayHistory()
+	up := []DiscoveryEntry{e("flaky", 5), e("steady", 100)}
+	rounds := []struct {
+		open []DiscoveryEntry
+		rej  map[string]string
+	}{{up, nil}, {up[1:], map[string]string{"flaky": "probe failed"}}, {up, nil}, {up, nil}, {up, nil}}
+	for i, r := range rounds {
+		h.record(r.open, r.rej)
+		if p, _ := selectGateway("steady", switchCandidates("steady", r.open, h)); p.GatewayID != "steady" {
+			t.Fatalf("round %d: moved to %s while its failure is recent (%q)", i, p.GatewayID, h.out["flaky"])
+		}
+	}
+	h.record(up, nil)
+	if h.out["flaky"] != "1111" {
+		t.Fatalf("history %q", h.out["flaky"])
+	}
+	if p, _ := selectGateway("steady", switchCandidates("steady", up, h)); p.GatewayID != "flaky" {
+		t.Fatal("after 4 clean rounds the faster gateway should win")
+	}
+	h2 := NewGatewayHistory()
+	h2.record([]DiscoveryEntry{e("steady", 100)}, nil)
+	h2.record([]DiscoveryEntry{e("new", 5), e("steady", 100)}, nil)
+	if p, _ := selectGateway("gone", switchCandidates("gone", []DiscoveryEntry{e("new", 5), e("steady", 100)}, h2)); p.GatewayID != "steady" {
+		t.Fatal("a proven gateway should beat an unproven newcomer when the current one is gone")
+	}
+	if p, _ := selectGateway("", switchCandidates("", []DiscoveryEntry{e("new", 5), e("other", 50)}, NewGatewayHistory())); p.GatewayID != "new" {
+		t.Fatal("first start picks the fastest open gateway")
+	}
+	h3 := NewGatewayHistory()
+	for i := 0; i < historyMaxGateways+10; i++ {
+		h3.record([]DiscoveryEntry{e(fmt.Sprintf("g%d", i), 1)}, nil)
+	}
+	if len(h3.out) != historyMaxGateways || len(h3.order) != historyMaxGateways || h3.out["g0"] != "" {
+		t.Fatalf("history not bounded: %d", len(h3.out))
 	}
 }
