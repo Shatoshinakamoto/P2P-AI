@@ -1,3 +1,12 @@
+## 2026-11-11 - HistoryTest: Autopilot eval round 3 recorded (2 of 5 harder tasks passed)
+
+### Added
+- `HistoryTest/runs/2026-11-11_110300Z_autopilot_c59c66a`: eval round 3 on the PC (qwen2.5-coder:7b, CPU, main c59c66a) on the five harder tasks. inventory and intervals passed; lru_cache and config_merge stopped at max_cycles 6, csv_line hit the one hour task limit at cycle 14. Plans were clean, rollback worked (no unavailable or failed snapshots). With round 2 the 7B model solves about half of the tasks.
+
+### Found
+- The smoke check "tasks_done never went down" failed on four of five tasks with the same value every cycle, also on a passed mission: it looks like a test-script check that does not fit missions whose task list the model rewrites. Needs a look before the next round.
+- csv_line ran 14 cycles and 8 candidates without a stop reason inside an hour: a wall-clock budget per mission would help.
+
 ## 2026-11-11 - Sandbox image dev-systems-ubi9
 
 ### Added

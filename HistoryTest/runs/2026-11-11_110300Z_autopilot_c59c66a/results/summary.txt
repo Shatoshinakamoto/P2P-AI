@@ -1,0 +1,11 @@
+id: 2026-11-11_110300Z_autopilot_c59c66a
+verdict: partial
+verdict_reason: Two of five passed on tasks chosen to be hard; failures are model limits and one open check problem, runs are single samples.
+passed: 81
+failed: 19
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 9840.0
+commit: c59c66a66562b2191a9332b81217908ed15ccdbc
+machine: pc

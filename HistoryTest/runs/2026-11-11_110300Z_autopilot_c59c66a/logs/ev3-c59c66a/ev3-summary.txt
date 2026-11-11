@@ -1,0 +1,81 @@
+inventory rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=1 candidate=1 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_2b92471d10dfadc75b80ce7095c1a64a: tool.text_calls=6 run.nudged=4 context.condensed=0
+INFO run run_ed555c45cbf460b6130e92265f79245d: tool.text_calls=4 run.nudged=0 context.condensed=0
+INFO run run_2eb04c36707faaf1ed433b76f7ac28d7: tool.text_calls=4 run.nudged=2 context.condensed=0
+INFO run run_342c91faa7d4e3ebf7374045cde966ee: tool.text_calls=6 run.nudged=4 context.condensed=0
+      "passed": true,
+        "passed": 4,
+        "passed": true,
+          "passed": 4,
+    "cycles": 4,
+  "cycles": 4,
+  "passed": true,
+  "seconds": 1028,
+lru_cache rc=1 
+FAIL finished tasks are never lost: tasks_done never went down :: [(3, 2, 1), (3, 2, 1), (3, 2, 1), (3, 2, 1), (3, 2, 1)]
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 6}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '0946d1c0c59f239cc2b7738d94bbfa9be814fd481b2dff890445340d493b9bff', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=4 candidate=3 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nERROR: test_cache (unittest.loader._FailedTest.test_cache)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_cache\nTraceback (most recent call last):
+      "passed": false,
+      "stderr": "======================================================================\nERROR: test_cache (unittest.loader._FailedTest.test_cache)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_cache\nTraceback (most recent call last):\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 403, in _find_test_path\n    module = self._get_module_from_name(name)\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 346, in _get_module_from_name\n    __import__(name)\n    ~~~~~~~~~~^^^^^^\n  File \"/work/job-4096439364/test_cache.py\", line 2, in <module>\n    from cache import LRU\n  File \"/work/job-4096439364/cache.py\", line 10\n    def get(self, key):\nIndentationError: unexpected indent\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (errors=1)\n",
+        "passed": 0,
+  "cycles": 6,
+  "passed": false,
+  "seconds": 1690,
+csv_line rc=1 
+FAIL finished tasks are never lost: tasks_done never went down :: [(4, 1, 0), (4, 1, 0), (4, 1, 0), (4, 1, 0), (4, 1, 0)]
+FAIL Autopilot ended completed because the checks passed :: {'state': 'running', 'reason': '', 'cycle': 14}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '95a2872431fb6d6bc1c88abc325bc5262bef1dff6855fa99816ab86a85bd7638', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=2 candidate=8 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_escaped_quote (test_parse.T.test_escaped_quote)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-3945926705/test_parse.py", line 13,
+      "passed": false,
+      "stderr": "======================================================================\nFAIL: test_escaped_quote (test_parse.T.test_escaped_quote)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-692763294/test_parse.py\", line 13, in test_escaped_quote\n    self.assertEqual(split_line('\"say \"\"hi\"\"\",2'), ['say \"hi\"', '2'])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['\"say \"\"hi\"\"\"', '2'] != ['say \"hi\"', '2']\n\nFirst differing element 0:\n'\"say \"\"hi\"\"\"'\n'say \"hi\"'\n\n- ['\"say \"\"hi\"\"\"', '2']\n?   -    -    --\n\n+ ['say \"hi\"', '2']\n\n======================================================================\nFAIL: test_quoted_comma (test_parse.T.test_quoted_comma)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-692763294/test_parse.py\", line 11, in test_quoted_comma\n    self.assertEqual(split_line('1,\"Smith, Ann\",x'), ['1', 'Smith, Ann', 'x'])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['1', '\"Smith', ' Ann\"', 'x'] != ['1', 'Smith, Ann', 'x']\n\nFirst differing element 1:\n'\"Smith'\n'Smith, Ann'\n\nFirst list contains 1 additional elements.\nFirst extra element 3:\n'x'\n\n- ['1', '\"Smith', ' Ann\"', 'x']\n?        -     - --    -\n\n+ ['1', 'Smith, Ann', 'x']\n\n----------------------------------------------------------------------\nRan 4 tests in 0.001s\n\nFAILED (failures=2)\n",
+        "passed": 2,
+  "cycles": 14,
+  "passed": false,
+  "seconds": 3604,
+intervals rc=1 
+FAIL finished tasks are never lost: tasks_done never went down :: [(3, 1, 0), (3, 1, 0), (3, 1, 0), (3, 1, 0), (3, 1, 0)]
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=1 candidate=2 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_796ae1e875892d6426a6e02748f7edba: tool.text_calls=4 run.nudged=4 context.condensed=0
+INFO run run_1053c7e5cbd7b035e140ec472a2b93cf: tool.text_calls=8 run.nudged=4 context.condensed=0
+INFO run run_91c0f3879615e80617e93148fbb4a778: tool.text_calls=8 run.nudged=2 context.condensed=0
+INFO run run_415dbaebb267e161bc09f34fe826fa5e: tool.text_calls=4 run.nudged=2 context.condensed=0
+      "passed": true,
+        "passed": 5,
+        "passed": true,
+          "passed": 5,
+    "cycles": 4,
+  "cycles": 4,
+  "passed": true,
+  "seconds": 1015,
+config_merge rc=1 
+FAIL finished tasks are never lost: tasks_done never went down :: [(5, 3, 2), (5, 3, 2), (5, 3, 2), (5, 3, 2), (5, 3, 2)]
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 6}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': 'fd3fdb603985e3a42fd0b28aa948cfd4333b45b1a6e461e8b78bdb39079c425d', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=3 rolled_back=2 candidate=2 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_result_is_separate (test_config.T.test_result_is_separate)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-2431698900/test_config.p
+      "passed": false,
+      "stderr": "======================================================================\nFAIL: test_result_is_separate (test_config.T.test_result_is_separate)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-3994341166/test_config.py\", line 21, in test_result_is_separate\n    self.assertEqual(base['db']['port'], 1)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 5 != 1\n\n----------------------------------------------------------------------\nRan 5 tests in 0.000s\n\nFAILED (failures=1)\n",
+        "passed": 4,
+  "cycles": 6,
+  "passed": false,
+  "seconds": 1422,

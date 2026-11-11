@@ -156,6 +156,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-11 13:46:13 | egress | `622c3a8` | pass | [Egress proxy in Docker, mode docs: probe from the internal network](runs/2026-11-11_134613Z_egress_622c3a8/RUN.md) |
 | 2026-11-11 13:45:30 | node-go | `622c3a8` | pass | [Go node module after adding the egress package: go vet and all tests](runs/2026-11-11_134530Z_node-go_622c3a8/RUN.md) |
 | 2026-11-11 13:45:06 | egress | `622c3a8` | pass | [Egress proxy: go vet (linux, windows) and unit tests with the race detector](runs/2026-11-11_134506Z_egress_622c3a8/RUN.md) |
+| 2026-11-11 11:03:00 | autopilot | `c59c66a` | partial | [Autopilot eval round 3 on the PC: five harder tasks, qwen2.5-coder:7b (c59c66a)](runs/2026-11-11_110300Z_autopilot_c59c66a/RUN.md) |
 | 2026-11-11 09:20:20 | history-test | `2694222` | pass | [Recorder unit tests after the wider secret-name rule](runs/2026-11-11_092020Z_history-test_2694222/RUN.md) |
 | 2026-11-11 09:15:45 | gateway | `c27fda6` | pass | [Go gateway unit tests with the experience store (ADR-023 S1)](runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md) |
 | 2026-11-11 09:15:01 | decentralized-gateway | `d01ccde` | pass | [Decentralized TS gateway tests: coordinator uses peer reputation](runs/2026-11-11_091501Z_decentralized-gateway_d01ccde/RUN.md) |
