@@ -1,7 +1,8 @@
 package gateway
 
 // orchestration_tools.go -- the `orchestration` gateway toolkit (ADR-019 follow-up): tools that
-// help a model plan its tool use. Version 0.1.0 has one read tool, `environments`.
+// help a model plan its tool use. Version 0.1.0 had one read tool, `environments`; 0.2.0 added `suggest_tools`;
+// 0.3.0 adds `plan_step` and `time_now` (orchestration_plan_tools.go).
 //
 // `environments` tells the model which operating-system environments the network can run its
 // work in right now, and which toolkits and languages each one bundles. A dev image can carry
@@ -29,7 +30,7 @@ import (
 	"unicode/utf8"
 )
 
-const orchestrationToolkitVersion = "0.2.0"
+const orchestrationToolkitVersion = "0.3.0"
 
 const (
 	maxEnvironments = 32
@@ -53,9 +54,12 @@ func init() {
 				"task": Map{"type": "string", "maxLength": 500, "description": "What you want to do, in a few words."},
 			}}},
 	}
+	tools = append(tools, orchestrationPlanTools()...) // plan_step, time_now (orchestration_plan_tools.go)
 	registerGatewayToolkit("orchestration", orchestrationToolkitVersion, tools, map[string]gatewayToolHandler{
 		"environments":  orchestrationEnvironments,
 		"suggest_tools": orchestrationSuggestTools,
+		"plan_step":     orchestrationPlanStep,
+		"time_now":      orchestrationTimeNow,
 	})
 	// Experimental: off unless GATEWAY_ORCHESTRATION_TOOLS (NIST CM-7, least functionality).
 	toolkitGates["orchestration"] = func(g *Gateway) bool { return g.Cfg.OrchestrationTools }

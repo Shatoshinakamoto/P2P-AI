@@ -93,3 +93,36 @@ Go standard library only; no new third-party code. CVE check: nothing added; `go
 ## `suggest_tools` (orchestration 0.2.0)
 
 `suggest_tools {task}` (task up to 500 bytes) ranks the tools the caller could use against a short task description by word match (name words count 3, description words 1) and returns up to 5 with toolkit, access class, approval rule and the matched words. It runs nothing. Toolkits switched off on the gateway, sandbox tools without the exec policy for the key, and kinds that agent runs cannot use are left out, so it never points at a tool the caller could not call (AC-3). The task text is not echoed; the answer is marked untrusted. It is a hint, not a planner. On with `GATEWAY_ORCHESTRATION_TOOLS`. Test: `TestOrchestrationSuggestTools`.
+
+## `plan_step` and `time_now` (orchestration 0.3.0)
+
+Two small read tools, proposed in [tool-capability-plan.md](tool-capability-plan.md) after the public MCP reference
+servers "Sequential Thinking" and "Time" and written here from scratch (`orchestration_plan_tools.go`). Both need
+`GATEWAY_ORCHESTRATION_TOOLS=true`, the viewer role, and no approval.
+
+**`plan_step {step, total, thought, done?}`** is a scratchpad for a numbered plan, one call per step (`step` and
+`total` 1 to 20, `thought` up to 1000 bytes). Small models follow a plan they wrote down better than one they only
+"thought". It keeps no state: the plan lives in the run's own messages. The answer is
+`{"object": "orchestration.plan_step", "step": 1, "total": 3, "remaining": 2, "next": "Now carry out this step with one tool call. ..."}`;
+on the last step (or `done: true`) `next` asks for the final answer.
+
+**`time_now {timezone?}`** returns the gateway's clock: `utc` (RFC 3339), `date`, `weekday`, `unix`, and with an IANA
+`timezone` such as `Europe/Berlin` a `local` object (`time`, `date`, `weekday`, `utc_offset_minutes`). A model has no
+clock, so dates in changelogs or file names are otherwise guessed.
+
+How they are secure:
+
+| Threat | Control |
+|---|---|
+| A tool result used to smuggle instructions (OWASP LLM01) | `plan_step` never repeats the model's text; its `next` sentence is fixed gateway text |
+| Path traversal through the zone name (CWE-22; the standard library resolves zone names as paths in the zone database) | the name must match a strict pattern (letters, digits, `_ + -`, at most three `/`-separated parts, no dots or backslashes) before it is looked up |
+| Dependence on host files | the IANA database is embedded (`time/tzdata`, standard library, about 450 KiB), so minimal images behave the same |
+| Planning loops, oversized input (CWE-770) | at most 20 steps, 1000 bytes per step; each call counts against the run's tool-call limits |
+| Data exposure (CWE-200) | neither tool reads the project, a node or the network; the clock is already in every HTTP `Date` header |
+
+Use in a run: `"tools": ["plan_step", "time_now", "read_file", ...]`. Direct call:
+`POST /v1/projects/{id}/workspace/tools/time_now` with `{"arguments": {"timezone": "Asia/Tokyo"}}`.
+
+Limits: `plan_step` cannot force a model to follow its plan, and a model can still skip it. `time_now` is the gateway's
+clock; if that clock is wrong, so is the answer. Troubleshooting: `invalid_argument` "unknown time zone" means the name
+is well formed but not an IANA zone; "step is larger than total" means the model should raise `total` or finish.

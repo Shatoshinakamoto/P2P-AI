@@ -57,6 +57,10 @@ docker compose $F --env-file deploy/.env --profile init run --rm ollama-pull
 docker compose $F --env-file deploy/.env up --build --wait
 ```
 
+`P2P_MODEL` may list several models separated by commas (`nomic-embed-text,llama3.2:1b`). `ollama-pull` downloads and
+then warms each one, because a node only advertises models that are loaded. They must fit `P2P_OLLAMA_MEM_GB` together;
+if they do not, Ollama unloads the oldest, so put the model you need most last.
+
 For AMD export `P2P_RENDER_GID=$(getent group render | cut -d: -f3)` first. The smoke test (`--profile test`) needs
 the mock; run it with the plain `deploy/compose.yml` instead.
 

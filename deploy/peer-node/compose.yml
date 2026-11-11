@@ -90,11 +90,15 @@ services:
           OLLAMA_HOST=127.0.0.1:11434 ollama pull "$$m"
         done
         kill "$$pid"; wait "$$pid" || true
-        first=$$(printf '%s' "$${OLLAMA_MODEL}" | cut -d, -f1)
+        # Warm EVERY pulled model, in the listed order: a node only advertises models that are loaded, so warming
+        # just the first one left the chat model unlisted when an embedding model came first (PC run 2026-11-11).
+        # If they do not all fit this machine, Ollama unloads the oldest: list the model you need most LAST.
         # </dev/null: `ollama run` also reads stdin, which `docker compose run` keeps open.
-        # Warm-up only: bounded by `timeout` and never fatal, so a slow CPU or a stuck load cannot hang the job
-        # (the model is already downloaded; it loads on first use). WARMUP_TIMEOUT_S, default 600.
-        timeout "$${WARMUP_TIMEOUT_S}" ollama run "$$first" "Reply with exactly: ready" </dev/null || echo "warm-up did not finish; the model is downloaded and loads on first use"
+        # Warm-up only: each call is bounded by `timeout` and never fatal, so a slow CPU, a stuck load or an
+        # embedding model (which cannot chat) cannot hang or fail the job. WARMUP_TIMEOUT_S per model, default 600.
+        for m in $$(printf '%s' "$${OLLAMA_MODEL}" | tr ',' ' '); do
+          timeout "$${WARMUP_TIMEOUT_S}" ollama run "$$m" "Reply with exactly: ready" </dev/null || echo "warm-up of $$m did not finish; it is downloaded and loads on first use"
+        done
     depends_on:
       ollama:
         condition: service_healthy
