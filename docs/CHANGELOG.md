@@ -1,3 +1,16 @@
+## 2026-11-11 - HistoryTest: an archive of every test run (development record, not a product feature)
+
+### Added
+- `HistoryTest/` at the repository root: one folder per test run (`runs/<date>_<time>Z_<area>_<commit>/`) with `RUN.md` (what was tested and why, how, results, failures, verdict, how to reproduce), `manifest.json` (run facts, SHA-256 of every file, link to the run before), `command.txt`, `environment.md`, `results/`, `logs/`, `projects/input`, `projects/output`, `projects/diff.patch`, `artifacts/`, and `INDEX.csv` plus a table in [HistoryTest/README.md](../HistoryTest/README.md). It covers all testing of the project, by every thread and on every machine. Nothing in the product reads it.
+- `scripts/history_test.py` (`run`, `add`, `note`, `invalidate`, `index`, `verify`), documented in [commands/history-test.md](commands/history-test.md): wraps a test command or imports logs from another machine, redacts secrets and personal details, never copies secret-looking files or model weights, and checks the records (checksums, chain, index, secret scan, append-only against a Git ref).
+- `CLAUDE.md` Section 9 "Test History Archive" with workflow step 7, a "Test history" line in Security Notes, "Test evidence" in feature docs and a ground rule: no test is reported as passed without archived evidence.
+- First records: the recorder's own tests, the Go gateway tests and the Autopilot eval tasks with each test project before and after its reference fix (see the table in `HistoryTest/README.md`).
+
+### Changed
+- Root `.dockerignore` excludes `HistoryTest` from image build contexts.
+
+### Verified
+- Cloud only: `python3 -I scripts/test_history_test.py` (17 pass); `python3 scripts/history_test.py verify` on the recorded runs. gitleaks is not installed in the cloud container, so only the built-in secret scan ran there.
 ## 2026-11-11 - Compose safeguards (`compose-lab` 0.1.0) and the design for internet tools on volunteer nodes
 
 ### Added
