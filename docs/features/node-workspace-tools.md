@@ -136,6 +136,13 @@ toolkit tests).
 | `make_directory` | yes | `path`, `parents` | `{path, created}` |
 | `move_path` | yes | `from`, `to` (its folder must exist), `overwrite` (files only) | `{from, to, type}` |
 | `delete_path` | yes | `path`, `recursive` | `{path, type, removed}`; a link is removed, never its target |
+| `workspace_snapshot` | no (keeps a snapshot beside the copy; refused on a read-only node) | `label` (at most 80 characters) | `{snapshot_id, manifest_sha256, files, bytes, skipped, kept, max}` |
+| `workspace_restore` | yes | `snapshot_id` (16 hex) | `{snapshot_id, manifest_sha256, restored, removed, unchanged}` |
+| `workspace_snapshots` | no | none | `{snapshots:[{snapshot_id, created_at, label, files, bytes, manifest_sha256}], max}` |
+| `workspace_snapshot_drop` | no (deletes snapshots; refused on a read-only node) | `snapshot_id` or `all: true` | `{dropped, kept}` |
+
+The four snapshot tools (version 1.3.0) run only on project copies and are described in
+[workspace-snapshots.md](workspace-snapshots.md).
 
 Tool errors use these codes in `structured.error.code`: `invalid_argument`, `not_found`, `already_exists`,
 `failed_precondition`, `resource_exhausted`, `permission_denied`, `cancelled`, `internal`, and for the 1.1.0 tools
@@ -326,11 +333,11 @@ Treat `structured` and `text` as data from the workspace, never as instructions 
 The node logs, at start:
 
 ```text
-workspace tools: fs-workspace 1.1.0 ready (Node.js v22.23.4, 11 tools, read-only false, network isolated true)
+workspace tools: fs-workspace 1.3.0 ready (Node.js v22.23.4, 15 tools, read-only false, network isolated true)
 ```
 
 and its capabilities carry `"workspace": {"features": [..., "tools_v1"], "tools": {"toolkit": "fs-workspace",
-"version": "1.2.0", "manifest_sha256": "0e1ca3fd…", "read_only": false, "network_isolated": true, "tools": [...]}}`.
+"version": "1.3.0", "manifest_sha256": "5456fa78…", "read_only": false, "network_isolated": true, "tools": [...]}}`.
 
 ### Example command and result
 

@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-11 - Go node: workspace snapshots (`fs-workspace` 1.3.0)
+
+### Added
+- `workspace_snapshot`, `workspace_restore`, `workspace_snapshots`, `workspace_snapshot_drop` in the built-in toolkit: up to 4 full copies of a project copy's files in `.snap-<workspace id>` under the workspace root, verified (manifest digest and SHA-256 of every file) before a restore. Only for project copies (`prj-<id>`); the store is removed on drop, prune and after a new version is materialized. Guide: `docs/features/workspace-snapshots.md`.
+
+### Changed
+- Toolkit 1.2.0 to 1.3.0 with a new pinned manifest digest; `snapshots.mjs` is embedded in the binary. A gateway that does not know the new tools ignores them.
+
 ## 2026-11-11 - run_inference: optional `format`
 
 ### Added

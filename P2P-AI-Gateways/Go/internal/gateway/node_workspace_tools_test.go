@@ -36,16 +36,18 @@ func toolsEnv(t *testing.T, mod func(*Config)) *attachEnv {
 }
 
 // fsWorkspace10Tools are the tools of fs-workspace 1.0.0; 1.1.0 (slice H2) adds
-// fsWorkspace11Added.
+// fsWorkspace11Added and 1.3.0 the snapshot tools, fsWorkspace13Added.
 var (
 	fsWorkspace10Tools = []string{"delete_path", "list_files", "make_directory", "move_path", "read_file", "search_text", "stat_file", "write_file"}
 	fsWorkspace11Added = []string{"extract_text", "file_info", "find_files"}
+	fsWorkspace13Added = []string{"workspace_restore", "workspace_snapshot", "workspace_snapshot_drop", "workspace_snapshots"}
 )
 
-// toolCaps is what a Go node running its tool host (fs-workspace 1.1.0) advertises; readOnly
+// toolCaps is what a Go node running its tool host (fs-workspace 1.3.0) advertises; readOnly
 // leaves the write tools out, as the node does in read-only mode.
 func toolCaps(readOnly bool) Map {
-	return toolCapsOf("1.1.0", append(append([]string{}, fsWorkspace10Tools...), fsWorkspace11Added...), readOnly)
+	names := append(append(append([]string{}, fsWorkspace10Tools...), fsWorkspace11Added...), fsWorkspace13Added...)
+	return toolCapsOf("1.3.0", names, readOnly)
 }
 
 // toolCapsOf is the tools capability of a node with the given toolkit version and tools.
@@ -171,7 +173,7 @@ func TestWorkspaceToolsEndToEnd(t *testing.T) {
 			data = append(data, x)
 		}
 	}
-	if r.json["copy"] != true || r.json["peer_id"] != f.peer || r.json["base_version"] != float64(1) || len(data) != 11 {
+	if r.json["copy"] != true || r.json["peer_id"] != f.peer || r.json["base_version"] != float64(1) || len(data) != 15 {
 		t.Fatalf("list: %s", r.text)
 	}
 	for _, x := range data {
@@ -542,7 +544,8 @@ func TestWorkspaceToolsKinds(t *testing.T) {
 	// names and write flags.
 	want := map[string]bool{"list_files": false, "stat_file": false, "read_file": false, "search_text": false,
 		"find_files": false, "file_info": false, "extract_text": false,
-		"write_file": true, "make_directory": true, "move_path": true, "delete_path": true}
+		"write_file": true, "make_directory": true, "move_path": true, "delete_path": true,
+		"workspace_snapshot": true, "workspace_restore": true, "workspace_snapshots": false, "workspace_snapshot_drop": true}
 	for n, w := range want {
 		if t2, ok := builtinWorkspaceTools()[n]; !ok || t2.Write != w || t2.Kind != toolKindHost {
 			t.Fatalf("tool %s: %+v", n, t2)

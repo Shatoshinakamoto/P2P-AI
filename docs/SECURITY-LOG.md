@@ -7,6 +7,25 @@
 - **Why it is acceptable:** the job keeps every runner control (no network, read-only root, UID 10002, memory/pid/file limits, NIST SC-39, SC-7), so a page that compromised chromium gains only the job's own rights. Jobs only open the project's own files or loopback servers. Debian chromium updates arrive with each APT snapshot bump; the release trivy gate fails on fixable HIGH/CRITICAL findings.
 - **Verification:** PC sandbox smoke with `SMOKE_SANDBOX_DEV_WEB=1` and the release trivy gate (see the PR).
 
+## 2026-11-11 — Autopilot restores its best snapshot without a new approval
+- **Type:** accepted risk (design decision of an experimental feature)
+- **CVE / CWE / advisory:** none. Related: CWE-770 (slot use), CWE-117 (event text).
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/missions_rollback.go`, `missions.go`, `missions_autopilot.go`, `config.go`.
+- **What changed:** with `GATEWAY_AUTOPILOT_ROLLBACK` (default true) an Autopilot mission restores the node copy to the snapshot of its best check score when an attempt makes the score worse. The restore is a gateway call, not a model call, and does not wait for a person.
+- **Why it is acceptable:** the restored tree consists only of writes that were each approved before (by a person, or under the owner's Auto-approve choice); nothing new enters the copy. The restore runs only between agent runs of the mission, so no approval for that copy can be pending. Each save and restore is recorded with snapshot id and manifest digest in the hash-chained mission log (NIST SP 800-53 AC-3, CM-3, AU-2, AU-9). Only ids matching `^[0-9a-f]{16}$`, digests matching `^[0-9a-f]{64}$` and short lower-case codes from the node reach the log (CWE-117). One snapshot per mission, dropped when it stops (CWE-770). Operators who want a person to approve every change, including undoing one, set the setting to false.
+- **Verification:** `go vet ./internal/gateway`, `go test ./internal/gateway -race` (`TestAutopilotRollback`, `TestAutopilotRollbackDropsOnEnd`). Cloud only; no real stack yet.
+
+## 2026-11-11 — Workspace snapshots: controls of a new store on the node, and accepted risks
+- **Type:** hardening (of a new feature) and accepted risk
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-354, CWE-400, CWE-459; OWASP LLM06. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node` (toolkits/fs-workspace/snapshots.mjs, tools.mjs, server.mjs, toolkits.go, workspace_tool.go, workspace_sync.go, workspace_prune.go), `P2P-AI-Gateways/Go/internal/gateway` (node_workspace_tools.go, tool_registry.go, agent_runs_exec.go).
+- **What changed:** the node's toolkit can keep up to 4 full copies of a project copy's files in `.snap-<workspace id>` and restore one. The store path never comes from an argument; ids are a fixed 16-hex pattern; stored manifest paths are checked again; links are never followed or copied; a snapshot is verified completely (manifest digest, SHA-256 of every file) before the workspace changes; save, restore and drop need the editor role and an approval in agent runs; the store is removed with the copy (drop, prune, new version) and exists only for project copies.
+- **Why it is secure now:** integrity before use (NIST SP 800-53 SI-7), least privilege and approval for state changes (AC-3, AC-6), bounded resources (SC-5), no leftover data (SI-12).
+- **Verification:** `node --test test/*.test.mjs` in the toolkit (tampered manifest with `../`, changed stored file, link in the workspace, id patterns, limits, read-only mode), `go test ./...` in the Go node (`TestWorkspaceSnapshotTools`, `TestWorkspaceSnapshotReadOnlyNode`, `TestFsWorkspaceManifestPinned`), `go test ./... -race` in the Go gateway (`TestSnapshotToolsAccess`, `TestSnapshotToolsRoute`). Cloud only.
+- **Accepted risk:** disk use of up to 4 times the workspace limit per copy (512 MiB by default); a cancelled or failed restore leaves the tree between two states until it is run again; snapshots are not encrypted beyond what the node's disk provides, the same as the copy itself. TODO(security): a node setting for the snapshot count, and a total cap across copies.
+
 ## 2026-11-11 — Nodes bound the new `format` schema of run_inference
 - **Type:** hardening (of a new protocol field)
 - **CVE / CWE / advisory:** CWE-400, CWE-770 (a schema is compiled into a grammar by Ollama), CWE-20. No CVE.

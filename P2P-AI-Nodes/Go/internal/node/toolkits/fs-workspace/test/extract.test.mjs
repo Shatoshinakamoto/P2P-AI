@@ -114,7 +114,8 @@ afterEach(async () => {
 });
 
 test("manifest 1.2.0: eleven tools, the three new ones read-only", () => {
-  assert.deepEqual(TOOLS.map((t) => t.name), ["list_files", "stat_file", "read_file", "search_text", "find_files", "file_info",
+  // Later versions only append (1.3.0: the snapshot tools, test/snapshots.test.mjs).
+  assert.deepEqual(TOOLS.slice(0, 11).map((t) => t.name), ["list_files", "stat_file", "read_file", "search_text", "find_files", "file_info",
     "extract_text", "write_file", "make_directory", "move_path", "delete_path"]);
   for (const n of ["find_files", "file_info", "extract_text"]) {
     const t = TOOLS.find((x) => x.name === n);

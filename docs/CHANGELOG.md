@@ -6,6 +6,29 @@
 - Release image `sandbox-dev-web-debian12` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept `--sandbox dev-web-debian12` (first and only entry).
 - `deploy/smoke.py`: `SMOKE_SANDBOX_DEV_WEB` (a run routed by `chromium` opens a local page with playwright-core, runs its script and takes a screenshot, offline).
 
+## 2026-11-11 - Autopilot: best-of-N for small models
+
+### Added
+- `missions_best_of_n.go` (Go gateway): for models under 8B parameters a task that did not improve the check score gets up to N agent runs (`GATEWAY_AUTOPILOT_BEST_OF_N`, default 3, 1-4; wizard and `deploy/compose.yml`), each from the best state restored by rollback, at temperatures 0, 0.3, 0.6, 0.9. Event `candidate`, mission field `candidate`. Tests `TestBestOfNOnlyForSmallModels`, `TestAutopilotBestOfNRetriesTask`. Cloud unit tests only.
+
+## 2026-11-11 - Autopilot: rollback to the best state
+
+### Added
+- `missions_rollback.go` (Go gateway): Autopilot keeps a snapshot of the project copy at its best check score and restores it when an attempt makes things worse, using the workspace snapshot tools from #279. New setting `GATEWAY_AUTOPILOT_ROLLBACK` (default true; wizard and `deploy/compose.yml`). Events `snapshot_saved`, `rolled_back`, `rollback_failed`, `snapshot_failed`, `rollback_unavailable`; mission fields `best_snapshot`, `best_checks`. The snapshot is dropped when the mission stops. Tests `TestAutopilotRollback`, `TestAutopilotRollbackDropsOnEnd`. Cloud unit tests only.
+
+## 2026-11-11 - Workspace snapshots: `fs-workspace` 1.3.0
+
+### Added
+- Four tools in the Go node's `fs-workspace` toolkit (`toolkits/fs-workspace/snapshots.mjs`) and in the Go gateway's tool table: `workspace_snapshot {label?}`, `workspace_restore {snapshot_id}`, `workspace_snapshots {}` and `workspace_snapshot_drop {snapshot_id? | all?}`. A snapshot is a full copy of the files of a project's node copy, kept beside it on the node (`.snap-<workspace id>`); a restore makes the workspace equal to it (changed files restored, files created since deleted). The snapshot digest uses the copy's manifest formula. At most 4 per copy; a fifth is refused. Guide: [features/workspace-snapshots.md](features/workspace-snapshots.md).
+- Access: save, restore and drop are write tools (editor role, approval per call in agent runs); listing is a read tool. Saving and dropping a snapshot do not count as changes of an agent run (`toolChangesFiles`).
+- Go node: snapshot tools run only on project copies; the store is removed on `workspace_drop`, `workspace_prune` and after a `workspace_materialize` (NODE-SPEC section 3.4).
+
+### Changed
+- `fs-workspace` 1.2.0 to 1.3.0, new pinned manifest digest `5456fa78…`; `deploy/toolkits/fs-workspace.json`, the gateway's `toolkitVersions` and the example calls for small models follow. A read-only node now lists 8 tools (the 7 read tools and `workspace_snapshots`).
+
+### Verified
+- Cloud only: toolkit `node --test` (53 tests, incl. damaged and tampered snapshots, links, limits, and a run under the Node.js permission model), Go node `go vet` and `go test ./...`, Go gateway `go vet` and `go test ./... -race`. Not yet run on a real stack or on Windows.
+
 ## 2026-11-11 - Sandbox image dev-data-debian12 (platform roadmap phase 4, `dev-data` preset)
 
 ### Added
@@ -27,6 +50,7 @@
 
 ### Changed
 - The `cycle_done` event of an Auto Improve mission adds ", N already known" when duplicates were skipped. The prompt lists the newest 40 known titles (before: the oldest 40).
+
 ## 2026-11-11 - `quality` toolkit 0.1.0: diagnostics; scorecard results with the helpers
 
 ### Added

@@ -148,6 +148,14 @@ type Config struct {
 	// AutopilotRepoMap (GATEWAY_AUTOPILOT_REPO_MAP, default true): the Autopilot plan prompt lists what the files named in
 	// the failing output define (kind, name, line; missions_repo_map.go). Names only, bounded; false leaves it out.
 	AutopilotRepoMap bool
+	// AutopilotRollback (GATEWAY_AUTOPILOT_ROLLBACK, default true): Autopilot saves a snapshot of the project copy at each
+	// new best check score and restores it when an attempt makes the score worse (missions_rollback.go). Needs a node with
+	// the workspace snapshot tools; elsewhere it is skipped.
+	AutopilotRollback bool
+	// AutopilotBestOfN (GATEWAY_AUTOPILOT_BEST_OF_N, default 3, 1-4; 1 = off): most agent runs one task gets when the model
+	// is under 8B parameters, each from the best state (needs rollback; missions_best_of_n.go). SECURITY: bounded compute
+	// (SC-5); every run keeps its approvals and caps.
+	AutopilotBestOfN int
 	// AutopilotAssistMaxCalls (GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS, default 40, 1-1000): most plans plus agent runs one mission
 	// gives its assist model; then the mission goes on with its own model. SECURITY: bounds cloud cost and data sent (SC-5).
 	AutopilotAssistMaxCalls int
@@ -338,7 +346,7 @@ func DefaultConfig() Config {
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
 		AgentToolShortlist:      8,
-		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutoImproveFormat: true, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
+		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutopilotRollback: true, AutopilotBestOfN: 3, AutoImproveFormat: true, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
 		MissionTokensPerDay: 200000,
 		UploadMaxFileBytes:  1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
@@ -604,6 +612,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "0", "false", "no", "off":
 		c.AutoImproveFormat = false
 	}
+	switch strings.ToLower(g("AUTOPILOT_ROLLBACK", "true")) {
+	case "0", "false", "no", "off":
+		c.AutopilotRollback = false
+	}
 	switch strings.ToLower(g("AUTOPILOT_REPO_MAP", "true")) {
 	case "0", "false", "no", "off":
 		c.AutopilotRepoMap = false
@@ -612,6 +624,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "0", "false", "no", "off":
 		c.AutopilotPlanFormat = false
 	}
+	c.AutopilotBestOfN = int(num("AUTOPILOT_BEST_OF_N", float64(c.AutopilotBestOfN)))
 	c.AutopilotAssistMaxCalls = int(num("AUTOPILOT_ASSIST_MAX_CALLS", float64(c.AutopilotAssistMaxCalls)))
 	switch strings.ToLower(g("AUTOPILOT_AUTO_APPROVE", "false")) {
 	case "1", "true", "yes", "on":
@@ -884,6 +897,7 @@ func (c *Config) validateRules() error {
 		c.MissionMaxPerKey < 1 || c.MissionMaxPerKey > 8,
 		c.MissionMaxCycles < 1 || c.MissionMaxCycles > 1000,
 		c.AutopilotAssistMaxCalls < 1 || c.AutopilotAssistMaxCalls > 1000,
+		c.AutopilotBestOfN < 1 || c.AutopilotBestOfN > 4,
 		c.MissionMaxHours < 1 || c.MissionMaxHours > 720,
 		c.MissionMinCycleS < 60 || c.MissionMinCycleS > 86400,
 		c.MissionTokensPerDay < 1000 || c.MissionTokensPerDay > 1e9:

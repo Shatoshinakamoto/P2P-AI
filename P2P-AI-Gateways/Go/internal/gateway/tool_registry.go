@@ -75,7 +75,7 @@ func toolNeedsApproval(t workspaceTool) bool { return toolApproval(t) == "requir
 // toolkitVersions is the version of each toolkit in the table, as the registry manifest and
 // /v1/toolkits report it. The host toolkit's version is the one the Go node ships
 // (P2P-AI-Nodes/Go/internal/node/toolkits.go); gateway toolkits add theirs when they register.
-var toolkitVersions = map[string]string{"fs-workspace": "1.2.0"}
+var toolkitVersions = map[string]string{"fs-workspace": "1.3.0"}
 
 // gatewayToolHandler runs one gateway tool for a checked call. It returns the structured
 // result (shown to the caller as untrusted data), whether the tool ran but failed (then result
@@ -139,6 +139,14 @@ func toolApproval(t workspaceTool) string {
 	}
 	return "auto"
 }
+
+// snapshotBookkeeping names the write tools that change no file of the workspace: saving and
+// dropping a snapshot. They need the same role and approval as every write tool, but a run that
+// only called them changed nothing (agent_runs_exec.go counts changes for Autopilot).
+var snapshotBookkeeping = map[string]bool{"workspace_snapshot": true, "workspace_snapshot_drop": true}
+
+// toolChangesFiles reports whether a successful call of t may have changed files of the workspace.
+func toolChangesFiles(t workspaceTool) bool { return t.Write && !snapshotBookkeeping[t.Name] }
 
 // registerGatewayToolkit adds a toolkit of the gateway kind to the tool table: every tool gets
 // the toolkit name and kind set, and its handler. Call it from init() of the toolkit's file.
