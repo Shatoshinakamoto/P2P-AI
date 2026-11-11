@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 ## 2026-11-11 — Rust gateway writes an access log with request ids
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-778, CWE-117, CWE-532, CWE-113. No CVE.
@@ -8,8 +7,6 @@
 - **Why it is secure now:** access denials and errors leave a record with source address, key id and error code (NIST SP 800-53 AU-2, AU-3, AU-12). Bodies, credentials and query strings never reach the logger; the path is cut to 128 bytes (CWE-532, CWE-400). A client's `X-Request-Id` is logged only when it is 1 to 64 characters of `[A-Za-z0-9._:-]`, and never replaces the gateway's id or reaches a node (CWE-117, CWE-113). All values are escaped by `serde_json`.
 - **Verification:** `cargo test --offline` (3 new tests: explicit settings and escaping; request id on every response, one line per request, no admin key, enrollment token, signing key, user key, wrong key, prompt, answer or query value in any line, node receives only the gateway id; log off and text format). Cloud only. Known gap: a handler panic leaves no access line. Formal compliance needs an assessment.
 
-=======
->>>>>>> origin/claude/project-thread-b9d20m
 ## 2026-11-11 — TypeScript gateway writes an access log with request ids
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-778 (insufficient logging), CWE-117 (log injection), CWE-532 (sensitive data in logs), CWE-113 (header injection). No CVE.
