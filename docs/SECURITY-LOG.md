@@ -1,3 +1,12 @@
+## 2026-11-12 — Web runner and egress proxy in the main compose stack (profile `web`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Designed against CWE-918 (SSRF to the LAN or the host), CWE-668 (a resource exposed to the wrong sphere)
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `deploy/compose.yml` (services `egress`, `web`, `web-e2e`; networks `net-internal`, `net-out`; volume `web_sock`; node mounts), `deploy/smoke_web.py`, `deploy/Dockerfile.node` (copies the test script)
+- **What changed:** the profile `web` brings the same isolation as `deploy/compose.egress.yml` into the main stack: the web runner is attached only to an `internal: true` network whose only other member is the proxy; only the proxy reaches the outside; the proxy's port is not published; the node stays on its own network and reaches the runner only through a read-only, tmpfs socket directory (mode 0750, runner UID 10005, node group 10001). Every new service drops all capabilities, keeps `no-new-privileges`, a read-only root file system, Docker's default seccomp profile and resource limits. Off unless the profile is named.
+- **Why it is secure now:** boundary protection and least functionality (NIST SC-7, CM-7, AC-6; CIS Docker 5.3, 5.10, 5.11, 5.12, 5.25, 5.28). `scripts/compose-hardening-check.py` passes for every service of the profiles `web`, `webtest`, `sandbox` and `test`.
+- **Verification:** see the changelog entry of the same date and [features/web-fetch.md](features/web-fetch.md) section 8.
+
 ## 2026-11-11 — Web fetch, gateway side: deny by default, approval of new hosts, Auto-approve stops after web content
 - **Type:** hardening (new feature with its controls) and accepted risk
 - **CVE / CWE / advisory:** none. Weaknesses designed against: CWE-918 (SSRF, defence in depth; the egress proxy is the main control), CWE-200 and OWASP LLM02 (data out in an address), OWASP LLM01 and LLM06 (instructions in a page steering a run), CWE-862 (no approval path), CWE-20, CWE-117, CWE-209, CWE-532, CWE-400, CWE-770

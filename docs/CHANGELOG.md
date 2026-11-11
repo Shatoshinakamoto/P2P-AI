@@ -1,3 +1,12 @@
+## 2026-11-12 - Web fetch in the main stack: profile `web` and the real-stack check `web-e2e`
+
+### Added
+- `deploy/compose.yml`: profile `web` starts the egress proxy (`egress`) and the web runner (`web`) next to the node, on two new networks: `net-internal` (`internal: true`, the runner and the proxy) and `net-out` (the proxy only). The runner reads the gateway's real public key from `gateway_pub`. The node mounts the runner's socket volume `web_sock` read-only and takes `P2P_NODE_WEB_SOCKET`; it stays on `p2p` only. The node waits for `web` when the profile is on.
+- `deploy/smoke_web.py` and service `web-e2e` (profile `webtest`, [commands/smoke-web.md](commands/smoke-web.md)): the whole chain through the gateway's API (switch per key role, availability, a page as untrusted text, links, `max_chars`, refusals by the gateway and by the proxy, chat completions), with an optional agent run whose request to a new host waits for an approval (`SMOKE_MODEL`). The script is copied into the dev image (`deploy/Dockerfile.node`).
+
+### Changed
+- [configuration/deploy-compose.md](configuration/deploy-compose.md): the new variables, services, networks and volume, an example run and troubleshooting; [features/web-fetch.md](features/web-fetch.md) section 4 shows the main-stack check.
+
 ## 2026-11-11 - Web fetch, gateway side: the `web_fetch` tool for clients and agent runs (EXPERIMENTAL, off by default)
 
 Step 3, gateway half, of [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md); requested by Pheonix (volunteer nodes that can read the web, public internet only, kept apart from the volunteer's LAN). Page: [features/web-fetch.md](features/web-fetch.md).
