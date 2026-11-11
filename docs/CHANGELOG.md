@@ -7,6 +7,26 @@
 
 ### Verified
 - Cloud only: `go vet` (linux and `GOOS=windows`), `go test ./internal/node -race -count=1` in the Go node, incl. new tests for config ranges, midnight-wrapping windows, every blocking condition, the settling period and daily roll-over, Linux power-supply fixtures, capabilities, heartbeat fields and the refusal gate. Windows `GetSystemPowerStatus` / `GetLastInputInfo` readings need a PC run.
+## 2026-11-11 - Sandbox image dev-systems-ubuntu2604
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-systems-ubuntu2604`: `dev-core-ubuntu2604` plus Ubuntu's clang and cmake (dated snapshot) and the same digest-pinned Go 1.27 and Rust 1.88 stages as the Debian variant.
+- Release image `sandbox-dev-systems-ubuntu2604` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept `--sandbox dev-systems-ubuntu2604` (first and only entry).
+
+### Fixed
+- `scripts/release.py scan`: trivy runs with `--timeout 30m`. The default 5 minutes timed out on the Rust libraries of the dev-systems image (the gate failed with a timeout instead of a verdict).
+
+## 2026-11-11 - Rust gateway: structured logs, access log and request ids
+
+### Added
+- `GATEWAY_LOG_FORMAT` (`text` default, `json`) and `GATEWAY_ACCESS_LOG` (`true` default; must be an explicit true or false value) in the Rust gateway (`src/logging.rs`, `src/config.rs`, `src/server.rs`). Every response carries `X-Request-Id`; one access line per request, written when the response body ends, with the same fields as the Go gateway (`request_id`, `client_request_id`, `method`, `route`, `path`, `status`, `duration_ms`, `client_ip`, `key_id`, `error_code`, `job_id`, `model`, `node`, `tier`, `node_attempts`). Successful `/health` and `/metrics` requests are not logged. HTTP nodes receive the gateway's id in `X-Request-Id`. With this all four gateways share the design in [features/gateway-structured-logs.md](features/gateway-structured-logs.md).
+
+### Changed
+- The Rust gateway's free-text messages (start-up, state file warnings, node trust changes) go through one function and are JSON objects under `GATEWAY_LOG_FORMAT=json`.
+- `P2P-AI-Gateways/SPEC.md`: `LOG_FORMAT` and `ACCESS_LOG` are no longer marked Go only.
+
+### Verified
+- Cloud only: `cargo test --offline` in `P2P-AI-Gateways/Rust` (all suites pass, 3 new tests). No crate added; `cargo audit` was not run.
 
 ## 2026-11-11 - Proposal: idle-time network self-training (ADR-023)
 

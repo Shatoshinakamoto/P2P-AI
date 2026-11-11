@@ -673,7 +673,7 @@ impl KeyStore {
                     .filter(|c| c.is_ascii_alphanumeric())
                     .take(16)
                     .collect();
-                eprintln!("skipping key {id} in state file: invalid record or model allow-list");
+                crate::logging::event("WARN", &format!("skipping key {id} in state file: invalid record or model allow-list"));
                 continue;
             };
             if k.id == "admin-root" {

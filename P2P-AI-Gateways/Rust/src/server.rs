@@ -89,6 +89,12 @@ struct Job {
     eta_s: f64,
     bytes_raw: usize,
     bytes_sent: usize,
+    /// The gateway's id of the request that started the job; sent to nodes as X-Request-Id (access log).
+    request_id: String,
+    /// Last node tried, its cluster and how many node calls were made. Access log only: never in the job API.
+    node: String,
+    node_tier: String,
+    attempts: u32,
 }
 
 type JobRef = Arc<Mutex<Job>>;
@@ -136,6 +142,8 @@ pub struct Gateway {
     stop: watch::Sender<bool>,
     /// Operational counters for GET /metrics (see metrics.rs).
     pub metrics: Metrics,
+    /// Access log sink (stdout, or a test buffer): one line per request under GATEWAY_ACCESS_LOG.
+    pub access: crate::logging::AccessLog,
     /// Local Ollama model name -> digest that failed a /api/pull digest check (api_routes.rs; "*" = every digest,
     /// when the check could not run). refresh_local keeps such a model out of routing while Ollama still reports
     /// that digest, even if the delete failed (CWE-494).
@@ -219,6 +227,7 @@ impl Gateway {
             started_unix: unix_now(),
             stop: watch::channel(false).0,
             metrics: Metrics::default(),
+            access: Default::default(),
             rejected_local: Mutex::new(HashMap::new()),
             pulling: AtomicBool::new(false),
             cfg,
@@ -461,6 +470,8 @@ impl Gateway {
             }
             Some(k) => {
                 self.fails.success(ip);
+                // Access log: the key id (not a secret), also when the role check below refuses it (NIST AU-3).
+                let _ = REQ_INFO.try_with(|i| lock(i).key_id = k.id.clone());
                 if admin && k.role != "admin" {
                     return Err(err(403, "admin key required", "forbidden"));
                 }
@@ -594,22 +605,81 @@ struct RequestObservation {
     route: &'static str,
     status: u16,
     started: Instant,
+    /// Set when GATEWAY_ACCESS_LOG is on: what the access line needs besides route, status and duration.
+    access: Option<AccessCtx>,
+}
+
+/// Request metadata kept until the response body ends, for the access log line.
+/// SECURITY: holds no body, credential or query string (CWE-532); `path` is cut to 128 bytes (CWE-400).
+struct AccessCtx {
+    method: String,
+    path: String,
+    client_ip: String,
+    client_request_id: String,
+    info: Arc<Mutex<ReqInfo>>,
+}
+
+/// What handlers learn about the request while it runs. Lives in the task-local `REQ_INFO` set by `handle`.
+#[derive(Default)]
+struct ReqInfo {
+    request_id: String,
+    key_id: String,
+    error_code: String,
+    job: Option<JobRef>,
+}
+
+tokio::task_local! {
+    /// The current request's `ReqInfo`. Handlers run in the request's task, so `try_with` reaches it without
+    /// passing it through every function; outside a request (tests of single functions) it is simply absent.
+    static REQ_INFO: Arc<Mutex<ReqInfo>>;
 }
 
 impl Drop for RequestObservation {
     fn drop(&mut self) {
-        self.g.metrics.observe_request(
-            self.route,
-            self.status,
-            self.started.elapsed().as_secs_f64(),
-        );
+        let elapsed = self.started.elapsed();
+        self.g
+            .metrics
+            .observe_request(self.route, self.status, elapsed.as_secs_f64());
+        // SECURITY: one audit line per request when it ends, streams and disconnects included (NIST AU-2, AU-3,
+        // AU-12). Only ids, the route and the outcome are written; never bodies, keys or query strings (CWE-532).
+        if let Some(a) = self.access.take() {
+            let info = lock(&a.info);
+            let mut f = crate::logging::AccessFields {
+                request_id: info.request_id.clone(),
+                client_request_id: a.client_request_id,
+                method: a.method,
+                route: self.route.to_string(),
+                path: a.path,
+                status: self.status,
+                duration_ms: elapsed.as_millis() as u64,
+                client_ip: a.client_ip,
+                key_id: info.key_id.clone(),
+                error_code: info.error_code.clone(),
+                ..Default::default()
+            };
+            if let Some(j) = &info.job {
+                let j = lock(j);
+                f.job_id = j.id.clone();
+                f.model = j.model.clone();
+                f.node = j.node.clone();
+                f.tier = j.node_tier.clone();
+                f.node_attempts = j.attempts;
+            }
+            self.g.access.write(self.g.cfg.log_format == "json", &f);
+        }
     }
 }
 
 /// Wrap a response body so its request is counted when the body is finished (see `RequestObservation`).
 /// A body whose full length is already known (every JSON and HTML response) is complete here, so it is counted
 /// at once and keeps its Content-Length; only streamed bodies are wrapped.
-fn observed(g: &Arc<Gateway>, route: &'static str, started: Instant, resp: Response) -> Response {
+fn observed(
+    g: &Arc<Gateway>,
+    route: &'static str,
+    started: Instant,
+    access: Option<AccessCtx>,
+    resp: Response,
+) -> Response {
     use axum::body::HttpBody;
     use futures_util::StreamExt;
     let (parts, body) = resp.into_parts();
@@ -618,6 +688,7 @@ fn observed(g: &Arc<Gateway>, route: &'static str, started: Instant, resp: Respo
         route,
         status: parts.status.as_u16(),
         started,
+        access,
     };
     if body.size_hint().exact().is_some() {
         drop(obs); // records now
@@ -638,6 +709,7 @@ fn observed(g: &Arc<Gateway>, route: &'static str, started: Instant, resp: Respo
 /// Turn an API error into a response and count its code (the gateway's own constant, never request data).
 fn error_response(g: &Gateway, path: &str, e: &ApiErr) -> Response {
     g.metrics.observe_error(&e.code);
+    let _ = REQ_INFO.try_with(|i| lock(i).error_code = e.code.clone()); // access log field, a gateway constant
     send_err(path, e)
 }
 
@@ -650,8 +722,32 @@ async fn handle(State(g): State<Arc<Gateway>>, mut req: Request) -> Response {
     let started = Instant::now();
     req.extensions_mut().insert(Arrival(started));
     let route_class = classify_route(req.uri().path()); // SECURITY: fixed label, never the raw path (CWE-400)
-    let resp = handle_inner(&g, req).await;
-    observed(&g, route_class, started, resp)
+    // SECURITY: the request id is the gateway's own (CSPRNG). A client's X-Request-Id is only logged, and only when
+    // it passes the allow-list in logging::client_request_id (CWE-117); it never replaces ours (NIST AU-3).
+    let rid = crate::logging::new_request_id();
+    let info = Arc::new(Mutex::new(ReqInfo {
+        request_id: rid.clone(),
+        ..Default::default()
+    }));
+    let access = g.cfg.access_log.then(|| AccessCtx {
+        method: req.method().as_str().to_string(),
+        path: crate::logging::log_path(req.uri().path()).to_string(), // path only: no query string (CWE-532)
+        client_ip: req
+            .extensions()
+            .get::<ConnectInfo<SocketAddr>>()
+            .map(|c| c.0.ip().to_string())
+            .unwrap_or_else(|| "unknown".into()),
+        client_request_id: crate::logging::client_request_id(
+            req.headers().get("x-request-id").and_then(|v| v.to_str().ok()),
+        ),
+        info: info.clone(),
+    });
+    let mut resp = REQ_INFO.scope(info, handle_inner(&g, req)).await;
+    // Every response carries the id, refusals included, so a client can quote it to the operator.
+    if let Ok(v) = HeaderValue::from_str(&rid) {
+        resp.headers_mut().insert("x-request-id", v);
+    }
+    observed(&g, route_class, started, access, resp)
 }
 
 async fn handle_inner(g: &Arc<Gateway>, req: Request) -> Response {
@@ -974,10 +1070,13 @@ async fn set_node_trust(
         .set_trust(id, t)
         .ok_or_else(|| err(404, "node not found", "not_found"))?;
     // SECURITY: privilege change audit record (NIST AU-2, AU-3); id and name are gateway-validated, no request text.
-    eprintln!(
-        "node trust changed: node_id={id} name={name:?} from={} to={}",
-        prev.as_str(),
-        t.as_str()
+    crate::logging::event(
+        "INFO",
+        &format!(
+            "node trust changed: node_id={id} name={name:?} from={} to={}",
+            prev.as_str(),
+            t.as_str()
+        ),
     );
     Ok(send_json(
         200,
@@ -1618,11 +1717,14 @@ impl Gateway {
         } else {
             (raw.clone(), false)
         };
-        let id = {
+        let (id, rid) = {
             let mut jj = lock(j);
             jj.bytes_raw += raw.len();
             jj.bytes_sent += data.len();
-            jj.id.clone()
+            jj.node = n.id.clone();
+            jj.node_tier = n.cluster.clone();
+            jj.attempts += 1;
+            (jj.id.clone(), jj.request_id.clone())
         };
         let mut req = self
             .client
@@ -1630,6 +1732,10 @@ impl Gateway {
             .timeout(Duration::from_secs_f64(self.cfg.node_timeout_sec))
             .header("Content-Type", "application/json")
             .header("X-P2P-Job-Id", id);
+        if !rid.is_empty() {
+            // SECURITY: only the gateway's own id (req- + hex) is forwarded, never the client's header (CWE-113).
+            req = req.header("X-Request-Id", rid);
+        }
         for (k, v) in sign_request(&self.sign_key, &raw, None, None) {
             req = req.header(k, v); // client Authorization is never forwarded
         }
@@ -2210,8 +2316,10 @@ async fn infer(
         trust,
         state: "running".into(),
         stage: "queued".into(),
+        request_id: REQ_INFO.try_with(|i| lock(i).request_id.clone()).unwrap_or_default(),
         ..Default::default()
     }));
+    let _ = REQ_INFO.try_with(|i| lock(i).job = Some(job.clone())); // the access line reads job, model and node
     let job_id = lock(&job).id.clone();
     {
         let mut s = lock(&g.state);

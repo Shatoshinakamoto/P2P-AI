@@ -1,0 +1,127 @@
+# Sandbox runner image with the dev-systems toolkit on Ubuntu 26.04 (platform roadmap phase 4,
+# docs/features/dev-images.md).
+#
+# dev-core-ubuntu2604 plus the tools for compiled languages: clang and cmake (Ubuntu packages from the
+# dated snapshot), the Go toolchain and the Rust toolchain (copied from the official images, pinned by
+# digest; the same stages as deploy/Dockerfile.sandbox.dev-systems-debian12). Both toolchains are built
+# against an older glibc than Ubuntu 26.04's, which is backward compatible. dev-core gives the tools a
+# coding job needs without network access: git, gcc/g++/make (build-essential), Ubuntu's own Python 3 with pytest (pip is
+# removed after the hash-locked install), Node.js 22 with npm. Jobs still run with no network, as UID 10002, under every control of the
+# compose `sandbox` service (docs/configuration/deploy-compose.md); this image only adds tools.
+#
+# Inputs and trust: every base image is pinned by digest; Ubuntu packages come from a dated
+# snapshot of Ubuntu's signed archive (apt checks each .deb against the signed Release/Packages
+# indexes); Python packages are hash-locked (deploy/requirements/sandbox-dev-core.txt). The release
+# pipeline (scripts/release.py) adds the SBOM, the trivy gate and the cosign signature.
+#
+# Build: docker compose -f deploy/compose.yml --profile sandbox build sandbox
+#        with SANDBOX_TOOLKIT=dev-systems-ubuntu2604, or scripts/release.py build.
+
+# SECURITY: Ubuntu packages come from the Ubuntu archive snapshot of this date, so every build of
+# this Dockerfile installs the same versions (deploy/apt-install-pinned.sh,
+# docs/files/os-package-pinning.md; NIST CM-2, SLSA). Bump it at every release
+# (scripts/check-dockerfile-pins.py --bump-snapshot).
+ARG APT_SNAPSHOT=20261109T000000Z
+
+# Build stage: the same pinned Go toolchain image as deploy/Dockerfile.sandbox.
+FROM golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 AS build
+WORKDIR /src
+COPY P2P-AI-Nodes/Go/ ./
+# CGO off: a static binary with no dependency on the runtime image's libc.
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+
+# Node.js 22 (glibc build, runs on Ubuntu 26.04), from the same pinned image as deploy/Dockerfile.node.typescript.
+# Only the node binary and npm are copied; the image's other files never reach the runtime.
+FROM node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS node
+# SECURITY: the npm bundled with node 22 carries fixable HIGH findings in its own packages (brace-expansion,
+# picomatch, pacote, sigstore, ip-address; found by the trivy scan of 2026-11-10). npm stays, but is replaced
+# with 11.21.2, whose bundled packages are fixed and which supports node 22.9+. The tarball is checked against
+# a SHA-256 written here (it equals the registry's file), so a changed download fails the build (CWE-494,
+# SLSA). Move the version and the hash together, after a trivy scan (docs/files/image-vulnerability-review.md).
+RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null; \
+    echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -; \
+    rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm; \
+    tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz; \
+    node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+
+# Go toolchain: the official image's /usr/local/go (the same version as the pinned build stage's major).
+# SECURITY: pinned by digest (CWE-494, SLSA); only the toolchain directory is copied into the runtime.
+FROM golang:1.27-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea AS gotool
+
+# Rust toolchain: rustup keeps it under /usr/local/rustup/toolchains/<name>/; flatten that one directory
+# so it can be copied to /usr/local (rustc finds its sysroot from its own path, so no RUSTUP_HOME or
+# CARGO_HOME is needed, and job steps run with a clean environment). Same image as deploy/Dockerfile.node.rust.
+FROM rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0 AS rusttool
+RUN set -eu; mkdir /out; n=$(ls /usr/local/rustup/toolchains | wc -l); [ "$n" = 1 ]; \
+    cp -a /usr/local/rustup/toolchains/*/. /out/; /out/bin/rustc --version; /out/bin/cargo --version
+
+# Runtime: Ubuntu 26.04, pinned by digest (the same base as deploy/Dockerfile.stage).
+FROM ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+ARG APT_SNAPSHOT
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 PIP_DISABLE_PIP_VERSION_CHECK=1
+# git, the C/C++ toolchain and Ubuntu's Python (with pip, removed again below) from the APT_SNAPSHOT date of Ubuntu's signed archive. The installer
+# uses --no-install-recommends (CIS Docker 4.3: only needed packages), removes the package lists
+# and records every installed package in /usr/share/p2p-ai/apt-packages.txt.
+# SECURITY: apt verifies every package against the archive's signed indexes with the keyring in
+# the pinned base (CWE-494). snapshot.ubuntu.com is HTTPS-only and this base has no CA certificates
+# yet: the CA bundle of the digest-pinned Alpine image verifies TLS for this one step (TLS
+# verification stays on). The installer is bind-mounted, so it is not left in a layer, and it
+# restores the base image's apt sources afterwards.
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    --mount=type=bind,from=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh git build-essential clang cmake python3 python3-pip ca-certificates
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
+    && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx \
+    && node --version && npm --version
+# Go: /usr/local/go with go and gofmt linked into /usr/local/bin, the PATH job steps run with. cmd/go finds
+# GOROOT from the real path of the binary, so the links work.
+COPY --from=gotool /usr/local/go /usr/local/go
+RUN ln -s ../go/bin/go /usr/local/bin/go && ln -s ../go/bin/gofmt /usr/local/bin/gofmt \
+    && go version
+# Rust: rustc, cargo (and the tools the toolchain ships) in /usr/local/bin, its libraries in /usr/local/lib.
+COPY --from=rusttool /out/ /usr/local/
+RUN rustc --version && cargo --version
+# SECURITY: hash-locked, wheels only: a changed file, an unlisted dependency or a source build
+# fails the image build (CWE-494, CWE-1357, NIST SP 800-218 PW.4.1).
+COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+# --break-system-packages: Ubuntu marks its Python as externally managed (PEP 668); this is a
+# single-purpose image build, so the hash-locked install into the system site is intended.
+# --ignore-installed: Ubuntu ships python3-packaging without pip's RECORD file, so pip cannot
+# uninstall it; the hash-locked copy is installed beside it (in /usr/local) and wins on the path.
+RUN python3 -m pip install --break-system-packages --ignore-installed --require-hashes --only-binary=:all: -r /tmp/requirements.txt \
+    && rm /tmp/requirements.txt
+# SECURITY: pip is removed once pytest is in, as in deploy/Dockerfile.sandbox. Jobs run with no
+# network, so pip could not download anything, and its vendored packages (urllib3, msgpack,
+# setuptools' pkg_resources) carried fixable HIGH findings in the 2026-11-09 image scan
+# (docs/files/image-vulnerability-review.md; CIS Docker 4.3, NIST CM-7). pytest and Python's own
+# ensurepip and venv stay, so the capability record lists python with pytest and without pip.
+# Ubuntu's pip is a package, so dpkg removes it (its vendored wheels go with it); `python` is added
+# as a name for python3 because the probe and job commands expect it.
+RUN dpkg --purge --force-depends python3-pip \
+    && ln -s /usr/bin/python3 /usr/local/bin/python \
+    && python3 -c "import pytest, sys; print(sys.version.split()[0], pytest.__version__)" \
+    && ! python3 -m pip --version
+# SECURITY: the runner and its jobs run as UID 10002, a different user from the node (10001), so a
+# job cannot read the node's identity key or config. Its group is the node's group (10001), which
+# is how the node may connect to the 0660 socket; nothing else is shared (CWE-250).
+RUN groupadd --system --gid 10001 p2p \
+    && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox \
+    && mkdir -p /work /run/p2p-sandbox \
+    && chown 10002:10001 /work /run/p2p-sandbox \
+    && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+# SECURITY: root-owned, read-only for the runner: a job cannot replace the binary or the probe
+# (NIST CM-5).
+COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+# Capability record v1 probe (docs/commands/probe-platform.md), run by the runner at start-up for
+# P2P_SANDBOX_PLATFORM=auto. It reports this image's toolchains, and this tag, to the gateway.
+COPY deploy/probe-platform.sh /app/probe-platform.sh
+ENV P2P_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock \
+    P2P_SANDBOX_WORK_DIR=/work \
+    P2P_SANDBOX_PLATFORM=auto \
+    P2P_SANDBOX_IMAGE_TAG=dev-systems-ubuntu2604
+USER 10002:10001
+# SECURITY: exec form, so the runner is PID 1 and can kill every leftover job process after each
+# job (it refuses to start otherwise). Do not add an init wrapper (no `init: true`).
+ENTRYPOINT ["/usr/local/bin/p2psandbox"]

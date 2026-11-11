@@ -2,6 +2,7 @@
 pub mod admin_observe;
 pub mod config;
 pub mod core;
+pub mod logging;
 pub mod metrics;
 pub mod model_catalog;
 pub mod options;
