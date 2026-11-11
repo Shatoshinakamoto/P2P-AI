@@ -99,6 +99,8 @@ services:
         for m in $$(printf '%s' "$${OLLAMA_MODEL}" | tr ',' ' '); do
           timeout "$${WARMUP_TIMEOUT_S}" ollama run "$$m" "Reply with exactly: ready" </dev/null || echo "warm-up of $$m did not finish; it is downloaded and loads on first use"
         done
+        # Evidence for the job log: which models are loaded now (the ones the node will advertise).
+        echo "loaded models after warm-up:"; ollama ps || true
     depends_on:
       ollama:
         condition: service_healthy

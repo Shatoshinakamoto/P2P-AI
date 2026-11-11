@@ -207,6 +207,15 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 		if shortlist != nil && shortlist.pin["suggest_tools"] {
 			note += agentShortlistNote
 		}
+		// A run that can run code is told where that code runs and whether another OS exists (agent_environment.go).
+		// Mission runs carry the line in their prompt already.
+		if runsCode(in.tools) && !hasEnvironmentNote(msgs) {
+			here, others := g.missionEnvironment(run.ProjectID, g.agentTrust(run, g.Keys.lookup(run.KeyID)))
+			if env := agentEnvironmentNote(here, others); env != "" {
+				note += env
+				g.agents.emit(id, "run.environment", "", Map{"environment": here, "others": len(others), "single": len(others) == 0}, nil)
+			}
+		}
 		msgs = append([]Map{{"role": "system", "content": note}}, msgs...)
 	}
 	if in.poolAuto {
