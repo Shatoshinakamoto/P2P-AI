@@ -387,8 +387,9 @@ def check_dev_systems(uk):
         "CMakeLists.txt": (b"cmake_minimum_required(VERSION 3.10)\nproject(smoke C)\n"
                            b"add_executable(hello hello.c)\n"),
         "hello.c": b'#include <stdio.h>\nint main(void) { puts("cmake ok"); return 0; }\n',
-        "go.mod": b"module smoke\n\ngo 1.22\n",
-        "main.go": b'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("go ok") }\n',
+        # The Go program lives in its own directory: go refuses a package directory holding C files without cgo.
+        "gosrc/go.mod": b"module smoke\n\ngo 1.22\n",
+        "gosrc/main.go": b'package main\n\nimport "fmt"\n\nfunc main() { fmt.Println("go ok") }\n',
         "main.rs": b'fn main() { println!("rust ok"); }\n',
     }
     files = [{"name": n, "gzip_b64": base64.b64encode(gzip.compress(b)).decode(),
@@ -396,7 +397,7 @@ def check_dev_systems(uk):
     steps = [{"argv": ["clang", "--version"]},
              {"argv": ["cmake", "-S", ".", "-B", "build", "-DCMAKE_C_COMPILER=clang"]},
              {"argv": ["cmake", "--build", "build"]}, {"argv": ["./build/hello"]},
-             {"argv": ["go", "run", "."]},
+             {"argv": ["go", "run", "."], "cwd": "gosrc"},
              {"argv": ["rustc", "-O", "-o", "rs", "main.rs"]}, {"argv": ["./rs"]}]
     s, out, raw = run_job(uk, {"files": files, "steps": steps, "requirements": need, "wall_s": 240}, wait_s=90)
     outs = [step(out, i).get("stdout", "") for i in range(len(steps))]
