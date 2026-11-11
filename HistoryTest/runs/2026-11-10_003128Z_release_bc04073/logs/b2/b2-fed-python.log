@@ -297,7 +297,7 @@ PASS token for member-a issued once (201, p2pfed_ format)
 PASS token for member-b issued once (201, p2pfed_ format)
 PASS token listing shows both, never the token itself
 PASS member tokens written owner-only (0600), one per member volume
-FED_HUB_KEY=46c76584a3a812bb88f121af1042586acb9ce2a5e680e4cb90b0cdcf8f635b34
+FED_HUB_KEY=[REDACTED:secret]
 13/13 checks passed
 
 $ docker compose -p p2p-ai-fed-b78c8e3caa92 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.federation.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-fed-b78c8e3caa92-2mzrpftb.env up --no-build --wait --wait-timeout 180 -d

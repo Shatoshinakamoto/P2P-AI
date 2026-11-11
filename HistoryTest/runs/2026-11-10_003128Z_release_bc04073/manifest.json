@@ -2,7 +2,7 @@
  "algorithm": "sha256",
  "files": {
   "RUN.md": {
-   "sha256": "eac1c1df4c6a752192c1847f94cc082dce05ce54800c6d868c06bf43a1710e4d",
+   "sha256": "5b65959db3ce787d7ff3b2d516f2ba071b079dec2d4be29aef4968ffdebd9f9b",
    "size": 3591
   },
   "command.txt": {
@@ -42,16 +42,16 @@
    "size": 4574
   },
   "logs/b2/b2-fed-go.log": {
-   "sha256": "da3f561c5ae964e19381e8bfb7f8906f5c45689cc46302ff5a20937a04ca0d5e",
-   "size": 26339
+   "sha256": "49f5cc066abe827b1cd8b889670b272fa89d449a769849d0ddbd915aaebe5767",
+   "size": 26292
   },
   "logs/b2/b2-fed-python.json": {
    "sha256": "d45a1be107ad74e42f94876fb0ae634273952af7a03b39b04c6beeed827de5f4",
    "size": 4579
   },
   "logs/b2/b2-fed-python.log": {
-   "sha256": "0dc6f6a87402ec45ddc26161ca6e74bdc13da00bf53edfefd93cd37c8821fd9c",
-   "size": 26442
+   "sha256": "26ba936bd681ebfeb19d6333489725beeb1308412975ff35d01797ea7009346f",
+   "size": 26395
   },
   "logs/b2/b2-gw-go.log": {
    "sha256": "5a46e6d122e624d6e71eec605ea1d0a50fc24ceb8638cbcf9c3b57d6c413811d",
@@ -123,13 +123,13 @@
   }
  },
  "previous": {
-  "manifest_sha256": "8fa23276322a0fde17294c2e932dfc3dfbb74e29761ea4e203b935d2f82fb9f6",
-  "run_id": "2026-11-11_091545Z_gateway_c27fda6"
+  "manifest_sha256": "3dc2da732f6aa040241b90ac831d96f4997aaf63636620584461b1be5ff4d343",
+  "run_id": "2026-11-11_092020Z_history-test_2694222"
  },
  "run": {
   "area": "release",
   "branch_or_pr": "",
-  "collected_utc": "2026-11-11T09:21:06Z",
+  "collected_utc": "2026-11-11T09:22:59Z",
   "commit": "bc040737b3f689f810cf705617c156d83ca6ecf3",
   "count_unit": "",
   "date_utc": "2026-11-10T00:31:28Z",
@@ -146,9 +146,11 @@
   "record": "imported",
   "redactions": {
    "logs/b2/b2-fed-go.log": {
+    "secret": 1,
     "username": 12
    },
    "logs/b2/b2-fed-python.log": {
+    "secret": 1,
     "username": 12
    },
    "logs/b2/b2-neg-go.log": {
