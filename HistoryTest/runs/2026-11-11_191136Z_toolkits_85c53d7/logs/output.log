@@ -1,0 +1,15 @@
+    zz_export_steps_test.go:30: wrote 7 steps, 19386 bytes
+--- PASS: TestZZExportDiagnosticsSteps (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.024s
+    zz_run_steps_test.go:111: ok   c          program 2517 bytes, accepted and run by the runner: SUMMARY checker=c files=1 findings=2 truncated=false missing=- (checker installed: true)
+    zz_run_steps_test.go:111: ok   cpp        program 2517 bytes, accepted and run by the runner: SUMMARY checker=cpp files=1 findings=2 truncated=false missing=- (checker installed: true)
+    zz_run_steps_test.go:111: ok   go         program 3155 bytes, accepted and run by the runner: SUMMARY checker=go files=0 findings=0 truncated=false missing=go (checker installed: false)
+    zz_run_steps_test.go:111: ok   javascript program 2501 bytes, accepted and run by the runner: SUMMARY checker=javascript files=1 findings=1 truncated=false missing=- (checker installed: true)
+    zz_run_steps_test.go:111: ok   json       program 2179 bytes, accepted and run by the runner: SUMMARY checker=json files=1 findings=1 truncated=false missing=- (checker installed: true)
+    zz_run_steps_test.go:111: ok   python     program 2361 bytes, accepted and run by the runner: SUMMARY checker=python files=2 findings=1 truncated=false missing=- (checker installed: true)
+    zz_run_steps_test.go:111: ok   shell      program 2270 bytes, accepted and run by the runner: SUMMARY checker=shell files=1 findings=1 truncated=false missing=- (checker installed: true)
+    zz_run_steps_test.go:119: ok   a program of 6019 bytes (the size before the fix) is refused by the runner: invalid run_job: steps[].argv has an invalid entry
+--- PASS: TestZZDiagnosticsStepsInTheRealRunner (0.31s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	0.316s

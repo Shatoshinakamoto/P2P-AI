@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ad5b6f10f492f218966c22f3a714a946a213669cc5a31e49afaf417e4c88a2f3",
+   "size": 1533
+  },
+  "command.txt": {
+   "sha256": "861eb38bcd248e510e300176022b66a5e5c6971239df863e771e603f9c7700cc",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "99bc7ed800da63eea087723a89f057a2976f7de181e80e433d96e12a2f64c66e",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "019596044703ca7e34edd718f4931a107387039abc20b37068f59a0c45e3cb7a",
+   "size": 31917
+  },
+  "results/summary.txt": {
+   "sha256": "260d90c6976d0715281bce179870e45923bd75cc8eff6345522e5fc96a211d27",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2da6aaaf4ce5cc876ea6d6695f9b6031306687dab8b951b78822f469066c3655",
+  "run_id": "2026-11-11_145200Z_sandbox_9e79334"
+ },
+ "run": {
+  "area": "node-typescript",
+  "branch_or_pr": "local/tsrunner",
+  "collected_utc": "",
+  "commit": "3c5379e29a8ea1bae91f3aa709fff61b3bac2f9f",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T14:58:29Z",
+  "dirty": false,
+  "duration_s": 6.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_145829Z_node-typescript_3c5379e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 222,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TypeScript node tests incl. sandbox run_job forwarding (fake runner on a Unix socket)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

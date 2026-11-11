@@ -54,7 +54,7 @@ devices:[{index,vendor,model,vram_total_bytes,vram_free_bytes,backend}], max_loa
 mode, recommended_models:[name], compression:["gzip"]}`.
 Optional `platform`: the capability record v1 read from `platform_file` (section 10), sent unchanged. The Go gateway
 validates it field by field and uses it only as a routing hint (`docs/features/peer-capabilities.md`).
-Optional `sandbox` (Go and Python nodes, when `sandbox_socket` is set and the runner answers): the runner's own
+Optional `sandbox` (Go, Python and TypeScript nodes, when `sandbox_socket` is set and the runner answers): the runner's own
 `GET /v1/sandbox/info` record `{version, network, limits{max_wall_s, max_steps, ...}, features, platform}`, to which the
 node adds `node_features` (what the node itself handles: `inputs_v1` for inputs by reference, `workspace_v1` for
 snapshots of a project copy when its workspace manager is on). The Go gateway sends
@@ -64,6 +64,10 @@ snapshots of a project copy when its workspace manager is on). The Go gateway se
 (`docs/features/sandbox-workspace-tools.md`). The node re-sends its capabilities within 30 s
 when the runner appears or goes away.
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
+Optional `net` (Go node, when `web_socket` is set, the web runner answers and it reports `network: "internal"`): the
+runner's own `GET /v1/web/info` record `{version, network, tools["web_fetch"], limits{max_url_bytes, max_body_bytes,
+max_text_bytes, max_links, max_redirects, timeout_s, max_concurrent}}`, sent unchanged. A runner that reports any
+other network (it has a route of its own to the outside) is not advertised (`docs/features/web-fetch.md`).
 
 ### 3.1 SignedEnvelope
 `{payload_b64, signature_hex, gateway_id, issued_at_unix, expires_at_unix, nonce_hex}`; payload = UTF-8 JSON `GatewayCommand`.
@@ -97,10 +101,11 @@ messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel
 `run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}],
 inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`,
 `eval_job{job_id, model_digest, tasks[{id, prompt}], max_tokens}` (idle work, section 10; Go and Python nodes).
+`web_fetch{request_id, url, links?, origin?}` (Go node only so far; below).
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `format` (optional, since 2026-11-11) is a JSON Schema object for the answer, forwarded to Ollama `/api/chat` as `format` (structured outputs); a node MUST drop it, not fail, when it is not an object, is larger than 16 KiB as JSON or nested deeper than 8 levels (CWE-400: Ollama compiles it into a grammar), and a node that does not implement it ignores it. Implemented in the Go and Python nodes; the Rust, TypeScript and C++ nodes ignore it. `origin` ∈ public|owner|trusted|admin (default `public`).
 
-`run_job` (Go and Python nodes; the Python node lists no `node_features` and refuses `inputs` and `workspace` with `failed_precondition`; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
+`run_job` (Go, Python and TypeScript nodes; the Python and TypeScript nodes list no `node_features` and refuse `inputs` and `workspace` with `failed_precondition`; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
 `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node applies `mode` and the same
 origin rule as `run_inference` (`DISABLED` ⇒ `disabled`, origin not served ⇒ `origin_denied`), allows one job at a time
 (`resource_exhausted`), and passes the gateway's **SignedEnvelope unchanged** to the p2psandbox runner
@@ -165,13 +170,31 @@ character the cut would split is dropped whole and the result is not trimmed aga
 `self_training.eval_answer`). A node stops reading an answer once 3200 bytes arrived. The time spent, whatever the
 outcome, counts against `max_minutes_per_day`.
 
-`cancel_run{job_id}` (Go and Python nodes): the gateway sends it when it stops waiting for a `run_job` (client gone,
+`cancel_run{job_id}` (Go, Python and TypeScript nodes): the gateway sends it when it stops waiting for a `run_job` (client gone,
 timeout, peer offline). Without `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node
 passes the **SignedEnvelope unchanged** to `POST /v1/sandbox/cancel` on the runner's socket in every `mode` (stopping a
 job never starts work), and answers `command_result{ok:true, result:{cancelled: bool}}` (`false` when that job is not
 running; the runner then remembers the id for 2 minutes, so a `run_job` that arrives later does not run), or `ok:false`
 with one of the codes above and the fixed message `sandbox refused the cancel`. The job's own `command_result` then
 carries `evidence.status: "cancelled"`.
+
+`web_fetch{request_id, url, links?, origin?}` (Go node only so far; `docs/features/web-fetch.md`): the node does
+**not** fetch the page. It sits on the volunteer's network, so a fetch made by the node could reach the LAN. Without
+`web_socket` it answers `permission_denied` / `net_tools_disabled`. With it, the node applies `mode` and the same
+origin rule as `run_inference` (`DISABLED` => `disabled`, origin not served => `origin_denied`), refuses a `url` that
+is not a string of 1-2048 bytes (`invalid_argument`), allows 4 fetches at a time (`resource_exhausted`), asks the
+runner for its info record before **every** fetch and refuses unless it reports `network: "internal"`
+(`unavailable`), and passes the gateway's **SignedEnvelope unchanged** to the p2pweb runner
+(`POST /v1/web/fetch {"envelope": ...}` on the Unix socket). The runner verifies the envelope again with its own
+replay cache, so the node can withhold a fetch but cannot change one. `request_id` is `wf_` and 16-64 lower-case hex
+characters; `links: true` asks for the page's links. The node answers
+`command_result{ok:true, result:{url, status, content_type, title, text, links?[{text, url}], bytes, truncated,
+redirect_to?}}` (at most 4 MiB as JSON; the text is data from the internet and MUST be treated as untrusted), or
+`ok:false` with one of `invalid_argument`, `permission_denied`, `unauthenticated`, `expired`, `replay`,
+`resource_exhausted`, `internal`, `unavailable`, `invalid_url`, `refused`, `timeout`, `unreachable`,
+`unsupported_content_type`, `too_many_redirects`, a fixed message of at most 200 bytes, and, when the runner gave
+one, `error_reason` (`[a-z_]{1,40}`: the runner's or the egress proxy's fixed word, for example `ip_literal` or
+`private_address`). The node logs nothing about the URL.
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
@@ -408,7 +431,7 @@ See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_publi
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
-status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. Go and Python nodes: sandbox_socket. Go node only: workspace_root (section 3.4),
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. Go, Python and TypeScript nodes: sandbox_socket. Go node only: web_socket, workspace_root (section 3.4),
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
 
@@ -428,10 +451,15 @@ sends the object as `platform` in every capabilities message. The node checks on
 larger than 16384 bytes, not a JSON object, or whose `capabilities_version` is not the number 1 is a config error
 (exit 2). Field rules are the gateway's job. The node images write the file with `deploy/probe-platform.sh`.
 
-`sandbox_socket` (string, default empty; Go and Python nodes): absolute path, at most 100 bytes, of a p2psandbox runner's Unix
+`sandbox_socket` (string, default empty; Go, Python and TypeScript nodes): absolute path, at most 100 bytes, of a p2psandbox runner's Unix
 socket (`docs/features/sandbox-runner.md`, `docs/commands/p2psandbox.md`). Empty ⇒ every `run_job` is refused. A
 relative or longer path is a config error (exit 2). The runner is a separate container with no network; the node only
 connects to the socket.
+
+`web_socket` (string, default empty; Go node only): absolute path, at most 100 bytes, of a p2pweb runner's Unix socket
+(`docs/features/web-fetch.md`, `docs/commands/p2pweb.md`). Empty => every `web_fetch` is refused. A relative or
+longer path is a config error (exit 2). The runner is a separate container attached only to an internal network
+whose single way out is the egress proxy; the node only connects to the socket.
 
 `auto_load` (bool, default `false`; implemented by all five nodes, each with tests): on each cycle, when Ollama reports
 no loaded model, load the first `allowed_models` entry that is already installed (or the first installed recommended

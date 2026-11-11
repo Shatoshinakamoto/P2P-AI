@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fed59e8111e426c03a1749a3122fcc29a8fa36357e7243c221f7a68b54e98d5d",
+   "size": 3168
+  },
+  "command.txt": {
+   "sha256": "a0b212f3012fb13a59ffce384eeed2bb82acd164678246b80d2a07fb2a89389c",
+   "size": 508
+  },
+  "environment.md": {
+   "sha256": "478618025180b1b0034a575ba2fafcea8b9ec83faf25af4c720643c8af1ca62c",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "e6e4581f784346f53cb486d8f22251087f5ed042ac6ef421adc16fffeec4e5d3",
+   "size": 14226
+  },
+  "projects/input/cloud-ca.override.yml": {
+   "sha256": "a609438612eb3f4d6ffc0232dd30865f6b76b67df09c966a8492c7aab16d8cd7",
+   "size": 423
+  },
+  "results/summary.txt": {
+   "sha256": "80d6afa0190bcbf21f1bb80d994d9a11272b3a6a44f4fc29a7072c678b35632b",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ffcf5b9b6a574c676e22ee22d2968b32d211e6765e6207a99a3a9af81af40594",
+  "run_id": "2026-11-11_184943Z_web-fetch_2660b37"
+ },
+ "run": {
+  "area": "web-fetch",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "2660b37081e1b1ba7d92c10477e882fdc40cfbf4",
+  "count_unit": "",
+  "date_utc": "2026-11-11T18:51:56Z",
+  "dirty": false,
+  "duration_s": 9.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_185156Z_web-fetch_2660b37",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web runner behind the egress proxy in real Docker, proxy mode docs: 26 checks over the socket",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

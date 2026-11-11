@@ -1,0 +1,151 @@
+calc rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_35a9e0e9287a566c6a0f66b499e1ae0a: tool.text_calls=6 run.nudged=2 context.condensed=0
+      "passed": true,
+        "passed": 2,
+        "passed": true,
+          "passed": 2,
+    "cycles": 1,
+  "cycles": 1,
+  "passed": true,
+  "seconds": 249,
+off_by_one rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_10f4fb30b26d1078d3fa896306db7dd4: tool.text_calls=6 run.nudged=4 context.condensed=0
+INFO run run_d32f7871fc8ce15c1071f1b53f6536e8: tool.text_calls=4 run.nudged=4 context.condensed=0
+INFO run run_7c6dbf1228369baf3b79d9044e7aca4c: tool.text_calls=4 run.nudged=2 context.condensed=0
+      "passed": true,
+        "passed": 3,
+        "passed": true,
+          "passed": 3,
+    "cycles": 3,
+  "result": "<tool_response>\n{\"is_error\":false,\"result\":{\"exit_code\":1,\"output\":\"tests: 2 passed, 1 failed, 0 skipped of 3; failing: test_zero (test_seq.T.test_zero)\\n======================================================================\\nFAIL: test_zero (test_seq.T.test_zero)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/job-3151470606/test_seq.py\\\", line 11, in test_zero\\n    self.assertEqual(last_n([1, 2, 3], 0), [])\\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAssertionError: Lists differ: [1, 2, 3] != []\\n\\nFirst list contains 3 additional elements.\\nFirst extra element 0:\\n1\\n\\n- [1, 2, 3]\\n+ []\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\"}},\"tool\":\"run_tests\",\"untrusted\":true}\n</tool_response>",
+  "cycles": 3,
+  "passed": true,
+  "seconds": 662,
+two_files rc=1 
+FAIL Autopilot ended completed because the checks passed :: {'state': 'running', 'reason': '', 'cycle': 16}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '47b8413a49d5fa5508a261088877816b9e9529dee960c3a13f7cbf5eb3be9d60', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=0 rolled_back=4 candidate=9 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_high (test_app.T.test_high)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-3337767256/test_app.py", line 11, in test_high\n    sel
+      "passed": false,
+      "stderr": "======================================================================\nFAIL: test_high (test_app.T.test_high)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-2343659510/test_app.py\", line 11, in test_high\n    self.assertEqual(volume(42), 10)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^\nAssertionError: 0 != 10\n\n======================================================================\nFAIL: test_middle (test_app.T.test_middle)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-2343659510/test_app.py\", line 7, in test_middle\n    self.assertEqual(volume(5), 5)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^\nAssertionError: 0 != 5\n\n----------------------------------------------------------------------\nRan 3 tests in 0.001s\n\nFAILED (failures=2)\n",
+        "passed": 1,
+  "cycles": 16,
+  "passed": false,
+  "seconds": 3604,
+slugify rc=1 
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 6}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '870bc65a77502b413692e4f0ba1aa46cf144c3ac26605138a11d86dc7d22112d', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=3 candidate=2 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_spaces (test_text.T.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-3869726648/test_text.py", line 11, in test_spaces\
+      "passed": false,
+      "stderr": "======================================================================\nFAIL: test_spaces (test_text.T.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-882515527/test_text.py\", line 11, in test_spaces\n    self.assertEqual(slugify('  a   b  '), 'a-b')\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '--a---b--' != 'a-b'\n- --a---b--\n+ a-b\n\n\n----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nFAILED (failures=1)\n",
+        "passed": 3,
+  "cycles": 6,
+  "passed": false,
+  "seconds": 881,
+two_bugs rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=1 candidate=2 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_e3c6b7b1823c125decd41636b021a047: tool.text_calls=8 run.nudged=2 context.condensed=0
+INFO run run_02cab298f0a747994ec61788f541d764: tool.text_calls=4 run.nudged=2 context.condensed=0
+INFO run run_8161c950568488e20b82980434569997: tool.text_calls=6 run.nudged=2 context.condensed=0
+INFO run run_16dd9cb43cd010f898a9ef58aba20cdd: tool.text_calls=4 run.nudged=4 context.condensed=0
+      "passed": true,
+        "passed": 3,
+        "passed": true,
+          "passed": 3,
+    "cycles": 4,
+  "result": "<tool_response>\n{\"is_error\":false,\"result\":{\"exit_code\":1,\"tests\":\"2 passed, 1 failed, 0 skipped of 3; failing: test_median_even (test_stats.T.test_median_even)\\n======================================================================\\nFAIL: test_median_even (test_stats.T.test_median_even)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/job-2513592142/test_stats.py\\\", line 11, in test_median_even\\n    self.assertEqual(median([4, 1, 3, 2]), 2.5)\\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAssertionError: 3 != 2.5\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\"}}",
+  "cycles": 4,
+  "passed": true,
+  "seconds": 772,
+inventory rc=1 
+FAIL finished tasks are never lost: tasks_done (plus noop re-marks) never went down :: [(5, 4, 3), (5, 4, 3), (5, 4, 3), (5, 4, 3), (5, 4, 3)]
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 6}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '8b5b563dbf8621ba9699f073dc76bf2c04bfa807e817eda603b7c3f78694d8e9', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=1 candidate=2 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_sold_out_is_gone (test_shop.T.test_sold_out_is_gone)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-2352935135/test_shop.py", line
+      "passed": false,
+      "stderr": "======================================================================\nFAIL: test_sold_out_is_gone (test_shop.T.test_sold_out_is_gone)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-2856595624/test_shop.py\", line 15, in test_sold_out_is_gone\n    self.assertEqual(report(self.s), 'apple: 3')\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 'apple: 3\\npear: 0' != 'apple: 3'\n  apple: 3\n- pear: 0\n\n\n----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nFAILED (failures=1)\n",
+        "passed": 3,
+  "cycles": 6,
+  "passed": false,
+  "seconds": 1333,
+lru_cache rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=2 candidate=2 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_8a4435b5c8f3cbbb97e873eb40f960b6: tool.text_calls=16 run.nudged=2 context.condensed=0
+INFO run run_a6e3f20ebf932285a5e4ca640f615967: tool.text_calls=6 run.nudged=2 context.condensed=0
+INFO run run_fcb0cdce33b3d6a51835a1763e7e4220: tool.text_calls=4 run.nudged=2 context.condensed=0
+      "passed": true,
+        "passed": 4,
+        "passed": true,
+          "passed": 4,
+    "cycles": 3,
+  "cycles": 3,
+  "passed": true,
+  "seconds": 786,
+csv_line rc=1 
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 6}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': 'f25e1be048257d5a1fe309249bbfb049b8e9095bb9405bf8386cde62ff8eaed1', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=1 candidate=2 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_escaped_quote (test_parse.T.test_escaped_quote)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-190188961/test_parse.py", line 13, 
+      "passed": false,
+      "stderr": "======================================================================\nFAIL: test_escaped_quote (test_parse.T.test_escaped_quote)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-3406137350/test_parse.py\", line 13, in test_escaped_quote\n    self.assertEqual(split_line('\"say \"\"hi\"\"\",2'), ['say \"hi\"', '2'])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['say hi', '2'] != ['say \"hi\"', '2']\n\nFirst differing element 0:\n'say hi'\n'say \"hi\"'\n\n- ['say hi', '2']\n+ ['say \"hi\"', '2']\n?       +  +\n\n\n----------------------------------------------------------------------\nRan 4 tests in 0.001s\n\nFAILED (failures=1)\n",
+        "passed": 3,
+  "cycles": 6,
+  "passed": false,
+  "seconds": 2973,
+intervals rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_dfbebf4de70417ce900bfca09b86a353: tool.text_calls=6 run.nudged=0 context.condensed=0
+INFO run run_53d23aaec78656273cd65b5bcd604e68: tool.text_calls=4 run.nudged=2 context.condensed=0
+      "passed": true,
+        "passed": 5,
+        "passed": true,
+          "passed": 5,
+    "cycles": 2,
+  "cycles": 2,
+  "passed": true,
+  "seconds": 669,
+config_merge rc=1 
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 6}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': 'd31503da6d5403c10c38aefe8a6ba404374bd55ba66822beb6e5974622de12d8', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=1 candidate=2 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_result_is_separate (test_config.T.test_result_is_separate)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-3589334210/test_config.p
+      "passed": false,
+      "stderr": "======================================================================\nFAIL: test_result_is_separate (test_config.T.test_result_is_separate)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-860717859/test_config.py\", line 21, in test_result_is_separate\n    self.assertEqual(base['db']['port'], 1)\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 5 != 1\n\n----------------------------------------------------------------------\nRan 5 tests in 0.000s\n\nFAILED (failures=1)\n",
+        "passed": 4,
+  "cycles": 6,
+  "passed": false,
+  "seconds": 1222,

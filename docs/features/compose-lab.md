@@ -123,3 +123,15 @@ In an agent run, name `compose_check` in `tools`. To keep the safe version, writ
 | "a variable without a value" | `- NAME` copies the variable from the machine that runs compose. Write `NAME=value`. |
 | My published port is gone | Nothing is published on a node. Other services of the stack reach it by service name and port. |
 | 409 `tool_unavailable` | The copy's node does not offer `read_file`. |
+
+## 8. Test evidence
+
+| Run | What | Result |
+|---|---|---|
+| [2026-11-11_191219Z_gateway_85c53d7](../../HistoryTest/runs/2026-11-11_191219Z_gateway_85c53d7/RUN.md) | Cloud, commit `85c53d7`: the sanitizer and route tests by name (host mounts, Docker socket, privileged mode, host namespaces, devices, capabilities, ports and LAN networks removed or refused while the rest is kept; a safe file unchanged; files that cannot be made safe refused; reader limits; the tool route) | pass, 6 tests |
+| [2026-11-11_191232Z_gateway_85c53d7](../../HistoryTest/runs/2026-11-11_191232Z_gateway_85c53d7/RUN.md) | Cloud: whole Go gateway suite with the race detector | pass |
+| [2026-11-11_140902Z_toolkits_c61c989](../../HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989/RUN.md) | Test PC, real stack, main `c61c989` | partial, and **not a result for `compose_check`**: the harness did not turn on the node's workspace tools (`P2P_NODE_MCP_NODE_PATH`), so the tool answered `409 tools_unsupported` before it ran |
+
+The change that added `compose_check` (2026-11-11) was tested in the cloud before its merge, but no run of that
+day was archived for it; the first row repeats those tests on the current code. Not yet shown: `compose_check` on
+a real stack (the PC run is repeated with the harness fixed).

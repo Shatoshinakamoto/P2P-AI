@@ -102,11 +102,14 @@ type Config struct {
 	WorkspaceRoot        string  `json:"workspace_root"`
 	// SandboxSocket is the Unix socket of a p2psandbox runner (docs/features/sandbox-runner.md).
 	// Empty (default) = run_job is refused: the node never runs code itself.
-	SandboxSocket string         `json:"sandbox_socket"`
-	TLS           TLSConfig      `json:"tls"`
-	OllamaTLS     TLSConfig      `json:"ollama_tls"`
-	StatusListen  string         `json:"status_listen"`
-	Hardware      HardwareConfig `json:"hardware"`
+	SandboxSocket string `json:"sandbox_socket"`
+	// WebSocket is the Unix socket of a p2pweb runner (docs/features/web-fetch.md). Empty
+	// (default) = web_fetch is refused: the node never fetches a page itself.
+	WebSocket    string         `json:"web_socket"`
+	TLS          TLSConfig      `json:"tls"`
+	OllamaTLS    TLSConfig      `json:"ollama_tls"`
+	StatusListen string         `json:"status_listen"`
+	Hardware     HardwareConfig `json:"hardware"`
 	// MCPHost configures the workspace tool host (toolhost.go). Go node extension.
 	MCPHost MCPHostConfig `json:"mcp_host"`
 	// ServePublicNetwork (default false) lets this node run requests that came from the public network
@@ -247,6 +250,13 @@ func ParseConfig(data []byte) (Config, error) {
 			return c, cfgErr("sandbox_socket must be an absolute path of at most 100 bytes")
 		}
 		c.SandboxSocket = filepath.Clean(c.SandboxSocket)
+	}
+	if c.WebSocket != "" {
+		// SECURITY: the same rule as sandbox_socket: an absolute path the operator chose.
+		if !strings.HasPrefix(c.WebSocket, "/") || len(c.WebSocket) > 100 {
+			return c, cfgErr("web_socket must be an absolute path of at most 100 bytes")
+		}
+		c.WebSocket = filepath.Clean(c.WebSocket)
 	}
 	if err := validateMCPHost(c.MCPHost); err != nil {
 		return c, err

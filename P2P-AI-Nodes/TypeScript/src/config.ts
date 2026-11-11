@@ -13,7 +13,9 @@ export const MAX_OUTPUT_TOKENS_CAP = 1048576;
 
 export interface Config {
   node_name: string; gateway_url: string; gateway_id: string; gateway_public_key_hex: string;
-  identity_key_file: string; enroll_token_file: string; platform_file: string; ollama_url: string; ollama_allow_remote: boolean; mode: string; max_loaded_models: number;
+  identity_key_file: string; enroll_token_file: string; platform_file: string;
+  /** Unix socket of a p2psandbox runner (docs/features/sandbox-runner.md); empty refuses every run_job. */
+  sandbox_socket: string; ollama_url: string; ollama_allow_remote: boolean; mode: string; max_loaded_models: number;
   allowed_models: string[]; allow_pull: boolean;
   /** Disk the installed models may use when allow_pull downloads one, in GB (NODE-SPEC 4.1). 0 = no quota: every pull is refused. */
   max_model_disk_gb: number;
@@ -31,7 +33,7 @@ export class ConfigError extends Error {}
 
 export function defaults(): Config {
   return {
-    node_name: "", gateway_url: "", gateway_id: "", gateway_public_key_hex: "", identity_key_file: "node.key", enroll_token_file: "", platform_file: "",
+    node_name: "", gateway_url: "", gateway_id: "", gateway_public_key_hex: "", identity_key_file: "node.key", enroll_token_file: "", platform_file: "", sandbox_socket: "",
     ollama_url: "http://127.0.0.1:11434", ollama_allow_remote: false, mode: "PUBLIC", max_loaded_models: 2, allowed_models: [], allow_pull: false, max_model_disk_gb: 0, auto_load: false, serve_public_network: false,
     discovery: "off", discovery_directories: [], discovery_denylist: [], discovery_allow_regions: [], discovery_require_terms: false, discovery_probes: 5,
     max_context_tokens: 8192, max_gpu_util_pct: 95, max_cpu_util_pct: 95, max_temp_c: 85, max_ram_util_pct: 95, heartbeat_interval_s: 5,
@@ -94,6 +96,13 @@ export function parse(text: string): Config {
   if (dErr) throw new ConfigError(dErr);
   if (typeof cfg.enroll_token_file !== "string") throw new ConfigError("enroll_token_file must be a string");
   if (typeof cfg.platform_file !== "string") throw new ConfigError("platform_file must be a string");
+  // SECURITY: the runner's Unix socket. Empty (default) refuses every run_job (NIST CM-7). An absolute path of at most
+  // 100 bytes (the sun_path limit), normalised, so a relative path cannot resolve against an unexpected working
+  // directory (CWE-73).
+  const sock = cfg.sandbox_socket;
+  if (typeof sock !== "string" || (sock && (!sock.startsWith("/") || Buffer.byteLength(sock) > 100 || sock.includes("\0"))))
+    throw new ConfigError("sandbox_socket must be an absolute path of at most 100 bytes");
+  if (sock) cfg.sandbox_socket = path.posix.normalize(sock);
   return cfg as Config;
 }
 

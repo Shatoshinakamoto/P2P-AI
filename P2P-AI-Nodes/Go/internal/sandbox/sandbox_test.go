@@ -21,6 +21,7 @@ import (
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -77,6 +78,26 @@ func mustJob(t *testing.T, body map[string]any, lim Limits) *Job {
 		t.Fatal(err)
 	}
 	return j
+}
+
+// The argument size limit is a contract with the gateway: its tools send fixed programs as one argv entry
+// (python3 -c <program>) and build them to fit 4096 bytes (runMaxArgBytes and quality_tools.go in the gateway
+// module, TestDiagnosticsProgramsFitTheRunner). Changing the default here breaks those tools on older or newer
+// gateways, so the value and both sides of the boundary are pinned (CWE-770: the limit bounds a job's size).
+func TestParseJobArgumentSizeLimit(t *testing.T) {
+	lim := DefaultLimits()
+	if lim.MaxArgBytes != 4096 || lim.MaxArgs != 64 {
+		t.Fatalf("limits changed: %d bytes per argument, %d arguments", lim.MaxArgBytes, lim.MaxArgs)
+	}
+	body := func(n int) map[string]any {
+		return map[string]any{"job_id": "run-1", "steps": steps([]string{"python3", "-c", strings.Repeat("x", n)})}
+	}
+	if _, err := ParseJob(body(lim.MaxArgBytes), lim); err != nil {
+		t.Fatalf("an argument of %d bytes was refused: %v", lim.MaxArgBytes, err)
+	}
+	if _, err := ParseJob(body(lim.MaxArgBytes+1), lim); !errors.Is(err, ErrInvalid) {
+		t.Fatalf("an argument of %d bytes: %v", lim.MaxArgBytes+1, err)
+	}
 }
 
 func TestParseJobRefusesHostileSpecs(t *testing.T) {

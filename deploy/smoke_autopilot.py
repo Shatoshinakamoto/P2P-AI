@@ -290,13 +290,15 @@ def run(uk):
         n_ev = sum(1 for e in evs if isinstance(e, dict) and e.get("type") == "auto_approved")
         check("gateway Auto-approve approved the changes (auto_approved counter and events)", (m.get("auto_approved") or 0) >= 1 and n_ev >= 1,
               {"auto_approved": m.get("auto_approved"), "events": n_ev, "harness": len(approved)})
-    for rid in d.get("agent_runs") or []:
+    # A mission that did not finish has no dossier, so its runs come from the mission itself (their events are the
+    # evidence of what the write guard and the lint gate did; rounds 3 and 4 had none for the failed tasks).
+    for rid in d.get("agent_runs") or m.get("runs") or []:
         save(f"agent-run-{rid}.json", js(call("GET", f"/v1/agents/runs/{rid}", uk)[1]))
         evtxt = call("GET", f"/v1/agents/runs/{rid}/events", uk)[1].decode("utf-8", "replace")
         save(f"agent-run-{rid}-events.txt", evtxt)
         # INFO only: whether the model used text-written tool calls (fallback parser) or got finish-guard reminders.
         # Neither is required: a model with native tool calls never needs the fallback.
-        print(f"INFO run {rid}: tool.text_calls={evtxt.count('tool.text_calls')} run.nudged={evtxt.count('run.nudged')} context.condensed={evtxt.count('context.condensed')}", flush=True)
+        print(f"INFO run {rid}: tool.text_calls={evtxt.count('tool.text_calls')} run.nudged={evtxt.count('run.nudged')} context.condensed={evtxt.count('context.condensed')} write_guard: cleaned={evtxt.count('tool.cleaned')} text_breaks_syntax={evtxt.count('text_breaks_syntax')} edit_breaks_syntax={evtxt.count('edit_breaks_syntax')}", flush=True)
     s, out = tool(uk, pid, "run_tests", {"framework": "unittest"})
     check("independent re-run: the test passes now", s == 200 and (out.get("structured") or {}).get("exit_code") == 0, (s, (out.get("structured") or {}).get("stderr")))
     passed_now = s == 200 and (out.get("structured") or {}).get("exit_code") == 0

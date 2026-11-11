@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Go`, as an argument list (no shell)
+sh -c go test ./internal/webrunner -race -count=1 -v && go test ./internal/node -race -count=1 -v -run "Web"

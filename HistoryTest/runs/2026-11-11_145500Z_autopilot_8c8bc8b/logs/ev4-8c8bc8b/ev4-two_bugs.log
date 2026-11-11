@@ -1,0 +1,1645 @@
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/ollama:dev Building 
+ Image p2p-ai/sandbox:dev-core-debian12 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.85kB done
+#1 DONE 0.0s
+
+#2 [sandbox internal] load build definition from Dockerfile.sandbox.dev-core-debian12
+#2 transferring dockerfile: 6.80kB done
+#2 DONE 0.0s
+
+#3 [node internal] load build definition from Dockerfile.node.go
+#3 transferring dockerfile: 3.27kB done
+#3 DONE 0.0s
+
+#4 [gateway internal] load build definition from Dockerfile.gateway
+#4 transferring dockerfile: 2.04kB done
+#4 DONE 0.0s
+
+#5 [ollama internal] load build definition from Dockerfile.ollama-dev
+#5 transferring dockerfile: 1.89kB done
+#5 DONE 0.0s
+
+#6 [sandbox internal] load metadata for docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#6 DONE 0.1s
+
+#7 [node internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#7 DONE 0.1s
+
+#8 [sandbox internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#8 DONE 0.1s
+
+#9 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#9 DONE 0.1s
+
+#10 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#10 DONE 0.1s
+
+#11 [ollama internal] load metadata for docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#11 DONE 0.1s
+
+#12 [node internal] load .dockerignore
+#12 transferring context: 186B done
+#12 DONE 0.0s
+
+#13 [gateway internal] load build context
+#13 DONE 0.0s
+
+#14 [sandbox internal] load build context
+#14 transferring context: 7.88kB 0.0s done
+#14 DONE 0.0s
+
+#15 [node internal] load build context
+#15 transferring context: 1.05MB 0.1s done
+#15 DONE 0.1s
+
+#16 [sandbox build 1/5] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#16 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#16 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.1s done
+#16 DONE 0.1s
+
+#17 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#17 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#17 DONE 0.1s
+
+#18 [ollama 1/2] FROM docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#18 resolve docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429 0.1s done
+#18 DONE 0.1s
+
+#19 [node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#19 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#19 DONE 0.1s
+
+#20 [node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#20 CACHED
+
+#21 [node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#21 CACHED
+
+#22 [node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#22 CACHED
+
+#23 [node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#23 CACHED
+
+#24 [node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#24 CACHED
+
+#25 [sandbox node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#25 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.1s done
+#25 DONE 0.1s
+
+#26 [node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#26 CACHED
+
+#27 [ollama 2/2] RUN set -eu;     if [ -n "" ]; then       case "" in *[!A-Za-z0-9.:_,-]*) echo "bad OLLAMA_PRELOAD" >&2; exit 2 ;; esac;       OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/serve.log 2>&1 & pid=$!;       i=0; until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do i=$((i+1)); [ "$i" -lt 60 ] || { cat /tmp/serve.log; exit 1; }; sleep 1; done;       for m in $(printf '%s' "" | tr ',' ' '); do OLLAMA_HOST=127.0.0.1:11434 ollama pull "$m"; done;       kill "$pid"; wait "$pid" || true;     fi
+#27 CACHED
+
+#28 [sandbox stage-2  1/11] FROM docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#28 resolve docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72 0.1s done
+#28 DONE 0.1s
+
+#29 [sandbox stage-2  3/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#29 CACHED
+
+#30 [sandbox stage-2  6/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#30 CACHED
+
+#31 [sandbox stage-2 10/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#31 CACHED
+
+#32 [sandbox stage-2  5/11] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#32 CACHED
+
+#33 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#33 CACHED
+
+#34 [sandbox node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#34 CACHED
+
+#35 [sandbox stage-2  4/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#35 CACHED
+
+#36 [sandbox stage-2  8/11] RUN python -m pip uninstall -y pip
+#36 CACHED
+
+#37 [sandbox stage-2  2/11] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential
+#37 CACHED
+
+#38 [sandbox stage-2  7/11] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#38 CACHED
+
+#39 [sandbox stage-2  9/11] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#39 CACHED
+
+#40 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#40 CACHED
+
+#41 [sandbox stage-2 11/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#41 CACHED
+
+#13 [gateway internal] load build context
+#13 transferring context: 16.70kB 0.0s done
+#13 DONE 0.0s
+
+#42 [gateway build 2/5] WORKDIR /src
+#42 CACHED
+
+#43 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#43 CACHED
+
+#44 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#44 CACHED
+
+#45 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#45 CACHED
+
+#46 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#46 CACHED
+
+#47 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#47 CACHED
+
+#48 [gateway] exporting to image
+#48 exporting layers done
+#48 exporting manifest sha256:87c599c89e03fbfb9e01b773c63229ed3752706850aa3c9e6d180770338235c7 0.0s done
+#48 exporting config sha256:23f870aa664a2aa788805ecc9046fdd26010368fb8699f5c02d24b204dd63907
+#48 exporting config sha256:23f870aa664a2aa788805ecc9046fdd26010368fb8699f5c02d24b204dd63907 0.0s done
+#48 exporting attestation manifest sha256:ac734b30df9e1e85a08c39742d3177e591fc1358e605168cefb15167fada87cc
+#48 exporting attestation manifest sha256:ac734b30df9e1e85a08c39742d3177e591fc1358e605168cefb15167fada87cc 0.1s done
+#48 exporting manifest list sha256:e6437a5979f9fed9e70d3b7298ff94bc65be888995d8ebbc5046d4d9edf70318 0.0s done
+#48 naming to docker.io/p2p-ai/gateway:dev done
+#48 unpacking to docker.io/p2p-ai/gateway:dev done
+#48 DONE 0.2s
+
+#49 [node] exporting to image
+#49 exporting layers done
+#49 exporting manifest sha256:2549af8dfce82deb8f23ac5d54fcd0b328874d44f00b7dd649209ccb1e9c8069 done
+#49 exporting config sha256:e1a7f52a7d24db6ff4a4d23dc31ac9951fd7bbe486b146a3edb00b7ff068a459 done
+#49 exporting attestation manifest sha256:5150442326d9c60c1c575bc0e97ce0a418e77e0c16b57abd9e8ad3ec1884c76b 0.1s done
+#49 exporting manifest list sha256:915f9f183a121af54dca78468529ae905ea7d6da805a0c19aa4cadc8e104293e 0.0s done
+#49 naming to docker.io/p2p-ai/node:go 0.0s done
+#49 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#49 DONE 0.2s
+
+#50 [ollama] exporting to image
+#50 exporting layers done
+#50 exporting manifest sha256:2b86cc0b7e3b8b84377c9facfa477acdbc31b685d9c25a19e94b87072051a4e8 done
+#50 exporting config sha256:bed34421d777cdc08f77f5f369c1510570a3629f2e3861fb6579517eea617e00 done
+#50 exporting attestation manifest sha256:2e51fa545b7187f2924d6e09c3ecb7517fa7ee649b5b90cae3072a628f11f5f2 0.1s done
+#50 exporting manifest list sha256:aae607a39a7896a908e48e9f38820c2c54a78f9a35ee52aee5a467e8eab2fe80 0.0s done
+#50 naming to docker.io/p2p-ai/ollama:dev 0.0s done
+#50 unpacking to docker.io/p2p-ai/ollama:dev 0.0s done
+#50 DONE 0.2s
+
+#51 [sandbox] exporting to image
+#51 exporting layers done
+#51 exporting manifest sha256:db7e425dd0f30168578c00e5101c30f021ad47ed8c2fead9f196bd1f30c83173 done
+#51 exporting config sha256:c06764a5ca4c777d865826a05f3847321851bd30c401d43f8ce11b189ae7dd11 0.0s done
+#51 exporting attestation manifest sha256:531ecd67649b568fd02d9883f98efe20d4712cb69dbc6313cd914cb010efd3a4 0.1s done
+#51 exporting manifest list sha256:2e94b74ba035649710f51dcc73e2dee3cb322e37a4c2c9d67f23e1297de3d4c9 0.0s done
+#51 naming to docker.io/p2p-ai/sandbox:dev-core-debian12 done
+#51 unpacking to docker.io/p2p-ai/sandbox:dev-core-debian12 0.0s done
+#51 DONE 0.3s
+
+#52 [ollama] resolving provenance for metadata file
+#52 DONE 0.1s
+
+#53 [sandbox] resolving provenance for metadata file
+#53 DONE 0.0s
+
+#54 [node] resolving provenance for metadata file
+#54 DONE 0.1s
+
+#55 [gateway] resolving provenance for metadata file
+#55 DONE 0.0s
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/ollama:dev Built 
+ Image p2p-ai/sandbox:dev-core-debian12 Built 
+ Container ap-e2e-ollama-1 Running 
+ Container ap-e2e-node-1 Running 
+ Container ap-e2e-sandbox-1 Running 
+ Container ap-e2e-gateway-1 Running 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-ollama-1 Waiting 
+ Container ap-e2e-sandbox-1 Waiting 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-ollama-1 Healthy 
+ Container ap-e2e-sandbox-1 Healthy 
+ Container ap-e2e-gateway-1 Healthy 
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.21kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.31kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 186B done
+#4 DONE 0.0s
+
+#5 [1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#5 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 377.25kB 0.0s done
+#6 DONE 0.0s
+
+#7 [2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#7 CACHED
+
+#8 [5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#8 CACHED
+
+#9 [6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#9 CACHED
+
+#10 [3/8] WORKDIR /app
+#10 CACHED
+
+#11 [4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#11 CACHED
+
+#12 [7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#12 CACHED
+
+#13 [8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py ./
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers
+#14 exporting layers done
+#14 exporting manifest sha256:8de47c0269dc5474b32b1aba69dcfff0753d429ef1928112ffb6ce93f76b4618 done
+#14 exporting config sha256:1dd00b7ca048aa36dfb4740f58dfdbb321c868b0ce995c18ac0caf2d004d16fa done
+#14 exporting attestation manifest sha256:d56101e0152b301fb53c756c2bf6e1a1209710dfbc571e030e156cacaeb700ea 0.0s done
+#14 exporting manifest list sha256:189c53c9a4fcd42d3bfade45e2a599d82c2d0029746947b36c2f5dcfbd8bf76f 0.0s done
+#14 naming to docker.io/p2p-ai/node:dev done
+#14 unpacking to docker.io/p2p-ai/node:dev done
+#14 DONE 0.1s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+ Container ap-e2e-autopilot-e2e-run-d7c04da33ebb Creating 
+ Container ap-e2e-autopilot-e2e-run-d7c04da33ebb Created 
+PASS a throw-away user key
+PASS both experimental features are on (GATEWAY_AUTOPILOT, GATEWAY_AUTO_IMPROVE)
+PASS the node is attached and serves qwen2.5-coder:7b
+PASS the model is real, not the test-only mock
+PASS project with a bug and a failing test
+PASS project copied to the node
+PASS baseline: the test fails in the sandbox
+PASS Autopilot is refused until the owner switches it on
+PASS owner switches both features on
+PASS a mission without acceptance checks is refused
+PASS a shell string as a check is refused
+PASS Autopilot mission started
+  state=running reason= cycle=0 checks=0/0 tasks=0/0 waiting=False
+  state=running reason= cycle=0 checks=0/1 tasks=0/0 waiting=False
+  state=running reason= cycle=1 checks=0/1 tasks=0/8 waiting=False
+  state=running reason= cycle=2 checks=0/1 tasks=0/8 waiting=False
+  state=running reason= cycle=3 checks=0/1 tasks=0/8 waiting=False
+  state=running reason= cycle=3 checks=0/1 tasks=1/8 waiting=False
+  state=running reason= cycle=4 checks=0/1 tasks=1/16 waiting=False
+  state=completed reason=checks_passed cycle=4 checks=1/1 tasks=2/16 waiting=False
+PASS finished tasks are never lost: tasks_done (plus noop re-marks) never went down
+PASS Autopilot ended completed because the checks passed
+PASS dossier: the check passed on a named source digest
+PASS event log: the hash chain verifies and the dossier names its head
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=1 candidate=2 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+PASS dossier: the agent run, its tool calls and tokens are recorded
+PASS at least one change waited for approval and was decided
+PASS gateway Auto-approve approved the changes (auto_approved counter and events)
+INFO run run_e3c6b7b1823c125decd41636b021a047: tool.text_calls=8 run.nudged=2 context.condensed=0
+INFO run run_02cab298f0a747994ec61788f541d764: tool.text_calls=4 run.nudged=2 context.condensed=0
+INFO run run_8161c950568488e20b82980434569997: tool.text_calls=6 run.nudged=2 context.condensed=0
+INFO run run_16dd9cb43cd010f898a9ef58aba20cdd: tool.text_calls=4 run.nudged=4 context.condensed=0
+PASS independent re-run: the test passes now
+
+===== evidence/overview.json =====
+{
+  "auto_improve": {
+    "available": true
+  },
+  "autopilot": {
+    "available": true
+  },
+  "caps": {
+    "max_active": 2,
+    "max_cycles": 20,
+    "max_hours": 12,
+    "max_per_key": 1,
+    "min_cycle_s": 900,
+    "tokens_per_day": 200000
+  },
+  "disabled": false,
+  "object": "experimental",
+  "tokens_today": 0
+}
+
+===== evidence/model-probe.json =====
+{
+  "answer": "OK.",
+  "status": 200
+}
+
+===== evidence/sync-request.json =====
+{
+  "body": "{\"bytes\":426,\"file_count\":2,\"object\":\"workspace.sync\",\"peer_id\":\"fb0d2fc68bb38e6ac683aa6028a36b49eea8622b\",\"project_id\":\"ba7e1b7e95850dc44e9ae84ddbd24592\",\"started_at\":1794413680,\"state\":\"pending\",\"version\":1,\"workspace_id\":\"prj-ba7e1b7e95850dc44e9ae84ddbd24592\"}",
+  "status": 202
+}
+
+===== evidence/autopilot-mission.json =====
+{
+  "acceptance": [
+    {
+      "expect_exit": 0,
+      "framework": "unittest",
+      "id": "unit",
+      "kind": "tests",
+      "timeout_s": 120
+    }
+  ],
+  "assist_calls": 0,
+  "assist_model": "",
+  "auto_approve": true,
+  "auto_approved": 8,
+  "auto_held": 0,
+  "checks": [
+    {
+      "at": 1794414450,
+      "duration_ms": 650,
+      "evidence_sha256": "b1d46bdacb34f4368117bac7f6c48f4d207e94ba4e85cfdf6009523374b51016",
+      "exit_code": 0,
+      "id": "unit",
+      "passed": true,
+      "source_manifest_sha256": "8fc6e8aae43be2a774042d6c231a240bff77d3a7ca9375b87cd1305a4b414e47",
+      "stderr": "----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK\n",
+      "tests": {
+        "failed": 0,
+        "framework": "unittest",
+        "passed": 3,
+        "skipped": 0,
+        "total": 3
+      }
+    }
+  ],
+  "checks_passed": 1,
+  "checks_total": 1,
+  "created_at": 1794413683,
+  "cycle": 4,
+  "cycle_limit": 6,
+  "environment": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)",
+  "escalations": 0,
+  "failures": 0,
+  "goal": "Fix stats.py so that every unit test in test_stats.py passes. Change only stats.py.",
+  "has_dossier": true,
+  "id": "msn_024f0186bdb8cd86",
+  "interval_s": 3600,
+  "key_id": "k022d094415",
+  "kind": "autopilot",
+  "max_cycles": 6,
+  "max_hours": 12,
+  "model": "qwen2.5-coder:7b",
+  "next_at": 1794414450,
+  "object": "mission",
+  "other_environments": null,
+  "project_id": "ba7e1b7e95850dc44e9ae84ddbd24592",
+  "proposals_created": 0,
+  "reason": "checks_passed",
+  "resource_scope": "public",
+  "run_id": "",
+  "runs": [
+    "run_e3c6b7b1823c125decd41636b021a047",
+    "run_02cab298f0a747994ec61788f541d764",
+    "run_8161c950568488e20b82980434569997",
+    "run_16dd9cb43cd010f898a9ef58aba20cdd"
+  ],
+  "started_at": 1794413683,
+  "state": "completed",
+  "strategy": 2,
+  "tasks": [
+    {
+      "cycle": 1,
+      "detail": "Fix the implementation of the `mean` function in `stats.py` to return the correct average of the input list. The current implementation is returning 2.0 instead of 2.5 for the input [1, 2, 3, 4].",
+      "id": "tsk_f3da193f",
+      "run_id": "run_8161c950568488e20b82980434569997",
+      "state": "done",
+      "title": "Fix mean function"
+    },
+    {
+      "cycle": 1,
+      "detail": "Fix the implementation of the `median` function in `stats.py` to return the correct median of the input list. The current implementation is returning 3 instead of 2.5 for the input [4, 1, 3, 2].",
+      "id": "tsk_b15f5950",
+      "state": "skipped",
+      "title": "Fix median function"
+    },
+    {
+      "cycle": 1,
+      "detail": "Add a new test to `test_stats.py` to test the `median` function with an odd-length list.",
+      "id": "tsk_f24e69df",
+      "state": "skipped",
+      "title": "Add test for median with odd-length list"
+    },
+    {
+      "cycle": 1,
+      "detail": "Run the tests again to ensure that the `test_mean` and `test_median_even` tests now pass.",
+      "id": "tsk_e04e1fc6",
+      "state": "skipped",
+      "title": "Run tests"
+    },
+    {
+      "cycle": 1,
+      "detail": "If the `test_median_odd` test is not implemented yet, add it and run the tests again.",
+      "id": "tsk_2c9d32c8",
+      "state": "skipped",
+      "title": "Add test for median with odd-length list if not implemented"
+    },
+    {
+      "cycle": 1,
+      "detail": "Review the code for any additional issues that may be causing the tests to fail.",
+      "id": "tsk_e640d861",
+      "state": "skipped",
+      "title": "Review code for additional issues"
+    },
+    {
+      "cycle": 1,
+      "detail": "Commit the changes to `stats.py` and `test_stats.py` to the version control system.",
+      "id": "tsk_44b27f4d",
+      "state": "skipped",
+      "title": "Commit changes"
+    },
+    {
+      "cycle": 1,
+      "detail": "Push the changes to the remote repository to ensure that the project is up-to-date.",
+      "id": "tsk_a71c762c",
+      "state": "skipped",
+      "title": "Push changes to remote repository"
+    },
+    {
+      "cycle": 4,
+      "detail": "Open stats.py and locate the median function (line 5).",
+      "id": "tsk_744484f4",
+      "run_id": "run_16dd9cb43cd010f898a9ef58aba20cdd",
+      "state": "done",
+      "title": "Locate median function"
+    },
+    {
+      "cycle": 4,
+      "detail": "Review the median function implementation and identify the issue causing the test_median_even failure.",
+      "id": "tsk_4b5a3203",
+      "state": "todo",
+      "title": "Review median function implementation"
+    },
+    {
+      "cycle": 4,
+      "detail": "Modify the median function to correctly handle the case when the list length is even, returning the average of the two middle values.",
+      "id": "tsk_c6891118",
+      "state": "todo",
+      "title": "Modify median function"
+    },
+    {
+      "cycle": 4,
+      "detail": "Save the changes to stats.py.",
+      "id": "tsk_e1b2c57c",
+      "state": "todo",
+      "title": "Save changes to stats.py"
+    },
+    {
+      "cycle": 4,
+      "detail": "Run the test_stats.py file to check if the test_median_even failure has been resolved.",
+      "id": "tsk_1f0d6b72",
+      "state": "todo",
+      "title": "Run test_stats.py"
+    },
+    {
+      "cycle": 4,
+      "detail": "If the test_median_even failure has been resolved, proceed to the next task. If not, review the changes and make further adjustments.",
+      "id": "tsk_1b175969",
+      "state": "todo",
+      "title": "Verify test_median_even success"
+    },
+    {
+      "cycle": 4,
+      "detail": "If all unit tests in test_stats.py pass, the project is now ready for acceptance checks. If not, repeat the process until all tests pass.",
+      "id": "tsk_3c29f4c4",
+      "state": "todo",
+      "title": "Final verification"
+    },
+    {
+      "cycle": 4,
+      "detail": "Commit the changes to the project repository.",
+      "id": "tsk_662c036e",
+      "state": "todo",
+      "title": "Commit changes"
+    }
+  ],
+  "tasks_done": 2,
+  "tasks_total": 16,
+  "tests_failed": 0,
+  "tokens": 26154,
+  "tool_calls": 11,
+  "updated_at": 1794414450,
+  "verifications": 5,
+  "waiting_approval": false
+}
+
+===== evidence/autopilot-events.json =====
+{
+  "chain_ok": true,
+  "data": [
+    {
+      "at": 1794413683,
+      "hash": "1a2e0f5c91f4dfe5f586a55f290868417de3016385afeb4df8a8fae8b69d796a",
+      "seq": 1,
+      "text": "running: started",
+      "type": "state"
+    },
+    {
+      "at": 1794413686,
+      "hash": "b3238b6edb9e6ca656a226fe3b5cd8aea95986080e913a943452a055585719fe",
+      "seq": 2,
+      "text": "best so far (1002): snapshot 147aa7c34a192dc6, manifest 76b3ac28d019",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794413686,
+      "hash": "169b05e9c77e10dc4519687b0e23b6b43e94e8452b0dca747a92f2a2cf01fb8d",
+      "seq": 3,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794413777,
+      "hash": "1a96567d44224a6d39605c33d745fb768b1eb00bec3f0c587d9dd2f9c0b3973c",
+      "seq": 4,
+      "text": "cycle 1: Fix mean function",
+      "type": "run_started"
+    },
+    {
+      "at": 1794413800,
+      "hash": "9e5cb7bb63b64509f0046135e348ff3e33fabd3161543bef3b4a55aea340bd78",
+      "seq": 5,
+      "text": "auto-approved replace_in_file stats.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413855,
+      "hash": "e31f6b3b0ecbfeddd6f17a89f2ede32c118013b61bdeb8761621db657eb3e280",
+      "seq": 6,
+      "text": "auto-approved replace_in_file stats.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413890,
+      "hash": "dbf2688ca86ad67b41cc250b243beea2e3f16939c7d46da4a0ea3131b6cf53ac",
+      "seq": 7,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413925,
+      "hash": "523662de777a31024bbbaf9e7e50060e9069b57e7184d1b8f8193ea6ccd74d0a",
+      "seq": 8,
+      "text": "agent run completed (4 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794413927,
+      "hash": "fa4c902ddd437b53948b9b9f178c670055ce63c20cc37a1165780185465b5d46",
+      "seq": 9,
+      "text": "the last candidate was no better (1002); restored snapshot 147aa7c34a192dc6, manifest 76b3ac28d019",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794413927,
+      "hash": "49612df1fbab5ae7a401cc9df4909f275f8dbf3b127021bede69c1c1c1419780",
+      "seq": 10,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794413927,
+      "hash": "cbb67984ff66c97a8068c42f90d8b7678007af17bf81dfab75ce125a322aa3e1",
+      "seq": 11,
+      "text": "same failures again; changing direction (strategy 1)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794413927,
+      "hash": "21003e5e47c147bd910c8ab5a0faeed22cf2f518da93430b6d3b13d7812c7213",
+      "seq": 12,
+      "text": "trying the task again from the best state (candidate 2 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794413927,
+      "hash": "323b8d407905e9f96d0e8c845302f48b51f01027e1428fb794a2ee2c2a519640",
+      "seq": 13,
+      "text": "cycle 2: Fix mean function",
+      "type": "run_started"
+    },
+    {
+      "at": 1794413950,
+      "hash": "5d9515216a64879b0e4e0a6c163de5e8d5f2088a15a4bf3d21bdee9bbcbc3bfc",
+      "seq": 14,
+      "text": "auto-approved replace_in_file stats.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413985,
+      "hash": "7249e851c8567a13491436933a26bc093350ab66c8648192717fcd24b3974532",
+      "seq": 15,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794414020,
+      "hash": "d4d6b6118e41001fe622f5bd9b50770df1493cedccdb9285f13d47adff7191bd",
+      "seq": 16,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794414020,
+      "hash": "a498fb461c838f32b4ad0baaec0deccc507bccd911f1362958dcaeb685a1997a",
+      "seq": 17,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794414020,
+      "hash": "81e77af88c1ec2cf4ac6b206d3d2e50ed2dad6649a9da4f2e36b7a5d23331774",
+      "seq": 18,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794414020,
+      "hash": "f2a0ef66ca9488f1bdf4af3b90f332a164be0d4d5884e4ea396a90e478485a69",
+      "seq": 19,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794414020,
+      "hash": "a3ac81fc446aa9a34c4f6ef25923d5cf94a14902d792b08ae2db702b4760d6ba",
+      "seq": 20,
+      "text": "same failures again; changing direction (strategy 2)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794414020,
+      "hash": "057219854ed97eee6b9776346d58616eeb7761b17f996fa7fedcd5d2b513f2dd",
+      "seq": 21,
+      "text": "trying the task again from the best state (candidate 3 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794414020,
+      "hash": "861781a5221923a1bf23e41afd2042466de26fe9c1cfd8bba60dbe25bcb2c911",
+      "seq": 22,
+      "text": "cycle 3: Fix mean function",
+      "type": "run_started"
+    },
+    {
+      "at": 1794414090,
+      "hash": "9e8f1c0f905afe93a15807a686fcaac6933a30194cd1a2ed31064cd130416d87",
+      "seq": 23,
+      "text": "auto-approved write_file stats.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794414125,
+      "hash": "a916c5775bffe7421bcc9c79bb4865c6b76379717b0d4ab28dfe309ea20986b7",
+      "seq": 24,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794414160,
+      "hash": "efadbfcdb94430b2c6fefed2e08a4900d516164a42b11bb416ee326d4ab8354e",
+      "seq": 25,
+      "text": "agent run completed (3 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794414163,
+      "hash": "b99c21823c7bb3c096ad7239bab1ac8313ea01dc49b3e2db5675e2c8284cfe53",
+      "seq": 26,
+      "text": "best so far (1001): snapshot 31e7ae808b6a3ae8, manifest 8d012978a005",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794414163,
+      "hash": "6a5a92fce1ce9ef08f536f7d51e3b9d85135c5eba4e99582c9cb7313b253d5f5",
+      "seq": 27,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794414235,
+      "hash": "df38a1d92e5972dd6956ccff582f01bb65d2800dcbf005926acc5e788cef2782",
+      "seq": 28,
+      "text": "cycle 4: Locate median function",
+      "type": "run_started"
+    },
+    {
+      "at": 1794414325,
+      "hash": "ad9a1a05d0d1e99e44ddde392fba4bbc216494449fb4adc0e52f79b2f3c4fc9b",
+      "seq": 29,
+      "text": "auto-approved replace_in_file stats.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794414450,
+      "hash": "51af68d31cdd9e06b3ece0515be891d6018fab00f8b0d8e2cabf721a396eec5d",
+      "seq": 30,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794414450,
+      "hash": "d3318848ece69624f9dc6f7cb4ad0c0a97c2b5cabef44e6b68be01c323fe4bf3",
+      "seq": 31,
+      "text": "1 of 1 checks passed",
+      "type": "checks"
+    },
+    {
+      "at": 1794414450,
+      "hash": "549df75daa3ce55a04984f4788a71bdfa77db978206a9874b89c742e7dbe945a",
+      "seq": 32,
+      "text": "completed: checks_passed",
+      "type": "state"
+    }
+  ],
+  "head_sha256": "549df75daa3ce55a04984f4788a71bdfa77db978206a9874b89c742e7dbe945a",
+  "last_seq": 32,
+  "mission_id": "msn_024f0186bdb8cd86",
+  "object": "list"
+}
+
+===== evidence/autopilot-approved.json =====
+[]
+
+===== evidence/autopilot-dossier.json =====
+{
+  "dossier": {
+    "agent_runs": [
+      "run_e3c6b7b1823c125decd41636b021a047",
+      "run_02cab298f0a747994ec61788f541d764",
+      "run_8161c950568488e20b82980434569997",
+      "run_16dd9cb43cd010f898a9ef58aba20cdd"
+    ],
+    "checks": [
+      {
+        "at": 1794414450,
+        "duration_ms": 650,
+        "evidence_sha256": "b1d46bdacb34f4368117bac7f6c48f4d207e94ba4e85cfdf6009523374b51016",
+        "exit_code": 0,
+        "id": "unit",
+        "passed": true,
+        "source_manifest_sha256": "8fc6e8aae43be2a774042d6c231a240bff77d3a7ca9375b87cd1305a4b414e47",
+        "stderr": "----------------------------------------------------------------------\nRan 3 tests in 0.000s\n\nOK\n",
+        "tests": {
+          "failed": 0,
+          "framework": "unittest",
+          "passed": 3,
+          "skipped": 0,
+          "total": 3
+        }
+      }
+    ],
+    "completed_at": 1794414450,
+    "cycles": 4,
+    "events_head_sha256": "549df75daa3ce55a04984f4788a71bdfa77db978206a9874b89c742e7dbe945a",
+    "note": "Every check passed on the source named by source_manifest_sha256, run in the sandbox by the gateway. Output is self-reported by the runner. The checks ran on one environment (verified_on); a pass says nothing about other operating systems. Export the project to keep the source with this record.",
+    "project_id": "ba7e1b7e95850dc44e9ae84ddbd24592",
+    "project_version": 1,
+    "source_manifest_sha256": "8fc6e8aae43be2a774042d6c231a240bff77d3a7ca9375b87cd1305a4b414e47",
+    "tasks": [
+      {
+        "cycle": 1,
+        "detail": "Fix the implementation of the `mean` function in `stats.py` to return the correct average of the input list. The current implementation is returning 2.0 instead of 2.5 for the input [1, 2, 3, 4].",
+        "id": "tsk_f3da193f",
+        "run_id": "run_8161c950568488e20b82980434569997",
+        "state": "done",
+        "title": "Fix mean function"
+      },
+      {
+        "cycle": 1,
+        "detail": "Fix the implementation of the `median` function in `stats.py` to return the correct median of the input list. The current implementation is returning 3 instead of 2.5 for the input [4, 1, 3, 2].",
+        "id": "tsk_b15f5950",
+        "state": "skipped",
+        "title": "Fix median function"
+      },
+      {
+        "cycle": 1,
+        "detail": "Add a new test to `test_stats.py` to test the `median` function with an odd-length list.",
+        "id": "tsk_f24e69df",
+        "state": "skipped",
+        "title": "Add test for median with odd-length list"
+      },
+      {
+        "cycle": 1,
+        "detail": "Run the tests again to ensure that the `test_mean` and `test_median_even` tests now pass.",
+        "id": "tsk_e04e1fc6",
+        "state": "skipped",
+        "title": "Run tests"
+      },
+      {
+        "cycle": 1,
+        "detail": "If the `test_median_odd` test is not implemented yet, add it and run the tests again.",
+        "id": "tsk_2c9d32c8",
+        "state": "skipped",
+        "title": "Add test for median with odd-length list if not implemented"
+      },
+      {
+        "cycle": 1,
+        "detail": "Review the code for any additional issues that may be causing the tests to fail.",
+        "id": "tsk_e640d861",
+        "state": "skipped",
+        "title": "Review code for additional issues"
+      },
+      {
+        "cycle": 1,
+        "detail": "Commit the changes to `stats.py` and `test_stats.py` to the version control system.",
+        "id": "tsk_44b27f4d",
+        "state": "skipped",
+        "title": "Commit changes"
+      },
+      {
+        "cycle": 1,
+        "detail": "Push the changes to the remote repository to ensure that the project is up-to-date.",
+        "id": "tsk_a71c762c",
+        "state": "skipped",
+        "title": "Push changes to remote repository"
+      },
+      {
+        "cycle": 4,
+        "detail": "Open stats.py and locate the median function (line 5).",
+        "id": "tsk_744484f4",
+        "run_id": "run_16dd9cb43cd010f898a9ef58aba20cdd",
+        "state": "done",
+        "title": "Locate median function"
+      },
+      {
+        "cycle": 4,
+        "detail": "Review the median function implementation and identify the issue causing the test_median_even failure.",
+        "id": "tsk_4b5a3203",
+        "state": "todo",
+        "title": "Review median function implementation"
+      },
+      {
+        "cycle": 4,
+        "detail": "Modify the median function to correctly handle the case when the list length is even, returning the average of the two middle values.",
+        "id": "tsk_c6891118",
+        "state": "todo",
+        "title": "Modify median function"
+      },
+      {
+        "cycle": 4,
+        "detail": "Save the changes to stats.py.",
+        "id": "tsk_e1b2c57c",
+        "state": "todo",
+        "title": "Save changes to stats.py"
+      },
+      {
+        "cycle": 4,
+        "detail": "Run the test_stats.py file to check if the test_median_even failure has been resolved.",
+        "id": "tsk_1f0d6b72",
+        "state": "todo",
+        "title": "Run test_stats.py"
+      },
+      {
+        "cycle": 4,
+        "detail": "If the test_median_even failure has been resolved, proceed to the next task. If not, review the changes and make further adjustments.",
+        "id": "tsk_1b175969",
+        "state": "todo",
+        "title": "Verify test_median_even success"
+      },
+      {
+        "cycle": 4,
+        "detail": "If all unit tests in test_stats.py pass, the project is now ready for acceptance checks. If not, repeat the process until all tests pass.",
+        "id": "tsk_3c29f4c4",
+        "state": "todo",
+        "title": "Final verification"
+      },
+      {
+        "cycle": 4,
+        "detail": "Commit the changes to the project repository.",
+        "id": "tsk_662c036e",
+        "state": "todo",
+        "title": "Commit changes"
+      }
+    ],
+    "tokens": 26154,
+    "tool_calls": 11,
+    "verified_on": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)"
+  },
+  "goal": "Fix stats.py so that every unit test in test_stats.py passes. Change only stats.py.",
+  "mission_id": "msn_024f0186bdb8cd86",
+  "object": "mission.dossier"
+}
+
+===== evidence/agent-run-run_e3c6b7b1823c125decd41636b021a047.json =====
+{
+  "approval_timeout_s": 600,
+  "artifacts": 0,
+  "created_at": 1794413777,
+  "events": 37,
+  "finished_at": 1794413923,
+  "id": "run_e3c6b7b1823c125decd41636b021a047",
+  "keep_artifacts": true,
+  "max_steps": 32,
+  "max_tool_calls": 48,
+  "model": "qwen2.5-coder:7b",
+  "object": "agent.run",
+  "project_id": "ba7e1b7e95850dc44e9ae84ddbd24592",
+  "result": "The tests still fail. The `mean` function now raises a `NameError` because it references `numbers` instead of `xs`. Additionally, the `median` function still fails the test.\n\nLet's fix the `mean` function and then run the tests again.\n\nChange:\n- Correct the `mean` function to use `xs` instead of `numbers`.\n\nRun tests again.",
+  "result_truncated": false,
+  "started_at": 1794413777,
+  "state": "completed",
+  "steps": 6,
+  "timeout_s": 1800,
+  "tool_calls": 4,
+  "tools": [
+    "list_files",
+    "read_file",
+    "search_text",
+    "find_files",
+    "write_file",
+    "make_directory",
+    "replace_in_file",
+    "run_tests",
+    "run_command",
+    "git_status",
+    "git_diff",
+    "git_log",
+    "diagnostics",
+    "run_python"
+  ],
+  "trust": "trusted",
+  "usage": {
+    "completion_tokens": 295,
+    "prompt_tokens": 5961,
+    "total_tokens": 6256
+  }
+}
+
+===== evidence/agent-run-run_e3c6b7b1823c125decd41636b021a047-events.txt =====
+id: 1
+event: run.created
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-1","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":1,"timestamp":1794413777103,"type":"run.created","model_id":"qwen2.5-coder:7b","payload":{"max_steps":32,"messages":2,"project_id":"ba7e1b7e95850dc44e9ae84ddbd24592","timeout_s":1800,"tools":["list_files","read_file","search_text","find_files","write_file","make_directory","replace_in_file","run_tests","run_command","git_status","git_diff","git_log","diagnostics","run_python"]}}
+
+id: 2
+event: run.small_model
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-2","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":2,"timestamp":1794413777110,"type":"run.small_model","model_id":"qwen2.5-coder:7b","payload":{"examples":true,"temperature":0}}
+
+id: 3
+event: tools.shortlisted
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-3","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":3,"timestamp":1794413777110,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":14,"offered":8,"step":1}}
+
+id: 4
+event: inference.started
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-4","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":4,"timestamp":1794413777110,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":1}}
+
+id: 5
+event: inference.completed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-5","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":5,"timestamp":1794413794889,"type":"inference.completed","job_id":"job-2ffa72ad3c2b8b15","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":44,"prompt_tokens":734,"step":1,"tool_calls":1}}
+
+id: 6
+event: tool.text_calls
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-6","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":6,"timestamp":1794413794892,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":1}}
+
+id: 7
+event: tool.proposed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-7","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":7,"timestamp":1794413794894,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":1,"tool":"replace_in_file"}}
+
+id: 8
+event: tool.approval_required
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-8","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":8,"timestamp":1794413794895,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_629acc457819facc8855e47a30674823","call":1,"expires_at":1794414394,"step":1,"tool":"replace_in_file"}}
+
+id: 9
+event: tool.started
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-9","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":9,"timestamp":1794413800128,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":1,"tool":"replace_in_file"}}
+
+id: 10
+event: tool.completed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-10","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":10,"timestamp":1794413800605,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":248,"call":1,"is_error":true,"step":1,"too_large":false,"tool":"replace_in_file"}}
+
+id: 11
+event: inference.started
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-11","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":11,"timestamp":1794413800605,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":2}}
+
+id: 12
+event: inference.completed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-12","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":12,"timestamp":1794413807622,"type":"inference.completed","job_id":"job-ceadd4e0c8b472c6","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":18,"prompt_tokens":796,"step":2,"tool_calls":1}}
+
+id: 13
+event: tool.text_calls
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-13","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":13,"timestamp":1794413807626,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":2}}
+
+id: 14
+event: tool.proposed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-14","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":14,"timestamp":1794413807628,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":2,"tool":"read_file"}}
+
+id: 15
+event: tool.started
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-15","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":15,"timestamp":1794413807628,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":1,"step":2,"tool":"read_file"}}
+
+id: 16
+event: tool.completed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-16","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":16,"timestamp":1794413807636,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":262,"call":1,"is_error":false,"step":2,"too_large":false,"tool":"read_file"}}
+
+id: 17
+event: tools.shortlisted
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-17","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":17,"timestamp":1794413807637,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":14,"offered":8,"step":3}}
+
+id: 18
+event: inference.started
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-18","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":18,"timestamp":1794413807637,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":3}}
+
+id: 19
+event: inference.completed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-19","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":19,"timestamp":1794413849598,"type":"inference.completed","job_id":"job-f0f998663738046b","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":45,"prompt_tokens":861,"step":3,"tool_calls":1}}
+
+id: 20
+event: tool.text_calls
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-20","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":20,"timestamp":1794413849601,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":3}}
+
+id: 21
+event: tool.proposed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-21","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":21,"timestamp":1794413849603,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":3,"tool":"replace_in_file"}}
+
+id: 22
+event: tool.approval_required
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-22","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":22,"timestamp":1794413849603,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_765638d60a05ff87858f5e764345ecf2","call":1,"expires_at":1794414449,"step":3,"tool":"replace_in_file"}}
+
+id: 23
+event: tool.started
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-23","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":23,"timestamp":1794413855125,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":3,"tool":"replace_in_file"}}
+
+id: 24
+event: tool.completed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-24","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":24,"timestamp":1794413857800,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":294,"call":1,"is_error":false,"step":3,"too_large":false,"tool":"replace_in_file"}}
+
+id: 25
+event: inference.started
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-25","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":25,"timestamp":1794413857800,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":4}}
+
+id: 26
+event: inference.completed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-26","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":26,"timestamp":1794413879265,"type":"inference.completed","job_id":"job-a05325fb8fa60f03","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":78,"prompt_tokens":935,"step":4,"tool_calls":0}}
+
+id: 27
+event: run.nudged
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-27","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":27,"timestamp":1794413879268,"type":"run.nudged","model_id":"qwen2.5-coder:7b","payload":{"reason":"no_test","step":4}}
+
+id: 28
+event: inference.started
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-28","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":28,"timestamp":1794413879268,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":5}}
+
+id: 29
+event: inference.completed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-29","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":29,"timestamp":1794413887453,"type":"inference.completed","job_id":"job-a0993c5ed254311b","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":31,"prompt_tokens":1055,"step":5,"tool_calls":1}}
+
+id: 30
+event: tool.text_calls
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-30","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":30,"timestamp":1794413887456,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":5}}
+
+id: 31
+event: tool.proposed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-31","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":31,"timestamp":1794413887459,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":5,"tool":"run_tests"}}
+
+id: 32
+event: tool.approval_required
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-32","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":32,"timestamp":1794413887459,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_0cf9310bd725a370e6f7284271b48d16","call":1,"expires_at":1794414487,"step":5,"tool":"run_tests"}}
+
+id: 33
+event: tool.started
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-33","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":33,"timestamp":1794413890123,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":5,"tool":"run_tests"}}
+
+id: 34
+event: tool.completed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-34","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":34,"timestamp":1794413891347,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":2101,"call":1,"is_error":true,"step":5,"too_large":false,"tool":"run_tests"}}
+
+id: 35
+event: inference.started
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-35","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":35,"timestamp":1794413891347,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":6}}
+
+id: 36
+event: inference.completed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-36","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":36,"timestamp":1794413923019,"type":"inference.completed","job_id":"job-e4f3270e51a498fe","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":79,"prompt_tokens":1580,"step":6,"tool_calls":0}}
+
+id: 37
+event: run.completed
+data: {"event_id":"run_e3c6b7b1823c125decd41636b021a047-37","run_id":"run_e3c6b7b1823c125decd41636b021a047","sequence":37,"timestamp":1794413923022,"type":"run.completed","model_id":"qwen2.5-coder:7b","payload":{"steps":6,"tool_calls":4}}
+
+
+
+===== evidence/agent-run-run_02cab298f0a747994ec61788f541d764.json =====
+{
+  "approval_timeout_s": 600,
+  "artifacts": 0,
+  "created_at": 1794413927,
+  "events": 23,
+  "finished_at": 1794414015,
+  "id": "run_02cab298f0a747994ec61788f541d764",
+  "keep_artifacts": true,
+  "max_steps": 32,
+  "max_tool_calls": 48,
+  "model": "qwen2.5-coder:7b",
+  "object": "agent.run",
+  "project_id": "ba7e1b7e95850dc44e9ae84ddbd24592",
+  "result": "It seems that the `mean` function is still not being replaced correctly. Let's read the `stats.py` file again and provide the exact text of the `mean` function, including spaces and line breaks, to ensure we replace it correctly.\n\nPlease read the `stats.py` file and provide the exact text of the `mean` function. Once I have it, I can try the replacement again.",
+  "result_truncated": false,
+  "started_at": 1794413927,
+  "state": "completed",
+  "steps": 4,
+  "timeout_s": 1800,
+  "tool_calls": 2,
+  "tools": [
+    "list_files",
+    "read_file",
+    "search_text",
+    "find_files",
+    "write_file",
+    "make_directory",
+    "replace_in_file",
+    "run_tests",
+    "run_command",
+    "git_status",
+    "git_diff",
+    "git_log",
+    "diagnostics",
+    "run_python"
+  ],
+  "trust": "trusted",
+  "usage": {
+    "completion_tokens": 236,
+    "prompt_tokens": 4475,
+    "total_tokens": 4711
+  }
+}
+
+===== evidence/agent-run-run_02cab298f0a747994ec61788f541d764-events.txt =====
+id: 1
+event: run.created
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-1","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":1,"timestamp":1794413927104,"type":"run.created","model_id":"qwen2.5-coder:7b","payload":{"max_steps":32,"messages":2,"project_id":"ba7e1b7e95850dc44e9ae84ddbd24592","timeout_s":1800,"tools":["list_files","read_file","search_text","find_files","write_file","make_directory","replace_in_file","run_tests","run_command","git_status","git_diff","git_log","diagnostics","run_python"]}}
+
+id: 2
+event: run.small_model
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-2","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":2,"timestamp":1794413927111,"type":"run.small_model","model_id":"qwen2.5-coder:7b","payload":{"examples":true,"temperature":0.3}}
+
+id: 3
+event: tools.shortlisted
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-3","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":3,"timestamp":1794413927111,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":14,"offered":8,"step":1}}
+
+id: 4
+event: inference.started
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-4","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":4,"timestamp":1794413927111,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":1}}
+
+id: 5
+event: inference.completed
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-5","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":5,"timestamp":1794413945542,"type":"inference.completed","job_id":"job-455e3aeb5ecf80c4","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":44,"prompt_tokens":907,"step":1,"tool_calls":1}}
+
+id: 6
+event: tool.text_calls
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-6","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":6,"timestamp":1794413945545,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":1}}
+
+id: 7
+event: tool.proposed
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-7","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":7,"timestamp":1794413945547,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":1,"tool":"replace_in_file"}}
+
+id: 8
+event: tool.approval_required
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-8","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":8,"timestamp":1794413945547,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_03f747b4d07e41a3b4f3785fb517ae60","call":1,"expires_at":1794414545,"step":1,"tool":"replace_in_file"}}
+
+id: 9
+event: tool.started
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-9","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":9,"timestamp":1794413950120,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":1,"tool":"replace_in_file"}}
+
+id: 10
+event: tool.completed
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-10","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":10,"timestamp":1794413950195,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":248,"call":1,"is_error":true,"step":1,"too_large":false,"tool":"replace_in_file"}}
+
+id: 11
+event: inference.started
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-11","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":11,"timestamp":1794413950195,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":2}}
+
+id: 12
+event: inference.completed
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-12","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":12,"timestamp":1794413969295,"type":"inference.completed","job_id":"job-fed0fb853bea22f8","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":74,"prompt_tokens":969,"step":2,"tool_calls":0}}
+
+id: 13
+event: run.nudged
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-13","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":13,"timestamp":1794413969298,"type":"run.nudged","model_id":"qwen2.5-coder:7b","payload":{"reason":"no_test","step":2}}
+
+id: 14
+event: inference.started
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-14","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":14,"timestamp":1794413969299,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":3}}
+
+id: 15
+event: inference.completed
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-15","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":15,"timestamp":1794413978834,"type":"inference.completed","job_id":"job-35554e7567c44c18","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":35,"prompt_tokens":1080,"step":3,"tool_calls":1}}
+
+id: 16
+event: tool.text_calls
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-16","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":16,"timestamp":1794413978837,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":3}}
+
+id: 17
+event: tool.proposed
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-17","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":17,"timestamp":1794413978840,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":3,"tool":"run_tests"}}
+
+id: 18
+event: tool.approval_required
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-18","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":18,"timestamp":1794413978840,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_29bcf22b85e57c9e090737bc9933dd12","call":1,"expires_at":1794414578,"step":3,"tool":"run_tests"}}
+
+id: 19
+event: tool.started
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-19","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":19,"timestamp":1794413985116,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":3,"tool":"run_tests"}}
+
+id: 20
+event: tool.completed
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-20","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":20,"timestamp":1794413985732,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":1757,"call":1,"is_error":true,"step":3,"too_large":false,"tool":"run_tests"}}
+
+id: 21
+event: inference.started
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-21","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":21,"timestamp":1794413985732,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":4}}
+
+id: 22
+event: inference.completed
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-22","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":22,"timestamp":1794414015955,"type":"inference.completed","job_id":"job-323c931fc9ed69f3","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":83,"prompt_tokens":1519,"step":4,"tool_calls":0}}
+
+id: 23
+event: run.completed
+data: {"event_id":"run_02cab298f0a747994ec61788f541d764-23","run_id":"run_02cab298f0a747994ec61788f541d764","sequence":23,"timestamp":1794414015957,"type":"run.completed","model_id":"qwen2.5-coder:7b","payload":{"steps":4,"tool_calls":2}}
+
+
+
+===== evidence/agent-run-run_8161c950568488e20b82980434569997.json =====
+{
+  "approval_timeout_s": 600,
+  "artifacts": 1,
+  "created_at": 1794414020,
+  "events": 31,
+  "finished_at": 1794414153,
+  "id": "run_8161c950568488e20b82980434569997",
+  "keep_artifacts": true,
+  "max_steps": 32,
+  "max_tool_calls": 48,
+  "model": "qwen2.5-coder:7b",
+  "object": "agent.run",
+  "project_id": "ba7e1b7e95850dc44e9ae84ddbd24592",
+  "result": "The test `test_median_even` is still failing. The current implementation of the `median` function is returning the middle value of the sorted list instead of the average of the two middle values when the list length is even.\n\nLet's fix the `median` function to correctly handle the case when the list length is even.\n\nPlease review the updated code and let me know if you need further assistance.",
+  "result_truncated": false,
+  "started_at": 1794414020,
+  "state": "completed",
+  "steps": 5,
+  "timeout_s": 1800,
+  "tool_calls": 3,
+  "tools": [
+    "list_files",
+    "read_file",
+    "search_text",
+    "find_files",
+    "write_file",
+    "make_directory",
+    "replace_in_file",
+    "run_tests",
+    "run_command",
+    "git_status",
+    "git_diff",
+    "git_log",
+    "diagnostics",
+    "run_python"
+  ],
+  "trust": "trusted",
+  "usage": {
+    "completion_tokens": 352,
+    "prompt_tokens": 6366,
+    "total_tokens": 6718
+  }
+}
+
+===== evidence/agent-run-run_8161c950568488e20b82980434569997-events.txt =====
+id: 1
+event: run.created
+data: {"event_id":"run_8161c950568488e20b82980434569997-1","run_id":"run_8161c950568488e20b82980434569997","sequence":1,"timestamp":1794414020111,"type":"run.created","model_id":"qwen2.5-coder:7b","payload":{"max_steps":32,"messages":2,"project_id":"ba7e1b7e95850dc44e9ae84ddbd24592","timeout_s":1800,"tools":["list_files","read_file","search_text","find_files","write_file","make_directory","replace_in_file","run_tests","run_command","git_status","git_diff","git_log","diagnostics","run_python"]}}
+
+id: 2
+event: run.small_model
+data: {"event_id":"run_8161c950568488e20b82980434569997-2","run_id":"run_8161c950568488e20b82980434569997","sequence":2,"timestamp":1794414020116,"type":"run.small_model","model_id":"qwen2.5-coder:7b","payload":{"examples":true,"temperature":0.6}}
+
+id: 3
+event: tools.shortlisted
+data: {"event_id":"run_8161c950568488e20b82980434569997-3","run_id":"run_8161c950568488e20b82980434569997","sequence":3,"timestamp":1794414020117,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":14,"offered":8,"step":1}}
+
+id: 4
+event: inference.started
+data: {"event_id":"run_8161c950568488e20b82980434569997-4","run_id":"run_8161c950568488e20b82980434569997","sequence":4,"timestamp":1794414020117,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":1}}
+
+id: 5
+event: inference.completed
+data: {"event_id":"run_8161c950568488e20b82980434569997-5","run_id":"run_8161c950568488e20b82980434569997","sequence":5,"timestamp":1794414035665,"type":"inference.completed","job_id":"job-5ee3c4c0d502dd34","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":22,"prompt_tokens":1078,"step":1,"tool_calls":1}}
+
+id: 6
+event: tool.text_calls
+data: {"event_id":"run_8161c950568488e20b82980434569997-6","run_id":"run_8161c950568488e20b82980434569997","sequence":6,"timestamp":1794414035668,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":1}}
+
+id: 7
+event: tool.proposed
+data: {"event_id":"run_8161c950568488e20b82980434569997-7","run_id":"run_8161c950568488e20b82980434569997","sequence":7,"timestamp":1794414035670,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":1,"tool":"read_file"}}
+
+id: 8
+event: tool.started
+data: {"event_id":"run_8161c950568488e20b82980434569997-8","run_id":"run_8161c950568488e20b82980434569997","sequence":8,"timestamp":1794414035670,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":1,"step":1,"tool":"read_file"}}
+
+id: 9
+event: tool.completed
+data: {"event_id":"run_8161c950568488e20b82980434569997-9","run_id":"run_8161c950568488e20b82980434569997","sequence":9,"timestamp":1794414036558,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":262,"call":1,"is_error":false,"step":1,"too_large":false,"tool":"read_file"}}
+
+id: 10
+event: tools.shortlisted
+data: {"event_id":"run_8161c950568488e20b82980434569997-10","run_id":"run_8161c950568488e20b82980434569997","sequence":10,"timestamp":1794414036559,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":14,"offered":8,"step":2}}
+
+id: 11
+event: inference.started
+data: {"event_id":"run_8161c950568488e20b82980434569997-11","run_id":"run_8161c950568488e20b82980434569997","sequence":11,"timestamp":1794414036559,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":2}}
+
+id: 12
+event: inference.completed
+data: {"event_id":"run_8161c950568488e20b82980434569997-12","run_id":"run_8161c950568488e20b82980434569997","sequence":12,"timestamp":1794414084236,"type":"inference.completed","job_id":"job-cd6a4ff93cdc0641","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":154,"prompt_tokens":1143,"step":2,"tool_calls":1}}
+
+id: 13
+event: tool.text_calls
+data: {"event_id":"run_8161c950568488e20b82980434569997-13","run_id":"run_8161c950568488e20b82980434569997","sequence":13,"timestamp":1794414084239,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":2}}
+
+id: 14
+event: tool.proposed
+data: {"event_id":"run_8161c950568488e20b82980434569997-14","run_id":"run_8161c950568488e20b82980434569997","sequence":14,"timestamp":1794414084241,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":2,"tool":"write_file"}}
+
+id: 15
+event: tool.approval_required
+data: {"event_id":"run_8161c950568488e20b82980434569997-15","run_id":"run_8161c950568488e20b82980434569997","sequence":15,"timestamp":1794414084241,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_4551d1d576b8c35c65dfad956aa15683","call":1,"expires_at":1794414684,"step":2,"tool":"write_file"}}
+
+id: 16
+event: tool.started
+data: {"event_id":"run_8161c950568488e20b82980434569997-16","run_id":"run_8161c950568488e20b82980434569997","sequence":16,"timestamp":1794414090110,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":2,"tool":"write_file"}}
+
+id: 17
+event: tool.completed
+data: {"event_id":"run_8161c950568488e20b82980434569997-17","run_id":"run_8161c950568488e20b82980434569997","sequence":17,"timestamp":1794414091803,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"artifact_id":"e2af3c4fb84773c2ce64b4dc0e21b04b","bytes":188,"call":1,"is_error":false,"step":2,"too_large":false,"tool":"write_file"}}
+
+id: 18
+event: artifact.created
+data: {"event_id":"run_8161c950568488e20b82980434569997-18","run_id":"run_8161c950568488e20b82980434569997","sequence":18,"timestamp":1794414091803,"type":"artifact.created","model_id":"qwen2.5-coder:7b","payload":{"artifact_id":"e2af3c4fb84773c2ce64b4dc0e21b04b","bytes":105,"call":1,"replaced":false,"sha256":"c1d5048be49117fceeb63978205ef6f06e8874a8424539e00a23099fbf652280","step":2}}
+
+id: 19
+event: inference.started
+data: {"event_id":"run_8161c950568488e20b82980434569997-19","run_id":"run_8161c950568488e20b82980434569997","sequence":19,"timestamp":1794414091803,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":3}}
+
+id: 20
+event: inference.completed
+data: {"event_id":"run_8161c950568488e20b82980434569997-20","run_id":"run_8161c950568488e20b82980434569997","sequence":20,"timestamp":1794414113214,"type":"inference.completed","job_id":"job-de71c9b501df4032","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":79,"prompt_tokens":1190,"step":3,"tool_calls":0}}
+
+id: 21
+event: run.nudged
+data: {"event_id":"run_8161c950568488e20b82980434569997-21","run_id":"run_8161c950568488e20b82980434569997","sequence":21,"timestamp":1794414113218,"type":"run.nudged","model_id":"qwen2.5-coder:7b","payload":{"reason":"no_test","step":3}}
+
+id: 22
+event: inference.started
+data: {"event_id":"run_8161c950568488e20b82980434569997-22","run_id":"run_8161c950568488e20b82980434569997","sequence":22,"timestamp":1794414113218,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":4}}
+
+id: 23
+event: inference.completed
+data: {"event_id":"run_8161c950568488e20b82980434569997-23","run_id":"run_8161c950568488e20b82980434569997","sequence":23,"timestamp":1794414118162,"type":"inference.completed","job_id":"job-6d9ec59fbb136f2e","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":16,"prompt_tokens":1312,"step":4,"tool_calls":1}}
+
+id: 24
+event: tool.text_calls
+data: {"event_id":"run_8161c950568488e20b82980434569997-24","run_id":"run_8161c950568488e20b82980434569997","sequence":24,"timestamp":1794414118165,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":4}}
+
+id: 25
+event: tool.proposed
+data: {"event_id":"run_8161c950568488e20b82980434569997-25","run_id":"run_8161c950568488e20b82980434569997","sequence":25,"timestamp":1794414118167,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":4,"tool":"run_tests"}}
+
+id: 26
+event: tool.approval_required
+data: {"event_id":"run_8161c950568488e20b82980434569997-26","run_id":"run_8161c950568488e20b82980434569997","sequence":26,"timestamp":1794414118167,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_8dd69f031abb103d67fbadc84d4fb473","call":1,"expires_at":1794414718,"step":4,"tool":"run_tests"}}
+
+id: 27
+event: tool.started
+data: {"event_id":"run_8161c950568488e20b82980434569997-27","run_id":"run_8161c950568488e20b82980434569997","sequence":27,"timestamp":1794414125107,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":4,"tool":"run_tests"}}
+
+id: 28
+event: tool.completed
+data: {"event_id":"run_8161c950568488e20b82980434569997-28","run_id":"run_8161c950568488e20b82980434569997","sequence":28,"timestamp":1794414126329,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":1322,"call":1,"is_error":true,"step":4,"too_large":false,"tool":"run_tests"}}
+
+id: 29
+event: inference.started
+data: {"event_id":"run_8161c950568488e20b82980434569997-29","run_id":"run_8161c950568488e20b82980434569997","sequence":29,"timestamp":1794414126329,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":5}}
+
+id: 30
+event: inference.completed
+data: {"event_id":"run_8161c950568488e20b82980434569997-30","run_id":"run_8161c950568488e20b82980434569997","sequence":30,"timestamp":1794414153742,"type":"inference.completed","job_id":"job-6207787f246edf62","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":81,"prompt_tokens":1643,"step":5,"tool_calls":0}}
+
+id: 31
+event: run.completed
+data: {"event_id":"run_8161c950568488e20b82980434569997-31","run_id":"run_8161c950568488e20b82980434569997","sequence":31,"timestamp":1794414153750,"type":"run.completed","model_id":"qwen2.5-coder:7b","payload":{"steps":5,"tool_calls":3}}
+
+
+
+===== evidence/agent-run-run_16dd9cb43cd010f898a9ef58aba20cdd.json =====
+{
+  "approval_timeout_s": 600,
+  "artifacts": 0,
+  "created_at": 1794414235,
+  "events": 26,
+  "finished_at": 1794414442,
+  "id": "run_16dd9cb43cd010f898a9ef58aba20cdd",
+  "keep_artifacts": true,
+  "max_steps": 32,
+  "max_tool_calls": 48,
+  "model": "qwen2.5-coder:7b",
+  "object": "agent.run",
+  "project_id": "ba7e1b7e95850dc44e9ae84ddbd24592",
+  "result": "<tool_response>\n{\"is_error\":false,\"result\":{\"exit_code\":1,\"tests\":\"2 passed, 1 failed, 0 skipped of 3; failing: test_median_even (test_stats.T.test_median_even)\\n======================================================================\\nFAIL: test_median_even (test_stats.T.test_median_even)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/job-2513592142/test_stats.py\\\", line 11, in test_median_even\\n    self.assertEqual(median([4, 1, 3, 2]), 2.5)\\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAssertionError: 3 != 2.5\\n\\n----------------------------------------------------------------------\\nRan 3 tests in 0.001s\\n\\nFAILED (failures=1)\"}}",
+  "result_truncated": false,
+  "started_at": 1794414235,
+  "state": "completed",
+  "steps": 5,
+  "timeout_s": 1800,
+  "tool_calls": 2,
+  "tools": [
+    "list_files",
+    "read_file",
+    "search_text",
+    "find_files",
+    "write_file",
+    "make_directory",
+    "replace_in_file",
+    "run_tests",
+    "run_command",
+    "git_status",
+    "git_diff",
+    "git_log",
+    "diagnostics",
+    "run_python"
+  ],
+  "trust": "trusted",
+  "usage": {
+    "completion_tokens": 753,
+    "prompt_tokens": 5706,
+    "total_tokens": 6459
+  }
+}
+
+===== evidence/agent-run-run_16dd9cb43cd010f898a9ef58aba20cdd-events.txt =====
+id: 1
+event: run.created
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-1","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":1,"timestamp":1794414235372,"type":"run.created","model_id":"qwen2.5-coder:7b","payload":{"max_steps":32,"messages":2,"project_id":"ba7e1b7e95850dc44e9ae84ddbd24592","timeout_s":1800,"tools":["list_files","read_file","search_text","find_files","write_file","make_directory","replace_in_file","run_tests","run_command","git_status","git_diff","git_log","diagnostics","run_python"]}}
+
+id: 2
+event: run.small_model
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-2","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":2,"timestamp":1794414235379,"type":"run.small_model","model_id":"qwen2.5-coder:7b","payload":{"examples":true,"temperature":0}}
+
+id: 3
+event: tools.shortlisted
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-3","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":3,"timestamp":1794414235379,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":14,"offered":8,"step":1}}
+
+id: 4
+event: inference.started
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-4","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":4,"timestamp":1794414235379,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":1}}
+
+id: 5
+event: inference.completed
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-5","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":5,"timestamp":1794414250350,"type":"inference.completed","job_id":"job-c6184ae26cff2945","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":18,"prompt_tokens":925,"step":1,"tool_calls":1}}
+
+id: 6
+event: tool.text_calls
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-6","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":6,"timestamp":1794414250352,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":1}}
+
+id: 7
+event: tool.proposed
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-7","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":7,"timestamp":1794414250355,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":1,"tool":"read_file"}}
+
+id: 8
+event: tool.started
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-8","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":8,"timestamp":1794414250355,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":1,"step":1,"tool":"read_file"}}
+
+id: 9
+event: tool.completed
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-9","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":9,"timestamp":1794414250525,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":254,"call":1,"is_error":false,"step":1,"too_large":false,"tool":"read_file"}}
+
+id: 10
+event: tools.shortlisted
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-10","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":10,"timestamp":1794414250525,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":14,"offered":8,"step":2}}
+
+id: 11
+event: inference.started
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-11","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":11,"timestamp":1794414250525,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":2}}
+
+id: 12
+event: inference.completed
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-12","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":12,"timestamp":1794414321681,"type":"inference.completed","job_id":"job-8e4dcd381c2c05ce","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":261,"prompt_tokens":988,"step":2,"tool_calls":1}}
+
+id: 13
+event: tool.text_calls
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-13","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":13,"timestamp":1794414321684,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":2}}
+
+id: 14
+event: tool.proposed
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-14","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":14,"timestamp":1794414321686,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":2,"tool":"replace_in_file"}}
+
+id: 15
+event: tool.approval_required
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-15","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":15,"timestamp":1794414321686,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_4df3126902970d631f5bb032304028e4","call":1,"expires_at":1794414921,"step":2,"tool":"replace_in_file"}}
+
+id: 16
+event: tool.started
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-16","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":16,"timestamp":1794414325096,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":2,"tool":"replace_in_file"}}
+
+id: 17
+event: tool.completed
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-17","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":17,"timestamp":1794414327930,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":427,"call":1,"is_error":false,"step":2,"too_large":false,"tool":"replace_in_file"}}
+
+id: 18
+event: inference.started
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-18","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":18,"timestamp":1794414327930,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":3}}
+
+id: 19
+event: inference.completed
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-19","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":19,"timestamp":1794414358062,"type":"inference.completed","job_id":"job-b79b8b729459e436","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":104,"prompt_tokens":1095,"step":3,"tool_calls":0}}
+
+id: 20
+event: run.nudged
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-20","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":20,"timestamp":1794414358065,"type":"run.nudged","model_id":"qwen2.5-coder:7b","payload":{"reason":"no_test","step":3}}
+
+id: 21
+event: inference.started
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-21","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":21,"timestamp":1794414358065,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":4}}
+
+id: 22
+event: inference.completed
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-22","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":22,"timestamp":1794414399967,"type":"inference.completed","job_id":"job-bf41896610e673dd","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":185,"prompt_tokens":1243,"step":4,"tool_calls":0}}
+
+id: 23
+event: run.nudged
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-23","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":23,"timestamp":1794414399970,"type":"run.nudged","model_id":"qwen2.5-coder:7b","payload":{"reason":"no_test","step":4}}
+
+id: 24
+event: inference.started
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-24","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":24,"timestamp":1794414399970,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":5}}
+
+id: 25
+event: inference.completed
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-25","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":25,"timestamp":1794414442500,"type":"inference.completed","job_id":"job-239ce245b4e7c8b0","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":185,"prompt_tokens":1455,"step":5,"tool_calls":0}}
+
+id: 26
+event: run.completed
+data: {"event_id":"run_16dd9cb43cd010f898a9ef58aba20cdd-26","run_id":"run_16dd9cb43cd010f898a9ef58aba20cdd","sequence":26,"timestamp":1794414442503,"type":"run.completed","model_id":"qwen2.5-coder:7b","payload":{"steps":5,"tool_calls":2}}
+
+
+
+===== evidence/final-stats.py =====
+def mean(xs):
+    return sum(xs) / len(xs)
+
+
+def median(xs):
+    s = sorted(xs)
+    n = len(s)
+    if n % 2 == 0:
+        return (s[n // 2 - 1] + s[n // 2]) / 2
+    else:
+        return s[n // 2]
+
+===== evidence/eval-result.json =====
+{
+  "auto_approved": 8,
+  "cycles": 4,
+  "escalations": 0,
+  "model": "qwen2.5-coder:7b",
+  "passed": true,
+  "reason": "checks_passed",
+  "seconds": 772,
+  "state": "completed",
+  "task": "two_bugs",
+  "tokens": 26154,
+  "tool_calls": 11
+}
+
+20/20 checks passed; evidence in /tmp/autopilot-e2e

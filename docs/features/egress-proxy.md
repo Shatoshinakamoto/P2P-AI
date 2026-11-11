@@ -2,8 +2,8 @@
 
 Status: **experimental, off by default** (`p2pegress` 0.1.0, 2026-11-11). Step 2 of
 [node-net-compose-desktop-design.md](node-net-compose-desktop-design.md), requested by Pheonix on 2026-11-11
-("public internet access only", "separate from the volunteer's LAN network"). Nothing uses it yet: the web runner
-and `web_fetch` come with step 3. Code: `P2P-AI-Nodes/Go/internal/egress/`, `cmd/p2pegress/`, `cmd/p2pegress-probe/`;
+("public internet access only", "separate from the volunteer's LAN network"). Its first user is the web runner
+([web-fetch.md](web-fetch.md), step 3, node half); the gateway's `web_fetch` tool is not built yet. Code: `P2P-AI-Nodes/Go/internal/egress/`, `cmd/p2pegress/`, `cmd/p2pegress-probe/`;
 image `deploy/Dockerfile.egress`; stack `deploy/compose.egress.yml`.
 
 ## 1. Overview
@@ -129,8 +129,8 @@ check for CVEs in this change; `govulncheck` for the Go node module covers the s
 ## 6. Limitations and known risks
 
 - **Inside a tunnel the proxy sees nothing.** HTTPS is ciphertext to it: it cannot see the URL, the method or a request
-  body, so it cannot stop a POST over HTTPS. The "no request body" rule for HTTPS must be enforced by the web runner's
-  fetcher (step 3), and the approval of new hosts by the gateway. The proxy guarantees *where* traffic can go, not
+  body, so it cannot stop a POST over HTTPS. The "no request body" rule for HTTPS is enforced by the web runner's
+  fetcher (GET only, no body, [web-fetch.md](web-fetch.md)); the approval of new hosts by the gateway is not built yet. The proxy guarantees *where* traffic can go, not
   *what* is sent there.
 - **A tunnel is checked by name and address, not by certificate.** A client could ask for an allowed host and speak to
   another site on the same address (shared hosting, CDNs). Mode `docs` is therefore a strong filter, not a perfect one.
@@ -170,7 +170,8 @@ Recorded in [HistoryTest](../../HistoryTest/README.md) (cloud, Linux, Docker 29;
 | [2026-11-11_134530Z_node-go_622c3a8](../../HistoryTest/runs/2026-11-11_134530Z_node-go_622c3a8/RUN.md) | `go vet` and all tests of the Go node module | pass |
 | [2026-11-11_134613Z_egress_622c3a8](../../HistoryTest/runs/2026-11-11_134613Z_egress_622c3a8/RUN.md) | Real Docker run, mode `docs`: the probe on the internal network | pass, 23 checks |
 | [2026-11-11_134640Z_egress_622c3a8](../../HistoryTest/runs/2026-11-11_134640Z_egress_622c3a8/RUN.md) | Real Docker run, mode `open`, with a public name that resolves to a private address | pass, 23 checks |
+| [2026-11-11_141048Z_egress_c61c989](../../HistoryTest/runs/2026-11-11_141048Z_egress_c61c989/RUN.md) | Test PC, Docker Desktop for Windows, main `c61c989`: mode `docs` and mode `open` (with the private-address name), and the Go tests of `internal/egress` on Windows | pass, both modes exit 0 |
+| [2026-11-11_141037Z_security-scan_c61c989](../../HistoryTest/runs/2026-11-11_141037Z_security-scan_c61c989/RUN.md) | Test PC: `govulncheck` of the node and gateway modules on Go 1.27.3 | partial: one finding, GO-2026-6859 (`net/http`), fixed in Go 1.27.4; the pinned Go image is updated in a separate change |
 
-Not covered yet: Docker Desktop on Windows and macOS, and `govulncheck` (PC batch). The recorder blanks private
-addresses in the stored logs, so some probe lines read `[REDACTED:private-ip]`.
-
+Not covered yet: Docker Desktop on macOS. The recorder blanks private addresses in the stored logs, so some probe
+lines read `[REDACTED:private-ip]`.

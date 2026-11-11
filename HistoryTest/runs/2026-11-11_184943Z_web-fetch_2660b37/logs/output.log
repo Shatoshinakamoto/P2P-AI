@@ -1,0 +1,25 @@
+fuzz: elapsed: 0s, gathering baseline coverage: 0/201 completed
+fuzz: elapsed: 1s, gathering baseline coverage: 201/201 completed, now fuzzing with 4 workers
+fuzz: elapsed: 3s, execs: 48978 (16326/sec), new interesting: 18 (total: 219)
+fuzz: elapsed: 6s, execs: 121195 (24073/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 9s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 12s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 15s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 18s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 21s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 24s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 27s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 30s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 33s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 36s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 39s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 42s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 45s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 48s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 51s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 54s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 57s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 1m0s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+fuzz: elapsed: 1m1s, execs: 121195 (0/sec), new interesting: 25 (total: 226)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	61.044s

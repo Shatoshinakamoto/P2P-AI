@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+sh -c go test ./internal/gateway -race -count=1 -v -run 'TestDiagnostics|TestSandboxStepFits|TestBuildDiagnostics|TestParseDiagnostics|TestRunPython|TestBuildRunPython|TestPyQuick|TestEditLint' 2>&1 | grep -v '^20[0-9][0-9]/'

@@ -1,0 +1,6 @@
+go version go1.26.0 linux/amd64
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	1.078s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	1.866s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	88.112s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	1.660s

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "640cc2f710528c269d2bb30c0b1d11f476768d16198c533922cc84146b8471e6",
+   "size": 1678
+  },
+  "command.txt": {
+   "sha256": "73e6aca3ecc0b8ceff735e0e86217b93db4781acf5ec7a25378d5871693e122e",
+   "size": 199
+  },
+  "environment.md": {
+   "sha256": "4703f6d3afcd530d38111fa8f9a8a9bfba05d180a7ff9b35a0835d694da3cd0b",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5",
+   "size": 26
+  },
+  "results/summary.txt": {
+   "sha256": "d0fb18e0b5b73954d15c503c54c29430b7cca43d20654a0458e7011ef77ad89c",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed515e588104e17f3f20e90e0da0a198dc3a0b80e759c2875a135e97b2de82f7",
+  "run_id": "2026-11-11_185529Z_node-go_2660b37"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "2660b37081e1b1ba7d92c10477e882fdc40cfbf4",
+  "count_unit": "",
+  "date_utc": "2026-11-11T18:55:33Z",
+  "dirty": false,
+  "duration_s": 2.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_185533Z_node-go_2660b37",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "govulncheck of the Go node module (with the web runner) on Go 1.27.4: no vulnerabilities found",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

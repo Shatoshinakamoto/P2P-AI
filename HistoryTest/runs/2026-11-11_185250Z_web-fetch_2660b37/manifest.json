@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e1e3f833c31e90de5a9087bc4edcabc7df91100e979a3defd6ed807774d09f1c",
+   "size": 2467
+  },
+  "command.txt": {
+   "sha256": "404ffa9ff165fb39949771bcfde327066e5e4dcf518322288d13062f2781ca3f",
+   "size": 177
+  },
+  "environment.md": {
+   "sha256": "3319973083b6c58b75f3cc994059f34023e0b9a5c46ac52dc8ffd6ed942d2953",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "76d3264acf9d744851ea17a699ccf0ec3a20a071eb2681f5f87f49ca88e98ef1",
+   "size": 13348
+  },
+  "projects/input/intercepted-tls.sh": {
+   "sha256": "c04e6da4a6a211e74c3d1ae53f8c70365be6d8449a0efc7d2cb091e673817b0b",
+   "size": 1225
+  },
+  "results/summary.txt": {
+   "sha256": "d2f0d08ce1893e821d084312290ecb064be34e278299dd4c1974395694e0e0d7",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cefe2fd967461ad0fbea4d0b1627aa06601e02ecc41421c08706320fabdd9eaf",
+  "run_id": "2026-11-11_185218Z_web-fetch_2660b37"
+ },
+ "run": {
+  "area": "web-fetch",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "2660b37081e1b1ba7d92c10477e882fdc40cfbf4",
+  "count_unit": "",
+  "date_utc": "2026-11-11T18:52:50Z",
+  "dirty": false,
+  "duration_s": 9.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_185250Z_web-fetch_2660b37",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web runner refuses an intercepted TLS certificate (negative check, no CA override)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

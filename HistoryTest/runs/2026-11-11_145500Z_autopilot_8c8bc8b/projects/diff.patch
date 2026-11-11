@@ -1,0 +1,87 @@
+--- input/calc/calc.py
++++ output/calc/calc.py
+@@ -1,5 +1,5 @@
+ def add(a, b):
+-    return a - b
++    return a + b
+ 
+ 
+ def mul(a, b):
+--- input/intervals/ranges.py
++++ output/intervals/ranges.py
+@@ -1,10 +1,9 @@
+-def merge(intervals):
+-    """Merge overlapping or touching [start, end] intervals. The result is sorted by start; the input list
+-    may be in any order."""
+-    out = []
+-    for s, e in intervals:
+-        if out and s < out[-1][1]:
+-            out[-1][1] = e
++def merge(ranges):
++    ranges.sort()
++    merged = []
++    for start, end in ranges:
++        if merged and merged[-1][1] >= start:
++            merged[-1][1] = max(merged[-1][1], end)
+         else:
+-            out.append([s, e])
+-    return out
++            merged.append([start, end])
++    return merged
+--- input/lru_cache/cache.py
++++ output/lru_cache/cache.py
+@@ -1,12 +1,22 @@
+ class LRU:
+-    """A cache of at most `capacity` keys. get returns None for a missing key. Both get and put make the key
+-    the most recently used; when a new key does not fit, the least recently used key is dropped."""
+-
+     def __init__(self, capacity):
+-        raise NotImplementedError
++        self.capacity = capacity
++        self.cache = {}
++        self.order = []
+ 
+     def get(self, key):
+-        raise NotImplementedError
++        if key not in self.cache:
++            return None
++        self.order.remove(key)
++        self.order.append(key)
++        return self.cache[key]
+ 
+     def put(self, key, value):
+-        raise NotImplementedError
++        if key in self.cache:
++            self.cache[key] = value
++            self.order.remove(key)
++        elif len(self.cache) >= self.capacity:
++            oldest_key = [REDACTED:secret]
++            del self.cache[oldest_key]
++        self.cache[key] = value
++        self.order.append(key)
+--- input/off_by_one/seq.py
++++ output/off_by_one/seq.py
+@@ -1,3 +1,4 @@
+-def last_n(items, n):
+-    """Return the last n items of a list (an empty list when n is 0)."""
+-    return items[-n - 1:]
++def last_n(seq, n):
++    if n == 0:
++        return []
++    return seq[-n:]
+--- input/two_bugs/stats.py
++++ output/two_bugs/stats.py
+@@ -1,7 +1,11 @@
+ def mean(xs):
+-    return sum(xs) / (len(xs) + 1)
++    return sum(xs) / len(xs)
+ 
+ 
+ def median(xs):
+     s = sorted(xs)
+-    return s[len(s) // 2]
++    n = len(s)
++    if n % 2 == 0:
++        return (s[n // 2 - 1] + s[n // 2]) / 2
++    else:
++        return s[n // 2]

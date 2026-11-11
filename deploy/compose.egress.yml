@@ -1,15 +1,19 @@
-# Egress proxy for a volunteer node's internet tools, and its check
-# (docs/features/egress-proxy.md, docs/commands/p2pegress.md). EXPERIMENTAL, off by default:
-# nothing in deploy/compose.yml starts it. Step 2 of docs/features/node-net-compose-desktop-design.md;
-# the web runner that uses it comes with step 3.
+# Egress proxy and web runner for a volunteer node's internet tools, and their checks
+# (docs/features/egress-proxy.md, docs/features/web-fetch.md, docs/commands/p2pegress.md,
+# docs/commands/p2pweb.md). EXPERIMENTAL, off by default: nothing in deploy/compose.yml starts it.
+# Steps 2 and 3 (node side) of docs/features/node-net-compose-desktop-design.md.
 #
 # Check the proxy on a machine (needs internet for the last check):
 #   docker compose -f deploy/compose.egress.yml up --build --abort-on-container-exit --exit-code-from egress-check
 #   docker compose -f deploy/compose.egress.yml down
 #
+# Check the web runner behind the proxy (profile `web`; needs internet for the page checks):
+#   docker compose -f deploy/compose.egress.yml --profile web up --build --abort-on-container-exit --exit-code-from web-check egress web web-check
+#   docker compose -f deploy/compose.egress.yml --profile web down -v
+#
 # The layout is the control (NIST SC-7, CWE-918):
 #   net-internal  `internal: true`: containers on it have no route out and no route to the LAN.
-#                 The web runner (later) and the check live only here.
+#                 The web runner and the proxy check live only here.
 #   net-out       an ordinary bridge. ONLY the proxy is attached to it.
 # So the only path from a job to anywhere is the proxy, and the proxy refuses private addresses.
 
@@ -76,8 +80,111 @@ services:
     pids_limit: 32
     restart: "no"
 
+  # ---- Web runner (profile `web`) ----
+
+  # TEST ONLY. Makes a throw-away key pair that plays the gateway's node-command key in this
+  # stack: the public half goes to the web runner, the private half only to web-check.
+  web-keygen:
+    image: p2p-ai/web-probe:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.web, target: probe }
+    profiles: [web]
+    command: ["keygen"]
+    # SECURITY: no network at all; it only writes two files.
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "10006:10006"
+    mem_limit: 64m
+    memswap_limit: 64m
+    pids_limit: 32
+    volumes: [web_keys:/keys, web_probe:/probe]
+    restart: "no"
+
+  # The web runner: fetches pages for models through the proxy and nothing else.
+  web:
+    image: p2p-ai/web:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.web }
+    profiles: [web]
+    depends_on:
+      egress: { condition: service_healthy }
+      web-keygen: { condition: service_completed_successfully }
+    # SECURITY: ONLY the internal network. The runner checks its own routing table at start and
+    # refuses to run with a default route, so attaching it to net-out by mistake stops it (NIST SC-7).
+    networks: [net-internal]
+    environment:
+      P2P_WEB_GATEWAY_ID: p2p-gateway
+      # In a real node this is the gateway's public key (the same file the sandbox runner reads).
+      P2P_WEB_GATEWAY_PUBKEY_FILE: /keys/gateway_public_key_hex
+      # The only address the runner ever dials.
+      P2P_WEB_PROXY: egress:3128
+      P2P_WEB_SOCKET: /run/p2p-web/web.sock
+    # SECURITY: no capabilities, no privilege gain, immutable root filesystem, not root, Docker's
+    # default seccomp profile (CIS Docker 5.3, 5.12, 5.21, 5.25; NIST AC-6). No project folder and
+    # no workspace is mounted: a page cannot be told to read files that are not there (OWASP LLM02).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # Not the UID of the node (10001), the sandbox (10002) or the proxy (10003); the node's group,
+    # so the node can connect to the socket (mode 0660).
+    user: "10005:10001"
+    # SECURITY: resource limits (CIS Docker 5.10, 5.11, 5.28; CWE-770): four pages of 2 MiB at a time.
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    ulimits: { core: 0 }
+    volumes: [web_keys:/keys:ro, web_sock:/run/p2p-web]
+    healthcheck:
+      # The image has no shell: the binary asks its own socket for the info record.
+      test: ["CMD", "/p2pweb", "--healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+    restart: "no"
+
+  # TEST ONLY. Plays the gateway and the node: signs web_fetch commands and sends them to the
+  # runner's socket. Exit 0 when allowed pages arrived and everything else was refused.
+  web-check:
+    image: p2p-ai/web-probe:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.web, target: probe }
+    profiles: [web]
+    command: ["check"]
+    depends_on:
+      web: { condition: service_healthy }
+    # SECURITY: no network at all: everything it gets comes through the runner's socket.
+    network_mode: none
+    environment:
+      P2P_WEB_PROBE_GATEWAY_ID: p2p-gateway
+      P2P_WEB_PROBE_MODE: ${P2P_EGRESS_MODE:-docs}
+      # "-" skips the checks that need the internet.
+      P2P_WEB_PROBE_ALLOWED_URL: ${P2P_WEB_PROBE_ALLOWED_URL:-https://docs.python.org/3/}
+      P2P_WEB_PROBE_UNLISTED_URL: ${P2P_WEB_PROBE_UNLISTED_URL:-https://example.com/}
+      P2P_WEB_PROBE_PRIVATE_URL: ${P2P_WEB_PROBE_PRIVATE_URL:-}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # The node's group (10001), like a node container: allowed to connect to the socket.
+    user: "10006:10001"
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 1
+    pids_limit: 32
+    volumes: [web_probe:/probe:ro, web_sock:/run/p2p-web:ro]
+    restart: "no"
+
 networks:
   # SECURITY: `internal: true` removes the route to the outside and to the host's other networks.
   net-internal:
     internal: true
   net-out: {}
+
+volumes:
+  # The web runner's socket directory. tmpfs, so the socket never touches disk; owned by the
+  # runner (10005) and searchable by the node's group (10001), nobody else (mode 0750).
+  web_sock:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10005,gid=10001,mode=0750" }
+  # TEST ONLY: the throw-away key pair of web-keygen. `down -v` removes both.
+  web_keys: {}
+  web_probe: {}
