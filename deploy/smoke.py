@@ -8,6 +8,8 @@ gateway believes only those limits, and revokes the approval at the end), SMOKE_
 runs the sandbox runner with GATEWAY_EXEC=all: the smoke then runs jobs through POST /v1/runs and checks
 the evidence, the artifact and the isolation: no network, read-only root, not root, timeouts, no leftover
 processes, and inputs by reference: an uploaded file used by a run without being sent again),
+SMOKE_SANDBOX_NO_INPUTS ("1" with SMOKE_SANDBOX=1 when the node does not download inputs by reference, as the Python
+node: the inputs checks then expect a run with inputs to be refused with 503 instead of run),
 SMOKE_SANDBOX_DEV_CORE ("1" with a dev-core sandbox image: also builds C and C++ with make, runs
 Node.js, pytest and git in a job, and checks that runs route by the runner's toolchains),
 SMOKE_SANDBOX_DEV_SYSTEMS ("1" with the dev-systems sandbox image, together with SMOKE_SANDBOX_DEV_CORE: also builds with
@@ -57,6 +59,7 @@ EXPECT_UNAVAILABLE = os.environ.get("SMOKE_EXPECT_UNAVAILABLE", "0") == "1"
 EXPECT_NODE_OFFLINE = os.environ.get("SMOKE_EXPECT_NODE_OFFLINE", "0") == "1"
 NODE_APPROVAL = os.environ.get("SMOKE_NODE_APPROVAL", "0").strip().lower() in ("1", "true")
 SANDBOX = os.environ.get("SMOKE_SANDBOX", "0").strip().lower() in ("1", "true")
+SANDBOX_NO_INPUTS = os.environ.get("SMOKE_SANDBOX_NO_INPUTS", "0").strip().lower() in ("1", "true")
 SANDBOX_DEV_CORE = os.environ.get("SMOKE_SANDBOX_DEV_CORE", "0").strip().lower() in ("1", "true")
 SANDBOX_DEV_SYSTEMS = os.environ.get("SMOKE_SANDBOX_DEV_SYSTEMS", "0").strip().lower() in ("1", "true")
 SANDBOX_DEV_DATA = os.environ.get("SMOKE_SANDBOX_DEV_DATA", "0").strip().lower() in ("1", "true")
@@ -299,10 +302,16 @@ def check_runs(uk):
     s, out, raw = run_job(uk, {"inputs": [{"name": "in/table.csv", "file_id": fid}],
                                "steps": [{"argv": ["sha256sum", "in/table.csv"]}], "wall_s": 30})
     listed = (out.get("inputs") or [{}])[0]
-    check("a run uses an uploaded file by reference (inputs, 200)",
-          us == 201 and s == 200 and out.get("status") == "succeeded"
-          and step(out).get("stdout", "").split()[:1] == [hashlib.sha256(data).hexdigest()]
-          and listed.get("sha256") == hashlib.sha256(data).hexdigest(), (us, s, raw[:400]))
+    if SANDBOX_NO_INPUTS:
+        # SECURITY: the node does not list inputs_v1, so the gateway must not send it a run with inputs (fail
+        # closed: 503, never a run that silently lacks its files).
+        check("a run with inputs is refused when the node does not download inputs (503)",
+              us == 201 and s == 503, (us, s, raw[:400]))
+    else:
+        check("a run uses an uploaded file by reference (inputs, 200)",
+              us == 201 and s == 200 and out.get("status") == "succeeded"
+              and step(out).get("stdout", "").split()[:1] == [hashlib.sha256(data).hexdigest()]
+              and listed.get("sha256") == hashlib.sha256(data).hexdigest(), (us, s, raw[:400]))
     _, raw = call("POST", "/v1/admin/keys", ADMIN, {"name": "smoke-other"})
     ok_key, ok_id = js(raw).get("key", ""), js(raw).get("id", "")
     try:
