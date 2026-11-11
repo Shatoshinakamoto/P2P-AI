@@ -39,6 +39,17 @@ test("rules fire for the situations they describe and stay quiet otherwise", () 
   const peer = { gateway_id: "a".repeat(40), median_ms: 42, models: ["m"] } as Peer;
   assert.ok(rules(reg(), [peer]).includes("peer_capacity")); assert.ok(!rules(r, [peer]).includes("peer_capacity"));
   assert.ok(!rules(reg(), [{ ...peer, median_ms: null }]).includes("peer_capacity"));
+  // reputation: an unreliable or stale peer is not suggested; an established peer beats a faster new one
+  const now = Math.floor(Date.now() / 1000);
+  assert.ok(!rules(reg(), [{ ...peer, reliability_recent: 0.5 }]).includes("peer_capacity"));
+  assert.ok(!rules(reg(), [{ ...peer, stale: true }]).includes("peer_capacity"));
+  assert.ok(rules(reg(), [{ ...peer, stale: true }]).includes("peer_directories_down"));
+  assert.ok(!rules(reg(), [peer]).includes("peer_directories_down"));
+  const fresh = { ...peer, gateway_id: "b".repeat(40), median_ms: 5, first_seen_unix: now - 60, reliability_recent: 1 };
+  const old = { ...peer, gateway_id: "c".repeat(40), median_ms: 80, first_seen_unix: now - 10 * 86400, reliability_recent: 0.95 };
+  const pick = recommend(reg(), [fresh, old]).find((x) => x.rule === "peer_capacity")!;
+  assert.match(pick.why, /^cccccccccccc… answers in 80 ms .*first seen 10 days ago, answered 95% of recent probes\.$/);
+  assert.match(recommend(reg(), [fresh]).find((x) => x.rule === "peer_capacity")!.why, /first seen today \(new: be careful\), answered 100%/);
 });
 
 test("decisions apply by id, persist 0600, and unknown ids are refused", () => {

@@ -1,3 +1,11 @@
+## 2026-11-11 - Coordinator uses peer reputation
+
+### Changed
+- The `peer_capacity` recommendation no longer suggests the fastest peer blindly: stale records and peers under 80% of their last 20 probes are skipped, peers first seen a day or more ago come before new ones, and the text gives the age and recent answer rate.
+
+### Added
+- Recommendation `peer_directories_down` (warning) when no peer directory answered and the peer list is the last known one.
+
 ## 2026-11-11 - HistoryTest: an archive of every test run (development record, not a product feature)
 
 ### Added
