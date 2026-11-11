@@ -1,3 +1,17 @@
+## 2026-11-11 - Agent runs know where their code runs; small-model events are recorded; plan, second round
+
+### Added
+- A run with a tool that executes on the sandbox (`run_command`, `run_tests`, `diagnostics`, git tools) gets one line in the gateway's system note: the environment its commands and tests run on (as the node reports it), whether any other operating-system environment exists, and not to claim the work was tested elsewhere (`agent_environment.go`, event `run.environment`). Mission runs already carried such a line and do not get a second one.
+- `environments` tool: the answer adds `current`, `other_environments`, `single_environment` and a one-sentence `note`.
+- [features/tool-capability-plan.md](features/tool-capability-plan.md), section 6: what the scorecard measurements say about small models with tools, techniques from research that fit, the capabilities to build next in order, and a design for a test matrix across operating systems.
+- `deploy/compose.ollama.yml` and `deploy/peer-node/compose.yml`: the model pull job prints `ollama ps` after the warm-up, so its log shows which models are loaded.
+
+### Fixed
+- The events `run.small_model`, `tools.shortlisted`, `tool.cleaned` and `tool.repair` (added 2026-11-11) were emitted but never recorded: their types were missing from the event log's allow-list, so they did not appear in `GET /v1/agents/runs/{id}/events`. The behaviour they describe (examples, shortlist, argument clean-up, repair step) was not affected. They are listed now, and `TestAgentEventTypesCoverEveryEmit` fails when a type is emitted but not listed.
+
+### Verified
+- Cloud only: `go vet ./...`, `go test ./... -race -count=1` in the Go gateway.
+
 ## 2026-11-11 - Workspace snapshots: `fs-workspace` 1.3.0
 
 ### Added

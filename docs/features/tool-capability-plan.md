@@ -109,6 +109,88 @@ changes what a volunteer downloads).
 3. Sandbox toolkits `quality` and `sec-scan`; then `project-memory`.
 4. External toolkit adapter; `lang-tools`; opt-in `web_fetch`.
 
+## 6. Second round (2026-11-11): what the measurements say, and what to build next
+
+Requested by Pheonix: more enterprise-grade capability and current research for small models, "bigger is not always
+better", better existing toolkits, testing on several operating systems, and telling the model when it has only one.
+
+### What tools can and cannot buy
+
+Measured on the PC with our own scorecard (30 tool tasks, [../commands/toolcall-scorecard.md](../commands/toolcall-scorecard.md)):
+
+| Model | Plain | With the gateway's helpers (shortlist, examples) |
+|---|---|---|
+| `llama3.2:1b` | 23.3% | 30.0% |
+| `qwen2.5:3b` | 73.3% | 90.0% |
+| `qwen2.5-coder:7b` | 96.7% | 100% |
+| `qwen2.5:14b` | 93.3% (first task set) | not yet measured |
+
+So on tool tasks a 3B model with help comes within a few points of what a 14B model scored alone (on the first task
+set, so the two numbers are close but not strictly comparable), and a 7B model makes no mistake. That supports the
+idea, within limits that should be stated plainly:
+
+* A model with tools can **check instead of guess**: read the file, run the test, look at the diff, attach the result.
+  A text-only model of any size cannot do that, so on tasks whose answer lies in the project a small tool-using model
+  can be the better one.
+* Tools do not add reasoning depth. A 1B model stays at 30% with every helper. Design decisions and long chains of
+  reasoning still favour a larger model.
+* The sound architecture is therefore: small models with good tools for the many routine steps, a check after every
+  step, and escalation to a larger model only for the steps that keep failing (item 9 below).
+
+### Techniques from research that fit this project
+
+Titles and arXiv ids were confirmed by search on 2026-11-11; the papers were not re-read for numbers, so none are quoted.
+
+| Idea | Source | What it means here |
+|---|---|---|
+| Code as the action | CodeAct, "Executable Code Actions Elicit Better LLM Agents" | One scratch Python call can replace several tool calls (loop over files, compute, filter). Item 1 |
+| Tools designed for the model, with a lint gate on edits | SWE-agent, "Agent-Computer Interfaces Enable Automated Software Engineering" | An edit that breaks syntax is reported in the edit's own result, so the model fixes it at once. Item 2 |
+| Retrieve the tools, do not list them all | TinyAgent, "Function Calling at the Edge"; "Less is More: Optimizing Function Calling for LLM Execution on Edge Devices" | Our shortlist does this by word match; embeddings should rank better. Item 6 |
+| Several attempts, judged by execution | generate-and-filter with tests as the judge (used by code-generation systems since AlphaCode) | Small models are cheap to sample; snapshots make each attempt undoable. Item 5 |
+| Reflect after a failure | Reflexion | One short "what went wrong" note carried into the next attempt. Item 8 |
+| A library of what worked | Voyager's skill library | Successful tool sequences kept per project and offered as examples. Item 7 |
+| Cascade and routing | FrugalGPT, RouteLLM | Small model first; a larger one only when checks keep failing. Item 9 |
+
+### Capabilities, in build order
+
+| # | Capability | Status | Owner |
+|---|---|---|---|
+| 0a | `diagnostics`: findings as file, line, column, message ([quality-toolkit.md](quality-toolkit.md)) | built 2026-11-11 | toolkit thread |
+| 0b | Workspace snapshots: save and restore the whole copy ([workspace-snapshots.md](workspace-snapshots.md)) | built 2026-11-11 | toolkit thread |
+| 0c | The model is told where its code runs and whether another OS exists ([agent-runs.md](agent-runs.md), "Where the code runs"; `environments` answers `current`, `single_environment`) | built 2026-11-11 | toolkit thread (missions: Autopilot thread) |
+| 1 | `run_python`: a scratch interpreter in the sandbox (no network, bounded, approval like `run_command`) | next | toolkit thread |
+| 2 | Lint gate: `replace_in_file` and `apply_patch` report new `diagnostics` findings of the touched file in their own result | next | toolkit thread |
+| 3 | `apply_patch` with dry run: a unified diff over several files, applied whole or not at all | next | toolkit thread |
+| 4 | `workspace_diff`: what changed since a snapshot or since the copy was made | next | toolkit thread |
+| 5 | Best of N with tests as the judge, for models of 7B or less (uses 0b) | approved by the owner, in progress | Autopilot thread |
+| 6 | Tool shortlist ranked by embeddings (the pool's embedding model) instead of words; keep it only if the scorecard improves | to measure | toolkit thread |
+| 7 | `project-memory`: recipes of tool sequences that worked in this project, offered as examples | planned | toolkit thread |
+| 8 | Reflection note after a failed attempt | planned | Autopilot thread |
+| 9 | Escalation: after the repair budget is used up, hand that one step to a larger model on the network; the scorecard score stored with each model decides who is "larger" | planned (needs the stored score) | both |
+| 10 | Test matrix across operating systems (below) | design | toolkit thread |
+| 11 | `sec-scan` toolkit (secret scan, dependency audit, static analysis with offline rules); `ruff`, `eslint` and `shellcheck` for `diagnostics` | planned (image changes, licences to check) | toolkit thread with the images thread |
+| 12 | Scorecard as an admission gate: a model below a threshold is not given write or exec tools unless the operator overrides | planned | toolkit thread |
+| 13 | Offline `lookup_docs` for the languages in the image | planned | toolkit thread |
+
+### Testing on more than one operating system (item 10)
+
+Today a project has one copy on one node, and every command and test runs in the sandbox next to it. Since 2026-11-11
+the model is told so, and told when no other system exists, so it stops claiming "works everywhere". Real testing on
+several systems needs three more things:
+
+1. **A copy per environment.** A second, read-only copy of the same version on a node of each other environment
+   (the sync protocol already verifies a copy by its manifest digest, so equal digests mean equal trees).
+2. **A tool:** `test_matrix {framework, cwd?}` runs the same fixed test step on every environment that has a copy and
+   returns one result per environment (`environment`, `exit_code`, `passed`, `failed`, `output` head), never a merged
+   verdict. Uncommitted changes of the working copy are sent as a patch to the other copies' sandboxes, not written to
+   those nodes.
+3. **Honest reporting:** the run's summary and the mission dossier list "verified on" and "not verified on" per
+   environment, as the dossier already does for one.
+
+Until Windows sandbox images exist (`os-windows` is recorded as planned), the matrix covers the Linux images
+(Debian, Ubuntu, UBI). The security rules stay as for `run_tests`: exec policy, editor role, no network, results
+untrusted and self-reported.
+
 ## Sources
 
 * Official reference servers: <https://github.com/modelcontextprotocol/servers>
@@ -119,3 +201,8 @@ changes what a volunteer downloads).
 * "The Constraint Tax": <https://www.alphaxiv.org/abs/2605.26128>
 * Practitioner guide: <https://llmconfigurator.com/en/guides/coding-agents/tool-calling-local-models>
 * Ollama docs: <https://docs.ollama.com/capabilities/tool-calling>, <https://docs.ollama.com/capabilities/structured-outputs>
+* CodeAct: <https://arxiv.org/abs/2402.01030>
+* SWE-agent: <https://arxiv.org/abs/2405.15793>
+* TinyAgent: <https://arxiv.org/abs/2409.00608>
+* "Less is More" (function calling on edge devices): <https://arxiv.org/abs/2411.15399>
+* Reflexion, Voyager, FrugalGPT, RouteLLM and AlphaCode are named from the author's knowledge and were not looked up again on 2026-11-11.

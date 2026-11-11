@@ -1,3 +1,12 @@
+## 2026-11-11 — Agent run events of the small-model helpers were not recorded
+- **Type:** patch
+- **CVE / CWE / advisory:** CWE-778 (insufficient logging). No CVE.
+- **Severity:** low, not scored. No access control was affected.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/agent_runs.go` (`agentEventTypes`), events added by PRs #260, #262, #264 and #273.
+- **What changed:** `run.small_model`, `tools.shortlisted`, `tool.cleaned` and `tool.repair` were missing from the allow-list of the event log, so the gateway dropped them silently. A run whose arguments were repaired by the gateway, or whose model call was constrained to a schema, left no record of it. The types are listed now, together with the new `run.environment`.
+- **Why it is secure now:** the run's event log again records every step the gateway takes on the model's behalf (NIST SP 800-53 AU-2, AU-3, AU-12); a test scans the source and fails when an emitted type is not in the list.
+- **Verification:** `go test ./internal/gateway -race` incl. `TestAgentEventTypesCoverEveryEmit`, `TestAgentRunRepairStep` (now counts two `tool.repair` events), `TestAgentRunEnvironmentNote`. Cloud only.
+
 ## 2026-11-11 — Workspace snapshots: controls of a new store on the node, and accepted risks
 - **Type:** hardening (of a new feature) and accepted risk
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-354, CWE-400, CWE-459; OWASP LLM06. No CVE.

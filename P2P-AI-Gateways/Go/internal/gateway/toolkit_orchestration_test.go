@@ -85,6 +85,12 @@ func TestOrchestrationEnvironments(t *testing.T) {
 	if strings.Contains(content, "docker-live-node") || strings.Contains(content, f.peer) {
 		t.Fatalf("a node name or peer id was shown: %s", content)
 	}
+	// The answer says which environment is the project's own and that it is the only one (agent_environment.go).
+	for _, want := range []string{`"single_environment":true`, `"current":"linux debian 12 amd64 (image p2p-node:go-dev-debian12)"`, "No other operating-system environment is available"} {
+		if !strings.Contains(content, want) {
+			t.Errorf("environments answer lacks %q: %s", want, content)
+		}
+	}
 	// The system note tells the model about OS environments.
 	sys := msgs[0].(map[string]any)["content"].(string)
 	if !strings.Contains(sys, "environments tool") {

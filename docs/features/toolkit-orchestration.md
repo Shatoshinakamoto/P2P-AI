@@ -23,7 +23,11 @@ operator has no single place to see which tools are used, fail or are refused. T
 - `environments` reads the capability records the nodes report ([peer-capabilities](peer-capabilities.md)), keeps nodes that are in
   service and whose trust level meets the run's required level, groups nodes with an identical environment, and returns
   `{id, os, image, languages, toolkits, nodes}`. When a run has the tool, the system note adds one sentence telling the model to
-  call it before choosing where work should run.
+  call it before choosing where work should run. Since 2026-11-11 the answer also carries `current` (the environment
+  where this project's commands and tests run: the sandbox runner next to the node that holds the copy),
+  `other_environments`, `single_environment` (true when there is no other) and a one-sentence `note`, so a model knows
+  when it cannot test on another system. A run that can run code gets the same facts in its system note without
+  calling the tool ([agent-runs.md](agent-runs.md), "Where the code runs").
 - `context_symbols` takes `name` (substring, case-insensitive; `exact` for equality), optional `kind`, `path_prefix` and
   `max_results` (1-50, default 20) and returns `{path, line, kind, name}`; exact matches first, then prefix, then substring.
   Entries of files that changed since the build are dropped, so a stale line number is never served as current.
