@@ -1,3 +1,12 @@
+## 2026-11-11 - Sandbox image dev-data-debian12 (platform roadmap phase 4, `dev-data` preset)
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-data-debian12`: `dev-core-debian12` plus numpy 2.5.4, pandas 3.1.1 and pyarrow 26.0.1 from the new hash lock `deploy/requirements/sandbox-dev-data.txt` (`.in` alongside).
+- `deploy/probe-platform.sh`: the python toolchain lists `numpy`, `pandas` and `pyarrow` as tools when they are installed, so runs can require them.
+- Release image `sandbox-dev-data-debian12` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept `--sandbox dev-data-debian12` (first and only entry).
+- `deploy/smoke.py`: `SMOKE_SANDBOX_DEV_DATA` (a run routed by those tools writes and reads a Parquet file offline).
+- Go gateway probe job (`probe.go` `probeToolsScript`): a claimed tool also counts when it is one of those three modules and `python3 -I` finds it, so the probe confirms them (`probed`) instead of dropping them.
+
 ## 2026-11-11 - Autopilot: repository map in the plan prompt
 
 ### Added

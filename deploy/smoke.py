@@ -12,6 +12,8 @@ SMOKE_SANDBOX_DEV_CORE ("1" with a dev-core sandbox image: also builds C and C++
 Node.js, pytest and git in a job, and checks that runs route by the runner's toolchains),
 SMOKE_SANDBOX_DEV_SYSTEMS ("1" with the dev-systems sandbox image, together with SMOKE_SANDBOX_DEV_CORE: also builds with
 clang and cmake, and compiles and runs a Go and a Rust program, all offline),
+SMOKE_SANDBOX_DEV_DATA ("1" with the dev-data sandbox image, together with SMOKE_SANDBOX_DEV_CORE: also routes a run by
+the python tools numpy, pandas and pyarrow and writes and reads a Parquet file offline),
 SMOKE_WORKSPACE_TOOLS ("1" with SMOKE_SANDBOX=1 and GATEWAY_WORKSPACE_SYNC / GATEWAY_WORKSPACE_TOOLS on: copies a
 project to the node and runs the sandbox workspace tools on it: the copy's files, writes that stay in the sandbox,
 no network, the project's tests, argv only, editors only).
@@ -55,6 +57,7 @@ NODE_APPROVAL = os.environ.get("SMOKE_NODE_APPROVAL", "0").strip().lower() in ("
 SANDBOX = os.environ.get("SMOKE_SANDBOX", "0").strip().lower() in ("1", "true")
 SANDBOX_DEV_CORE = os.environ.get("SMOKE_SANDBOX_DEV_CORE", "0").strip().lower() in ("1", "true")
 SANDBOX_DEV_SYSTEMS = os.environ.get("SMOKE_SANDBOX_DEV_SYSTEMS", "0").strip().lower() in ("1", "true")
+SANDBOX_DEV_DATA = os.environ.get("SMOKE_SANDBOX_DEV_DATA", "0").strip().lower() in ("1", "true")
 WORKSPACE_TOOLS = os.environ.get("SMOKE_WORKSPACE_TOOLS", "0").strip().lower() in ("1", "true")
 # Limits the approval mode grants. They are below what any test host reports for RAM and cores, so
 # the check can see the gateway cap the claim, and RAM x 0.8 still fits a 1b model (1.6 GB estimate).
@@ -376,6 +379,26 @@ def check_dev_core(uk):
     check("dev-core: git commits in the workspace", outs[8].strip() == "smoke", outs[8])
     s, _, raw = run_job(uk, {"steps": [{"argv": ["true"]}], "requirements": {"languages": ["java"]}})
     check("dev-core: a run needing a toolchain no runner has is refused (503)", s == 503, (s, raw[:200]))
+
+
+def check_dev_data(uk):
+    """dev-data sandbox image (docs/features/dev-images.md): a run that asks for the python tools numpy,
+    pandas and pyarrow is routed to it, and a job writes a Parquet file with pandas and reads it back
+    with pyarrow, with no network."""
+    need = {"languages": ["python"], "tools": ["numpy", "pandas", "pyarrow"]}
+    src = {"data.py": (b"import numpy as np, pandas as pd, pyarrow.parquet as pq\n"
+                       b"df = pd.DataFrame({'x': np.arange(5), 'y': np.arange(5) ** 2})\n"
+                       b"df.to_parquet('out.parquet')\n"
+                       b"t = pq.read_table('out.parquet')\n"
+                       b"print('data ok', t.num_rows, int(t.column('y').to_pandas().sum()))\n")}
+    files = [{"name": n, "gzip_b64": base64.b64encode(gzip.compress(b)).decode(),
+              "sha256": hashlib.sha256(b).hexdigest()} for n, b in src.items()]
+    steps = [{"argv": ["python3", "data.py"]}]
+    s, out, raw = run_job(uk, {"files": files, "steps": steps, "requirements": need, "wall_s": 120}, wait_s=60)
+    ok_run = s == 200 and out.get("status") == "succeeded"
+    check("dev-data run routed by the runner's python tools (200)", ok_run, (s, (step(out, 0).get("stderr") or "")[-150:]))
+    check("dev-data: pandas writes and pyarrow reads a Parquet file", step(out, 0).get("stdout", "").strip() == "data ok 5 30",
+          step(out, 0).get("stdout", ""))
 
 
 def check_dev_systems(uk):
@@ -835,6 +858,8 @@ def main() -> int:
                             check_dev_core(uk)
                         if SANDBOX_DEV_SYSTEMS:
                             check_dev_systems(uk)
+                        if SANDBOX_DEV_DATA:
+                            check_dev_data(uk)
                         if WORKSPACE_TOOLS:
                             check_workspace_tools(uk)
                 api_route_checks(uk)

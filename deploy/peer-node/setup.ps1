@@ -77,7 +77,7 @@
     (+ sandbox on that OS), dev-all (a node + sandbox pair on each of the three OSes, one shared Ollama), gpu (+ NVIDIA). An explicit -Sandbox or -Nvidia wins over the preset. dev-* needs the Go node.
 .PARAMETER Sandbox
     Also run the sandbox runner, so the gateway can run signed jobs here (Go node only): base,
-    dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604 or dev-systems-debian12. A comma-separated list runs one node + runner pair per OS,
+    dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12 or dev-data-debian12. A comma-separated list runs one node + runner pair per OS,
     each its own node (own identity, name "<name>-<os>") that the gateway operator approves separately.
     Off by default: without it the node refuses every job.
 .PARAMETER SandboxImage
@@ -251,19 +251,19 @@ switch -CaseSensitive ($Preset) {
 # from compose.os.<os>.yml. Each entry is allow-listed and may appear once (CWE-20).
 $ExtraOs = @()
 if ($Sandbox -ne "") {
-    $sbMsg = "-Sandbox must be base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604 or dev-systems-debian12 (or a comma-separated list)"
+    $sbMsg = "-Sandbox must be base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12 or dev-data-debian12 (or a comma-separated list)"
     if ($Sandbox -cnotmatch '\A[a-z0-9,-]{1,120}\z') { Stop-Setup 2 $sbMsg }
     $sbList = $Sandbox.Split(",")
     $seen = @()
     foreach ($o in $sbList) {
-        if (@("base", "dev-core-debian12", "dev-core-ubi9", "dev-core-ubuntu2604", "dev-systems-debian12") -cnotcontains $o) { Stop-Setup 2 $sbMsg }
+        if (@("base", "dev-core-debian12", "dev-core-ubi9", "dev-core-ubuntu2604", "dev-systems-debian12", "dev-data-debian12") -cnotcontains $o) { Stop-Setup 2 $sbMsg }
         if ($seen -ccontains $o) { Stop-Setup 2 "-Sandbox lists $o twice" }
         $seen += $o
     }
     $Sandbox = $sbList[0]
     foreach ($o in ($sbList | Select-Object -Skip 1)) {
         if ($o -ceq "base") { Stop-Setup 2 "-Sandbox: base can only be the first entry" }
-        # Only dev-core-<os> images have a per-OS Compose file (compose.os.<os>.yml); dev-systems-* runs alone.
+        # Only dev-core-<os> images have a per-OS Compose file (compose.os.<os>.yml); dev-systems-* and dev-data-* run alone.
         if (-not $o.StartsWith("dev-core-")) { Stop-Setup 2 "-Sandbox: $o can only be the first entry (only dev-core-* images can follow it)" }
         $ExtraOs += $o.Substring("dev-core-".Length)
     }

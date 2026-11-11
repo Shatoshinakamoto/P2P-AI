@@ -45,7 +45,7 @@ sequenceDiagram
    | Step | Command | Checks |
    |---|---|---|
    | 1 | `uname -s -m` | OS family and architecture (`Linux x86_64` is `linux`, `amd64`) |
-   | 2 | `sh -c '<fixed script>' sh TOOL...` | Each claimed tool is a command on the jobs' `PATH` (`command -v`) |
+   | 2 | `sh -c '<fixed script>' sh TOOL...` | Each claimed tool is a command on the jobs' `PATH` (`command -v`), or one of the fixed Python modules `numpy`, `pandas`, `pyarrow` that `python3 -I` finds with `importlib.util.find_spec` (not imported; the module name is passed as an argument, never as code) |
    | 3 and on | one per claimed toolchain, from the table below | The version matches the record exactly |
 
    | Toolchain in the record | Command |
