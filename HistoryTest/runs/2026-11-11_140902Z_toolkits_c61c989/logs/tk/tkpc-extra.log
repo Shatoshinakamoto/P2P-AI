@@ -1,0 +1,40 @@
+ Container tkpc-toolkits-e2e-run-6d80653d942b Creating 
+ Container tkpc-toolkits-e2e-run-6d80653d942b Created 
+PASS throw-away key
+PASS project created
+PASS files committed
+PASS project copy ready on the node
+INFO apply_patch dry_run: status=409 body='{"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}'
+FAIL apply_patch dry run answers 200 :: (409, '{"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}')
+FAIL dry run left calc.py unchanged
+PASS dry run left other.py unchanged
+INFO apply_patch: status=409 body='{"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}'
+FAIL apply_patch answers 200 :: (409, '{"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}')
+FAIL apply_patch changed calc.py
+FAIL apply_patch changed other.py
+INFO apply_patch again (does not fit): status=409 body='{"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}'
+FAIL a patch that no longer fits is refused with hunk_failed :: (409, '{"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}')
+INFO replace_in_file with a syntax error: status=409 body='{"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}'
+FAIL the edit answer carries diagnostics.errors >= 1 :: {"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}
+INFO compose_check: status=409 body='{"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}'
+FAIL compose_check verdict is changed :: {"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}
+FAIL compose_check reports volumes :: {"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}
+FAIL compose_check reports ports :: {"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}
+FAIL compose_check reports privileged :: {"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}
+FAIL the sanitized file has no privileged entry :: {"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}
+INFO diagnostics python: status=400 body='{"error":{"code":"invalid_argument","message":"the node refused or could not finish the call (invalid_argument)","type":"invalid_argument"}}'
+FAIL diagnostics answers 200 :: (400, '{"error":{"code":"invalid_argument","message":"the node refused or could not finish the call (invalid_argument)","type":"invalid_argument"}}')
+INFO run_python: status=200 body='{"base_version":1,"is_error":false,"object":"workspace.tool_result","peer":"compose-node-794833","peer_id":"794833497ab96945bf288211b21d60489fff248f","project_id":"bcb9a887073ba13cff4ed07b708a3b32","structured":{"duration_ms":0,"exit_code":0,"job_id":"tool-6f7748a84dc5b6de","runner_version":"0.3.0","status":"succeeded","stderr":"","stderr_bytes":0,"stdout":"42\\n","stdout_bytes":3,"timed_out":false'
+PASS run_python prints 42
+INFO workspace_snapshot: status=409 body='{"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}'
+FAIL snapshot saved with an id :: {"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}
+FAIL the file was changed after the snapshot
+INFO workspace_restore: status=409 body='{"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}'
+FAIL restore brings the file back :: {"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}
+INFO workspace_snapshots: status=409 body='{"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}'
+INFO workspace_snapshot_drop: status=409 body='{"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}'
+FAIL snapshot dropped :: (409, '{"error":{"code":"tools_unsupported","message":"the node that holds the copy is not approved or does not run workspace tools","type":"tools_unsupported"}}')
+
+6/23 checks passed
+
+rc=1 

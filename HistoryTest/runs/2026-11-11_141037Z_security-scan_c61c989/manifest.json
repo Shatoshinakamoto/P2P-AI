@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "697872b6d64e3b7e773dabfe79f1d7edc25adcf6069379a33e3c7cdbeb2315f2",
+   "size": 2447
+  },
+  "command.txt": {
+   "sha256": "307ff1b23f3063aa6feb272886a317b281bd3d2b046493422384d8c61b8ff444",
+   "size": 26
+  },
+  "environment.md": {
+   "sha256": "f3b115a87bb0b8358442c075e3c3027fba40438d17632d8a0deeb840d5985de3",
+   "size": 177
+  },
+  "logs/gt/tkpc-fsws-node.log": {
+   "sha256": "9a94408068e54b47ea1c19c2c9cd28eb98c19982ccc012c1935a5e95615f5bbd",
+   "size": 1004
+  },
+  "logs/gt/tkpc-govuln-gw.log": {
+   "sha256": "2d0012d5b65d167a214973e377a8b5c5b82400a03525cab5073b4125a8a05a7d",
+   "size": 5813
+  },
+  "logs/gt/tkpc-govuln-node.log": {
+   "sha256": "2cdd163075de5f35b3386e568204e0b2368613a439fbf52f14a58f6459fc3e02",
+   "size": 5693
+  },
+  "logs/gt/tkpc-gw-go.log": {
+   "sha256": "d73e38fea44b1ba501bad2de0922db574c3e2da6ad0c4bdf24985b8a81cd7c78",
+   "size": 1647603
+  },
+  "logs/gt/tkpc-node-go.log": {
+   "sha256": "91c2a2cad869205a65398a3397fceaa328f12cdad2a89599878258c5320fe3e2",
+   "size": 938
+  },
+  "results/summary.txt": {
+   "sha256": "421547288c5a5aa8ff69662219895e7941bd0e315babd8a205cf6236ef721ff3",
+   "size": 365
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0d120d9b65ee8bbc398c5197a48994d95180f4ae59524249f5e09e7000297d0",
+  "run_id": "2026-11-11_144710Z_node-python_b687d96"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T14:54:11Z",
+  "commit": "c61c989ec16fb479313ee568923d0ae4ec47e16b",
+  "count_unit": "",
+  "date_utc": "2026-11-11T14:10:37Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_141037Z_security-scan_c61c989",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/gt/tkpc-gw-go.log": {
+    "username": 5
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Windows Go tests (gateway, node), fs-workspace node test, govulncheck",
+  "verdict": "partial",
+  "verdict_reason": "Windows-only test failures, one harness error and one standard-library advisory remain."
+ },
+ "schema": 1
+}

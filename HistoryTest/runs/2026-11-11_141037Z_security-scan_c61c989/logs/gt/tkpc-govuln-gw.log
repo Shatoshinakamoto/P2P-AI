@@ -1,0 +1,58 @@
+=== Symbol Results ===
+
+Vulnerability #1: GO-2026-6859
+    HTTP/1 server crash due to MaxBytesReader header race in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6859
+  Standard library
+    Found in: net/http@go1.27.3
+    Fixed in: net/http@go1.27.4
+    Example traces found:
+      #1: internal/uploads/clamd.go:104:24: uploads.Clamd.Scan calls bufio.Writer.Write, which eventually calls http.CanonicalHeaderKey
+      #2: internal/gateway/server.go:597:27: gateway.Gateway.RefreshLocal calls http.Client.Do
+      #3: internal/gateway/server.go:637:10: gateway.send calls http.Header.Get
+      #4: internal/gateway/server.go:638:8: gateway.send calls http.Header.Set
+      #5: internal/gateway/server.go:596:39: gateway.Gateway.RefreshLocal calls http.NewRequestWithContext
+      #6: internal/gateway/node_workspace_delta.go:306:51: gateway.nodeAttach.receiveFile calls http.ResponseController.SetReadDeadline
+      #7: internal/gateway/node_workspace.go:655:52: gateway.nodeAttach.fetchFile calls http.ResponseController.SetWriteDeadline
+      #8: internal/gateway/server.go:459:20: gateway.Gateway.Serve calls http.Server.Serve
+      #9: internal/gateway/federation_hub.go:1659:21: gateway.Gateway.ServeFederationHub calls http.Server.ServeTLS
+      #10: internal/gateway/server.go:513:20: gateway.Gateway.Close calls http.Server.Shutdown
+      #11: internal/gateway/server.go:1970:65: gateway.cancelCloser.Close calls http.body.Close
+      #12: internal/gateway/models_catalog.go:149:22: gateway.LoadModelCatalog calls io.ReadAll, which calls http.body.Read
+      #13: internal/gateway/server.go:1970:65: gateway.cancelCloser.Close calls http.bodyEOFSignal.Close
+      #14: internal/uploads/manager.go:507:25: uploads.Manager.PutPart calls io.Copy, which eventually calls http.bodyEOFSignal.Read
+      #15: internal/uploads/manager.go:507:25: uploads.Manager.PutPart calls io.Copy, which eventually calls http.bodyLocked.Read
+      #16: internal/uploads/manager.go:507:25: uploads.Manager.PutPart calls io.Copy, which eventually calls http.bufioFlushWriter.Write
+      #17: internal/gateway/server.go:1970:65: gateway.cancelCloser.Close calls http.cancelTimerBody.Close
+      #18: internal/uploads/manager.go:507:25: uploads.Manager.PutPart calls io.Copy, which eventually calls http.cancelTimerBody.Read
+      #19: internal/uploads/clamd.go:104:24: uploads.Clamd.Scan calls bufio.Writer.Write, which calls http.checkConnErrorWriter.Write
+      #20: internal/uploads/clamd.go:104:24: uploads.Clamd.Scan calls bufio.Writer.Write, which calls http.chunkWriter.Write
+      #21: internal/uploads/manager.go:507:25: uploads.Manager.PutPart calls io.Copy, which eventually calls http.connReader.Read
+      #22: internal/gateway/server.go:1970:65: gateway.cancelCloser.Close calls http2.transportResponseBody.Close, which eventually calls http.expectContinueReader.Close
+      #23: internal/gateway/models_catalog.go:149:22: gateway.LoadModelCatalog calls io.ReadAll, which calls http.expectContinueReader.Read
+      #24: internal/gateway/server.go:1970:65: gateway.cancelCloser.Close calls http.gzipReader.Close
+      #25: internal/uploads/manager.go:507:25: uploads.Manager.PutPart calls io.Copy, which eventually calls http.gzipReader.Read
+      #26: internal/gateway/metrics.go:284:10: gateway.statusWriter.Flush calls http.http2ResponseWriter.Flush
+      #27: internal/uploads/manager.go:389:24: uploads.Manager.Create calls rand.Read, which eventually calls http.loggingConn.Read
+      #28: internal/uploads/manager.go:507:25: uploads.Manager.PutPart calls io.Copy, which eventually calls http.loggingConn.Write
+      #29: internal/gateway/server.go:1970:65: gateway.cancelCloser.Close calls http2.transportResponseBody.Close, which eventually calls http.maxBytesReader.Close
+      #30: internal/gateway/models_catalog.go:149:22: gateway.LoadModelCatalog calls io.ReadAll, which calls http.maxBytesReader.Read
+      #31: internal/gateway/shared_leases.go:137:11: gateway.Lease.Release calls sync.Once.Do, which eventually calls http.onceCloseListener.Close
+      #32: internal/uploads/manager.go:507:25: uploads.Manager.PutPart calls io.Copy, which eventually calls http.persistConn.Read
+      #33: internal/uploads/manager.go:507:25: uploads.Manager.PutPart calls io.Copy, which eventually calls http.persistConnWriter.ReadFrom
+      #34: internal/uploads/clamd.go:104:24: uploads.Clamd.Scan calls bufio.Writer.Write, which calls http.persistConnWriter.Write
+      #35: internal/gateway/server.go:1970:65: gateway.cancelCloser.Close calls http2.transportResponseBody.Close, which eventually calls http.readTrackingBody.Close
+      #36: internal/gateway/models_catalog.go:149:22: gateway.LoadModelCatalog calls io.ReadAll, which calls http.readTrackingBody.Read
+      #37: internal/uploads/manager.go:507:25: uploads.Manager.PutPart calls io.Copy, which eventually calls http.readWriteCloserBody.Read
+      #38: internal/gateway/metrics.go:284:10: gateway.statusWriter.Flush calls http.response.Flush
+      #39: internal/uploads/manager.go:507:25: uploads.Manager.PutPart calls io.Copy, which eventually calls http.response.ReadFrom
+      #40: internal/gateway/metrics.go:279:31: gateway.statusWriter.Write calls http.response.Write
+      #41: internal/gateway/metrics.go:272:30: gateway.statusWriter.WriteHeader calls http.response.WriteHeader
+      #42: internal/gateway/shared_leases.go:45:38: gateway.init calls redis.NewScript, which eventually calls http.response.WriteString
+      #43: internal/gateway/shared.go:137:18: gateway.sanitizeRedisErr calls http.transportReadFromServerError.Error
+
+Your code is affected by 1 vulnerability from the Go standard library.
+This scan found no other vulnerabilities in packages you import or modules you
+require.
+Use '-show verbose' for more details.
+rc=3 

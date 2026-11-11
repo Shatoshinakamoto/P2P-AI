@@ -18,6 +18,11 @@
 ### Test evidence
 - [HistoryTest/runs/2026-11-11_144844Z_gateway_ca68b30](../HistoryTest/runs/2026-11-11_144844Z_gateway_ca68b30/RUN.md) (whole Go gateway suite with the race detector: pass, 4 packages, 0 failed, 1 skipped), [HistoryTest/runs/2026-11-11_145044Z_gateway_ca68b30](../HistoryTest/runs/2026-11-11_145044Z_gateway_ca68b30/RUN.md) (the 17 experience tests by name, 13 of them new: pass), [HistoryTest/runs/2026-11-11_145048Z_gateway_ca68b30](../HistoryTest/runs/2026-11-11_145048Z_gateway_ca68b30/RUN.md) (`GOOS=windows go vet ./...`: pass; it type-checks the code and tests for Windows and runs nothing there). After merging main: [HistoryTest/runs/2026-11-11_145225Z_gateway_68e1c91](../HistoryTest/runs/2026-11-11_145225Z_gateway_68e1c91/RUN.md) (whole suite again: pass). All on a cloud Linux container, hub and members as real gateway instances in one process. Not tested: two gateways and a hub in Docker over TLS, a Windows run, real Autopilot records (PC batch).
 
+## 2026-11-11 - Smoke switch for nodes without inputs by reference
+
+### Added
+- `SMOKE_SANDBOX_NO_INPUTS` (`deploy/smoke.py`, `deploy/compose.yml`): with `1` the sandbox smoke expects a run with `inputs` to be refused with `503`, for a node that does not download inputs (the Python node), instead of running it ([configuration/deploy-compose.md](configuration/deploy-compose.md)).
+
 ## 2026-11-11 - Python node forwards sandbox jobs (run_job, cancel_run)
 
 ### Added

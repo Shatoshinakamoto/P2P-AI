@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d74c9657122ea9857d46bc2a6a7e4fff0b41ae47e560e5259d749e48ae34328d",
+   "size": 2230
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "92e4ba5d8730d7ec78f441e873f5eebee11987a817798dda6d258dc82d2d90fc",
+   "size": 125
+  },
+  "logs/rp1-clone.log": {
+   "sha256": "7294e77a3063d301e30c5058249dce2d5ebd1c8e24e89a8dc6f4f1a3684cbd03",
+   "size": 82
+  },
+  "logs/rp1-node.log": {
+   "sha256": "f4db66a1400c047442d12c635eba39a55aa45168f5edf6eec4b10e1fc9f900af",
+   "size": 162
+  },
+  "logs/rp1-sbx.log": {
+   "sha256": "227f2b3021cc4dbf0c2b1c0e1f6898a1083fdb1861a0f485d9437557656b8f92",
+   "size": 18640
+  },
+  "results/summary.txt": {
+   "sha256": "c2234ab50184d83bb641d939097d7377cbe53e857d582d064f33d674bc8a0e50",
+   "size": 343
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0d120d9b65ee8bbc398c5197a48994d95180f4ae59524249f5e09e7000297d0",
+  "run_id": "2026-11-11_144710Z_node-python_b687d96"
+ },
+ "run": {
+  "area": "sandbox",
+  "branch_or_pr": "local/pyrunner",
+  "collected_utc": "2026-11-11T14:54:40Z",
+  "commit": "9e793341",
+  "count_unit": "",
+  "date_utc": "2026-11-11T14:52:00Z",
+  "dirty": false,
+  "duration_s": 90.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_145200Z_sandbox_9e79334",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 51,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "test PC, D:\\p2p-ai-ci\\logs",
+  "title": "Python node with a real p2psandbox runner (dev-core-debian12): sandbox smoke",
+  "verdict": "pass",
+  "verdict_reason": "up=0, 51/51 smoke checks passed (run, artifact, isolation, timeout, cancel, inputs refused with 503, probe, dev-core routing), smoke=0."
+ },
+ "schema": 1
+}
