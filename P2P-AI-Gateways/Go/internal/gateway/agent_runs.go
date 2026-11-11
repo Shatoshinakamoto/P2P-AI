@@ -363,6 +363,21 @@ func (s *agentStore) repairEvents(id string) (int, error) {
 func (s *agentStore) recordPath(id string) string { return filepath.Join(s.dir, id+".json") }
 func (s *agentStore) eventsPath(id string) string { return filepath.Join(s.dir, id+".events") }
 
+// peek returns a copy of a stored run by id without an access check, for the gateway's own bookkeeping (the
+// experience store reads model and trust of runs the mission store already owns). nil when unknown or no store.
+func (s *agentStore) peek(id string) *agentRun {
+	if s == nil {
+		return nil
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if r := s.runs[id]; r != nil {
+		c := *r
+		return &c
+	}
+	return nil
+}
+
 // openEvents opens a run's event log for appending; create makes a new one (and fails if
 // the file exists).
 func (s *agentStore) openEvents(id string, create bool) (*os.File, error) {
