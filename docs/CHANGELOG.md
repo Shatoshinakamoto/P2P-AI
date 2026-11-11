@@ -1,3 +1,8 @@
+## 2026-11-11 - Autopilot runs may use diagnostics and run_python
+
+### Changed
+- Autopilot agent runs are offered `diagnostics` (toolkit `quality`, #275) and `run_python` (exec-sandbox 0.2.0, #284) when the gateway has them, so a run can lint or try code before the next verification. Both keep their approval rules (`run_python` is an exec tool and waits for approval, or for Auto-approve); the small-model shortlist still limits each step to 8 tools.
+
 ## 2026-11-11 - `run_python`: a scratch interpreter for models (`exec-sandbox` 0.2.0)
 
 ### Added

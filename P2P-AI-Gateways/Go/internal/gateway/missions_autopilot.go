@@ -1108,13 +1108,14 @@ func failureText(rs []checkResult, limit int) string {
 // startWorkRun starts the agent run for one task as the delegate key: read tools plus write_file
 // and make_directory. Every write waits for the delegate's approval (agent_runs_approvals.go).
 func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string) {
-	// More tools than before (fail-safe design): the sandbox test runner, a command runner and read-only git, so a run can
-	// try its change before the next verification. SECURITY: exec tools wait for the delegate key's approval like writes;
+	// More tools than before (fail-safe design): the sandbox test runner, a command runner, read-only git, linters and type
+	// checkers (diagnostics) and a throw-away Python scratch run (run_python), so a run can try its change before the next
+	// verification. SECURITY: exec tools wait for the delegate key's approval like writes;
 	// the mission gate already requires the exec policy. If an extra tool is not offered here, the base set is used.
 	base := []any{"list_files", "read_file", "search_text", "find_files", "write_file", "make_directory"}
 	// Each extra tool is added only if this gateway offers it, so one missing toolkit does not drop the others.
 	list := append([]any{}, base...)
-	for _, extra := range []any{"replace_in_file", "run_tests", "run_command", "git_status", "git_diff", "git_log"} {
+	for _, extra := range []any{"replace_in_file", "run_tests", "run_command", "git_status", "git_diff", "git_log", "diagnostics", "run_python"} {
 		if _, _, xe := g.parseRunTools(append(append([]any{}, list...), extra)); xe == nil {
 			list = append(list, extra)
 		}
