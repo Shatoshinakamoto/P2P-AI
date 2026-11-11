@@ -125,6 +125,7 @@ IMAGES: dict[str, tuple[str, str]] = {
     "sandbox-dev-systems-debian12": (".", "deploy/Dockerfile.sandbox.dev-systems-debian12"),
     "sandbox-dev-data-debian12": (".", "deploy/Dockerfile.sandbox.dev-data-debian12"),
     "sandbox-dev-web-debian12": (".", "deploy/Dockerfile.sandbox.dev-web-debian12"),
+    "sandbox-dev-systems-ubuntu2604": (".", "deploy/Dockerfile.sandbox.dev-systems-ubuntu2604"),
 }
 
 # SECURITY: allow-lists for values that reach docker/git arguments or file names (CWE-88, CWE-22).
@@ -144,7 +145,7 @@ MANIFEST_NAME = "toolchain-manifest.json"
 MANIFEST_BUNDLE = "toolchain-manifest.sigstore.json"
 MANIFEST_IMAGES = ("sandbox", "sandbox-dev-core-debian12", "sandbox-dev-core-ubi9", "sandbox-dev-core-ubuntu2604",
                    "sandbox-dev-systems-debian12", "sandbox-dev-data-debian12",
-                   "sandbox-dev-web-debian12")
+                   "sandbox-dev-web-debian12", "sandbox-dev-systems-ubuntu2604")
 # The same patterns the gateway applies to capability records and manifests (platform_caps.go);
 # anything that does not match makes `manifest` fail rather than sign a strange value.
 MF_TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
@@ -483,7 +484,11 @@ def cmd_scan(a: argparse.Namespace) -> None:
         if not (out / "images" / f"{name}.tar").is_file():
             raise ReleaseError(f"no images/{name}.tar; run `release.py package` first")
         mounts = [(out / "images", "/in", True), (out / "scan", "/out", False), (cache, "/cache", False)]
-        base = ["image", "--cache-dir", "/cache", "--scanners", "vuln", "--no-progress", "--input", f"/in/{name}.tar"]
+        # trivy's default 5-minute analysis timeout is too short for the toolchain images (the Rust
+        # libraries of dev-systems timed out on the PC on 2026-11-11); a timeout must fail the gate
+        # loudly rather than pass, and 30 minutes stays under tool_run's own limit (CWE-400).
+        base = ["image", "--cache-dir", "/cache", "--scanners", "vuln", "--no-progress", "--timeout", "30m",
+                "--input", f"/in/{name}.tar"]
         print(f"==> scan {name}")
         # Full report (every severity, fixed or not) for the release and for triage.
         tool_run("trivy", base + ["--format", "json", "--output", f"/out/{name}.trivy.json"], mounts, network=True)

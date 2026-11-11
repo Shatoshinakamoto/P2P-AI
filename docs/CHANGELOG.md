@@ -11,11 +11,54 @@
 
 ### Verified
 - Cloud only: `python3 -I scripts/test_history_test.py` (17 pass); `python3 scripts/history_test.py verify` on the recorded runs. gitleaks is not installed in the cloud container, so only the built-in secret scan ran there.
+## 2026-11-11 - Compose safeguards (`compose-lab` 0.1.0) and the design for internet tools on volunteer nodes
+
+### Added
+- `compose_check {path}` (`compose_policy.go`, `compose_tools.go`, Go gateway, new toolkit `compose-lab`): reads a Docker compose file of the project and answers with a verdict, one finding per setting a volunteer's node would refuse, and a safe version of the file. The rules are an allow-list ([files/compose-allowlist.md](files/compose-allowlist.md)): bind mounts in every spelling, the Docker socket, published ports, host and external networks, privileges, builds, `env_file` and file secrets are removed; every network becomes internal; `cap_drop: ALL`, `no-new-privileges`, limits and `restart: "no"` are always written; `${VAR}` is escaped. Read only: nothing is started. See [features/compose-lab.md](features/compose-lab.md).
+- [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md): design for internet tools on volunteer nodes that cannot reach the LAN (egress proxy, `web_fetch`, `web_search`, Context7, Playwright), compose testing behind the allow-list, and Desktop Commander style sessions and toolkit bundles per operating system. Requested by Pheonix.
+
+### Changed
+- New dependency of the Go gateway: `go.yaml.in/yaml/v3` v3.0.6 (YAML reader for `compose_check`).
+
+### Verified
+- Cloud only: `go vet ./...`, `go test ./... -race -count=1` in the Go gateway (a compose file with every known back door, a safe file, refused files, repeated keys, an alias bomb, the tool route with a viewer). OSV lookup for the new dependency on 2026-11-11: no known vulnerability. `govulncheck` was not run in the cloud (PC batch).
+
+## 2026-11-11 - Go node: `self_training` config block and idle detector (ADR-023 slice S2a)
+
+### Added
+- Go node: the `self_training` block of `node.json` (NODE-SPEC section 10; `enabled` default false, `kinds`, `idle_after_s`, `windows`, `max_minutes_per_day`, `max_disk_gb`, `max_gpu_util_pct`, `allow_gpu_with_loaded_models`, `require_no_user_input`, `never_on_battery`, `preempt_s`; every range checked at start-up). When enabled, the node judges from its own readings whether it is idle (no jobs, sandbox or auto-load, CPU, RAM, GPU and temperature under the caps, inside the time windows, not on battery or unknown power, no recent user input on Windows, daily minute and disk budgets) and, after `idle_after_s` of quiet, reports `idle_ready: true` in its heartbeat with `idle_blocked_by` reasons otherwise; the capabilities message carries a `self_training` summary and `/status` the operator view (`selftrain.go`, `idle_other.go`, `idle_windows.go`). No idle work runs yet: the `eval_job` worker is slice S2c.
+- Refusal gate: `eval_job` and `train_job` are refused with `permission_denied` / `self_training_disabled` before any handler unless the operator enabled the block and listed the kind.
+- `node.example.json` shows the block with its defaults; [features/network-self-training.md](features/network-self-training.md) records what is built.
+
+### Verified
+- Cloud only: `go vet` (linux and `GOOS=windows`), `go test ./internal/node -race -count=1` in the Go node, incl. new tests for config ranges, midnight-wrapping windows, every blocking condition, the settling period and daily roll-over, Linux power-supply fixtures, capabilities, heartbeat fields and the refusal gate. Windows `GetSystemPowerStatus` / `GetLastInputInfo` readings need a PC run.
+
+## 2026-11-11 - Sandbox image dev-systems-ubuntu2604
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-systems-ubuntu2604`: `dev-core-ubuntu2604` plus Ubuntu's clang and cmake (dated snapshot) and the same digest-pinned Go 1.27 and Rust 1.88 stages as the Debian variant.
+- Release image `sandbox-dev-systems-ubuntu2604` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept `--sandbox dev-systems-ubuntu2604` (first and only entry).
+
+### Fixed
+- `scripts/release.py scan`: trivy runs with `--timeout 30m`. The default 5 minutes timed out on the Rust libraries of the dev-systems image (the gate failed with a timeout instead of a verdict).
+
+## 2026-11-11 - Rust gateway: structured logs, access log and request ids
+
+### Added
+- `GATEWAY_LOG_FORMAT` (`text` default, `json`) and `GATEWAY_ACCESS_LOG` (`true` default; must be an explicit true or false value) in the Rust gateway (`src/logging.rs`, `src/config.rs`, `src/server.rs`). Every response carries `X-Request-Id`; one access line per request, written when the response body ends, with the same fields as the Go gateway (`request_id`, `client_request_id`, `method`, `route`, `path`, `status`, `duration_ms`, `client_ip`, `key_id`, `error_code`, `job_id`, `model`, `node`, `tier`, `node_attempts`). Successful `/health` and `/metrics` requests are not logged. HTTP nodes receive the gateway's id in `X-Request-Id`. With this all four gateways share the design in [features/gateway-structured-logs.md](features/gateway-structured-logs.md).
+
+### Changed
+- The Rust gateway's free-text messages (start-up, state file warnings, node trust changes) go through one function and are JSON objects under `GATEWAY_LOG_FORMAT=json`.
+- `P2P-AI-Gateways/SPEC.md`: `LOG_FORMAT` and `ACCESS_LOG` are no longer marked Go only.
+
+### Verified
+- Cloud only: `cargo test --offline` in `P2P-AI-Gateways/Rust` (all suites pass, 3 new tests). No crate added; `cargo audit` was not run.
 
 ## 2026-11-11 - Proposal: idle-time network self-training (ADR-023)
 
 ### Added
 - [features/network-self-training.md](features/network-self-training.md) and ADR-023 in [DECISIONS.md](DECISIONS.md): a design, nothing built, for opt-in self-training of the decentralized network while nodes are idle. Three levels in order: signed **experience records** (recipes, OS and language facts, routing outcomes, antipatterns) produced by the gateway from its event logs and shared between gateways without changing weights; **idle detection** on the node (`self_training` config block: windows, budgets, battery, user input, preemption) with **idle evaluation jobs** (scorecard and canaries per model digest and environment); **local LoRA/QLoRA adapters** on one operator's nodes behind an evaluation gate and a catalog entry (needs the maintainer's go-ahead). Cross-operator weight exchange is not proposed: the page lists the poisoning, verification, privacy and licence problems that would have to be solved first. Includes a survey of public methods (LoRA/QLoRA, distillation, self-play, RL with verifiable rewards, DiLoCo, federated adapters, robust aggregation, model merging, experience libraries, routing policies) with a fit assessment, threats T1 to T12 with controls, caps, slices S0 to S6 with the safe-now / needs-go-ahead split, and open questions with the recommended answer applied.
+
 ## 2026-11-11 - TypeScript gateway: structured logs, access log and request ids
 
 ### Added
@@ -23,11 +66,13 @@
 
 ### Verified
 - Cloud only: `npm test` in `P2P-AI-Gateways/TypeScript` (63 tests pass, 4 new). No package added; `npm audit` was not run.
+
 ## 2026-11-11 - Peer view: recent reliability and "new" / "unreliable" hints
 
 ### Added
 - Each peer in `GET /v1/admin/overview` has `reliability_recent`: the share of this gateway's last 20 probes the peer answered (null until 3). The lifetime figure alone hid a peer that went bad after a long good history. The window is kept in `DGW_PEER_STATE_FILE` (`recent`, a string of at most 20 `0`/`1`, validated on load; files written before it are still accepted).
 - Web Admin: the peer line shows "N% of the last 20" and a small hint, **unreliable** (under 80% lately) or **new** (first seen under a day ago). Advice only; nothing routes on it.
+
 ## 2026-11-11 - `apply_patch` with dry run, and the lint gate (`edit` 0.3.0)
 
 ### Added

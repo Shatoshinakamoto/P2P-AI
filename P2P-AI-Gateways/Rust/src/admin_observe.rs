@@ -259,7 +259,7 @@ pub fn save_history(path: &str, audit: &AuditLog, usage: &UsageHistory, days: i6
         .is_ok();
     if !ok {
         audit.dirty.store(true, Relaxed); // retry on the next tick
-        eprintln!("saving GATEWAY_ADMIN_HISTORY_FILE failed; retrying");
+        crate::logging::event("WARN", "saving GATEWAY_ADMIN_HISTORY_FILE failed; retrying");
     }
 }
 
@@ -276,7 +276,7 @@ pub fn load_history(path: &str, audit: &AuditLog, usage: &UsageHistory, days: i6
         (v["version"] == 1).then_some(v)
     })();
     let Some(v) = parsed else {
-        eprintln!("GATEWAY_ADMIN_HISTORY_FILE is not valid or too large; starting with empty admin history");
+        crate::logging::event("WARN", "GATEWAY_ADMIN_HISTORY_FILE is not valid or too large; starting with empty admin history");
         return;
     };
     let now = now_unix();
