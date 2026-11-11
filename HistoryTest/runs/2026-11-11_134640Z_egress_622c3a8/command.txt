@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env P2P_EGRESS_MODE=open P2P_EGRESS_PROBE_UNLISTED=- P2P_EGRESS_PROBE_PRIVATE=192.168.1.1.nip.io sh -c docker compose -f deploy/compose.egress.yml up --build --abort-on-container-exit --exit-code-from egress-check; rc=$?; docker compose -f deploy/compose.egress.yml down; exit $rc

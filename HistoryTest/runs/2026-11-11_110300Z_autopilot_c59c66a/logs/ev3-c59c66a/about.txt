@@ -1,0 +1,7 @@
+Run: Autopilot eval suite round 3 (ev3), the five harder tasks added in #288 (inventory lru_cache csv_line intervals config_merge), on the user's Windows PC (Docker Desktop, bundled CPU Ollama, Auto-approve on, Auto Improve skipped).
+Commit: c59c66a66562b2191a9332b81217908ed15ccdbc (ap-sha.txt; bundle apev3-c59c66a.bundle)
+UTC: started about 11:03 on 2026-11-11 (chain4 started it right after evals2), ended 13:47.
+Model: qwen2.5-coder:7b (script default)
+Batch script: D:\p2p-ai-ci\run-autopilot-evals3.cmd, run through run-chain4.cmd (which waited for chain3 = 14B diagnosis + evals2).
+Source folder: D:\p2p-ai-ci\logs (ev3-*.log, ev3-summary.txt, ap-*.log of this run incl. ap-stack.log). Copied unchanged.
+Result (ev3-summary.txt): inventory PASSED (4 cycles, 1028 s); lru_cache FAILED (max_cycles at 6, 1690 s, test module import error); csv_line FAILED (14 cycles, 3604 s, hit the 1 h timeout while still running; test_escaped_quote failing); intervals PASSED (4 cycles, 1015 s); config_merge FAILED (max_cycles at 6, 1422 s; test_result_is_separate failing). 2 of 5 passed. In every task plan_format_fallback=0, rollback_unavailable=0, snapshot_failed=0, rollback_failed=0, bad_json=0, no_json=0. Failing tasks ended with no completion dossier (404), which is the expected consequence of not passing; failures are valid results of the model, not harness faults.

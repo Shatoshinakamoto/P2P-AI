@@ -1,0 +1,30 @@
+=== RUN   TestIsPublic
+--- PASS: TestIsPublic (0.00s)
+=== RUN   TestNormalizeHost
+--- PASS: TestNormalizeHost (0.00s)
+=== RUN   TestHostList
+--- PASS: TestHostList (0.00s)
+=== RUN   TestPolicyCheckHost
+--- PASS: TestPolicyCheckHost (0.00s)
+=== RUN   TestProxyPlainHTTP
+--- PASS: TestProxyPlainHTTP (0.00s)
+=== RUN   TestProxyConnectTunnel
+--- PASS: TestProxyConnectTunnel (0.02s)
+=== RUN   TestProxyRefusesPrivateAddresses
+--- PASS: TestProxyRefusesPrivateAddresses (0.03s)
+=== RUN   TestProxyPinsResolvedAddress
+--- PASS: TestProxyPinsResolvedAddress (0.00s)
+=== RUN   TestProxyRefusesTargets
+--- PASS: TestProxyRefusesTargets (0.02s)
+=== RUN   TestProxyModes
+--- PASS: TestProxyModes (0.01s)
+=== RUN   TestProxyRedirectIsNotFollowed
+--- PASS: TestProxyRedirectIsNotFollowed (0.00s)
+=== RUN   TestProxyLimits
+--- PASS: TestProxyLimits (0.02s)
+=== RUN   TestProxyClientAndHealth
+--- PASS: TestProxyClientAndHealth (0.00s)
+=== RUN   TestPublicControl
+--- PASS: TestPublicControl (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	1.131s

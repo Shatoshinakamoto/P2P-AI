@@ -1,0 +1,708 @@
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/sandbox:dev-systems-ubi9 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.80kB done
+#1 DONE 0.0s
+
+#2 [gateway internal] load build definition from Dockerfile.gateway
+#2 transferring dockerfile: 2.04kB 0.0s done
+#2 DONE 0.1s
+
+#3 [sandbox internal] load build definition from Dockerfile.sandbox.dev-systems-ubi9
+#3 transferring dockerfile: 8.96kB 0.0s done
+#3 DONE 0.1s
+
+#4 [mock-ollama internal] load build definition from Dockerfile.node
+#4 transferring dockerfile: 2.31kB done
+#4 DONE 0.1s
+
+#5 [node internal] load build definition from Dockerfile.node.go
+#5 transferring dockerfile: 3.27kB 0.0s done
+#5 DONE 0.1s
+
+#6 [mock-ollama internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#6 ...
+
+#7 [sandbox internal] load metadata for docker.io/library/golang:1.27-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea
+#7 DONE 0.1s
+
+#8 [sandbox internal] load metadata for docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0
+#8 DONE 0.1s
+
+#9 [node internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#9 ...
+
+#10 [sandbox internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#10 DONE 0.6s
+
+#11 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#11 DONE 0.7s
+
+#6 [mock-ollama internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#6 DONE 0.6s
+
+#9 [sandbox internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#9 DONE 0.7s
+
+#12 [sandbox internal] load metadata for docker.io/redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+#12 DONE 0.7s
+
+#13 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#13 DONE 0.7s
+
+#14 [node internal] load .dockerignore
+#14 transferring context: 173B done
+#14 DONE 0.0s
+
+#15 [gateway internal] load build context
+#15 DONE 0.0s
+
+#16 [sandbox build 1/4] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#16 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#16 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.1s done
+#16 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.1s done
+#16 DONE 0.1s
+
+#17 [node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#17 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#17 DONE 0.2s
+
+#18 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#18 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.2s done
+#18 DONE 0.2s
+
+#19 [mock-ollama 1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#19 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.2s done
+#19 DONE 0.2s
+
+#20 [sandbox stage-4  1/15] FROM docker.io/redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+#20 resolve docker.io/redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5 0.1s done
+#20 CACHED
+
+#21 [sandbox node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#21 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.2s done
+#21 DONE 0.2s
+
+#22 [mock-ollama internal] load build context
+#22 transferring context: 376.39kB 0.1s done
+#22 DONE 0.2s
+
+#23 [sandbox rusttool 1/2] FROM docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0
+#23 resolve docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0 0.2s done
+#23 DONE 0.2s
+
+#24 [sandbox node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#24 CACHED
+
+#25 [mock-ollama 3/8] WORKDIR /app
+#25 CACHED
+
+#26 [mock-ollama 4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#26 CACHED
+
+#27 [mock-ollama 2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#27 CACHED
+
+#28 [mock-ollama 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#28 CACHED
+
+#29 [mock-ollama 6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#29 CACHED
+
+#30 [mock-ollama 7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#30 CACHED
+
+#31 [mock-ollama 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py ./
+#31 ...
+
+#32 [sandbox gotool 1/1] FROM docker.io/library/golang:1.27-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea
+#32 resolve docker.io/library/golang:1.27-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea 0.2s done
+#32 CACHED
+
+#33 [sandbox rusttool 2/2] RUN set -eu; mkdir /out; n=$(ls /usr/local/rustup/toolchains | wc -l); [ "$n" = 1 ];     cp -a /usr/local/rustup/toolchains/*/. /out/; /out/bin/rustc --version; /out/bin/cargo --version
+#33 CACHED
+
+#34 [node internal] load build context
+#34 transferring context: 918.19kB 0.3s done
+#34 DONE 0.4s
+
+#35 [sandbox internal] load build context
+#35 transferring context: 900.68kB 0.3s done
+#35 DONE 0.4s
+
+#36 [node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#36 CACHED
+
+#37 [node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#37 CACHED
+
+#38 [node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#38 CACHED
+
+#39 [node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#39 CACHED
+
+#40 [node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#40 CACHED
+
+#41 [node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#41 CACHED
+
+#42 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#42 CACHED
+
+#43 [sandbox build 2/4] WORKDIR /src
+#43 CACHED
+
+#44 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#44 CACHED
+
+#31 [mock-ollama 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py ./
+#31 DONE 0.2s
+
+#45 [node] exporting to image
+#45 exporting layers done
+#45 exporting manifest sha256:c51e5bfaa4d53e9aaa1334a008bcdf2226b913ee5c3c73fc1138fd3be85c6b53
+#45 exporting manifest sha256:c51e5bfaa4d53e9aaa1334a008bcdf2226b913ee5c3c73fc1138fd3be85c6b53 0.0s done
+#45 exporting config sha256:f8cbf03c4f7f131480a8b975d61330c3dd97dcfa4e71caf06d44cb808f3185b5 0.0s done
+#45 exporting attestation manifest sha256:93557e02f589413ebba5dc55d15b53db363720f5c4306ff68976477c854cc343 0.0s done
+#45 exporting manifest list sha256:919c84c39fb960ea108924ff73eeff6bda2c90a1d37c438096294bfedfe8c35a
+#45 exporting manifest list sha256:919c84c39fb960ea108924ff73eeff6bda2c90a1d37c438096294bfedfe8c35a 0.0s done
+#45 naming to docker.io/p2p-ai/node:go done
+#45 unpacking to docker.io/p2p-ai/node:go
+#45 unpacking to docker.io/p2p-ai/node:go 0.2s done
+#45 DONE 0.4s
+
+#46 [mock-ollama] exporting to image
+#46 exporting layers 0.2s done
+#46 exporting manifest sha256:534b148d3685af11edb97008d4f2b2db5701bd5450bf773ee92e13810a980b30 0.0s done
+#46 exporting config sha256:3ed8f14e46ef5574de2e99c94f6b90ad500193502802d952e7e451174206391f 0.0s done
+#46 exporting attestation manifest sha256:7f4fa8f6d79dd100f64cab1bc9691ef8365407eaa7d8d347dfb7faec4e87fc0e 0.0s done
+#46 exporting manifest list sha256:11d561dc5f7a986bc6ac6b5a2731b1902afebef82b5b95e0b9e3ce10fd682373 0.0s done
+#46 naming to docker.io/p2p-ai/node:dev done
+#46 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#46 DONE 0.4s
+
+#15 [gateway internal] load build context
+#15 transferring context: 2.99MB 0.6s done
+#15 DONE 0.7s
+
+#43 [gateway build 2/4] WORKDIR /src
+#43 CACHED
+
+#47 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#47 DONE 0.1s
+
+#48 [sandbox stage-4  2/15] RUN microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9         clang-21.1.8-2.el9 cmake-3.31.8-3.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf
+#48 0.500 
+#48 0.500 (microdnf:7): librhsm-WARNING **: 09:02:48.977: Found 0 entitlement certificates
+#48 0.503 
+#48 0.503 (microdnf:7): librhsm-WARNING **: 09:02:48.980: Found 0 entitlement certificates
+#48 0.613 Downloading metadata...
+#48 ...
+
+#49 [node] resolving provenance for metadata file
+#49 DONE 0.0s
+
+#50 [mock-ollama] resolving provenance for metadata file
+#50 DONE 0.0s
+
+#51 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#51 0.407 go: downloading github.com/redis/go-redis/v9 v9.23.0
+#51 1.095 go: downloading github.com/cespare/xxhash/v2 v2.3.0
+#51 1.095 go: downloading golang.org/x/sys v0.48.0
+#51 1.095 go: downloading go.uber.org/atomic v1.12.0
+#51 ...
+
+#48 [sandbox stage-4  2/15] RUN microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9         clang-21.1.8-2.el9 cmake-3.31.8-3.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf
+#48 1.514 Downloading metadata...
+#48 2.389 Downloading metadata...
+#48 2.920 Package                                                   Repository               Size
+#48 2.920 Installing:                                                                            
+#48 2.920  binutils-2.35.2-72.el9.x86_64                            ubi-9-baseos-rpms      4.8 MB
+#48 2.920  binutils-gold-2.35.2-72.el9.x86_64                       ubi-9-baseos-rpms    758.4 kB
+#48 2.920  checkpolicy-3.6-1.el9.x86_64                             ubi-9-appstream-rpms 365.9 kB
+#48 2.920  clang-21.1.8-2.el9.x86_64                                ubi-9-appstream-rpms   7.5 MB
+#48 2.920  clang-libs-21.1.8-2.el9.x86_64                           ubi-9-appstream-rpms  32.8 MB
+#48 2.920  clang-resource-filesystem-21.1.8-2.el9.x86_64            ubi-9-appstream-rpms  25.8 kB
+#48 2.920  cmake-3.31.8-3.el9.x86_64                                ubi-9-appstream-rpms  14.0 MB
+#48 2.920  cmake-data-3.31.8-3.el9.noarch                           ubi-9-appstream-rpms   2.8 MB
+#48 2.920  cmake-filesystem-3.31.8-3.el9.x86_64                     ubi-9-appstream-rpms  19.3 kB
+#48 2.920  cpp-11.5.0-14.el9.x86_64                                 ubi-9-appstream-rpms  11.2 MB
+#48 2.920  cracklib-2.9.6-28.el9.x86_64                             ubi-9-baseos-rpms    102.4 kB
+#48 2.920  cracklib-dicts-2.9.6-28.el9.x86_64                       ubi-9-baseos-rpms      3.8 MB
+#48 2.920  diffutils-3.7-12.el9.x86_64                              ubi-9-baseos-rpms    411.6 kB
+#48 2.920  elfutils-debuginfod-client-0.194-1.el9.x86_64            ubi-9-baseos-rpms     43.8 kB
+#48 2.920  elfutils-default-yama-scope-0.194-1.el9.noarch           ubi-9-baseos-rpms      8.9 kB
+#48 2.920  elfutils-libelf-0.194-1.el9.x86_64                       ubi-9-baseos-rpms    205.9 kB
+#48 2.920  elfutils-libs-0.194-1.el9.x86_64                         ubi-9-baseos-rpms    274.7 kB
+#48 2.920  emacs-filesystem-1:27.2-18.el9_8.3.noarch                ubi-9-appstream-rpms  14.9 kB
+#48 2.920  environment-modules-5.3.0-2.el9_8.1.x86_64               ubi-9-baseos-rpms    607.3 kB
+#48 2.920  expat-2.5.0-6.el9_8.7.x86_64                             ubi-9-baseos-rpms    129.4 kB
+#48 2.920  gcc-11.5.0-14.el9.x86_64                                 ubi-9-appstream-rpms  34.0 MB
+#48 2.920  gcc-c++-11.5.0-14.el9.x86_64                             ubi-9-appstream-rpms  13.5 MB
+#48 2.920  gcc-toolset-15-binutils-2.44-5.el9.x86_64                ubi-9-appstream-rpms   6.2 MB
+#48 2.920  gcc-toolset-15-gcc-15.2.1-7.2.el9_8.x86_64               ubi-9-appstream-rpms  54.3 MB
+#48 2.920  gcc-toolset-15-gcc-c++-15.2.1-7.2.el9_8.x86_64           ubi-9-appstream-rpms  17.1 MB
+#48 2.920  gcc-toolset-15-libstdc++-devel-15.2.1-7.2.el9_8.x86_64   ubi-9-appstream-rpms   4.0 MB
+#48 2.920  gcc-toolset-15-runtime-15.0-9.el9.x86_64                 ubi-9-appstream-rpms  54.4 kB
+#48 2.920  git-core-2.52.0-1.el9.x86_64                             ubi-9-appstream-rpms   5.3 MB
+#48 2.920  glibc-devel-2.34-284.el9_8.4.x86_64                      ubi-9-appstream-rpms  46.7 kB
+#48 2.920  glibc-headers-2.34-284.el9_8.4.x86_64                    ubi-9-appstream-rpms 567.2 kB
+#48 2.920  groff-base-1.22.4-10.el9.x86_64                          ubi-9-baseos-rpms      1.1 MB
+#48 2.920  gzip-1.12-2.el9_8.x86_64                                 ubi-9-baseos-rpms    172.6 kB
+#48 2.920  jansson-2.14-1.el9.x86_64                                ubi-9-baseos-rpms     49.1 kB
+#48 2.920  kernel-headers-5.14.0-687.66.1.el9_8.x86_64              ubi-9-appstream-rpms   3.0 MB
+#48 2.920  less-590-6.el9.x86_64                                    ubi-9-baseos-rpms    166.0 kB
+#48 2.920  libcbor-0.7.0-5.el9.x86_64                               ubi-9-baseos-rpms     60.6 kB
+#48 2.920  libdb-5.3.28-57.el9_6.x86_64                             ubi-9-baseos-rpms    755.2 kB
+#48 2.920  libeconf-0.4.1-7.el9_8.x86_64                            ubi-9-baseos-rpms     33.2 kB
+#48 2.920  libedit-3.1-39.20210216cvs.el9.x86_64                    ubi-9-baseos-rpms    112.1 kB
+#48 2.920  libfdisk-2.37.4-25.el9.x86_64                            ubi-9-baseos-rpms    161.8 kB
+#48 2.920  libfido2-1.13.0-2.el9.x86_64                             ubi-9-baseos-rpms    102.7 kB
+#48 2.920  libgomp-11.5.0-14.el9.x86_64                             ubi-9-baseos-rpms    263.7 kB
+#48 2.920  libmpc-1.2.1-4.el9.x86_64                                ubi-9-appstream-rpms  66.1 kB
+#48 2.920  libnsl2-2.0.0-1.el9.x86_64                               ubi-9-appstream-rpms  33.3 kB
+#48 2.920  libpipeline-1.5.3-4.el9.x86_64                           ubi-9-baseos-rpms     52.9 kB
+#48 2.920  libpkgconf-1.7.3-10.el9.x86_64                           ubi-9-baseos-rpms     38.4 kB
+#48 2.920  libpwquality-1.4.4-8.el9.x86_64                          ubi-9-baseos-rpms    126.1 kB
+#48 2.920  libselinux-utils-3.6-3.el9.x86_64                        ubi-9-baseos-rpms    198.4 kB
+#48 2.920  libstdc++-devel-11.5.0-14.el9.x86_64                     ubi-9-appstream-rpms   2.5 MB
+#48 2.920  libtirpc-1.3.3-9.el9.x86_64                              ubi-9-baseos-rpms     98.9 kB
+#48 2.920  libutempter-1.2.1-6.el9.x86_64                           ubi-9-baseos-rpms     30.4 kB
+#48 2.920  libuv-1:1.42.0-2.el9_4.x86_64                            ubi-9-appstream-rpms 154.4 kB
+#48 2.920  libxcrypt-devel-4.4.18-3.el9.x86_64                      ubi-9-appstream-rpms  33.1 kB
+#48 2.920  llvm-filesystem-21.1.8-2.el9.x86_64                      ubi-9-appstream-rpms  20.2 kB
+#48 2.920  llvm-libs-21.1.8-2.el9.x86_64                            ubi-9-appstream-rpms  32.6 MB
+#48 2.920  make-1:4.3-8.el9.x86_64                                  ubi-9-baseos-rpms    553.9 kB
+#48 2.920  man-db-2.9.3-9.el9.x86_64                                ubi-9-baseos-rpms      1.2 MB
+#48 2.920  mpdecimal-2.5.1-3.el9.x86_64                             ubi-9-appstream-rpms  89.7 kB
+#48 2.920  openssh-9.9p1-13.el9_8.x86_64                            ubi-9-baseos-rpms    443.6 kB
+#48 2.920  openssh-clients-9.9p1-13.el9_8.x86_64                    ubi-9-baseos-rpms    800.4 kB
+#48 2.920  openssl-1:3.5.8-2.el9_8.x86_64                           ubi-9-baseos-rpms      1.6 MB
+#48 2.920  pam-1.5.1-28.el9_8.1.x86_64                              ubi-9-baseos-rpms    645.1 kB
+#48 2.920  pkgconf-1.7.3-10.el9.x86_64                              ubi-9-baseos-rpms     45.7 kB
+#48 2.920  pkgconf-m4-1.7.3-10.el9.noarch                           ubi-9-baseos-rpms     16.1 kB
+#48 2.920  pkgconf-pkg-config-1.7.3-10.el9.x86_64                   ubi-9-baseos-rpms     12.4 kB
+#48 2.920  policycoreutils-3.6-5.el9.x86_64                         ubi-9-baseos-rpms    250.9 kB
+#48 2.920  policycoreutils-python-utils-3.6-5.el9.noarch            ubi-9-appstream-rpms  84.1 kB
+#48 2.920  procps-ng-3.3.17-14.el9.x86_64                           ubi-9-baseos-rpms    361.5 kB
+#48 2.920  python3-3.9.25-7.el9_8.6.x86_64                          ubi-9-baseos-rpms     33.5 kB
+#48 2.920  python3-audit-3.1.5-8.el9.x86_64                         ubi-9-appstream-rpms  90.9 kB
+#48 2.920  python3-distro-1.5.0-7.el9.noarch                        ubi-9-appstream-rpms  41.5 kB
+#48 2.920  python3-libs-3.9.25-7.el9_8.6.x86_64                     ubi-9-baseos-rpms      8.5 MB
+#48 2.920  python3-libselinux-3.6-3.el9.x86_64                      ubi-9-appstream-rpms 196.5 kB
+#48 2.920  python3-libsemanage-3.6-5.el9_6.x86_64                   ubi-9-appstream-rpms  82.7 kB
+#48 2.920  python3-pip-wheel-21.3.1-2.el9_8.noarch                  ubi-9-baseos-rpms      1.2 MB
+#48 2.920  python3-policycoreutils-3.6-5.el9.noarch                 ubi-9-appstream-rpms   2.2 MB
+#48 2.920  python3-setools-4.4.4-1.el9.x86_64                       ubi-9-baseos-rpms    623.5 kB
+#48 2.920  python3-setuptools-53.0.0-15.el9.noarch                  ubi-9-baseos-rpms    958.7 kB
+#48 2.920  python3-setuptools-wheel-53.0.0-15.el9.noarch            ubi-9-baseos-rpms    479.2 kB
+#48 2.920  python3.12-3.12.15-1.el9_8.x86_64                        ubi-9-appstream-rpms  32.7 kB
+#48 2.920  python3.12-libs-3.12.15-1.el9_8.x86_64                   ubi-9-appstream-rpms  10.2 MB
+#48 2.920  python3.12-pip-23.2.1-5.el9.noarch                       ubi-9-appstream-rpms   3.4 MB
+#48 2.920  python3.12-pip-wheel-23.2.1-5.el9.noarch                 ubi-9-appstream-rpms   1.5 MB
+#48 2.920  scl-utils-1:2.0.3-4.el9.x86_64                           ubi-9-appstream-rpms  42.2 kB
+#48 2.920  tcl-1:8.6.10-7.el9.x86_64                                ubi-9-baseos-rpms      1.2 MB
+#48 2.920  util-linux-2.37.4-25.el9.x86_64                          ubi-9-baseos-rpms      2.4 MB
+#48 2.920  util-linux-core-2.37.4-25.el9.x86_64                     ubi-9-baseos-rpms    476.8 kB
+#48 2.920  vim-filesystem-2:8.2.2637-26.el9_8.23.noarch             ubi-9-baseos-rpms     24.5 kB
+#48 2.920 Upgrading:                                                                             
+#48 2.920  glibc-2.34-284.el9_8.4.x86_64                            ubi-9-baseos-rpms      2.1 MB
+#48 2.920   replacing glibc-2.34-283.el9_8.x86_64                                                
+#48 2.920  glibc-common-2.34-284.el9_8.4.x86_64                     ubi-9-baseos-rpms    322.1 kB
+#48 2.921   replacing glibc-common-2.34-283.el9_8.x86_64                                         
+#48 2.921  glibc-minimal-langpack-2.34-284.el9_8.4.x86_64           ubi-9-baseos-rpms     30.9 kB
+#48 2.921    replacing glibc-minimal-langpack-2.34-283.el9_8.x86_64                              
+#48 2.921 Transaction Summary:
+#48 2.921  Installing:       88 packages
+#48 2.921  Reinstalling:      0 packages
+#48 2.921  Upgrading:         3 packages
+#48 2.921  Obsoleting:        0 packages
+#48 2.921  Removing:          0 packages
+#48 2.921  Downgrading:       0 packages
+#48 2.923 Downloading packages...
+#48 11.92 warning: Unsupported version of key: V6
+#48 11.92 
+#48 11.92 (microdnf:7): libdnf-WARNING **: 09:03:00.395: failed to parse public key for /etc/pki/rpm-gpg/RPM-GPG-KEY-PQC-redhat-release
+#48 12.95 Running transaction test...
+#48 14.39 Updating: glibc-common;2.34-284.el9_8.4;x86_64;ubi-9-baseos-rpms
+#48 14.42 Updating: glibc-minimal-langpack;2.34-284.el9_8.4;x86_64;ubi-9-baseos-rpms
+#48 14.42 Updating: glibc;2.34-284.el9_8.4;x86_64;ubi-9-baseos-rpms
+#48 14.53 Installing: libmpc;1.2.1-4.el9;x86_64;ubi-9-appstream-rpms
+#48 14.54 Installing: expat;2.5.0-6.el9_8.7;x86_64;ubi-9-baseos-rpms
+#48 14.55 Installing: less;590-6.el9;x86_64;ubi-9-baseos-rpms
+#48 14.56 Installing: make;1:4.3-8.el9;x86_64;ubi-9-baseos-rpms
+#48 14.57 Installing: elfutils-libelf;0.194-1.el9;x86_64;ubi-9-baseos-rpms
+#48 14.58 Installing: gzip;1.12-2.el9_8;x86_64;ubi-9-baseos-rpms
+#48 14.59 Installing: cracklib;2.9.6-28.el9;x86_64;ubi-9-baseos-rpms
+#48 14.60 Installing: libedit;3.1-39.20210216cvs.el9;x86_64;ubi-9-baseos-rpms
+#48 14.60 Installing: libgomp;11.5.0-14.el9;x86_64;ubi-9-baseos-rpms
+#48 14.62 Installing: libtirpc;1.3.3-9.el9;x86_64;ubi-9-baseos-rpms
+#48 14.63 Installing: libstdc++-devel;11.5.0-14.el9;x86_64;ubi-9-appstream-rpms
+#48 14.75 Installing: cmake-filesystem;3.31.8-3.el9;x86_64;ubi-9-appstream-rpms
+#48 14.77 Installing: vim-filesystem;2:8.2.2637-26.el9_8.23;noarch;ubi-9-baseos-rpms
+#48 14.79 Installing: libnsl2;2.0.0-1.el9;x86_64;ubi-9-appstream-rpms
+#48 14.80 Installing: cracklib-dicts;2.9.6-28.el9;x86_64;ubi-9-baseos-rpms
+#48 14.82 Installing: cpp;11.5.0-14.el9;x86_64;ubi-9-appstream-rpms
+#48 14.90 Installing: diffutils;3.7-12.el9;x86_64;ubi-9-baseos-rpms
+#48 14.92 Installing: groff-base;1.22.4-10.el9;x86_64;ubi-9-baseos-rpms
+#48 14.98 Installing: jansson;2.14-1.el9;x86_64;ubi-9-baseos-rpms
+#48 14.98 Installing: libcbor;0.7.0-5.el9;x86_64;ubi-9-baseos-rpms
+#48 14.99 Installing: libfido2;1.13.0-2.el9;x86_64;ubi-9-baseos-rpms
+#48 15.00 Installing: libdb;5.3.28-57.el9_6;x86_64;ubi-9-baseos-rpms
+#48 15.01 Installing: libeconf;0.4.1-7.el9_8;x86_64;ubi-9-baseos-rpms
+#48 15.01 Installing: libfdisk;2.37.4-25.el9;x86_64;ubi-9-baseos-rpms
+#48 15.02 Installing: libpipeline;1.5.3-4.el9;x86_64;ubi-9-baseos-rpms
+#48 15.04 Installing: man-db;2.9.3-9.el9;x86_64;ubi-9-baseos-rpms
+#48 15.07 Installing: libpkgconf;1.7.3-10.el9;x86_64;ubi-9-baseos-rpms
+#48 15.07 Installing: pkgconf;1.7.3-10.el9;x86_64;ubi-9-baseos-rpms
+#48 15.08 Installing: libselinux-utils;3.6-3.el9;x86_64;ubi-9-baseos-rpms
+#48 15.16 Installing: libutempter;1.2.1-6.el9;x86_64;ubi-9-baseos-rpms
+#48 15.16 Installing: openssl;1:3.5.8-2.el9_8;x86_64;ubi-9-baseos-rpms
+#48 15.18 Installing: pam;1.5.1-28.el9_8.1;x86_64;ubi-9-baseos-rpms
+#48 15.23 Installing: libpwquality;1.4.4-8.el9;x86_64;ubi-9-baseos-rpms
+#48 15.24 Installing: procps-ng;3.3.17-14.el9;x86_64;ubi-9-baseos-rpms
+#48 15.26 Installing: tcl;1:8.6.10-7.el9;x86_64;ubi-9-baseos-rpms
+#48 15.30 Installing: environment-modules;5.3.0-2.el9_8.1;x86_64;ubi-9-baseos-rpms
+#48 15.33 Installing: scl-utils;1:2.0.3-4.el9;x86_64;ubi-9-appstream-rpms
+#48 15.34 Installing: util-linux-core;2.37.4-25.el9;x86_64;ubi-9-baseos-rpms
+#48 15.37 Installing: util-linux;2.37.4-25.el9;x86_64;ubi-9-baseos-rpms
+#48 15.43 Installing: policycoreutils;3.6-5.el9;x86_64;ubi-9-baseos-rpms
+#48 15.49 Installing: openssh;9.9p1-13.el9_8;x86_64;ubi-9-baseos-rpms
+#48 15.50 Installing: openssh-clients;9.9p1-13.el9_8;x86_64;ubi-9-baseos-rpms
+#48 15.52 Installing: checkpolicy;3.6-1.el9;x86_64;ubi-9-appstream-rpms
+#48 15.53 Installing: libuv;1:1.42.0-2.el9_4;x86_64;ubi-9-appstream-rpms
+#48 15.53 Installing: mpdecimal;2.5.1-3.el9;x86_64;ubi-9-appstream-rpms
+#48 15.54 Installing: glibc-headers;2.34-284.el9_8.4;x86_64;ubi-9-appstream-rpms
+#48 15.61 Installing: python3.12-pip-wheel;23.2.1-5.el9;noarch;ubi-9-appstream-rpms
+#48 15.61 Installing: python3.12;3.12.15-1.el9_8;x86_64;ubi-9-appstream-rpms
+#48 15.62 Installing: python3.12-libs;3.12.15-1.el9_8;x86_64;ubi-9-appstream-rpms
+#48 16.15 Installing: llvm-filesystem;21.1.8-2.el9;x86_64;ubi-9-appstream-rpms
+#48 16.16 Installing: llvm-libs;21.1.8-2.el9;x86_64;ubi-9-appstream-rpms
+#48 16.42 Installing: kernel-headers;5.14.0-687.66.1.el9_8;x86_64;ubi-9-appstream-rpms
+#48 16.64 Installing: emacs-filesystem;1:27.2-18.el9_8.3;noarch;ubi-9-appstream-rpms
+#48 16.66 Installing: cmake-data;3.31.8-3.el9;noarch;ubi-9-appstream-rpms
+#48 17.02 Installing: cmake;3.31.8-3.el9;x86_64;ubi-9-appstream-rpms
+#48 17.12 Installing: clang-resource-filesystem;21.1.8-2.el9;x86_64;ubi-9-appstream-rpms
+#48 17.13 Installing: python3-setuptools-wheel;53.0.0-15.el9;noarch;ubi-9-baseos-rpms
+#48 17.13 Installing: python3-pip-wheel;21.3.1-2.el9_8;noarch;ubi-9-baseos-rpms
+#48 17.14 Installing: python3;3.9.25-7.el9_8.6;x86_64;ubi-9-baseos-rpms
+#48 17.15 Installing: python3-libs;3.9.25-7.el9_8.6;x86_64;ubi-9-baseos-rpms
+#48 ...
+
+#51 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#51 DONE 16.6s
+
+#48 [sandbox stage-4  2/15] RUN microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9         clang-21.1.8-2.el9 cmake-3.31.8-3.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf
+#48 17.50 Installing: python3-setuptools;53.0.0-15.el9;noarch;ubi-9-baseos-rpms
+#48 17.55 Installing: python3-libselinux;3.6-3.el9;x86_64;ubi-9-appstream-rpms
+#48 17.57 Installing: python3-libsemanage;3.6-5.el9_6;x86_64;ubi-9-appstream-rpms
+#48 17.57 Installing: python3-setools;4.4.4-1.el9;x86_64;ubi-9-baseos-rpms
+#48 17.60 Installing: python3-distro;1.5.0-7.el9;noarch;ubi-9-appstream-rpms
+#48 17.61 Installing: python3-audit;3.1.5-8.el9;x86_64;ubi-9-appstream-rpms
+#48 17.62 Installing: python3-policycoreutils;3.6-5.el9;noarch;ubi-9-appstream-rpms
+#48 17.65 Installing: policycoreutils-python-utils;3.6-5.el9;noarch;ubi-9-appstream-rpms
+#48 17.66 Installing: gcc-toolset-15-runtime;15.0-9.el9;x86_64;ubi-9-appstream-rpms
+#48 17.84 ValueError: SELinux policy is not managed or store cannot be accessed.
+#48 17.86 Installing: gcc-toolset-15-libstdc++-devel;15.2.1-7.2.el9_8;x86_64;ubi-9-appstream-rpms
+#48 18.01 Installing: pkgconf-m4;1.7.3-10.el9;noarch;ubi-9-baseos-rpms
+#48 18.01 Installing: pkgconf-pkg-config;1.7.3-10.el9;x86_64;ubi-9-baseos-rpms
+#48 18.01 Installing: glibc-devel;2.34-284.el9_8.4;x86_64;ubi-9-appstream-rpms
+#48 18.03 Installing: libxcrypt-devel;4.4.18-3.el9;x86_64;ubi-9-appstream-rpms
+#48 18.05 Installing: elfutils-default-yama-scope;0.194-1.el9;noarch;ubi-9-baseos-rpms
+#48 18.07 Installing: elfutils-libs;0.194-1.el9;x86_64;ubi-9-baseos-rpms
+#48 18.09 Installing: elfutils-debuginfod-client;0.194-1.el9;x86_64;ubi-9-baseos-rpms
+#48 18.10 Installing: binutils-gold;2.35.2-72.el9;x86_64;ubi-9-baseos-rpms
+#48 18.11 Installing: binutils;2.35.2-72.el9;x86_64;ubi-9-baseos-rpms
+#48 18.18 Installing: gcc;11.5.0-14.el9;x86_64;ubi-9-appstream-rpms
+#48 18.38 Installing: gcc-c++;11.5.0-14.el9;x86_64;ubi-9-appstream-rpms
+#48 18.46 Installing: gcc-toolset-15-binutils;2.44-5.el9;x86_64;ubi-9-appstream-rpms
+#48 18.54 Installing: gcc-toolset-15-gcc;15.2.1-7.2.el9_8;x86_64;ubi-9-appstream-rpms
+#48 ...
+
+#52 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#52 DONE 1.2s
+
+#53 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#53 CACHED
+
+#54 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#54 DONE 0.1s
+
+#48 [sandbox stage-4  2/15] RUN microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9         clang-21.1.8-2.el9 cmake-3.31.8-3.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf
+#48 18.94 Installing: gcc-toolset-15-gcc-c++;15.2.1-7.2.el9_8;x86_64;ubi-9-appstream-rpms
+#48 19.08 Installing: clang-libs;21.1.8-2.el9;x86_64;ubi-9-appstream-rpms
+#48 19.43 Installing: clang;21.1.8-2.el9;x86_64;ubi-9-appstream-rpms
+#48 19.57 Installing: python3.12-pip;23.2.1-5.el9;noarch;ubi-9-appstream-rpms
+#48 19.80 Installing: git-core;2.52.0-1.el9;x86_64;ubi-9-appstream-rpms
+#48 19.86 Cleanup: glibc;2.34-283.el9_8;x86_64;installed
+#48 19.87 Cleanup: glibc-minimal-langpack;2.34-283.el9_8;x86_64;installed
+#48 19.88 Cleanup: glibc-common;2.34-283.el9_8;x86_64;installed
+#48 ...
+
+#55 [gateway] exporting to image
+#55 exporting layers 0.9s done
+#55 exporting manifest sha256:fd35bef24fd8fe20b3a015eba86c1cedbf87ce24631988fb9dfb92e964658019 0.0s done
+#55 exporting config sha256:29e4481c15eb581a58daa395b9657f1d41f0042d93f16ff4c4bbb38430d08ace 0.0s done
+#55 exporting attestation manifest sha256:e8dd9a5a22129896ae70d320d3e80b4d28e5d920367976b3c92573a856dda3d0 0.0s done
+#55 exporting manifest list sha256:48e50f950475cf6cfeeb6f67015d91a4bcc0089210a1644900e0c62c9829df50 0.0s done
+#55 naming to docker.io/p2p-ai/gateway:dev done
+#55 unpacking to docker.io/p2p-ai/gateway:dev 0.2s done
+#55 DONE 1.2s
+
+#48 [sandbox stage-4  2/15] RUN microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9         clang-21.1.8-2.el9 cmake-3.31.8-3.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf
+#48 20.10 Complete.
+#48 ...
+
+#56 [gateway] resolving provenance for metadata file
+#56 DONE 0.0s
+
+#48 [sandbox stage-4  2/15] RUN microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9         clang-21.1.8-2.el9 cmake-3.31.8-3.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf
+#48 20.20 
+#48 20.20 (microdnf:132): librhsm-WARNING **: 09:03:08.672: Found 0 entitlement certificates
+#48 20.20 
+#48 20.20 (microdnf:132): librhsm-WARNING **: 09:03:08.673: Found 0 entitlement certificates
+#48 20.20 Complete.
+#48 DONE 20.3s
+
+#57 [sandbox stage-4  3/15] RUN ln -s /usr/bin/python3.12 /usr/local/bin/python3     && ln -s /usr/bin/pip3.12 /usr/local/bin/pip3     && ln -s /usr/bin/pip3.12 /usr/local/bin/pip     && python3 --version
+#57 0.320 Python 3.12.15
+#57 DONE 0.3s
+
+#58 [sandbox stage-4  4/15] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#58 DONE 0.2s
+
+#59 [sandbox stage-4  5/15] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#59 DONE 1.0s
+
+#60 [sandbox stage-4  6/15] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#60 0.226 v22.23.4
+#60 0.299 11.21.2
+#60 DONE 0.3s
+
+#61 [sandbox stage-4  7/15] COPY --from=gotool /usr/local/go /usr/local/go
+#61 DONE 5.3s
+
+#62 [sandbox stage-4  8/15] RUN ln -s ../go/bin/go /usr/local/bin/go && ln -s ../go/bin/gofmt /usr/local/bin/gofmt     && go version
+#62 0.328 go version go1.27.4 linux/amd64
+#62 DONE 0.3s
+
+#63 [sandbox stage-4  9/15] COPY --from=rusttool /out/ /usr/local/
+#63 DONE 0.8s
+
+#64 [sandbox stage-4 10/15] RUN rustc --version && cargo --version && clang --version && cmake --version
+#64 0.195 rustc 1.88.0 (6b00bc388 2025-06-23)
+#64 0.199 cargo 1.88.0 (873a06493 2025-05-10)
+#64 0.211 clang version 21.1.8 (Red Hat, Inc. 21.1.8-2.el9)
+#64 0.211 Target: x86_64-redhat-linux-gnu
+#64 0.211 Thread model: posix
+#64 0.211 InstalledDir: /usr/bin
+#64 0.211 Configuration file: /etc/clang/x86_64-redhat-linux-gnu-clang.cfg
+#64 0.217 cmake version 3.31.8
+#64 0.217 
+#64 0.217 CMake suite maintained and supported by Kitware (kitware.com/cmake).
+#64 DONE 0.2s
+
+#65 [sandbox stage-4 11/15] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#65 DONE 0.0s
+
+#66 [sandbox stage-4 12/15] RUN python3 -m pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#66 0.576 Collecting iniconfig==2.3.1 (from -r /tmp/requirements.txt (line 17))
+#66 0.789   Downloading iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+#66 0.838 Collecting packaging==26.3 (from -r /tmp/requirements.txt (line 21))
+#66 0.870   Downloading packaging-26.3-py3-none-any.whl (129 kB)
+#66 0.923      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 130.0/130.0 kB 2.5 MB/s eta 0:00:00
+#66 0.961 Collecting pluggy==1.7.0 (from -r /tmp/requirements.txt (line 25))
+#66 1.001   Downloading pluggy-1.7.0-py3-none-any.whl (27 kB)
+#66 1.058 Collecting pygments==2.21.0 (from -r /tmp/requirements.txt (line 29))
+#66 1.086   Downloading pygments-2.21.0-py3-none-any.whl (1.3 MB)
+#66 1.181      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.3/1.3 MB 13.4 MB/s eta 0:00:00
+#66 1.266 Collecting pytest==9.2.0 (from -r /tmp/requirements.txt (line 33))
+#66 1.300   Downloading pytest-9.2.0-py3-none-any.whl (411 kB)
+#66 1.316      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 411.8/411.8 kB 27.4 MB/s eta 0:00:00
+#66 1.347 Installing collected packages: pygments, pluggy, packaging, iniconfig, pytest
+#66 2.069 Successfully installed iniconfig-2.3.1 packaging-26.3 pluggy-1.7.0 pygments-2.21.0 pytest-9.2.0
+#66 2.069 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv
+#66 DONE 2.2s
+
+#67 [sandbox stage-4 13/15] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox /app     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#67 0.293 useradd warning: p2psandbox's uid 10002 is greater than SYS_UID_MAX 999
+#67 DONE 0.3s
+
+#68 [sandbox stage-4 14/15] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#68 DONE 0.1s
+
+#69 [sandbox stage-4 15/15] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#69 DONE 0.0s
+
+#70 [sandbox] exporting to image
+#70 exporting layers
+#70 exporting layers 24.1s done
+#70 exporting manifest sha256:9b7ed75afeaecd83ee327b0469dbef3a09953a999e2d03f1d4bc604a86b7f522 0.0s done
+#70 exporting config sha256:8236b195f78c3e4cef1ebc1484f75512b5756cbea4733c553c87674e0a0d9f01 0.0s done
+#70 exporting attestation manifest sha256:9e0f85f82dddd272b28a3d9f7c11d7809b5d72f89141a4d378ab5a1331670893 0.0s done
+#70 exporting manifest list sha256:2ace2a08946060a6d5056dec80bdedab22e0fdc221e213bbb4795581ad3552e4 0.0s done
+#70 naming to docker.io/p2p-ai/sandbox:dev-systems-ubi9 done
+#70 unpacking to docker.io/p2p-ai/sandbox:dev-systems-ubi9
+#70 unpacking to docker.io/p2p-ai/sandbox:dev-systems-ubi9 13.3s done
+#70 DONE 37.5s
+
+#71 [sandbox] resolving provenance for metadata file
+#71 DONE 0.0s
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/sandbox:dev-systems-ubi9 Built 
+ Image p2p-ai/node:go Built 
+ Volume sr-sbx_node_data Creating 
+ Volume sr-sbx_gateway_pub Creating 
+ Network sr-sbx_p2p Creating 
+ Volume sr-sbx_gateway_pub Creating 
+ Volume sr-sbx_sandbox_sock Creating 
+ Volume sr-sbx_node_data Creating 
+ Volume sr-sbx_gateway_data Creating 
+ Volume sr-sbx_gateway_data Creating 
+ Volume sr-sbx_sandbox_sock Creating 
+ Network sr-sbx_p2p Creating 
+ Volume sr-sbx_node_data Created 
+ Volume sr-sbx_node_data Created 
+ Volume sr-sbx_gateway_pub Created 
+ Volume sr-sbx_gateway_pub Created 
+ Volume sr-sbx_gateway_data Created 
+ Volume sr-sbx_gateway_data Created 
+ Volume sr-sbx_sandbox_sock Created 
+ Volume sr-sbx_sandbox_sock Created 
+ Network sr-sbx_p2p Created 
+ Network sr-sbx_p2p Created 
+ Container sr-sbx-gateway-1 Creating 
+ Container sr-sbx-mock-ollama-1 Creating 
+ Container sr-sbx-mock-ollama-1 Created 
+ Container sr-sbx-gateway-1 Created 
+ Container sr-sbx-sandbox-1 Creating 
+ Container sr-sbx-sandbox-1 Created 
+ Container sr-sbx-node-1 Creating 
+ Container sr-sbx-node-1 Created 
+ Container sr-sbx-gateway-1 Starting 
+ Container sr-sbx-mock-ollama-1 Starting 
+ Container sr-sbx-gateway-1 Started 
+ Container sr-sbx-gateway-1 Waiting 
+ Container sr-sbx-mock-ollama-1 Started 
+ Container sr-sbx-gateway-1 Healthy 
+ Container sr-sbx-sandbox-1 Starting 
+ Container sr-sbx-sandbox-1 Started 
+ Container sr-sbx-sandbox-1 Waiting 
+ Container sr-sbx-gateway-1 Waiting 
+ Container sr-sbx-mock-ollama-1 Waiting 
+ Container sr-sbx-mock-ollama-1 Healthy 
+ Container sr-sbx-gateway-1 Healthy 
+ Container sr-sbx-sandbox-1 Healthy 
+ Container sr-sbx-node-1 Starting 
+ Container sr-sbx-node-1 Started 
+ Container sr-sbx-mock-ollama-1 Waiting 
+ Container sr-sbx-gateway-1 Waiting 
+ Container sr-sbx-node-1 Waiting 
+ Container sr-sbx-sandbox-1 Waiting 
+ Container sr-sbx-gateway-1 Healthy 
+ Container sr-sbx-node-1 Healthy 
+ Container sr-sbx-sandbox-1 Healthy 
+ Container sr-sbx-mock-ollama-1 Healthy 
+up=0 
+ Container sr-sbx-sandbox-1 Running 
+ Container sr-sbx-mock-ollama-1 Running 
+ Container sr-sbx-gateway-1 Running 
+ Container sr-sbx-node-1 Running 
+ Container sr-sbx-gateway-1 Waiting 
+ Container sr-sbx-gateway-1 Healthy 
+ Container sr-sbx-sandbox-1 Waiting 
+ Container sr-sbx-gateway-1 Waiting 
+ Container sr-sbx-mock-ollama-1 Waiting 
+ Container sr-sbx-mock-ollama-1 Healthy 
+ Container sr-sbx-sandbox-1 Healthy 
+ Container sr-sbx-gateway-1 Healthy 
+ Container sr-sbx-smoke-run-ffdc240b7dac Creating 
+ Container sr-sbx-smoke-run-ffdc240b7dac Created 
+PASS gateway health
+PASS attached node reports its CPU cores and RAM
+PASS approval is off unless configured
+PASS exactly one online P2P node attached to the gateway (no static Ollama node)
+PASS provider node advertises selected model
+PASS request without key rejected (401)
+PASS wrong admin key rejected
+PASS admin creates user key
+PASS non-empty completion routed gateway->node->ollama
+PASS peer capability listing shows the node's platform record
+PASS request with met requirements is routed (200)
+PASS request with unmet requirements is refused (503)
+PASS request with an unknown requirements key is refused (400)
+PASS sandbox run succeeds with its output (200)
+PASS sandbox artifact matches its SHA-256 and holds the collected file
+PASS sandbox job has no network
+PASS sandbox job cannot write the root filesystem
+PASS sandbox job runs as the sandbox user, not root
+PASS sandbox step is stopped at its timeout
+PASS no process of an earlier job is left
+PASS a program written by the job runs from its workspace
+PASS a shell string instead of argv is refused (400)
+PASS a run uses an uploaded file by reference (inputs, 200)
+PASS another key cannot use that file as an input (404)
+PASS a run whose client left is cancelled on the runner (the next run gets it within 30 s)
+PASS gateway probe confirmed the runner's toolchains (passed, labelled probed)
+PASS dev-core run routed by the runner's toolchains (200)
+PASS dev-core: gcc and g++ build through make, and the programs run
+PASS dev-core: Node.js runs a script
+PASS dev-core: pytest runs a test file
+PASS dev-core: git commits in the workspace
+PASS dev-core: a run needing a toolchain no runner has is refused (503)
+PASS dev-systems run routed by the runner's toolchains (200)
+PASS dev-systems: clang and cmake build a program that runs
+PASS dev-systems: go compiles and runs a program offline
+PASS dev-systems: rustc compiles a program that runs
+PASS live /v1/models lists the routed model
+PASS /api/ps lists the routed model
+PASS /api/show answers without the modelfile
+PASS /v1/completions returns text through the node
+PASS /v1/embeddings answers vectors or a clear 503 for attached-only models
+PASS user key cannot pull (403)
+PASS key limited to another model neither lists nor calls it (404)
+PASS /v1/chat/completions streams SSE text, a finish_reason, usage, then [DONE]
+PASS /v1/completions streams SSE text, then [DONE]
+PASS /api/chat streams NDJSON text ending in done: true
+PASS /api/generate answers without streaming
+PASS /api/generate streams NDJSON text ending in done: true
+PASS status reports the per-key concurrency limit
+PASS 6 abandoned streams each got a slot within 8 s (per-key limit 4)
+PASS node in-flight count is back to 0 after the clients went away
+PASS a normal request completes right after the abandoned streams
+PASS the node closed its Ollama request for every abandoned stream
+PASS smoke API key revoked
+PASS revoked smoke key rejected
+55/55 checks passed
+smoke=0 
+ Container sr-sbx-node-1 Stopping 
+ Container sr-sbx-node-1 Stopped 
+ Container sr-sbx-node-1 Removing 
+ Container sr-sbx-node-1 Removed 
+ Container sr-sbx-sandbox-1 Stopping 
+ Container sr-sbx-mock-ollama-1 Stopping 
+ Container sr-sbx-sandbox-1 Stopped 
+ Container sr-sbx-sandbox-1 Removing 
+ Container sr-sbx-sandbox-1 Removed 
+ Container sr-sbx-gateway-1 Stopping 
+ Container sr-sbx-gateway-1 Stopped 
+ Container sr-sbx-gateway-1 Removing 
+ Container sr-sbx-gateway-1 Removed 
+ Container sr-sbx-mock-ollama-1 Stopped 
+ Container sr-sbx-mock-ollama-1 Removing 
+ Container sr-sbx-mock-ollama-1 Removed 
+ Volume sr-sbx_gateway_pub Removing 
+ Volume sr-sbx_gateway_data Removing 
+ Network sr-sbx_p2p Removing 
+ Volume sr-sbx_node_data Removing 
+ Volume sr-sbx_sandbox_sock Removing 
+ Volume sr-sbx_gateway_pub Removed 
+ Volume sr-sbx_gateway_data Removed 
+ Volume sr-sbx_node_data Removed 
+ Volume sr-sbx_sandbox_sock Removed 
+ Network sr-sbx_p2p Removed 

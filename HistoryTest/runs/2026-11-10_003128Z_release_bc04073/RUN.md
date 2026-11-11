@@ -16,7 +16,7 @@ Windows PC, Docker Desktop, mock model backend for the docker suites. Code from 
 
 The run was made elsewhere; its raw logs were copied in afterwards.
 
-Collected from `D:\p2p-ai-ci\logs` on 2026-11-11T09:21:06Z.
+Collected from `D:\p2p-ai-ci\logs` on 2026-11-11T09:22:59Z.
 
 Commands: see `command.txt`. Environment: see `environment.md`.
 

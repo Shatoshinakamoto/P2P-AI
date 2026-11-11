@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c python3 -m py_compile deploy/smoke_autopilot.py && python3 scripts/check_autopilot_evals.py
