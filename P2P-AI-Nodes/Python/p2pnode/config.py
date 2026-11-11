@@ -2,7 +2,7 @@
 import json
 import os
 
-from . import netpolicy
+from . import netpolicy, selftrain
 
 VERSION = "0.1.0"
 MODES = ("PUBLIC", "PRIVATE", "TRUSTED", "ADMIN_ONLY", "DISABLED")
@@ -24,6 +24,8 @@ DEFAULTS = {
     "max_decompressed_bytes": 16 * 1024 * 1024, "max_prompt_bytes": 1024 * 1024, "max_output_tokens": 4096,
     "tls": {"ca_file": "", "client_cert_file": "", "client_key_file": "", "pin_sha256": ""},
     "status_listen": "127.0.0.1:8081", "hardware": {"cpu_cores": 0, "ram_gb": 0, "gpus": []},
+    # Idle-time self-training (selftrain.py, ADR-023): the operator's opt-in with its caps; off by default.
+    "self_training": selftrain.DEFAULTS,
 }
 
 
@@ -112,6 +114,12 @@ def validate(cfg):
         raise ConfigError("sandbox_socket must be an absolute path of at most 100 bytes")
     if s:
         cfg["sandbox_socket"] = os.path.normpath(s)
+    try:
+        # SECURITY: the self_training block is checked whether or not it is enabled; a value outside its range is a
+        # config error, never clamped, so a typo cannot lift a cap on idle work (CWE-1287, CWE-770).
+        cfg["self_training"] = selftrain.validate(cfg["self_training"])
+    except ValueError as e:
+        raise ConfigError(str(e)) from e
     return cfg
 
 
@@ -182,6 +190,12 @@ def parse(text):
     for k, v in raw.items():
         if k in ("tls", "hardware") and isinstance(v, dict):
             cfg[k].update(v)
+        elif k == "self_training":
+            try:
+                # Laid over the defaults key by key, so enabling it with only the switch keeps every default cap.
+                cfg[k] = selftrain.merge(v)
+            except ValueError as e:
+                raise ConfigError(str(e)) from e
         elif k in cfg:
             cfg[k] = v
     cfg["gateway_public_key_hex"] = str(cfg["gateway_public_key_hex"]).lower()

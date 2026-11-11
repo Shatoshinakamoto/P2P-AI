@@ -101,14 +101,19 @@ func validateSelfTraining(s SelfTrainingConfig) error {
 
 // parseWindow turns "HH:MM-HH:MM" into minutes after local midnight. start == end is refused (an empty or a
 // whole-day range is ambiguous; an empty list already means "always").
+// SECURITY: each part is exactly two ASCII digits. strconv.Atoi alone also takes a sign, so "+1:00" would silently
+// become 01:00 (CWE-20; shared vectors self_training.config).
 func parseWindow(w string) (start, end int, err error) {
 	parts := strings.Split(w, "-")
 	if len(parts) != 2 {
 		return 0, 0, fmt.Errorf("%q is not HH:MM-HH:MM", w)
 	}
+	digits := func(s string) bool {
+		return len(s) == 2 && s[0] >= '0' && s[0] <= '9' && s[1] >= '0' && s[1] <= '9'
+	}
 	hm := func(s string) (int, error) {
 		f := strings.Split(s, ":")
-		if len(f) != 2 || len(f[0]) != 2 || len(f[1]) != 2 {
+		if len(f) != 2 || !digits(f[0]) || !digits(f[1]) {
 			return 0, fmt.Errorf("%q is not HH:MM", s)
 		}
 		h, err1 := strconv.Atoi(f[0])

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e7d57c3687edd64e7159cab4bdd7855e3994e020f17d62b4d0304ecf0bf106ad",
+   "size": 1926
+  },
+  "command.txt": {
+   "sha256": "fb63bb728442ea175c592d8b104917bf9f250aaebb9624040bfbc97dc81aadf2",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "6c0bc11cc48c0204395f6914cfb3e3f4d8fe34a2ce00c9dac8ee55ae89322b79",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "3763f6da07d79950faafc1afcd6ff470af3af8ab70425803dad4777248bec3b6",
+   "size": 770
+  },
+  "results/summary.txt": {
+   "sha256": "337b37810eff8f4933df212e769d692d86b3919896dfd415a56b7d6980107757",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1898863e9bdbec9215c241396e09b612daabd9fae0b616dfb67417d49fda7ebb",
+  "run_id": "2026-11-11_191837Z_node-python_38347ab"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "38347abde8b6c540815f8749524644b21991927d",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T19:20:18Z",
+  "dirty": false,
+  "duration_s": 37.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_192018Z_node-go_38347ab",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node tests with the race detector, incl. the shared self_training vectors and two fixes they found",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

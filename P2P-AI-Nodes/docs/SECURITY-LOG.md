@@ -1,5 +1,12 @@
 # Security log
 
+## 2026-11-11 — Idle-time self-training in the Python node; Go window parsing and peripheral batteries
+- **Type:** hardening (controls of an opt-in feature, off by default) and patch (two Go node faults). CWE-636, CWE-770, CWE-400, CWE-1287, CWE-20, CWE-532, CWE-117.
+  - Python node: opt-in block with strict types and closed ranges; idle judged only from the node's own readings and fail closed on an unknown power source; `eval_job` / `train_job` refused before any handler; an eval runs only a loaded, allowed model, one at a time, is stopped by real work within about 100 ms and never logs prompts or answers.
+  - Go node: a time window with a sign is refused; a peripheral's battery no longer counts as the machine's.
+  - Both nodes run the same 238 shared cases.
+  - Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-11, "Python node: idle-time self-training with the Go node's controls").
+
 ## 2026-11-09 — Windows installer for the node
 - **Type:** hardening (new build and installer); build tooling moved off a vulnerable pytest (CVE-2025-71176, fixed in 9.0.3; the build pins 9.2.0). Hash-pinned wheels-only build venv, per-user install with no elevation, one-folder build (no `%TEMP%` unpack), node found by the manager's own path, optional Authenticode with timestamp, SBOM, data folder kept on uninstall, manager log kept in a rotating owner-only file. Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-09, "Windows installer for the node").
 

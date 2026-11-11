@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0afa1ceccce973391bbd0438ee4ed0d3d49f6a1478a9af03f9e5e02df258fc5",
+   "size": 1606
+  },
+  "command.txt": {
+   "sha256": "8044043ee700041462a7ad6642039972e858788a2fc9b652d0df92bd63f10bda",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "17e62e42e3151a70b7039abcb722010b71963c130dc9f7102e80bc9ae26885f5",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "6c3674382fd0a6bb4147b32904cbee79b0846f56f1eaa7fb5f96ca310cb2b746",
+   "size": 682
+  },
+  "results/summary.txt": {
+   "sha256": "d1b0143c504d4b1147cfb3c68015c2230287969268e5be524040d5aba33d6fa3",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2e5671af4d98af57900a0dcfd09f42db6b75b60b860f93af53f7997f2318354b",
+  "run_id": "2026-11-11_191232Z_gateway_85c53d7"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-placvl",
+  "collected_utc": "",
+  "commit": "8f60aea4e32a28997f5281447b9bbc156348da53",
+  "count_unit": "",
+  "date_utc": "2026-11-11T19:23:41Z",
+  "dirty": false,
+  "duration_s": 67.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_192341Z_node-python_8f60aea",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Decentralized-discovery-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node tests: reputation in auto re-selection",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

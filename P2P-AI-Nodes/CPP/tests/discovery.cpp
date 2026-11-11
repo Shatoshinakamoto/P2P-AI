@@ -99,6 +99,29 @@ TEST(discovery_hysteresis) {
   CHECK_EQ(select_gateway("c", r), std::string("c"));
   CHECK_EQ(select_gateway("gone", r), std::string("a"));
   CHECK_EQ(select_gateway("a", json::array()), std::string());
+  // reputation: a gateway that failed a probe in the last 4 rounds is not switched to
+  auto ent = [](const std::string& id, double ms) { return json{{"gateway_id", id}, {"median_ms", ms}}; };
+  json up = json::array({ent("flaky", 5), ent("steady", 100)}), only = json::array({ent("steady", 100)});
+  json none = json::object(), fail = json{{"flaky", "probe failed"}, {"x", "denylisted"}};
+  GatewayHistory h;
+  for (auto* round : {&up, &only, &up, &up, &up}) {
+    h.record(*round, round == &only ? fail : none);
+    CHECK_EQ(select_gateway("steady", switch_candidates("steady", *round, h)), std::string("steady"));
+  }
+  CHECK_EQ(h.get("flaky"), std::string("0111"));
+  CHECK_EQ(h.get("x"), std::string());
+  h.record(up, none);
+  CHECK_EQ(select_gateway("steady", switch_candidates("steady", up, h)), std::string("flaky"));
+  GatewayHistory h2;
+  json with_new = json::array({ent("new", 5), ent("steady", 100)});
+  h2.record(only, none);
+  h2.record(with_new, none);
+  CHECK_EQ(select_gateway("gone", switch_candidates("gone", with_new, h2)), std::string("steady"));
+  CHECK_EQ(select_gateway("", switch_candidates("", with_new, GatewayHistory())), std::string("new"));
+  GatewayHistory h3;
+  for (size_t i = 0; i < GatewayHistory::kMaxGateways + 10; i++) h3.record(json::array({ent("g" + std::to_string(i), 1)}), none);
+  CHECK_EQ(h3.size(), GatewayHistory::kMaxGateways);
+  CHECK_EQ(h3.get("g0"), std::string());
 }
 
 namespace {
@@ -189,9 +212,11 @@ TEST(discovery_auto_picks_fastest_open) {
   CHECK_EQ(out.gateway_public_key_hex, std::string(64, '1'));
   // Re-selection: staying on a gateway that is still verified and not clearly slower reports no change; a gone one changes.
   bool changed = true;
-  CHECK_EQ(resolve_auto(cfg, NOW, fetch, out, id, ms, fast.gid, &changed), std::string());
+  GatewayHistory hist;
+  CHECK_EQ(resolve_auto(cfg, NOW, fetch, out, id, ms, "", nullptr, &hist), std::string());
+  CHECK_EQ(resolve_auto(cfg, NOW, fetch, out, id, ms, fast.gid, &changed, &hist), std::string());
   CHECK(!changed);
-  CHECK_EQ(resolve_auto(cfg, NOW, fetch, out, id, ms, "gone", &changed), std::string());
+  CHECK_EQ(resolve_auto(cfg, NOW, fetch, out, id, ms, "gone", &changed, &hist), std::string());
   CHECK(changed);
   CHECK_EQ(id, fast.gid);
   adverts = json::array({appr.advert(5, "approval", NOW)});

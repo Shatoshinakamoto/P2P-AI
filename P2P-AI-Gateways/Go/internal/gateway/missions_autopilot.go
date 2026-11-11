@@ -914,6 +914,11 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 			if rm := g.repoMap(pr, src, bud.mapBytes); rm != "" {
 				b.WriteString("\nWhat these files define (kind, name, line; from the project's saved version):\n" + rm)
 			}
+			// Which project files the failing test files reach through imports (missions_reach.go): the bug may sit in a
+			// file the test never names.
+			if rc := g.importReach(pr, src, bud.mapBytes/2); rc != "" {
+				b.WriteString("\nFiles the failing tests reach through imports (the bug may be in any of them, not only in the first):\n" + rc)
+			}
 		}
 		if len(ideas) > 0 {
 			b.WriteString("\nIdeas the owner accepted (use only where they help the goal):\n- " + strings.Join(ideas, "\n- ") + "\n")

@@ -39,6 +39,12 @@ MAX_LIST_BYTES = 2 << 20
 PROBE_MAX_BYTES = 2048
 SWITCH_MIN_GAIN_MS = 20.0
 SWITCH_MIN_GAIN_PCT = 0.25
+# Reputation for re-selection (docs/features/node-discovery.md, "Reputation"): the probe outcome of the last HISTORY_ROUNDS discovery rounds per gateway,
+# kept in this process only. A node switches only to a gateway that answered every probe in at least the last 2 rounds,
+# so one lucky fast answer from a new or flapping gateway does not move it. Bounded (CWE-770).
+HISTORY_ROUNDS = 4
+HISTORY_MAX_GATEWAYS = 256
+_HISTORY = {}
 
 _NODE_ID = re.compile(r"^[A-Za-z0-9._-]{1,64}$")
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
@@ -443,21 +449,52 @@ def select_gateway(current_id, ranked):
     return best
 
 
+def record_round(history, open_list, rejected):
+    """Appends this round's outcome per gateway: "1" for a verified, probed open gateway, "0" for a probe failure. Keeps
+    the last HISTORY_ROUNDS outcomes and at most HISTORY_MAX_GATEWAYS gateways (the oldest entry goes first). Gateways
+    not seen this round are left as they are."""
+    for gid, ok in [(e["gateway_id"], "1") for e in open_list] + [(g, "0") for g, why in rejected.items() if why == "probe failed"]:
+        h = history.pop(gid, "")
+        history[gid] = (h + ok)[-HISTORY_ROUNDS:]
+    while len(history) > HISTORY_MAX_GATEWAYS:
+        history.pop(next(iter(history)))
+
+
+def proven(history, gid):
+    """True when the gateway answered in at least the last 2 recorded rounds and failed none of the last HISTORY_ROUNDS."""
+    h = history.get(gid, "")
+    return len(h) >= 2 and "0" not in h
+
+
+def switch_candidates(current_id, open_list, history):
+    """The open gateways re-selection may choose from, best first. With the current gateway still listed: it plus the
+    proven others. Without it (first start or it left the list): the proven ones, or every open one when none is proven
+    yet (a node must join somewhere). Pure.
+    SECURITY: reputation is what this node measured itself, never what a gateway claims (CWE-345)."""
+    if any(e["gateway_id"] == current_id for e in open_list):
+        return [e for e in open_list if e["gateway_id"] == current_id or proven(history, e["gateway_id"])]
+    ok = [e for e in open_list if proven(history, e["gateway_id"])]
+    return ok or list(open_list)
+
+
 class AutoError(Exception):
     pass
 
 
-def reselect_auto(cfg, current_id="", now=time.time, allow_private=False, ctx=None):
+def reselect_auto(cfg, current_id="", now=time.time, allow_private=False, ctx=None, history=None):
     """resolve_auto for a node that already joined the gateway with advert id current_id ("" = none yet). Returns
     (cfg, entry, changed). changed is True only when the best open gateway beats the current one by the hysteresis rule (at
     least 20 ms and 25 % faster) or the current one left the verified open list; otherwise the entry is the current gateway
-    and cfg is returned unchanged, so a node does not flap. Raises AutoError when discovery finds nothing (a directory is
+    and cfg is returned unchanged, so a node does not flap. Only a gateway that answered in at least the last 2 rounds
+    and failed none of the last 4 can be switched to (see switch_candidates); history defaults to this process's store. Raises AutoError when discovery finds nothing (a directory is
     down): the caller keeps its gateway. Same SECURITY properties as resolve_auto."""
     if cfg.get("discovery") != "auto":
         raise AutoError("discovery is not auto")
-    ranked, _ = discover(cfg, now, allow_private, ctx)
+    ranked, rejected = discover(cfg, now, allow_private, ctx)
     open_list = [e for e in ranked if e["enrollment"] == "open"]
-    pick = select_gateway(current_id, open_list)
+    history = _HISTORY if history is None else history
+    record_round(history, open_list, rejected)
+    pick = select_gateway(current_id, switch_candidates(current_id, open_list, history))
     if pick is None:
         raise AutoError("no open gateway found")
     if current_id and pick["gateway_id"] == current_id:

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1a18193bcd6b4a880269024af9bc2372ecd2d4c11e7dc83cf048a0950f0f8dc6",
+   "size": 1564
+  },
+  "command.txt": {
+   "sha256": "e339fc298656b8bb2ae6d41d1f2540118fbfea2297d63b5282e96f4330c3ccf6",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "d98aae67cf830ebc4b17151ce527e48bdbb2b9bb0f9bad633cdd1a6154ebfaea",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "22b6e443e2ef06bf4c9083e3bc482501d684bc1df70ae4023519bb7b2060040f",
+   "size": 770
+  },
+  "results/summary.txt": {
+   "sha256": "9e0278bbfb130bfe5dd7da404bd7de93036765df65f70878843e0f463f9f8bda",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0ae10140922b9a442a699d92756f46aea6388d4c3cb614cae7932a47299ebc16",
+  "run_id": "2026-11-11_192341Z_node-python_8f60aea"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-placvl",
+  "collected_utc": "",
+  "commit": "8f60aea4e32a28997f5281447b9bbc156348da53",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T19:24:48Z",
+  "dirty": false,
+  "duration_s": 35.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_192448Z_node-go_8f60aea",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Decentralized-discovery-thread",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node tests (race): reputation in auto re-selection",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

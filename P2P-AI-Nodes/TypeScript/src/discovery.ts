@@ -21,6 +21,36 @@ const MAX_LIST_BYTES = 2 << 20;
 const PROBE_MAX_BYTES = 2048;
 export const SWITCH_MIN_GAIN_MS = 20;
 export const SWITCH_MIN_GAIN_PCT = 0.25;
+/**
+ * Reputation for re-selection (docs/features/node-discovery.md, "Reputation"): the probe outcome of the last HISTORY_ROUNDS discovery rounds per gateway
+ * ("1" answered, "0" probe failed), kept in this process only. A node switches only to a gateway that answered in at least the
+ * last 2 rounds and failed none of the last HISTORY_ROUNDS. SECURITY: measured here, never read from an advert (CWE-345);
+ * bounded to HISTORY_MAX_GATEWAYS, oldest-touched dropped first (CWE-770).
+ */
+export const HISTORY_ROUNDS = 4, HISTORY_MAX_GATEWAYS = 256;
+export type GatewayHistory = Map<string, string>;
+const defaultHistory: GatewayHistory = new Map();
+
+/** Appends this round's outcome per gateway; gateways not seen this round are left as they are. */
+export function recordRound(h: GatewayHistory, open: DiscoveryEntry[], rejected: Record<string, string>): void {
+  const add = (id: string, v: string) => { const x = ((h.get(id) ?? "") + v).slice(-HISTORY_ROUNDS); h.delete(id); h.set(id, x); };
+  for (const e of open) add(e.gateway_id, "1");
+  for (const id of Object.keys(rejected).sort()) if (rejected[id] === "probe failed") add(id, "0");
+  while (h.size > HISTORY_MAX_GATEWAYS) h.delete(h.keys().next().value as string);
+}
+
+/** True when the gateway answered in at least the last 2 recorded rounds and failed none of them. */
+export const proven = (h: GatewayHistory, id: string): boolean => { const x = h.get(id) ?? ""; return x.length >= 2 && !x.includes("0"); };
+
+/**
+ * The open gateways re-selection may choose from, best first: with the current gateway still listed, it plus the proven
+ * others; without it, the proven ones, or every open one when none is proven yet (a node must join somewhere). Pure.
+ */
+export function switchCandidates(currentId: string, open: DiscoveryEntry[], h: GatewayHistory): DiscoveryEntry[] {
+  if (open.some((e) => e.gateway_id === currentId)) return open.filter((e) => e.gateway_id === currentId || proven(h, e.gateway_id));
+  const ok = open.filter((e) => proven(h, e.gateway_id));
+  return ok.length ? ok : open;
+}
 
 export interface DiscoveryConfig {
   discovery: string; discovery_directories: string[]; discovery_denylist: string[]; discovery_allow_regions: string[];
@@ -175,14 +205,17 @@ export async function resolveAuto<C extends DiscoveryConfig>(cfg: C, now: () => 
 /**
  * resolveAuto for a node already joined to the gateway with advert id `currentId` ("" = none yet). `changed` is true only when
  * the best open gateway beats the current one by the hysteresis rule (at least 20 ms and 25 % faster) or the current one left
- * the verified open list; otherwise `pick` is the current gateway and `cfg` is the config passed in. Throws when discovery
+ * the verified open list; otherwise `pick` is the current gateway and `cfg` is the config passed in. Only a gateway that answered
+ * in at least the last 2 rounds and failed none of the last 4 can be switched to (`history`, this process's store by default). Throws when discovery
  * finds nothing (a directory is down): the caller keeps its gateway.
  */
 export async function reselectAuto<C extends DiscoveryConfig>(cfg: C, currentId: string, now: () => number = Date.now, o: GetOptions = {},
-  disc: typeof discover = discover): Promise<{ cfg: C & { gateway_url: string; gateway_id: string; gateway_public_key_hex: string }; pick: DiscoveryEntry; changed: boolean }> {
+  disc: typeof discover = discover, history: GatewayHistory = defaultHistory): Promise<{ cfg: C & { gateway_url: string; gateway_id: string; gateway_public_key_hex: string }; pick: DiscoveryEntry; changed: boolean }> {
   if (cfg.discovery !== "auto") throw new Error("discovery is not auto");
-  const { gateways } = await disc(cfg, now, o);
-  const pick = selectGateway(currentId, gateways.filter((e) => e.enrollment === "open"));
+  const { gateways, rejected } = await disc(cfg, now, o);
+  const open = gateways.filter((e) => e.enrollment === "open");
+  recordRound(history, open, rejected);
+  const pick = selectGateway(currentId, switchCandidates(currentId, open, history));
   if (!pick) throw new Error("no open gateway found");
   if (currentId && pick.gateway_id === currentId) return { cfg: cfg as never, pick, changed: false };
   if (!/^[A-Za-z0-9._-]{1,64}$/.test(pick.node_gateway_id) || !/^[0-9a-f]{64}$/.test(pick.node_public_key)) throw new Error("advertised gateway identity is malformed");
