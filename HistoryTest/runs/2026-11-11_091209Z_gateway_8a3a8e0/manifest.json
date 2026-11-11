@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e8d9b89f77d497b5cb0e05266942aa19cd3ab47d45b74afe101d547c48f8f487",
+   "size": 1761
+  },
+  "command.txt": {
+   "sha256": "fd5a8acb299b1d8e2afa54dc866d4e1e851bb67266e06754e08d32274b8af6a5",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "4a93580ad4894cf513de029464cca28a7cbc0f99b2edc1eb20b74cb41c0a9485",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "abf0591a64498b6254824c26617dd6aa3510dee56497316183a010a1f28dea23",
+   "size": 373
+  },
+  "results/summary.txt": {
+   "sha256": "b616b6a1ed4cafab69ba5d2c954a2484f8ff77ae972bfc29ad85549d27f4161c",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ee321bbd10676e645ef5f50b663cf320c293a0ac0a8f42b1c744bf74cbf378b8",
+  "run_id": "2026-11-11_091208Z_history-test_8a3a8e0"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-nnbpxn",
+  "collected_utc": "",
+  "commit": "8a3a8e0766db49a12419e2e969079ca35933c626",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T09:12:09Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_091209Z_gateway_8a3a8e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design experimental autopilot and auto-improve",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: unit tests with the race detector",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
