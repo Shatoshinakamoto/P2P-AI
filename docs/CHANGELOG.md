@@ -1,4 +1,3 @@
-<<<<<<< HEAD
 ## 2026-11-11 - Egress proxy for a node's internet tools (`p2pegress` 0.1.0, experimental)
 
 ### Added
@@ -11,7 +10,6 @@
 ### Verified
 - Cloud: `go vet ./...` (linux and `GOOS=windows`) and `go test ./internal/egress -race -count=1` in the Go node (every refused address class, mixed DNS answers, rebinding, targets, modes, limits, redirects, log content). Real Docker run in the cloud (Linux, Docker 29): `docker compose -f deploy/compose.egress.yml up --build --exit-code-from egress-check` passed every check in mode `docs`, and in mode `open` with a public name that resolves to 192.168.1.1. Not yet run on Docker Desktop for Windows (PC batch). Nothing uses the proxy yet.
 
-=======
 ## 2026-11-11 - HistoryTest: first PC runs recorded, wider redaction rule
 
 ### Added
@@ -26,6 +24,7 @@
 
 ### Verified
 - Cloud: `python3 -I scripts/test_history_test.py` (17 pass, run `HistoryTest/runs/` area `history-test`), `python3 scripts/history_test.py verify --base origin/main` (18 runs ok, including the runs other threads recorded). The unit tests of each rebuilt finished project were re-run in the cloud and pass.
+
 ## 2026-11-11 - Go gateway: experience store (ADR-023 slice S1); trainer backend requirements recorded
 
 ### Added
@@ -34,6 +33,7 @@
 
 ### Verified
 - [HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6](../HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md): `go test ./... -race -count=1` in the Go gateway, cloud, pass (4 packages, 1 skipped). New tests: task-type menu, identity and merging, cap and expiry, tampered and damaged files, tool-sequence extraction, run and mission observation incl. a check that no title, path or id leaks into a record, the API (off, list, admin-only facts, cleaning, size and credential refusals, delete), config caps.
+
 ## 2026-11-11 - Coordinator uses peer reputation
 
 ### Changed
@@ -55,7 +55,7 @@
 
 ### Verified
 - Cloud only: `python3 -I scripts/test_history_test.py` (17 pass); `python3 scripts/history_test.py verify` on the recorded runs. gitleaks is not installed in the cloud container, so only the built-in secret scan ran there.
->>>>>>> origin/main
+
 ## 2026-11-11 - Compose safeguards (`compose-lab` 0.1.0) and the design for internet tools on volunteer nodes
 
 ### Added
