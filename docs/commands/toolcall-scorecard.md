@@ -46,7 +46,21 @@ No tool is ever run: the "results" in chain tasks are fixed text from the task f
 
 What they showed: the 3B model is weakest at two-step chains and at not calling a tool; the 7B coder model writes
 nearly every call as JSON text, which the gateway reads as a call; two of three models answered "which files have I
-changed but not committed" with `git_diff`, so version 2 of the task set accepts it. No `--assist` numbers yet.
+changed but not committed" with `git_diff`, so version 2 of the task set accepts it.
+
+With and without the helpers (PC, task set version 2, main d195067, 2026-11-11):
+
+| Model | Plain | `--assist` | Change |
+|---|---|---|---|
+| `llama3.2:1b` | 7/30 (23.3%) | 9/30 (30.0%) | +7 points; still mostly schema misses and calling a tool when it should not |
+| `qwen2.5:3b` | 22/30 (73.3%) | 27/30 (90.0%) | +17 points: select 8 to 10, args 6 to 7, decline 5 to 7 of their totals |
+| `qwen2.5-coder:7b` | 29/30 (96.7%) | 30/30 (100%) | +3 points |
+
+So the shortlist and the examples are worth most for a 3B model, which they bring close to a 14B model without them
+(93.3%), at about a tenth of the time per task. A 1B model stays unusable for tool work.
+
+On Windows, do not redirect the output to a file named after the model: a `:` in a file name makes an NTFS alternate
+stream. Use a name such as `sc-3b.log`.
 
 ## Output and exit codes
 
