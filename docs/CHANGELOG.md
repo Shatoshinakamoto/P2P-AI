@@ -1,3 +1,9 @@
+## 2026-11-11 - Sandbox image dev-systems-ubi9
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-systems-ubi9`: `dev-core-ubi9` plus `clang-21.1.8-2.el9` and `cmake-3.31.8-3.el9` (pinned UBI RPMs) and the same digest-pinned Go 1.27 and Rust 1.88 stages as the Debian variant.
+- Release image `sandbox-dev-systems-ubi9` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept `--sandbox dev-systems-ubi9` (first and only entry).
+
 ## 2026-11-11 - Sandbox image dev-systems-ubuntu2604
 
 ### Added
