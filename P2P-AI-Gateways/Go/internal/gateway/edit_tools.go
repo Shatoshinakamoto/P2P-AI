@@ -29,7 +29,7 @@ import (
 )
 
 const (
-	editToolkitVersion = "0.2.0"
+	editToolkitVersion = "0.3.0"
 	editMaxFileBytes   = 256 << 10 // the node's read_file limit: larger files are refused, not cut
 	editMaxTextBytes   = 64 << 10  // old_text / new_text
 )
@@ -43,10 +43,21 @@ func init() {
 			"path":     Map{"type": "string", "maxLength": 1024, "description": "File, relative to the workspace root."},
 			"old_text": text("Exact text to replace (at least 1 character)."),
 			"new_text": text("Replacement text (may be empty to delete)."),
-			"all":      Map{"type": "boolean", "description": "Replace every occurrence (default false: exactly one must exist)."}}}}}
+			"all":      Map{"type": "boolean", "description": "Replace every occurrence (default false: exactly one must exist)."}}}},
+		// apply_patch (patch_tools.go): several files in one call, whole or not at all.
+		{Name: "apply_patch", Write: true,
+			Desc: "Change one or several text files with a unified diff (the format of `git diff`): each file starts with `--- a/path` and `+++ b/path`, " +
+				"then `@@` hunks whose lines start with a space (unchanged), - (removed) or + (added). Copy the unchanged and removed lines exactly from read_file; " +
+				"the line numbers may be approximate. All hunks are checked first and nothing is written unless every one fits. " +
+				"Set dry_run to true to only check the patch (no approval needed). Applying needs the user's approval.",
+			Params: Map{"type": "object", "additionalProperties": false, "required": []string{"patch"}, "properties": Map{
+				"patch":   Map{"type": "string", "minLength": 1, "maxLength": editMaxTextBytes, "description": "The unified diff, at most 64 KB, 10 files and 100 hunks."},
+				"dry_run": Map{"type": "boolean", "description": "Only check that the patch fits and report what it would change; write nothing (default false)."}}}}}
 	gatewayWriteToolkits["edit"] = true
 	gatewayToolNeeds["replace_in_file"] = []string{"read_file", "write_file"}
-	registerGatewayToolkit("edit", editToolkitVersion, tools, map[string]gatewayToolHandler{"replace_in_file": editReplace})
+	gatewayToolNeeds["apply_patch"] = []string{"read_file", "write_file", "delete_path"}
+	registerGatewayToolkit("edit", editToolkitVersion, tools,
+		map[string]gatewayToolHandler{"replace_in_file": editReplace, "apply_patch": editApplyPatch})
 	// Offered wherever the node file tools are: it only combines read_file and write_file.
 	toolkitGates["edit"] = func(g *Gateway) bool { return g.toolOffered(workspaceTools["write_file"]) }
 }
@@ -54,6 +65,25 @@ func init() {
 // editErr is a tool-level error answer for the model (is_error true), with a fixed code and a short hint.
 func editErr(code, msg string) (Map, bool, *apiErr) {
 	return Map{"error": Map{"code": code, "message": msg}}, true, nil
+}
+
+// editSub returns a function that runs a node tool (read_file, write_file, delete_path) for the gateway tool via, as
+// the same key, trust level and deadline as call c. A tool that ran but failed comes back as its structured answer
+// together with the error code "tool_error"; every other error is the gateway's or the node's refusal.
+func editSub(g *Gateway, c *toolCall, via string) func(name string, args Map) (Map, *apiErr) {
+	return func(name string, args Map) (Map, *apiErr) {
+		call := *c
+		call.tool, call.args = workspaceTools[name], args
+		res, e := g.execWorkspaceTool(&call, via)
+		if e != nil {
+			return nil, e
+		}
+		st, _ := res["structured"].(Map)
+		if res["is_error"] == true {
+			return st, newErr(422, "the node refused "+name, "tool_error")
+		}
+		return st, nil
+	}
 }
 
 // editReplace runs replace_in_file. See the file header for the contract and controls.
@@ -67,20 +97,7 @@ func editReplace(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 		!utf8.ValidString(oldText) || !utf8.ValidString(newText) {
 		return editErr("invalid_argument", "path and old_text are required; old_text and new_text are UTF-8 text of at most 64 KB")
 	}
-	sub := func(name string, args Map) (Map, *apiErr) {
-		call := *c
-		call.tool, call.args = workspaceTools[name], args
-		res, e := g.execWorkspaceTool(&call, "replace_in_file")
-		if e != nil {
-			return nil, e
-		}
-		if res["is_error"] == true {
-			st, _ := res["structured"].(Map)
-			return st, newErr(422, "the node refused "+name, "tool_error")
-		}
-		st, _ := res["structured"].(Map)
-		return st, nil
-	}
+	sub := editSub(g, c, "replace_in_file")
 	got, e := sub("read_file", Map{"path": path, "length": editMaxFileBytes})
 	if e != nil {
 		if e.code == "tool_error" {
@@ -118,8 +135,13 @@ func editReplace(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 		}
 		return nil, false, e
 	}
-	return Map{"path": path, "replaced": map[bool]int{true: n, false: 1}[all], "bytes": wrote["bytes"], "sha256": wrote["sha256"],
-		"context": editContext(updated, strings.Index(content, oldText), newText)}, false, nil
+	res := Map{"path": path, "replaced": map[bool]int{true: n, false: 1}[all], "bytes": wrote["bytes"], "sha256": wrote["sha256"],
+		"context": editContext(updated, strings.Index(content, oldText), newText)}
+	// Lint gate: what the checker for this file type says about the file as it is now (edit_lint.go).
+	if d := g.editLint(c, "replace_in_file", []string{path}); d != nil {
+		res["diagnostics"] = d
+	}
+	return res, false, nil
 }
 
 // syntaxBroken parses before and after for the file types the gateway can check without running anything (Go, JSON) and

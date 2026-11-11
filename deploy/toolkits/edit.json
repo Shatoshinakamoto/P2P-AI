@@ -1,18 +1,22 @@
 {
   "registry_version": 1,
   "name": "edit",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "kind": "gateway",
   "status": "available",
-  "description": "Search-and-replace editing for agent runs: `replace_in_file` reads a file from the node copy, replaces one exact occurrence of old_text (or all), and writes it back pinned to the SHA-256 it read. A write tool: editor role and, in agent runs, the user's approval (or Autopilot Auto-approve). Available where the node offers read_file and write_file.",
+  "description": "Editing for agent runs. `replace_in_file` reads a file from the node copy, replaces one exact occurrence of old_text (or all), and writes it back pinned to the SHA-256 it read. `apply_patch` applies a unified diff over several files, whole or not at all, with a dry run. Both are write tools: editor role and, in agent runs, the user's approval (or Autopilot Auto-approve); a dry run of `apply_patch` writes nothing and needs no approval. After a write the checker for the file type reports its findings with the edit (lint gate, `GATEWAY_EDIT_LINT`). Available where the node offers read_file and write_file (`apply_patch` also needs delete_path).",
   "tools": [
+    {
+      "name": "apply_patch",
+      "access": "write"
+    },
     {
       "name": "replace_in_file",
       "access": "write"
     }
   ],
   "images": [],
-  "docs": "docs/features/autopilot-and-auto-improve.md",
+  "docs": "docs/features/edit-toolkit.md",
   "owner": "thread: Design experimental autopilot and auto-improve",
   "added": "2026-11-10",
   "requested_by": "Pheonix, 2026-11-10 (Autopilot optimization plan item 1: help smaller models edit)"
