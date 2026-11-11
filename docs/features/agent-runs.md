@@ -110,6 +110,9 @@ Every write call the model proposes waits for a decision of the key that started
 
 1. The gateway checks the call as for any tool (enabled for this run, valid arguments, canonical paths) and checks
    that the key still has the editor role. A call that fails a check is refused at once and never waits.
+   Two rules of `apply_patch` ([edit-toolkit.md](edit-toolkit.md)) belong here: a call with `dry_run: true` writes
+   nothing and waits for no approval, and a patch that does not fit the files is answered at once (the gateway runs
+   the tool's own dry run before it asks), so the owner is never asked to approve a change that cannot be applied.
 2. It records the approval: event `tool.approval_required` (with `approval_id` and `expires_at`), and
    `pending_approval` on the run (`GET /v1/agents/runs/{id}`).
 3. The run's key reads the call with `GET /v1/agents/runs/{id}/approvals`: tool, `arguments` (as the node will get
