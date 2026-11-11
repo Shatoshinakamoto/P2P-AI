@@ -268,6 +268,8 @@ def run(uk):
     check("event log: the hash chain verifies and the dossier names its head",
           evj.get("chain_ok") is True and len(evj.get("head_sha256") or "") == 64 and d.get("events_head_sha256") == evj.get("head_sha256"),
           {"chain_ok": evj.get("chain_ok"), "head": evj.get("head_sha256"), "dossier": d.get("events_head_sha256")})
+    # INFO only until the PC shows what the sandbox record reports: where the checks ran and what was not tested.
+    print(f"INFO environment: verified_on={d.get('verified_on')!r} not_verified_on={d.get('not_verified_on')!r}", flush=True)
     check("dossier: the agent run, its tool calls and tokens are recorded", len(d.get("agent_runs") or []) >= 1 and (d.get("tool_calls") or 0) >= 1 and (d.get("tokens") or 0) > 0, d.get("tool_calls"))
     check("at least one change waited for approval and was decided", len(approved) + (m.get("auto_approved") or 0) >= 1 or not AUTO_APPROVE,
           {"harness": approved, "auto_approved": m.get("auto_approved")})
