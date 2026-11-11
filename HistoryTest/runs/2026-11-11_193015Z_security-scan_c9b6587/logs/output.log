@@ -1,0 +1,81 @@
+== build cache emptied ==
+== Go stage of every Dockerfile that names the pinned image ==
+ok   deploy/Dockerfile.egress: stage build built
+ok   deploy/Dockerfile.egress p2pegress: built with go1.27.4
+ok   deploy/Dockerfile.egress p2pegress: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.egress p2pegress-probe: built with go1.27.4
+ok   deploy/Dockerfile.egress p2pegress-probe: govulncheck -mode binary: No vulnerabilities found.
+FAIL deploy/Dockerfile.gateway: stage build failed for another reason:
+     Dockerfile.gateway:9
+     --------------------
+        7 |     WORKDIR /src
+        8 |     COPY P2P-AI-Gateways/Go/ ./
+        9 | >>> RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+       10 |     # The federation hub command (docs/commands/federation-hub.md): the same gateway code, started with
+       11 |     # `--entrypoint federation-hub`. SECURITY: it refuses GATEWAY_EXEC other than off and a member role.
+     --------------------
+     ERROR: failed to build: failed to solve: process "/bin/sh -c CGO_ENABLED=0 go build -trimpath -ldflags=\"-s -w\" -o /out/gateway ./cmd/gateway" did not complete successfully: exit code: 1
+FAIL deploy/Dockerfile.gateway.go: stage build failed for another reason:
+     Dockerfile.gateway.go:6
+     --------------------
+        4 |     WORKDIR /src
+        5 |     COPY P2P-AI-Gateways/Go/ ./
+        6 | >>> RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+        7 |     
+        8 |     FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+     --------------------
+     ERROR: failed to build: failed to solve: process "/bin/sh -c CGO_ENABLED=0 go build -trimpath -ldflags=\"-s -w\" -o /out/gateway ./cmd/gateway" did not complete successfully: exit code: 1
+ok   deploy/Dockerfile.ingress: stage build built
+ok   deploy/Dockerfile.ingress ingress: built with go1.27.4
+ok   deploy/Dockerfile.ingress ingress: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.node.go: stage build built
+ok   deploy/Dockerfile.node.go p2pnode: built with go1.27.4
+ok   deploy/Dockerfile.node.go p2pnode: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.sandbox: stage build built
+ok   deploy/Dockerfile.sandbox p2psandbox: built with go1.27.4
+ok   deploy/Dockerfile.sandbox p2psandbox: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.sandbox.dev-core-debian12: stage build built
+ok   deploy/Dockerfile.sandbox.dev-core-debian12 p2psandbox: built with go1.27.4
+ok   deploy/Dockerfile.sandbox.dev-core-debian12 p2psandbox: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.sandbox.dev-core-ubi9: stage build built
+ok   deploy/Dockerfile.sandbox.dev-core-ubi9 p2psandbox: built with go1.27.4
+ok   deploy/Dockerfile.sandbox.dev-core-ubi9 p2psandbox: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.sandbox.dev-core-ubuntu2604: stage build built
+ok   deploy/Dockerfile.sandbox.dev-core-ubuntu2604 p2psandbox: built with go1.27.4
+ok   deploy/Dockerfile.sandbox.dev-core-ubuntu2604 p2psandbox: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.sandbox.dev-data-debian12: stage build built
+ok   deploy/Dockerfile.sandbox.dev-data-debian12 p2psandbox: built with go1.27.4
+ok   deploy/Dockerfile.sandbox.dev-data-debian12 p2psandbox: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.sandbox.dev-data-ubi9: stage build built
+ok   deploy/Dockerfile.sandbox.dev-data-ubi9 p2psandbox: built with go1.27.4
+ok   deploy/Dockerfile.sandbox.dev-data-ubi9 p2psandbox: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.sandbox.dev-data-ubuntu2604: stage build built
+ok   deploy/Dockerfile.sandbox.dev-data-ubuntu2604 p2psandbox: built with go1.27.4
+ok   deploy/Dockerfile.sandbox.dev-data-ubuntu2604 p2psandbox: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.sandbox.dev-systems-debian12: stage build built
+ok   deploy/Dockerfile.sandbox.dev-systems-debian12 p2psandbox: built with go1.27.4
+ok   deploy/Dockerfile.sandbox.dev-systems-debian12 p2psandbox: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.sandbox.dev-systems-ubi9: stage build built
+ok   deploy/Dockerfile.sandbox.dev-systems-ubi9 p2psandbox: built with go1.27.4
+ok   deploy/Dockerfile.sandbox.dev-systems-ubi9 p2psandbox: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.sandbox.dev-systems-ubuntu2604: stage build built
+ok   deploy/Dockerfile.sandbox.dev-systems-ubuntu2604 p2psandbox: built with go1.27.4
+ok   deploy/Dockerfile.sandbox.dev-systems-ubuntu2604 p2psandbox: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.sandbox.dev-web-debian12: stage build built
+ok   deploy/Dockerfile.sandbox.dev-web-debian12 p2psandbox: built with go1.27.4
+ok   deploy/Dockerfile.sandbox.dev-web-debian12 p2psandbox: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.web: stage build built
+ok   deploy/Dockerfile.web p2pweb: built with go1.27.4
+ok   deploy/Dockerfile.web p2pweb: govulncheck -mode binary: No vulnerabilities found.
+ok   deploy/Dockerfile.web p2pweb-probe: built with go1.27.4
+ok   deploy/Dockerfile.web p2pweb-probe: govulncheck -mode binary: No vulnerabilities found.
+== gateway and federation hub compiled inside the pinned image (test CA added, verification on) ==
+ok   pinned image: go version go1.27.4 linux/amd64
+ok   gateway (commands of deploy/Dockerfile.gateway.go and Dockerfile.gateway): built with go1.27.4
+ok   gateway (commands of deploy/Dockerfile.gateway.go and Dockerfile.gateway): govulncheck -mode binary: No vulnerabilities found.
+ok   federation-hub (command of deploy/Dockerfile.gateway): built with go1.27.4
+ok   federation-hub (command of deploy/Dockerfile.gateway): govulncheck -mode binary: No vulnerabilities found.
+== gotool stage image of the dev-systems Dockerfiles ==
+ok   golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea: go1.27.4
+== result ==
+FAIL

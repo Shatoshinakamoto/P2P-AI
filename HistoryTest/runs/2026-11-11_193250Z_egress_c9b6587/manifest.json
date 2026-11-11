@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "58441462a9a7be2464a0b0309f49cbf9abfc73620091405c6f66d1887c0767b0",
+   "size": 1902
+  },
+  "command.txt": {
+   "sha256": "ce8aae6498e0c816bf38a87160c2cd183d2cc38682d30106cccbe2e2e96d4ea0",
+   "size": 247
+  },
+  "environment.md": {
+   "sha256": "95be904e92f055534b6b92049a5fcd756609a23ef7430c05334484ca2351340f",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "b94e8f9c3f1c7de3ca75f01426a0892c538cb5e83ece81c250cd988c94d72717",
+   "size": 9464
+  },
+  "results/summary.txt": {
+   "sha256": "a7be860a8a2e9ddd37eacfb527149dbc0972edab40e1cbb032e942ea221821b1",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "47bace599dd55c30fe46f2263e173c5d4226af65b47a237b8c52b9acae024841",
+  "run_id": "2026-11-11_193015Z_security-scan_c9b6587"
+ },
+ "run": {
+  "area": "egress",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "c9b658786c05c20f0592bab1f0a68f801ba1ee0d",
+  "count_unit": "",
+  "date_utc": "2026-11-11T19:32:50Z",
+  "dirty": false,
+  "duration_s": 5.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_193250Z_egress_c9b6587",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 4
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Egress proxy check in real Docker, mode docs, image built with the Go 1.27.4 pin",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

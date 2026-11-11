@@ -1,3 +1,16 @@
+## 2026-11-11 - Security: Go 1.27.4 in every Go build image
+
+Remediation of GO-2026-6859 / CVE-2026-97054 (an HTTP/1 server can crash through a race in `net/http` `MaxBytesReader`), found by `govulncheck` on the pinned Go 1.27.3. Details: [SECURITY-LOG.md](SECURITY-LOG.md).
+
+### Changed
+- The pinned Go build image of 17 Dockerfiles under `deploy/` and of `scripts/release.py` is now `golang:1.27.4-alpine@sha256:0a5f7fe7...` (was `golang:1.27-alpine@sha256:fa3d5968...`, Go 1.27.3). Every Go binary of the project is built with it: gateway, federation hub, Go node, sandbox runner (also inside the dev sandbox images), egress proxy, web runner, their probes and the ingress.
+- The `gotool` stage of the three `dev-systems` sandbox images names its tag as `golang:1.27.4-bookworm`; its digest is unchanged and already held Go 1.27.4.
+- Docs that named the old image: [features/sandbox-runner.md](features/sandbox-runner.md), [features/dev-images.md](features/dev-images.md), [features/web-fetch.md](features/web-fetch.md), [features/egress-proxy.md](features/egress-proxy.md), [features/ci-security-scanning.md](features/ci-security-scanning.md), [configuration/gateway-compose.md](configuration/gateway-compose.md).
+
+### Test evidence
+- Cloud, commit `c9b6587`: Go versions inside the old and new images ([2026-11-11_192543Z_security-scan_c9b6587](../HistoryTest/runs/2026-11-11_192543Z_security-scan_c9b6587/RUN.md), pass); `govulncheck` on Go 1.27.4 for the gateway ([2026-11-11_192544Z_gateway_c9b6587](../HistoryTest/runs/2026-11-11_192544Z_gateway_c9b6587/RUN.md)) and the node module ([2026-11-11_192547Z_node-go_c9b6587](../HistoryTest/runs/2026-11-11_192547Z_node-go_c9b6587/RUN.md)): no vulnerabilities found; the Go stage of 15 Dockerfiles built from an empty cache and the gateway compiled inside the pinned image, every binary `go1.27.4` and clean in binary mode ([2026-11-11_193348Z_security-scan_c9b6587](../HistoryTest/runs/2026-11-11_193348Z_security-scan_c9b6587/RUN.md), pass; first attempt [2026-11-11_193015Z_security-scan_c9b6587](../HistoryTest/runs/2026-11-11_193015Z_security-scan_c9b6587/RUN.md) kept as fail, a defect of the test script); both Go test suites with the race detector on Go 1.27.4 ([2026-11-11_192632Z_gateway_c9b6587](../HistoryTest/runs/2026-11-11_192632Z_gateway_c9b6587/RUN.md), [2026-11-11_192916Z_node-go_c9b6587](../HistoryTest/runs/2026-11-11_192916Z_node-go_c9b6587/RUN.md), pass); pin rules and 40 unit tests ([2026-11-11_192542Z_security-scan_c9b6587](../HistoryTest/runs/2026-11-11_192542Z_security-scan_c9b6587/RUN.md), pass); egress check 23 of 23 ([2026-11-11_193250Z_egress_c9b6587](../HistoryTest/runs/2026-11-11_193250Z_egress_c9b6587/RUN.md)) and web runner check 26 of 26 ([2026-11-11_193256Z_web-fetch_c9b6587](../HistoryTest/runs/2026-11-11_193256Z_web-fetch_c9b6587/RUN.md)) on the rebuilt images.
+- Not run yet: Docker builds of the two gateway images and the full sandbox images, and `trivy` on them (requested from the PC queue).
+
 ## 2026-11-11 - Fix: `diagnostics` was refused by every real sandbox runner (`quality` 0.1.1)
 
 Found by the PC run on main `c61c989` ([HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989](../HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989/RUN.md)): `diagnostics` answered `400 invalid_argument` on a real stack.

@@ -1,0 +1,5 @@
+old alpine pin fa3d5968: go version go1.27.3 linux/amd64
+new alpine pin 0a5f7fe7: go version go1.27.4 linux/amd64
+bookworm pin 4fa7c968: go version go1.27.4 linux/amd64
+VERSION_ID=3.24.4
+PASS

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh /tmp/claude-0/-home-user/4c63adef-992b-5906-8990-c40bb4a46ce9/scratchpad/pintest/build-go-stages.sh /home/user/P2P-AI /tmp/claude-0/-home-user/4c63adef-992b-5906-8990-c40bb4a46ce9/scratchpad/gobin/govulncheck

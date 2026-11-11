@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Go`, as an argument list (no shell)
+env GOTOOLCHAIN=go1.27.4 sh -c go version && go vet ./... && GOOS=windows go vet ./... && GOOS=darwin go vet ./... && go test ./... -race -count=1

@@ -241,6 +241,9 @@ All runs are on commit `2660b37`, in the cloud container, on 2026-11-11. No run 
 | [2026-11-11_185359Z_node-entrypoint_2660b37](../../HistoryTest/runs/2026-11-11_185359Z_node-entrypoint_2660b37/RUN.md) | Node entrypoint: `P2P_NODE_WEB_SOCKET` validated, written for the Go node, refused for other languages, injection attempts refused | pass, 12 of 12 |
 | [2026-11-11_185529Z_node-go_2660b37](../../HistoryTest/runs/2026-11-11_185529Z_node-go_2660b37/RUN.md) | `govulncheck` of the node module on Go 1.27.3 (the pinned image's version) | **fail: 1 advisory**, GO-2026-6859 in `net/http`, fixed in Go 1.27.4 (see section 5) |
 | [2026-11-11_185533Z_node-go_2660b37](../../HistoryTest/runs/2026-11-11_185533Z_node-go_2660b37/RUN.md) | `govulncheck` of the node module on Go 1.27.4 | pass, no vulnerabilities found |
+| [2026-11-11_193348Z_security-scan_c9b6587](../../HistoryTest/runs/2026-11-11_193348Z_security-scan_c9b6587/RUN.md) | After the build image moved to Go 1.27.4 (commit `c9b6587`): the Go stage of `deploy/Dockerfile.web` built from an empty cache; `p2pweb` and `p2pweb-probe` report `go1.27.4`; `govulncheck -mode binary` on both | pass, no vulnerabilities found |
+| [2026-11-11_193256Z_web-fetch_c9b6587](../../HistoryTest/runs/2026-11-11_193256Z_web-fetch_c9b6587/RUN.md) | Real Docker, proxy mode `docs`, images rebuilt with the Go 1.27.4 pin: the 26 checks of `web-check` | pass, 26 of 26 |
+| [2026-11-11_192916Z_node-go_c9b6587](../../HistoryTest/runs/2026-11-11_192916Z_node-go_c9b6587/RUN.md) | Go node module on Go 1.27.4: `go vet` for Linux, Windows and macOS, every test with the race detector | pass |
 
 In the two Docker runs that fetch pages, a test-only override made the runner trust the certificate authority with
 which the cloud environment re-terminates outbound TLS (the file is kept in each run's `projects/input`).

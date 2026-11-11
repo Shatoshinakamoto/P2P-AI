@@ -1,0 +1,11 @@
+id: 2026-11-11_192543Z_security-scan_c9b6587
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 1.2
+commit: c9b658786c05c20f0592bab1f0a68f801ba1ee0d
+machine: cloud
