@@ -2,6 +2,10 @@
 
 Lifecycle (NODE-SPEC section 11): jittered reconnect backoff, bounded retries for terminal events and command results,
 and a bounded graceful shutdown that ends every running job with ``unavailable`` so the gateway can fail over at once.
+
+Idle-time self-training (ADR-023, NODE-SPEC sections 3.2 and 10): when the operator enabled the ``self_training``
+block, the heartbeat reports whether the node is idle by its own readings, and ``eval_job`` commands run through
+``selftrain_eval.EvalWorker``. ``eval_job`` and ``train_job`` are refused before any handler otherwise.
 """
 import json
 import logging
@@ -12,7 +16,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import crypto, hardware, lifecycle, policy as pol, pull_quota, sandbox
+from . import crypto, hardware, lifecycle, policy as pol, pull_quota, sandbox, selftrain, selftrain_eval
 from .config import HARD_MAX_MODELS, VERSION, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import Http, HttpError
@@ -52,6 +56,13 @@ class Node:
         self.drained = True  # False after a shutdown that had to abandon jobs (the CLI then exits at once)
         # Set while a background auto-load is running, so each heartbeat starts at most one.
         self._autoload_busy = threading.Event()
+        # idle judges the node's own readings for idle-time self-training (selftrain.py); it never starts work.
+        self.idle = selftrain.IdleTracker()
+        # evals runs at most one idle eval_job at a time (selftrain_eval.py).
+        self.evals = selftrain_eval.EvalWorker(self)
+        # Test seam: when set it may overwrite host readings of an idle probe (the load average and the power source
+        # of a CI runner are not under a test's control). Never set in production.
+        self._probe_hook = None
         if cfg["allow_pull"] and pull_quota.quota_bytes(cfg["max_model_disk_gb"]) == 0:
             # NODE-SPEC section 4.1: without a quota every pull is refused; say so once instead of failing silently.
             log.warning("allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set")
@@ -129,7 +140,9 @@ class Node:
                 "serve_public_network": self.cfg["serve_public_network"],
                 "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in loaded],
                 "mode": self.cfg["mode"], "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"],
-                "version": VERSION}
+                "version": VERSION,
+                # The node's own opt-in to idle work; the gateway sends eval_job only to a node saying enabled with the kind.
+                "self_training": selftrain.caps(self.cfg)}
         if self.platform is not None:
             caps["platform"] = self.platform
         sb = self.sandbox.info() if self.sandbox is not None else None
@@ -162,12 +175,45 @@ class Node:
     def worker_status(self):
         gpus = self.hw["gpus"]
         live = hardware.query_gpus() if gpus else []
-        return {"cpu_util_pct": hardware.cpu_util_pct(),
-                "gpu_util_pct": max([g["util_pct"] for g in live] or [0.0]),
-                "temperature_c": max([g["temp_c"] for g in live] or [0.0]),
-                "vram_free_bytes": int(sum(g.get("vram_free_gb", 0) for g in live) * GB),
-                "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in self._loaded()],
-                "active_jobs": self.executor.active_jobs()}
+        loaded = self._loaded()
+        st = {"cpu_util_pct": hardware.cpu_util_pct(),
+              "gpu_util_pct": max([g["util_pct"] for g in live] or [0.0]),
+              "temperature_c": max([g["temp_c"] for g in live] or [0.0]),
+              "vram_free_bytes": int(sum(g.get("vram_free_gb", 0) for g in live) * GB),
+              "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in loaded],
+              "active_jobs": self.executor.active_jobs()}
+        if self.cfg["self_training"]["enabled"]:
+            # Idle-time self-training (ADR-023): the node, not the gateway, decides when it is idle; the gateway may
+            # send idle work only after idle_ready and only of a kind the capabilities listed. A node that did not
+            # opt in sends neither field.
+            ready, blocked = self.idle.observe(self.cfg, self.idle_probe(live, loaded))
+            st["idle_ready"], st["idle_blocked_by"] = ready, blocked
+        return st
+
+    def idle_probe(self, live=None, loaded=None):
+        """Gather the node's own readings for the idle detector (selftrain.IdleProbe).
+
+        :param live: the GPU probe of this moment when the caller already took one (so the vendor tools are not
+            started twice per heartbeat), else None. :param loaded: likewise the loaded-model list.
+
+        SECURITY: every value is measured here, by the node; nothing comes from the gateway (ADR-006, NODE-SPEC 4).
+        """
+        if live is None:
+            live = hardware.query_gpus() if self.hw["gpus"] else []
+        if loaded is None:
+            loaded = self._loaded()
+        ram_pct, _ = hardware.ram_status(self.hw["ram_gb"] * GB)
+        on_battery, age, age_known = selftrain.host_idle_readings()
+        p = selftrain.IdleProbe(
+            active_jobs=self.executor.active_jobs(), sandbox_busy=self._sandbox_busy.locked(),
+            auto_load_busy=self._autoload_busy.is_set(), idle_work_busy=self.evals.busy(),
+            cpu_util_pct=hardware.cpu_util_pct(), ram_util_pct=ram_pct,
+            gpu_util_pct=max([g["util_pct"] for g in live] or [0.0]), gpu_known=bool(live),
+            loaded_models=len(loaded), temp_c=max([g["temp_c"] for g in live] or [0.0]),
+            on_battery=on_battery, user_input_age_s=age, user_input_known=age_known, **selftrain.clock())
+        if self._probe_hook is not None:
+            self._probe_hook(p)
+        return p
 
     def _policy(self, extra_digests=()):
         allowed_names = set(self.cfg["allowed_models"]) or {m["name"] for m in DEFAULT_CATALOG}
@@ -203,6 +249,18 @@ class Node:
                 self.executor.counters["jobs_rejected"] += 1
                 self.post_event(str(body.get("job_id", "")), {"type": "error", "error": {"code": "permission_denied", "message": "origin_denied"}})
             self._result(str(cmd.get("command_id", "")), False, "permission_denied", "origin_denied")
+            return
+        # SECURITY: idle-work commands (eval_job, train_job; ADR-023) run only on a node whose operator enabled
+        # self_training and listed the kind; refused here before any handler, so the opt-in cannot be bypassed by a
+        # gateway that ignores the capabilities report (CWE-636, NIST AC-6). train_job has no handler: an allowed
+        # one still ends as unknown_op below.
+        is_idle_work, allowed = selftrain.idle_work_allowed(self.cfg, ctype)
+        if is_idle_work and not allowed:
+            self._result(str(cmd.get("command_id", "")), False, "permission_denied", "self_training_disabled")
+            return
+        if ctype == "eval_job":
+            # Passed the idle-work gate above (self_training enabled, kind eval listed); see selftrain_eval.py.
+            self.evals.handle(str(cmd.get("command_id", "")), cmd.get("eval_job"))
             return
         if ctype == "run_job":
             # Forwarded with the original signed envelope so the runner can verify it itself.
@@ -506,6 +564,11 @@ class Node:
         self.executor.shutdown()
         idle = self.executor.wait_idle(lifecycle.SHUTDOWN_GRACE_S)
         self.pool.shutdown(wait=False)
+        # A running idle eval sees the stop flag within its 100 ms poll, closes its request and reports
+        # aborted / shutdown; wait for that, bounded, so its result is sent before the process exits.
+        ev = self.evals.thread
+        if ev is not None:
+            ev.join(lifecycle.SHUTDOWN_GRACE_S)
         if not idle:
             log.warning("shutdown: %d job(s) still waiting for Ollama, abandoning them", self.executor.active_jobs())
         log.info("stopped")
@@ -513,9 +576,13 @@ class Node:
 
     # ---- status server ----
     def status(self):
+        ready, blocked, minutes = self.idle.snapshot()
         return {"peer_id": self.ident.peer_id, "mode": self.cfg["mode"], "registered": self.registered,
                 "version": VERSION, "hardware": self.hw, "loaded": [m["name"] for m in self._loaded()],
-                "counters": self.executor.counters, "active_jobs": self.executor.active_jobs()}
+                "counters": self.executor.counters, "active_jobs": self.executor.active_jobs(),
+                # Operator view of the idle detector (loopback only): why the node is or is not idle right now.
+                "self_training": {"enabled": self.cfg["self_training"]["enabled"], "idle_ready": ready,
+                                  "idle_blocked_by": blocked, "minutes_used_today": minutes}}
 
     def start_status_server(self):
         host, _, port = self.cfg["status_listen"].rpartition(":")

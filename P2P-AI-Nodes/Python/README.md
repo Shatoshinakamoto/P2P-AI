@@ -14,6 +14,8 @@ python -m p2pnode --config node.json --print-capabilities
 python -m p2pnode --version
 ```
 Exit codes: 0 ok, 1 runtime failure, 2 bad config. Config keys: see [`../spec/node.example.json`](../spec/node.example.json) and the spec.
+
+Idle-time self-training (off by default): `"self_training": {"enabled": true}` in `node.json` lets the node report when it is idle and answer short evaluation questions for a loaded model while nothing else runs. `GET /status` on the node shows `self_training.idle_blocked_by`, the reasons it is not idle right now. Settings, limits and troubleshooting: [`../../docs/features/network-self-training.md`](../../docs/features/network-self-training.md) sections 2.2, 2.3b and 4.1.
 ## Test
 ```
 python -m pytest tests

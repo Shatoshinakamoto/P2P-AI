@@ -157,6 +157,12 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-11 19:25:24 | node-ts | `8f60aea` | pass | [TypeScript node tests: reputation in auto re-selection](runs/2026-11-11_192524Z_node-ts_8f60aea/RUN.md) |
 | 2026-11-11 19:24:48 | node-go | `8f60aea` | pass | [Go node tests (race): reputation in auto re-selection](runs/2026-11-11_192448Z_node-go_8f60aea/RUN.md) |
 | 2026-11-11 19:23:41 | node-python | `8f60aea` | pass | [Python node tests: reputation in auto re-selection](runs/2026-11-11_192341Z_node-python_8f60aea/RUN.md) |
+| 2026-11-11 19:22:23 | selftrain | `38347ab` | pass | [Idle evaluation end to end: real Go gateway with the real Go node (regression after the vector refactor)](runs/2026-11-11_192223Z_selftrain_38347ab/RUN.md) |
+| 2026-11-11 19:21:07 | selftrain | `38347ab` | pass | [Idle evaluation end to end: real Go gateway with the real Python node](runs/2026-11-11_192107Z_selftrain_38347ab/RUN.md) |
+| 2026-11-11 19:21:06 | node-go | `38347ab` | pass | [Go node type-check for Windows (go vet with GOOS=windows) after the self-training vector tests](runs/2026-11-11_192106Z_node-go_38347ab/RUN.md) |
+| 2026-11-11 19:20:18 | node-go | `38347ab` | pass | [Go node tests with the race detector, incl. the shared self_training vectors and two fixes they found](runs/2026-11-11_192018Z_node-go_38347ab/RUN.md) |
+| 2026-11-11 19:18:37 | node-python | `38347ab` | pass | [Python node tests incl. idle-time self-training (shared self_training vectors, eval_job worker)](runs/2026-11-11_191837Z_node-python_38347ab/RUN.md) |
+| 2026-11-11 19:18:05 | gateway | `f31ced4` | pass | [Go gateway: unit tests with the race detector (import reach hint)](runs/2026-11-11_191805Z_gateway_f31ced4/RUN.md) |
 | 2026-11-11 19:12:32 | gateway | `85c53d7` | pass | [Go gateway, whole suite after the diagnostics fix: vet for linux and windows, all tests with the race detector](runs/2026-11-11_191232Z_gateway_85c53d7/RUN.md) |
 | 2026-11-11 19:12:19 | gateway | `85c53d7` | pass | [compose_check: the sanitizer and route tests by name](runs/2026-11-11_191219Z_gateway_85c53d7/RUN.md) |
 | 2026-11-11 19:11:46 | node-go | `85c53d7` | pass | [Go node module with the pinned argument limit of the sandbox runner: vet for three operating systems, all tests with the](runs/2026-11-11_191146Z_node-go_85c53d7/RUN.md) |

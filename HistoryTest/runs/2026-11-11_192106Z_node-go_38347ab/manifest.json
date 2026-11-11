@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "208abb193528a0f77d9340256a2b76d5d77a15bd8576a494964f748c6e6bb16b",
+   "size": 1755
+  },
+  "command.txt": {
+   "sha256": "a18d0d9e884c32d70aed145b605aeadc281e35cd911f8437628cf94c9e9fc136",
+   "size": 107
+  },
+  "environment.md": {
+   "sha256": "4701685020b532291d1b508b94215a7d898c5c6e48e79e5b5afca514c9904c48",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "0ef3d00575549171ecc4f0c9b8eeb17d801d13941764a55a9d4be53b31546d7e",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a1d25c3aaa6536a396b634be9ca28be1b14c04d3b92863eb98d1596c06d8e2f8",
+  "run_id": "2026-11-11_192018Z_node-go_38347ab"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "38347abde8b6c540815f8749524644b21991927d",
+  "count_unit": "",
+  "date_utc": "2026-11-11T19:21:06Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_192106Z_node-go_38347ab",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node type-check for Windows (go vet with GOOS=windows) after the self-training vector tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -39,6 +39,9 @@ NODE-SPEC 3.1, the same in all five nodes and checked by the shared `envelope_ca
 ## Lifecycle
 NODE-SPEC 11, the same in all five nodes: jittered reconnect backoff (1 s doubling to 60 s), at most 3 attempts for terminal job events and command results (0.5 s, then 1 s; only after a network error, 429 or 5xx), cancellation checked before the Ollama call and after every chunk, and a graceful shutdown on SIGINT/SIGTERM (Windows Ctrl+C/Ctrl+Break) that ends running jobs with `unavailable` and exits within 5 s. See [../../docs/features/node-lifecycle.md](../../docs/features/node-lifecycle.md).
 
+## Idle-time self-training (opt-in, Go and Python nodes)
+NODE-SPEC 3.2 (`eval_job`) and 10 (`self_training`), ADR-023: off by default. An operator who sets `"self_training": {"enabled": true}` lets the node report when it is idle by its own readings (`idle_ready` and `idle_blocked_by` in the heartbeat and on `/status`) and answer a few short fixed questions for a loaded model while idle (`eval_job`), under caps for time of day, minutes per day, battery, user input and GPU use. Real work stops an idle job within about 100 ms. Nothing is trained, loaded or downloaded. Both nodes run the 238 shared `self_training` cases of `spec/vectors.json`. The TypeScript, Rust and C++ nodes do not implement it yet. Guide: [`../../docs/features/network-self-training.md`](../../docs/features/network-self-training.md).
+
 ## Compression
 Prompts and files travel as gzip+base64 with a decompression cap (`max_decompressed_bytes`, default 16 MiB) and sha256 verification; results are gzip-compressed above `compress_min_bytes` with `result_sha256`.
 
