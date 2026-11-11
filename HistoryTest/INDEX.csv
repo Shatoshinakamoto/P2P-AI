@@ -50,3 +50,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_141837Z_gateway_15d7b80,2026-11-11T14:18:37Z,gateway,15d7b80,claude/project-thread-zbymsc,cloud container,pass,4,0,1,"Go gateway: whole test suite with the write guard, final code (vet, race detector)"
 2026-11-11_142154Z_gateway_51bf421,2026-11-11T14:21:54Z,gateway,51bf421,claude/project-thread-zbymsc,cloud container,pass,4,0,1,"Go gateway: whole test suite with the write guard after merging main (vet, race detector)"
 2026-11-11_143049Z_gateway_9ad2c0c,2026-11-11T14:30:49Z,gateway,9ad2c0c,local/next,cloud container,pass,4,0,1,Go gateway package tests with the /v1/models requirements filter
+2026-11-11_143931Z_gateway-python_0a085a2,2026-11-11T14:39:31Z,gateway-python,0a085a2,local/pycaps,cloud container,pass,83,0,1,Python gateway unit and mock-node tests: requirements fail closed
+2026-11-11_143932Z_gateway-ts_0a085a2,2026-11-11T14:39:32Z,gateway-ts,0a085a2,local/pycaps,cloud container,pass,63,0,0,TypeScript gateway tests: requirements fail closed
+2026-11-11_143935Z_gateway-rust_0a085a2,2026-11-11T14:39:35Z,gateway-rust,0a085a2,local/pycaps,cloud container,pass,,,,Rust gateway tests: requirements fail closed

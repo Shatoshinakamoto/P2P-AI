@@ -1,0 +1,11 @@
+id: 2026-11-11_143931Z_gateway-python_0a085a2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 83
+failed: 0
+skipped: 1
+count_unit: tests
+exit_code: 0
+duration_s: 1.4
+commit: 0a085a203b90fff7661f548abb118d21f311508f
+machine: cloud

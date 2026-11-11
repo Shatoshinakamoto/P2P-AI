@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Python`, as an argument list (no shell)
+/tmp/claude-0/-home-claude-P2P-AI/333aa091-cfd2-50c8-9911-c986f476be8e/scratchpad/pyvenv/bin/python -W ignore -m unittest discover -s . -t . -p test_*.py

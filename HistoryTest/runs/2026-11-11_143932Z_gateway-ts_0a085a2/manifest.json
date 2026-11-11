@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0a1073352cc1ab1e12c932a7e7b5f7f40e03699a5765e49189289b4fd86a17eb",
+   "size": 1421
+  },
+  "command.txt": {
+   "sha256": "ee40866be461bd6c3eb12f1f6f9237f54aba9ad0d71e90496dd9508c88dd00c4",
+   "size": 97
+  },
+  "environment.md": {
+   "sha256": "eb0647891d25f532ff2274821a8ca610e9081b819f17ae8bcbfb2939a6067a29",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "4d5eca38c537c608198dd60124da2e33ec3796bf55472add101e72136aff6344",
+   "size": 77344
+  },
+  "results/summary.txt": {
+   "sha256": "537c74176db7a21cfef5bd7b7dbcf6deff79da86b9553d8f55ab1c2ae8096e97",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "20ed20065129fbeabfc446d32e132b8850a0d4649b731e7081e9a9fe9f585304",
+  "run_id": "2026-11-11_143931Z_gateway-python_0a085a2"
+ },
+ "run": {
+  "area": "gateway-ts",
+  "branch_or_pr": "local/pycaps",
+  "collected_utc": "",
+  "commit": "0a085a203b90fff7661f548abb118d21f311508f",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T14:39:32Z",
+  "dirty": false,
+  "duration_s": 2.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_143932Z_gateway-ts_0a085a2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 63,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TypeScript gateway tests: requirements fail closed",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -961,7 +961,7 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
             return ok(g.keys.report(&k.id));
         }
         // Model catalog, show, completions, embeddings and pull (server/api_routes.rs).
-        ("GET", "/v1/models") => return api_routes::list_openai(g, ip, &headers),
+        ("GET", "/v1/models") => return api_routes::list_openai(g, ip, &headers, &query),
         ("GET", "/api/tags") => return api_routes::list_tags(g, ip, &headers),
         ("GET", "/api/ps") => return api_routes::list_ps(g, ip, &headers),
         ("POST", "/api/show") => return api_routes::show(g, ip, &headers, body).await,
@@ -988,6 +988,7 @@ async fn route(g: &Arc<Gateway>, req: Request, ip: &str) -> Result<Response, Api
             } else {
                 parse_ollama(&b, p == "/api/generate")?
             };
+            refuse_requirements(&b)?;
             return infer(g, &headers, k, c, arrived).await;
         }
         _ => {}
@@ -1221,6 +1222,25 @@ fn model_of(b: &Value) -> Result<String, ApiErr> {
     match b.get("model").and_then(|m| m.as_str()) {
         Some(m) if !m.is_empty() && m.len() <= 200 => Ok(m.to_string()),
         _ => Err(err(400, "model is required", "invalid_request")),
+    }
+}
+
+/// Refuse a chat request that asks for peer capabilities ("requirements") with 503 no_capacity.
+///
+/// This gateway keeps no peer capability records (only the Go gateway does, for nodes on its attachment port), so no
+/// peer can be shown to meet any requirements; the Go gateway answers the same 503 when none does
+/// (docs/features/peer-capabilities.md). A missing or null "requirements" is a plain request.
+///
+/// Security: deny by default (NIST AC-3, CWE-636). The request used to be routed to any peer, so a client that asked
+/// for a toolchain or OS could be answered by a peer without it and not know it.
+fn refuse_requirements(b: &Value) -> Result<(), ApiErr> {
+    match b.get("requirements") {
+        None | Some(Value::Null) => Ok(()),
+        Some(_) => Err(err(
+            503,
+            "no peer meets the requirements: this gateway keeps no peer capability records (the Go gateway does)",
+            "no_capacity",
+        )),
     }
 }
 

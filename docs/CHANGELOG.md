@@ -1,3 +1,8 @@
+## 2026-11-11 - Python, TypeScript and Rust gateways refuse requirements instead of ignoring them
+
+### Changed
+- The Python, TypeScript and Rust gateways keep no peer capability records, so they now answer a chat request (`/v1/chat/completions`, `/api/chat`, `/api/generate`) that carries a non-null `requirements` with `503` `no_capacity`, and `GET /v1/models?requirements=...` with an empty list. Before, `requirements` was ignored and the request went to any peer. A missing or null `requirements` is unchanged ([features/peer-capabilities.md](features/peer-capabilities.md)).
+
 ## 2026-11-11 - Model list filter by requirements (Go gateway)
 
 ### Added

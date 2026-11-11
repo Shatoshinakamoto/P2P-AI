@@ -206,10 +206,12 @@ CVE check: not applicable (nothing added or upgraded), 2026-11-08.
 - **Node image, not a sandbox.** The record describes the node's own image. Code does not run there: the sandbox runner
   (phase 3) will have its own record. Today the Python image reports Python, the TypeScript image reports Node.js, and
   the Go, Rust and C++ runtime images report no toolchain at all.
-- **Go gateway only.** The Python, TypeScript and Rust gateways ignore `platform` and have no
-  `/v1/peers/capabilities` (they answer `404`); `requirements` there is ignored, and so is the `/v1/models`
-  `requirements` filter (they list every model). `deploy/smoke.py` skips its capability
-  checks on a `404`.
+- **Go gateway only.** The Python, TypeScript and Rust gateways have no node attachment port, so they keep no record
+  and have no `/v1/peers/capabilities` (they answer `404`). Since 2026-11-11 they fail closed instead of ignoring
+  requirements: a chat request with a non-null `requirements` gets `503` `no_capacity` ("this gateway keeps no peer
+  capability records"), and `/v1/models?requirements=...` gives an empty list. They do not validate the object, so a
+  malformed one is a `503` there and a `400` on the Go gateway. `deploy/smoke.py` skips its capability checks on a
+  `404`.
 - **Attached nodes only.** Nodes that register over the older HTTP route (`POST /v1/nodes/register`) have no record.
 - The record is read once at start-up; restart the node after changing it.
 

@@ -73,6 +73,22 @@ function textOf(content: any): string {
   return content;
 }
 
+/**
+ * Refuse a chat request that asks for peer capabilities ("requirements") with 503 no_capacity.
+ *
+ * This gateway keeps no peer capability records (only the Go gateway does, for nodes on its attachment port), so no
+ * peer can be shown to meet any requirements; the Go gateway answers the same 503 when none does
+ * (docs/features/peer-capabilities.md). A missing or null "requirements" is a plain request.
+ *
+ * Security: deny by default (NIST AC-3, CWE-636). The request used to be routed to any peer, so a client that asked
+ * for a toolchain or OS could be answered by a peer without it and not know it.
+ */
+export function refuseRequirements(body: Json): void {
+  if (body.requirements !== undefined && body.requirements !== null) {
+    throw new ApiError(503, "no peer meets the requirements: this gateway keeps no peer capability records (the Go gateway does)", "no_capacity");
+  }
+}
+
 export function parseOpenAI(body: Json): Canon {
   const model = body.model;
   if (typeof model !== "string" || !model || model.length > 200) throw new ApiError(400, "model is required", "invalid_request");
@@ -462,6 +478,7 @@ export class Gateway {
     if (m === "POST" && (p === "/v1/chat/completions" || p === "/api/chat" || p === "/api/generate")) {
       const key = this.auth(c); this.enforce(key); const b = await this.body(c);
       const canon = p === "/v1/chat/completions" ? parseOpenAI(b) : parseOllama(b, p === "/api/generate");
+      refuseRequirements(b);
       return this.infer(c, key, canon);
     }
     throw new ApiError(404, "not found", "not_found");

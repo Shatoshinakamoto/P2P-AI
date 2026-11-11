@@ -122,6 +122,25 @@ class Routes(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r.status, 200)
         return [m["id"] for m in (await r.json())["data"]]
 
+    # ------------------------------------------------------------ requirements (capability records: Go only)
+    async def test_requirements_refused_without_records(self):
+        await self.add_node("n1", ["mock:7b"])
+        req = {"languages": ["python>=3.12"]}
+        for path, body in (("/v1/chat/completions", {"model": "mock:7b", "messages": [{"role": "user", "content": "hi"}]}),
+                           ("/api/chat", {"model": "mock:7b", "messages": [{"role": "user", "content": "hi"}], "stream": False}),
+                           ("/api/generate", {"model": "mock:7b", "prompt": "hi", "stream": False})):
+            r = await self.client.post(path, headers=self.H(), json={**body, "requirements": req})
+            self.assertEqual(r.status, 503, path)
+            err = (await r.json())["error"]  # OpenAI routes: an object with a code; Ollama routes: the message
+            self.assertIn("capability records", err["message"] if isinstance(err, dict) else err, path)
+            # null is a plain request, as in the Go gateway
+            r = await self.client.post(path, headers=self.H(), json={**body, "requirements": None})
+            self.assertEqual(r.status, 200, path + " " + await r.text())
+        r = await self.client.get("/v1/models", headers=self.H(), params={"requirements": json.dumps(req)})
+        self.assertEqual(r.status, 200)
+        self.assertEqual((await r.json())["data"], [])
+        self.assertIn("mock:7b", await self.ids())
+
     # ------------------------------------------------------------ catalog
     async def test_catalog_filtered_by_key(self):
         await self.add_node("n1", ["mock:7b", "big:70b"])  # big:70b needs 43 GB, more than this node has

@@ -245,7 +245,13 @@ function staticEndpoint(g: Host, model?: string): string {
  */
 export async function routeApi(g: Host, c: Ctx): Promise<boolean> {
   const m = c.req.method ?? "GET"; const p = c.url.pathname;
-  if (m === "GET" && p === "/v1/models") { const k = g.auth(c); cacheable(g, c, { object: "list", data: catalog(g, k).map((x) => openaiModel(g, x)) }); return true; }
+  if (m === "GET" && p === "/v1/models") {
+    const k = g.auth(c);
+    // SECURITY: deny by default (NIST AC-3): no peer capability records here, so for a requirements filter
+    // (GET /v1/models?requirements=..., Go gateway) no peer qualifies and the list is empty, never unfiltered.
+    const data = c.url.searchParams.has("requirements") ? [] : catalog(g, k).map((x) => openaiModel(g, x));
+    cacheable(g, c, { object: "list", data }); return true;
+  }
   if (m === "GET" && p.startsWith("/v1/models/")) {
     const k = g.auth(c); let id = "";
     try { id = decodeURIComponent(p.slice("/v1/models/".length)); } catch { /* invalid escape: not found */ }
