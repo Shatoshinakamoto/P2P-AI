@@ -1,3 +1,12 @@
+## 2026-11-11 — Nodes bound the new `format` schema of run_inference
+- **Type:** hardening (of a new protocol field)
+- **CVE / CWE / advisory:** CWE-400, CWE-770 (a schema is compiled into a grammar by Ollama), CWE-20. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/ollama.go`, `P2P-AI-Nodes/Python/p2pnode/ollama.py`, `P2P-AI-Gateways/Go/internal/gateway` (agent_repair.go, server.go, node_attach.go).
+- **What changed:** the gateway may send a JSON Schema (`format`) with one model call of an agent run. Nodes forward it only when it is a JSON object of at most 16 KiB and depth 8; the gateway builds it from its own tool table with structural keywords only, and never reads it from a client's request.
+- **Why it is secure now:** bounded input on both sides of the trust boundary (NIST SI-10, SC-5); the constrained answer is still model output and passes every existing check (AC-3).
+- **Verification:** `go vet`, `go test -race` (gateway: `TestRepairFormatAndRefusalDetection`, `TestAgentRunRepairStep`; node: `TestChatFormat`), Python node `tests/test_chat_format.py`. Cloud only.
+
 ## 2026-11-11 — Missions: tamper-evident event log
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-345 (insufficient verification of data authenticity). No CVE.

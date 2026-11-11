@@ -1034,7 +1034,8 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 		runOrigin = originPublicNetwork
 	}
 	run := Map{"job_id": jobID, "model_digest": digest, "messages": msgs, "origin": runOrigin, "options": runOpts}
-	for _, k := range []string{"tools", "files"} {
+	// "format" (NODE-SPEC section 4) is set only by the gateway itself; nodes that do not know it ignore it.
+	for _, k := range []string{"tools", "files", "format"} {
 		if v, ok := body[k]; ok && v != nil {
 			run[k] = v
 		}
