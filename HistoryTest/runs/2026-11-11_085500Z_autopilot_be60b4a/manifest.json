@@ -1,0 +1,177 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "75ed96ca9ea8e47385932905e934006263e0443ae3cbf224bb7908ab40a0e6b2",
+   "size": 7060
+  },
+  "artifacts/run-autopilot-evals2.cmd": {
+   "sha256": "a79d1c4d7edb425520aeb615508f462b78185b2907cce0b649d147deb16c6e4a",
+   "size": 5817
+  },
+  "artifacts/slugify-last-saved-file-of-failed-mission/text.py": {
+   "sha256": "bc402a6730c7f95af10ea6bd03bbbfa7739634a075d5f56574f1f4588e434dde",
+   "size": 165
+  },
+  "artifacts/slugify-test-project-as-given/test_text.py": {
+   "sha256": "154b7e39c7a672d22c27575b91098a196522c25f1e821664da7f6a3ec1ab51be",
+   "size": 426
+  },
+  "artifacts/slugify-test-project-as-given/text.py": {
+   "sha256": "ed128dccdd612c1cb644a9074a976ee411fac5f380ce779eac2b651bc4fa45d0",
+   "size": 130
+  },
+  "artifacts/two_files-last-saved-file-of-failed-mission/util.py": {
+   "sha256": "6603a09be6ef31dd632dc9eb5c2b47754110ac8db93c24691661c6b5cbdf06ef",
+   "size": 58
+  },
+  "artifacts/two_files-test-project-as-given/app.py": {
+   "sha256": "dc4b998b40e41fa495a9ca9a3890113827fdfd9ea8fe07cd9bd7e2e0e7bc35bb",
+   "size": 110
+  },
+  "artifacts/two_files-test-project-as-given/test_app.py": {
+   "sha256": "e8fd4f0a8e16c44aba483850ce63213d1e2ae0979ec4579083656fe6956faa2c",
+   "size": 265
+  },
+  "artifacts/two_files-test-project-as-given/util.py": {
+   "sha256": "6603a09be6ef31dd632dc9eb5c2b47754110ac8db93c24691661c6b5cbdf06ef",
+   "size": 58
+  },
+  "command.txt": {
+   "sha256": "dc5d132414abbb6a1999014bbcc133067b35830c3e361246d0c748d3e97f0413",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "1523beadf8bad2d37ace43c23f8e011bdbf7d17dc6d869ed9766f940f0913fc8",
+   "size": 570
+  },
+  "logs/ev2-be60b4a/about.txt": {
+   "sha256": "f10562dd075ecdb70ca07e767e716f50fdddec8b2336806c1d1546c76725fbfd",
+   "size": 1138
+  },
+  "logs/ev2-be60b4a/ev2-calc.log": {
+   "sha256": "c7b243c29899f6febebf1600747f8eed9038a796bb2702e184fb5012bc043c56",
+   "size": 37282
+  },
+  "logs/ev2-be60b4a/ev2-off_by_one.log": {
+   "sha256": "c0892aa8b45079dd29b969da07eef5af9a9ad80b83588cc42746ac5f838382b6",
+   "size": 69303
+  },
+  "logs/ev2-be60b4a/ev2-slugify.log": {
+   "sha256": "74291bd248a2bf3e4457771751a2b203077442c3ef09717aa1097833f4e785b1",
+   "size": 36388
+  },
+  "logs/ev2-be60b4a/ev2-stack.log": {
+   "sha256": "2a6990d6d4e6a638a1604802cb18b0ec036958814c169da522e7f863e379d293",
+   "size": 371071
+  },
+  "logs/ev2-be60b4a/ev2-summary.txt": {
+   "sha256": "2bb3b9ce2938ecc6f072bdb8c4cdacef9dbc0c6b8aedbf95a1b8f89ccf60d361",
+   "size": 6613
+  },
+  "logs/ev2-be60b4a/ev2-two_bugs.log": {
+   "sha256": "ca9d3b81ac6f7aef023a7d65300274f8274041705a5a074d88d45210ed5e23b7",
+   "size": 49389
+  },
+  "logs/ev2-be60b4a/ev2-two_files.log": {
+   "sha256": "8269e5f392512d82a6dee1b996b2c40fee46a83870bd0b6ebbc9da98e5bfda1b",
+   "size": 49501
+  },
+  "projects/diff.patch": {
+   "sha256": "099c135b697d8b0cad0990e05fd3ea7c2b4075855414dadc688feaec952866ca",
+   "size": 869
+  },
+  "projects/input/calc/calc.py": {
+   "sha256": "64bf492ddd630b8c9d396f7acad68242eedef97987f8173266ce958036fc8966",
+   "size": 66
+  },
+  "projects/input/calc/test_calc.py": {
+   "sha256": "cc5f5562da834938c8b0df5ec7d3ad581fff87a3bb1f74b09eb03de4910509ed",
+   "size": 198
+  },
+  "projects/input/off_by_one/seq.py": {
+   "sha256": "5cb6cdcae8ac910952bff4df65fceffe78120df711f7869e177509c72879f7f2",
+   "size": 121
+  },
+  "projects/input/off_by_one/test_seq.py": {
+   "sha256": "c7a0452a6f29913c0216f22360676366796423d6c9cbcb99183d05ab9554afcc",
+   "size": 303
+  },
+  "projects/input/two_bugs/stats.py": {
+   "sha256": "7d22f4d3378c2f7c8806c8bd2d066d30b9462426d9de88ee36d43a299f02c164",
+   "size": 112
+  },
+  "projects/input/two_bugs/test_stats.py": {
+   "sha256": "c9f2eaf905d44b1bb84082040db9fbca82c9af18710651abd25b1c80ef8e1dc5",
+   "size": 314
+  },
+  "projects/output/calc/calc.py": {
+   "sha256": "0825f76e4924c2e610b2ac94d5f2cc4d708272ee7bded5f40955d62e19b18871",
+   "size": 66
+  },
+  "projects/output/calc/test_calc.py": {
+   "sha256": "cc5f5562da834938c8b0df5ec7d3ad581fff87a3bb1f74b09eb03de4910509ed",
+   "size": 198
+  },
+  "projects/output/off_by_one/seq.py": {
+   "sha256": "07684b0f0e2baae8dc99bb6163656aaa152d4cfdd9c10f65850a3762fe04c98e",
+   "size": 150
+  },
+  "projects/output/off_by_one/test_seq.py": {
+   "sha256": "c7a0452a6f29913c0216f22360676366796423d6c9cbcb99183d05ab9554afcc",
+   "size": 303
+  },
+  "projects/output/two_bugs/stats.py": {
+   "sha256": "a7c129fc2fa7ce710f925a34dfbd6073d677aa06dafd25fb6234a79300104a9d",
+   "size": 276
+  },
+  "projects/output/two_bugs/test_stats.py": {
+   "sha256": "c9f2eaf905d44b1bb84082040db9fbca82c9af18710651abd25b1c80ef8e1dc5",
+   "size": 314
+  },
+  "results/summary.txt": {
+   "sha256": "37b70034eaa14742df3b0d0fa6e9d52c3c528e28d5ac0ea405a46c201bdfa330",
+   "size": 317
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3dc2da732f6aa040241b90ac831d96f4997aaf63636620584461b1be5ff4d343",
+  "run_id": "2026-11-11_092020Z_history-test_2694222"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T13:43:56Z",
+  "commit": "be60b4a",
+  "count_unit": "",
+  "date_utc": "2026-11-11T08:55:00Z",
+  "dirty": false,
+  "duration_s": 7020.0,
+  "exit_code": null,
+  "failed": 11,
+  "files_changed_in_project": 3,
+  "harness_commit": "",
+  "id": "2026-11-11_085500Z_autopilot_be60b4a",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 89,
+  "record": "imported",
+  "redactions": {
+   "artifacts/run-autopilot-evals2.cmd": {
+    "username": 2
+   },
+   "logs/ev2-be60b4a/ev2-stack.log": {
+    "private-ip": 1297
+   }
+  },
+  "requested_by": "Design experimental autopilot and auto-improve; PC run launched by the Make P2P-AI production ready thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs on the test PC, handed over in /mnt/project-files/history-in/autopilot/ev2-be60b4a",
+  "title": "Autopilot eval round 2 on the PC: five tasks, qwen2.5-coder:7b (be60b4a)",
+  "verdict": "partial",
+  "verdict_reason": "Three of five passed (baseline five of five); the two failures need a follow-up, and the runs are single samples."
+ },
+ "schema": 1
+}

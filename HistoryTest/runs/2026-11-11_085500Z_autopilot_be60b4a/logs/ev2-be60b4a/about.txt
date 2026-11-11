@@ -1,0 +1,8 @@
+Run: Autopilot eval suite round 2 (ev2), five tasks calc off_by_one two_files slugify two_bugs, on the user's Windows PC (Docker Desktop, bundled CPU Ollama, Auto-approve on, Auto Improve skipped).
+Commit: be60b4a (bundle apev2-be60b4a.bundle)
+UTC: started about 08:55 on 2026-11-11 (launched by chain3 after the 14B diagnosis), first task log 09:30, ended 11:02.
+Model: qwen2.5-coder:7b (script default)
+Batch script: D:\p2p-ai-ci\run-autopilot-evals2.cmd, run through run-chain3.cmd.
+Source folder: D:\p2p-ai-ci\logs (ev2-*.log, ev2-summary.txt, ev2-stack.log copied by chain4 from ap-stack.log). Copied unchanged.
+Missing: ap-clone/config/pull/up logs of this run (overwritten by the evals3 run that started right after).
+Result in ev2-summary.txt: calc, off_by_one, two_bugs passed (cycles 1, 4, 2); two_files FAILED (max_cycles at 12, final code had a SyntaxError from literal \n text in a write) and slugify FAILED (max_cycles at 6, IndentationError, tasks_done never went down check failed); rc=1 on those two. Rollback was used (rolled_back 5 and 4); plan_format_fallback=0, rollback_unavailable=0, snapshot_failed=0 in all five.

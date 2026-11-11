@@ -1,0 +1,1329 @@
+ Image p2p-ai/ollama:dev Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/sandbox:dev-core-debian12 Building 
+ Image p2p-ai/node:go Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.85kB done
+#1 DONE 0.0s
+
+#2 [node internal] load build definition from Dockerfile.node.go
+#2 transferring dockerfile: 3.27kB done
+#2 DONE 0.0s
+
+#3 [gateway internal] load build definition from Dockerfile.gateway
+#3 transferring dockerfile: 2.04kB done
+#3 DONE 0.0s
+
+#4 [ollama internal] load build definition from Dockerfile.ollama-dev
+#4 transferring dockerfile: 1.89kB done
+#4 DONE 0.0s
+
+#5 [sandbox internal] load build definition from Dockerfile.sandbox.dev-core-debian12
+#5 transferring dockerfile: 6.80kB done
+#5 DONE 0.0s
+
+#6 [sandbox internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 ...
+
+#7 [sandbox internal] load metadata for docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#7 DONE 0.6s
+
+#8 [ollama internal] load metadata for docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#8 DONE 0.6s
+
+#9 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#9 DONE 0.6s
+
+#10 [sandbox internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#10 DONE 0.6s
+
+#6 [gateway internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 DONE 0.7s
+
+#11 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#11 DONE 0.7s
+
+#12 [node internal] load .dockerignore
+#12 transferring context: 173B done
+#12 DONE 0.0s
+
+#13 [gateway internal] load build context
+#13 DONE 0.0s
+
+#14 [sandbox internal] load build context
+#14 transferring context: 6.88kB 0.0s done
+#14 DONE 0.0s
+
+#15 [sandbox build 1/4] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#15 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#15 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.1s done
+#15 DONE 0.1s
+
+#16 [node internal] load build context
+#16 transferring context: 918.19kB 0.1s done
+#16 DONE 0.1s
+
+#17 [ollama 1/2] FROM docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#17 resolve docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429 0.1s done
+#17 DONE 0.1s
+
+#18 [node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#18 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#18 DONE 0.1s
+
+#19 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#19 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#19 DONE 0.1s
+
+#20 [ollama 2/2] RUN set -eu;     if [ -n "" ]; then       case "" in *[!A-Za-z0-9.:_,-]*) echo "bad OLLAMA_PRELOAD" >&2; exit 2 ;; esac;       OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/serve.log 2>&1 & pid=$!;       i=0; until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do i=$((i+1)); [ "$i" -lt 60 ] || { cat /tmp/serve.log; exit 1; }; sleep 1; done;       for m in $(printf '%s' "" | tr ',' ' '); do OLLAMA_HOST=127.0.0.1:11434 ollama pull "$m"; done;       kill "$pid"; wait "$pid" || true;     fi
+#20 CACHED
+
+#21 [sandbox stage-2  1/11] FROM docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#21 resolve docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72 0.1s done
+#21 DONE 0.1s
+
+#22 [sandbox node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#22 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.1s done
+#22 DONE 0.1s
+
+#23 [node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#23 CACHED
+
+#24 [node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#24 CACHED
+
+#25 [node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#25 CACHED
+
+#26 [node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#26 CACHED
+
+#27 [node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#27 CACHED
+
+#28 [node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#28 CACHED
+
+#29 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#29 CACHED
+
+#30 [sandbox stage-2  2/11] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential
+#30 CACHED
+
+#31 [sandbox node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#31 CACHED
+
+#32 [sandbox build 2/4] WORKDIR /src
+#32 CACHED
+
+#33 [sandbox stage-2  3/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#33 CACHED
+
+#34 [sandbox stage-2  4/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#34 CACHED
+
+#35 [sandbox stage-2  5/11] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#35 CACHED
+
+#36 [sandbox stage-2  8/11] RUN python -m pip uninstall -y pip
+#36 CACHED
+
+#37 [sandbox stage-2  7/11] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#37 CACHED
+
+#38 [sandbox stage-2 10/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#38 CACHED
+
+#39 [sandbox stage-2  6/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#39 CACHED
+
+#40 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#40 CACHED
+
+#41 [sandbox stage-2  9/11] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#41 CACHED
+
+#42 [sandbox stage-2 11/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#42 CACHED
+
+#13 [gateway internal] load build context
+#13 transferring context: 15.46kB 0.0s done
+#13 DONE 0.0s
+
+#43 [sandbox] exporting to image
+#43 exporting layers done
+#43 exporting manifest sha256:bbae0bad5f0d72061904619c8795b728dfe5318f321b33cee9a5870a094ecde4 0.0s done
+#43 exporting config sha256:99ffec9276a14481e248a2f2b4fa6b5d77361eb65fb672d6aea78ebd2e1c17b8
+#43 ...
+
+#44 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#44 CACHED
+
+#45 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#45 CACHED
+
+#32 [gateway build 2/4] WORKDIR /src
+#32 CACHED
+
+#46 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#46 CACHED
+
+#47 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#47 CACHED
+
+#48 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#48 CACHED
+
+#43 [sandbox] exporting to image
+#43 exporting config sha256:99ffec9276a14481e248a2f2b4fa6b5d77361eb65fb672d6aea78ebd2e1c17b8 0.0s done
+#43 exporting attestation manifest sha256:5ed7ddbcc30673fed2bca7c9fbbe8688635de18532e012a055317d2a38062d63
+#43 exporting attestation manifest sha256:5ed7ddbcc30673fed2bca7c9fbbe8688635de18532e012a055317d2a38062d63 0.1s done
+#43 exporting manifest list sha256:ce42aa017ebf9bdac195b35354d205ffa24f893f7d1d7adf9bf35e9a8a67dec0 0.1s done
+#43 naming to docker.io/p2p-ai/sandbox:dev-core-debian12
+#43 naming to docker.io/p2p-ai/sandbox:dev-core-debian12 0.0s done
+#43 unpacking to docker.io/p2p-ai/sandbox:dev-core-debian12 0.0s done
+#43 DONE 0.3s
+
+#49 [ollama] exporting to image
+#49 exporting layers done
+#49 exporting manifest sha256:2b86cc0b7e3b8b84377c9facfa477acdbc31b685d9c25a19e94b87072051a4e8 done
+#49 exporting config sha256:bed34421d777cdc08f77f5f369c1510570a3629f2e3861fb6579517eea617e00 done
+#49 exporting attestation manifest sha256:6e965535c70b488ad984ed1cb482b604a26fa5c9b2e640cc5cb625526f0fc3af 0.1s done
+#49 exporting manifest list sha256:080e82217c12bde6584dd9d0a96efcf61e893d8864d912bfdf5ad2987831caee 0.1s done
+#49 naming to docker.io/p2p-ai/ollama:dev 0.0s done
+#49 unpacking to docker.io/p2p-ai/ollama:dev 0.1s done
+#49 DONE 0.3s
+
+#50 [node] exporting to image
+#50 exporting layers done
+#50 exporting manifest sha256:8bb2359aa4c80218f43e9082cf25315101a0f83b638b3982416e86fd42f12a9c 0.0s done
+#50 exporting config sha256:1befd6e1bbc7726ce65d68400b87b671a9d0156fd54e8fdbb6d049a261e27b76 done
+#50 exporting attestation manifest sha256:a959676bddcaf6bde19f176b2a3b5c4090c9f45b1375221446d0226946bc3869 0.1s done
+#50 exporting manifest list sha256:731aa29a04a4df47aeb55a425ed32fae190aef40b95ba9296d18b2532dab5f40 0.1s done
+#50 naming to docker.io/p2p-ai/node:go done
+#50 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#50 DONE 0.3s
+
+#51 [gateway] exporting to image
+#51 exporting layers done
+#51 exporting manifest sha256:9f4c0461af3d465b28d2c1e5d6b319a7834f615563b2e86309ef7cde654aee6d 0.0s done
+#51 exporting config sha256:5d992aa8fe0588691cf7283c76aaec2464e62a335c5baad9c9d48208f668089a 0.0s done
+#51 exporting attestation manifest sha256:508d3a618ca224e6ffa95841b4e32cb7ccf27d530a9366cb7f814587eafa6dd3 0.1s done
+#51 exporting manifest list sha256:d428fe05706307e2e197fda07eb41e015ea11b608f5c3f889a19c7e04eedd725 0.1s done
+#51 naming to docker.io/p2p-ai/gateway:dev done
+#51 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#51 DONE 0.3s
+
+#52 [ollama] resolving provenance for metadata file
+#52 DONE 0.1s
+
+#53 [gateway] resolving provenance for metadata file
+#53 DONE 0.0s
+
+#54 [node] resolving provenance for metadata file
+#54 DONE 0.1s
+
+#55 [sandbox] resolving provenance for metadata file
+#55 DONE 0.0s
+ Image p2p-ai/ollama:dev Built 
+ Image p2p-ai/sandbox:dev-core-debian12 Built 
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:go Built 
+ Container ap-e2e-gateway-1 Running 
+ Container ap-e2e-node-1 Running 
+ Container ap-e2e-ollama-1 Running 
+ Container ap-e2e-sandbox-1 Running 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-ollama-1 Waiting 
+ Container ap-e2e-sandbox-1 Waiting 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-ollama-1 Healthy 
+ Container ap-e2e-sandbox-1 Healthy 
+ Container ap-e2e-gateway-1 Healthy 
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.21kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.31kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 173B done
+#4 DONE 0.0s
+
+#5 [1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#5 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 363.39kB 0.0s done
+#6 DONE 0.0s
+
+#7 [6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#7 CACHED
+
+#8 [3/8] WORKDIR /app
+#8 CACHED
+
+#9 [4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#9 CACHED
+
+#10 [7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#10 CACHED
+
+#11 [2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#11 CACHED
+
+#12 [5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#12 CACHED
+
+#13 [8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py ./
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:e76107617c0bb9e62f3ab711a3f9064701df90c522dd4381508b86fe5e31298e 0.0s done
+#14 exporting config sha256:7ae93bd57ad445750a661c9c04adcc9a2fb6bb6c3072be3aa7f6904fea6483bf done
+#14 exporting attestation manifest sha256:762435edaa6d718b206a97de542ac7e00fb60beb43c741c88905b1b5bc7f38dd 0.0s done
+#14 exporting manifest list sha256:13d69baf1e402b1de5251d98c47ec729066040a9da4ef5b4bf4515747db23831 0.0s done
+#14 naming to docker.io/p2p-ai/node:dev done
+#14 unpacking to docker.io/p2p-ai/node:dev done
+#14 DONE 0.1s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+ Container ap-e2e-autopilot-e2e-run-ffd4a530aac8 Creating 
+ Container ap-e2e-autopilot-e2e-run-ffd4a530aac8 Created 
+PASS a throw-away user key
+PASS both experimental features are on (GATEWAY_AUTOPILOT, GATEWAY_AUTO_IMPROVE)
+PASS the node is attached and serves qwen2.5-coder:7b
+PASS the model is real, not the test-only mock
+PASS project with a bug and a failing test
+PASS project copied to the node
+PASS baseline: the test fails in the sandbox
+PASS Autopilot is refused until the owner switches it on
+PASS owner switches both features on
+PASS a mission without acceptance checks is refused
+PASS a shell string as a check is refused
+PASS Autopilot mission started
+  state=running reason= cycle=0 checks=0/0 tasks=0/0 waiting=False
+  state=running reason= cycle=0 checks=0/1 tasks=0/0 waiting=False
+  state=running reason= cycle=1 checks=0/1 tasks=0/8 waiting=False
+  state=running reason= cycle=2 checks=0/1 tasks=0/16 waiting=False
+  state=running reason= cycle=3 checks=0/1 tasks=0/20 waiting=False
+  state=running reason= cycle=4 checks=0/1 tasks=0/20 waiting=False
+  state=running reason= cycle=5 checks=0/1 tasks=0/20 waiting=False
+  state=running reason= cycle=5 checks=0/1 tasks=1/20 waiting=False
+  state=running reason= cycle=6 checks=0/1 tasks=1/21 waiting=False
+  state=running reason= cycle=7 checks=0/1 tasks=1/21 waiting=False
+  state=running reason= cycle=8 checks=0/1 tasks=1/21 waiting=False
+  state=running reason= cycle=9 checks=0/1 tasks=1/29 waiting=False
+  state=running reason= cycle=10 checks=0/1 tasks=2/29 waiting=False
+  state=running reason= cycle=11 checks=0/1 tasks=2/29 waiting=False
+  state=running reason= cycle=12 checks=0/1 tasks=2/29 waiting=False
+  state=running reason= cycle=12 checks=0/1 tasks=3/29 waiting=False
+  state=stopped reason=max_cycles cycle=12 checks=0/1 tasks=3/29 waiting=False
+PASS finished tasks are never lost: tasks_done never went down
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 12}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '273347f700444cd15c32a72c7deaacea094f5663e4ff74534f68ddc0b916f836', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=5 candidate=6 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+PASS at least one change waited for approval and was decided
+PASS gateway Auto-approve approved the changes (auto_approved counter and events)
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nERROR: test_app (unittest.loader._FailedTest.test_app)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_app\nTraceback (most recent call last):\n  Fi
+
+===== evidence/overview.json =====
+{
+  "auto_improve": {
+    "available": true
+  },
+  "autopilot": {
+    "available": true
+  },
+  "caps": {
+    "max_active": 2,
+    "max_cycles": 20,
+    "max_hours": 12,
+    "max_per_key": 1,
+    "min_cycle_s": 900,
+    "tokens_per_day": 200000
+  },
+  "disabled": false,
+  "object": "experimental",
+  "tokens_today": 0
+}
+
+===== evidence/model-probe.json =====
+{
+  "answer": "OK",
+  "status": 200
+}
+
+===== evidence/sync-request.json =====
+{
+  "body": "{\"bytes\":433,\"file_count\":3,\"object\":\"workspace.sync\",\"peer_id\":\"a7c47d9aa9c1833733321cfbd2e23e0d60dc36f2\",\"project_id\":\"929de87bf9a460b35eaa4ad5a475eafd\",\"started_at\":1794390297,\"state\":\"pending\",\"version\":1,\"workspace_id\":\"prj-929de87bf9a460b35eaa4ad5a475eafd\"}",
+  "status": 202
+}
+
+===== evidence/autopilot-mission.json =====
+{
+  "acceptance": [
+    {
+      "expect_exit": 0,
+      "framework": "unittest",
+      "id": "unit",
+      "kind": "tests",
+      "timeout_s": 120
+    }
+  ],
+  "assist_calls": 0,
+  "assist_model": "",
+  "auto_approve": true,
+  "auto_approved": 23,
+  "auto_held": 0,
+  "checks": [
+    {
+      "at": 1794393472,
+      "duration_ms": 591,
+      "evidence_sha256": "57e6e8daea403f400a62e4c63b0349dbdc3abdeb68b67ecd1923e258bc6b6a86",
+      "exit_code": 1,
+      "id": "unit",
+      "passed": false,
+      "source_manifest_sha256": "2c57a45577db82e9547f96dc837d27406e7a786e1b2df36a96d23d2a5f4046f5",
+      "stderr": "======================================================================\nERROR: test_app (unittest.loader._FailedTest.test_app)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_app\nTraceback (most recent call last):\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 403, in _find_test_path\n    module = self._get_module_from_name(name)\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 346, in _get_module_from_name\n    __import__(name)\n    ~~~~~~~~~~^^^^^^\n  File \"/work/job-3522128482/test_app.py\", line 2, in <module>\n    from app import volume\n  File \"/work/job-3522128482/app.py\", line 2\n    def volume(side_length):\\n    return side_length ** 3\n                             ^\nSyntaxError: unexpected character after line continuation character\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (errors=1)\n",
+      "tests": {
+        "failed": 1,
+        "failures": [
+          "test_app (unittest.loader._FailedTest.test_app)"
+        ],
+        "framework": "unittest",
+        "passed": 0,
+        "skipped": 0,
+        "total": 1
+      }
+    }
+  ],
+  "checks_passed": 0,
+  "checks_total": 1,
+  "created_at": 1794390300,
+  "cycle": 12,
+  "cycle_limit": 12,
+  "environment": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)",
+  "escalations": 1,
+  "failures": 0,
+  "goal": "Make every unit test in test_app.py pass. The bug is not necessarily in app.py.",
+  "has_dossier": false,
+  "id": "msn_63ef15d65aa4161f",
+  "interval_s": 3600,
+  "key_id": "k2fd4ed39fb",
+  "kind": "autopilot",
+  "max_cycles": 6,
+  "max_hours": 12,
+  "model": "qwen2.5-coder:7b",
+  "next_at": 1794393472,
+  "object": "mission",
+  "other_environments": null,
+  "project_id": "929de87bf9a460b35eaa4ad5a475eafd",
+  "proposals_created": 0,
+  "reason": "max_cycles",
+  "resource_scope": "public",
+  "run_id": "",
+  "runs": [
+    "run_f48cc8b58996143590d57c839fe3a3cd",
+    "run_5d803b9104df85029d5393cdfcb1c44d",
+    "run_704793a4d7145473a22d9a2691a1a133",
+    "run_207947dd635a655d7b289c0e80dbbdbe",
+    "run_2fbaa48a1f6ff6be754627dad87a83d3",
+    "run_52d685f9779b91dc8dfcb223d0300e3c",
+    "run_65ac5d558c9880cc5eb056a11beb82fb",
+    "run_eeac561809278166d422a39fb0cff7e7",
+    "run_3ad547598dc31dc02a3b8506a8576cba",
+    "run_0d57e8525c24a1e32444a4cf0db43ed8",
+    "run_37d1b623fe719e9581eb2141f61b56d2",
+    "run_efab36866c5ad7b2f8f9a5bea29e92f4"
+  ],
+  "started_at": 1794390300,
+  "state": "stopped",
+  "strategy": 10,
+  "tasks": [
+    {
+      "cycle": 1,
+      "detail": "Open app.py and locate the volume function on line 4.",
+      "id": "tsk_a0fc0524",
+      "run_id": "run_f48cc8b58996143590d57c839fe3a3cd",
+      "state": "noop",
+      "title": "Inspect the Volume Function"
+    },
+    {
+      "cycle": 1,
+      "detail": "Open test_app.py and locate the test_middle and test_high functions on lines 7 and 10 respectively.",
+      "id": "tsk_30085251",
+      "state": "skipped",
+      "title": "Inspect the Test Functions"
+    },
+    {
+      "cycle": 1,
+      "detail": "Verify that the volume function is returning the correct values for the inputs 42 and 5.",
+      "id": "tsk_40ca4493",
+      "state": "skipped",
+      "title": "Check Function Outputs"
+    },
+    {
+      "cycle": 1,
+      "detail": "Modify the volume function if necessary to ensure it returns the expected values.",
+      "id": "tsk_91545c79",
+      "state": "skipped",
+      "title": "Update the Volume Function"
+    },
+    {
+      "cycle": 1,
+      "detail": "Re-run the tests in test_app.py to see if the failures have been resolved.",
+      "id": "tsk_cbee0713",
+      "state": "skipped",
+      "title": "Run Tests Again"
+    },
+    {
+      "cycle": 1,
+      "detail": "If the tests still fail, inspect the volume function and test functions for any remaining discrepancies.",
+      "id": "tsk_4abe4f4d",
+      "state": "skipped",
+      "title": "Further Inspection"
+    },
+    {
+      "cycle": 1,
+      "detail": "If the volume function is correct but the tests are still failing, consider the possibility of issues in other parts of the code.",
+      "id": "tsk_0d5d2753",
+      "state": "skipped",
+      "title": "Review Other Code"
+    },
+    {
+      "cycle": 1,
+      "detail": "Once all tests pass, commit the changes and push the updated code to the repository.",
+      "id": "tsk_4a6868cb",
+      "state": "skipped",
+      "title": "Commit and Push Changes"
+    },
+    {
+      "cycle": 2,
+      "detail": "app.py",
+      "id": "tsk_d98e6275",
+      "run_id": "run_5d803b9104df85029d5393cdfcb1c44d",
+      "state": "noop",
+      "title": "Define the volume function correctly"
+    },
+    {
+      "cycle": 2,
+      "detail": "test_app.py",
+      "id": "tsk_a654c534",
+      "state": "skipped",
+      "title": "Update the test_middle test to reflect the correct expected value"
+    },
+    {
+      "cycle": 2,
+      "detail": "test_app.py",
+      "id": "tsk_57a4ce64",
+      "state": "skipped",
+      "title": "Update the test_high test to reflect the correct expected value"
+    },
+    {
+      "cycle": 2,
+      "detail": "app.py",
+      "id": "tsk_d2949757",
+      "state": "skipped",
+      "title": "Implement the volume function logic"
+    },
+    {
+      "cycle": 2,
+      "detail": "test_app.py",
+      "id": "tsk_76a3d169",
+      "state": "skipped",
+      "title": "Run the tests to verify the volume function implementation"
+    },
+    {
+      "cycle": 2,
+      "detail": "test_app.py",
+      "id": "tsk_39db768d",
+      "state": "skipped",
+      "title": "Update the test_middle test to reflect the correct expected value"
+    },
+    {
+      "cycle": 2,
+      "detail": "test_app.py",
+      "id": "tsk_2e732262",
+      "state": "skipped",
+      "title": "Update the test_high test to reflect the correct expected value"
+    },
+    {
+      "cycle": 2,
+      "detail": "app.py",
+      "id": "tsk_18ac9e07",
+      "state": "skipped",
+      "title": "Implement the volume function logic"
+    },
+    {
+      "cycle": 3,
+      "detail": "Read the `app.py` file to find the `volume` function and ensure it is correctly implemented. The `volume` function should calculate the volume of a cube, which is given by the formula `side_length ** 3`.",
+      "id": "tsk_a1152e67",
+      "run_id": "run_2fbaa48a1f6ff6be754627dad87a83d3",
+      "state": "done",
+      "title": "Implement the volume function correctly"
+    },
+    {
+      "cycle": 3,
+      "detail": "Check if the `volume` function is correctly implemented by running the unit tests again.",
+      "id": "tsk_3657168e",
+      "state": "skipped",
+      "title": "Run unit tests to verify changes"
+    },
+    {
+      "cycle": 3,
+      "detail": "If the tests still fail, review the implementation of the `volume` function and make necessary adjustments.",
+      "id": "tsk_5f3f5b25",
+      "state": "skipped",
+      "title": "Review and adjust the volume function if necessary"
+    },
+    {
+      "cycle": 3,
+      "detail": "Run the unit tests again to verify that the `test_high` and `test_middle` tests pass.",
+      "id": "tsk_199f703b",
+      "state": "skipped",
+      "title": "Run unit tests again to ensure all tests pass"
+    },
+    {
+      "cycle": 6,
+      "detail": "app.py: Implement the volume function correctly to calculate the volume of a cube using the formula side_length ** 3.",
+      "id": "tsk_1d82d62c",
+      "run_id": "run_eeac561809278166d422a39fb0cff7e7",
+      "state": "noop",
+      "title": "Fix volume function implementation"
+    },
+    {
+      "cycle": 9,
+      "detail": "Open `app.py` and ensure the `volume` function is correctly implemented using the formula `side_length ** 3`.",
+      "id": "tsk_1fff35a1",
+      "run_id": "run_3ad547598dc31dc02a3b8506a8576cba",
+      "state": "done",
+      "title": "Implement the volume function correctly"
+    },
+    {
+      "cycle": 9,
+      "detail": "Run the tests again to see if the `test_high` and `test_middle` failures are resolved.",
+      "id": "tsk_7770552c",
+      "run_id": "run_efab36866c5ad7b2f8f9a5bea29e92f4",
+      "state": "done",
+      "title": "Run the tests"
+    },
+    {
+      "cycle": 9,
+      "detail": "If the tests still fail, review the implementation of the `volume` function again. Ensure that it correctly calculates the volume of a cube.",
+      "id": "tsk_daec124a",
+      "state": "skipped",
+      "title": "Review the volume function implementation"
+    },
+    {
+      "cycle": 9,
+      "detail": "If the `test_high` and `test_middle` failures persist, open `test_app.py` and ensure that the test cases are correctly written and that they are testing the `volume` function properly.",
+      "id": "tsk_40d321ca",
+      "state": "skipped",
+      "title": "Review the test cases"
+    },
+    {
+      "cycle": 9,
+      "detail": "If the test cases are correct, consider adding additional test cases to cover edge cases or corner cases that the current test cases might not be covering.",
+      "id": "tsk_375e650d",
+      "state": "skipped",
+      "title": "Add additional test cases"
+    },
+    {
+      "cycle": 9,
+      "detail": "Run the tests again to see if all the test cases pass.",
+      "id": "tsk_8fa1f183",
+      "state": "skipped",
+      "title": "Run the tests"
+    },
+    {
+      "cycle": 9,
+      "detail": "If any test cases still fail, review the implementation of the `volume` function and the test cases again to identify any issues.",
+      "id": "tsk_4f59d12f",
+      "state": "skipped",
+      "title": "Review the implementation and test cases"
+    },
+    {
+      "cycle": 9,
+      "detail": "Once all the test cases pass, commit the changes and push them to the repository.",
+      "id": "tsk_7bee665a",
+      "state": "skipped",
+      "title": "Commit and push changes"
+    }
+  ],
+  "tasks_done": 3,
+  "tasks_total": 29,
+  "tests_failed": 1,
+  "tokens": 99409,
+  "tool_calls": 27,
+  "updated_at": 1794393472,
+  "verifications": 13,
+  "waiting_approval": false
+}
+
+===== evidence/autopilot-events.json =====
+{
+  "chain_ok": true,
+  "data": [
+    {
+      "at": 1794390300,
+      "hash": "1adf8b834d054fa88c1e7cd8404f6f4d14e013ff21ac27decc6c1e79fc8b4591",
+      "seq": 1,
+      "text": "running: started",
+      "type": "state"
+    },
+    {
+      "at": 1794390304,
+      "hash": "94e04ac51b5a115421366456691f151a6248a0389d98fb545299f99bb7cfd102",
+      "seq": 2,
+      "text": "best so far (1002): snapshot b037fc4d50f137c4, manifest 78f2bebda4b4",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794390304,
+      "hash": "eac68b9de581db86ca3a083a52f616f7402fbe04e6cc3b660225da08085f9bd5",
+      "seq": 3,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794390381,
+      "hash": "a51645719f2b6249b2a7cc204699a9ad917d4147e92a0748368ab18d0f75dc06",
+      "seq": 4,
+      "text": "cycle 1: Inspect the Volume Function",
+      "type": "run_started"
+    },
+    {
+      "at": 1794390552,
+      "hash": "b8c20a3e8934a014c59a3af315b2251830c5b55c1fb6c3b9f6cd096432ef8165",
+      "seq": 5,
+      "text": "auto-approved replace_in_file app.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794390667,
+      "hash": "6c3e16feae96e4647e740bab941469fc59e57fad44b992d11af11c9fb1008fe2",
+      "seq": 6,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794390742,
+      "hash": "b51975544d5d714b25b4b3c23febc9d602bf6d4924d273980fd9533030d7c0f4",
+      "seq": 7,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794390742,
+      "hash": "6ac8afdab313f79927dd69598f9f325c57750ae96476e70c1c069d41e62098b3",
+      "seq": 8,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794390742,
+      "hash": "8f69fa6a83625351a54d7298b3c3c17cce374e69c890655f575df0966b8be10d",
+      "seq": 9,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794390742,
+      "hash": "a6154b33830262141772a8335d80eb533ab7b387f3309257c9fa57d57ce3db02",
+      "seq": 10,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794390742,
+      "hash": "be0fd549753e77dc611cd2426a855c978e6ec7bfc3586086bee1e025586c5b7b",
+      "seq": 11,
+      "text": "same failures again; changing direction (strategy 1)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794390802,
+      "hash": "cb6d0d8282573722afb9c430c293183cd10e1daa0dc071cacebdd4287537a7bf",
+      "seq": 12,
+      "text": "cycle 2: Define the volume function correctly",
+      "type": "run_started"
+    },
+    {
+      "at": 1794390962,
+      "hash": "1cceb41a8b4b4dda811ef90dcef88424816d865b0e3856251f5c0a9a227cbd99",
+      "seq": 13,
+      "text": "agent run completed (0 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794390962,
+      "hash": "c3573db8b0619541e251df5d08c8990451a8d1e1a3966ed230ca4df6641700dd",
+      "seq": 14,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794390962,
+      "hash": "ed85b8d412f490e424d28a0c6ab3ec1f73a454273f16a60d5850a43046c8f1ac",
+      "seq": 15,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794390962,
+      "hash": "b1657c1fff38c23bc3171a181fa4c7e5c8d1e65201281caf9545576b1d42e65f",
+      "seq": 16,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794390962,
+      "hash": "9e86a6572511eeae72c393226295f1516a3bd1c1e194803983332ebca0926a78",
+      "seq": 17,
+      "text": "same failures again; changing direction (strategy 2)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794391018,
+      "hash": "7f22a87f5f7486c678a2882bc9f0a7db151981c1fd5621a0ed3a0d551dfd2914",
+      "seq": 18,
+      "text": "cycle 3: Implement the volume function correctly",
+      "type": "run_started"
+    },
+    {
+      "at": 1794391132,
+      "hash": "9a94ca11ee07c52ed8c9b1ed79ea3b8fd80ad70a58fd5f5bbed18ca4f23f0e84",
+      "seq": 19,
+      "text": "auto-approved write_file app.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794391167,
+      "hash": "040123b720e668591cc7aa67653e34e0bb8118d952bde9c49151439f2a666db8",
+      "seq": 20,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794391192,
+      "hash": "f74ce3984a19519496e2f86eb4184783d1e66059a6eb08c3a539c0d50a7f4885",
+      "seq": 21,
+      "text": "agent run completed (3 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794391193,
+      "hash": "8589caa60c4ce832aeac3f85339f24bda95f9eed7fc547e4b355118bce601bde",
+      "seq": 22,
+      "text": "the last attempt made it worse (1003 vs best 1002); restored snapshot b037fc4d50f137c4, manifest 78f2bebda4b4",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794391193,
+      "hash": "a13e0a922f3e90ca29aa1e7b7ad130bdfd7dbde6966ab5cb06cd0c6670144f74",
+      "seq": 23,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794391193,
+      "hash": "c83db741cc2a41d42ba04c87eabe2f76ef54f2fba449e1d9f9000ee1260a5ac2",
+      "seq": 24,
+      "text": "same failures again; changing direction (strategy 3)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794391193,
+      "hash": "49f0636cca6fb6da7e0c9cde4e93cd0dd4a8a6bcb851900edd40ae1764e3d170",
+      "seq": 25,
+      "text": "trying the task again from the best state (candidate 2 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794391193,
+      "hash": "e0751098a15c568de67f2d318959f64b43c98b732e8ea0583c30410943837353",
+      "seq": 26,
+      "text": "cycle 4: Implement the volume function correctly",
+      "type": "run_started"
+    },
+    {
+      "at": 1794391337,
+      "hash": "7a7c7728eefc32a518c19a46798232046639b7a0c2e89a7ccf78b4a9165adc2b",
+      "seq": 27,
+      "text": "auto-approved replace_in_file app.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794391422,
+      "hash": "702b450ea314cffe245f645a20ff27a3281ec06a9981e4c861f2304140268874",
+      "seq": 28,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794391497,
+      "hash": "7a132839dc520ce5977fe1d4cb81c40b13639c66c6e02ff8d44923456696c5ce",
+      "seq": 29,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794391497,
+      "hash": "1987d91f31be4cd6cddae52b4357ca2964396ebea2c917f7b3bb206f6081e270",
+      "seq": 30,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794391497,
+      "hash": "e9eff867f90c7a6aad504b1b621168b3259b7a53606e1a8ab9717d0613c96a5f",
+      "seq": 31,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794391497,
+      "hash": "deed9a0f161bf4606a6274e35184357f365e8a9c4daaeafc3832b84684f4b101",
+      "seq": 32,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794391497,
+      "hash": "cad4ef91ac1a1200892543ad6582b345c02cec99e162faa0b68aa28e6d75f4e7",
+      "seq": 33,
+      "text": "same failures again; changing direction (strategy 0)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794391497,
+      "hash": "e238cc90e7b1ab8ca1e0ab6dd9cec62ada5bcc4e8a61cbd1a9cae346ca69a316",
+      "seq": 34,
+      "text": "trying the task again from the best state (candidate 3 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794391497,
+      "hash": "3c0ac00ddc6d4db11c7387f1473a69993735d6019a53fd969498ef266153a4ee",
+      "seq": 35,
+      "text": "cycle 5: Implement the volume function correctly",
+      "type": "run_started"
+    },
+    {
+      "at": 1794391527,
+      "hash": "551ffcdcad52d120f98fa6a5b784677c0e8a6710b1419e9f9d9a35720cacecab",
+      "seq": 36,
+      "text": "auto-approved write_file app.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794391692,
+      "hash": "42c93728c70f3161bce7f405311417d582a53dcdd8841c8970ca47ef2b2db8d0",
+      "seq": 37,
+      "text": "agent run completed (1 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794391694,
+      "hash": "3bd15a94941ac70c5444d8f55e24ec577d249f046214309d50e4c912a0092552",
+      "seq": 38,
+      "text": "the last attempt made it worse (1003 vs best 1002); restored snapshot b037fc4d50f137c4, manifest 78f2bebda4b4",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794391694,
+      "hash": "75ecb772cdf46cebd8b9f2a3ab41cf8f1dd8b4c88a2f49c54f9bdead7939b4f7",
+      "seq": 39,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794391694,
+      "hash": "cc5b85c111e60565fb5e7b2b7385445b75281518fab5fa88ddc3e886e2dae11a",
+      "seq": 40,
+      "text": "same failures again; changing direction (strategy 1)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794391722,
+      "hash": "9d0f744cb73cc262b08522a0663f85f26fbebb37cef2e69c1e44491f44a0ddb6",
+      "seq": 41,
+      "text": "cycle 6: Fix volume function implementation",
+      "type": "run_started"
+    },
+    {
+      "at": 1794391852,
+      "hash": "96f2a4c9643c631891eebde050988456fc7cb4458311ced17d3a1ca75012d36f",
+      "seq": 42,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794391917,
+      "hash": "84606e3dbc5fa0290d26f84efd608a14ce4e966e786199b74413f007a849eb68",
+      "seq": 43,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794391992,
+      "hash": "915ebeb24cb2c9a115e3b5323cad120661ddbf53fa80b79694b317dbb3a410ce",
+      "seq": 44,
+      "text": "auto-approved replace_in_file app.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794392007,
+      "hash": "f3f6e0dd8fc74a576e6d626e58ae77f1af1d3963ef7364f9ca67e70fe70b7f99",
+      "seq": 45,
+      "text": "agent run completed (3 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794392007,
+      "hash": "15ee2901eca38712c52b48194f28e277cc5c2f1a5086896e9d2ec864ffc8415f",
+      "seq": 46,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794392007,
+      "hash": "e19e47c8831b12f3b53c5d8eee7f64dd91b24f3664d223a48f0e73c9c4b8a9ed",
+      "seq": 47,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794392007,
+      "hash": "ac03099747339aba10468c15a028f338273c17146a7296ccdda21131c544b1f8",
+      "seq": 48,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794392007,
+      "hash": "694d602776521cad97d029df094b94f422029f779a175eb4e2c3110210ef05d1",
+      "seq": 49,
+      "text": "same failures after 6 attempts; trying again with double the allowance (level 1 of 3: 12 attempts, 12 cycles)",
+      "type": "escalated"
+    },
+    {
+      "at": 1794392007,
+      "hash": "8108e86e3e2861ad69d88fbbba50c2ea50b8c1b09a69229fb1842ce740f52b75",
+      "seq": 50,
+      "text": "same failures again; changing direction (strategy 2)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794392007,
+      "hash": "2c7aa90d614a76f8d7ae3f4ffb6c703042058eb4e4a6e9d42dfdf73e6834dea2",
+      "seq": 51,
+      "text": "trying the task again from the best state (candidate 2 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794392007,
+      "hash": "2485eb9d183f26186e8815a6b78f3b5322ab2ee763cf1375703edce0498c71f7",
+      "seq": 52,
+      "text": "cycle 7: Fix volume function implementation",
+      "type": "run_started"
+    },
+    {
+      "at": 1794392037,
+      "hash": "609ef27f536abda4dc20362bbd12dc4e8db5b235aacc4cd847a77690579198d7",
+      "seq": 53,
+      "text": "auto-approved write_file app.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794392062,
+      "hash": "cca1b7b7da54242a8163fb36c63c937ac37d9434675aa5d3d673b042d8d15d51",
+      "seq": 54,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794392097,
+      "hash": "0503cfc371214aee599542480783ba62d233cef3ce4d0573ed602ca8e3687196",
+      "seq": 55,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794392099,
+      "hash": "06e0110866c384abeda25fed8c55d6281c70761a4032e4bc447d9d9b5ee5d1fc",
+      "seq": 56,
+      "text": "the last attempt made it worse (1003 vs best 1002); restored snapshot b037fc4d50f137c4, manifest 78f2bebda4b4",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794392099,
+      "hash": "f686cefa813b0fb53ea345f192680cbe058b0cf86c236431c0540e8da54f5545",
+      "seq": 57,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794392099,
+      "hash": "cba07aca9b775e6a8189c351272ae6ac49c8a50af0a11735d2206f14e5b8443c",
+      "seq": 58,
+      "text": "same failures again; changing direction (strategy 3)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794392099,
+      "hash": "33939171e6d98df74bd058270652c4ddcc677144e170d18161a9b44ac746b996",
+      "seq": 59,
+      "text": "trying the task again from the best state (candidate 3 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794392099,
+      "hash": "6e0b7b5ecc0dd7919eeaeb560d75a8769197893639f0b6ab184216d00235ef11",
+      "seq": 60,
+      "text": "cycle 8: Fix volume function implementation",
+      "type": "run_started"
+    },
+    {
+      "at": 1794392132,
+      "hash": "02b54694f3c796b5b54604b51ca4b71d2afbf2829e0d82db754cf317c32a5d3f",
+      "seq": 61,
+      "text": "auto-approved replace_in_file app.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794392207,
+      "hash": "3340f357c2a7682e61e110ca521fd1879e6f5b1353f2bf509ddb95839fe3de0d",
+      "seq": 62,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794392262,
+      "hash": "40dbb5a5120667d657ce1e9744fc17bdf286d7d0437ce074bf835663c9db4963",
+      "seq": 63,
+      "text": "agent run completed (3 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794392262,
+      "hash": "7076b38f499139b5f8599d4c998df41708b5e1eeb9637d7072fefa9a644732a6",
+      "seq": 64,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794392262,
+      "hash": "357edce0751efe54a618b066a0923dae64d102f5934fa9c4580bd11681bc7895",
+      "seq": 65,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794392262,
+      "hash": "c7a32fb1b3a860eff581e0e18df905bf4f1df88fbf8b36659224bc9b8ee63e19",
+      "seq": 66,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794392262,
+      "hash": "7c847c1b9c4c0ad3e1d8e93e1d9efc3cfef4e59766ccd34cae00a2df4bae0e25",
+      "seq": 67,
+      "text": "same failures again; changing direction (strategy 0)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794392359,
+      "hash": "113b8667e3401e598bfe27df7771cd6e861c5c4c77fa0f489a326e4aea1ba7f7",
+      "seq": 68,
+      "text": "cycle 9: Implement the volume function correctly",
+      "type": "run_started"
+    },
+    {
+      "at": 1794392392,
+      "hash": "c4e2950a28fda1293b09321db871435855470b52c56d10ac118d91c413a1021c",
+      "seq": 69,
+      "text": "auto-approved write_file app.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794392507,
+      "hash": "8b8dd40a52096b92b577cf1424faf48b61a5ba44f7c603aa50b4baca1d2f400e",
+      "seq": 70,
+      "text": "agent run completed (1 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794392510,
+      "hash": "cdc6d513adaf7118fe84949a8a7907a710dee6025454ca6fde5b385c7f7d4504",
+      "seq": 71,
+      "text": "best so far (1001): snapshot bc83b7c8c9f4fbde, manifest fbf395d2b08c",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794392510,
+      "hash": "ea273b432deee152f33e44855513c34da485db7adb3eb9865695fec926b22f43",
+      "seq": 72,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794392510,
+      "hash": "818116a655ae342de8071f7e11350423732fac52515c648f13f7604b1abb3a99",
+      "seq": 73,
+      "text": "cycle 10: Run the tests",
+      "type": "run_started"
+    },
+    {
+      "at": 1794392532,
+      "hash": "e3a6853b67a9bca3fc1157e8240674fe76433174d1aee3921549ef807064f04e",
+      "seq": 74,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794392607,
+      "hash": "3d681ed44d290dd8b6fd328e20c4c833cf0bcafcf9c4b132966fdb245e2b29fa",
+      "seq": 75,
+      "text": "auto-approved write_file app.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794392892,
+      "hash": "de5916f2562121d70b1bf59d0a3d4eb27de318e7a36033d21e194ae316e90549",
+      "seq": 76,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794392894,
+      "hash": "b05ce3e4636e5e19387f016b10880043d81c239797284f3f8b388797f4007445",
+      "seq": 77,
+      "text": "the last candidate was no better (1001); restored snapshot bc83b7c8c9f4fbde, manifest fbf395d2b08c",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794392894,
+      "hash": "ed407c5ac85ecb3623eb04c8652591b0d0d7b7fdb3b78ee9d16a5c3dbe206e3f",
+      "seq": 78,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794392894,
+      "hash": "46fb727cf08483f7fcbe70f920adb85c88265467c60e219fb97fae2e4b497e1d",
+      "seq": 79,
+      "text": "same failures again; changing direction (strategy 1)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794392894,
+      "hash": "d01d9b26a4b30ca1751bf96e4daa1d40104197062dfce0a9779d19b0efe667bc",
+      "seq": 80,
+      "text": "trying the task again from the best state (candidate 2 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794392894,
+      "hash": "fedbcf443121200407431fd97119c01e173ecdd52c1985ff7518be851c5da850",
+      "seq": 81,
+      "text": "cycle 11: Run the tests",
+      "type": "run_started"
+    },
+    {
+      "at": 1794392947,
+      "hash": "57fc8bc51b88d4df1a11fe36210356f86d78d8f4b9d3eca3e4d7e05a615e3ac3",
+      "seq": 82,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794393012,
+      "hash": "0f0fd108bb932eeb8961bee950b7a9a641cc05075e98b7fa145910c0ccd8f24c",
+      "seq": 83,
+      "text": "auto-approved write_file app.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794393047,
+      "hash": "528f9758710e72c4313018511a1da89b405141bf9be1b1fcdebcdcdf6acd7c9d",
+      "seq": 84,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794393082,
+      "hash": "f25f764b29590887d36d89b530a27451ec137e1281466663f5fb697d32cc836a",
+      "seq": 85,
+      "text": "agent run completed (3 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794393083,
+      "hash": "f8d965406bfe88944ce6a4b06ec12ba0496d855d5aa4480052457e583485a118",
+      "seq": 86,
+      "text": "the last attempt made it worse (1002 vs best 1001); restored snapshot bc83b7c8c9f4fbde, manifest fbf395d2b08c",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794393083,
+      "hash": "887243f76c004ec50bc0557db92617d40507df8eff5d530ad681b01b73d1c68d",
+      "seq": 87,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794393083,
+ 
+
+===== evidence/autopilot-approved.json =====
+[]
+
+===== evidence/autopilot-dossier.json =====
+{
+  "error": {
+    "code": "not_found",
+    "message": "no completion dossier yet",
+    "type": "not_found"
+  }
+}
+
+===== evidence/final-util.py =====
+def clamp(x, low, high):
+    return max(low, min(x, low))
+
+
+===== evidence/eval-result.json =====
+{
+  "auto_approved": 23,
+  "cycles": 12,
+  "escalations": 1,
+  "model": "qwen2.5-coder:7b",
+  "passed": false,
+  "reason": "max_cycles",
+  "seconds": 3178,
+  "state": "stopped",
+  "task": "two_files",
+  "tokens": null,
+  "tool_calls": null
+}
+
+15/20 checks passed; evidence in /tmp/autopilot-e2e
+
