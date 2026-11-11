@@ -1,0 +1,14 @@
+# github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node
+# [github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node]
+vet.exe: internal\node\selftrain_test.go:205:13: undefined: linuxOnBattery
+# github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node [github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node.test]
+internal\node\selftrain_test.go:205:13: undefined: linuxOnBattery
+internal\node\selftrain_test.go:209:5: undefined: linuxOnBattery
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	1.007s
+FAIL	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node [build failed]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	[no test files]
+FAIL
+rc=1 

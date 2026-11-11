@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "feb56c70aa170562cee31b9de070cc63d2679bbe36e031678683055de924b7c5",
+   "size": 2318
+  },
+  "command.txt": {
+   "sha256": "307ff1b23f3063aa6feb272886a317b281bd3d2b046493422384d8c61b8ff444",
+   "size": 26
+  },
+  "environment.md": {
+   "sha256": "85a650319d5ec217d6f37cc8dea7c522e9ff97ea03d03fb9106841dd9ba4065b",
+   "size": 172
+  },
+  "logs/tk/tkpc-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/tk/tkpc-e2e.log": {
+   "sha256": "9e1592260324a5dd1b548bb027105ddddcb09f07dd2a24c209ddac9e0d72ecef",
+   "size": 15985
+  },
+  "logs/tk/tkpc-extra.log": {
+   "sha256": "cfe0f0af718b4d364371d1331360fe3a5403d45f826cd3fd07f129ccf7f72f78",
+   "size": 5449
+  },
+  "logs/tk/tkpc-hash.txt": {
+   "sha256": "fe1b1ced3ff6a53191daaa458d77c8c04ca881592cf0179c7968a445384e2568",
+   "size": 169
+  },
+  "logs/tk/tkpc-sha.txt": {
+   "sha256": "1b6d16fed42137113c396f1cbf8187219ba4965b8f5e7770574adde1dc16162d",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "f04b8da143d11833c73609e8da56ca00fe1440a54cdf96ad99c3d91bb90b073f",
+   "size": 377
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0d120d9b65ee8bbc398c5197a48994d95180f4ae59524249f5e09e7000297d0",
+  "run_id": "2026-11-11_144710Z_node-python_b687d96"
+ },
+ "run": {
+  "area": "toolkits",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T14:54:10Z",
+  "commit": "c61c989ec16fb479313ee568923d0ae4ec47e16b",
+  "count_unit": "",
+  "date_utc": "2026-11-11T14:09:02Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_140902Z_toolkits_c61c989",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Toolkits e2e (real qwen2.5:3b) and edit/compose/snapshot extra checks",
+  "verdict": "partial",
+  "verdict_reason": "E2E passed; the extra checks failed because the node did not accept those workspace tools in that stack."
+ },
+ "schema": 1
+}

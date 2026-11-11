@@ -166,7 +166,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-11 14:14:10 | node-go | `ef1aecc` | pass | [Go node: full test suite after merging main into the S2c branch](runs/2026-11-11_141410Z_node-go_ef1aecc/RUN.md) |
 | 2026-11-11 14:12:55 | node-go | `200aa36` | pass | [Go node: the package and its test files compile for Windows again (go vet with GOOS=windows)](runs/2026-11-11_141255Z_node-go_200aa36/RUN.md) |
 | 2026-11-11 14:11:32 | selftrain | `200aa36` | pass | [Idle evaluation jobs end to end: real Go gateway with real Go node, native processes](runs/2026-11-11_141132Z_selftrain_200aa36/RUN.md) |
+| 2026-11-11 14:10:48 | egress | `c61c989` | pass | [Egress proxy compose checks (docs mode, open mode) and Go tests](runs/2026-11-11_141048Z_egress_c61c989/RUN.md) |
+| 2026-11-11 14:10:37 | security-scan | `c61c989` | partial | [Windows Go tests (gateway, node), fs-workspace node test, govulncheck](runs/2026-11-11_141037Z_security-scan_c61c989/RUN.md) |
 | 2026-11-11 14:09:44 | gateway | `200aa36` | pass | [Go gateway: full test suite with idle evaluation jobs and the score store (ADR-023 S2c)](runs/2026-11-11_140944Z_gateway_200aa36/RUN.md) |
+| 2026-11-11 14:09:02 | toolkits | `c61c989` | partial | [Toolkits e2e (real qwen2.5:3b) and edit/compose/snapshot extra checks](runs/2026-11-11_140902Z_toolkits_c61c989/RUN.md) |
 | 2026-11-11 14:09:01 | node-go | `200aa36` | pass | [Go node: full test suite with the idle eval_job worker (ADR-023 S2c)](runs/2026-11-11_140901Z_node-go_200aa36/RUN.md) |
 | 2026-11-11 14:08:26 | autopilot | `c61c989` | pass | [Smoke script compiles and eval tasks stay sound after the noop-aware task check](runs/2026-11-11_140826Z_autopilot_c61c989/RUN.md) |
 | 2026-11-11 13:52:31 | sandbox | `b939f5d` | pass | [dev-data-ubi9 sandbox image re-run after the python3 -E -P probe fix](runs/2026-11-11_135231Z_sandbox_b939f5d/RUN.md) |

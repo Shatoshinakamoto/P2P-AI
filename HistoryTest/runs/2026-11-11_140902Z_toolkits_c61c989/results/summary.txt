@@ -1,0 +1,11 @@
+id: 2026-11-11_140902Z_toolkits_c61c989
+verdict: partial
+verdict_reason: E2E passed; the extra checks failed because the node did not accept those workspace tools in that stack.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c61c989ec16fb479313ee568923d0ae4ec47e16b
+machine: pc
