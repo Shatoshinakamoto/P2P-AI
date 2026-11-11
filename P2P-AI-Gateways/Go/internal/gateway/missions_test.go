@@ -503,3 +503,43 @@ func TestMissionMetrics(t *testing.T) {
 		t.Fatal("a mission id leaked into the metrics")
 	}
 }
+
+// TestMissionEventChain: events are hash-chained; an edited or removed event breaks verification, trimming does not.
+func TestMissionEventChain(t *testing.T) {
+	s := &missionStore{}
+	m := &mission{ID: "msn_x"}
+	for i := 0; i < 5; i++ {
+		s.eventLocked(m, "note", "event "+itoa(i))
+	}
+	if !verifyEvents(m) || len(m.EventHead) != 64 || m.Events[4].Hash != m.EventHead {
+		t.Fatalf("a fresh chain must verify: head=%q", m.EventHead)
+	}
+	// An edited text, a removed event and a changed head are each detected.
+	edited := *m
+	edited.Events = append([]missionEvent{}, m.Events...)
+	edited.Events[2].Text = "something else"
+	removed := *m
+	removed.Events = append(append([]missionEvent{}, m.Events[:2]...), m.Events[3:]...)
+	truncated := *m
+	truncated.Events = append([]missionEvent{}, m.Events[:4]...)
+	if verifyEvents(&edited) || verifyEvents(&removed) || verifyEvents(&truncated) {
+		t.Fatal("an edited, removed or cut-off event must break the chain")
+	}
+	// Trimming to the newest missionMaxEvents keeps the chain verifiable through EventBase.
+	for i := 0; i < missionMaxEvents+10; i++ {
+		s.eventLocked(m, "note", "more")
+	}
+	if len(m.Events) != missionMaxEvents || m.EventBase == "" || !verifyEvents(m) {
+		t.Fatalf("a trimmed chain must verify: kept=%d base=%q", len(m.Events), m.EventBase)
+	}
+	// Events stored before the chain existed (no hash) are accepted at the start only.
+	legacy := &mission{ID: "msn_old", Seq: 1, Events: []missionEvent{{Seq: 1, Type: "state", Text: "running"}}}
+	s.eventLocked(legacy, "note", "first chained")
+	if !verifyEvents(legacy) {
+		t.Fatal("legacy events followed by chained ones must verify")
+	}
+	legacy.Events = append(legacy.Events, missionEvent{Seq: 3, Type: "note", Text: "slipped in without a hash"})
+	if verifyEvents(legacy) {
+		t.Fatal("an unhashed event after the chain started must be a break")
+	}
+}
