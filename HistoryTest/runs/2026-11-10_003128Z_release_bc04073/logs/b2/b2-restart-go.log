@@ -1,0 +1,360 @@
+Isolated restart-test Docker project: p2p-ai-restart-355fd85b2675 (node language: go)
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env --profile test-restart config --quiet
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env --profile test-restart build
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/node:go Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.41kB done
+#1 DONE 0.0s
+
+#2 [node internal] load build definition from Dockerfile.node.go
+#2 transferring dockerfile: 3.27kB done
+#2 DONE 0.0s
+
+#3 [mock-ollama internal] load build definition from Dockerfile.node
+#3 transferring dockerfile: 2.23kB done
+#3 DONE 0.0s
+
+#4 [gateway internal] load build definition from Dockerfile.gateway
+#4 transferring dockerfile: 2.04kB done
+#4 DONE 0.0s
+
+#5 [gateway internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#5 DONE 0.1s
+
+#6 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#6 DONE 0.1s
+
+#7 [node internal] load .dockerignore
+#7 transferring context: 33B
+#7 transferring context: 173B done
+#7 DONE 0.0s
+
+#8 [mock-ollama internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#8 DONE 0.1s
+
+#9 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#9 DONE 0.1s
+
+#10 [mock-ollama internal] load build context
+#10 transferring context: 1.66kB done
+#10 DONE 0.0s
+
+#11 [node internal] load build context
+#11 transferring context: 6.46kB done
+#11 DONE 0.0s
+
+#12 [mock-ollama 1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#12 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.1s done
+#12 DONE 0.1s
+
+#13 [node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#13 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#13 DONE 0.1s
+
+#14 [mock-ollama 2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#14 CACHED
+
+#15 [mock-ollama 4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#15 CACHED
+
+#16 [mock-ollama 7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#16 CACHED
+
+#17 [mock-ollama 3/8] WORKDIR /app
+#17 CACHED
+
+#18 [mock-ollama 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#18 CACHED
+
+#19 [mock-ollama 6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#19 CACHED
+
+#20 [mock-ollama 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py ./
+#20 CACHED
+
+#21 [gateway build 1/4] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#21 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.1s done
+#21 DONE 0.1s
+
+#22 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#22 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#22 DONE 0.1s
+
+#23 [mock-ollama] exporting to image
+#23 exporting layers done
+#23 ...
+
+#24 [node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#24 CACHED
+
+#25 [node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#25 CACHED
+
+#26 [node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#26 CACHED
+
+#27 [node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#27 CACHED
+
+#28 [node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#28 CACHED
+
+#29 [node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#29 CACHED
+
+#30 [gateway internal] load build context
+#30 transferring context: 10.26kB 0.0s done
+#30 DONE 0.0s
+
+#31 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#31 CACHED
+
+#32 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#32 CACHED
+
+#33 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#33 CACHED
+
+#34 [gateway build 2/4] WORKDIR /src
+#34 CACHED
+
+#35 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#35 CACHED
+
+#36 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#36 CACHED
+
+#23 [mock-ollama] exporting to image
+#23 exporting manifest sha256:b45f0a2aa09c677f1ca0978b9c31d9dd87ffa77fbb9405f9faa0dbcc84369f7a 0.0s done
+#23 exporting config sha256:4feaf0dfac1f855e662da0fb82305c3aea8bc8b1af43e06cdc9fd05a33bd2fb9 0.0s done
+#23 exporting attestation manifest sha256:20d54f8961237656271cac2f3acb0f0998e971354b03543fe74208afe68b8c1e
+#23 exporting attestation manifest sha256:20d54f8961237656271cac2f3acb0f0998e971354b03543fe74208afe68b8c1e 0.1s done
+#23 exporting manifest list sha256:9132ab436aaa56c50e4c164c7be04ecd0e81c629eb9134f231052cbbdf73e21a 0.0s done
+#23 naming to docker.io/p2p-ai/node:dev
+#23 naming to docker.io/p2p-ai/node:dev 0.0s done
+#23 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#23 DONE 0.3s
+
+#37 [node] exporting to image
+#37 exporting layers done
+#37 exporting manifest sha256:0ef920bc54e61836301174a9465e3fa3f2c23dad32ebe9c936b77b0530eda297 0.0s done
+#37 exporting config sha256:660005ef8eb2ffa38f945b38e57ec583c5134f5f80598f345cbd430184791665 0.0s done
+#37 exporting attestation manifest sha256:5ea91b8d45b2404832d4ca4acdadeae8e23e4178dbeed4eab155a1c887c590eb 0.1s done
+#37 exporting manifest list sha256:8f6d302b50b1d91a9e96fc0d90aeba92300344273579388cbed512883d84b597 0.0s done
+#37 naming to docker.io/p2p-ai/node:go done
+#37 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#37 DONE 0.3s
+
+#38 [gateway] exporting to image
+#38 exporting layers done
+#38 exporting manifest sha256:3db5e33df48e46eb26faa4904609650afc85bab8fe64760ca7351dd6685361a3 0.0s done
+#38 exporting config sha256:54f768090fb3e3b65aaf83a06fb645d9eade809e9dcee04f791a7393cae25de0 0.0s done
+#38 exporting attestation manifest sha256:7e172eda81b5241f9f40afec3d2f0128c419629bfe5b2bf028c9aac66b03cbc5 0.1s done
+#38 exporting manifest list sha256:cc41caf892a91ea1333f5dc4164628f0ebaecd2d7203494a1e0c220ec5746e3f 0.0s done
+#38 naming to docker.io/p2p-ai/gateway:dev done
+#38 unpacking to docker.io/p2p-ai/gateway:dev done
+#38 DONE 0.3s
+
+#39 [node] resolving provenance for metadata file
+#39 DONE 0.1s
+
+#40 [mock-ollama] resolving provenance for metadata file
+#40 DONE 0.1s
+
+#41 [gateway] resolving provenance for metadata file
+#41 DONE 0.0s
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:dev Built 
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env up --no-build --wait --wait-timeout 180 -d
+ Network p2p-ai-restart-355fd85b2675_p2p Creating 
+ Volume p2p-ai-restart-355fd85b2675_gateway_data Creating 
+ Network p2p-ai-restart-355fd85b2675_p2p Creating 
+ Volume p2p-ai-restart-355fd85b2675_sandbox_sock Creating 
+ Volume p2p-ai-restart-355fd85b2675_sandbox_sock Creating 
+ Volume p2p-ai-restart-355fd85b2675_node_data Creating 
+ Volume p2p-ai-restart-355fd85b2675_node_data Creating 
+ Volume p2p-ai-restart-355fd85b2675_gateway_data Creating 
+ Volume p2p-ai-restart-355fd85b2675_gateway_pub Creating 
+ Volume p2p-ai-restart-355fd85b2675_gateway_pub Creating 
+ Volume p2p-ai-restart-355fd85b2675_node_data Created 
+ Volume p2p-ai-restart-355fd85b2675_node_data Created 
+ Volume p2p-ai-restart-355fd85b2675_gateway_pub Created 
+ Volume p2p-ai-restart-355fd85b2675_gateway_pub Created 
+ Volume p2p-ai-restart-355fd85b2675_sandbox_sock Created 
+ Volume p2p-ai-restart-355fd85b2675_sandbox_sock Created 
+ Volume p2p-ai-restart-355fd85b2675_gateway_data Created 
+ Volume p2p-ai-restart-355fd85b2675_gateway_data Created 
+ Network p2p-ai-restart-355fd85b2675_p2p Created 
+ Network p2p-ai-restart-355fd85b2675_p2p Created 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Creating 
+ Container p2p-ai-restart-355fd85b2675-mock-ollama-1 Creating 
+ Container p2p-ai-restart-355fd85b2675-mock-ollama-1 Created 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Created 
+ Container p2p-ai-restart-355fd85b2675-node-1 Creating 
+ Container p2p-ai-restart-355fd85b2675-node-1 Created 
+ Container p2p-ai-restart-355fd85b2675-mock-ollama-1 Starting 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Starting 
+ Container p2p-ai-restart-355fd85b2675-mock-ollama-1 Started 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Started 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Waiting 
+ Container p2p-ai-restart-355fd85b2675-mock-ollama-1 Waiting 
+ Container p2p-ai-restart-355fd85b2675-mock-ollama-1 Healthy 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Healthy 
+ Container p2p-ai-restart-355fd85b2675-node-1 Starting 
+ Container p2p-ai-restart-355fd85b2675-node-1 Started 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Waiting 
+ Container p2p-ai-restart-355fd85b2675-node-1 Waiting 
+ Container p2p-ai-restart-355fd85b2675-mock-ollama-1 Waiting 
+ Container p2p-ai-restart-355fd85b2675-node-1 Healthy 
+ Container p2p-ai-restart-355fd85b2675-mock-ollama-1 Healthy 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Healthy 
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env --profile test-restart run --rm --no-deps -e SMOKE_PHASE=before smoke-restart
+ Volume p2p-ai-restart-355fd85b2675_restart_state Creating 
+ Volume p2p-ai-restart-355fd85b2675_restart_state Creating 
+ Volume p2p-ai-restart-355fd85b2675_restart_state Created 
+ Volume p2p-ai-restart-355fd85b2675_restart_state Created 
+ Container p2p-ai-restart-355fd85b2675-smoke-restart-run-dbdea731d7d8 Creating 
+ Container p2p-ai-restart-355fd85b2675-smoke-restart-run-dbdea731d7d8 Created 
+restart smoke, phase before
+PASS gateway health
+PASS the node is online, as the only node
+PASS the gateway publishes a node key
+PASS admin creates the user key kept for the later phases
+PASS before: a chat request is answered
+PASS before: by the node's Ollama, once
+PEER=c867c8
+6/6 checks passed
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env stop gateway
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Stopping 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Stopped 
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env up --no-build --no-deps --wait --wait-timeout 90 -d gateway
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Starting 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Started 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Waiting 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Healthy 
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env --profile test-restart run --rm --no-deps -e SMOKE_PHASE=gateway-restarted -e SMOKE_PEER=c867c8 smoke-restart
+ Container p2p-ai-restart-355fd85b2675-smoke-restart-run-51939d17e568 Creating 
+ Container p2p-ai-restart-355fd85b2675-smoke-restart-run-51939d17e568 Created 
+restart smoke, phase gateway-restarted
+PASS gateway health
+PASS the user key from the first phase is available
+PASS the node is online again under the same name (same identity, new session)
+PASS no job ran while the stack was changed (no stale or refused job was replayed)
+PASS the gateway's node key is unchanged after a restart
+PASS after the gateway restart, with the user key created before it: a chat request is answered
+PASS after the gateway restart, with the user key created before it: by the node's Ollama, once
+7/7 checks passed
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env stop gateway
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Stopping 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Stopped 
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env --profile test-restart run --rm --no-deps keytool /gw/gateway-node.key
+ Container p2p-ai-restart-355fd85b2675-keytool-run-9226d4f8e7c0 Creating 
+ Container p2p-ai-restart-355fd85b2675-keytool-run-9226d4f8e7c0 Created 
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env up --no-build --no-deps --wait --wait-timeout 90 -d gateway
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Starting 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Started 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Waiting 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Healthy 
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env --profile test-restart run --rm --no-deps -e SMOKE_PHASE=gateway-key-rotated -e SMOKE_PEER=c867c8 smoke-restart
+ Container p2p-ai-restart-355fd85b2675-smoke-restart-run-0cc1fe3a108d Creating 
+ Container p2p-ai-restart-355fd85b2675-smoke-restart-run-0cc1fe3a108d Created 
+restart smoke, phase gateway-key-rotated
+PASS gateway health
+PASS the user key from the first phase is available
+PASS the gateway has a new node key
+PASS the node is online again under the same name (same identity, new session)
+PASS no job ran while the stack was changed (no stale or refused job was replayed)
+PASS a node that still trusts the old key refuses the new gateway's jobs (5xx)
+PASS nothing reached the node's Ollama
+7/7 checks passed
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env stop node
+ Container p2p-ai-restart-355fd85b2675-node-1 Stopping 
+ Container p2p-ai-restart-355fd85b2675-node-1 Stopped 
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env up --no-build --no-deps --wait --wait-timeout 90 -d node
+ Container p2p-ai-restart-355fd85b2675-node-1 Starting 
+ Container p2p-ai-restart-355fd85b2675-node-1 Started 
+ Container p2p-ai-restart-355fd85b2675-node-1 Waiting 
+ Container p2p-ai-restart-355fd85b2675-node-1 Healthy 
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env --profile test-restart run --rm --no-deps -e SMOKE_PHASE=node-restarted -e SMOKE_PEER=c867c8 smoke-restart
+ Container p2p-ai-restart-355fd85b2675-smoke-restart-run-653d517b3de4 Creating 
+ Container p2p-ai-restart-355fd85b2675-smoke-restart-run-653d517b3de4 Created 
+restart smoke, phase node-restarted
+PASS gateway health
+PASS the user key from the first phase is available
+PASS the node is online again under the same name (same identity, new session)
+PASS no job ran while the stack was changed (no stale or refused job was replayed)
+PASS after the node restart with the new gateway key: a chat request is answered
+PASS after the node restart with the new gateway key: by the node's Ollama, once
+6/6 checks passed
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env stop node
+ Container p2p-ai-restart-355fd85b2675-node-1 Stopping 
+ Container p2p-ai-restart-355fd85b2675-node-1 Stopped 
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env --profile test-restart run --rm --no-deps keytool /node/node-go.key
+ Container p2p-ai-restart-355fd85b2675-keytool-run-73ed1c130eff Creating 
+ Container p2p-ai-restart-355fd85b2675-keytool-run-73ed1c130eff Created 
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env up --no-build --no-deps --wait --wait-timeout 90 -d node
+ Container p2p-ai-restart-355fd85b2675-node-1 Starting 
+ Container p2p-ai-restart-355fd85b2675-node-1 Started 
+ Container p2p-ai-restart-355fd85b2675-node-1 Waiting 
+ Container p2p-ai-restart-355fd85b2675-node-1 Healthy 
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env --profile test-restart run --rm --no-deps -e SMOKE_PHASE=node-key-rotated -e SMOKE_PEER=c867c8 smoke-restart
+ Container p2p-ai-restart-355fd85b2675-smoke-restart-run-922d923e1900 Creating 
+ Container p2p-ai-restart-355fd85b2675-smoke-restart-run-922d923e1900 Created 
+restart smoke, phase node-key-rotated
+PASS gateway health
+PASS the user key from the first phase is available
+PASS after a new identity key the node is a new peer (another name)
+PASS the old identity's record is not online
+PASS no job ran while the stack was changed (no stale or refused job was replayed)
+PASS with the new node identity: a chat request is answered
+PASS with the new node identity: by the node's Ollama, once
+PASS user key revoked
+8/8 checks passed
+
+$ docker compose -p p2p-ai-restart-355fd85b2675 -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.restart.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-restart-355fd85b2675-35umyu9o.env --profile test-restart down --volumes --remove-orphans
+ Container p2p-ai-restart-355fd85b2675-node-1 Stopping 
+ Container p2p-ai-restart-355fd85b2675-node-1 Stopped 
+ Container p2p-ai-restart-355fd85b2675-node-1 Removing 
+ Container p2p-ai-restart-355fd85b2675-node-1 Removed 
+ Container p2p-ai-restart-355fd85b2675-mock-ollama-1 Stopping 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Stopping 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Stopped 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Removing 
+ Container p2p-ai-restart-355fd85b2675-gateway-1 Removed 
+ Container p2p-ai-restart-355fd85b2675-mock-ollama-1 Stopped 
+ Container p2p-ai-restart-355fd85b2675-mock-ollama-1 Removing 
+ Container p2p-ai-restart-355fd85b2675-mock-ollama-1 Removed 
+ Volume p2p-ai-restart-355fd85b2675_gateway_pub Removing 
+ Volume p2p-ai-restart-355fd85b2675_gateway_data Removing 
+ Network p2p-ai-restart-355fd85b2675_p2p Removing 
+ Volume p2p-ai-restart-355fd85b2675_sandbox_sock Removing 
+ Volume p2p-ai-restart-355fd85b2675_gateway_pub Removed 
+ Volume p2p-ai-restart-355fd85b2675_restart_state Removing 
+ Volume p2p-ai-restart-355fd85b2675_node_data Removing 
+ Volume p2p-ai-restart-355fd85b2675_gateway_data Removed 
+ Volume p2p-ai-restart-355fd85b2675_sandbox_sock Removed 
+ Volume p2p-ai-restart-355fd85b2675_restart_state Removed 
+ Volume p2p-ai-restart-355fd85b2675_node_data Removed 
+ Network p2p-ai-restart-355fd85b2675_p2p Removed 
+Test report written: D:\p2p-ai-ci\logs\b2-restart-go.json

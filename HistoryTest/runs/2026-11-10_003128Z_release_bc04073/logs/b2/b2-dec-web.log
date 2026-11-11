@@ -1,0 +1,36 @@
+
+added 86 packages, and audited 87 packages in 4s
+
+21 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+> p2p-decentralized-web@0.1.0 build
+> tsc --noEmit && vite build
+
+[36mvite v8.3.7 [32mbuilding client environment for production...[36m[39m
+transforming...
+✓ 20 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   0.47 kB │ gzip:  0.29 kB
+dist/assets/index-DsXCAPnx.css    3.39 kB │ gzip:  1.24 kB
+dist/assets/index-Cwx6Mdd-.js   235.29 kB │ gzip: 73.13 kB
+
+[32m✓ built in 150ms[39m
+
+> p2p-decentralized-web@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.0 [39m[90mD:/p2p-ai-ci/b2/decentralized/web[39m
+
+ [32m✓[39m tests/api.test.ts [2m([22m[2m8 tests[22m[2m)[22m[32m 12[2mms[22m[39m
+ [32m✓[39m tests/App.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[32m 257[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m2 passed[39m[22m[90m (2)[39m
+[2m      Tests [22m [1m[32m15 passed[39m[22m[90m (15)[39m
+[2m   Start at [22m 19:33:21
+[2m   Duration [22m 2.01s[2m (environment 77%, import 10%, tests 9%, transform 4%)[22m
+

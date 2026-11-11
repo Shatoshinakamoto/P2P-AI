@@ -1,0 +1,11 @@
+id: 2026-11-10_011232Z_sandbox_a9672a3
+verdict: pass
+verdict_reason: Versions as pinned.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 296.0
+commit: a9672a3bda491e3e79739000aeb5ba8879b3b8a0
+machine: pc

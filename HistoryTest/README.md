@@ -171,4 +171,12 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-10 20:50:48 | autopilot | `6b51a91` | partial | [Autopilot end to end on the PC, 3B model (e10 on 6b51a91): report only](runs/2026-11-10_205048Z_autopilot_6b51a91/RUN.md) |
 | 2026-11-10 11:52:29 | autopilot | `fdca8cb` | pass | [Autopilot end to end on the PC, real model (e9 on fdca8cb): report only](runs/2026-11-10_115229Z_autopilot_fdca8cb/RUN.md) |
 | 2026-11-10 11:25:54 | autopilot | `62b8d4f` | pass | [Autopilot and Auto Improve end to end on the PC, real model (e9, 62b8d4f)](runs/2026-11-10_112554Z_autopilot_62b8d4f/RUN.md) |
+| 2026-11-10 10:37:20 | sandbox | `8d827b1` | partial | [Toolkit e2e on three sandbox OS images, first try](runs/2026-11-10_103720Z_sandbox_8d827b1/RUN.md) |
+| 2026-11-10 09:27:49 | security-scan | `96d8bf9` | pass | [Legacy bridge image rebuilt without cache and rescanned (PR #192)](runs/2026-11-10_092749Z_security-scan_96d8bf9/RUN.md) |
+| 2026-11-10 08:34:15 | toolkits | `96d8bf9` | pass | [Toolkits e2e with qwen2.5:14b, agent run and approval, govulncheck](runs/2026-11-10_083415Z_toolkits_96d8bf9/RUN.md) |
+| 2026-11-10 07:34:16 | toolkits | `1021254` | fail | [Toolkits e2e with real models, two compose projects in parallel](runs/2026-11-10_073416Z_toolkits_1021254/RUN.md) |
+| 2026-11-10 03:25:34 | release | `95183f5` | partial | [PC batch pass 3: Windows Go tests, govulncheck, sandbox smoke, docker-p2p, negative, web builds](runs/2026-11-10_032534Z_release_95183f5/RUN.md) |
+| 2026-11-10 02:38:33 | security-scan | `96d8bf9` | invalid | [Legacy bridge image rebuild and trivy rescan, attempt 1 (invalid)](runs/2026-11-10_023833Z_security-scan_96d8bf9/RUN.md) |
+| 2026-11-10 01:12:32 | sandbox | `a9672a3` | pass | [Dev sandbox images ship npm 11.21.2 (PR #164)](runs/2026-11-10_011232Z_sandbox_a9672a3/RUN.md) |
+| 2026-11-10 00:31:28 | release | `bc04073` | partial | [PC batch pass 2: unit, Windows Go tests, docker-p2p, negative, restart, federation, Ubuntu sandbox](runs/2026-11-10_003128Z_release_bc04073/RUN.md) |
 <!-- index:end -->

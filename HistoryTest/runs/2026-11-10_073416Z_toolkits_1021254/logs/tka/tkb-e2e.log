@@ -1,0 +1,37 @@
+ Container tkb-e2e-node-1 Running 
+ Container tkb-e2e-sandbox-1 Running 
+ Container tkb-e2e-mock-ollama-1 Running 
+ Container tkb-e2e-gateway-1 Running 
+ Container tkb-e2e-gateway-1 Waiting 
+ Container tkb-e2e-gateway-1 Healthy 
+ Container tkb-e2e-sandbox-1 Waiting 
+ Container tkb-e2e-gateway-1 Waiting 
+ Container tkb-e2e-mock-ollama-1 Waiting 
+ Container tkb-e2e-gateway-1 Healthy 
+ Container tkb-e2e-sandbox-1 Healthy 
+ Container tkb-e2e-mock-ollama-1 Healthy 
+ Container tkb-e2e-toolkits-e2e-run-d1190faa6fb1 Creating 
+ Container tkb-e2e-toolkits-e2e-run-d1190faa6fb1 Created 
+PASS throw-away keys
+PASS project committed
+PASS viewer added to the project
+PASS context build started
+PASS context build completed
+PASS context_imports lists Go imports, not strings
+PASS context_imports lists Python imports
+PASS context_imports lists TS imports and require
+PASS context_symbols kind import finds the importer
+PASS context_tasks lists TODO, FIXME and HACK
+PASS context_outline shows definitions only
+PASS a viewer cannot add a task (403)
+PASS owner adds a task; control characters are cleaned
+PASS owner updates it
+PASS a viewer lists it
+PASS bad task input is refused
+PASS suggest_tools suggests context_symbols
+PASS toolkit versions
+FAIL the gateway sees the model qwen2.5:3b (a node must reach Ollama and serve it) :: ['qwen2.5:14b']
+
+18/19 checks passed
+
+rc=1 

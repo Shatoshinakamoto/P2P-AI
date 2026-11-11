@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "864512305d16797e2ee74cbc3b6030949a4ff01dbae03d98ac7bd12266fd130c",
+   "size": 2239
+  },
+  "command.txt": {
+   "sha256": "e0f6ed61e65f0e1c449ac8db06e89d9e50dc6a8639238dcff07593105a6b58de",
+   "size": 61
+  },
+  "environment.md": {
+   "sha256": "c51be5514a1d6a876067e8db24a1d9a3ef09d4e41d49cb0fb54aa05d8f0cff11",
+   "size": 177
+  },
+  "logs/pins/pins-bridge-check.log": {
+   "sha256": "6352cc3ec4270e7aaeea8ef0ab727e8a1e933464239c7bed60125059ffd1d917",
+   "size": 222
+  },
+  "logs/pins/pins-build-bridge.log": {
+   "sha256": "f03c3072df8331a6eff761ea70748ca70a0aa5d3b6fb20bcb88d18691661a8a7",
+   "size": 2214
+  },
+  "logs/pins/pins-cleanup.log": {
+   "sha256": "6b628c3d98b55b59d56174301554029d8b5b569546ba746572102499980e7919",
+   "size": 212
+  },
+  "logs/pins/pins-setup.log": {
+   "sha256": "f081f6774242d88700b86b4f23bd8755576970fbd2bcf9dffcbf59dce595153f",
+   "size": 247
+  },
+  "logs/pins/pins-summary.status": {
+   "sha256": "2dd3b3bfaa18be6870c60d92ae1d1edf451db0f2c24d2f18885aeccbca8c490e",
+   "size": 61
+  },
+  "logs/pins/pins-trivy-bridge.json": {
+   "sha256": "29adc6b60100dc1995c1ff4fafe0c8319cf459e7695a88410c1f9096d33f24ba",
+   "size": 1070705
+  },
+  "logs/pins/pins-trivy-summary.txt": {
+   "sha256": "68d19c36932c56a505bb2c3f5e304b2ec7f059da93b9140f9d9889fbcedb02aa",
+   "size": 6467
+  },
+  "logs/pins/pins-trivy.log": {
+   "sha256": "a6a7bef1a86456c42f612a893ff6be68ec216ce015a7a3f9f11b61ad8266eac8",
+   "size": 1317
+  },
+  "results/summary.txt": {
+   "sha256": "32c7a3b9996f103a36ae2b44c56328ea83c158c60ce5c794e86d1462fec0d5bf",
+   "size": 323
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8fa23276322a0fde17294c2e932dfc3dfbb74e29761ea4e203b935d2f82fb9f6",
+  "run_id": "2026-11-11_091545Z_gateway_c27fda6"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:21:07Z",
+  "commit": "96d8bf90b0d8e174a9e05641b142cc4797a3d9ac",
+  "count_unit": "",
+  "date_utc": "2026-11-10T02:38:33Z",
+  "dirty": false,
+  "duration_s": 24597.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-10_023833Z_security-scan_96d8bf9",
+  "kind": "scan",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/pins/pins-trivy-bridge.json": {
+    "email": 111
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Legacy bridge image rebuild and trivy rescan, attempt 1 (invalid)",
+  "verdict": "invalid",
+  "verdict_reason": "Built the wrong source; superseded by the brg run."
+ },
+ "schema": 1
+}
