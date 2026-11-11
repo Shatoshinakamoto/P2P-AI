@@ -496,8 +496,15 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 
 | Slice | Run | Result |
 |---|---|---|
-| S2a Go node (#296) | `go vet` (linux, `GOOS=windows`), `go test ./internal/node -race -count=1`, cloud, 2026-11-11 before the HistoryTest archive existed; not archived | ok |
+| S2a Go node (#296) | `go vet` (linux, `GOOS=windows`), `go test ./internal/node -race -count=1`, cloud, 2026-11-11 before the HistoryTest archive existed; not archived. **Correction (2026-11-11):** the Windows vet was run before `selftrain_test.go` existed, so it did not cover the test files; with that file the test package did not compile for Windows. Fixed and checked in the S2c rows below. | ok on Linux; the Windows claim covered the product code only |
 | S1 Go gateway | [HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6](../../HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md): `go test ./... -race -count=1`, cloud | pass (4 packages, 0 failed, 1 skipped) |
+| S2c Go node | [HistoryTest/runs/2026-11-11_140901Z_node-go_200aa36](../../HistoryTest/runs/2026-11-11_140901Z_node-go_200aa36/RUN.md): `go test ./... -race -count=1`, cloud | pass (2 packages with tests, 0 failed) |
+| S2c Go node, Windows compile | [HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36](../../HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36/RUN.md): `GOOS=windows go vet ./...`, cloud (type-checks the package with its test files for Windows; runs nothing on Windows) | pass |
+| S2c Go gateway | [HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36](../../HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36/RUN.md): `go test ./... -race -count=1`, cloud | pass (4 packages, 0 failed, 1 skipped) |
+| S2c end to end | [HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36](../../HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36/RUN.md): `python3 scripts/selftrain_e2e.py`, real Go gateway and real Go node as native processes with the mock Ollama, cloud | pass (18 of 18 checks) |
+
+Not tested yet: a real model answering the questions, the Go node's worker on Windows (user-input and battery readings
+stop a running eval), and any run inside Docker. These are queued for the PC batch.
 
 ## Sources
 

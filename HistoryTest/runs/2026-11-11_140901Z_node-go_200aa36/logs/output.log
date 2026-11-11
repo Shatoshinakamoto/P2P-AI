@@ -1,0 +1,4 @@
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	30.451s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	6.438s

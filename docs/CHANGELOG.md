@@ -1,3 +1,18 @@
+## 2026-11-11 - Idle evaluation jobs between the Go node and the Go gateway (ADR-023 slice S2c)
+
+### Added
+- Go gateway: `GATEWAY_SELF_TRAINING` (default `false`), `GATEWAY_SELF_TRAINING_SCORE_TRUST` (default `trusted`) and `GATEWAY_SELF_TRAINING_EVAL_HOURS` (default 24). When on, an attached node that opted in (`self_training` with kind `eval`) and reports `idle_ready` gets one signed `eval_job`: eight short questions with known answers, built per job from random numbers, for one model it has loaded. The gateway grades the answers itself and keeps pass counts per model digest, environment and node trust level (`selftrain/scores.json` under the workspace folder). `GET /v1/experimental/self-training` shows settings, counters and scores; `POST /v1/admin/self-training/pause` and `.../resume` are a persisted admin switch. No model is trained, and scores do not influence routing yet.
+- Go node: the `eval_job` worker. It runs only after the `self_training` gate, only on a model that is already loaded, only while the node itself is `idle_ready` with minutes left for the day. It stops at once for an inference job, a sandbox job or a model load (`preempted`), when an idle condition turns false (`idle_lost`), when its model is unloaded (`model_unloaded`) and on shutdown. Answers are returned cut to 400 bytes; the time is booked against `max_minutes_per_day`; start and end are written to the node's log. New heartbeat blocker `idle_work`.
+- `scripts/selftrain_e2e.py` ([commands/selftrain-e2e.md](commands/selftrain-e2e.md)): native end-to-end check with the real Go gateway and the real Go node (no Docker).
+- `deploy/mock_ollama.py` (test only): `MOCK_OLLAMA_HOST` (`0.0.0.0` default, or `127.0.0.1` for native runs).
+- NODE-SPEC section 3.2: the `eval_job` command; section 10: the `idle_work` token.
+
+### Fixed
+- Go node tests did not compile for Windows since #296: `selftrain_test.go` called `linuxOnBattery`, which exists only in non-Windows builds. The test moved to `idle_other_test.go` with the same build constraint. **Correction of the record:** #296 reported `GOOS=windows go vet` as passing; that run was made before the test file existed and did not cover it. The product code was not affected. Checked now in [HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36](../HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36/RUN.md).
+
+### Test evidence
+- [HistoryTest/runs/2026-11-11_140901Z_node-go_200aa36](../HistoryTest/runs/2026-11-11_140901Z_node-go_200aa36/RUN.md) (Go node suite, pass), [HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36](../HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36/RUN.md) (Go gateway suite, pass), [HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36](../HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36/RUN.md) (end to end, 18 of 18), [HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36](../HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36/RUN.md) (Windows compile check, pass). Not yet run: a real model, Windows, Docker (PC batch).
+
 ## 2026-11-11 - HistoryTest: first PC runs recorded, wider redaction rule
 
 ### Added
