@@ -155,10 +155,12 @@ def run(owner, viewer, vid):
     check("context_imports lists TS imports and require", s == 200 and '"./x"' in text and '"left-pad"' in text, (s, text[:300]))
     s, text, _ = tool(owner, pid, "context_symbols", {"name": "log/slog", "kind": "import"})
     check("context_symbols kind import finds the importer", s == 200 and "pkg/run.go" in text, (s, text[:300]))
+    # Each answer is checked before the next call (the two calls used to share one variable, so the context_tasks
+    # check read the context_deps answer and failed: PC run 2026-11-11).
     s, text, _ = tool(owner, pid, "context_tasks", {})
+    check("context_tasks lists TODO, FIXME and HACK", s == 200 and all(w in text for w in ("rotate the signing key", "handle empty input", "temporary")), (s, text[:300]))
     s, text, _ = tool(owner, pid, "context_deps", {})
     check("context_deps lists package.json dependencies with their ranges", s == 200 and all(w in text for w in ("left-pad", "^1.3.0", "vitest", "(dev)")), (s, text[:300]))
-    check("context_tasks lists TODO, FIXME and HACK", s == 200 and all(w in text for w in ("rotate the signing key", "handle empty input", "temporary")), (s, text[:300]))
     s, text, _ = tool(owner, pid, "context_outline", {"path": "pkg/run.go"})
     check("context_outline shows definitions only", s == 200 and "Run" in text and '"import"' not in text and '"todo"' not in text, (s, text[:300]))
 
