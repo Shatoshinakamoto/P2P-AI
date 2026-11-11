@@ -1,0 +1,11 @@
+id: 2026-11-11_134200Z_sandbox_b939f5d
+verdict: pass
+verdict_reason: 53/53 smoke checks passed and the trivy gate exited 0.
+passed: 53
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b939f5df
+machine: pc
