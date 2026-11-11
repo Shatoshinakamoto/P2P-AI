@@ -1,3 +1,9 @@
+## 2026-11-11 - Bundled Ollama warms every pulled model; toolkits smoke check order
+
+### Fixed
+- `deploy/compose.ollama.yml` (`ollama-pull`) and `deploy/peer-node/compose.yml` (`model-init`) warmed only the first model of the list. A node advertises only loaded models, so with `P2P_MODEL=nomic-embed-text,llama3.2:1b,qwen2.5:14b` the gateway never saw the chat model (PC run on main 4966571: 24/25). Every pulled model is now warmed in order, each bounded by `P2P_WARMUP_TIMEOUT_S` and never fatal. If they do not all fit in memory, Ollama unloads the oldest: list the model you need most last.
+- `deploy/smoke_toolkits.py`: the `context_tasks` check read the `context_deps` answer (one shared variable), which failed on the PC; each answer is now checked before the next call.
+
 ## 2026-11-11 - Orchestration toolkit 0.3.0: plan_step and time_now
 
 ### Added
