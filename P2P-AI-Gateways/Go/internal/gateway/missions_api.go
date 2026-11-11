@@ -95,7 +95,7 @@ func (m *mission) view() Map {
 		"max_hours": m.MaxHours, "interval_s": m.IntervalS, "tokens": m.Tokens, "failures": m.Failures, "proposals_created": m.Proposed,
 		"created_at": m.CreatedAt, "started_at": m.StartedAt, "updated_at": m.UpdatedAt, "next_at": m.NextAt,
 		"run_id": m.RunID, "waiting_approval": m.Waiting, "tool_calls": m.ToolCalls, "verifications": m.Verifies, "escalations": m.Escalations, "cycle_limit": cycleLimit(m), "has_dossier": m.Dossier != nil,
-		"checks_passed": passedCount(m.Checks), "tests_failed": failedTests(m.Checks), "checks_total": len(m.Checks), "assist_model": m.AssistModel, "auto_approve": m.AutoApprove, "auto_approved": m.AutoApproved, "auto_held": m.AutoHeld, "assist_calls": m.AssistCalls, "tasks_done": taskCount(m.Tasks, "done") + m.TasksArchived, "tasks_total": len(m.Tasks) + m.TasksArchived, "strategy": m.Strategy}
+		"checks_passed": passedCount(m.Checks), "tests_failed": failedTests(m.Checks), "checks_total": len(m.Checks), "assist_model": m.AssistModel, "auto_approve": m.AutoApprove, "auto_approved": m.AutoApproved, "auto_held": m.AutoHeld, "environment": m.Environment, "other_environments": m.OtherEnvs, "assist_calls": m.AssistCalls, "tasks_done": taskCount(m.Tasks, "done") + m.TasksArchived, "tasks_total": len(m.Tasks) + m.TasksArchived, "strategy": m.Strategy}
 }
 
 // detail is view plus what an Autopilot mission shows on its own page: the acceptance checks, the

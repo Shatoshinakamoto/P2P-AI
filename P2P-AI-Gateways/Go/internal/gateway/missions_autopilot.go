@@ -257,8 +257,12 @@ type dossier struct {
 	ToolCalls      int           `json:"tool_calls"`
 	Escalations    int           `json:"escalations,omitempty"`
 	EventsHead     string        `json:"events_head_sha256,omitempty"` // head of the mission's event hash chain at completion
-	Tasks          []missionTask `json:"tasks"`
-	Note           string        `json:"note"`
+	// VerifiedOn is the one environment the checks ran on (node-reported); NotVerifiedOn lists other environments the
+	// network offered that this mission did not test on. A pass says nothing about those.
+	VerifiedOn    string        `json:"verified_on,omitempty"`
+	NotVerifiedOn []string      `json:"not_verified_on,omitempty"`
+	Tasks         []missionTask `json:"tasks"`
+	Note          string        `json:"note"`
 }
 
 var checkIDRe = regexp.MustCompile(`^[a-z0-9][a-z0-9_-]{0,31}$`)
@@ -646,8 +650,13 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		s.mu.Unlock()
 		return
 	}
+	// Where the checks run, and what else the network has (missions_environment.go). Read outside the store lock.
+	envHere, envOthers := g.missionEnvironment(m.ProjectID, need)
 	// A run that changed no file (a small model that only talks) is noted, and the next run is told to write.
 	s.mu.Lock()
+	if envHere != "" {
+		m.Environment, m.OtherEnvs = envHere, envOthers
+	}
 	m.noEditRun = false
 	if m.ranRun {
 		m.ranRun = false
@@ -1091,7 +1100,8 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 		f *= 2 // Auto-approve: no person waits per call, so a run may make more tool calls and steps (caps below still hold)
 	}
 	model := workModel(m, level)
-	user := "GOAL: " + m.Goal + "\n\nYOUR TASK: " + title + "\n" + detail + "\n\nDATA (failed acceptance checks, copied output):\n" + failText
+	user := "GOAL: " + m.Goal + "\n\nYOUR TASK: " + title + "\n" + detail + "\n\nDATA (failed acceptance checks, copied output):\n" +
+		environmentNote(m.Environment, m.OtherEnvs) + failText
 	user, _ = capUTF8(user, g.promptBudgetFor(model).userBytes) // keeps the prompt inside the model context budget
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: key.ID, ProjectID: m.ProjectID, Model: model, Tools: names, State: agentQueued,
 		MaxSteps: min(autopilotRunStep*f, agentMaxSteps), MaxToolCalls: autopilotRunCalls * f,
@@ -1123,8 +1133,9 @@ func (s *missionStore) finishLocked(m *mission, pr *Project, results []checkResu
 	}
 	m.Dossier = &dossier{CompletedAt: time.Now().Unix(), ProjectID: m.ProjectID, ProjectVersion: pr.Version, SourceManifest: manifest,
 		Checks: results, Cycles: m.Cycle, Tokens: m.Tokens, Runs: append([]string{}, m.Runs...), ToolCalls: m.ToolCalls, Escalations: m.Escalations,
+		VerifiedOn: m.Environment, NotVerifiedOn: append([]string(nil), m.OtherEnvs...),
 		Tasks: append([]missionTask(nil), m.Tasks...),
-		Note:  "Every check passed on the source named by source_manifest_sha256, run in the sandbox by the gateway. Output is self-reported by the runner. Export the project to keep the source with this record."}
+		Note:  "Every check passed on the source named by source_manifest_sha256, run in the sandbox by the gateway. Output is self-reported by the runner. The checks ran on one environment (verified_on); a pass says nothing about other operating systems. Export the project to keep the source with this record."}
 	s.endLocked(m, missionCompleted, "checks_passed")
 	m.Dossier.EventsHead = m.EventHead // the dossier names the event log it belongs to (chain head, incl. the final event)
 }

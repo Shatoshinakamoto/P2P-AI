@@ -176,6 +176,8 @@ type mission struct {
 	annotate      bool          // the last attempt still waits for its measured outcome (memory only)
 	noEditRun     bool          // the run just followed wrote nothing (memory only)
 	AutoApprove   bool          `json:"auto_approve,omitempty"` // EXPERIMENTAL: approve every write/exec call of its runs without a person
+	Environment   string        `json:"environment,omitempty"`  // where the checks run (node-reported, cleaned; missions_environment.go)
+	OtherEnvs     []string      `json:"other_envs,omitempty"`   // other environments on the network, not tested by this mission
 	EventHead     string        `json:"event_head,omitempty"`   // hash of the newest event (see eventHash)
 	EventBase     string        `json:"event_base,omitempty"`   // hash of the last event dropped from the kept list
 	AutoHeld      int           `json:"auto_held,omitempty"`    // calls the Auto-approve guard left to a person
