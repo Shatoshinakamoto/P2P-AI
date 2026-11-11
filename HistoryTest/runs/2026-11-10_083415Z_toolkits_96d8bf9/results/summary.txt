@@ -1,0 +1,11 @@
+id: 2026-11-10_083415Z_toolkits_96d8bf9
+verdict: pass
+verdict_reason: All checks passed.
+passed: 23
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 174.0
+commit: 96d8bf90b0d8e174a9e05641b142cc4797a3d9ac
+machine: pc

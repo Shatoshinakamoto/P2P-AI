@@ -1,0 +1,140 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e6aa990baca936018aefd601446e976d33cd1174c221f6936009875832273f8d",
+   "size": 3122
+  },
+  "command.txt": {
+   "sha256": "ff43daebb8809ed571d68b27f83c7901b483c10f65b8e8897a852a24e0c87863",
+   "size": 48
+  },
+  "environment.md": {
+   "sha256": "a55aa75601d1f4fdc31a0c483d8f6065629da014b0e12dbfcc21fc14a10f6c74",
+   "size": 171
+  },
+  "logs/b3/b3-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/b3/b3-dec.log": {
+   "sha256": "a85954d0493244e00ab831e23cd337cedaaa9d41021b36e366a7000574687d65",
+   "size": 2600
+  },
+  "logs/b3/b3-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/b3/b3-env.log": {
+   "sha256": "9bf163ab638d9613a828425e3ac5eb2c53c5b91e5c611318c760dd38547e8084",
+   "size": 35
+  },
+  "logs/b3/b3-govuln-gw.log": {
+   "sha256": "bddae48da5e50f478fd5c7058e840a540160c15f4922bed0718b3badfc1deade",
+   "size": 27195
+  },
+  "logs/b3/b3-govuln-install.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/b3/b3-govuln-node.log": {
+   "sha256": "85232fb9b586bf3a7cadad0fbd15f59cc540df46a7bff91febed8e9bac79d1c5",
+   "size": 23743
+  },
+  "logs/b3/b3-gw-go.log": {
+   "sha256": "b524ec03ae84aed16ff0924312200de66caacfd1b2c7b47ece063e438de91a9e",
+   "size": 366
+  },
+  "logs/b3/b3-hash.txt": {
+   "sha256": "7f7939b71d5613807ecd14c61f12ee3c95cdc4b0e657e7bd79121fca21a2f535",
+   "size": 171
+  },
+  "logs/b3/b3-neg-go.json": {
+   "sha256": "a66096c0e72bed9bf4b5d593a39120959ccd2996d0cbd5dcbd5425279602c57c",
+   "size": 2555
+  },
+  "logs/b3/b3-neg-go.log": {
+   "sha256": "0067120f2559a1f579f75a972ee235c9ede74489d6d31ef064af7d6290903553",
+   "size": 16293
+  },
+  "logs/b3/b3-node-go.log": {
+   "sha256": "99b229a64259c4776e55982dda24d92aa05fb739620eba93160ef2ea0a4e07d8",
+   "size": 2044
+  },
+  "logs/b3/b3-p2p-go.log": {
+   "sha256": "fd7c3e3ebfcfaffcc6ac4c3a9551b2feea086e0d67895c20dc814a1d223d1abc",
+   "size": 30009
+  },
+  "logs/b3/b3-sbx.log": {
+   "sha256": "d48c0a37376af89604c8a62d983e6385592b4d6f15475978eebe4bc7c55c9de3",
+   "size": 18675
+  },
+  "logs/b3/b3-sha.txt": {
+   "sha256": "6c7cb8b1c5840323d5e518d5fd4bdbfbb992b069dda6dfdb91ab5a6d13165518",
+   "size": 41
+  },
+  "logs/b3/b3-toolkit.log": {
+   "sha256": "806be937953fbf7ae56e752cd0ea79d69520bfd754ffa71b1fe4d4241d325403",
+   "size": 3583
+  },
+  "logs/b3/b3-ts-gw.log": {
+   "sha256": "49f31844f07956a7eb95cb4be5aab24ebb498a4fabf9f668e7adc7dc633eafdd",
+   "size": 112
+  },
+  "logs/b3/b3-unit.log": {
+   "sha256": "651d6f3fa97cb14a85dfcb3ca0942178fce2e483e711525e0f2fd5b231a0b138",
+   "size": 3804
+  },
+  "logs/b3/b3-web.log": {
+   "sha256": "a2494b22251d5eaa3ecc77a518e21efc739ec97dcb2ea52ed6ec27d9deb08d19",
+   "size": 5533
+  },
+  "results/summary.txt": {
+   "sha256": "c04f6f887d76235bda4b7fea9e104c55bbf74ff73c45b0994f8b74e4502018d9",
+   "size": 367
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8fa23276322a0fde17294c2e932dfc3dfbb74e29761ea4e203b935d2f82fb9f6",
+  "run_id": "2026-11-11_091545Z_gateway_c27fda6"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:21:06Z",
+  "commit": "95183f532e938fdec7c3f3648d67e19065c25ffa",
+  "count_unit": "",
+  "date_utc": "2026-11-10T03:25:34Z",
+  "dirty": false,
+  "duration_s": 12360.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-10_032534Z_release_95183f5",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/b3/b3-neg-go.log": {
+    "username": 5
+   },
+   "logs/b3/b3-p2p-go.log": {
+    "username": 4
+   },
+   "logs/b3/b3-unit.log": {
+    "username": 6
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "PC batch pass 3: Windows Go tests, govulncheck, sandbox smoke, docker-p2p, negative, web builds",
+  "verdict": "partial",
+  "verdict_reason": "Several parts passed; node build and govulncheck failed for known causes, docker-p2p did not finish."
+ },
+ "schema": 1
+}

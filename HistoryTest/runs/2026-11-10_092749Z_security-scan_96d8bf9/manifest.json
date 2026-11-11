@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e9f7dcebf6336e0b034d69098788995b976103dc0c752fa5c88eb89d53fc487e",
+   "size": 2184
+  },
+  "command.txt": {
+   "sha256": "a9c79744fa1a7d77dfb9923e4252cd7773d9daebcfd0f281e87572281249a422",
+   "size": 29
+  },
+  "environment.md": {
+   "sha256": "b8e28ece3c2818bb530ce2ba70f642902a0e77594663a7e0b6fa19628133808c",
+   "size": 177
+  },
+  "logs/brg/brg-build.log": {
+   "sha256": "6308c3c6db5edeb5879c87a64c5d068dbdc7a6c3c830d83144f21fbbf71e1ba0",
+   "size": 9143
+  },
+  "logs/brg/brg-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/brg/brg-dockerfile-check.txt": {
+   "sha256": "79fbc45d3df3b1f15e2b286fefb13b3a2a6a5f0b511244808c0f29684e6ff002",
+   "size": 39
+  },
+  "logs/brg/brg-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/brg/brg-nopip.log": {
+   "sha256": "fa05054e29fca48922f02f9ff863340430753a92bf3f2246cfe7f291aa8964ad",
+   "size": 14
+  },
+  "logs/brg/brg-runner.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/brg/brg-sha.txt": {
+   "sha256": "25c426072f07623f2641d72e9a2eb4743e7bcb32012cad8ce82653ef88bd49e5",
+   "size": 83
+  },
+  "logs/brg/brg-summary.txt": {
+   "sha256": "f8a8a25a118fa3fb533848bc15f76569a5beed9f4ad910353e3823366d2f7cc3",
+   "size": 53
+  },
+  "logs/brg/brg-trivy.log": {
+   "sha256": "522ec7c7ac331a052236f64927ca72739aba015a2476a8b5a96b6b28ae9259a9",
+   "size": 890
+  },
+  "results/summary.txt": {
+   "sha256": "5a02a53b0236326aba5271e02cdd222aa9f586b1701529a7acdaab0b365e0c26",
+   "size": 317
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8fa23276322a0fde17294c2e932dfc3dfbb74e29761ea4e203b935d2f82fb9f6",
+  "run_id": "2026-11-11_091545Z_gateway_c27fda6"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:21:07Z",
+  "commit": "96d8bf90b0d8e174a9e05641b142cc4797a3d9ac",
+  "count_unit": "",
+  "date_utc": "2026-11-10T09:27:49Z",
+  "dirty": false,
+  "duration_s": 1094.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-10_092749Z_security-scan_96d8bf9",
+  "kind": "scan",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Legacy bridge image rebuilt without cache and rescanned (PR #192)",
+  "verdict": "pass",
+  "verdict_reason": "Gate condition met: no fixable HIGH or CRITICAL."
+ },
+ "schema": 1
+}

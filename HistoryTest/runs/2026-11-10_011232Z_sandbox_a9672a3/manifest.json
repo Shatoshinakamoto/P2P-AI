@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d50e9b6e34b1d697b44df604926423fc1f406429632ad347b60db5b22d02f4e7",
+   "size": 1871
+  },
+  "command.txt": {
+   "sha256": "4fec7df967771c5f22d6d8e177abe8aac57818dfd3d28259ca6a12ab19c01b96",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "c6730b048ca03fb6fb2f6ad9bd342674b15f22a3c2243d1df57df44b53b528a4",
+   "size": 171
+  },
+  "logs/npm/npm-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/npm/npm-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/npm/npm-rel.log": {
+   "sha256": "cbab41905a3982cb2b6b354552b316a785ec38b4aaa171d0319fcc8e41d79062",
+   "size": 244981
+  },
+  "logs/npm/npm-sha.txt": {
+   "sha256": "e1ea4effd37d59b730cbb5a140db653d325fa4c50fbb25c44cedbf7a9390bed8",
+   "size": 41
+  },
+  "logs/npm/npm-tools.log": {
+   "sha256": "ab7608895264fccb4bb8cea84ba653848ca3ecc1d65ad3dd37be4012d5b6c077",
+   "size": 105
+  },
+  "results/summary.txt": {
+   "sha256": "8fe0de0299f6d8d9f1978197c9b16fd9d8db4bea4ddc4893a344547a4749640f",
+   "size": 281
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8fa23276322a0fde17294c2e932dfc3dfbb74e29761ea4e203b935d2f82fb9f6",
+  "run_id": "2026-11-11_091545Z_gateway_c27fda6"
+ },
+ "run": {
+  "area": "sandbox",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:21:06Z",
+  "commit": "a9672a3bda491e3e79739000aeb5ba8879b3b8a0",
+  "count_unit": "",
+  "date_utc": "2026-11-10T01:12:32Z",
+  "dirty": false,
+  "duration_s": 296.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-10_011232Z_sandbox_a9672a3",
+  "kind": "build",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Dev sandbox images ship npm 11.21.2 (PR #164)",
+  "verdict": "pass",
+  "verdict_reason": "Versions as pinned."
+ },
+ "schema": 1
+}

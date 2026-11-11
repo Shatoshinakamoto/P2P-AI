@@ -1,0 +1,11 @@
+id: 2026-11-10_073416Z_toolkits_1021254
+verdict: fail
+verdict_reason: Checks failed because of the harness, not the product; kept as a fail record of that run.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 651.0
+commit: 1021254f1e68280b085d108267fd7b2aae1ff6ff
+machine: pc
