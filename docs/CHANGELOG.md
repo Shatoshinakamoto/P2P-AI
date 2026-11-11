@@ -1,3 +1,24 @@
+## 2026-11-11 - Fix: `diagnostics` was refused by every real sandbox runner (`quality` 0.1.1)
+
+Found by the PC run on main `c61c989` ([HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989](../HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989/RUN.md)): `diagnostics` answered `400 invalid_argument` on a real stack.
+
+### Fixed
+- Go gateway, `quality` toolkit 0.1.1: the checker program of `diagnostics` is sent to the sandbox runner as one argument, and a runner accepts at most 4096 bytes per argument. The one program for all seven checkers was 6,019 bytes, so every real runner refused it. Each checker now has its own program built from fixed parts (2,179 to 3,155 bytes). The unit tests ran the program with a local `python3` and never passed it through a runner, which is why they did not see it. [features/quality-toolkit.md](features/quality-toolkit.md) section 6.
+- The same fault made the lint gate of the edit tools and the check after a write in agent runs return no `diagnostics` on a real node; both use this tool and work again with 0.1.1.
+- `diagnostics` findings use `/` in paths on every operating system (a Windows runner printed `src\bad.py`).
+- Tests on Windows: `TestRunPythonWithRealInterpreter` gives Python the full environment on Windows (with `PATH` alone the launcher printed a notice instead of running the program) and writes its marker path with forward slashes; tests that need `python3` skip when the name is a store stub that runs nothing.
+
+### Added
+- Go gateway: before a sandbox tool's step is sent to a node it is checked against the runner's limits (1 to 64 arguments of at most 4096 bytes). A tool that builds a larger step now answers `500 internal` with a clear message and a log line that names the tool, instead of the node's `invalid_argument`.
+- `TestDiagnosticsProgramsFitTheRunner` (gateway) fails when any checker program grows over the limit; `TestParseJobArgumentSizeLimit` (Go node, sandbox runner) pins the limit and both sides of the boundary.
+- `deploy/smoke_toolkits.py`: with the sandbox profile, `diagnostics` must run with each of its seven checkers in the real runner ([commands/smoke-toolkits.md](commands/smoke-toolkits.md)).
+- Test evidence sections in [features/quality-toolkit.md](features/quality-toolkit.md) and [features/compose-lab.md](features/compose-lab.md); the PC runs are linked in [features/edit-toolkit.md](features/edit-toolkit.md) and [features/egress-proxy.md](features/egress-proxy.md).
+
+### Test evidence
+- Cloud, commit `85c53d7`: [2026-11-11_191136Z_toolkits_85c53d7](../HistoryTest/runs/2026-11-11_191136Z_toolkits_85c53d7/RUN.md) (the gateway's steps for all seven checkers accepted and run by the node module's real runner code; an argument of 6,019 bytes refused, as on the PC: pass), [2026-11-11_191138Z_gateway_85c53d7](../HistoryTest/runs/2026-11-11_191138Z_gateway_85c53d7/RUN.md) (12 tests around the fix: pass), [2026-11-11_191146Z_node-go_85c53d7](../HistoryTest/runs/2026-11-11_191146Z_node-go_85c53d7/RUN.md) (Go node module: pass), [2026-11-11_191219Z_gateway_85c53d7](../HistoryTest/runs/2026-11-11_191219Z_gateway_85c53d7/RUN.md) (`compose_check` tests, 6: pass), [2026-11-11_191232Z_gateway_85c53d7](../HistoryTest/runs/2026-11-11_191232Z_gateway_85c53d7/RUN.md) (whole Go gateway suite with the race detector: pass).
+- The fault and the two Windows test failures: [2026-11-11_140902Z_toolkits_c61c989](../HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989/RUN.md) and [2026-11-11_141037Z_security-scan_c61c989](../HistoryTest/runs/2026-11-11_141037Z_security-scan_c61c989/RUN.md) (test PC, both partial).
+- Not run yet: `diagnostics` 0.1.1 in a sandbox image on a real stack and the Windows tests on Windows (requested from the PC queue).
+
 ## 2026-11-11 - Web fetch, node side: a web runner that can only reach the egress proxy
 
 Requested by Pheonix on 2026-11-11 (volunteer nodes that can read the public internet, "separate from the volunteer's LAN network"). Step 3, node half, of [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md). Experimental and off by default.

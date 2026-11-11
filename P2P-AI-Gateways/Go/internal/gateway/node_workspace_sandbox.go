@@ -54,6 +54,7 @@ package gateway
 
 import (
 	"fmt"
+	"log"
 	"math"
 	"sort"
 	"strconv"
@@ -78,6 +79,25 @@ type sandboxStep struct {
 	argv []string
 	cwd  string
 	env  Map
+}
+
+// sandboxStepFits reports whether a built step is within what every sandbox runner accepts: 1 to runMaxArgs
+// arguments of at most runMaxArgBytes bytes each, a non-empty program, no NUL byte.
+//
+// A tool's builder is gateway code, so a step that does not fit is a gateway bug, not a caller error. Checking it
+// here turns the node's confusing invalid_argument into a clear answer and a log line (the diagnostics tool sent a
+// 6019-byte program until 2026-11-11 and every real runner refused it). SECURITY: the runner enforces the same
+// limits itself; this is the earlier, clearer check, not the control (CWE-770).
+func sandboxStepFits(st sandboxStep) bool {
+	if len(st.argv) < 1 || len(st.argv) > runMaxArgs || st.argv[0] == "" {
+		return false
+	}
+	for _, a := range st.argv {
+		if len(a) > runMaxArgBytes || strings.IndexByte(a, 0) >= 0 {
+			return false
+		}
+	}
+	return true
 }
 
 // sandboxToolSpec describes a sandbox tool beyond its table entry: the arguments it accepts and
@@ -342,6 +362,12 @@ func runSandboxTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	step, e := spec.build(c.args)
 	if e != nil {
 		return nil, e
+	}
+	if !sandboxStepFits(step) {
+		// A bug in this gateway's tool, not in the request: say so instead of sending a step the runner will
+		// refuse. The log names the tool only (CWE-532: arguments can hold project text).
+		log.Printf("workspace tools: %s built a step that no sandbox runner accepts (argument count or size)", c.tool.Name)
+		return nil, newErr(500, "this tool's command does not fit a sandbox runner; this is a gateway bug", "internal")
 	}
 	if c.key == nil {
 		return nil, newErr(403, "this gateway does not run code for this key (GATEWAY_EXEC)", "exec_not_allowed")

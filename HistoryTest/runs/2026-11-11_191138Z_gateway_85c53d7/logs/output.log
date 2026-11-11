@@ -1,0 +1,34 @@
+=== RUN   TestEditLintGate
+--- PASS: TestEditLintGate (0.24s)
+=== RUN   TestEditLintNeedsExec
+--- PASS: TestEditLintNeedsExec (0.07s)
+=== RUN   TestPyQuickCheckCases
+--- PASS: TestPyQuickCheckCases (0.00s)
+=== RUN   TestPyQuickCheckAgainstPython
+    py_quick_test.go:212: 1500 files compiled by Python, 0 reported; 800 broken copies (Python: 385 backslash, 384 block, 31 still valid, 0 other), 0 missed, 0 false alarms
+--- PASS: TestPyQuickCheckAgainstPython (4.89s)
+=== RUN   TestBuildDiagnostics
+--- PASS: TestBuildDiagnostics (0.00s)
+=== RUN   TestParseDiagnostics
+--- PASS: TestParseDiagnostics (0.04s)
+=== RUN   TestDiagnosticsProgramsFitTheRunner
+    quality_tools_test.go:116: c: 2517 bytes
+    quality_tools_test.go:116: cpp: 2517 bytes
+    quality_tools_test.go:116: go: 3155 bytes
+    quality_tools_test.go:116: javascript: 2501 bytes
+    quality_tools_test.go:116: json: 2179 bytes
+    quality_tools_test.go:116: python: 2361 bytes
+    quality_tools_test.go:116: shell: 2270 bytes
+--- PASS: TestDiagnosticsProgramsFitTheRunner (0.13s)
+=== RUN   TestSandboxStepFits
+--- PASS: TestSandboxStepFits (0.00s)
+=== RUN   TestDiagnosticsScriptWithRealTools
+--- PASS: TestDiagnosticsScriptWithRealTools (0.41s)
+=== RUN   TestRunPythonWithRealInterpreter
+--- PASS: TestRunPythonWithRealInterpreter (0.04s)
+=== RUN   TestBuildRunPython
+--- PASS: TestBuildRunPython (0.00s)
+=== RUN   TestRunPythonRoute
+--- PASS: TestRunPythonRoute (0.07s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	7.087s

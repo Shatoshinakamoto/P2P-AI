@@ -216,6 +216,15 @@ def run(owner, viewer, vid):
         check("packages_list refuses a hostile filter", s == 400, (s, text[:200]))
         s, text, _ = tool(owner, pid, "disk_usage", {})
         check("disk_usage and processes run", s == 200 and tool(owner, pid, "processes", {})[0] == 200, (s, text[:200]))
+        # diagnostics sends its checker program as ONE argument of the sandbox step, and a real runner refuses an
+        # argument over 4096 bytes. Only a real stack shows that: until 2026-11-11 every checker was refused with
+        # invalid_argument here while the unit tests (which run the program with a local python3) passed.
+        for checker in ("python", "json", "javascript", "shell", "c", "cpp", "go"):
+            s, text, d = tool(owner, pid, "diagnostics", {"checker": checker})
+            diag = (d.get("structured") or {}).get("diagnostics") or {}
+            check(f"diagnostics {checker} runs in the real sandbox runner", s == 200 and isinstance(diag, dict) and "files_checked" in diag, (s, text[:300]))
+            if checker == "python":
+                check("diagnostics python checked tool.py and found no error", diag.get("files_checked", 0) >= 1 and diag.get("errors") == 0, diag)
     else:
         print("SKIP os-linux tools (start the sandbox profile with GATEWAY_EXEC=all):", s, text[:160])
 

@@ -1,7 +1,7 @@
 {
   "registry_version": 1,
   "name": "quality",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "kind": "sandbox",
   "status": "available",
   "description": "Code diagnostics without running the code: `diagnostics` checks source files with the checkers already in the sandbox images (python and json parse, javascript and shell syntax, gcc and g++ warnings, gofmt and go vet) and returns findings as file, line, column, severity and message.",

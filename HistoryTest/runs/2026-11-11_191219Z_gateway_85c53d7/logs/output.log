@@ -1,0 +1,14 @@
+=== RUN   TestSanitizeComposeBackdoors
+--- PASS: TestSanitizeComposeBackdoors (0.00s)
+=== RUN   TestSanitizeComposeSafeFile
+--- PASS: TestSanitizeComposeSafeFile (0.00s)
+=== RUN   TestSanitizeComposeRefused
+--- PASS: TestSanitizeComposeRefused (0.00s)
+=== RUN   TestParseComposeText
+--- PASS: TestParseComposeText (0.01s)
+=== RUN   TestEscapeDollar
+--- PASS: TestEscapeDollar (0.00s)
+=== RUN   TestComposeCheckRoute
+--- PASS: TestComposeCheckRoute (0.10s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	1.244s

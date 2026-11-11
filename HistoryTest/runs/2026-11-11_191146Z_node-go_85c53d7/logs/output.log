@@ -1,0 +1,14 @@
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	1.106s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	30.455s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	6.445s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	3.892s
+=== RUN   TestParseJobArgumentSizeLimit
+--- PASS: TestParseJobArgumentSizeLimit (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	0.006s

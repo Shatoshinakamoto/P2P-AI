@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "81fdbeca98f8e8d1b83358c7a9fa6ca47b3c3afe3065dc3bd0e47cadb6efd3bd",
+   "size": 2150
+  },
+  "command.txt": {
+   "sha256": "d63a96f979d975ca99bd2f13f21aeacd22b0b1596aecbe202be4234af9a09d63",
+   "size": 306
+  },
+  "environment.md": {
+   "sha256": "a3a80ba6bbf88f102545a00de3bb1282a3da46be0d750e7bae79bf5074db0b0c",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "a645e97ca71a89f764c3b7021495c940dde0450ed60a4eeacc9dcfbc6304bd8b",
+   "size": 1514
+  },
+  "results/summary.txt": {
+   "sha256": "0ba7cae8454856d27fbe18a1cc2f838eb2bb6343363f42b796163553144fcadf",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a30f07e4e6d629e157628c11e66e87687b84b000728443df32414d7e6eee0164",
+  "run_id": "2026-11-11_191136Z_toolkits_85c53d7"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "85c53d7cd06125ed76a81f34355802ebb442fd94",
+  "count_unit": "tests",
+  "date_utc": "2026-11-11T19:11:38Z",
+  "dirty": false,
+  "duration_s": 8.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_191138Z_gateway_85c53d7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "diagnostics, the step size check, run_python and the lint gate: tests by name",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

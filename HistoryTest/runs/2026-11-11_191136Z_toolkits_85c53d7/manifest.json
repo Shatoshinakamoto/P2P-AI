@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7d6fd7651759f0a1dda255e7d443b2b3881db0fd260523cdc9627d9b5e034fe1",
+   "size": 3021
+  },
+  "command.txt": {
+   "sha256": "905e92ab87f2986a123c5d607e36725b8d8a9d18ec1c6c4862ba431c7a11dc7a",
+   "size": 231
+  },
+  "environment.md": {
+   "sha256": "9fe29ec700f0836ef5a23424f3fdfe587a7414fec9fddeffc3e1936840d74484",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "fbc7d1f2720ab49d0878e4ed2a54525a80ca628b53ea4d21e0efcbcbcc9d145a",
+   "size": 1813
+  },
+  "projects/input/run.sh": {
+   "sha256": "723f361d03321ac586178741e0e85d4821347e32cf730e6d4c7b0489d777d96e",
+   "size": 1132
+  },
+  "projects/input/zz_export_steps_test.go": {
+   "sha256": "41d94883e9d71a432ba9fb558739d48bbe4a1815da9c3d29a847f821e21c04b9",
+   "size": 948
+  },
+  "projects/input/zz_run_steps_test.go": {
+   "sha256": "5eeb4a88474662814a112da0769e69764b33b5570a6ce1286c07b3e2e7f0ad1e",
+   "size": 4529
+  },
+  "results/summary.txt": {
+   "sha256": "aaa1160002c4dbb663bdfdc403a4e173e9bea87ad7d29a1d4a1347c8e89e8766",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3f09d4a2db8862e766ccf1e2de9233be46fff533038e92aabc85b9855e09a867",
+  "run_id": "2026-11-11_185533Z_node-go_2660b37"
+ },
+ "run": {
+  "area": "toolkits",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "85c53d7cd06125ed76a81f34355802ebb442fd94",
+  "count_unit": "tests",
+  "date_utc": "2026-11-11T19:11:36Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_191136Z_toolkits_85c53d7",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "diagnostics through the real sandbox runner code: all seven checker programs accepted and run, the old size refused",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

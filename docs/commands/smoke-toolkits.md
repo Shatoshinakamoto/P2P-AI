@@ -9,7 +9,8 @@
 2. `context_imports` lists imports of each language and not a string literal; `context_symbols` with `kind: import` finds the importer; `context_tasks` lists TODO/FIXME/HACK; `context_outline` shows definitions only.
 3. Task board: the viewer cannot add (403); the owner adds (control characters cleaned), updates, the viewer lists; bad input is refused.
 4. `suggest_tools` suggests `context_symbols` for a symbol task (skipped when `GATEWAY_ORCHESTRATION_TOOLS` is off); `GET /v1/toolkits` shows context-pool >= 0.5.0 and task-board >= 0.1.0.
-5. With `SMOKE_MODEL`: an agent run with `task_list` and `task_add`; nothing is on the board before the approval; `SMOKE_AUTO_APPROVE=1` approves (or a person does in the web app); the run completes and the task is on the board.
+5. With the sandbox profile and `GATEWAY_EXEC`: the project is copied to the node; `os_info`, `toolchains`, `packages_list` (and a hostile filter refused), `disk_usage`, `processes`; and `diagnostics` with each of its seven checkers must run in the real sandbox runner and return a result (`files_checked`), the Python one with no error for the project's valid file. This is the only check that passes the checker programs through a real runner, which refuses arguments over 4096 bytes (it would have caught the `quality` 0.1.0 fault). Skipped without the sandbox.
+6. With `SMOKE_MODEL`: an agent run with `task_list` and `task_add`; nothing is on the board before the approval; `SMOKE_AUTO_APPROVE=1` approves (or a person does in the web app); the run completes and the task is on the board.
 
 ## Environment
 | Variable | Default | Meaning / security effect |
