@@ -1,3 +1,11 @@
+## 2026-11-11 — Node auto re-selection: measured reputation before switching
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-345 (insufficient verification of data authenticity: a single fast answer was trusted as a reason to move), CWE-770 (bounded store). No CVE.
+- **Severity:** no CVSS (needs a gateway with a valid signed advert in a directory the node trusts).
+- **Affected:** `P2P-AI-Nodes/{Python,Go,TypeScript,Rust,CPP}` discovery modules.
+- **What changed:** a gateway that answered one probe round quickly could attract every auto-mode node at its next check, then drop them (a cheap way to disrupt a pool). Nodes now switch only to gateways that answered in at least the last 2 rounds and failed none of the last 4, using their own probe results. The per-process history holds at most 256 gateways.
+- **Why it is secure now:** decisions rest on measurements the node made itself over time (NIST SI-10, SC-5); the store is bounded (CWE-770); unchanged fail-closed behaviour when discovery finds nothing.
+- **Verification:** unit tests in all five nodes (flapping gateway not chosen until its failure ages out, proven gateway preferred over a faster newcomer when the current one is gone, first start unchanged, store bounded). HistoryTest runs listed in the PR.
 ## 2026-11-11 — Python node: idle-time self-training with the Go node's controls; two Go node faults found by shared test cases
 - **Type:** hardening (controls of a new, off-by-default feature in the Python node), patch (Go node) and accepted risk
 - **CVE / CWE / advisory:** none. CWE-636 (not failing securely), CWE-770 and CWE-400 (unbounded idle work, a request that cannot be stopped), CWE-1287 and CWE-20 (types and formats of the config block and the command body), CWE-532 and CWE-117 (prompts, answers and names in logs), CWE-362 (shared state between the heartbeat thread, the worker and its watcher), CWE-78 (host readings).

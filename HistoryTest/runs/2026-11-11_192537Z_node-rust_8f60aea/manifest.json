@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c023cc474b24ac6d15323e0b3f50833787f40075226e0e5163ab606645fb874e",
+   "size": 1593
+  },
+  "command.txt": {
+   "sha256": "487719ea5b99866edffecb743fc367a71471f93af6f29a43eb89589fa28037c2",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "c545e351fef77458e326d79abba2fa8978e708c483248d0086ba30303ebf8d35",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "19f899bf58ca980baf6fab7200a7e42a185ef17f7464907ddb31beda130b6aed",
+   "size": 5154
+  },
+  "results/summary.txt": {
+   "sha256": "a14812d119701224ad4197f4e2d23182717750e9836b5b6b2954c0e965e92476",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b18c4ee96545fc0e3e3bd92cc00adfaa78b1b23b0d5052fd714bdff9893860d0",
+  "run_id": "2026-11-11_192524Z_node-ts_8f60aea"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "claude/project-thread-placvl",
+  "collected_utc": "",
+  "commit": "8f60aea4e32a28997f5281447b9bbc156348da53",
+  "count_unit": "",
+  "date_utc": "2026-11-11T19:25:37Z",
+  "dirty": false,
+  "duration_s": 10.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_192537Z_node-rust_8f60aea",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Decentralized-discovery-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node tests: reputation in auto re-selection",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

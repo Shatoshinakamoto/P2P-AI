@@ -1,3 +1,7 @@
+## 2026-11-11 - Nodes: reputation in auto re-selection (all five nodes)
+
+### Changed
+- `discovery: "auto"` re-selection in the Python, Go, TypeScript, Rust and C++ nodes now remembers each gateway's probe outcome over the last 4 rounds and switches only to a gateway that answered in at least the last 2 and failed none of the last 4. A new gateway that is fast once, or a gateway that flaps, no longer pulls nodes away. First start still picks the fastest open gateway. Memory only, at most 256 gateways. See [features/node-discovery.md](features/node-discovery.md).
 ## 2026-11-11 - Idle-time self-training in the Python node, with test cases shared by every node (ADR-023 slice S2b, part 1)
 
 ### Added
