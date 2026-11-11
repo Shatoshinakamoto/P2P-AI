@@ -1,3 +1,8 @@
+## 2026-11-11 - Autopilot smoke: a finished task re-marked noop is not a lost task
+
+### Fixed
+- `deploy/smoke_autopilot.py`: the check "finished tasks are never lost" compared `tasks_done` over time, but by design a done task whose run changed no file is re-marked `noop` (not progress) and leaves `tasks_done`. That made the check fail on four of five tasks in eval round 3, also on a passed mission. It now counts `noop` tasks with `tasks_done` and only reports a drop beyond that. Test script only; no gateway change. Round 3 results stay as recorded (the failed check there is this harness fault).
+
 ## 2026-11-11 - HistoryTest: Autopilot eval round 3 recorded (2 of 5 harder tasks passed)
 
 ### Added

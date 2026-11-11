@@ -33,3 +33,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_134530Z_node-go_622c3a8,2026-11-11T13:45:30Z,node-go,622c3a8,claude/project-thread-zbymsc,cloud container,pass,3,0,4,Go node module after adding the egress package: go vet and all tests
 2026-11-11_134613Z_egress_622c3a8,2026-11-11T13:46:13Z,egress,622c3a8,claude/project-thread-zbymsc,cloud container,pass,,,,"Egress proxy in Docker, mode docs: probe from the internal network"
 2026-11-11_134640Z_egress_622c3a8,2026-11-11T13:46:40Z,egress,622c3a8,claude/project-thread-zbymsc,cloud container,pass,,,,"Egress proxy in Docker, mode open: a public name that resolves to a private address"
+2026-11-11_140826Z_autopilot_c61c989,2026-11-11T14:08:26Z,autopilot,c61c989,claude/project-thread-nnbpxn,cloud container,pass,5,0,0,Smoke script compiles and eval tasks stay sound after the noop-aware task check
