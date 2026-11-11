@@ -1,3 +1,8 @@
+## 2026-11-11 - Autopilot eval suite: five harder tasks and a task checker
+
+### Added
+- `deploy/autopilot_evals.py`: tasks `inventory`, `lru_cache`, `csv_line`, `intervals`, `config_merge`, each with a reference `solution` that is never uploaded. Reason: the first real baseline (PC, `qwen2.5-coder:7b`, main c27a02c) solved all of the first five tasks in 1 to 4 cycles, so they no longer separate engine versions for 7B models. The first five tasks are unchanged, so earlier scores stay comparable.
+- `scripts/check_autopilot_evals.py` ([docs](commands/check-autopilot-evals.md)): checks that a task's tests fail as shipped and pass with its solution. Result on this change: 5 checked, 0 not sound.
 ## 2026-11-11 - Peer reputation survives a restart (`DGW_PEER_STATE_FILE`)
 
 ### Added
