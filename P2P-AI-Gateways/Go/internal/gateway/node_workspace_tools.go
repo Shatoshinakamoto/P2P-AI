@@ -145,7 +145,7 @@ var (
 )
 
 // builtinWorkspaceTools is the fs-workspace toolkit of the Go node (slice F1; version 1.1.0
-// since slice H2). It must list the same tools, path arguments and write flags as
+// since slice H2, 1.3.0 with the snapshot tools). It must list the same tools, path arguments and write flags as
 // P2P-AI-Nodes/Go/internal/node/toolkits.go, and the same descriptions and argument schemas as
 // its tools.mjs (the toolkit checks the arguments against its own copy, so a schema here that
 // drifts only misleads the model). TestWorkspaceToolTableMatchesToolkit compares this table
@@ -227,6 +227,24 @@ func builtinWorkspaceTools() map[string]workspaceTool {
 			Desc: "Delete a file, or a folder (non-empty folders need recursive).",
 			Params: schema(Map{"path": path("File or folder, relative to the workspace root."),
 				"recursive": boolean("Delete a folder and everything in it (default false).")}, "path")},
+		// fs-workspace 1.3.0 (docs/features/workspace-snapshots.md): snapshots kept beside the copy on
+		// its node. Saving and dropping one do not change the workspace, but they write to the
+		// node's disk and decide which rollback points exist, so they are write tools too: the
+		// editor role, and an approval when a model calls them (AC-3, AC-6). A node with an older
+		// toolkit does not offer them (409 tool_unavailable).
+		{Name: "workspace_snapshot", Write: true,
+			Desc:   "Save a snapshot of every file in the workspace, to return to later with workspace_restore. At most 4 snapshots are kept; drop one with workspace_snapshot_drop to make room.",
+			Params: schema(Map{"label": Map{"type": "string", "maxLength": 80, "description": "Short note to recognise the snapshot, for example before-refactor."}})},
+		{Name: "workspace_restore", Write: true,
+			Desc:   "Put the workspace back exactly as a snapshot saved it: changed files are restored and files created since are deleted.",
+			Params: schema(Map{"snapshot_id": Map{"type": "string", "pattern": "^[0-9a-f]{16}$", "description": "Id returned by workspace_snapshot."}}, "snapshot_id")},
+		{Name: "workspace_snapshots",
+			Desc:   "List the snapshots of the workspace, oldest first.",
+			Params: schema(Map{})},
+		{Name: "workspace_snapshot_drop", Write: true,
+			Desc: "Delete one snapshot, or all of them, to free space. The workspace files are not changed.",
+			Params: schema(Map{"snapshot_id": Map{"type": "string", "pattern": "^[0-9a-f]{16}$", "description": "Snapshot to delete."},
+				"all": boolean("Delete every snapshot of the workspace (instead of snapshot_id).")})},
 	}
 	m := make(map[string]workspaceTool, len(list))
 	for _, t := range list {

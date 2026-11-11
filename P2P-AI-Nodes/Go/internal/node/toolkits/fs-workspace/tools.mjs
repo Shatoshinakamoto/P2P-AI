@@ -1,11 +1,13 @@
-// tools.mjs - the fixed tool manifest and handlers of the fs-workspace toolkit (version 1.2.0).
+// tools.mjs - the fixed tool manifest and handlers of the fs-workspace toolkit (version 1.3.0).
 //
 // Purpose: file tools for coding agents, confined to one workspace folder on the node:
 // list_files, stat_file, read_file, search_text, find_files, file_info, extract_text
 // (read-only) and write_file, make_directory, move_path, delete_path (change the workspace).
 // Version 1.1.0 (slice H2, docs/features/text-extraction-and-search.md) added find_files,
 // file_info, extract_text and search_text's include_documents; their parsers are in
-// extract.mjs, zip.mjs and glob.mjs. The manifest is fixed: the Go node pins
+// extract.mjs, zip.mjs and glob.mjs. Version 1.3.0 added the snapshot tools
+// (workspace_snapshot, workspace_restore, workspace_snapshots, workspace_snapshot_drop;
+// handlers in snapshots.mjs, guide docs/features/workspace-snapshots.md). The manifest is fixed: the Go node pins
 // the SHA-256 of the tools/list answer and refuses to use a toolkit whose manifest differs
 // (toolkits.go, fsWorkspaceManifestSHA256). Changing anything in TOOLS means a new toolkit
 // version and a new pinned digest.
@@ -42,9 +44,10 @@ import { join } from "node:path";
 import { DOCUMENT_FORMATS, EXTRACT_MAX_FILE_BYTES, detect, extOf, extensionFits, extractText } from "./extract.mjs";
 import { MAX_PATTERN_CHARS, compileGlob } from "./glob.mjs";
 import { ToolError, caseClash, checkRel, locate, lstatOrNull, mapFsError, openSame } from "./paths.mjs";
+import { MAX_LABEL_CHARS, MAX_SNAPSHOTS, snapshotCreate, snapshotDrop, snapshotList, snapshotRestore } from "./snapshots.mjs";
 
 /** Toolkit identity, checked by the Go supervisor during initialize. */
-export const TOOLKIT = { name: "p2p-fs-workspace", version: "1.2.0" };
+export const TOOLKIT = { name: "p2p-fs-workspace", version: "1.3.0" };
 
 /** Largest read and write per call (bytes). */
 export const MAX_READ_BYTES = 256 * 1024;
@@ -244,6 +247,55 @@ export const TOOLS = [
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
   },
+  // fs-workspace 1.3.0: snapshots (snapshots.mjs). They are kept beside the workspace, never in it.
+  {
+    name: "workspace_snapshot",
+    title: "Save a snapshot",
+    description: `Save a snapshot of every file in the workspace, to return to later with workspace_restore. At most ${MAX_SNAPSHOTS} snapshots are kept; drop one with workspace_snapshot_drop to make room.`,
+    inputSchema: {
+      type: "object",
+      properties: {
+        label: { type: "string", maxLength: MAX_LABEL_CHARS, description: "Short note to recognise the snapshot, for example before-refactor." },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  },
+  {
+    name: "workspace_restore",
+    title: "Restore a snapshot",
+    description: "Put the workspace back exactly as a snapshot saved it: changed files are restored and files created since are deleted.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        snapshot_id: { type: "string", pattern: "^[0-9a-f]{16}$", description: "Id returned by workspace_snapshot." },
+      },
+      required: ["snapshot_id"],
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
+  {
+    name: "workspace_snapshots",
+    title: "List snapshots",
+    description: "List the snapshots of the workspace, oldest first.",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    annotations: ro,
+  },
+  {
+    name: "workspace_snapshot_drop",
+    title: "Delete snapshots",
+    description: "Delete one snapshot, or all of them, to free space. The workspace files are not changed.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        snapshot_id: { type: "string", pattern: "^[0-9a-f]{16}$", description: "Snapshot to delete." },
+        all: { type: "boolean", description: "Delete every snapshot of the workspace (instead of snapshot_id)." },
+      },
+      additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
 ];
 
 const BY_NAME = new Map(TOOLS.map((t) => [t.name, t]));
@@ -283,7 +335,7 @@ export function validateArgs(schema, args) {
         if (spec.maxLength !== undefined && v.length > spec.maxLength) throw bad();
         if (spec.minLength !== undefined && v.length < spec.minLength) throw bad();
         if (spec.enum && !spec.enum.includes(v)) throw bad();
-        // The only pattern in TOOLS is a fixed, linear one (^[0-9a-f]{64}$).
+        // The patterns in TOOLS are fixed, linear ones (^[0-9a-f]{64}$, ^[0-9a-f]{16}$).
         if (spec.pattern && !new RegExp(spec.pattern).test(v)) throw bad();
         break;
       case "integer":
@@ -968,6 +1020,12 @@ const HANDLERS = {
     }
     return { path: segs.join("/"), type: typeOf(loc.stat), removed };
   },
+
+  // Snapshots (snapshots.mjs): saved beside the workspace, verified before a restore.
+  workspace_snapshot: snapshotCreate,
+  workspace_restore: snapshotRestore,
+  workspace_snapshots: snapshotList,
+  workspace_snapshot_drop: snapshotDrop,
 };
 
 /**

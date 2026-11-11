@@ -36,7 +36,7 @@
 // files and checks the tool manifest against a pinned SHA-256.
 
 import { realpath } from "node:fs/promises";
-import { isAbsolute, join } from "node:path";
+import { basename, isAbsolute, join } from "node:path";
 import { ToolError, lstatOrNull } from "./paths.mjs";
 import { TOOLKIT, TOOLS, callTool } from "./tools.mjs";
 
@@ -157,7 +157,10 @@ async function handleCall(id, params) {
       return;
     }
     const root = await workspaceRoot(params._meta);
-    const out = await callTool(params.name, params.arguments, { root, limits: cfg.limits, readOnly: cfg.readOnly, signal: sig });
+    // The snapshot store of a workspace is a folder beside it that no workspace id can name
+    // (ids never start with '.'), so no tool path reaches it (snapshots.mjs).
+    const store = join(cfg.root, `.snap-${basename(root)}`);
+    const out = await callTool(params.name, params.arguments, { root, store, limits: cfg.limits, readOnly: cfg.readOnly, signal: sig });
     const r = { content: [{ type: "text", text: JSON.stringify(out) }], isError: false };
     if (protocol >= "2025-06-18") r.structuredContent = out;
     send({ jsonrpc: "2.0", id, result: r });

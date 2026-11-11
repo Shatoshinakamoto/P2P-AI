@@ -1,3 +1,13 @@
+## 2026-11-11 — Workspace snapshots: controls of a new store on the node, and accepted risks
+- **Type:** hardening (of a new feature) and accepted risk
+- **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-354, CWE-400, CWE-459; OWASP LLM06. No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node` (toolkits/fs-workspace/snapshots.mjs, tools.mjs, server.mjs, toolkits.go, workspace_tool.go, workspace_sync.go, workspace_prune.go), `P2P-AI-Gateways/Go/internal/gateway` (node_workspace_tools.go, tool_registry.go, agent_runs_exec.go).
+- **What changed:** the node's toolkit can keep up to 4 full copies of a project copy's files in `.snap-<workspace id>` and restore one. The store path never comes from an argument; ids are a fixed 16-hex pattern; stored manifest paths are checked again; links are never followed or copied; a snapshot is verified completely (manifest digest, SHA-256 of every file) before the workspace changes; save, restore and drop need the editor role and an approval in agent runs; the store is removed with the copy (drop, prune, new version) and exists only for project copies.
+- **Why it is secure now:** integrity before use (NIST SP 800-53 SI-7), least privilege and approval for state changes (AC-3, AC-6), bounded resources (SC-5), no leftover data (SI-12).
+- **Verification:** `node --test test/*.test.mjs` in the toolkit (tampered manifest with `../`, changed stored file, link in the workspace, id patterns, limits, read-only mode), `go test ./...` in the Go node (`TestWorkspaceSnapshotTools`, `TestWorkspaceSnapshotReadOnlyNode`, `TestFsWorkspaceManifestPinned`), `go test ./... -race` in the Go gateway (`TestSnapshotToolsAccess`, `TestSnapshotToolsRoute`). Cloud only.
+- **Accepted risk:** disk use of up to 4 times the workspace limit per copy (512 MiB by default); a cancelled or failed restore leaves the tree between two states until it is run again; snapshots are not encrypted beyond what the node's disk provides, the same as the copy itself. TODO(security): a node setting for the snapshot count, and a total cap across copies.
+
 ## 2026-11-11 — Nodes bound the new `format` schema of run_inference
 - **Type:** hardening (of a new protocol field)
 - **CVE / CWE / advisory:** CWE-400, CWE-770 (a schema is compiled into a grammar by Ollama), CWE-20. No CVE.

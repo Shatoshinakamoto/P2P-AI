@@ -58,14 +58,14 @@ func TestWorkspaceToolsDocumentTools(t *testing.T) {
 }
 
 // TestWorkspaceToolsOlderToolkit: a node that still runs fs-workspace 1.0.0 does not offer
-// the three new tools. The list marks them unavailable and a call gets 409 tool_unavailable
+// the tools added later (1.1.0 documents, 1.3.0 snapshots). The list marks them unavailable and a call gets 409 tool_unavailable
 // without reaching the node; the older tools keep working.
 func TestWorkspaceToolsOlderToolkit(t *testing.T) {
 	ae := toolsEnv(t, nil)
 	_, tn := newToolNode(t, ae, toolCapsOf("1.0.0", fsWorkspace10Tools, false))
 	owner, _, pid := copiedProject(t, ae)
 	added := map[string]bool{}
-	for _, n := range fsWorkspace11Added {
+	for _, n := range append(append([]string{}, fsWorkspace11Added...), fsWorkspace13Added...) {
 		added[n] = true
 	}
 	for _, x := range mustStatus(t, ae.call("GET", "/v1/projects/"+pid+"/workspace/tools", owner, nil), 200, "list").json["data"].([]any) {

@@ -29,10 +29,12 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-test("manifest: eleven tools, four of them change the workspace", () => {
+test("manifest: fifteen tools, seven of them are refused in read-only mode", () => {
   assert.deepEqual(TOOLS.map((t) => t.name), ["list_files", "stat_file", "read_file", "search_text", "find_files", "file_info", "extract_text",
-    "write_file", "make_directory", "move_path", "delete_path"]);
-  assert.deepEqual(TOOLS.filter((t) => isWriteTool(t.name)).map((t) => t.name), ["write_file", "make_directory", "move_path", "delete_path"]);
+    "write_file", "make_directory", "move_path", "delete_path",
+    "workspace_snapshot", "workspace_restore", "workspace_snapshots", "workspace_snapshot_drop"]);
+  assert.deepEqual(TOOLS.filter((t) => isWriteTool(t.name)).map((t) => t.name), ["write_file", "make_directory", "move_path", "delete_path",
+    "workspace_snapshot", "workspace_restore", "workspace_snapshot_drop"]);
   for (const t of TOOLS) assert.equal(t.inputSchema.additionalProperties, false);
 });
 

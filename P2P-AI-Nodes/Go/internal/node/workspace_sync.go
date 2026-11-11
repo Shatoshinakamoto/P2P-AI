@@ -449,6 +449,8 @@ func (n *Node) materialize(body map[string]any) (map[string]any, error) {
 	if hadOld {
 		_ = os.RemoveAll(old)
 	}
+	// The tree was replaced: snapshots of the previous one no longer apply.
+	dropSnapshots(m.rootPath, id)
 	m.mu.Lock()
 	m.workspaces[id] = &workspaceHandle{ID: id, LastAccess: m.now(), TotalBytes: total}
 	m.mu.Unlock()
@@ -464,6 +466,20 @@ func randSuffix() string {
 		panic(err) // CSPRNG failure is unrecoverable
 	}
 	return hex.EncodeToString(b[:])
+}
+
+// snapshotStorePrefix starts the name of a copy's snapshot store under the workspace root
+// (".snap-<workspace id>"), written by the fs-workspace toolkit (toolkits/fs-workspace/snapshots.mjs).
+const snapshotStorePrefix = ".snap-"
+
+// dropSnapshots deletes the snapshots kept for workspace id. The caller holds the workspace's
+// sync lock. It runs when the copy is dropped or pruned, and when a new version replaces it:
+// a snapshot describes the tree of one version, and restoring it over a newer one would
+// present other people's changes as deletions.
+//
+// SECURITY: no data of a removed or replaced copy stays on the node (NIST SI-12, CWE-459).
+func dropSnapshots(root, id string) {
+	_ = os.RemoveAll(filepath.Join(root, snapshotStorePrefix+id))
 }
 
 // cleanSyncLeftovers removes hidden folders an interrupted copy of id left behind. The
@@ -616,6 +632,7 @@ func (n *Node) dropWorkspace(raw string) error {
 	}
 	defer release()
 	cleanSyncLeftovers(m.rootPath, id)
+	dropSnapshots(m.rootPath, id)
 	if err := os.RemoveAll(filepath.Join(m.rootPath, id)); err != nil {
 		return failSync("internal", "workspace drop failed")
 	}
