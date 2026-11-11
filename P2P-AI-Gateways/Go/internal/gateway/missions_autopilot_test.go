@@ -691,3 +691,21 @@ func TestAutopilotAssistCap(t *testing.T) {
 		t.Fatalf("no assist_capped event: %s", ev.text)
 	}
 }
+
+// TestOutcomeNote: the measured result is attached to an attempt, with a verdict against the best so far.
+func TestOutcomeNote(t *testing.T) {
+	rs := []checkResult{{ID: "unit", Tests: &testSummary{Failed: 2}}, {ID: "lint", Passed: true}}
+	sc := failScore(rs)
+	if n := outcomeNote(rs, sc, 0); !strings.Contains(n, "1 check(s) and 2 test(s) failing") || !strings.Contains(n, "first measurement") {
+		t.Fatalf("first: %q", n)
+	}
+	if n := outcomeNote(rs, sc, sc+2); !strings.Contains(n, "BETTER") {
+		t.Fatalf("better: %q", n)
+	}
+	if n := outcomeNote(rs, sc, sc+1); !strings.Contains(n, "no better") {
+		t.Fatalf("same: %q", n)
+	}
+	if n := outcomeNote(rs, sc, sc); !strings.Contains(n, "WORSE") {
+		t.Fatalf("worse: %q", n)
+	}
+}

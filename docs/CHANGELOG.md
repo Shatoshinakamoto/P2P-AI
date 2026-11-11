@@ -6,6 +6,25 @@
 ### Changed
 - The size caps of read tools in runs are applied before the schema check (a too-large `length` is still lowered, not refused).
 
+## 2026-11-11 - Autopilot eval suite
+
+### Added
+- `deploy/autopilot_evals.py`: 5 small projects with failing tests (`calc`, `off_by_one`, `two_files`, `slugify`, `two_bugs`) to score Autopilot per model and engine version (after SWE-bench). `deploy/smoke_autopilot.py` picks one with `SMOKE_FIXTURE`, can skip Auto Improve with `SMOKE_SKIP_IMPROVE=1`, and writes `eval-result.json`. Copied into the node dev image; compose passes both variables. Docs: `docs/files/autopilot-evals.md`.
+
+
+
+## 2026-11-11 - Admin page: attach a node card, model advice button
+
+### Added
+- `GET /v1/admin/overview` reports `attach` (gateway id, public key, node port, TLS on or off) and `advice` (on or off, model). Public values only; tests check that no private key field appears.
+- Web Admin: an **Attach a node** card with a `node.json` snippet and a "Copy id and key" button, and an **Explain with <model>** button for the open recommendations. Checked at 390 px with Playwright: no horizontal overflow on any tab. The two 503 console messages on the Experimental tab are `/v1/missions` answering "off" when `DGW_AUTO_IMPROVE` is not set (expected).
+
+## 2026-11-11 - Autopilot: measured outcome per attempt; context condenser in runs
+
+### Added
+- Each Autopilot attempt shown to the planner and the next run ends with the measured result after it (failing checks and tests, and BETTER / no better / WORSE than the best so far). Test `TestOutcomeNote`.
+- Autopilot agent runs fold their oldest tool results (all but the newest 3, to 300 bytes) when the messages pass 4x the prompt budget, instead of failing with `context_limit`; event `context.condensed`, counted by `deploy/smoke_autopilot.py`. Test `TestCondenseMsgs`.
+
 ## 2026-11-11 - Proposal: more public MCP tools, better tool use by small Ollama models
 
 ### Added

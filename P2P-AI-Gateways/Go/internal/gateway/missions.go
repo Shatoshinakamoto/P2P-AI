@@ -138,6 +138,7 @@ type mission struct {
 	AssistModel   string        `json:"assist_model,omitempty"` // EXPERIMENTAL: plans, and runs after the first escalation (operator allow-list)
 	AssistCalls   int           `json:"assist_calls,omitempty"`
 	lastWrote     int           // files the last agent run wrote (memory only)
+	annotate      bool          // the last attempt still waits for its measured outcome (memory only)
 	noEditRun     bool          // the run just followed wrote nothing (memory only)
 	AutoApprove   bool          `json:"auto_approve,omitempty"` // EXPERIMENTAL: approve every write/exec call of its runs without a person
 	AutoApproved  int           `json:"auto_approved,omitempty"`

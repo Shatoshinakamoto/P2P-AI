@@ -51,10 +51,15 @@ OUT = os.environ.get("SMOKE_OUT_DIR", "/tmp/autopilot-e2e")
 results = []
 saved = []
 
-CALC = b"def add(a, b):\n    return a - b\n\n\ndef mul(a, b):\n    return a * b\n"
-TEST = (b"import unittest\nfrom calc import add, mul\n\n\nclass T(unittest.TestCase):\n"
-        b"    def test_add(self):\n        self.assertEqual(add(2, 3), 5)\n"
-        b"    def test_mul(self):\n        self.assertEqual(mul(2, 3), 6)\n")
+# The task comes from the eval suite (deploy/autopilot_evals.py); SMOKE_FIXTURE picks it (default "calc", the original
+# task). SMOKE_SKIP_IMPROVE=1 skips the Auto Improve part, for eval loops that only measure Autopilot.
+from autopilot_evals import EVALS  # noqa: E402 (fixed test data shipped next to this script)
+
+FIXTURE = os.environ.get("SMOKE_FIXTURE", "calc").strip()
+if FIXTURE not in EVALS:  # SECURITY: allow-list of known task names (CWE-20)
+    raise SystemExit("unknown SMOKE_FIXTURE " + repr(FIXTURE[:40]) + "; known: " + ", ".join(sorted(EVALS)))
+TASK = EVALS[FIXTURE]
+SKIP_IMPROVE = os.environ.get("SMOKE_SKIP_IMPROVE", "0").strip().lower() in ("1", "true")
 
 
 def call(method, path, key=None, body=None, timeout=60):
@@ -165,10 +170,10 @@ def run(uk):
         return
 
     # ---- project with a bug, copied to the node
-    s, raw = call("POST", "/v1/projects", uk, {"name": "autopilot-e2e"})
+    s, raw = call("POST", "/v1/projects", uk, {"name": "autopilot-e2e-" + FIXTURE})
     pid = js(raw).get("id", "")
     changes = []
-    for name, content in (("calc.py", CALC), ("test_calc.py", TEST)):
+    for name, content in sorted(TASK["files"].items()):
         changes.append({"path": name, "file_id": upload(uk, name, content).get("id") or ""})
     s, raw = call("POST", f"/v1/projects/{pid}/workspace/commit", uk, {"base_version": 0, "changes": changes})
     check("project with a bug and a failing test", s == 200 and pid and all(c["file_id"] for c in changes), (s, raw[:300]))
@@ -191,7 +196,8 @@ def run(uk):
     check("baseline: the test fails in the sandbox", s == 200 and st.get("exit_code") not in (0, None), (s, st.get("stderr")))
 
     # ---- negative checks
-    goal = "Fix calc.py so that every unit test in test_calc.py passes. Change only calc.py."
+    goal = TASK["goal"]
+    t_start = time.time()
     acc = [{"id": "unit", "kind": "tests", "framework": "unittest"}]
     s, raw = call("POST", "/v1/missions", uk, {"project_id": pid, "kind": "autopilot", "goal": goal, "model": MODEL, "acceptance": acc})
     check("Autopilot is refused until the owner switches it on", s == 403 and js(raw).get("error", {}).get("code") == "project_toggle_off", (s, raw[:200]))
@@ -273,11 +279,20 @@ def run(uk):
         save(f"agent-run-{rid}-events.txt", evtxt)
         # INFO only: whether the model used text-written tool calls (fallback parser) or got finish-guard reminders.
         # Neither is required: a model with native tool calls never needs the fallback.
-        print(f"INFO run {rid}: tool.text_calls={evtxt.count('tool.text_calls')} run.nudged={evtxt.count('run.nudged')}", flush=True)
+        print(f"INFO run {rid}: tool.text_calls={evtxt.count('tool.text_calls')} run.nudged={evtxt.count('run.nudged')} context.condensed={evtxt.count('context.condensed')}", flush=True)
     s, out = tool(uk, pid, "run_tests", {"framework": "unittest"})
     check("independent re-run: the test passes now", s == 200 and (out.get("structured") or {}).get("exit_code") == 0, (s, (out.get("structured") or {}).get("stderr")))
-    s, out = tool(uk, pid, "read_file", {"path": "calc.py"})
-    save("final-calc.py", (out.get("structured") or {}).get("text") or json.dumps(out))
+    passed_now = s == 200 and (out.get("structured") or {}).get("exit_code") == 0
+    for name in TASK["change"]:
+        s, out = tool(uk, pid, "read_file", {"path": name})
+        save("final-" + name, (out.get("structured") or {}).get("text") or json.dumps(out))
+    # Eval record: one line per task, compared across models and engine versions (no secrets, no file content).
+    save("eval-result.json", {"task": FIXTURE, "model": MODEL, "passed": bool(passed_now) and m.get("reason") == "checks_passed",
+                              "state": m.get("state"), "reason": m.get("reason"), "cycles": m.get("cycle"),
+                              "tokens": d.get("tokens"), "tool_calls": d.get("tool_calls"), "escalations": m.get("escalations"),
+                              "auto_approved": m.get("auto_approved"), "seconds": int(time.time() - t_start)})
+    if SKIP_IMPROVE:
+        return
 
     # ---- Auto Improve
     s, raw = call("POST", "/v1/missions", uk, {"project_id": pid, "kind": "improve", "model": MODEL, "max_cycles": 2,
