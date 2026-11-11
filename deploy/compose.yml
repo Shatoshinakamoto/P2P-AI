@@ -100,6 +100,8 @@ services:
       GATEWAY_AUTOPILOT_PLAN_FORMAT: ${GATEWAY_AUTOPILOT_PLAN_FORMAT:-true}
       # The plan prompt lists what the files named in the failing output define (names and lines only); false = file names only.
       GATEWAY_AUTOPILOT_REPO_MAP: ${GATEWAY_AUTOPILOT_REPO_MAP:-true}
+      # Keep a snapshot of the copy at the best check score and restore it when an attempt makes it worse.
+      GATEWAY_AUTOPILOT_ROLLBACK: ${GATEWAY_AUTOPILOT_ROLLBACK:-true}
       # Context pool (imports, task markers), the task board and the experimental orchestration tools.
       GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
       GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}

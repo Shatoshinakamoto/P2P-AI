@@ -147,18 +147,22 @@ type mission struct {
 	Events    []missionEvent `json:"events"`
 	Proposed  int            `json:"proposals_created"`
 	// Autopilot only (missions_autopilot.go).
-	Acceptance    []acceptCheck `json:"acceptance,omitempty"`
-	Tasks         []missionTask `json:"tasks,omitempty"`
-	Checks        []checkResult `json:"checks,omitempty"`
-	RunID         string        `json:"run_id,omitempty"`
-	Runs          []string      `json:"runs,omitempty"`
-	Waiting       bool          `json:"waiting_approval,omitempty"`
-	ToolCalls     int           `json:"tool_calls,omitempty"`
-	Verifies      int           `json:"verifications,omitempty"`
-	Attempts      []string      `json:"attempts,omitempty"` // what earlier runs reported, newest last (bounded)
-	FailSig       string        `json:"fail_sig,omitempty"`
-	SameFails     int           `json:"same_fails,omitempty"`
-	BestFail      int           `json:"best_fail,omitempty"`   // best failure score seen + 1 (0 = none yet); see failScore
+	Acceptance []acceptCheck `json:"acceptance,omitempty"`
+	Tasks      []missionTask `json:"tasks,omitempty"`
+	Checks     []checkResult `json:"checks,omitempty"`
+	RunID      string        `json:"run_id,omitempty"`
+	Runs       []string      `json:"runs,omitempty"`
+	Waiting    bool          `json:"waiting_approval,omitempty"`
+	ToolCalls  int           `json:"tool_calls,omitempty"`
+	Verifies   int           `json:"verifications,omitempty"`
+	Attempts   []string      `json:"attempts,omitempty"` // what earlier runs reported, newest last (bounded)
+	FailSig    string        `json:"fail_sig,omitempty"`
+	SameFails  int           `json:"same_fails,omitempty"`
+	BestFail   int           `json:"best_fail,omitempty"` // best failure score seen + 1 (0 = none yet); see failScore
+	// BestSnap is the snapshot of the copy at the best score (missions_rollback.go); BestChecks its check results.
+	BestSnap      string        `json:"best_snapshot,omitempty"`
+	BestChecks    []checkResult `json:"best_checks,omitempty"`
+	noRollback    bool          // the copy's node has no snapshot tools (memory only)
 	Escalations   int           `json:"escalations,omitempty"` // fail-safe retries used (0..3); each doubles attempts, cycles, steps and tool calls
 	Dossier       *dossier      `json:"dossier,omitempty"`
 	LastVer       int64         `json:"last_ver,omitempty"`
@@ -249,11 +253,13 @@ type missionStore struct {
 	// holds it for a person (held = the reason; ok is then false). Tests replace it.
 	autoApprove func(runID string) (tool, path, held string, ok bool)
 	startRun    func(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string)
-	ctx         context.Context
-	cancel      context.CancelFunc
-	wg          sync.WaitGroup
-	closed      bool
-	saveFail    bool
+	// snapTool calls the workspace snapshot tools for rollback (missions_rollback.go); nil turns rollback off.
+	snapTool missionSnapTool
+	ctx      context.Context
+	cancel   context.CancelFunc
+	wg       sync.WaitGroup
+	closed   bool
+	saveFail bool
 }
 
 // initMissions opens the store when GATEWAY_AUTO_IMPROVE is on (called by New).
@@ -294,6 +300,7 @@ func (g *Gateway) initMissions() error {
 		return g.agents.get(k, id)
 	}
 	s.startRun = g.startWorkRun
+	s.snapTool = g.snapToolCall
 	if err := s.load(); err != nil {
 		cancel()
 		return err
@@ -446,6 +453,11 @@ func (s *missionStore) endLocked(m *mission, state, reason string) {
 	// approval waiting); the run's record stays for review.
 	if m.RunID != "" && state != missionRunning && s.g != nil && s.g.agents != nil {
 		s.g.agents.cancel(m.RunID, errAgentCancelled)
+	}
+	// The mission's snapshot (rollback) is not kept once it stops running: it would hold one of the copy's slots.
+	if m.BestSnap != "" && state != missionRunning {
+		go s.dropMissionSnapshot(m, m.KeyID, m.ProjectID, m.BestSnap, m.Scope)
+		m.BestSnap, m.BestChecks = "", nil
 	}
 }
 

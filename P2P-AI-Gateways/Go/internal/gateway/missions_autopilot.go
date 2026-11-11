@@ -716,6 +716,10 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		}
 		results = append(results, r)
 	}
+	if !reuse {
+		// Keep the best tree, or go back to it when this attempt made things worse (missions_rollback.go).
+		results = s.rollback(ctx, m, key, need, pr, results)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if m.State != missionRunning {

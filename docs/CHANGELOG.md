@@ -1,3 +1,8 @@
+## 2026-11-11 - Autopilot: rollback to the best state
+
+### Added
+- `missions_rollback.go` (Go gateway): Autopilot keeps a snapshot of the project copy at its best check score and restores it when an attempt makes things worse, using the workspace snapshot tools from #279. New setting `GATEWAY_AUTOPILOT_ROLLBACK` (default true; wizard and `deploy/compose.yml`). Events `snapshot_saved`, `rolled_back`, `rollback_failed`, `snapshot_failed`, `rollback_unavailable`; mission fields `best_snapshot`, `best_checks`. The snapshot is dropped when the mission stops. Tests `TestAutopilotRollback`, `TestAutopilotRollbackDropsOnEnd`. Cloud unit tests only.
+
 ## 2026-11-11 - Workspace snapshots: `fs-workspace` 1.3.0
 
 ### Added
