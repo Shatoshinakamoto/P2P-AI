@@ -64,7 +64,7 @@ The runner removes these from the environment it gives Docker, so an ambient val
 | `SMOKE_MOCK_A_URL`, `SMOKE_MOCK_B_URL` | `http://mock-ollama:11434`, `http://mock-ollama-b:11434` | `http://` or `https://`, no user info | The two mocks' counters. |
 | `SMOKE_GATEWAY`, `GATEWAY_ADMIN_KEY` | as for `deploy/smoke.py` | | The gateway and its admin key (from the env file). The key is sent only as a bearer header. |
 
-`deploy/mock_ollama.py` also reads `MOCK_OLLAMA_PORT` (default 11434, 1-65535, anything else exits 2), so a native test can run two mocks on one host. Compose leaves it at the default.
+`deploy/mock_ollama.py` also reads `MOCK_OLLAMA_PORT` (default 11434, 1-65535, anything else exits 2), so a native test can run two mocks on one host. Compose leaves it at the default. `MOCK_OLLAMA_HOST` (default `0.0.0.0`; the only other accepted value is `127.0.0.1`, anything else exits 2) is the bind address: a native run such as [selftrain-e2e.md](selftrain-e2e.md) binds the mock to loopback.
 
 ### Exit codes
 * `0`: every phase passed. A failed cleanup does not change the exit code; it prints a warning and keeps the env file (see Troubleshooting).

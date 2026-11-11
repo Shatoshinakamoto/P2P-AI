@@ -163,6 +163,7 @@ type IdleProbe struct {
 	ActiveJobs   int
 	SandboxBusy  bool
 	AutoLoadBusy bool
+	IdleWorkBusy bool // an idle job (eval_job) is running right now: its own load must not look like idleness
 	CPUUtilPct   float64
 	RAMUtilPct   float64 // 0 when unknown
 	GPUUtilPct   float64
@@ -194,6 +195,10 @@ func IdleBlockers(cfg Config, p IdleProbe) []string {
 	}
 	if p.AutoLoadBusy {
 		add("auto_load")
+	}
+	if p.IdleWorkBusy {
+		// One idle job at a time; it also restarts the settling period, which spaces idle jobs by idle_after_s.
+		add("idle_work")
 	}
 	if p.CPUUtilPct >= cfg.MaxCPUUtilPct {
 		add("cpu_util")
@@ -295,9 +300,13 @@ func (n *Node) idleProbe(now time.Time) IdleProbe {
 	u, t, _, gpus := n.liveGPUs()
 	ramPct, _ := ramStatus(int64(n.HW.RAMGB * gb))
 	onBat, age, ageOK := hostIdleReadings()
-	return IdleProbe{ActiveJobs: n.Exec.ActiveJobs(), SandboxBusy: n.sandboxBusy.Load(), AutoLoadBusy: n.autoLoadBusy.Load(),
-		CPUUtilPct: cpuUtilPct(), RAMUtilPct: ramPct, GPUUtilPct: u, GPUKnown: len(gpus) > 0, LoadedModels: len(n.loaded()),
-		TempC: t, OnBattery: onBat, UserInputAge: age, UserInputOK: ageOK, Now: now}
+	p := IdleProbe{ActiveJobs: n.Exec.ActiveJobs(), SandboxBusy: n.sandboxBusy.Load(), AutoLoadBusy: n.autoLoadBusy.Load(),
+		IdleWorkBusy: n.evalBusy.Load(), CPUUtilPct: cpuUtilPct(), RAMUtilPct: ramPct, GPUUtilPct: u, GPUKnown: len(gpus) > 0,
+		LoadedModels: len(n.loaded()), TempC: t, OnBattery: onBat, UserInputAge: age, UserInputOK: ageOK, Now: now}
+	if n.probeHook != nil {
+		n.probeHook(&p) // tests only: replaces host readings (load average, power source) with fixed values
+	}
+	return p
 }
 
 // selfTrainingCaps is the capabilities summary: the gateway sends idle work only to a node that reports enabled=true

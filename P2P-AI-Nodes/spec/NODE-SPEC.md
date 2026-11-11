@@ -95,7 +95,8 @@ file operation for a command):
 `run_inference{job_id, model_digest, prompt | prompt_gzip_b64, options{max_tokens,temperature,context_tokens},
 messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`,
 `run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}],
-inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`.
+inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`,
+`eval_job{job_id, model_digest, tasks[{id, prompt}], max_tokens}` (idle work, section 10; Go node only so far).
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `format` (optional, since 2026-11-11) is a JSON Schema object for the answer, forwarded to Ollama `/api/chat` as `format` (structured outputs); a node MUST drop it, not fail, when it is not an object, is larger than 16 KiB as JSON or nested deeper than 8 levels (CWE-400: Ollama compiles it into a grammar), and a node that does not implement it ignores it. Implemented in the Go and Python nodes; the Rust, TypeScript and C++ nodes ignore it. `origin` ∈ public|owner|trusted|admin (default `public`).
 
@@ -138,6 +139,24 @@ decoded size against the signed bounds and its own `P2P_SANDBOX_MAX_WORKSPACE_FI
 repeats and no path that is also a folder of another one (against `files` and `inputs` too), and reports
 `evidence.workspace: {workspace_id, files, bytes, manifest_sha256}` (the workspace-sync manifest digest of what it
 received). Snapshot content cannot be checked against a signed hash (the node holds the copy); it is self-reported.
+
+`eval_job` (Go node only so far; idle-time self-training, ADR-023): a few short prompts for one model the node has
+loaded, answered at temperature 0 and graded by the gateway. A node MUST refuse it with `permission_denied` /
+`self_training_disabled` before any other check unless `self_training.enabled` is true and `kinds` lists `eval`
+(section 10). It then MUST check, in this order: the body (`model_digest` 64 lower-case hex; 1 to 16 `tasks`, each
+`id` matching `^[a-z0-9_]{1,32}$` and unique, each `prompt` 1 to 1000 bytes; `max_tokens` a whole number 1 to 256;
+otherwise `invalid_argument`); `mode` not `DISABLED` (`permission_denied` / `disabled`); the digest is one of its own
+installed models (`not_found`) and allowed by `allowed_models` (`permission_denied` / `model_not_allowed`); the model
+is loaded right now (`failed_precondition` / `model_not_loaded`: an eval never loads or unloads a model); no other
+eval is running (`resource_exhausted` / `busy`); the node is `idle_ready` by its own readings, with the day's minute
+budget not spent (`resource_exhausted` / `not_idle`). The work runs in the background, one prompt at a time through
+the backend's plain generation call with `temperature` 0, a fixed seed and `num_predict` = `max_tokens`; no tools, no
+files, no sandbox. It MUST stop within `preempt_s` with `aborted` and one of the messages `preempted` (an inference
+job, a sandbox job or a model load started), `idle_lost` (an idle condition the job did not cause itself turned
+false; CPU and GPU utilisation are not judged while the job runs), `model_unloaded` or `shutdown`. Each prompt has a
+120 s deadline (`unavailable` / `backend unavailable`). On success it answers
+`command_result{ok:true, eval:{model_digest, outputs[{id, text}], duration_ms}}` with every `text` trimmed, valid
+UTF-8 and at most 400 bytes. The time spent, whatever the outcome, counts against `max_minutes_per_day`.
 
 `cancel_run{job_id}` (Go node only so far): the gateway sends it when it stops waiting for a `run_job` (client gone,
 timeout, peer offline). Without `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node
@@ -435,11 +454,11 @@ unknown power source counts as on battery), `preempt_s` (1-120, default 10). Eve
 not the block is enabled (exit 2 on a value outside it). When enabled, the heartbeat `status` carries `idle_ready` (bool)
 and `idle_blocked_by` (fixed tokens: `active_jobs`, `sandbox_busy`, `auto_load`, `cpu_util`, `ram_util`, `gpu_util`,
 `gpu_unknown_model_loaded`, `temperature`, `outside_windows`, `on_battery`, `battery_unknown`, `user_input`,
-`minutes_budget`, `disk_budget`, `settling`), the capabilities message carries `self_training` (`enabled`, and when true
+`minutes_budget`, `disk_budget`, `settling`, and `idle_work` while an idle job runs), the capabilities message carries `self_training` (`enabled`, and when true
 `kinds`, `windows`, `max_minutes_per_day`, `max_gpu_util_pct`, `preempt_s`), and the loopback `/status` shows the same
 plus `minutes_used_today`. The commands `eval_job` and `train_job` are refused with `permission_denied` /
-`self_training_disabled` before any handler unless `enabled` is true and the command's kind is listed; no handler for
-them exists yet (an allowed command ends as `unknown_op`). Idle is judged by the node from its own readings only.
+`self_training_disabled` before any handler unless `enabled` is true and the command's kind is listed. `eval_job` is
+described in section 3.2; `train_job` has no handler (an allowed command ends as `unknown_op`). Idle is judged by the node from its own readings only.
 
 `tls{...}` configures the node-to-gateway HTTPS trust (CA, optional mTLS client identity and SHA-256 leaf certificate pin).
 `ollama_tls{...}` is an optional independent trust policy for the node-to-provider-Ollama HTTPS connection; it must never reuse gateway credentials implicitly. TLS options on an HTTP URL are rejected. Certificate/key paths are resolved relative to the node config file. The Go reference node implements this independent provider trust policy first; the other language ports must add equivalent behavior and conformance tests before claiming parity.

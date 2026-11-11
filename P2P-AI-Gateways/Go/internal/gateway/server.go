@@ -126,9 +126,12 @@ type Gateway struct {
 	missions *missionStore
 	// experience is the ADR-023 experience store (experience.go); nil unless GATEWAY_EXPERIENCE is on.
 	experience *experienceStore
-	pool       *poolState // context pool (context_pool.go); nil unless GATEWAY_CONTEXT_POOL
-	tstats     toolStats  // tool-call counters (tool_stats.go)
-	mcp        *mcpStore  // remote MCP sessions (mcp_endpoint.go); nil unless GATEWAY_MCP_ENDPOINT
+	// selftrain is the idle evaluation coordinator and score store (selftrain.go, ADR-023 slice S2c); nil unless
+	// GATEWAY_SELF_TRAINING is on.
+	selftrain *selfTrainStore
+	pool      *poolState // context pool (context_pool.go); nil unless GATEWAY_CONTEXT_POOL
+	tstats    toolStats  // tool-call counters (tool_stats.go)
+	mcp       *mcpStore  // remote MCP sessions (mcp_endpoint.go); nil unless GATEWAY_MCP_ENDPOINT
 	// fed is the federation member client (GATEWAY_FEDERATION=on, federation_member.go); nil when off.
 	fed *fedMember
 	// disc advertises this gateway to discovery directories (discovery_advertise.go); nil when off.
@@ -158,6 +161,9 @@ func New(cfg Config) *Gateway {
 		} else if err := g.initExperience(); err != nil {
 			// SECURITY: fail closed on an unreadable experience file (CWE-636).
 			g.initErr = fmt.Errorf("experience: %w", err)
+		} else if err := g.initSelfTraining(); err != nil {
+			// SECURITY: fail closed on an unreadable score file; it also holds the admin's pause switch (CWE-636).
+			g.initErr = fmt.Errorf("self-training: %w", err)
 		} else if err := g.initContextPool(); err != nil {
 			// SECURITY: fail closed on an unusable pool folder (CWE-636).
 			g.initErr = fmt.Errorf("context pool: %w", err)
@@ -473,6 +479,9 @@ func (g *Gateway) Close() {
 	}
 	if g.experience != nil {
 		g.experience.close() // saves the records
+	}
+	if g.selftrain != nil {
+		g.selftrain.close() // stops waiting for idle evaluations, then saves the scores
 	}
 	if g.agents != nil {
 		// Active runs fail with gateway_stopping; their token use is recorded before the save.
@@ -921,6 +930,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleExports(w, r, ip)
 	case isExperienceRoute(p):
 		return g.handleExperience(w, r, ip)
+	case isSelfTrainRoute(p):
+		return g.handleSelfTrain(w, r, ip)
 	case isMissionRoute(p):
 		return g.handleMissions(w, r, ip)
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):

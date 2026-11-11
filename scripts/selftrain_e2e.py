@@ -1,0 +1,260 @@
+#!/usr/bin/env python3
+"""Native end-to-end check of idle evaluation jobs (ADR-023 slice S2c; docs/commands/selftrain-e2e.md).
+
+Purpose: the Go gateway half (selftrain.go) and the Go node half (selftrain_eval.go) are unit-tested against
+stand-ins of each other. This script runs the two real binaries against each other, as plain processes on
+loopback (no Docker), with the test-only mock Ollama as the model backend, and checks the whole path:
+
+    node opts in and reports idle  ->  gateway sends a signed eval_job  ->  node runs 8 generations
+    ->  gateway grades the answers and stores one score row  ->  admin pause switch
+
+The mock Ollama echoes the prompt, so the expected score is 0 (or, by rare coincidence of the random numbers,
+1 or 2) of 8. The check is about the wiring and the counts, not about model quality.
+
+Inputs: none besides the checkout; --timeout, --idle-after and --keep (see the docs page).
+Outputs: PASS/FAIL lines and a summary on stdout; exit 0 when every check passed, 1 otherwise, 2 on a setup error.
+Trust boundaries: everything listens on 127.0.0.1 with ephemeral ports. Keys and tokens are generated per run
+with a CSPRNG, live in a 0700 temp folder and are never printed (CWE-532). No network access is needed beyond
+`go build` resolving modules that are already vendored or cached.
+
+Security notes:
+  - SECURITY: subprocesses get argument lists, never a shell string (CWE-78).
+  - SECURITY: the work folder is created by tempfile.mkdtemp (0700) and removed afterwards unless --keep is set.
+  - SECURITY: child processes are always terminated in a finally block, so a failed run leaves no listener behind.
+Dependencies: Python standard library; Go toolchain (to build the two binaries); the repo's mock Ollama.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import secrets
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MODEL = "mock-model:1b"
+GATEWAY_ID = "selftrain-e2e"
+
+
+def free_port() -> int:
+    """Return a loopback TCP port that was free a moment ago (ephemeral, so runs do not collide)."""
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def http(url: str, method: str = "GET", key: str = "", timeout: float = 5.0):
+    """Do one loopback HTTP request. Returns (status, parsed JSON or None). Never raises on HTTP errors.
+
+    SECURITY: url is always built by this script from 127.0.0.1 and a port it chose (no SSRF surface).
+    """
+    req = urllib.request.Request(url, method=method, data=b"" if method == "POST" else None)
+    if key:
+        req.add_header("Authorization", "Bearer " + key)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 - loopback URL built above
+            raw = r.read(1 << 20)
+            status = r.status
+    except urllib.error.HTTPError as e:
+        raw, status = e.read(1 << 20), e.code
+    except (urllib.error.URLError, OSError):
+        return 0, None
+    try:
+        return status, json.loads(raw)
+    except ValueError:
+        return status, None
+
+
+def wait_for(what: str, cond, timeout: float, step: float = 0.5):
+    """Poll cond() until it returns a truthy value or timeout seconds passed. Returns the value or None."""
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        v = cond()
+        if v:
+            return v
+        time.sleep(step)
+    print(f"  (timed out after {timeout:.0f} s waiting for: {what})")
+    return None
+
+
+class Checks:
+    """Collects PASS/FAIL lines; the summary line is what the test archive reads."""
+
+    def __init__(self):
+        self.passed = 0
+        self.failed = 0
+
+    def check(self, ok: bool, text: str) -> bool:
+        print(("PASS: " if ok else "FAIL: ") + text, flush=True)
+        if ok:
+            self.passed += 1
+        else:
+            self.failed += 1
+        return ok
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--timeout", type=int, default=180, help="seconds to wait for the first score (30-900, default 180)")
+    ap.add_argument("--idle-after", type=int, default=60, help="the node's self_training.idle_after_s (60-600, default 60)")
+    ap.add_argument("--keep", action="store_true", help="keep the work folder (logs, config, score file) and print its path")
+    args = ap.parse_args()
+    if not 30 <= args.timeout <= 900 or not 60 <= args.idle_after <= 600:
+        print("--timeout must be 30-900 and --idle-after 60-600", file=sys.stderr)
+        return 2
+    if shutil.which("go") is None:
+        print("the Go toolchain is required", file=sys.stderr)
+        return 2
+
+    work = Path(tempfile.mkdtemp(prefix="selftrain-e2e-"))  # SECURITY: 0700, unique
+    procs: list[subprocess.Popen] = []
+    logs = []
+    c = Checks()
+    try:
+        # 1. Build the two binaries from this checkout.
+        gw_bin, node_bin = work / "gateway", work / "p2pnode"
+        for out, cwd, pkg in ((gw_bin, ROOT / "P2P-AI-Gateways" / "Go", "./cmd/gateway"), (node_bin, ROOT / "P2P-AI-Nodes" / "Go", "./cmd/p2pnode")):
+            r = subprocess.run(["go", "build", "-o", str(out), pkg], cwd=cwd, capture_output=True, text=True)
+            if r.returncode != 0:
+                print(r.stderr[-2000:], file=sys.stderr)
+                return 2
+
+        # 2. Per-run secrets (never printed) and ports.
+        admin, enroll, signing = (secrets.token_hex(24) for _ in range(3))
+        gw_port, node_port, ol_port, st_port = free_port(), free_port(), free_port(), free_port()
+        token_file = work / "enroll.token"
+        token_file.write_text(enroll)
+        token_file.chmod(0o600)
+
+        def start(name: str, argv: list[str], env: dict, cwd: Path) -> subprocess.Popen:
+            log = open(work / f"{name}.log", "wb")
+            logs.append(log)
+            p = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT)
+            procs.append(p)
+            return p
+
+        # 3. Mock Ollama on loopback (test-only stand-in; it echoes the prompt).
+        ol_env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT / "P2P-AI-Nodes" / "Python"),
+                  "MOCK_OLLAMA_MODELS": MODEL, "MOCK_OLLAMA_PORT": str(ol_port), "MOCK_OLLAMA_HOST": "127.0.0.1"}
+        start("mock-ollama", [sys.executable, str(ROOT / "deploy" / "mock_ollama.py")], ol_env, ROOT / "deploy")
+        ol_url = f"http://127.0.0.1:{ol_port}"
+        if not wait_for("mock Ollama", lambda: http(ol_url + "/api/version")[0] == 200, 20):
+            return 2
+
+        # 4. Gateway with node attachment and idle evaluations on. The environment is built from scratch, so
+        #    nothing from the caller's shell (keys, proxies) reaches the process.
+        gw_env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work),
+                  "GATEWAY_LISTEN": f"127.0.0.1:{gw_port}", "GATEWAY_ID": GATEWAY_ID,
+                  "GATEWAY_ADMIN_KEY": admin, "GATEWAY_ENROLL_TOKEN": enroll, "GATEWAY_SIGNING_KEY": signing,
+                  "GATEWAY_NODE_LISTEN": f"127.0.0.1:{node_port}",
+                  "GATEWAY_NODE_KEY_FILE": str(work / "gateway-node.key"),
+                  "GATEWAY_NODE_PUBKEY_FILE": str(work / "gateway_public_key_hex"),
+                  "GATEWAY_ATTACHMENT_DIR": str(work / "attachments"), "GATEWAY_WORKSPACE_DIR": str(work / "workspaces"),
+                  "GATEWAY_SELF_TRAINING": "true"}
+        gw = start("gateway", [str(gw_bin)], gw_env, work)
+        gw_url = f"http://127.0.0.1:{gw_port}"
+        if not wait_for("gateway health", lambda: http(gw_url + "/health")[0] == 200 or gw.poll() is not None, 30) or gw.poll() is not None:
+            print("the gateway did not start; see gateway.log with --keep", file=sys.stderr)
+            return 2
+        pub = wait_for("gateway public key file", lambda: (work / "gateway_public_key_hex").exists() and (work / "gateway_public_key_hex").read_text().strip(), 10)
+        if not pub:
+            return 2
+        st_url = gw_url + "/v1/experimental/self-training"
+        status, view = http(st_url, key=admin)
+        c.check(status == 200 and view and view.get("enabled") is True and view.get("total") == 0 and view.get("score_trust") == "trusted",
+                "gateway: self-training is on, the score store is empty, only trusted nodes are measured")
+        c.check(http(st_url)[0] == 401, "gateway: the score view needs a key")
+
+        # 5. Node, opted in for eval jobs. The cloud runner has no battery reading and no GPU figure, so the two
+        #    rules that depend on them are relaxed here (documented node settings, not a bypass of the gate).
+        cfg = {"node_name": "e2e-node", "gateway_url": f"http://127.0.0.1:{node_port}", "gateway_id": GATEWAY_ID,
+               "gateway_public_key_hex": pub, "identity_key_file": str(work / "node.key"), "enroll_token_file": str(token_file),
+               "ollama_url": ol_url, "heartbeat_interval_s": 1, "status_listen": f"127.0.0.1:{st_port}",
+               "max_cpu_util_pct": 100, "max_ram_util_pct": 100, "hardware": {"cpu_cores": 4, "ram_gb": 16},
+               "self_training": {"enabled": True, "kinds": ["eval"], "idle_after_s": args.idle_after,
+                                 "never_on_battery": False, "allow_gpu_with_loaded_models": True}}
+        (work / "node.json").write_text(json.dumps(cfg))
+        (work / "node.json").chmod(0o600)
+        node = start("node", [str(node_bin), "--config", str(work / "node.json")], {"PATH": os.environ.get("PATH", ""), "HOME": str(work)}, work)
+        node_status = f"http://127.0.0.1:{st_port}/status"
+
+        def node_st():
+            _, s = http(node_status)
+            return (s or {}).get("self_training") or {}
+
+        first = wait_for("node status", lambda: node_st() if node_st().get("enabled") else None, 30)
+        c.check(bool(first) and first.get("idle_ready") is False and "settling" in (first.get("idle_blocked_by") or []),
+                "node: opted in, not idle yet right after start (settling)")
+        _, view = http(st_url, key=admin)
+        c.check(bool(view) and view["counters"]["sent"] == 0, "gateway: no eval is sent while the node is still settling")
+
+        # 6. After idle_after_s the node reports idle and the gateway sends one eval_job.
+        t0 = time.monotonic()
+
+        def scored():
+            _, v = http(st_url, key=admin)
+            return v if v and v.get("total") == 1 else None
+
+        view = wait_for("first score", lambda: scored() or (node.poll() is not None and {"dead": True}), args.timeout)
+        if not view or view.get("dead"):
+            c.check(False, "gateway: a score row appears after the node turned idle")
+        else:
+            row = view["scores"][0]
+            digest = hashlib.sha256(MODEL.encode()).hexdigest()  # the mock's stand-in digest for the model
+            c.check(time.monotonic() - t0 >= args.idle_after - 15, "the eval was not sent before the settling period ended")
+            c.check(row["model_digest"] == digest and row["model"] == MODEL and row["trust"] == "trusted", "score row: the loaded model's digest and name, trust level trusted")
+            c.check(row["runs"] == 1 and row["tasks"] == 8 and 0 <= row["passed"] <= 2, f"score row: 1 run, 8 tasks graded, {row['passed']} passed (the mock echoes the prompt)")
+            c.check(set(row["by_category"]) == {"arith", "string", "json", "code"}, "score row: all four task categories counted")
+            c.check(view["counters"]["sent"] == 1 and view["counters"]["completed"] == 1 and view["in_flight"] == 0, "gateway counters: 1 sent, 1 completed, none in flight")
+            _, stats = http(ol_url + "/mock/stats")
+            c.check(bool(stats) and stats["generations"].get(MODEL) == 8, "backend: exactly 8 generations were run")
+            st = node_st()
+            c.check(st.get("minutes_used_today", 0) > 0, "node: the eval's time is booked against max_minutes_per_day")
+            score_file = work / "workspaces" / "selftrain" / "scores.json"
+            text = score_file.read_text() if score_file.exists() else ""
+            c.check(bool(text) and "What is" not in text and "echo:" not in text and "e2e-node" not in text,
+                    "score file: counts only (no prompt, no answer, no node name)")
+            c.check(not text or (score_file.stat().st_mode & 0o777) == 0o600, "score file: owner-only (0600)")
+
+            # 7. Not again inside the interval, and the admin pause switch.
+            time.sleep(8)
+            _, view = http(st_url, key=admin)
+            c.check(bool(view) and view["counters"]["sent"] == 1, "gateway: the same model is not measured again inside the interval")
+            status, body = http(gw_url + "/v1/admin/self-training/pause", "POST", admin)
+            _, view = http(st_url, key=admin)
+            c.check(status == 200 and bool(body) and body.get("paused") is True and bool(view) and view.get("paused") is True, "admin: pause is accepted and shown")
+            c.check(http(gw_url + "/v1/admin/self-training/resume", "POST", "not-the-admin-key")[0] in (401, 403), "admin: resume without the admin key is refused")
+            status, _ = http(gw_url + "/v1/admin/self-training/resume", "POST", admin)
+            _, view = http(st_url, key=admin)
+            c.check(status == 200 and bool(view) and view.get("paused") is False, "admin: resume is accepted and shown")
+        c.check(gw.poll() is None and node.poll() is None, "gateway and node are still running at the end")
+    finally:
+        for p in procs:
+            if p.poll() is None:
+                p.terminate()
+        for p in procs:
+            try:
+                p.wait(timeout=10)
+            except subprocess.TimeoutExpired:
+                p.kill()
+        for log in logs:
+            log.close()
+        if args.keep:
+            print(f"work folder kept: {work}")
+        else:
+            shutil.rmtree(work, ignore_errors=True)
+    print(f"selftrain-e2e: {c.passed} passed, {c.failed} failed")
+    return 0 if c.failed == 0 and c.passed > 0 else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
