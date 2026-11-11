@@ -132,6 +132,15 @@ type Config struct {
 	// the store; the lowest-evidence records drop first.
 	Experience           bool
 	ExperienceMaxRecords int
+	// ExperienceShare (GATEWAY_EXPERIENCE_SHARE, default false; experience_share.go, ADR-023 slice S3) sends this
+	// gateway's own route, recipe and antipattern records to its federation hub for the other members.
+	// ExperienceAcceptTrust (GATEWAY_EXPERIENCE_ACCEPT_TRUST, default none) is the lowest origin level of records
+	// from other members that this gateway stores: none, trusted or public. Both need Experience.
+	ExperienceShare       bool
+	ExperienceAcceptTrust string
+	// FederationHubExperience (GATEWAY_FEDERATION_HUB_EXPERIENCE, default false) lets a hub relay experience
+	// records between its approved members. The hub checks and stamps them; it stores none.
+	FederationHubExperience bool
 	// SelfTraining (GATEWAY_SELF_TRAINING, default false; selftrain.go, ADR-023 slice S2c) lets the gateway send idle
 	// evaluation jobs (`eval_job`: short questions with known answers) to attached nodes that opted in and report
 	// idle, and keep pass counts per model digest and environment. SelfTrainingScoreTrust
@@ -366,7 +375,7 @@ func DefaultConfig() Config {
 		LogFormat: "text", AccessLog: true,
 		AgentToolShortlist:      8,
 		EditLint:                true,
-		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutopilotRollback: true, AutopilotBestOfN: 3, AutoImproveFormat: true, ExperienceMaxRecords: 5000, SelfTrainingScoreTrust: "trusted", SelfTrainingEvalHours: 24, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
+		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutopilotRollback: true, AutopilotBestOfN: 3, AutoImproveFormat: true, ExperienceMaxRecords: 5000, ExperienceAcceptTrust: "none", SelfTrainingScoreTrust: "trusted", SelfTrainingEvalHours: 24, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
 		MissionTokensPerDay: 200000,
 		UploadMaxFileBytes:  1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
@@ -621,6 +630,15 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.Experience = true
 	}
 	c.ExperienceMaxRecords = int(num("EXPERIENCE_MAX_RECORDS", float64(c.ExperienceMaxRecords)))
+	switch strings.ToLower(g("EXPERIENCE_SHARE", "false")) {
+	case "1", "true", "yes", "on":
+		c.ExperienceShare = true
+	}
+	c.ExperienceAcceptTrust = strings.ToLower(strings.TrimSpace(g("EXPERIENCE_ACCEPT_TRUST", c.ExperienceAcceptTrust)))
+	switch strings.ToLower(g("FEDERATION_HUB_EXPERIENCE", "false")) {
+	case "1", "true", "yes", "on":
+		c.FederationHubExperience = true
+	}
 	switch strings.ToLower(g("SELF_TRAINING", "false")) {
 	case "1", "true", "yes", "on":
 		c.SelfTraining = true
@@ -930,6 +948,13 @@ func (c *Config) validateRules() error {
 	switch {
 	case c.ExperienceMaxRecords < 100 || c.ExperienceMaxRecords > 100000:
 		return errors.New("GATEWAY_EXPERIENCE_MAX_RECORDS must be 100 to 100000")
+	case c.ExperienceAcceptTrust != "none" && c.ExperienceAcceptTrust != "trusted" && c.ExperienceAcceptTrust != "public":
+		// SECURITY: an unknown value is refused at start-up rather than read as "accept" (CWE-20, fail closed).
+		return errors.New("GATEWAY_EXPERIENCE_ACCEPT_TRUST must be none, trusted or public")
+	case (c.ExperienceShare || c.ExperienceAcceptTrust != "none") && !c.Experience:
+		return errors.New("GATEWAY_EXPERIENCE_SHARE and GATEWAY_EXPERIENCE_ACCEPT_TRUST need GATEWAY_EXPERIENCE=true")
+	case c.FederationHubExperience && c.FederationHub != "on":
+		return errors.New("GATEWAY_FEDERATION_HUB_EXPERIENCE needs GATEWAY_FEDERATION_HUB=on")
 	case c.SelfTrainingEvalHours < 1 || c.SelfTrainingEvalHours > 720:
 		return errors.New("GATEWAY_SELF_TRAINING_EVAL_HOURS must be 1 to 720")
 	case !validTrustName(c.SelfTrainingScoreTrust):

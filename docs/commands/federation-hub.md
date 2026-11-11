@@ -29,6 +29,7 @@ that matter for a hub:
 | `GATEWAY_FEDERATION_HUB_KEY_FILE` | none (required) | Secret: the command signing seed, created owner-only on first start. Back it up; members pin its public key |
 | `GATEWAY_FEDERATION_HUB_PUBKEY_FILE` | empty | Optional: receives the public key (public information) |
 | `GATEWAY_FEDERATION_HUB_MEMBERS_FILE` | none (required) | Secret: token digests, approvals and the pseudonym key ([files/federation-hub-members.md](../files/federation-hub-members.md)) |
+| `GATEWAY_FEDERATION_HUB_EXPERIENCE` | `false` | `true` relays experience records between members that opted in ([features/federation-hub.md](../features/federation-hub.md) section 2.5). The hub checks every record, sets its origin from the member file and keeps none. Off: the route answers 403. Refused at start-up when the hub is off |
 | `GATEWAY_TLS_CERT`, `GATEWAY_TLS_KEY` | none (required) | Certificate for the API and the member listener. The member listener has no plaintext mode |
 | `GATEWAY_ID` | `gw-1` | The hub id members pin. Choose it once; changing it stops every member until its restart |
 | `GATEWAY_EXEC` | `off` | Must stay `off`: the command refuses `admin` or `all` (no code or tool execution on a hub in this version) |

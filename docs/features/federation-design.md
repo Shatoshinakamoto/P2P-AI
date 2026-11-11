@@ -40,7 +40,7 @@ sequenceDiagram
   M->>H: hello (hub enrollment token), auth (member federation key)
   loop every heartbeat
     M->>H: capacity: models, node counts per trust level, free slots, limits
-    H-->>M: queued signed commands (fed_infer, fed_cancel)
+    H-->>M: queued signed commands (fed_infer, fed_cancel, opt-in fed_experience)
   end
   U->>H: POST /v1/chat/completions (model, X-P2P-Trust)
   H->>H: pick a member: model served, member trust and node trust high enough, capacity, member quota
@@ -115,7 +115,7 @@ operator's own machines are `private` to the hub).
 
 | Threat (STRIDE) | Control | Reference |
 |---|---|---|
-| A stolen hub key takes over member networks (Elevation) | The protocol has no admin command; a member refuses every command type outside `fed_infer` and `fed_cancel`, and runs them only as its capped federation key. A hub key can at most spend that quota | NIST AC-6, AC-3; CWE-269 |
+| A stolen hub key takes over member networks (Elevation) | The protocol has no admin command; a member refuses every command type outside `fed_infer`, `fed_cancel` and (since 2026-11-11) `fed_experience`. The first two run only as its capped federation key, so a hub key can at most spend that quota. `fed_experience` is refused unless the member's operator opted in (`GATEWAY_EXPERIENCE_ACCEPT_TRUST`); with it a hub key can also place experience records in the member's separate foreign store: closed-shape data under caps that nothing executes or reads into a prompt ([network-self-training.md](network-self-training.md) section 2.1b) | NIST AC-6, AC-3; CWE-269 |
 | Forged or replayed hub commands (Spoofing, Tampering) | Ed25519 envelopes verified with the pinned hub key by the strict NODE-SPEC 3.1 parser: TTL at most 300 s, nonce cache, decoded-nonce replay key | NIST SC-8, SC-13, IA-3; CWE-345, CWE-294 |
 | A man in the middle on the member link | HTTPS required (no plaintext option), optional private CA, leaf pin and mutual TLS; envelopes are signed on top of TLS | NIST SC-8, SC-23; CWE-319, CWE-295 |
 | A rogue member joins (Spoofing) | Per-member enrollment token from the hub operator, Ed25519 challenge, hub-side approval before any work; members start at `public` trust | NIST IA-3, AC-2; CWE-306 |

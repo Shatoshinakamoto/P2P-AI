@@ -1,3 +1,23 @@
+## 2026-11-11 - Experience records shared between gateways through a federation hub (ADR-023 slice S3)
+
+### Added
+- Go gateway, member side: `GATEWAY_EXPERIENCE_SHARE` (default `false`) sends this gateway's own `route`, `recipe` and `antipattern` records to its federation hub (`POST /v1/member/experience`, 32 records every 10 minutes, round after round); `GATEWAY_EXPERIENCE_ACCEPT_TRUST` (default `none`; `trusted`, `public`) stores the records other members shared, which arrive as the new signed command `fed_experience`. Both need `GATEWAY_EXPERIENCE=true`.
+- Go gateway, hub side: `GATEWAY_FEDERATION_HUB_EXPERIENCE` (default `false`) relays records between members that opted in. The hub checks every record, sets where it came from (a pseudonym of the member and the level the member was approved at) and keeps no record.
+- A closed record shape on the wire, checked by the hub and again by the receiver: task type from the menu, an operating-system label in a fixed grammar (the sender cuts image names off), a model name, tool names from the checking gateway's own registry, four counts, an origin level. Facts (free text) are never shared.
+- Foreign records are stored apart from the gateway's own (`experience/foreign.json`), with caps per origin and in total; counts sent again replace the old ones. `GET /v1/experimental/experience?origin=foreign` lists them; `DELETE /v1/experimental/experience/origin/{m-<12 hex>}` (admin) removes one origin's records.
+- Counters `experience_shared`, `experience_received`, `experience_refused` in the member status and `experience_in`, `experience_out`, `experience_refused` per member on the hub; log events with counts only.
+- Docs: [features/network-self-training.md](features/network-self-training.md) section 2.1b, [features/federation-member.md](features/federation-member.md) section 2.6, [features/federation-hub.md](features/federation-hub.md) section 2.5, [files/experience-store.md](files/experience-store.md), the three settings in [configuration/gateway-compose.md](configuration/gateway-compose.md) and [commands/federation-hub.md](commands/federation-hub.md).
+
+### Changed
+- A federation member now knows three command types instead of two. `fed_experience` is refused (`experience_off`) unless the operator set `GATEWAY_EXPERIENCE_ACCEPT_TRUST`; the threat rows in the federation pages say so.
+- `GET /v1/experimental/experience` answers now name their `origin` (`local` by default) and the summary has `foreign_total`.
+
+### Not built (stated so nobody assumes it)
+- Nothing reads foreign records into a prompt or a routing decision. The per-project switch `share_experience`, the `offers_experience` advert flag, per-record signatures and the other three gateways (Python, TypeScript, Rust) are not part of this change.
+
+### Test evidence
+- RUN_EVIDENCE
+
 ## 2026-11-11 - Idle evaluation jobs between the Go node and the Go gateway (ADR-023 slice S2c)
 
 ### Added
