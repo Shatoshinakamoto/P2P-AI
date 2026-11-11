@@ -39,7 +39,24 @@ The probe lists the three modules as python tools (`deploy/probe-platform.sh` ch
 release image (`sandbox-dev-data-debian12`) with its own entry in the signed toolchain manifest; `setup.sh --sandbox
 dev-data-debian12` starts it (alone, like `dev-systems`). Smoke:
 `SANDBOX_TOOLKIT=dev-data-debian12 SMOKE_SANDBOX_DEV_CORE=1 SMOKE_SANDBOX_DEV_DATA=1`.
-Still to build: `dev-web`, and the UBI and Ubuntu variants of `dev-systems` and `dev-data`.
+`dev-web-debian12` is `dev-core-debian12` plus a headless browser for web projects: Debian's `chromium` (and
+`fonts-liberation`) from the dated snapshot, and the `playwright-core` 1.64.1 Node.js library (the library only; it never
+downloads browsers). The tarball is checked against a SHA-256 in the Dockerfile and unpacked to `/usr/local/lib/node`, one of
+Node's global folders, so `require("playwright-core")` works with the runner's clean environment. The probe lists `chromium`
+as a javascript tool, so a run asks for it with `{"languages": ["javascript"], "tools": ["chromium"]}`. A job launches
+`chromium.launch({ executablePath: "/usr/bin/chromium", args: ["--no-sandbox", "--disable-dev-shm-usage"] })` and tests
+pages from its files or from a server it starts on loopback (jobs have no network).
+
+**SECURITY-WARNING:** `--no-sandbox` turns off chromium's own sandbox, which needs user namespaces or a setuid
+helper that the runner's container does not provide (and must not: `cap_drop: ALL`, `no-new-privileges`). The job is
+still inside the runner's isolation (no network, read-only root, UID 10002, memory and pid limits), so a page that
+compromises chromium gains only what the job already has. Only open the project's own pages, not untrusted sites (there
+is no network for them anyway).
+
+It is a release image (`sandbox-dev-web-debian12`) with its own entry in the signed toolchain manifest; `setup.sh
+--sandbox dev-web-debian12` starts it (alone). Smoke:
+`SANDBOX_TOOLKIT=dev-web-debian12 SMOKE_SANDBOX_DEV_CORE=1 SMOKE_SANDBOX_DEV_WEB=1`.
+Still to build: the UBI and Ubuntu variants of `dev-systems`, `dev-data` and `dev-web`.
 
 The node does not change. A Go node points `sandbox_socket` at whichever runner runs next to it; the node's own
 language (how the node is written) and the toolkit (what jobs can use) are separate choices.
