@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6740d58dd46bb545c1630eb231444090674a064071e87052359ec53baa89f127",
+   "size": 1572
+  },
+  "command.txt": {
+   "sha256": "861eb38bcd248e510e300176022b66a5e5c6971239df863e771e603f9c7700cc",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "fa62010db66e54beeee104922c7b88aa8cc42555b351c09be4567684e1e6735a",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "95aff65290846bb4947e177278f4562a365d5664be3698036e18995219f9c8e5",
+   "size": 31921
+  },
+  "results/summary.txt": {
+   "sha256": "83d7e23853761dd1a6b925eaaefb7b14bd9761186dc240d2781fd9e6a937924e",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4a41afe982d9c520533cbb6da2e49fc51db0b0bfb0a628e2701377cd8ca0e4c7",
+  "run_id": "2026-11-11_192448Z_node-go_8f60aea"
+ },
+ "run": {
+  "area": "node-ts",
+  "branch_or_pr": "claude/project-thread-placvl",
+  "collected_utc": "",
+  "commit": "8f60aea4e32a28997f5281447b9bbc156348da53",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T19:25:24Z",
+  "dirty": false,
+  "duration_s": 6.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_192524Z_node-ts_8f60aea",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 222,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Decentralized-discovery-thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "TypeScript node tests: reputation in auto re-selection",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

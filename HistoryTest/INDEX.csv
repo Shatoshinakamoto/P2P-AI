@@ -80,3 +80,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_191146Z_node-go_85c53d7,2026-11-11T19:11:46Z,node-go,85c53d7,claude/project-thread-zbymsc,cloud container,pass,1,0,0,"Go node module with the pinned argument limit of the sandbox runner: vet for three operating systems, all tests with the"
 2026-11-11_191219Z_gateway_85c53d7,2026-11-11T19:12:19Z,gateway,85c53d7,claude/project-thread-zbymsc,cloud container,pass,6,0,0,compose_check: the sanitizer and route tests by name
 2026-11-11_191232Z_gateway_85c53d7,2026-11-11T19:12:32Z,gateway,85c53d7,claude/project-thread-zbymsc,cloud container,pass,4,0,1,"Go gateway, whole suite after the diagnostics fix: vet for linux and windows, all tests with the race detector"
+2026-11-11_192341Z_node-python_8f60aea,2026-11-11T19:23:41Z,node-python,8f60aea,claude/project-thread-placvl,cloud container,pass,,,,Python node tests: reputation in auto re-selection
+2026-11-11_192448Z_node-go_8f60aea,2026-11-11T19:24:48Z,node-go,8f60aea,claude/project-thread-placvl,cloud container,pass,4,0,6,Go node tests (race): reputation in auto re-selection
+2026-11-11_192524Z_node-ts_8f60aea,2026-11-11T19:25:24Z,node-ts,8f60aea,claude/project-thread-placvl,cloud container,pass,222,0,0,TypeScript node tests: reputation in auto re-selection
+2026-11-11_192537Z_node-rust_8f60aea,2026-11-11T19:25:37Z,node-rust,8f60aea,claude/project-thread-placvl,cloud container,pass,,,,Rust node tests: reputation in auto re-selection
+2026-11-11_192547Z_node-cpp_8f60aea,2026-11-11T19:25:47Z,node-cpp,8f60aea,claude/project-thread-placvl,cloud container,pass,,,,C++ node tests: reputation in auto re-selection
