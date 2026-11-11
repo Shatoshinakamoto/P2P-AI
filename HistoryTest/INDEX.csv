@@ -80,3 +80,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_191146Z_node-go_85c53d7,2026-11-11T19:11:46Z,node-go,85c53d7,claude/project-thread-zbymsc,cloud container,pass,1,0,0,"Go node module with the pinned argument limit of the sandbox runner: vet for three operating systems, all tests with the"
 2026-11-11_191219Z_gateway_85c53d7,2026-11-11T19:12:19Z,gateway,85c53d7,claude/project-thread-zbymsc,cloud container,pass,6,0,0,compose_check: the sanitizer and route tests by name
 2026-11-11_191232Z_gateway_85c53d7,2026-11-11T19:12:32Z,gateway,85c53d7,claude/project-thread-zbymsc,cloud container,pass,4,0,1,"Go gateway, whole suite after the diagnostics fix: vet for linux and windows, all tests with the race detector"
+2026-11-11_192606Z_node-rust_b3c50cf,2026-11-11T19:26:06Z,node-rust,b3c50cf,claude/project-thread-gz8gbn,cloud container,pass,,,,Rust node cargo test with sandbox job forwarding
