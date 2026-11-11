@@ -102,7 +102,7 @@ print(" ".join(m for m in ("numpy", "pandas", "pyarrow") if u.find_spec(m)))' 2>
     add_chain python "" "$(version_of python3 --version)" pip3 pip pytest numpy pandas pyarrow
 fi
 py_mods=""
-if have node; then add_chain javascript node "$(version_of node --version)" npm npx; fi
+if have node; then add_chain javascript node "$(version_of node --version)" npm npx chromium; fi
 if have go; then add_chain go "" "$(version_of go version)" gofmt; fi
 if have rustc; then add_chain rust "" "$(version_of rustc --version)" cargo rustfmt; fi
 if have gcc; then add_chain c gcc "$(version_of gcc --version)" make cmake; fi

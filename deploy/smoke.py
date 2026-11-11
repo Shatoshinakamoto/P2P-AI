@@ -14,6 +14,8 @@ SMOKE_SANDBOX_DEV_SYSTEMS ("1" with the dev-systems sandbox image, together with
 clang and cmake, and compiles and runs a Go and a Rust program, all offline),
 SMOKE_SANDBOX_DEV_DATA ("1" with the dev-data sandbox image, together with SMOKE_SANDBOX_DEV_CORE: also routes a run by
 the python tools numpy, pandas and pyarrow and writes and reads a Parquet file offline),
+SMOKE_SANDBOX_DEV_WEB ("1" with the dev-web sandbox image, together with SMOKE_SANDBOX_DEV_CORE: also routes a run by the
+javascript tool chromium and drives headless chromium with playwright-core on a page from the job's files, offline),
 SMOKE_WORKSPACE_TOOLS ("1" with SMOKE_SANDBOX=1 and GATEWAY_WORKSPACE_SYNC / GATEWAY_WORKSPACE_TOOLS on: copies a
 project to the node and runs the sandbox workspace tools on it: the copy's files, writes that stay in the sandbox,
 no network, the project's tests, argv only, editors only).
@@ -58,6 +60,7 @@ SANDBOX = os.environ.get("SMOKE_SANDBOX", "0").strip().lower() in ("1", "true")
 SANDBOX_DEV_CORE = os.environ.get("SMOKE_SANDBOX_DEV_CORE", "0").strip().lower() in ("1", "true")
 SANDBOX_DEV_SYSTEMS = os.environ.get("SMOKE_SANDBOX_DEV_SYSTEMS", "0").strip().lower() in ("1", "true")
 SANDBOX_DEV_DATA = os.environ.get("SMOKE_SANDBOX_DEV_DATA", "0").strip().lower() in ("1", "true")
+SANDBOX_DEV_WEB = os.environ.get("SMOKE_SANDBOX_DEV_WEB", "0").strip().lower() in ("1", "true")
 WORKSPACE_TOOLS = os.environ.get("SMOKE_WORKSPACE_TOOLS", "0").strip().lower() in ("1", "true")
 # Limits the approval mode grants. They are below what any test host reports for RAM and cores, so
 # the check can see the gateway cap the claim, and RAM x 0.8 still fits a 1b model (1.6 GB estimate).
@@ -379,6 +382,39 @@ def check_dev_core(uk):
     check("dev-core: git commits in the workspace", outs[8].strip() == "smoke", outs[8])
     s, _, raw = run_job(uk, {"steps": [{"argv": ["true"]}], "requirements": {"languages": ["java"]}})
     check("dev-core: a run needing a toolchain no runner has is refused (503)", s == 503, (s, raw[:200]))
+
+
+def check_dev_web(uk):
+    """dev-web sandbox image (docs/features/dev-images.md): a run that asks for the javascript tool chromium
+    is routed to it, and a job drives headless chromium with playwright-core: it opens a page from the
+    job's own files, runs the page's script and takes a screenshot, with no network."""
+    need = {"languages": ["javascript"], "tools": ["chromium"]}
+    src = {
+        "index.html": (b"<!doctype html><title>smoke page</title><p id=o>wait</p>"
+                       b"<script>document.getElementById('o').textContent = String(6 * 7)</script>"),
+        "web.js": (b"const { chromium } = require('playwright-core');\n"
+                   b"(async () => {\n"
+                   # SECURITY-WARNING (test only): chromium's own sandbox needs user namespaces, which the
+                   # runner's container does not have; the job is already isolated by it (no network,
+                   # read-only root, not root, no capabilities). See docs/features/dev-images.md.
+                   b"  const b = await chromium.launch({ executablePath: '/usr/bin/chromium',\n"
+                   b"    args: ['--no-sandbox', '--disable-dev-shm-usage', '--disable-gpu'] });\n"
+                   b"  const p = await b.newPage();\n"
+                   b"  await p.goto('file://' + process.cwd() + '/index.html');\n"
+                   b"  const t = await p.title(), o = await p.textContent('#o');\n"
+                   b"  await p.screenshot({ path: 'shot.png' });\n"
+                   b"  await b.close();\n"
+                   b"  console.log('web ok', t, o, require('fs').statSync('shot.png').size > 0);\n"
+                   b"})().catch(e => { console.error(String(e).slice(0, 300)); process.exit(1); });\n"),
+    }
+    files = [{"name": n, "gzip_b64": base64.b64encode(gzip.compress(b)).decode(),
+              "sha256": hashlib.sha256(b).hexdigest()} for n, b in src.items()]
+    steps = [{"argv": ["node", "web.js"]}]
+    s, out, raw = run_job(uk, {"files": files, "steps": steps, "requirements": need, "wall_s": 120}, wait_s=60)
+    ok_run = s == 200 and out.get("status") == "succeeded"
+    check("dev-web run routed by the runner's javascript tools (200)", ok_run, (s, (step(out, 0).get("stderr") or "")[-150:]))
+    check("dev-web: playwright-core drives headless chromium on a local page",
+          step(out, 0).get("stdout", "").strip() == "web ok smoke page 42 true", step(out, 0).get("stdout", ""))
 
 
 def check_dev_data(uk):
@@ -860,6 +896,8 @@ def main() -> int:
                             check_dev_systems(uk)
                         if SANDBOX_DEV_DATA:
                             check_dev_data(uk)
+                        if SANDBOX_DEV_WEB:
+                            check_dev_web(uk)
                         if WORKSPACE_TOOLS:
                             check_workspace_tools(uk)
                 api_route_checks(uk)

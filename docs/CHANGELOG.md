@@ -1,3 +1,11 @@
+## 2026-11-11 - Sandbox image dev-web-debian12 (platform roadmap phase 4, `dev-web` preset)
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-web-debian12`: `dev-core-debian12` plus Debian's `chromium` and `fonts-liberation` (dated snapshot) and `playwright-core` 1.64.1 (tarball checked against a SHA-256, unpacked to `/usr/local/lib/node`).
+- `deploy/probe-platform.sh`: the javascript toolchain lists `chromium` as a tool when it is installed.
+- Release image `sandbox-dev-web-debian12` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept `--sandbox dev-web-debian12` (first and only entry).
+- `deploy/smoke.py`: `SMOKE_SANDBOX_DEV_WEB` (a run routed by `chromium` opens a local page with playwright-core, runs its script and takes a screenshot, offline).
+
 ## 2026-11-11 - Autopilot: best-of-N for small models
 
 ### Added

@@ -1,3 +1,12 @@
+## 2026-11-11 — dev-web sandbox image runs chromium with --no-sandbox
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none (CWE-250 considered)
+- **Severity:** not scored; defence in depth reduced inside an already isolated job
+- **Affected:** `deploy/Dockerfile.sandbox.dev-web-debian12`, jobs that launch chromium
+- **What changed:** the new dev-web image ships Debian's chromium and playwright-core. Chromium's own sandbox needs user namespaces or a setuid helper; the runner container has neither (`cap_drop: ALL`, `no-new-privileges`), so jobs launch it with `--no-sandbox`.
+- **Why it is acceptable:** the job keeps every runner control (no network, read-only root, UID 10002, memory/pid/file limits, NIST SC-39, SC-7), so a page that compromised chromium gains only the job's own rights. Jobs only open the project's own files or loopback servers. Debian chromium updates arrive with each APT snapshot bump; the release trivy gate fails on fixable HIGH/CRITICAL findings.
+- **Verification:** PC sandbox smoke with `SMOKE_SANDBOX_DEV_WEB=1` and the release trivy gate (see the PR).
+
 ## 2026-11-11 — Autopilot restores its best snapshot without a new approval
 - **Type:** accepted risk (design decision of an experimental feature)
 - **CVE / CWE / advisory:** none. Related: CWE-770 (slot use), CWE-117 (event text).
