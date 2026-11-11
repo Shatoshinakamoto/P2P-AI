@@ -1,3 +1,13 @@
+## 2026-11-11 — `apply_patch`: approval rule for dry runs, and the Auto-approve guard reads patches
+- **Type:** hardening (design decision of a new write tool)
+- **CVE / CWE / advisory:** none. Related: CWE-22, CWE-367, CWE-862; OWASP LLM06.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/patch_tools.go` (new), `edit_lint.go` (new), `edit_tools.go`, `agent_runs_exec.go`, `missions_approve_guard.go`; toolkit `edit` 0.3.0.
+- **What changed:** (1) `apply_patch` is a write tool like `write_file` (editor role, approval of the exact call in agent runs). One exception: a call whose `dry_run` is the JSON value `true` waits for no approval. (2) The paths a patch changes are inside its text, not in a `path` argument, so two existing controls did not see them: the tool route's path check and Autopilot's Auto-approve guard. Both now read the patch: every path must pass `validToolPath`, and the guard holds a patch that names a protected path, carries a credential pattern, or cannot be parsed. (3) The lint gate starts a sandbox job after an edit; it does so only when `GATEWAY_EXEC` allows the caller's key.
+- **Why it is secure now:** the dry-run exception cannot write: the handler uses the same predicate (`patchDryRun`) as the run and returns before its first write, and a test checks that a dry run sends no write to the node (NIST AC-3). Without the guard change, an Autopilot mission with Auto-approve could have changed `.github/` or `.env` through a patch with no person in the loop; the guard now fails closed for patches (NIST AC-6, CM-5; OWASP LLM06). Paths are checked by the gateway and again by the node (CWE-22); writes are pinned to the content that was checked (CWE-367). The lint gate grants nothing the caller could not do with a direct `diagnostics` call (NIST AC-3, CM-7).
+- **Accepted limits:** deleting through a patch is not pinned to a hash; "whole or not at all" is check-first plus undo, not a transaction on the node (see `docs/features/edit-toolkit.md`, section 6).
+- **Verification:** `go test ./internal/gateway -race` incl. `TestApplyPatch`, `TestParsePatch`, `TestPatchDryRunRule`, `TestAutoApproveGuardPatch`, `TestAgentRunApplyPatch`, `TestEditLintGate`, `TestEditLintNeedsExec`. Cloud only.
+
 ## 2026-11-11 — Agent run events of the small-model helpers were not recorded
 - **Type:** patch
 - **CVE / CWE / advisory:** CWE-778 (insufficient logging). No CVE.

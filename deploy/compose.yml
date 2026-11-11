@@ -83,6 +83,9 @@ services:
       # Most tools an agent run offers per step to a model below 8B parameters (default 8, 0 = all tools, max 32).
       # SECURITY: it changes only what is offered; the run's tool policy and approvals stay as they are (NIST AC-3).
       GATEWAY_AGENT_TOOL_SHORTLIST: ${GATEWAY_AGENT_TOOL_SHORTLIST:-8}
+      # Lint gate: after replace_in_file or apply_patch wrote a file, the read-only checker for its type runs in the
+      # sandbox and its findings come back with the edit. SECURITY: it runs only where GATEWAY_EXEC allows the key.
+      GATEWAY_EDIT_LINT: ${GATEWAY_EDIT_LINT:-true}
       GATEWAY_AUTO_IMPROVE: ${GATEWAY_AUTO_IMPROVE:-false}
       # Proposals are asked for with a fixed JSON shape (constrained output on nodes that support it); false = plain call.
       GATEWAY_AUTO_IMPROVE_FORMAT: ${GATEWAY_AUTO_IMPROVE_FORMAT:-true}

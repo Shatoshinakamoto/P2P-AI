@@ -6,7 +6,7 @@
 
 ## Format
 
-Two fixed lists, matched on the waiting call's arguments. Paths are compared case-insensitively, with `\` treated as `/`, on the arguments `path`, `from` and `to`. Content patterns are Go regular expressions (RE2, linear time) on `text`, `new_text` and `content`. The reason given in events and logs is a fixed text; it never contains the matched content.
+Two fixed lists, matched on the waiting call's arguments. Paths are compared case-insensitively, with `\` treated as `/`, on the arguments `path`, `from` and `to`, and on every file named inside the `patch` argument of `apply_patch` (added 2026-11-11 with that tool; a patch that cannot be read is held). Content patterns are Go regular expressions (RE2, linear time) on `text`, `new_text`, `content` and `patch`. The reason given in events and logs is a fixed text; it never contains the matched content.
 
 ## Protected paths
 

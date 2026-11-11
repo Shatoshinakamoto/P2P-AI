@@ -1,3 +1,18 @@
+## 2026-11-11 - `apply_patch` with dry run, and the lint gate (`edit` 0.3.0)
+
+### Added
+- `apply_patch {patch, dry_run?}` (`patch_tools.go`, Go gateway, `edit` toolkit): a unified diff over up to 10 files, applied whole or not at all. Every hunk is checked against the files first; a hunk is placed by its content, so wrong line numbers in `@@` headers do not matter, and a hunk that does not fit is answered with the file, the hunk and the first line that differs. New files (`--- /dev/null`) and deletions are supported; Go and JSON files keep the syntax guard. Writes are pinned to the SHA-256 that was read, and a refused write puts the earlier files back. `dry_run: true` only checks. See [features/edit-toolkit.md](features/edit-toolkit.md).
+- Lint gate (`edit_lint.go`): after `replace_in_file` or `apply_patch` wrote a file, the `diagnostics` checker for its type (Python, JavaScript, shell, C, C++, Go) runs in the sandbox and the findings of that file come back in the edit's answer (`diagnostics`: errors first, at most 10). Setting `GATEWAY_EDIT_LINT` (default `true`); it runs only where `GATEWAY_EXEC` allows the key.
+- Agent runs: a dry run of `apply_patch` waits for no approval; before the gateway asks the owner to approve an `apply_patch` call it runs the tool's own dry run, so a patch that does not fit is answered to the model at once and never reaches the owner.
+- Autopilot's Auto-approve guard reads the paths inside a patch and its text: a patch that names a protected path, carries a credential pattern or cannot be read stays pending for a person.
+
+### Changed
+- `edit` 0.2.0 to 0.3.0 (`deploy/toolkits/edit.json`, now documented in `docs/features/edit-toolkit.md`). `replace_in_file` answers may carry `diagnostics`.
+- `deploy/compose.yml` passes `GATEWAY_EDIT_LINT`; the setup wizard lists it.
+
+### Verified
+- Cloud only: `go vet ./...`, `go test ./... -race -count=1` in the Go gateway (route tests against a fake node for several files, create, delete, dry run, refused write with undo, path refusals; agent run with dry run, refused patch and approval; lint gate with and without `GATEWAY_EXEC`). Not yet run against real sandbox images (PC queue).
+
 ## 2026-11-11 - `run_python`: a scratch interpreter for models (`exec-sandbox` 0.2.0)
 
 ### Added
