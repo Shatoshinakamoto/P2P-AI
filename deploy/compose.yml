@@ -84,6 +84,8 @@ services:
       # SECURITY: it changes only what is offered; the run's tool policy and approvals stay as they are (NIST AC-3).
       GATEWAY_AGENT_TOOL_SHORTLIST: ${GATEWAY_AGENT_TOOL_SHORTLIST:-8}
       GATEWAY_AUTO_IMPROVE: ${GATEWAY_AUTO_IMPROVE:-false}
+      # Proposals are asked for with a fixed JSON shape (constrained output on nodes that support it); false = plain call.
+      GATEWAY_AUTO_IMPROVE_FORMAT: ${GATEWAY_AUTO_IMPROVE_FORMAT:-true}
       GATEWAY_AUTOPILOT: ${GATEWAY_AUTOPILOT:-false}
       # SECURITY-WARNING: EXPERIMENTAL Auto-approve, off by default. The Autopilot e2e (no web UI) turns it on so
       # agent-run writes are approved without a person. Never on for real projects you have not chosen it for.
