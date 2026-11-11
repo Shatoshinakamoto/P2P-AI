@@ -1,0 +1,11 @@
+id: 2026-11-11_143932Z_gateway-ts_0a085a2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 63
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 2.6
+commit: 0a085a203b90fff7661f548abb118d21f311508f
+machine: cloud

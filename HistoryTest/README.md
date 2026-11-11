@@ -155,6 +155,16 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-11 14:50:48 | gateway | `ca68b30` | pass | [Go gateway: Windows type-check with the experience sharing code and tests (ADR-023 slice S3)](runs/2026-11-11_145048Z_gateway_ca68b30/RUN.md) |
 | 2026-11-11 14:50:44 | gateway | `ca68b30` | pass | [Go gateway: the experience tests by name (sharing through a federation hub, ADR-023 slice S3)](runs/2026-11-11_145044Z_gateway_ca68b30/RUN.md) |
 | 2026-11-11 14:48:44 | gateway | `ca68b30` | pass | [Go gateway: full test suite with experience sharing through a federation hub (ADR-023 slice S3)](runs/2026-11-11_144844Z_gateway_ca68b30/RUN.md) |
+| 2026-11-11 14:47:10 | node-python | `b687d96` | pass | [Python node tests incl. sandbox run_job forwarding (fake runner on a Unix socket)](runs/2026-11-11_144710Z_node-python_b687d96/RUN.md) |
+| 2026-11-11 14:39:35 | gateway-rust | `0a085a2` | pass | [Rust gateway tests: requirements fail closed](runs/2026-11-11_143935Z_gateway-rust_0a085a2/RUN.md) |
+| 2026-11-11 14:39:32 | gateway-ts | `0a085a2` | pass | [TypeScript gateway tests: requirements fail closed](runs/2026-11-11_143932Z_gateway-ts_0a085a2/RUN.md) |
+| 2026-11-11 14:39:31 | gateway-python | `0a085a2` | pass | [Python gateway unit and mock-node tests: requirements fail closed](runs/2026-11-11_143931Z_gateway-python_0a085a2/RUN.md) |
+| 2026-11-11 14:30:49 | gateway | `9ad2c0c` | pass | [Go gateway package tests with the /v1/models requirements filter](runs/2026-11-11_143049Z_gateway_9ad2c0c/RUN.md) |
+| 2026-11-11 14:21:54 | gateway | `51bf421` | pass | [Go gateway: whole test suite with the write guard after merging main (vet, race detector)](runs/2026-11-11_142154Z_gateway_51bf421/RUN.md) |
+| 2026-11-11 14:18:37 | gateway | `15d7b80` | pass | [Go gateway: whole test suite with the write guard, final code (vet, race detector)](runs/2026-11-11_141837Z_gateway_15d7b80/RUN.md) |
+| 2026-11-11 14:17:00 | gateway | `55c76ec` | pass | [Python line check compared with a real Python: every file on sys.path that Python compiles](runs/2026-11-11_141700Z_gateway_55c76ec/RUN.md) |
+| 2026-11-11 14:16:59 | gateway | `55c76ec` | pass | [Write guard: its own tests, verbose (fixes, refusals, agent run flow, Python rule in the edit tools)](runs/2026-11-11_141659Z_gateway_55c76ec/RUN.md) |
+| 2026-11-11 14:14:50 | gateway | `55c76ec` | pass | [Go gateway: whole test suite with the write guard (vet, race detector)](runs/2026-11-11_141450Z_gateway_55c76ec/RUN.md) |
 | 2026-11-11 14:14:41 | gateway | `ef1aecc` | pass | [Go gateway: full test suite after merging main into the S2c branch](runs/2026-11-11_141441Z_gateway_ef1aecc/RUN.md) |
 | 2026-11-11 14:14:10 | node-go | `ef1aecc` | pass | [Go node: full test suite after merging main into the S2c branch](runs/2026-11-11_141410Z_node-go_ef1aecc/RUN.md) |
 | 2026-11-11 14:12:55 | node-go | `200aa36` | pass | [Go node: the package and its test files compile for Windows again (go vet with GOOS=windows)](runs/2026-11-11_141255Z_node-go_200aa36/RUN.md) |
@@ -162,14 +172,18 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-11 14:09:44 | gateway | `200aa36` | pass | [Go gateway: full test suite with idle evaluation jobs and the score store (ADR-023 S2c)](runs/2026-11-11_140944Z_gateway_200aa36/RUN.md) |
 | 2026-11-11 14:09:01 | node-go | `200aa36` | pass | [Go node: full test suite with the idle eval_job worker (ADR-023 S2c)](runs/2026-11-11_140901Z_node-go_200aa36/RUN.md) |
 | 2026-11-11 14:08:26 | autopilot | `c61c989` | pass | [Smoke script compiles and eval tasks stay sound after the noop-aware task check](runs/2026-11-11_140826Z_autopilot_c61c989/RUN.md) |
+| 2026-11-11 13:52:31 | sandbox | `b939f5d` | pass | [dev-data-ubi9 sandbox image re-run after the python3 -E -P probe fix](runs/2026-11-11_135231Z_sandbox_b939f5d/RUN.md) |
 | 2026-11-11 13:46:40 | egress | `622c3a8` | pass | [Egress proxy in Docker, mode open: a public name that resolves to a private address](runs/2026-11-11_134640Z_egress_622c3a8/RUN.md) |
 | 2026-11-11 13:46:13 | egress | `622c3a8` | pass | [Egress proxy in Docker, mode docs: probe from the internal network](runs/2026-11-11_134613Z_egress_622c3a8/RUN.md) |
 | 2026-11-11 13:45:30 | node-go | `622c3a8` | pass | [Go node module after adding the egress package: go vet and all tests](runs/2026-11-11_134530Z_node-go_622c3a8/RUN.md) |
 | 2026-11-11 13:45:06 | egress | `622c3a8` | pass | [Egress proxy: go vet (linux, windows) and unit tests with the race detector](runs/2026-11-11_134506Z_egress_622c3a8/RUN.md) |
+| 2026-11-11 13:42:00 | sandbox | `b939f5d` | pass | [dev-data-ubuntu2604 sandbox image re-run after the python3 -E -P probe fix](runs/2026-11-11_134200Z_sandbox_b939f5d/RUN.md) |
 | 2026-11-11 11:03:00 | autopilot | `c59c66a` | partial | [Autopilot eval round 3 on the PC: five harder tasks, qwen2.5-coder:7b (c59c66a)](runs/2026-11-11_110300Z_autopilot_c59c66a/RUN.md) |
+| 2026-11-11 09:25:00 | sandbox | `05d0027` | fail | [dev-data-ubi9 sandbox image: smoke fails, probe misses the Python modules](runs/2026-11-11_092500Z_sandbox_05d0027/RUN.md) |
 | 2026-11-11 09:20:20 | history-test | `2694222` | pass | [Recorder unit tests after the wider secret-name rule](runs/2026-11-11_092020Z_history-test_2694222/RUN.md) |
 | 2026-11-11 09:15:45 | gateway | `c27fda6` | pass | [Go gateway unit tests with the experience store (ADR-023 S1)](runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md) |
 | 2026-11-11 09:15:01 | decentralized-gateway | `d01ccde` | pass | [Decentralized TS gateway tests: coordinator uses peer reputation](runs/2026-11-11_091501Z_decentralized-gateway_d01ccde/RUN.md) |
+| 2026-11-11 09:15:00 | sandbox | `05d0027` | pass | [dev-data-ubuntu2604 sandbox image: build, sandbox smoke, release trivy gate](runs/2026-11-11_091500Z_sandbox_05d0027/RUN.md) |
 | 2026-11-11 09:12:09 | gateway | `8a3a8e0` | pass | [Go gateway: unit tests with the race detector](runs/2026-11-11_091209Z_gateway_8a3a8e0/RUN.md) |
 | 2026-11-11 09:12:08 | history-test | `8a3a8e0` | pass | [Unit tests of the HistoryTest recorder](runs/2026-11-11_091208Z_history-test_8a3a8e0/RUN.md) |
 | 2026-11-11 09:12:08 | gateway | `8a3a8e0` | pass | [Go gateway: go vet (static checks)](runs/2026-11-11_091208Z_gateway_8a3a8e0/RUN.md) |

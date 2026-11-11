@@ -1,0 +1,133 @@
+......request request_id=req-05647d159a01cccd method=GET route=models path=/v1/models/local:1b status=404 duration_ms=0 client_ip=127.0.0.1 key_id=k8eefcce3ff error_code=model_not_found
+request request_id=req-338f692b13768cc5 method=GET route=models path=/v1/models/nope:1b status=404 duration_ms=0 client_ip=127.0.0.1 key_id=k8eefcce3ff error_code=model_not_found
+request request_id=req-f0ffbc11570a2dc6 method=POST route=inference path=/v1/chat/completions status=404 duration_ms=0 client_ip=127.0.0.1 key_id=k8eefcce3ff error_code=model_not_found
+request request_id=req-77d6c99f96898ca0 method=POST route=models path=/api/show status=404 duration_ms=0 client_ip=127.0.0.1 key_id=k8eefcce3ff error_code=model_not_found
+request request_id=req-f44941369756fcc8 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+..request request_id=req-bca584bc8c11517c method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-cf8f4ad1c9be3084 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-6cade6d8226cf395 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-d4783394a94a509a method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-132cc13cd9346ce0 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-50251c8ffec5a34d method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-d9ce15966d4aed52 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-7538be869c206663 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-6a5eafbd5e416774 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-239477aa3983f99d method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-e6634bdefc6cc770 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-68cb6b1232919d78 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-0d01e4ea40a673b1 method=POST route=inference path=/v1/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+.request request_id=req-7bc98a23702b0af1 method=POST route=inference path=/v1/embeddings status=502 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root error_code=upstream_error
+request request_id=req-97b16bb4983343b0 method=POST route=inference path=/v1/embeddings status=502 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root error_code=upstream_error
+request request_id=req-4113c85b9625b824 method=POST route=inference path=/v1/embeddings status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+.request request_id=req-7a99955f3ad8de05 method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-fabaa5f46499f77d method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-c35703f7fe3139e2 method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-0c3a1a1b9e96b581 method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-6cff09050add387c method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-a844aa08853d2b37 method=POST route=inference path=/api/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-24151403385a1512 method=POST route=inference path=/api/embed status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-9db17f5e287ab00d method=POST route=inference path=/v1/embeddings status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-5ec6870ef4839043 method=POST route=inference path=/v1/embeddings status=404 duration_ms=0 client_ip=127.0.0.1 key_id=kef4469293b error_code=model_not_found
+..skipping key k54cfd0ded9 in state file: invalid model allow-list
+.request request_id=req-26d17bd646dd6e7b method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-a7dc2a4861f3b261 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-9ed5f1f8384f4f3a method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-2ca16f1e9ca6080b method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-ba142651b68c3389 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+.request request_id=req-678a34b46d78850c method=POST route=admin path=/api/pull status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kacb15972be error_code=forbidden
+request request_id=req-28a449c48a8ea3a0 method=POST route=admin path=/api/pull status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-a01d172b0f5268bd method=POST route=admin path=/api/pull status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-5f4371bc0fb051b1 method=POST route=admin path=/api/pull status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-6cb7b3ed557699e0 method=POST route=admin path=/api/pull status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+request request_id=req-0ea084becfee2bbe method=POST route=admin path=/api/pull status=502 duration_ms=5 client_ip=127.0.0.1 key_id=admin-root
+pull: SECURITY: model evil2:1b could not be verified or deleted from the local Ollama (digest_mismatch_not_removed); it is not routed, check and remove it by hand
+request request_id=req-af61127377bc4527 method=POST route=admin path=/api/pull status=502 duration_ms=5 client_ip=127.0.0.1 key_id=admin-root
+request request_id=req-c178005f9e43a702 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+pull: SECURITY: model unv could not be verified or deleted from the local Ollama (digest_unverified); it is not routed, check and remove it by hand
+request request_id=req-ce34eb99be41818a method=POST route=admin path=/api/pull status=502 duration_ms=4 client_ip=127.0.0.1 key_id=admin-root
+request request_id=req-360c429144da28d9 method=POST route=admin path=/api/pull status=409 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=conflict
+.request request_id=req-d7ed46ae4a12b308 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+request request_id=req-a6cd29577bd06c6d method=POST route=inference path=/api/chat status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+request request_id=req-48c7ccc6cd6a1a06 method=POST route=inference path=/api/generate status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+.request request_id=req-e8539b744013af19 method=POST route=models path=/api/show status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+request request_id=req-a4b12804a7f6d055 method=POST route=models path=/api/show status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+.GATEWAY_ADMIN_HISTORY_FILE is not valid; starting with empty admin history
+.request request_id=req-3fef963627b5a1ca method=GET route=admin path=/v1/admin/keys status=403 duration_ms=0 client_ip=127.0.0.1 error_code=forbidden
+..request request_id=req-8e714b75076d75a2 method=GET route=admin path=/v1/admin/keys status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-f2db63cb2a93f305 method=GET route=admin path=/v1/admin/keys status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k4bf1f48193 error_code=forbidden
+request request_id=req-124bfdcbac99d20f method=GET route=admin path=/v1/admin/usage/history status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-541acd2e0f656bb4 method=GET route=admin path=/v1/admin/audit status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k4bf1f48193 error_code=forbidden
+.request request_id=req-5e80d68a600f0645 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-a2e5ab4332647d68 method=GET route=account path=/v1/status status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kfc85303a71 error_code=forbidden
+.request request_id=req-8f4d1b3035797fdc method=POST route=inference path=/v1/chat/completions status=413 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=too_large
+...request request_id=req-0dd2060e65e3bc24 method=GET route=health path=/health status=429 duration_ms=0 client_ip=127.0.0.1 error_code=rate_limit_exceeded
+request request_id=req-6b257719cb069dab method=GET route=health path=/health status=429 duration_ms=0 client_ip=127.0.0.1 error_code=rate_limit_exceeded
+request request_id=req-f020ee78ec43f09a method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-ed6b8e4fd433f3e9 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-7e04ba5b1b454257 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-e459e7b51885a2e6 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-cb6149aeda410fb4 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-09f9289591632770 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-b4a56d51584b62c1 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-1b9cfcc929a5530a method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-808c338c2d140c3e method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-b4408256aedf8cb6 method=GET route=models path=/v1/models status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-c871b1870cb36203 method=GET route=models path=/v1/models status=429 duration_ms=0 client_ip=127.0.0.1 error_code=locked_out
+....request request_id=req-a742eca8fd6cf2ef method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+request request_id=req-a7844d9deca35449 method=POST route=inference path=/v1/chat/completions status=502 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root error_code=upstream_error
+...request request_id=req-a719f566e3e4d82b method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k062552c702 error_code=quota_exceeded
+request request_id=req-4aaa61de0bb35969 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k4f0cad71f9 error_code=rate_limit_exceeded
+request request_id=req-d6c45806b313f163 method=POST route=inference path=/v1/chat/completions status=429 duration_ms=0 client_ip=127.0.0.1 key_id=k4f0cad71f9 error_code=rate_limit_exceeded
+.request request_id=req-1597f890cfbb3d26 method=POST route=nodes path=/v1/nodes/register status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-87e997664624ee9a method=POST route=nodes path=/v1/nodes/register status=400 duration_ms=0 client_ip=127.0.0.1 error_code=invalid_request
+request request_id=req-3fcf097b78dbbd6e method=POST route=nodes path=/v1/nodes/heartbeat status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+....request request_id=req-c5658ddfc41a00ad method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+.request request_id=req-a030a02940a6339e method=GET route=other path=/v1/no-such-route status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+request request_id=req-2d72bae783eda03b method=GET route=other path=/api/no-such-route status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+.request request_id=req-e9bbd164919e23a3 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+request request_id=req-d2765bf11730f2c0 method=GET route=other path=/no/such/path status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+.request request_id=req-6e73aee05dc3592d method=GET route=metrics path=/metrics status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+request request_id=req-bb0a98743c93ed8a method=GET route=metrics path=/metrics status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+..request request_id=req-0c0b5cea17360130 method=GET route=metrics path=/metrics status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-8e3ce8ddd56f949d method=GET route=metrics path=/metrics status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-4d4fe33e9d47c0d1 method=GET route=metrics path=/metrics status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+.................request request_id=req-efac5070b0c3547d method=GET route=admin path=/v1/admin/models/catalog status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k44824b46cb error_code=forbidden
+request request_id=req-e1d9151735abe0d7 method=GET route=admin path=/v1/admin/models/catalog status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+.request request_id=req-1ffcf19c3588929a method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+request request_id=req-e656ca39b3cdfda1 method=POST route=inference path=/api/embed status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+..request request_id=req-afd5e102e76cda62 method=POST route=admin path=/api/pull status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k3d122e85d9 error_code=forbidden
+request request_id=req-a4c989af4934b5f3 method=POST route=admin path=/api/pull status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+request request_id=req-28947716284a1f2c method=POST route=admin path=/api/pull status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-d6fbdbf0b78f0d41 method=POST route=admin path=/api/pull status=502 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root
+.request request_id=req-9fd7ce9f12755578 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=no_capacity
+request request_id=req-8b874ade40bbfef2 method=POST route=models path=/api/show status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+.request request_id=req-4ff1a4cb11eaf793 method=POST route=inference path=/v1/chat/completions status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+request request_id=req-87cbcdda7e95aa66 method=POST route=inference path=/v1/completions status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+request request_id=req-18c33e4f3d9ad7c5 method=POST route=inference path=/api/embed status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+request request_id=req-f40f1f9ffecc1ae2 method=POST route=models path=/api/show status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+request request_id=req-35ce40cd7afd2a92 method=GET route=models path=/v1/models/other:7b status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=model_not_found
+.........s..request request_id=req-a569de238430fd89 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=ka201a5f857 error_code=no_eligible_node
+.request request_id=req-3164f16008ea623a method=POST route=admin path=/v1/admin/nodes/6170aa44835fe251/trust status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k1d7247818e error_code=forbidden
+request request_id=req-1b40446db6daf87e method=POST route=admin path=/v1/admin/nodes/6170aa44835fe251/trust status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+request request_id=req-36ea31df289b1a25 method=POST route=admin path=/v1/admin/nodes/6170aa44835fe251/trust status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-ea43dd95298d7db4 method=POST route=admin path=/v1/admin/nodes/nope/trust status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+request request_id=req-79e8583ff05ae252 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k4dc6f0980d error_code=no_eligible_node
+request request_id=req-c15e5505154dd585 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k4dc6f0980d error_code=no_eligible_node
+.request request_id=req-6337767284e64e6d method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k7332ae8c8b error_code=no_eligible_node
+request request_id=req-d51d3f95689da4df method=POST route=inference path=/api/chat status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k7332ae8c8b error_code=no_eligible_node
+request request_id=req-6dd25584e60b14f9 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k7332ae8c8b error_code=no_eligible_node
+request request_id=req-42869aa0410a989d method=POST route=inference path=/v1/embeddings status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k7332ae8c8b error_code=no_eligible_node
+request request_id=req-495e20c7d1a27551 method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k8a4ce0dc1b error_code=no_eligible_node
+request request_id=req-dc393bb3947cd0d1 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k8a4ce0dc1b error_code=invalid_request
+request request_id=req-de7aa7df06b93447 method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k8a4ce0dc1b error_code=invalid_request
+request request_id=req-8907bff71ab9f62d method=POST route=inference path=/v1/chat/completions status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k7332ae8c8b error_code=no_capacity
+request request_id=req-b4ebb622de30aa79 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-4f71620bd0d8558e method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-73904ae037a405c8 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+request request_id=req-6573f10ed64a3d82 method=POST route=admin path=/v1/admin/keys status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+..request request_id=req-f8ac6e69754ba8ee method=POST route=inference path=/v1/chat/completions status=502 duration_ms=2 client_ip=127.0.0.1 key_id=kfd20c0abc5 error_code=upstream_error
+....
+----------------------------------------------------------------------
+Ran 84 tests in 1.076s
+
+OK (skipped=1)

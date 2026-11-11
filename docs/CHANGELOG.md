@@ -17,6 +17,52 @@
 
 ### Test evidence
 - [HistoryTest/runs/2026-11-11_144844Z_gateway_ca68b30](../HistoryTest/runs/2026-11-11_144844Z_gateway_ca68b30/RUN.md) (whole Go gateway suite with the race detector: pass, 4 packages, 0 failed, 1 skipped), [HistoryTest/runs/2026-11-11_145044Z_gateway_ca68b30](../HistoryTest/runs/2026-11-11_145044Z_gateway_ca68b30/RUN.md) (the 17 experience tests by name, 13 of them new: pass), [HistoryTest/runs/2026-11-11_145048Z_gateway_ca68b30](../HistoryTest/runs/2026-11-11_145048Z_gateway_ca68b30/RUN.md) (`GOOS=windows go vet ./...`: pass; it type-checks the code and tests for Windows and runs nothing there). All on a cloud Linux container, hub and members as real gateway instances in one process. Not tested: two gateways and a hub in Docker over TLS, a Windows run, real Autopilot records (PC batch).
+## 2026-11-11 - Python node forwards sandbox jobs (run_job, cancel_run)
+
+### Added
+- Python node: `sandbox_socket` config key and `p2pnode/sandbox.py`. With a p2psandbox runner's socket the node sends the runner's record as `sandbox` in capabilities (re-sent when the runner appears or goes, checked every 30 s) and forwards gateway-signed `run_job` and `cancel_run` envelopes unchanged, one job at a time, with the same mode and origin rules as the Go node. It lists no `node_features`, so the gateway sends it no inputs by reference and no workspace snapshots ([features/sandbox-runner.md](features/sandbox-runner.md)).
+- `deploy/node-native-entrypoint.sh` accepts `P2P_NODE_SANDBOX_SOCKET` for `P2P_NODE_LANG=python`.
+
+## 2026-11-11 - Python, TypeScript and Rust gateways refuse requirements instead of ignoring them
+
+### Changed
+- The Python, TypeScript and Rust gateways keep no peer capability records, so they now answer a chat request (`/v1/chat/completions`, `/api/chat`, `/api/generate`) that carries a non-null `requirements` with `503` `no_capacity`, and `GET /v1/models?requirements=...` with an empty list. Before, `requirements` was ignored and the request went to any peer. A missing or null `requirements` is unchanged ([features/peer-capabilities.md](features/peer-capabilities.md)).
+
+## 2026-11-11 - Model list filter by requirements (Go gateway)
+
+### Added
+- `GET /v1/models?requirements=<URL-encoded JSON>` in the Go gateway: the same object a chat request carries in `requirements` (languages, tools, os, distro, arch, mcp_toolkit, verification). The list holds only models that at least one peer meeting it can serve, and `providers`, `clusters` and `digests` count only those peers. A malformed value is a `400`. Without the parameter nothing changes ([features/peer-capabilities.md](features/peer-capabilities.md), roadmap section 3).
+
+## 2026-11-11 - Sandbox images dev-data-ubuntu2604 and dev-data-ubi9
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-data-ubuntu2604` and `deploy/Dockerfile.sandbox.dev-data-ubi9`: the matching `dev-core` image plus numpy, pandas and pyarrow from the dev-data hash lock.
+- Release images `sandbox-dev-data-ubuntu2604` and `sandbox-dev-data-ubi9` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept both for `--sandbox` (first and only entry).
+
+### Fixed
+- The probe's Python module check (`deploy/probe-platform.sh` and the Go gateway's `probeToolsScript`) runs `python3 -E -P` instead of `python3 -I`. On UBI 9, `-I` also hides `/usr/local` site-packages (Red Hat ties it to the no-user-site flag), so the dev-data modules were never listed and runs needing them got 503. `-E -P` still ignores `PYTHON*` variables and keeps the current directory off `sys.path`.
+
+### Changed
+- `deploy/requirements/sandbox-dev-data.txt` also lists the cp312 (UBI 9) and cp314 (Ubuntu 26.04) wheels; the versions are unchanged and the same on all three Pythons.
+
+## 2026-11-11 - Write guard: `write_file` in agent runs fixes or refuses text that cannot parse
+
+### Added
+- Write guard (`agent_write_guard.go`, [features/edit-toolkit.md](features/edit-toolkit.md)): for `write_file` calls of agent runs in the Go gateway. Before the approval prompt is built, line breaks that arrived as the two characters backslash and n are written as real line breaks when the file type proves it and the fixed text is verified (Python, Go, JSON; C, C++, Java and shell only for a whole file on one line); a Python or Go file whose new text cannot parse is answered to the model with `text_breaks_syntax` (line and problem) and is not written, and the owner is not asked. After the write the result carries `text_fixed`, `syntax_error` (a `.json` file that is not valid JSON) and the lint gate's `diagnostics`.
+- Python line check (`py_quick.go`): four problems that can be seen from the lines of a file without running anything (a backslash outside a string, unexpected indent, missing indented block, unindent to no open level). It never reports a file Python accepts; where it cannot know (tabs, form feeds, deep nesting) it reports nothing.
+- Setting `GATEWAY_AGENT_WRITE_GUARD` (default `true`), in `deploy/compose.yml`, the setup wizard and [configuration/gateway-compose.md](configuration/gateway-compose.md).
+- Event `tool.cleaned` carries `fix: "literal_newlines"` and `line_breaks` for such a fix; `tool.failed` has the new code `text_breaks_syntax` ([features/agent-runs.md](features/agent-runs.md)).
+
+### Changed
+- `replace_in_file` and `apply_patch` refuse an edit that gives a Python file one of the four line problems when the file had none before (`edit_breaks_syntax`, as for Go and JSON).
+
+### Why
+- Autopilot eval round 2 (`HistoryTest/runs/2026-11-11_085500Z_autopilot_be60b4a`): a 7B model lost two of five tasks to files it broke with `write_file` (line breaks escaped twice, a body not indented) and repeated the same write, because the first answer about it was a test log several steps later.
+
+### Verified
+- Cloud: `go vet ./...` and `go test ./... -race -count=1` in the Go gateway pass (`HistoryTest/runs/2026-11-11_142154Z_gateway_51bf421`, merged with main; before the merge `HistoryTest/runs/2026-11-11_141837Z_gateway_15d7b80`; one commit earlier `HistoryTest/runs/2026-11-11_141450Z_gateway_55c76ec`). The guard's own tests, with an agent run against a fake node: a refused file gets no approval and no write, the approval shows the fixed text, result fields and events are as documented (`HistoryTest/runs/2026-11-11_141659Z_gateway_55c76ec`).
+- Python line check against a real Python 3.13: 9,761 files that Python compiles, none reported; 800 copies broken in the two ways of the eval, none missed, no false alarm (`HistoryTest/runs/2026-11-11_141700Z_gateway_55c76ec`).
+- Not yet run with a real small model: the Autopilot thread repeats the eval on the test PC.
 
 ## 2026-11-11 - Idle evaluation jobs between the Go node and the Go gateway (ADR-023 slice S2c)
 
@@ -32,6 +78,7 @@
 
 ### Test evidence
 - [HistoryTest/runs/2026-11-11_140901Z_node-go_200aa36](../HistoryTest/runs/2026-11-11_140901Z_node-go_200aa36/RUN.md) (Go node suite, pass), [HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36](../HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36/RUN.md) (Go gateway suite, pass), [HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36](../HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36/RUN.md) (end to end, 18 of 18), [HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36](../HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36/RUN.md) (Windows compile check, pass). Both suites again on the merge of main into the branch: [HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc](../HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc/RUN.md), [HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc](../HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc/RUN.md) (pass). Not yet run: a real model, Windows, Docker (PC batch).
+
 ## 2026-11-11 - Autopilot smoke: a finished task re-marked noop is not a lost task
 
 ### Fixed

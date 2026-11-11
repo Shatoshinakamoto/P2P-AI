@@ -55,6 +55,12 @@ sequenceDiagram
    ([model-catalog.md](model-catalog.md)). A key limited to some models sees only those models.
 5. **Route.** A chat request (`/v1/chat/completions`, `/api/chat`, `/api/generate`) may carry `requirements`. The
    gateway filters the candidate peers before tier planning, so every stage of a tiered request runs on a matching peer.
+6. **Filter the model list.** `GET /v1/models?requirements=<JSON>` takes the same object, URL-encoded, and lists only the
+   models that at least one peer meeting it can serve, with `providers`, `clusters` and `digests` counting only those
+   peers. It reads the same records as chat routing, so a model in that list is one a chat request with the same
+   `requirements` can reach (until the peer goes offline). Without the parameter the list is unchanged. A bad value
+   (not one JSON object, an unknown key, an invalid entry, given twice, or longer than 2048 bytes) is a `400`, never an
+   unfiltered list.
 
 ### Capability record v1
 
@@ -123,6 +129,7 @@ operator who lies or sends hostile text; an API client who sends hostile require
 | A typo in requirements silently matches everything | Unknown keys are refused with `400` | CWE-20 |
 | The probe is tricked into running another binary | Fixed tool list, fixed `PATH`, `/etc/os-release` is parsed, never sourced, each probe has a 5 s limit | CWE-426, CWE-94, CWE-400 |
 | The listing offers a peer or a model that routing would refuse | The listing uses the scheduler's node states and the model catalog check that routing uses, so quarantined or drained peers and models outside the catalog (or held with another digest) are not shown. A model-limited key sees only its models, as in `/v1/models` | NIST SI-17, CWE-345, CWE-639 |
+| A malformed `/v1/models` filter silently returns the whole list | The `requirements` query value is bounded to 2048 bytes, must appear once, must decode as exactly one JSON object and then goes through the same strict `ParseRequirements` as chat requests (unknown keys refused); any failure is a `400` | CWE-20, CWE-235, CWE-770 |
 | Peer ids or hardware leak to ordinary API keys (information disclosure) | `GET /v1/peers/capabilities` shows the routed name, kind, tier, models and record only; peer ids and hardware stay on the admin-only `GET /v1/admin/nodes/attached` | OWASP API3, CWE-200 |
 
 These are engineering controls, not a compliance claim; formal compliance needs an assessment.
@@ -171,6 +178,16 @@ curl -s -H "Authorization: Bearer $P2P_API_KEY" -H 'Content-Type: application/js
   -d '{"model":"llama3.2:1b","messages":[{"role":"user","content":"hi"}],"requirements":{"languages":["python>=3.12"]}}'
 ```
 
+**List only the models such a peer serves.**
+
+```sh
+curl -s -G -H "Authorization: Bearer $P2P_API_KEY" http://127.0.0.1:8080/v1/models \
+  --data-urlencode 'requirements={"languages":["python>=3.12"],"tools":["pytest"]}'
+```
+
+The answer has the usual `/v1/models` shape; an empty `data` list means no peer meeting the requirements serves any
+model now.
+
 ## 5. Dependencies
 
 No new third-party dependency in any language. The gateway uses the Go standard library (`regexp`, `strconv`); the
@@ -189,9 +206,12 @@ CVE check: not applicable (nothing added or upgraded), 2026-11-08.
 - **Node image, not a sandbox.** The record describes the node's own image. Code does not run there: the sandbox runner
   (phase 3) will have its own record. Today the Python image reports Python, the TypeScript image reports Node.js, and
   the Go, Rust and C++ runtime images report no toolchain at all.
-- **Go gateway only.** The Python, TypeScript and Rust gateways ignore `platform` and have no
-  `/v1/peers/capabilities` (they answer `404`); `requirements` there is ignored. `deploy/smoke.py` skips its capability
-  checks on a `404`.
+- **Go gateway only.** The Python, TypeScript and Rust gateways have no node attachment port, so they keep no record
+  and have no `/v1/peers/capabilities` (they answer `404`). Since 2026-11-11 they fail closed instead of ignoring
+  requirements: a chat request with a non-null `requirements` gets `503` `no_capacity` ("this gateway keeps no peer
+  capability records"), and `/v1/models?requirements=...` gives an empty list. They do not validate the object, so a
+  malformed one is a `503` there and a `400` on the Go gateway. `deploy/smoke.py` skips its capability checks on a
+  `404`.
 - **Attached nodes only.** Nodes that register over the older HTTP route (`POST /v1/nodes/register`) have no record.
 - The record is read once at start-up; restart the node after changing it.
 

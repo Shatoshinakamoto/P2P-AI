@@ -154,5 +154,5 @@ To also test the sandbox workspace tools on a project copy, add
 |---|---|
 | `required variable GATEWAY_ADMIN_KEY is missing` | Run `python deploy/generate_env.py` and pass `--env-file deploy/.env` |
 | `sandbox` exits 2 | Read `docker compose logs sandbox`: usually the network check (keep `network_mode: none`) or an `init: true` override |
-| Node exits 2 "supported by the Go node only" | `P2P_NODE_SANDBOX_SOCKET` is set with a `NODE_LANG` other than `go` |
+| Node exits 2 "supported by the Go and Python nodes only" | `P2P_NODE_SANDBOX_SOCKET` is set with a `NODE_LANG` other than `go` or `python` |
 | Smoke `/v1/runs` checks get 404 | `GATEWAY_EXEC` was not passed to the gateway (export it before `up`) |

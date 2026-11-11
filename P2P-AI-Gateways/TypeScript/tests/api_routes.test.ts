@@ -133,6 +133,26 @@ async function key(e: Env, models?: unknown): Promise<any> {
 const ids = async (e: Env, k = ADMIN): Promise<string[]> => (await call(e, "GET", "/v1/models", k)).json.data.map((m: any) => m.id);
 const nodeNamed = (e: Env, name: string) => [...e.gw.registry.nodes.values()].find((n) => n.name === name)!;
 
+// ---------------------------------------------------------------- requirements (capability records: Go only)
+test("requirements find no peer here: chat 503, filtered model list empty, null is plain", async () => {
+  const e = await setup();
+  try {
+    await addNode(e, "n1", ["mock:7b"]);
+    const req = { languages: ["python>=3.12"] };
+    const msgs = [{ role: "user", content: "hi" }];
+    for (const [p, b] of [["/v1/chat/completions", { model: "mock:7b", messages: msgs }],
+      ["/api/chat", { model: "mock:7b", messages: msgs, stream: false }],
+      ["/api/generate", { model: "mock:7b", prompt: "hi", stream: false }]] as [string, any][]) {
+      const r = await call(e, "POST", p, ADMIN, { ...b, requirements: req });
+      assert.equal(r.status, 503, p); assert.match(r.text, /capability records/, p);
+      assert.equal((await call(e, "POST", p, ADMIN, { ...b, requirements: null })).status, 200, p);
+    }
+    const l = await call(e, "GET", "/v1/models?requirements=" + encodeURIComponent(JSON.stringify(req)), ADMIN);
+    assert.equal(l.status, 200); assert.deepEqual(l.json.data, []);
+    assert.ok((await ids(e)).includes("mock:7b"));
+  } finally { await done(e); }
+});
+
 // ---------------------------------------------------------------- catalog
 test("catalog is filtered by the key's allow-list; refused = unknown", async () => {
   const e = await setup();

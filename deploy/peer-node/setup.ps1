@@ -77,7 +77,7 @@
     (+ sandbox on that OS), dev-all (a node + sandbox pair on each of the three OSes, one shared Ollama), gpu (+ NVIDIA). An explicit -Sandbox or -Nvidia wins over the preset. dev-* needs the Go node.
 .PARAMETER Sandbox
     Also run the sandbox runner, so the gateway can run signed jobs here (Go node only): base,
-    dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12, dev-data-debian12, dev-web-debian12, dev-systems-ubuntu2604 or dev-systems-ubi9. A comma-separated list runs one node + runner pair per OS,
+    dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12, dev-data-debian12, dev-web-debian12, dev-systems-ubuntu2604, dev-systems-ubi9, dev-data-ubuntu2604 or dev-data-ubi9. A comma-separated list runs one node + runner pair per OS,
     each its own node (own identity, name "<name>-<os>") that the gateway operator approves separately.
     Off by default: without it the node refuses every job.
 .PARAMETER SandboxImage
@@ -251,12 +251,12 @@ switch -CaseSensitive ($Preset) {
 # from compose.os.<os>.yml. Each entry is allow-listed and may appear once (CWE-20).
 $ExtraOs = @()
 if ($Sandbox -ne "") {
-    $sbMsg = "-Sandbox must be base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12, dev-data-debian12, dev-web-debian12, dev-systems-ubuntu2604 or dev-systems-ubi9 (or a comma-separated list)"
+    $sbMsg = "-Sandbox must be base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12, dev-data-debian12, dev-web-debian12, dev-systems-ubuntu2604, dev-systems-ubi9, dev-data-ubuntu2604 or dev-data-ubi9 (or a comma-separated list)"
     if ($Sandbox -cnotmatch '\A[a-z0-9,-]{1,120}\z') { Stop-Setup 2 $sbMsg }
     $sbList = $Sandbox.Split(",")
     $seen = @()
     foreach ($o in $sbList) {
-        if (@("base", "dev-core-debian12", "dev-core-ubi9", "dev-core-ubuntu2604", "dev-systems-debian12", "dev-data-debian12", "dev-web-debian12", "dev-systems-ubuntu2604", "dev-systems-ubi9") -cnotcontains $o) { Stop-Setup 2 $sbMsg }
+        if (@("base", "dev-core-debian12", "dev-core-ubi9", "dev-core-ubuntu2604", "dev-systems-debian12", "dev-data-debian12", "dev-web-debian12", "dev-systems-ubuntu2604", "dev-systems-ubi9", "dev-data-ubuntu2604", "dev-data-ubi9") -cnotcontains $o) { Stop-Setup 2 $sbMsg }
         if ($seen -ccontains $o) { Stop-Setup 2 "-Sandbox lists $o twice" }
         $seen += $o
     }

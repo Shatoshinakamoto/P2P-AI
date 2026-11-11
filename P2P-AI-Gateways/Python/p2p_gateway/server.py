@@ -51,6 +51,21 @@ class ApiError(Exception):
         self.status, self.message, self.code, self.retry_after = status, message, code, retry_after
 
 
+def refuse_requirements(b: dict) -> None:
+    """Refuse a chat request that asks for peer capabilities ("requirements") with 503 no_capacity.
+
+    This gateway keeps no peer capability records (only the Go gateway does, for nodes on its attachment port), so no
+    peer can be shown to meet any requirements. The Go gateway answers the same 503 when no peer meets them
+    (docs/features/peer-capabilities.md). A missing or null "requirements" is a plain request.
+
+    Security: deny by default (NIST AC-3, CWE-636). The request used to be routed to any peer, so a client that asked
+    for a toolchain or OS could be answered by a peer without it and not know it.
+    """
+    if b.get("requirements") is not None:
+        raise ApiError(503, "no peer meets the requirements: this gateway keeps no peer capability records "
+                       "(the Go gateway does)", "no_capacity")
+
+
 class Job:
     """trust: the level the request required. The job record never names the nodes that served it."""
 
@@ -817,15 +832,21 @@ class Gateway(ApiRoutesMixin):
     # ------------------------------------------------------------ inference
     async def chat_openai(self, request):
         key, b = await self._auth_body(request)
-        return await self.infer(request, key, parse_openai(b))
+        c = parse_openai(b)
+        refuse_requirements(b)
+        return await self.infer(request, key, c)
 
     async def chat_ollama(self, request):
         key, b = await self._auth_body(request)
-        return await self.infer(request, key, parse_ollama(b, False))
+        c = parse_ollama(b, False)
+        refuse_requirements(b)
+        return await self.infer(request, key, c)
 
     async def generate_ollama(self, request):
         key, b = await self._auth_body(request)
-        return await self.infer(request, key, parse_ollama(b, True))
+        c = parse_ollama(b, True)
+        refuse_requirements(b)
+        return await self.infer(request, key, c)
 
     async def _auth_body(self, request):
         key = self.auth(request)

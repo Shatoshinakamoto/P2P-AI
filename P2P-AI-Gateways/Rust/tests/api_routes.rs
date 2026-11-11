@@ -403,6 +403,50 @@ fn msgs() -> Value {
     json!([{"role": "user", "content": "hi"}])
 }
 
+// ---------------------------------------------------------------- requirements (capability records: Go only)
+
+#[tokio::test]
+async fn requirements_find_no_peer_here() {
+    let e = setup(|_| {}).await;
+    e.add_node("n1", &["mock:7b"], "ok").await;
+    let req = json!({"languages": ["python>=3.12"]});
+    for (p, b) in [
+        (
+            "/v1/chat/completions",
+            json!({"model": "mock:7b", "messages": msgs()}),
+        ),
+        (
+            "/api/chat",
+            json!({"model": "mock:7b", "messages": msgs(), "stream": false}),
+        ),
+        (
+            "/api/generate",
+            json!({"model": "mock:7b", "prompt": "hi", "stream": false}),
+        ),
+    ] {
+        let mut with = b.clone();
+        with["requirements"] = req.clone();
+        let r = e.post(p, ADMIN, with).await;
+        assert_eq!(r.status, 503, "{p}");
+        assert!(r.text.contains("capability records"), "{p}: {}", r.text);
+        let mut null = b.clone();
+        null["requirements"] = Value::Null;
+        assert_eq!(e.post(p, ADMIN, null).await.status, 200, "{p} with null");
+    }
+    let l = e
+        .call(
+            "GET",
+            "/v1/models?requirements=%7B%22os%22%3A%22linux%22%7D",
+            Some(ADMIN),
+            None,
+            &[],
+        )
+        .await;
+    assert_eq!(l.status, 200);
+    assert_eq!(l.json["data"], json!([]));
+    assert!(e.ids(ADMIN).await.contains(&"mock:7b".to_string()));
+}
+
 // ---------------------------------------------------------------- catalog
 
 #[tokio::test]

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6db9c7a818fd57b7e5a398ee437347d5e572ebd879a14f7c7d5e7b24946506b5",
+   "size": 1429
+  },
+  "command.txt": {
+   "sha256": "67381cce612fd4608af2f151ccb975d361ee217d2af4868c383af468e96dd422",
+   "size": 238
+  },
+  "environment.md": {
+   "sha256": "5c815ecc13491ba882aba53a74374ee02b11d579c91287ae37048586caae344d",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "12cd245dfc5b9cfc44cf3996f66cc742151f40048a19ae28799377553a2c4bd3",
+   "size": 21786
+  },
+  "results/summary.txt": {
+   "sha256": "b1da6a3cf27eb302465c31daf2724c0b738587bbd155b694329d1bf8d090915e",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7b03348f3f69543c63e919c157517eb6b237c46387af0f981182d8223f10990d",
+  "run_id": "2026-11-11_143049Z_gateway_9ad2c0c"
+ },
+ "run": {
+  "area": "gateway-python",
+  "branch_or_pr": "local/pycaps",
+  "collected_utc": "",
+  "commit": "0a085a203b90fff7661f548abb118d21f311508f",
+  "count_unit": "tests",
+  "date_utc": "2026-11-11T14:39:31Z",
+  "dirty": false,
+  "duration_s": 1.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_143931Z_gateway-python_0a085a2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 83,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python gateway unit and mock-node tests: requirements fail closed",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -64,7 +64,7 @@ RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm \
 # SECURITY: hash-locked, wheels only: a changed file, an unlisted dependency or a source build
 # fails the image build (CWE-494, CWE-1357, NIST SP 800-218 PW.4.1).
 # Both locks go into one pip run, so pip checks the whole set together (one resolver pass, every file
-# hash-checked); the dev-data lock lists only cp313 manylinux and pure-Python wheels.
+# hash-checked); the dev-data lock lists only cp312-cp314 manylinux and pure-Python wheels.
 COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
 COPY deploy/requirements/sandbox-dev-data.txt /tmp/requirements-data.txt
 RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt -r /tmp/requirements-data.txt \

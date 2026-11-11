@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7d97d9260ee670918c924e0e91a24c781fc03fd0e81724ca527467505e6b05c3",
+   "size": 1448
+  },
+  "command.txt": {
+   "sha256": "ccf6482ed320de78cc9950c7f589062c4958b85902d4aba39669cb207a1e59db",
+   "size": 125
+  },
+  "environment.md": {
+   "sha256": "df7e89968a8a94ec7e349a079b30e765ad003fa75c0091e10190fb8185a390af",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "afb91c8f6bd80ddda1f0ba8eafaff565af607d2747a56303bd972e67ab819413",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "ea7d98a080127ef248b7a9f1eda5687afb082a0aaf67e49e4cd627c8c5ca8953",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a2f2b8bc6f6ae31c9503396942e7f50e84455368f71bedf5f0e7b8aade0d902e",
+  "run_id": "2026-11-11_142154Z_gateway_51bf421"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "local/next",
+  "collected_utc": "",
+  "commit": "9ad2c0c4c13860d695ea6575bd684e14fa377936",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T14:30:49Z",
+  "dirty": false,
+  "duration_s": 76.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_143049Z_gateway_9ad2c0c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway package tests with the /v1/models requirements filter",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

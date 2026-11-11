@@ -101,10 +101,11 @@ var probeCommands = map[string]probeCommand{
 // importlib.util.find_spec, which does not import it.
 // SECURITY: the tool names are positional parameters ("$t", and sys.argv[1] for python3), quoted,
 // and never part of the script text, so a name cannot inject shell or Python code (CWE-78, CWE-94);
-// they are also allow-listed already. Only the fixed module list is ever handed to python3, and -I
-// keeps it from loading code from the job's directory or PYTHON* variables (CWE-427).
+// they are also allow-listed already. Only the fixed module list is ever handed to python3; -E
+// ignores PYTHON* variables and -P leaves the job's directory off sys.path (CWE-427). Not -I, which
+// on RHEL/UBI also hides /usr/local site-packages, where pip installs the modules.
 const probeToolsScript = `for t do if command -v "$t" >/dev/null 2>&1; then echo "have $t"; ` +
-	`else case "$t" in numpy|pandas|pyarrow) python3 -I -c 'import importlib.util as u, sys; ` +
+	`else case "$t" in numpy|pandas|pyarrow) python3 -E -P -c 'import importlib.util as u, sys; ` +
 	`sys.exit(0 if u.find_spec(sys.argv[1]) else 1)' "$t" >/dev/null 2>&1 && echo "have $t";; esac; fi; done`
 
 var (

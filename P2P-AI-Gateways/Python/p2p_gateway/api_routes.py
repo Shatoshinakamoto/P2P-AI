@@ -299,6 +299,10 @@ class ApiRoutesMixin:
 
     async def models_openai(self, request):
         key = self.auth(request)
+        # SECURITY: deny by default (NIST AC-3): this gateway keeps no peer capability records, so for a requirements
+        # filter (GET /v1/models?requirements=..., Go gateway) no peer qualifies and the list is empty, never unfiltered.
+        if "requirements" in request.query:
+            return self.cacheable(request, {"object": "list", "data": []})
         return self.cacheable(request, {"object": "list", "data": [self.openai_model(c) for c in self.catalog(key)]})
 
     async def model_get(self, request):

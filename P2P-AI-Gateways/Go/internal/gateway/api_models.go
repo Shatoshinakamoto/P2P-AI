@@ -54,6 +54,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"regexp"
@@ -165,6 +166,17 @@ func (a *nodeAttach) loadedDigests() map[string]map[string]string {
 // key's min_trust count (trust.go): a key never sees a model that only lower-level nodes
 // serve, and providers, clusters and digests describe only the nodes it may reach.
 func (g *Gateway) catalog(k *APIKey) []catalogModel {
+	return g.catalogFor(k, nil)
+}
+
+// catalogFor is catalog limited to nodes whose capability record meets req (nil: no limit).
+// It counts the same records chat requirements routing reads (Node.Platform, the node's own
+// self-reported record), so a model listed for req is one a chat request carrying req can
+// reach (platform_caps.go, docs/features/peer-capabilities.md).
+//
+// Security: deny by default: a node without a valid record never meets a non-nil req
+// (Requirements.Meets), so the filter can only hide models, never add any (NIST AC-3).
+func (g *Gateway) catalogFor(k *APIKey, req *Requirements) []catalogModel {
 	type agg struct {
 		providers, http int
 		clusters        map[string]bool
@@ -186,6 +198,9 @@ func (g *Gateway) catalog(k *APIKey) []catalogModel {
 		// only busy stays listed: the per-node in-flight cap is momentary.
 		if !g.Reg.inServiceLocked(n, now) {
 			continue
+		}
+		if !req.Meets(n.Platform) {
+			continue // the requirements filter of GET /v1/models?requirements=...
 		}
 		for _, m := range n.Models {
 			if n.Cluster != "distributed" && !n.CanServe(m, ModelVRAMGB(m, g.Cfg.ModelVRAMGB)) {
@@ -286,8 +301,12 @@ func (g *Gateway) routeModels(w http.ResponseWriter, r *http.Request, ip string)
 		if e != nil {
 			return e, true
 		}
+		req, e := modelsQueryRequirements(r)
+		if e != nil {
+			return e, true
+		}
 		data := []Map{}
-		for _, c := range g.catalog(k) {
+		for _, c := range g.catalogFor(k, req) {
 			data = append(data, g.openAIModel(c))
 		}
 		return sendCacheable(w, r, Map{"object": "list", "data": data}), true
@@ -427,4 +446,49 @@ func (g *Gateway) localShow(ctx context.Context, model string) Map {
 		return nil
 	}
 	return meta
+}
+
+// maxModelsQueryReq bounds the requirements query value of GET /v1/models. The largest valid
+// object (8 languages, 16 tools, 4 short words) fits well inside it.
+const maxModelsQueryReq = 2048
+
+// modelsQueryRequirements reads the optional requirements query parameter of GET /v1/models:
+// the same JSON object a chat request carries in "requirements", URL-encoded, for example
+// /v1/models?requirements=%7B%22languages%22%3A%5B%22python%3E%3D3.12%22%5D%7D. It returns
+// (nil, nil) when the parameter is absent.
+//
+// Security: the value is untrusted client input. It is length-bounded before decoding
+// (CWE-770), must appear at most once, so two values cannot disagree about the filter
+// (CWE-235), must be one JSON object with nothing after it, and then goes through
+// ParseRequirements, which refuses unknown keys and allow-lists every value (CWE-20). A bad
+// value is a 400, never a silently unfiltered list. No other query parameter changes the
+// answer.
+func modelsQueryRequirements(r *http.Request) (*Requirements, *apiErr) {
+	vals, ok := r.URL.Query()["requirements"]
+	if !ok {
+		return nil, nil
+	}
+	bad := func(msg string) (*Requirements, *apiErr) {
+		return nil, newErr(400, "invalid requirements: "+msg, "invalid_request")
+	}
+	if len(vals) != 1 {
+		return bad("give the requirements parameter once")
+	}
+	if len(vals[0]) > maxModelsQueryReq {
+		return bad(fmt.Sprintf("at most %d bytes", maxModelsQueryReq))
+	}
+	dec := json.NewDecoder(strings.NewReader(vals[0]))
+	var v any
+	if err := dec.Decode(&v); err != nil {
+		return bad("must be a JSON object")
+	}
+	// A second Decode must hit the end: "{}x" or "{}}" is refused, not read as "{}".
+	var rest any
+	if err := dec.Decode(&rest); err != io.EOF {
+		return bad("must be one JSON object")
+	}
+	if v == nil {
+		return bad("must be an object")
+	}
+	return ParseRequirements(v)
 }

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "08756909b81b8838703664a611ca8f5cf026fd060cfb995ccb089e7b39c4a186",
+   "size": 1441
+  },
+  "command.txt": {
+   "sha256": "23e9398cbd96fced57e98613a7cc98cb89424596fa63b411a6ed2704af15da49",
+   "size": 93
+  },
+  "environment.md": {
+   "sha256": "9fd23c36ca292a3798e48e6000512ae54c265c5f40f2499069961b537c3d734f",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "478c400addc0aad706a8712deb0798ea1f265001cef28ea5f8a87398b57af871",
+   "size": 5365
+  },
+  "results/summary.txt": {
+   "sha256": "1592a4b1d06a577b8faca6a2bf21a5484a59f4d5d3c9bd48d62497b8fe8fcfb3",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "23cc008c27566bcadf39b4074a6e5b968e833311f91a491004b32602f45ae619",
+  "run_id": "2026-11-11_143932Z_gateway-ts_0a085a2"
+ },
+ "run": {
+  "area": "gateway-rust",
+  "branch_or_pr": "local/pycaps",
+  "collected_utc": "",
+  "commit": "0a085a203b90fff7661f548abb118d21f311508f",
+  "count_unit": "",
+  "date_utc": "2026-11-11T14:39:35Z",
+  "dirty": false,
+  "duration_s": 7.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_143935Z_gateway-rust_0a085a2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust gateway tests: requirements fail closed",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -338,10 +338,31 @@ fn cacheable(headers: &HeaderMap, body: &Value) -> Response {
     r.body(Body::from(data)).unwrap_or_default()
 }
 
-/// GET /v1/models.
-pub(super) fn list_openai(g: &Gateway, ip: &str, headers: &HeaderMap) -> Result<Response, ApiErr> {
+/// True when the raw query string has a "requirements" parameter (the Go gateway's /v1/models filter).
+///
+/// Security: parameter names are percent-decoded before the compare, and a name that does not decode counts as the
+/// filter, so an encoded spelling cannot get the unfiltered list (fail closed, CWE-172, CWE-636).
+fn has_requirements_param(query: &str) -> bool {
+    query.split('&').filter(|kv| !kv.is_empty()).any(|kv| {
+        percent_decode(kv.split('=').next().unwrap_or("")).is_none_or(|name| name == "requirements")
+    })
+}
+
+/// GET /v1/models. A requirements filter (GET /v1/models?requirements=..., Go gateway) gives an empty list.
+pub(super) fn list_openai(
+    g: &Gateway,
+    ip: &str,
+    headers: &HeaderMap,
+    query: &str,
+) -> Result<Response, ApiErr> {
     let k = g.auth(ip, headers, false)?;
-    let data: Vec<Value> = catalog(g, &k).iter().map(|c| openai_model(g, c)).collect();
+    // SECURITY: deny by default (NIST AC-3): this gateway keeps no peer capability records, so for a requirements
+    // filter no peer qualifies and the list is empty, never unfiltered.
+    let data: Vec<Value> = if has_requirements_param(query) {
+        Vec::new()
+    } else {
+        catalog(g, &k).iter().map(|c| openai_model(g, c)).collect()
+    };
     Ok(cacheable(headers, &json!({"object": "list", "data": data})))
 }
 
@@ -982,6 +1003,19 @@ pub(super) fn is_rejected_local(rej: &HashMap<String, String>, name: &str, diges
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn requirements_param_is_found_in_any_spelling() {
+        assert!(has_requirements_param("requirements=%7B%7D"));
+        assert!(has_requirements_param("a=1&requirements"));
+        assert!(has_requirements_param("%72equirements=x"));
+        assert!(
+            has_requirements_param("bad%zz=1"),
+            "an undecodable name fails closed"
+        );
+        assert!(!has_requirements_param(""));
+        assert!(!has_requirements_param("a=requirements&b=2"));
+    }
 
     #[test]
     fn percent_decoding_is_strict() {
