@@ -1,3 +1,12 @@
+## 2026-11-11 — Peer observations: bounded table and validated state file
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770 (allocation without limits), CWE-20 (input validation). No CVE.
+- **Severity:** no CVSS (admin view data; memory growth needed a directory flooded with valid signed adverts over time).
+- **Affected:** `decentralized/gateway/src/peers.ts`, `src/config.ts`.
+- **What changed:** the per-peer probe counters had no upper bound and the first-seen table was wiped when full, which let a flood of throw-away gateway keys grow memory and reset every honest peer's age. Both are now one table capped at 5000 that forgets the least recently seen first. The optional state file (`DGW_PEER_STATE_FILE`) is written 0600 by atomic rename and holds ids and counters only; on load it is size-capped (1 MiB) and every entry is validated (40-hex id, whole non-negative counters, no future times), and any failure drops the whole file.
+- **Why it is secure now:** bounded resources (NIST SC-5, CWE-770); the file is treated as untrusted input (NIST SI-10) and can only change figures an admin reads, never which gateway is contacted or trusted; least-privilege file mode (NIST AC-6).
+- **Verification:** `npm test` in decentralized/gateway: 53 pass, including the restart test and 11 rejected state-file shapes.
+
 ## 2026-11-11 — Admin overview shows federation state
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-200 and CWE-79 considered. No CVE.
