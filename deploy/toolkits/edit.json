@@ -1,7 +1,7 @@
 {
   "registry_version": 1,
   "name": "edit",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "gateway",
   "status": "available",
   "description": "Search-and-replace editing for agent runs: `replace_in_file` reads a file from the node copy, replaces one exact occurrence of old_text (or all), and writes it back pinned to the SHA-256 it read. A write tool: editor role and, in agent runs, the user's approval (or Autopilot Auto-approve). Available where the node offers read_file and write_file.",

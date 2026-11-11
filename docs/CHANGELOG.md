@@ -3,6 +3,11 @@
 ### Added
 - `docs/features/tool-capability-plan.md`: a proposal only, no code. It reviews the public MCP servers (official reference set and the popular vendor ones) against our offline sandbox model, proposes an adapter for pinned third-party servers (digest pin, hash of `tools/list`), and ranks nine changes that help small models call tools (tool shortlist per step, schema-constrained repair after a bad call, helpful refusals, argument clean-up, examples, a tool-calling scorecard). Sources and what was not verified (licences) are listed in the page.
 
+## 2026-11-11 - replace_in_file: syntax guard and edit context (edit toolkit 0.2.0)
+
+### Added
+- `replace_in_file` refuses a Go or JSON edit that breaks a file which parsed before (`edit_breaks_syntax` with the parser message; parse only, in the gateway) and answers with the numbered lines around the change (`context`). After SWE-agent's lint-checked edit command; helps small models fix a broken edit inside the same run. Tests `TestEditSyntaxGuard`, `TestEditContext`.
+
 ## 2026-11-10 - Advice endpoint: real-model run on the PC; shorter prompt
 
 ### Changed

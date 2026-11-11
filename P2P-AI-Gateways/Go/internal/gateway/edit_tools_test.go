@@ -3,6 +3,7 @@ package gateway
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"strings"
 	"testing"
 )
 
@@ -55,5 +56,38 @@ func TestReplaceInFile(t *testing.T) {
 	}
 	if r := call(owner, Map{"path": "calc.py", "old_text": "", "new_text": "x"}); r.status == 200 && r.json["is_error"] != true {
 		t.Fatalf("empty old_text must be refused: %s", r.text)
+	}
+}
+
+// TestEditSyntaxGuard: a Go or JSON edit that breaks a file that parsed before is refused; other files and already
+// broken files are not judged.
+func TestEditSyntaxGuard(t *testing.T) {
+	good := "package calc\n\nfunc Add(a, b int) int { return a + b }\n"
+	if syntaxBroken("calc.go", good, strings.Replace(good, "a + b", "a + b", 1)) != "" {
+		t.Fatal("a valid Go edit must pass")
+	}
+	if syntaxBroken("calc.go", good, strings.Replace(good, "return a + b }", "return a + ", 1)) == "" {
+		t.Fatal("a Go edit that breaks the syntax must be refused")
+	}
+	if syntaxBroken("calc.go", "package (", "package ((") != "" {
+		t.Fatal("an already broken file must not block edits")
+	}
+	if syntaxBroken("a.json", `{"a":1}`, `{"a":`) == "" || syntaxBroken("a.json", `{"a":1}`, `{"a":2}`) != "" {
+		t.Fatal("JSON guard")
+	}
+	if syntaxBroken("calc.py", "def f(:", "def f((:") != "" {
+		t.Fatal("unchecked types pass")
+	}
+}
+
+// TestEditContext: the answer shows numbered lines around the change.
+func TestEditContext(t *testing.T) {
+	updated := "l1\nl2\nl3\nl4 NEW\nl5\nl6\nl7\nl8\nl9\n"
+	got := editContext(updated, strings.Index(updated, "NEW"), "NEW")
+	if !strings.Contains(got, "4| l4 NEW") || !strings.Contains(got, "1| l1") || strings.Contains(got, "9| l9") {
+		t.Fatalf("context = %q", got)
+	}
+	if editContext("x", -1, "") != "" {
+		t.Fatal("no position, no context")
 	}
 }

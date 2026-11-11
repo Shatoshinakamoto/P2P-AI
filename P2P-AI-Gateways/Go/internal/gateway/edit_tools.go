@@ -11,18 +11,25 @@
 // old_text and new_text to the reviewer. The inner read_file and write_file run as the same key, trust level and deadline.
 // Security controls: deny by default (registered only through registerGatewayToolkit, write toolkit allow-list), bounded
 // sizes (CWE-400), precondition hash (CWE-367), no shell (CWE-78). Standards: ASVS V5, NIST AC-3/AC-6, SI-10.
+// Syntax guard (after SWE-agent's lint-checked edit): for Go and JSON files the edited text is parsed in process (go/parser,
+// encoding/json; parse only, nothing is executed, CWE-94) and an edit that breaks a file which parsed before is refused with
+// the parser's message, so a small model fixes its edit in the same run instead of a whole cycle later. A successful edit
+// answers with the numbered lines around the change, so the model sees the result without another read_file.
 // Dependencies: standard library only.
 package gateway
 
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
+	"go/parser"
+	"go/token"
 	"strings"
 	"unicode/utf8"
 )
 
 const (
-	editToolkitVersion = "0.1.0"
+	editToolkitVersion = "0.2.0"
 	editMaxFileBytes   = 256 << 10 // the node's read_file limit: larger files are refused, not cut
 	editMaxTextBytes   = 64 << 10  // old_text / new_text
 )
@@ -98,6 +105,10 @@ func editReplace(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 	if len(updated) > editMaxFileBytes {
 		return editErr("file_too_large", "the edited file would be larger than 256 KB")
 	}
+	if msg := syntaxBroken(path, content, updated); msg != "" {
+		return editErr("edit_breaks_syntax", "the edit was NOT written because it breaks the file's syntax: "+msg+
+			"; fix old_text/new_text and try again")
+	}
 	sum := sha256.Sum256([]byte(content))
 	// SECURITY: pinned to what was read: a file that changed meanwhile is not overwritten (CWE-367).
 	wrote, e := sub("write_file", Map{"path": path, "text": updated, "expected_sha256": hex.EncodeToString(sum[:])})
@@ -107,5 +118,45 @@ func editReplace(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 		}
 		return nil, false, e
 	}
-	return Map{"path": path, "replaced": map[bool]int{true: n, false: 1}[all], "bytes": wrote["bytes"], "sha256": wrote["sha256"]}, false, nil
+	return Map{"path": path, "replaced": map[bool]int{true: n, false: 1}[all], "bytes": wrote["bytes"], "sha256": wrote["sha256"],
+		"context": editContext(updated, strings.Index(content, oldText), newText)}, false, nil
+}
+
+// syntaxBroken parses before and after for the file types the gateway can check without running anything (Go, JSON) and
+// returns the parser message when the edit broke a file that parsed before; "" otherwise (unknown type, or already broken).
+func syntaxBroken(path, before, after string) string {
+	switch {
+	case strings.HasSuffix(path, ".go"):
+		check := func(src string) error {
+			_, err := parser.ParseFile(token.NewFileSet(), "edit.go", src, parser.SkipObjectResolution)
+			return err
+		}
+		if check(before) == nil {
+			if err := check(after); err != nil {
+				return cleanText(err.Error(), 300)
+			}
+		}
+	case strings.HasSuffix(path, ".json"):
+		if json.Valid([]byte(before)) && !json.Valid([]byte(after)) {
+			return "the file is no longer valid JSON"
+		}
+	}
+	return ""
+}
+
+// editContext returns up to 3 lines before and after the first replaced region, numbered like a viewer ("12| text"),
+// at most 2 KB, so the model sees what the file looks like now.
+func editContext(updated string, at int, newText string) string {
+	if at < 0 || at > len(updated) {
+		return ""
+	}
+	first := strings.Count(updated[:at], "\n") // 0-based line of the change
+	lines := strings.Split(updated, "\n")
+	from, to := max(first-3, 0), min(first+strings.Count(newText, "\n")+4, len(lines))
+	var b strings.Builder
+	for i := from; i < to; i++ {
+		b.WriteString(itoa(i+1) + "| " + lines[i] + "\n")
+	}
+	out, _ := capUTF8(b.String(), 2048)
+	return out
 }
