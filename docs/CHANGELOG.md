@@ -5,6 +5,15 @@
 
 ### Fixed
 - Web Experimental tab called `/v1/missions` and `/v1/missions/stats` every 5 seconds even when Auto Improve is off, which logged two 503 errors per refresh in the browser console. It now reads `/v1/experimental` first and skips the mission routes when the feature is off. Playwright at 390 px: no overflow, no console errors.
+## 2026-11-11 - Autopilot smoke: the test image is built with the run
+
+### Fixed
+- `deploy/compose.yml`: the `autopilot-e2e` service has its own `build`, and the documented command uses `run --rm --build`. On the PC the eval batch and the 3B run each failed one check ("event log: the hash chain verifies", values `None`) although every mission passed: with the bundled Ollama nothing rebuilt `p2p-ai/node:dev`, so a newer `smoke_autopilot.py` left by another checkout ran against an older gateway. Neither the endpoint nor the check was wrong.
+
+## 2026-11-11 - Autopilot smoke: INFO line for rollback and best-of-N
+
+### Added
+- `deploy/smoke_autopilot.py` prints `INFO rollback: ...` with the number of `snapshot_saved`, `rolled_back`, `candidate`, `rollback_unavailable`, `snapshot_failed` and `rollback_failed` events of the mission (information only, not a check).
 
 ## 2026-11-11 - Autopilot runs may use diagnostics and run_python
 
