@@ -1,0 +1,971 @@
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/ollama:dev Building 
+ Image p2p-ai/sandbox:dev-core-debian12 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.85kB done
+#1 DONE 0.0s
+
+#2 [node internal] load build definition from Dockerfile.node.go
+#2 transferring dockerfile: 3.27kB done
+#2 DONE 0.0s
+
+#3 [ollama internal] load build definition from Dockerfile.ollama-dev
+#3 transferring dockerfile: 1.89kB done
+#3 DONE 0.0s
+
+#4 [gateway internal] load build definition from Dockerfile.gateway
+#4 transferring dockerfile: 2.04kB done
+#4 DONE 0.0s
+
+#5 [sandbox internal] load build definition from Dockerfile.sandbox.dev-core-debian12
+#5 transferring dockerfile: 6.80kB done
+#5 DONE 0.0s
+
+#6 [sandbox internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 ...
+
+#7 [sandbox internal] load metadata for docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#7 DONE 0.7s
+
+#8 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#8 DONE 0.7s
+
+#6 [node internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 DONE 0.8s
+
+#9 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#9 DONE 0.8s
+
+#10 [sandbox internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#10 DONE 0.8s
+
+#11 [ollama internal] load metadata for docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#11 DONE 0.8s
+
+#12 [node internal] load .dockerignore
+#12 transferring context: 186B done
+#12 DONE 0.0s
+
+#13 [gateway internal] load build context
+#13 DONE 0.0s
+
+#14 [sandbox internal] load build context
+#14 transferring context: 7.88kB 0.0s done
+#14 DONE 0.0s
+
+#15 [sandbox build 1/5] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#15 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#15 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.2s done
+#15 DONE 0.2s
+
+#16 [node internal] load build context
+#16 transferring context: 1.05MB 0.1s done
+#16 DONE 0.1s
+
+#17 [ollama 1/2] FROM docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#17 resolve docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429 0.2s done
+#17 DONE 0.2s
+
+#18 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#18 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.2s done
+#18 DONE 0.2s
+
+#19 [ollama 2/2] RUN set -eu;     if [ -n "" ]; then       case "" in *[!A-Za-z0-9.:_,-]*) echo "bad OLLAMA_PRELOAD" >&2; exit 2 ;; esac;       OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/serve.log 2>&1 & pid=$!;       i=0; until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do i=$((i+1)); [ "$i" -lt 60 ] || { cat /tmp/serve.log; exit 1; }; sleep 1; done;       for m in $(printf '%s' "" | tr ',' ' '); do OLLAMA_HOST=127.0.0.1:11434 ollama pull "$m"; done;       kill "$pid"; wait "$pid" || true;     fi
+#19 CACHED
+
+#20 [node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#20 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.2s done
+#20 DONE 0.2s
+
+#21 [sandbox stage-2  1/11] FROM docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#21 resolve docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72 0.2s done
+#21 DONE 0.2s
+
+#22 [sandbox node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#22 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.2s done
+#22 DONE 0.2s
+
+#23 [node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#23 CACHED
+
+#24 [node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#24 CACHED
+
+#25 [node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#25 CACHED
+
+#26 [node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#26 CACHED
+
+#27 [node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#27 CACHED
+
+#28 [node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#28 CACHED
+
+#29 [sandbox stage-2  6/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#29 CACHED
+
+#30 [sandbox build 2/5] WORKDIR /src
+#30 CACHED
+
+#31 [sandbox stage-2  3/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#31 CACHED
+
+#32 [sandbox node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#32 CACHED
+
+#33 [sandbox stage-2  8/11] RUN python -m pip uninstall -y pip
+#33 CACHED
+
+#34 [sandbox stage-2  4/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#34 CACHED
+
+#35 [sandbox stage-2  2/11] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential
+#35 CACHED
+
+#36 [sandbox stage-2  5/11] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#36 CACHED
+
+#37 [sandbox stage-2  7/11] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#37 CACHED
+
+#38 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#38 CACHED
+
+#39 [sandbox stage-2 10/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#39 CACHED
+
+#40 [sandbox stage-2  9/11] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#40 CACHED
+
+#41 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#41 CACHED
+
+#42 [sandbox stage-2 11/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#42 CACHED
+
+#43 [node] exporting to image
+#43 exporting layers done
+#43 ...
+
+#13 [gateway internal] load build context
+#13 transferring context: 16.70kB 0.0s done
+#13 DONE 0.0s
+
+#30 [gateway build 2/5] WORKDIR /src
+#30 CACHED
+
+#44 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#44 CACHED
+
+#45 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#45 CACHED
+
+#46 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#46 CACHED
+
+#47 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#47 CACHED
+
+#48 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#48 CACHED
+
+#43 [node] exporting to image
+#43 exporting manifest sha256:2549af8dfce82deb8f23ac5d54fcd0b328874d44f00b7dd649209ccb1e9c8069 0.0s done
+#43 exporting config sha256:e1a7f52a7d24db6ff4a4d23dc31ac9951fd7bbe486b146a3edb00b7ff068a459 done
+#43 exporting attestation manifest sha256:d9afbb0f67f80d582151f1cb376256d365b033558efa685388badf825d5a1dc2
+#43 ...
+
+#49 [ollama] exporting to image
+#49 exporting layers done
+#49 exporting manifest sha256:2b86cc0b7e3b8b84377c9facfa477acdbc31b685d9c25a19e94b87072051a4e8 done
+#49 exporting config sha256:bed34421d777cdc08f77f5f369c1510570a3629f2e3861fb6579517eea617e00 done
+#49 exporting attestation manifest sha256:8b62a75a696e6cbadab8be438cc28d8bb90ce0170dfe8415b313e657ea85e1ae 0.1s done
+#49 exporting manifest list sha256:00cbd79f1ed8266df28050a50d37815779cb93c63a4905b1c02a75df43f72087 0.0s done
+#49 naming to docker.io/p2p-ai/ollama:dev 0.0s done
+#49 unpacking to docker.io/p2p-ai/ollama:dev 0.0s done
+#49 DONE 0.2s
+
+#43 [node] exporting to image
+#43 exporting attestation manifest sha256:d9afbb0f67f80d582151f1cb376256d365b033558efa685388badf825d5a1dc2 0.1s done
+#43 exporting manifest list sha256:faefaedd30cadbc4c8a83b38f8f39174eb8f8b3f4ff3b838e73db791ac5a41d4 0.0s done
+#43 naming to docker.io/p2p-ai/node:go 0.0s done
+#43 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#43 DONE 0.3s
+
+#50 [sandbox] exporting to image
+#50 exporting layers done
+#50 exporting manifest sha256:db7e425dd0f30168578c00e5101c30f021ad47ed8c2fead9f196bd1f30c83173 done
+#50 exporting config sha256:c06764a5ca4c777d865826a05f3847321851bd30c401d43f8ce11b189ae7dd11 done
+#50 exporting attestation manifest sha256:7d11aa9506e5895b651d8c908ce41f081c042e12ef052b6ef59457019b6a26ac 0.1s done
+#50 exporting manifest list sha256:0b98588499814f1fbf962798899fdedfc4397b716f636e0046017a5c71faba6d 0.0s done
+#50 naming to docker.io/p2p-ai/sandbox:dev-core-debian12 done
+#50 unpacking to docker.io/p2p-ai/sandbox:dev-core-debian12 0.0s done
+#50 DONE 0.3s
+
+#51 [gateway] exporting to image
+#51 exporting layers done
+#51 exporting manifest sha256:87c599c89e03fbfb9e01b773c63229ed3752706850aa3c9e6d180770338235c7 0.0s done
+#51 exporting config sha256:23f870aa664a2aa788805ecc9046fdd26010368fb8699f5c02d24b204dd63907 0.0s done
+#51 exporting attestation manifest sha256:fdae831c0cc4713ced5571abff2540768303837bc29007dc66e741a3f74819b2 0.1s done
+#51 exporting manifest list sha256:686a37f49bec407cd75cbc1a85ba3e0e842e9c6278e633cf6541378957405d44 0.0s done
+#51 naming to docker.io/p2p-ai/gateway:dev done
+#51 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#51 DONE 0.3s
+
+#52 [ollama] resolving provenance for metadata file
+#52 DONE 0.1s
+
+#53 [gateway] resolving provenance for metadata file
+#53 DONE 0.0s
+
+#54 [node] resolving provenance for metadata file
+#54 DONE 0.1s
+
+#55 [sandbox] resolving provenance for metadata file
+#55 DONE 0.0s
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/ollama:dev Built 
+ Image p2p-ai/sandbox:dev-core-debian12 Built 
+ Container ap-e2e-ollama-1 Running 
+ Container ap-e2e-node-1 Running 
+ Container ap-e2e-sandbox-1 Running 
+ Container ap-e2e-gateway-1 Running 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-ollama-1 Waiting 
+ Container ap-e2e-sandbox-1 Waiting 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-sandbox-1 Healthy 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-ollama-1 Healthy 
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.21kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.31kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 186B done
+#4 DONE 0.0s
+
+#5 [1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#5 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 377.25kB 0.0s done
+#6 DONE 0.0s
+
+#7 [7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#7 CACHED
+
+#8 [2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#8 CACHED
+
+#9 [3/8] WORKDIR /app
+#9 CACHED
+
+#10 [5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#10 CACHED
+
+#11 [4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#11 CACHED
+
+#12 [6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#12 CACHED
+
+#13 [8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py ./
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:8de47c0269dc5474b32b1aba69dcfff0753d429ef1928112ffb6ce93f76b4618 done
+#14 exporting config sha256:1dd00b7ca048aa36dfb4740f58dfdbb321c868b0ce995c18ac0caf2d004d16fa done
+#14 exporting attestation manifest sha256:7f4c878c43a4fc16972caa55fadcaa2cf94108ef420b7dab8703bf7288f21252 0.0s done
+#14 exporting manifest list sha256:3be06b85939e0216b1fd175664b73158e0b2634b5569ee1468726861f8415582 0.0s done
+#14 naming to docker.io/p2p-ai/node:dev done
+#14 unpacking to docker.io/p2p-ai/node:dev done
+#14 DONE 0.1s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+ Container ap-e2e-autopilot-e2e-run-8877ce02f5d9 Creating 
+ Container ap-e2e-autopilot-e2e-run-8877ce02f5d9 Created 
+PASS a throw-away user key
+PASS both experimental features are on (GATEWAY_AUTOPILOT, GATEWAY_AUTO_IMPROVE)
+PASS the node is attached and serves qwen2.5-coder:7b
+PASS the model is real, not the test-only mock
+PASS project with a bug and a failing test
+PASS project copied to the node
+PASS baseline: the test fails in the sandbox
+PASS Autopilot is refused until the owner switches it on
+PASS owner switches both features on
+PASS a mission without acceptance checks is refused
+PASS a shell string as a check is refused
+PASS Autopilot mission started
+  state=running reason= cycle=0 checks=0/0 tasks=0/0 waiting=False
+  state=running reason= cycle=0 checks=0/1 tasks=0/0 waiting=False
+  state=running reason= cycle=1 checks=0/1 tasks=0/8 waiting=False
+  state=running reason= cycle=2 checks=0/1 tasks=0/10 waiting=False
+  state=running reason= cycle=2 checks=0/1 tasks=1/10 waiting=False
+  state=running reason= cycle=3 checks=0/1 tasks=1/10 waiting=False
+  state=running reason= cycle=4 checks=0/1 tasks=1/18 waiting=False
+  state=running reason= cycle=4 checks=0/1 tasks=2/18 waiting=False
+  state=running reason= cycle=5 checks=0/1 tasks=1/18 waiting=False
+  state=running reason= cycle=6 checks=0/1 tasks=1/18 waiting=False
+  state=stopped reason=max_cycles cycle=6 checks=0/1 tasks=1/18 waiting=False
+FAIL finished tasks are never lost: tasks_done (plus noop re-marks) never went down :: [(5, 4, 3), (5, 4, 3), (5, 4, 3), (5, 4, 3), (5, 4, 3)]
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 6}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '8b5b563dbf8621ba9699f073dc76bf2c04bfa807e817eda603b7c3f78694d8e9', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=1 candidate=2 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+PASS at least one change waited for approval and was decided
+PASS gateway Auto-approve approved the changes (auto_approved counter and events)
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_sold_out_is_gone (test_shop.T.test_sold_out_is_gone)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-2352935135/test_shop.py", line
+
+===== evidence/overview.json =====
+{
+  "auto_improve": {
+    "available": true
+  },
+  "autopilot": {
+    "available": true
+  },
+  "caps": {
+    "max_active": 2,
+    "max_cycles": 20,
+    "max_hours": 12,
+    "max_per_key": 1,
+    "min_cycle_s": 900,
+    "tokens_per_day": 200000
+  },
+  "disabled": false,
+  "object": "experimental",
+  "tokens_today": 0
+}
+
+===== evidence/model-probe.json =====
+{
+  "answer": "OK",
+  "status": 200
+}
+
+===== evidence/sync-request.json =====
+{
+  "body": "{\"bytes\":1225,\"file_count\":3,\"object\":\"workspace.sync\",\"peer_id\":\"fb0d2fc68bb38e6ac683aa6028a36b49eea8622b\",\"project_id\":\"a215fcacec3956087fe5a32a759f1a04\",\"started_at\":1794414462,\"state\":\"pending\",\"version\":1,\"workspace_id\":\"prj-a215fcacec3956087fe5a32a759f1a04\"}",
+  "status": 202
+}
+
+===== evidence/autopilot-mission.json =====
+{
+  "acceptance": [
+    {
+      "expect_exit": 0,
+      "framework": "unittest",
+      "id": "unit",
+      "kind": "tests",
+      "timeout_s": 120
+    }
+  ],
+  "assist_calls": 0,
+  "assist_model": "",
+  "auto_approve": true,
+  "auto_approved": 9,
+  "auto_held": 0,
+  "checks": [
+    {
+      "at": 1794414935,
+      "duration_ms": 927,
+      "evidence_sha256": "e5342bf68781265b661ed6ca6ebdf971df5300cd1cce26859acc738a56121d91",
+      "exit_code": 1,
+      "id": "unit",
+      "passed": false,
+      "source_manifest_sha256": "2b89bcb5e6acd5b200c3725ab723f6a036606428865c41486ea0eb654375dd55",
+      "stderr": "======================================================================\nFAIL: test_sold_out_is_gone (test_shop.T.test_sold_out_is_gone)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-2856595624/test_shop.py\", line 15, in test_sold_out_is_gone\n    self.assertEqual(report(self.s), 'apple: 3')\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: 'apple: 3\\npear: 0' != 'apple: 3'\n  apple: 3\n- pear: 0\n\n\n----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nFAILED (failures=1)\n",
+      "tests": {
+        "failed": 1,
+        "failures": [
+          "test_sold_out_is_gone (test_shop.T.test_sold_out_is_gone)"
+        ],
+        "framework": "unittest",
+        "passed": 3,
+        "skipped": 0,
+        "total": 4
+      }
+    }
+  ],
+  "checks_passed": 0,
+  "checks_total": 1,
+  "created_at": 1794414464,
+  "cycle": 6,
+  "cycle_limit": 6,
+  "environment": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)",
+  "escalations": 0,
+  "failures": 0,
+  "goal": "Make every unit test in test_shop.py pass. Do not change test_shop.py.",
+  "has_dossier": false,
+  "id": "msn_ebb763a6a756ce41",
+  "interval_s": 3600,
+  "key_id": "k1732af36a5",
+  "kind": "autopilot",
+  "max_cycles": 6,
+  "max_hours": 12,
+  "model": "qwen2.5-coder:7b",
+  "next_at": 1794415790,
+  "object": "mission",
+  "other_environments": null,
+  "project_id": "a215fcacec3956087fe5a32a759f1a04",
+  "proposals_created": 0,
+  "reason": "max_cycles",
+  "resource_scope": "public",
+  "run_id": "",
+  "runs": [
+    "run_2ce122d0e2c1fbb8623b975d99fa2754",
+    "run_70ffbd1bc6c9faddd7b9298cb00a5442",
+    "run_d08b8140e544b1eab108c9b23ba4f45f",
+    "run_6af2ab60416526209b3d305dc47673d6",
+    "run_891152430b1e381c4eac187f36b56531",
+    "run_25ad4fd478bbb991b7bd8137f20ff071"
+  ],
+  "started_at": 1794414464,
+  "state": "stopped",
+  "strategy": 3,
+  "tasks": [
+    {
+      "cycle": 1,
+      "detail": "Open `report.py` and inspect the implementation of the `report` function. Ensure it correctly formats the stock report based on the given inventory.",
+      "id": "tsk_031a301c",
+      "run_id": "run_2ce122d0e2c1fbb8623b975d99fa2754",
+      "state": "noop",
+      "title": "Inspect `report.py`"
+    },
+    {
+      "cycle": 1,
+      "detail": "Modify the `report` function in `report.py` to fix the formatting issue in `test_sold_out_is_gone` and `test_sorted`.",
+      "id": "tsk_dfc5583c",
+      "state": "skipped",
+      "title": "Fix `report` function"
+    },
+    {
+      "cycle": 1,
+      "detail": "Run `test_shop.py` to verify that `test_sold_out_is_gone` and `test_sorted` pass after fixing the `report` function.",
+      "id": "tsk_e0af8756",
+      "state": "skipped",
+      "title": "Run unit tests"
+    },
+    {
+      "cycle": 1,
+      "detail": "If there are any additional failures, review the error messages and make the necessary adjustments to the `report` function.",
+      "id": "tsk_61d987b2",
+      "state": "skipped",
+      "title": "Address any remaining failures"
+    },
+    {
+      "cycle": 1,
+      "detail": "Ensure all other tests in `test_shop.py` are passing by running the full test suite.",
+      "id": "tsk_3c32f503",
+      "state": "skipped",
+      "title": "Verify all tests pass"
+    },
+    {
+      "cycle": 1,
+      "detail": "Commit the changes to the `report.py` file with a descriptive commit message.",
+      "id": "tsk_48d3384b",
+      "state": "skipped",
+      "title": "Commit changes"
+    },
+    {
+      "cycle": 1,
+      "detail": "Push the changes to the remote repository if necessary.",
+      "id": "tsk_e5a9f5c9",
+      "state": "skipped",
+      "title": "Push changes to remote"
+    },
+    {
+      "cycle": 1,
+      "detail": "Review the updated code with a peer or submit it for code review if required by your project's guidelines.",
+      "id": "tsk_084d9be8",
+      "state": "skipped",
+      "title": "Review code"
+    },
+    {
+      "cycle": 2,
+      "detail": "report.py, test_sorted",
+      "id": "tsk_b2bb607f",
+      "run_id": "run_70ffbd1bc6c9faddd7b9298cb00a5442",
+      "state": "done",
+      "title": "Fix the order of items in the report"
+    },
+    {
+      "cycle": 2,
+      "detail": "report.py, test_sold_out_is_gone",
+      "id": "tsk_47610919",
+      "run_id": "run_d08b8140e544b1eab108c9b23ba4f45f",
+      "state": "noop",
+      "title": "Ensure the report does not include items that are sold out"
+    },
+    {
+      "cycle": 4,
+      "detail": "test_shop.py: test_sold_out_is_gone",
+      "id": "tsk_d9b58984",
+      "run_id": "run_25ad4fd478bbb991b7bd8137f20ff071",
+      "state": "noop",
+      "title": "Ensure 'pear' is not included in the report"
+    },
+    {
+      "cycle": 4,
+      "detail": "report.py: report function",
+      "id": "tsk_0fe02fa8",
+      "state": "skipped",
+      "title": "Sort items by name in the report function"
+    },
+    {
+      "cycle": 4,
+      "detail": "test_shop.py: test_sold_out_is_gone",
+      "id": "tsk_95c9cb09",
+      "state": "skipped",
+      "title": "Verify the order of items in the report"
+    },
+    {
+      "cycle": 4,
+      "detail": "test_shop.py: test_sold_out_is_gone",
+      "id": "tsk_84f3ff6e",
+      "state": "skipped",
+      "title": "Check if 'pear' is removed from the report"
+    },
+    {
+      "cycle": 4,
+      "detail": "test_shop.py: test_sold_out_is_gone",
+      "id": "tsk_23ea9988",
+      "state": "skipped",
+      "title": "Ensure the report function removes sold out items"
+    },
+    {
+      "cycle": 4,
+      "detail": "test_shop.py: test_sold_out_is_gone",
+      "id": "tsk_90520282",
+      "state": "skipped",
+      "title": "Verify the report function output for sold out items"
+    },
+    {
+      "cycle": 4,
+      "detail": "test_shop.py: test_sold_out_is_gone",
+      "id": "tsk_eb6cd23f",
+      "state": "skipped",
+      "title": "Run the test to see if it passes"
+    },
+    {
+      "cycle": 4,
+      "detail": "test_shop.py: test_sold_out_is_gone",
+      "id": "tsk_b8dd29ad",
+      "state": "skipped",
+      "title": "Fix any remaining issues if the test still fails"
+    }
+  ],
+  "tasks_done": 1,
+  "tasks_total": 18,
+  "tests_failed": 1,
+  "tokens": 41884,
+  "tool_calls": 14,
+  "updated_at": 1794415794,
+  "verifications": 7,
+  "waiting_approval": false
+}
+
+===== evidence/autopilot-events.json =====
+{
+  "chain_ok": true,
+  "data": [
+    {
+      "at": 1794414464,
+      "hash": "2ee6ef81ae9f4b7a6f2d271a9478b2910d96b5d6ee167b68554a56943ece2133",
+      "seq": 1,
+      "text": "running: started",
+      "type": "state"
+    },
+    {
+      "at": 1794414466,
+      "hash": "71343882b20bf4ec056a1b74f209a72cffd06eab2ae26baaae0fda9f76d4060b",
+      "seq": 2,
+      "text": "best so far (1002): snapshot 486524add47923d4, manifest ea68816c1cfc",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794414466,
+      "hash": "0283073bdb15dd15aa9c078dd155920157890c443c2c8316961b25090a09e31c",
+      "seq": 3,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794414546,
+      "hash": "64adaf86245505181074a64d4d4da5e108a7fa6fe715b103c90aa17a45a49262",
+      "seq": 4,
+      "text": "cycle 1: Inspect `report.py`",
+      "type": "run_started"
+    },
+    {
+      "at": 1794414740,
+      "hash": "feb5a8b129a9e49100e265ddaca2b8079a3e97ffc6a3605988a649d9b7464990",
+      "seq": 5,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794414740,
+      "hash": "e4bf988efec5947b109834462bd1b64d632050035ba706f8a616b07d455f65ff",
+      "seq": 6,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794414740,
+      "hash": "7cda44036e6b224d793b133b709515602e50312e3246434f58af35630836711e",
+      "seq": 7,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794414740,
+      "hash": "f76c75f3b547f6e24eb36426a1b3ff5e1eb84b496740580a3182a9fdf9bf2fdc",
+      "seq": 8,
+      "text": "0 of 1 checks passed (failing: unit: 2 passed, 2 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794414740,
+      "hash": "dafc40009f55749e48c8e93c395b1e24e885c80d16b86ee53637ef446ca5e7ff",
+      "seq": 9,
+      "text": "same failures again; changing direction (strategy 1)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794414765,
+      "hash": "91beaac0051e2367dfd8264f517811699676aefe8d759755ac804f6ccf63931b",
+      "seq": 10,
+      "text": "cycle 2: Fix the order of items in the report",
+      "type": "run_started"
+    },
+    {
+      "at": 1794414855,
+      "hash": "eecea99e1d487b70bfb9abfa4750d2763d22abedea200fed5fe0b1ed162f9b51",
+      "seq": 11,
+      "text": "auto-approved write_file report.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794414890,
+      "hash": "497699162893b2659a1527d8cc768054c5ea5cf6f5a27c9fee8128440cf8f4a9",
+      "seq": 12,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794414935,
+      "hash": "ca93a4b50384bbc93e7d78617821819e8e3d5ec023d07a1d581e94fcc79a876d",
+      "seq": 13,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794414937,
+      "hash": "5fa8d10a1e5035548c37861d9a3f4945dc57097f2da91a933fd00d9e95dc39e6",
+      "seq": 14,
+      "text": "best so far (1001): snapshot 19f97f59de45c42d, manifest 2b89bcb5e6ac",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794414937,
+      "hash": "dd33b51adefc4baff6fd8b4a01aab6c1b8ebee327198b17a33ad26f6f973ed54",
+      "seq": 15,
+      "text": "0 of 1 checks passed (failing: unit: 3 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794414937,
+      "hash": "efee84c4d65aeeb19f847a57b8fe8e8ad7c2eb1ff5d378aa62bcbe1d96c86969",
+      "seq": 16,
+      "text": "cycle 3: Ensure the report does not include items that are sold out",
+      "type": "run_started"
+    },
+    {
+      "at": 1794414970,
+      "hash": "d0d124a3c81db6d7dc0e432d8a0d0e55c3464ce7ffbbbc75320519eb890553ab",
+      "seq": 17,
+      "text": "auto-approved replace_in_file report.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794415095,
+      "hash": "1e36776cd5cb1850d43cfccce7b127e5e77b139bd4b72784808dd422b5872e2e",
+      "seq": 18,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794415190,
+      "hash": "281bd15d111a50e7d05ebafd4cf7dfa3282300f81cebe3a4e9ecdeb2c70ba868",
+      "seq": 19,
+      "text": "agent run completed (5 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794415190,
+      "hash": "79bf589134abc5ac153188a4b4c5d59e64b340ff27650d3f498ff1200f6af0d4",
+      "seq": 20,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794415190,
+      "hash": "2dd8fbffa3e06fda52d832ad7feff40bc0c535b2cac90dcb8fcdc4c4cee458a0",
+      "seq": 21,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794415190,
+      "hash": "b516446e1d8b0c7142d62d2a4760dd27911322420204db52bfe31e13a2148341",
+      "seq": 22,
+      "text": "0 of 1 checks passed (failing: unit: 3 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794415259,
+      "hash": "8b428b441b04cc495b7648caa1b2bde48bf89686e4535bdf74759e9b6730bb2c",
+      "seq": 23,
+      "text": "cycle 4: Ensure 'pear' is not included in the report",
+      "type": "run_started"
+    },
+    {
+      "at": 1794415320,
+      "hash": "38a6c675f3bb07a4a104c95a5cd0acecfe3e19819ba570f97bbc430585a26192",
+      "seq": 24,
+      "text": "auto-approved write_file report.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794415355,
+      "hash": "c1392a6ac02233d11f342aa0e6e8891127d340c325b1a1f9cbb597fed2679013",
+      "seq": 25,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794415390,
+      "hash": "d8c02ec13a10167cec3b70762865c8e397b0b76f33ae3380425aeb6315c44392",
+      "seq": 26,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794415392,
+      "hash": "4a3080c23067f038b1321c33b077048e91cd57393cb703328a6ac20cececb9d5",
+      "seq": 27,
+      "text": "the last candidate was no better (1001); restored snapshot 19f97f59de45c42d, manifest 2b89bcb5e6ac",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794415392,
+      "hash": "a60da88df021cf5390d5121571a43af041955730034b20c548817ba0c1b7baff",
+      "seq": 28,
+      "text": "0 of 1 checks passed (failing: unit: 3 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794415392,
+      "hash": "384be6aad3d7424c43f9dee9b6dd0cffd194e886fe6e0442b364b66674cb0e62",
+      "seq": 29,
+      "text": "same failures again; changing direction (strategy 2)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794415392,
+      "hash": "57ff30fe7929b7b938a65b924d8f52e486707b2c5b5156cafd53150be6407173",
+      "seq": 30,
+      "text": "trying the task again from the best state (candidate 2 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794415392,
+      "hash": "316a456e37e0bea66872e957cd220c35b43fc607fcd9b07829da705ff8dd035f",
+      "seq": 31,
+      "text": "cycle 5: Ensure 'pear' is not included in the report",
+      "type": "run_started"
+    },
+    {
+      "at": 1794415455,
+      "hash": "d8c50838e4c320a5099defe1fe58b7e865fa73848b78c7bfb748118df3d73b65",
+      "seq": 32,
+      "text": "auto-approved replace_in_file report.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794415590,
+      "hash": "c7892f8932a5eafae1a38a42b571b31af346f5997f2bcd9d3c5aab744937e222",
+      "seq": 33,
+      "text": "agent run completed (1 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794415590,
+      "hash": "45ba95de4439844261e331963c62046bcf93c93871c7688aaf66d38e4803e3d7",
+      "seq": 34,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794415590,
+      "hash": "9e714ae5b4fdb19feee8b6383705665e65e6f12ed5baaf8b8280ba86e4d44f9d",
+      "seq": 35,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794415590,
+      "hash": "6ba90dae17e43ed51c5fb4e9d93bbb539bea977a15a9a241b95842afa150491d",
+      "seq": 36,
+      "text": "0 of 1 checks passed (failing: unit: 3 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794415590,
+      "hash": "9fbb87c933d6f43b9591e8ee62fa6e31ab0f29370a4fbbc35d495e84458b5188",
+      "seq": 37,
+      "text": "same failures again; changing direction (strategy 3)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794415590,
+      "hash": "2116dd2a0d598b09008e6a5a83942bd2b048ccd0eb52392333776d8635ba2860",
+      "seq": 38,
+      "text": "trying the task again from the best state (candidate 3 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794415590,
+      "hash": "efa31cb7de86e7116c9cb201ffc094b79418de32608eae0a652c173c6f3d7ef5",
+      "seq": 39,
+      "text": "cycle 6: Ensure 'pear' is not included in the report",
+      "type": "run_started"
+    },
+    {
+      "at": 1794415700,
+      "hash": "ebfcb37aa8befb18fcbd04d69d10ac980f8e114ecf935bf87bb07218c3a61c9d",
+      "seq": 40,
+      "text": "auto-approved replace_in_file report.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794415755,
+      "hash": "ffdb9e67d7a7bca06ff24cbf5e4f153d4b23e1d2dead65ebec4cf84df9f93895",
+      "seq": 41,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794415794,
+      "hash": "893a5e6ccd25fb66c6f3f1a1293d41e1e1e75a2ef3dc4ce6da3aecd42ac98d1d",
+      "seq": 42,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794415794,
+      "hash": "6f6714b1b4c917fe7edc00b161faf86274af05f80767b618123c1f19ff29ad86",
+      "seq": 43,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794415794,
+      "hash": "b1a6d2392662877f1d7300ca232de281d7f0d6ed2479cf499adc4ed2f5d02837",
+      "seq": 44,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794415794,
+      "hash": "50408170831b7c63646a8496003fe90b8f0bccb5f2a06f147d3816f2642500fb",
+      "seq": 45,
+      "text": "0 of 1 checks passed (failing: unit: 3 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794415794,
+      "hash": "8b5b563dbf8621ba9699f073dc76bf2c04bfa807e817eda603b7c3f78694d8e9",
+      "seq": 46,
+      "text": "stopped: max_cycles",
+      "type": "state"
+    }
+  ],
+  "head_sha256": "8b5b563dbf8621ba9699f073dc76bf2c04bfa807e817eda603b7c3f78694d8e9",
+  "last_seq": 46,
+  "mission_id": "msn_ebb763a6a756ce41",
+  "object": "list"
+}
+
+===== evidence/autopilot-approved.json =====
+[]
+
+===== evidence/autopilot-dossier.json =====
+{
+  "error": {
+    "code": "not_found",
+    "message": "no completion dossier yet",
+    "type": "not_found"
+  }
+}
+
+===== evidence/final-store.py =====
+class Store:
+    def __init__(self):
+        self.items = {}
+
+    def add(self, name, qty):
+        self.items[name] = self.items.get(name, 0) + qty
+
+    def remove(self, name, qty):
+        """Take qty of name out. ValueError when there is not enough. An item at 0 is deleted."""
+        if qty > self.items.get(name, 0):
+            raise ValueError('not enough ' + name)
+        self.items[name] -= qty
+
+
+===== evidence/final-report.py =====
+def report(store):
+ """One line per item, sorted by name: 'name: qty'. No trailing newline."""
+ return '\n'.join(name + ': ' + str(qty) for name, qty in sorted(store.items.items()))
+
+
+===== evidence/eval-result.json =====
+{
+  "auto_approved": 9,
+  "cycles": 6,
+  "escalations": 0,
+  "model": "qwen2.5-coder:7b",
+  "passed": false,
+  "reason": "max_cycles",
+  "seconds": 1333,
+  "state": "stopped",
+  "task": "inventory",
+  "tokens": null,
+  "tool_calls": null
+}
+
+14/20 checks passed; evidence in /tmp/autopilot-e2e
+

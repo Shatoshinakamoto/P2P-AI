@@ -1,0 +1,11 @@
+id: 2026-11-11_145500Z_autopilot_8c8bc8b
+verdict: partial
+verdict_reason: Five of ten tasks, the same pass rate as rounds 2 and 3 together, but the failure mode changed from broken files to wrong logic. Single sample per task.
+passed: 174
+failed: 26
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 12540.0
+commit: 8c8bc8b19cdc993b650c4edda15ee265c3056756
+machine: pc

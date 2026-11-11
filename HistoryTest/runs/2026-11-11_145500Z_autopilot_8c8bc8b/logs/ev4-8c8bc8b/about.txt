@@ -1,0 +1,4 @@
+Run: ev4 (Autopilot evals, ten tasks, 7B CPU bundled Ollama), main 8c8bc8b, PC (Windows + Docker), 2026-11-11 ~14:55Z to 18:24Z.
+Verdict: partial, 5/10 tasks fixed (calc, off_by_one, two_bugs, lru_cache, intervals). Failed: two_files (16 cycles, 3604 s), slugify (max_cycles), inventory, csv_line, config_merge (max_cycles at 6). Failed runs also fail the dossier/hash-chain checks because no completion dossier exists.
+Scrub: redact [REDACTED:hostname] and [REDACTED:hostname] before recording.
+Per-task logs ev4-<task>.log, summary ev4-summary.txt, stack log ev4-stack.log.
