@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8be5b835b4089db06350c5bc84e911b5f4973c98dd85e90334c1176fec457a6e",
+   "size": 1520
+  },
+  "command.txt": {
+   "sha256": "3ea6b8f1fd1633d7066098a1fcd9e840074f72c75a8fbf395422244881dec43c",
+   "size": 200
+  },
+  "environment.md": {
+   "sha256": "c3d2addc34d6272806ec7a8f2a609fa8dabaca5e06ffc532975dc2f0ead03e9d",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "b4345c83f490238e67895e4263c9483e764ed925a306cfb7fe55cccd5e90e797",
+   "size": 682
+  },
+  "results/summary.txt": {
+   "sha256": "06e66460131653726a5162660c45d01fc5963ba848da3f59059a7ca062acf394",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2327966f4b67da8dde1adaaaff9fb67b22bd4d68aa24a8077b024a3279e9994e",
+  "run_id": "2026-11-11_143935Z_gateway-rust_0a085a2"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "local/runjob",
+  "collected_utc": "",
+  "commit": "b687d9684c967a30b87daad30535a7209d66d2c9",
+  "count_unit": "",
+  "date_utc": "2026-11-11T14:47:10Z",
+  "dirty": false,
+  "duration_s": 66.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_144710Z_node-python_b687d96",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node tests incl. sandbox run_job forwarding (fake runner on a Unix socket)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
