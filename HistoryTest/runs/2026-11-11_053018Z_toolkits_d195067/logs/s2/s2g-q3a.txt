@@ -1,0 +1,37 @@
+ok   select-01       0.6s  
+ok   select-02       0.6s  
+ok   select-03       0.5s  
+ok   select-04       0.6s  
+ok   select-05       0.4s  
+ok   select-06       0.4s  
+ok   select-07       0.5s  
+ok   select-08       0.4s  
+ok   select-09       0.3s  
+ok   select-10       0.4s  
+ok   args-01         0.5s  
+ok   args-02         0.5s  
+FAIL args-03         0.5s  called context_search
+ok   args-04         0.4s  
+ok   args-05         0.3s  
+ok   args-06         0.6s  
+ok   args-07         0.6s  
+ok   args-08         0.4s  
+ok   chain-01        0.9s  
+ok   chain-02        0.8s  
+FAIL chain-03        0.9s  second step: called context_search
+ok   chain-04        0.9s  
+ok   decline-01      0.5s  
+ok   decline-02      0.5s  
+ok   decline-03      0.4s  
+ok   decline-04      0.4s  
+FAIL decline-05      0.3s  called suggest_tools
+ok   decline-06      0.3s  
+ok   decline-07      0.2s  
+ok   decline-08      0.3s  
+
+select   10/10 100.0%
+args      7/8   87.5%
+chain     3/4   75.0%
+decline   7/8   87.5%
+mode: assist (8 tools per task, examples), task set version 2
+total    27/30  90.0%   calls written as text: 0, calls with invalid arguments: 0, median 0.47s per task

@@ -1,0 +1,37 @@
+ok   select-01       0.6s  
+ok   select-02       0.5s  
+ok   select-03       0.6s  
+ok   select-04       0.9s  
+ok   select-05       0.5s  
+ok   select-06       0.6s  
+ok   select-07       0.6s  
+ok   select-08       0.5s  
+ok   select-09       0.4s  
+ok   select-10       0.7s  
+ok   args-01         0.8s  
+ok   args-02         0.6s  
+ok   args-03         0.9s  
+ok   args-04         0.6s  
+ok   args-05         0.5s  
+ok   args-06         0.7s  
+ok   args-07         0.6s  
+ok   args-08         0.4s  
+ok   chain-01        0.8s  
+ok   chain-02        0.8s  
+ok   chain-03        0.8s  
+ok   chain-04        1.2s  
+ok   decline-01      0.2s  
+ok   decline-02      0.1s  
+ok   decline-03      0.3s  
+ok   decline-04      0.1s  
+ok   decline-05      0.3s  
+ok   decline-06      0.3s  
+ok   decline-07      1.0s  
+ok   decline-08      0.5s  
+
+select   10/10 100.0%
+args      8/8  100.0%
+chain     4/4  100.0%
+decline   8/8  100.0%
+mode: assist (8 tools per task, examples), task set version 2
+total    30/30 100.0%   calls written as text: 22, calls with invalid arguments: 0, median 0.58s per task
