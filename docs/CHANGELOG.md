@@ -1,3 +1,8 @@
+## 2026-11-11 - Autopilot: environment awareness
+
+### Added
+- Autopilot missions know which environment their checks run on (from the capability record of the node or its sandbox runner) and which other environments the network has. The agent run is told so, the mission view has `environment` and `other_environments`, the dossier has `verified_on` and `not_verified_on`, and the web panel shows "Tested on". Tests `TestEnvironmentNote`, `TestEnvText`, `TestMissionEnvironment`.
+
 ## 2026-11-11 - Scorecard: assist mode, first real scores, task set version 2
 
 ### Added
