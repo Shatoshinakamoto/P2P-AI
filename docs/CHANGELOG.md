@@ -1,3 +1,11 @@
+## 2026-11-11 - Autopilot plan: which files do the failing tests reach? (import reach)
+
+### Added
+- `missions_reach.go` (Go gateway): the plan prompt lists import chains from the failing test files ("test_app.py -> app.py -> util.py") for Python and relative JavaScript/TypeScript imports, so a small model can see that the code under test calls into a second file. Cause: eval round 4, `two_files`, where the model rewrote `app.py` 16 cycles in a row and never opened `util.py`. Same switch as the repository map (`GATEWAY_AUTOPILOT_REPO_MAP`, default true); no new setting. Docs: feature page, "Import reach".
+
+### Verified
+- Cloud only: `go vet`, `go test -race ./...` in `P2P-AI-Gateways/Go` and the new `TestImportReach` (chain, budget, no test file, hostile module names). Not run on a real model yet.
+
 ## 2026-11-11 - Fix: `diagnostics` was refused by every real sandbox runner (`quality` 0.1.1)
 
 Found by the PC run on main `c61c989` ([HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989](../HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989/RUN.md)): `diagnostics` answered `400 invalid_argument` on a real stack.
