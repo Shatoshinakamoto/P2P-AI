@@ -1,0 +1,11 @@
+id: 2026-11-11_092500Z_sandbox_05d0027
+verdict: fail
+verdict_reason: Two smoke checks failed.
+passed: 51
+failed: 2
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 600.0
+commit: 05d0027bb049b35e3dd8d10ddacb9ad25fed818f
+machine: pc

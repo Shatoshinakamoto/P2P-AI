@@ -1,0 +1,8 @@
+flags[-I]: False ['/usr/lib64/python3.12/site-packages', '/usr/lib/python3.12/site-packages']
+flags[-P]: True ['/usr/local/lib64/python3.12/site-packages', '/usr/local/lib/python3.12/site-packages', '/usr/lib64/python3.12/site-packages', '/usr/lib/python3.12/site-packages']
+flags[-E -s -P]: False ['/usr/lib64/python3.12/site-packages', '/usr/lib/python3.12/site-packages']
+flags[-s -P]: False ['/usr/lib64/python3.12/site-packages', '/usr/lib/python3.12/site-packages']
+flags[-E -P]: True ['/usr/local/lib64/python3.12/site-packages', '/usr/local/lib/python3.12/site-packages', '/usr/lib64/python3.12/site-packages', '/usr/lib/python3.12/site-packages']
+flags[]: True ['/usr/local/lib64/python3.12/site-packages', '/usr/local/lib/python3.12/site-packages', '/usr/lib64/python3.12/site-packages', '/usr/lib/python3.12/site-packages']
+/usr/local/lib64/python3.12/site-packages/numpy/__init__.py
+rc=0 

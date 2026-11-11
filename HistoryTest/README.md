@@ -156,9 +156,11 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-11 13:46:13 | egress | `622c3a8` | pass | [Egress proxy in Docker, mode docs: probe from the internal network](runs/2026-11-11_134613Z_egress_622c3a8/RUN.md) |
 | 2026-11-11 13:45:30 | node-go | `622c3a8` | pass | [Go node module after adding the egress package: go vet and all tests](runs/2026-11-11_134530Z_node-go_622c3a8/RUN.md) |
 | 2026-11-11 13:45:06 | egress | `622c3a8` | pass | [Egress proxy: go vet (linux, windows) and unit tests with the race detector](runs/2026-11-11_134506Z_egress_622c3a8/RUN.md) |
+| 2026-11-11 09:25:00 | sandbox | `05d0027` | fail | [dev-data-ubi9 sandbox image: smoke fails, probe misses the Python modules](runs/2026-11-11_092500Z_sandbox_05d0027/RUN.md) |
 | 2026-11-11 09:20:20 | history-test | `2694222` | pass | [Recorder unit tests after the wider secret-name rule](runs/2026-11-11_092020Z_history-test_2694222/RUN.md) |
 | 2026-11-11 09:15:45 | gateway | `c27fda6` | pass | [Go gateway unit tests with the experience store (ADR-023 S1)](runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md) |
 | 2026-11-11 09:15:01 | decentralized-gateway | `d01ccde` | pass | [Decentralized TS gateway tests: coordinator uses peer reputation](runs/2026-11-11_091501Z_decentralized-gateway_d01ccde/RUN.md) |
+| 2026-11-11 09:15:00 | sandbox | `05d0027` | pass | [dev-data-ubuntu2604 sandbox image: build, sandbox smoke, release trivy gate](runs/2026-11-11_091500Z_sandbox_05d0027/RUN.md) |
 | 2026-11-11 09:12:09 | gateway | `8a3a8e0` | pass | [Go gateway: unit tests with the race detector](runs/2026-11-11_091209Z_gateway_8a3a8e0/RUN.md) |
 | 2026-11-11 09:12:08 | history-test | `8a3a8e0` | pass | [Unit tests of the HistoryTest recorder](runs/2026-11-11_091208Z_history-test_8a3a8e0/RUN.md) |
 | 2026-11-11 09:12:08 | gateway | `8a3a8e0` | pass | [Go gateway: go vet (static checks)](runs/2026-11-11_091208Z_gateway_8a3a8e0/RUN.md) |
