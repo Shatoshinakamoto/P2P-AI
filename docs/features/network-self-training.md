@@ -502,6 +502,7 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | S2c Go node, Windows compile | [HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36](../../HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36/RUN.md): `GOOS=windows go vet ./...`, cloud (type-checks the package with its test files for Windows; runs nothing on Windows) | pass |
 | S2c Go gateway | [HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36](../../HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36/RUN.md): `go test ./... -race -count=1`, cloud | pass (4 packages, 0 failed, 1 skipped) |
 | S2c end to end | [HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36](../../HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36/RUN.md): `python3 scripts/selftrain_e2e.py`, real Go gateway and real Go node as native processes with the mock Ollama, cloud | pass (18 of 18 checks) |
+| S2c after merging main | [HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc](../../HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc/RUN.md) (Go node suite) and [HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc](../../HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc/RUN.md) (Go gateway suite), cloud, on the merge of main into the branch | pass (0 failed in both) |
 
 Not tested yet: a real model answering the questions, the Go node's worker on Windows (user-input and battery readings
 stop a running eval), and any run inside Docker. These are queued for the PC batch.
