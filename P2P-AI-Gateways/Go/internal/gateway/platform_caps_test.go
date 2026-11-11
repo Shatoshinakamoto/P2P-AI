@@ -10,6 +10,7 @@ package gateway
 
 import (
 	"encoding/json"
+	"net/url"
 	"os"
 	"os/exec"
 	"runtime"
@@ -158,8 +159,32 @@ func TestRequirementsRoutingEndToEnd(t *testing.T) {
 		t.Fatalf("503 should name the requirements: %s", r.text)
 	}
 
+	// GET /v1/models?requirements=...: same filter as routing, so no record lists nothing.
+	models := func(q string) resp {
+		return ae.call("GET", "/v1/models?requirements="+url.QueryEscape(q), k, nil)
+	}
+	if r := models(`{"os":"linux"}`); r.status != 200 || len(r.json["data"].([]any)) != 0 {
+		t.Fatalf("no record: models with requirements should be empty: %d %s", r.status, r.text)
+	}
+	all := ae.call("GET", "/v1/models", k, nil)
+	if all.status != 200 || len(all.json["data"].([]any)) == 0 {
+		t.Fatalf("plain /v1/models should list the node's model: %s", all.text)
+	}
+
 	f.sendCapsWithPlatform(samplePlatform())
 	eq(t, ae.call("POST", "/v1/chat/completions", k, withReq(Map{"languages": []any{"python>=3.12"}})).status, 200, "met")
+	if r := models(`{"languages":["python>=3.12"],"tools":["pytest"]}`); r.status != 200 || len(r.json["data"].([]any)) != len(all.json["data"].([]any)) {
+		t.Fatalf("met: models should match the plain list: %d %s", r.status, r.text)
+	}
+	if r := models(`{"languages":["rust"]}`); r.status != 200 || len(r.json["data"].([]any)) != 0 {
+		t.Fatalf("unmet: models should be empty: %s", r.text)
+	}
+	// Malformed filters are a 400, never a silently unfiltered list (CWE-20).
+	for _, q := range []string{`{"bogus":1}`, `[]`, `null`, `{}x`, `{"os":"linux"}{}`, `{`, strings.Repeat(" ", 2049) + "{}"} {
+		eq(t, models(q).status, 400, "bad filter "+q[:min(len(q), 20)])
+	}
+	eq(t, ae.call("GET", "/v1/models?requirements=%7B%7D&requirements=%7B%7D", k, nil).status, 400, "repeated parameter")
+	eq(t, models(`{}`).status, 200, "empty filter")
 	eq(t, ae.call("POST", "/api/chat", k, withReq(Map{"os": "linux"})).status, 200, "met on ollama route")
 	eq(t, ae.call("POST", "/v1/chat/completions", k, withReq(Map{"languages": []any{"rust"}})).status, 503, "unmet")
 	eq(t, ae.call("POST", "/v1/chat/completions", k, withReq(Map{"bogus": 1.0})).status, 400, "unknown key")
