@@ -1,3 +1,9 @@
+## 2026-11-11 - Admin page: attach a node card, model advice button
+
+### Added
+- `GET /v1/admin/overview` reports `attach` (gateway id, public key, node port, TLS on or off) and `advice` (on or off, model). Public values only; tests check that no private key field appears.
+- Web Admin: an **Attach a node** card with a `node.json` snippet and a "Copy id and key" button, and an **Explain with <model>** button for the open recommendations. Checked at 390 px with Playwright: no horizontal overflow on any tab. The two 503 console messages on the Experimental tab are `/v1/missions` answering "off" when `DGW_AUTO_IMPROVE` is not set (expected).
+
 ## 2026-11-11 - replace_in_file: syntax guard and edit context (edit toolkit 0.2.0)
 
 ### Added
