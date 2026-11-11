@@ -162,30 +162,8 @@ func orchestrationSuggestTools(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 		if t.Kind == toolKindSandbox && !g.execAllowed(c.key) {
 			continue
 		}
-		nameWords, descWords := map[string]bool{}, map[string]bool{}
-		for _, w := range suggestWords(strings.ReplaceAll(t.Name, "_", " ")) {
-			nameWords[w] = true
-		}
-		for _, w := range suggestWords(t.Desc) {
-			descWords[w] = true
-		}
 		sc := scored{t: t}
-		seen := map[string]bool{}
-		for _, w := range want {
-			if seen[w] {
-				continue
-			}
-			seen[w] = true
-			switch {
-			case nameWords[w]:
-				sc.score += 3
-			case descWords[w]:
-				sc.score++
-			default:
-				continue
-			}
-			sc.matched = append(sc.matched, w)
-		}
+		sc.score, sc.matched = toolWordScore(t, want) // shared with the per-step shortlist (agent_shortlist.go)
 		if sc.score > 0 {
 			all = append(all, sc)
 		}
