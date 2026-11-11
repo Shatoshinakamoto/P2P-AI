@@ -4,6 +4,7 @@ import path from "node:path";
 import { checkUrl, PolicyError } from "./netpolicy.js";
 import { validateDiscoveryConfig } from "./discovery.js";
 import { MAX_MODEL_DISK_GB } from "./pull_quota.js";
+import { SelfTrainingError, mergeSelfTraining, selfTrainingDefaults, validateSelfTraining, type SelfTraining } from "./selftrain.js";
 
 export const VERSION = "0.1.0";
 export const MODES = ["PUBLIC", "PRIVATE", "TRUSTED", "ADMIN_ONLY", "DISABLED"];
@@ -27,6 +28,8 @@ export interface Config {
   tls: { ca_file: string; client_cert_file: string; client_key_file: string; pin_sha256: string };
   status_listen: string;
   hardware: { cpu_cores: number; ram_gb: number; gpus: { vendor?: string; model?: string; vram_gb: number }[] };
+  /** Idle-time self-training (ADR-023, NODE-SPEC section 10; selftrain.ts). Off unless `enabled` is true. */
+  self_training: SelfTraining;
 }
 
 export class ConfigError extends Error {}
@@ -41,6 +44,7 @@ export function defaults(): Config {
     max_decompressed_bytes: 16 * 1024 * 1024, max_prompt_bytes: 1024 * 1024, max_output_tokens: 4096,
     tls: { ca_file: "", client_cert_file: "", client_key_file: "", pin_sha256: "" },
     status_listen: "127.0.0.1:8081", hardware: { cpu_cores: 0, ram_gb: 0, gpus: [] },
+    self_training: selfTrainingDefaults(),
   };
 }
 
@@ -52,8 +56,14 @@ export function parse(text: string): Config {
   for (const [k, v] of Object.entries(raw)) {
     if (!(k in cfg)) continue;
     if ((k === "tls" || k === "hardware") && v && typeof v === "object") Object.assign(cfg[k], v);
-    else cfg[k] = v;
+    else if (k === "self_training") {
+      // Laid over the defaults key by key; a value that is not an object is a config error (selftrain.ts).
+      try { cfg[k] = mergeSelfTraining(v); } catch (e) { throw new ConfigError(e instanceof SelfTrainingError ? e.message : "self_training invalid"); }
+    } else cfg[k] = v;
   }
+  // SECURITY: the self_training block is checked whether or not it is enabled; a value outside its range is refused
+  // at start-up, never clamped, so a typo cannot lift a cap (CWE-1287, CWE-770).
+  try { validateSelfTraining(cfg.self_training); } catch (e) { throw new ConfigError(e instanceof SelfTrainingError ? e.message : "self_training invalid"); }
   cfg.gateway_public_key_hex = String(cfg.gateway_public_key_hex).toLowerCase();
   const auto = cfg.discovery === "auto";
   if (auto) {

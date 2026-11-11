@@ -1,5 +1,12 @@
 # Security log
 
+## 2026-11-11 — Idle-time self-training in the TypeScript node
+- **Type:** hardening (controls of an opt-in feature, off by default) and accepted risk. CWE-636, CWE-770, CWE-400, CWE-1287, CWE-20, CWE-1321, CWE-532, CWE-117.
+  - The same controls as the Go and Python nodes: opt-in block with strict types and closed ranges; idle judged only from the node's own readings, fail closed on an unknown power source; `eval_job` / `train_job` refused before any handler; an eval runs only a loaded, allowed model, one at a time, is stopped by real work within about 100 ms and never logs prompts or answers.
+  - Config block and command body are read by their own keys only (`__proto__` and inherited properties are ignored).
+  - Accepted limit: no power-source or user-input reading on Windows and macOS (no program is run to find out); the node is never idle there with the defaults.
+  - Full entry: [`../../docs/SECURITY-LOG.md`](../../docs/SECURITY-LOG.md) (2026-11-11, "TypeScript node: idle-time self-training with the Go node's controls").
+
 ## 2026-11-11 — Idle-time self-training in the Python node; Go window parsing and peripheral batteries
 - **Type:** hardening (controls of an opt-in feature, off by default) and patch (two Go node faults). CWE-636, CWE-770, CWE-400, CWE-1287, CWE-20, CWE-532, CWE-117.
   - Python node: opt-in block with strict types and closed ranges; idle judged only from the node's own readings and fail closed on an unknown power source; `eval_job` / `train_job` refused before any handler; an eval runs only a loaded, allowed model, one at a time, is stopped by real work within about 100 ms and never logs prompts or answers.

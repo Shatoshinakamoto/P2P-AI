@@ -1,5 +1,5 @@
 // Minimal Ollama HTTP client (tags/ps/load/unload/pull/stream).
-import { Http } from "./http.js";
+import { Http, type AbortableLines } from "./http.js";
 import { checkUrl, policyLookup } from "./netpolicy.js";
 import { capSize } from "./pull_quota.js";
 
@@ -10,6 +10,8 @@ export interface OllamaLike {
   tags(): Promise<Tag[]>; ps(): Promise<Running[]>; load(n: string): Promise<void>; unload(n: string): Promise<void>;
   pullStream(n: string): AsyncGenerator<any>; delete(n: string): Promise<void>;
   stream(name: string, body: any, numPredict: number): AsyncGenerator<any>; alive(): Promise<boolean>;
+  /** One plain generation for an idle eval_job (selftrain_eval.ts); the caller may stop it at any moment. */
+  generateStream(name: string, prompt: string, numPredict: number): AbortableLines;
 }
 
 /** NODE-SPEC 4.1: longest a pull may go without data (CWE-400). */
@@ -62,6 +64,17 @@ export class OllamaClient implements OllamaLike {
       return this.h.streamLines("POST", "/api/chat", body);
     }
     return this.h.streamLines("POST", "/api/generate", { model: name, prompt: cmd.prompt, stream: true, keep_alive: -1, options });
+  }
+  /**
+   * Stream one `/api/generate` answer for an idle eval_job (NODE-SPEC section 3.2).
+   * @param name the node's own tag name of a loaded model. @param numPredict the answer's token cap (1-256).
+   * Fixed sampling (temperature 0, seed 42) so every node answers the same question the same way; `keep_alive: -1`
+   * so the eval does not change how long the model stays loaded. No tools, files or format: a plain generation.
+   * SECURITY: `num_predict` is always sent, so the backend never generates without a bound (CWE-770).
+   */
+  generateStream(name: string, prompt: string, numPredict: number): AbortableLines {
+    return this.h.abortableLines("POST", "/api/generate", { model: name, prompt, stream: true, keep_alive: -1,
+      options: { num_predict: numPredict, temperature: 0, seed: 42 } });
   }
   async alive() { try { await this.h.json("GET", "/api/version"); return true; } catch { return false; } }
 }

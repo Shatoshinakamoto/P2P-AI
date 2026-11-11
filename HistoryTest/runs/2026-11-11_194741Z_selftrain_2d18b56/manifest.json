@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1d36ac96d1b20fe133f98324183f1831df40523f2389f09ac5070f12d781b738",
+   "size": 2051
+  },
+  "command.txt": {
+   "sha256": "656b1858541404d5ce169b11fabe5a5ad7f0a27262d28ea3b8b4b32c1282d779",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "8401d64abe80abe3a8b06b76df8c36abd37c206d0fdc54136952ff06b6dd2967",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "8f9eb8d35ae3025575cd5fdce2c76faa1207e46bd0417a178c10ceedd45bf6e7",
+   "size": 1106
+  },
+  "results/summary.txt": {
+   "sha256": "eaff0f6c65ed0319120950b06547375db138b57f1772a5a28135c83849ea6978",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c0912a5da052af06e42ce1e31ec0f299d51f0d01f564b3dfd7f6f1d0473e9ce1",
+  "run_id": "2026-11-11_194627Z_selftrain_2d18b56"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "2d18b5658579dcc718485d2e548b042821ba6d2e",
+  "count_unit": "",
+  "date_utc": "2026-11-11T19:47:41Z",
+  "dirty": false,
+  "duration_s": 71.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_194741Z_selftrain_2d18b56",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Idle evaluation end to end: real Go gateway with the real go node",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
