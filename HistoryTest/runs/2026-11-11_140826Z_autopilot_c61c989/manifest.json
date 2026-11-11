@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "781f04481cff229f1abb58678151a733cead3c1119c05f6f45839ea4b04064e5",
+   "size": 1794
+  },
+  "command.txt": {
+   "sha256": "8719e17dcd1d9150bd53bc607c9e12af69ccb8f7cfbec65b23a77c1fbd0c6b3d",
+   "size": 161
+  },
+  "environment.md": {
+   "sha256": "8dd0127e406b76558171bff0f5a9a05685c79a16a881f4d98258d86f97853a73",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "1a7869d3a2b7388d015fbacf38f6d23111cd0964860b4e71a73541a86e92a983",
+   "size": 306
+  },
+  "results/summary.txt": {
+   "sha256": "7517ff36b48f974f639850c80386c53a02d4654b1f0f3c6bcbc2687c3ba13327",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "abf16df9fd4ed8eb02a66326d56ac4e04f6f530297a0f412c292f61e581b6dba",
+  "run_id": "2026-11-11_134640Z_egress_622c3a8"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "claude/project-thread-nnbpxn",
+  "collected_utc": "",
+  "commit": "c61c989ec16fb479313ee568923d0ae4ec47e16b",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T14:08:26Z",
+  "dirty": true,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_140826Z_autopilot_c61c989",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design experimental autopilot and auto-improve",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Smoke script compiles and eval tasks stay sound after the noop-aware task check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

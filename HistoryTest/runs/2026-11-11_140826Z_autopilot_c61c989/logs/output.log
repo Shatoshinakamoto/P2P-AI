@@ -1,0 +1,11 @@
+skip  calc (no reference solution)
+ok    config_merge
+ok    csv_line
+ok    intervals
+ok    inventory
+ok    lru_cache
+skip  off_by_one (no reference solution)
+skip  slugify (no reference solution)
+skip  two_bugs (no reference solution)
+skip  two_files (no reference solution)
+5 task(s) checked, 0 not sound
