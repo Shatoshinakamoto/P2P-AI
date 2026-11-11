@@ -732,6 +732,21 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	if e != nil {
 		return refuseArgs(&argProblem{Message: e.msg + "; paths are relative to the workspace root, without a leading / or .."})
 	}
+	// Write guard (agent_write_guard.go): line breaks that arrived as backslash-n are written as line breaks where
+	// the file type proves that nothing else can be meant, and a Python or Go file that cannot parse is answered
+	// at once instead of written.
+	// SECURITY: this happens before the approval prompt is built, so what the owner approves, what the Auto-approve
+	// guard reads and what is written are the same arguments (approval integrity, OWASP LLM06).
+	textFixed := 0
+	if t.Name == "write_file" && g.Cfg.AgentWriteGuard {
+		var problem string
+		if args, textFixed, problem = agentWriteGuard(args); problem != "" {
+			return refuse("text_breaks_syntax", problem)
+		}
+		if textFixed > 0 {
+			g.agents.emit(run.ID, "tool.cleaned", "", ev(Map{"fields": []string{"text"}, "fix": "literal_newlines", "line_breaks": textFixed}), nil)
+		}
+	}
 	key, pr, role, e := g.agentAccess(ctx, run)
 	if e != nil {
 		g.agents.emit(run.ID, "tool.failed", "", ev(Map{"code": e.code}), nil)
@@ -818,8 +833,17 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 		g.agents.emit(run.ID, "tool.failed", "", ev(Map{"code": e.code}), nil)
 		return agentToolError(c.name, e.code, e.msg), nil
 	}
-	content, size, tooLarge := agentToolContent(c.name, res)
 	isErr, _ := res["is_error"].(bool)
+	if t.Name == "write_file" && !isErr && g.Cfg.AgentWriteGuard {
+		// Write guard, after the write: what was fixed, JSON that is not valid, and the lint gate's findings for
+		// the file as it is now, in the same answer (agent_write_guard.go).
+		res = g.agentWriteAfter(&toolCall{ctx: ctx, pr: pr, keyID: key.ID, key: key, need: g.agentTrust(run, key), tool: t,
+			args: args, timeout: timeout}, res, textFixed)
+		if ctx.Err() != nil {
+			return "", nil
+		}
+	}
+	content, size, tooLarge := agentToolContent(c.name, res)
 	done := Map{"is_error": isErr || tooLarge, "bytes": size, "too_large": tooLarge}
 	// Slice E3: what a successful write_file wrote is kept as an artifact of the run
 	// (agent_runs_artifacts.go); not keeping it never fails the call.

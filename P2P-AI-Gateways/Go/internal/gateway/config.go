@@ -151,6 +151,11 @@ type Config struct {
 	// checker for its type (`diagnostics`) runs and its findings come back in the edit's result (edit_lint.go).
 	// SECURITY: it runs only where the caller's key may run code (GATEWAY_EXEC); false switches it off (NIST CM-7).
 	EditLint bool
+	// AgentWriteGuard (GATEWAY_AGENT_WRITE_GUARD, default true): for write_file calls of agent runs, line breaks that
+	// arrived as backslash-n are written as line breaks when the file type proves it, a Python or Go file that
+	// cannot parse is answered instead of written, and the result carries the lint gate's findings
+	// (agent_write_guard.go). SECURITY: it acts before the approval prompt, never after; false switches it off.
+	AgentWriteGuard bool
 	// AutopilotPlanFormat (GATEWAY_AUTOPILOT_PLAN_FORMAT, default true): the Autopilot planning call carries the JSON Schema
 	// of a plan so nodes that support it constrain the answer to valid JSON (missions_plan_format.go). The schema is fixed
 	// gateway data; false sends the plain call.
@@ -357,6 +362,7 @@ func DefaultConfig() Config {
 		LogFormat: "text", AccessLog: true,
 		AgentToolShortlist:      8,
 		EditLint:                true,
+		AgentWriteGuard:         true,
 		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutopilotRollback: true, AutopilotBestOfN: 3, AutoImproveFormat: true, ExperienceMaxRecords: 5000, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
 		MissionTokensPerDay: 200000,
 		UploadMaxFileBytes:  1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
@@ -623,6 +629,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	switch strings.ToLower(g("EDIT_LINT", "true")) {
 	case "0", "false", "no", "off":
 		c.EditLint = false
+	}
+	switch strings.ToLower(g("AGENT_WRITE_GUARD", "true")) {
+	case "0", "false", "no", "off":
+		c.AgentWriteGuard = false
 	}
 	switch strings.ToLower(g("AUTOPILOT_AUTO_APPROVE_GUARD", "true")) {
 	case "0", "false", "no", "off":

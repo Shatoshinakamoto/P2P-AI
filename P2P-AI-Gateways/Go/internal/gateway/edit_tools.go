@@ -29,7 +29,7 @@ import (
 )
 
 const (
-	editToolkitVersion = "0.3.0"
+	editToolkitVersion = "0.3.1"
 	editMaxFileBytes   = 256 << 10 // the node's read_file limit: larger files are refused, not cut
 	editMaxTextBytes   = 64 << 10  // old_text / new_text
 )
@@ -161,6 +161,18 @@ func syntaxBroken(path, before, after string) string {
 	case strings.HasSuffix(path, ".json"):
 		if json.Valid([]byte(before)) && !json.Valid([]byte(after)) {
 			return "the file is no longer valid JSON"
+		}
+	case strings.HasSuffix(path, ".py"), strings.HasSuffix(path, ".pyi"):
+		// Python has no parser here; pyQuickCheck knows four line rules and never reports a valid file
+		// (py_quick.go). A file that already failed them is not judged, as for Go and JSON.
+		if _, was := pyQuickCheck(before); was == "" {
+			if line, msg := pyQuickCheck(after); msg != "" {
+				out := "line " + itoa(line) + ": " + msg
+				if msg == pyMsgBackslash {
+					out += " (inside the JSON of a tool call a line break is written \\n, with ONE backslash)"
+				}
+				return out
+			}
 		}
 	}
 	return ""
