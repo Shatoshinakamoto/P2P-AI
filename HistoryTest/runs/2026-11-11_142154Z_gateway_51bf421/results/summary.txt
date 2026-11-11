@@ -1,0 +1,11 @@
+id: 2026-11-11_142154Z_gateway_51bf421
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 1
+count_unit: packages
+exit_code: 0
+duration_s: 115.0
+commit: 51bf421ba6dffc2bef4e01393ca81718248487d6
+machine: cloud

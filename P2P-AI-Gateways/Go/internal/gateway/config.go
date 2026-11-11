@@ -132,6 +132,15 @@ type Config struct {
 	// the store; the lowest-evidence records drop first.
 	Experience           bool
 	ExperienceMaxRecords int
+	// SelfTraining (GATEWAY_SELF_TRAINING, default false; selftrain.go, ADR-023 slice S2c) lets the gateway send idle
+	// evaluation jobs (`eval_job`: short questions with known answers) to attached nodes that opted in and report
+	// idle, and keep pass counts per model digest and environment. SelfTrainingScoreTrust
+	// (GATEWAY_SELF_TRAINING_SCORE_TRUST, default trusted) is the lowest node trust level that is measured;
+	// SelfTrainingEvalHours (GATEWAY_SELF_TRAINING_EVAL_HOURS, default 24, 1..720) is the least time between two
+	// measurements of the same model in the same environment.
+	SelfTraining           bool
+	SelfTrainingScoreTrust string
+	SelfTrainingEvalHours  int
 	// Autopilot (GATEWAY_AUTOPILOT, default false; missions_autopilot.go) turns on experimental
 	// Autopilot missions: they run the owner's acceptance checks in the sandbox and start agent
 	// runs whose writes wait for approval. Needs AgentRuns, WorkspaceTools and Exec != off.
@@ -151,6 +160,11 @@ type Config struct {
 	// checker for its type (`diagnostics`) runs and its findings come back in the edit's result (edit_lint.go).
 	// SECURITY: it runs only where the caller's key may run code (GATEWAY_EXEC); false switches it off (NIST CM-7).
 	EditLint bool
+	// AgentWriteGuard (GATEWAY_AGENT_WRITE_GUARD, default true): for write_file calls of agent runs, line breaks that
+	// arrived as backslash-n are written as line breaks when the file type proves it, a Python or Go file that
+	// cannot parse is answered instead of written, and the result carries the lint gate's findings
+	// (agent_write_guard.go). SECURITY: it acts before the approval prompt, never after; false switches it off.
+	AgentWriteGuard bool
 	// AutopilotPlanFormat (GATEWAY_AUTOPILOT_PLAN_FORMAT, default true): the Autopilot planning call carries the JSON Schema
 	// of a plan so nodes that support it constrain the answer to valid JSON (missions_plan_format.go). The schema is fixed
 	// gateway data; false sends the plain call.
@@ -357,7 +371,8 @@ func DefaultConfig() Config {
 		LogFormat: "text", AccessLog: true,
 		AgentToolShortlist:      8,
 		EditLint:                true,
-		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutopilotRollback: true, AutopilotBestOfN: 3, AutoImproveFormat: true, ExperienceMaxRecords: 5000, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
+		AgentWriteGuard:         true,
+		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutopilotRollback: true, AutopilotBestOfN: 3, AutoImproveFormat: true, ExperienceMaxRecords: 5000, SelfTrainingScoreTrust: "trusted", SelfTrainingEvalHours: 24, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
 		MissionTokensPerDay: 200000,
 		UploadMaxFileBytes:  1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
@@ -612,6 +627,12 @@ func parseEnv(get func(string) string) (Config, error) {
 		c.Experience = true
 	}
 	c.ExperienceMaxRecords = int(num("EXPERIENCE_MAX_RECORDS", float64(c.ExperienceMaxRecords)))
+	switch strings.ToLower(g("SELF_TRAINING", "false")) {
+	case "1", "true", "yes", "on":
+		c.SelfTraining = true
+	}
+	c.SelfTrainingScoreTrust = g("SELF_TRAINING_SCORE_TRUST", c.SelfTrainingScoreTrust)
+	c.SelfTrainingEvalHours = int(num("SELF_TRAINING_EVAL_HOURS", float64(c.SelfTrainingEvalHours)))
 	c.AutopilotModelSizes = parseModelSizes(g("AUTOPILOT_MODEL_SIZES", ""))
 	for _, n := range strings.Split(g("AUTOPILOT_ASSIST_MODELS", ""), ",") {
 		// SECURITY: only well-formed model names enter the allow-list (CWE-20).
@@ -623,6 +644,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	switch strings.ToLower(g("EDIT_LINT", "true")) {
 	case "0", "false", "no", "off":
 		c.EditLint = false
+	}
+	switch strings.ToLower(g("AGENT_WRITE_GUARD", "true")) {
+	case "0", "false", "no", "off":
+		c.AgentWriteGuard = false
 	}
 	switch strings.ToLower(g("AUTOPILOT_AUTO_APPROVE_GUARD", "true")) {
 	case "0", "false", "no", "off":
@@ -915,6 +940,11 @@ func (c *Config) validateRules() error {
 	switch {
 	case c.ExperienceMaxRecords < 100 || c.ExperienceMaxRecords > 100000:
 		return errors.New("GATEWAY_EXPERIENCE_MAX_RECORDS must be 100 to 100000")
+	case c.SelfTrainingEvalHours < 1 || c.SelfTrainingEvalHours > 720:
+		return errors.New("GATEWAY_SELF_TRAINING_EVAL_HOURS must be 1 to 720")
+	case !validTrustName(c.SelfTrainingScoreTrust):
+		// SECURITY: an unknown level is refused at start-up rather than read as "everyone" (CWE-20, fail closed).
+		return errors.New("GATEWAY_SELF_TRAINING_SCORE_TRUST must be private, trusted or public")
 	case c.MissionMaxActive < 1 || c.MissionMaxActive > 32,
 		c.MissionMaxPerKey < 1 || c.MissionMaxPerKey > 8,
 		c.MissionMaxCycles < 1 || c.MissionMaxCycles > 1000,

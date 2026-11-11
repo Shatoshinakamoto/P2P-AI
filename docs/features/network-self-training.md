@@ -1,6 +1,6 @@
 # Design: idle-time network self-training (opt-in)
 
-* **Status:** proposal (2026-11-11). **Built so far (2026-11-11): S1 experience store on the Go gateway (`GATEWAY_EXPERIENCE`, section 2.1a) and S2a in the Go node: the `self_training` config block, the idle detector with `idle_ready` / `idle_blocked_by` in the heartbeat and `/status`, the capabilities summary and the refusal gate for `eval_job` / `train_job`; no idle work runs yet.** Everything else is design. Everything it describes is **off by default**, opt-in per node,
+* **Status:** proposal (2026-11-11). **Built so far (2026-11-11): S1 experience store on the Go gateway (`GATEWAY_EXPERIENCE`, section 2.1a) and S2a in the Go node: the `self_training` config block, the idle detector with `idle_ready` / `idle_blocked_by` in the heartbeat and `/status`, the capabilities summary and the refusal gate for `eval_job` / `train_job`; S2c idle evaluation jobs between the Go node and the Go gateway (`GATEWAY_SELF_TRAINING`, section 2.3a): short questions with known answers, graded by the gateway, pass counts stored per model and environment. No model is trained.** Everything else is design. Everything it describes is **off by default**, opt-in per node,
   per gateway and per project, fails closed, and has hard caps. Decision record: [ADR-023](../DECISIONS.md).
 * **Source:** maintainer request 2026-11-11: when nodes are idle, let the models of the decentralized network "train off one
   another" in the background, so they learn each other's strategies and routes for particular languages and operating
@@ -161,6 +161,52 @@ the node holds, at `temperature: 0`, and return the scores with the model digest
 Results are self-reported and untrusted: the gateway stores them per node, and only scores from `private` or `trusted`
 nodes decide routing by default (`GATEWAY_SELF_TRAINING_SCORE_TRUST`).
 
+### 2.3a What S2c built (Go node and Go gateway, 2026-11-11)
+
+```mermaid
+sequenceDiagram
+    participant N as Go node (opted in)
+    participant G as Go gateway (GATEWAY_SELF_TRAINING)
+    N->>G: capabilities: self_training {enabled, kinds: [eval]}
+    N->>G: heartbeat: idle_ready true (its own readings, held for idle_after_s)
+    G->>N: signed eval_job {model_digest, 8 tasks {id, prompt}, max_tokens 64}
+    Note over N: checks again that it is idle, runs the prompts on the loaded model at temperature 0, stops at once for real work
+    N->>G: command_result {eval: {model_digest, outputs [{id, text}]}}
+    Note over G: grades the answers itself, stores counts only
+```
+
+**Gateway** (`selftrain.go`, `selftrain_api.go`). On every heartbeat of a routed node that listed the kind `eval` and
+reports `idle_ready: true` (only the JSON value `true` counts), the gateway may queue one `eval_job` for one model the
+node has loaded. The eight tasks are built per job from random numbers (CSPRNG): three sums, two string tasks, one
+JSON object, two small Python expressions. The expected answers stay on the gateway; only `id` and `prompt` are sent.
+The node's answers are cut to 400 bytes, graded (last number, last word, or a strict JSON decode) and dropped: the
+store keeps pass counts per `(model digest, environment label, node trust level)` in `selftrain/scores.json` under
+the workspace folder, never a prompt, an answer or a node identity.
+
+Limits: one eval per node at a time, two gateway-wide, five minutes between two evals of the same node whatever the
+outcome, one eval per model and environment every `GATEWAY_SELF_TRAINING_EVAL_HOURS` (24), a 20-minute result
+deadline, at most 2000 rows. Only nodes at `GATEWAY_SELF_TRAINING_SCORE_TRUST` or above (default `trusted`) are
+measured, and the level is read again when the answer arrives. A result with another digest, a missing, repeated or
+unknown id, or a non-text answer is discarded whole.
+
+**Node** (`selftrain_eval.go`). The `eval_job` handler runs only after the refusal gate of S2a. It then checks the
+body (1 to 16 tasks, ids `[a-z0-9_]{1,32}`, prompts up to 1000 bytes, `max_tokens` 1 to 256), `mode`, `allowed_models`,
+that the model is **already loaded** (an eval never loads or unloads a model) and that the node itself is
+`idle_ready` right now, with the day's minutes not spent. While it runs, the heartbeat shows `idle_blocked_by:
+["idle_work"]`. It stops at once (`aborted`) when an inference job, a sandbox job or a model load starts
+(`preempted`), when an idle condition it did not cause itself turns false (`idle_lost`: user input, battery, time
+window, temperature, RAM, the daily budget; checked at most every 2 s), when its model is unloaded (`model_unloaded`)
+or the node shuts down. Each task has a 120 s deadline; answers are returned cut to 400 bytes; the time spent is
+booked against `max_minutes_per_day`. Because the job's own load restarts the settling period, two evals on one node
+are at least `idle_after_s` apart.
+
+**API.** `GET /v1/experimental/self-training?limit=` (any key): settings, since-start counters (`sent`, `completed`,
+`refused`, `aborted`, `invalid`, `timeouts`) and the score rows, newest first. `POST /v1/admin/self-training/pause`
+and `.../resume` (admin, in the audit trail): a persisted switch; while paused nothing is sent.
+
+**Not built yet:** scores do not influence routing (S4, Autopilot thread); the other four node languages (S2b);
+the task set is a small fixed-shape scorecard, not yet the tool-call scorecard or the canary set.
+
 ### 2.4 Local adapter training (level B, needs go-ahead)
 
 A `train_job` carries: the base model digest, the method (`lora` or `qlora`), a dataset reference the node already holds
@@ -231,18 +277,21 @@ Gateway (all optional; **defaults are the limits**):
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `GATEWAY_SELF_TRAINING` | `false` | feature exists on this gateway; needs `GATEWAY_AGENT_RUNS` |
+| `GATEWAY_SELF_TRAINING` | `false` | **built (S2c):** idle evaluation jobs for attached nodes that opted in |
+| `GATEWAY_SELF_TRAINING_EVAL_HOURS` | `24` | **built (S2c):** least hours between two evals of the same model in the same environment (1 to 720) |
 | `GATEWAY_SELF_TRAINING_KINDS` | `eval` | allowed idle job kinds: `eval`, `train` (`train` also needs the trainer image digest set) |
 | `GATEWAY_EXPERIENCE_SHARE` | `false` | publish this gateway's experience records to its federation hub / members |
 | `GATEWAY_EXPERIENCE_ACCEPT_TRUST` | `trusted` | lowest trust level whose records are stored (`public` records refused by default) |
 | `GATEWAY_EXPERIENCE_MAX_RECORDS` | `5000` | store cap; oldest lowest-evidence records drop first |
-| `GATEWAY_SELF_TRAINING_SCORE_TRUST` | `trusted` | lowest trust whose idle-eval scores influence routing |
+| `GATEWAY_SELF_TRAINING_SCORE_TRUST` | `trusted` | **built (S2c):** lowest node trust level that is measured at all (scores do not influence routing yet) |
 | `GATEWAY_TRAIN_MAX_ACTIVE` | `1` | concurrent train jobs per gateway |
 | `GATEWAY_TRAIN_MAX_HOURS` | `6` | wall clock per train job (checkpointed, resumable) |
 | `GATEWAY_TRAIN_DATASET_MAX_MB` | `256` | dataset size per job |
 | `GATEWAY_TRAINER_IMAGE_DIGEST` | empty | the only trainer image a node may run; empty = `train` jobs absent |
 
-An admin kill switch (`DELETE /v1/experimental/self-training`) stops every idle job and refuses new ones until re-enabled.
+An admin switch stops new idle jobs until it is turned back: built in S2c as `POST /v1/admin/self-training/pause` and
+`POST /v1/admin/self-training/resume` (persisted across restarts; an eval already running on a node ends on its own
+within its deadline).
 
 ## 3. How it is secure
 
@@ -332,8 +381,9 @@ unless the owner sets `share_experience: false`; they never contain project text
 
 ### 4.4 What the operator sees
 
-`GET /v1/experimental/self-training`: idle jobs by node (kind, started, preempted, budget left), records stored by kind and
-origin trust, scores per model digest and environment, pending adapter gates. The same data in both web apps, phone-sized,
+`GET /v1/experimental/self-training`: today (S2c) the settings, counters and the scores per model digest, environment
+and trust level; the target adds idle jobs by node (kind, started, preempted, budget left), records stored by kind and
+origin trust, and pending adapter gates. The same data in both web apps, phone-sized,
 under the existing Experimental section.
 
 ## 5. Dependencies
@@ -371,6 +421,11 @@ with ROCm; the Windows host Ollama serves the result. No dependency is added by 
 |---|---|---|
 | node never reports `idle_ready` | `windows` exclude the current time, battery unknown, GPU util not reported and a model is loaded | check `GET /status` on the node for `idle_blocked_by` |
 | `eval_job` refused with `permission_denied` | `self_training.enabled` false or kind not in `kinds` | opt in on the node |
+| no score ever appears, counter `sent` stays 0 | the gateway has `GATEWAY_SELF_TRAINING` off or is paused; the node is not routed, did not list `eval`, is below `GATEWAY_SELF_TRAINING_SCORE_TRUST`, has no model loaded, or never reports `idle_ready` | `GET /v1/experimental/self-training` (`paused`, `score_trust`), then the node's `/status` (`idle_blocked_by`) |
+| node shows `gpu_unknown_model_loaded` forever | the host reports no GPU figure (CPU-only node, missing vendor tool) and a model is loaded, so the node cannot tell whether someone is using it | set `allow_gpu_with_loaded_models: true` on a node where nothing else uses the model |
+| counter `refused` grows, results `not_idle` or `model_not_loaded` | the node stopped being idle, or unloaded the model, between its heartbeat and the job | nothing: the gateway waits five minutes and asks again |
+| counter `aborted` grows | real work or a lost idle condition stopped the eval (`preempted`, `idle_lost`, `model_unloaded`) | expected on a busy node; widen `windows` or raise `max_minutes_per_day` only if you want more coverage |
+| counter `invalid` grows | a node returned a result that does not match the job, or its trust level changed while it worked | look at the node; a healthy node never does this |
 | records never appear from a member gateway | `GATEWAY_EXPERIENCE_SHARE` false on the sender, or sender trust below `GATEWAY_EXPERIENCE_ACCEPT_TRUST` | raise the sender's level or lower the filter on purpose |
 | adapter gate `regression` | scorecard dropped with the adapter | the adapter is not published; inspect the dossier; try a smaller rank or more data |
 | train job `preempt_timeout` | trainer did not stop in `preempt_s` | lower `checkpoint_s`; the node already killed it |
@@ -405,7 +460,7 @@ shortlist (73% to 90% on the scorecard for `qwen2.5:3b`) is of the size that ada
 |---|---|---|---|
 | S0 | this design + ADR-023 | this thread | yes (this PR) |
 | S1 | **Experience records, local** (built 2026-11-11 on the Go gateway, section 2.1a: extraction of `recipe`, `route`, `antipattern`, admin `fact`, capped store, API; vectors in `decentralized/protocol` and the prompt examples are S1b) | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
-| S2 | **Idle detection + `self_training` config + idle evaluation jobs** (S2a Go node idle detection, config, capabilities and refusal gate: built 2026-11-11; S2b other nodes + vectors, S2c `eval_job` worker and gateway store: next): node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
+| S2 | **Idle detection + `self_training` config + idle evaluation jobs** (S2a Go node idle detection, config, capabilities and refusal gate: built 2026-11-11; S2c `eval_job` worker in the Go node and the Go gateway's coordinator and score store: built 2026-11-11, section 2.3a; S2b other nodes + vectors: next): node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
 | S3 | **Sharing records between gateways**: `fed_experience` command in the federation protocol (hub relays signed records between members), `GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `offers_experience` flag in discovery adverts | this thread | **yes for `trusted` members**; `public` acceptance stays off until reputation exists |
 | S4 | **Router policy from records**: escalation and first-choice model per task type and environment from `route` records and idle-eval scores | Autopilot thread (owns escalation, item 9) | **yes** once S1/S2 produce data |
 | S5 | **Local adapters**: trainer sidecar image with `cpu`, `cuda`, `rocm` (later `mlx`) backends (section 2.4.1), `train_job`, dataset builder with `allow_training_data`, eval gate on a second node, adapter dossier, catalog entry via `prepare_model`, rollback | this thread, images thread for the trainer image | **stays design** (maintainer 2026-11-11: safe parts only for now); the backend requirements are recorded in 2.4.1 for when it is asked for |
@@ -441,8 +496,16 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 
 | Slice | Run | Result |
 |---|---|---|
-| S2a Go node (#296) | `go vet` (linux, `GOOS=windows`), `go test ./internal/node -race -count=1`, cloud, 2026-11-11 before the HistoryTest archive existed; not archived | ok |
+| S2a Go node (#296) | `go vet` (linux, `GOOS=windows`), `go test ./internal/node -race -count=1`, cloud, 2026-11-11 before the HistoryTest archive existed; not archived. **Correction (2026-11-11):** the Windows vet was run before `selftrain_test.go` existed, so it did not cover the test files; with that file the test package did not compile for Windows. Fixed and checked in the S2c rows below. | ok on Linux; the Windows claim covered the product code only |
 | S1 Go gateway | [HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6](../../HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md): `go test ./... -race -count=1`, cloud | pass (4 packages, 0 failed, 1 skipped) |
+| S2c Go node | [HistoryTest/runs/2026-11-11_140901Z_node-go_200aa36](../../HistoryTest/runs/2026-11-11_140901Z_node-go_200aa36/RUN.md): `go test ./... -race -count=1`, cloud | pass (2 packages with tests, 0 failed) |
+| S2c Go node, Windows compile | [HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36](../../HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36/RUN.md): `GOOS=windows go vet ./...`, cloud (type-checks the package with its test files for Windows; runs nothing on Windows) | pass |
+| S2c Go gateway | [HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36](../../HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36/RUN.md): `go test ./... -race -count=1`, cloud | pass (4 packages, 0 failed, 1 skipped) |
+| S2c end to end | [HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36](../../HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36/RUN.md): `python3 scripts/selftrain_e2e.py`, real Go gateway and real Go node as native processes with the mock Ollama, cloud | pass (18 of 18 checks) |
+| S2c after merging main | [HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc](../../HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc/RUN.md) (Go node suite) and [HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc](../../HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc/RUN.md) (Go gateway suite), cloud, on the merge of main into the branch | pass (0 failed in both) |
+
+Not tested yet: a real model answering the questions, the Go node's worker on Windows (user-input and battery readings
+stop a running eval), and any run inside Docker. These are queued for the PC batch.
 
 ## Sources
 

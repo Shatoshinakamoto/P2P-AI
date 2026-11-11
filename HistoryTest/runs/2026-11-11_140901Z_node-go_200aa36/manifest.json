@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5715b0b9a1c9bca576b63d0db888ae1eccd05e00b5d64f135c13b488d1171463",
+   "size": 2004
+  },
+  "command.txt": {
+   "sha256": "fb63bb728442ea175c592d8b104917bf9f250aaebb9624040bfbc97dc81aadf2",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "3eaf9deda14652007f6155e031380ef6c4e89548c647b616caa623bdbe78be1d",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "ca50eabcfb721b94f08ca8170c9f72df2926e270d50d66636c6249615859b2df",
+   "size": 301
+  },
+  "results/summary.txt": {
+   "sha256": "691bf22198f4b79c80802577e272451acfbe9dad64ab19de26ca340a63691eac",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3dc2da732f6aa040241b90ac831d96f4997aaf63636620584461b1be5ff4d343",
+  "run_id": "2026-11-11_092020Z_history-test_2694222"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "200aa36d5f3d40d6f332852381c5ada2027f047f",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T14:09:01Z",
+  "dirty": false,
+  "duration_s": 35.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_140901Z_node-go_200aa36",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node: full test suite with the idle eval_job worker (ADR-023 S2c)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

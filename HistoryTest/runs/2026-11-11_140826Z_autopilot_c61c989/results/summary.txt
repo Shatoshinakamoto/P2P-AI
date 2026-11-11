@@ -1,0 +1,11 @@
+id: 2026-11-11_140826Z_autopilot_c61c989
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 0.7
+commit: c61c989ec16fb479313ee568923d0ae4ec47e16b
+machine: cloud

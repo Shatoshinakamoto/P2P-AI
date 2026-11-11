@@ -2,11 +2,10 @@ package node
 
 // selftrain_test.go — tests of the idle-time self-training block (ADR-023 slice S2a): config ranges and defaults,
 // time windows incl. midnight wrap, every blocking condition of the idle detector, the settling period, the daily
-// budget roll-over, the Linux power-supply reading, the capabilities summary, the heartbeat fields and the refusal gate.
+// budget roll-over, the capabilities summary, the heartbeat fields and the refusal gate. The Linux power-supply
+// reading is tested in idle_other_test.go (same build constraint as idle_other.go, so this file compiles on Windows).
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -178,39 +177,6 @@ func TestIdleTrackerSettlesAndRollsTheDay(t *testing.T) {
 	}
 }
 
-func TestLinuxOnBatteryFixtures(t *testing.T) {
-	write := func(root string, files map[string]string) {
-		for p, v := range files {
-			full := filepath.Join(root, p)
-			if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(full, []byte(v+"\n"), 0o644); err != nil {
-				t.Fatal(err)
-			}
-		}
-	}
-	for name, tc := range map[string]struct {
-		files map[string]string
-		want  Tri
-	}{
-		"desktop no battery": {map[string]string{"AC/type": "Mains", "AC/online": "1"}, TriNo},
-		"empty dir":          {map[string]string{}, TriNo},
-		"laptop plugged":     {map[string]string{"AC/type": "Mains", "AC/online": "1", "BAT0/type": "Battery", "BAT0/status": "Charging"}, TriNo},
-		"laptop unplugged":   {map[string]string{"AC/type": "Mains", "AC/online": "0", "BAT0/type": "Battery", "BAT0/status": "Discharging"}, TriYes},
-		"battery full":       {map[string]string{"BAT0/type": "Battery", "BAT0/status": "Full"}, TriNo},
-	} {
-		root := t.TempDir()
-		write(root, tc.files)
-		if got := linuxOnBattery(root); got != tc.want {
-			t.Errorf("%s: got %v want %v", name, got, tc.want)
-		}
-	}
-	if linuxOnBattery(filepath.Join(t.TempDir(), "missing")) != TriUnknown {
-		t.Error("unreadable directory must be unknown")
-	}
-}
-
 func TestSelfTrainingCapabilitiesHeartbeatAndRefusal(t *testing.T) {
 	gw, _, n := setup(t)
 	cycle(t, n)
@@ -231,7 +197,7 @@ func TestSelfTrainingCapabilitiesHeartbeatAndRefusal(t *testing.T) {
 			t.Fatalf("%s must be refused while disabled: %v", id, r)
 		}
 	}
-	// Opted in for eval only: train_job still refused; eval_job passes the gate (and, with no worker yet, ends as unknown_op).
+	// Opted in for eval only: train_job still refused; eval_job passes the gate (and, without a valid body, ends as invalid_argument).
 	n.Cfg.SelfTraining.Enabled = true
 	gw.Send(cmd("st3", "train_job", map[string]any{"job_id": "t2"}), EnvOpts{})
 	gw.Send(cmd("st4", "eval_job", map[string]any{"job_id": "e2"}), EnvOpts{})

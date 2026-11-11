@@ -217,12 +217,12 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `run.small_model` | `examples` (true), `temperature` (what the run uses); once, at the start of a run with tools whose model is below 8 billion parameters |
 | `run.environment` | `environment` (where the run's commands and tests execute, as the node reports it), `others` (how many other environments exist), `single` (true when there is no other); once, at the start of a run that can run code, see "Where the code runs" |
 | `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
-| `tool.cleaned` | `step`, `call`, `tool`, `fields` (names of the arguments the gateway repaired, for example `"5"` to `5` or `src/` to `src`; never values) |
+| `tool.cleaned` | `step`, `call`, `tool`, `fields` (names of the arguments the gateway repaired, for example `"5"` to `5` or `src/` to `src`; never values); for a `write_file` text whose backslash-n sequences were written as line breaks also `fix` (`literal_newlines`) and `line_breaks` (how many), see [edit-toolkit.md](edit-toolkit.md), "The write guard" |
 | `tool.repair` | `step`, `tool`: this step's model call is constrained to that tool's schema, after a call whose arguments did not fit (at most 2 per run) |
 | `tool.approval_required` | `step`, `call`, `tool`, `approval_id`, `expires_at` (unix seconds) |
 | `tool.started` | `step`, `call`, `tool`, `approval` (`approved`, write calls only) |
 | `tool.completed` | `step`, `call`, `tool`, `is_error`, `bytes`, `too_large`; for `write_file` in runs that keep artifacts, `artifact_id` or `artifact_skipped` |
-| `tool.failed` | `step`, `call`, `tool`, `code` (`policy_denied`, `invalid_arguments` (then also `field`, the argument at fault), `forbidden_role`, `approval_rejected`, `approval_timeout`, or the tool route's code such as `tool_in_progress`, `copy_stale`, `timeout`) |
+| `tool.failed` | `step`, `call`, `tool`, `code` (`policy_denied`, `invalid_arguments` (then also `field`, the argument at fault), `text_breaks_syntax` (the write guard refused a `write_file` text that cannot parse; nothing was written and no approval was asked), `forbidden_role`, `approval_rejected`, `approval_timeout`, or the tool route's code such as `tool_in_progress`, `copy_stale`, `timeout`) |
 | `artifact.created` | `step`, `call`, `artifact_id`, `bytes`, `sha256`, `replaced` (true when it replaced the artifact of an earlier write of the same path); never the path |
 | `run.completed`, `run.failed`, `run.cancelled` | `steps`, `tool_calls`, `code` (failed only) |
 

@@ -97,6 +97,8 @@ type fakeNode struct {
 	// (node_workspace_test.go).
 	extraCaps Map
 	onCmd     func(cmd Map)
+	// hbExtra, when set, is merged into every heartbeat's status (selftrain_test.go: idle_ready). Guarded by mu.
+	hbExtra Map
 	// onRun, when set, answers run_inference with the events it returns (agent_runs_test.go:
 	// tool calls); it runs off the heartbeat loop, so it may block.
 	onRun func(body Map) []Map
@@ -186,8 +188,13 @@ func (f *fakeNode) run() {
 				return
 			case <-time.After(10 * time.Millisecond):
 			}
-			st, m := f.post("/v1/node/heartbeat", f.token, Map{"status": Map{"active_jobs": 0,
-				"loaded": []Map{{"name": "m", "digest": strings.Repeat("a", 64), "vram_bytes": 0}}}})
+			status := Map{"active_jobs": 0, "loaded": []Map{{"name": "m", "digest": strings.Repeat("a", 64), "vram_bytes": 0}}}
+			f.mu.Lock()
+			for k, v := range f.hbExtra {
+				status[k] = v
+			}
+			f.mu.Unlock()
+			st, m := f.post("/v1/node/heartbeat", f.token, Map{"status": status})
 			if st != 200 {
 				continue
 			}

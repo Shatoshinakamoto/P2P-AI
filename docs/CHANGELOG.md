@@ -10,6 +10,54 @@
 ### Changed
 - `deploy/requirements/sandbox-dev-data.txt` also lists the cp312 (UBI 9) and cp314 (Ubuntu 26.04) wheels; the versions are unchanged and the same on all three Pythons.
 
+## 2026-11-11 - Write guard: `write_file` in agent runs fixes or refuses text that cannot parse
+
+### Added
+- Write guard (`agent_write_guard.go`, [features/edit-toolkit.md](features/edit-toolkit.md)): for `write_file` calls of agent runs in the Go gateway. Before the approval prompt is built, line breaks that arrived as the two characters backslash and n are written as real line breaks when the file type proves it and the fixed text is verified (Python, Go, JSON; C, C++, Java and shell only for a whole file on one line); a Python or Go file whose new text cannot parse is answered to the model with `text_breaks_syntax` (line and problem) and is not written, and the owner is not asked. After the write the result carries `text_fixed`, `syntax_error` (a `.json` file that is not valid JSON) and the lint gate's `diagnostics`.
+- Python line check (`py_quick.go`): four problems that can be seen from the lines of a file without running anything (a backslash outside a string, unexpected indent, missing indented block, unindent to no open level). It never reports a file Python accepts; where it cannot know (tabs, form feeds, deep nesting) it reports nothing.
+- Setting `GATEWAY_AGENT_WRITE_GUARD` (default `true`), in `deploy/compose.yml`, the setup wizard and [configuration/gateway-compose.md](configuration/gateway-compose.md).
+- Event `tool.cleaned` carries `fix: "literal_newlines"` and `line_breaks` for such a fix; `tool.failed` has the new code `text_breaks_syntax` ([features/agent-runs.md](features/agent-runs.md)).
+
+### Changed
+- `replace_in_file` and `apply_patch` refuse an edit that gives a Python file one of the four line problems when the file had none before (`edit_breaks_syntax`, as for Go and JSON).
+
+### Why
+- Autopilot eval round 2 (`HistoryTest/runs/2026-11-11_085500Z_autopilot_be60b4a`): a 7B model lost two of five tasks to files it broke with `write_file` (line breaks escaped twice, a body not indented) and repeated the same write, because the first answer about it was a test log several steps later.
+
+### Verified
+- Cloud: `go vet ./...` and `go test ./... -race -count=1` in the Go gateway pass (`HistoryTest/runs/2026-11-11_142154Z_gateway_51bf421`, merged with main; before the merge `HistoryTest/runs/2026-11-11_141837Z_gateway_15d7b80`; one commit earlier `HistoryTest/runs/2026-11-11_141450Z_gateway_55c76ec`). The guard's own tests, with an agent run against a fake node: a refused file gets no approval and no write, the approval shows the fixed text, result fields and events are as documented (`HistoryTest/runs/2026-11-11_141659Z_gateway_55c76ec`).
+- Python line check against a real Python 3.13: 9,761 files that Python compiles, none reported; 800 copies broken in the two ways of the eval, none missed, no false alarm (`HistoryTest/runs/2026-11-11_141700Z_gateway_55c76ec`).
+- Not yet run with a real small model: the Autopilot thread repeats the eval on the test PC.
+
+## 2026-11-11 - Idle evaluation jobs between the Go node and the Go gateway (ADR-023 slice S2c)
+
+### Added
+- Go gateway: `GATEWAY_SELF_TRAINING` (default `false`), `GATEWAY_SELF_TRAINING_SCORE_TRUST` (default `trusted`) and `GATEWAY_SELF_TRAINING_EVAL_HOURS` (default 24). When on, an attached node that opted in (`self_training` with kind `eval`) and reports `idle_ready` gets one signed `eval_job`: eight short questions with known answers, built per job from random numbers, for one model it has loaded. The gateway grades the answers itself and keeps pass counts per model digest, environment and node trust level (`selftrain/scores.json` under the workspace folder). `GET /v1/experimental/self-training` shows settings, counters and scores; `POST /v1/admin/self-training/pause` and `.../resume` are a persisted admin switch. No model is trained, and scores do not influence routing yet.
+- Go node: the `eval_job` worker. It runs only after the `self_training` gate, only on a model that is already loaded, only while the node itself is `idle_ready` with minutes left for the day. It stops at once for an inference job, a sandbox job or a model load (`preempted`), when an idle condition turns false (`idle_lost`), when its model is unloaded (`model_unloaded`) and on shutdown. Answers are returned cut to 400 bytes; the time is booked against `max_minutes_per_day`; start and end are written to the node's log. New heartbeat blocker `idle_work`.
+- `scripts/selftrain_e2e.py` ([commands/selftrain-e2e.md](commands/selftrain-e2e.md)): native end-to-end check with the real Go gateway and the real Go node (no Docker).
+- `deploy/mock_ollama.py` (test only): `MOCK_OLLAMA_HOST` (`0.0.0.0` default, or `127.0.0.1` for native runs).
+- NODE-SPEC section 3.2: the `eval_job` command; section 10: the `idle_work` token.
+
+### Fixed
+- Go node tests did not compile for Windows since #296: `selftrain_test.go` called `linuxOnBattery`, which exists only in non-Windows builds. The test moved to `idle_other_test.go` with the same build constraint. **Correction of the record:** #296 reported `GOOS=windows go vet` as passing; that run was made before the test file existed and did not cover it. The product code was not affected. Checked now in [HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36](../HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36/RUN.md).
+
+### Test evidence
+- [HistoryTest/runs/2026-11-11_140901Z_node-go_200aa36](../HistoryTest/runs/2026-11-11_140901Z_node-go_200aa36/RUN.md) (Go node suite, pass), [HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36](../HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36/RUN.md) (Go gateway suite, pass), [HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36](../HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36/RUN.md) (end to end, 18 of 18), [HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36](../HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36/RUN.md) (Windows compile check, pass). Both suites again on the merge of main into the branch: [HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc](../HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc/RUN.md), [HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc](../HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc/RUN.md) (pass). Not yet run: a real model, Windows, Docker (PC batch).
+
+## 2026-11-11 - Autopilot smoke: a finished task re-marked noop is not a lost task
+
+### Fixed
+- `deploy/smoke_autopilot.py`: the check "finished tasks are never lost" compared `tasks_done` over time, but by design a done task whose run changed no file is re-marked `noop` (not progress) and leaves `tasks_done`. That made the check fail on four of five tasks in eval round 3, also on a passed mission. It now counts `noop` tasks with `tasks_done` and only reports a drop beyond that. Test script only; no gateway change. Round 3 results stay as recorded (the failed check there is this harness fault).
+
+## 2026-11-11 - HistoryTest: Autopilot eval round 3 recorded (2 of 5 harder tasks passed)
+
+### Added
+- `HistoryTest/runs/2026-11-11_110300Z_autopilot_c59c66a`: eval round 3 on the PC (qwen2.5-coder:7b, CPU, main c59c66a) on the five harder tasks. inventory and intervals passed; lru_cache and config_merge stopped at max_cycles 6, csv_line hit the one hour task limit at cycle 14. Plans were clean, rollback worked (no unavailable or failed snapshots). With round 2 the 7B model solves about half of the tasks.
+
+### Found
+- The smoke check "tasks_done never went down" failed on four of five tasks with the same value every cycle, also on a passed mission: it looks like a test-script check that does not fit missions whose task list the model rewrites. Needs a look before the next round.
+- csv_line ran 14 cycles and 8 candidates without a stop reason inside an hour: a wall-clock budget per mission would help.
+
 ## 2026-11-11 - Sandbox image dev-systems-ubi9
 
 ### Added
