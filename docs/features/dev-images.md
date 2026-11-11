@@ -56,7 +56,11 @@ is no network for them anyway).
 It is a release image (`sandbox-dev-web-debian12`) with its own entry in the signed toolchain manifest; `setup.sh
 --sandbox dev-web-debian12` starts it (alone). Smoke:
 `SANDBOX_TOOLKIT=dev-web-debian12 SMOKE_SANDBOX_DEV_CORE=1 SMOKE_SANDBOX_DEV_WEB=1`.
-Still to build: the UBI and Ubuntu variants of `dev-systems`, `dev-data` and `dev-web`.
+`dev-systems-ubuntu2604` is the same toolkit on Ubuntu 26.04: `dev-core-ubuntu2604` plus Ubuntu's clang and cmake from the
+dated snapshot and the same digest-pinned Go and Rust stages (built against an older glibc, which Ubuntu's newer glibc
+runs). Release image `sandbox-dev-systems-ubuntu2604`; `setup.sh --sandbox dev-systems-ubuntu2604` starts it (alone). Smoke:
+`SANDBOX_TOOLKIT=dev-systems-ubuntu2604 SMOKE_SANDBOX_DEV_CORE=1 SMOKE_SANDBOX_DEV_SYSTEMS=1`.
+Still to build: the UBI variants of `dev-systems`, `dev-data` and `dev-web`, and the Ubuntu variants of `dev-data` and `dev-web`.
 
 The node does not change. A Go node points `sandbox_socket` at whichever runner runs next to it; the node's own
 language (how the node is written) and the toolkit (what jobs can use) are separate choices.

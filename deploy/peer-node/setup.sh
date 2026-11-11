@@ -97,8 +97,9 @@ Optional:
   --sandbox LIST        Also run the sandbox runner, so the gateway can run signed jobs here
                         (Go node only): base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604,
                         dev-systems-debian12 (adds clang, cmake, Go and Rust),
-                        dev-data-debian12 (adds numpy, pandas and pyarrow) or
-                        dev-web-debian12 (adds headless chromium and playwright-core).
+                        dev-data-debian12 (adds numpy, pandas and pyarrow),
+                        dev-web-debian12 (adds headless chromium and playwright-core),
+                        or dev-systems-ubuntu2604 (dev-systems on Ubuntu 26.04).
                         A comma-separated list (e.g. dev-core-debian12,dev-core-ubi9) runs one node +
                         runner pair per OS: each pair is its own node (own identity, own name
                         "<name>-<os>") that the gateway operator approves separately.
@@ -251,11 +252,11 @@ esac
 # A list means several pairs: the first is the primary (compose.yml's own `sandbox`), the others
 # come from compose.os.<os>.yml. Each entry is allow-listed and may appear once (CWE-20).
 if [ -n "$sandbox" ]; then
-    match "$sandbox" '^[a-z0-9,-]{1,120}$' || die 2 "--sandbox must be base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12, dev-data-debian12 or dev-web-debian12 (or a comma-separated list)"
+    match "$sandbox" '^[a-z0-9,-]{1,120}$' || die 2 "--sandbox must be base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12, dev-data-debian12, dev-web-debian12 or dev-systems-ubuntu2604 (or a comma-separated list)"
     IFS=, read -r -a sb_list <<< "$sandbox"
     seen=","
     for o in "${sb_list[@]}"; do
-        case "$o" in base | dev-core-debian12 | dev-core-ubi9 | dev-core-ubuntu2604 | dev-systems-debian12 | dev-data-debian12 | dev-web-debian12) ;; *) die 2 "--sandbox must be base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12, dev-data-debian12 or dev-web-debian12 (or a comma-separated list)" ;; esac
+        case "$o" in base | dev-core-debian12 | dev-core-ubi9 | dev-core-ubuntu2604 | dev-systems-debian12 | dev-data-debian12 | dev-web-debian12 | dev-systems-ubuntu2604) ;; *) die 2 "--sandbox must be base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12, dev-data-debian12, dev-web-debian12 or dev-systems-ubuntu2604 (or a comma-separated list)" ;; esac
         case "$seen" in *",$o,"*) die 2 "--sandbox lists $o twice" ;; esac
         seen="$seen$o,"
     done

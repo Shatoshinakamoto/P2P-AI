@@ -1,3 +1,12 @@
+## 2026-11-11 - Sandbox image dev-systems-ubuntu2604
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-systems-ubuntu2604`: `dev-core-ubuntu2604` plus Ubuntu's clang and cmake (dated snapshot) and the same digest-pinned Go 1.27 and Rust 1.88 stages as the Debian variant.
+- Release image `sandbox-dev-systems-ubuntu2604` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept `--sandbox dev-systems-ubuntu2604` (first and only entry).
+
+### Fixed
+- `scripts/release.py scan`: trivy runs with `--timeout 30m`. The default 5 minutes timed out on the Rust libraries of the dev-systems image (the gate failed with a timeout instead of a verdict).
+
 ## 2026-11-11 - Rust gateway: structured logs, access log and request ids
 
 ### Added
