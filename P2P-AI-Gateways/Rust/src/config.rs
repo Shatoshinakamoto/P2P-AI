@@ -18,6 +18,10 @@ pub struct Cluster {
 /// All gateway settings (`GATEWAY_*` environment variables).
 #[derive(Clone, Debug)]
 pub struct Config {
+    /// GATEWAY_LOG_FORMAT: "text" or "json" (docs/features/gateway-structured-logs.md).
+    pub log_format: String,
+    /// GATEWAY_ACCESS_LOG: one line per request; the audit record (NIST AU-2, AU-12). Default true.
+    pub access_log: bool,
     pub listen: String,
     pub admin_key: String,
     pub enroll_token: String,
@@ -72,6 +76,8 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Config {
+            log_format: "text".into(),
+            access_log: true,
             listen: "127.0.0.1:8080".into(),
             admin_key: String::new(),
             enroll_token: String::new(),
@@ -238,6 +244,14 @@ impl Config {
             Ok(f)
         };
         c.listen = g("LISTEN", &c.listen);
+        c.log_format = g("LOG_FORMAT", "text").trim().to_lowercase();
+        // SECURITY: the access log is the audit record; only an explicit false value turns it off and a typo stops
+        // start-up instead of silently disabling it (fail closed, NIST AU-12, CWE-778).
+        c.access_log = match g("ACCESS_LOG", "true").trim().to_lowercase().as_str() {
+            "1" | "true" | "yes" | "on" => true,
+            "0" | "false" | "no" | "off" => false,
+            _ => return Err("GATEWAY_ACCESS_LOG must be true or false".into()),
+        };
         c.admin_key = g("ADMIN_KEY", "");
         c.enroll_token = g("ENROLL_TOKEN", "");
         c.signing_key = g("SIGNING_KEY", "");
@@ -329,6 +343,9 @@ impl Config {
     /// Enforces secure minimums.
     pub fn validate(&self) -> Result<(), String> {
         crate::admin_observe::parse_admin_allow(&self.admin_allow_cidrs)?;
+        if self.log_format != "text" && self.log_format != "json" {
+            return Err("GATEWAY_LOG_FORMAT must be text or json".into());
+        }
         if !(1..=90).contains(&self.admin_history_days) {
             return Err("GATEWAY_ADMIN_HISTORY_DAYS must be 1..90".into());
         }

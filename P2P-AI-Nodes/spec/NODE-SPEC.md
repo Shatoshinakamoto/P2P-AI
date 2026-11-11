@@ -424,6 +424,23 @@ sends public-network work only to a node that reported `true`; a node that repor
 `discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool) and `discovery_probes`
 (1-10, default 5): see section 3.5. `"auto"` is a config error until it exists.
 
+`self_training` (object, default `{"enabled": false}`; **Go node**, ADR-023 slice S2a; `docs/features/network-self-training.md`
+section 4.1): the operator's opt-in to idle-time self-training with its caps. Keys: `enabled` (bool, default false),
+`kinds` (list of `"eval"` and/or `"train"`, default `["eval"]`; empty with enabled=true is a config error), `idle_after_s`
+(60-86400, default 600), `windows` (0-8 local-time ranges `"HH:MM-HH:MM"`, a range may wrap midnight, start = end refused;
+empty = always), `max_minutes_per_day` (1-1440, default 180), `max_disk_gb` (0-`max_model_disk_gb` cap, default 20),
+`max_gpu_util_pct` (0-100, default 10), `allow_gpu_with_loaded_models` (bool, default false), `require_no_user_input`
+(bool, default true; applies on hosts that report user input, today Windows), `never_on_battery` (bool, default true; an
+unknown power source counts as on battery), `preempt_s` (1-120, default 10). Every range is checked at start-up whether or
+not the block is enabled (exit 2 on a value outside it). When enabled, the heartbeat `status` carries `idle_ready` (bool)
+and `idle_blocked_by` (fixed tokens: `active_jobs`, `sandbox_busy`, `auto_load`, `cpu_util`, `ram_util`, `gpu_util`,
+`gpu_unknown_model_loaded`, `temperature`, `outside_windows`, `on_battery`, `battery_unknown`, `user_input`,
+`minutes_budget`, `disk_budget`, `settling`), the capabilities message carries `self_training` (`enabled`, and when true
+`kinds`, `windows`, `max_minutes_per_day`, `max_gpu_util_pct`, `preempt_s`), and the loopback `/status` shows the same
+plus `minutes_used_today`. The commands `eval_job` and `train_job` are refused with `permission_denied` /
+`self_training_disabled` before any handler unless `enabled` is true and the command's kind is listed; no handler for
+them exists yet (an allowed command ends as `unknown_op`). Idle is judged by the node from its own readings only.
+
 `tls{...}` configures the node-to-gateway HTTPS trust (CA, optional mTLS client identity and SHA-256 leaf certificate pin).
 `ollama_tls{...}` is an optional independent trust policy for the node-to-provider-Ollama HTTPS connection; it must never reuse gateway credentials implicitly. TLS options on an HTTP URL are rejected. Certificate/key paths are resolved relative to the node config file. The Go reference node implements this independent provider trust policy first; the other language ports must add equivalent behavior and conformance tests before claiming parity.
 

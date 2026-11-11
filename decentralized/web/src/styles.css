@@ -45,3 +45,6 @@ code.wrap { display: block; white-space: pre-wrap; overflow-wrap: anywhere; word
 
 /* Long error text from another machine must wrap on a phone instead of widening the page. */
 .wrapany { overflow-wrap: anywhere; }
+
+/* Small hint next to a peer id ("new", "unreliable"). */
+.tag { font-weight: 400; font-size: .8rem; color: var(--muted); border: 1px solid var(--muted); border-radius: 999px; padding: 0 .4rem; margin-left: .3rem; }

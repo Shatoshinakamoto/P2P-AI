@@ -120,6 +120,9 @@ type Config struct {
 	DiscoveryRegions      []string `json:"discovery_allow_regions"`
 	DiscoveryRequireTerms bool     `json:"discovery_require_terms"`
 	DiscoveryProbes       int      `json:"discovery_probes"`
+	// SelfTraining (selftrain.go, ADR-023 slice S2a): the operator's opt-in to idle-time self-training with its
+	// caps. Default off; see docs/features/network-self-training.md section 4.1.
+	SelfTraining SelfTrainingConfig `json:"self_training"`
 }
 
 var ErrConfig = errors.New("config error")
@@ -130,7 +133,7 @@ func Defaults() Config {
 		AllowedModels: []string{}, MaxContextTokens: 8192, MaxGPUUtilPct: 95, MaxCPUUtilPct: 95, MaxTempC: 85, MaxRAMUtilPct: 95,
 		HeartbeatIntervalS: 5, RateLimitPerMin: 60, MaxConcurrentJobs: 2, CompressMinBytes: 1024, CompressResults: true,
 		MaxDecompressedBytes: 16 * 1024 * 1024, MaxPromptBytes: 1024 * 1024, MaxOutputTokens: 4096, WorkspaceRoot: os.TempDir() + string(os.PathSeparator) + "p2pnode-workspaces", StatusListen: "127.0.0.1:8081",
-		Discovery: "off", DiscoveryProbes: 5, MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
+		Discovery: "off", DiscoveryProbes: 5, SelfTraining: defaultSelfTraining(), MCPHost: MCPHostConfig{CallTimeoutS: 30, MaxConcurrent: 4, MaxOutputBytes: 1 << 20, NetworkIsolation: "auto"},
 	}
 }
 
@@ -249,6 +252,9 @@ func ParseConfig(data []byte) (Config, error) {
 		return c, err
 	}
 	if err := validateDiscoveryConfig(c); err != nil {
+		return c, err
+	}
+	if err := validateSelfTraining(c.SelfTraining); err != nil {
 		return c, err
 	}
 	return c, nil
