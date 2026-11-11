@@ -4,6 +4,11 @@
 - Each Autopilot attempt shown to the planner and the next run ends with the measured result after it (failing checks and tests, and BETTER / no better / WORSE than the best so far). Test `TestOutcomeNote`.
 - Autopilot agent runs fold their oldest tool results (all but the newest 3, to 300 bytes) when the messages pass 4x the prompt budget, instead of failing with `context_limit`; event `context.condensed`, counted by `deploy/smoke_autopilot.py`. Test `TestCondenseMsgs`.
 
+## 2026-11-11 - Proposal: more public MCP tools, better tool use by small Ollama models
+
+### Added
+- `docs/features/tool-capability-plan.md`: a proposal only, no code. It reviews the public MCP servers (official reference set and the popular vendor ones) against our offline sandbox model, proposes an adapter for pinned third-party servers (digest pin, hash of `tools/list`), and ranks nine changes that help small models call tools (tool shortlist per step, schema-constrained repair after a bad call, helpful refusals, argument clean-up, examples, a tool-calling scorecard). Sources and what was not verified (licences) are listed in the page.
+
 ## 2026-11-11 - replace_in_file: syntax guard and edit context (edit toolkit 0.2.0)
 
 ### Added
