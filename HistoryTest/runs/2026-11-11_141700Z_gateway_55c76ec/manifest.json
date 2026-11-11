@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "98b64ae76c5b72a967a9ff34f17ed42915e1dc77b972900d0e6056133536b0bc",
+   "size": 2263
+  },
+  "command.txt": {
+   "sha256": "747421bcd861b4834fe51930ecb76ba8c66eaf8fcf30f2654bfe9a745fea37d8",
+   "size": 183
+  },
+  "environment.md": {
+   "sha256": "79f7405fa5de83328e1cdef33d640add647c79bde87793a2e518b34214eb5ec1",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "46734bf2e431d0928ee9dd2a71f00522888b489a638fec0e279569cf93f51d10",
+   "size": 339
+  },
+  "results/summary.txt": {
+   "sha256": "c74811fbfa740b610d5801948717a1ac3bfcf29f6b6afd55b2701263613b2e70",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f095e685737ee84b1e85df6d56c9a87f86c9a1b9cddc3cab04eb68724b5fe4ee",
+  "run_id": "2026-11-11_141659Z_gateway_55c76ec"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "55c76ecc5b1dacfc32e1edde950095f585d93a06",
+  "count_unit": "tests",
+  "date_utc": "2026-11-11T14:17:00Z",
+  "dirty": true,
+  "duration_s": 24.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_141700Z_gateway_55c76ec",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python line check compared with a real Python: every file on sys.path that Python compiles",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

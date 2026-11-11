@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+sh -c go test ./internal/gateway -run 'TestWriteTextFix|TestWriteSyntaxProblem|TestSyntaxBrokenPython|TestAgentRunWriteGuard|TestPyQuickCheckCases' -count=1 -v

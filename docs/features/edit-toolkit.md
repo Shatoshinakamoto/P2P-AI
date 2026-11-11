@@ -1,10 +1,11 @@
-# The `edit` toolkit: small edits, patches over several files, and the lint gate
+# The `edit` toolkit: small edits, patches over several files, the lint gate and the write guard
 
-Status: **available** (toolkit `edit` 0.3.0, Go gateway, gateway kind). `replace_in_file` since 2026-11-10 (built for
+Status: **available** (toolkit `edit` 0.3.1, Go gateway, gateway kind). `replace_in_file` since 2026-11-10 (built for
 Autopilot), `apply_patch` and the lint gate since 2026-11-11 (requested by Pheonix: more tool capability for small
 models; asked for by the Autopilot thread; items 2 and 3 of section 6 in
-[tool-capability-plan.md](tool-capability-plan.md)). Code: `edit_tools.go`, `patch_tools.go`, `edit_lint.go` in
-`P2P-AI-Gateways/Go/internal/gateway/`.
+[tool-capability-plan.md](tool-capability-plan.md)). The write guard for `write_file` in agent runs and the Python
+line check since 2026-11-11 (asked for by the Autopilot thread after eval round 2). Code: `edit_tools.go`,
+`patch_tools.go`, `edit_lint.go`, `agent_write_guard.go`, `py_quick.go` in `P2P-AI-Gateways/Go/internal/gateway/`.
 
 ## 1. Overview
 
@@ -19,6 +20,10 @@ toolkit gives them two smaller ways to change text files of a project's copy on 
 After either tool wrote a file, the **lint gate** runs the read-only checker for that file type and puts its findings
 into the edit's own answer, so the model hears about a syntax error in the same step, not from a test log three steps
 later.
+
+The **write guard** does the same for `write_file` calls that a model makes in an agent run, and it acts earlier where
+it can: line breaks that arrived as the two characters backslash and n are written as real line breaks, and a Python
+or Go file that cannot parse is answered to the model instead of written.
 
 ## 2. How it works
 
@@ -38,7 +43,8 @@ flowchart TD
 ### `replace_in_file`
 
 Reads the file (`read_file`), requires `old_text` to appear exactly once (or `all: true`), refuses an edit that breaks
-the syntax of a Go or JSON file that parsed before (`edit_breaks_syntax`, checked in the gateway, nothing is run), and
+the syntax of a Go or JSON file that parsed before, or that gives a Python file one of the four line problems of the
+Python line check below (`edit_breaks_syntax`, checked in the gateway, nothing is run), and
 writes the result with `write_file` pinned to the SHA-256 of what it read. The answer carries the numbered lines
 around the change (`context`).
 
@@ -71,7 +77,7 @@ The patch is a unified diff:
 - Unchanged lines keep the file's own text, CRLF files stay CRLF, and the last line keeps its ending unless the patch
   carries `\ No newline at end of file`.
 - Hunks of one file must be in the order of the file. Each file may appear once.
-- Go and JSON files get the same syntax check as `replace_in_file`.
+- Go, JSON and Python files get the same syntax check as `replace_in_file`.
 
 When a hunk does not fit, the answer names it and shows where it stops fitting, for example
 `hunk 1 of calc.py: it does not match the file. Its first 1 lines fit at line 5, but then the hunk has "return a * b"
@@ -119,6 +125,89 @@ column, severity, message}], "note"?, "not_checked"?}`. The field is absent when
 The gate reports and does not undo the edit: the finding may have been in the file before, and an edit in two steps
 must stay possible. JSON has no checker here because a JSON edit that breaks the file is refused before the write.
 
+### The write guard
+
+Why: in the Autopilot evals of 2026-11-11 a 7B model wrote Python files that could not parse and never recovered,
+because the only answer it got was a test log several steps later
+([run 2026-11-11_085500Z_autopilot_be60b4a](../../HistoryTest/runs/2026-11-11_085500Z_autopilot_be60b4a/RUN.md)). It
+broke files in two ways: line breaks arrived as the two characters backslash and n (escaped twice in the JSON of the
+call), so `def f():\n    return 1` was one line of text; and a body was not indented.
+
+The guard covers `write_file` calls of agent runs only. A client that calls the tool route or the MCP endpoint
+itself gets the node's `write_file` unchanged: it is a program that means what it sends.
+
+```mermaid
+flowchart TD
+  M[model] -- "write_file {path, text}" --> C[argument checks of the run]
+  C --> F{"backslash-n outside a string, and the fixed text is verified?"}
+  F -- yes --> X["write them as line breaks; event tool.cleaned {fix: literal_newlines}"]
+  F -- no --> S
+  X --> S{"Python or Go, and the text cannot parse?"}
+  S -- yes --> R["answer text_breaks_syntax: line and problem. No approval asked, nothing written"]
+  S -- no --> A[approval: the owner sees the text that will be written]
+  A --> W[write_file on the node]
+  W --> L["after the write: text_fixed, syntax_error for invalid JSON, lint gate diagnostics"]
+  L --> O[answer to the model]
+```
+
+Step by step:
+
+1. **Fix, before approval.** Only when the text as sent is broken for certain and the fixed text is verified:
+
+   | File type | The text as sent | The fixed text must |
+   |---|---|---|
+   | `.py`, `.pyi` | has a backslash outside a string that no line break follows, or is one comment line with code after a `\n` | pass the Python line check and hold no tab |
+   | `.go` | does not parse | parse (`go/parser`) |
+   | `.json` | is not valid JSON | be valid JSON |
+   | `.c`, `.h`, `.cc`, `.cpp`, `.cxx`, `.hpp`, `.hh`, `.java` | is a whole file on one line with at least two `\n` outside strings | have no backslash left outside a string |
+   | `.sh`, `.bash` | the same, and starts with `#!` | have no `\n` left outside a string and keep its `#!` line |
+
+   Two readings are tried. First: only the sequences outside strings and comments become line breaks, and `\t`
+   there becomes a tab (four spaces in Python); those inside strings are the program's own and stay. Second, for a
+   text on one line: the whole text is read as the body of a JSON string, which also undoes `\"` and `\\`. The first
+   reading that verifies is taken. Otherwise the text stays as the model wrote it. JavaScript and TypeScript are
+   never fixed (a regular expression literal may hold a backslash outside a string), and neither is prose, YAML or
+   any other type.
+2. **Refuse, before approval.** A Python file with one of the four problems of the Python line check, or a Go file
+   that `go/parser` rejects, is not written. The model gets `text_breaks_syntax` with the line and the problem, the
+   owner is not asked. JSON is not refused, because files such as `tsconfig.json` hold comments on purpose.
+3. **Report, after the write.** The result's `structured` gains `text_fixed` (a sentence with the number of line
+   breaks, when step 1 acted), `syntax_error` (a `.json` file that is not valid JSON) and `diagnostics` (the lint
+   gate's findings for the file, same shape and same conditions as above).
+
+Paths with a `testdata` or `fixtures` folder are left alone in steps 1 and 2, because broken files are kept there on
+purpose. Text above 1 MiB and calls with base64 content pass unchanged.
+
+What the model and the owner see:
+
+| Case | Where | Content |
+|---|---|---|
+| fixed | event `tool.cleaned` | `{"fields": ["text"], "fix": "literal_newlines", "line_breaks": N}` |
+| fixed | approval | the fixed text (the arguments that will run) |
+| fixed | result `structured.text_fixed` | "N line breaks arrived as the two characters backslash and n and were written as real line breaks. Inside the JSON of a tool call a line break is written \n, with ONE backslash." |
+| refused | tool message (the event `tool.failed` carries only the code) | `{"tool": "write_file", "is_error": true, "untrusted": true, "error": {"code": "text_breaks_syntax", "message": "the file was NOT written because its new text cannot parse: line 4: expected an indented block after the line that ends with ':'. Fix the text and call write_file again with the whole file."}}` |
+| invalid JSON | result `structured.syntax_error` | "The file was written, but it is not valid JSON. Write it again with the fix, unless it is meant to hold comments." |
+| lint findings | result `structured.diagnostics` | as for the lint gate |
+
+### The Python line check
+
+`pyQuickCheck` (`py_quick.go`) reads Python text the way Python's tokenizer does (strings with one, two or three
+quotes, f-strings with strings nested in their fields, comments, open brackets, backslash line continuations) and
+reports four problems that can be seen from the lines alone:
+
+| Message | Meaning |
+|---|---|
+| `unexpected character after a backslash outside a string` | a backslash outside a string or comment that no line break follows |
+| `unexpected indent` | a line indented deeper than the line before, which did not end with `:` |
+| `expected an indented block after the line that ends with ':'` | no deeper line follows a line that ends with `:` |
+| `unindent does not match any outer indentation level` | a line indented less, to a depth no open block has |
+
+It is not a Python parser: a file that passes can still be invalid, and the lint gate finds the rest. Its rule is the
+other direction: **it never reports a file that Python accepts.** Where it lacks the knowledge (tabs in indentation,
+form feeds, strings nested more than 6 deep) it reports nothing. It executes nothing and needs no sandbox, so it also
+works where `GATEWAY_EXEC` is off. The same check makes `replace_in_file` and `apply_patch` refuse an edit that gives
+a Python file one of these problems when the file had none before (`edit_breaks_syntax`).
+
 ## 3. How it is secure
 
 Threat model: the arguments are written by a model, which may be steered by text in the project (prompt injection).
@@ -134,6 +223,12 @@ The assets are the project's files on the node and the owner's attention at appr
 | No shell and no `patch` program: the diff is parsed and applied in the gateway process | `patch_tools.go` | CWE-78 |
 | Autopilot's Auto-approve guard reads the paths inside a patch: a patch that names a protected path, carries a credential pattern or cannot be read stays pending for a person | `missions_approve_guard.go` | OWASP LLM06; NIST AC-6, CM-5; CWE-798 |
 | The lint gate does only what the caller could do with `diagnostics`: it needs `GATEWAY_EXEC` for the caller's key and runs a fixed read-only program that executes no project code; bounded to 3 checker runs per edit with a deadline | `edit_lint.go` | NIST AC-3, CM-7; CWE-400 |
+| Write guard, approval integrity: the fix is made before the approval prompt is built. The owner approves, the Auto-approve guard reads and the node writes the same arguments (test: the pending approval shows the fixed text) | `agentToolCall`, `agentWriteGuard` | OWASP LLM06; NIST AC-3 |
+| Write guard never guesses: a fix is written only when the result is verified (Python line check, `go/parser`, `encoding/json`, or no backslash left outside a string); file types where a backslash outside a string can be meant are never touched | `writeTextFix`, `writeFixVerified` | NIST SI-10; CWE-20 |
+| Write guard adds no permission: role, exec policy, approval and the node's own checks all still run, on the arguments the guard returns. A refusal happens before any of them and writes nothing | `agentToolCall` | NIST AC-3, AC-6 |
+| Refusals and notes of the guard are fixed sentences with numbers; no text of the file is echoed. A Go parser message is cut to 300 characters and cleaned | `writeSyntaxProblem`, `agentWriteAfter` | OWASP LLM01 |
+| The Python line check is one pass with no regular expressions; nesting of strings inside f-string fields is followed 6 deep and not judged beyond; text above 1 MiB is not judged | `py_quick.go` | CWE-400, CWE-674, CWE-1333 |
+| The guard can be switched off (`GATEWAY_AGENT_WRITE_GUARD=false`) | `config.go` | NIST CM-7 |
 | Results (file lines in an error, checker findings) are project text: cut short and marked untrusted | `patchEcho`, `parseDiagnostics` | OWASP LLM01 |
 | Log lines carry key, project, tool, outcome and duration, never arguments or results | `execWorkspaceTool` | NIST AU-3; CWE-532 |
 
@@ -156,14 +251,25 @@ curl -sS -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" \
 Leave `dry_run` out to apply it. In an agent run, name the tools in `tools`:
 `{"project_id": "...", "model": "qwen2.5-coder:7b", "tools": ["read_file", "apply_patch", "replace_in_file", "run_tests"], ...}`.
 
-Setting: `GATEWAY_EDIT_LINT` (default `true`) switches the lint gate
-([configuration/gateway-compose.md](../configuration/gateway-compose.md)).
+Settings ([configuration/gateway-compose.md](../configuration/gateway-compose.md)): `GATEWAY_EDIT_LINT` (default
+`true`) switches the lint gate, `GATEWAY_AGENT_WRITE_GUARD` (default `true`) switches the write guard.
+
+The write guard needs nothing else: it acts on every `write_file` call of an agent run. To see it, start a run whose
+model writes a Python file and watch the events:
+
+```sh
+curl -sS -N -H "Authorization: Bearer $KEY" "$GATEWAY/v1/agent/runs/$RUN/events"
+# event: tool.cleaned   data: {... "payload": {"fields": ["text"], "fix": "literal_newlines", "line_breaks": 2}}
+# event: tool.failed    data: {... "payload": {"code": "text_breaks_syntax"}}
+```
 
 ## 5. Dependencies
 
 None new. Go standard library only (`go/parser`, `encoding/json`, `regexp`). The lint gate uses the checkers the
 sandbox images already carry (see [quality-toolkit.md](quality-toolkit.md)). No third-party package was added, so
-there is nothing to check for CVEs in this change.
+there is nothing to check for CVEs in this change. The write guard and the Python line check use the standard library
+only as well. The test that compares the line check with a real Python needs `python3` on the test machine (it is
+skipped without one); the gateway itself never runs Python for this.
 
 ## 6. Limitations and known risks
 
@@ -182,6 +288,20 @@ there is nothing to check for CVEs in this change.
   most 3 per edit).
 - Cloud-tested only so far (unit and route tests against a fake node, see the changelog); the run on real sandbox
   images is in the PC queue.
+- The write guard covers `write_file` in agent runs of the Go gateway. The other gateways and direct tool calls do not
+  have it.
+- The Python line check sees four problems. A missing bracket, a misspelled keyword or a wrong name pass it; the lint
+  gate reports those after the write, where the sandbox is available.
+- A file with a `.py` or `.go` name that is not meant to parse (a template with placeholders, a deliberately broken
+  example) is refused outside `testdata` and `fixtures` folders. Put it in such a folder, give it another extension,
+  or switch the guard off.
+- The fix for C, C++, Java and shell files has no parser behind it: it acts only on a whole file sent as one line and
+  only when no backslash is left outside a string afterwards. A file of those types with real line breaks and a stray
+  backslash-n is written as sent, and the lint gate reports it.
+- The fix turns `\t` outside a string into four spaces in Python (a tab elsewhere). A model that meant a different
+  indentation width gets a file that parses but looks uneven.
+- Measured on Python's own files, not yet on a small model: the eval run that showed the fault is repeated by the
+  Autopilot thread on the test PC (section 8).
 
 ## 7. Troubleshooting
 
@@ -191,8 +311,23 @@ there is nothing to check for CVEs in this change.
 | `hunk_failed`, "fit in N places" | Add more unchanged lines around the change, or correct line numbers in the `@@` header. |
 | `invalid_patch`, "no file header found" | The text is not a unified diff: it must start with `--- a/path` and `+++ b/path`. |
 | `file_exists` | The patch creates a file that exists. Write it against the existing file (`--- a/path`). |
-| `edit_breaks_syntax` | The result would no longer parse (Go, JSON). Fix the patch; nothing was written. |
+| `edit_breaks_syntax` | The result would no longer parse (Go, JSON) or would have one of the four Python line problems. Fix the patch; nothing was written. |
+| `text_breaks_syntax` from `write_file` in an agent run | The write guard refused text that cannot parse (Python, Go). The message names the line. If the file is not meant to parse, see section 6. |
+| `write_file` wrote other text than the model sent | The write guard turned backslash-n into line breaks: the result has `text_fixed`, the run has a `tool.cleaned` event with `fix`. The approval showed the text that was written. |
+| A file full of `\n` was written as one line | The guard only fixes what it can verify (see the table in "The write guard"); for other file types the text is written as sent. |
 | `write_failed` | A file changed between the check and the write. Read the files again and retry. |
 | 409 `tool_unavailable` | The copy's node does not offer `read_file`, `write_file` or `delete_path` (read-only node, older node). |
 | No `diagnostics` in the answer | The gate did not run: see section 6. Call `diagnostics` directly to see why. |
 | Auto-approve leaves a patch pending | The guard held it: protected path, credential pattern, or unreadable patch. A person decides. |
+
+## 8. Test evidence
+
+| What | Run folder | Result |
+|---|---|---|
+| The fault this guard answers: eval round 2, 7B model, two tasks lost to files that could not parse | [2026-11-11_085500Z_autopilot_be60b4a](../../HistoryTest/runs/2026-11-11_085500Z_autopilot_be60b4a/RUN.md) | 3 of 5 (before this change) |
+| Go gateway, whole suite with the write guard (`go vet ./...`, `go test ./... -race -count=1`), cloud | [2026-11-11_141450Z_gateway_55c76ec](../../HistoryTest/runs/2026-11-11_141450Z_gateway_55c76ec/RUN.md) | pass (4 packages) |
+| The write guard's own tests, verbose: fixes and texts left alone per file type, refusals, an agent run against a fake node (no approval and no write for a refused file, the approval shows the fixed text, result fields, events, lint findings, the switch), cloud | [2026-11-11_141659Z_gateway_55c76ec](../../HistoryTest/runs/2026-11-11_141659Z_gateway_55c76ec/RUN.md) | pass (6 tests) |
+| Python line check compared with a real Python 3.13: 9,761 files that Python compiles, 0 reported; 800 broken copies (394 backslash, 394 missing block, 12 still valid), 0 missed, 0 false alarms, cloud | [2026-11-11_141700Z_gateway_55c76ec](../../HistoryTest/runs/2026-11-11_141700Z_gateway_55c76ec/RUN.md) | pass |
+
+Not yet tested: a real small model on the test PC. The Autopilot thread repeats eval round 2 with this change; its
+run folder will be linked here.

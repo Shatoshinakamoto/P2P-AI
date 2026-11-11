@@ -1,3 +1,22 @@
+## 2026-11-11 - Write guard: `write_file` in agent runs fixes or refuses text that cannot parse
+
+### Added
+- Write guard (`agent_write_guard.go`, [features/edit-toolkit.md](features/edit-toolkit.md)): for `write_file` calls of agent runs in the Go gateway. Before the approval prompt is built, line breaks that arrived as the two characters backslash and n are written as real line breaks when the file type proves it and the fixed text is verified (Python, Go, JSON; C, C++, Java and shell only for a whole file on one line); a Python or Go file whose new text cannot parse is answered to the model with `text_breaks_syntax` (line and problem) and is not written, and the owner is not asked. After the write the result carries `text_fixed`, `syntax_error` (a `.json` file that is not valid JSON) and the lint gate's `diagnostics`.
+- Python line check (`py_quick.go`): four problems that can be seen from the lines of a file without running anything (a backslash outside a string, unexpected indent, missing indented block, unindent to no open level). It never reports a file Python accepts; where it cannot know (tabs, form feeds, deep nesting) it reports nothing.
+- Setting `GATEWAY_AGENT_WRITE_GUARD` (default `true`), in `deploy/compose.yml`, the setup wizard and [configuration/gateway-compose.md](configuration/gateway-compose.md).
+- Event `tool.cleaned` carries `fix: "literal_newlines"` and `line_breaks` for such a fix; `tool.failed` has the new code `text_breaks_syntax` ([features/agent-runs.md](features/agent-runs.md)).
+
+### Changed
+- `replace_in_file` and `apply_patch` refuse an edit that gives a Python file one of the four line problems when the file had none before (`edit_breaks_syntax`, as for Go and JSON).
+
+### Why
+- Autopilot eval round 2 (`HistoryTest/runs/2026-11-11_085500Z_autopilot_be60b4a`): a 7B model lost two of five tasks to files it broke with `write_file` (line breaks escaped twice, a body not indented) and repeated the same write, because the first answer about it was a test log several steps later.
+
+### Verified
+- Cloud: `go vet ./...` and `go test ./... -race -count=1` in the Go gateway pass (`HistoryTest/runs/2026-11-11_141450Z_gateway_55c76ec`). The guard's own tests, with an agent run against a fake node: a refused file gets no approval and no write, the approval shows the fixed text, result fields and events are as documented (`HistoryTest/runs/2026-11-11_141659Z_gateway_55c76ec`).
+- Python line check against a real Python 3.13: 9,761 files that Python compiles, none reported; 800 copies broken in the two ways of the eval, none missed, no false alarm (`HistoryTest/runs/2026-11-11_141700Z_gateway_55c76ec`).
+- Not yet run with a real small model: the Autopilot thread repeats the eval on the test PC.
+
 ## 2026-11-11 - Egress proxy for a node's internet tools (`p2pegress` 0.1.0, experimental)
 
 ### Added
