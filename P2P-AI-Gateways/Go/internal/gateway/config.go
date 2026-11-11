@@ -145,6 +145,10 @@ type Config struct {
 	// person. SECURITY-WARNING: removes the human review step (OWASP LLM06 excessive agency); for throw-away or trusted
 	// projects only. Every auto-approved call is logged and shown in the mission's events.
 	AutopilotAutoApprove bool
+	// AutopilotAutoApproveGuard (GATEWAY_AUTOPILOT_AUTO_APPROVE_GUARD, default true): with Auto-approve, writes to protected
+	// paths (CI configuration, VCS internals, credential and key files, .env) and content that looks like a credential are
+	// left to a person. SECURITY-WARNING: false removes that last check (INSECURE, throw-away stacks only).
+	AutopilotAutoApproveGuard bool
 	// Mission caps (GATEWAY_MISSION_*): the defaults are the limits; a mission can only lower them.
 	MissionMaxActive, MissionMaxPerKey, MissionMaxCycles, MissionMaxHours, MissionMinCycleS int
 	MissionTokensPerDay                                                                     int64
@@ -323,7 +327,7 @@ func DefaultConfig() Config {
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
 		AgentToolShortlist:      8,
-		AutopilotAssistMaxCalls: 40, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
+		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
 		MissionTokensPerDay: 200000,
 		UploadMaxFileBytes:  1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
@@ -581,6 +585,10 @@ func parseEnv(get func(string) string) (Config, error) {
 		}
 	}
 	c.AgentToolShortlist = int(num("AGENT_TOOL_SHORTLIST", float64(c.AgentToolShortlist)))
+	switch strings.ToLower(g("AUTOPILOT_AUTO_APPROVE_GUARD", "true")) {
+	case "0", "false", "no", "off":
+		c.AutopilotAutoApproveGuard = false
+	}
 	c.AutopilotAssistMaxCalls = int(num("AUTOPILOT_ASSIST_MAX_CALLS", float64(c.AutopilotAssistMaxCalls)))
 	switch strings.ToLower(g("AUTOPILOT_AUTO_APPROVE", "false")) {
 	case "1", "true", "yes", "on":

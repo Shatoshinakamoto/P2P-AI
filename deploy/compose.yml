@@ -88,6 +88,9 @@ services:
       # SECURITY-WARNING: EXPERIMENTAL Auto-approve, off by default. The Autopilot e2e (no web UI) turns it on so
       # agent-run writes are approved without a person. Never on for real projects you have not chosen it for.
       GATEWAY_AUTOPILOT_AUTO_APPROVE: ${GATEWAY_AUTOPILOT_AUTO_APPROVE:-false}
+      # Guard in front of Auto-approve (default true): writes to CI files, VCS internals, key/credential files and .env, and
+      # content that looks like a credential, wait for a person. SECURITY-WARNING: false is INSECURE - DEV ONLY.
+      GATEWAY_AUTOPILOT_AUTO_APPROVE_GUARD: ${GATEWAY_AUTOPILOT_AUTO_APPROVE_GUARD:-true}
       GATEWAY_AUTOPILOT_ASSIST_MODELS: ${GATEWAY_AUTOPILOT_ASSIST_MODELS:-}
       # Most assist-model calls per mission (default 40, 1-1000): bounds cloud cost and data sent (NIST SC-5).
       GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS: ${GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS:-40}
