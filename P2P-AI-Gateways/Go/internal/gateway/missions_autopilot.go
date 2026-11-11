@@ -256,6 +256,7 @@ type dossier struct {
 	Runs           []string      `json:"agent_runs"`
 	ToolCalls      int           `json:"tool_calls"`
 	Escalations    int           `json:"escalations,omitempty"`
+	EventsHead     string        `json:"events_head_sha256,omitempty"` // head of the mission's event hash chain at completion
 	Tasks          []missionTask `json:"tasks"`
 	Note           string        `json:"note"`
 }
@@ -1125,4 +1126,5 @@ func (s *missionStore) finishLocked(m *mission, pr *Project, results []checkResu
 		Tasks: append([]missionTask(nil), m.Tasks...),
 		Note:  "Every check passed on the source named by source_manifest_sha256, run in the sandbox by the gateway. Output is self-reported by the runner. Export the project to keep the source with this record."}
 	s.endLocked(m, missionCompleted, "checks_passed")
+	m.Dossier.EventsHead = m.EventHead // the dossier names the event log it belongs to (chain head, incl. the final event)
 }

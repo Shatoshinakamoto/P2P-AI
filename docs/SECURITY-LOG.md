@@ -1,3 +1,13 @@
+## 2026-11-11 — Missions: tamper-evident event log
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-345 (insufficient verification of data authenticity). No CVE.
+- **Severity:** no CVSS (hardening of an experimental feature).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway` (missions.go, missions_api.go, missions_autopilot.go), `deploy/smoke_autopilot.py`.
+- **What changed:** every mission event stores a SHA-256 chain hash; the API verifies the chain on read (`chain_ok`), the dossier and the gateway log record the head.
+- **Why it is secure now:** audit records such as `auto_approved` can no longer be removed or edited in the stored mission without the break showing (NIST SP 800-53 AU-9 protection of audit information, AU-10). SHA-256 from the Go standard library (approved algorithm; for FIPS mode build the gateway with a FIPS-validated Go crypto module).
+- **Verification:** `go vet ./internal/gateway`, `go test ./internal/gateway -race` pass, incl. `TestMissionEventChain`.
+- **Accepted risk:** not a signature. An attacker who rewrites the whole stored mission and the log can recompute the chain; ship the gateway log to a store the gateway cannot rewrite. TODO(security): sign the dossier with the release key (plan doc, signed provenance).
+
 ## 2026-11-11 — Autopilot Auto-approve: protected paths and credentials always need a person
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-798, CWE-522, CWE-532; OWASP LLM06 (excessive agency). No CVE.

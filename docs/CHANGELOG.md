@@ -4,6 +4,11 @@
 - `agent_examples.go` (Go gateway): one valid example call for each tool with required arguments. For a model below 8 billion parameters the example is added to the tool's description, and an `invalid_arguments` refusal carries it as `hint.example`. A test checks every example against the tool's schema and path rules.
 - A small model whose request set no `temperature` runs at temperature 0 (event `run.small_model`). Items 5 and 6 of `docs/features/tool-capability-plan.md`.
 
+## 2026-11-11 - Missions: tamper-evident event log
+
+### Added
+- Mission events are hash-chained (SHA-256 over the previous hash and the event). The events endpoint returns `head_sha256` and `chain_ok`, the dossier records `events_head_sha256`, and each mission end logs `events_head`. Events stored before this change carry no hash and are accepted at the start of a log only. `deploy/smoke_autopilot.py` checks the chain. Test `TestMissionEventChain`.
+
 ## 2026-11-11 - Agent runs: tool shortlist per step for small models
 
 ### Added
