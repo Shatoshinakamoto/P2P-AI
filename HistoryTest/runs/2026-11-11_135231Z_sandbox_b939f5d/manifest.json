@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7de9f6e32efd20e41f38ea7d134f2beaaa06b8b79736c9cacd4af677bcea18e2",
+   "size": 2018
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d68146c2c3c9e8237b20341e25db28abe27a8cbb05f8a454ccae09cb360edab0",
+   "size": 145
+  },
+  "logs/dvr2-sbx.log": {
+   "sha256": "37d440aa1253ae6140b3d812c1d1449c18c497883d3efd137d5ba6d90143ee35",
+   "size": 18947
+  },
+  "logs/dvr2-trivy.txt": {
+   "sha256": "18ac89bd2214d6c39590970516f3e19ff89fef595ef0860df9880a3988cfec7f",
+   "size": 76587
+  },
+  "results/summary.txt": {
+   "sha256": "96ea6d9ee55423df687d0c928d94d27011121c6b86b4308052fb9f06ba01be28",
+   "size": 330
+  }
+ },
+ "previous": {
+  "manifest_sha256": "abf16df9fd4ed8eb02a66326d56ac4e04f6f530297a0f412c292f61e581b6dba",
+  "run_id": "2026-11-11_134640Z_egress_622c3a8"
+ },
+ "run": {
+  "area": "sandbox",
+  "branch_or_pr": "local/datavariants",
+  "collected_utc": "2026-11-11T14:25:00Z",
+  "commit": "b939f5df",
+  "count_unit": "",
+  "date_utc": "2026-11-11T13:52:31Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_135231Z_sandbox_b939f5d",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 53,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "test PC, D:\\p2p-ai-ci\\logs",
+  "title": "dev-data-ubi9 sandbox image re-run after the python3 -E -P probe fix",
+  "verdict": "pass",
+  "verdict_reason": "53/53 smoke checks passed (numpy, pandas, pyarrow now confirmed by the gateway probe) and the trivy gate exited 0."
+ },
+ "schema": 1
+}

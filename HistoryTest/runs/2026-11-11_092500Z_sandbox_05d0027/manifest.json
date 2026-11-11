@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a1a81faf44dac80a605312666dd26ff41dbcf10ce35c52af139209c0aed07389",
+   "size": 2367
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "b7a531ac3faa32ee536726ba2da97669389b32e9a650a1438a2aaadf10fe9060",
+   "size": 145
+  },
+  "logs/dvr-path.txt": {
+   "sha256": "d701cde467b81df224d4801e4d11c28baba1a2baf9980273c4fc232d41a79e87",
+   "size": 902
+  },
+  "logs/dvr-sbx.log": {
+   "sha256": "bd3577aba4cfc18a17bbcac43ff6b42fd1f7cebff9af9a033df9b5c79eac0b00",
+   "size": 22770
+  },
+  "logs/dvr-trivy.txt": {
+   "sha256": "53e652c0a9e11def9c11cc17f62eec15446d2ba589e9a8b208f61d83ab8a3efe",
+   "size": 76757
+  },
+  "results/summary.txt": {
+   "sha256": "afcc36524a814a05d21938cd5364d927d21dd95e3bad16842a55099fd9fbcac0",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "abf16df9fd4ed8eb02a66326d56ac4e04f6f530297a0f412c292f61e581b6dba",
+  "run_id": "2026-11-11_134640Z_egress_622c3a8"
+ },
+ "run": {
+  "area": "sandbox",
+  "branch_or_pr": "local/datavariants",
+  "collected_utc": "2026-11-11T13:52:19Z",
+  "commit": "05d0027bb049b35e3dd8d10ddacb9ad25fed818f",
+  "count_unit": "",
+  "date_utc": "2026-11-11T09:25:00Z",
+  "dirty": false,
+  "duration_s": 600.0,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_092500Z_sandbox_05d0027",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 51,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "test PC, D:\\p2p-ai-ci\\logs",
+  "title": "dev-data-ubi9 sandbox image: smoke fails, probe misses the Python modules",
+  "verdict": "fail",
+  "verdict_reason": "Two smoke checks failed."
+ },
+ "schema": 1
+}

@@ -93,11 +93,13 @@ add_chain() {
 
 # ---- Toolchains: a fixed list, probed only when the binary exists.
 # Python data modules (the dev-data image) are listed as python tools, so a run can ask for them
-# ({"tools": ["pandas"]}). Only this fixed list is checked; -I keeps the check from loading code
-# from the current directory or PYTHON* variables (CWE-427), and find_spec does not import them.
+# ({"tools": ["pandas"]}). Only this fixed list is checked, and find_spec does not import them.
+# -E ignores PYTHON* variables and -P leaves the current directory off sys.path, so the check cannot
+# load planted code (CWE-427). Not -I: on RHEL/UBI it also drops /usr/local site-packages, where pip
+# installs the modules, so the probe would miss them (found on the PC, 2026-11-11).
 py_mods=""
 if have python3; then
-    py_mods=$(python3 -I -c 'import importlib.util as u
+    py_mods=$(python3 -E -P -c 'import importlib.util as u
 print(" ".join(m for m in ("numpy", "pandas", "pyarrow") if u.find_spec(m)))' 2>/dev/null || true)
     add_chain python "" "$(version_of python3 --version)" pip3 pip pytest numpy pandas pyarrow
 fi

@@ -1,3 +1,15 @@
+## 2026-11-11 - Sandbox images dev-data-ubuntu2604 and dev-data-ubi9
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-data-ubuntu2604` and `deploy/Dockerfile.sandbox.dev-data-ubi9`: the matching `dev-core` image plus numpy, pandas and pyarrow from the dev-data hash lock.
+- Release images `sandbox-dev-data-ubuntu2604` and `sandbox-dev-data-ubi9` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept both for `--sandbox` (first and only entry).
+
+### Fixed
+- The probe's Python module check (`deploy/probe-platform.sh` and the Go gateway's `probeToolsScript`) runs `python3 -E -P` instead of `python3 -I`. On UBI 9, `-I` also hides `/usr/local` site-packages (Red Hat ties it to the no-user-site flag), so the dev-data modules were never listed and runs needing them got 503. `-E -P` still ignores `PYTHON*` variables and keeps the current directory off `sys.path`.
+
+### Changed
+- `deploy/requirements/sandbox-dev-data.txt` also lists the cp312 (UBI 9) and cp314 (Ubuntu 26.04) wheels; the versions are unchanged and the same on all three Pythons.
+
 ## 2026-11-11 - Write guard: `write_file` in agent runs fixes or refuses text that cannot parse
 
 ### Added

@@ -7,23 +7,36 @@
 # NIST SP 800-218 PW.4.1, ASVS V14.2). These packages are for the jobs users run in the
 # sandbox; the runner itself is a Go binary and uses none.
 #
-# Resolved 2026-11-11 for CPython 3.13 (the Debian 12 image's Python) on Linux x86_64 and
-# aarch64 (pip --dry-run --report with --platform manylinux_2_28_x86_64 / _aarch64). Only the
-# cp313 manylinux wheels and pure-Python wheels are listed, so no other build can be installed.
+# Resolved 2026-11-11 for CPython 3.12 (UBI 9), 3.13 (Debian 12) and 3.14 (Ubuntu 26.04) on Linux
+# x86_64 and aarch64 (pip --dry-run --report with --platform manylinux_2_28_x86_64 / _aarch64); the
+# three Pythons resolve to the same versions. Only the cp312, cp313 and cp314 manylinux wheels and
+# pure-Python wheels are listed, so no other build can be installed.
 # Hashes from the PyPI JSON API; PyPI listed no known vulnerabilities for these versions on
 # 2026-11-11. Regenerate with pip-compile --generate-hashes for the same platforms, then rebuild
 # the image and run pip-audit. See docs/files/deploy-requirements.md.
 #
 numpy==2.5.4 \
     --hash=sha256:1c2e71b04c6cad90026e544501bbe0ab9290fa8a4d845e7e8c0d124fb429c988 \
-    --hash=sha256:6ffa07666f8da0eef81d149934a626d0d95fbd6838432a33e66245423a9062c0
+    --hash=sha256:4054173604cd8658796053f1f3bc0befb68ec1c0762c57fdad61e199256a8617 \
+    --hash=sha256:6ffa07666f8da0eef81d149934a626d0d95fbd6838432a33e66245423a9062c0 \
+    --hash=sha256:d549420b8858885cea8838a727842249218b9c1da24dd517e25c9c7a948310a3 \
+    --hash=sha256:fbde6962867ee75b48b0ee29b2b9372ec5d617799dbaf38e82dc0596f2f7738a \
+    --hash=sha256:fe4d21ab149f15e4e6043dfb0de87e6e5f34ac176cde83060e9802981fca2ac2
     # via -r sandbox-dev-data.in, pandas
 pandas==3.1.1 \
+    --hash=sha256:028490c8ac2e03e18c9b08b7f3612e149b03570209bcf741d23833a7a5377ab2 \
+    --hash=sha256:0f628bb9a4681695da1dcc04efef86bc8c67095300d8da928b9886259cb0dada \
+    --hash=sha256:326459d8a9be11b5f48c7fc1d63e38ba7cfeaebe5d41bd19e4c5f4f11dc9ac91 \
     --hash=sha256:57112bab44e336758121435cd01ccebc1e4fca56c28d95d7c03bf2418dedea6a \
-    --hash=sha256:645fa00fd85cfced2d2c09dc116d3694f578501b1ce4899153fbe64788ecda98
+    --hash=sha256:645fa00fd85cfced2d2c09dc116d3694f578501b1ce4899153fbe64788ecda98 \
+    --hash=sha256:bf0cf825769b60f9a01a8ff77ed82cfca9ccf2609170814f8f00810f5eaeae71
     # via -r sandbox-dev-data.in
 pyarrow==26.0.1 \
+    --hash=sha256:0044cb9303c3ae082cc52a2493312109c955bcfa84e87be768736f7d6d8f6257 \
+    --hash=sha256:6c18167774fb599d42444b7ac558a893d49e750fb14232b538955e6f0d1d51ea \
+    --hash=sha256:7ae48ab53610b85e004b03bccff593fbdf22186d0ab48ed42c90797915dac814 \
     --hash=sha256:a3a79661404ba3d41b7c9a45cb56113246a244b38cb1393fadae289bc66b91b4 \
+    --hash=sha256:c718bf97a92a6dea97fd1062c3b9f9e2e83cb9cc926e752289fa4ffff41738f9 \
     --hash=sha256:f71221bbc7707e3fad920d0478db9350791d4714ec445299ee0d56559fbc156c
     # via -r sandbox-dev-data.in
 python-dateutil==4.0.0 \

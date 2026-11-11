@@ -18,7 +18,7 @@ It takes no arguments or flags. **Privileges:** none; it runs as the image's non
 
 | Tool looked for | Record entry | Tools listed when present |
 |---|---|---|
-| `python3 --version` | `{"language": "python"}` | `pip3`, `pip`, `pytest`, and the modules `numpy`, `pandas`, `pyarrow` when installed (checked with `python3 -I` and `importlib.util.find_spec`, which finds a module without importing it) |
+| `python3 --version` | `{"language": "python"}` | `pip3`, `pip`, `pytest`, and the modules `numpy`, `pandas`, `pyarrow` when installed (checked with `python3 -E -P` and `importlib.util.find_spec`, which finds a module without importing it) |
 | `node --version` | `{"language": "javascript", "runtime": "node"}` | `npm`, `npx`, `chromium` (the dev-web image) |
 | `go version` | `{"language": "go"}` | `gofmt` |
 | `rustc --version` | `{"language": "rust"}` | `cargo`, `rustfmt` |

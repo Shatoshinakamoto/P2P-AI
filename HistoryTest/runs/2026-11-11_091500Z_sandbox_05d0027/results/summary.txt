@@ -1,0 +1,11 @@
+id: 2026-11-11_091500Z_sandbox_05d0027
+verdict: pass
+verdict_reason: All checks passed and the gate exited 0.
+passed: 53
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 600.0
+commit: 05d0027bb049b35e3dd8d10ddacb9ad25fed818f
+machine: pc
