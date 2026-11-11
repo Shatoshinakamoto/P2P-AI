@@ -1,3 +1,13 @@
+## 2026-11-11 — Compose files are checked against an allow-list before any test on a node
+- **Type:** hardening (new control, first step of compose testing)
+- **CVE / CWE / advisory:** none. Related: CWE-22, CWE-250, CWE-284, CWE-436, CWE-526, CWE-552, CWE-918; CIS Docker 5.3, 5.4, 5.5, 5.9, 5.25, 5.31.
+- **Severity:** not scored. Nothing ran compose files before this change.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/compose_policy.go`, `compose_tools.go` (new); toolkit `compose-lab` 0.1.0; `go.mod` (new dependency `go.yaml.in/yaml/v3` v3.0.6).
+- **What changed:** `compose_check` builds a safe compose document from an allow-list of settings and reports everything it leaves out. Host mounts, the Docker socket, published ports, host and external networks, privilege settings, builds and node-side files never reach the safe document; isolation and limits are always written. The tool is read only and starts nothing.
+- **Why it is secure now:** deny by default at every level, so an unknown compose setting is refused (NIST AC-3, CM-7). Only the JSON output is meant to be run, so a difference between YAML readers cannot add a setting (CWE-436). Findings carry key names and fixed reasons, never values (CWE-532). The control will be applied again on the node before anything runs; the gateway's check alone is advice.
+- **Dependency check:** `go.yaml.in/yaml/v3` v3.0.6 looked up in OSV (`api.osv.dev`) on 2026-11-11: no known vulnerability. The reader's protections used here: repeated keys are an error, alias expansion is bounded; a panic in the library is caught.
+- **Verification:** `go test ./internal/gateway -race` incl. `TestSanitizeComposeBackdoors`, `TestSanitizeComposeSafeFile`, `TestSanitizeComposeRefused`, `TestParseComposeText`, `TestComposeCheckRoute`. Cloud only. To run on the PC: `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+
 ## 2026-11-11 — `apply_patch`: approval rule for dry runs, and the Auto-approve guard reads patches
 - **Type:** hardening (design decision of a new write tool)
 - **CVE / CWE / advisory:** none. Related: CWE-22, CWE-367, CWE-862; OWASP LLM06.

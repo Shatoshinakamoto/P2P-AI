@@ -1,3 +1,15 @@
+## 2026-11-11 - Compose safeguards (`compose-lab` 0.1.0) and the design for internet tools on volunteer nodes
+
+### Added
+- `compose_check {path}` (`compose_policy.go`, `compose_tools.go`, Go gateway, new toolkit `compose-lab`): reads a Docker compose file of the project and answers with a verdict, one finding per setting a volunteer's node would refuse, and a safe version of the file. The rules are an allow-list ([files/compose-allowlist.md](files/compose-allowlist.md)): bind mounts in every spelling, the Docker socket, published ports, host and external networks, privileges, builds, `env_file` and file secrets are removed; every network becomes internal; `cap_drop: ALL`, `no-new-privileges`, limits and `restart: "no"` are always written; `${VAR}` is escaped. Read only: nothing is started. See [features/compose-lab.md](features/compose-lab.md).
+- [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md): design for internet tools on volunteer nodes that cannot reach the LAN (egress proxy, `web_fetch`, `web_search`, Context7, Playwright), compose testing behind the allow-list, and Desktop Commander style sessions and toolkit bundles per operating system. Requested by Pheonix.
+
+### Changed
+- New dependency of the Go gateway: `go.yaml.in/yaml/v3` v3.0.6 (YAML reader for `compose_check`).
+
+### Verified
+- Cloud only: `go vet ./...`, `go test ./... -race -count=1` in the Go gateway (a compose file with every known back door, a safe file, refused files, repeated keys, an alias bomb, the tool route with a viewer). OSV lookup for the new dependency on 2026-11-11: no known vulnerability. `govulncheck` was not run in the cloud (PC batch).
+
 ## 2026-11-11 - `apply_patch` with dry run, and the lint gate (`edit` 0.3.0)
 
 ### Added
