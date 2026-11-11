@@ -1,8 +1,8 @@
 # Sandbox runner and `POST /v1/runs`
 
 **Status:** implemented 2026-11-08 (platform roadmap phase 3; design in [platform-roadmap.md](../platform-roadmap.md) section 4).
-Go gateway, Go node and the `p2psandbox` runner. Off by default on every side. The other node languages refuse
-`run_job` (see Limitations).
+Go gateway, Go and Python nodes (Python since 2026-11-11) and the `p2psandbox` runner. Off by default on every side. The
+other node languages refuse `run_job` (see Limitations).
 
 ## 1. Overview
 
@@ -317,8 +317,12 @@ By hand, for any other set-up:
   workspace tmpfs (bounded by its size). It cannot read the runner's memory (non-dumpable).
 - **Docker's default seccomp profile allows `ptrace`** of processes of the same UID. The runner is non-dumpable, so it
   is not a target; jobs can trace their own processes.
-- **Go node only.** The Python, TypeScript, Rust and C++ nodes refuse `run_job` (`permission_denied`), and the entrypoint
-  refuses `P2P_NODE_SANDBOX_SOCKET` for them.
+- **Go and Python nodes only.** The TypeScript, Rust and C++ nodes refuse `run_job` (`permission_denied`), and the
+  entrypoint refuses `P2P_NODE_SANDBOX_SOCKET` for them. The Python node (`p2pnode/sandbox.py`) forwards `run_job` and
+  `cancel_run` like the Go node but lists no `node_features`: the gateway sends it no runs with `inputs` (inputs by
+  reference) and no workspace tool runs, and it refuses both with `failed_precondition` if they arrive. `setup.sh` / `setup.ps1 --sandbox` still
+  install the Go node, which has every feature; a Python node with a runner is set up by hand with
+  `P2P_NODE_SANDBOX_SOCKET` ([commands/node-entrypoint.md](../commands/node-entrypoint.md)).
 - **Go gateway only.** The Python, TypeScript and Rust gateways have no `/v1/runs`.
 - **Cancel is best effort.** The gateway frees the peer's run slot when it gives up and sends `cancel_run` at the
   next heartbeat. Until the runner has stopped the job, a new run sent there gets `503` busy. A cancel that cannot be
@@ -359,7 +363,7 @@ By hand, for any other set-up:
 | 409 "an input changed on the gateway" | The record was deleted or replaced after the run was signed, or the grant was refused; retry |
 | Runner refuses with `expired` on a run with inputs | The node took longer than the envelope's 60 s to download the inputs; use smaller inputs or a faster link |
 | `artifact.store_error: type` | The archive was empty or not a valid ZIP; it is returned inline |
-| Node entrypoint exits 2 "supported by the Go node only" | `P2P_NODE_SANDBOX_SOCKET` with `NODE_LANG` other than `go` |
+| Node entrypoint exits 2 "supported by the Go and Python nodes only" | `P2P_NODE_SANDBOX_SOCKET` with `NODE_LANG` other than `go` or `python` |
 
 **Verify with:**
 
