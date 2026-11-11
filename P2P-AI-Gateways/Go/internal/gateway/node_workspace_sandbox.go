@@ -521,6 +521,13 @@ func sandboxToolView(res Map, jobID, peerName string, cp *projectSync, c *toolCa
 			structured["tests"] = tests
 		}
 	}
+	// diagnostics: the findings read from the fixed checker script's output (quality_tools.go).
+	if c.tool.Name == "diagnostics" {
+		stdout, _ := s["stdout"].(string)
+		if d := parseDiagnostics(stdout); d != nil {
+			structured["diagnostics"] = d
+		}
+	}
 	isErr := ev["status"] != "succeeded"
 	return Map{"object": "workspace.tool_result", "project_id": c.pr.ID, "tool": c.tool.Name, "toolkit": c.tool.Toolkit,
 		"peer_id": cp.PeerID, "peer": peerName, "base_version": cp.Version, "is_error": isErr, "untrusted": true,

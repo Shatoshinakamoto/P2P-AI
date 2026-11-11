@@ -5,6 +5,11 @@
 
 ### Changed
 - The `cycle_done` event of an Auto Improve mission adds ", N already known" when duplicates were skipped. The prompt lists the newest 40 known titles (before: the oldest 40).
+## 2026-11-11 - `quality` toolkit 0.1.0: diagnostics; scorecard results with the helpers
+
+### Added
+- `diagnostics {checker, cwd?, path?}` (`quality_tools.go`, sandbox toolkit `quality`): checks source files without running them, with the checkers already in the dev images (`python`, `json`, `javascript`, `shell`, `c`, `cpp`, `go`), and returns `structured.diagnostics` with findings as file, line, column, severity, message. Fixed program, read class, no approval. No image change, no new dependency. Page `docs/features/quality-toolkit.md`, manifest `deploy/toolkits/quality.json`.
+- `docs/commands/toolcall-scorecard.md`: PC results with and without `--assist`: `qwen2.5:3b` 73.3% to 90.0%, `qwen2.5-coder:7b` 96.7% to 100%, `llama3.2:1b` 23.3% to 30.0%.
 
 ## 2026-11-11 - Autopilot: plans in forced-valid JSON
 

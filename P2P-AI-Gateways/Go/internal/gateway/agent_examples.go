@@ -34,6 +34,7 @@ var agentToolExamples = map[string]Map{
 	"replace_in_file": {"path": "src/calc.py", "old_text": "return a - b", "new_text": "return a + b"},
 	"git_blame":       {"path": "src/calc.py", "start_line": float64(1), "end_line": float64(40)},
 	"git_grep":        {"pattern": "def add"},
+	"diagnostics":     {"checker": "python", "path": "src"},
 	"run_command":     {"argv": []any{"python3", "-m", "pytest", "-q"}},
 	"run_tests":       {"framework": "pytest"},
 	"context_search":  {"query": "where is the config loaded"},
