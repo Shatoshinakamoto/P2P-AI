@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9080e258384d0d7a364952dc6fe81301c67bc1bede665e3afef855438ff727b9",
+   "size": 2419
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "421ff6eaa7784ebe59aa0b06a8c97f97bfac454d66f0743db5aec663b9244ae4",
+   "size": 196
+  },
+  "logs/sr1-sbx.log": {
+   "sha256": "127e94ea1c5ebf22f4b81e15da5c9df0a48fa0960ecc71fcf55b273e94ca4ad7",
+   "size": 43016
+  },
+  "logs/sr1-trivy.txt": {
+   "sha256": "a9a4e828433df9556178b39c74c84fcf48902a0741f36a3ea5d98c2fb0a41415",
+   "size": 79108
+  },
+  "results/summary.txt": {
+   "sha256": "6a11d8d16bf97720b1cde39bf5b96d098f56daa19bea30178f77a31c2ff725eb",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3dc2da732f6aa040241b90ac831d96f4997aaf63636620584461b1be5ff4d343",
+  "run_id": "2026-11-11_092020Z_history-test_2694222"
+ },
+ "run": {
+  "area": "sandbox",
+  "branch_or_pr": "local/sysubi",
+  "collected_utc": "2026-11-11T13:48:18Z",
+  "commit": "f932a678f9aa9ac9843a918ff7f9568a536017fe",
+  "count_unit": "",
+  "date_utc": "2026-11-11T09:03:00Z",
+  "dirty": false,
+  "duration_s": 1500.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_090300Z_sandbox_f932a67",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 55,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "test PC, D:\\p2p-ai-ci\\logs",
+  "title": "dev-systems-ubi9 sandbox image: build, sandbox smoke, release trivy gate",
+  "verdict": "pass",
+  "verdict_reason": "All smoke checks passed and the release gate exited 0."
+ },
+ "schema": 1
+}

@@ -225,7 +225,9 @@ def run(uk):
     while time.time() < end:
         m = mission(uk, mid)
         line = f"  state={m.get('state')} reason={m.get('reason')} cycle={m.get('cycle')} checks={m.get('checks_passed')}/{m.get('checks_total')} tasks={m.get('tasks_done')}/{m.get('tasks_total')} waiting={m.get('waiting_approval')}"
-        done_now = m.get("tasks_done") or 0
+        # A finished task whose run changed no file is re-marked "noop" by design (not progress): it leaves tasks_done but
+        # is not lost, so it still counts here. Only a drop beyond that is a real loss of finished work.
+        done_now = (m.get("tasks_done") or 0) + sum(1 for t in (m.get("tasks") or []) if t.get("state") == "noop")
         if done_now < peak:
             drops.append((m.get("cycle"), peak, done_now))
         peak = max(peak, done_now)
@@ -254,7 +256,7 @@ def run(uk):
                 print(f"  waiting for a person to approve {pend.get('tool')} in the web app (Experimental page)", flush=True)
         time.sleep(5)
     save("autopilot-mission.json", m)
-    check("finished tasks are never lost: tasks_done never went down", not drops, drops[:5])
+    check("finished tasks are never lost: tasks_done (plus noop re-marks) never went down", not drops, drops[:5])
     save("autopilot-events.json", js(call("GET", f"/v1/missions/{mid}/events", uk)[1]))
     save("autopilot-approved.json", approved)
     check("Autopilot ended completed because the checks passed", m.get("state") == "completed" and m.get("reason") == "checks_passed", {k: m.get(k) for k in ("state", "reason", "cycle")})

@@ -56,6 +56,12 @@ type Node struct {
 	drained      atomic.Bool // false after a shutdown that had to abandon jobs (NODE-SPEC 11)
 	// idle judges the node's own readings for idle-time self-training (selftrain.go); it never starts work.
 	idle idleTracker
+	// evalBusy is set while an idle eval_job runs (selftrain_eval.go); one at a time.
+	evalBusy atomic.Bool
+	// probeHook is a test seam: when set it may overwrite host readings of an idle probe (the load average and the
+	// power source of a CI runner are not under a test's control). It is unexported, never set by production code
+	// and not reachable from the config file or any command.
+	probeHook func(*IdleProbe)
 }
 
 func NewNode(cfg Config) (*Node, error) {
@@ -360,6 +366,10 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 	case "run_job":
 		// Forwarded with the original signed envelope so the runner can verify it itself.
 		n.handleRunJob(e, cmd)
+		return
+	case "eval_job":
+		// Passed the idle-work gate above (self_training enabled, kind listed); see selftrain_eval.go.
+		n.handleEvalJob(e.CommandID, cmd)
 		return
 	case "cancel_run":
 		// Also forwarded unchanged: the runner checks the gateway's signature and the job id.

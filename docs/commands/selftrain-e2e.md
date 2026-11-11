@@ -1,0 +1,90 @@
+# scripts/selftrain_e2e.py
+
+Native end-to-end check of idle evaluation jobs
+([../features/network-self-training.md](../features/network-self-training.md) section 2.3a, ADR-023 slice S2c).
+It builds the Go gateway and the Go node from the checkout, starts them with the test-only mock Ollama as plain
+processes on loopback, and checks the whole path: the node opts in and reports idle, the gateway sends one signed
+`eval_job`, the node runs eight generations, the gateway grades them and stores one score row, and the admin pause
+switch works. Added 2026-11-11. Needs Python 3.9+ (standard library only) and the Go toolchain. No root, no Docker.
+
+```
+python3 scripts/selftrain_e2e.py [--timeout S] [--idle-after S] [--keep]
+```
+
+| Flag | Default | Allowed | What it does | Security |
+|---|---|---|---|---|
+| `--timeout` | 180 | 30-900 | Seconds to wait for the first score after the node started. | none |
+| `--idle-after` | 60 | 60-600 | The node's `self_training.idle_after_s`: how long it must be quiet before it reports idle. 60 is the lowest value a node accepts. | none |
+| `--keep` | off | | Keep the work folder (logs, node file, score file) and print its path. | The folder holds throw-away key files of the run (the enrollment token, the node's and the gateway's own keys). They are valid for that run only; delete the folder when done. |
+| `-h`, `--help` | | | Usage. | none |
+
+Environment variables read: `PATH` only. The gateway, the node and the mock get an environment built from scratch,
+so nothing from your shell (keys, proxy settings) reaches them.
+
+Exit codes: `0` every check passed, `1` at least one check failed, `2` setup error (bad flag, no Go toolchain, a
+build failed, a process did not start).
+
+Output: one `PASS: ...` or `FAIL: ...` line per check, then `selftrain-e2e: N passed, M failed`.
+
+## What it checks
+
+| Step | Check |
+|---|---|
+| gateway up | self-training on, store empty, default trust filter `trusted`; the score view refuses a request without a key |
+| node up | opted in, not idle right after start (`settling`); the gateway sends nothing yet |
+| after `--idle-after` | one score row appears, not earlier than the settling period |
+| score row | the loaded model's digest and name, trust level `trusted`, 1 run, 8 tasks, 0 to 2 passed, all four categories |
+| counters | 1 sent, 1 completed, none in flight; the mock served exactly 8 generations |
+| node | the eval's time is booked against `max_minutes_per_day` |
+| score file | no prompt, no answer, no node name; mode 0600 |
+| interval | no second eval a few seconds later |
+| admin switch | pause shown; resume without the admin key refused (401 or 403); resume shown |
+| end | both processes still running |
+
+The mock Ollama echoes the prompt, so the model "fails" every question: 0 of 8 is the expected score (1 or 2 can
+happen when the random numbers make the echoed prompt end in the right number). The check proves the wiring and the
+counts, not model quality. A real model run belongs in the PC batch.
+
+## How it is secure
+
+- Everything listens on `127.0.0.1` with ports the script picked as free; the mock is started with
+  `MOCK_OLLAMA_HOST=127.0.0.1` (see below). Nothing is reachable from another machine.
+- Keys and tokens are made per run with Python's `secrets` (CSPRNG), never printed, and live in a `mkdtemp` folder
+  (mode 0700) that is removed at the end unless `--keep` is set (CWE-532, CWE-377).
+- Child processes get argument lists, never a shell string (CWE-78), and are always terminated in a `finally`
+  block.
+- Two node rules are relaxed in the node file the script writes, because a cloud runner cannot report them:
+  `never_on_battery: false` (no power-supply reading) and `allow_gpu_with_loaded_models: true` (no GPU figure).
+  These are documented node settings; the node's refusal gate, idle check and settling period stay in force.
+
+## Related change: `MOCK_OLLAMA_HOST`
+
+`deploy/mock_ollama.py` (test only) now reads `MOCK_OLLAMA_HOST`: `0.0.0.0` (default, as before: the compose
+network reaches it, the port is never published) or `127.0.0.1` (native runs). Any other value exits 2.
+
+## Examples
+
+```
+# Basic: about 80 seconds
+python3 scripts/selftrain_e2e.py
+
+# Keep the logs for a look afterwards
+python3 scripts/selftrain_e2e.py --keep
+
+# Record the run in the test archive (commit the code under test first)
+python3 scripts/history_test.py run --area selftrain --kind e2e --title "Idle evaluation jobs, Go gateway with Go node, native" \
+  --what "..." --how "..." --by "Design idle-time network self-training" -- python3 scripts/selftrain_e2e.py
+```
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| exit 2, `the Go toolchain is required` | `go` is not on `PATH` | install Go (the version in the two `go.mod` files) |
+| exit 2 after a build error | the checkout does not compile | run `go build ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go` |
+| `FAIL: gateway: a score row appears ...` | the node never turned idle: the machine's load average is at or above its CPU count, or the node stopped | run again on a quiet machine with `--keep` and read `node.log` and the node's `idle_blocked_by` |
+| `FAIL: backend: exactly 8 generations were run` | another process used the same mock (should not happen: ports are per run) | run again |
+
+## Test evidence
+
+See section 12 of the feature page for the archived runs.

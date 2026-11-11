@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e77604bfc671a1c22266c25b898276ea045477fa86b83a294ec1a4d108970c9e",
+   "size": 1620
+  },
+  "command.txt": {
+   "sha256": "6c650b7c468fc34dab5d09dd4adfca44712019b9c73366cc04a16adbffbfc083",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "a13a68992f5aa46c26092edbc7199a95563b869bc4e82b1cbe8cad7592714312",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "b99e6718b61c8a747aebd4089c8651098ff19580a2149f171b707ccc195a9e1f",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "1ba92c0f6c4c9b4c4e248745dcad28ec9d03a6a9b12f57928d6f9e8dd0a481bf",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f95f1d297bf96df77c00091fa7c91806652c126678fbfa0520a9082354d7f72",
+  "run_id": "2026-11-11_141410Z_node-go_ef1aecc"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "ef1aecc6e4c3ff7755d5a55c57f24a7e9f37d225",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T14:14:41Z",
+  "dirty": false,
+  "duration_s": 83.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_141441Z_gateway_ef1aecc",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: full test suite after merging main into the S2c branch",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

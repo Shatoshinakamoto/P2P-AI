@@ -17,6 +17,41 @@
 - Python line check against a real Python 3.13: 9,761 files that Python compiles, none reported; 800 copies broken in the two ways of the eval, none missed, no false alarm (`HistoryTest/runs/2026-11-11_141700Z_gateway_55c76ec`).
 - Not yet run with a real small model: the Autopilot thread repeats the eval on the test PC.
 
+## 2026-11-11 - Idle evaluation jobs between the Go node and the Go gateway (ADR-023 slice S2c)
+
+### Added
+- Go gateway: `GATEWAY_SELF_TRAINING` (default `false`), `GATEWAY_SELF_TRAINING_SCORE_TRUST` (default `trusted`) and `GATEWAY_SELF_TRAINING_EVAL_HOURS` (default 24). When on, an attached node that opted in (`self_training` with kind `eval`) and reports `idle_ready` gets one signed `eval_job`: eight short questions with known answers, built per job from random numbers, for one model it has loaded. The gateway grades the answers itself and keeps pass counts per model digest, environment and node trust level (`selftrain/scores.json` under the workspace folder). `GET /v1/experimental/self-training` shows settings, counters and scores; `POST /v1/admin/self-training/pause` and `.../resume` are a persisted admin switch. No model is trained, and scores do not influence routing yet.
+- Go node: the `eval_job` worker. It runs only after the `self_training` gate, only on a model that is already loaded, only while the node itself is `idle_ready` with minutes left for the day. It stops at once for an inference job, a sandbox job or a model load (`preempted`), when an idle condition turns false (`idle_lost`), when its model is unloaded (`model_unloaded`) and on shutdown. Answers are returned cut to 400 bytes; the time is booked against `max_minutes_per_day`; start and end are written to the node's log. New heartbeat blocker `idle_work`.
+- `scripts/selftrain_e2e.py` ([commands/selftrain-e2e.md](commands/selftrain-e2e.md)): native end-to-end check with the real Go gateway and the real Go node (no Docker).
+- `deploy/mock_ollama.py` (test only): `MOCK_OLLAMA_HOST` (`0.0.0.0` default, or `127.0.0.1` for native runs).
+- NODE-SPEC section 3.2: the `eval_job` command; section 10: the `idle_work` token.
+
+### Fixed
+- Go node tests did not compile for Windows since #296: `selftrain_test.go` called `linuxOnBattery`, which exists only in non-Windows builds. The test moved to `idle_other_test.go` with the same build constraint. **Correction of the record:** #296 reported `GOOS=windows go vet` as passing; that run was made before the test file existed and did not cover it. The product code was not affected. Checked now in [HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36](../HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36/RUN.md).
+
+### Test evidence
+- [HistoryTest/runs/2026-11-11_140901Z_node-go_200aa36](../HistoryTest/runs/2026-11-11_140901Z_node-go_200aa36/RUN.md) (Go node suite, pass), [HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36](../HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36/RUN.md) (Go gateway suite, pass), [HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36](../HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36/RUN.md) (end to end, 18 of 18), [HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36](../HistoryTest/runs/2026-11-11_141255Z_node-go_200aa36/RUN.md) (Windows compile check, pass). Both suites again on the merge of main into the branch: [HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc](../HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc/RUN.md), [HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc](../HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc/RUN.md) (pass). Not yet run: a real model, Windows, Docker (PC batch).
+
+## 2026-11-11 - Autopilot smoke: a finished task re-marked noop is not a lost task
+
+### Fixed
+- `deploy/smoke_autopilot.py`: the check "finished tasks are never lost" compared `tasks_done` over time, but by design a done task whose run changed no file is re-marked `noop` (not progress) and leaves `tasks_done`. That made the check fail on four of five tasks in eval round 3, also on a passed mission. It now counts `noop` tasks with `tasks_done` and only reports a drop beyond that. Test script only; no gateway change. Round 3 results stay as recorded (the failed check there is this harness fault).
+
+## 2026-11-11 - HistoryTest: Autopilot eval round 3 recorded (2 of 5 harder tasks passed)
+
+### Added
+- `HistoryTest/runs/2026-11-11_110300Z_autopilot_c59c66a`: eval round 3 on the PC (qwen2.5-coder:7b, CPU, main c59c66a) on the five harder tasks. inventory and intervals passed; lru_cache and config_merge stopped at max_cycles 6, csv_line hit the one hour task limit at cycle 14. Plans were clean, rollback worked (no unavailable or failed snapshots). With round 2 the 7B model solves about half of the tasks.
+
+### Found
+- The smoke check "tasks_done never went down" failed on four of five tasks with the same value every cycle, also on a passed mission: it looks like a test-script check that does not fit missions whose task list the model rewrites. Needs a look before the next round.
+- csv_line ran 14 cycles and 8 candidates without a stop reason inside an hour: a wall-clock budget per mission would help.
+
+## 2026-11-11 - Sandbox image dev-systems-ubi9
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-systems-ubi9`: `dev-core-ubi9` plus `clang-21.1.8-2.el9` and `cmake-3.31.8-3.el9` (pinned UBI RPMs) and the same digest-pinned Go 1.27 and Rust 1.88 stages as the Debian variant.
+- Release image `sandbox-dev-systems-ubi9` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept `--sandbox dev-systems-ubi9` (first and only entry).
+
 ## 2026-11-11 - Egress proxy for a node's internet tools (`p2pegress` 0.1.0, experimental)
 
 ### Added

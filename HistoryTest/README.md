@@ -156,10 +156,18 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-11 14:17:00 | gateway | `55c76ec` | pass | [Python line check compared with a real Python: every file on sys.path that Python compiles](runs/2026-11-11_141700Z_gateway_55c76ec/RUN.md) |
 | 2026-11-11 14:16:59 | gateway | `55c76ec` | pass | [Write guard: its own tests, verbose (fixes, refusals, agent run flow, Python rule in the edit tools)](runs/2026-11-11_141659Z_gateway_55c76ec/RUN.md) |
 | 2026-11-11 14:14:50 | gateway | `55c76ec` | pass | [Go gateway: whole test suite with the write guard (vet, race detector)](runs/2026-11-11_141450Z_gateway_55c76ec/RUN.md) |
+| 2026-11-11 14:14:41 | gateway | `ef1aecc` | pass | [Go gateway: full test suite after merging main into the S2c branch](runs/2026-11-11_141441Z_gateway_ef1aecc/RUN.md) |
+| 2026-11-11 14:14:10 | node-go | `ef1aecc` | pass | [Go node: full test suite after merging main into the S2c branch](runs/2026-11-11_141410Z_node-go_ef1aecc/RUN.md) |
+| 2026-11-11 14:12:55 | node-go | `200aa36` | pass | [Go node: the package and its test files compile for Windows again (go vet with GOOS=windows)](runs/2026-11-11_141255Z_node-go_200aa36/RUN.md) |
+| 2026-11-11 14:11:32 | selftrain | `200aa36` | pass | [Idle evaluation jobs end to end: real Go gateway with real Go node, native processes](runs/2026-11-11_141132Z_selftrain_200aa36/RUN.md) |
+| 2026-11-11 14:09:44 | gateway | `200aa36` | pass | [Go gateway: full test suite with idle evaluation jobs and the score store (ADR-023 S2c)](runs/2026-11-11_140944Z_gateway_200aa36/RUN.md) |
+| 2026-11-11 14:09:01 | node-go | `200aa36` | pass | [Go node: full test suite with the idle eval_job worker (ADR-023 S2c)](runs/2026-11-11_140901Z_node-go_200aa36/RUN.md) |
+| 2026-11-11 14:08:26 | autopilot | `c61c989` | pass | [Smoke script compiles and eval tasks stay sound after the noop-aware task check](runs/2026-11-11_140826Z_autopilot_c61c989/RUN.md) |
 | 2026-11-11 13:46:40 | egress | `622c3a8` | pass | [Egress proxy in Docker, mode open: a public name that resolves to a private address](runs/2026-11-11_134640Z_egress_622c3a8/RUN.md) |
 | 2026-11-11 13:46:13 | egress | `622c3a8` | pass | [Egress proxy in Docker, mode docs: probe from the internal network](runs/2026-11-11_134613Z_egress_622c3a8/RUN.md) |
 | 2026-11-11 13:45:30 | node-go | `622c3a8` | pass | [Go node module after adding the egress package: go vet and all tests](runs/2026-11-11_134530Z_node-go_622c3a8/RUN.md) |
 | 2026-11-11 13:45:06 | egress | `622c3a8` | pass | [Egress proxy: go vet (linux, windows) and unit tests with the race detector](runs/2026-11-11_134506Z_egress_622c3a8/RUN.md) |
+| 2026-11-11 11:03:00 | autopilot | `c59c66a` | partial | [Autopilot eval round 3 on the PC: five harder tasks, qwen2.5-coder:7b (c59c66a)](runs/2026-11-11_110300Z_autopilot_c59c66a/RUN.md) |
 | 2026-11-11 09:20:20 | history-test | `2694222` | pass | [Recorder unit tests after the wider secret-name rule](runs/2026-11-11_092020Z_history-test_2694222/RUN.md) |
 | 2026-11-11 09:15:45 | gateway | `c27fda6` | pass | [Go gateway unit tests with the experience store (ADR-023 S1)](runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md) |
 | 2026-11-11 09:15:01 | decentralized-gateway | `d01ccde` | pass | [Decentralized TS gateway tests: coordinator uses peer reputation](runs/2026-11-11_091501Z_decentralized-gateway_d01ccde/RUN.md) |
@@ -167,6 +175,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-11 09:12:08 | history-test | `8a3a8e0` | pass | [Unit tests of the HistoryTest recorder](runs/2026-11-11_091208Z_history-test_8a3a8e0/RUN.md) |
 | 2026-11-11 09:12:08 | gateway | `8a3a8e0` | pass | [Go gateway: go vet (static checks)](runs/2026-11-11_091208Z_gateway_8a3a8e0/RUN.md) |
 | 2026-11-11 09:12:08 | autopilot | `8a3a8e0` | pass | [Autopilot eval tasks are sound (fail as shipped, pass with the reference fix)](runs/2026-11-11_091208Z_autopilot_8a3a8e0/RUN.md) |
+| 2026-11-11 09:03:00 | sandbox | `f932a67` | pass | [dev-systems-ubi9 sandbox image: build, sandbox smoke, release trivy gate](runs/2026-11-11_090300Z_sandbox_f932a67/RUN.md) |
 | 2026-11-11 08:55:00 | autopilot | `be60b4a` | partial | [Autopilot eval round 2 on the PC: five tasks, qwen2.5-coder:7b (be60b4a)](runs/2026-11-11_085500Z_autopilot_be60b4a/RUN.md) |
 | 2026-11-11 08:44:02 | ollama | `c99bead` | pass | [Diagnosis: is qwen2.5:14b kept loaded in the bundled Ollama under 16 GB](runs/2026-11-11_084402Z_ollama_c99bead/RUN.md) |
 | 2026-11-11 06:07:04 | autopilot | `c27a02c` | partial | [Autopilot eval baseline on the PC: five tasks, qwen2.5-coder:7b (c27a02c)](runs/2026-11-11_060704Z_autopilot_c27a02c/RUN.md) |

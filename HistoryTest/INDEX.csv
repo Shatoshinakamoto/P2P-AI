@@ -20,6 +20,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_060704Z_autopilot_c27a02c,2026-11-11T06:07:04Z,autopilot,c27a02c,,user PC (Windows),partial,95,5,0,"Autopilot eval baseline on the PC: five tasks, qwen2.5-coder:7b (c27a02c)"
 2026-11-11_084402Z_ollama_c99bead,2026-11-11T08:44:02Z,ollama,c99bead,,user PC (Windows),pass,,,,Diagnosis: is qwen2.5:14b kept loaded in the bundled Ollama under 16 GB
 2026-11-11_085500Z_autopilot_be60b4a,2026-11-11T08:55:00Z,autopilot,be60b4a,,user PC (Windows),partial,89,11,0,"Autopilot eval round 2 on the PC: five tasks, qwen2.5-coder:7b (be60b4a)"
+2026-11-11_090300Z_sandbox_f932a67,2026-11-11T09:03:00Z,sandbox,f932a67,local/sysubi,user PC (Windows),pass,55,0,0,"dev-systems-ubi9 sandbox image: build, sandbox smoke, release trivy gate"
 2026-11-11_091208Z_autopilot_8a3a8e0,2026-11-11T09:12:08Z,autopilot,8a3a8e0,claude/project-thread-nnbpxn,cloud container,pass,5,0,5,"Autopilot eval tasks are sound (fail as shipped, pass with the reference fix)"
 2026-11-11_091208Z_gateway_8a3a8e0,2026-11-11T09:12:08Z,gateway,8a3a8e0,claude/project-thread-nnbpxn,cloud container,pass,,,,Go gateway: go vet (static checks)
 2026-11-11_091208Z_history-test_8a3a8e0,2026-11-11T09:12:08Z,history-test,8a3a8e0,claude/project-thread-nnbpxn,cloud container,pass,17,0,0,Unit tests of the HistoryTest recorder
@@ -27,10 +28,18 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_091501Z_decentralized-gateway_d01ccde,2026-11-11T09:15:01Z,decentralized-gateway,d01ccde,claude/project-thread-placvl,cloud container,pass,53,0,0,Decentralized TS gateway tests: coordinator uses peer reputation
 2026-11-11_091545Z_gateway_c27fda6,2026-11-11T09:15:45Z,gateway,c27fda6,claude/project-thread-wray30,cloud container,pass,4,0,1,Go gateway unit tests with the experience store (ADR-023 S1)
 2026-11-11_092020Z_history-test_2694222,2026-11-11T09:20:20Z,history-test,2694222,claude/project-thread-nnbpxn,cloud container,pass,17,0,0,Recorder unit tests after the wider secret-name rule
+2026-11-11_110300Z_autopilot_c59c66a,2026-11-11T11:03:00Z,autopilot,c59c66a,,user PC (Windows),partial,81,19,0,"Autopilot eval round 3 on the PC: five harder tasks, qwen2.5-coder:7b (c59c66a)"
 2026-11-11_134506Z_egress_622c3a8,2026-11-11T13:45:06Z,egress,622c3a8,claude/project-thread-zbymsc,cloud container,pass,14,0,0,"Egress proxy: go vet (linux, windows) and unit tests with the race detector"
 2026-11-11_134530Z_node-go_622c3a8,2026-11-11T13:45:30Z,node-go,622c3a8,claude/project-thread-zbymsc,cloud container,pass,3,0,4,Go node module after adding the egress package: go vet and all tests
 2026-11-11_134613Z_egress_622c3a8,2026-11-11T13:46:13Z,egress,622c3a8,claude/project-thread-zbymsc,cloud container,pass,,,,"Egress proxy in Docker, mode docs: probe from the internal network"
 2026-11-11_134640Z_egress_622c3a8,2026-11-11T13:46:40Z,egress,622c3a8,claude/project-thread-zbymsc,cloud container,pass,,,,"Egress proxy in Docker, mode open: a public name that resolves to a private address"
+2026-11-11_140826Z_autopilot_c61c989,2026-11-11T14:08:26Z,autopilot,c61c989,claude/project-thread-nnbpxn,cloud container,pass,5,0,0,Smoke script compiles and eval tasks stay sound after the noop-aware task check
+2026-11-11_140901Z_node-go_200aa36,2026-11-11T14:09:01Z,node-go,200aa36,claude/project-thread-wray30,cloud container,pass,2,0,2,Go node: full test suite with the idle eval_job worker (ADR-023 S2c)
+2026-11-11_140944Z_gateway_200aa36,2026-11-11T14:09:44Z,gateway,200aa36,claude/project-thread-wray30,cloud container,pass,4,0,1,Go gateway: full test suite with idle evaluation jobs and the score store (ADR-023 S2c)
+2026-11-11_141132Z_selftrain_200aa36,2026-11-11T14:11:32Z,selftrain,200aa36,claude/project-thread-wray30,cloud container,pass,18,0,,"Idle evaluation jobs end to end: real Go gateway with real Go node, native processes"
+2026-11-11_141255Z_node-go_200aa36,2026-11-11T14:12:55Z,node-go,200aa36,claude/project-thread-wray30,cloud container,pass,1,0,,Go node: the package and its test files compile for Windows again (go vet with GOOS=windows)
+2026-11-11_141410Z_node-go_ef1aecc,2026-11-11T14:14:10Z,node-go,ef1aecc,claude/project-thread-wray30,cloud container,pass,3,0,4,Go node: full test suite after merging main into the S2c branch
+2026-11-11_141441Z_gateway_ef1aecc,2026-11-11T14:14:41Z,gateway,ef1aecc,claude/project-thread-wray30,cloud container,pass,4,0,1,Go gateway: full test suite after merging main into the S2c branch
 2026-11-11_141450Z_gateway_55c76ec,2026-11-11T14:14:50Z,gateway,55c76ec,claude/project-thread-zbymsc,cloud container,pass,4,0,1,"Go gateway: whole test suite with the write guard (vet, race detector)"
 2026-11-11_141659Z_gateway_55c76ec,2026-11-11T14:16:59Z,gateway,55c76ec,claude/project-thread-zbymsc,cloud container,pass,6,0,0,"Write guard: its own tests, verbose (fixes, refusals, agent run flow, Python rule in the edit tools)"
 2026-11-11_141700Z_gateway_55c76ec,2026-11-11T14:17:00Z,gateway,55c76ec,claude/project-thread-zbymsc,cloud container,pass,1,0,0,Python line check compared with a real Python: every file on sys.path that Python compiles
