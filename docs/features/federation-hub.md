@@ -15,6 +15,9 @@ a member the way it picks a node.
 The hub is the Go gateway with one more listener. Its users, keys, quotas, rate limits, usage records, model catalog
 and trust levels are the gateway's own; the members are new routing targets.
 
+With `GATEWAY_FEDERATION_HUB_EXPERIENCE=true` (default false) the hub also relays **experience records** between
+members that opted in (section 2.5); it checks them and keeps none.
+
 What a hub does not do in this version: send tools, files, images or workspaces to members (plain chat only), stream
 token by token from members (answers arrive whole and are streamed to the user in one piece), run on several replicas,
 or let strangers join without a token and an approval.
@@ -107,6 +110,27 @@ not used for that model.
 * `DELETE /v1/admin/federation/tokens/{token_id}` revokes an unused token (or, for a used one, its member as above).
 * On shutdown the hub ends every member session first, so requests waiting on members fail at once.
 
+### 2.5 Relaying experience records (optional, off by default)
+
+`GATEWAY_FEDERATION_HUB_EXPERIENCE=true` opens `POST /v1/member/experience` on the member listener
+([network-self-training.md](network-self-training.md) section 2.1b has the record shape). With the switch off the
+route answers 403 `experience_relay_off`.
+
+1. An approved member with a live session posts `{accept, records}`: `accept` says whether it wants other members'
+   records, `records` holds 0 to 32 of its own. A member that is not approved gets 403; a second call within a
+   minute gets 429 with `Retry-After`; a body of another shape gets 400 and counts as an invalid record.
+2. The hub checks every record with the same function a receiver uses and refuses the ones that fail, one by one.
+3. It sets the origin itself: `from` is `m-` plus the first 12 hex characters of the member id, and each record's
+   `origin_trust` is lowered to the level the member was approved at. Nothing the sender wrote decides the origin.
+4. It queues one signed `fed_experience {from, from_trust, records}` command for every other approved member whose
+   last call said `accept: true` (at most 64 members; a member with 8 record commands already waiting is skipped, so
+   inference commands always have room).
+5. It answers `{accepted, refused, relayed_to}`, adds to the member's counters `experience_in`,
+   `experience_refused` and the receivers' `experience_out` (shown by `GET /v1/admin/federation/members`), and
+   writes one `experience_relayed` log record with counts only.
+
+The hub stores no record and never reads one into anything.
+
 ## 3. How it is secure
 
 | Threat (STRIDE) | Control | Reference |
@@ -122,6 +146,7 @@ not used for that model.
 | Key reuse across purposes | The hub key must differ from the node command key and the plan key; a gateway cannot be member and hub | NIST SP 800-57; CWE-321 |
 | No record of who did what (Repudiation) | Structured `federation_hub` log records for joins, approvals, revocations, token changes (with the admin key id) and every federated request (request id, member, model, level, outcome, duration, token counts), never prompts or answers | NIST AU-2, AU-3, AU-12; CWE-117, CWE-532 |
 | Admin routes reached by users | All under `/v1/admin/` (deny-by-default `adminGuard`) and checked with an admin key | NIST AC-3, AC-6 |
+| A member floods or poisons the others with experience records | Relay off by default; approved members only; one call a minute and 32 records a call per member; every record checked against a closed shape (menus, label grammar, the hub's own tool registry, counts up to 1,000,000); the origin and its level come from the hub's member file, not from the sender; at most 8 record commands wait per receiver; the hub keeps and logs no record content | NIST AC-3, AC-4, SC-5; CWE-20, CWE-345, CWE-770, CWE-532 |
 
 These are implemented controls, not a compliance assessment.
 
@@ -136,6 +161,7 @@ GATEWAY_FEDERATION_HUB_LISTEN=0.0.0.0:8443
 GATEWAY_FEDERATION_HUB_KEY_FILE=/data/federation-hub.key
 GATEWAY_FEDERATION_HUB_PUBKEY_FILE=/data/federation-hub.pub
 GATEWAY_FEDERATION_HUB_MEMBERS_FILE=/data/federation-members.json
+GATEWAY_FEDERATION_HUB_EXPERIENCE=false    # true: relay experience records between members that opted in (2.5)
 GATEWAY_TLS_CERT=/run/secrets/tls.crt      # also used by the member listener
 GATEWAY_TLS_KEY=/run/secrets/tls.key
 ```
@@ -186,6 +212,10 @@ third-party code; nothing to check against CVE databases beyond the Go toolchain
 * **Plain chat only, answers whole.** Tools, images, files and workspaces stay on the hub's own nodes; members answer
   whole, so the hub user sees no tokens until the member is done.
 * **One replica.** Member sessions are in memory; `GATEWAY_REDIS_URL` is refused with the hub on.
+* **Relayed experience records are members' claims.** The hub checks their shape, not their truth, and members must
+  trust the hub for where a record came from: records are not signed by the sending member. A receiver sees a stable
+  pseudonym per sender (`m-` and 12 hex characters). A hub older than a member refuses records that name tools it
+  does not know.
 * **Token counts are member-reported**, capped by the request. A member can under-report; the member's own records and
   the hub's per-member counters are what an operator compares.
 * **A member's failures count toward quarantine**, including `busy` and `quota_exceeded` answers; it comes back after

@@ -94,6 +94,14 @@ services:
       # Experience store (ADR-023): records of what worked in Autopilot runs, without project text. Off by default.
       GATEWAY_EXPERIENCE: ${GATEWAY_EXPERIENCE:-false}
       GATEWAY_EXPERIENCE_MAX_RECORDS: ${GATEWAY_EXPERIENCE_MAX_RECORDS:-5000}
+      # Sharing records with other gateways through a federation hub (needs GATEWAY_EXPERIENCE and GATEWAY_FEDERATION).
+      # Both directions are off by default. SHARE sends this gateway's own records (task type, OS label without image
+      # names, model name, tool names, counts; never project text). ACCEPT_TRUST is the lowest origin level of other
+      # gateways' records that is stored: none (nothing), trusted, public.
+      # SECURITY: foreign records are other operators' claims: kept apart from own records, capped, never executed
+      # and not read into prompts (CWE-20, CWE-807). Leave ACCEPT_TRUST at none unless you trust the hub's members.
+      GATEWAY_EXPERIENCE_SHARE: ${GATEWAY_EXPERIENCE_SHARE:-false}
+      GATEWAY_EXPERIENCE_ACCEPT_TRUST: ${GATEWAY_EXPERIENCE_ACCEPT_TRUST:-none}
       # Idle evaluations (ADR-023): nodes that opted in and report idle answer a few short questions for a loaded
       # model; the gateway grades them and keeps pass counts. Off by default. No model is trained.
       # SECURITY: only nodes at SCORE_TRUST or above are measured (scores are self-reported, CWE-807).

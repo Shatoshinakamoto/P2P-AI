@@ -213,6 +213,10 @@ type hubStats struct {
 	PromptTokens     int64 `json:"prompt_tokens"`
 	CompletionTokens int64 `json:"completion_tokens"`
 	LastLatencyMS    int64 `json:"last_latency_ms"`
+	// Experience relay (experience_share.go): records taken from this member, relayed to it, and refused from it.
+	ExperienceIn      int64 `json:"experience_in"`
+	ExperienceOut     int64 `json:"experience_out"`
+	ExperienceRefused int64 `json:"experience_refused"`
 }
 
 // hubLink is one member's live session. Guarded by fedHub.mu.
@@ -226,6 +230,10 @@ type hubLink struct {
 	waits     map[string]*hubWait
 	inflight  int
 	nodes     map[Trust]*Node // registry entries by level (trusted, public)
+	// Experience relay (experience_share.go): when this member last sent a batch, and whether it said it accepts
+	// records (false until it says so).
+	lastExp   time.Time
+	acceptExp bool
 }
 
 // hubPending is a hello waiting for its auth signature.
@@ -482,6 +490,8 @@ func (h *fedHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		e = h.heartbeat(w, r, ip)
 	case m == "POST" && p == "/v1/member/command_result":
 		e = h.commandResult(w, r, ip)
+	case m == "POST" && p == "/v1/member/experience":
+		e = h.experience(w, r, ip)
 	case m == "POST" && p == "/v1/member/leave":
 		e = h.leave(w, r, ip)
 	default:

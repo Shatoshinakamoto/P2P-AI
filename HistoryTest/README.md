@@ -153,7 +153,11 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-11 14:58:29 | node-typescript | `3c5379e` | pass | [TypeScript node tests incl. sandbox run_job forwarding (fake runner on a Unix socket)](runs/2026-11-11_145829Z_node-typescript_3c5379e/RUN.md) |
+| 2026-11-11 14:52:25 | gateway | `68e1c91` | pass | [Go gateway: full test suite after merging main into the experience sharing branch (ADR-023 slice S3)](runs/2026-11-11_145225Z_gateway_68e1c91/RUN.md) |
 | 2026-11-11 14:52:00 | sandbox | `9e79334` | pass | [Python node with a real p2psandbox runner (dev-core-debian12): sandbox smoke](runs/2026-11-11_145200Z_sandbox_9e79334/RUN.md) |
+| 2026-11-11 14:50:48 | gateway | `ca68b30` | pass | [Go gateway: Windows type-check with the experience sharing code and tests (ADR-023 slice S3)](runs/2026-11-11_145048Z_gateway_ca68b30/RUN.md) |
+| 2026-11-11 14:50:44 | gateway | `ca68b30` | pass | [Go gateway: the experience tests by name (sharing through a federation hub, ADR-023 slice S3)](runs/2026-11-11_145044Z_gateway_ca68b30/RUN.md) |
+| 2026-11-11 14:48:44 | gateway | `ca68b30` | pass | [Go gateway: full test suite with experience sharing through a federation hub (ADR-023 slice S3)](runs/2026-11-11_144844Z_gateway_ca68b30/RUN.md) |
 | 2026-11-11 14:47:10 | node-python | `b687d96` | pass | [Python node tests incl. sandbox run_job forwarding (fake runner on a Unix socket)](runs/2026-11-11_144710Z_node-python_b687d96/RUN.md) |
 | 2026-11-11 14:39:35 | gateway-rust | `0a085a2` | pass | [Rust gateway tests: requirements fail closed](runs/2026-11-11_143935Z_gateway-rust_0a085a2/RUN.md) |
 | 2026-11-11 14:39:32 | gateway-ts | `0a085a2` | pass | [TypeScript gateway tests: requirements fail closed](runs/2026-11-11_143932Z_gateway-ts_0a085a2/RUN.md) |

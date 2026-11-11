@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "31fe1360277e998700118e9ad17ac7ea8e0e4f566d0ae5f24e8786caa5f8ae3a",
+   "size": 1784
+  },
+  "command.txt": {
+   "sha256": "c83eecb850d1b333e417a76146bdff31233c0895278208e44e645d1e7173e13a",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "9d0e30c76ce20921ea155625faf10020135eb61f9f2c9d9d0727e2e3cf2d7573",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "3598c20dbafb800cf4d478d51806cd2e70cc5fee046b5908fc2642eca9957ee8",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c59678b6d3914923dd94d9561ee16140ff62585dd877ba190a0373639e98aead",
+  "run_id": "2026-11-11_145044Z_gateway_ca68b30"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "ca68b30b58bb64ac1964d1cb6244221f189b4a97",
+  "count_unit": "",
+  "date_utc": "2026-11-11T14:50:48Z",
+  "dirty": false,
+  "duration_s": 27.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_145048Z_gateway_ca68b30",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: Windows type-check with the experience sharing code and tests (ADR-023 slice S3)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

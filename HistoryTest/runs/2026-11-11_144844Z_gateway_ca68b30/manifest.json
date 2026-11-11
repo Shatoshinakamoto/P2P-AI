@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "18420d8117f843d39b5c1a232ee538d6330b4867fdc8e194a47a0997ae5fd578",
+   "size": 2027
+  },
+  "command.txt": {
+   "sha256": "6c650b7c468fc34dab5d09dd4adfca44712019b9c73366cc04a16adbffbfc083",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "0e4c6b539c9ca736e61b74458cfa3daba9788e00ce53342c28373d604b4f6988",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "83073f3b5ad7f86b234cab6c21aadb268b5bce5ef09da75dec9c40d610945e84",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "2dce378d9ea7c8212988519bf7ae2a0417105504fdaad0d243597cbcd6b3fbe4",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "79bdf94c30c33ae462b664c015caf593a84151af161b6f08f5d77fe64f1573f5",
+  "run_id": "2026-11-11_141441Z_gateway_ef1aecc"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "ca68b30b58bb64ac1964d1cb6244221f189b4a97",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T14:48:44Z",
+  "dirty": false,
+  "duration_s": 107.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_144844Z_gateway_ca68b30",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: full test suite with experience sharing through a federation hub (ADR-023 slice S3)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

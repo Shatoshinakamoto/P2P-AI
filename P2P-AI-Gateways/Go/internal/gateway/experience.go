@@ -116,6 +116,13 @@ type experienceStore struct {
 	f    expFile
 	byID map[string]*expRecord
 	now  func() time.Time
+	// Foreign records (experience_share.go, slice S3): what other federation members shared, kept apart from this
+	// gateway's own records so they never merge into, outrank or evict them. cursor is the id of the last own
+	// record sent to the hub (shareBatch walks the store in rounds). All guarded by mu.
+	fpath     string
+	ff        expFile
+	byForeign map[string]*expRecord // gateway_id + "/" + id
+	cursor    string
 }
 
 // initExperience opens the store when GATEWAY_EXPERIENCE is on (called by New, after the run and mission stores).
@@ -127,8 +134,12 @@ func (g *Gateway) initExperience() error {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return err
 	}
-	s := &experienceStore{g: g, path: filepath.Join(dir, "experience.json"), byID: map[string]*expRecord{}, now: time.Now}
+	s := &experienceStore{g: g, path: filepath.Join(dir, "experience.json"), byID: map[string]*expRecord{}, now: time.Now,
+		fpath: filepath.Join(dir, "foreign.json"), byForeign: map[string]*expRecord{}}
 	if err := s.load(); err != nil {
+		return err
+	}
+	if err := s.loadForeign(); err != nil {
 		return err
 	}
 	g.experience = s
@@ -295,7 +306,7 @@ func (s *experienceStore) counts() Map {
 	for _, r := range s.f.Records {
 		c[r.Kind]++
 	}
-	return Map{"total": len(s.f.Records), "by_kind": c, "max_records": s.g.Cfg.ExperienceMaxRecords}
+	return Map{"total": len(s.f.Records), "by_kind": c, "max_records": s.g.Cfg.ExperienceMaxRecords, "foreign_total": len(s.ff.Records)}
 }
 
 // ---- extraction from missions and runs
