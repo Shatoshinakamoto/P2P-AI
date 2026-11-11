@@ -152,10 +152,7 @@ json.dump({"good": good, "mutants": mutants}, sys.stdout)
 // TestPyQuickCheckAgainstPython: no file that Python compiles may be reported, and the two breakages of the evals
 // must be reported wherever Python reports them. Skipped without python3.
 func TestPyQuickCheckAgainstPython(t *testing.T) {
-	py, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not installed")
-	}
+	py := realPython3(t)
 	// SECURITY: a fixed program text and a fixed interpreter name; -I ignores the environment's Python settings and
 	// the current directory, so no file of this repository is imported (CWE-427).
 	out, err := exec.Command(py, "-I", "-c", pyCompileScript).Output()

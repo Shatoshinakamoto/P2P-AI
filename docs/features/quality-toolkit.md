@@ -1,6 +1,6 @@
 # The `quality` toolkit: code diagnostics without running the code
 
-Status: **available since 2026-11-11** (toolkit `quality` 0.1.0, Go gateway, sandbox kind). Requested by Pheonix
+Status: **available since 2026-11-11** (toolkit `quality` 0.1.1, Go gateway, sandbox kind). Requested by Pheonix
 (more tool capability for small models) and by the Autopilot thread ("diagnostics"). Proposed in
 [tool-capability-plan.md](tool-capability-plan.md).
 
@@ -31,13 +31,18 @@ checker for its type runs and the findings come back in the edit's answer (the l
 ```mermaid
 flowchart LR
   M[model or client] -- "diagnostics {checker, cwd?, path?}" --> G[gateway: allow-list, path rules]
-  G -- "python3 -I -c FIXED_SCRIPT checker path" --> S[sandbox runner: snapshot of the copy, no network]
+  G -- "python3 -I -c PROGRAM_OF_THAT_CHECKER checker path" --> S[sandbox runner: snapshot of the copy, no network]
   S -- "path:line:col: severity: message ... SUMMARY" --> G
   G -- "structured.diagnostics.findings[]" --> M
 ```
 
-The gateway builds one fixed command (`quality_tools.go`, `buildDiagnostics`). The script walks the files of the chosen
-kind, runs the checker and prints one line per finding plus a summary line. `parseDiagnostics` turns that into
+The gateway builds one fixed command (`quality_tools.go`, `buildDiagnostics`). The program walks the files of the chosen
+kind, runs the checker and prints one line per finding plus a summary line.
+
+The program is sent as one argument of the sandbox step, and a sandbox runner accepts at most 4096 bytes per
+argument ([sandbox-runner.md](sandbox-runner.md)). So each checker has its own program, put together from fixed
+parts (`diagProgram`): the shared start, the helpers that checker needs, its own part and the summary line. They are
+2,179 to 3,155 bytes. Since 0.1.1 paths in findings use `/` on every operating system. `parseDiagnostics` turns that into
 `structured.diagnostics`: `checker`, `files_checked`, `findings`, `errors`, `warnings`, `truncated`, and
 `checker_missing` when the image lacks the program (so "no Go in this image" is not shown as "no findings").
 Without a summary line (the script did not finish) there is no `diagnostics` object.
@@ -90,7 +95,14 @@ None new. `python3` (in every sandbox image) runs the script with its standard l
   `staticcheck` would add that but must be added to the images first (pinned, scanned); planned.
 - C and C++ files are checked one at a time without the project's include paths, so a missing header shows as an error.
 - `go vet` needs the module's dependencies in the copy (vendored or in the module cache of the image).
-- Tested in the cloud with the real `python3`, `node`, `sh`, `gcc` and `go`; not yet run inside the sandbox images.
+- **0.1.0 did not work on a real node.** Its one program for all checkers was 6,019 bytes and every sandbox runner
+  refused it (`invalid_argument`, shown as `400`). The unit tests ran the program with a local `python3` and never
+  passed it through a runner, so they did not see it; the PC run of 2026-11-11 did. Fixed in 0.1.1. The lint gate of
+  the edit tools and the checks after a write in agent runs use this tool, so with 0.1.0 their `diagnostics` field
+  was always missing on a real node.
+- A new checker, or a longer one, must stay under 4096 bytes: `TestDiagnosticsProgramsFitTheRunner` fails otherwise.
+- Tested in the cloud with the real `python3`, `node`, `sh`, `gcc` and `go` and through the node module's real runner
+  code; not yet run inside the sandbox images on a real stack (section 8).
 
 ## 7. Troubleshooting
 
@@ -99,4 +111,10 @@ None new. `python3` (in every sandbox image) runs the script with its standard l
 | `checker_missing: "go"` (or `node`, `gcc`) | the image has no such program; use a dev image that has it |
 | `files_checked: 0` | no file of that kind under `cwd`/`path`, or all are in skipped folders (`node_modules`, `vendor`, `build`, ...) |
 | no `diagnostics` object in the result | the script did not finish (timeout); narrow `path` |
+| `400` / `invalid_argument` from the node for every `diagnostics` call | gateway with toolkit `quality` 0.1.0 (see section 6); update the gateway |
+| `500` / `internal`, "this tool's command does not fit a sandbox runner" | a gateway bug: a tool built a step over the runner's limits. Report it; the gateway log names the tool |
 | `invalid_arguments` with `field: checker` | use one of `c`, `cpp`, `go`, `javascript`, `json`, `python`, `shell` |
+
+## 8. Test evidence
+
+DIAG_RUNS

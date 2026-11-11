@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -17,16 +18,16 @@ import (
 // TestRunPythonWithRealInterpreter runs the built argv with a real python3: the program can import a module of the
 // project (the working folder), and shell characters in it are text, not commands.
 func TestRunPythonWithRealInterpreter(t *testing.T) {
-	py, err := exec.LookPath("python3")
-	if err != nil {
-		t.Skip("python3 is not installed")
-	}
+	py := realPython3(t)
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "calc.py"), []byte("def add(a, b):\n    return a + b\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	marker := filepath.Join(dir, "pwned")
-	code := "import calc\nprint(calc.add(2, 3), '$(touch " + marker + ")', '`touch " + marker + "`')"
+	// Forward slashes in the program text: a Windows path such as C:\Users would be read as an escape sequence
+	// inside the Python string. The marker only shows whether a shell ran the text between the quotes.
+	inText := filepath.ToSlash(marker)
+	code := "import calc\nprint(calc.add(2, 3), '$(touch " + inText + ")', '`touch " + inText + "`')"
 	step, e := buildRunPython(Map{"code": code})
 	if e != nil {
 		t.Fatal(e.msg)
@@ -34,6 +35,11 @@ func TestRunPythonWithRealInterpreter(t *testing.T) {
 	cmd := exec.Command(py, step.argv[1:]...)
 	cmd.Dir = dir
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "PYTHONDONTWRITEBYTECODE=1", "PYTHONIOENCODING=utf-8"}
+	if runtime.GOOS == "windows" {
+		// Python on Windows needs SystemRoot and, for the python.org launcher, the user's profile variables to
+		// find its runtime; with PATH alone the launcher prints a notice instead of running the program.
+		cmd.Env = append(os.Environ(), "PYTHONDONTWRITEBYTECODE=1", "PYTHONIOENCODING=utf-8")
+	}
 	out, err := cmd.CombinedOutput()
 	if err != nil || !strings.HasPrefix(string(out), "5 $(touch ") {
 		t.Fatalf("output %q, error %v", out, err)

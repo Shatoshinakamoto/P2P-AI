@@ -123,3 +123,7 @@ In an agent run, name `compose_check` in `tools`. To keep the safe version, writ
 | "a variable without a value" | `- NAME` copies the variable from the machine that runs compose. Write `NAME=value`. |
 | My published port is gone | Nothing is published on a node. Other services of the stack reach it by service name and port. |
 | 409 `tool_unavailable` | The copy's node does not offer `read_file`. |
+
+## 8. Test evidence
+
+COMPOSE_RUNS

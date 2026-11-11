@@ -15,7 +15,7 @@ import (
 func TestBuildDiagnostics(t *testing.T) {
 	st, e := buildDiagnostics(Map{"checker": "python", "cwd": "app", "path": "app/src"})
 	if e != nil || st.cwd != "app" || len(st.argv) != 6 || st.argv[0] != "python3" || st.argv[1] != "-I" || st.argv[2] != "-c" ||
-		st.argv[3] != diagScript || st.argv[4] != "python" || st.argv[5] != "src" {
+		st.argv[3] != diagProgram("python") || st.argv[4] != "python" || st.argv[5] != "src" {
 		t.Fatalf("diagnostics step: %v %q", e, st.argv[:3])
 	}
 	if def, _ := buildDiagnostics(Map{"checker": "json"}); def.argv[5] != "." {
@@ -71,12 +71,90 @@ func TestParseDiagnostics(t *testing.T) {
 	}
 }
 
-// The fixed script, run with the real python3 (and node, sh, gcc, go when installed) on a small project.
-func TestDiagnosticsScriptWithRealTools(t *testing.T) {
+// realPython3 returns the path of a python3 that runs programs, or skips the test. On Windows the name can be
+// the Microsoft Store stub, which prints a notice instead of running anything; a stub is not an interpreter.
+func realPython3(t *testing.T) string {
+	t.Helper()
 	py, err := exec.LookPath("python3")
 	if err != nil {
-		t.Skip("python3 not installed")
+		t.Skip("python3 is not installed")
 	}
+	out, err := exec.Command(py, "-c", "print(6*7)").Output()
+	if err != nil || strings.TrimSpace(string(out)) != "42" {
+		t.Skip("python3 on this machine does not run programs (a store stub)")
+	}
+	return py
+}
+
+// A sandbox runner refuses an argument longer than 4096 bytes (sandbox.Limits.MaxArgBytes in the node module,
+// runMaxArgBytes here). Until 2026-11-11 the one program for all checkers was 6019 bytes, so every real runner
+// answered invalid_argument and only tests with a local python3 passed. Every checker's program must fit.
+func TestDiagnosticsProgramsFitTheRunner(t *testing.T) {
+	if len(diagParts) != len(diagCheckers) {
+		t.Fatalf("%d programs for %d checkers", len(diagParts), len(diagCheckers))
+	}
+	for _, name := range diagCheckers {
+		prog := diagProgram(name)
+		if prog == "" {
+			t.Fatalf("%s: no program", name)
+		}
+		if len(prog) > runMaxArgBytes {
+			t.Errorf("%s: the program is %d bytes, a runner accepts %d", name, len(prog), runMaxArgBytes)
+		}
+		if !strings.Contains(prog, "SUMMARY checker=") || strings.ContainsRune(prog, 0) {
+			t.Errorf("%s: the program has no summary line or holds a NUL byte", name)
+		}
+		// The step as it is sent: within the runner's limits for the count and the size of arguments, with a
+		// long path (a path is its own argument and at most runMaxPathBytes, far below the limit).
+		st, e := buildDiagnostics(Map{"checker": name, "cwd": "a", "path": "a/" + strings.Repeat("p", 100) + "/" + strings.Repeat("q", 100)})
+		if e != nil {
+			t.Fatalf("%s: %v", name, e.msg)
+		}
+		if !sandboxStepFits(st) {
+			t.Errorf("%s: the built step does not fit a runner", name)
+		}
+		t.Logf("%s: %d bytes", name, len(prog))
+	}
+	// SECURITY: a name that is not on the allow-list selects nothing.
+	for _, bad := range []string{"", "rust", "python ", "go\n", "../python"} {
+		if diagProgram(bad) != "" {
+			t.Errorf("%q selected a program", bad)
+		}
+	}
+	// Every program is valid Python, also for checkers whose compiler is not on this machine.
+	py := realPython3(t)
+	for _, name := range diagCheckers {
+		if out, err := exec.Command(py, "-I", "-c", "import sys; compile(sys.argv[1], 'checker', 'exec')", diagProgram(name)).CombinedOutput(); err != nil {
+			t.Errorf("%s: the program does not compile: %v %s", name, err, out)
+		}
+	}
+}
+
+// sandboxStepFits is the last check before a tool's step is sent to a node.
+func TestSandboxStepFits(t *testing.T) {
+	ok := sandboxStep{argv: []string{"python3", "-c", strings.Repeat("x", runMaxArgBytes)}}
+	if !sandboxStepFits(ok) {
+		t.Fatal("a step at the limit was refused")
+	}
+	for name, st := range map[string]sandboxStep{
+		"no argv":        {},
+		"empty program":  {argv: []string{""}},
+		"long argument":  {argv: []string{"python3", "-c", strings.Repeat("x", runMaxArgBytes+1)}},
+		"many arguments": {argv: make([]string, runMaxArgs+1)},
+		"NUL byte":       {argv: []string{"python3", "a\x00b"}},
+	} {
+		if name == "many arguments" {
+			st.argv[0] = "x"
+		}
+		if sandboxStepFits(st) {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+// The checker programs, run with the real python3 (and node, sh, gcc, go when installed) on a small project.
+func TestDiagnosticsScriptWithRealTools(t *testing.T) {
+	py := realPython3(t)
 	root := t.TempDir()
 	write := func(rel, text string) {
 		p := filepath.Join(root, filepath.FromSlash(rel))
