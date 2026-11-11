@@ -598,6 +598,7 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | S3 Go gateway | [HistoryTest/runs/2026-11-11_144844Z_gateway_ca68b30](../../HistoryTest/runs/2026-11-11_144844Z_gateway_ca68b30/RUN.md): `go test ./... -race -count=1`, cloud | pass (4 packages, 0 failed, 1 skipped) |
 | S3 experience tests by name | [HistoryTest/runs/2026-11-11_145044Z_gateway_ca68b30](../../HistoryTest/runs/2026-11-11_145044Z_gateway_ca68b30/RUN.md): `go test ./internal/gateway -race -count=1 -v -run 'ParseSharedRecord\|Experience'`, cloud; a real hub and real member gateways in one process over loopback TLS | pass (17 tests, 13 of them new in S3) |
 | S3 Go gateway, Windows compile | [HistoryTest/runs/2026-11-11_145048Z_gateway_ca68b30](../../HistoryTest/runs/2026-11-11_145048Z_gateway_ca68b30/RUN.md): `GOOS=windows go vet ./...`, cloud (type-checks code and tests for Windows; runs nothing on Windows) | pass |
+| S3 after merging main | [HistoryTest/runs/2026-11-11_145225Z_gateway_68e1c91](../../HistoryTest/runs/2026-11-11_145225Z_gateway_68e1c91/RUN.md): `go test ./... -race -count=1`, cloud, on the merge of main into the branch | pass (4 packages, 0 failed, 1 skipped) |
 
 Not tested yet: a real model answering the questions, the Go node's worker on Windows (user-input and battery readings
 stop a running eval), and any run inside Docker. For S3: a hub and two member gateways as separate containers over
