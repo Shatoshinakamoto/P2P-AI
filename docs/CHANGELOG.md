@@ -20,7 +20,12 @@
 - The TypeScript, Rust and C++ nodes. A switch for the block in the container entrypoint: a node started by `deploy/node-native-entrypoint.sh` cannot opt in yet. A field in the Node Manager settings page.
 
 ### Test evidence
-- EVIDENCE_PLACEHOLDER
+- Python node suite: [HistoryTest/runs/2026-11-11_191837Z_node-python_38347ab](../HistoryTest/runs/2026-11-11_191837Z_node-python_38347ab/RUN.md), `python -m pytest -q tests`, cloud: 772 passed, 6 skipped, 0 failed (the shared `self_training` cases, the node against mock gateway and mock Ollama; the one Windows-only test is skipped on Linux).
+- Go node suite with the race detector: [HistoryTest/runs/2026-11-11_192018Z_node-go_38347ab](../HistoryTest/runs/2026-11-11_192018Z_node-go_38347ab/RUN.md), `go test ./... -race -count=1`, cloud: pass (4 packages with tests, 0 failed).
+- Go node type-check for Windows: [HistoryTest/runs/2026-11-11_192106Z_node-go_38347ab](../HistoryTest/runs/2026-11-11_192106Z_node-go_38347ab/RUN.md), `GOOS=windows go vet ./...`, cloud: pass (compiles code and tests for Windows; runs nothing on Windows).
+- End to end, real Go gateway with the real Python node: [HistoryTest/runs/2026-11-11_192107Z_selftrain_38347ab](../HistoryTest/runs/2026-11-11_192107Z_selftrain_38347ab/RUN.md), `python3 scripts/selftrain_e2e.py --node python`, cloud: 18 of 18 checks.
+- End to end, real Go gateway with the real Go node: [HistoryTest/runs/2026-11-11_192223Z_selftrain_38347ab](../HistoryTest/runs/2026-11-11_192223Z_selftrain_38347ab/RUN.md), `python3 scripts/selftrain_e2e.py`, cloud: 18 of 18 checks.
+- All five runs are on commit `38347ab` (this change merged with main). Not run: anything on Windows, anything in Docker, a real model. `gitleaks` and `govulncheck` are not installed in the cloud container; no dependency was added or changed.
 
 ## 2026-11-11 - Fix: `diagnostics` was refused by every real sandbox runner (`quality` 0.1.1)
 
