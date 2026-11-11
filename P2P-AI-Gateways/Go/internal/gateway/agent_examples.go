@@ -38,6 +38,7 @@ var agentToolExamples = map[string]Map{
 	"context_imports": {"path": "src/main.py"},
 	"context_symbols": {"name": "parse_args"},
 	"suggest_tools":   {"task": "find where a function is defined"},
+	"plan_step":       {"step": float64(1), "total": float64(3), "thought": "Read src/calc.py to see how add is written (read_file)."},
 	"task_add":        {"title": "Add a test for the parser"},
 	"task_update":     {"id": "t3", "status": "done"},
 }

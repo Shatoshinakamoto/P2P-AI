@@ -40,6 +40,8 @@ have it.
 | GitHub, GitLab, Sentry, Slack, Notion, Supabase | Remote services | Need the user's account and token | Not bundled. Reach them through the adapter below, with secrets as files, per project, with approval |
 | Docker MCP, Desktop Commander | Control the host | Defeats the sandbox | **No** |
 
+Built so far from this table: `plan_step` and `time_now` (2026-11-11, orchestration 0.3.0, [toolkit-orchestration.md](toolkit-orchestration.md)).
+
 ### A safe way to run someone else's MCP server ("external toolkit adapter")
 
 Rather than rewriting every server, add one adapter so a pinned third-party stdio server can become a registry toolkit:
