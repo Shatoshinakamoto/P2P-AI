@@ -181,7 +181,7 @@ services:
       # Real nodes keep the fail-closed 95% default.
       P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-100}
       # Sandbox runner socket (docs/features/sandbox-runner.md). Empty (default) = the node refuses
-      # every run_job. With --profile sandbox and NODE_LANG=go, python or typescript, set it to
+      # every run_job. With --profile sandbox and NODE_LANG=go, python, typescript or rust, set it to
       # /run/p2p-sandbox/sandbox.sock; the entrypoint refuses it for the other node languages.
       P2P_NODE_SANDBOX_SOCKET: ${P2P_NODE_SANDBOX_SOCKET:-}
       # Same reasoning for host RAM use: this dev stack shares the host with its builds. Real nodes keep 95.
@@ -278,7 +278,7 @@ services:
       # "1" also runs the dev-core checks (gcc, g++, make, Node.js, pytest, git, and requirements
       # routing for runs); needs SANDBOX_TOOLKIT=dev-core-*.
       SMOKE_SANDBOX_DEV_CORE: ${SMOKE_SANDBOX_DEV_CORE:-0}
-      # "1" when the node does not download run inputs by reference (NODE_LANG=python or typescript): the inputs
+      # "1" when the node does not download run inputs by reference (NODE_LANG=python, typescript or rust): the inputs
       # checks then expect 503 instead of a run.
       SMOKE_SANDBOX_NO_INPUTS: ${SMOKE_SANDBOX_NO_INPUTS:-0}
       SMOKE_SANDBOX_DEV_SYSTEMS: ${SMOKE_SANDBOX_DEV_SYSTEMS:-0}

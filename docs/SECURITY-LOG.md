@@ -1,3 +1,14 @@
+## 2026-11-11 — Rust node: sandbox job forwarding with the Go node's controls
+- **Type:** hardening (new opt-in feature built to the existing controls)
+- **CVE / CWE / advisory:** none. Related: CWE-345, CWE-770, CWE-400, CWE-209, CWE-73, CWE-20; NIST CM-7, AC-3.
+- **Severity:** not scored. No vulnerability is fixed.
+- **Affected:** `P2P-AI-Nodes/Rust/src/sandbox.rs` (new), `node.rs`, `config.rs`; `deploy/node-native-entrypoint.sh`.
+- **What changed:** the Rust node forwards gateway-signed `run_job` and `cancel_run` commands to a p2psandbox runner over its Unix socket, as the Go, Python and TypeScript nodes do.
+- **Why it is secure now:** the same controls as the Python and TypeScript entries: off unless `sandbox_socket` is set (NIST CM-7); an absolute socket path of at most 100 bytes without NUL, normalised, and refused on non-Unix hosts instead of ignored (CWE-73, fail closed); the envelope passed unchanged, so the runner re-verifies signature, replay cache and job id (CWE-345); mode and origin rules and the public-network opt-in (NIST AC-3), with `cancel_run` allowed in every mode; one job at a time, the flag cleared by a drop guard even if the forwarding thread panics (CWE-770); every call has a deadline and reads at most 96 MiB (run) or 64 KiB (info, cancel) plus 16 KiB of headers (CWE-400, CWE-770). The answer parser treats the runner as untrusted: it refuses chunked answers, a Content-Length larger than what arrived and anything that is not a JSON object (CWE-20); only allow-listed error codes and short fixed texts reach the gateway (CWE-209). Inputs by reference and workspace snapshots are not implemented, not advertised and refused.
+- **Accepted limits:** no inputs by reference or workspace tools on the Rust node; no sandbox on Windows Rust nodes. A forwarded job is not joined on shutdown (it can run up to an hour); the runner ends it by its own `wall_s`. Not yet run against a real runner container.
+- **Dependency check:** no new dependency (Rust standard library).
+- **Verification:** `cargo test` in `P2P-AI-Nodes/Rust`: all suites pass, including 7 new tests in `tests/integration.rs` (`sandbox_forwarding`, fake runner on a Unix socket); `cargo clippy --all-targets` adds no warning. See the HistoryTest run linked in the PR.
+
 ## 2026-11-11 — Web runner confined to the egress proxy; the node never fetches a page
 - **Type:** hardening (controls of a new, off-by-default feature) and accepted risk
 - **CVE / CWE / advisory:** none. CWE-918 (server-side request forgery, the volunteer's LAN), CWE-345 and CWE-294 (unsigned or replayed commands), CWE-601 (redirects), CWE-400, CWE-770, CWE-409 and CWE-407 (large, compressed or hostile pages), CWE-209, CWE-117 and CWE-532 (what errors and logs hold), CWE-250 (root), OWASP LLM01 (text hidden in a page) and LLM02; NIST SP 800-53 SC-7, AC-4, CM-7, SI-10; CIS Docker 4.1, 5.3, 5.12, 5.25.
