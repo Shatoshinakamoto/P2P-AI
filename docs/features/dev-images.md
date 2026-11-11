@@ -27,7 +27,19 @@ environment). Jobs run with no network, so a Go module or a Rust crate from the 
 use the standard libraries or vendored code. It is a release image (`sandbox-dev-systems-debian12`) with its own entry in
 the signed toolchain manifest, and `setup.sh --sandbox dev-systems-debian12` starts it (alone: only `dev-core-*` images
 can be added to a list). Smoke: `SANDBOX_TOOLKIT=dev-systems-debian12 SMOKE_SANDBOX_DEV_CORE=1 SMOKE_SANDBOX_DEV_SYSTEMS=1`.
-Still to build: `dev-web`, `dev-data`, and the UBI and Ubuntu variants of `dev-systems`.
+Also verified on the PC (2026-11-11): sandbox smoke 55/55 and the release trivy gate clean.
+
+`dev-data-debian12` is `dev-core-debian12` plus the Python data stack: numpy 2.5.4, pandas 3.1.1 and pyarrow 26.0.1
+(Parquet and Arrow files), with python-dateutil and tzdata, from a second hash lock
+(`deploy/requirements/sandbox-dev-data.txt`, cp313 manylinux x86_64/aarch64 and pure-Python wheels only, installed with
+`--require-hashes --only-binary=:all:` in the same pip run as the dev-core lock; pip is removed afterwards as in dev-core).
+The probe lists the three modules as python tools (`deploy/probe-platform.sh` checks a fixed list with `python3 -I` and
+`importlib.util.find_spec`, so nothing is imported), so a run asks for them with
+`{"languages": ["python"], "tools": ["pandas", "pyarrow"]}` and is refused (503) where no runner has them. It is a
+release image (`sandbox-dev-data-debian12`) with its own entry in the signed toolchain manifest; `setup.sh --sandbox
+dev-data-debian12` starts it (alone, like `dev-systems`). Smoke:
+`SANDBOX_TOOLKIT=dev-data-debian12 SMOKE_SANDBOX_DEV_CORE=1 SMOKE_SANDBOX_DEV_DATA=1`.
+Still to build: `dev-web`, and the UBI and Ubuntu variants of `dev-systems` and `dev-data`.
 
 The node does not change. A Go node points `sandbox_socket` at whichever runner runs next to it; the node's own
 language (how the node is written) and the toolkit (what jobs can use) are separate choices.

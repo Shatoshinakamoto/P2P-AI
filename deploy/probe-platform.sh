@@ -76,7 +76,11 @@ add_chain() {
     tools=""
     n=0
     for t in "$@"; do
-        have "$t" || continue
+        # A tool counts when its command exists, or when it is one of the Python modules found below.
+        case " $py_mods " in
+            *" $t "*) ;;
+            *) have "$t" || continue ;;
+        esac
         matches "$t" "$word_re" || continue
         n=$((n + 1))
         [ "$n" -le 16 ] || break
@@ -88,7 +92,16 @@ add_chain() {
 }
 
 # ---- Toolchains: a fixed list, probed only when the binary exists.
-if have python3; then add_chain python "" "$(version_of python3 --version)" pip3 pip pytest; fi
+# Python data modules (the dev-data image) are listed as python tools, so a run can ask for them
+# ({"tools": ["pandas"]}). Only this fixed list is checked; -I keeps the check from loading code
+# from the current directory or PYTHON* variables (CWE-427), and find_spec does not import them.
+py_mods=""
+if have python3; then
+    py_mods=$(python3 -I -c 'import importlib.util as u
+print(" ".join(m for m in ("numpy", "pandas", "pyarrow") if u.find_spec(m)))' 2>/dev/null || true)
+    add_chain python "" "$(version_of python3 --version)" pip3 pip pytest numpy pandas pyarrow
+fi
+py_mods=""
 if have node; then add_chain javascript node "$(version_of node --version)" npm npx; fi
 if have go; then add_chain go "" "$(version_of go version)" gofmt; fi
 if have rustc; then add_chain rust "" "$(version_of rustc --version)" cargo rustfmt; fi

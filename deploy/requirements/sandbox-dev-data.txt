@@ -1,0 +1,34 @@
+# sandbox-dev-data.txt: hash-pinned lock for deploy/requirements/sandbox-dev-data.in (do not edit by hand).
+#
+# SECURITY: every package, including transitive ones, has an exact version and the SHA-256 of
+# each wheel the dev-data image may install. The image installs with
+# `pip install --require-hashes --only-binary=:all:`, so a changed or substituted file, an
+# unlisted dependency or a source build fails the image build (CWE-494, CWE-1357, SLSA,
+# NIST SP 800-218 PW.4.1, ASVS V14.2). These packages are for the jobs users run in the
+# sandbox; the runner itself is a Go binary and uses none.
+#
+# Resolved 2026-11-11 for CPython 3.13 (the Debian 12 image's Python) on Linux x86_64 and
+# aarch64 (pip --dry-run --report with --platform manylinux_2_28_x86_64 / _aarch64). Only the
+# cp313 manylinux wheels and pure-Python wheels are listed, so no other build can be installed.
+# Hashes from the PyPI JSON API; PyPI listed no known vulnerabilities for these versions on
+# 2026-11-11. Regenerate with pip-compile --generate-hashes for the same platforms, then rebuild
+# the image and run pip-audit. See docs/files/deploy-requirements.md.
+#
+numpy==2.5.4 \
+    --hash=sha256:1c2e71b04c6cad90026e544501bbe0ab9290fa8a4d845e7e8c0d124fb429c988 \
+    --hash=sha256:6ffa07666f8da0eef81d149934a626d0d95fbd6838432a33e66245423a9062c0
+    # via -r sandbox-dev-data.in, pandas
+pandas==3.1.1 \
+    --hash=sha256:57112bab44e336758121435cd01ccebc1e4fca56c28d95d7c03bf2418dedea6a \
+    --hash=sha256:645fa00fd85cfced2d2c09dc116d3694f578501b1ce4899153fbe64788ecda98
+    # via -r sandbox-dev-data.in
+pyarrow==26.0.1 \
+    --hash=sha256:a3a79661404ba3d41b7c9a45cb56113246a244b38cb1393fadae289bc66b91b4 \
+    --hash=sha256:f71221bbc7707e3fad920d0478db9350791d4714ec445299ee0d56559fbc156c
+    # via -r sandbox-dev-data.in
+python-dateutil==4.0.0 \
+    --hash=sha256:a5e246f79eb80475e691bf93862cead98decd8a498cf53ba0516fcdc0f50dc1c
+    # via pandas
+tzdata==2026.6 \
+    --hash=sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec
+    # via python-dateutil
