@@ -597,7 +597,10 @@ func TestAutopilotAutoApprove(t *testing.T) {
 		return r, ""
 	}
 	approved := 0
-	s.autoApprove = func(runID string) (string, string, bool) { approved++; return "write_file", "calc.py", true }
+	s.autoApprove = func(runID string) (string, string, string, bool) {
+		approved++
+		return "write_file", "calc.py", "", true
+	}
 	body := Map{"project_id": x.pid, "kind": "autopilot", "goal": "make the parser tests pass", "model": "m", "auto_approve": true,
 		"acceptance": []any{Map{"id": "unit", "kind": "tests", "framework": "pytest"}}}
 	// Off by default: the operator has not allowed Auto-approve.

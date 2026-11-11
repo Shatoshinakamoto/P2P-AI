@@ -138,9 +138,11 @@ type mission struct {
 	AssistModel   string        `json:"assist_model,omitempty"` // EXPERIMENTAL: plans, and runs after the first escalation (operator allow-list)
 	AssistCalls   int           `json:"assist_calls,omitempty"`
 	lastWrote     int           // files the last agent run wrote (memory only)
+	heldFor       string        // approval id the guard last held, so the event is recorded once (memory only)
 	annotate      bool          // the last attempt still waits for its measured outcome (memory only)
 	noEditRun     bool          // the run just followed wrote nothing (memory only)
 	AutoApprove   bool          `json:"auto_approve,omitempty"` // EXPERIMENTAL: approve every write/exec call of its runs without a person
+	AutoHeld      int           `json:"auto_held,omitempty"`    // calls the Auto-approve guard left to a person
 	AutoApproved  int           `json:"auto_approved,omitempty"`
 	inflight      bool          // a cycle is running now (memory only)
 	cancelFunc    context.CancelFunc
@@ -202,8 +204,9 @@ type missionStore struct {
 	ask  missionAsk
 	// Seams of Autopilot that tests replace (missions_autopilot.go).
 	follow func(k *APIKey, id string) (*agentRun, error)
-	// autoApprove approves the pending write or exec call of an agent run (EXPERIMENTAL Auto-approve). Tests replace it.
-	autoApprove func(runID string) (tool, path string, ok bool)
+	// autoApprove approves the pending write or exec call of an agent run (EXPERIMENTAL Auto-approve), unless the guard
+	// holds it for a person (held = the reason; ok is then false). Tests replace it.
+	autoApprove func(runID string) (tool, path, held string, ok bool)
 	startRun    func(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string)
 	ctx         context.Context
 	cancel      context.CancelFunc
@@ -224,16 +227,23 @@ func (g *Gateway) initMissions() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &missionStore{g: g, path: filepath.Join(dir, "missions.json"), byID: map[string]*mission{}, ctx: ctx, cancel: cancel}
 	s.ask = g.askMissionModel
-	s.autoApprove = func(runID string) (string, string, bool) {
+	s.autoApprove = func(runID string) (string, string, string, bool) {
 		p := g.agents.pendingApproval(runID)
 		if p == nil {
-			return "", "", false
-		}
-		if _, err := g.agents.decide(runID, p.ID, approvalApproved, p.ArgsSHA); err != nil {
-			return "", "", false
+			return "", "", "", false
 		}
 		path, _ := p.Args["path"].(string)
-		return p.Tool, path, true
+		// SECURITY: protected paths and credential-looking content are never auto-approved; the call stays pending
+		// for a person (missions_approve_guard.go; OWASP LLM06, NIST AC-6, CM-5).
+		if g.Cfg.AutopilotAutoApproveGuard {
+			if held := autoApproveGuard(p.Tool, p.Args); held != "" {
+				return p.Tool, path, held, false
+			}
+		}
+		if _, err := g.agents.decide(runID, p.ID, approvalApproved, p.ArgsSHA); err != nil {
+			return "", "", "", false
+		}
+		return p.Tool, path, "", true
 	}
 	s.follow = func(k *APIKey, id string) (*agentRun, error) {
 		if g.agents == nil {
