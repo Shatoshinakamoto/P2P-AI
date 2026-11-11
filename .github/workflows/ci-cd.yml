@@ -310,7 +310,7 @@ jobs:
         run: |
           for d in P2P-AI-Gateways/Python P2P-AI-Gateways/NodeBridge P2P-AI-Nodes/Python; do python -m pip_audit -r "$d/requirements.txt"; done
           # SECURITY: also audit the hash-pinned locks that are installed into the node and bridge images.
-          for f in deploy/requirements/node.txt deploy/requirements/bridge.txt deploy/requirements/sandbox-dev-core.txt; do python -m pip_audit --require-hashes -r "$f"; done
+          for f in deploy/requirements/node.txt deploy/requirements/bridge.txt deploy/requirements/sandbox-dev-core.txt deploy/requirements/sandbox-dev-data.txt; do python -m pip_audit --require-hashes -r "$f"; done
       - name: Generate SBOM (CycloneDX, filesystem)
         uses: anchore/sbom-action@66cbf4bc1f1c0d2edc94016e65bc221b6bb0ad6c # v0.24.3
         with:
