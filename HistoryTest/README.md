@@ -17,6 +17,8 @@ this folder, and it is kept out of shipped code, packages, container images and 
 - The table at the end of this page lists every run, newest first. `INDEX.csv` holds the same list for spreadsheets
   and scripts.
 - Each run has one folder: `runs/<date>_<time>Z_<area>_<commit>/`. Open its `RUN.md` first.
+- The commit in a run is the one the test ran on. Pull requests are squash-merged, so a run made on a work branch
+  names a branch commit: find it through the branch or pull request named in `RUN.md`, not in the history of `main`.
 
 | In a run folder | What it is |
 |---|---|
