@@ -1,3 +1,10 @@
+## 2026-11-11 - Tool-calling scorecard for Ollama models
+
+### Added
+- `scripts/toolcall_scorecard.py` with `deploy/toolcall-tasks.json`: 30 fixed tasks (10 pick the tool, 8 fill the arguments, 4 two-step chains, 8 where no tool fits) run against one model on one Ollama at temperature 0; prints a score per kind and in total, `--min-score` gates a batch, `--json` for machines. Standard library only; redirects refused, model output only compared, never run. Item 7 of `docs/features/tool-capability-plan.md`.
+- `TestScorecardToolsMatchGateway` (Go) fails when the tool copies in the task file differ from the gateway's tool table; `UPDATE_SCORECARD_TOOLS=1` rewrites them.
+- Docs: `docs/commands/toolcall-scorecard.md`, `docs/files/toolcall-tasks.md`. Tested with a fake Ollama only; real-model scores come from the next PC batch.
+
 ## 2026-11-11 - Agent runs: example calls and temperature 0 for small models
 
 ### Added
