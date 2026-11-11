@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a4b0529b0b512c025f1be3262f7c95b3c1f11e8ee460420ee8d16ccd7c486a57",
+   "size": 1706
+  },
+  "command.txt": {
+   "sha256": "8719e17dcd1d9150bd53bc607c9e12af69ccb8f7cfbec65b23a77c1fbd0c6b3d",
+   "size": 161
+  },
+  "environment.md": {
+   "sha256": "d313e1aadfce91af1212a80344f90be1e0869cd436c471adaf7128751b03e6ce",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "1a7869d3a2b7388d015fbacf38f6d23111cd0964860b4e71a73541a86e92a983",
+   "size": 306
+  },
+  "results/summary.txt": {
+   "sha256": "69d932fdca40283fc2820313a3d631f16bf6720e843e1e639eb80d96f566556c",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b639e7e402e99127393d4b9b89abd0c37a5edd2acda1e7e6795a4d27ccb78e0e",
+  "run_id": "2026-11-11_145829Z_node-typescript_3c5379e"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "claude/project-thread-nnbpxn",
+  "collected_utc": "",
+  "commit": "b486a0ef25fa15d62701d248b4e5bd5170a0e2f3",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T18:47:01Z",
+  "dirty": true,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_184701Z_autopilot_b486a0e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design experimental autopilot and auto-improve",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Smoke script compiles after the write-guard counters; eval tasks sound",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

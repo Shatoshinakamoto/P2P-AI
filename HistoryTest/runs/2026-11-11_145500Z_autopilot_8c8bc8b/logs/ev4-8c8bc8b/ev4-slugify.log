@@ -1,0 +1,906 @@
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/ollama:dev Building 
+ Image p2p-ai/sandbox:dev-core-debian12 Building 
+ Image p2p-ai/node:go Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.85kB done
+#1 DONE 0.0s
+
+#2 [node internal] load build definition from Dockerfile.node.go
+#2 transferring dockerfile: 3.27kB 0.0s done
+#2 DONE 0.2s
+
+#3 [ollama internal] load build definition from Dockerfile.ollama-dev
+#3 transferring dockerfile: 1.89kB 0.0s done
+#3 DONE 0.2s
+
+#4 [gateway internal] load build definition from Dockerfile.gateway
+#4 transferring dockerfile: 2.04kB 0.0s done
+#4 DONE 0.2s
+
+#5 [sandbox internal] load build definition from Dockerfile.sandbox.dev-core-debian12
+#5 transferring dockerfile: 6.80kB 0.0s done
+#5 DONE 0.2s
+
+#6 [node internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 ...
+
+#7 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#7 DONE 0.8s
+
+#6 [gateway internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 DONE 0.9s
+
+#8 [ollama internal] load metadata for docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#8 DONE 0.9s
+
+#9 [sandbox internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#9 DONE 0.9s
+
+#10 [sandbox internal] load metadata for docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#10 DONE 0.9s
+
+#11 [ollama internal] load .dockerignore
+#11 transferring context:
+#11 transferring context: 186B 0.0s done
+#11 DONE 0.0s
+
+#12 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#12 DONE 0.9s
+
+#13 [gateway internal] load build context
+#13 DONE 0.0s
+
+#14 [sandbox internal] load build context
+#14 transferring context: 7.88kB 0.0s done
+#14 DONE 0.1s
+
+#15 [sandbox build 1/5] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#15 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#15 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.1s done
+#15 DONE 0.1s
+
+#16 [node internal] load build context
+#16 transferring context: 1.05MB 0.1s done
+#16 DONE 0.1s
+
+#17 [ollama 1/2] FROM docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#17 resolve docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429 0.1s done
+#17 DONE 0.1s
+
+#18 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#18 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#18 DONE 0.1s
+
+#19 [ollama 2/2] RUN set -eu;     if [ -n "" ]; then       case "" in *[!A-Za-z0-9.:_,-]*) echo "bad OLLAMA_PRELOAD" >&2; exit 2 ;; esac;       OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/serve.log 2>&1 & pid=$!;       i=0; until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do i=$((i+1)); [ "$i" -lt 60 ] || { cat /tmp/serve.log; exit 1; }; sleep 1; done;       for m in $(printf '%s' "" | tr ',' ' '); do OLLAMA_HOST=127.0.0.1:11434 ollama pull "$m"; done;       kill "$pid"; wait "$pid" || true;     fi
+#19 CACHED
+
+#20 [node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#20 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#20 DONE 0.2s
+
+#21 [node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#21 CACHED
+
+#22 [node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#22 CACHED
+
+#23 [node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#23 CACHED
+
+#24 [node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#24 CACHED
+
+#25 [node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#25 CACHED
+
+#26 [node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#26 CACHED
+
+#27 [sandbox stage-2  1/11] FROM docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#27 resolve docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72 0.1s done
+#27 DONE 0.1s
+
+#28 [sandbox node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#28 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.1s done
+#28 DONE 0.1s
+
+#29 [sandbox stage-2  4/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#29 CACHED
+
+#30 [sandbox stage-2  6/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#30 CACHED
+
+#31 [sandbox build 2/5] WORKDIR /src
+#31 CACHED
+
+#32 [sandbox stage-2  5/11] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#32 CACHED
+
+#33 [sandbox stage-2  3/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#33 CACHED
+
+#34 [sandbox stage-2  2/11] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential
+#34 CACHED
+
+#35 [sandbox stage-2  9/11] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#35 CACHED
+
+#36 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#36 CACHED
+
+#37 [sandbox node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#37 CACHED
+
+#38 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#38 CACHED
+
+#39 [sandbox stage-2  8/11] RUN python -m pip uninstall -y pip
+#39 CACHED
+
+#40 [sandbox stage-2  7/11] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#40 CACHED
+
+#41 [sandbox stage-2 10/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#41 CACHED
+
+#42 [sandbox stage-2 11/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#42 CACHED
+
+#43 [ollama] exporting to image
+#43 exporting layers done
+#43 exporting manifest sha256:2b86cc0b7e3b8b84377c9facfa477acdbc31b685d9c25a19e94b87072051a4e8 done
+#43 exporting config sha256:bed34421d777cdc08f77f5f369c1510570a3629f2e3861fb6579517eea617e00
+#43 ...
+
+#13 [gateway internal] load build context
+#13 transferring context: 16.70kB 0.0s done
+#13 DONE 0.0s
+
+#44 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#44 CACHED
+
+#45 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#45 CACHED
+
+#31 [gateway build 2/5] WORKDIR /src
+#31 CACHED
+
+#46 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#46 CACHED
+
+#47 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#47 CACHED
+
+#48 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#48 CACHED
+
+#43 [ollama] exporting to image
+#43 exporting config sha256:bed34421d777cdc08f77f5f369c1510570a3629f2e3861fb6579517eea617e00 done
+#43 exporting attestation manifest sha256:43ba4990681dd22698ebe75b6fa86e0325a6b9eab1de1161435f15eb73c36c9b
+#43 exporting attestation manifest sha256:43ba4990681dd22698ebe75b6fa86e0325a6b9eab1de1161435f15eb73c36c9b 0.1s done
+#43 exporting manifest list sha256:1252f5910590ef0261e85998fd2706ef21e064bf80401e148d576a18e8dc28aa
+#43 exporting manifest list sha256:1252f5910590ef0261e85998fd2706ef21e064bf80401e148d576a18e8dc28aa 0.1s done
+#43 naming to docker.io/p2p-ai/ollama:dev 0.0s done
+#43 unpacking to docker.io/p2p-ai/ollama:dev 0.0s done
+#43 DONE 0.4s
+
+#49 [node] exporting to image
+#49 exporting layers done
+#49 exporting manifest sha256:2549af8dfce82deb8f23ac5d54fcd0b328874d44f00b7dd649209ccb1e9c8069 0.0s done
+#49 exporting config sha256:e1a7f52a7d24db6ff4a4d23dc31ac9951fd7bbe486b146a3edb00b7ff068a459 0.0s done
+#49 exporting attestation manifest sha256:fa476457ab67d8f811509af7147bff8546f39a012e924a00905aa479200e2ae5 0.1s done
+#49 exporting manifest list sha256:1d401fce751ee629b724a7d1622d1cfb05d5536b427800df8636c26d5d86e285 0.1s done
+#49 naming to docker.io/p2p-ai/node:go 0.0s done
+#49 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#49 DONE 0.4s
+
+#50 [gateway] exporting to image
+#50 exporting layers done
+#50 exporting manifest sha256:87c599c89e03fbfb9e01b773c63229ed3752706850aa3c9e6d180770338235c7 0.0s done
+#50 exporting config sha256:23f870aa664a2aa788805ecc9046fdd26010368fb8699f5c02d24b204dd63907 0.0s done
+#50 exporting attestation manifest sha256:bd71f537ce9e4db7f94415b5babef270722d17a4840ca48ed75ca843fc4c82c2 0.1s done
+#50 exporting manifest list sha256:bdcbd87f683902d7b9c9c178c51d15962c0c791e087bdc3eb4fa6607d227b9c1 0.0s done
+#50 naming to docker.io/p2p-ai/gateway:dev 0.0s done
+#50 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#50 DONE 0.4s
+
+#51 [sandbox] exporting to image
+#51 exporting layers 0.0s done
+#51 exporting manifest sha256:db7e425dd0f30168578c00e5101c30f021ad47ed8c2fead9f196bd1f30c83173 0.0s done
+#51 exporting config sha256:c06764a5ca4c777d865826a05f3847321851bd30c401d43f8ce11b189ae7dd11 done
+#51 exporting attestation manifest sha256:d6fe9c697beabb17da85e7360b4b08618875906e526ad64289e029bf2c492465 0.1s done
+#51 exporting manifest list sha256:9cc6a554dfe9f45ab2f8e5bdb61b194763e5e49a0db44d130df65cef59f748c1 0.1s done
+#51 naming to docker.io/p2p-ai/sandbox:dev-core-debian12 0.0s done
+#51 unpacking to docker.io/p2p-ai/sandbox:dev-core-debian12 0.0s done
+#51 DONE 0.5s
+
+#52 [ollama] resolving provenance for metadata file
+#52 DONE 0.1s
+
+#53 [gateway] resolving provenance for metadata file
+#53 DONE 0.0s
+
+#54 [node] resolving provenance for metadata file
+#54 DONE 0.1s
+
+#55 [sandbox] resolving provenance for metadata file
+#55 DONE 0.0s
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/ollama:dev Built 
+ Image p2p-ai/sandbox:dev-core-debian12 Built 
+ Container ap-e2e-ollama-1 Running 
+ Container ap-e2e-sandbox-1 Running 
+ Container ap-e2e-node-1 Running 
+ Container ap-e2e-gateway-1 Running 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-ollama-1 Waiting 
+ Container ap-e2e-sandbox-1 Waiting 
+ Container ap-e2e-ollama-1 Healthy 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-sandbox-1 Healthy 
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.21kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.31kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 186B done
+#4 DONE 0.0s
+
+#5 [1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#5 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 377.25kB 0.0s done
+#6 DONE 0.0s
+
+#7 [4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#7 CACHED
+
+#8 [5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#8 CACHED
+
+#9 [6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#9 CACHED
+
+#10 [7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#10 CACHED
+
+#11 [3/8] WORKDIR /app
+#11 CACHED
+
+#12 [2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#12 CACHED
+
+#13 [8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py ./
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:8de47c0269dc5474b32b1aba69dcfff0753d429ef1928112ffb6ce93f76b4618 done
+#14 exporting config sha256:1dd00b7ca048aa36dfb4740f58dfdbb321c868b0ce995c18ac0caf2d004d16fa
+#14 exporting config sha256:1dd00b7ca048aa36dfb4740f58dfdbb321c868b0ce995c18ac0caf2d004d16fa done
+#14 exporting attestation manifest sha256:f8b06b2a0513cf2cae7216e62722ca78f2db9a6487673066d90e156a90f227d9 0.0s done
+#14 exporting manifest list sha256:3e74ba99f7c933cca73837a5e6ead209e677fa06185a4798904bd02c6f7c595e 0.0s done
+#14 naming to docker.io/p2p-ai/node:dev done
+#14 unpacking to docker.io/p2p-ai/node:dev done
+#14 DONE 0.1s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+ Container ap-e2e-autopilot-e2e-run-db0a0f87b475 Creating 
+ Container ap-e2e-autopilot-e2e-run-db0a0f87b475 Created 
+PASS a throw-away user key
+PASS both experimental features are on (GATEWAY_AUTOPILOT, GATEWAY_AUTO_IMPROVE)
+PASS the node is attached and serves qwen2.5-coder:7b
+PASS the model is real, not the test-only mock
+PASS project with a bug and a failing test
+PASS project copied to the node
+PASS baseline: the test fails in the sandbox
+PASS Autopilot is refused until the owner switches it on
+PASS owner switches both features on
+PASS a mission without acceptance checks is refused
+PASS a shell string as a check is refused
+PASS Autopilot mission started
+  state=running reason= cycle=0 checks=0/0 tasks=0/0 waiting=False
+  state=running reason= cycle=0 checks=0/1 tasks=0/0 waiting=False
+  state=running reason= cycle=1 checks=0/1 tasks=0/8 waiting=False
+  state=running reason= cycle=2 checks=0/1 tasks=0/9 waiting=False
+  state=running reason= cycle=2 checks=0/1 tasks=1/9 waiting=False
+  state=running reason= cycle=3 checks=0/1 tasks=1/10 waiting=False
+  state=running reason= cycle=4 checks=0/1 tasks=1/11 waiting=False
+  state=running reason= cycle=5 checks=0/1 tasks=1/11 waiting=False
+  state=running reason= cycle=6 checks=0/1 tasks=1/11 waiting=False
+  state=stopped reason=max_cycles cycle=6 checks=0/1 tasks=2/11 waiting=False
+PASS finished tasks are never lost: tasks_done (plus noop re-marks) never went down
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 6}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '870bc65a77502b413692e4f0ba1aa46cf144c3ac26605138a11d86dc7d22112d', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=3 candidate=2 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+PASS at least one change waited for approval and was decided
+PASS gateway Auto-approve approved the changes (auto_approved counter and events)
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_spaces (test_text.T.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-3869726648/test_text.py", line 11, in test_spaces\
+
+===== evidence/overview.json =====
+{
+  "auto_improve": {
+    "available": true
+  },
+  "autopilot": {
+    "available": true
+  },
+  "caps": {
+    "max_active": 2,
+    "max_cycles": 20,
+    "max_hours": 12,
+    "max_per_key": 1,
+    "min_cycle_s": 900,
+    "tokens_per_day": 200000
+  },
+  "disabled": false,
+  "object": "experimental",
+  "tokens_today": 0
+}
+
+===== evidence/model-probe.json =====
+{
+  "answer": "OK",
+  "status": 200
+}
+
+===== evidence/sync-request.json =====
+{
+  "body": "{\"bytes\":556,\"file_count\":2,\"object\":\"workspace.sync\",\"peer_id\":\"fb0d2fc68bb38e6ac683aa6028a36b49eea8622b\",\"project_id\":\"5ec7f41bda1e60b1059d4334fe8464b6\",\"started_at\":1794412790,\"state\":\"pending\",\"version\":1,\"workspace_id\":\"prj-5ec7f41bda1e60b1059d4334fe8464b6\"}",
+  "status": 202
+}
+
+===== evidence/autopilot-mission.json =====
+{
+  "acceptance": [
+    {
+      "expect_exit": 0,
+      "framework": "unittest",
+      "id": "unit",
+      "kind": "tests",
+      "timeout_s": 120
+    }
+  ],
+  "assist_calls": 0,
+  "assist_model": "",
+  "auto_approve": true,
+  "auto_approved": 11,
+  "auto_held": 0,
+  "checks": [
+    {
+      "at": 1794413115,
+      "duration_ms": 509,
+      "evidence_sha256": "80980907b150d7720d7bef504878326c055e182846c184cd32c4a4044fbc0374",
+      "exit_code": 1,
+      "id": "unit",
+      "passed": false,
+      "source_manifest_sha256": "1b66a8248397b2e682c06ef4a19fbfbad22ebdab048aa308a724ad5738a132d4",
+      "stderr": "======================================================================\nFAIL: test_spaces (test_text.T.test_spaces)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-882515527/test_text.py\", line 11, in test_spaces\n    self.assertEqual(slugify('  a   b  '), 'a-b')\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '--a---b--' != 'a-b'\n- --a---b--\n+ a-b\n\n\n----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nFAILED (failures=1)\n",
+      "tests": {
+        "failed": 1,
+        "failures": [
+          "test_spaces (test_text.T.test_spaces)"
+        ],
+        "framework": "unittest",
+        "passed": 3,
+        "skipped": 0,
+        "total": 4
+      }
+    }
+  ],
+  "checks_passed": 0,
+  "checks_total": 1,
+  "created_at": 1794412793,
+  "cycle": 6,
+  "cycle_limit": 6,
+  "environment": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)",
+  "escalations": 0,
+  "failures": 0,
+  "goal": "Implement slugify in text.py so that every unit test in test_text.py passes. Change only text.py.",
+  "has_dossier": false,
+  "id": "msn_ca8d87cdded9a4a0",
+  "interval_s": 3600,
+  "key_id": "kdf80529a0a",
+  "kind": "autopilot",
+  "max_cycles": 6,
+  "max_hours": 12,
+  "model": "qwen2.5-coder:7b",
+  "next_at": 1794413670,
+  "object": "mission",
+  "other_environments": null,
+  "project_id": "5ec7f41bda1e60b1059d4334fe8464b6",
+  "proposals_created": 0,
+  "reason": "max_cycles",
+  "resource_scope": "public",
+  "run_id": "",
+  "runs": [
+    "run_71d45c49bc524e357bb0fdd458e8715c",
+    "run_047a979c87d402dc99497d168364d6cc",
+    "run_60a19c7b979ca1ccc924ad7434fc6967",
+    "run_b237c887acb03427386dde37c17a1c1b",
+    "run_d70db34e1a846ea94fa59d6a298db0d1",
+    "run_d4b6a823f894a41216a92e475ef4e5e1"
+  ],
+  "started_at": 1794412793,
+  "state": "stopped",
+  "strategy": 3,
+  "tasks": [
+    {
+      "cycle": 1,
+      "detail": "Add a basic implementation of the slugify function that converts a string to lowercase and replaces spaces with hyphens.",
+      "id": "tsk_74eb6402",
+      "run_id": "run_71d45c49bc524e357bb0fdd458e8715c",
+      "state": "noop",
+      "title": "Implement basic slugify functionality"
+    },
+    {
+      "cycle": 1,
+      "detail": "Test the basic slugify implementation with the 'test_simple' test case to ensure it passes.",
+      "id": "tsk_816eaa69",
+      "state": "skipped",
+      "title": "Test basic slugify with 'test_simple'"
+    },
+    {
+      "cycle": 1,
+      "detail": "Add support for punctuation in the slugify function by replacing commas and exclamation marks with hyphens.",
+      "id": "tsk_4fd17a7c",
+      "state": "skipped",
+      "title": "Add punctuation support to slugify"
+    },
+    {
+      "cycle": 1,
+      "detail": "Test the punctuation support with the 'test_punctuation' test case to ensure it passes.",
+      "id": "tsk_0676f7f0",
+      "state": "skipped",
+      "title": "Test punctuation support with 'test_punctuation'"
+    },
+    {
+      "cycle": 1,
+      "detail": "Add support for spaces in the slugify function by removing leading, trailing, and multiple consecutive spaces.",
+      "id": "tsk_041e791b",
+      "state": "skipped",
+      "title": "Add space support to slugify"
+    },
+    {
+      "cycle": 1,
+      "detail": "Test the space support with the 'test_spaces' test case to ensure it passes.",
+      "id": "tsk_e3f02b47",
+      "state": "skipped",
+      "title": "Test space support with 'test_spaces'"
+    },
+    {
+      "cycle": 1,
+      "detail": "Add support for digits in the slugify function by removing them.",
+      "id": "tsk_a00a6c34",
+      "state": "skipped",
+      "title": "Add digit support to slugify"
+    },
+    {
+      "cycle": 1,
+      "detail": "Test the digit support with the 'test_digits' test case to ensure it passes.",
+      "id": "tsk_41b3c21f",
+      "state": "skipped",
+      "title": "Test digit support with 'test_digits'"
+    },
+    {
+      "cycle": 2,
+      "detail": "text.py: def slugify (line 3)",
+      "id": "tsk_0e311a6c",
+      "run_id": "run_047a979c87d402dc99497d168364d6cc",
+      "state": "done",
+      "title": "Implement basic slugify functionality for handling punctuation and spaces"
+    },
+    {
+      "cycle": 3,
+      "detail": "Fix the issue in test_spaces by removing multiple consecutive spaces.",
+      "id": "tsk_0512e86c",
+      "run_id": "run_60a19c7b979ca1ccc924ad7434fc6967",
+      "state": "noop",
+      "title": "Update slugify function to handle multiple consecutive spaces."
+    },
+    {
+      "cycle": 4,
+      "detail": "Fix the `test_spaces` failure in `test_text.py`. The current implementation of `slugify` is replacing spaces with hyphens but not removing multiple consecutive spaces. The expected output should be 'a-b' for the input ' a b ', but the actual output is '--a---b--'. Update the `slugify` function in `text.py` accordingly.",
+      "id": "tsk_9b5363bc",
+      "run_id": "run_d4b6a823f894a41216a92e475ef4e5e1",
+      "state": "done",
+      "title": "Update slugify function to handle multiple consecutive spaces"
+    }
+  ],
+  "tasks_done": 2,
+  "tasks_total": 11,
+  "tests_failed": 1,
+  "tokens": 40126,
+  "tool_calls": 14,
+  "updated_at": 1794413671,
+  "verifications": 7,
+  "waiting_approval": false
+}
+
+===== evidence/autopilot-events.json =====
+{
+  "chain_ok": true,
+  "data": [
+    {
+      "at": 1794412793,
+      "hash": "4585579083bac8062143b623d84cc1490c32abe1766d1caece30e78d0343ad0d",
+      "seq": 1,
+      "text": "running: started",
+      "type": "state"
+    },
+    {
+      "at": 1794412797,
+      "hash": "fea37650bead61a97b32231ad71cb862d1ca68b1996420933e82544861563602",
+      "seq": 2,
+      "text": "best so far (1004): snapshot 40053770857e769d, manifest 2ec8337ff6a9",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794412797,
+      "hash": "5f84f190f3304a984b9e96b21ddd3921bae5abe89c8b1b1e7d77fae35c7efabd",
+      "seq": 3,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 4 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794412876,
+      "hash": "a039f63c95d97464f1c30c989d0493b3009822d6b0967bb6a9a459471e0145f9",
+      "seq": 4,
+      "text": "cycle 1: Implement basic slugify functionality",
+      "type": "run_started"
+    },
+    {
+      "at": 1794412930,
+      "hash": "c8820911f21d86b38edf50a5b95acc1201537578387bfaa03e50d583738dacba",
+      "seq": 5,
+      "text": "auto-approved replace_in_file text.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794412945,
+      "hash": "14b1acf53ab8e44fbee48cf66ccb1d3db530546b27c290abda195f8f08409d5a",
+      "seq": 6,
+      "text": "auto-approved replace_in_file text.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413000,
+      "hash": "df6281308c7d3e0cc118a8ccf19f02cd9130d8230db472418f83160dca7fda4d",
+      "seq": 7,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794413000,
+      "hash": "5b21fc8b2bdb631064d6999865e236894baa412d87fc164541b94e15174eb488",
+      "seq": 8,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794413000,
+      "hash": "56fe91916398fef1dcf49094d3fc25ac0441688532c9bffa69afebf2437fd073",
+      "seq": 9,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794413000,
+      "hash": "518cef9c989cb88b3b1e88c35bffcb0c730f5f48ab0ac2847147f9bb89dcc3b7",
+      "seq": 10,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 4 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794413000,
+      "hash": "8bb8fea57d26881859460fe85a2024b6fca73448e967cc26e53e63d95bac96c1",
+      "seq": 11,
+      "text": "same failures again; changing direction (strategy 1)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794413023,
+      "hash": "e1fe287a225736f38109cb211af57dcbe58e29edf31fcffaff50787e83b00481",
+      "seq": 12,
+      "text": "cycle 2: Implement basic slugify functionality for handling punctuation and spaces",
+      "type": "run_started"
+    },
+    {
+      "at": 1794413055,
+      "hash": "a315cddae9f451efd0d1c27f864964e6ca03d7420223265d317224b0e33342f1",
+      "seq": 13,
+      "text": "auto-approved write_file text.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413080,
+      "hash": "a7ec37b6148791d5f07ea7cd601231a41766bef250c993937e912c322d2a9d9e",
+      "seq": 14,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413115,
+      "hash": "2db094e7dc1b73bfc48c3dcc040d25819771b44d2d084374ec9f9378ab772c5b",
+      "seq": 15,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794413117,
+      "hash": "5aff5fa8494826e857dd8cd8608a27b2b2a2b0b0f9c9e8cc86d4f902bdf59618",
+      "seq": 16,
+      "text": "best so far (1001): snapshot 4b4b0f47eb68cd7a, manifest 1b66a8248397",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794413117,
+      "hash": "7b2bd284fa29d0b361edf072d8af4673f1cb2dc44a5ecdb089208f8ab2bc2402",
+      "seq": 17,
+      "text": "0 of 1 checks passed (failing: unit: 3 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794413135,
+      "hash": "0711bd4166e5acc5295b32440bd03a4c1d887331787684d5e1082fb33050379d",
+      "seq": 18,
+      "text": "cycle 3: Update slugify function to handle multiple consecutive spaces.",
+      "type": "run_started"
+    },
+    {
+      "at": 1794413185,
+      "hash": "ec31bce6a7803368e4f0adc9edda6977a12cb93ed40758cf95626a879a2c5df0",
+      "seq": 19,
+      "text": "auto-approved replace_in_file text.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413210,
+      "hash": "d6aa5875213f2e49d12b9df908347443d9b8b29a150522e08ae2a0fb8f8388cd",
+      "seq": 20,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413225,
+      "hash": "3899aeb95ee0239d9a8313a0f385ff5bb5f1cbea0193df15fd5d3c7563fe65c2",
+      "seq": 21,
+      "text": "agent run completed (3 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794413225,
+      "hash": "b0d37458c08b43b69e156d7ff43d395017a738b518726073b62d5a7d4d9f840c",
+      "seq": 22,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794413225,
+      "hash": "1c8e0bc5ec98612e4438a9bde9f8a0fe9cb54cfa4ae42aced86470c71adf9f63",
+      "seq": 23,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794413225,
+      "hash": "e8f594f7164246168c0aa99fed67b490fbc28d796695b31cdf96723b898fbdaf",
+      "seq": 24,
+      "text": "0 of 1 checks passed (failing: unit: 3 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794413252,
+      "hash": "6adb969e34881c68b6f3387892efab48ee0059fcf930d022bb24de5d8b762377",
+      "seq": 25,
+      "text": "cycle 4: Update slugify function to handle multiple consecutive spaces",
+      "type": "run_started"
+    },
+    {
+      "at": 1794413315,
+      "hash": "52c19c49866bc1fe06f8d1ec7f509710b39e93cd088992e337a4199e735a41ec",
+      "seq": 26,
+      "text": "auto-approved replace_in_file text.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413360,
+      "hash": "03c26bfc75b5292b8bca509af789237268d50f69775997e1dff714f0c40c4dfe",
+      "seq": 27,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413425,
+      "hash": "508396826d2187ad51b4d3169378c5b6b5a2a6c7d68d0c4ce5206dbdadb381df",
+      "seq": 28,
+      "text": "agent run completed (3 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794413426,
+      "hash": "ccc7b1043f8bfbe0d09f2e59349800497fec2e9147d4775c216400176644c938",
+      "seq": 29,
+      "text": "the last candidate was no better (1001); restored snapshot 4b4b0f47eb68cd7a, manifest 1b66a8248397",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794413426,
+      "hash": "4fed933ac279cb2ec32e509b5af816e7b47b1948a3b8cddf2c5ed04548b57b64",
+      "seq": 30,
+      "text": "0 of 1 checks passed (failing: unit: 3 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794413426,
+      "hash": "906acd682cc0aaf84fb76ab6f626b9225c35e2932de4a8cc8b742449b3978cfd",
+      "seq": 31,
+      "text": "same failures again; changing direction (strategy 2)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794413426,
+      "hash": "d01992afb19010d87b8ec5586c74af41355890b1fe8cfdce70aa495122da792d",
+      "seq": 32,
+      "text": "trying the task again from the best state (candidate 2 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794413426,
+      "hash": "788ab6bc45cdde42821566a676a99c9570601bd193de39f94b8bf9d6f38104c7",
+      "seq": 33,
+      "text": "cycle 5: Update slugify function to handle multiple consecutive spaces",
+      "type": "run_started"
+    },
+    {
+      "at": 1794413470,
+      "hash": "239ddc394c3d6a1b2d9afd9a2c9a53f22bddee94d44b66a578c5e320fd404e51",
+      "seq": 34,
+      "text": "auto-approved replace_in_file text.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413535,
+      "hash": "0a6a44fac8f173a9efc82cac6fb1082a1795255991e9134cfe8b7b1e57381811",
+      "seq": 35,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794413536,
+      "hash": "667a1af2d8423d3dd9ebb22d0d5c9d7aeb7ef61714a92be3ca024fee903318a3",
+      "seq": 36,
+      "text": "the last candidate was no better (1001); restored snapshot 4b4b0f47eb68cd7a, manifest 1b66a8248397",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794413536,
+      "hash": "7834da7d0cdf0b50a1d95942815962d19b0644931dff7592df81aa0dda5f4722",
+      "seq": 37,
+      "text": "0 of 1 checks passed (failing: unit: 3 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794413536,
+      "hash": "525344d510f88a0281f565ea170ee53aba8a233aedf80f062d4f1d7311f7a597",
+      "seq": 38,
+      "text": "same failures again; changing direction (strategy 3)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794413536,
+      "hash": "8f1f659abf7bbaa53e0d4305284ed78b9e5eb95d0d85356534edbaf84589e0ff",
+      "seq": 39,
+      "text": "trying the task again from the best state (candidate 3 of 3)",
+      "type": "candidate"
+    },
+    {
+      "at": 1794413536,
+      "hash": "e83d0c50761bf414f175fa2068661c92c5e674bc46efeb58906155f472b0b551",
+      "seq": 40,
+      "text": "cycle 6: Update slugify function to handle multiple consecutive spaces",
+      "type": "run_started"
+    },
+    {
+      "at": 1794413580,
+      "hash": "ccbb870001fbfda1a65c87622f02f97486a5c4c64822cdef8a4fac7fcd157652",
+      "seq": 41,
+      "text": "auto-approved replace_in_file text.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413615,
+      "hash": "3e30af21bd0bb587e168422714cfe6645ed6837712fdc52e6b34665db1a6f5d3",
+      "seq": 42,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794413670,
+      "hash": "9324f4280da5ec83c778f1dcd16dd3ee921b4466bce2a7d18753a4707d34df68",
+      "seq": 43,
+      "text": "agent run completed (2 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794413671,
+      "hash": "67acdeb2ac909b91100eeb07ebee71e3e029248bc4448604ceea111b32d59d2f",
+      "seq": 44,
+      "text": "the last attempt made it worse (1004 vs best 1001); restored snapshot 4b4b0f47eb68cd7a, manifest 1b66a8248397",
+      "type": "rolled_back"
+    },
+    {
+      "at": 1794413671,
+      "hash": "6dac42cbfeb2142f36fb6fbefb74757bd8ad2abe366379e89ca1c8c354ab5b7e",
+      "seq": 45,
+      "text": "0 of 1 checks passed (failing: unit: 3 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794413671,
+      "hash": "870bc65a77502b413692e4f0ba1aa46cf144c3ac26605138a11d86dc7d22112d",
+      "seq": 46,
+      "text": "stopped: max_cycles",
+      "type": "state"
+    }
+  ],
+  "head_sha256": "870bc65a77502b413692e4f0ba1aa46cf144c3ac26605138a11d86dc7d22112d",
+  "last_seq": 46,
+  "mission_id": "msn_ca8d87cdded9a4a0",
+  "object": "list"
+}
+
+===== evidence/autopilot-approved.json =====
+[]
+
+===== evidence/autopilot-dossier.json =====
+{
+  "error": {
+    "code": "not_found",
+    "message": "no completion dossier yet",
+    "type": "not_found"
+  }
+}
+
+===== evidence/final-text.py =====
+def slugify(text):
+    return text.lower().replace(' ', '-').replace(',', '').replace('!', '')
+
+
+===== evidence/eval-result.json =====
+{
+  "auto_approved": 11,
+  "cycles": 6,
+  "escalations": 0,
+  "model": "qwen2.5-coder:7b",
+  "passed": false,
+  "reason": "max_cycles",
+  "seconds": 881,
+  "state": "stopped",
+  "task": "slugify",
+  "tokens": null,
+  "tool_calls": null
+}
+
+15/20 checks passed; evidence in /tmp/autopilot-e2e
+

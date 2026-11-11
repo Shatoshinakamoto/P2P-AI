@@ -19,6 +19,14 @@ Requested by Pheonix on 2026-11-11 (volunteer nodes that can read the public int
 - Vulnerability scan: [2026-11-11_185529Z_node-go_2660b37](../HistoryTest/runs/2026-11-11_185529Z_node-go_2660b37/RUN.md) (**fail**: GO-2026-6859 in the Go 1.27.3 standard library, not new with this change), [2026-11-11_185533Z_node-go_2660b37](../HistoryTest/runs/2026-11-11_185533Z_node-go_2660b37/RUN.md) (Go 1.27.4: nothing found). The pinned Go image is updated in a separate change.
 - Not run yet: Docker Desktop for Windows (requested from the PC queue).
 
+## 2026-11-11 - HistoryTest: Autopilot eval round 4 recorded (5 of 10, failures are logic now, not broken files)
+
+### Added
+- `HistoryTest/runs/2026-11-11_145500Z_autopilot_8c8bc8b`: all ten eval tasks on one build (qwen2.5-coder:7b, CPU, main 8c8bc8b with the write guard #311). calc, off_by_one, two_bugs, lru_cache and intervals passed; two_files (one hour limit at cycle 16), slugify, inventory, csv_line and config_merge failed. No failed task ended with a broken file any more: they fail on wrong logic (two_files keeps rewriting `app.py` and never fixes `util.py`; slugify strips nothing; inventory lists sold-out items; csv_line drops doubled quotes; config_merge changes its input). Same overall pass rate as rounds 2 and 3 (5 of 10), different failure mode.
+
+### Changed
+- `deploy/smoke_autopilot.py`: saves the agent runs of a mission that did not finish (they had no dossier, so their events were never kept) and prints `write_guard: cleaned=.. text_breaks_syntax=.. edit_breaks_syntax=..` per run, so the next round shows whether the write guard fired. Test script only.
+
 ## 2026-11-11 - TypeScript node forwards sandbox jobs (run_job, cancel_run)
 
 ### Added

@@ -162,7 +162,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-11 18:49:43 | web-fetch | `2660b37` | pass | [Web runner page-to-text fuzzing, 60 seconds](runs/2026-11-11_184943Z_web-fetch_2660b37/RUN.md) |
 | 2026-11-11 18:49:13 | web-fetch | `2660b37` | pass | [Web runner and node forwarding: every test by name (page to text, URL rules, fetch through a real egress proxy, signatur](runs/2026-11-11_184913Z_web-fetch_2660b37/RUN.md) |
 | 2026-11-11 18:48:29 | node-go | `2660b37` | pass | [Go node module with the web runner: vet for linux, windows and darwin, all tests with the race detector](runs/2026-11-11_184829Z_node-go_2660b37/RUN.md) |
+| 2026-11-11 18:47:01 | autopilot | `b486a0e` | pass | [Smoke script compiles after the write-guard counters; eval tasks sound](runs/2026-11-11_184701Z_autopilot_b486a0e/RUN.md) |
 | 2026-11-11 14:58:29 | node-typescript | `3c5379e` | pass | [TypeScript node tests incl. sandbox run_job forwarding (fake runner on a Unix socket)](runs/2026-11-11_145829Z_node-typescript_3c5379e/RUN.md) |
+| 2026-11-11 14:55:00 | autopilot | `8c8bc8b` | partial | [Autopilot eval round 4 on the PC: all ten tasks with the write guard, qwen2.5-coder:7b (8c8bc8b)](runs/2026-11-11_145500Z_autopilot_8c8bc8b/RUN.md) |
 | 2026-11-11 14:52:25 | gateway | `68e1c91` | pass | [Go gateway: full test suite after merging main into the experience sharing branch (ADR-023 slice S3)](runs/2026-11-11_145225Z_gateway_68e1c91/RUN.md) |
 | 2026-11-11 14:52:00 | sandbox | `9e79334` | pass | [Python node with a real p2psandbox runner (dev-core-debian12): sandbox smoke](runs/2026-11-11_145200Z_sandbox_9e79334/RUN.md) |
 | 2026-11-11 14:50:48 | gateway | `ca68b30` | pass | [Go gateway: Windows type-check with the experience sharing code and tests (ADR-023 slice S3)](runs/2026-11-11_145048Z_gateway_ca68b30/RUN.md) |
