@@ -1,3 +1,9 @@
+## 2026-11-11 - Autopilot: measured outcome per attempt; context condenser in runs
+
+### Added
+- Each Autopilot attempt shown to the planner and the next run ends with the measured result after it (failing checks and tests, and BETTER / no better / WORSE than the best so far). Test `TestOutcomeNote`.
+- Autopilot agent runs fold their oldest tool results (all but the newest 3, to 300 bytes) when the messages pass 4x the prompt budget, instead of failing with `context_limit`; event `context.condensed`, counted by `deploy/smoke_autopilot.py`. Test `TestCondenseMsgs`.
+
 ## 2026-11-11 - replace_in_file: syntax guard and edit context (edit toolkit 0.2.0)
 
 ### Added

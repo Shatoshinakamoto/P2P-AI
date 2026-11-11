@@ -273,7 +273,7 @@ def run(uk):
         save(f"agent-run-{rid}-events.txt", evtxt)
         # INFO only: whether the model used text-written tool calls (fallback parser) or got finish-guard reminders.
         # Neither is required: a model with native tool calls never needs the fallback.
-        print(f"INFO run {rid}: tool.text_calls={evtxt.count('tool.text_calls')} run.nudged={evtxt.count('run.nudged')}", flush=True)
+        print(f"INFO run {rid}: tool.text_calls={evtxt.count('tool.text_calls')} run.nudged={evtxt.count('run.nudged')} context.condensed={evtxt.count('context.condensed')}", flush=True)
     s, out = tool(uk, pid, "run_tests", {"framework": "unittest"})
     check("independent re-run: the test passes now", s == 200 and (out.get("structured") or {}).get("exit_code") == 0, (s, (out.get("structured") or {}).get("stderr")))
     s, out = tool(uk, pid, "read_file", {"path": "calc.py"})

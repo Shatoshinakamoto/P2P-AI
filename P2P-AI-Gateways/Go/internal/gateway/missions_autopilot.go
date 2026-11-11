@@ -464,6 +464,31 @@ func failSignature(rs []checkResult) string {
 	return hex.EncodeToString(h[:8])
 }
 
+// outcomeNote describes the check result after an attempt: failing checks and tests, and whether that is better, the same
+// or worse than the best so far (best is the stored best score + 1; 0 = none yet). Fixed wording, numbers only (no output).
+func outcomeNote(rs []checkResult, score, best int) string {
+	checks, tests := 0, 0
+	for _, r := range rs {
+		if !r.Passed {
+			checks++
+			if r.Tests != nil {
+				tests += r.Tests.Failed
+			}
+		}
+	}
+	verdict := "first measurement"
+	switch {
+	case best == 0:
+	case score+1 < best:
+		verdict = "BETTER than before: keep this change and build on it"
+	case score+1 == best:
+		verdict = "no better than before: try a different change"
+	default:
+		verdict = "WORSE than before: this change broke something; undo it or fix what it broke"
+	}
+	return " -> RESULT: " + itoa(checks) + " check(s) and " + itoa(tests) + " test(s) failing; " + verdict
+}
+
 // failScore ranks a check result set: each failing check counts 1000, each failing test 1 (lower is better).
 // Bounded: at most a few dozen checks with parsed test counts.
 func failScore(rs []checkResult) int {
@@ -582,6 +607,7 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 			if len(m.Attempts) > maxAttempts {
 				m.Attempts = m.Attempts[len(m.Attempts)-maxAttempts:]
 			}
+			m.annotate = true // the checks below add what this attempt actually did to the failures
 		} else {
 			s.eventLocked(m, "run_lost", "the agent run is no longer stored")
 		}
@@ -701,6 +727,12 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 	// failing tests). A different but not better set of failures is NOT progress: before, any change of the
 	// signature reset the counter, so a mission that bounced between two states never stalled or changed direction.
 	sig, score := failSignature(results), failScore(results)
+	// Grounded reflection (after Reflexion, but from the checks, not the model's own claim): the last attempt gets the
+	// measured outcome, so the planner and the next run learn "that made it worse" instead of trusting "I fixed it".
+	if m.annotate && len(m.Attempts) > 0 {
+		m.annotate = false
+		m.Attempts[len(m.Attempts)-1] += outcomeNote(results, score, m.BestFail)
+	}
 	if m.BestFail == 0 || score+1 < m.BestFail {
 		m.BestFail, m.FailSig, m.SameFails = score+1, sig, 1
 	} else {
@@ -1053,7 +1085,8 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 		MaxSteps: min(autopilotRunStep*f, agentMaxSteps), MaxToolCalls: autopilotRunCalls * f,
 		TimeoutS: min(autopilotRunSecs*f, int(agentMaxTimeout.Seconds())), Trust: need.String(), CreatedAt: time.Now().Unix(),
 		ApprovalTimeoutS: int(agentDefaultApprovalTimeout.Seconds()), KeepArtifacts: true}
-	in := &agentInput{messages: []Map{{"role": "system", "content": workSystem}, {"role": "user", "content": user}}, options: Map{}, tools: tools, poolAuto: g.pool != nil, finishGuard: true}
+	in := &agentInput{messages: []Map{{"role": "system", "content": workSystem}, {"role": "user", "content": user}}, options: Map{}, tools: tools, poolAuto: g.pool != nil, finishGuard: true,
+		condenseBytes: 4 * g.promptBudgetFor(model).userBytes}
 	if err := g.startAgentRun(run, in); err != nil {
 		log.Printf("missions: %s could not start an agent run", m.ID)
 		return nil, "run_not_started"
