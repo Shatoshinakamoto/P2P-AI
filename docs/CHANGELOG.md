@@ -1,3 +1,11 @@
+## 2026-11-11 - Autopilot: guard in front of Auto-approve
+
+### Added
+- Auto-approve guard (`GATEWAY_AUTOPILOT_AUTO_APPROVE_GUARD`, default `true`): with Auto-approve the gateway no longer approves calls that touch protected paths (CI and automation files, version control internals, key and credential files, `.env`) or write credential-shaped content. Such a call waits for a person (`auto_approve_held` event, `auto_held` in the mission view and the web panel). Setting in compose and the wizard schema. Docs: `docs/files/autopilot-approve-guard.md`. Tests `TestAutoApproveGuardPaths`, `TestAutoApproveGuardSecrets`, `TestAutopilotAutoApproveHeld`.
+
+### Changed
+- Behaviour change for Auto-approve missions: before, every waiting call was approved. Set the guard to `false` on throw-away stacks to get that back (INSECURE - DEV ONLY).
+
 ## 2026-11-11 - Autopilot eval suite
 
 ### Added

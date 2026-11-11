@@ -1,3 +1,13 @@
+## 2026-11-11 — Autopilot Auto-approve: protected paths and credentials always need a person
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-798, CWE-522, CWE-532; OWASP LLM06 (excessive agency). No CVE.
+- **Severity:** no CVSS (hardening of an experimental, off-by-default feature). Before this change an Auto-approve mission could write a CI workflow, a Git hook or a credential file with no human review.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway` (missions_approve_guard.go, missions.go, missions_autopilot.go, missions_api.go, config.go, admin_ui.go), `deploy/compose.yml`, web `autopilot-panel.tsx`.
+- **What changed:** a guard runs before the gateway auto-approves a call. Calls on protected paths or with credential-shaped content stay pending for a person; the mission records `auto_approve_held` once per call with a fixed reason. `GATEWAY_AUTOPILOT_AUTO_APPROVE_GUARD` (default true) can switch it off for throw-away stacks.
+- **Why it is secure now:** least privilege for automation (NIST AC-6), access restrictions for change (CM-5), deny by default for the listed places (AC-3). The reason text never contains argument content, so a credential a model wrote does not reach events or logs. Patterns are RE2 (no ReDoS).
+- **Verification:** `go vet ./internal/gateway`, `go test ./internal/gateway -race` pass, incl. the three new tests; web `tsc --noEmit` (see PR).
+- **Accepted risk:** sandboxed commands are still auto-approved and could write a protected path inside the node copy; the patterns are not a full secret scanner.
+
 ## 2026-11-11 — Admin overview shows node attach identity
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-200 (exposure of sensitive information) considered. No CVE.

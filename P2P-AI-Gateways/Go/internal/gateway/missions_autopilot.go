@@ -555,7 +555,18 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 			if run.Pending != nil && m.AutoApprove {
 				// EXPERIMENTAL Auto-approve: the gateway approves the call the owner chose not to review. The mission gate
 				// re-checked the operator switch this cycle. SECURITY: audit record per call (NIST AU-2, AU-3).
-				if tool, path, ok := s.autoApprove(m.RunID); ok {
+				tool, path, held, ok := s.autoApprove(m.RunID)
+				if held != "" && m.heldFor != run.Pending.ID {
+					// The guard left this call to a person (protected path or credential-looking content). Recorded
+					// once per call; the reason is a fixed text and never holds argument content (CWE-532).
+					s.mu.Lock()
+					m.heldFor = run.Pending.ID
+					m.AutoHeld++
+					s.eventLocked(m, "auto_approve_held", "not auto-approved, waits for a person: "+cleanText(tool, 40)+" "+cleanText(path, 160)+": "+held)
+					s.mu.Unlock()
+					log.Printf("missions: %s auto-approve held %s on run %s: %s", m.ID, cleanText(tool, 40), m.RunID, held)
+				}
+				if ok {
 					s.mu.Lock()
 					m.AutoApproved++
 					s.eventLocked(m, "auto_approved", "auto-approved "+cleanText(tool, 40)+" "+cleanText(path, 160))
