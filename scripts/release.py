@@ -484,7 +484,11 @@ def cmd_scan(a: argparse.Namespace) -> None:
         if not (out / "images" / f"{name}.tar").is_file():
             raise ReleaseError(f"no images/{name}.tar; run `release.py package` first")
         mounts = [(out / "images", "/in", True), (out / "scan", "/out", False), (cache, "/cache", False)]
-        base = ["image", "--cache-dir", "/cache", "--scanners", "vuln", "--no-progress", "--input", f"/in/{name}.tar"]
+        # trivy's default 5-minute analysis timeout is too short for the toolchain images (the Rust
+        # libraries of dev-systems timed out on the PC on 2026-11-11); a timeout must fail the gate
+        # loudly rather than pass, and 30 minutes stays under tool_run's own limit (CWE-400).
+        base = ["image", "--cache-dir", "/cache", "--scanners", "vuln", "--no-progress", "--timeout", "30m",
+                "--input", f"/in/{name}.tar"]
         print(f"==> scan {name}")
         # Full report (every severity, fixed or not) for the release and for triage.
         tool_run("trivy", base + ["--format", "json", "--output", f"/out/{name}.trivy.json"], mounts, network=True)
