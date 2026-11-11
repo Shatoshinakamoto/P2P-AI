@@ -1,0 +1,11 @@
+id: 2026-11-11_050106Z_ollama_b3443f7
+verdict: pass
+verdict_reason: All product checks passed; the one broken probe was a harness quoting error and was re-verified later.
+passed: 32
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 100.0
+commit: b3443f706805dc00a1376508a42f2b40a51d7804
+machine: pc

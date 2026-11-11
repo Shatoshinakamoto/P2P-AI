@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7fc3d3f8e82cfe89883cad79bd3f270397a9359fac2d3298805df4a68348b03e",
+   "size": 1672
+  },
+  "command.txt": {
+   "sha256": "52a2d55f1fedcfc4bfcee568337aa545088bafd9afcddc4a68b0716ae48fdfb8",
+   "size": 92
+  },
+  "environment.md": {
+   "sha256": "3aef0b18981bf9decbc6d38f2b03305f3c390ba5522af160d4434101d52c4bb0",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "36539215c0110ecfcf228373e41571563862c32ee677bb15d8cd9c6b465de5ce",
+   "size": 13556
+  },
+  "results/summary.txt": {
+   "sha256": "ae37137ea7605d6bfa8312e4a3dfa17767467fc80b2b0f2ab9bea083560b3bf9",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb1bc5d85a303485c3c2432ed74ddf02d66471222937bb69cd8fa5e25c904a06",
+  "run_id": "2026-11-11_091209Z_gateway_8a3a8e0"
+ },
+ "run": {
+  "area": "decentralized-gateway",
+  "branch_or_pr": "claude/project-thread-placvl",
+  "collected_utc": "",
+  "commit": "d01ccde0da8933c17d0b7c08b43cccea6834e7fc",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T09:15:01Z",
+  "dirty": false,
+  "duration_s": 33.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_091501Z_decentralized-gateway_d01ccde",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 53,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Decentralized discovery thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Decentralized TS gateway tests: coordinator uses peer reputation",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

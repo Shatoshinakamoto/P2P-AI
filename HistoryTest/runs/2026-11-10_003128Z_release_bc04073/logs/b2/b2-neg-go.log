@@ -1,0 +1,317 @@
+Isolated negative-test Docker project: p2p-ai-neg-d98c525ab82d (node language: go)
+
+$ docker compose -p p2p-ai-neg-d98c525ab82d -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.negative.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-neg-d98c525ab82d-u6gcnenj.env --profile test-negative config --quiet
+
+$ docker compose -p p2p-ai-neg-d98c525ab82d -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.negative.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-neg-d98c525ab82d-u6gcnenj.env --profile test-negative build
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.85kB done
+#1 DONE 0.0s
+
+#2 [gateway internal] load build definition from Dockerfile.gateway
+#2 transferring dockerfile: 2.04kB done
+#2 DONE 0.0s
+
+#3 [mock-ollama internal] load build definition from Dockerfile.node
+#3 transferring dockerfile: 2.23kB done
+#3 DONE 0.0s
+
+#4 [node internal] load build definition from Dockerfile.node.go
+#4 transferring dockerfile: 3.27kB done
+#4 DONE 0.0s
+
+#5 [rogue-gateway internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#5 DONE 0.7s
+
+#6 [node internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 DONE 0.7s
+
+#7 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#7 DONE 0.7s
+
+#8 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#8 DONE 0.7s
+
+#9 [node internal] load .dockerignore
+#9 transferring context: 173B done
+#9 DONE 0.0s
+
+#10 [gateway internal] load build context
+#10 DONE 0.0s
+
+#11 [rogue-gateway internal] load build context
+#11 transferring context: 1.66kB done
+#11 DONE 0.0s
+
+#12 [node internal] load build context
+#12 transferring context: 859.88kB 0.1s done
+#12 DONE 0.1s
+
+#13 [node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#13 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#13 DONE 0.1s
+
+#14 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#14 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#14 DONE 0.1s
+
+#15 [node build 1/5] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#15 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.1s done
+#15 DONE 0.1s
+
+#16 [mock-ollama 1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#16 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.1s done
+#16 DONE 0.1s
+
+#17 [rogue-gateway 4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#17 CACHED
+
+#18 [rogue-gateway 3/8] WORKDIR /app
+#18 CACHED
+
+#19 [rogue-gateway 2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#19 CACHED
+
+#20 [rogue-gateway 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#20 CACHED
+
+#21 [rogue-gateway 6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#21 CACHED
+
+#22 [rogue-gateway 7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#22 CACHED
+
+#23 [rogue-gateway 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py ./
+#23 CACHED
+
+#24 [node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#24 CACHED
+
+#25 [node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#25 CACHED
+
+#26 [node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#26 CACHED
+
+#27 [node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#27 CACHED
+
+#28 [node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#28 CACHED
+
+#29 [node build 2/5] WORKDIR /src
+#29 CACHED
+
+#30 [node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#30 CACHED
+
+#31 [rogue-gateway] exporting to image
+#31 exporting layers done
+#31 exporting manifest sha256:c47a3daea88e7e0516e1f08c71013873dd1c4cb237d788525e73fe3fa55811cd 0.0s done
+#31 exporting config sha256:11f32414b578997a1eac367e7b7c07278e3d12ee8e6693a9b411321097f6b304
+#31 ...
+
+#10 [gateway internal] load build context
+#10 transferring context: 2.30MB 0.1s done
+#10 DONE 0.1s
+
+#32 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#32 CACHED
+
+#33 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#33 CACHED
+
+#34 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#34 CACHED
+
+#29 [gateway build 2/5] WORKDIR /src
+#29 CACHED
+
+#35 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#35 CACHED
+
+#36 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#36 CACHED
+
+#31 [rogue-gateway] exporting to image
+#31 exporting config sha256:11f32414b578997a1eac367e7b7c07278e3d12ee8e6693a9b411321097f6b304 0.1s done
+#31 exporting attestation manifest sha256:3006003ab4b6599e47752a3fc1e65ef473e8a4a5bf140c116df30a23e348ce0d
+#31 exporting attestation manifest sha256:3006003ab4b6599e47752a3fc1e65ef473e8a4a5bf140c116df30a23e348ce0d 0.1s done
+#31 exporting manifest list sha256:5e114b9eb7f24d53bd4d17d5b0c7252dd12a662468a80bb829d6154538d14e1a
+#31 exporting manifest list sha256:5e114b9eb7f24d53bd4d17d5b0c7252dd12a662468a80bb829d6154538d14e1a 0.1s done
+#31 naming to docker.io/p2p-ai/node:dev 0.0s done
+#31 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#31 DONE 0.3s
+
+#37 [gateway] exporting to image
+#37 exporting layers done
+#37 exporting manifest sha256:68a35d633f3ed91f9bfa5c0519e5beb9cb1629591ee16fda87d70dcbe64816e3 0.1s done
+#37 exporting config sha256:0df23b6908caa9b1d951ca5d7ca8845ec3011e3dccbc36984f07a2fa0b817fe9 0.1s done
+#37 exporting attestation manifest sha256:27d191a356af822fb5c0e8bb37de155708272832688b6d30a15938e720c66f68 0.0s done
+#37 exporting manifest list sha256:131935d8983ceeacc9fd2d47714f55cabc0e29c8c88d44c3fc9077a93d1fe42f 0.0s done
+#37 naming to docker.io/p2p-ai/gateway:dev
+#37 naming to docker.io/p2p-ai/gateway:dev 0.0s done
+#37 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#37 DONE 0.3s
+
+#38 [node] exporting to image
+#38 exporting layers done
+#38 exporting manifest sha256:84366eb33453aedb4b8649fc96259606cf13e05a37accd3760c03bfc4d9c8141 0.1s done
+#38 exporting config sha256:14618a9afe43b0b01cd68a6b69b7a7947ca96fb04245485ac9da5936bc41e7b0 0.1s done
+#38 exporting attestation manifest sha256:6534ba8f86cc2aa7afbaa710aa4d3195412979c79bacde9e61174acc1ef1038f 0.1s done
+#38 exporting manifest list sha256:6f538a7f3e03c3c455f3910a63681c0c27f06d316cc6deeaeaab2d2f6a23f8ee 0.1s done
+#38 naming to docker.io/p2p-ai/node:go 0.0s done
+#38 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#38 DONE 0.4s
+
+#39 [mock-ollama] exporting to image
+#39 exporting layers done
+#39 exporting manifest sha256:ffbdcf9f21b81697d26fd5083328137e2b08b0126492812375bd35f88b10012a 0.0s done
+#39 exporting config sha256:1237f68175f4d608d2c43e57e29b06638343cce06d3ba75d20e1fdfde8183267 0.1s done
+#39 exporting attestation manifest sha256:db34ea30721841a7e59f460ab4d00e0fb1c772833d525149108968fd32ce1745 0.1s done
+#39 exporting manifest list sha256:2424699f94951e0ce87d82bfcc58364246656296caecacd12ce515bbc7317b18 0.1s done
+#39 naming to docker.io/p2p-ai/node:dev 0.0s done
+#39 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#39 DONE 0.4s
+
+#40 [rogue-gateway] resolving provenance for metadata file
+#40 DONE 0.1s
+
+#41 [mock-ollama] resolving provenance for metadata file
+#41 DONE 0.1s
+
+#42 [node] resolving provenance for metadata file
+#42 DONE 0.1s
+
+#43 [gateway] resolving provenance for metadata file
+#43 DONE 0.0s
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/node:dev Built 
+
+$ docker compose -p p2p-ai-neg-d98c525ab82d -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.negative.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-neg-d98c525ab82d-u6gcnenj.env up --no-build --wait --wait-timeout 180 -d
+ Volume p2p-ai-neg-d98c525ab82d_rogue_pub Creating 
+ Volume p2p-ai-neg-d98c525ab82d_rogue_pub Creating 
+ Volume p2p-ai-neg-d98c525ab82d_node_data Creating 
+ Volume p2p-ai-neg-d98c525ab82d_gateway_pub Creating 
+ Volume p2p-ai-neg-d98c525ab82d_node_data Creating 
+ Network p2p-ai-neg-d98c525ab82d_p2p Creating 
+ Volume p2p-ai-neg-d98c525ab82d_gateway_data Creating 
+ Volume p2p-ai-neg-d98c525ab82d_gateway_data Creating 
+ Network p2p-ai-neg-d98c525ab82d_p2p Creating 
+ Volume p2p-ai-neg-d98c525ab82d_gateway_pub Creating 
+ Volume p2p-ai-neg-d98c525ab82d_rogue_pub Created 
+ Volume p2p-ai-neg-d98c525ab82d_rogue_pub Created 
+ Volume p2p-ai-neg-d98c525ab82d_gateway_data Created 
+ Volume p2p-ai-neg-d98c525ab82d_gateway_data Created 
+ Volume p2p-ai-neg-d98c525ab82d_node_data Created 
+ Volume p2p-ai-neg-d98c525ab82d_node_data Created 
+ Volume p2p-ai-neg-d98c525ab82d_gateway_pub Created 
+ Volume p2p-ai-neg-d98c525ab82d_gateway_pub Created 
+ Network p2p-ai-neg-d98c525ab82d_p2p Created 
+ Network p2p-ai-neg-d98c525ab82d_p2p Created 
+ Container p2p-ai-neg-d98c525ab82d-mock-ollama-1 Creating 
+ Container p2p-ai-neg-d98c525ab82d-gateway-1 Creating 
+ Container p2p-ai-neg-d98c525ab82d-rogue-gateway-1 Creating 
+ Container p2p-ai-neg-d98c525ab82d-rogue-gateway-1 Created 
+ Container p2p-ai-neg-d98c525ab82d-gateway-1 Created 
+ Container p2p-ai-neg-d98c525ab82d-mock-ollama-1 Created 
+ Container p2p-ai-neg-d98c525ab82d-node-1 Creating 
+ Container p2p-ai-neg-d98c525ab82d-node-1 Created 
+ Container p2p-ai-neg-d98c525ab82d-rogue-gateway-1 Starting 
+ Container p2p-ai-neg-d98c525ab82d-mock-ollama-1 Starting 
+ Container p2p-ai-neg-d98c525ab82d-gateway-1 Starting 
+ Container p2p-ai-neg-d98c525ab82d-rogue-gateway-1 Started 
+ Container p2p-ai-neg-d98c525ab82d-mock-ollama-1 Started 
+ Container p2p-ai-neg-d98c525ab82d-rogue-gateway-1 Waiting 
+ Container p2p-ai-neg-d98c525ab82d-mock-ollama-1 Waiting 
+ Container p2p-ai-neg-d98c525ab82d-gateway-1 Started 
+ Container p2p-ai-neg-d98c525ab82d-rogue-gateway-1 Healthy 
+ Container p2p-ai-neg-d98c525ab82d-mock-ollama-1 Healthy 
+ Container p2p-ai-neg-d98c525ab82d-node-1 Starting 
+ Container p2p-ai-neg-d98c525ab82d-node-1 Started 
+ Container p2p-ai-neg-d98c525ab82d-rogue-gateway-1 Waiting 
+ Container p2p-ai-neg-d98c525ab82d-mock-ollama-1 Waiting 
+ Container p2p-ai-neg-d98c525ab82d-gateway-1 Waiting 
+ Container p2p-ai-neg-d98c525ab82d-node-1 Waiting 
+ Container p2p-ai-neg-d98c525ab82d-node-1 Healthy 
+ Container p2p-ai-neg-d98c525ab82d-gateway-1 Healthy 
+ Container p2p-ai-neg-d98c525ab82d-mock-ollama-1 Healthy 
+ Container p2p-ai-neg-d98c525ab82d-rogue-gateway-1 Healthy 
+
+$ docker compose -p p2p-ai-neg-d98c525ab82d -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.negative.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-neg-d98c525ab82d-u6gcnenj.env --profile test-negative run --rm --no-deps smoke-negative
+ Container p2p-ai-neg-d98c525ab82d-smoke-negative-run-80802554bc93 Creating 
+ Container p2p-ai-neg-d98c525ab82d-smoke-negative-run-80802554bc93 Created 
+negative smoke
+PASS gateway health
+PASS rogue gateway finished its scenarios
+PASS node does not go on to /auth after a hello from another gateway id
+PASS node attaches to the gateway it trusts
+PASS node serves a valid signed job (control-1)
+PASS node serves a valid signed job (control-2)
+PASS node refuses wrong key (bad_signature)
+PASS node refuses changed payload (bad_signature)
+PASS node refuses expired (expired)
+PASS node refuses issued in the future (from_future)
+PASS node refuses lifetime over 300 s (ttl_too_long)
+PASS node refuses another gateway id (untrusted_gateway)
+PASS node refuses nonce under 8 bytes (bad_signature)
+PASS node refuses payload that is not base64 (invalid_argument)
+PASS node refuses envelope without signature_hex (invalid_argument)
+PASS node refuses replay of control-1 (replay)
+PASS node refuses replay of control-1 with the nonce in upper case (replay)
+PASS node refuses model the node does not have (not_loaded)
+PASS node refuses load of a malformed digest (bad_digest)
+PASS node refuses load of a model it may not load (model_not_allowed)
+PASS node refuses unknown command type (unknown_op)
+PASS node refuses context above the node's limit (context_too_large)
+PASS the node's rogue scenarios were all reported
+PASS only the two valid jobs reached the node's Ollama
+PASS gateway refuses a hello without the enrollment token (401)
+PASS gateway refuses a hello with a wrong enrollment token (401)
+PASS gateway refuses a peer id that is not the key's hash (400)
+PASS gateway refuses an auth signed by another key (401)
+PASS gateway accepts a correct auth once and refuses its replay (401)
+PASS gateway refuses a made-up session token (401)
+PASS admin creates user key
+PASS a test node that attached and polled once is listed online
+PASS a job for the stale node fails with 5xx within 45 s
+INFO the stale node's job failed after 30.0 s
+PASS the stale node is then shown offline
+PASS the next request for its model gets 503 at once
+PASS a model no node offers is refused (4xx or 503, never 200)
+PASS smoke API key revoked
+37/37 checks passed
+
+$ docker compose -p p2p-ai-neg-d98c525ab82d -f D:\p2p-ai-ci\b2\deploy\compose.yml -f D:\p2p-ai-ci\b2\deploy\compose.negative.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-neg-d98c525ab82d-u6gcnenj.env --profile test-negative down --volumes --remove-orphans
+ Container p2p-ai-neg-d98c525ab82d-gateway-1 Stopping 
+ Container p2p-ai-neg-d98c525ab82d-node-1 Stopping 
+ Container p2p-ai-neg-d98c525ab82d-gateway-1 Stopped 
+ Container p2p-ai-neg-d98c525ab82d-gateway-1 Removing 
+ Container p2p-ai-neg-d98c525ab82d-gateway-1 Removed 
+ Container p2p-ai-neg-d98c525ab82d-node-1 Stopped 
+ Container p2p-ai-neg-d98c525ab82d-node-1 Removing 
+ Container p2p-ai-neg-d98c525ab82d-node-1 Removed 
+ Container p2p-ai-neg-d98c525ab82d-rogue-gateway-1 Stopping 
+ Container p2p-ai-neg-d98c525ab82d-mock-ollama-1 Stopping 
+ Container p2p-ai-neg-d98c525ab82d-rogue-gateway-1 Stopped 
+ Container p2p-ai-neg-d98c525ab82d-rogue-gateway-1 Removing 
+ Container p2p-ai-neg-d98c525ab82d-rogue-gateway-1 Removed 
+ Container p2p-ai-neg-d98c525ab82d-mock-ollama-1 Stopped 
+ Container p2p-ai-neg-d98c525ab82d-mock-ollama-1 Removing 
+ Container p2p-ai-neg-d98c525ab82d-mock-ollama-1 Removed 
+ Volume p2p-ai-neg-d98c525ab82d_gateway_pub Removing 
+ Volume p2p-ai-neg-d98c525ab82d_rogue_pub Removing 
+ Volume p2p-ai-neg-d98c525ab82d_gateway_data Removing 
+ Volume p2p-ai-neg-d98c525ab82d_node_data Removing 
+ Network p2p-ai-neg-d98c525ab82d_p2p Removing 
+ Volume p2p-ai-neg-d98c525ab82d_gateway_pub Removed 
+ Volume p2p-ai-neg-d98c525ab82d_rogue_pub Removed 
+ Volume p2p-ai-neg-d98c525ab82d_gateway_data Removed 
+ Volume p2p-ai-neg-d98c525ab82d_node_data Removed 
+ Network p2p-ai-neg-d98c525ab82d_p2p Removed 
+Test report written: D:\p2p-ai-ci\logs\b2-neg-go.json

@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "24cd434cd975b4e9257474f12d5cc8ec37dd2c593826bafaf7c273917dfb3188",
+   "size": 2673
+  },
+  "command.txt": {
+   "sha256": "a064cf054c4c767fbf570ff3f2e5958b6f579b68c59fd0e407a4fd32a54539c1",
+   "size": 30
+  },
+  "environment.md": {
+   "sha256": "a234dbb8e5c61a1c304bbcf55da3000634950378ad6ebf90e850b55cddcaba6a",
+   "size": 170
+  },
+  "logs/olk/olk-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/olk/olk-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/olk/olk-e2e.log": {
+   "sha256": "8e4fe7e61216cc43d28f43814562de7fd24929970d2c123ae054f9330cec2944",
+   "size": 1593
+  },
+  "logs/olk/olk-env.log": {
+   "sha256": "57b6d09d68412b053d94fa6dec78d3c1a858e197344eb97aa910845ce3c66225",
+   "size": 36
+  },
+  "logs/olk/olk-ollama-up.log": {
+   "sha256": "07f72c1d23211a95e395ccb62232cd10bba9fc2b3081d9e8ae0767c2ffa29fab",
+   "size": 2460
+  },
+  "logs/olk/olk-preload-build.log": {
+   "sha256": "3ca652c42b339e2cf6ecddda4bc0855ae97c79c4763d3c2052a26f1eeb04ac08",
+   "size": 2112
+  },
+  "logs/olk/olk-preload-list.log": {
+   "sha256": "a5ed3708f5fee97e10a4678a8c218a96324caa73ef0f3018feff3d9d50750f7d",
+   "size": 81
+  },
+  "logs/olk/olk-preload-list2.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/olk/olk-pull.log": {
+   "sha256": "894052c631d87a38d208f2093854a3e565872354b72da8024506e2754016c381",
+   "size": 391120
+  },
+  "logs/olk/olk-sha.txt": {
+   "sha256": "6c415333d0c47fa9bd1ce3d940ac12b08fe2ebe77e094577515a25d35cf230d2",
+   "size": 41
+  },
+  "logs/olk/olk-stack.log": {
+   "sha256": "253f110a3e3ca43cca8e816424a3f8974a2d44c1dc5f508c68cfefc48f3eb12d",
+   "size": 42793
+  },
+  "logs/olk/olk-up.log": {
+   "sha256": "6c5aac92d0cc7a3d490d1cf788629230f8f57940d8493d217b593bce04d50b3f",
+   "size": 13096
+  },
+  "results/summary.txt": {
+   "sha256": "131aa747a30c45c6ffc5fff000c612922bec7cc39ea956920efac979f60e6bd8",
+   "size": 278
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb1bc5d85a303485c3c2432ed74ddf02d66471222937bb69cd8fa5e25c904a06",
+  "run_id": "2026-11-11_091209Z_gateway_8a3a8e0"
+ },
+ "run": {
+  "area": "ollama",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:17:36Z",
+  "commit": "4966571ffec43debcc279832df39a5eaa987299f",
+  "count_unit": "",
+  "date_utc": "2026-11-11T04:54:57Z",
+  "dirty": false,
+  "duration_s": 1023.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_045457Z_ollama_4966571",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 24,
+  "record": "imported",
+  "redactions": {
+   "logs/olk/olk-stack.log": {
+    "private-ip": 247
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Bundled Docker Ollama stack with model pull job and preload image (first try)",
+  "verdict": "partial",
+  "verdict_reason": "One model-visibility check failed."
+ },
+ "schema": 1
+}

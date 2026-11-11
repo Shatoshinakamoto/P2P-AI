@@ -1,0 +1,11 @@
+id: 2026-11-11_085500Z_autopilot_be60b4a
+verdict: partial
+verdict_reason: Three of five passed (baseline five of five); the two failures need a follow-up, and the runs are single samples.
+passed: 89
+failed: 11
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 7020.0
+commit: be60b4a
+machine: pc

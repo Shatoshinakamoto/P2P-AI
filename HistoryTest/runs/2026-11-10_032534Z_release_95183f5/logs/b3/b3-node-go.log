@@ -1,0 +1,22 @@
+internal\node\discovery_test.go:202:26: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:223:23: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:233:26: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:242:25: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:250:26: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:323:34: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:333:32: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:338:32: testing.(*B).Context requires go1.24 or later (module is go1.22)
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+# github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node
+# [github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node]
+internal\node\discovery_test.go:202:26: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:223:23: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:233:26: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:242:25: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:250:26: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:323:34: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:333:32: testing.(*B).Context requires go1.24 or later (module is go1.22)
+internal\node\discovery_test.go:338:32: testing.(*B).Context requires go1.24 or later (module is go1.22)
+FAIL	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node [build failed]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	[no test files]
+FAIL

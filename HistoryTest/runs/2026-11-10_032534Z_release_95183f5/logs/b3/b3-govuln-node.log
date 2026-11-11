@@ -1,0 +1,252 @@
+=== Symbol Results ===
+
+Vulnerability #1: GO-2026-6809
+    Distrust compromised intermediate certificates in crypto/x509
+  More info: https://pkg.go.dev/vuln/GO-2026-6809
+  Standard library
+    Found in: crypto/x509@go1.27
+    Fixed in: crypto/x509@go1.27.3
+    Example traces found:
+      #1: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which eventually calls x509.Certificate.Verify
+
+Vulnerability #2: GO-2026-6617
+    HTTP/2 server crash due to HPACK encoder race in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6617
+  Standard library
+    Found in: net/http/internal/http2@go1.27
+    Fixed in: net/http/internal/http2@go1.27.2
+    Example traces found:
+      #1: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.NetHTTPClientConn.Close
+      #2: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.NetHTTPClientConn.Close
+      #3: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.NetHTTPClientConn.RoundTrip
+      #4: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.NetHTTPClientConn.RoundTrip
+      #5: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.Server.ServeConn
+      #6: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.Server.ServeConn
+      #7: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.AddConn
+      #8: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.AddConn
+      #9: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.NewClientConn
+      #10: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.NewClientConn
+      #11: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.RoundTrip
+      #12: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.RoundTrip
+      #13: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.bufferedWriterTimeoutWriter.Write
+      #14: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.bufferedWriterTimeoutWriter.Write
+      #15: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.chunkWriter.Write
+      #16: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.chunkWriter.Write
+      #17: internal/node/httpc.go:126:2: node.Client.JSON calls http2.gzipReader.Close
+      #18: internal/node/httpc.go:126:2: node.Client.JSON calls http2.gzipReader.Close
+      #19: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.gzipReader.Read
+      #20: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.gzipReader.Read
+      #21: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.requestBody.Close
+      #22: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.requestBody.Close
+      #23: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http2.responseWriter.Write
+      #24: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http2.responseWriter.Write
+      #25: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.responseWriter.WriteHeader
+      #26: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.responseWriter.WriteHeader
+      #27: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http2.responseWriter.WriteString
+      #28: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http2.responseWriter.WriteString
+      #29: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.stickyErrWriter.Write
+      #30: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.stickyErrWriter.Write
+      #31: internal/node/httpc.go:126:2: node.Client.JSON calls http2.transportResponseBody.Close
+      #32: internal/node/httpc.go:126:2: node.Client.JSON calls http2.transportResponseBody.Close
+      #33: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.transportResponseBody.Read
+      #34: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.transportResponseBody.Read
+
+Vulnerability #3: GO-2026-6613
+    HTTP/1 server connection desynchronization after 2xx CONNECT response in
+    net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6613
+  Standard library
+    Found in: net/http@go1.27
+    Fixed in: net/http@go1.27.2
+    Example traces found:
+      #1: internal/sandbox/runner.go:376:21: sandbox.Runner.runStep calls exec.Command, which eventually calls http.CanonicalHeaderKey
+      #2: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do
+      #3: internal/node/sandbox_client.go:82:48: node.Node.sandboxInfo calls http.Client.Get
+      #4: internal/node/sandbox_client.go:323:48: node.handleCancelRun calls http.Client.Post
+      #5: internal/node/workspace_delta.go:324:36: node.Node.uploadDeltaFile calls http.Header.Get
+      #6: internal/sandbox/server.go:87:16: sandbox.writeJSON calls http.Header.Set
+      #7: internal/node/discovery.go:508:40: node.getLimited calls http.NewRequestWithContext
+      #8: internal/node/node.go:765:16: node.Node.startStatus calls http.ServeMux.HandleFunc
+      #9: internal/node/node.go:711:19: node.Shutdown calls http.Server.Close
+      #10: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve
+      #11: internal/node/httpc.go:126:2: node.Client.JSON calls http.body.Close
+      #12: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.body.Read
+      #13: internal/node/httpc.go:126:2: node.Client.JSON calls http.bodyEOFSignal.Close
+      #14: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.bodyEOFSignal.Read
+      #15: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.bodyLocked.Read
+      #16: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http.bufioFlushWriter.Write
+      #17: internal/node/httpc.go:126:2: node.Client.JSON calls http.cancelTimerBody.Close
+      #18: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.cancelTimerBody.Read
+      #19: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http.checkConnErrorWriter.Write
+      #20: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http.chunkWriter.Write
+      #21: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.connReader.Read
+      #22: internal/node/httpc.go:126:2: node.Client.JSON calls http2.transportResponseBody.Close, which eventually calls http.expectContinueReader.Close
+      #23: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.expectContinueReader.Read
+      #24: internal/node/httpc.go:126:2: node.Client.JSON calls http.gzipReader.Close
+      #25: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.gzipReader.Read
+      #26: internal/node/workspace.go:546:24: node.WorkspaceManager.ExtractZipBytes calls rand.Read, which eventually calls http.loggingConn.Read
+      #27: internal/node/executor.go:94:14: node.PreparePrompt calls fmt.Fprintf, which calls http.loggingConn.Write
+      #28: internal/node/httpc.go:126:2: node.Client.JSON calls http2.transportResponseBody.Close, which eventually calls http.maxBytesReader.Close
+      #29: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.maxBytesReader.Read
+      #30: internal/node/toolhost.go:893:14: node.ToolHost.Close calls sync.Once.Do, which eventually calls http.onceCloseListener.Close
+      #31: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.persistConn.Read
+      #32: internal/node/workspace.go:481:19: node.CreateZip calls io.Copy, which eventually calls http.persistConnWriter.ReadFrom
+      #33: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http.persistConnWriter.Write
+      #34: internal/node/httpc.go:126:2: node.Client.JSON calls http2.transportResponseBody.Close, which eventually calls http.readTrackingBody.Close
+      #35: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.readTrackingBody.Read
+      #36: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http.readWriteCloserBody.Read
+      #37: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http.response.Write
+      #38: internal/sandbox/server.go:224:45: sandbox.Server.run calls http.transportReadFromServerError.Error
+
+Vulnerability #4: GO-2026-6612
+    Double flow control refund on HTTP/2 server streams in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6612
+  Standard library
+    Found in: net/http/internal/http2@go1.27
+    Fixed in: net/http/internal/http2@go1.27.2
+    Example traces found:
+      #1: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.Server.ServeConn
+      #2: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.Server.ServeConn
+      #3: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.requestBody.Close
+      #4: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.requestBody.Close
+      #5: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.requestBody.Read
+      #6: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.requestBody.Read
+
+Vulnerability #5: GO-2026-6611
+    Excessive CPU consumption from repeated initial window changes in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6611
+  Standard library
+    Found in: net/http/internal/http2@go1.27
+    Fixed in: net/http/internal/http2@go1.27.2
+    Example traces found:
+      #1: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.NetHTTPClientConn.Close
+      #2: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.NetHTTPClientConn.Close
+      #3: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.NetHTTPClientConn.RoundTrip
+      #4: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.NetHTTPClientConn.RoundTrip
+      #5: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.Server.ServeConn
+      #6: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.Server.ServeConn
+      #7: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.AddConn
+      #8: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.AddConn
+      #9: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.NewClientConn
+      #10: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.NewClientConn
+      #11: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.RoundTrip
+      #12: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.RoundTrip
+      #13: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.bufferedWriterTimeoutWriter.Write
+      #14: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.bufferedWriterTimeoutWriter.Write
+      #15: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.chunkWriter.Write
+      #16: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.chunkWriter.Write
+      #17: internal/node/httpc.go:126:2: node.Client.JSON calls http2.gzipReader.Close
+      #18: internal/node/httpc.go:126:2: node.Client.JSON calls http2.gzipReader.Close
+      #19: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.gzipReader.Read
+      #20: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.gzipReader.Read
+      #21: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.requestBody.Close
+      #22: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.requestBody.Close
+      #23: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http2.responseWriter.Write
+      #24: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http2.responseWriter.Write
+      #25: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.responseWriter.WriteHeader
+      #26: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.responseWriter.WriteHeader
+      #27: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http2.responseWriter.WriteString
+      #28: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http2.responseWriter.WriteString
+      #29: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.stickyErrWriter.Write
+      #30: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.stickyErrWriter.Write
+      #31: internal/node/httpc.go:126:2: node.Client.JSON calls http2.transportResponseBody.Close
+      #32: internal/node/httpc.go:126:2: node.Client.JSON calls http2.transportResponseBody.Close
+      #33: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.transportResponseBody.Read
+      #34: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.transportResponseBody.Read
+
+Vulnerability #6: GO-2026-6610
+    HTTP/2 transport accepts malformed framing-related headers in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6610
+  Standard library
+    Found in: net/http/internal/http2@go1.27
+    Fixed in: net/http/internal/http2@go1.27.2
+    Example traces found:
+      #1: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.AddConn
+      #2: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.AddConn
+      #3: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.NewClientConn
+      #4: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.NewClientConn
+      #5: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.RoundTrip
+      #6: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.RoundTrip
+
+Vulnerability #7: GO-2026-6608
+    Memory limit bypass when parsing MIME headers in net/textproto,
+    mime/multipart
+  More info: https://pkg.go.dev/vuln/GO-2026-6608
+  Standard library
+    Found in: net/textproto@go1.27
+    Fixed in: net/textproto@go1.27.2
+    Example traces found:
+      #1: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls textproto.Reader.ReadMIMEHeader
+
+Vulnerability #8: GO-2026-6607
+    Reject malformed ECH outer extension references in crypto/tls
+  More info: https://pkg.go.dev/vuln/GO-2026-6607
+  Standard library
+    Found in: crypto/tls@go1.27
+    Fixed in: crypto/tls@go1.27.2
+    Example traces found:
+      #1: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls tls.Conn.HandshakeContext
+      #2: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls tls.Conn.Read
+      #3: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls tls.Conn.Write
+      #4: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls tls.Dialer.DialContext
+
+Vulnerability #9: GO-2026-6605
+    HTTP/1 client connection desynchronization after CONNECT rejection in
+    net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6605
+  Standard library
+    Found in: net/http@go1.27
+    Fixed in: net/http@go1.27.2
+    Example traces found:
+      #1: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do
+      #2: internal/node/sandbox_client.go:82:48: node.Node.sandboxInfo calls http.Client.Get
+      #3: internal/node/sandbox_client.go:323:48: node.handleCancelRun calls http.Client.Post
+
+Vulnerability #10: GO-2026-6603
+    HTTP/2 server memory exhaustion due to Trailer headers in net/http
+  More info: https://pkg.go.dev/vuln/GO-2026-6603
+  Standard library
+    Found in: net/http/internal/http2@go1.27
+    Fixed in: net/http/internal/http2@go1.27.2
+    Example traces found:
+      #1: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.NetHTTPClientConn.Close
+      #2: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.NetHTTPClientConn.Close
+      #3: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.NetHTTPClientConn.RoundTrip
+      #4: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.NetHTTPClientConn.RoundTrip
+      #5: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.Server.ServeConn
+      #6: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.Server.ServeConn
+      #7: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.AddConn
+      #8: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.AddConn
+      #9: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.NewClientConn
+      #10: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.NewClientConn
+      #11: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.RoundTrip
+      #12: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.Transport.RoundTrip
+      #13: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.bufferedWriterTimeoutWriter.Write
+      #14: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.bufferedWriterTimeoutWriter.Write
+      #15: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.chunkWriter.Write
+      #16: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.chunkWriter.Write
+      #17: internal/node/httpc.go:126:2: node.Client.JSON calls http2.gzipReader.Close
+      #18: internal/node/httpc.go:126:2: node.Client.JSON calls http2.gzipReader.Close
+      #19: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.gzipReader.Read
+      #20: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.gzipReader.Read
+      #21: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.requestBody.Close
+      #22: internal/node/discovery.go:512:19: node.getLimited calls http.Client.Do, which eventually calls http2.requestBody.Close
+      #23: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http2.responseWriter.Write
+      #24: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http2.responseWriter.Write
+      #25: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.responseWriter.WriteHeader
+      #26: internal/node/node.go:768:29: node.startStatus calls http.Server.Serve, which eventually calls http2.responseWriter.WriteHeader
+      #27: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http2.responseWriter.WriteString
+      #28: internal/sandbox/spec.go:533:17: sandbox.Job.SupplyWorkspace calls io.WriteString, which calls http2.responseWriter.WriteString
+      #29: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.stickyErrWriter.Write
+      #30: internal/node/workspace.go:484:14: node.WorkspaceManager.CreateZip calls zip.Writer.Close, which eventually calls http2.stickyErrWriter.Write
+      #31: internal/node/httpc.go:126:2: node.Client.JSON calls http2.transportResponseBody.Close
+      #32: internal/node/httpc.go:126:2: node.Client.JSON calls http2.transportResponseBody.Close
+      #33: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.transportResponseBody.Read
+      #34: internal/node/config.go:319:25: node.ReadPlatform calls io.ReadAll, which eventually calls http2.transportResponseBody.Read
+
+Your code is affected by 10 vulnerabilities from the Go standard library.
+This scan also found 2 vulnerabilities in packages you import and 2
+vulnerabilities in modules you require, but your code doesn't appear to call
+these vulnerabilities.
+Use '-show verbose' for more details.
+rc=3 

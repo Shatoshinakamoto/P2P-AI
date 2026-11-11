@@ -1,0 +1,102 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4860ff0205934b3d96a2aa4cb90df443549e4054550f0e797ca86db4ada69830",
+   "size": 2689
+  },
+  "command.txt": {
+   "sha256": "f1b7f022e9e6b7e5204d2e7b96bb69fec94cde3e66b89a6f65f080bbb2ee2c21",
+   "size": 26
+  },
+  "environment.md": {
+   "sha256": "d78253b074c1d6eebf5359e45f7fcc27da2fab922b4698935c34cb1d9b93a517",
+   "size": 170
+  },
+  "logs/o14/o14-1-serverlog.log": {
+   "sha256": "9f18a230d92e0fa88d4d7a202a643fa19c115f9a5bb3375aaa0012acf12f3d7d",
+   "size": 31881
+  },
+  "logs/o14/o14-2-ps.txt": {
+   "sha256": "5c2c283b663f498aade5b1a40a373eac247653ff42047060c811053793b22fad",
+   "size": 401
+  },
+  "logs/o14/o14-2-run.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/o14/o14-3-stats.txt": {
+   "sha256": "28ada9c5597ad19db2eeb47874ef0c12650df190deb715608e3fca35f9917f3d",
+   "size": 345
+  },
+  "logs/o14/o14-4-inspect.txt": {
+   "sha256": "cb9d64d3ea369c8f7b89031719d8cb991ff4aea22dcf7d623683bf1712a19115",
+   "size": 8
+  },
+  "logs/o14/o14-5-serverlog-after.log": {
+   "sha256": "1a916c0530bdb2a82b3fe4c7c6857cfefee2587eb580f9b9b40cec5e65d4e957",
+   "size": 37967
+  },
+  "logs/o14/o14-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/o14/o14-down.log": {
+   "sha256": "0718c679060236298f7ff9db004e8eb069ffec1cad907d570154e965240d9601",
+   "size": 258
+  },
+  "logs/o14/o14-ps-before.txt": {
+   "sha256": "5c2c283b663f498aade5b1a40a373eac247653ff42047060c811053793b22fad",
+   "size": 401
+  },
+  "logs/o14/o14-pull.log": {
+   "sha256": "e9fef97fd490e15490ffc143187fa7953c78aa22d66dbe4cfe24ca40261cda23",
+   "size": 411602
+  },
+  "logs/o14/o14-up.log": {
+   "sha256": "2afff83ac7c60bef23801677ce47293aa9d83a75e2cbc8aff23f0e44190d18b9",
+   "size": 2491
+  },
+  "results/summary.txt": {
+   "sha256": "075c99fd35112750d0116d3184bc8c445c1951e2e5eba138e04a5c624443029e",
+   "size": 313
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb1bc5d85a303485c3c2432ed74ddf02d66471222937bb69cd8fa5e25c904a06",
+  "run_id": "2026-11-11_091209Z_gateway_8a3a8e0"
+ },
+ "run": {
+  "area": "ollama",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:17:36Z",
+  "commit": "c99bead7e8b7ca76ec6139106cf97f61c9546739",
+  "count_unit": "",
+  "date_utc": "2026-11-11T08:44:02Z",
+  "dirty": false,
+  "duration_s": 1428.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_084402Z_ollama_c99bead",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/o14/o14-1-serverlog.log": {
+    "private-ip": 4
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Diagnosis: is qwen2.5:14b kept loaded in the bundled Ollama under 16 GB",
+  "verdict": "pass",
+  "verdict_reason": "Diagnosis completed; the product behaved correctly."
+ },
+ "schema": 1
+}

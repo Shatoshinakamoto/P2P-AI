@@ -54,6 +54,8 @@ type Node struct {
 	srv          *http.Server
 	wg           sync.WaitGroup
 	drained      atomic.Bool // false after a shutdown that had to abandon jobs (NODE-SPEC 11)
+	// idle judges the node's own readings for idle-time self-training (selftrain.go); it never starts work.
+	idle idleTracker
 }
 
 func NewNode(cfg Config) (*Node, error) {
@@ -216,7 +218,7 @@ func (n *Node) Capabilities() map[string]any {
 	caps := map[string]any{"peer_id": n.Ident.PeerID, "node_name": n.Cfg.NodeName, "cpu_cores": n.HW.CPUCores, "system_ram_bytes": int64(n.HW.RAMGB * gb),
 		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "serve_public_network": n.Cfg.ServePublicNetwork, "loaded": loadedWire(n.loaded()), "mode": n.Cfg.Mode,
 		"recommended_models": recommended, "models": modelNames, "compression": []string{"gzip"}, "version": Version,
-		"workspace": n.workspaceCaps()}
+		"workspace": n.workspaceCaps(), "self_training": n.selfTrainingCaps()}
 	if n.platform != nil {
 		// Routing hint only; the gateway validates every field (NODE-SPEC section 10).
 		caps["platform"] = n.platform
@@ -256,8 +258,15 @@ func (n *Node) liveGPUs() (util, temp, free float64, gpus []GPU) {
 
 func (n *Node) workerStatus() map[string]any {
 	u, t, f := n.liveGPU()
-	return map[string]any{"cpu_util_pct": cpuUtilPct(), "gpu_util_pct": u, "temperature_c": t, "vram_free_bytes": int64(f * gb),
+	st := map[string]any{"cpu_util_pct": cpuUtilPct(), "gpu_util_pct": u, "temperature_c": t, "vram_free_bytes": int64(f * gb),
 		"loaded": loadedWire(n.loaded()), "active_jobs": n.Exec.ActiveJobs()}
+	if n.Cfg.SelfTraining.Enabled {
+		// Idle-time self-training (ADR-023): the node, not the gateway, decides when it is idle; the gateway may
+		// send idle work only after idle_ready and only of a kind the capabilities listed.
+		ready, blocked := n.idle.observe(n.Cfg, n.idleProbe(time.Now()))
+		st["idle_ready"], st["idle_blocked_by"] = ready, blocked
+	}
+	return st
 }
 
 func (n *Node) policy(extra []string) (Policy, []Tag) {
@@ -337,6 +346,14 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 			n.postEvent(str(sub(cmd, typ), "job_id"), map[string]any{"type": "error", "error": map[string]any{"code": "permission_denied", "message": "origin_denied"}})
 		}
 		n.result(e.CommandID, false, "permission_denied", "origin_denied", nil)
+		return
+	}
+	// SECURITY: idle-work commands (eval_job, train_job; ADR-023) run only on a node whose operator enabled
+	// self_training and listed the kind; refused here before any handler, so the opt-in cannot be bypassed by a
+	// gateway that ignores the capabilities report (CWE-636, NIST AC-6). No handler exists yet; an allowed command
+	// still ends as unknown_op below until the worker slices land.
+	if isIdle, ok := n.idleWorkAllowed(str(cmd, "type")); isIdle && !ok {
+		n.result(e.CommandID, false, "permission_denied", "self_training_disabled", nil)
 		return
 	}
 	switch str(cmd, "type") {
@@ -744,8 +761,11 @@ func (n *Node) Status() map[string]any {
 		cs[k] = v
 	}
 	n.Exec.mu.Unlock()
+	ready, blocked, minutes := n.idle.snapshot()
 	return map[string]any{"peer_id": n.Ident.PeerID, "mode": n.Cfg.Mode, "registered": n.Registered(), "version": Version, "hardware": n.HW,
-		"loaded": names, "counters": cs, "active_jobs": n.Exec.ActiveJobs()}
+		"loaded": names, "counters": cs, "active_jobs": n.Exec.ActiveJobs(),
+		// Operator view of the idle detector (loopback only): why the node is or is not idle right now.
+		"self_training": map[string]any{"enabled": n.Cfg.SelfTraining.Enabled, "idle_ready": ready, "idle_blocked_by": blocked, "minutes_used_today": minutes}}
 }
 
 func (n *Node) startStatus() error {

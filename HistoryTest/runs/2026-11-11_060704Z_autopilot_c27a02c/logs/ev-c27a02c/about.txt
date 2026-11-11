@@ -1,0 +1,8 @@
+Run: Autopilot eval suite baseline (ev), five tasks calc off_by_one two_files slugify two_bugs, on the user's Windows PC (Docker Desktop, bundled CPU Ollama, Auto-approve on, Auto Improve skipped).
+Commit: c27a02c (bundle apev1-c27a02c.bundle, branch apev1)
+UTC start: about 2026-11-11T06:07:04Z (approximate: stack start; first task log ended 2026-11-11T06:36:45Z)   UTC end: 2026-11-11T07:21:23Z
+Model: qwen2.5-coder:7b (script default)
+Batch script: D:\p2p-ai-ci\run-autopilot-evals.cmd
+Source folder: D:\p2p-ai-ci\logs (ev-*.log, ev-summary.txt). Copied unchanged.
+Missing: the matching ap-*.log files (ap-stack.log, ap-up.log, ap-pull.log) were overwritten by the next run on the same PC and are lost.
+Summary: all five tasks passed (cycles 1,4,2,2,1; seconds 281,972,552,281,847). Each task line shows rc=1 from the docker compose run call although eval-result says passed; the cause was not analysed, recorded as it is.

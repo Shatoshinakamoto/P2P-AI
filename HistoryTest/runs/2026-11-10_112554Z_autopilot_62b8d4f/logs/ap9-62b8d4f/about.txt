@@ -1,0 +1,7 @@
+Run: ap9 (Autopilot e2e, e9), real model run on the user's Windows PC (Docker Desktop, bundled CPU Ollama).
+Commit (from ap-sha.txt): 62b8d4f29b5dd5d5cd05c8245af1397f28f98e54
+Bundle: ap9-62b8d4f.bundle (the copy in logs\ap9 is from this commit, not fdca8cb; no logs of an fdca8cb run were kept)
+UTC start (first log written): 2026-11-10T11:25:54Z   UTC end (ap-done.txt): 2026-11-10T11:51:12Z
+Model: run-autopilot-e2e9.cmd default (see ap-config.log / ap-models.log for the effective model)
+Batch script: D:\p2p-ai-ci\run-autopilot-e2e9.cmd, launched through run-ap9-after8.cmd, which copied logs\ap-* to logs\ap9\ afterwards.
+Source folder: D:\p2p-ai-ci\logs\ap9 (copied unchanged, nothing trimmed; the recorder redacts).

@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "feb4363745e1885a444f9f62a338ec925a156254e3c8decdd340ef33540aa90e",
+   "size": 1933
+  },
+  "command.txt": {
+   "sha256": "efc1b511028a2ced8825601848ac7e4e1ef7f408201515f0bf0c3f39f734db8e",
+   "size": 24
+  },
+  "environment.md": {
+   "sha256": "9b07e664f7ff99a08243a13988321b0701b41c1333d852c75921b7be1d52fb29",
+   "size": 170
+  },
+  "logs/dt/dt-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/dt/dt-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/dt/dt-host.txt": {
+   "sha256": "b703c516ec7484c58137ec607fec2f9127c48d250155641497d6eb7b13cb7a53",
+   "size": 1098
+  },
+  "logs/dt/dt-plan.txt": {
+   "sha256": "69c297d48d8a3f3cec113ab0b3c46df4ea11adde2fc07b66f6bcfd4db8b8f3e6",
+   "size": 1461
+  },
+  "logs/dt/dt-reg.txt": {
+   "sha256": "dbd8eb043b30edc806f31549bc45cf9385243baa9cf081fe5bcb9df9e7b335f4",
+   "size": 644
+  },
+  "logs/dt/dt-sha.txt": {
+   "sha256": "e5e0514b9354c0f79a6596e0f3695757f33bb5a61a78a3052e6053b6bcb1dec8",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "a621fa5667ed803809c9c21b0c0b4c9cc71a10bf899e68f99ab8e93282fc63a6",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb1bc5d85a303485c3c2432ed74ddf02d66471222937bb69cd8fa5e25c904a06",
+  "run_id": "2026-11-11_091209Z_gateway_8a3a8e0"
+ },
+ "run": {
+  "area": "ollama",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:17:36Z",
+  "commit": "3db09fa67fba57a411aa818d28d4f007b9183a59",
+  "count_unit": "",
+  "date_utc": "2026-11-11T05:26:07Z",
+  "dirty": false,
+  "duration_s": 1.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_052607Z_ollama_3db09fa",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Model picker detects the AMD GPUs on Windows",
+  "verdict": "pass",
+  "verdict_reason": "Detection and plans as expected."
+ },
+ "schema": 1
+}

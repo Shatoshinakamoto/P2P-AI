@@ -1,0 +1,34 @@
+1
+ Container tk-e2e-mock-ollama-1 Running 
+ Container tk-e2e-gateway-1 Running 
+ Container tk-e2e-node-1 Running 
+ Container tk-e2e-sandbox-1 Running 
+ Container tk-e2e-gateway-1 Waiting 
+ Container tk-e2e-gateway-1 Healthy 
+ Container tk-e2e-gateway-1 Waiting 
+ Container tk-e2e-mock-ollama-1 Waiting 
+ Container tk-e2e-sandbox-1 Waiting 
+ Container tk-e2e-sandbox-1 Healthy 
+ Container tk-e2e-mock-ollama-1 Healthy 
+ Container tk-e2e-gateway-1 Healthy 
+ Container tk-e2e-toolkits-e2e-run-18dfee934cac Creating 
+ Container tk-e2e-toolkits-e2e-run-18dfee934cac Created 
+smoke has RUN STATE: True
+p2p-ai/node:dev sha256:85eb3ff0472fc7d8514416548587c284be86394e54a669489aeebc339bd6d062 2026-11-10 03:35:51 -0500 EST
+p2p-ai/gateway:dev sha256:949f1428c9ed9c83867e924892f7f7339f016a713842587b957b8c9f596df189 2026-11-10 02:40:18 -0500 EST
+p2p-ai/sandbox:dev-core-debian12 sha256:80ebf2c0ad13e021a39383aab5f7fef4068d8378db65f15d536043ae2dd2c162 2026-11-09 23:48:07 -0500 EST
+p2p-ai/node:go sha256:403beb60710eb83342030c1d411dc9ea82845f86aba77ab843559b874573d91c 2026-11-09 23:48:07 -0500 EST
+p2p-ai/web:dev sha256:1fabbba851b45b00e87b66af2355223c8a9cb2ffbecaa64dc443ec239bb2dfbb 2026-11-09 23:10:36 -0500 EST
+p2p-ai/gateway:go sha256:87575982e11a79e15089dbff09cb4ad3554dbc0625b255020e52197f0ae6445d 2026-11-09 21:37:30 -0500 EST
+p2p-ai/node:python sha256:7191d3a0ef26e25b77fd13938723e6010fb51979432e1834811f2e93ae6c7a37 2026-11-09 19:43:55 -0500 EST
+p2p-ai/sandbox:dev-core-ubuntu2604 sha256:8b18c5b19baa99818eb203bceafa63fe307a9fc2bb80dfe680e906056cc722a4 2026-11-09 19:33:35 -0500 EST
+p2p-ai/ingress:dev sha256:2175d843b8fe0b4d7809abbfff312c8dcd6280c78ac42cb5194a62b5c835ceec 2026-11-09 15:06:54 -0500 EST
+p2p-ai/node:cpp sha256:ed9bf422beb69ecca239c282db3c59f05356930bceb5ac7bda0d628b82053197 2026-11-09 00:56:27 -0500 EST
+p2p-ai/node:rust sha256:299ce75917592cf5b29490a791cd7e7464fa2c462e5a8cc805d5b5e0cd6dbb57 2026-11-09 00:50:22 -0500 EST
+p2p-ai/node:typescript sha256:b7cff0eaefa2a6dc33c4119ca17da30b8e5e8fd17af79c74432e2f482fd2a4be 2026-11-09 00:44:13 -0500 EST
+p2p-ai/stage-tools:dev sha256:483ce4df06cda320f2974ffc2c44e33de6cd16bca7f449b1e049c7cc344f210d 2026-11-08 23:28:45 -0500 EST
+p2p-ai/stage:dev sha256:3ca6fec0535743c3fdcd4167bac16d02204723b5f7c4e612781ceae8115fa1cf 2026-11-08 23:06:11 -0500 EST
+p2p-ai/bridge:dev sha256:90a0bb0333266abf846ddd089891b7e8c6aeb434292af6ff0e7683456e16d9f2 2026-11-07 07:34:04 -0500 EST
+p2p-ai/gateway:rust sha256:1693eb1daff4c459abafa4226919997b65e7ba489d209bd3030dd2fe5e47e9cb 2026-11-03 16:55:49 -0500 EST
+p2p-ai/gateway:python sha256:7d996d9f33352b589a1aff04384d9cbc19a2b30f200a2b5d5834868b87bab460 2026-11-03 16:49:07 -0500 EST
+p2p-ai/gateway:typescript sha256:36343f297e1a9dc109550f10860ab917a8a1de40be4e23b8a88062bcdbc721a6 2026-11-03 16:32:58 -0500 EST

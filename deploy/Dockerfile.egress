@@ -1,0 +1,41 @@
+# Egress proxy image for a volunteer node's internet tools (docs/features/egress-proxy.md,
+# docs/commands/p2pegress.md). Started by deploy/compose.egress.yml.
+#
+# The proxy is the only container with both the web runner's internal network and a way out. It
+# lets the web runner reach the public internet on ports 80 and 443 and refuses the volunteer's
+# LAN, the host, other containers and cloud metadata addresses.
+#
+# Two final images from one build stage:
+#   (default)       the proxy: one static binary on `scratch`
+#   --target probe  the test client that checks the proxy from the internal network
+#
+# SECURITY: `scratch` has no shell, no package manager, no libc and no other program: nothing to
+# scan, nothing for an attacker to use after a bug (CIS Docker 4.3, NIST CM-7 least functionality).
+# The proxy never opens TLS itself (it tunnels CONNECT), so the image needs no CA bundle.
+
+# Build stage: the same pinned Go toolchain image as deploy/Dockerfile.node.go (SLSA, NIST SP
+# 800-161; update the digest only together with its tag and a CVE check, docs/SECURITY-LOG.md).
+FROM golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 AS build
+WORKDIR /src
+COPY P2P-AI-Nodes/Go/ ./
+# CGO off: static binaries that use Go's own DNS resolver, the same on every platform.
+# The module has no third-party dependency, so the build downloads nothing.
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress ./cmd/p2pegress \
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress-probe ./cmd/p2pegress-probe
+
+# Test client (deploy/compose.egress.yml `egress-check`). TEST ONLY.
+FROM scratch AS probe
+COPY --from=build /out/p2pegress-probe /p2pegress-probe
+# SECURITY: a numeric non-root user; `scratch` has no account database (CIS Docker 4.1).
+USER 10004:10004
+ENTRYPOINT ["/p2pegress-probe"]
+
+# The proxy.
+FROM scratch
+COPY --from=build /out/p2pegress /p2pegress
+# SECURITY: not root (the binary also refuses to run as root), and not the UID of the node
+# (10001) or of the sandbox (10002) (CIS Docker 4.1, CWE-250).
+USER 10003:10003
+# Above 1024, so no capability is needed to listen.
+EXPOSE 3128
+ENTRYPOINT ["/p2pegress"]
