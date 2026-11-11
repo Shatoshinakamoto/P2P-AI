@@ -1,3 +1,11 @@
+## 2026-11-11 - Model picker: Windows GPU detection reads a second registry place; --debug-detect
+
+### Fixed
+- `scripts/ollama_models.py` still printed `GPUs: none` on the Windows PC with two AMD cards. Detection now reads the display-adapter class key and `Control\Video`, accepts the adapter name from three values, prefers the 64-bit memory size and falls back to the 32-bit one, and keeps one entry per card. Tested with a fake registry only; the PC re-run decides whether it is fixed.
+
+### Added
+- `--debug-detect` prints what detection tried (key names, counts, error types; no machine identifiers).
+
 ## 2026-11-11 - git toolkit 0.2.0: git_show, git_blame, git_grep
 
 ### Added
