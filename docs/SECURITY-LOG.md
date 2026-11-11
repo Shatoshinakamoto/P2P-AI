@@ -1,3 +1,14 @@
+## 2026-11-11 — TypeScript node: sandbox job forwarding with the Go node's controls
+- **Type:** hardening (new opt-in feature built to the existing controls)
+- **CVE / CWE / advisory:** none. Related: CWE-345, CWE-770, CWE-209, CWE-73; NIST CM-7, AC-3.
+- **Severity:** not scored. No vulnerability is fixed.
+- **Affected:** `P2P-AI-Nodes/TypeScript/src/sandbox.ts` (new), `node.ts`, `config.ts`; `deploy/node-native-entrypoint.sh`.
+- **What changed:** the TypeScript node forwards gateway-signed `run_job` and `cancel_run` commands to a p2psandbox runner over its Unix socket, as the Go and Python nodes do.
+- **Why it is secure now:** the same controls as the Python node entry above: off unless `sandbox_socket` is set (NIST CM-7); an absolute socket path of at most 100 bytes (CWE-73); the envelope passed unchanged, so the runner re-verifies signature, replay cache and job id (CWE-345); mode and origin rules and the public-network opt-in (NIST AC-3), with `cancel_run` allowed in every mode; one job at a time; answers read up to 96 MiB (run) or 64 KiB (info, cancel), JSON objects only, allow-listed error codes and fixed texts (CWE-770, CWE-209). Inputs by reference and workspace snapshots are not implemented, not advertised and refused.
+- **Accepted limits:** no inputs by reference or workspace tools on the TypeScript node. Not yet run against a real runner container.
+- **Dependency check:** no new dependency (Node.js standard library).
+- **Verification:** `npm test` in `P2P-AI-Nodes/TypeScript`: 222 tests, 218 pass, 4 skipped, 0 fail; new `test/sandbox.test.ts` (7 tests, fake runner on a Unix socket). See the HistoryTest run linked in the PR.
+
 ## 2026-11-11 — Python node: sandbox job forwarding with the Go node's controls
 - **Type:** hardening (new opt-in feature built to the existing controls)
 - **CVE / CWE / advisory:** none. Related: CWE-345, CWE-770, CWE-209, CWE-73; NIST CM-7, AC-3.

@@ -311,10 +311,11 @@ esac
 # run_job yet, instead of being silently ignored (fail closed).
 sandbox_line=""
 if [ -n "${P2P_NODE_SANDBOX_SOCKET:-}" ]; then
-    # The Go and Python nodes forward run_job (Python since 2026-11-11, without inputs by reference or workspaces).
+    # The Go, Python and TypeScript nodes forward run_job (Python and TypeScript since 2026-11-11, without inputs by
+    # reference or workspaces).
     case "$lang" in
-        go|python) ;;
-        *) die "P2P_NODE_SANDBOX_SOCKET is supported by the Go and Python nodes only (P2P_NODE_LANG=go or python)" ;;
+        go|python|typescript) ;;
+        *) die "P2P_NODE_SANDBOX_SOCKET is supported by the Go, Python and TypeScript nodes only (P2P_NODE_LANG=go, python or typescript)" ;;
     esac
     check P2P_NODE_SANDBOX_SOCKET "$P2P_NODE_SANDBOX_SOCKET" '/[A-Za-z0-9._/-]{1,99}'
     sandbox_line="  \"sandbox_socket\": \"$P2P_NODE_SANDBOX_SOCKET\","

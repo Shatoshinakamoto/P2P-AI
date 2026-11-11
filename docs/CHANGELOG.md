@@ -1,3 +1,9 @@
+## 2026-11-11 - TypeScript node forwards sandbox jobs (run_job, cancel_run)
+
+### Added
+- TypeScript node: `sandbox_socket` config key and `src/sandbox.ts`, the same forwarding as the Python node (#315): the runner's record as `sandbox` in capabilities (re-checked every 30 s), gateway-signed `run_job` and `cancel_run` envelopes passed unchanged, one job at a time, the mode and origin rules, bounded runner answers. No `node_features`: inputs by reference and workspace snapshots stay with the Go node ([features/sandbox-runner.md](features/sandbox-runner.md)).
+- `deploy/node-native-entrypoint.sh` accepts `P2P_NODE_SANDBOX_SOCKET` for `P2P_NODE_LANG=typescript`.
+
 ## 2026-11-11 - Smoke switch for nodes without inputs by reference
 
 ### Added

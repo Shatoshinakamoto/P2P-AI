@@ -43,8 +43,8 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile test run -
 | `P2P_NODE_RAM_GB` | number | `4` | no | node | RAM the node advertises for models. The models run in the mock Ollama, not in the node's 512 MiB container, so the node must not report its own limit (the gateway would then size every model as too big and answer 503). Real stacks report the Ollama host's memory |
 | `P2P_NODE_SANDBOX_SOCKET` | absolute path | empty | no | node | Empty: the node refuses `run_job`. With the `sandbox` profile and `NODE_LANG=go`: `/run/p2p-sandbox/sandbox.sock`. The entrypoint refuses it for other languages |
 | `SANDBOX_TOOLKIT` | empty, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604` | empty | no | sandbox | Which runner image the `sandbox` service builds: empty is `deploy/Dockerfile.sandbox` (sh, coreutils, Python 3.13); a name is `deploy/Dockerfile.sandbox.<name>` with git, gcc/g++/make, Python with pytest and Node.js ([features/dev-images.md](../features/dev-images.md)). Tools only: the isolation is the same. A name with no Dockerfile fails the build |
-| `SMOKE_SANDBOX` | `0`, `1` | `0` | no | smoke | `1` runs the `/v1/runs` checks (needs `NODE_LANG=go` or `python`, `GATEWAY_EXEC` and `P2P_NODE_SANDBOX_SOCKET` above) |
-| `SMOKE_SANDBOX_NO_INPUTS` | `0`, `1` | `0` | no | smoke | `1` (with `SMOKE_SANDBOX=1`) when the node does not download run inputs by reference (`NODE_LANG=python`): the inputs check then expects `503` for a run with inputs instead of running it |
+| `SMOKE_SANDBOX` | `0`, `1` | `0` | no | smoke | `1` runs the `/v1/runs` checks (needs `NODE_LANG=go`, `python` or `typescript`, `GATEWAY_EXEC` and `P2P_NODE_SANDBOX_SOCKET` above) |
+| `SMOKE_SANDBOX_NO_INPUTS` | `0`, `1` | `0` | no | smoke | `1` (with `SMOKE_SANDBOX=1`) when the node does not download run inputs by reference (`NODE_LANG=python` or `typescript`): the inputs check then expects `503` for a run with inputs instead of running it |
 | `SMOKE_SANDBOX_DEV_CORE` | `0`, `1` | `0` | no | smoke | `1` also runs the dev-core checks: C and C++ through make, Node.js, pytest and git in one job, and routing by requirements. Needs a `dev-core-*` `SANDBOX_TOOLKIT` |
 | `SMOKE_WORKSPACE_TOOLS` | `0`, `1` | `0` | no | smoke | `1` (with `SMOKE_SANDBOX=1`, `GATEWAY_WORKSPACE_SYNC=true`, `GATEWAY_WORKSPACE_TOOLS=true`) copies a project to the node and checks the sandbox workspace tools: the copy's files, writes that stay in the sandbox, no network, the project's tests, argv only, editors only |
 
@@ -155,5 +155,5 @@ To also test the sandbox workspace tools on a project copy, add
 |---|---|
 | `required variable GATEWAY_ADMIN_KEY is missing` | Run `python deploy/generate_env.py` and pass `--env-file deploy/.env` |
 | `sandbox` exits 2 | Read `docker compose logs sandbox`: usually the network check (keep `network_mode: none`) or an `init: true` override |
-| Node exits 2 "supported by the Go and Python nodes only" | `P2P_NODE_SANDBOX_SOCKET` is set with a `NODE_LANG` other than `go` or `python` |
+| Node exits 2 "supported by the Go, Python and TypeScript nodes only" | `P2P_NODE_SANDBOX_SOCKET` is set with `NODE_LANG` `rust` or `cpp` |
 | Smoke `/v1/runs` checks get 404 | `GATEWAY_EXEC` was not passed to the gateway (export it before `up`) |
