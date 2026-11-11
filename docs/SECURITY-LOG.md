@@ -1,3 +1,11 @@
+## 2026-11-11 — TypeScript gateway writes an access log with request ids
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-778 (insufficient logging), CWE-117 (log injection), CWE-532 (sensitive data in logs), CWE-113 (header injection). No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/TypeScript/src/logging.ts` (new), `src/server.ts`, `src/config.ts`, `src/main.ts`.
+- **What changed:** the TypeScript gateway logged nothing per request. It now returns `X-Request-Id` on every response and writes one access line per request (text or JSON, `GATEWAY_LOG_FORMAT`), with 401, 403 and 429 at `WARN` and 5xx at `ERROR`. Turning the lines off needs an explicit `GATEWAY_ACCESS_LOG=false`; any other value stops the gateway at start.
+- **Why it is secure now:** access denials and errors leave a record with source, key id and error code (NIST SP 800-53 AU-2, AU-3, AU-12). Bodies, `Authorization`, `x-api-key` and query strings are never logged, and the path is cut to 128 bytes (CWE-532). A client's `X-Request-Id` is kept only when it matches `^[A-Za-z0-9._:-]{1,64}$`, is logged as `client_request_id` and never replaces the gateway's id or reaches a node (CWE-117, CWE-113). Unhandled errors are logged as name and message, and the client gets a plain 500 (CWE-209).
+- **Verification:** `npm test` (63 pass): settings must be explicit; line format, escaping and levels; request id on every response and one access line without the admin key, user key, prompt or query value; node receives only the gateway id; access log off. Cloud only. Formal compliance needs an assessment.
 ## 2026-11-11 — `apply_patch`: approval rule for dry runs, and the Auto-approve guard reads patches
 - **Type:** hardening (design decision of a new write tool)
 - **CVE / CWE / advisory:** none. Related: CWE-22, CWE-367, CWE-862; OWASP LLM06.

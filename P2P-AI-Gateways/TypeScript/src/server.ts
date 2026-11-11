@@ -21,6 +21,7 @@ import { LAT_DISPATCH, LAT_FIRST_TOKEN, LAT_NODE_FIRST_CHUNK, LAT_NODE_LOAD, LAT
 import { completionBody, finishReason, isRejectedLocal, modelNotFound, routeApi } from "./api_routes.js";
 import { OPTION_KEYS, capOutput, checkOptions } from "./options.js";
 import { loadModelCatalog, modelKey, normDigest } from "./model_catalog.js";
+import { clientRequestId, logPath, newRequestId, writeAccess } from "./logging.js";
 
 export const VERSION = "1.0.0";
 /** Highest generation speed recorded in the latency metrics (tokens/s); a node reporting more is ignored (CWE-20). */
@@ -42,6 +43,8 @@ export class ApiError extends Error {
 class Job {
   id = "job-" + randomBytes(8).toString("hex");
   state = "queued"; stage = "queued"; progress = 0; etaS = 0; tier = ""; bytesRaw = 0; bytesSent = 0;
+  /** For the access log and for HTTP nodes: the gateway's request id, the last node tried and how many were tried. */
+  requestId = ""; node = ""; nodeTier = ""; attempts = 0;
   constructor(public owner: string, public model: string, public trust: Trust) {}
   pub(): Json {
     return { id: this.id, state: this.state, stage: this.stage, progress: Math.round(this.progress * 1000) / 1000,
@@ -147,7 +150,10 @@ const nowIso = (): string => new Date().toISOString();
 const msgText = (msgs: Json[]): string => msgs.map((m) => m.content ?? "").join(" ");
 
 /** t0: arrival time (performance.now()), for the latency metrics (time to first token, dispatch wait). */
-export interface Ctx { ip: string; req: http.IncomingMessage; res: http.ServerResponse; url: URL; t0?: number; keyId?: string; }
+/** Per-request state. rid is the gateway's request id; crid the client's own id when it passed validation; errCode the
+ * gateway's error code; job the inference job, all for the access log (docs/features/gateway-structured-logs.md). */
+export interface Ctx { ip: string; req: http.IncomingMessage; res: http.ServerResponse; url: URL; t0?: number; keyId?: string;
+  rid?: string; crid?: string; errCode?: string; job?: Job; }
 
 export class Gateway {
   audit = new AuditLog(); // admin changes and refusals (admin_observe.ts)
@@ -273,6 +279,7 @@ export class Gateway {
   private sendError(c: Ctx, e: ApiError): void {
     const body = c.url.pathname.startsWith("/api/") ? { error: e.message } : { error: { message: e.message, type: e.code, code: e.code } };
     this.metrics.observeError(e.code); // the gateway's own error code constant, never request data
+    c.errCode = e.code; // for the access log line (a fixed constant, CWE-117)
     const h: Record<string, string> = e.retryAfter ? { "Retry-After": String(Math.max(1, Math.ceil(e.retryAfter))) } : {};
     if (c.res.headersSent) { try { c.res.end(); } catch { /* ignore */ } return; }
     this.send(c.res, e.status, body, h);
@@ -281,7 +288,11 @@ export class Gateway {
   async handle(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const ip = req.socket.remoteAddress ?? "?";
     const t0 = performance.now();
-    const c: Ctx = { ip, req, res, url: new URL(req.url ?? "/", "http://x"), t0 };
+    // SECURITY: the request id is generated here and never taken from the client; the client's own id is kept apart and
+    // only when it matches a strict pattern (CWE-117, NIST AU-3). Set before any handler runs, so refusals carry it too.
+    const rid = newRequestId();
+    const c: Ctx = { ip, req, res, url: new URL(req.url ?? "/", "http://x"), t0, rid, crid: clientRequestId(req.headers["x-request-id"]) };
+    res.setHeader("X-Request-Id", rid);
     try {
       const lock = this.fails.lockedFor(ip);
       if (lock > 0) throw new ApiError(429, "too many failed authentication attempts", "locked_out", lock);
@@ -296,12 +307,34 @@ export class Gateway {
       await this.route(c);
     } catch (e) {
       if (e instanceof ApiError) this.sendError(c, e);
-      else { console.error("unhandled error", e); this.sendError(c, new ApiError(500, "internal error", "internal")); }
+      // SECURITY: the client gets a plain 500; the log line carries the request id and the error's name and message, no
+      // stack trace and no request data (CWE-209).
+      else { console.error(`unhandled error request_id=${rid}`, e instanceof Error ? e : "non-error thrown"); this.sendError(c, new ApiError(500, "internal error", "internal")); }
     }
     // route() returns only after a streamed response has ended, so the duration covers the whole response.
     // SECURITY: the route label is a fixed class, never the raw path (CWE-400).
     this.metrics.observeRequest(classifyRoute(c.url.pathname), res.statusCode, (performance.now() - t0) / 1000);
     this.audit.record(req.method ?? "", c.url.pathname, ip, c.keyId ?? "", res.statusCode);
+    if (this.cfg.accessLog) this.accessLog(c, res.statusCode, performance.now() - t0);
+  }
+
+  /**
+   * Write the request's access log line (docs/features/gateway-structured-logs.md).
+   * @param c the request context; @param status the final status; @param ms wall time in milliseconds
+   * SECURITY: never logs bodies, credentials or the query string (c.url.pathname only, cut to 128 bytes); the key id
+   * is not a secret; model and node names are escaped by the formatter (CWE-532, CWE-117).
+   */
+  private accessLog(c: Ctx, status: number, ms: number): void {
+    const j = c.job;
+    try {
+      writeAccess(this.cfg.logFormat, {
+        request_id: c.rid ?? "", method: String(c.req.method ?? "").slice(0, 16), route: classifyRoute(c.url.pathname),
+        path: logPath(c.url.pathname), status, duration_ms: Math.round(ms), client_ip: c.ip,
+        client_request_id: c.crid, key_id: c.keyId, error_code: status >= 400 ? c.errCode : undefined,
+        job_id: j?.id, model: j?.model.slice(0, 128), node: j?.node, tier: j?.nodeTier,
+        node_attempts: j && j.attempts > 0 ? j.attempts : undefined,
+      });
+    } catch { /* a logging failure must never break the response path */ }
   }
 
   /** Count a failed authentication: feeds the per-IP lockout (CWE-307) and the auth-failure metric. */
@@ -514,6 +547,9 @@ export class Gateway {
     const [data, gz] = n.acceptsGzip ? gzipBody(raw, this.cfg.compressMinBytes) : [raw, false];
     job.bytesRaw += raw.length; job.bytesSent += data.length;
     const h: Record<string, string> = { "Content-Type": "application/json", "X-P2P-Job-Id": job.id, ...signRequest(this.signingKey, raw) };
+    // SECURITY: only the gateway's own request id goes to a node, never the client's value (header injection, CWE-113).
+    if (job.requestId) h["X-Request-Id"] = job.requestId;
+    job.node = n.id; job.nodeTier = n.cluster; job.attempts++; // for the access log: last node tried and how many
     if (gz) h["Content-Encoding"] = "gzip";
     // SECURITY: client Authorization is never forwarded to nodes (CWE-200)
     const sig = AbortSignal.any([AbortSignal.timeout(this.cfg.nodeTimeoutSec * 1000), ...(signal ? [signal] : [])]);
@@ -658,6 +694,7 @@ export class Gateway {
       throw new ApiError(503, "no capacity for this model", "no_capacity", 2);
     }
     const job = new Job(key.id, canon.model, trust); this.jobs.set(job.id, job);
+    job.requestId = c.rid ?? ""; c.job = job;
     while (this.jobs.size > 500) this.jobs.delete(this.jobs.keys().next().value as string);
     this.globalInflight++; this.keyInflight.set(key.id, (this.keyInflight.get(key.id) ?? 0) + 1);
     const ac = new AbortController();

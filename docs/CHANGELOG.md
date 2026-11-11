@@ -1,3 +1,10 @@
+## 2026-11-11 - TypeScript gateway: structured logs, access log and request ids
+
+### Added
+- `GATEWAY_LOG_FORMAT` (`text` default, `json`) and `GATEWAY_ACCESS_LOG` (`true` default; must be an explicit true or false value) in the TypeScript gateway (`src/logging.ts`, `src/config.ts`). Every response carries `X-Request-Id` (`req-` plus 16 hex characters from `node:crypto`), and one access line per request records `request_id`, `client_request_id`, `method`, `route`, `path`, `status`, `duration_ms`, `client_ip`, `key_id`, `error_code`, `job_id`, `model`, `node`, `tier` and `node_attempts`. Successful `/health` and `/metrics` requests are not logged. HTTP nodes receive the gateway's id in `X-Request-Id`, never the client's. Same design as the Go gateway: [features/gateway-structured-logs.md](features/gateway-structured-logs.md).
+
+### Verified
+- Cloud only: `npm test` in `P2P-AI-Gateways/TypeScript` (63 tests pass, 4 new). No package added; `npm audit` was not run.
 ## 2026-11-11 - Peer view: recent reliability and "new" / "unreliable" hints
 
 ### Added
