@@ -1,3 +1,8 @@
+## 2026-11-11 - Smoke switch for nodes without inputs by reference
+
+### Added
+- `SMOKE_SANDBOX_NO_INPUTS` (`deploy/smoke.py`, `deploy/compose.yml`): with `1` the sandbox smoke expects a run with `inputs` to be refused with `503`, for a node that does not download inputs (the Python node), instead of running it ([configuration/deploy-compose.md](configuration/deploy-compose.md)).
+
 ## 2026-11-11 - Python node forwards sandbox jobs (run_job, cancel_run)
 
 ### Added

@@ -1,0 +1,11 @@
+id: 2026-11-11_145200Z_sandbox_9e79334
+verdict: pass
+verdict_reason: up=0, 51/51 smoke checks passed (run, artifact, isolation, timeout, cancel, inputs refused with 503, probe, dev-core routing), smoke=0.
+passed: 51
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 90.0
+commit: 9e793341
+machine: pc

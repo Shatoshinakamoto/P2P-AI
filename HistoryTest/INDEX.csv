@@ -57,3 +57,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_143932Z_gateway-ts_0a085a2,2026-11-11T14:39:32Z,gateway-ts,0a085a2,local/pycaps,cloud container,pass,63,0,0,TypeScript gateway tests: requirements fail closed
 2026-11-11_143935Z_gateway-rust_0a085a2,2026-11-11T14:39:35Z,gateway-rust,0a085a2,local/pycaps,cloud container,pass,,,,Rust gateway tests: requirements fail closed
 2026-11-11_144710Z_node-python_b687d96,2026-11-11T14:47:10Z,node-python,b687d96,local/runjob,cloud container,pass,,,,Python node tests incl. sandbox run_job forwarding (fake runner on a Unix socket)
+2026-11-11_145200Z_sandbox_9e79334,2026-11-11T14:52:00Z,sandbox,9e79334,local/pyrunner,user PC (Windows),pass,51,0,,Python node with a real p2psandbox runner (dev-core-debian12): sandbox smoke
