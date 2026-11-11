@@ -1,3 +1,14 @@
+## 2026-11-11 - `run_python`: a scratch interpreter for models (`exec-sandbox` 0.2.0)
+
+### Added
+- `run_python {code, cwd?}` (`scratch_tools.go`, Go gateway): runs a Python 3 program of at most 4000 bytes on a snapshot of the project's node copy in the sandbox (`python3 -B -X utf8 -c CODE`, no network, nothing written is kept) and returns what it prints. One program can replace many tool calls of a small model (count, filter, compute, try a function of the project), and a single string is easier for it than `run_command`'s argv list. Same access as `run_command`: `GATEWAY_EXEC`, editor role, approval per call in agent runs (the approval shows the program), not offered in MCP sessions. Docs: [features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md).
+
+### Changed
+- `exec-sandbox` 0.1.0 to 0.2.0 (`deploy/toolkits/exec-sandbox.json`).
+
+### Verified
+- Cloud only: `go vet ./...`, `go test ./... -race -count=1` in the Go gateway, incl. a test that runs the built command with a real `python3` (project import works, shell characters stay text, no bytecode files left).
+
 ## 2026-11-11 - Agent runs know where their code runs; small-model events are recorded; plan, second round
 
 ### Added

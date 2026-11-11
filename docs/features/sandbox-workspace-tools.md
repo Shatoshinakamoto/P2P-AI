@@ -18,6 +18,7 @@ to run the project's tests, try a command, and see what it changed. These tools 
 |---|---|---|---|
 | `exec-sandbox` | `run_command` | `argv` (list of 1-64 strings, required), `cwd`? | `argv` as given, through `execve` (no shell) |
 | `exec-sandbox` | `run_tests` | `framework` (required), `cwd`? | `pytest`: `python3 -m pytest -q -p no:cacheprovider`; `unittest`: `python3 -m unittest discover -q`; `go`: `go test ./...`; `npm`: `npm test --silent`; `cargo`: `cargo test --offline --quiet`; `make`: `make test` |
+| `exec-sandbox` | `run_python` (0.2.0) | `code` (the program, 1-4000 bytes, required), `cwd`? | `python3 -B -X utf8 -c CODE`: the program is one argument, never a shell string; it can import the project's modules and must print what the caller wants to see |
 | `git` | `git_status` | `cwd`? | `git status --porcelain=v1 --branch --untracked-files=all` |
 | `git` | `git_diff` | `cwd`?, `path`?, `staged`?, `stat`? | `git diff --no-ext-diff --no-textconv --no-color [--cached] [--stat] [-- :(literal)<path>]` |
 | `git` | `git_log` | `cwd`?, `max_count`? (1-200, default 20) | `git log --no-color --no-decorate --max-count=N --format=%H%x09%an%x09%aI%x09%s` |
@@ -122,7 +123,7 @@ a copy is made huge to exhaust the runner (denial of service); a job tries to re
 | Deny by default | Three switches: `GATEWAY_WORKSPACE_SYNC`, `GATEWAY_WORKSPACE_TOOLS`, `GATEWAY_EXEC` (all off by default); the node needs `sandbox_socket`; the runner can turn snapshots off (`P2P_SANDBOX_MAX_WORKSPACE_FILES=0`) | NIST CM-7, AC-3 |
 | Least privilege | Editors only (running code is more than reading); `GATEWAY_EXEC=admin` limits it to admin keys; the node's `mode` and origin rules still apply | NIST AC-6, CWE-862, CWE-863 |
 | Trust levels | Every call checks the copy's node against the caller's level, as host tools do: the step's argv and the copy's files never reach a node below it, even one lowered after the copy | NIST AC-4 |
-| No shell | Fixed argv per tool; `run_command` takes a list for `execve` and refuses a string; unknown arguments refused | CWE-78, CWE-88, ASVS V5.3.8 |
+| No shell | Fixed argv per tool; `run_command` takes a list for `execve` and refuses a string; `run_python` passes its program as the one argument after `-c`; unknown arguments refused | CWE-78, CWE-88, ASVS V5.3.8 |
 | Git side doors shut | `core.hooksPath=/dev/null`, `core.fsmonitor=false`, `--no-ext-diff`, `--no-textconv`, `--no-pager`, no system or global config, no prompts; literal pathspec after `--` | CWE-78, CWE-829, CWE-88 |
 | Path confinement | `cwd` and `path` are workspace paths, checked by the gateway, the node and the runner; `path` inside `cwd` | CWE-22 |
 | Isolation | Steps run in the runner: no network, non-root UID 10002, no capabilities, read-only root, cgroup and rlimit bounds; only the files of this one copy enter the job (never the node's workspace root) | NIST SC-7, SC-39, CWE-250, CWE-918 |
