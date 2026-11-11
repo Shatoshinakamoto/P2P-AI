@@ -266,6 +266,9 @@ services:
       # SECURITY-WARNING: INSECURE - DEV ONLY. "1" approves every change without a person.
       SMOKE_AUTO_APPROVE: ${SMOKE_AUTO_APPROVE:-0}
       SMOKE_AP_TIMEOUT_S: ${SMOKE_AP_TIMEOUT_S:-1800}
+      # Eval suite task (deploy/autopilot_evals.py: calc, off_by_one, two_files, slugify, two_bugs) and "1" to skip Auto Improve.
+      SMOKE_FIXTURE: ${SMOKE_FIXTURE:-calc}
+      SMOKE_SKIP_IMPROVE: ${SMOKE_SKIP_IMPROVE:-0}
       SMOKE_IMPROVE_TIMEOUT_S: ${SMOKE_IMPROVE_TIMEOUT_S:-900}
       SMOKE_OUT_DIR: /tmp/autopilot-e2e
 

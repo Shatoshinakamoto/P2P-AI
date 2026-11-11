@@ -25,6 +25,8 @@
 | `SMOKE_REQUIRE_REAL` | `1` | Fail early when the model answering is the test-only mock. |
 | `SMOKE_AUTO_APPROVE` | `0` | `1` starts the mission with Auto-approve (needs `GATEWAY_AUTOPILOT_AUTO_APPROVE=true` on the gateway; the e2e cmd sets both) and also approves any change still waiting, as a fallback. **INSECURE - DEV ONLY**: throw-away stack and project only. Each approved tool and path is printed. |
 | `SMOKE_AP_TIMEOUT_S` / `SMOKE_IMPROVE_TIMEOUT_S` | `1800` / `900` | Wait limits. |
+| `SMOKE_FIXTURE` | `calc` | Eval suite task from `deploy/autopilot_evals.py` (`calc`, `off_by_one`, `two_files`, `slugify`, `two_bugs`); an unknown name stops the script. See [files/autopilot-evals.md](../files/autopilot-evals.md). |
+| `SMOKE_SKIP_IMPROVE` | `0` | `1` skips the Auto Improve part (and its kill-switch step), for eval loops that measure only Autopilot. |
 | `SMOKE_OUT_DIR` | `/tmp/autopilot-e2e` | Evidence directory. |
 
 ## Run on the compose stack with a real model
