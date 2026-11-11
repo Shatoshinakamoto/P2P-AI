@@ -134,6 +134,9 @@ type Config struct {
 	// over the agent runs after the first escalation. SECURITY: it is an allow-list (deny by default, NIST AC-3); a cloud
 	// model sends file names, failing output and read file contents off the machine, so only list models you accept that for.
 	AutopilotAssistModels []string
+	// AgentToolShortlist (GATEWAY_AGENT_TOOL_SHORTLIST, default 8, 0-32; 0 = off): most tools an agent run advertises
+	// per step to a model below 8 billion parameters (agent_shortlist.go). The run's tool policy is not changed by it.
+	AgentToolShortlist int
 	// AutopilotAssistMaxCalls (GATEWAY_AUTOPILOT_ASSIST_MAX_CALLS, default 40, 1-1000): most plans plus agent runs one mission
 	// gives its assist model; then the mission goes on with its own model. SECURITY: bounds cloud cost and data sent (SC-5).
 	AutopilotAssistMaxCalls int
@@ -319,6 +322,7 @@ func DefaultConfig() Config {
 		ContextBudgetTokens: 32768, MaxOutputTokens: 4096, AllowPrivateNodes: true, ModelVRAMGB: map[string]float64{},
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
+		AgentToolShortlist:      8,
 		AutopilotAssistMaxCalls: 40, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
 		MissionTokensPerDay: 200000,
 		UploadMaxFileBytes:  1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
@@ -576,6 +580,7 @@ func parseEnv(get func(string) string) (Config, error) {
 			c.AutopilotAssistModels = append(c.AutopilotAssistModels, n)
 		}
 	}
+	c.AgentToolShortlist = int(num("AGENT_TOOL_SHORTLIST", float64(c.AgentToolShortlist)))
 	c.AutopilotAssistMaxCalls = int(num("AUTOPILOT_ASSIST_MAX_CALLS", float64(c.AutopilotAssistMaxCalls)))
 	switch strings.ToLower(g("AUTOPILOT_AUTO_APPROVE", "false")) {
 	case "1", "true", "yes", "on":
@@ -839,6 +844,10 @@ func (c *Config) validateRules() error {
 	}
 	// SECURITY: mission caps are limits, so a zero, negative or absurd value is a start-up error
 	// rather than "unlimited" (fail closed, CWE-770, CWE-20).
+	// SECURITY: an out-of-range value stops start-up instead of being silently replaced (fail closed, CM-6).
+	if c.AgentToolShortlist < 0 || c.AgentToolShortlist > 32 {
+		return errors.New("GATEWAY_AGENT_TOOL_SHORTLIST must be 0 (off) to 32")
+	}
 	switch {
 	case c.MissionMaxActive < 1 || c.MissionMaxActive > 32,
 		c.MissionMaxPerKey < 1 || c.MissionMaxPerKey > 8,

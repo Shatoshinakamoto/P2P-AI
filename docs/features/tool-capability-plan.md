@@ -72,7 +72,7 @@ What the sources say, in short:
   JSON Schema; its docs advise temperature 0 and repeating the schema in the prompt, and say Ollama cloud does not support
   structured outputs. The docs do not say whether `format` and `tools` can be combined, so that needs a test.
 
-Built so far: items 3 and 4 (2026-11-11, see [agent-runs.md](agent-runs.md), "Argument clean-up and helpful refusals"; the refusal carries the field, the allowed values and the signature, an example call comes with item 5).
+Built so far: item 1 (2026-11-11, [agent-runs.md](agent-runs.md), "Tool shortlist for small models", `GATEWAY_AGENT_TOOL_SHORTLIST`) and items 3 and 4 (2026-11-11, see [agent-runs.md](agent-runs.md), "Argument clean-up and helpful refusals"; the refusal carries the field, the allowed values and the signature, an example call comes with item 5).
 
 Proposed changes, in the order I would build them:
 

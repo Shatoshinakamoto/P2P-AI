@@ -80,6 +80,9 @@ services:
       # EXPERIMENTAL missions (docs/features/autopilot-and-auto-improve.md). All off by default.
       # Autopilot needs GATEWAY_AGENT_RUNS, GATEWAY_WORKSPACE_TOOLS and GATEWAY_EXEC (admin or all).
       GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
+      # Most tools an agent run offers per step to a model below 8B parameters (default 8, 0 = all tools, max 32).
+      # SECURITY: it changes only what is offered; the run's tool policy and approvals stay as they are (NIST AC-3).
+      GATEWAY_AGENT_TOOL_SHORTLIST: ${GATEWAY_AGENT_TOOL_SHORTLIST:-8}
       GATEWAY_AUTO_IMPROVE: ${GATEWAY_AUTO_IMPROVE:-false}
       GATEWAY_AUTOPILOT: ${GATEWAY_AUTOPILOT:-false}
       # SECURITY-WARNING: EXPERIMENTAL Auto-approve, off by default. The Autopilot e2e (no web UI) turns it on so

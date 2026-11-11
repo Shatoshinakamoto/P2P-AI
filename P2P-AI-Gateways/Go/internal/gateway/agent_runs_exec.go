@@ -188,6 +188,8 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 	}()
 	g.agents.emit(id, "", "", nil, func(r *agentRun) { r.State, r.StartedAt = agentRunning, time.Now().Unix() })
 	msgs := append([]Map{}, in.messages...)
+	// A small model is offered a shortlist of the run's tools per step (agent_shortlist.go); nil = all tools.
+	shortlist := g.newToolShortlist(run.Model, in)
 	if len(in.tools) > 0 {
 		note := agentSystemNote
 		for _, t := range in.tools {
@@ -201,6 +203,9 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 				note += agentEnvironmentsNote
 				break
 			}
+		}
+		if shortlist != nil && shortlist.pin["suggest_tools"] {
+			note += agentShortlistNote
 		}
 		msgs = append([]Map{{"role": "system", "content": note}}, msgs...)
 	}
@@ -231,6 +236,14 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 		if e != nil {
 			g.agentStop(ctx, id, e.code)
 			return
+		}
+		if shortlist != nil {
+			// SECURITY: only what is advertised changes; `allowed` (the run's policy) stays the full set of the run.
+			picked := shortlist.pick()
+			defs = agentToolDefs(picked)
+			if shortlist.changed(picked) {
+				g.agents.emit(id, "tools.shortlisted", "", Map{"step": step, "offered": len(picked), "of": len(in.tools)}, nil)
+			}
 		}
 		g.agents.emit(id, "inference.started", "", Map{"step": step}, nil)
 		res, jobID, pt, ct, e := g.loggedAgentComplete(ctx, run, step, key, msgs, defs, in.options)
@@ -290,6 +303,9 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 		msgs = append(msgs, Map{"role": "assistant", "content": text, "tool_calls": echo})
 		for i, c := range parsed {
 			calls++
+			if _, isTool := allowed[c.name]; isTool {
+				shortlist.noteCall(c) // a called tool stays in the shortlist (nil-safe)
+			}
 			g.agents.emit(id, "", "", nil, func(r *agentRun) { r.ToolCalls = calls })
 			content, stop := g.agentBudgetedCall(ctx, run, step, i+1, c, allowed, cache, &executed)
 			if ctx.Err() != nil {
