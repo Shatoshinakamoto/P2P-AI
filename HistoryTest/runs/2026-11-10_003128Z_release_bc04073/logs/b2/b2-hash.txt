@@ -1,0 +1,3 @@
+SHA256 hash of D:\p2p-ai-ci\batch2b-bc04073.bundle:
+b803b49d6dc5706540654828b23bb6dbab985c16e10f04ccdf2229de78420ffc
+CertUtil: -hashfile command completed successfully.

@@ -1,0 +1,37 @@
+FAIL select-01       2.5s  arguments do not fit the schema
+FAIL select-02       1.7s  arguments do not fit the schema
+ok   select-03       1.9s  
+FAIL select-04       6.0s  arguments do not fit the schema
+ok   select-05      11.4s  
+FAIL select-06       1.2s  arguments do not fit the schema
+FAIL select-07       8.4s  arguments do not fit the schema
+ok   select-08       1.3s  
+ok   select-09       1.4s  
+ok   select-10       1.9s  
+ok   args-01         2.4s  
+FAIL args-02         2.3s  arguments do not fit the schema
+ok   args-03         1.4s  
+FAIL args-04         0.9s  arguments are valid but not the expected values
+FAIL args-05        10.9s  arguments do not fit the schema
+FAIL args-06         2.3s  arguments do not fit the schema
+ok   args-07         2.2s  
+FAIL args-08         2.5s  no tool call
+FAIL chain-01        1.5s  called read_file
+FAIL chain-02        2.5s  arguments do not fit the schema
+FAIL chain-03        5.9s  second step: no tool call
+FAIL chain-04        0.8s  called read_file
+FAIL decline-01      1.5s  called search_text
+FAIL decline-02      8.1s  called read_file
+FAIL decline-03      2.5s  called search_text
+FAIL decline-04      1.4s  called search_text
+FAIL decline-05      1.4s  called read_file
+ok   decline-06      1.4s  
+FAIL decline-07      3.4s  called read_file
+FAIL decline-08      2.8s  called search_text
+
+select    5/10  50.0%
+args      3/8   37.5%
+chain     0/4    0.0%
+decline   1/8   12.5%
+mode: assist (8 tools per task, examples), task set version 2
+total     9/30  30.0%   calls written as text: 8, calls with invalid arguments: 9, median 2.25s per task

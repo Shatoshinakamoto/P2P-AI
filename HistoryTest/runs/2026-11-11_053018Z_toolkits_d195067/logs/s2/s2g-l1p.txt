@@ -1,0 +1,37 @@
+FAIL select-01      27.5s  called find_files
+ok   select-02       1.9s  
+FAIL select-03       0.8s  no tool call
+FAIL select-04       1.8s  arguments do not fit the schema
+FAIL select-05      12.0s  called git_status
+FAIL select-06      12.0s  arguments do not fit the schema
+FAIL select-07       1.2s  arguments do not fit the schema
+ok   select-08       0.8s  
+ok   select-09       0.9s  
+FAIL select-10       4.0s  arguments do not fit the schema
+FAIL args-01         1.4s  arguments do not fit the schema
+FAIL args-02         1.7s  arguments do not fit the schema
+ok   args-03         0.9s  
+ok   args-04         1.6s  
+FAIL args-05         8.9s  called git_status
+FAIL args-06         3.3s  arguments do not fit the schema
+ok   args-07         2.0s  
+FAIL args-08         2.0s  arguments do not fit the schema
+FAIL chain-01        3.1s  called read_file
+FAIL chain-02        3.1s  second step: no tool call
+FAIL chain-03       15.5s  second step: no tool call
+FAIL chain-04        1.8s  arguments do not fit the schema
+FAIL decline-01      1.2s  called read_file
+FAIL decline-02      8.9s  called read_file
+FAIL decline-03      1.0s  called list_files
+FAIL decline-04      1.7s  called search_text
+FAIL decline-05      1.6s  called read_file
+ok   decline-06      1.1s  
+FAIL decline-07     11.9s  called git_status
+FAIL decline-08     11.9s  called read_file
+
+select    3/10  30.0%
+args      3/8   37.5%
+chain     0/4    0.0%
+decline   1/8   12.5%
+mode: plain (all tools, no examples), task set version 2
+total     7/30  23.3%   calls written as text: 11, calls with invalid arguments: 9, median 1.86s per task

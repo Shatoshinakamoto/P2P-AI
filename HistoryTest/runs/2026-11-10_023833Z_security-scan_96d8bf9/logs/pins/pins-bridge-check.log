@@ -1,0 +1,2 @@
+$ run --rm --network none --read-only --cap-drop ALL --entrypoint sh p2p-pins/bridge:test -c ! command -v pip && ! python -c 'import pip' 2>/dev/null && python -c 'import p2p_nodebridge' && echo NO-PIP
+/usr/local/bin/pip

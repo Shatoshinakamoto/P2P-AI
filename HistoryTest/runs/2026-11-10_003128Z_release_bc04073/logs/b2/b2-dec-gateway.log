@@ -1,0 +1,41 @@
+
+added 5 packages, and audited 8 packages in 1s
+
+found 0 vulnerabilities
+
+> p2p-decentralized-gateway@0.1.0 test
+> tsc -p . && node --test dist/tests/dgateway.test.js dist/tests/projects.test.js dist/tests/peers.test.js dist/tests/static.test.js dist/tests/allow.test.js dist/tests/coordinator.test.js
+
+✔ AllowList: loopback by default, extra CIDRs on request, everything else refused (6.9628ms)
+✔ operator gate: a peer outside the list gets 404 even with the right key; an allowed peer still needs the key (1.8217ms)
+✔ DGW_ADMIN_ALLOW config (1.2768ms)
+✔ rules fire for the situations they describe and stay quiet otherwise (11.7308ms)
+✔ decisions apply by id, persist 0600, and unknown ids are refused (3.5507ms)
+✔ operator routes: admin key required; approve and dismiss record the decision and change nothing else (50.5476ms)
+✔ off by default: discovery routes answer 404 and the base gateway still works (41.0149ms)
+✔ probe is signed, verifies under the advertised key, and rejects bad nonces; admin status needs the admin key (44.5537ms)
+✔ advertisement is published to the directory, verifies, and carries counts and model names only (20.6924ms)
+✔ a redirecting or failing directory is recorded by status code only (13.9808ms)
+﹣ key file: created owner-only, reused, and unsafe or malformed files are refused (0.3402ms) # SKIP
+✔ DGW_* config: off by default, and every bad value stops start-up (2.1903ms)
+✔ admin overview lists own nodes and a verified, probed peer; it needs the admin key (114.0371ms)
+✔ forged adverts, a bad probe and the gateway itself are not listed as healthy peers (46.3732ms)
+✔ blocked addresses and oversized or redirecting answers are refused (6.5879ms)
+✔ DGW_PEER_DIRECTORIES rules (1.0688ms)
+✔ projects are off without DGW_PROJECTS_DIR (34.6506ms)
+✔ create, files, memory and search work for the owner; everyone else is refused by role (114.3878ms)
+✔ hostile paths, ids, sizes and bodies are refused (40.3108ms)
+✔ state survives a restart; identical content is stored once; erasing the key removes its projects (30.6567ms)
+✔ a damaged blob is detected, and limits are enforced (9.4375ms)
+✔ tokenizer splits identifiers (0.3532ms)
+✔ chat with a project adds instructions and untrusted excerpts as one system message and hides the project field (27.5215ms)
+✔ serves the app with a strict CSP, falls back to index.html for client routes, and keeps API prefixes (76.0101ms)
+✔ start-up refuses a folder without index.html or with oversized files (8.308ms)
+ℹ tests 25
+ℹ suites 0
+ℹ pass 24
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 1
+ℹ todo 0
+ℹ duration_ms 458.9694

@@ -4,6 +4,79 @@
 - `deploy/Dockerfile.sandbox.dev-systems-ubi9`: `dev-core-ubi9` plus `clang-21.1.8-2.el9` and `cmake-3.31.8-3.el9` (pinned UBI RPMs) and the same digest-pinned Go 1.27 and Rust 1.88 stages as the Debian variant.
 - Release image `sandbox-dev-systems-ubi9` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept `--sandbox dev-systems-ubi9` (first and only entry).
 
+## 2026-11-11 - HistoryTest: Autopilot eval round 2 recorded (3 of 5 passed)
+
+### Added
+- `HistoryTest/runs/2026-11-11_085500Z_autopilot_be60b4a`: eval round 2 on the PC (qwen2.5-coder:7b, CPU, main be60b4a with constrained plans, repo map, rollback and best-of-N). calc, off_by_one and two_bugs passed; two_files and slugify stopped at max_cycles after the model wrote broken files (literal `\n` text, bad indentation). Baseline was 5 of 5, single samples. Rollback and snapshots worked (rolled_back 5 and 4, no unavailable or failed snapshots); plans were clean; the event-log chain check passes now.
+
+### Found
+- Follow-up candidates: refuse or roll back at once a write that turns a compiling file into one that does not (the lint gate covers `replace_in_file` and `apply_patch`, this run used `write_file`), and normalise literal backslash-n in `write_file` content.
+
+## 2026-11-11 - HistoryTest: first PC runs recorded, wider redaction rule
+
+### Added
+- Four Autopilot runs from the test PC in `HistoryTest/runs/`: the end-to-end run on 62b8d4f with its raw logs and the test project before and after (23 of 23), the eval baseline on c27a02c with its five task logs and four finished projects (95 of 100 checks, partial), and two runs known only from reports (e9 on fdca8cb, e10 on 6b51a91), labelled as reports without logs.
+- `/mnt/project-files/history-in/<area>/<run>/` is the hand-over place for raw logs from the PC (project workspace, not in the repository).
+
+### Fixed
+- `scripts/history_test.py`: the redaction rule for `NAME=value` secrets now covers every name with a `_KEY` / `-KEY` part, `SIGNING_KEY`, `CREDENTIAL`, `_SEED` and `_SALT`. A compose configuration dump in the first imported PC log held `GATEWAY_SIGNING_KEY` of a throw-away test stack, which the first rule set would have stored. It was caught before the commit. Names that say public (`gateway_public_key_hex`, `PUBKEY_FILE`) are left alone. All 18 runs on main and this branch pass `verify` with the new rule, so no earlier record holds such a value.
+
+### Found
+- Eval task `two_files`: the model passed by rewriting `app.py` and left the bug in `util.py`; the smoke script saved only the file the task lists, so the finished project could not be rebuilt. Follow-up: save every file of the finished project and report fixes outside the expected files.
+
+### Verified
+- Cloud: `python3 -I scripts/test_history_test.py` (17 pass, run `HistoryTest/runs/` area `history-test`), `python3 scripts/history_test.py verify --base origin/main` (18 runs ok, including the runs other threads recorded). The unit tests of each rebuilt finished project were re-run in the cloud and pass.
+## 2026-11-11 - Go gateway: experience store (ADR-023 slice S1); trainer backend requirements recorded
+
+### Added
+- Go gateway: `GATEWAY_EXPERIENCE` (default false) and `GATEWAY_EXPERIENCE_MAX_RECORDS` (5000). When on, the gateway keeps **experience records** of what its Autopilot runs taught, without project text: a `route` count per task type, model and environment; the completed tool sequence of a finished task as a `recipe`, of a failed task as an `antipattern`; a recipe earns a pass when the mission's acceptance checks pass; admins add `fact` records (cleaned, 400 bytes, credential shapes refused). Identity by SHA-256 of the canonical content, evidence merging, 90-day expiry, cap with lowest-evidence-first eviction, owner-only atomic state file that fails start-up when damaged. API `GET|POST /v1/experimental/experience`, `DELETE /v1/experimental/experience/{id}` (`experience.go`, `experience_api.go`; [features/network-self-training.md](features/network-self-training.md) section 2.1a). Nothing reads records into prompts yet.
+- Design: section 2.4.1 of the same page records the maintainer's requirement that adapter training (level B, not built) run CPU-only, on a passed-through GPU, next to a host Ollama with a GPU, and inside Docker: one trainer sidecar image with `cpu`, `cuda`, `rocm` backends chosen by the node; ADR-023 decision 6 amended. The maintainer chose "safe parts only for now": level B stays design.
+
+### Verified
+- [HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6](../HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md): `go test ./... -race -count=1` in the Go gateway, cloud, pass (4 packages, 1 skipped). New tests: task-type menu, identity and merging, cap and expiry, tampered and damaged files, tool-sequence extraction, run and mission observation incl. a check that no title, path or id leaks into a record, the API (off, list, admin-only facts, cleaning, size and credential refusals, delete), config caps.
+## 2026-11-11 - Coordinator uses peer reputation
+
+### Changed
+- The `peer_capacity` recommendation no longer suggests the fastest peer blindly: stale records and peers under 80% of their last 20 probes are skipped, peers first seen a day or more ago come before new ones, and the text gives the age and recent answer rate.
+
+### Added
+- Recommendation `peer_directories_down` (warning) when no peer directory answered and the peer list is the last known one.
+
+## 2026-11-11 - HistoryTest: an archive of every test run (development record, not a product feature)
+
+### Added
+- `HistoryTest/` at the repository root: one folder per test run (`runs/<date>_<time>Z_<area>_<commit>/`) with `RUN.md` (what was tested and why, how, results, failures, verdict, how to reproduce), `manifest.json` (run facts, SHA-256 of every file, link to the run before), `command.txt`, `environment.md`, `results/`, `logs/`, `projects/input`, `projects/output`, `projects/diff.patch`, `artifacts/`, and `INDEX.csv` plus a table in [HistoryTest/README.md](../HistoryTest/README.md). It covers all testing of the project, by every thread and on every machine. Nothing in the product reads it.
+- `scripts/history_test.py` (`run`, `add`, `note`, `invalidate`, `index`, `verify`), documented in [commands/history-test.md](commands/history-test.md): wraps a test command or imports logs from another machine, redacts secrets and personal details, never copies secret-looking files or model weights, and checks the records (checksums, chain, index, secret scan, append-only against a Git ref).
+- `CLAUDE.md` Section 9 "Test History Archive" with workflow step 7, a "Test history" line in Security Notes, "Test evidence" in feature docs and a ground rule: no test is reported as passed without archived evidence.
+- First records: the recorder's own tests, the Go gateway tests and the Autopilot eval tasks with each test project before and after its reference fix (see the table in `HistoryTest/README.md`).
+
+### Changed
+- Root `.dockerignore` excludes `HistoryTest` from image build contexts.
+
+### Verified
+- Cloud only: `python3 -I scripts/test_history_test.py` (17 pass); `python3 scripts/history_test.py verify` on the recorded runs. gitleaks is not installed in the cloud container, so only the built-in secret scan ran there.
+## 2026-11-11 - Compose safeguards (`compose-lab` 0.1.0) and the design for internet tools on volunteer nodes
+
+### Added
+- `compose_check {path}` (`compose_policy.go`, `compose_tools.go`, Go gateway, new toolkit `compose-lab`): reads a Docker compose file of the project and answers with a verdict, one finding per setting a volunteer's node would refuse, and a safe version of the file. The rules are an allow-list ([files/compose-allowlist.md](files/compose-allowlist.md)): bind mounts in every spelling, the Docker socket, published ports, host and external networks, privileges, builds, `env_file` and file secrets are removed; every network becomes internal; `cap_drop: ALL`, `no-new-privileges`, limits and `restart: "no"` are always written; `${VAR}` is escaped. Read only: nothing is started. See [features/compose-lab.md](features/compose-lab.md).
+- [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md): design for internet tools on volunteer nodes that cannot reach the LAN (egress proxy, `web_fetch`, `web_search`, Context7, Playwright), compose testing behind the allow-list, and Desktop Commander style sessions and toolkit bundles per operating system. Requested by Pheonix.
+
+### Changed
+- New dependency of the Go gateway: `go.yaml.in/yaml/v3` v3.0.6 (YAML reader for `compose_check`).
+
+### Verified
+- Cloud only: `go vet ./...`, `go test ./... -race -count=1` in the Go gateway (a compose file with every known back door, a safe file, refused files, repeated keys, an alias bomb, the tool route with a viewer). OSV lookup for the new dependency on 2026-11-11: no known vulnerability. `govulncheck` was not run in the cloud (PC batch).
+
+## 2026-11-11 - Go node: `self_training` config block and idle detector (ADR-023 slice S2a)
+
+### Added
+- Go node: the `self_training` block of `node.json` (NODE-SPEC section 10; `enabled` default false, `kinds`, `idle_after_s`, `windows`, `max_minutes_per_day`, `max_disk_gb`, `max_gpu_util_pct`, `allow_gpu_with_loaded_models`, `require_no_user_input`, `never_on_battery`, `preempt_s`; every range checked at start-up). When enabled, the node judges from its own readings whether it is idle (no jobs, sandbox or auto-load, CPU, RAM, GPU and temperature under the caps, inside the time windows, not on battery or unknown power, no recent user input on Windows, daily minute and disk budgets) and, after `idle_after_s` of quiet, reports `idle_ready: true` in its heartbeat with `idle_blocked_by` reasons otherwise; the capabilities message carries a `self_training` summary and `/status` the operator view (`selftrain.go`, `idle_other.go`, `idle_windows.go`). No idle work runs yet: the `eval_job` worker is slice S2c.
+- Refusal gate: `eval_job` and `train_job` are refused with `permission_denied` / `self_training_disabled` before any handler unless the operator enabled the block and listed the kind.
+- `node.example.json` shows the block with its defaults; [features/network-self-training.md](features/network-self-training.md) records what is built.
+
+### Verified
+- Cloud only: `go vet` (linux and `GOOS=windows`), `go test ./internal/node -race -count=1` in the Go node, incl. new tests for config ranges, midnight-wrapping windows, every blocking condition, the settling period and daily roll-over, Linux power-supply fixtures, capabilities, heartbeat fields and the refusal gate. Windows `GetSystemPowerStatus` / `GetLastInputInfo` readings need a PC run.
+
 ## 2026-11-11 - Sandbox image dev-systems-ubuntu2604
 
 ### Added
@@ -29,6 +102,7 @@
 
 ### Added
 - [features/network-self-training.md](features/network-self-training.md) and ADR-023 in [DECISIONS.md](DECISIONS.md): a design, nothing built, for opt-in self-training of the decentralized network while nodes are idle. Three levels in order: signed **experience records** (recipes, OS and language facts, routing outcomes, antipatterns) produced by the gateway from its event logs and shared between gateways without changing weights; **idle detection** on the node (`self_training` config block: windows, budgets, battery, user input, preemption) with **idle evaluation jobs** (scorecard and canaries per model digest and environment); **local LoRA/QLoRA adapters** on one operator's nodes behind an evaluation gate and a catalog entry (needs the maintainer's go-ahead). Cross-operator weight exchange is not proposed: the page lists the poisoning, verification, privacy and licence problems that would have to be solved first. Includes a survey of public methods (LoRA/QLoRA, distillation, self-play, RL with verifiable rewards, DiLoCo, federated adapters, robust aggregation, model merging, experience libraries, routing policies) with a fit assessment, threats T1 to T12 with controls, caps, slices S0 to S6 with the safe-now / needs-go-ahead split, and open questions with the recommended answer applied.
+
 ## 2026-11-11 - TypeScript gateway: structured logs, access log and request ids
 
 ### Added
@@ -36,11 +110,13 @@
 
 ### Verified
 - Cloud only: `npm test` in `P2P-AI-Gateways/TypeScript` (63 tests pass, 4 new). No package added; `npm audit` was not run.
+
 ## 2026-11-11 - Peer view: recent reliability and "new" / "unreliable" hints
 
 ### Added
 - Each peer in `GET /v1/admin/overview` has `reliability_recent`: the share of this gateway's last 20 probes the peer answered (null until 3). The lifetime figure alone hid a peer that went bad after a long good history. The window is kept in `DGW_PEER_STATE_FILE` (`recent`, a string of at most 20 `0`/`1`, validated on load; files written before it are still accepted).
 - Web Admin: the peer line shows "N% of the last 20" and a small hint, **unreliable** (under 80% lately) or **new** (first seen under a day ago). Advice only; nothing routes on it.
+
 ## 2026-11-11 - `apply_patch` with dry run, and the lint gate (`edit` 0.3.0)
 
 ### Added

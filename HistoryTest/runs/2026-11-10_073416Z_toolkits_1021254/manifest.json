@@ -1,0 +1,141 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ad3d1717daa350152b811693ff2b4c78b40026e6f421b5f21f8d692a20dc89ed",
+   "size": 2965
+  },
+  "command.txt": {
+   "sha256": "7ead74c98b46ccafa0c5933062e7d6073e1a65e34e41ab22c09b2fcc8abaecf3",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "e058e91cf67577dc999e6ad708d38a9df95424e220cd4c6845b33e31fc286598",
+   "size": 172
+  },
+  "logs/tka/tka-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/tka/tka-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/tka/tka-e2e.log": {
+   "sha256": "65145f52a21d2b09ffddb1e26e99edb5a8eab8be278cdb7dfd3c881a7dcbd665",
+   "size": 1474
+  },
+  "logs/tka/tka-env.log": {
+   "sha256": "70532512f34fed005d7177e502974b40c9ba1ad80718130d0ca1357ea4c45263",
+   "size": 63
+  },
+  "logs/tka/tka-hash.txt": {
+   "sha256": "55fe5d5c512e1b1c9c759b1ec55ea820c1bdbca5f1af0f65a5df738214cb79c3",
+   "size": 177
+  },
+  "logs/tka/tka-images.txt": {
+   "sha256": "97162eff707511c722581e40a25151936da825533c3e22ba14c110bf6aacdbdd",
+   "size": 7458
+  },
+  "logs/tka/tka-pull.log": {
+   "sha256": "50b2637993851787f9951f8a38e4f28a97f8fe85646251cbcb957a5098c81198",
+   "size": 52590
+  },
+  "logs/tka/tka-sha.txt": {
+   "sha256": "0bf5f818f6865479d62814b608aef925785c77282046f99158477ce1c5f7ecee",
+   "size": 41
+  },
+  "logs/tka/tka-stack.log": {
+   "sha256": "d32e333f99c3e760745e70843d49883285a1816d8b3f8571688490868e97e581",
+   "size": 109056
+  },
+  "logs/tka/tka-up.log": {
+   "sha256": "8bf56755c784763909a3323c8de4586fa96ea5787a5ae123c0bf9c2725e77ed2",
+   "size": 13833
+  },
+  "logs/tka/tkb-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/tka/tkb-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/tka/tkb-e2e.log": {
+   "sha256": "0d79bd2cc1b45b6ca6146244a777e9197f5400fbb102b047b3c72b089a392521",
+   "size": 1366
+  },
+  "logs/tka/tkb-env.log": {
+   "sha256": "70532512f34fed005d7177e502974b40c9ba1ad80718130d0ca1357ea4c45263",
+   "size": 63
+  },
+  "logs/tka/tkb-hash.txt": {
+   "sha256": "55fe5d5c512e1b1c9c759b1ec55ea820c1bdbca5f1af0f65a5df738214cb79c3",
+   "size": 177
+  },
+  "logs/tka/tkb-images.txt": {
+   "sha256": "687cebd2cad029c5b77e3b94472189aac95f4d21461294d8d47e59cbc4b949dc",
+   "size": 7458
+  },
+  "logs/tka/tkb-pull.log": {
+   "sha256": "af5a8c4fd9da713bbdb4b7d9d813c5790d057ffd0934c1ac139f027074090535",
+   "size": 100395
+  },
+  "logs/tka/tkb-sha.txt": {
+   "sha256": "0bf5f818f6865479d62814b608aef925785c77282046f99158477ce1c5f7ecee",
+   "size": 41
+  },
+  "logs/tka/tkb-stack.log": {
+   "sha256": "ecf9180582cc38e359ec4379694d51c13e53072886b4d46c532527731c7770eb",
+   "size": 17708
+  },
+  "logs/tka/tkb-up.log": {
+   "sha256": "942be286afcd09a812599dd0081129e6ea8bde6028d5673a23acfd77f1178bae",
+   "size": 14478
+  },
+  "results/summary.txt": {
+   "sha256": "7c1e06cd7fc48c171153d7b3f2f338b82baf439768936854c9c35def9ec0a7cc",
+   "size": 352
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8fa23276322a0fde17294c2e932dfc3dfbb74e29761ea4e203b935d2f82fb9f6",
+  "run_id": "2026-11-11_091545Z_gateway_c27fda6"
+ },
+ "run": {
+  "area": "toolkits",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:21:06Z",
+  "commit": "1021254f1e68280b085d108267fd7b2aae1ff6ff",
+  "count_unit": "",
+  "date_utc": "2026-11-10T07:34:16Z",
+  "dirty": false,
+  "duration_s": 651.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-10_073416Z_toolkits_1021254",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/tka/tka-stack.log": {
+    "private-ip": 434
+   },
+   "logs/tka/tkb-stack.log": {
+    "private-ip": 62
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Toolkits e2e with real models, two compose projects in parallel",
+  "verdict": "fail",
+  "verdict_reason": "Checks failed because of the harness, not the product; kept as a fail record of that run."
+ },
+ "schema": 1
+}

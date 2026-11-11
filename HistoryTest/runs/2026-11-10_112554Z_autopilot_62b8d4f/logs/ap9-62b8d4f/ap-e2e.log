@@ -1,0 +1,802 @@
+ Container ap-e2e-node-1 Running 
+ Container ap-e2e-gateway-1 Running 
+ Container ap-e2e-ollama-1 Running 
+ Container ap-e2e-sandbox-1 Running 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-ollama-1 Waiting 
+ Container ap-e2e-sandbox-1 Waiting 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-ollama-1 Healthy 
+ Container ap-e2e-sandbox-1 Healthy 
+ Container ap-e2e-autopilot-e2e-run-5d9ae3922b14 Creating 
+ Container ap-e2e-autopilot-e2e-run-5d9ae3922b14 Created 
+PASS a throw-away user key
+PASS both experimental features are on (GATEWAY_AUTOPILOT, GATEWAY_AUTO_IMPROVE)
+PASS the node is attached and serves qwen2.5-coder:7b
+PASS the model is real, not the test-only mock
+PASS project with a bug and a failing test
+PASS project copied to the node
+PASS baseline: the test fails in the sandbox
+PASS Autopilot is refused until the owner switches it on
+PASS owner switches both features on
+PASS a mission without acceptance checks is refused
+PASS a shell string as a check is refused
+PASS Autopilot mission started
+  state=running reason= cycle=0 checks=0/0 tasks=0/0 waiting=False
+  state=running reason= cycle=0 checks=0/1 tasks=0/0 waiting=False
+  state=running reason= cycle=1 checks=0/1 tasks=0/8 waiting=False
+  state=completed reason=checks_passed cycle=1 checks=1/1 tasks=1/8 waiting=False
+PASS finished tasks are never lost: tasks_done never went down
+PASS Autopilot ended completed because the checks passed
+PASS dossier: the check passed on a named source digest
+PASS dossier: the agent run, its tool calls and tokens are recorded
+PASS at least one change waited for approval and was decided
+PASS independent re-run: the test passes now
+PASS Auto Improve mission started
+PASS Auto Improve stored proposals from a real model
+PASS the admin kill switch stops the running mission
+PASS no new mission starts while the kill switch is on
+PASS switching the features off leaves no mission running
+
+===== evidence/overview.json =====
+{
+  "auto_improve": {
+    "available": true
+  },
+  "autopilot": {
+    "available": true
+  },
+  "caps": {
+    "max_active": 2,
+    "max_cycles": 20,
+    "max_hours": 12,
+    "max_per_key": 1,
+    "min_cycle_s": 900,
+    "tokens_per_day": 200000
+  },
+  "disabled": false,
+  "object": "experimental",
+  "tokens_today": 0
+}
+
+===== evidence/model-probe.json =====
+{
+  "answer": "OK",
+  "status": 200
+}
+
+===== evidence/sync-request.json =====
+{
+  "body": "{\"bytes\":264,\"file_count\":2,\"object\":\"workspace.sync\",\"peer_id\":\"2da3a84433b2929a91325ca9379f6b4858345a32\",\"project_id\":\"e759d648d1c205f6e15aca2a01835b64\",\"started_at\":1794311055,\"state\":\"pending\",\"version\":1,\"workspace_id\":\"prj-e759d648d1c205f6e15aca2a01835b64\"}",
+  "status": 202
+}
+
+===== evidence/autopilot-mission.json =====
+{
+  "acceptance": [
+    {
+      "expect_exit": 0,
+      "framework": "unittest",
+      "id": "unit",
+      "kind": "tests",
+      "timeout_s": 120
+    }
+  ],
+  "assist_calls": 0,
+  "assist_model": "",
+  "auto_approve": true,
+  "auto_approved": 2,
+  "checks": [
+    {
+      "at": 1794311270,
+      "duration_ms": 769,
+      "evidence_sha256": "1cb98ec9288bd705b5c7b9c7500e7282c67b2791f672dc583ce8bc8a02bc8052",
+      "exit_code": 0,
+      "id": "unit",
+      "passed": true,
+      "source_manifest_sha256": "221619c946cdfa86b1e686c16fbf053bbd810b1994e877058a8378399bf2664d",
+      "stderr": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n",
+      "tests": {
+        "failed": 0,
+        "framework": "unittest",
+        "passed": 2,
+        "skipped": 0,
+        "total": 2
+      }
+    }
+  ],
+  "checks_passed": 1,
+  "checks_total": 1,
+  "created_at": 1794311057,
+  "cycle": 1,
+  "cycle_limit": 6,
+  "escalations": 0,
+  "failures": 0,
+  "goal": "Fix calc.py so that every unit test in test_calc.py passes. Change only calc.py.",
+  "has_dossier": true,
+  "id": "msn_7abbea0f3232efd4",
+  "interval_s": 3600,
+  "key_id": "k6e0d46f44c",
+  "kind": "autopilot",
+  "max_cycles": 6,
+  "max_hours": 12,
+  "model": "qwen2.5-coder:7b",
+  "next_at": 1794311269,
+  "object": "mission",
+  "project_id": "e759d648d1c205f6e15aca2a01835b64",
+  "proposals_created": 0,
+  "reason": "checks_passed",
+  "resource_scope": "public",
+  "run_id": "",
+  "runs": [
+    "run_9e4fbdef8d0c04d517474f18ad8ca2da"
+  ],
+  "started_at": 1794311057,
+  "state": "completed",
+  "strategy": 0,
+  "tasks": [
+    {
+      "cycle": 1,
+      "detail": "Open test_calc.py and locate the test_add method. Understand why the assertion fails.",
+      "id": "tsk_ad6c6edc",
+      "run_id": "run_9e4fbdef8d0c04d517474f18ad8ca2da",
+      "state": "done",
+      "title": "Identify the error in the test"
+    },
+    {
+      "cycle": 1,
+      "detail": "Open calc.py and find the add function. Check if it correctly returns the sum of two numbers.",
+      "id": "tsk_c3fe5a67",
+      "state": "todo",
+      "title": "Inspect the calc.py function"
+    },
+    {
+      "cycle": 1,
+      "detail": "Modify the add function in calc.py to correctly return the sum of two numbers. Ensure it handles edge cases like negative numbers.",
+      "id": "tsk_d1d22752",
+      "state": "todo",
+      "title": "Fix the add function"
+    },
+    {
+      "cycle": 1,
+      "detail": "Save the changes to calc.py and run the tests again using the command: python -m unittest test_calc.py",
+      "id": "tsk_d435b998",
+      "state": "todo",
+      "title": "Run the tests again"
+    },
+    {
+      "cycle": 1,
+      "detail": "Check if the test_add test now passes without any errors.",
+      "id": "tsk_7536bdb8",
+      "state": "todo",
+      "title": "Verify the fix"
+    },
+    {
+      "cycle": 1,
+      "detail": "Commit the changes to calc.py with a message like: 'Fix add function to return correct sum'",
+      "id": "tsk_9ccd72c0",
+      "state": "todo",
+      "title": "Commit the changes"
+    },
+    {
+      "cycle": 1,
+      "detail": "Push the changes to the remote repository if necessary.",
+      "id": "tsk_d780b975",
+      "state": "todo",
+      "title": "Push the changes"
+    },
+    {
+      "cycle": 1,
+      "detail": "Run the acceptance checks again to ensure all unit tests pass.",
+      "id": "tsk_4033d317",
+      "state": "todo",
+      "title": "Verify acceptance checks"
+    }
+  ],
+  "tasks_done": 1,
+  "tasks_total": 8,
+  "tests_failed": 0,
+  "tokens": 4539,
+  "tool_calls": 4,
+  "updated_at": 1794311270,
+  "verifications": 2,
+  "waiting_approval": false
+}
+
+===== evidence/autopilot-events.json =====
+{
+  "data": [
+    {
+      "at": 1794311057,
+      "seq": 1,
+      "text": "running: started",
+      "type": "state"
+    },
+    {
+      "at": 1794311060,
+      "seq": 2,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794311119,
+      "seq": 3,
+      "text": "cycle 1: Identify the error in the test",
+      "type": "run_started"
+    },
+    {
+      "at": 1794311209,
+      "seq": 4,
+      "text": "auto-approved replace_in_file calc.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794311244,
+      "seq": 5,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794311269,
+      "seq": 6,
+      "text": "agent run completed (4 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794311270,
+      "seq": 7,
+      "text": "1 of 1 checks passed",
+      "type": "checks"
+    },
+    {
+      "at": 1794311270,
+      "seq": 8,
+      "text": "completed: checks_passed",
+      "type": "state"
+    }
+  ],
+  "last_seq": 8,
+  "mission_id": "msn_7abbea0f3232efd4",
+  "object": "list"
+}
+
+===== evidence/autopilot-approved.json =====
+[]
+
+===== evidence/autopilot-dossier.json =====
+{
+  "dossier": {
+    "agent_runs": [
+      "run_9e4fbdef8d0c04d517474f18ad8ca2da"
+    ],
+    "checks": [
+      {
+        "at": 1794311270,
+        "duration_ms": 769,
+        "evidence_sha256": "1cb98ec9288bd705b5c7b9c7500e7282c67b2791f672dc583ce8bc8a02bc8052",
+        "exit_code": 0,
+        "id": "unit",
+        "passed": true,
+        "source_manifest_sha256": "221619c946cdfa86b1e686c16fbf053bbd810b1994e877058a8378399bf2664d",
+        "stderr": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n",
+        "tests": {
+          "failed": 0,
+          "framework": "unittest",
+          "passed": 2,
+          "skipped": 0,
+          "total": 2
+        }
+      }
+    ],
+    "completed_at": 1794311270,
+    "cycles": 1,
+    "note": "Every check passed on the source named by source_manifest_sha256, run in the sandbox by the gateway. Output is self-reported by the runner. Export the project to keep the source with this record.",
+    "project_id": "e759d648d1c205f6e15aca2a01835b64",
+    "project_version": 1,
+    "source_manifest_sha256": "221619c946cdfa86b1e686c16fbf053bbd810b1994e877058a8378399bf2664d",
+    "tasks": [
+      {
+        "cycle": 1,
+        "detail": "Open test_calc.py and locate the test_add method. Understand why the assertion fails.",
+        "id": "tsk_ad6c6edc",
+        "run_id": "run_9e4fbdef8d0c04d517474f18ad8ca2da",
+        "state": "done",
+        "title": "Identify the error in the test"
+      },
+      {
+        "cycle": 1,
+        "detail": "Open calc.py and find the add function. Check if it correctly returns the sum of two numbers.",
+        "id": "tsk_c3fe5a67",
+        "state": "todo",
+        "title": "Inspect the calc.py function"
+      },
+      {
+        "cycle": 1,
+        "detail": "Modify the add function in calc.py to correctly return the sum of two numbers. Ensure it handles edge cases like negative numbers.",
+        "id": "tsk_d1d22752",
+        "state": "todo",
+        "title": "Fix the add function"
+      },
+      {
+        "cycle": 1,
+        "detail": "Save the changes to calc.py and run the tests again using the command: python -m unittest test_calc.py",
+        "id": "tsk_d435b998",
+        "state": "todo",
+        "title": "Run the tests again"
+      },
+      {
+        "cycle": 1,
+        "detail": "Check if the test_add test now passes without any errors.",
+        "id": "tsk_7536bdb8",
+        "state": "todo",
+        "title": "Verify the fix"
+      },
+      {
+        "cycle": 1,
+        "detail": "Commit the changes to calc.py with a message like: 'Fix add function to return correct sum'",
+        "id": "tsk_9ccd72c0",
+        "state": "todo",
+        "title": "Commit the changes"
+      },
+      {
+        "cycle": 1,
+        "detail": "Push the changes to the remote repository if necessary.",
+        "id": "tsk_d780b975",
+        "state": "todo",
+        "title": "Push the changes"
+      },
+      {
+        "cycle": 1,
+        "detail": "Run the acceptance checks again to ensure all unit tests pass.",
+        "id": "tsk_4033d317",
+        "state": "todo",
+        "title": "Verify acceptance checks"
+      }
+    ],
+    "tokens": 4539,
+    "tool_calls": 4
+  },
+  "goal": "Fix calc.py so that every unit test in test_calc.py passes. Change only calc.py.",
+  "mission_id": "msn_7abbea0f3232efd4",
+  "object": "mission.dossier"
+}
+
+===== evidence/agent-run-run_9e4fbdef8d0c04d517474f18ad8ca2da.json =====
+{
+  "approval_timeout_s": 600,
+  "artifacts": 0,
+  "created_at": 1794311119,
+  "events": 30,
+  "finished_at": 1794311266,
+  "id": "run_9e4fbdef8d0c04d517474f18ad8ca2da",
+  "keep_artifacts": true,
+  "max_steps": 32,
+  "max_tool_calls": 48,
+  "model": "qwen2.5-coder:7b",
+  "object": "agent.run",
+  "project_id": "e759d648d1c205f6e15aca2a01835b64",
+  "result": "All unit tests in `test_calc.py` now pass. The issue with the `test_add` method has been resolved.\n\nThe final changes made were:\n- Replaced `return a - b` with `return a + b` in `calc.py`.\n\nNo further changes are needed.",
+  "result_truncated": false,
+  "started_at": 1794311119,
+  "state": "completed",
+  "steps": 5,
+  "timeout_s": 1800,
+  "tool_calls": 4,
+  "tools": [
+    "list_files",
+    "read_file",
+    "search_text",
+    "find_files",
+    "write_file",
+    "make_directory",
+    "replace_in_file",
+    "run_tests",
+    "run_command",
+    "git_status",
+    "git_diff",
+    "git_log"
+  ],
+  "trust": "trusted",
+  "usage": {
+    "completion_tokens": 379,
+    "prompt_tokens": 3528,
+    "total_tokens": 3907
+  }
+}
+
+===== evidence/agent-run-run_9e4fbdef8d0c04d517474f18ad8ca2da-events.txt =====
+id: 1
+event: run.created
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-1","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":1,"timestamp":1794311119565,"type":"run.created","model_id":"qwen2.5-coder:7b","payload":{"max_steps":32,"messages":2,"project_id":"e759d648d1c205f6e15aca2a01835b64","timeout_s":1800,"tools":["list_files","read_file","search_text","find_files","write_file","make_directory","replace_in_file","run_tests","run_command","git_status","git_diff","git_log"]}}
+
+id: 2
+event: inference.started
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-2","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":2,"timestamp":1794311119714,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":1}}
+
+id: 3
+event: inference.completed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-3","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":3,"timestamp":1794311161227,"type":"inference.completed","job_id":"job-0fe761df062b19fe","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":36,"prompt_tokens":485,"step":1,"tool_calls":2}}
+
+id: 4
+event: tool.text_calls
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-4","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":4,"timestamp":1794311161667,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":2,"step":1}}
+
+id: 5
+event: tool.proposed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-5","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":5,"timestamp":1794311161904,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":1,"tool":"read_file"}}
+
+id: 6
+event: tool.started
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-6","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":6,"timestamp":1794311161904,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":1,"step":1,"tool":"read_file"}}
+
+id: 7
+event: tool.completed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-7","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":7,"timestamp":1794311162658,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":354,"call":1,"is_error":false,"step":1,"too_large":false,"tool":"read_file"}}
+
+id: 8
+event: tool.proposed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-8","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":8,"timestamp":1794311162950,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":2,"step":1,"tool":"read_file"}}
+
+id: 9
+event: tool.started
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-9","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":9,"timestamp":1794311162950,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":2,"step":1,"tool":"read_file"}}
+
+id: 10
+event: tool.completed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-10","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":10,"timestamp":1794311163658,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":212,"call":2,"is_error":false,"step":1,"too_large":false,"tool":"read_file"}}
+
+id: 11
+event: inference.started
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-11","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":11,"timestamp":1794311163658,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":2}}
+
+id: 12
+event: inference.completed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-12","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":12,"timestamp":1794311204229,"type":"inference.completed","job_id":"job-e47137c22632bd26","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":186,"prompt_tokens":627,"step":2,"tool_calls":1}}
+
+id: 13
+event: tool.text_calls
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-13","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":13,"timestamp":1794311204396,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":2}}
+
+id: 14
+event: tool.proposed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-14","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":14,"timestamp":1794311204416,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":2,"tool":"replace_in_file"}}
+
+id: 15
+event: tool.approval_required
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-15","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":15,"timestamp":1794311204416,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_b7338f2d812165b16f4f38749a820160","call":1,"expires_at":1794311804,"step":2,"tool":"replace_in_file"}}
+
+id: 16
+event: tool.started
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-16","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":16,"timestamp":1794311209700,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":2,"tool":"replace_in_file"}}
+
+id: 17
+event: tool.completed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-17","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":17,"timestamp":1794311210889,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":188,"call":1,"is_error":false,"step":2,"too_large":false,"tool":"replace_in_file"}}
+
+id: 18
+event: inference.started
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-18","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":18,"timestamp":1794311210889,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":3}}
+
+id: 19
+event: inference.completed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-19","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":19,"timestamp":1794311230013,"type":"inference.completed","job_id":"job-297bc74b550ee5be","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":81,"prompt_tokens":674,"step":3,"tool_calls":0}}
+
+id: 20
+event: run.nudged
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-20","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":20,"timestamp":1794311230230,"type":"run.nudged","model_id":"qwen2.5-coder:7b","payload":{"reason":"no_test","step":3}}
+
+id: 21
+event: inference.started
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-21","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":21,"timestamp":1794311230230,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":4}}
+
+id: 22
+event: inference.completed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-22","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":22,"timestamp":1794311234984,"type":"inference.completed","job_id":"job-ef56846d69a1e216","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":17,"prompt_tokens":784,"step":4,"tool_calls":1}}
+
+id: 23
+event: tool.text_calls
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-23","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":23,"timestamp":1794311235100,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":4}}
+
+id: 24
+event: tool.proposed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-24","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":24,"timestamp":1794311235102,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":4,"tool":"run_tests"}}
+
+id: 25
+event: tool.approval_required
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-25","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":25,"timestamp":1794311235102,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_fc13553e7c3977c168c3c92cf896cec7","call":1,"expires_at":1794311835,"step":4,"tool":"run_tests"}}
+
+id: 26
+event: tool.started
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-26","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":26,"timestamp":1794311245331,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":4,"tool":"run_tests"}}
+
+id: 27
+event: tool.completed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-27","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":27,"timestamp":1794311246191,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":694,"call":1,"is_error":false,"step":4,"too_large":false,"tool":"run_tests"}}
+
+id: 28
+event: inference.started
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-28","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":28,"timestamp":1794311246191,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":5}}
+
+id: 29
+event: inference.completed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-29","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":29,"timestamp":1794311264381,"type":"inference.completed","job_id":"job-cdaa70dd75a4041f","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":59,"prompt_tokens":958,"step":5,"tool_calls":0}}
+
+id: 30
+event: run.completed
+data: {"event_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da-30","run_id":"run_9e4fbdef8d0c04d517474f18ad8ca2da","sequence":30,"timestamp":1794311266970,"type":"run.completed","model_id":"qwen2.5-coder:7b","payload":{"steps":5,"tool_calls":4}}
+
+
+
+===== evidence/final-calc.py =====
+def add(a, b):
+    return a + b
+
+
+def mul(a, b):
+    return a * b
+
+
+===== evidence/improve-mission.json =====
+{
+  "assist_calls": 0,
+  "assist_model": "",
+  "auto_approve": false,
+  "auto_approved": 0,
+  "checks_passed": 0,
+  "checks_total": 0,
+  "created_at": 1794311275,
+  "cycle": 1,
+  "cycle_limit": 2,
+  "escalations": 0,
+  "failures": 0,
+  "goal": "Ideas to turn this tiny calculator library into something other developers would adopt.",
+  "has_dossier": false,
+  "id": "msn_df815026bbb6bf30",
+  "interval_s": 3600,
+  "key_id": "k6e0d46f44c",
+  "kind": "improve",
+  "max_cycles": 2,
+  "max_hours": 12,
+  "model": "qwen2.5-coder:7b",
+  "next_at": 1794315069,
+  "object": "mission",
+  "project_id": "e759d648d1c205f6e15aca2a01835b64",
+  "proposals_created": 9,
+  "reason": "",
+  "resource_scope": "public",
+  "run_id": "",
+  "started_at": 1794311275,
+  "state": "running",
+  "strategy": 0,
+  "tasks_done": 0,
+  "tasks_total": 0,
+  "tests_failed": 0,
+  "tokens": 1256,
+  "tool_calls": 0,
+  "updated_at": 1794311469,
+  "verifications": 0,
+  "waiting_approval": false
+}
+
+===== evidence/improve-events.json =====
+{
+  "data": [
+    {
+      "at": 1794311275,
+      "seq": 1,
+      "text": "running: started",
+      "type": "state"
+    },
+    {
+      "at": 1794311469,
+      "seq": 2,
+      "text": "cycle 1: 9 new proposal(s)",
+      "type": "cycle_done"
+    }
+  ],
+  "last_seq": 2,
+  "mission_id": "msn_df815026bbb6bf30",
+  "object": "list"
+}
+
+===== evidence/improve-proposals.json =====
+{
+  "data": [
+    {
+      "created_at": 1794311469,
+      "cycle": 1,
+      "decided_at": 0,
+      "effort": "large",
+      "id": "prp_fb4d39c6d59dea0d",
+      "kind": "feature",
+      "mission_id": "msn_df815026bbb6bf30",
+      "object": "proposal",
+      "rationale": "Expand the calculator's functionality to handle complex numbers, which can be useful in many applications.",
+      "snoozed_until": 0,
+      "sources": [
+        "https://docs.python.org/3/library/cmath.html"
+      ],
+      "state": "new",
+      "steps": [
+        "Define new functions for complex number operations.",
+        "Update tests to include complex number scenarios."
+      ],
+      "title": "Add Support for Complex Numbers"
+    },
+    {
+      "created_at": 1794311469,
+      "cycle": 1,
+      "decided_at": 0,
+      "effort": "large",
+      "id": "prp_ef82baf8222b8ae7",
+      "kind": "integration",
+      "mission_id": "msn_df815026bbb6bf30",
+      "object": "proposal",
+      "rationale": "Allow users to perform calculations directly on Pandas DataFrames, making it easier for data scientists to use.",
+      "snoozed_until": 0,
+      "sources": [
+        "https://pandas.pydata.org/pandas-docs/stable/reference/api/pandas.DataFrame.html"
+      ],
+      "state": "new",
+      "steps": [
+        "Develop functions that take Pandas Series or DataFrames as inputs.",
+        "Test these functions with various data types and operations."
+      ],
+      "title": "Integrate with Pandas for Data Analysis"
+    },
+    {
+      "created_at": 1794311469,
+      "cycle": 1,
+      "decided_at": 0,
+      "effort": "large",
+      "id": "prp_262c9e76eaf69a8e",
+      "kind": "feature",
+      "mission_id": "msn_df815026bbb6bf30",
+      "object": "proposal",
+      "rationale": "Add matrix operations to the calculator, expanding its utility for scientific and engineering applications.",
+      "snoozed_until": 0,
+      "sources": [
+        "https://docs.scipy.org/doc/scipy/reference/generated/scipy.linalg.html"
+      ],
+      "state": "new",
+      "steps": [
+        "Define functions for basic matrix operations (addition, multiplication, inversion).",
+        "Include tests for these operations with sample matrices."
+      ],
+      "title": "Support for Matrix Operations"
+    },
+    {
+      "created_at": 1794311469,
+      "cycle": 1,
+      "decided_at": 0,
+      "effort": "medium",
+      "id": "prp_2f57913c9d87c1a0",
+      "kind": "risk",
+      "mission_id": "msn_df815026bbb6bf30",
+      "object": "proposal",
+      "rationale": "Enhance the calculator's error handling to provide more informative error messages and prevent crashes.",
+      "snoozed_until": 0,
+      "sources": [
+        "https://docs.python.org/3/tutorial/errors.html"
+      ],
+      "state": "new",
+      "steps": [
+        "Refactor error handling to catch and report specific exceptions.",
+        "Update unit tests to include error scenarios."
+      ],
+      "title": "Improve Error Handling"
+    },
+    {
+      "created_at": 1794311469,
+      "cycle": 1,
+      "decided_at": 0,
+      "effort": "medium",
+      "id": "prp_b499840c9abe516d",
+      "kind": "feature",
+      "mission_id": "msn_df815026bbb6bf30",
+      "object": "proposal",
+      "rationale": "Allow users to perform unit conversions, making the calculator more versatile for various applications.",
+      "snoozed_until": 0,
+      "sources": [
+        "https://docs.python.org/3/library/unittest.html"
+      ],
+      "state": "new",
+      "steps": [
+        "Define functions for common unit conversions (e.g., length, weight, temperature).",
+        "Test these functions with various units and values."
+      ],
+      "title": "Add Support for Unit Conversion"
+    },
+    {
+      "created_at": 1794311469,
+      "cycle": 1,
+      "decided_at": 0,
+      "effort": "large",
+      "id": "prp_03ce704b94c25f9d",
+      "kind": "integration",
+      "mission_id": "msn_df815026bbb6bf30",
+      "object": "proposal",
+      "rationale": "Develop a web interface for the calculator, allowing users to perform calculations via a browser.",
+      "snoozed_until": 0,
+      "sources": [
+        "https://flask.palletsprojects.com/en/2.0.x/"
+      ],
+      "state": "new",
+      "steps": [
+        "Choose a web framework (e.g., Flask, Django) to build the interface.",
+        "Integrate the calculator library with the web application."
+      ],
+      "title": "Create a Web Interface"
+    },
+    {
+      "created_at": 1794311469,
+      "cycle": 1,
+      "decided_at": 0,
+      "effort": "medium",
+      "id": "prp_0a2552910c292195",
+      "kind": "feature",
+      "mission_id": "msn_df815026bbb6bf30",
+      "object": "proposal",
+      "rationale": "Allow users to define and use custom functions, making the calculator more flexible and powerful.",
+      "snoozed_until": 0,
+      "sources": [
+        "https://docs.python.org/3/tutorial/controlflow.html#defining-functions"
+      ],
+      "state": "new",
+      "steps": [
+        "Develop a system for defining and loading custom functions.",
+        "Include examples and documentation on how to create and use custom functions."
+      ],
+      "title": "Add Support for Custom Functions"
+    },
+    {
+      "created_at": 1794311469,
+      "cycle": 1,
+      "decided_at": 0,
+      "effort": "medium",
+      "id": "prp_1942d4d011096198",
+      "kind": "risk",
+      "mission_id": "msn_df815026bbb6bf30",
+      "object": "proposal",
+      "rationale": "Increase test coverage to ensure the calculator's reliability and reduce the risk of bugs.",
+      "snoozed_until": 0,
+      "sources": [
+        "https://docs.python.org/3/library/unittest.html"
+      ],
+      "state": "new",
+      "steps": [
+        "Write unit tests for all existing functions.",
+        "Implement integration tests to ensure functions work together correctly."
+      ],
+      "title": "Improve Test Coverage"
+    },
+    {
+      "created_at": 1794311469,
+      "cycle": 1,
+      "decided_at": 0,
+      "effort": "medium",
+      "id": "prp_9bee83ed78ef1828",
+      "kind": "route",
+      "mission_id": "msn_df815026bbb6bf30",
+      "object": "proposal",
+      "rationale": "Package the calculator as a Python package so it can be easily installed and used by other developers.",
+      "snoozed_until": 0,
+      "sources": [
+        "https://packaging.python.org/tutorials/packaging-projects/"
+      ],
+      "state": "new",
+      "steps": [
+        "Prepare a setup.py file for packaging.",
+        "Publish the package to PyPI."
+      ],
+      "title": "Create a Python Package"
+    }
+  ],
+  "object": "list",
+  "project_id": "e759d648d1c205f6e15aca2a01835b64"
+}
+
+23/23 checks passed; evidence in /tmp/autopilot-e2e
+rc=0 

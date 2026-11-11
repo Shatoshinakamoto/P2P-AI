@@ -1,6 +1,6 @@
 # Design: idle-time network self-training (opt-in)
 
-* **Status:** proposal (2026-11-11). **Nothing here is built.** Everything it describes is **off by default**, opt-in per node,
+* **Status:** proposal (2026-11-11). **Built so far (2026-11-11): S1 experience store on the Go gateway (`GATEWAY_EXPERIENCE`, section 2.1a) and S2a in the Go node: the `self_training` config block, the idle detector with `idle_ready` / `idle_blocked_by` in the heartbeat and `/status`, the capabilities summary and the refusal gate for `eval_job` / `train_job`; no idle work runs yet.** Everything else is design. Everything it describes is **off by default**, opt-in per node,
   per gateway and per project, fails closed, and has hard caps. Decision record: [ADR-023](../DECISIONS.md).
 * **Source:** maintainer request 2026-11-11: when nodes are idle, let the models of the decentralized network "train off one
   another" in the background, so they learn each other's strategies and routes for particular languages and operating
@@ -100,6 +100,30 @@ model size class are added there, in **user or tool messages marked untrusted, n
 at most 3 per step, highest evidence first. `route` records feed the escalation rule (item 9 of the capability plan):
 which model to try first and when to hand a step to a larger one.
 
+### 2.1a What S1 built (Go gateway, 2026-11-11)
+
+`GATEWAY_EXPERIENCE=true` (default false) opens the store `experience/experience.json` under the gateway's workspace
+dir (owner-only, atomic writes, a damaged file stops start-up). The gateway produces records from its own Autopilot
+missions, never from model text:
+
+| When | Record | Evidence |
+|---|---|---|
+| an Autopilot agent run ends and its task is `done` | `route` for (task type, model, environment) and a `recipe` with the run's completed tool names in order (consecutive repeats collapsed, at most 16) | `seen`, `passed` |
+| the task is `failed` | `route` and an `antipattern` with the same tool sequence | `seen`, `failed` |
+| the mission's acceptance checks pass | every finished task's `recipe` | `passed` once more |
+| an admin posts a `fact` | `fact` (1 to 400 bytes after cleaning, credential shapes refused) | `seen` |
+
+The task type comes from a fixed word list over the task title (`test`, `docs`, `research`, else `code`); the title
+itself is not stored. `origin_trust` is the run's required trust level. Identity is the SHA-256 of the canonical JSON
+of (`v`, `kind`, `task_type`, `environment`, `model`, `body`), so the same experience merges into one record; records
+not seen for 90 days expire; over `GATEWAY_EXPERIENCE_MAX_RECORDS` (5000) the lowest-evidence records drop first.
+`sig` and `gateway_id` stay empty until S3 publishes a record.
+
+API: `GET /v1/experimental/experience?kind=&task_type=&limit=` (any key; answer `{records, count, total, summary}`),
+`POST /v1/experimental/experience {task_type?, environment?, model?, text}` (admin, facts only),
+`DELETE /v1/experimental/experience/{id}` (admin). 503 while the feature is off. **Nothing reads records into prompts
+yet** (S1b, after the Autopilot thread's evaluation baseline, so eval runs stay comparable).
+
 ### 2.2 Idle detection and the idle worker (node side)
 
 A node is **idle** when all of these hold for `idle_after_s` (default 600 s):
@@ -109,9 +133,9 @@ A node is **idle** when all of these hold for `idle_after_s` (default 600 s):
   `self_training.max_gpu_util_pct` when the platform reports it (otherwise GPU work is allowed only when Ollama reports no
   loaded model, or `allow_gpu_with_loaded_models` is true);
 - the local time is inside one of `self_training.windows` (for example `["22:00-07:00"]`), or the list is empty;
-- the machine is not on battery (Windows `GetSystemPowerStatus`, Linux `/sys/class/power_supply`; unknown counts as
+- the machine is not on battery (Windows `GetSystemPowerStatus`, Linux `/sys/class/power_supply`: a discharging battery is on battery, a mains supply online or no battery at all is not; macOS is unknown today; unknown counts as
   on battery, so a laptop that cannot report refuses);
-- on Windows, no user input for `idle_after_s` (`GetLastInputInfo`) when `require_no_user_input` is true (default true);
+- on Windows, no user input for `idle_after_s` (`GetLastInputInfo`) when `require_no_user_input` is true (default true); hosts that cannot report user input (Linux, macOS) are not blocked by this rule, the other conditions still apply;
 - the day's budget `max_minutes_per_day` and the disk budget `max_disk_gb` (adapters, checkpoints, datasets) are not used up;
 - temperature below `max_temp_c` where known (existing cap).
 
@@ -160,6 +184,39 @@ or fetches from **its own gateway** with a digest, the hyperparameters from a fi
    trainer image digest form the **adapter dossier**, stored as a project artifact like a mission dossier.
 
 Rollback is a catalog edit: remove the entry, and the base model serves again.
+
+#### 2.4.1 Trainer backends (maintainer requirement, 2026-11-11)
+
+The maintainer asked that adapter training work **CPU-only**, use a **GPU when one is passed through** to the containers
+or when the node uses a **host Ollama with a GPU** outside the sandbox, and run **inside Docker**, where the models and
+nodes already live. So the trainer is not one program but one container image with several backends, and the node picks
+the backend from what it can see:
+
+| Situation | How the node knows | Backend | What it is good for |
+|---|---|---|---|
+| no GPU devices in the container | `platform` record and the trainer's own device probe report none | `cpu` (PyTorch CPU, QLoRA on models up to about 3B, small ranks, few steps, long windows) | facts, routes and tool-call adapters for the smallest models; hours, not minutes; budgets must be large and windows long |
+| GPU passed through to the compose stack (`deploy/gpu/nvidia.yml`, `deploy/gpu/amd.yml`, `deploy/peer-node/compose.gpu.yml`, `compose.amd.yml`) | the trainer container gets the same device entries as the `ollama` service and probes them | `cuda` or `rocm` | 3B to 14B QLoRA within the design's budgets |
+| host Ollama with a GPU (`compose.host-ollama.yml`, `ollama-guard`) | the node's Ollama is outside Docker; the trainer container has **no** GPU unless the operator also passes the devices to it | `cpu` by default; `cuda`/`rocm` only when the operator adds the GPU override to the trainer service as well (Windows: ROCm in a container is not available, so the trainer stays CPU or runs under WSL2) | the host Ollama **serves** the adapter afterwards (`ollama create` with `ADAPTER` through the guard, a new allow-listed endpoint); it cannot train |
+| Apple silicon | platform record | `mlx` (later) | Mac operators |
+
+Rules that hold for every backend:
+
+- The trainer is a **sidecar container** of the peer-node stack (profile `trainer`, off by default), pinned by digest
+  (`GATEWAY_TRAINER_IMAGE_DIGEST` must match), non-root, read-only root filesystem, no network except the gateway's
+  dataset and base-weights URLs through the node (as the sandbox runner has none), talking to the node over a Unix
+  socket like `p2psandbox`. Datasets, checkpoints and adapters live in one named volume under the node's disk budget.
+- The `train_job` names the **allowed backends** and the node answers with the one it chose; the gateway sends CPU jobs
+  only for models under its CPU size cap (`GATEWAY_TRAIN_CPU_MAX_B`, default 3) and with the longer CPU time cap
+  (`GATEWAY_TRAIN_CPU_MAX_HOURS`, default 24, checkpointed and resumable across idle windows). A job whose backend is
+  not available is refused with `backend_unavailable`, never run on a slower backend silently.
+- Preemption is the same on every backend: the trainer is killed within `preempt_s`; a GPU trainer must release memory
+  before the node accepts the next inference, because the Ollama process needs it.
+- The adapter and its dossier are backend-independent files (safetensors adapter, dataset digest, scores, trainer image
+  digest, backend used), so an adapter trained on a CPU node can be evaluated on a GPU node and the other way round.
+
+Which toolchain fills the image (PEFT with PyTorch CPU/CUDA/ROCm wheels, Unsloth for NVIDIA, MLX later) is decided at
+S5 with a CVE check of the pinned wheels; it is a large image and should be a separate release variant, not part of the
+node image.
 
 ### 2.5 Cross-node adapter exchange (level C, not proposed now)
 
@@ -347,11 +404,11 @@ shortlist (73% to 90% on the scorecard for `qwen2.5:3b`) is of the size that ada
 | Slice | Content | Owner (proposed) | Safe to build now? |
 |---|---|---|---|
 | S0 | this design + ADR-023 | this thread | yes (this PR) |
-| S1 | **Experience records, local**: schema and vectors in `decentralized/protocol`; gateway extracts `recipe`, `fact`, `route`, `antipattern` from run and mission events; store with caps; offered as examples in the prompt builder; `GET /v1/experimental/experience` | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
-| S2 | **Idle detection + `self_training` config + idle evaluation jobs**: node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
+| S1 | **Experience records, local** (built 2026-11-11 on the Go gateway, section 2.1a: extraction of `recipe`, `route`, `antipattern`, admin `fact`, capped store, API; vectors in `decentralized/protocol` and the prompt examples are S1b) | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
+| S2 | **Idle detection + `self_training` config + idle evaluation jobs** (S2a Go node idle detection, config, capabilities and refusal gate: built 2026-11-11; S2b other nodes + vectors, S2c `eval_job` worker and gateway store: next): node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
 | S3 | **Sharing records between gateways**: `fed_experience` command in the federation protocol (hub relays signed records between members), `GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `offers_experience` flag in discovery adverts | this thread | **yes for `trusted` members**; `public` acceptance stays off until reputation exists |
 | S4 | **Router policy from records**: escalation and first-choice model per task type and environment from `route` records and idle-eval scores | Autopilot thread (owns escalation, item 9) | **yes** once S1/S2 produce data |
-| S5 | **Local adapters**: trainer image, `train_job`, dataset builder with `allow_training_data`, eval gate on a second node, adapter dossier, catalog entry via `prepare_model`, rollback | this thread, images thread for the trainer image | **needs go-ahead**: new large image, GPU on Linux/WSL2, licence checks, real training runs on the PC |
+| S5 | **Local adapters**: trainer sidecar image with `cpu`, `cuda`, `rocm` (later `mlx`) backends (section 2.4.1), `train_job`, dataset builder with `allow_training_data`, eval gate on a second node, adapter dossier, catalog entry via `prepare_model`, rollback | this thread, images thread for the trainer image | **stays design** (maintainer 2026-11-11: safe parts only for now); the backend requirements are recorded in 2.4.1 for when it is asked for |
 | S6 | **Cross-operator adapter exchange** with robust aggregation | none yet | **not proposed**; revisit after public-network reputation is built and the maintainer asks |
 
 S1 and S2 can run as parallel PRs. Each slice ends with tests (vectors shared across the five nodes where node code
@@ -379,6 +436,13 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 - Security tests: a record containing an instruction is delivered as untrusted text and a run's acceptance checks still
   run (T1); replayed and expired records refused (T2); a `public` record refused at the default filter (T2).
 - Not before S5: training runs, adapter gate, catalog round-trip with `ADAPTER`.
+
+## 12. Test evidence
+
+| Slice | Run | Result |
+|---|---|---|
+| S2a Go node (#296) | `go vet` (linux, `GOOS=windows`), `go test ./internal/node -race -count=1`, cloud, 2026-11-11 before the HistoryTest archive existed; not archived | ok |
+| S1 Go gateway | [HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6](../../HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md): `go test ./... -race -count=1`, cloud | pass (4 packages, 0 failed, 1 skipped) |
 
 ## Sources
 

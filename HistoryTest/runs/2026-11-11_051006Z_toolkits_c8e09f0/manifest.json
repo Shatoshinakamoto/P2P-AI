@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "343154578165e6ae1f4997c75a4ce735da095627e5b669d68c283e4976782ae0",
+   "size": 2216
+  },
+  "command.txt": {
+   "sha256": "97b98a81a78aa10db33a41a6dff1781b7d06ffb4943ca6d14855615879b30620",
+   "size": 24
+  },
+  "environment.md": {
+   "sha256": "531803b2aac7f7bb7b910f48be97782f643d9fe0053e4832bf020bf866cb8059",
+   "size": 172
+  },
+  "logs/sc/sc-14b.log": {
+   "sha256": "d5417947fb1a971e56e2a9bd740abe1aeb3dd88584af1c4dc95c1456ce6ad6f4",
+   "size": 1110
+  },
+  "logs/sc/sc-3b.log": {
+   "sha256": "73a5f3040876d54c048b8b9e542c5abbf6bf1e44b8ddda02b38c9d5ad8f0d8de",
+   "size": 1247
+  },
+  "logs/sc/sc-7b.log": {
+   "sha256": "76d70e6cf2c85ebcbd6e4b6f8253459e4534c889716d60fddc7d729d843f8b72",
+   "size": 1088
+  },
+  "logs/sc/sc-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/sc/sc-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/sc/sc-format.log": {
+   "sha256": "5b9017cd6f1d51942c9cff00167215e7c02db373c5102a20a3fcf9c361732694",
+   "size": 127
+  },
+  "logs/sc/sc-pull.log": {
+   "sha256": "c254d365ff4f62611132b7ebfafa590b52658b08de355b0b14306d9f38ac32df",
+   "size": 61450
+  },
+  "logs/sc/sc-sha.txt": {
+   "sha256": "fab43def56894befa72ee85264d80d75f29364adaebb1998161757d05c2bd387",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "90b7d7c62e5fb32ff8e89c6de8cc6ea234f4b24ca175be2a92a49562ee70b810",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb1bc5d85a303485c3c2432ed74ddf02d66471222937bb69cd8fa5e25c904a06",
+  "run_id": "2026-11-11_091209Z_gateway_8a3a8e0"
+ },
+ "run": {
+  "area": "toolkits",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:17:36Z",
+  "commit": "c8e09f0be859d036705455139afa51ff4ea38f89",
+  "count_unit": "",
+  "date_utc": "2026-11-11T05:10:06Z",
+  "dirty": false,
+  "duration_s": 375.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_051006Z_toolkits_c8e09f0",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Tool-calling scorecard on qwen2.5 3b, coder 7b and 14b",
+  "verdict": "pass",
+  "verdict_reason": "Measurement run completed for every model."
+ },
+ "schema": 1
+}

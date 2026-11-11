@@ -27,5 +27,6 @@
   "tls": { "ca_file": "", "client_cert_file": "", "client_key_file": "", "pin_sha256": "" },
   "ollama_tls": { "ca_file": "", "client_cert_file": "", "client_key_file": "", "pin_sha256": "" },
   "status_listen": "127.0.0.1:8081",
-  "hardware": { "cpu_cores": 0, "ram_gb": 0, "gpus": [] }
+  "hardware": { "cpu_cores": 0, "ram_gb": 0, "gpus": [] },
+  "self_training": { "enabled": false, "kinds": ["eval"], "idle_after_s": 600, "windows": [], "max_minutes_per_day": 180, "max_disk_gb": 20, "max_gpu_util_pct": 10, "allow_gpu_with_loaded_models": false, "require_no_user_input": true, "never_on_battery": true, "preempt_s": 10 }
 }

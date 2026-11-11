@@ -1,0 +1,43 @@
+ Container ol-e2e-ollama-1 Running 
+ Container ol-e2e-node-1 Running 
+ Container ol-e2e-sandbox-1 Running 
+ Container ol-e2e-gateway-1 Running 
+ Container ol-e2e-gateway-1 Waiting 
+ Container ol-e2e-gateway-1 Healthy 
+ Container ol-e2e-sandbox-1 Waiting 
+ Container ol-e2e-gateway-1 Waiting 
+ Container ol-e2e-ollama-1 Waiting 
+ Container ol-e2e-gateway-1 Healthy 
+ Container ol-e2e-ollama-1 Healthy 
+ Container ol-e2e-sandbox-1 Healthy 
+ Container ol-e2e-toolkits-e2e-run-72c5730324d9 Creating 
+ Container ol-e2e-toolkits-e2e-run-72c5730324d9 Created 
+PASS throw-away keys
+PASS project committed
+PASS viewer added to the project
+PASS context build started
+PASS context build completed
+PASS context_imports lists Go imports, not strings
+PASS context_imports lists Python imports
+PASS context_imports lists TS imports and require
+PASS context_symbols kind import finds the importer
+PASS context_tasks lists TODO, FIXME and HACK
+PASS context_outline shows definitions only
+PASS a viewer cannot add a task (403)
+PASS owner adds a task; control characters are cleaned
+PASS owner updates it
+PASS a viewer lists it
+PASS bad task input is refused
+PASS suggest_tools suggests context_symbols
+PASS toolkit versions
+PASS the project is copied to the node for the sandbox tools
+PASS os_info reports the sandbox OS
+PASS toolchains lists python3 and git
+PASS packages_list finds bash
+PASS packages_list refuses a hostile filter
+PASS disk_usage and processes run
+FAIL the gateway sees the model qwen2.5:14b (a node must reach Ollama and serve it) :: ['nomic-embed-text:latest']
+
+24/25 checks passed
+
+rc=1 

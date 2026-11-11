@@ -1,0 +1,39 @@
+ Image p2p-ai/ollama:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 575B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.ollama-dev
+#2 transferring dockerfile: 1.89kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 173B done
+#4 DONE 0.0s
+
+#5 [1/2] FROM docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#5 resolve docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429 0.0s done
+#5 DONE 0.0s
+
+#6 [2/2] RUN set -eu;     if [ -n "llama3.2:1b" ]; then       case "llama3.2:1b" in *[!A-Za-z0-9.:_,-]*) echo "bad OLLAMA_PRELOAD" >&2; exit 2 ;; esac;       OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/serve.log 2>&1 & pid=$!;       i=0; until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do i=$((i+1)); [ "$i" -lt 60 ] || { cat /tmp/serve.log; exit 1; }; sleep 1; done;       for m in $(printf '%s' "llama3.2:1b" | tr ',' ' '); do OLLAMA_HOST=127.0.0.1:11434 ollama pull "$m"; done;       kill "$pid"; wait "$pid" || true;     fi
+#6 CACHED
+
+#7 exporting to image
+#7 exporting layers done
+#7 exporting manifest sha256:53e3559c602c974c67d406e939168d0e0456e52b84e93d8c77b8f3fea2c1d9dd done
+#7 exporting config sha256:f4761e9ce44d62940abff422878e0b14af8bbeb1997d6a400d5c90e52d056a68 done
+#7 exporting attestation manifest sha256:4c7ab3c1ad0fadb6954fb4666a3489dc326ad8241df557ac25a7e55043822bb4
+#7 exporting attestation manifest sha256:4c7ab3c1ad0fadb6954fb4666a3489dc326ad8241df557ac25a7e55043822bb4 0.0s done
+#7 exporting manifest list sha256:5075195ab4787826decc835a3ec336a6c6827e790b46d4ad0d8c47d95dae8652 0.0s done
+#7 naming to docker.io/p2p-ai/ollama:dev done
+#7 unpacking to docker.io/p2p-ai/ollama:dev
+#7 unpacking to docker.io/p2p-ai/ollama:dev 6.5s done
+#7 DONE 6.6s
+
+#8 resolving provenance for metadata file
+#8 DONE 0.0s
+ Image p2p-ai/ollama:dev Built 
+rc=0 

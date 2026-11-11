@@ -1,0 +1,182 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5b65959db3ce787d7ff3b2d516f2ba071b079dec2d4be29aef4968ffdebd9f9b",
+   "size": 3591
+  },
+  "command.txt": {
+   "sha256": "0df744d05ea7e9e9cd91a56333b375c194e279217c6e2c8819a53eae0ff63ae9",
+   "size": 28
+  },
+  "environment.md": {
+   "sha256": "1e9692ae5e5e2bd44f9f724471bd65f075f9d2d900b7ad09f2ad2dd647b085d7",
+   "size": 171
+  },
+  "logs/b2/b2-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/b2/b2-dec-directory.log": {
+   "sha256": "2a7d8da2125df259e2e6ee96a86e55196c8e948ffc71195923f43b10cbe3faa7",
+   "size": 707
+  },
+  "logs/b2/b2-dec-gateway.log": {
+   "sha256": "41a245732a75e29ba234e2c08b5986943e68f0d2d74ebd280c8845854962adb0",
+   "size": 2651
+  },
+  "logs/b2/b2-dec-protocol.log": {
+   "sha256": "0727113aa8aa4614f5745cd8226a05dae923c7d79903d41f65bccac9437df6f1",
+   "size": 877
+  },
+  "logs/b2/b2-dec-web.log": {
+   "sha256": "490d1970dafe1e2f9063640aa4e0a4e3627ead207f24a5222e18e89e26e450fd",
+   "size": 1178
+  },
+  "logs/b2/b2-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/b2/b2-fed-go.json": {
+   "sha256": "4e601dc4b3da635f231d30a558a8fa32e1f6989f6bbc777618d848a9355b1163",
+   "size": 4574
+  },
+  "logs/b2/b2-fed-go.log": {
+   "sha256": "49f5cc066abe827b1cd8b889670b272fa89d449a769849d0ddbd915aaebe5767",
+   "size": 26292
+  },
+  "logs/b2/b2-fed-python.json": {
+   "sha256": "d45a1be107ad74e42f94876fb0ae634273952af7a03b39b04c6beeed827de5f4",
+   "size": 4579
+  },
+  "logs/b2/b2-fed-python.log": {
+   "sha256": "26ba936bd681ebfeb19d6333489725beeb1308412975ff35d01797ea7009346f",
+   "size": 26395
+  },
+  "logs/b2/b2-gw-go.log": {
+   "sha256": "5a46e6d122e624d6e71eec605ea1d0a50fc24ceb8638cbcf9c3b57d6c413811d",
+   "size": 366
+  },
+  "logs/b2/b2-hash.txt": {
+   "sha256": "89e09f2d8f639d23e5412d50bb5de89daf57067a4349623fa8a7c9e7484db21c",
+   "size": 172
+  },
+  "logs/b2/b2-neg-go.json": {
+   "sha256": "d48bfb8535cc8543b9bacbc830a9e37a25a930bf8046ad5ea9259bb72ca7a59d",
+   "size": 2556
+  },
+  "logs/b2/b2-neg-go.log": {
+   "sha256": "f66e8fcf82fd9f62c3a2c18b74965728f5f2ee84cd32cf0daf3008161064da2f",
+   "size": 16108
+  },
+  "logs/b2/b2-node-go.log": {
+   "sha256": "60580a2ccb1b10eec3df923ff0f4a71b562a62a5bedada0f8caaf96ecf7faf59",
+   "size": 665
+  },
+  "logs/b2/b2-p2p-go.log": {
+   "sha256": "a4fcfdd65eac090b2c06c9b0063cd90c318378d76ce6f0c15d1659810de3589c",
+   "size": 100407
+  },
+  "logs/b2/b2-p2p-python.log": {
+   "sha256": "6bd90e31369ceee8843e63852d72c06841b6f96e2d02c10e974fd2914ecd84e7",
+   "size": 105642
+  },
+  "logs/b2/b2-restart-go.json": {
+   "sha256": "3379c61982ec8707d5cb79dc21398d07c91b64432dcd4e57a95f357b50123ef9",
+   "size": 6779
+  },
+  "logs/b2/b2-restart-go.log": {
+   "sha256": "559c2196d8140bdd245ac74bb3cc43bee77def6419fe7222373aa269b0c6d2b6",
+   "size": 21751
+  },
+  "logs/b2/b2-sha.txt": {
+   "sha256": "2b0e2eaf2aa791637715e36544d13e8f58ab86b7406010a08f1c8f2f2b74c9d4",
+   "size": 41
+  },
+  "logs/b2/b2-toolkit.log": {
+   "sha256": "5e681659a0880f78a93bdfb10b6a28d816c22c95268101b70c8aeddaf1ea367a",
+   "size": 3589
+  },
+  "logs/b2/b2-ts-gw.log": {
+   "sha256": "49f31844f07956a7eb95cb4be5aab24ebb498a4fabf9f668e7adc7dc633eafdd",
+   "size": 112
+  },
+  "logs/b2/b2-ubuntu-env.log": {
+   "sha256": "69e895c2315fb3f1272b5b8ae26510e4af39d9ebdb351729d783862170f7c0bc",
+   "size": 35
+  },
+  "logs/b2/b2-ubuntu-rel.log": {
+   "sha256": "5d213aff9e5bf9aace208f9d92c1338e599a90452c16b510eafffd80756b8566",
+   "size": 118699
+  },
+  "logs/b2/b2-ubuntu-smoke.log": {
+   "sha256": "6981624c56f5e95838f518d72413d587c35f47e49d37d2eb458aafd65f5fd8ab",
+   "size": 19503
+  },
+  "logs/b2/b2-unit.log": {
+   "sha256": "ed4cd39da8b8562bdc61be27c4a9e317b9b822e1ae6bb1328de1fbf572cb3400",
+   "size": 3804
+  },
+  "results/summary.txt": {
+   "sha256": "2b7270c9efa880b61ed12d27dd30bf49f9d839e96249db6e7114d91a7867dfce",
+   "size": 330
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3dc2da732f6aa040241b90ac831d96f4997aaf63636620584461b1be5ff4d343",
+  "run_id": "2026-11-11_092020Z_history-test_2694222"
+ },
+ "run": {
+  "area": "release",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:22:59Z",
+  "commit": "bc040737b3f689f810cf705617c156d83ca6ecf3",
+  "count_unit": "",
+  "date_utc": "2026-11-10T00:31:28Z",
+  "dirty": false,
+  "duration_s": 1354.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-10_003128Z_release_bc04073",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/b2/b2-fed-go.log": {
+    "secret": 1,
+    "username": 12
+   },
+   "logs/b2/b2-fed-python.log": {
+    "secret": 1,
+    "username": 12
+   },
+   "logs/b2/b2-neg-go.log": {
+    "username": 5
+   },
+   "logs/b2/b2-p2p-go.log": {
+    "username": 30
+   },
+   "logs/b2/b2-p2p-python.log": {
+    "username": 30
+   },
+   "logs/b2/b2-restart-go.log": {
+    "username": 19
+   },
+   "logs/b2/b2-unit.log": {
+    "username": 6
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "PC batch pass 2: unit, Windows Go tests, docker-p2p, negative, restart, federation, Ubuntu sandbox",
+  "verdict": "partial",
+  "verdict_reason": "Everything passed except the Windows build of the Go node tests."
+ },
+ "schema": 1
+}

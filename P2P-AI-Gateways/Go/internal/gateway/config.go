@@ -126,6 +126,12 @@ type Config struct {
 	// its answer so nodes that support it constrain the output to valid proposal JSON (missions_improve_quality.go). The
 	// schema is fixed gateway data; false sends the plain call.
 	AutoImproveFormat bool
+	// Experience (GATEWAY_EXPERIENCE, default false; experience.go, ADR-023 slice S1) keeps signed-later records of
+	// what worked in Autopilot runs (tool sequences, task-type outcomes per model and environment, admin-written facts)
+	// without project text. ExperienceMaxRecords (GATEWAY_EXPERIENCE_MAX_RECORDS, default 5000, 100..100000) caps
+	// the store; the lowest-evidence records drop first.
+	Experience           bool
+	ExperienceMaxRecords int
 	// Autopilot (GATEWAY_AUTOPILOT, default false; missions_autopilot.go) turns on experimental
 	// Autopilot missions: they run the owner's acceptance checks in the sandbox and start agent
 	// runs whose writes wait for approval. Needs AgentRuns, WorkspaceTools and Exec != off.
@@ -351,7 +357,7 @@ func DefaultConfig() Config {
 		LogFormat: "text", AccessLog: true,
 		AgentToolShortlist:      8,
 		EditLint:                true,
-		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutopilotRollback: true, AutopilotBestOfN: 3, AutoImproveFormat: true, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
+		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutopilotRollback: true, AutopilotBestOfN: 3, AutoImproveFormat: true, ExperienceMaxRecords: 5000, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
 		MissionTokensPerDay: 200000,
 		UploadMaxFileBytes:  1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
@@ -601,6 +607,11 @@ func parseEnv(get func(string) string) (Config, error) {
 	case "1", "true", "yes", "on":
 		c.AutoImprove = true
 	}
+	switch strings.ToLower(g("EXPERIENCE", "false")) {
+	case "1", "true", "yes", "on":
+		c.Experience = true
+	}
+	c.ExperienceMaxRecords = int(num("EXPERIENCE_MAX_RECORDS", float64(c.ExperienceMaxRecords)))
 	c.AutopilotModelSizes = parseModelSizes(g("AUTOPILOT_MODEL_SIZES", ""))
 	for _, n := range strings.Split(g("AUTOPILOT_ASSIST_MODELS", ""), ",") {
 		// SECURITY: only well-formed model names enter the allow-list (CWE-20).
@@ -902,6 +913,8 @@ func (c *Config) validateRules() error {
 		return errors.New("GATEWAY_AGENT_TOOL_SHORTLIST must be 0 (off) to 32")
 	}
 	switch {
+	case c.ExperienceMaxRecords < 100 || c.ExperienceMaxRecords > 100000:
+		return errors.New("GATEWAY_EXPERIENCE_MAX_RECORDS must be 100 to 100000")
 	case c.MissionMaxActive < 1 || c.MissionMaxActive > 32,
 		c.MissionMaxPerKey < 1 || c.MissionMaxPerKey > 8,
 		c.MissionMaxCycles < 1 || c.MissionMaxCycles > 1000,

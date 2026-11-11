@@ -1,0 +1,1205 @@
+Isolated P2P Docker project: p2p-ai-p2p-3134bb9a6736 (node language: python)
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --profile p2p-node config --quiet
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --profile p2p-node --profile direct-ollama up --no-deps --build --wait --wait-timeout 120 -d gateway web ollama p2p-ollama
+ Image p2p-ai/web:dev Building 
+ Image p2p-ai/gateway:go Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.04kB done
+#1 DONE 0.0s
+
+#2 [web internal] load build definition from Dockerfile
+#2 transferring dockerfile: 2.91kB done
+#2 DONE 0.0s
+
+#3 [gateway internal] load build definition from Dockerfile.gateway.go
+#3 transferring dockerfile: 1.25kB done
+#3 DONE 0.0s
+
+#4 [web internal] load metadata for docker.io/library/node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216
+#4 DONE 0.0s
+
+#5 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#5 DONE 0.0s
+
+#6 [gateway internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#6 DONE 0.0s
+
+#7 [web internal] load .dockerignore
+#7 transferring context: 935B done
+#7 DONE 0.0s
+
+#8 [gateway internal] load .dockerignore
+#8 transferring context: 173B done
+#8 DONE 0.0s
+
+#9 [web builder 1/6] FROM docker.io/library/node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216
+#9 resolve docker.io/library/node:26-alpine@sha256:8996bb5821d62a8fd9bb27c1cb07462f3fdce6e47d640c6a881ead0b064ce216 0.0s done
+#9 DONE 0.0s
+
+#10 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#10 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.0s done
+#10 DONE 0.0s
+
+#11 [gateway build 1/4] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#11 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.0s done
+#11 DONE 0.0s
+
+#12 [web internal] load build context
+#12 transferring context: 7.93kB 0.0s done
+#12 DONE 0.0s
+
+#13 [web runtime 2/6] WORKDIR /app
+#13 CACHED
+
+#14 [web runtime 4/6] COPY --from=builder /build/.next/standalone ./
+#14 CACHED
+
+#15 [web builder 5/6] COPY . .
+#15 CACHED
+
+#16 [web builder 3/6] COPY package.json package-lock.json ./
+#16 CACHED
+
+#17 [web builder 4/6] RUN npm ci --no-audit --no-fund
+#17 CACHED
+
+#18 [web builder 6/6] RUN npm run build
+#18 CACHED
+
+#19 [web runtime 5/6] COPY --from=builder /build/.next/static ./.next/static
+#19 CACHED
+
+#20 [web runtime 3/6] RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*  && adduser -D -s /bin/sh p2p && mkdir -p /data && chown p2p:p2p /data
+#20 CACHED
+
+#21 [web builder 2/6] WORKDIR /build
+#21 CACHED
+
+#22 [web runtime 6/6] COPY --from=builder /build/public ./public
+#22 CACHED
+
+#23 [web] exporting to image
+#23 exporting layers done
+#23 exporting manifest sha256:3f429c4c363f2e2971a32aaabd365916db0e282b7123336f75977f1f04e0bed4 0.0s done
+#23 exporting config sha256:cc46e0bb07e7b84ef2cf307160aa3fbef990fde789bbb6e54aae7b392290203c
+#23 ...
+
+#24 [gateway internal] load build context
+#24 transferring context: 2.30MB 0.1s done
+#24 DONE 0.1s
+
+#25 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#25 CACHED
+
+#26 [gateway build 2/4] WORKDIR /src
+#26 CACHED
+
+#27 [gateway build 3/4] COPY P2P-AI-Gateways/Go/ ./
+#27 CACHED
+
+#28 [gateway build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#28 CACHED
+
+#29 [gateway stage-1 3/3] COPY --from=build /out/gateway /usr/local/bin/gateway
+#29 CACHED
+
+#23 [web] exporting to image
+#23 exporting config sha256:cc46e0bb07e7b84ef2cf307160aa3fbef990fde789bbb6e54aae7b392290203c 0.0s done
+#23 exporting attestation manifest sha256:633e7285bd49cfc154c279666e2bde7f8782fa1fb70e8876bb2e0a43d65253fb 0.1s done
+#23 exporting manifest list sha256:a3e347676e61fc2cdb0375637378a7d2b0f6051776ac00c6276928f34bf66376
+#23 exporting manifest list sha256:a3e347676e61fc2cdb0375637378a7d2b0f6051776ac00c6276928f34bf66376 0.0s done
+#23 naming to docker.io/p2p-ai/web:dev done
+#23 unpacking to docker.io/p2p-ai/web:dev 0.0s done
+#23 DONE 0.2s
+
+#30 [gateway] exporting to image
+#30 exporting layers done
+#30 exporting manifest sha256:669457679b93c318267a057c451b806516051b373a33d74b1da269d657d8de9a 0.0s done
+#30 exporting config sha256:1f774f5114e17573266dc3a5a92e3831e9577de40aabffdb1ec6696ecb3b20db 0.0s done
+#30 exporting attestation manifest sha256:679158b1c01a306e5e5964c3326d7d3cd6eb3263077375090c77bee8d879ab63 0.0s done
+#30 exporting manifest list sha256:c5d568e06b46b2965a5aa375cd6e99cc9f9a60ae16dc33a2e8ea2362e1ac30cf
+#30 exporting manifest list sha256:c5d568e06b46b2965a5aa375cd6e99cc9f9a60ae16dc33a2e8ea2362e1ac30cf 0.0s done
+#30 naming to docker.io/p2p-ai/gateway:go done
+#30 unpacking to docker.io/p2p-ai/gateway:go 0.0s done
+#30 DONE 0.2s
+
+#31 [web] resolving provenance for metadata file
+#31 DONE 0.0s
+
+#32 [gateway] resolving provenance for metadata file
+#32 DONE 0.0s
+ Image p2p-ai/gateway:go Built 
+ Image p2p-ai/web:dev Built 
+ Volume p2p-ai-p2p-3134bb9a6736_gateway_pub Creating 
+ Volume p2p-ai-p2p-3134bb9a6736_gateway_pub Creating 
+ Volume p2p-ai-p2p-3134bb9a6736_gateway_data Creating 
+ Network p2p-ai-p2p-3134bb9a6736_direct_ollama Creating 
+ Network p2p-ai-p2p-3134bb9a6736_provider_backend Creating 
+ Network p2p-ai-p2p-3134bb9a6736_provider_control Creating 
+ Network p2p-ai-p2p-3134bb9a6736_web_control Creating 
+ Network p2p-ai-p2p-3134bb9a6736_provider_backend Creating 
+ Network p2p-ai-p2p-3134bb9a6736_web_control Creating 
+ Volume p2p-ai-p2p-3134bb9a6736_web_data Creating 
+ Volume p2p-ai-p2p-3134bb9a6736_web_data Creating 
+ Volume p2p-ai-p2p-3134bb9a6736_gateway_data Creating 
+ Network p2p-ai-p2p-3134bb9a6736_gateway_bridge Creating 
+ Network p2p-ai-p2p-3134bb9a6736_direct_ollama Creating 
+ Network p2p-ai-p2p-3134bb9a6736_gateway_bridge Creating 
+ Volume p2p-ai-p2p-3134bb9a6736_p2p_ollama_data Creating 
+ Volume p2p-ai-p2p-3134bb9a6736_p2p_ollama_data Creating 
+ Volume p2p-ai-p2p-3134bb9a6736_ollama_data Creating 
+ Network p2p-ai-p2p-3134bb9a6736_provider_control Creating 
+ Volume p2p-ai-p2p-3134bb9a6736_ollama_data Creating 
+ Volume p2p-ai-p2p-3134bb9a6736_web_data Created 
+ Volume p2p-ai-p2p-3134bb9a6736_web_data Created 
+ Volume p2p-ai-p2p-3134bb9a6736_gateway_pub Created 
+ Volume p2p-ai-p2p-3134bb9a6736_gateway_pub Created 
+ Volume p2p-ai-p2p-3134bb9a6736_gateway_data Created 
+ Volume p2p-ai-p2p-3134bb9a6736_gateway_data Created 
+ Volume p2p-ai-p2p-3134bb9a6736_p2p_ollama_data Created 
+ Volume p2p-ai-p2p-3134bb9a6736_p2p_ollama_data Created 
+ Volume p2p-ai-p2p-3134bb9a6736_ollama_data Created 
+ Volume p2p-ai-p2p-3134bb9a6736_ollama_data Created 
+ Network p2p-ai-p2p-3134bb9a6736_gateway_bridge Created 
+ Network p2p-ai-p2p-3134bb9a6736_gateway_bridge Created 
+ Network p2p-ai-p2p-3134bb9a6736_web_control Created 
+ Network p2p-ai-p2p-3134bb9a6736_web_control Created 
+ Network p2p-ai-p2p-3134bb9a6736_provider_control Created 
+ Network p2p-ai-p2p-3134bb9a6736_provider_control Created 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Creating 
+ Network p2p-ai-p2p-3134bb9a6736_provider_backend Created 
+ Network p2p-ai-p2p-3134bb9a6736_provider_backend Created 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Creating 
+ Network p2p-ai-p2p-3134bb9a6736_direct_ollama Created 
+ Network p2p-ai-p2p-3134bb9a6736_direct_ollama Created 
+ Container p2p-ai-p2p-3134bb9a6736-ollama-1 Creating 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Created 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Creating 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Created 
+ Container p2p-ai-p2p-3134bb9a6736-ollama-1 Created 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Created 
+ Container p2p-ai-p2p-3134bb9a6736-ollama-1 Starting 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Starting 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Starting 
+ Container p2p-ai-p2p-3134bb9a6736-ollama-1 Started 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Started 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Started 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Healthy 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Starting 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Started 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-ollama-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Healthy 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Healthy 
+ Container p2p-ai-p2p-3134bb9a6736-ollama-1 Healthy 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Healthy 
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --profile p2p-node run --rm p2p-model-init
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Running 
+ Network p2p-ai-p2p-3134bb9a6736_model_egress Creating 
+ Network p2p-ai-p2p-3134bb9a6736_model_egress Creating 
+ Network p2p-ai-p2p-3134bb9a6736_model_egress Created 
+ Network p2p-ai-p2p-3134bb9a6736_model_egress Created 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Healthy 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-model-init-run-62d0122a4d79 Creating 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-model-init-run-62d0122a4d79 Created 
+[?2026h[?25l[1Gpulling manifest ⠋ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠙ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠹ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠸ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠼ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠴ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠦ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠧ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠇ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠏ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠋ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠙ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠹ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest ⠸ [K[?25h[?2026l[?2026h[?25l[1Gpulling manifest [K
+pulling 74701a8c35f6:   0% ▕                  ▏ 495 KB/1.3 GB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   0% ▕                  ▏ 4.3 MB/1.3 GB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   1% ▕                  ▏ 6.6 MB/1.3 GB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   1% ▕                  ▏  11 MB/1.3 GB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   1% ▕                  ▏  15 MB/1.3 GB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   1% ▕                  ▏  17 MB/1.3 GB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   2% ▕                  ▏  21 MB/1.3 GB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   2% ▕                  ▏  26 MB/1.3 GB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   2% ▕                  ▏  28 MB/1.3 GB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   3% ▕                  ▏  33 MB/1.3 GB                  [K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   3% ▕                  ▏  38 MB/1.3 GB   37 MB/s     33s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   3% ▕                  ▏  40 MB/1.3 GB   37 MB/s     33s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   3% ▕                  ▏  45 MB/1.3 GB   37 MB/s     33s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   4% ▕                  ▏  50 MB/1.3 GB   37 MB/s     33s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   4% ▕                  ▏  53 MB/1.3 GB   37 MB/s     33s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   4% ▕                  ▏  58 MB/1.3 GB   37 MB/s     33s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   5% ▕                  ▏  62 MB/1.3 GB   37 MB/s     33s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   5% ▕                  ▏  65 MB/1.3 GB   37 MB/s     33s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   5% ▕                  ▏  70 MB/1.3 GB   37 MB/s     33s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   6% ▕█                 ▏  75 MB/1.3 GB   37 MB/s     32s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   6% ▕█                 ▏  78 MB/1.3 GB   37 MB/s     32s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   6% ▕█                 ▏  83 MB/1.3 GB   40 MB/s     30s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   7% ▕█                 ▏  88 MB/1.3 GB   40 MB/s     30s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   7% ▕█                 ▏  90 MB/1.3 GB   40 MB/s     30s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   7% ▕█                 ▏  96 MB/1.3 GB   40 MB/s     30s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   8% ▕█                 ▏ 101 MB/1.3 GB   40 MB/s     30s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   8% ▕█                 ▏ 103 MB/1.3 GB   40 MB/s     30s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   8% ▕█                 ▏ 108 MB/1.3 GB   40 MB/s     30s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   9% ▕█                 ▏ 113 MB/1.3 GB   40 MB/s     29s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   9% ▕█                 ▏ 116 MB/1.3 GB   40 MB/s     29s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:   9% ▕█                 ▏ 121 MB/1.3 GB   40 MB/s     29s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  10% ▕█                 ▏ 126 MB/1.3 GB   41 MB/s     29s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  10% ▕█                 ▏ 128 MB/1.3 GB   41 MB/s     28s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  10% ▕█                 ▏ 133 MB/1.3 GB   41 MB/s     28s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  11% ▕█                 ▏ 139 MB/1.3 GB   41 MB/s     28s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  11% ▕█                 ▏ 141 MB/1.3 GB   41 MB/s     28s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  11% ▕█                 ▏ 146 MB/1.3 GB   41 MB/s     28s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  11% ▕██                ▏ 151 MB/1.3 GB   41 MB/s     28s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  12% ▕██                ▏ 154 MB/1.3 GB   41 MB/s     28s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  12% ▕██                ▏ 159 MB/1.3 GB   41 MB/s     28s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  12% ▕██                ▏ 164 MB/1.3 GB   41 MB/s     28s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  13% ▕██                ▏ 166 MB/1.3 GB   41 MB/s     27s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  13% ▕██                ▏ 171 MB/1.3 GB   41 MB/s     27s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  13% ▕██                ▏ 177 MB/1.3 GB   41 MB/s     27s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  14% ▕██                ▏ 179 MB/1.3 GB   41 MB/s     27s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  14% ▕██                ▏ 184 MB/1.3 GB   41 MB/s     27s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  14% ▕██                ▏ 189 MB/1.3 GB   41 MB/s     27s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  15% ▕██                ▏ 192 MB/1.3 GB   41 MB/s     27s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  15% ▕██                ▏ 197 MB/1.3 GB   41 MB/s     27s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  15% ▕██                ▏ 202 MB/1.3 GB   41 MB/s     26s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  16% ▕██                ▏ 205 MB/1.3 GB   41 MB/s     26s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  16% ▕██                ▏ 209 MB/1.3 GB   41 MB/s     26s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  16% ▕██                ▏ 214 MB/1.3 GB   41 MB/s     26s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  16% ▕██                ▏ 216 MB/1.3 GB   41 MB/s     26s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  17% ▕███               ▏ 222 MB/1.3 GB   41 MB/s     26s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  17% ▕███               ▏ 227 MB/1.3 GB   41 MB/s     26s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  17% ▕███               ▏ 229 MB/1.3 GB   41 MB/s     26s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  18% ▕███               ▏ 234 MB/1.3 GB   41 MB/s     25s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  18% ▕███               ▏ 239 MB/1.3 GB   41 MB/s     25s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  18% ▕███               ▏ 242 MB/1.3 GB   41 MB/s     25s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  19% ▕███               ▏ 247 MB/1.3 GB   41 MB/s     25s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  19% ▕███               ▏ 252 MB/1.3 GB   41 MB/s     25s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  19% ▕███               ▏ 254 MB/1.3 GB   41 MB/s     25s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  20% ▕███               ▏ 259 MB/1.3 GB   41 MB/s     25s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  20% ▕███               ▏ 263 MB/1.3 GB   41 MB/s     25s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  20% ▕███               ▏ 266 MB/1.3 GB   41 MB/s     25s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  21% ▕███               ▏ 271 MB/1.3 GB   41 MB/s     25s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  21% ▕███               ▏ 275 MB/1.3 GB   41 MB/s     24s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  21% ▕███               ▏ 278 MB/1.3 GB   41 MB/s     24s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  21% ▕███               ▏ 282 MB/1.3 GB   41 MB/s     24s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  22% ▕███               ▏ 287 MB/1.3 GB   41 MB/s     24s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  22% ▕███               ▏ 290 MB/1.3 GB   41 MB/s     24s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  22% ▕████              ▏ 294 MB/1.3 GB   41 MB/s     24s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  23% ▕████              ▏ 299 MB/1.3 GB   41 MB/s     24s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  23% ▕████              ▏ 301 MB/1.3 GB   41 MB/s     24s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  23% ▕████              ▏ 306 MB/1.3 GB   41 MB/s     24s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  24% ▕████              ▏ 311 MB/1.3 GB   41 MB/s     24s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  24% ▕████              ▏ 313 MB/1.3 GB   41 MB/s     24s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  24% ▕████              ▏ 318 MB/1.3 GB   41 MB/s     24s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  24% ▕████              ▏ 323 MB/1.3 GB   41 MB/s     23s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  25% ▕████              ▏ 325 MB/1.3 GB   41 MB/s     23s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  25% ▕████              ▏ 330 MB/1.3 GB   41 MB/s     23s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  25% ▕████              ▏ 335 MB/1.3 GB   41 MB/s     23s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  26% ▕████              ▏ 337 MB/1.3 GB   41 MB/s     23s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  26% ▕████              ▏ 342 MB/1.3 GB   41 MB/s     23s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  26% ▕████              ▏ 347 MB/1.3 GB   41 MB/s     23s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  26% ▕████              ▏ 349 MB/1.3 GB   41 MB/s     23s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  27% ▕████              ▏ 354 MB/1.3 GB   41 MB/s     23s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  27% ▕████              ▏ 359 MB/1.3 GB   41 MB/s     23s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  27% ▕████              ▏ 361 MB/1.3 GB   41 MB/s     23s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  28% ▕████              ▏ 366 MB/1.3 GB   41 MB/s     22s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  28% ▕█████             ▏ 370 MB/1.3 GB   41 MB/s     22s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  28% ▕█████             ▏ 373 MB/1.3 GB   41 MB/s     22s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  29% ▕█████             ▏ 378 MB/1.3 GB   41 MB/s     22s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  29% ▕█████             ▏ 383 MB/1.3 GB   41 MB/s     22s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  29% ▕█████             ▏ 386 MB/1.3 GB   41 MB/s     22s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  30% ▕█████             ▏ 391 MB/1.3 GB   41 MB/s     22s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  30% ▕█████             ▏ 396 MB/1.3 GB   41 MB/s     22s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  30% ▕█████             ▏ 398 MB/1.3 GB   41 MB/s     22s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  31% ▕█████             ▏ 403 MB/1.3 GB   41 MB/s     22s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  31% ▕█████             ▏ 408 MB/1.3 GB   41 MB/s     22s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  31% ▕█████             ▏ 410 MB/1.3 GB   41 MB/s     21s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  31% ▕█████             ▏ 415 MB/1.3 GB   41 MB/s     21s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  32% ▕█████             ▏ 420 MB/1.3 GB   41 MB/s     21s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  32% ▕█████             ▏ 422 MB/1.3 GB   41 MB/s     21s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  32% ▕█████             ▏ 427 MB/1.3 GB   41 MB/s     21s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  33% ▕█████             ▏ 432 MB/1.3 GB   41 MB/s     21s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  33% ▕█████             ▏ 434 MB/1.3 GB   41 MB/s     21s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  33% ▕█████             ▏ 439 MB/1.3 GB   41 MB/s     21s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  34% ▕██████            ▏ 444 MB/1.3 GB   41 MB/s     20s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  34% ▕██████            ▏ 446 MB/1.3 GB   41 MB/s     20s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  34% ▕██████            ▏ 451 MB/1.3 GB   41 MB/s     20s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  35% ▕██████            ▏ 456 MB/1.3 GB   41 MB/s     20s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  35% ▕██████            ▏ 459 MB/1.3 GB   41 MB/s     20s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  35% ▕██████            ▏ 463 MB/1.3 GB   41 MB/s     20s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  35% ▕██████            ▏ 468 MB/1.3 GB   41 MB/s     20s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  36% ▕██████            ▏ 471 MB/1.3 GB   41 MB/s     20s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  36% ▕██████            ▏ 476 MB/1.3 GB   41 MB/s     20s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  36% ▕██████            ▏ 481 MB/1.3 GB   41 MB/s     20s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  37% ▕██████            ▏ 483 MB/1.3 GB   41 MB/s     20s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  37% ▕██████            ▏ 488 MB/1.3 GB   41 MB/s     19s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  37% ▕██████            ▏ 493 MB/1.3 GB   41 MB/s     19s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  38% ▕██████            ▏ 496 MB/1.3 GB   41 MB/s     19s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  38% ▕██████            ▏ 500 MB/1.3 GB   41 MB/s     19s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  38% ▕██████            ▏ 505 MB/1.3 GB   41 MB/s     19s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  38% ▕██████            ▏ 507 MB/1.3 GB   41 MB/s     19s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  39% ▕██████            ▏ 512 MB/1.3 GB   41 MB/s     19s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  39% ▕███████           ▏ 517 MB/1.3 GB   41 MB/s     19s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  39% ▕███████           ▏ 519 MB/1.3 GB   41 MB/s     19s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  40% ▕███████           ▏ 524 MB/1.3 GB   41 MB/s     19s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  40% ▕███████           ▏ 529 MB/1.3 GB   41 MB/s     19s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  40% ▕███████           ▏ 532 MB/1.3 GB   41 MB/s     18s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  41% ▕███████           ▏ 537 MB/1.3 GB   41 MB/s     18s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  41% ▕███████           ▏ 542 MB/1.3 GB   41 MB/s     18s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  41% ▕███████           ▏ 544 MB/1.3 GB   41 MB/s     18s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  42% ▕███████           ▏ 549 MB/1.3 GB   41 MB/s     18s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  42% ▕███████           ▏ 554 MB/1.3 GB   41 MB/s     18s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  42% ▕███████           ▏ 556 MB/1.3 GB   41 MB/s     18s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  43% ▕███████           ▏ 561 MB/1.3 GB   41 MB/s     18s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  43% ▕███████           ▏ 566 MB/1.3 GB   41 MB/s     18s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  43% ▕███████           ▏ 569 MB/1.3 GB   41 MB/s     18s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  43% ▕███████           ▏ 574 MB/1.3 GB   41 MB/s     18s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  44% ▕███████           ▏ 578 MB/1.3 GB   41 MB/s     17s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  44% ▕███████           ▏ 581 MB/1.3 GB   41 MB/s     17s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  44% ▕███████           ▏ 585 MB/1.3 GB   41 MB/s     17s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  45% ▕████████          ▏ 590 MB/1.3 GB   41 MB/s     17s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  45% ▕████████          ▏ 593 MB/1.3 GB   41 MB/s     17s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  45% ▕████████          ▏ 598 MB/1.3 GB   41 MB/s     17s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  46% ▕████████          ▏ 603 MB/1.3 GB   41 MB/s     17s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  46% ▕████████          ▏ 605 MB/1.3 GB   41 MB/s     17s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  46% ▕████████          ▏ 610 MB/1.3 GB   41 MB/s     17s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  47% ▕████████          ▏ 615 MB/1.3 GB   41 MB/s     17s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  47% ▕████████          ▏ 617 MB/1.3 GB   41 MB/s     17s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  47% ▕████████          ▏ 622 MB/1.3 GB   41 MB/s     17s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  47% ▕████████          ▏ 627 MB/1.3 GB   41 MB/s     16s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  48% ▕████████          ▏ 629 MB/1.3 GB   41 MB/s     16s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  48% ▕████████          ▏ 634 MB/1.3 GB   41 MB/s     16s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  48% ▕████████          ▏ 638 MB/1.3 GB   41 MB/s     16s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  49% ▕████████          ▏ 641 MB/1.3 GB   41 MB/s     16s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  49% ▕████████          ▏ 646 MB/1.3 GB   41 MB/s     16s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  49% ▕████████          ▏ 650 MB/1.3 GB   41 MB/s     16s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  49% ▕████████          ▏ 653 MB/1.3 GB   41 MB/s     16s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  50% ▕████████          ▏ 658 MB/1.3 GB   41 MB/s     16s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  50% ▕█████████         ▏ 662 MB/1.3 GB   41 MB/s     15s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  50% ▕█████████         ▏ 665 MB/1.3 GB   41 MB/s     15s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  51% ▕█████████         ▏ 670 MB/1.3 GB   41 MB/s     15s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  51% ▕█████████         ▏ 675 MB/1.3 GB   41 MB/s     15s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  51% ▕█████████         ▏ 677 MB/1.3 GB   41 MB/s     15s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  52% ▕█████████         ▏ 682 MB/1.3 GB   41 MB/s     15s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  52% ▕█████████         ▏ 686 MB/1.3 GB   41 MB/s     15s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  52% ▕█████████         ▏ 689 MB/1.3 GB   41 MB/s     15s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  53% ▕█████████         ▏ 694 MB/1.3 GB   41 MB/s     15s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  53% ▕█████████         ▏ 699 MB/1.3 GB   41 MB/s     15s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  53% ▕█████████         ▏ 702 MB/1.3 GB   41 MB/s     15s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  54% ▕█████████         ▏ 706 MB/1.3 GB   41 MB/s     14s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  54% ▕█████████         ▏ 711 MB/1.3 GB   41 MB/s     14s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  54% ▕█████████         ▏ 714 MB/1.3 GB   41 MB/s     14s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  54% ▕█████████         ▏ 718 MB/1.3 GB   41 MB/s     14s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  55% ▕█████████         ▏ 723 MB/1.3 GB   41 MB/s     14s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  55% ▕█████████         ▏ 726 MB/1.3 GB   41 MB/s     14s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  55% ▕█████████         ▏ 731 MB/1.3 GB   41 MB/s     14s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  56% ▕██████████        ▏ 736 MB/1.3 GB   41 MB/s     14s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  56% ▕██████████        ▏ 738 MB/1.3 GB   41 MB/s     14s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  56% ▕██████████        ▏ 743 MB/1.3 GB   41 MB/s     13s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  57% ▕██████████        ▏ 748 MB/1.3 GB   41 MB/s     13s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  57% ▕██████████        ▏ 751 MB/1.3 GB   41 MB/s     13s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  57% ▕██████████        ▏ 755 MB/1.3 GB   41 MB/s     13s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  58% ▕██████████        ▏ 760 MB/1.3 GB   41 MB/s     13s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  58% ▕██████████        ▏ 763 MB/1.3 GB   41 MB/s     13s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  58% ▕██████████        ▏ 768 MB/1.3 GB   41 MB/s     13s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  59% ▕██████████        ▏ 773 MB/1.3 GB   41 MB/s     13s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  59% ▕██████████        ▏ 775 MB/1.3 GB   41 MB/s     13s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  59% ▕██████████        ▏ 780 MB/1.3 GB   41 MB/s     13s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  59% ▕██████████        ▏ 785 MB/1.3 GB   41 MB/s     12s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  60% ▕██████████        ▏ 788 MB/1.3 GB   41 MB/s     12s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  60% ▕██████████        ▏ 792 MB/1.3 GB   41 MB/s     12s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  60% ▕██████████        ▏ 797 MB/1.3 GB   41 MB/s     12s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  61% ▕██████████        ▏ 800 MB/1.3 GB   41 MB/s     12s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  61% ▕██████████        ▏ 804 MB/1.3 GB   41 MB/s     12s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  61% ▕███████████       ▏ 809 MB/1.3 GB   41 MB/s     12s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  62% ▕███████████       ▏ 812 MB/1.3 GB   41 MB/s     12s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  62% ▕███████████       ▏ 817 MB/1.3 GB   41 MB/s     12s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  62% ▕███████████       ▏ 822 MB/1.3 GB   41 MB/s     12s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  62% ▕███████████       ▏ 824 MB/1.3 GB   41 MB/s     11s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  63% ▕███████████       ▏ 829 MB/1.3 GB   41 MB/s     11s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  63% ▕███████████       ▏ 834 MB/1.3 GB   41 MB/s     11s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  63% ▕███████████       ▏ 836 MB/1.3 GB   41 MB/s     11s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  64% ▕███████████       ▏ 841 MB/1.3 GB   41 MB/s     11s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  64% ▕███████████       ▏ 846 MB/1.3 GB   41 MB/s     11s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  64% ▕███████████       ▏ 849 MB/1.3 GB   41 MB/s     11s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  65% ▕███████████       ▏ 854 MB/1.3 GB   41 MB/s     11s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  65% ▕███████████       ▏ 859 MB/1.3 GB   41 MB/s     11s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  65% ▕███████████       ▏ 862 MB/1.3 GB   41 MB/s     11s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  66% ▕███████████       ▏ 867 MB/1.3 GB   41 MB/s     10s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  66% ▕███████████       ▏ 872 MB/1.3 GB   41 MB/s     10s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  66% ▕███████████       ▏ 874 MB/1.3 GB   41 MB/s     10s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  67% ▕███████████       ▏ 879 MB/1.3 GB   41 MB/s     10s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  67% ▕████████████      ▏ 884 MB/1.3 GB   41 MB/s     10s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  67% ▕████████████      ▏ 887 MB/1.3 GB   41 MB/s     10s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  68% ▕████████████      ▏ 892 MB/1.3 GB   41 MB/s     10s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  68% ▕████████████      ▏ 897 MB/1.3 GB   41 MB/s     10s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  68% ▕████████████      ▏ 899 MB/1.3 GB   41 MB/s     10s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  68% ▕████████████      ▏ 904 MB/1.3 GB   41 MB/s     10s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  69% ▕████████████      ▏ 909 MB/1.3 GB   41 MB/s      9s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  69% ▕████████████      ▏ 911 MB/1.3 GB   41 MB/s      9s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  69% ▕████████████      ▏ 917 MB/1.3 GB   41 MB/s      9s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  70% ▕████████████      ▏ 922 MB/1.3 GB   41 MB/s      9s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  70% ▕████████████      ▏ 924 MB/1.3 GB   41 MB/s      9s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  70% ▕████████████      ▏ 929 MB/1.3 GB   41 MB/s      9s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  71% ▕████████████      ▏ 934 MB/1.3 GB   41 MB/s      9s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  71% ▕████████████      ▏ 937 MB/1.3 GB   41 MB/s      9s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  71% ▕████████████      ▏ 942 MB/1.3 GB   41 MB/s      9s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  72% ▕████████████      ▏ 947 MB/1.3 GB   41 MB/s      8s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  72% ▕████████████      ▏ 949 MB/1.3 GB   41 MB/s      8s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  72% ▕█████████████     ▏ 954 MB/1.3 GB   41 MB/s      8s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  73% ▕█████████████     ▏ 959 MB/1.3 GB   41 MB/s      8s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  73% ▕█████████████     ▏ 962 MB/1.3 GB   41 MB/s      8s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  73% ▕█████████████     ▏ 967 MB/1.3 GB   41 MB/s      8s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  74% ▕█████████████     ▏ 972 MB/1.3 GB   41 MB/s      8s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  74% ▕█████████████     ▏ 974 MB/1.3 GB   41 MB/s      8s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  74% ▕█████████████     ▏ 979 MB/1.3 GB   41 MB/s      8s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  75% ▕█████████████     ▏ 984 MB/1.3 GB   41 MB/s      8s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  75% ▕█████████████     ▏ 987 MB/1.3 GB   41 MB/s      7s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  75% ▕█████████████     ▏ 992 MB/1.3 GB   41 MB/s      7s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  75% ▕█████████████     ▏ 997 MB/1.3 GB   41 MB/s      7s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  76% ▕█████████████     ▏ 999 MB/1.3 GB   41 MB/s      7s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  76% ▕█████████████     ▏ 1.0 GB/1.3 GB   41 MB/s      7s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  76% ▕█████████████     ▏ 1.0 GB/1.3 GB   41 MB/s      7s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  77% ▕█████████████     ▏ 1.0 GB/1.3 GB   41 MB/s      7s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  77% ▕█████████████     ▏ 1.0 GB/1.3 GB   41 MB/s      7s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  77% ▕█████████████     ▏ 1.0 GB/1.3 GB   41 MB/s      7s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  78% ▕█████████████     ▏ 1.0 GB/1.3 GB   41 MB/s      7s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  78% ▕██████████████    ▏ 1.0 GB/1.3 GB   41 MB/s      6s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  78% ▕██████████████    ▏ 1.0 GB/1.3 GB   41 MB/s      6s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  78% ▕██████████████    ▏ 1.0 GB/1.3 GB   41 MB/s      6s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  79% ▕██████████████    ▏ 1.0 GB/1.3 GB   41 MB/s      6s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  79% ▕██████████████    ▏ 1.0 GB/1.3 GB   41 MB/s      6s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  79% ▕██████████████    ▏ 1.0 GB/1.3 GB   41 MB/s      6s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  80% ▕██████████████    ▏ 1.1 GB/1.3 GB   41 MB/s      6s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  80% ▕██████████████    ▏ 1.1 GB/1.3 GB   41 MB/s      6s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  80% ▕██████████████    ▏ 1.1 GB/1.3 GB   41 MB/s      6s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  81% ▕██████████████    ▏ 1.1 GB/1.3 GB   41 MB/s      6s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  81% ▕██████████████    ▏ 1.1 GB/1.3 GB   41 MB/s      6s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  81% ▕██████████████    ▏ 1.1 GB/1.3 GB   41 MB/s      5s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  81% ▕██████████████    ▏ 1.1 GB/1.3 GB   41 MB/s      5s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  82% ▕██████████████    ▏ 1.1 GB/1.3 GB   41 MB/s      5s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  82% ▕██████████████    ▏ 1.1 GB/1.3 GB   41 MB/s      5s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  82% ▕██████████████    ▏ 1.1 GB/1.3 GB   41 MB/s      5s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  83% ▕██████████████    ▏ 1.1 GB/1.3 GB   41 MB/s      5s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  83% ▕██████████████    ▏ 1.1 GB/1.3 GB   41 MB/s      5s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  83% ▕██████████████    ▏ 1.1 GB/1.3 GB   41 MB/s      5s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  84% ▕███████████████   ▏ 1.1 GB/1.3 GB   41 MB/s      5s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  84% ▕███████████████   ▏ 1.1 GB/1.3 GB   41 MB/s      5s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  84% ▕███████████████   ▏ 1.1 GB/1.3 GB   41 MB/s      4s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  85% ▕███████████████   ▏ 1.1 GB/1.3 GB   41 MB/s      4s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  85% ▕███████████████   ▏ 1.1 GB/1.3 GB   41 MB/s      4s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  85% ▕███████████████   ▏ 1.1 GB/1.3 GB   41 MB/s      4s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  85% ▕███████████████   ▏ 1.1 GB/1.3 GB   41 MB/s      4s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  85% ▕███████████████   ▏ 1.1 GB/1.3 GB   41 MB/s      4s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  86% ▕███████████████   ▏ 1.1 GB/1.3 GB   41 MB/s      4s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  86% ▕███████████████   ▏ 1.1 GB/1.3 GB   41 MB/s      4s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  86% ▕███████████████   ▏ 1.1 GB/1.3 GB   41 MB/s      4s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  87% ▕███████████████   ▏ 1.1 GB/1.3 GB   41 MB/s      4s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  87% ▕███████████████   ▏ 1.2 GB/1.3 GB   41 MB/s      4s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  87% ▕███████████████   ▏ 1.2 GB/1.3 GB   41 MB/s      4s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  88% ▕███████████████   ▏ 1.2 GB/1.3 GB   41 MB/s      3s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  88% ▕███████████████   ▏ 1.2 GB/1.3 GB   41 MB/s      3s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  88% ▕███████████████   ▏ 1.2 GB/1.3 GB   41 MB/s      3s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  89% ▕███████████████   ▏ 1.2 GB/1.3 GB   41 MB/s      3s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  89% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      3s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  89% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      3s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  89% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      3s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  90% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      3s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  90% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      3s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  90% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      3s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  91% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      2s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  91% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      2s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  91% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      2s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  92% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      2s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  92% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      2s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  92% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      2s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  93% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      2s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  93% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      2s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  93% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      2s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  93% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      2s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  94% ▕████████████████  ▏ 1.2 GB/1.3 GB   41 MB/s      2s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  94% ▕████████████████  ▏ 1.2 GB/1.3 GB   40 MB/s      1s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  94% ▕████████████████  ▏ 1.2 GB/1.3 GB   40 MB/s      1s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  94% ▕█████████████████ ▏ 1.2 GB/1.3 GB   40 MB/s      1s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  95% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      1s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  95% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      1s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  95% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      1s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  96% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      1s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  96% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      1s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  96% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      1s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  97% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      1s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  97% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  97% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  98% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  98% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  98% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  99% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  99% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6:  99% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K[?25h[?2026l[?2026h[?25l[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K[?25h[?2026l[?2026h[?25l[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K[?25h[?2026l[?2026h[?25l[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K[?25h[?2026l[?2026h[?25l[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K[?25h[?2026l[?2026h[?25l[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K[?25h[?2026l[?2026h[?25l[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K[?25h[?2026l[?2026h[?25l[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K[?25h[?2026l[?2026h[?25l[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K[?25h[?2026l[?2026h[?25l[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K[?25h[?2026l[?2026h[?25l[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K
+pulling 4f659a1e86d7: 100% ▕██████████████████▏  485 B                         [K
+verifying sha256 digest ⠋ [K[?25h[?2026l[?2026h[?25l[A[A[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K
+pulling 4f659a1e86d7: 100% ▕██████████████████▏  485 B                         [K
+verifying sha256 digest ⠙ [K[?25h[?2026l[?2026h[?25l[A[A[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K
+pulling 4f659a1e86d7: 100% ▕██████████████████▏  485 B                         [K
+verifying sha256 digest ⠹ [K[?25h[?2026l[?2026h[?25l[A[A[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K
+pulling 4f659a1e86d7: 100% ▕██████████████████▏  485 B                         [K
+verifying sha256 digest ⠸ [K[?25h[?2026l[?2026h[?25l[A[A[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K
+pulling 4f659a1e86d7: 100% ▕██████████████████▏  485 B                         [K
+verifying sha256 digest ⠼ [K[?25h[?2026l[?2026h[?25l[A[A[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K
+pulling 4f659a1e86d7: 100% ▕██████████████████▏  485 B                         [K
+verifying sha256 digest ⠴ [K[?25h[?2026l[?2026h[?25l[A[A[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K
+pulling 4f659a1e86d7: 100% ▕██████████████████▏  485 B                         [K
+verifying sha256 digest ⠦ [K[?25h[?2026l[?2026h[?25l[A[A[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K
+pulling 4f659a1e86d7: 100% ▕██████████████████▏  485 B                         [K
+verifying sha256 digest ⠧ [K[?25h[?2026l[?2026h[?25l[A[A[A[A[1Gpulling manifest [K
+pulling 74701a8c35f6: 100% ▕█████████████████ ▏ 1.3 GB/1.3 GB   40 MB/s      0s[K
+pulling 966de95ca8a6:  70% ▕████████████      ▏ 1.0 KB/1.4 KB                  [K
+pulling 4f659a1e86d7: 100% ▕██████████████████▏  485 B                         [K
+verifying sha256 digest [K
+writing manifest [K
+success [K[?25h[?2026l
+[?2026h[?25l[1G⠙ [K[?25h[?2026l[?2026h[?25l[1G⠹ [K[?25h[?2026l[?2026h[?25l[1G⠸ [K[?25h[?2026l[?2026h[?25l[1G⠼ [K[?25h[?2026l[?2026h[?25l[1G⠼ [K[?25h[?2026l[?2026h[?25l[1G⠦ [K[?25h[?2026l[?2026h[?25l[1G⠧ [K[?25h[?2026l[?2026h[?25l[1G⠇ [K[?25h[?2026l[?2026h[?25l[1G⠇ [K[?25h[?2026l[?2026h[?25l[1G⠋ [K[?25h[?2026l[?2026h[?25l[1G⠙ [K[?25h[?2026l[?2026h[?25l[1G⠹ [K[?25h[?2026l[?2026h[?25l[1G⠸ [K[?25h[?2026l[?2026h[?25l[1G⠼ [K[?25h[?2026l[?2026h[?25l[1G⠴ [K[?25h[?2026l[?2026h[?25l[1G⠦ [K[?25h[?2026l[?2026h[?25l[1G⠧ [K[?25h[?2026l[?2026h[?25l[1G⠇ [K[?25h[?2026l[?2026h[?25l[1G⠏ [K[?25h[?2026l[?2026h[?25l[1G⠋ [K[?25h[?2026l[?2026h[?25l[1G⠙ [K[?25h[?2026l[?2026h[?25l[1G⠹ [K[?25h[?2026l[?2026h[?25l[1G⠸ [K[?25h[?2026l[?2026h[?25l[1G⠼ [K[?25h[?2026lReady[?2026h[?25l[1G[K[?25h[?2026l[?25l[2K[1G[?25h[?25l[?25h
+
+[?25l[?25h
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --profile p2p-node up --no-deps --wait --wait-timeout 90 -d gateway web
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Running 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Running 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Healthy 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Healthy 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Healthy 
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --profile p2p-node up --no-deps --build --wait --wait-timeout 180 -d p2p-node ingress
+ Image p2p-ai/ingress:dev Building 
+ Image p2p-ai/node:python Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 972B done
+#1 DONE 0.0s
+
+#2 [ingress internal] load build definition from Dockerfile.ingress
+#2 transferring dockerfile: 731B done
+#2 DONE 0.0s
+
+#3 [p2p-node internal] load build definition from Dockerfile.node.python
+#3 transferring dockerfile: 2.92kB 0.0s done
+#3 DONE 0.0s
+
+#4 [ingress internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#4 DONE 0.0s
+
+#5 [ingress internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#5 DONE 0.1s
+
+#6 [p2p-node internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#6 DONE 0.0s
+
+#7 [ingress internal] load .dockerignore
+#7 transferring context: 173B done
+#7 DONE 0.0s
+
+#8 [p2p-node internal] load build context
+#8 DONE 0.0s
+
+#9 [ingress internal] load build context
+#9 DONE 0.0s
+
+#10 [ingress stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#10 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#10 DONE 0.1s
+
+#8 [p2p-node internal] load build context
+#8 transferring context: 194.67kB 0.0s done
+#8 DONE 0.0s
+
+#11 [p2p-node stage-0 1/9] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#11 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.1s done
+#11 DONE 0.1s
+
+#12 [ingress build 1/4] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#12 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.1s done
+#12 DONE 0.1s
+
+#13 [p2p-node stage-0 2/9] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#13 CACHED
+
+#14 [p2p-node stage-0 3/9] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
+#14 CACHED
+
+#15 [p2p-node stage-0 5/9] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#15 CACHED
+
+#16 [p2p-node stage-0 4/9] WORKDIR /app
+#16 CACHED
+
+#17 [p2p-node stage-0 6/9] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt     && python -m pip uninstall -y pip
+#17 CACHED
+
+#9 [ingress internal] load build context
+#9 transferring context: 246B done
+#9 DONE 0.0s
+
+#18 [ingress build 4/4] RUN GO111MODULE=off go test -count=1 main.go main_test.go gencert.go gencert_test.go && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ingress ./main.go ./gencert.go
+#18 CACHED
+
+#19 [ingress build 3/4] COPY deploy/ingress/main.go deploy/ingress/main_test.go deploy/ingress/gencert.go deploy/ingress/gencert_test.go ./
+#19 CACHED
+
+#20 [ingress stage-1 2/3] RUN adduser -D -H -u 10002 ingress
+#20 CACHED
+
+#21 [ingress build 2/4] WORKDIR /src
+#21 CACHED
+
+#22 [ingress stage-1 3/3] COPY --from=build /out/ingress /usr/local/bin/ingress
+#22 CACHED
+
+#23 [p2p-node stage-0 7/9] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#23 DONE 0.1s
+
+#24 [ingress] exporting to image
+#24 exporting layers done
+#24 exporting manifest sha256:43dfe398260a9f193d0cef52ddf240a1f66cae6037ab57cf2f5c832cccc64966
+#24 ...
+
+#25 [p2p-node stage-0 8/9] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#25 DONE 0.1s
+
+#24 [ingress] exporting to image
+#24 exporting manifest sha256:43dfe398260a9f193d0cef52ddf240a1f66cae6037ab57cf2f5c832cccc64966 0.0s done
+#24 exporting config sha256:ef2bc3a34bbc9daf329c54000465b56a296b2818d23cc10be684e73583bddce8 0.0s done
+#24 exporting attestation manifest sha256:f607c9b635d0cf2f0ae63e59cc5aa1504503d38a5c44d7595a1ff120b27c3568 0.0s done
+#24 exporting manifest list sha256:2175d843b8fe0b4d7809abbfff312c8dcd6280c78ac42cb5194a62b5c835ceec 0.0s done
+#24 naming to docker.io/p2p-ai/ingress:dev
+#24 naming to docker.io/p2p-ai/ingress:dev done
+#24 unpacking to docker.io/p2p-ai/ingress:dev 0.0s done
+#24 DONE 0.2s
+
+#26 [p2p-node stage-0 9/9] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#26 DONE 0.1s
+
+#27 [p2p-node] exporting to image
+#27 ...
+
+#28 [ingress] resolving provenance for metadata file
+#28 DONE 0.0s
+
+#27 [p2p-node] exporting to image
+#27 exporting layers 0.3s done
+#27 exporting manifest sha256:2a73f3df05fbee7225350c6c612a1e83795a7a58e731c040ef9e96a671171294 0.0s done
+#27 exporting config sha256:144dd665d1630dabe054da3ba8f6542e05e2a7e57ade5dd9cb7e2b6f01ff4749 0.0s done
+#27 exporting attestation manifest sha256:698f8d5ad6208bc9271de5594c3ceb1176ab24ae72968032689f2b0ea83e2f8e 0.0s done
+#27 exporting manifest list sha256:e0dfe675fc10fa9f1d03dadaf1879f45c04b4f90cf16d6a3236f3c595c3d681d 0.0s done
+#27 naming to docker.io/p2p-ai/node:python
+#27 naming to docker.io/p2p-ai/node:python done
+#27 unpacking to docker.io/p2p-ai/node:python 0.1s done
+#27 DONE 0.4s
+
+#29 [p2p-node] resolving provenance for metadata file
+#29 DONE 0.0s
+ Image p2p-ai/node:python Built 
+ Image p2p-ai/ingress:dev Built 
+ Network p2p-ai-p2p-3134bb9a6736_host_access Creating 
+ Network p2p-ai-p2p-3134bb9a6736_host_access Creating 
+ Volume p2p-ai-p2p-3134bb9a6736_p2p_node_data Creating 
+ Volume p2p-ai-p2p-3134bb9a6736_p2p_node_data Creating 
+ Volume p2p-ai-p2p-3134bb9a6736_p2p_node_data Created 
+ Volume p2p-ai-p2p-3134bb9a6736_p2p_node_data Created 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Creating 
+ Network p2p-ai-p2p-3134bb9a6736_host_access Created 
+ Network p2p-ai-p2p-3134bb9a6736_host_access Created 
+ Container p2p-ai-p2p-3134bb9a6736-ingress-1 Creating 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Created 
+ Container p2p-ai-p2p-3134bb9a6736-ingress-1 Created 
+ Container p2p-ai-p2p-3134bb9a6736-ingress-1 Starting 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Starting 
+ Container p2p-ai-p2p-3134bb9a6736-ingress-1 Started 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Started 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-ingress-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Healthy 
+ Container p2p-ai-p2p-3134bb9a6736-ingress-1 Healthy 
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --profile p2p-node --profile p2p-test build p2p-smoke
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.43kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.23kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 173B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 148.76kB 0.0s done
+#5 DONE 0.0s
+
+#6 [1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#6 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#6 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#6 DONE 0.0s
+
+#7 [2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#7 CACHED
+
+#8 [6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#8 CACHED
+
+#9 [7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#9 CACHED
+
+#10 [3/8] WORKDIR /app
+#10 CACHED
+
+#11 [4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#11 CACHED
+
+#12 [5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#12 CACHED
+
+#13 [8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py ./
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:fab8f634299219c8e9d313e49e8d92716607e456e79adddb730abee5e06596b2 0.0s done
+#14 exporting config sha256:4baebbb9c49af2f6db9d2484df99027dfe8b798d49d5064c72d3ef8626b603af 0.0s done
+#14 exporting attestation manifest sha256:c2cd5eed1b2ef9ad1040dc0471aff63f26a6763dd370a560807d8f515e74094b 0.0s done
+#14 exporting manifest list sha256:8c6e3c27e99d95f32f46e05d5625ed80f22977126650cb321a6ffe3670d4f3ca 0.0s done
+#14 naming to docker.io/p2p-ai/node:dev
+#14 naming to docker.io/p2p-ai/node:dev done
+#14 unpacking to docker.io/p2p-ai/node:dev done
+#14 DONE 0.1s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+Gateway: http://127.0.0.1:51972
+Web:     http://127.0.0.1:51971
+
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\python.exe D:\p2p-ai-ci\b2\scripts\p2p-network-check.py --project p2p-ai-p2p-3134bb9a6736 --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env
+PASS network membership: gateway expected=['gateway_bridge', 'provider_control', 'web_control'] actual=['gateway_bridge', 'provider_control', 'web_control']
+PASS network membership: web expected=['web_control'] actual=['web_control']
+PASS network membership: ingress expected=['host_access', 'web_control'] actual=['host_access', 'web_control']
+PASS network membership: p2p-node expected=['provider_backend', 'provider_control'] actual=['provider_backend', 'provider_control']
+PASS network membership: ollama expected=['direct_ollama'] actual=['direct_ollama']
+PASS network membership: p2p-ollama expected=['provider_backend'] actual=['provider_backend']
+PASS network readiness: a node is attached to the gateway's node port
+PASS network isolation: gateway cannot reach provider Ollama
+PASS network isolation: gateway cannot reach legacy direct Ollama
+PASS network isolation: p2p-node cannot bypass provider Ollama to reach legacy Ollama canary
+PASS network isolation: web cannot resolve legacy Ollama canary
+PASS network isolation: ingress cannot reach legacy Ollama canary
+PASS network isolation: web cannot resolve provider Ollama
+PASS network isolation: ingress cannot reach provider Ollama
+PASS network isolation: p2p-node can reach provider Ollama
+PASS network isolation: web can reach gateway
+PASS network isolation: p2p-node can reach the gateway's node port
+PASS network isolation: p2p-node cannot reach web
+PASS network isolation: p2p-node cannot resolve ingress
+PASS network isolation: web cannot resolve the provider node
+PASS network isolation: ingress cannot reach the provider node
+14/14 network isolation checks passed
+PASS host port: gateway ingress (200)
+PASS host port: web ingress (200)
+PASS host port: node protocol not served through ingress (404)
+17/17 total P2P network/ingress checks passed
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --profile p2p-node --profile p2p-test run --no-deps --rm p2p-smoke
+ Container p2p-ai-p2p-3134bb9a6736-p2p-smoke-run-c62882becf07 Creating 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-smoke-run-c62882becf07 Created 
+PASS gateway health
+PASS attached node reports its CPU cores and RAM
+PASS approval is off unless configured
+PASS exactly one online P2P node attached to the gateway (no static Ollama node)
+PASS provider node advertises selected model
+PASS request without key rejected (401)
+PASS wrong admin key rejected
+PASS admin creates user key
+PASS non-empty completion routed gateway->node->ollama
+PASS peer capability listing shows the node's platform record
+PASS request with met requirements is routed (200)
+PASS request with unmet requirements is refused (503)
+PASS request with an unknown requirements key is refused (400)
+PASS live /v1/models lists the routed model
+PASS /api/ps lists the routed model
+PASS /api/show answers without the modelfile
+PASS /v1/completions returns text through the node
+PASS /v1/embeddings answers vectors or a clear 503 for attached-only models
+PASS user key cannot pull (403)
+PASS key limited to another model neither lists nor calls it (404)
+PASS /v1/chat/completions streams SSE text, a finish_reason, usage, then [DONE]
+PASS /v1/completions streams SSE text, then [DONE]
+PASS /api/chat streams NDJSON text ending in done: true
+PASS /api/generate answers without streaming
+PASS /api/generate streams NDJSON text ending in done: true
+PASS status reports the per-key concurrency limit
+PASS 6 abandoned streams each got a slot within 8 s (per-key limit 4)
+PASS node in-flight count is back to 0 after the clients went away
+PASS a normal request completes right after the abandoned streams
+INFO cancellation: 6 streams abandoned in 7.7 s; no mock Ollama to ask whether the node stopped each generation (real provider)
+PASS smoke API key revoked
+PASS revoked smoke key rejected
+31/31 checks passed
+
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\python.exe D:\p2p-ai-ci\b2\scripts\compose-smoke.py --gateway http://127.0.0.1:51972 --web http://127.0.0.1:51971 --model llama3.2:1b --compose-file D:\p2p-ai-ci\b2\docker-compose.yml --compose-env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --timeout 240
+PASS gateway /health
+PASS web /api/health
+PASS gateway refuses a request without a key (401)
+PASS gateway refuses a wrong admin key
+PASS admin creates a user key
+PASS gateway lists llama3.2:1b
+PASS chat through the gateway (gateway -> selected route)
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Recreate 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Recreated 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Starting 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Started 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Healthy 
+PASS web recreated with the gateway key
+PASS web /api/health after recreate
+PASS bootstrap admin signs in to the web
+PASS web refuses /api/models without a session (401)
+PASS web lists the model through the gateway
+PASS web refuses a chat without the CSRF token (403)
+PASS chat through the web (web -> gateway -> selected route)
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Restarting 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Started 
+PASS gateway restarted
+PASS gateway /health after restart
+PASS user key still valid after the gateway restart
+PASS gateway lists llama3.2:1b after restart
+PASS chat through the web after the gateway restart
+PASS admin revokes the user key
+PASS revoked key refused (401)
+21/21 checks passed
+
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\python.exe D:\p2p-ai-ci\b2\scripts\p2p-network-check.py --project p2p-ai-p2p-3134bb9a6736 --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env
+PASS network membership: gateway expected=['gateway_bridge', 'provider_control', 'web_control'] actual=['gateway_bridge', 'provider_control', 'web_control']
+PASS network membership: web expected=['web_control'] actual=['web_control']
+PASS network membership: ingress expected=['host_access', 'web_control'] actual=['host_access', 'web_control']
+PASS network membership: p2p-node expected=['provider_backend', 'provider_control'] actual=['provider_backend', 'provider_control']
+PASS network membership: ollama expected=['direct_ollama'] actual=['direct_ollama']
+PASS network membership: p2p-ollama expected=['provider_backend'] actual=['provider_backend']
+PASS network readiness: a node is attached to the gateway's node port
+PASS network isolation: gateway cannot reach provider Ollama
+PASS network isolation: gateway cannot reach legacy direct Ollama
+PASS network isolation: p2p-node cannot bypass provider Ollama to reach legacy Ollama canary
+PASS network isolation: web cannot resolve legacy Ollama canary
+PASS network isolation: ingress cannot reach legacy Ollama canary
+PASS network isolation: web cannot resolve provider Ollama
+PASS network isolation: ingress cannot reach provider Ollama
+PASS network isolation: p2p-node can reach provider Ollama
+PASS network isolation: web can reach gateway
+PASS network isolation: p2p-node can reach the gateway's node port
+PASS network isolation: p2p-node cannot reach web
+PASS network isolation: p2p-node cannot resolve ingress
+PASS network isolation: web cannot resolve the provider node
+PASS network isolation: ingress cannot reach the provider node
+14/14 network isolation checks passed
+PASS host port: gateway ingress (200)
+PASS host port: web ingress (200)
+PASS host port: node protocol not served through ingress (404)
+17/17 total P2P network/ingress checks passed
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env stop p2p-node
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Stopping 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Stopped 
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --profile p2p-node --profile p2p-test run --no-deps --rm -e SMOKE_EXPECT_UNAVAILABLE=1 -e SMOKE_EXPECT_NODE_OFFLINE=1 p2p-smoke
+ Container p2p-ai-p2p-3134bb9a6736-p2p-smoke-run-926f80447227 Creating 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-smoke-run-926f80447227 Created 
+PASS gateway health
+PASS no online P2P node remains after worker stop (no static fallback peer)
+PASS request without key rejected (401)
+PASS wrong admin key rejected
+PASS admin creates user key
+PASS inference fails closed while provider is unavailable (no direct Ollama fallback)
+PASS smoke API key revoked
+PASS revoked smoke key rejected
+8/8 checks passed
+
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\python.exe D:\p2p-ai-ci\b2\scripts\compose-smoke.py --gateway http://127.0.0.1:51972 --web http://127.0.0.1:51971 --model llama3.2:1b --compose-file D:\p2p-ai-ci\b2\docker-compose.yml --compose-env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --timeout 240 --expect-unavailable
+PASS gateway /health
+PASS web /api/health
+PASS gateway refuses a request without a key (401)
+PASS gateway refuses a wrong admin key
+PASS admin creates a user key
+PASS gateway inference fails closed during P2P provider outage (5xx)
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Recreate 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Recreated 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Starting 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Started 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Healthy 
+PASS web recreated with the gateway key
+PASS web /api/health after recreate
+PASS bootstrap admin signs in to the web
+PASS web refuses /api/models without a session (401)
+PASS web model endpoint remains gateway-backed during outage
+PASS web refuses a chat without the CSRF token (403)
+PASS web inference fails closed during P2P provider outage (5xx)
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Restarting 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Started 
+PASS gateway restarted
+PASS gateway /health after restart
+PASS user key still valid after the gateway restart
+PASS web inference still fails closed after gateway restart (5xx)
+PASS admin revokes the user key
+PASS revoked key refused (401)
+19/19 checks passed
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --profile p2p-node up --no-deps --wait --wait-timeout 90 -d p2p-node
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Starting 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Started 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Healthy 
+
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\python.exe D:\p2p-ai-ci\b2\scripts\p2p-network-check.py --project p2p-ai-p2p-3134bb9a6736 --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env
+PASS network membership: gateway expected=['gateway_bridge', 'provider_control', 'web_control'] actual=['gateway_bridge', 'provider_control', 'web_control']
+PASS network membership: web expected=['web_control'] actual=['web_control']
+PASS network membership: ingress expected=['host_access', 'web_control'] actual=['host_access', 'web_control']
+PASS network membership: p2p-node expected=['provider_backend', 'provider_control'] actual=['provider_backend', 'provider_control']
+PASS network membership: ollama expected=['direct_ollama'] actual=['direct_ollama']
+PASS network membership: p2p-ollama expected=['provider_backend'] actual=['provider_backend']
+PASS network readiness: a node is attached to the gateway's node port
+PASS network isolation: gateway cannot reach provider Ollama
+PASS network isolation: gateway cannot reach legacy direct Ollama
+PASS network isolation: p2p-node cannot bypass provider Ollama to reach legacy Ollama canary
+PASS network isolation: web cannot resolve legacy Ollama canary
+PASS network isolation: ingress cannot reach legacy Ollama canary
+PASS network isolation: web cannot resolve provider Ollama
+PASS network isolation: ingress cannot reach provider Ollama
+PASS network isolation: p2p-node can reach provider Ollama
+PASS network isolation: web can reach gateway
+PASS network isolation: p2p-node can reach the gateway's node port
+PASS network isolation: p2p-node cannot reach web
+PASS network isolation: p2p-node cannot resolve ingress
+PASS network isolation: web cannot resolve the provider node
+PASS network isolation: ingress cannot reach the provider node
+14/14 network isolation checks passed
+PASS host port: gateway ingress (200)
+PASS host port: web ingress (200)
+PASS host port: node protocol not served through ingress (404)
+17/17 total P2P network/ingress checks passed
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env stop p2p-ollama
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Stopping 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Stopped 
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --profile p2p-node --profile p2p-test run --no-deps --rm -e SMOKE_EXPECT_UNAVAILABLE=1 p2p-smoke
+ Container p2p-ai-p2p-3134bb9a6736-p2p-smoke-run-023f3e0fa55f Creating 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-smoke-run-023f3e0fa55f Created 
+PASS gateway health
+PASS only the expected P2P peer is registered during provider outage (no static Ollama peer)
+PASS request without key rejected (401)
+PASS wrong admin key rejected
+PASS admin creates user key
+PASS inference fails closed while provider is unavailable (no direct Ollama fallback)
+PASS smoke API key revoked
+PASS revoked smoke key rejected
+8/8 checks passed
+
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\python.exe D:\p2p-ai-ci\b2\scripts\compose-smoke.py --gateway http://127.0.0.1:51972 --web http://127.0.0.1:51971 --model llama3.2:1b --compose-file D:\p2p-ai-ci\b2\docker-compose.yml --compose-env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --timeout 240 --expect-unavailable
+PASS gateway /health
+PASS web /api/health
+PASS gateway refuses a request without a key (401)
+PASS gateway refuses a wrong admin key
+PASS admin creates a user key
+PASS gateway inference fails closed during P2P provider outage (5xx)
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Recreate 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Recreated 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Starting 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Started 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Healthy 
+PASS web recreated with the gateway key
+PASS web /api/health after recreate
+PASS bootstrap admin signs in to the web
+PASS web refuses /api/models without a session (401)
+PASS web model endpoint remains gateway-backed during outage
+PASS web refuses a chat without the CSRF token (403)
+PASS web inference fails closed during P2P provider outage (5xx)
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Restarting 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Started 
+PASS gateway restarted
+PASS gateway /health after restart
+PASS user key still valid after the gateway restart
+PASS web inference still fails closed after gateway restart (5xx)
+PASS admin revokes the user key
+PASS revoked key refused (401)
+19/19 checks passed
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --profile p2p-node up --no-deps --wait --wait-timeout 120 -d p2p-ollama
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Starting 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Started 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Waiting 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Healthy 
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env restart p2p-node
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Restarting 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Started 
+
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\python.exe D:\p2p-ai-ci\b2\scripts\p2p-network-check.py --project p2p-ai-p2p-3134bb9a6736 --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env
+PASS network membership: gateway expected=['gateway_bridge', 'provider_control', 'web_control'] actual=['gateway_bridge', 'provider_control', 'web_control']
+PASS network membership: web expected=['web_control'] actual=['web_control']
+PASS network membership: ingress expected=['host_access', 'web_control'] actual=['host_access', 'web_control']
+PASS network membership: p2p-node expected=['provider_backend', 'provider_control'] actual=['provider_backend', 'provider_control']
+PASS network membership: ollama expected=['direct_ollama'] actual=['direct_ollama']
+PASS network membership: p2p-ollama expected=['provider_backend'] actual=['provider_backend']
+PASS network readiness: a node is attached to the gateway's node port
+PASS network isolation: gateway cannot reach provider Ollama
+PASS network isolation: gateway cannot reach legacy direct Ollama
+PASS network isolation: p2p-node cannot bypass provider Ollama to reach legacy Ollama canary
+PASS network isolation: web cannot resolve legacy Ollama canary
+PASS network isolation: ingress cannot reach legacy Ollama canary
+PASS network isolation: web cannot resolve provider Ollama
+PASS network isolation: ingress cannot reach provider Ollama
+PASS network isolation: p2p-node can reach provider Ollama
+PASS network isolation: web can reach gateway
+PASS network isolation: p2p-node can reach the gateway's node port
+PASS network isolation: p2p-node cannot reach web
+PASS network isolation: p2p-node cannot resolve ingress
+PASS network isolation: web cannot resolve the provider node
+PASS network isolation: ingress cannot reach the provider node
+14/14 network isolation checks passed
+PASS host port: gateway ingress (200)
+PASS host port: web ingress (200)
+PASS host port: node protocol not served through ingress (404)
+17/17 total P2P network/ingress checks passed
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --profile p2p-node --profile p2p-test run --no-deps --rm p2p-smoke
+ Container p2p-ai-p2p-3134bb9a6736-p2p-smoke-run-52e7d034ac8d Creating 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-smoke-run-52e7d034ac8d Created 
+PASS gateway health
+PASS attached node reports its CPU cores and RAM
+PASS approval is off unless configured
+PASS exactly one online P2P node attached to the gateway (no static Ollama node)
+PASS provider node advertises selected model
+PASS request without key rejected (401)
+PASS wrong admin key rejected
+PASS admin creates user key
+PASS non-empty completion routed gateway->node->ollama
+PASS peer capability listing shows the node's platform record
+PASS request with met requirements is routed (200)
+PASS request with unmet requirements is refused (503)
+PASS request with an unknown requirements key is refused (400)
+PASS live /v1/models lists the routed model
+PASS /api/ps lists the routed model
+PASS /api/show answers without the modelfile
+PASS /v1/completions returns text through the node
+PASS /v1/embeddings answers vectors or a clear 503 for attached-only models
+PASS user key cannot pull (403)
+PASS key limited to another model neither lists nor calls it (404)
+PASS /v1/chat/completions streams SSE text, a finish_reason, usage, then [DONE]
+PASS /v1/completions streams SSE text, then [DONE]
+PASS /api/chat streams NDJSON text ending in done: true
+PASS /api/generate answers without streaming
+PASS /api/generate streams NDJSON text ending in done: true
+PASS status reports the per-key concurrency limit
+PASS 6 abandoned streams each got a slot within 8 s (per-key limit 4)
+PASS node in-flight count is back to 0 after the clients went away
+PASS a normal request completes right after the abandoned streams
+INFO cancellation: 6 streams abandoned in 7.7 s; no mock Ollama to ask whether the node stopped each generation (real provider)
+PASS smoke API key revoked
+PASS revoked smoke key rejected
+31/31 checks passed
+
+$ docker compose -p p2p-ai-p2p-3134bb9a6736 -f D:\p2p-ai-ci\b2\docker-compose.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-p2p-3134bb9a6736-h1h3kr5w.env --profile p2p-node --profile p2p-test --profile direct-ollama down --volumes --remove-orphans
+ Container p2p-ai-p2p-3134bb9a6736-ingress-1 Stopping 
+ Container p2p-ai-p2p-3134bb9a6736-ollama-1 Stopping 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Stopping 
+ Container p2p-ai-p2p-3134bb9a6736-ollama-1 Stopped 
+ Container p2p-ai-p2p-3134bb9a6736-ollama-1 Removing 
+ Container p2p-ai-p2p-3134bb9a6736-ollama-1 Removed 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Stopped 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Removing 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-node-1 Removed 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Stopping 
+ Container p2p-ai-p2p-3134bb9a6736-ingress-1 Stopped 
+ Container p2p-ai-p2p-3134bb9a6736-ingress-1 Removing 
+ Container p2p-ai-p2p-3134bb9a6736-ingress-1 Removed 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Stopping 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Stopped 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Removing 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Stopped 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Removing 
+ Container p2p-ai-p2p-3134bb9a6736-web-1 Removed 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Stopping 
+ Container p2p-ai-p2p-3134bb9a6736-p2p-ollama-1 Removed 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Stopped 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Removing 
+ Container p2p-ai-p2p-3134bb9a6736-gateway-1 Removed 
+ Network p2p-ai-p2p-3134bb9a6736_web_control Removing 
+ Volume p2p-ai-p2p-3134bb9a6736_p2p_node_data Removing 
+ Volume p2p-ai-p2p-3134bb9a6736_ollama_data Removing 
+ Network p2p-ai-p2p-3134bb9a6736_direct_ollama Removing 
+ Network p2p-ai-p2p-3134bb9a6736_provider_backend Removing 
+ Volume p2p-ai-p2p-3134bb9a6736_web_data Removing 
+ Network p2p-ai-p2p-3134bb9a6736_model_egress Removing 
+ Network p2p-ai-p2p-3134bb9a6736_host_access Removing 
+ Network p2p-ai-p2p-3134bb9a6736_provider_control Removing 
+ Network p2p-ai-p2p-3134bb9a6736_gateway_bridge Removing 
+ Volume p2p-ai-p2p-3134bb9a6736_ollama_data Removed 
+ Volume p2p-ai-p2p-3134bb9a6736_gateway_pub Removing 
+ Volume p2p-ai-p2p-3134bb9a6736_p2p_ollama_data Removing 
+ Volume p2p-ai-p2p-3134bb9a6736_gateway_data Removing 
+ Volume p2p-ai-p2p-3134bb9a6736_p2p_node_data Removed 
+ Volume p2p-ai-p2p-3134bb9a6736_web_data Removed 
+ Network p2p-ai-p2p-3134bb9a6736_provider_backend Removed 
+ Volume p2p-ai-p2p-3134bb9a6736_p2p_ollama_data Removed 
+ Volume p2p-ai-p2p-3134bb9a6736_gateway_pub Removed 
+ Volume p2p-ai-p2p-3134bb9a6736_gateway_data Removed 
+ Network p2p-ai-p2p-3134bb9a6736_web_control Removed 
+ Network p2p-ai-p2p-3134bb9a6736_direct_ollama Removed 
+ Network p2p-ai-p2p-3134bb9a6736_model_egress Removed 
+ Network p2p-ai-p2p-3134bb9a6736_host_access Removed 
+ Network p2p-ai-p2p-3134bb9a6736_provider_control Removed 
+ Network p2p-ai-p2p-3134bb9a6736_gateway_bridge Removed 

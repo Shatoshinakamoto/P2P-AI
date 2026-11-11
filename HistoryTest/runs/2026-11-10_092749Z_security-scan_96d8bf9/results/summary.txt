@@ -1,0 +1,11 @@
+id: 2026-11-10_092749Z_security-scan_96d8bf9
+verdict: pass
+verdict_reason: Gate condition met: no fixable HIGH or CRITICAL.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1094.0
+commit: 96d8bf90b0d8e174a9e05641b142cc4797a3d9ac
+machine: pc

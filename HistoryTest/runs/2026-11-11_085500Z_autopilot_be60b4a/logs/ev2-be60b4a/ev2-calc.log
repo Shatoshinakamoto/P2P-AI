@@ -1,0 +1,864 @@
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/sandbox:dev-core-debian12 Building 
+ Image p2p-ai/ollama:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.85kB done
+#1 DONE 0.0s
+
+#2 [ollama internal] load build definition from Dockerfile.ollama-dev
+#2 transferring dockerfile: 1.89kB done
+#2 DONE 0.0s
+
+#3 [sandbox internal] load build definition from Dockerfile.sandbox.dev-core-debian12
+#3 transferring dockerfile: 6.80kB done
+#3 DONE 0.0s
+
+#4 [gateway internal] load build definition from Dockerfile.gateway
+#4 transferring dockerfile: 2.04kB done
+#4 DONE 0.0s
+
+#5 [node internal] load build definition from Dockerfile.node.go
+#5 transferring dockerfile: 3.27kB done
+#5 DONE 0.0s
+
+#6 [ollama internal] load metadata for docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#6 DONE 0.1s
+
+#7 [node internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#7 DONE 0.1s
+
+#8 [node internal] load .dockerignore
+#8 transferring context: 173B done
+#8 DONE 0.0s
+
+#9 [sandbox internal] load metadata for docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#9 DONE 0.1s
+
+#10 [sandbox internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#10 DONE 0.1s
+
+#11 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#11 DONE 0.1s
+
+#12 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#12 DONE 0.1s
+
+#13 [gateway internal] load build context
+#13 DONE 0.0s
+
+#14 [sandbox internal] load build context
+#14 transferring context: 17.09kB 0.0s done
+#14 DONE 0.0s
+
+#15 [node internal] load build context
+#15 transferring context: 26.54kB 0.0s done
+#15 DONE 0.0s
+
+#16 [ollama 1/2] FROM docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#16 resolve docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429 0.1s done
+#16 DONE 0.1s
+
+#17 [node build 1/4] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#17 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#17 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.1s done
+#17 DONE 0.1s
+
+#18 [ollama 2/2] RUN set -eu;     if [ -n "" ]; then       case "" in *[!A-Za-z0-9.:_,-]*) echo "bad OLLAMA_PRELOAD" >&2; exit 2 ;; esac;       OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/serve.log 2>&1 & pid=$!;       i=0; until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do i=$((i+1)); [ "$i" -lt 60 ] || { cat /tmp/serve.log; exit 1; }; sleep 1; done;       for m in $(printf '%s' "" | tr ',' ' '); do OLLAMA_HOST=127.0.0.1:11434 ollama pull "$m"; done;       kill "$pid"; wait "$pid" || true;     fi
+#18 CACHED
+
+#19 [sandbox stage-2  1/11] FROM docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#19 resolve docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72 0.1s done
+#19 DONE 0.1s
+
+#20 [sandbox node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#20 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.1s done
+#20 DONE 0.1s
+
+#21 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#21 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#21 DONE 0.1s
+
+#22 [node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#22 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#22 DONE 0.1s
+
+#23 [node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#23 CACHED
+
+#24 [node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#24 CACHED
+
+#25 [node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#25 CACHED
+
+#26 [node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#26 CACHED
+
+#27 [node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#27 CACHED
+
+#28 [node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#28 CACHED
+
+#29 [sandbox stage-2  5/11] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#29 CACHED
+
+#30 [sandbox stage-2  7/11] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#30 CACHED
+
+#31 [sandbox stage-2  8/11] RUN python -m pip uninstall -y pip
+#31 CACHED
+
+#32 [sandbox node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#32 CACHED
+
+#33 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#33 CACHED
+
+#34 [sandbox stage-2  9/11] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#34 CACHED
+
+#35 [sandbox stage-2  2/11] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential
+#35 CACHED
+
+#36 [sandbox stage-2 10/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#36 CACHED
+
+#37 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#37 CACHED
+
+#38 [sandbox stage-2  4/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#38 CACHED
+
+#39 [sandbox stage-2  3/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#39 CACHED
+
+#40 [sandbox stage-2  6/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#40 CACHED
+
+#41 [sandbox stage-2 11/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#41 CACHED
+
+#13 [gateway internal] load build context
+#13 transferring context: 15.46kB 0.0s done
+#13 DONE 0.0s
+
+#42 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#42 CACHED
+
+#43 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#43 CACHED
+
+#44 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#44 CACHED
+
+#45 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#45 CACHED
+
+#46 [gateway build 2/4] WORKDIR /src
+#46 CACHED
+
+#47 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#47 CACHED
+
+#48 [gateway] exporting to image
+#48 exporting layers done
+#48 exporting manifest sha256:9f4c0461af3d465b28d2c1e5d6b319a7834f615563b2e86309ef7cde654aee6d 0.0s done
+#48 exporting config sha256:5d992aa8fe0588691cf7283c76aaec2464e62a335c5baad9c9d48208f668089a
+#48 exporting config sha256:5d992aa8fe0588691cf7283c76aaec2464e62a335c5baad9c9d48208f668089a 0.0s done
+#48 exporting attestation manifest sha256:f32f1700ff2c2fcc1606637f6ad4c857e4ae5f896b7b252e176ef6fe95845860
+#48 ...
+
+#49 [ollama] exporting to image
+#49 exporting layers done
+#49 exporting manifest sha256:2b86cc0b7e3b8b84377c9facfa477acdbc31b685d9c25a19e94b87072051a4e8 done
+#49 exporting config sha256:bed34421d777cdc08f77f5f369c1510570a3629f2e3861fb6579517eea617e00 done
+#49 exporting attestation manifest sha256:678bef244cec86dc4b3819f272942d4b743ac166eb94bf8ed8f52ee719421c40 0.1s done
+#49 exporting manifest list sha256:1e1756ebbd51d4cdbe58e8155fa0ba8ae1958d860d565a50f717d38a47fac09d 0.1s done
+#49 naming to docker.io/p2p-ai/ollama:dev 0.0s done
+#49 unpacking to docker.io/p2p-ai/ollama:dev 0.0s done
+#49 DONE 0.2s
+
+#50 [node] exporting to image
+#50 exporting layers done
+#50 exporting manifest sha256:8bb2359aa4c80218f43e9082cf25315101a0f83b638b3982416e86fd42f12a9c 0.0s done
+#50 exporting config sha256:1befd6e1bbc7726ce65d68400b87b671a9d0156fd54e8fdbb6d049a261e27b76 done
+#50 exporting attestation manifest sha256:ca53ff3feacb1de12b47e1d3fbf7f4fda91f4ee01d8bba2a19e750391b43a204 0.1s done
+#50 exporting manifest list sha256:8c83cf4300571d555695513cfc87280d5c9f4839bef6f8646b5bafa039d9e617 0.0s done
+#50 naming to docker.io/p2p-ai/node:go 0.0s done
+#50 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#50 DONE 0.3s
+
+#48 [gateway] exporting to image
+#48 exporting attestation manifest sha256:f32f1700ff2c2fcc1606637f6ad4c857e4ae5f896b7b252e176ef6fe95845860 0.1s done
+#48 exporting manifest list sha256:74c6d060684b982e781cc9d3ab77b5d3b2bdca006f99c6d26321390da1b854a3 0.0s done
+#48 naming to docker.io/p2p-ai/gateway:dev done
+#48 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#48 DONE 0.3s
+
+#51 [sandbox] exporting to image
+#51 exporting layers done
+#51 exporting manifest sha256:bbae0bad5f0d72061904619c8795b728dfe5318f321b33cee9a5870a094ecde4 0.0s done
+#51 exporting config sha256:99ffec9276a14481e248a2f2b4fa6b5d77361eb65fb672d6aea78ebd2e1c17b8 0.0s done
+#51 exporting attestation manifest sha256:ae9b61d5662230be0658667ad10319fd4a96d13230125b5638196245822cae94 0.1s done
+#51 exporting manifest list sha256:294f386a6a39d3788b96c24a0541f7eddd3a425befb355fa39bd3be79df74db3 0.0s done
+#51 naming to docker.io/p2p-ai/sandbox:dev-core-debian12 done
+#51 unpacking to docker.io/p2p-ai/sandbox:dev-core-debian12 0.0s done
+#51 DONE 0.3s
+
+#52 [ollama] resolving provenance for metadata file
+#52 DONE 0.1s
+
+#53 [sandbox] resolving provenance for metadata file
+#53 DONE 0.1s
+
+#54 [node] resolving provenance for metadata file
+#54 DONE 0.1s
+
+#55 [gateway] resolving provenance for metadata file
+#55 DONE 0.0s
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/ollama:dev Built 
+ Image p2p-ai/sandbox:dev-core-debian12 Built 
+ Container ap-e2e-gateway-1 Running 
+ Container ap-e2e-node-1 Running 
+ Container ap-e2e-ollama-1 Running 
+ Container ap-e2e-sandbox-1 Running 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-ollama-1 Waiting 
+ Container ap-e2e-sandbox-1 Waiting 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-ollama-1 Healthy 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-sandbox-1 Healthy 
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.21kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.31kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 173B done
+#4 DONE 0.0s
+
+#5 [1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#5 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 363.39kB 0.1s done
+#6 DONE 0.1s
+
+#7 [2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#7 CACHED
+
+#8 [6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#8 CACHED
+
+#9 [3/8] WORKDIR /app
+#9 CACHED
+
+#10 [4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#10 CACHED
+
+#11 [5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#11 CACHED
+
+#12 [7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#12 CACHED
+
+#13 [8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py ./
+#13 DONE 0.1s
+
+#14 exporting to image
+#14 exporting layers 0.1s done
+#14 exporting manifest sha256:e76107617c0bb9e62f3ab711a3f9064701df90c522dd4381508b86fe5e31298e 0.0s done
+#14 exporting config sha256:7ae93bd57ad445750a661c9c04adcc9a2fb6bb6c3072be3aa7f6904fea6483bf 0.0s done
+#14 exporting attestation manifest sha256:46e483070b656d5a9e6eeefd3a3b7f0c96512a91bb933de042ada2e3c0140ae8 0.0s done
+#14 exporting manifest list sha256:da49e5904a65e6e73c9cf302ba86a7000e3ed6c0d766440b1ea191b8dff4d3c4 0.0s done
+#14 naming to docker.io/p2p-ai/node:dev done
+#14 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#14 DONE 0.2s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+ Container ap-e2e-autopilot-e2e-run-b2b3367c05a2 Creating 
+ Container ap-e2e-autopilot-e2e-run-b2b3367c05a2 Created 
+PASS a throw-away user key
+PASS both experimental features are on (GATEWAY_AUTOPILOT, GATEWAY_AUTO_IMPROVE)
+PASS the node is attached and serves qwen2.5-coder:7b
+PASS the model is real, not the test-only mock
+PASS project with a bug and a failing test
+PASS project copied to the node
+PASS baseline: the test fails in the sandbox
+PASS Autopilot is refused until the owner switches it on
+PASS owner switches both features on
+PASS a mission without acceptance checks is refused
+PASS a shell string as a check is refused
+PASS Autopilot mission started
+  state=running reason= cycle=0 checks=0/0 tasks=0/0 waiting=False
+  state=running reason= cycle=0 checks=0/1 tasks=0/0 waiting=False
+  state=running reason= cycle=0 checks=0/1 tasks=0/8 waiting=False
+  state=running reason= cycle=1 checks=0/1 tasks=0/8 waiting=False
+  state=completed reason=checks_passed cycle=1 checks=1/1 tasks=1/8 waiting=False
+PASS finished tasks are never lost: tasks_done never went down
+PASS Autopilot ended completed because the checks passed
+PASS dossier: the check passed on a named source digest
+PASS event log: the hash chain verifies and the dossier names its head
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+PASS dossier: the agent run, its tool calls and tokens are recorded
+PASS at least one change waited for approval and was decided
+PASS gateway Auto-approve approved the changes (auto_approved counter and events)
+INFO run run_4472e32e17221ba97a957e611930d4cf: tool.text_calls=6 run.nudged=2 context.condensed=0
+PASS independent re-run: the test passes now
+
+===== evidence/overview.json =====
+{
+  "auto_improve": {
+    "available": true
+  },
+  "autopilot": {
+    "available": true
+  },
+  "caps": {
+    "max_active": 2,
+    "max_cycles": 20,
+    "max_hours": 12,
+    "max_per_key": 1,
+    "min_cycle_s": 900,
+    "tokens_per_day": 200000
+  },
+  "disabled": false,
+  "object": "experimental",
+  "tokens_today": 0
+}
+
+===== evidence/model-probe.json =====
+{
+  "answer": "OK",
+  "status": 200
+}
+
+===== evidence/sync-request.json =====
+{
+  "body": "{\"bytes\":264,\"file_count\":2,\"object\":\"workspace.sync\",\"peer_id\":\"a7c47d9aa9c1833733321cfbd2e23e0d60dc36f2\",\"project_id\":\"eecbcb4a8aa2140d1e91084b24507809\",\"started_at\":1794389148,\"state\":\"pending\",\"version\":1,\"workspace_id\":\"prj-eecbcb4a8aa2140d1e91084b24507809\"}",
+  "status": 202
+}
+
+===== evidence/autopilot-mission.json =====
+{
+  "acceptance": [
+    {
+      "expect_exit": 0,
+      "framework": "unittest",
+      "id": "unit",
+      "kind": "tests",
+      "timeout_s": 120
+    }
+  ],
+  "assist_calls": 0,
+  "assist_model": "",
+  "auto_approve": true,
+  "auto_approved": 2,
+  "auto_held": 0,
+  "checks": [
+    {
+      "at": 1794389413,
+      "duration_ms": 1127,
+      "evidence_sha256": "1cb98ec9288bd705b5c7b9c7500e7282c67b2791f672dc583ce8bc8a02bc8052",
+      "exit_code": 0,
+      "id": "unit",
+      "passed": true,
+      "source_manifest_sha256": "221619c946cdfa86b1e686c16fbf053bbd810b1994e877058a8378399bf2664d",
+      "stderr": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n",
+      "tests": {
+        "failed": 0,
+        "framework": "unittest",
+        "passed": 2,
+        "skipped": 0,
+        "total": 2
+      }
+    }
+  ],
+  "checks_passed": 1,
+  "checks_total": 1,
+  "created_at": 1794389150,
+  "cycle": 1,
+  "cycle_limit": 6,
+  "environment": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)",
+  "escalations": 0,
+  "failures": 0,
+  "goal": "Fix calc.py so that every unit test in test_calc.py passes. Change only calc.py.",
+  "has_dossier": true,
+  "id": "msn_1bee772a73f344c0",
+  "interval_s": 3600,
+  "key_id": "ke698436b5d",
+  "kind": "autopilot",
+  "max_cycles": 6,
+  "max_hours": 12,
+  "model": "qwen2.5-coder:7b",
+  "next_at": 1794389412,
+  "object": "mission",
+  "other_environments": null,
+  "project_id": "eecbcb4a8aa2140d1e91084b24507809",
+  "proposals_created": 0,
+  "reason": "checks_passed",
+  "resource_scope": "public",
+  "run_id": "",
+  "runs": [
+    "run_4472e32e17221ba97a957e611930d4cf"
+  ],
+  "started_at": 1794389150,
+  "state": "completed",
+  "strategy": 0,
+  "tasks": [
+    {
+      "cycle": 1,
+      "detail": "Open calc.py and locate the implementation of the add function.",
+      "id": "tsk_becff68a",
+      "run_id": "run_4472e32e17221ba97a957e611930d4cf",
+      "state": "done",
+      "title": "Locate add function implementation"
+    },
+    {
+      "cycle": 1,
+      "detail": "Verify that the add function correctly returns the sum of two numbers.",
+      "id": "tsk_4e0f077a",
+      "state": "todo",
+      "title": "Check add function correctness"
+    },
+    {
+      "cycle": 1,
+      "detail": "If the add function is incorrect, modify it to return the correct sum.",
+      "id": "tsk_ec24e90b",
+      "state": "todo",
+      "title": "Fix add function"
+    },
+    {
+      "cycle": 1,
+      "detail": "Save the changes to calc.py.",
+      "id": "tsk_d56fc660",
+      "state": "todo",
+      "title": "Save changes to calc.py"
+    },
+    {
+      "cycle": 1,
+      "detail": "Run the tests again to see if the test_add has passed.",
+      "id": "tsk_18ee0eb2",
+      "state": "todo",
+      "title": "Run tests again"
+    },
+    {
+      "cycle": 1,
+      "detail": "If test_add still fails, check the implementation of the mul function for errors.",
+      "id": "tsk_dee3f949",
+      "state": "todo",
+      "title": "Check mul function implementation"
+    },
+    {
+      "cycle": 1,
+      "detail": "If the mul function is incorrect, modify it to return the correct product of two numbers.",
+      "id": "tsk_9df5670e",
+      "state": "todo",
+      "title": "Fix mul function"
+    },
+    {
+      "cycle": 1,
+      "detail": "Save the changes to calc.py and run the tests again to ensure all unit tests pass.",
+      "id": "tsk_59133486",
+      "state": "todo",
+      "title": "Save changes and run tests"
+    }
+  ],
+  "tasks_done": 1,
+  "tasks_total": 8,
+  "tests_failed": 0,
+  "tokens": 4757,
+  "tool_calls": 3,
+  "updated_at": 1794389413,
+  "verifications": 2,
+  "waiting_approval": false
+}
+
+===== evidence/autopilot-events.json =====
+{
+  "chain_ok": true,
+  "data": [
+    {
+      "at": 1794389150,
+      "hash": "d112fbdfa0fba579bb8ad9c7daa734158f11b57442eecde0d81c6cef98cf3da2",
+      "seq": 1,
+      "text": "running: started",
+      "type": "state"
+    },
+    {
+      "at": 1794389154,
+      "hash": "119bcb1be0b17cdb08d868eea8d505bdbab618f60b318df2ad5b77475c612535",
+      "seq": 2,
+      "text": "best so far (1001): snapshot dbdc63782ece5aaa, manifest 20b8e7557f00",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794389154,
+      "hash": "5f6fce140fd2e0dd242187aaa207fe2a63a4c432e8c30782856841d16173f2ec",
+      "seq": 3,
+      "text": "0 of 1 checks passed (failing: unit: 1 passed, 1 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794389230,
+      "hash": "ed5b483cc4c54da0a53941b61e8f6cc0de9972a65a949560547cb5b9a22384cc",
+      "seq": 4,
+      "text": "cycle 1: Locate add function implementation",
+      "type": "run_started"
+    },
+    {
+      "at": 1794389332,
+      "hash": "c803b7099ffea3332202b276122cb5101d00cd1e98e15f9e036de4de835081f3",
+      "seq": 5,
+      "text": "auto-approved replace_in_file calc.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794389377,
+      "hash": "e4572f6dff8173b35fa93a498399d895e7da09ec75fb887a5f8fa2ec6e6baffc",
+      "seq": 6,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794389412,
+      "hash": "7963c67d15873c373844899c32585423dc7f20e431bf11560e6ea6940373f389",
+      "seq": 7,
+      "text": "agent run completed (3 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794389413,
+      "hash": "a79c9b9b1796604983d27f41961dd7e110108a21cf65e4d7f0a19487e68a690e",
+      "seq": 8,
+      "text": "1 of 1 checks passed",
+      "type": "checks"
+    },
+    {
+      "at": 1794389413,
+      "hash": "f8b30b3ef7f31a0d046ec9de8d4627a4e87e51e921c3087bd595d7f8548a636c",
+      "seq": 9,
+      "text": "completed: checks_passed",
+      "type": "state"
+    }
+  ],
+  "head_sha256": "f8b30b3ef7f31a0d046ec9de8d4627a4e87e51e921c3087bd595d7f8548a636c",
+  "last_seq": 9,
+  "mission_id": "msn_1bee772a73f344c0",
+  "object": "list"
+}
+
+===== evidence/autopilot-approved.json =====
+[]
+
+===== evidence/autopilot-dossier.json =====
+{
+  "dossier": {
+    "agent_runs": [
+      "run_4472e32e17221ba97a957e611930d4cf"
+    ],
+    "checks": [
+      {
+        "at": 1794389413,
+        "duration_ms": 1127,
+        "evidence_sha256": "1cb98ec9288bd705b5c7b9c7500e7282c67b2791f672dc583ce8bc8a02bc8052",
+        "exit_code": 0,
+        "id": "unit",
+        "passed": true,
+        "source_manifest_sha256": "221619c946cdfa86b1e686c16fbf053bbd810b1994e877058a8378399bf2664d",
+        "stderr": "----------------------------------------------------------------------\nRan 2 tests in 0.000s\n\nOK\n",
+        "tests": {
+          "failed": 0,
+          "framework": "unittest",
+          "passed": 2,
+          "skipped": 0,
+          "total": 2
+        }
+      }
+    ],
+    "completed_at": 1794389413,
+    "cycles": 1,
+    "events_head_sha256": "f8b30b3ef7f31a0d046ec9de8d4627a4e87e51e921c3087bd595d7f8548a636c",
+    "note": "Every check passed on the source named by source_manifest_sha256, run in the sandbox by the gateway. Output is self-reported by the runner. The checks ran on one environment (verified_on); a pass says nothing about other operating systems. Export the project to keep the source with this record.",
+    "project_id": "eecbcb4a8aa2140d1e91084b24507809",
+    "project_version": 1,
+    "source_manifest_sha256": "221619c946cdfa86b1e686c16fbf053bbd810b1994e877058a8378399bf2664d",
+    "tasks": [
+      {
+        "cycle": 1,
+        "detail": "Open calc.py and locate the implementation of the add function.",
+        "id": "tsk_becff68a",
+        "run_id": "run_4472e32e17221ba97a957e611930d4cf",
+        "state": "done",
+        "title": "Locate add function implementation"
+      },
+      {
+        "cycle": 1,
+        "detail": "Verify that the add function correctly returns the sum of two numbers.",
+        "id": "tsk_4e0f077a",
+        "state": "todo",
+        "title": "Check add function correctness"
+      },
+      {
+        "cycle": 1,
+        "detail": "If the add function is incorrect, modify it to return the correct sum.",
+        "id": "tsk_ec24e90b",
+        "state": "todo",
+        "title": "Fix add function"
+      },
+      {
+        "cycle": 1,
+        "detail": "Save the changes to calc.py.",
+        "id": "tsk_d56fc660",
+        "state": "todo",
+        "title": "Save changes to calc.py"
+      },
+      {
+        "cycle": 1,
+        "detail": "Run the tests again to see if the test_add has passed.",
+        "id": "tsk_18ee0eb2",
+        "state": "todo",
+        "title": "Run tests again"
+      },
+      {
+        "cycle": 1,
+        "detail": "If test_add still fails, check the implementation of the mul function for errors.",
+        "id": "tsk_dee3f949",
+        "state": "todo",
+        "title": "Check mul function implementation"
+      },
+      {
+        "cycle": 1,
+        "detail": "If the mul function is incorrect, modify it to return the correct product of two numbers.",
+        "id": "tsk_9df5670e",
+        "state": "todo",
+        "title": "Fix mul function"
+      },
+      {
+        "cycle": 1,
+        "detail": "Save the changes to calc.py and run the tests again to ensure all unit tests pass.",
+        "id": "tsk_59133486",
+        "state": "todo",
+        "title": "Save changes and run tests"
+      }
+    ],
+    "tokens": 4757,
+    "tool_calls": 3,
+    "verified_on": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)"
+  },
+  "goal": "Fix calc.py so that every unit test in test_calc.py passes. Change only calc.py.",
+  "mission_id": "msn_1bee772a73f344c0",
+  "object": "mission.dossier"
+}
+
+===== evidence/agent-run-run_4472e32e17221ba97a957e611930d4cf.json =====
+{
+  "approval_timeout_s": 600,
+  "artifacts": 0,
+  "created_at": 1794389227,
+  "events": 30,
+  "finished_at": 1794389406,
+  "id": "run_4472e32e17221ba97a957e611930d4cf",
+  "keep_artifacts": true,
+  "max_steps": 32,
+  "max_tool_calls": 48,
+  "model": "qwen2.5-coder:7b",
+  "object": "agent.run",
+  "project_id": "eecbcb4a8aa2140d1e91084b24507809",
+  "result": "All unit tests in `test_calc.py` have passed successfully. The `add` function now correctly returns the sum of `a` and `b`.\n\n**Summary of changes:**\n- Replaced `return a - b` with `return a + b` in the `add` function in `calc.py`.\n\n**What is still missing:**\n- No further action is required as all tests are passing.",
+  "result_truncated": false,
+  "started_at": 1794389230,
+  "state": "completed",
+  "steps": 5,
+  "timeout_s": 1800,
+  "tool_calls": 3,
+  "tools": [
+    "list_files",
+    "read_file",
+    "search_text",
+    "find_files",
+    "write_file",
+    "make_directory",
+    "replace_in_file",
+    "run_tests",
+    "run_command",
+    "git_status",
+    "git_diff",
+    "git_log",
+    "diagnostics",
+    "run_python"
+  ],
+  "trust": "trusted",
+  "usage": {
+    "completion_tokens": 369,
+    "prompt_tokens": 3736,
+    "total_tokens": 4105
+  }
+}
+
+===== evidence/agent-run-run_4472e32e17221ba97a957e611930d4cf-events.txt =====
+id: 1
+event: run.created
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-1","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":1,"timestamp":1794389227674,"type":"run.created","model_id":"qwen2.5-coder:7b","payload":{"max_steps":32,"messages":2,"project_id":"eecbcb4a8aa2140d1e91084b24507809","timeout_s":1800,"tools":["list_files","read_file","search_text","find_files","write_file","make_directory","replace_in_file","run_tests","run_command","git_status","git_diff","git_log","diagnostics","run_python"]}}
+
+id: 2
+event: run.small_model
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-2","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":2,"timestamp":1794389230836,"type":"run.small_model","model_id":"qwen2.5-coder:7b","payload":{"examples":true,"temperature":0}}
+
+id: 3
+event: tools.shortlisted
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-3","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":3,"timestamp":1794389230836,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":14,"offered":8,"step":1}}
+
+id: 4
+event: inference.started
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-4","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":4,"timestamp":1794389230836,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":1}}
+
+id: 5
+event: inference.completed
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-5","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":5,"timestamp":1794389266689,"type":"inference.completed","job_id":"job-f4f916f266fc024c","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":18,"prompt_tokens":576,"step":1,"tool_calls":1}}
+
+id: 6
+event: tool.text_calls
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-6","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":6,"timestamp":1794389266915,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":1}}
+
+id: 7
+event: tool.proposed
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-7","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":7,"timestamp":1794389266918,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":1,"tool":"read_file"}}
+
+id: 8
+event: tool.started
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-8","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":8,"timestamp":1794389266918,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":1,"step":1,"tool":"read_file"}}
+
+id: 9
+event: tool.completed
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-9","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":9,"timestamp":1794389267915,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":212,"call":1,"is_error":false,"step":1,"too_large":false,"tool":"read_file"}}
+
+id: 10
+event: tools.shortlisted
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-10","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":10,"timestamp":1794389267915,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":14,"offered":8,"step":2}}
+
+id: 11
+event: inference.started
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-11","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":11,"timestamp":1794389267915,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":2}}
+
+id: 12
+event: inference.completed
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-12","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":12,"timestamp":1794389326722,"type":"inference.completed","job_id":"job-6848cbe1a0b693c1","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":119,"prompt_tokens":629,"step":2,"tool_calls":1}}
+
+id: 13
+event: tool.text_calls
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-13","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":13,"timestamp":1794389326726,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":2}}
+
+id: 14
+event: tool.proposed
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-14","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":14,"timestamp":1794389326728,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":2,"tool":"replace_in_file"}}
+
+id: 15
+event: tool.approval_required
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-15","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":15,"timestamp":1794389326728,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_cbe5465dd9972a28c962a83df6a84fdd","call":1,"expires_at":1794389926,"step":2,"tool":"replace_in_file"}}
+
+id: 16
+event: tool.started
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-16","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":16,"timestamp":1794389332633,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":2,"tool":"replace_in_file"}}
+
+id: 17
+event: tool.completed
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-17","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":17,"timestamp":1794389334180,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":270,"call":1,"is_error":false,"step":2,"too_large":false,"tool":"replace_in_file"}}
+
+id: 18
+event: inference.started
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-18","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":18,"timestamp":1794389334180,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":3}}
+
+id: 19
+event: inference.completed
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-19","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":19,"timestamp":1794389365085,"type":"inference.completed","job_id":"job-06d62b6392949f4c","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":108,"prompt_tokens":696,"step":3,"tool_calls":0}}
+
+id: 20
+event: run.nudged
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-20","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":20,"timestamp":1794389365088,"type":"run.nudged","model_id":"qwen2.5-coder:7b","payload":{"reason":"no_test","step":3}}
+
+id: 21
+event: inference.started
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-21","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":21,"timestamp":1794389365088,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":4}}
+
+id: 22
+event: inference.completed
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-22","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":22,"timestamp":1794389375958,"type":"inference.completed","job_id":"job-d9ca7dab8c526a11","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":40,"prompt_tokens":831,"step":4,"tool_calls":1}}
+
+id: 23
+event: tool.text_calls
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-23","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":23,"timestamp":1794389375962,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":4}}
+
+id: 24
+event: tool.proposed
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-24","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":24,"timestamp":1794389375964,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":4,"tool":"run_tests"}}
+
+id: 25
+event: tool.approval_required
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-25","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":25,"timestamp":1794389375964,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_75fb70047f528abadb8b097da04b67b0","call":1,"expires_at":1794389975,"step":4,"tool":"run_tests"}}
+
+id: 26
+event: tool.started
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-26","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":26,"timestamp":1794389377631,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":4,"tool":"run_tests"}}
+
+id: 27
+event: tool.completed
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-27","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":27,"timestamp":1794389378890,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":691,"call":1,"is_error":false,"step":4,"too_large":false,"tool":"run_tests"}}
+
+id: 28
+event: inference.started
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-28","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":28,"timestamp":1794389378891,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":5}}
+
+id: 29
+event: inference.completed
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-29","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":29,"timestamp":1794389406494,"type":"inference.completed","job_id":"job-5c654df4db4066e8","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":84,"prompt_tokens":1004,"step":5,"tool_calls":0}}
+
+id: 30
+event: run.completed
+data: {"event_id":"run_4472e32e17221ba97a957e611930d4cf-30","run_id":"run_4472e32e17221ba97a957e611930d4cf","sequence":30,"timestamp":1794389406497,"type":"run.completed","model_id":"qwen2.5-coder:7b","payload":{"steps":5,"tool_calls":3}}
+
+
+
+===== evidence/final-calc.py =====
+def add(a, b):
+    return a + b
+
+
+def mul(a, b):
+    return a * b
+
+
+===== evidence/eval-result.json =====
+{
+  "auto_approved": 2,
+  "cycles": 1,
+  "escalations": 0,
+  "model": "qwen2.5-coder:7b",
+  "passed": true,
+  "reason": "checks_passed",
+  "seconds": 268,
+  "state": "completed",
+  "task": "calc",
+  "tokens": 4757,
+  "tool_calls": 3
+}
+
+20/20 checks passed; evidence in /tmp/autopilot-e2e

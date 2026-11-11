@@ -447,7 +447,7 @@ Threats T1 to T14 in the feature page. NIST AC-2, AC-3, AC-6, AU-9, CM-7, SC-5, 
 
 ## ADR-023 — Idle-Time Network Self-Training: Experience Sharing First, Local Adapters Behind an Evaluation Gate, No Cross-Operator Weight Exchange
 
-* **Status:** Proposed 2026-11-11 (design only; nothing is built). Slices S1 to S4 of the feature page may be built on the project's default rule; S5 needs the maintainer's explicit go-ahead; S6 is not proposed.
+* **Status:** Proposed 2026-11-11; accepted the same day by the maintainer's choice "safe parts only for now" (levels A and the idle measurement, slices S1 to S4, may be built; S5 stays design until asked; S6 is not proposed). Built: S1 (Go gateway experience store), S2a (Go node idle detection).
 * **Deciders:** the maintainer; thread "Design idle-time network self-training"
 * **Sources:** maintainer request 2026-11-11; [features/network-self-training.md](features/network-self-training.md); ADR-004, ADR-005, ADR-006, ADR-013, ADR-020, ADR-021, ADR-022; [public-network.md](public-network.md); [features/tool-capability-plan.md](features/tool-capability-plan.md) section 6.
 
@@ -462,7 +462,7 @@ The maintainer wants idle nodes of the decentralized network, when their operato
 3. **Idle is decided by the node** from its own signals (no jobs, CPU, RAM, GPU, time windows, battery, user input, daily budgets), and idle work is **preempted** within seconds by real work; the trainer is a separate killable process.
 4. **The first idle job is measurement, not training:** scorecard and canaries per model digest and environment, scores trusted for routing only from `private` and `trusted` nodes.
 5. **Records cross gateways only through the signed federation protocol** (`fed_experience`), accepted from `trusted` members by default, `public` refused until reputation exists. Records carry shapes and counts, never project text, prompts or secrets.
-6. **Adapters (level B) never leave their operator in v1**, are trained only on projects that opted in plus distillation pairs, pass an evaluation gate re-run on a second trusted node, need operator approval, and become a new catalog digest before anything routes to them (ADR-005). Rollback is a catalog edit.
+6. **Adapters (level B) never leave their operator in v1**, are trained only on projects that opted in plus distillation pairs, pass an evaluation gate re-run on a second trusted node, need operator approval, and become a new catalog digest before anything routes to them (ADR-005). Rollback is a catalog edit. The trainer is one sidecar container image with `cpu`, `cuda` and `rocm` backends (later `mlx`), chosen by the node from the devices it sees; CPU-only training is limited to small models with longer caps, a host Ollama with a GPU only serves the adapter, and a missing backend refuses the job rather than running it elsewhere (maintainer requirement 2026-11-11; feature page 2.4.1). Status 2026-11-11: the maintainer chose "safe parts only for now": level B stays design.
 7. **Level C needs, before it is designed further:** robust aggregation, built reputation and quarantine, a verification scheme for contributions, a privacy mechanism and licence checks.
 
 ### Consequences

@@ -1,0 +1,183 @@
+# HistoryTest: the record of every test run
+
+This folder is the test history of the P2P-AI repository. Every test run made while working on the project is kept
+here with its description, commands, environment, results, full logs, the test project it started from and the
+finished project it ended with, so that anyone can later go back, read it, check it and run it again.
+
+It covers **all** testing: unit, integration, end-to-end, evals and scorecards, smoke tests, security scans (SAST,
+SCA, secret, container), performance, PC/Windows batch runs, cloud runs and manual checks, whether they passed,
+failed, were aborted, were flaky or turned out invalid.
+
+**This is a development record, not a product feature.** Nothing in the gateways, nodes, web app or installers reads
+this folder, and it is kept out of shipped code, packages, container images and installers (`.dockerignore`).
+`CLAUDE.md` Section 9 makes archiving part of every task; this page is the full rule set it points to.
+
+## How to read it
+
+- The table at the end of this page lists every run, newest first. `INDEX.csv` holds the same list for spreadsheets
+  and scripts.
+- Each run has one folder: `runs/<date>_<time>Z_<area>_<commit>/`. Open its `RUN.md` first.
+- The commit in a run is the one the test ran on. Pull requests are squash-merged, so a run made on a work branch
+  names a branch commit: find it through the branch or pull request named in `RUN.md`, not in the history of `main`.
+
+| In a run folder | What it is |
+|---|---|
+| `RUN.md` | Plain-language description: what was tested and why, how it was run, results, failures and analysis, verdict, how to reproduce, and one line per file |
+| `manifest.json` | The run facts in machine-readable form, the SHA-256 and size of every file in the folder, and the link to the run recorded before it |
+| `command.txt` | The exact commands that were run (names of environment variables only, never their values) |
+| `environment.md` | Machine type, OS, hardware, tool versions, model names, settings |
+| `results/` | Machine-readable results; `summary.txt` always has the verdict, counts, exit code and duration |
+| `logs/` | Full output and logs of the run (secrets and personal details blanked) |
+| `projects/input/` | The test project exactly as it was given to the test |
+| `projects/output/` | The finished project after the run |
+| `projects/diff.patch` | Unified diff from input to output |
+| `artifacts/` | Other evidence: screenshots, scan reports, SBOMs, timings |
+| `NOTES.md` | Optional dated notes, follow-ups and corrections, added to and never rewritten |
+| `INVALID.md` | Present only when the run was later found unreliable; says why. The run itself stays as recorded |
+
+`<area>` in the folder name is a short tag such as `gateway`, `node-go`, `node-python`, `web`, `autopilot`,
+`toolkits`, `sandbox`, `discovery`, `release`, `security-scan`.
+
+`INDEX.csv` columns: `run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,summary`.
+
+Verdicts: `pass`, `fail`, `partial` (some checks failed or part of the run is missing) and `invalid` (the result is
+kept but must not be relied on, for example a run against a stale image).
+
+Record types in `RUN.md`: **captured** (the recorder ran the command and saved its output), **imported** (raw logs of
+a run made on another machine were copied in), **reported** (only a written report is available; the raw logs are
+not in the folder, and `RUN.md` says so).
+
+## How to check it
+
+```
+python3 scripts/history_test.py verify                    # every run, the index files and the chain
+python3 scripts/history_test.py verify <run id>           # one run
+python3 scripts/history_test.py verify --base origin/main # also: no earlier run was changed (append-only)
+```
+
+`verify` recomputes the SHA-256 of every file and compares it with `manifest.json`, reports missing and added files,
+checks that `INDEX.csv` and the table below match the run folders, scans every stored file again for things that
+look like secrets, and runs `gitleaks` when it is installed. Each manifest also names the run recorded before it
+together with the checksum of that run's manifest, so rewriting an old run breaks the link kept by the next one. Two
+branches may continue from the same earlier run, as Git commits do.
+
+What this does and does not prove: the checksums and links show accidental or partial changes, and the Git history
+of the repository shows who changed what and when. The records are not signed, so someone with write access to the
+repository could rewrite a run together with every later manifest; compare against an older clone or a release tag
+when that matters. To reproduce a result, follow "How to reproduce" in the run's `RUN.md`.
+
+## How to add a run
+
+Use the recorder; do not build folders by hand. Full reference: `docs/commands/history-test.md`.
+
+```
+# run a test and record it (output, exit code, counts, duration are captured)
+python3 scripts/history_test.py run --area gateway --kind unit --title "Go gateway unit tests" \
+    --what "..." --by "<task or thread>" --cwd P2P-AI-Gateways/Go -- go test ./...
+
+# record a run made on another machine from its logs
+python3 scripts/history_test.py add --area autopilot --kind e2e --machine pc --verdict pass --commit <sha> \
+    --when 2026-11-11T08:45:00Z --title "..." --log <log file or folder> --source-path "<where the logs were>" \
+    --input <test project> --output <finished project> --env model=<name>
+
+# later: a note, or mark a run as unreliable (the run is kept)
+python3 scripts/history_test.py note <run id> --text "..."
+python3 scripts/history_test.py invalidate <run id> --reason "..."
+```
+
+## `RUN.md` template (required in every run folder)
+
+The recorder writes it from the options you pass (`--title`, `--by`, `--what`, `--how`, `--results-text`,
+`--failures`, `--reason`, `--reproduce`); fill them in so the description stands on its own.
+
+```
+# <run id> — <short title>
+
+- **Date (UTC) / duration:**
+- **Requested by / task or thread:**
+- **Commit / branch / PR:**  (and the commit of the test harness if different)
+- **Area / components under test:**
+- **Machine:** cloud container | user PC (Windows) | CI runner | ...
+
+## What was tested and why
+## How it was run          (steps, commands, configuration, models, data)
+## Results                 (passed / failed / skipped counts, scores, timings, resource use)
+## Failures and analysis   (root cause; product fault vs. test-setup fault)
+## Verdict: pass | fail | partial | invalid   — and the reason
+## How to reproduce
+## Files in this snapshot  (one line per file: what it is)
+```
+
+## Rules
+
+- **Capture everything possible**, then redact. Full logs, inputs, outputs, configs, versions and timings are kept;
+  nothing is summarized away.
+- **Redact before committing** (CWE-532, CWE-200, NIST AU-9, SI-11): no secrets, tokens, API keys, private keys,
+  passwords, enrollment tokens, cookies, personal data, private IPs/hostnames, or usernames in paths. They are
+  replaced with `[REDACTED:<type>]`. The recorder does this for private keys, tokens, `NAME=value` secrets, cookies,
+  passwords in URLs, e-mail addresses, user names in home folder paths and private IP addresses; pass
+  `--redact <machine name>` for host names. Redaction is best effort: read what you commit and run
+  `gitleaks detect --no-git --source HistoryTest/runs/<run>` before every commit. A run that cannot be safely
+  redacted is stored as `RUN.md` + results only, with a note saying why.
+- **Append-only:** never delete or rewrite past runs. Corrections go in `NOTES.md` (dated, `history_test.py note`)
+  or a new run that links the old one.
+- **Honesty:** results that are copied, stale, from a mismatched build, or otherwise unreliable are kept but marked
+  `invalid`, with the reason: record them with `--verdict invalid --reason ...`, or mark an existing run with
+  `history_test.py invalidate <run> --reason ...`, which adds `INVALID.md` and leaves every recorded file untouched.
+  A run known only from a written report is recorded as **reported** and says that its raw logs are missing.
+- **Integrity** (NIST AU-10): `manifest.json` lists the SHA-256 of every file recorded with the run; `NOTES.md` and
+  `INVALID.md` are the two dated additions allowed afterwards. Each new manifest records the id and manifest SHA-256
+  of the newest run present when it was packed, so the history forms a tamper-evident chain. Because many branches
+  add runs at the same time, two runs may name the same earlier run, as Git commits do.
+- **Index:** every run appears in `INDEX.csv` and in the table below. Both are generated by the recorder and never
+  edited by hand. When two branches both add runs Git reports a conflict in them: take either side and run
+  `python3 scripts/history_test.py index`. `verify` fails when they do not match the run folders.
+- **Size:** never commit model weights, container images, `node_modules`, virtualenvs or build caches; record their
+  name, version and digest instead (the recorder leaves such files out and lists their size and SHA-256 in
+  `manifest.json`). Files over 50 MB go through Git LFS or external storage with their SHA-256 recorded; the
+  recorder keeps the first and last part of a longer log and notes the checksum of the original. A run over 200 MB
+  stops taking files.
+- **Results from other machines** (for example PC batch runs) are copied in by whoever ran or collected them,
+  noting the source path (`--source-path`) and the time they were collected.
+- **Every report of test results** (PR description, chat reply, docs page) links its `HistoryTest/runs/...` folder.
+- The archive uses the shared recorder `scripts/history_test.py`; do not build run folders by hand.
+
+## What is not here yet
+
+Runs made before this folder existed (2026-11-11) are only here when their logs could still be collected; earlier
+results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pull requests of the time.
+
+## Runs
+
+<!-- index:start (generated by scripts/history_test.py index) -->
+| Date (UTC) | Area | Commit | Verdict | Run |
+|---|---|---|---|---|
+| 2026-11-11 09:20:20 | history-test | `2694222` | pass | [Recorder unit tests after the wider secret-name rule](runs/2026-11-11_092020Z_history-test_2694222/RUN.md) |
+| 2026-11-11 09:15:45 | gateway | `c27fda6` | pass | [Go gateway unit tests with the experience store (ADR-023 S1)](runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md) |
+| 2026-11-11 09:15:01 | decentralized-gateway | `d01ccde` | pass | [Decentralized TS gateway tests: coordinator uses peer reputation](runs/2026-11-11_091501Z_decentralized-gateway_d01ccde/RUN.md) |
+| 2026-11-11 09:12:09 | gateway | `8a3a8e0` | pass | [Go gateway: unit tests with the race detector](runs/2026-11-11_091209Z_gateway_8a3a8e0/RUN.md) |
+| 2026-11-11 09:12:08 | history-test | `8a3a8e0` | pass | [Unit tests of the HistoryTest recorder](runs/2026-11-11_091208Z_history-test_8a3a8e0/RUN.md) |
+| 2026-11-11 09:12:08 | gateway | `8a3a8e0` | pass | [Go gateway: go vet (static checks)](runs/2026-11-11_091208Z_gateway_8a3a8e0/RUN.md) |
+| 2026-11-11 09:12:08 | autopilot | `8a3a8e0` | pass | [Autopilot eval tasks are sound (fail as shipped, pass with the reference fix)](runs/2026-11-11_091208Z_autopilot_8a3a8e0/RUN.md) |
+| 2026-11-11 08:55:00 | autopilot | `be60b4a` | partial | [Autopilot eval round 2 on the PC: five tasks, qwen2.5-coder:7b (be60b4a)](runs/2026-11-11_085500Z_autopilot_be60b4a/RUN.md) |
+| 2026-11-11 08:44:02 | ollama | `c99bead` | pass | [Diagnosis: is qwen2.5:14b kept loaded in the bundled Ollama under 16 GB](runs/2026-11-11_084402Z_ollama_c99bead/RUN.md) |
+| 2026-11-11 06:07:04 | autopilot | `c27a02c` | partial | [Autopilot eval baseline on the PC: five tasks, qwen2.5-coder:7b (c27a02c)](runs/2026-11-11_060704Z_autopilot_c27a02c/RUN.md) |
+| 2026-11-11 05:47:26 | ollama | `c99bead` | partial | [Bundled Docker Ollama stack, 16 GB limit, preload image and guard deny](runs/2026-11-11_054726Z_ollama_c99bead/RUN.md) |
+| 2026-11-11 05:30:18 | toolkits | `d195067` | pass | [Tool-calling scorecard, plain vs --assist (3b, llama3.2 1b, coder 7b)](runs/2026-11-11_053018Z_toolkits_d195067/RUN.md) |
+| 2026-11-11 05:26:07 | ollama | `3db09fa` | pass | [Model picker detects the AMD GPUs on Windows](runs/2026-11-11_052607Z_ollama_3db09fa/RUN.md) |
+| 2026-11-11 05:10:06 | toolkits | `c8e09f0` | pass | [Tool-calling scorecard on qwen2.5 3b, coder 7b and 14b](runs/2026-11-11_051006Z_toolkits_c8e09f0/RUN.md) |
+| 2026-11-11 05:01:06 | ollama | `b3443f7` | pass | [Host Ollama behind the ollama-guard proxy (PR #237)](runs/2026-11-11_050106Z_ollama_b3443f7/RUN.md) |
+| 2026-11-11 04:54:57 | ollama | `4966571` | partial | [Bundled Docker Ollama stack with model pull job and preload image (first try)](runs/2026-11-11_045457Z_ollama_4966571/RUN.md) |
+| 2026-11-11 04:49:45 | sandbox | `a017d54` | partial | [Toolkit e2e on three sandbox OS images (debian12, ubi9, ubuntu2604)](runs/2026-11-11_044945Z_sandbox_a017d54/RUN.md) |
+| 2026-11-10 20:50:48 | autopilot | `6b51a91` | partial | [Autopilot end to end on the PC, 3B model (e10 on 6b51a91): report only](runs/2026-11-10_205048Z_autopilot_6b51a91/RUN.md) |
+| 2026-11-10 11:52:29 | autopilot | `fdca8cb` | pass | [Autopilot end to end on the PC, real model (e9 on fdca8cb): report only](runs/2026-11-10_115229Z_autopilot_fdca8cb/RUN.md) |
+| 2026-11-10 11:25:54 | autopilot | `62b8d4f` | pass | [Autopilot and Auto Improve end to end on the PC, real model (e9, 62b8d4f)](runs/2026-11-10_112554Z_autopilot_62b8d4f/RUN.md) |
+| 2026-11-10 10:37:20 | sandbox | `8d827b1` | partial | [Toolkit e2e on three sandbox OS images, first try](runs/2026-11-10_103720Z_sandbox_8d827b1/RUN.md) |
+| 2026-11-10 09:27:49 | security-scan | `96d8bf9` | pass | [Legacy bridge image rebuilt without cache and rescanned (PR #192)](runs/2026-11-10_092749Z_security-scan_96d8bf9/RUN.md) |
+| 2026-11-10 08:34:15 | toolkits | `96d8bf9` | pass | [Toolkits e2e with qwen2.5:14b, agent run and approval, govulncheck](runs/2026-11-10_083415Z_toolkits_96d8bf9/RUN.md) |
+| 2026-11-10 07:34:16 | toolkits | `1021254` | fail | [Toolkits e2e with real models, two compose projects in parallel](runs/2026-11-10_073416Z_toolkits_1021254/RUN.md) |
+| 2026-11-10 03:25:34 | release | `95183f5` | partial | [PC batch pass 3: Windows Go tests, govulncheck, sandbox smoke, docker-p2p, negative, web builds](runs/2026-11-10_032534Z_release_95183f5/RUN.md) |
+| 2026-11-10 02:38:33 | security-scan | `96d8bf9` | invalid | [Legacy bridge image rebuild and trivy rescan, attempt 1 (invalid)](runs/2026-11-10_023833Z_security-scan_96d8bf9/RUN.md) |
+| 2026-11-10 01:12:32 | sandbox | `a9672a3` | pass | [Dev sandbox images ship npm 11.21.2 (PR #164)](runs/2026-11-10_011232Z_sandbox_a9672a3/RUN.md) |
+| 2026-11-10 00:31:28 | release | `bc04073` | partial | [PC batch pass 2: unit, Windows Go tests, docker-p2p, negative, restart, federation, Ubuntu sandbox](runs/2026-11-10_003128Z_release_bc04073/RUN.md) |
+<!-- index:end -->

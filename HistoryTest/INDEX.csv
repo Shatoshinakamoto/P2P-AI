@@ -1,0 +1,29 @@
+run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,summary
+2026-11-10_003128Z_release_bc04073,2026-11-10T00:31:28Z,release,bc04073,,user PC (Windows),partial,,,,"PC batch pass 2: unit, Windows Go tests, docker-p2p, negative, restart, federation, Ubuntu sandbox"
+2026-11-10_011232Z_sandbox_a9672a3,2026-11-10T01:12:32Z,sandbox,a9672a3,,user PC (Windows),pass,,,,Dev sandbox images ship npm 11.21.2 (PR #164)
+2026-11-10_023833Z_security-scan_96d8bf9,2026-11-10T02:38:33Z,security-scan,96d8bf9,,user PC (Windows),invalid,,,,"Legacy bridge image rebuild and trivy rescan, attempt 1 (invalid)"
+2026-11-10_032534Z_release_95183f5,2026-11-10T03:25:34Z,release,95183f5,,user PC (Windows),partial,,,,"PC batch pass 3: Windows Go tests, govulncheck, sandbox smoke, docker-p2p, negative, web builds"
+2026-11-10_073416Z_toolkits_1021254,2026-11-10T07:34:16Z,toolkits,1021254,,user PC (Windows),fail,,,,"Toolkits e2e with real models, two compose projects in parallel"
+2026-11-10_083415Z_toolkits_96d8bf9,2026-11-10T08:34:15Z,toolkits,96d8bf9,,user PC (Windows),pass,23,0,,"Toolkits e2e with qwen2.5:14b, agent run and approval, govulncheck"
+2026-11-10_092749Z_security-scan_96d8bf9,2026-11-10T09:27:49Z,security-scan,96d8bf9,,user PC (Windows),pass,,,,Legacy bridge image rebuilt without cache and rescanned (PR #192)
+2026-11-10_103720Z_sandbox_8d827b1,2026-11-10T10:37:20Z,sandbox,8d827b1,,user PC (Windows),partial,54,3,,"Toolkit e2e on three sandbox OS images, first try"
+2026-11-10_112554Z_autopilot_62b8d4f,2026-11-10T11:25:54Z,autopilot,62b8d4f,,user PC (Windows),pass,23,0,0,"Autopilot and Auto Improve end to end on the PC, real model (e9, 62b8d4f)"
+2026-11-10_115229Z_autopilot_fdca8cb,2026-11-10T11:52:29Z,autopilot,fdca8cb,,user PC (Windows),pass,23,0,0,"Autopilot end to end on the PC, real model (e9 on fdca8cb): report only"
+2026-11-10_205048Z_autopilot_6b51a91,2026-11-10T20:50:48Z,autopilot,6b51a91,,user PC (Windows),partial,24,1,0,"Autopilot end to end on the PC, 3B model (e10 on 6b51a91): report only"
+2026-11-11_044945Z_sandbox_a017d54,2026-11-11T04:49:45Z,sandbox,a017d54,,user PC (Windows),partial,96,1,,"Toolkit e2e on three sandbox OS images (debian12, ubi9, ubuntu2604)"
+2026-11-11_045457Z_ollama_4966571,2026-11-11T04:54:57Z,ollama,4966571,,user PC (Windows),partial,24,1,,Bundled Docker Ollama stack with model pull job and preload image (first try)
+2026-11-11_050106Z_ollama_b3443f7,2026-11-11T05:01:06Z,ollama,b3443f7,,user PC (Windows),pass,32,0,,Host Ollama behind the ollama-guard proxy (PR #237)
+2026-11-11_051006Z_toolkits_c8e09f0,2026-11-11T05:10:06Z,toolkits,c8e09f0,,user PC (Windows),pass,,,,"Tool-calling scorecard on qwen2.5 3b, coder 7b and 14b"
+2026-11-11_052607Z_ollama_3db09fa,2026-11-11T05:26:07Z,ollama,3db09fa,,user PC (Windows),pass,,,,Model picker detects the AMD GPUs on Windows
+2026-11-11_053018Z_toolkits_d195067,2026-11-11T05:30:18Z,toolkits,d195067,,user PC (Windows),pass,,,,"Tool-calling scorecard, plain vs --assist (3b, llama3.2 1b, coder 7b)"
+2026-11-11_054726Z_ollama_c99bead,2026-11-11T05:47:26Z,ollama,c99bead,,user PC (Windows),partial,25,1,,"Bundled Docker Ollama stack, 16 GB limit, preload image and guard deny"
+2026-11-11_060704Z_autopilot_c27a02c,2026-11-11T06:07:04Z,autopilot,c27a02c,,user PC (Windows),partial,95,5,0,"Autopilot eval baseline on the PC: five tasks, qwen2.5-coder:7b (c27a02c)"
+2026-11-11_084402Z_ollama_c99bead,2026-11-11T08:44:02Z,ollama,c99bead,,user PC (Windows),pass,,,,Diagnosis: is qwen2.5:14b kept loaded in the bundled Ollama under 16 GB
+2026-11-11_085500Z_autopilot_be60b4a,2026-11-11T08:55:00Z,autopilot,be60b4a,,user PC (Windows),partial,89,11,0,"Autopilot eval round 2 on the PC: five tasks, qwen2.5-coder:7b (be60b4a)"
+2026-11-11_091208Z_autopilot_8a3a8e0,2026-11-11T09:12:08Z,autopilot,8a3a8e0,claude/project-thread-nnbpxn,cloud container,pass,5,0,5,"Autopilot eval tasks are sound (fail as shipped, pass with the reference fix)"
+2026-11-11_091208Z_gateway_8a3a8e0,2026-11-11T09:12:08Z,gateway,8a3a8e0,claude/project-thread-nnbpxn,cloud container,pass,,,,Go gateway: go vet (static checks)
+2026-11-11_091208Z_history-test_8a3a8e0,2026-11-11T09:12:08Z,history-test,8a3a8e0,claude/project-thread-nnbpxn,cloud container,pass,17,0,0,Unit tests of the HistoryTest recorder
+2026-11-11_091209Z_gateway_8a3a8e0,2026-11-11T09:12:09Z,gateway,8a3a8e0,claude/project-thread-nnbpxn,cloud container,pass,4,0,1,Go gateway: unit tests with the race detector
+2026-11-11_091501Z_decentralized-gateway_d01ccde,2026-11-11T09:15:01Z,decentralized-gateway,d01ccde,claude/project-thread-placvl,cloud container,pass,53,0,0,Decentralized TS gateway tests: coordinator uses peer reputation
+2026-11-11_091545Z_gateway_c27fda6,2026-11-11T09:15:45Z,gateway,c27fda6,claude/project-thread-wray30,cloud container,pass,4,0,1,Go gateway unit tests with the experience store (ADR-023 S1)
+2026-11-11_092020Z_history-test_2694222,2026-11-11T09:20:20Z,history-test,2694222,claude/project-thread-nnbpxn,cloud container,pass,17,0,0,Recorder unit tests after the wider secret-name rule

@@ -1,0 +1,11 @@
+id: 2026-11-11_091501Z_decentralized-gateway_d01ccde
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 53
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 33.2
+commit: d01ccde0da8933c17d0b7c08b43cccea6834e7fc
+machine: cloud

@@ -1,0 +1,62 @@
+ Container os-e2e-sandbox-1 Running 
+ Container os-e2e-gateway-1 Recreate 
+ Container os-e2e-mock-ollama-1 Recreate 
+ Container os-e2e-gateway-1 Recreated 
+ Container os-e2e-mock-ollama-1 Recreated 
+ Container os-e2e-node-1 Recreate 
+ Container os-e2e-node-1 Recreated 
+ Container os-e2e-gateway-1 Starting 
+ Container os-e2e-mock-ollama-1 Starting 
+ Container os-e2e-gateway-1 Started 
+ Container os-e2e-gateway-1 Waiting 
+ Container os-e2e-mock-ollama-1 Started 
+ Container os-e2e-gateway-1 Healthy 
+ Container os-e2e-mock-ollama-1 Waiting 
+ Container os-e2e-sandbox-1 Waiting 
+ Container os-e2e-gateway-1 Waiting 
+ Container os-e2e-gateway-1 Healthy 
+ Container os-e2e-mock-ollama-1 Healthy 
+ Container os-e2e-sandbox-1 Healthy 
+ Container os-e2e-node-1 Starting 
+ Container os-e2e-node-1 Started 
+ Container os-e2e-toolkits-e2e-run-69db2099004a Creating 
+ Container os-e2e-toolkits-e2e-run-69db2099004a Created 
+PASS throw-away keys
+PASS project committed
+PASS viewer added to the project
+PASS context build started
+PASS context build completed
+PASS context_imports lists Go imports, not strings
+PASS context_imports lists Python imports
+PASS context_imports lists TS imports and require
+PASS context_symbols kind import finds the importer
+PASS context_deps lists package.json dependencies with their ranges
+FAIL context_tasks lists TODO, FIXME and HACK :: (200, '{"is_error":false,"object":"workspace.tool_result","project_id":"c85964e072eee3ee507a4b3c55c6b0e1","structured":{"dependencies":[{"declared":"^1.3.0","line":1,"name":"left-pad","path":"web/package.json"},{"declared":"~1.0.0 (dev)","line":1,"name":"vitest","path":"web/package.json"}],"index_ve
+PASS context_outline shows definitions only
+PASS a viewer cannot add a task (403)
+PASS owner adds a task; control characters are cleaned
+PASS owner updates it
+PASS a viewer lists it
+PASS bad task input is refused
+PASS suggest_tools suggests context_symbols
+PASS toolkit versions
+PASS the project is copied to the node for the sandbox tools
+PASS os_info reports the sandbox OS
+PASS toolchains lists python3 and git
+PASS packages_list finds bash
+PASS packages_list refuses a hostile filter
+PASS disk_usage and processes run
+PASS the gateway sees the model qwen2.5:14b (a node must reach Ollama and serve it)
+PASS agent run with the task board started
+PASS nothing is on the board before the approval
+AUTO-APPROVE (TEST HARNESS ONLY): task_add
+AUTO-APPROVE (TEST HARNESS ONLY): task_add
+PASS the run completed
+PASS the task is on the board after the approval
+PASS agent run with the OS toolkit started
+PASS the OS toolkit run completed
+PASS the model called os_info (the call was registered)
+
+32/33 checks passed
+
+rc=1 

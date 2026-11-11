@@ -1,0 +1,51 @@
+ Image p2p-ai/ollama:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 561B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.ollama-dev
+#2 transferring dockerfile: 1.89kB 0.0s done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#3 DONE 0.8s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 173B 0.0s done
+#4 DONE 0.0s
+
+#5 [1/2] FROM docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#5 resolve docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429 0.0s done
+#5 DONE 0.0s
+
+#6 [2/2] RUN set -eu;     if [ -n "" ]; then       case "" in *[!A-Za-z0-9.:_,-]*) echo "bad OLLAMA_PRELOAD" >&2; exit 2 ;; esac;       OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/serve.log 2>&1 & pid=$!;       i=0; until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do i=$((i+1)); [ "$i" -lt 60 ] || { cat /tmp/serve.log; exit 1; }; sleep 1; done;       for m in $(printf '%s' "" | tr ',' ' '); do OLLAMA_HOST=127.0.0.1:11434 ollama pull "$m"; done;       kill "$pid"; wait "$pid" || true;     fi
+#6 CACHED
+
+#7 exporting to image
+#7 exporting layers done
+#7 exporting manifest sha256:89207320fbb9d20510d38f7ccdec913bf479d73f1224505c441ddb4778e09585 0.0s done
+#7 exporting config sha256:2e68584994ad703bc2a1ed2d1e83a2123856560fa4d70d8f21bac89e4ed54d0e 0.0s done
+#7 exporting attestation manifest sha256:b907e4bf8676f426ba54e310ef213cdbffe20a88bd9271fa67cde65fd7c53870
+#7 exporting attestation manifest sha256:b907e4bf8676f426ba54e310ef213cdbffe20a88bd9271fa67cde65fd7c53870 0.0s done
+#7 exporting manifest list sha256:eaa65c21be3ec29ee89ea89ab22ee84039b766f528b07ce7d2b9c20578fef84d 0.0s done
+#7 naming to docker.io/p2p-ai/ollama:dev done
+#7 unpacking to docker.io/p2p-ai/ollama:dev done
+#7 DONE 0.1s
+
+#8 resolving provenance for metadata file
+#8 DONE 0.0s
+ Image p2p-ai/ollama:dev Built 
+ Network o14_p2p Creating 
+ Volume o14_ollama_models Creating 
+ Network o14_p2p Creating 
+ Volume o14_ollama_models Creating 
+ Volume o14_ollama_models Created 
+ Volume o14_ollama_models Created 
+ Network o14_p2p Created 
+ Network o14_p2p Created 
+ Container o14-ollama-1 Creating 
+ Container o14-ollama-1 Created 
+ Container o14-ollama-1 Starting 
+ Container o14-ollama-1 Started 
+ Container o14-ollama-1 Waiting 
+ Container o14-ollama-1 Healthy 

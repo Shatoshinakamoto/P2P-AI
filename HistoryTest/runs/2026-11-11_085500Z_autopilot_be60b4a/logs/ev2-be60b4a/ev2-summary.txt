@@ -1,0 +1,74 @@
+calc rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_4472e32e17221ba97a957e611930d4cf: tool.text_calls=6 run.nudged=2 context.condensed=0
+      "passed": true,
+        "passed": 2,
+        "passed": true,
+          "passed": 2,
+    "cycles": 1,
+  "cycles": 1,
+  "passed": true,
+  "seconds": 268,
+off_by_one rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_6a520a309ecc18a061a6e89e7e7d2f7e: tool.text_calls=2 run.nudged=4 context.condensed=0
+INFO run run_aac337b95b5b802c3ff2344e1c8f7b03: tool.text_calls=4 run.nudged=2 context.condensed=0
+INFO run run_621c16144421da0a294bd5784b297ae0: tool.text_calls=2 run.nudged=4 context.condensed=0
+INFO run run_2324bfd7ee176f210f5a483ce5de8fca: tool.text_calls=4 run.nudged=2 context.condensed=0
+      "passed": true,
+        "passed": 3,
+        "passed": true,
+          "passed": 3,
+    "cycles": 4,
+  "cycles": 4,
+  "passed": true,
+  "seconds": 863,
+two_files rc=1 
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 12}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '273347f700444cd15c32a72c7deaacea094f5663e4ff74534f68ddc0b916f836', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=5 candidate=6 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nERROR: test_app (unittest.loader._FailedTest.test_app)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_app\nTraceback (most recent call last):\n  Fi
+      "passed": false,
+      "stderr": "======================================================================\nERROR: test_app (unittest.loader._FailedTest.test_app)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_app\nTraceback (most recent call last):\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 403, in _find_test_path\n    module = self._get_module_from_name(name)\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 346, in _get_module_from_name\n    __import__(name)\n    ~~~~~~~~~~^^^^^^\n  File \"/work/job-3522128482/test_app.py\", line 2, in <module>\n    from app import volume\n  File \"/work/job-3522128482/app.py\", line 2\n    def volume(side_length):\\n    return side_length ** 3\n                             ^\nSyntaxError: unexpected character after line continuation character\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (errors=1)\n",
+        "passed": 0,
+  "cycles": 12,
+  "passed": false,
+  "seconds": 3178,
+slugify rc=1 
+FAIL finished tasks are never lost: tasks_done never went down :: [(3, 2, 1), (3, 2, 1), (3, 2, 1), (3, 2, 1), (3, 2, 1)]
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 6}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': 'a033ce241351de350c20976b45bda2e46575f28731bcd8809c9097f362589cc0', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=4 candidate=3 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nERROR: test_text (unittest.loader._FailedTest.test_text)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_text\nTraceback (most recent call last):\n 
+      "passed": false,
+      "stderr": "======================================================================\nERROR: test_text (unittest.loader._FailedTest.test_text)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_text\nTraceback (most recent call last):\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 403, in _find_test_path\n    module = self._get_module_from_name(name)\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 346, in _get_module_from_name\n    __import__(name)\n    ~~~~~~~~~~^^^^^^\n  File \"/work/job-3622213384/test_text.py\", line 2, in <module>\n    from text import slugify\n  File \"/work/job-3622213384/text.py\", line 4\n    return '-'.join(text.lower().split())\n    ^^^^^^\nIndentationError: expected an indented block after function definition on line 3\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (errors=1)\n",
+        "passed": 0,
+  "cycles": 6,
+  "passed": false,
+  "seconds": 1050,
+two_bugs rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_fdd051524997f45f390577ba2a560c8f: tool.text_calls=4 run.nudged=4 context.condensed=0
+INFO run run_a4b1e67aa6fa259b5f3293920190d50b: tool.text_calls=4 run.nudged=2 context.condensed=0
+      "passed": true,
+        "passed": 3,
+        "passed": true,
+          "passed": 3,
+    "cycles": 2,
+  "cycles": 2,
+  "passed": true,
+  "seconds": 394,
