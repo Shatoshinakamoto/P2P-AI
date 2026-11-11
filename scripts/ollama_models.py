@@ -62,6 +62,117 @@ def detect_ram_gb():
     return 0.0
 
 
+# DETECT_LOG collects what GPU detection tried, for --debug-detect. It holds key names, counts and error class names
+# only: no user names, serial numbers or other machine identifiers.
+DETECT_LOG = []
+
+WIN_CLASS_KEY = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11cd-bfc1-08002be10318}"
+WIN_VIDEO_KEY = r"SYSTEM\CurrentControlSet\Control\Video"
+
+
+def _win_vendor(name):
+    low = name.lower()
+    return "nvidia" if "nvidia" in low else "amd" if ("amd" in low or "radeon" in low) else "intel" if "intel" in low else "other"
+
+
+def _win_adapter(reg, key):
+    """Read one adapter key: (name, vram bytes) or None. qwMemorySize is the real 64-bit VRAM; MemorySize is a
+    32-bit fallback that caps at 4 GB (as WMI AdapterRAM does), so it is used only when the 64-bit value is absent."""
+    name = ""
+    for value in ("DriverDesc", "HardwareInformation.AdapterString", "Device Description"):
+        try:
+            v = reg.QueryValueEx(key, value)[0]
+        except OSError:
+            continue
+        if isinstance(v, bytes):  # REG_BINARY UTF-16 text in some drivers
+            v = v.decode("utf-16-le", "replace").rstrip("\x00")
+        if isinstance(v, str) and v.strip():
+            name = v.strip()
+            break
+    if not name:
+        return None
+    mem = 0
+    for value in ("HardwareInformation.qwMemorySize", "HardwareInformation.MemorySize"):
+        try:
+            v = reg.QueryValueEx(key, value)[0]
+        except OSError:
+            continue
+        if isinstance(v, bytes):
+            v = int.from_bytes(v[:8], "little")
+        if isinstance(v, int) and v > 0:
+            mem = v
+            break
+    return name[:64], mem
+
+
+def windows_gpus(reg):
+    """Display adapters from the Windows registry, as [{vendor, name, vram_gb}].
+
+    Two places are read, because drivers differ in where they write the memory size: the display-adapter class key
+    (one numbered subkey per adapter) and Control\\Video (one GUID per adapter, with numbered subkeys). Adapters
+    without a known vendor or without a memory size are left out. Read-only registry access, no subprocess.
+    `reg` is the winreg module (a fake in tests).
+    """
+    seen = {}
+
+    def note(name, mem, where):
+        vendor = _win_vendor(name)
+        if vendor == "other" or mem <= 0:
+            DETECT_LOG.append("%s: skipped an adapter (vendor %s, memory %s)" % (where, vendor, "known" if mem > 0 else "unknown"))
+            return
+        # The same card shows up in both places (and once per output): keep one entry per name, the largest size.
+        seen[name] = max(seen.get(name, 0), mem)
+
+    def subkeys(key, limit):
+        for i in range(limit):
+            try:
+                yield reg.EnumKey(key, i)
+            except OSError:
+                return
+
+    try:
+        with reg.OpenKey(reg.HKEY_LOCAL_MACHINE, WIN_CLASS_KEY) as root:
+            names = list(subkeys(root, 64))
+            DETECT_LOG.append("registry class key: %d subkeys" % len(names))
+            for sub in names:
+                if not sub.isdigit():
+                    continue
+                try:
+                    with reg.OpenKey(root, sub) as k:
+                        got = _win_adapter(reg, k)
+                except OSError as e:
+                    DETECT_LOG.append("registry class key: a subkey could not be opened (%s)" % type(e).__name__)
+                    continue
+                if got:
+                    note(got[0], got[1], "registry class key")
+    except OSError as e:
+        DETECT_LOG.append("registry class key not readable (%s)" % type(e).__name__)
+    try:
+        with reg.OpenKey(reg.HKEY_LOCAL_MACHINE, WIN_VIDEO_KEY) as root:
+            guids = list(subkeys(root, 128))
+            DETECT_LOG.append("registry video key: %d subkeys" % len(guids))
+            for guid in guids:
+                try:
+                    with reg.OpenKey(root, guid) as gk:
+                        for sub in list(subkeys(gk, 16)):
+                            if not sub.isdigit():
+                                continue
+                            try:
+                                with reg.OpenKey(gk, sub) as k:
+                                    got = _win_adapter(reg, k)
+                            except OSError:
+                                continue
+                            if got:
+                                note(got[0], got[1], "registry video key")
+                except OSError:
+                    continue
+    except OSError as e:
+        DETECT_LOG.append("registry video key not readable (%s)" % type(e).__name__)
+    out = [{"vendor": _win_vendor(n), "name": n, "vram_gb": m / 2**30} for n, m in sorted(seen.items())]
+    DETECT_LOG.append("windows registry: %d usable adapter(s)" % len(out))
+    return out
+
+
 def detect_gpus():
     """List of {vendor, name, vram_gb}: NVIDIA via nvidia-smi, AMD via sysfs (Linux) or rocm-smi, Apple unified memory."""
     gpus = []
@@ -82,33 +193,18 @@ def detect_gpus():
         except (OSError, ValueError):
             pass
     if sys.platform == "win32":
-        # Display adapters in the registry: HardwareInformation.qwMemorySize is the real 64-bit VRAM
-        # (WMI AdapterRAM caps at 4 GB). Read-only registry access, no subprocess.
         try:
             import winreg  # type: ignore[import-not-found]
-            key = r"SYSTEM\CurrentControlSet\Control\Class\{4d36e968-e325-11cd-bfc1-08002be10318}"
-            with winreg.OpenKey(winreg.HKEY_LOCAL_MACHINE, key) as root:
-                for i in range(32):
-                    try:
-                        sub = winreg.EnumKey(root, i)
-                    except OSError:
-                        break
-                    if not sub.isdigit():
-                        continue
-                    try:
-                        with winreg.OpenKey(root, sub) as k:
-                            name = str(winreg.QueryValueEx(k, "DriverDesc")[0])
-                            mem = winreg.QueryValueEx(k, "HardwareInformation.qwMemorySize")[0]
-                    except OSError:
-                        continue
-                    if isinstance(mem, bytes):
-                        mem = int.from_bytes(mem[:8], "little")
-                    low = name.lower()
-                    vendor = "nvidia" if "nvidia" in low else "amd" if ("amd" in low or "radeon" in low) else "intel" if "intel" in low else "other"
-                    if vendor != "nvidia" or not any(g["vendor"] == "nvidia" and g["name"] == name[:64] for g in gpus):
-                        gpus.append({"vendor": vendor, "name": name[:64], "vram_gb": int(mem) / 2**30})
-        except (ImportError, OSError, ValueError):
-            pass
+            found = windows_gpus(winreg)
+        except ImportError:
+            DETECT_LOG.append("windows: no winreg module in this Python (is it a WSL or MSYS Python?)")
+            found = []
+        for g in found:
+            # nvidia-smi already listed NVIDIA cards with exact numbers; do not list them twice.
+            if g["vendor"] != "nvidia" or not any(x["vendor"] == "nvidia" for x in gpus):
+                gpus.append(g)
+    else:
+        DETECT_LOG.append("platform %s: Windows registry not read" % sys.platform)
     if sys.platform == "darwin" and platform.machine() == "arm64":
         gpus.append({"vendor": "apple", "name": "unified memory", "vram_gb": detect_ram_gb() * 0.7})
     return gpus
@@ -178,6 +274,7 @@ def main():
     ap.add_argument("--allow-cloud", action="store_true", help="also include the cloud models (prompts leave the machine)")
     ap.add_argument("--host-ollama", action="store_true", help="plan for the Ollama installed on the host (uses any GPU, e.g. AMD on Windows); prints host pull commands instead of pulling in Docker")
     ap.add_argument("--json", action="store_true", help="print the plan as JSON")
+    ap.add_argument("--debug-detect", action="store_true", help="also print what GPU detection tried (key names, counts, error types; no machine identifiers)")
     ap.add_argument("--pull", action="store_true", help="download the chosen models through the dev stack's ollama-pull job")
     args = ap.parse_args()
     try:
@@ -200,6 +297,8 @@ def main():
     gf = gpu_file(gpus)
     result = {"ram_gb": round(ram, 1), "gpus": gpus, "disk_gb": round(disk), "models": chosen, "notes": notes, "gpu_file": gf,
               "serve_model": next((m["tag"] for m in chosen if m["role"] == "general" and m["tag"] in tags), tags[0] if tags else "")}
+    if args.debug_detect:
+        result["detect"] = list(DETECT_LOG)
     if args.json:
         print(json.dumps(result, indent=2))
     else:
@@ -207,6 +306,9 @@ def main():
         print("RAM %.0f GB, GPUs: %s, free disk %.0f GB" % (ram, gtxt, disk))
         for n in notes:
             print("  note:", n)
+        if args.debug_detect:
+            for line in DETECT_LOG:
+                print("  detect:", line)
         for m in chosen:
             print(f"  {m['tag']:<24} {m['role']:<8} ~{m['size_gb']:.1f} GB  {m.get('note', '')}")
         if args.host_ollama:

@@ -4,7 +4,7 @@ Picks the Ollama models this machine can run and, with `--pull`, downloads them 
 Added 2026-11-10 at the maintainer's request (Pheonix). Needs Python 3.9+; `--pull` needs Docker. No root.
 
 ```
-python scripts/ollama_models.py [--ram-gb N] [--vram-gb N] [--disk-gb N] [--max-models N] [--allow-cloud] [--json] [--pull] [--candidates FILE]
+python scripts/ollama_models.py [--ram-gb N] [--vram-gb N] [--disk-gb N] [--max-models N] [--allow-cloud] [--json] [--debug-detect] [--pull] [--candidates FILE]
 ```
 
 | Flag | Default | What it does |
@@ -13,10 +13,11 @@ python scripts/ollama_models.py [--ram-gb N] [--vram-gb N] [--disk-gb N] [--max-
 | `--max-models` | 4 | Most local models to choose. |
 | `--allow-cloud` | off | Also list the cloud entries. **Their prompts leave this machine**; they need `ollama signin` and are never pulled by `--pull`. |
 | `--json` | off | Print the plan as JSON. |
+| `--debug-detect` | off | Also print what GPU detection tried (`detect:` lines, or `detect` in the JSON): registry key names, counts and error types. No machine identifiers. Use it when a GPU is not found. |
 | `--pull` | off | Run `docker compose ... --profile init run --rm ollama-pull` with `P2P_MODEL` set to the chosen tags (needs `deploy/.env` from `generate_env.py`). Exit 3 when it fails. |
 | `--candidates` | `deploy/ollama-models.json` | Candidate list ([../files/ollama-models.md](../files/ollama-models.md)). |
 
-Windows: NVIDIA via `nvidia-smi`, other adapters (AMD, Intel) from the display-adapter registry keys (real 64-bit VRAM). A GPU the Docker Ollama cannot use (AMD on Windows or macOS, Intel, Apple) is reported and left out of the plan; the CPU plan is capped at 16 GB so a big-RAM machine is not sent a 70B model.
+Windows: NVIDIA via `nvidia-smi`, other adapters (AMD, Intel) from the display-adapter registry keys (real 64-bit VRAM). A GPU the Docker Ollama cannot use (AMD on Windows or macOS, Intel, Apple) is reported and left out of the plan; the CPU plan is capped at 16 GB so a big-RAM machine is not sent a 70B model. Two registry places are read, because drivers differ in where they write the memory size: the display-adapter class key and `Control\Video`; the 64-bit `HardwareInformation.qwMemorySize` wins over the 32-bit `MemorySize` (which caps at 4 GB). If `GPUs: none` is printed on a machine with a GPU, run with `--debug-detect` and report the `detect:` lines, or pass `--vram-gb`.
 
 How it chooses: fast memory is the largest single GPU's VRAM (NVIDIA through `nvidia-smi`, AMD through sysfs on Linux, Apple
 unified memory), or 60% of RAM without a GPU. A model must fit in `size_gb * 1.3`. Per role it takes the embedding model, a
