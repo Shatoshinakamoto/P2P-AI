@@ -1,3 +1,11 @@
+## 2026-11-11 - Admin page: federation status; Experimental tab stops calling routes that are off
+
+### Added
+- `GET /v1/admin/overview` reports `federation` (state, hub id, last error, counts; no session token or key). Web Admin shows a **Federation** card with the state, the non-zero counts and the last problem as escaped text that wraps on a phone.
+
+### Fixed
+- Web Experimental tab called `/v1/missions` and `/v1/missions/stats` every 5 seconds even when Auto Improve is off, which logged two 503 errors per refresh in the browser console. It now reads `/v1/experimental` first and skips the mission routes when the feature is off. Playwright at 390 px: no overflow, no console errors.
+
 ## 2026-11-11 - Autopilot runs may use diagnostics and run_python
 
 ### Changed
