@@ -286,7 +286,7 @@ func TestToolkitsRoute(t *testing.T) {
 	// yet: exec tools are class exec with an approval, git tools are read tools, and none is
 	// offered to agent runs until the sandbox kind joins modelToolKinds.
 	ex := toolkitEntry(t, all, "exec-sandbox")
-	if ex["kind"] != toolKindSandbox || ex["runner"] != true || ex["version"] != "0.1.0" {
+	if ex["kind"] != toolKindSandbox || ex["runner"] != true || ex["version"] != "0.2.0" {
 		t.Fatalf("exec-sandbox: %v", ex)
 	}
 	for _, x := range ex["tools"].([]any) {

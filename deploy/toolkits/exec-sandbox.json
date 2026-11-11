@@ -1,10 +1,10 @@
 {
   "registry_version": 1,
   "name": "exec-sandbox",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "sandbox",
   "status": "available",
-  "description": "Run one command (argv list, never a shell string) or the project's tests in the sandbox runner next to the node that holds the project copy; evidence comes back, labelled self_reported.",
+  "description": "Run one command (argv list, never a shell string), a short Python program or the project's tests in the sandbox runner next to the node that holds the project copy; evidence comes back, labelled self_reported.",
   "tools": [
     {
       "name": "run_command",
@@ -12,6 +12,10 @@
     },
     {
       "name": "run_tests",
+      "access": "exec"
+    },
+    {
+      "name": "run_python",
       "access": "exec"
     }
   ],

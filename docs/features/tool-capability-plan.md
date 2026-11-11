@@ -158,7 +158,7 @@ Titles and arXiv ids were confirmed by search on 2026-11-11; the papers were not
 | 0a | `diagnostics`: findings as file, line, column, message ([quality-toolkit.md](quality-toolkit.md)) | built 2026-11-11 | toolkit thread |
 | 0b | Workspace snapshots: save and restore the whole copy ([workspace-snapshots.md](workspace-snapshots.md)) | built 2026-11-11 | toolkit thread |
 | 0c | The model is told where its code runs and whether another OS exists ([agent-runs.md](agent-runs.md), "Where the code runs"; `environments` answers `current`, `single_environment`) | built 2026-11-11 | toolkit thread (missions: Autopilot thread) |
-| 1 | `run_python`: a scratch interpreter in the sandbox (no network, bounded, approval like `run_command`) | next | toolkit thread |
+| 1 | `run_python`: a scratch interpreter in the sandbox (no network, bounded, approval like `run_command`) | built 2026-11-11 (exec-sandbox 0.2.0, [sandbox-workspace-tools.md](sandbox-workspace-tools.md)) | toolkit thread |
 | 2 | Lint gate: `replace_in_file` and `apply_patch` report new `diagnostics` findings of the touched file in their own result | next | toolkit thread |
 | 3 | `apply_patch` with dry run: a unified diff over several files, applied whole or not at all | next | toolkit thread |
 | 4 | `workspace_diff`: what changed since a snapshot or since the copy was made | next | toolkit thread |
