@@ -270,6 +270,11 @@ def run(uk):
           {"chain_ok": evj.get("chain_ok"), "head": evj.get("head_sha256"), "dossier": d.get("events_head_sha256")})
     # INFO only until the PC shows what the sandbox record reports: where the checks ran and what was not tested.
     print(f"INFO environment: verified_on={d.get('verified_on')!r} not_verified_on={d.get('not_verified_on')!r}", flush=True)
+    # INFO only: how often a plan was not valid JSON (cycle_failed bad_json/no_json) and how often the constrained plan
+    # call (GATEWAY_AUTOPILOT_PLAN_FORMAT) had to fall back to a plain call. Types and codes only, no model text.
+    mev = [(e.get("type"), e.get("text")) for e in (evj.get("data") or [])]
+    print(f"INFO plans: bad_json={mev.count(('cycle_failed', 'bad_json'))} no_json={mev.count(('cycle_failed', 'no_json'))} "
+          f"plan_format_fallback={sum(1 for t, _ in mev if t == 'plan_format_fallback')}", flush=True)
     check("dossier: the agent run, its tool calls and tokens are recorded", len(d.get("agent_runs") or []) >= 1 and (d.get("tool_calls") or 0) >= 1 and (d.get("tokens") or 0) > 0, d.get("tool_calls"))
     check("at least one change waited for approval and was decided", len(approved) + (m.get("auto_approved") or 0) >= 1 or not AUTO_APPROVE,
           {"harness": approved, "auto_approved": m.get("auto_approved")})
