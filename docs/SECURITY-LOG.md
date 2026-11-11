@@ -1,3 +1,12 @@
+## 2026-11-11 — Admin overview shows node attach identity
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200 (exposure of sensitive information) considered. No CVE.
+- **Severity:** no CVSS (admin-only view of public values).
+- **Affected:** `decentralized/gateway/src/dgateway.ts`, `decentralized/web/src/pages/Admin.tsx`.
+- **What changed:** the admin overview returns the node-attach gateway id and Ed25519 **public** key so operators can pin them in `node.json`. The private key and the enrollment token are never returned; the snippet tells operators to keep the token in `enroll_token_file`. Model advice text is rendered as escaped plain text.
+- **Why it is secure now:** the route stays behind the admin key, optional TOTP and the admin network allow-list (NIST AC-3, IA-2); only public key material is exposed (NIST SC-12).
+- **Verification:** `npm test` in decentralized/gateway (52 pass; overview test asserts no private key or seed fields), web tests 20 pass.
+
 ## 2026-11-10 — Autopilot assist model: call cap
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770 (allocation without limits). No CVE.

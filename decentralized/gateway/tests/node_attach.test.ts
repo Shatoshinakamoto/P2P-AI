@@ -39,13 +39,18 @@ async function attach(base: string, gwPub: Buffer, token = TOKEN, key = new Gate
 }
 
 test("hello needs the token; a bad auth signature and a replayed auth are refused", async () => {
-  const { gw, dir, node } = await start();
+  const { gw, dir, node, api } = await start();
   try {
     const bad = await attach(node, gw.nodeAttach!.key.publicKey, "wrong-token-0123456789");
     assert.equal(bad.hello.status, 401);
     const ok = await attach(node, gw.nodeAttach!.key.publicKey);
     assert.equal(ok.auth.status, 200); assert.match(ok.session, /^[0-9a-f]{64}$/);
     assert.equal(ok.gid, gw.nodeAttach!.gatewayId);
+    // the admin overview tells the operator what a node must pin (id and public key only, never the private key)
+    const ov = await (await fetch(`${api}/v1/admin/overview`, { headers: { Authorization: "Bearer " + ADMIN } })).json() as any;
+    assert.equal(ov.attach.enabled, true); assert.equal(ov.attach.gateway_id, gw.nodeAttach!.gatewayId);
+    assert.equal(ov.attach.gateway_public_key_hex, gw.nodeAttach!.key.publicKey.toString("hex")); assert.equal(ov.attach.port, gw.nodePort);
+    assert.equal(ov.attach.tls, false); assert.ok(!/private_?key|seed/i.test(JSON.stringify(ov)), "no private key fields");
     // auth cannot be replayed (single use)
     const again = await post(node, "/v1/node/auth", { peer_id: ok.key.id, signature_hex: "00".repeat(64) });
     assert.equal(again.status, 401);

@@ -99,6 +99,8 @@ export class Api {
   overview = () => this.json<Overview>("GET", "/v1/admin/overview");
   recommendations = () => this.json<{ data: Recommendation[]; note: string }>("GET", "/v1/admin/recommendations").then((r) => r.data);
   decide = (id: string, action: "approve" | "dismiss") => this.json<Recommendation>("POST", `/v1/admin/recommendations/${encodeURIComponent(id)}/${action}`);
+  /** Model-written explanation of the open recommendations (advice only; nothing reads it). */
+  advice = () => this.json<{ text: string; model: string; cached: boolean; note: string }>("POST", "/v1/admin/recommendations/advice");
   refreshOverview = () => this.json<Overview>("POST", "/v1/admin/overview/refresh");
 }
 
@@ -112,6 +114,8 @@ export interface MissionStats { missions: Record<string, number>; cycles: number
 export interface Overview {
   gateway: { id: string | null; discovery: boolean; projects: boolean; uptime_s: number };
   own: { nodes_total: number; nodes_online: number; inflight: number; nodes: { id: string; name: string; kind: string; tier: string; trust: string; online: boolean; models: number; inflight: number; failures: number }[] };
+  attach?: { enabled: boolean; gateway_id?: string; gateway_public_key_hex?: string; port?: number; tls?: boolean };
+  advice?: { enabled: boolean; model: string };
   peers: { enabled: boolean; last_refresh_unix: number; errors: Record<string, string>; list: { gateway_id: string; region: string; enrollment: string; offers_public: boolean; models: string[]; nodes: { private: number; trusted: number; public: number }; median_ms: number | null; probe_ok: number; probe_fail: number; first_seen_unix: number; reliability: number | null; stale: boolean }[] };
 }
 
