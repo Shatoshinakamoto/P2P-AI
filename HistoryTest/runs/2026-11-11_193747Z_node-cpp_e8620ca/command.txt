@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c cmake --build [REDACTED:hostname]/cppb2 -j8 >/dev/null && [REDACTED:hostname]/cppb2/p2pnode_tests

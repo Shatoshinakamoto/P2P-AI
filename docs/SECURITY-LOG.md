@@ -15,6 +15,28 @@
 - **Accepted risk:** the new image was built on 2026-11-10, one day before it was pinned. [commands/release.md](commands/release.md) asks for releases at least two weeks old for the release tools (cosign, syft), to stay clear of a freshly compromised release. Waiting two weeks would leave a known flaw in every Go binary, so the fix was taken at once; the image is the official Go patch release, pinned by digest, and its content was checked by running it (Go version) and by the scans above. The two aims conflict here; the remediation was judged the stricter need.
 - **TODO(security):** release binaries built before this change (if any were published) hold Go 1.27.3; rebuild them with the next release. Re-check the digest against the tag at the next pin round.
 
+## 2026-11-11 — C++ node: sandbox job forwarding with the Go node's controls
+- **Type:** hardening (new opt-in feature built to the existing controls)
+- **CVE / CWE / advisory:** none. Related: CWE-345, CWE-770, CWE-400, CWE-409, CWE-209, CWE-73, CWE-416; NIST CM-7, AC-3.
+- **Severity:** not scored. No vulnerability is fixed.
+- **Affected:** `P2P-AI-Nodes/CPP/src/sandbox.cpp` (new), `node.cpp`, `config.cpp`, `p2p.hpp`, `CMakeLists.txt`; `deploy/node-native-entrypoint.sh`.
+- **What changed:** the C++ node forwards gateway-signed `run_job` and `cancel_run` commands to a p2psandbox runner over its Unix socket, as the other four nodes do. The entrypoint now accepts the socket for every node language.
+- **Why it is secure now:**
+  - Off unless `sandbox_socket` is set (NIST CM-7). The socket must be an absolute path of at most 100 bytes with no NUL; it is normalised, and it is refused on Windows rather than ignored (CWE-73, fail closed).
+  - The envelope is passed unchanged, so the runner re-verifies the signature, replay cache and job id (CWE-345).
+  - The mode and origin rules and the public-network opt-in apply (NIST AC-3); `cancel_run` is allowed in every mode.
+  - One job at a time (CWE-770).
+  - Every call has a deadline (`set_max_timeout`). It reads at most 96 MiB for a run, or 64 KiB for info and cancel, through a receiver that stops reading. Answers are never decompressed (CWE-400, CWE-770, CWE-409).
+  - The answer must be a JSON object. Only allow-listed error codes and short fixed texts reach the gateway (CWE-209).
+  - A forwarding thread holds the client and a shared state block by `shared_ptr`. It posts its result through the node only while a flag that `~Node` clears under a mutex is still set. A node destroyed while a job runs therefore neither waits up to an hour nor leaves a dangling pointer (CWE-416, tested).
+  - Inputs by reference and workspace snapshots are not implemented, not advertised, and refused.
+- **Accepted limits:** no inputs by reference or workspace tools on the C++ node, and no sandbox on Windows C++ nodes. A job still running at shutdown loses its result; the runner ends it at its own `wall_s`. The C++ node has not yet been run against a real runner container.
+- **Dependency check:** no new dependency (cpp-httplib v0.62.0 and nlohmann/json 3.11.3, already pinned by SHA-256).
+- **Verification:**
+  - `p2pnode_tests` in a cloud build: 84 of 84 pass, including 7 new `sandbox_*` tests against a fake runner on a Unix socket.
+  - The new tests also pass under ThreadSanitizer with no report.
+  - See the HistoryTest run linked in the PR.
+
 ## 2026-11-11 — Rust node: sandbox job forwarding with the Go node's controls
 - **Type:** hardening (new opt-in feature built to the existing controls)
 - **CVE / CWE / advisory:** none. Related: CWE-345, CWE-770, CWE-400, CWE-209, CWE-73, CWE-20; NIST CM-7, AC-3.

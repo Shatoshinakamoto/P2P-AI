@@ -102,3 +102,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_193250Z_egress_c9b6587,2026-11-11T19:32:50Z,egress,c9b6587,claude/project-thread-zbymsc,cloud container,pass,,,,"Egress proxy check in real Docker, mode docs, image built with the Go 1.27.4 pin"
 2026-11-11_193256Z_web-fetch_c9b6587,2026-11-11T19:32:56Z,web-fetch,c9b6587,claude/project-thread-zbymsc,cloud container,pass,,,,"Web runner check in real Docker, mode docs, images built with the Go 1.27.4 pin"
 2026-11-11_193348Z_security-scan_c9b6587,2026-11-11T19:33:48Z,security-scan,c9b6587,claude/project-thread-zbymsc,cloud container,pass,55,0,0,Go stage of all 17 Dockerfiles built with the new pin; binaries report go1.27.4 and scan clean (repeat with the fixed sc
+2026-11-11_193747Z_node-cpp_e8620ca,2026-11-11T19:37:47Z,node-cpp,e8620ca,claude/project-thread-gz8gbn,cloud container,pass,84,0,,C++ node tests with sandbox job forwarding
+2026-11-11_193759Z_node-cpp_e8620ca,2026-11-11T19:37:59Z,node-cpp,e8620ca,claude/project-thread-gz8gbn,cloud container,pass,7,0,,C++ node sandbox tests under ThreadSanitizer

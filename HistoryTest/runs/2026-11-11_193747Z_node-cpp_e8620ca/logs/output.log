@@ -1,0 +1,94 @@
+warning: identity key file /tmp/p2pnode-idkey-perm-15035/node.key was accessible by group or others; permissions set to 0600. If other users could read it, rotate the key (this changes the node's peer id).
+auto-loaded llama3.2:3b
+auto-loaded llama3.2:3b
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+stopped
+shutdown: 1 job(s) or an auto-load still waiting for Ollama, abandoning them
+stopped
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+[ OK ] peer_id_and_auth_vectors
+[ OK ] envelope_vector_and_failures
+[ OK ] envelope_cases
+[ OK ] policy_vectors
+[ OK ] catalog_and_select_vectors
+[ OK ] compression_vectors
+[ OK ] prepare_prompt_rules
+[ OK ] rate_limiter_refills
+[ OK ] config_validation
+[ OK ] parse_nvidia_smi_rows
+[ OK ] parse_rocm_smi_mocked_amd
+[ OK ] parse_wmi_and_vendor_neutral_helpers
+[ OK ] base64_and_sha256_basics
+[ OK ] identity_key_file_created_0600_and_reloaded
+[ OK ] identity_key_file_tightened_when_group_readable
+[ OK ] identity_key_file_rejects_bad_files
+[ OK ] enroll_token_file_rules
+[ OK ] cpu_util_windows_vectors
+[ OK ] max_tokens_vectors
+[ OK ] meminfo_vectors
+[ OK ] ram_status_live_and_mem_free
+[ OK ] config_max_ram_util_pct
+[ OK ] config_serve_public_network_is_strict
+[ OK ] config_max_output_tokens
+[ OK ] backend_timings_bounds
+[ OK ] backoff_vectors
+[ OK ] send_with_retry_is_bounded_and_final_on_4xx
+[ OK ] platform_file_vectors
+[ OK ] pull_quota_vectors
+[ OK ] pull_quota_sizes_and_config
+[ OK ] register_and_capabilities
+[ OK ] gateway_identity_mismatch
+[ OK ] load_cap_and_unload
+[ OK ] allowlist_denied
+[ OK ] bad_envelopes_and_replay
+[ OK ] unknown_command_rejected
+[ OK ] inference_compressed_with_files
+[ OK ] completed_event_carries_backend_timings
+[ OK ] output_token_cap
+[ OK ] resource_admission_refuses_overcommit
+[ OK ] tool_calls_and_chat
+[ OK ] public_network_origin_refused_unless_opted_in
+[ OK ] public_network_origin_served_when_opted_in
+[ OK ] inference_policy_and_bomb
+[ OK ] concurrency_and_rate_limit
+[ OK ] reconcile_hard_cap
+[ OK ] auto_load_recovers_after_ollama_restart
+[ OK ] auto_load_off_by_default_never_pulls_needs_slot
+[ OK ] reregister_after_401
+[ OK ] run_once_exit_codes
+[ OK ] status_server_loopback_only
+[ OK ] status_server_full_status_and_gpu_list
+[ OK ] real_ollama_opt_in
+[ OK ] cancel_job_ends_running_job
+[ OK ] shutdown_ends_running_jobs_with_unavailable
+[ OK ] shutdown_abandons_jobs_stuck_in_ollama
+[ OK ] terminal_events_and_results_are_retried
+[ OK ] platform_file_in_capabilities
+[ OK ] pull_disk_quota
+[ OK ] pull_silent_checksum_phase_survives
+[ OK ] sandbox_capabilities_and_forwarding_unchanged
+[ OK ] sandbox_refusals
+[ OK ] sandbox_one_job_at_a_time
+[ OK ] sandbox_answers_bounded_and_codes_allow_listed
+[ OK ] sandbox_unreachable_runner
+[ OK ] sandbox_node_destroyed_while_job_runs
+[ OK ] sandbox_config_and_wall_timeout
+[ OK ] tls_https_trusted_ca
+[ OK ] tls_untrusted_ca_rejected
+[ OK ] tls_hostname_mismatch_rejected
+[ OK ] tls_pin
+[ OK ] tls_client_certificate
+[ OK ] tls_missing_file_fails_at_startup
+[ OK ] tls_config_rules
+[ OK ] ollama_url_vectors
+[ OK ] ollama_address_vectors
+[ OK ] ollama_resolve_allowed
+[ OK ] discovery_shared_vector
+[ OK ] discovery_refusals
+[ OK ] discovery_url_rules
+[ OK ] discovery_config_rules
+[ OK ] discovery_hysteresis
+[ OK ] discovery_ranks_filters_and_probes
+[ OK ] discovery_auto_picks_fastest_open
+tests: 84 pass: 84 fail: 0

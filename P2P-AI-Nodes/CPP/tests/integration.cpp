@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
+#include <map>
 #include <cstdlib>
 #include <filesystem>
 #include <sstream>
@@ -928,3 +930,229 @@ TEST(pull_silent_checksum_phase_survives) {
   CHECK(is_ok(g.result("s")));
   CHECK_EQ(o.pulls.load(), 1);
 }
+
+// ---- run_job / cancel_run forwarding to a p2psandbox runner (src/sandbox.cpp) ----
+// Security coverage: deny by default without sandbox_socket; DISABLED and the mode's origin rule refuse; a
+// public-network job needs serve_public_network while cancel_run does not; the signed envelope reaches the runner
+// unchanged; one job at a time; inputs by reference and workspace snapshots are refused (not advertised); oversized,
+// non-JSON and unknown-code runner answers become fixed errors; an unreachable runner is "unavailable"; a bad
+// sandbox_socket is a config error. Unix sockets only.
+#ifndef _WIN32
+namespace {
+const char* kRunnerInfo = R"({"runner_version": "test", "network": "none", "features": ["inputs_v1"], "platform": {"capabilities_version": 1}})";
+// A p2psandbox stand-in on a Unix socket: records each POST body and answers from `reply` (status, raw body); `hold`
+// blocks POST answers until released.
+struct FakeRunner {
+  httplib::Server s;
+  std::thread th;
+  std::string dir, sock;
+  std::mutex mu;
+  std::condition_variable cv;
+  bool hold = false;
+  std::vector<std::pair<std::string, json>> seen;
+  std::map<std::string, std::pair<int, std::string>> reply;
+  FakeRunner() {
+    // Short folder: a Unix socket path is at most about 100 bytes.
+    char tmpl[] = "/tmp/sbxXXXXXX";
+    dir = ::mkdtemp(tmpl);
+    sock = dir + "/s.sock";
+    reply["/v1/sandbox/run"] = {200, R"({"ok": true, "evidence": {"status": "succeeded"}, "artifact_zip_b64": "UEs="})"};
+    reply["/v1/sandbox/cancel"] = {200, R"({"ok": true, "cancelled": true})"};
+    s.Get("/v1/sandbox/info", [](const httplib::Request&, httplib::Response& r) { r.set_content(kRunnerInfo, "application/json"); });
+    auto post = [this](const httplib::Request& q, httplib::Response& r) {
+      std::unique_lock<std::mutex> g(mu);
+      seen.push_back({q.path, json::parse(q.body, nullptr, false)});
+      cv.wait(g, [this] { return !hold; });
+      auto rep = reply[q.path];
+      r.status = rep.first;
+      r.set_content(rep.second, "application/json");
+    };
+    s.Post("/v1/sandbox/run", post);
+    s.Post("/v1/sandbox/cancel", post);
+    s.set_address_family(AF_UNIX);
+    th = std::thread([this] { s.listen(sock, 80); });
+    s.wait_until_ready();
+  }
+  ~FakeRunner() {
+    set_hold(false);
+    s.stop();
+    if (th.joinable()) th.join();
+    std::error_code ec;
+    std::filesystem::remove_all(dir, ec);
+  }
+  void set_hold(bool on) { { std::lock_guard<std::mutex> g(mu); hold = on; } cv.notify_all(); }
+  void set_reply(const std::string& route, int status, const std::string& body) { std::lock_guard<std::mutex> g(mu); reply[route] = {status, body}; }
+  size_t seen_count() { std::lock_guard<std::mutex> g(mu); return seen.size(); }
+};
+json job_cmd(const std::string& id, const std::string& job, json extra = json::object()) {
+  json b = {{"job_id", job}, {"wall_s", 30}, {"steps", json::array({{{"argv", json::array({"true"})}}})}};
+  for (auto& [k, v] : extra.items()) b[k] = v;
+  return {{"command_id", id}, {"type", "run_job"}, {"run_job", b}};
+}
+json cancel_cmd(const std::string& id, json extra = json::object()) {
+  extra["job_id"] = "j1";
+  return {{"command_id", id}, {"type", "cancel_run"}, {"cancel_run", extra}};
+}
+std::string error_msg(const json& r) { return r.contains("error") ? st(r["error"], "message") : ""; }
+}  // namespace
+
+TEST(sandbox_capabilities_and_forwarding_unchanged) {
+  MockGateway g; MockOllama o; FakeRunner r;
+  Config c = make_cfg(g, o);
+  c.sandbox_socket = r.sock;
+  Node n(c);
+  n.cycle();
+  CHECK(g.caps.back()["sandbox"]["network"] == "none");
+  CHECK(g.caps.back()["sandbox"]["node_features"] == json::array());
+  g.push(job_cmd("r1", "j1"));
+  json sent = g.queue.back();
+  n.cycle();
+  n.wait_sandbox();
+  json res = g.result("r1");
+  CHECK(is_ok(res));
+  CHECK(res["result"] == json({{"evidence", {{"status", "succeeded"}}}, {"artifact_zip_b64", "UEs="}}));
+  CHECK_EQ(r.seen[0].first, std::string("/v1/sandbox/run"));
+  CHECK(r.seen[0].second == json({{"envelope", sent}}));
+  g.push(cancel_cmd("c1"));
+  n.cycle();
+  n.wait_sandbox();
+  CHECK(g.result("c1") == json({{"command_id", "c1"}, {"ok", true}, {"result", {{"cancelled", true}}}}));
+  CHECK_EQ(r.seen[1].first, std::string("/v1/sandbox/cancel"));
+}
+
+TEST(sandbox_refusals) {
+  MockGateway g; MockOllama o; FakeRunner r;
+  {
+    Node off(make_cfg(g, o));
+    off.cycle();
+    CHECK(!g.caps.back().contains("sandbox"));
+    g.push(job_cmd("a", "j1"));
+    g.push(cancel_cmd("b"));
+    off.cycle();
+    CHECK(g.result("a")["error"] == json({{"code", "permission_denied"}, {"message", "sandbox_disabled"}}));
+    CHECK_EQ(error_msg(g.result("b")), std::string("sandbox_disabled"));
+  }
+  Config c = make_cfg(g, o);
+  c.sandbox_socket = r.sock;
+  {
+    Config d = c;
+    d.mode = "DISABLED";
+    Node n(d);
+    n.cycle();
+    g.push(job_cmd("x", "j1"));
+    n.cycle();
+    CHECK_EQ(error_msg(g.result("x")), std::string("disabled"));
+  }
+  c.mode = "ADMIN_ONLY";
+  Node n(c);
+  n.cycle();
+  g.push(job_cmd("o", "j1", {{"origin", "owner"}}));
+  g.push(job_cmd("none", "j1"));
+  g.push(job_cmd("p", "j1", {{"origin", "public_network"}}));  // serve_public_network is off
+  g.push(job_cmd("i", "j1", {{"origin", "admin"}, {"inputs", json::array({{{"path", "a"}, {"sha256", D1}, {"bytes", 1}, {"file_id", "f"}}})}, {"input_grant", D1}}));
+  g.push(job_cmd("w", "j1", {{"origin", "admin"}, {"workspace", {{"project_id", "p"}}}}));
+  n.cycle();
+  for (const char* id : {"o", "none", "p"}) CHECK_EQ(error_msg(g.result(id)), std::string("origin_denied"));
+  CHECK_EQ(error_code(g.result("i")), std::string("failed_precondition"));
+  CHECK_EQ(error_code(g.result("w")), std::string("failed_precondition"));
+  CHECK_EQ(r.seen_count(), 0u);  // nothing reached the runner
+  // cancel_run is not subject to the public-network opt-in (it starts no work)
+  g.push(cancel_cmd("pc", {{"origin", "public_network"}}));
+  n.cycle();
+  n.wait_sandbox();
+  CHECK(is_ok(g.result("pc")));
+}
+
+TEST(sandbox_one_job_at_a_time) {
+  MockGateway g; MockOllama o; FakeRunner r;
+  Config c = make_cfg(g, o);
+  c.sandbox_socket = r.sock;
+  Node n(c);
+  n.cycle();
+  r.set_hold(true);
+  g.push(job_cmd("r1", "j1"));
+  n.cycle();
+  CHECK(wait_until([&] { return r.seen_count() == 1; }));
+  g.push(job_cmd("r2", "j2"));
+  n.cycle();
+  CHECK(g.result("r2")["error"] == json({{"code", "resource_exhausted"}, {"message", "sandbox busy"}}));
+  r.set_hold(false);
+  n.wait_sandbox();
+  CHECK(is_ok(g.result("r1")));
+  g.push(job_cmd("r3", "j3"));  // the flag is clear again
+  n.cycle();
+  n.wait_sandbox();
+  CHECK(is_ok(g.result("r3")));
+}
+
+TEST(sandbox_answers_bounded_and_codes_allow_listed) {
+  MockGateway g; MockOllama o; FakeRunner r;
+  Config c = make_cfg(g, o);
+  c.sandbox_socket = r.sock;
+  Node n(c);
+  n.cycle();
+  std::string long_msg = json({{"ok", false}, {"error", {{"code", "evil_code"}, {"message", std::string(300, 'x')}}}}).dump();
+  struct Case { int status; std::string body, code, msg; };
+  std::vector<Case> cases = {{200, "not json", "internal", "sandbox answer invalid"},
+                             {200, "[1]", "internal", "sandbox answer invalid"},
+                             {400, long_msg, "internal", "sandbox refused the job"},
+                             {403, R"({"ok": false, "error": {"code": "replay", "message": "replay"}})", "replay", "replay"}};
+  for (size_t i = 0; i < cases.size(); i++) {
+    r.set_reply("/v1/sandbox/run", cases[i].status, cases[i].body);
+    std::string id = "r" + std::to_string(i);
+    g.push(job_cmd(id, "j" + std::to_string(i)));
+    n.cycle();
+    n.wait_sandbox();
+    CHECK(g.result(id)["error"] == json({{"code", cases[i].code}, {"message", cases[i].msg}}));
+  }
+  r.set_reply("/v1/sandbox/run", 200, json({{"ok", true}, {"evidence", std::string(200, 'y')}}).dump());
+  SandboxClient small(r.sock);
+  small.max_run = 64;
+  bool too_big = false;
+  try { small.run(json::object(), 5); } catch (const SandboxError& e) { too_big = e.code == "internal" && std::string(e.what()) == "sandbox answer too large"; }
+  CHECK(too_big);
+}
+
+TEST(sandbox_unreachable_runner) {
+  MockGateway g; MockOllama o; FakeRunner r;
+  Config c = make_cfg(g, o);
+  c.sandbox_socket = r.dir + "/missing.sock";
+  Node n(c);
+  n.cycle();
+  CHECK(!g.caps.back().contains("sandbox"));
+  g.push(job_cmd("r", "j1"));
+  n.cycle();
+  n.wait_sandbox();
+  CHECK(g.result("r")["error"] == json({{"code", "unavailable"}, {"message", "sandbox unreachable"}}));
+}
+
+TEST(sandbox_node_destroyed_while_job_runs) {
+  // ~Node must not wait an hour for a forwarded job, nor leave the job thread a dangling Node pointer.
+  MockGateway g; MockOllama o; FakeRunner r;
+  Config c = make_cfg(g, o);
+  c.sandbox_socket = r.sock;
+  {
+    Node n(c);
+    n.cycle();
+    r.set_hold(true);
+    g.push(job_cmd("r1", "j1"));
+    n.cycle();
+    CHECK(wait_until([&] { return r.seen_count() == 1; }));
+  }
+  r.set_hold(false);  // the detached thread gets its answer and must not post through the destroyed Node
+  std::this_thread::sleep_for(std::chrono::milliseconds(200));
+  CHECK(!g.result("r1").contains("ok"));
+}
+
+TEST(sandbox_config_and_wall_timeout) {
+  for (const std::string& bad : std::vector<std::string>{R"("relative.sock")", "\"/" + std::string(100, 'a') + "\"", "5", R"("/a\u0000b")"}) {
+    bool threw = false;
+    try { parse_config(R"({"node_name":"t","gateway_url":"http://127.0.0.1:1","gateway_id":"gw-1","gateway_public_key_hex":")" + D1 + R"(","sandbox_socket":)" + bad + "}"); } catch (...) { threw = true; }
+    CHECK(threw);
+  }
+  Config c = parse_config(R"({"node_name":"t","gateway_url":"http://127.0.0.1:1","gateway_id":"gw-1","gateway_public_key_hex":")" + D1 + R"(","sandbox_socket":"/run//p2p/./x/../s.sock"})");
+  CHECK_EQ(c.sandbox_socket, std::string("/run/p2p/s.sock"));
+  CHECK_EQ(wall_timeout_s({{"wall_s", 60}}), 90.0);
+  for (const json& bad : {json(), json(0), json(-1), json(3601), json(true), json("60")}) CHECK_EQ(wall_timeout_s({{"wall_s", bad}}), 3630.0);
+}
+#endif

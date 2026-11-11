@@ -1,0 +1,11 @@
+id: 2026-11-11_193759Z_node-cpp_e8620ca
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.8
+commit: e8620ca60c8f44662acac316e98e4fc2fc7fa295
+machine: cloud

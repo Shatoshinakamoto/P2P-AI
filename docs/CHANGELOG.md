@@ -11,6 +11,14 @@ Remediation of GO-2026-6859 / CVE-2026-97054 (an HTTP/1 server can crash through
 - Cloud, commit `c9b6587`: Go versions inside the old and new images ([2026-11-11_192543Z_security-scan_c9b6587](../HistoryTest/runs/2026-11-11_192543Z_security-scan_c9b6587/RUN.md), pass); `govulncheck` on Go 1.27.4 for the gateway ([2026-11-11_192544Z_gateway_c9b6587](../HistoryTest/runs/2026-11-11_192544Z_gateway_c9b6587/RUN.md)) and the node module ([2026-11-11_192547Z_node-go_c9b6587](../HistoryTest/runs/2026-11-11_192547Z_node-go_c9b6587/RUN.md)): no vulnerabilities found; the Go stage of 15 Dockerfiles built from an empty cache and the gateway compiled inside the pinned image, every binary `go1.27.4` and clean in binary mode ([2026-11-11_193348Z_security-scan_c9b6587](../HistoryTest/runs/2026-11-11_193348Z_security-scan_c9b6587/RUN.md), pass; first attempt [2026-11-11_193015Z_security-scan_c9b6587](../HistoryTest/runs/2026-11-11_193015Z_security-scan_c9b6587/RUN.md) kept as fail, a defect of the test script); both Go test suites with the race detector on Go 1.27.4 ([2026-11-11_192632Z_gateway_c9b6587](../HistoryTest/runs/2026-11-11_192632Z_gateway_c9b6587/RUN.md), [2026-11-11_192916Z_node-go_c9b6587](../HistoryTest/runs/2026-11-11_192916Z_node-go_c9b6587/RUN.md), pass); pin rules and 40 unit tests ([2026-11-11_192542Z_security-scan_c9b6587](../HistoryTest/runs/2026-11-11_192542Z_security-scan_c9b6587/RUN.md), pass); egress check 23 of 23 ([2026-11-11_193250Z_egress_c9b6587](../HistoryTest/runs/2026-11-11_193250Z_egress_c9b6587/RUN.md)) and web runner check 26 of 26 ([2026-11-11_193256Z_web-fetch_c9b6587](../HistoryTest/runs/2026-11-11_193256Z_web-fetch_c9b6587/RUN.md)) on the rebuilt images.
 - Not run yet: Docker builds of the two gateway images and the full sandbox images, and `trivy` on them (requested from the PC queue).
 
+## 2026-11-11 - C++ node forwards sandbox jobs (run_job, cancel_run); every node language now can
+
+### Added
+- C++ node: `sandbox_socket` config key and `src/sandbox.cpp`, the same forwarding as the Python, TypeScript and Rust nodes: the runner's record as `sandbox` in capabilities (re-checked every 30 s), gateway-signed `run_job` and `cancel_run` envelopes passed unchanged, one job at a time, the mode and origin rules, bounded runner answers. Uses the pinned cpp-httplib over `AF_UNIX`, no new dependency. Unix hosts only: on Windows `sandbox_socket` is a config error. No `node_features` ([features/sandbox-runner.md](features/sandbox-runner.md)).
+
+### Changed
+- `deploy/node-native-entrypoint.sh` accepts `P2P_NODE_SANDBOX_SOCKET` for every `P2P_NODE_LANG` (it refused `cpp`).
+
 ## 2026-11-11 - Rust node forwards sandbox jobs (run_job, cancel_run)
 
 ### Added

@@ -310,16 +310,12 @@ esac
 
 # ---- Sandbox runner (docs/features/sandbox-runner.md, platform roadmap phase 3). The node never
 # runs job code itself; with a socket it forwards gateway-signed run_job commands to the runner
-# container. SECURITY: opt-in (NIST CM-7), and refused for node languages that do not forward
-# run_job yet, instead of being silently ignored (fail closed).
+# container. SECURITY: opt-in (NIST CM-7); the path is checked against an allow-list pattern before it
+# is written into node.json (CWE-73, no JSON injection).
 sandbox_line=""
 if [ -n "${P2P_NODE_SANDBOX_SOCKET:-}" ]; then
-    # The Go, Python, TypeScript and Rust nodes forward run_job (the other three since 2026-11-11, without inputs by
-    # reference or workspaces). The C++ node does not yet.
-    case "$lang" in
-        go|python|typescript|rust) ;;
-        *) die "P2P_NODE_SANDBOX_SOCKET is not supported by the C++ node (P2P_NODE_LANG=go, python, typescript or rust)" ;;
-    esac
+    # Every node language forwards run_job (Python, TypeScript, Rust and C++ since 2026-11-11, without inputs by
+    # reference or workspaces; only the Go node has those).
     check P2P_NODE_SANDBOX_SOCKET "$P2P_NODE_SANDBOX_SOCKET" '/[A-Za-z0-9._/-]{1,99}'
     sandbox_line="  \"sandbox_socket\": \"$P2P_NODE_SANDBOX_SOCKET\","
 fi
