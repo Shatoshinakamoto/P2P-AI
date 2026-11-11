@@ -403,8 +403,12 @@ def check_dev_systems(uk):
     # On a failure show each step's exit code and the end of its stderr (the evidence is long; this is what matters).
     diag = [(" ".join(step(out, i).get("argv", []))[:40], step(out, i).get("exit_code"), (step(out, i).get("stderr") or "")[-200:])
             for i in range(len(steps)) if step(out, i)]
-    check("dev-systems run routed by the runner's toolchains (200)",
-          s == 200 and out.get("status") == "succeeded", (s, diag))
+    ok_run = s == 200 and out.get("status") == "succeeded"
+    check("dev-systems run routed by the runner's toolchains (200)", ok_run, s)
+    if not ok_run:
+        # One line per step so the 160-character detail cap does not hide the failing step's stderr.
+        for d in diag:
+            print("  step", repr(d), flush=True)
     check("dev-systems: clang and cmake build a program that runs", "clang" in outs[0] and outs[3].strip() == "cmake ok", (outs[0][:80], outs[3]))
     check("dev-systems: go compiles and runs a program offline", outs[4].strip() == "go ok", outs[4])
     check("dev-systems: rustc compiles a program that runs", outs[6].strip() == "rust ok", outs[6])
