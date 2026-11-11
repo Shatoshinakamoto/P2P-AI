@@ -1,3 +1,11 @@
+## 2026-11-11 - Auto Improve: valid JSON, near-duplicates, "do not propose again"
+
+### Added
+- `missions_improve_quality.go` (Go gateway): the Auto Improve call carries the JSON Schema of its answer (`GATEWAY_AUTO_IMPROVE_FORMAT`, default true; wizard and `deploy/compose.yml`), with one plain retry on failure (event `proposal_format_fallback`). Titles that say the same in other words are no longer stored twice (shared words, 75% overlap, light stemming). Dismissed ideas are listed to the model as rejected and block their near-duplicates. Tests `TestImproveFormatFitsNodeBounds`, `TestSimilarTitles`, `TestDismissedIdeaDoesNotComeBack`, `TestImproveFormatFallbackEvent`. Cloud unit tests only.
+
+### Changed
+- The `cycle_done` event of an Auto Improve mission adds ", N already known" when duplicates were skipped. The prompt lists the newest 40 known titles (before: the oldest 40).
+
 ## 2026-11-11 - Autopilot: plans in forced-valid JSON
 
 ### Added

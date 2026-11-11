@@ -15,12 +15,16 @@ import (
 func missionEnv(t *testing.T, mod func(*Config)) *env {
 	t.Helper()
 	setVar(t, &missionTick, time.Hour) // cycles are started by the test, not by the clock
-	return setup(t, func(c *Config) {
+	e := setup(t, func(c *Config) {
 		c.AutoImprove, c.KeyRateRPS, c.KeyRateBurst = true, 1000, 1000
 		if mod != nil {
 			mod(c)
 		}
 	})
+	if e.gw.missions != nil {
+		e.gw.missions.askFormat = nil // tests script the plain call; the constrained one is set where it is tested
+	}
+	return e
 }
 
 // script plays the model of a mission: each call returns the next answer.
