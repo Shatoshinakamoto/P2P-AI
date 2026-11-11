@@ -14,6 +14,14 @@
 ### Verified
 - Cloud only: `go vet ./...`, `go test ./... -race -count=1` in the Go gateway (route tests against a fake node for several files, create, delete, dry run, refused write with undo, path refusals; agent run with dry run, refused patch and approval; lint gate with and without `GATEWAY_EXEC`). Not yet run against real sandbox images (PC queue).
 
+## 2026-11-11 - Peer reputation survives a restart (`DGW_PEER_STATE_FILE`)
+
+### Added
+- `DGW_PEER_STATE_FILE` (decentralized TypeScript gateway): first-seen times and probe counts of other gateways are kept in a small state file, so "first seen" and "answered" in the Admin page no longer reset on every restart. Off by default.
+
+### Changed
+- Peer observations are one bounded table (5000). Before, the first-seen table was emptied completely when it filled and the probe counters were never pruned; now the peers not seen for the longest time are dropped first.
+
 ## 2026-11-11 - Admin page: federation status; Experimental tab stops calling routes that are off
 
 ### Added
