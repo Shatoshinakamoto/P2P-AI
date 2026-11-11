@@ -1,3 +1,8 @@
+## 2026-11-11 - Model list filter by requirements (Go gateway)
+
+### Added
+- `GET /v1/models?requirements=<URL-encoded JSON>` in the Go gateway: the same object a chat request carries in `requirements` (languages, tools, os, distro, arch, mcp_toolkit, verification). The list holds only models that at least one peer meeting it can serve, and `providers`, `clusters` and `digests` count only those peers. A malformed value is a `400`. Without the parameter nothing changes ([features/peer-capabilities.md](features/peer-capabilities.md), roadmap section 3).
+
 ## 2026-11-11 - Sandbox images dev-data-ubuntu2604 and dev-data-ubi9
 
 ### Added

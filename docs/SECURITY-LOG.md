@@ -1,3 +1,14 @@
+## 2026-11-11 — Model list filter by requirements: strict parsing of a new query parameter
+- **Type:** hardening (input validation on a new read-only filter)
+- **CVE / CWE / advisory:** none. Related: CWE-20, CWE-235, CWE-770; NIST AC-3, SI-10; OWASP API8.
+- **Severity:** not scored. No vulnerability is fixed; the filter is new.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/api_models.go` (`modelsQueryRequirements`, `catalogFor`).
+- **What changed:** `GET /v1/models` accepts an optional `requirements` query parameter (URL-encoded JSON) and lists only models that a peer meeting it can serve.
+- **Why it is secure now:** the value is untrusted input. It is limited to 2048 bytes before decoding (CWE-770), must appear exactly once (CWE-235), must decode as exactly one JSON object, and then passes the same strict `ParseRequirements` as chat requests: unknown keys are refused and every value is allow-listed (CWE-20, NIST SI-10). Any failure is a `400`, never a silently unfiltered list. The filter can only remove models from what the key already sees: trust level, key allow-list, in-service state and the model catalog checks still apply first, and a peer without a valid record never meets a non-empty filter (deny by default, NIST AC-3). The records are self-reported routing hints, as for chat routing; the filter grants no access.
+- **Accepted limits:** Go gateway only; the Python, TypeScript and Rust gateways ignore the parameter and list every model.
+- **Dependency check:** no new dependency (Go standard library).
+- **Verification:** `go vet` and `go test` of the Go gateway package; `TestRequirementsRoutingEndToEnd` covers a node with no record (empty list), a met and an unmet filter, and seven malformed values plus a repeated parameter (all `400`). See the HistoryTest run linked in the PR.
+
 ## 2026-11-11 — Write guard: the text of a `write_file` call is fixed or refused before approval, never after
 - **Type:** hardening (approval integrity and input validation for model-written files)
 - **CVE / CWE / advisory:** none. Related: CWE-20, CWE-400, CWE-674, CWE-1333; OWASP LLM01, LLM05, LLM06; NIST AC-3, SI-10, CM-7.

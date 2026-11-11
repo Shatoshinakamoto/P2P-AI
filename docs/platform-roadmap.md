@@ -111,7 +111,7 @@ release split is just "the node half" and "the gateway half" of the dev stack.
 **Implemented 2026-11-08 (phase 2)** as [features/peer-capabilities.md](features/peer-capabilities.md). Differences from
 the proposal below: the record travels as `platform` in the capabilities message (not in every heartbeat; it is read
 once at start-up); `sandbox` and `artifacts` are left out of v1 until the sandbox runner exists (phase 3), so no node
-can advertise limits nobody enforces; the gateway listing is `GET /v1/peers/capabilities` (no `/v1/models` filter yet);
+can advertise limits nobody enforces; the gateway listing is `GET /v1/peers/capabilities` (the `/v1/models?requirements=` filter followed 2026-11-11);
 and probe jobs were not built then, so every record is `self_reported`. Since phase 4 part 2 the gateway probes a sandbox
 runner's record before routing runs with requirements to it ([features/probe-jobs.md](features/probe-jobs.md)); the
 node's own record stays `self_reported`.
