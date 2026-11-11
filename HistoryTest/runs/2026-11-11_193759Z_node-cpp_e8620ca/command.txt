@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c cmake --build [REDACTED:hostname]/cppts -j8 --target p2pnode_tests >/dev/null && [REDACTED:hostname]/cppts/p2pnode_tests sandbox

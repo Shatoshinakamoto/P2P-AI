@@ -156,7 +156,26 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-11 19:47:41 | selftrain | `2d18b56` | pass | [Idle evaluation end to end: real Go gateway with the real go node](runs/2026-11-11_194741Z_selftrain_2d18b56/RUN.md) |
 | 2026-11-11 19:46:27 | selftrain | `2d18b56` | pass | [Idle evaluation end to end: real Go gateway with the real typescript node](runs/2026-11-11_194627Z_selftrain_2d18b56/RUN.md) |
 | 2026-11-11 19:46:14 | node-typescript | `2d18b56` | pass | [TypeScript node tests incl. idle-time self-training (shared self_training vectors, eval_job worker)](runs/2026-11-11_194614Z_node-typescript_2d18b56/RUN.md) |
+| 2026-11-11 19:37:59 | node-cpp | `e8620ca` | pass | [C++ node sandbox tests under ThreadSanitizer](runs/2026-11-11_193759Z_node-cpp_e8620ca/RUN.md) |
+| 2026-11-11 19:37:47 | node-cpp | `e8620ca` | pass | [C++ node tests with sandbox job forwarding](runs/2026-11-11_193747Z_node-cpp_e8620ca/RUN.md) |
+| 2026-11-11 19:33:48 | security-scan | `c9b6587` | pass | [Go stage of all 17 Dockerfiles built with the new pin; binaries report go1.27.4 and scan clean (repeat with the fixed sc](runs/2026-11-11_193348Z_security-scan_c9b6587/RUN.md) |
+| 2026-11-11 19:32:56 | web-fetch | `c9b6587` | pass | [Web runner check in real Docker, mode docs, images built with the Go 1.27.4 pin](runs/2026-11-11_193256Z_web-fetch_c9b6587/RUN.md) |
+| 2026-11-11 19:32:50 | egress | `c9b6587` | pass | [Egress proxy check in real Docker, mode docs, image built with the Go 1.27.4 pin](runs/2026-11-11_193250Z_egress_c9b6587/RUN.md) |
+| 2026-11-11 19:30:15 | security-scan | `c9b6587` | fail | [Go stage of all 17 Dockerfiles built with the new pin; binaries report go1.27.4 and scan clean](runs/2026-11-11_193015Z_security-scan_c9b6587/RUN.md) |
+| 2026-11-11 19:29:16 | node-go | `c9b6587` | pass | [Go node module: vet for three operating systems and every test with the race detector on Go 1.27.4](runs/2026-11-11_192916Z_node-go_c9b6587/RUN.md) |
+| 2026-11-11 19:26:32 | gateway | `c9b6587` | pass | [Go gateway: vet and every test with the race detector on Go 1.27.4](runs/2026-11-11_192632Z_gateway_c9b6587/RUN.md) |
+| 2026-11-11 19:26:06 | node-rust | `b3c50cf` | pass | [Rust node cargo test with sandbox job forwarding](runs/2026-11-11_192606Z_node-rust_b3c50cf/RUN.md) |
+| 2026-11-11 19:25:47 | node-go | `c9b6587` | pass | [govulncheck of the Go node module on Go 1.27.4](runs/2026-11-11_192547Z_node-go_c9b6587/RUN.md) |
+| 2026-11-11 19:25:47 | node-cpp | `8f60aea` | pass | [C++ node tests: reputation in auto re-selection](runs/2026-11-11_192547Z_node-cpp_8f60aea/RUN.md) |
+| 2026-11-11 19:25:44 | gateway | `c9b6587` | pass | [govulncheck of the Go gateway module on Go 1.27.4](runs/2026-11-11_192544Z_gateway_c9b6587/RUN.md) |
+| 2026-11-11 19:25:43 | security-scan | `c9b6587` | pass | [Go version inside the old and the new pinned golang images](runs/2026-11-11_192543Z_security-scan_c9b6587/RUN.md) |
+| 2026-11-11 19:25:42 | security-scan | `c9b6587` | pass | [Dockerfile pin rules and release script tests after the Go 1.27.4 pin](runs/2026-11-11_192542Z_security-scan_c9b6587/RUN.md) |
+| 2026-11-11 19:25:37 | node-rust | `8f60aea` | pass | [Rust node tests: reputation in auto re-selection](runs/2026-11-11_192537Z_node-rust_8f60aea/RUN.md) |
+| 2026-11-11 19:25:24 | node-ts | `8f60aea` | pass | [TypeScript node tests: reputation in auto re-selection](runs/2026-11-11_192524Z_node-ts_8f60aea/RUN.md) |
+| 2026-11-11 19:24:48 | node-go | `8f60aea` | pass | [Go node tests (race): reputation in auto re-selection](runs/2026-11-11_192448Z_node-go_8f60aea/RUN.md) |
+| 2026-11-11 19:23:41 | node-python | `8f60aea` | pass | [Python node tests: reputation in auto re-selection](runs/2026-11-11_192341Z_node-python_8f60aea/RUN.md) |
 | 2026-11-11 19:22:23 | selftrain | `38347ab` | pass | [Idle evaluation end to end: real Go gateway with the real Go node (regression after the vector refactor)](runs/2026-11-11_192223Z_selftrain_38347ab/RUN.md) |
+| 2026-11-11 19:21:12 | web-fetch | `f31ced4` | pass | [Web fetch (node side) compose checks in docs and open mode, node Go tests, fs-workspace tests](runs/2026-11-11_192112Z_web-fetch_f31ced4/RUN.md) |
 | 2026-11-11 19:21:07 | selftrain | `38347ab` | pass | [Idle evaluation end to end: real Go gateway with the real Python node](runs/2026-11-11_192107Z_selftrain_38347ab/RUN.md) |
 | 2026-11-11 19:21:06 | node-go | `38347ab` | pass | [Go node type-check for Windows (go vet with GOOS=windows) after the self-training vector tests](runs/2026-11-11_192106Z_node-go_38347ab/RUN.md) |
 | 2026-11-11 19:20:18 | node-go | `38347ab` | pass | [Go node tests with the race detector, incl. the shared self_training vectors and two fixes they found](runs/2026-11-11_192018Z_node-go_38347ab/RUN.md) |

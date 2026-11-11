@@ -1592,3 +1592,441 @@ fn pull_idle_limit() {
         .is_ok());
     assert_eq!(seen, 7);
 }
+
+/// run_job / cancel_run forwarding to a p2psandbox runner (src/sandbox.rs), against a fake runner on a Unix socket.
+///
+/// Security coverage: deny by default without sandbox_socket; DISABLED and the mode's origin rule refuse; a
+/// public-network job needs serve_public_network while cancel_run does not; the signed envelope reaches the runner
+/// unchanged; one job at a time; inputs by reference and workspace snapshots are refused (not advertised); oversized,
+/// chunked, non-JSON and unknown-code runner answers become fixed errors; an unreachable runner is "unavailable"; a
+/// bad sandbox_socket is a config error.
+#[cfg(unix)]
+mod sandbox_forwarding {
+    use super::*;
+    use p2pnode::sandbox;
+    use std::io::{Read, Write};
+    use std::os::unix::net::{UnixListener, UnixStream};
+    use std::sync::Condvar;
+
+    const INFO: &str = r#"{"runner_version": "test", "network": "none", "features": ["inputs_v1"], "platform": {"capabilities_version": 1}}"#;
+
+    #[derive(Default)]
+    struct RState {
+        seen: Vec<(String, Value)>,
+        reply: HashMap<String, (u16, String)>,
+        hold: bool,
+    }
+    /// A p2psandbox stand-in: records each POST body and answers from `reply` (status, raw body) with an HTTP/1.0
+    /// answer, as the Go runner does for an HTTP/1.0 request. `hold` blocks POST answers until released.
+    struct FakeRunner {
+        dir: std::path::PathBuf,
+        sock: String,
+        st: Arc<(Mutex<RState>, Condvar)>,
+    }
+    impl FakeRunner {
+        fn new() -> FakeRunner {
+            // Short folder: a Unix socket path is at most about 100 bytes.
+            let dir = std::path::PathBuf::from(format!("/tmp/sbx{}", hx(&rand_bytes(4))));
+            std::fs::create_dir(&dir).unwrap();
+            let sock = dir.join("s.sock").to_string_lossy().to_string();
+            let mut rs = RState::default();
+            rs.reply.insert(
+                "/v1/sandbox/run".into(),
+                (200, json!({"ok": true, "evidence": {"status": "succeeded"}, "artifact_zip_b64": "UEs="}).to_string()),
+            );
+            rs.reply.insert(
+                "/v1/sandbox/cancel".into(),
+                (200, r#"{"ok": true, "cancelled": true}"#.into()),
+            );
+            let st = Arc::new((Mutex::new(rs), Condvar::new()));
+            let ln = UnixListener::bind(&sock).unwrap();
+            let st2 = st.clone();
+            std::thread::spawn(move || {
+                for c in ln.incoming() {
+                    let Ok(c) = c else { break };
+                    let st = st2.clone();
+                    std::thread::spawn(move || serve(c, st));
+                }
+            });
+            FakeRunner { dir, sock, st }
+        }
+        fn set_reply(&self, route: &str, status: u16, body: &str) {
+            self.st
+                .0
+                .lock()
+                .unwrap()
+                .reply
+                .insert(route.into(), (status, body.into()));
+        }
+        fn seen(&self) -> Vec<(String, Value)> {
+            self.st.0.lock().unwrap().seen.clone()
+        }
+        fn hold(&self, on: bool) {
+            self.st.0.lock().unwrap().hold = on;
+            self.st.1.notify_all();
+        }
+    }
+    impl Drop for FakeRunner {
+        fn drop(&mut self) {
+            self.hold(false);
+            let _ = std::fs::remove_dir_all(&self.dir);
+        }
+    }
+    fn serve(mut c: UnixStream, st: Arc<(Mutex<RState>, Condvar)>) {
+        let mut raw = vec![];
+        let mut buf = [0u8; 4096];
+        let end = loop {
+            if let Some(p) = raw.windows(4).position(|w| w == b"\r\n\r\n") {
+                break p;
+            }
+            match c.read(&mut buf) {
+                Ok(0) | Err(_) => return,
+                Ok(n) => raw.extend_from_slice(&buf[..n]),
+            }
+        };
+        let head = String::from_utf8_lossy(&raw[..end]).to_string();
+        let mut parts = head.split(' ');
+        let (method, route) = (
+            parts.next().unwrap_or("").to_string(),
+            parts.next().unwrap_or("").to_string(),
+        );
+        let len: usize = head
+            .lines()
+            .find_map(|l| l.strip_prefix("Content-Length: "))
+            .and_then(|v| v.trim().parse().ok())
+            .unwrap_or(0);
+        while raw.len() < end + 4 + len {
+            match c.read(&mut buf) {
+                Ok(0) | Err(_) => return,
+                Ok(n) => raw.extend_from_slice(&buf[..n]),
+            }
+        }
+        let (status, body) = if method == "GET" {
+            (200, INFO.to_string())
+        } else {
+            let b: Value =
+                serde_json::from_slice(&raw[end + 4..end + 4 + len]).unwrap_or(Value::Null);
+            let (m, cv) = &*st;
+            let mut g = m.lock().unwrap();
+            g.seen.push((route.clone(), b));
+            while g.hold {
+                g = cv.wait(g).unwrap();
+            }
+            g.reply.get(&route).cloned().unwrap_or((404, "{}".into()))
+        };
+        let _ = write!(
+            c,
+            "HTTP/1.0 {status} X\r\nContent-Type: application/json\r\n\r\n{body}"
+        );
+    }
+
+    fn job(extra: Value) -> Value {
+        let mut j = json!({"job_id": "j1", "wall_s": 30, "steps": [{"argv": ["true"]}]});
+        for (k, v) in extra.as_object().unwrap() {
+            j[k] = v.clone();
+        }
+        j
+    }
+    fn make(gw: &MockGateway, ol: &MockOllama, over: Value) -> Node {
+        let mut c = cfg_json(gw, ol);
+        for (k, v) in over.as_object().unwrap() {
+            c[k] = v.clone();
+        }
+        Node::new(config::parse(&c.to_string()).unwrap()).unwrap()
+    }
+    fn caps(gw: &MockGateway) -> Value {
+        gw.st.lock().unwrap().caps.clone()
+    }
+    fn last_sent(gw: &MockGateway) -> Value {
+        gw.st.lock().unwrap().queue.last().cloned().unwrap()
+    }
+
+    #[test]
+    fn capabilities_carry_the_runner_record_and_run_job_forwards_unchanged() {
+        let (gw, ol, r) = (
+            MockGateway::new(),
+            MockOllama::new(&[("llama3.2:1b", d('1'))]),
+            FakeRunner::new(),
+        );
+        let n = make(&gw, &ol, json!({"sandbox_socket": r.sock}));
+        n.cycle().unwrap();
+        assert_eq!(caps(&gw)["sandbox"]["network"], "none");
+        assert_eq!(caps(&gw)["sandbox"]["node_features"], json!([]));
+        gw.send(cmd("r1", "run_job", job(json!({}))), EnvOpts::default());
+        let sent = last_sent(&gw);
+        n.cycle().unwrap();
+        n.wait_sandbox();
+        let res = gw.result("r1");
+        assert_eq!(res["ok"], true);
+        assert_eq!(
+            res["result"],
+            json!({"evidence": {"status": "succeeded"}, "artifact_zip_b64": "UEs="})
+        );
+        assert_eq!(
+            r.seen()[0],
+            ("/v1/sandbox/run".to_string(), json!({"envelope": sent}))
+        );
+        gw.send(
+            cmd("c1", "cancel_run", json!({"job_id": "j1"})),
+            EnvOpts::default(),
+        );
+        n.cycle().unwrap();
+        n.wait_sandbox();
+        assert_eq!(
+            gw.result("c1"),
+            json!({"command_id": "c1", "ok": true, "result": {"cancelled": true}})
+        );
+        assert_eq!(r.seen()[1].0, "/v1/sandbox/cancel");
+    }
+
+    #[test]
+    fn refusals_no_socket_mode_origin_public_network_inputs_workspace() {
+        let (gw, ol, r) = (
+            MockGateway::new(),
+            MockOllama::new(&[("llama3.2:1b", d('1'))]),
+            FakeRunner::new(),
+        );
+        let off = make(&gw, &ol, json!({}));
+        off.cycle().unwrap();
+        assert!(caps(&gw).get("sandbox").is_none());
+        gw.send(cmd("a", "run_job", job(json!({}))), EnvOpts::default());
+        gw.send(
+            cmd("b", "cancel_run", json!({"job_id": "j1"})),
+            EnvOpts::default(),
+        );
+        off.cycle().unwrap();
+        assert_eq!(
+            gw.result("a")["error"],
+            json!({"code": "permission_denied", "message": "sandbox_disabled"})
+        );
+        assert_eq!(emsg(&gw.result("b")), "sandbox_disabled");
+        drop(off);
+
+        let dis = make(
+            &gw,
+            &ol,
+            json!({"sandbox_socket": r.sock, "mode": "DISABLED"}),
+        );
+        dis.cycle().unwrap();
+        gw.send(cmd("x", "run_job", job(json!({}))), EnvOpts::default());
+        dis.cycle().unwrap();
+        assert_eq!(emsg(&gw.result("x")), "disabled");
+        drop(dis);
+
+        let n = make(
+            &gw,
+            &ol,
+            json!({"sandbox_socket": r.sock, "mode": "ADMIN_ONLY"}),
+        );
+        n.cycle().unwrap();
+        gw.send(
+            cmd("o", "run_job", job(json!({"origin": "owner"}))),
+            EnvOpts::default(),
+        );
+        gw.send(cmd("none", "run_job", job(json!({}))), EnvOpts::default());
+        // serve_public_network is off
+        gw.send(
+            cmd("p", "run_job", job(json!({"origin": "public_network"}))),
+            EnvOpts::default(),
+        );
+        gw.send(
+            cmd("i", "run_job", job(json!({"origin": "admin", "inputs": [{"path": "a", "sha256": d('0'), "bytes": 1, "file_id": "f"}], "input_grant": d('0')}))),
+            EnvOpts::default(),
+        );
+        gw.send(
+            cmd(
+                "w",
+                "run_job",
+                job(json!({"origin": "admin", "workspace": {"project_id": "p"}})),
+            ),
+            EnvOpts::default(),
+        );
+        n.cycle().unwrap();
+        for id in ["o", "none", "p"] {
+            assert_eq!(emsg(&gw.result(id)), "origin_denied", "{id}");
+        }
+        assert_eq!(ecode(&gw.result("i")), "failed_precondition");
+        assert_eq!(ecode(&gw.result("w")), "failed_precondition");
+        assert!(r.seen().is_empty(), "nothing reached the runner");
+        // cancel_run is not subject to the public-network opt-in (it starts no work)
+        gw.send(
+            cmd(
+                "pc",
+                "cancel_run",
+                json!({"job_id": "j1", "origin": "public_network"}),
+            ),
+            EnvOpts::default(),
+        );
+        n.cycle().unwrap();
+        n.wait_sandbox();
+        assert_eq!(gw.result("pc")["ok"], true);
+        // no job starts once shutdown has begun (NODE-SPEC 11)
+        n.shutdown();
+        n.handle_envelope(&gw.envelope(
+            &cmd("s", "run_job", job(json!({"origin": "admin"}))),
+            EnvOpts::default(),
+        ));
+        assert_eq!(ecode(&gw.result("s")), "unavailable");
+    }
+
+    #[test]
+    fn one_job_at_a_time() {
+        let (gw, ol, r) = (
+            MockGateway::new(),
+            MockOllama::new(&[("llama3.2:1b", d('1'))]),
+            FakeRunner::new(),
+        );
+        let n = make(&gw, &ol, json!({"sandbox_socket": r.sock}));
+        n.cycle().unwrap();
+        r.hold(true);
+        gw.send(cmd("r1", "run_job", job(json!({}))), EnvOpts::default());
+        n.cycle().unwrap();
+        wait_for(|| r.seen().len() == 1);
+        gw.send(
+            cmd("r2", "run_job", job(json!({"job_id": "j2"}))),
+            EnvOpts::default(),
+        );
+        n.cycle().unwrap();
+        assert_eq!(
+            gw.result("r2")["error"],
+            json!({"code": "resource_exhausted", "message": "sandbox busy"})
+        );
+        r.hold(false);
+        n.wait_sandbox();
+        assert_eq!(gw.result("r1")["ok"], true);
+        // the flag is clear again
+        gw.send(
+            cmd("r3", "run_job", job(json!({"job_id": "j3"}))),
+            EnvOpts::default(),
+        );
+        n.cycle().unwrap();
+        n.wait_sandbox();
+        assert_eq!(gw.result("r3")["ok"], true);
+    }
+
+    #[test]
+    fn runner_answers_are_bounded_and_codes_allow_listed() {
+        let (gw, ol, r) = (
+            MockGateway::new(),
+            MockOllama::new(&[("llama3.2:1b", d('1'))]),
+            FakeRunner::new(),
+        );
+        let n = make(&gw, &ol, json!({"sandbox_socket": r.sock}));
+        n.cycle().unwrap();
+        let long = json!({"ok": false, "error": {"code": "evil_code", "message": "x".repeat(300)}})
+            .to_string();
+        let cases: [(u16, &str, (&str, &str)); 4] = [
+            (200, "not json", ("internal", "sandbox answer invalid")),
+            (200, "[1]", ("internal", "sandbox answer invalid")),
+            (400, &long, ("internal", "sandbox refused the job")),
+            (
+                403,
+                r#"{"ok": false, "error": {"code": "replay", "message": "replay"}}"#,
+                ("replay", "replay"),
+            ),
+        ];
+        for (i, (status, body, want)) in cases.iter().enumerate() {
+            r.set_reply("/v1/sandbox/run", *status, body);
+            let id = format!("r{i}");
+            gw.send(
+                cmd(&id, "run_job", job(json!({"job_id": format!("j{i}")}))),
+                EnvOpts::default(),
+            );
+            n.cycle().unwrap();
+            n.wait_sandbox();
+            assert_eq!(
+                gw.result(&id)["error"],
+                json!({"code": want.0, "message": want.1}),
+                "{body}"
+            );
+        }
+        // A lowered bound on a client of its own (a global hook would leak into the tests running in parallel).
+        r.set_reply(
+            "/v1/sandbox/run",
+            200,
+            &json!({"ok": true, "evidence": "y".repeat(200)}).to_string(),
+        );
+        let mut small = sandbox::SandboxClient::new(&r.sock);
+        small.max_run = 64;
+        let e = small.run(&json!({}), Duration::from_secs(5)).unwrap_err();
+        assert_eq!(
+            (e.code, e.message.as_str()),
+            ("internal", "sandbox answer too large")
+        );
+    }
+
+    #[test]
+    fn unreachable_runner_is_unavailable_and_not_advertised() {
+        let (gw, ol, r) = (
+            MockGateway::new(),
+            MockOllama::new(&[("llama3.2:1b", d('1'))]),
+            FakeRunner::new(),
+        );
+        let missing = r.dir.join("missing.sock").to_string_lossy().to_string();
+        let n = make(&gw, &ol, json!({"sandbox_socket": missing}));
+        n.cycle().unwrap();
+        assert!(caps(&gw).get("sandbox").is_none());
+        gw.send(cmd("r", "run_job", job(json!({}))), EnvOpts::default());
+        n.cycle().unwrap();
+        n.wait_sandbox();
+        assert_eq!(
+            gw.result("r")["error"],
+            json!({"code": "unavailable", "message": "sandbox unreachable"})
+        );
+    }
+
+    #[test]
+    fn bad_sandbox_socket_values_and_wall_timeout() {
+        for bad in [
+            json!("relative.sock"),
+            json!(format!("/{}", "a".repeat(100))),
+            json!(5),
+            json!("/a\u{0}b"),
+        ] {
+            let c = json!({"node_name": "t", "gateway_url": "http://127.0.0.1:1", "gateway_id": "gw-1", "gateway_public_key_hex": d('0'), "sandbox_socket": bad});
+            assert!(config::parse(&c.to_string()).is_err(), "{bad}");
+        }
+        let c = json!({"node_name": "t", "gateway_url": "http://127.0.0.1:1", "gateway_id": "gw-1", "gateway_public_key_hex": d('0'), "sandbox_socket": "/run//p2p/./x/../s.sock"});
+        assert_eq!(
+            config::parse(&c.to_string()).unwrap().sandbox_socket,
+            "/run/p2p/s.sock"
+        );
+        assert_eq!(
+            sandbox::wall_timeout(&json!({"wall_s": 60})),
+            Duration::from_secs(90)
+        );
+        for bad in [
+            Value::Null,
+            json!(0),
+            json!(-1),
+            json!(3601),
+            json!(true),
+            json!("60"),
+        ] {
+            assert_eq!(
+                sandbox::wall_timeout(&json!({"wall_s": bad})),
+                Duration::from_secs(3630),
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn answer_parser_refuses_chunked_and_short_bodies() {
+        let ok = sandbox::parse_answer(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\n{}junk", 64)
+            .unwrap();
+        assert_eq!(ok, (200, json!({})));
+        for bad in [
+            &b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n2\r\n{}\r\n0\r\n\r\n"[..],
+            b"HTTP/1.1 200 OK\r\nContent-Length: 9\r\n\r\n{}",
+            b"HTTP/1.1 200 OK\r\n{}",
+            b"SPDY 200 OK\r\n\r\n{}",
+            b"HTTP/1.1 2000 OK\r\n\r\n{}",
+        ] {
+            assert_eq!(
+                sandbox::parse_answer(bad, 64).unwrap_err().message,
+                "sandbox answer invalid"
+            );
+        }
+    }
+}

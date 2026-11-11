@@ -25,6 +25,38 @@ Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each ot
 - The same script with the Go node ([HistoryTest/runs/2026-11-11_194741Z_selftrain_2d18b56](../HistoryTest/runs/2026-11-11_194741Z_selftrain_2d18b56/RUN.md)) and with the Python node ([HistoryTest/runs/2026-11-11_194852Z_selftrain_2d18b56](../HistoryTest/runs/2026-11-11_194852Z_selftrain_2d18b56/RUN.md)), because the script changed: 18 of 18 checks each.
 - All four runs are on commit `2d18b56`, cloud container. Also done, not archived: 18 deliberate faults put into the node one at a time; each made at least one test fail. Not run: anything on Windows or macOS, anything in Docker, a real model. `gitleaks` is not installed in the cloud container.
 
+## 2026-11-11 - Security: Go 1.27.4 in every Go build image
+
+Remediation of GO-2026-6859 / CVE-2026-97054 (an HTTP/1 server can crash through a race in `net/http` `MaxBytesReader`), found by `govulncheck` on the pinned Go 1.27.3. Details: [SECURITY-LOG.md](SECURITY-LOG.md).
+
+### Changed
+- The pinned Go build image of 17 Dockerfiles under `deploy/` and of `scripts/release.py` is now `golang:1.27.4-alpine@sha256:0a5f7fe7...` (was `golang:1.27-alpine@sha256:fa3d5968...`, Go 1.27.3). Every Go binary of the project is built with it: gateway, federation hub, Go node, sandbox runner (also inside the dev sandbox images), egress proxy, web runner, their probes and the ingress.
+- The `gotool` stage of the three `dev-systems` sandbox images names its tag as `golang:1.27.4-bookworm`; its digest is unchanged and already held Go 1.27.4.
+- Docs that named the old image: [features/sandbox-runner.md](features/sandbox-runner.md), [features/dev-images.md](features/dev-images.md), [features/web-fetch.md](features/web-fetch.md), [features/egress-proxy.md](features/egress-proxy.md), [features/ci-security-scanning.md](features/ci-security-scanning.md), [configuration/gateway-compose.md](configuration/gateway-compose.md).
+
+### Test evidence
+- Cloud, commit `c9b6587`: Go versions inside the old and new images ([2026-11-11_192543Z_security-scan_c9b6587](../HistoryTest/runs/2026-11-11_192543Z_security-scan_c9b6587/RUN.md), pass); `govulncheck` on Go 1.27.4 for the gateway ([2026-11-11_192544Z_gateway_c9b6587](../HistoryTest/runs/2026-11-11_192544Z_gateway_c9b6587/RUN.md)) and the node module ([2026-11-11_192547Z_node-go_c9b6587](../HistoryTest/runs/2026-11-11_192547Z_node-go_c9b6587/RUN.md)): no vulnerabilities found; the Go stage of 15 Dockerfiles built from an empty cache and the gateway compiled inside the pinned image, every binary `go1.27.4` and clean in binary mode ([2026-11-11_193348Z_security-scan_c9b6587](../HistoryTest/runs/2026-11-11_193348Z_security-scan_c9b6587/RUN.md), pass; first attempt [2026-11-11_193015Z_security-scan_c9b6587](../HistoryTest/runs/2026-11-11_193015Z_security-scan_c9b6587/RUN.md) kept as fail, a defect of the test script); both Go test suites with the race detector on Go 1.27.4 ([2026-11-11_192632Z_gateway_c9b6587](../HistoryTest/runs/2026-11-11_192632Z_gateway_c9b6587/RUN.md), [2026-11-11_192916Z_node-go_c9b6587](../HistoryTest/runs/2026-11-11_192916Z_node-go_c9b6587/RUN.md), pass); pin rules and 40 unit tests ([2026-11-11_192542Z_security-scan_c9b6587](../HistoryTest/runs/2026-11-11_192542Z_security-scan_c9b6587/RUN.md), pass); egress check 23 of 23 ([2026-11-11_193250Z_egress_c9b6587](../HistoryTest/runs/2026-11-11_193250Z_egress_c9b6587/RUN.md)) and web runner check 26 of 26 ([2026-11-11_193256Z_web-fetch_c9b6587](../HistoryTest/runs/2026-11-11_193256Z_web-fetch_c9b6587/RUN.md)) on the rebuilt images.
+- Not run yet: Docker builds of the two gateway images and the full sandbox images, and `trivy` on them (requested from the PC queue).
+
+## 2026-11-11 - C++ node forwards sandbox jobs (run_job, cancel_run); every node language now can
+
+### Added
+- C++ node: `sandbox_socket` config key and `src/sandbox.cpp`, the same forwarding as the Python, TypeScript and Rust nodes: the runner's record as `sandbox` in capabilities (re-checked every 30 s), gateway-signed `run_job` and `cancel_run` envelopes passed unchanged, one job at a time, the mode and origin rules, bounded runner answers. Uses the pinned cpp-httplib over `AF_UNIX`, no new dependency. Unix hosts only: on Windows `sandbox_socket` is a config error. No `node_features` ([features/sandbox-runner.md](features/sandbox-runner.md)).
+
+### Changed
+- `deploy/node-native-entrypoint.sh` accepts `P2P_NODE_SANDBOX_SOCKET` for every `P2P_NODE_LANG` (it refused `cpp`).
+
+## 2026-11-11 - Rust node forwards sandbox jobs (run_job, cancel_run)
+
+### Added
+- Rust node: `sandbox_socket` config key and `src/sandbox.rs`, the same forwarding as the Python and TypeScript nodes: the runner's record as `sandbox` in capabilities (re-checked every 30 s), gateway-signed `run_job` and `cancel_run` envelopes passed unchanged, one job at a time, the mode and origin rules, bounded runner answers. A small HTTP/1.0 client over `std::os::unix::net::UnixStream`, no new crate. Unix hosts only: on Windows `sandbox_socket` is a config error. No `node_features` ([features/sandbox-runner.md](features/sandbox-runner.md)).
+- `deploy/node-native-entrypoint.sh` accepts `P2P_NODE_SANDBOX_SOCKET` for `P2P_NODE_LANG=rust`; only the C++ node is refused now.
+
+## 2026-11-11 - Nodes: reputation in auto re-selection (all five nodes)
+
+### Changed
+- `discovery: "auto"` re-selection in the Python, Go, TypeScript, Rust and C++ nodes now remembers each gateway's probe outcome over the last 4 rounds and switches only to a gateway that answered in at least the last 2 and failed none of the last 4. A new gateway that is fast once, or a gateway that flaps, no longer pulls nodes away. First start still picks the fastest open gateway. Memory only, at most 256 gateways. See [features/node-discovery.md](features/node-discovery.md).
+
 ## 2026-11-11 - Idle-time self-training in the Python node, with test cases shared by every node (ADR-023 slice S2b, part 1)
 
 ### Added

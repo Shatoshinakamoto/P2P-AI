@@ -1,7 +1,7 @@
 # Sandbox runner and `POST /v1/runs`
 
 **Status:** implemented 2026-11-08 (platform roadmap phase 3; design in [platform-roadmap.md](../platform-roadmap.md) section 4).
-Go gateway, Go, Python and TypeScript nodes (Python and TypeScript since 2026-11-11) and the `p2psandbox` runner. Off by default on every side. The
+Go gateway, all five nodes (Python, TypeScript, Rust and C++ since 2026-11-11) and the `p2psandbox` runner. Off by default on every side. The
 other node languages refuse `run_job` (see Limitations).
 
 ## 1. Overview
@@ -304,8 +304,8 @@ By hand, for any other set-up:
 
 | Name | Version | Purpose | CVE check |
 |---|---|---|---|
-| Go standard library | toolchain of `golang:1.27-alpine` (build), module `go 1.22` | Runner, node and gateway code; no third-party Go module was added | `govulncheck` could not run in the cloud container on 2026-11-08 (vuln.go.dev answers 403 through its proxy); run it with the commands below |
-| `golang:1.27-alpine` | `@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb` | Build stage | Same pinned image as `deploy/Dockerfile.node.go`; no new image |
+| Go standard library | toolchain of `golang:1.27.4-alpine` (build), module `go 1.22` | Runner, node and gateway code; no third-party Go module was added | `govulncheck` on 2026-11-11 (cloud, Go 1.27.4): no vulnerabilities found in the node module; Go 1.27.3 had one, GO-2026-6859 / CVE-2026-97054, see `docs/SECURITY-LOG.md` (2026-11-11, Go 1.27.4). Commands below |
+| `golang:1.27.4-alpine` | `@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf` | Build stage | Same pinned image as `deploy/Dockerfile.node.go`; no new image |
 | `python:3.13-slim` | `@sha256:aaf08c5490d52cd92bc27142a5215b1e47355a5eaf9adfad2a0fbc022d0b5490` | Runtime: Debian slim with `sh`, coreutils and Python 3.13 for jobs | Same pinned image as `deploy/Dockerfile.node.python`; scan with Trivy or Grype before release (not run: no Docker daemon in the cloud container) |
 
 ## 6. Limitations and known risks
@@ -317,11 +317,12 @@ By hand, for any other set-up:
   workspace tmpfs (bounded by its size). It cannot read the runner's memory (non-dumpable).
 - **Docker's default seccomp profile allows `ptrace`** of processes of the same UID. The runner is non-dumpable, so it
   is not a target; jobs can trace their own processes.
-- **Go, Python and TypeScript nodes only.** The Rust and C++ nodes refuse `run_job` (`permission_denied`), and the
-  entrypoint refuses `P2P_NODE_SANDBOX_SOCKET` for them. The Python node (`p2pnode/sandbox.py`) and the TypeScript node
-  (`src/sandbox.ts`) forward `run_job` and `cancel_run` like the Go node but list no `node_features`: the gateway sends it no runs with `inputs` (inputs by
-  reference) and no workspace tool runs, and it refuses both with `failed_precondition` if they arrive. `setup.sh` / `setup.ps1 --sandbox` still
-  install the Go node, which has every feature; a Python or TypeScript node with a runner is set up by hand with
+- **Inputs and workspaces on the Go node only.** The Python node (`p2pnode/sandbox.py`), the TypeScript node
+  (`src/sandbox.ts`), the Rust node (`src/sandbox.rs`) and the C++ node (`src/sandbox.cpp`) forward `run_job` and
+  `cancel_run` like the Go node but list no `node_features`: the gateway sends them no runs with `inputs` (inputs by
+  reference) and no workspace tool runs, and they refuse both with `failed_precondition` if they arrive. The Rust and
+  C++ nodes use a runner on Unix hosts only and refuse `sandbox_socket` on Windows. `setup.sh` / `setup.ps1 --sandbox` still
+  install the Go node, which has every feature; a node of another language with a runner is set up by hand with
   `P2P_NODE_SANDBOX_SOCKET` ([commands/node-entrypoint.md](../commands/node-entrypoint.md)).
 - **Go gateway only.** The Python, TypeScript and Rust gateways have no `/v1/runs`.
 - **Cancel is best effort.** The gateway frees the peer's run slot when it gives up and sends `cancel_run` at the
@@ -363,7 +364,6 @@ By hand, for any other set-up:
 | 409 "an input changed on the gateway" | The record was deleted or replaced after the run was signed, or the grant was refused; retry |
 | Runner refuses with `expired` on a run with inputs | The node took longer than the envelope's 60 s to download the inputs; use smaller inputs or a faster link |
 | `artifact.store_error: type` | The archive was empty or not a valid ZIP; it is returned inline |
-| Node entrypoint exits 2 "supported by the Go, Python and TypeScript nodes only" | `P2P_NODE_SANDBOX_SOCKET` with `NODE_LANG` `rust` or `cpp` |
 
 **Verify with:**
 

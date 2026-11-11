@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "54422cea2939e37e36a43beaded9e6e2e16581d7318291c36ef68c4e20726c45",
+   "size": 1768
+  },
+  "command.txt": {
+   "sha256": "6a681f7cdb4f7b1635bedfd1a8b8b9091801d8a6ad50d8235121249997f072f0",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "39e3f60325cdb9592d022df56196f394770d479604f4b1fc9071def369f27bb3",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "ba9b16b62377013e122ab7d14978d5a33d4dc0a138d196e5e3371bc2084e4f82",
+   "size": 398
+  },
+  "results/summary.txt": {
+   "sha256": "116d7b3baf3380cbca4161d2c55280868a52ff46a845b228de62546ba07743fb",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7c98bf7189297871778ba8482bb8f13c05b0748a15b254371848dd0c52576cce",
+  "run_id": "2026-11-11_192547Z_node-go_c9b6587"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "c9b658786c05c20f0592bab1f0a68f801ba1ee0d",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T19:26:32Z",
+  "dirty": false,
+  "duration_s": 164.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_192632Z_gateway_c9b6587",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: vet and every test with the race detector on Go 1.27.4",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

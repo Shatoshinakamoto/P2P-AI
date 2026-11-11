@@ -22,6 +22,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <map>
+#include <mutex>
 #include <random>
 #include "p2p.hpp"
 
@@ -383,13 +384,50 @@ std::string select_gateway(const std::string& current, const json& ranked) {
   return best["gateway_id"];
 }
 
+void GatewayHistory::record(const json& open, const json& rejected) {
+  auto add = [this](const std::string& id, char v) {
+    std::string x;
+    for (auto it = entries_.begin(); it != entries_.end(); ++it)
+      if (it->first == id) { x = it->second; entries_.erase(it); break; }
+    x.push_back(v);
+    if (x.size() > kRounds) x = x.substr(x.size() - kRounds);
+    entries_.emplace_back(id, x);
+  };
+  if (open.is_array())
+    for (auto& e : open) add(e["gateway_id"].get<std::string>(), '1');
+  if (rejected.is_object())
+    for (auto& [id, why] : rejected.items())
+      if (why.is_string() && why.get<std::string>() == "probe failed") add(id, '0');
+  while (entries_.size() > kMaxGateways) entries_.erase(entries_.begin());
+}
+
+std::string GatewayHistory::get(const std::string& id) const {
+  for (auto& [g, x] : entries_)
+    if (g == id) return x;
+  return "";
+}
+
+bool GatewayHistory::proven(const std::string& id) const {
+  std::string x = get(id);
+  return x.size() >= 2 && x.find('0') == std::string::npos;
+}
+
+json switch_candidates(const std::string& current, const json& open, const GatewayHistory& h) {
+  bool listed = false;
+  for (auto& e : open) listed = listed || e["gateway_id"] == current;
+  json out = json::array();
+  for (auto& e : open)
+    if ((listed && e["gateway_id"] == current) || h.proven(e["gateway_id"].get<std::string>())) out.push_back(e);
+  return (!listed && out.empty()) ? open : out;
+}
+
 // For discovery="auto": keeps only verified gateways whose enrollment is "open" (the only mode that takes a node without a
 // token), picks the lowest measured latency and copies attach, node_gateway_id and node_public_key into out. The node
 // never gets a token for a discovered gateway, so it joins at public trust. Returns "" or an error text.
 // SECURITY: only entries that passed every advert and probe check qualify (CWE-345); fail closed on none or a malformed
 // identity.
 std::string resolve_auto(const Config& cfg, int64_t now, const Fetch& fetch, Config& out, std::string& chosen_id, double& chosen_ms,
-                         const std::string& current, bool* changed) {
+                         const std::string& current, bool* changed, GatewayHistory* history) {
   if (cfg.discovery != "auto") return "discovery is not auto";
   json r = discover(cfg, now, fetch);
   json open = json::array();
@@ -397,7 +435,13 @@ std::string resolve_auto(const Config& cfg, int64_t now, const Fetch& fetch, Con
     if (e["enrollment"] == "open") open.push_back(e);
   // With `current` set this is re-selection: the hysteresis in select_gateway keeps the gateway in use unless it left the
   // verified list or the best one is clearly faster. A failed discovery returns an error and never switches.
-  std::string id = select_gateway(current, open);
+  // Only a gateway that answered in at least the last 2 rounds and failed none of the last 4 can be switched to.
+  static GatewayHistory default_history;
+  static std::mutex history_mu;
+  std::lock_guard<std::mutex> lock(history_mu);
+  GatewayHistory& h = history ? *history : default_history;
+  h.record(open, r["rejected"]);
+  std::string id = select_gateway(current, switch_candidates(current, open, h));
   if (id.empty()) return "no open gateway found";
   if (changed) *changed = id != current;
   for (auto& e : open) {

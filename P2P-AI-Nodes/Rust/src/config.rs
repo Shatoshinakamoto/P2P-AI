@@ -17,6 +17,9 @@ pub struct Config {
     pub enroll_token_file: PathBuf,
     /// JSON file holding the capability record v1 (NODE-SPEC section 10); empty = none.
     pub platform_file: PathBuf,
+    /// Unix socket of the p2psandbox runner (docs/features/sandbox-runner.md); empty (default) refuses every
+    /// run_job. An absolute path of at most 100 bytes, normalised; Unix hosts only.
+    pub sandbox_socket: String,
     pub ollama_url: String,
     /// Permit a public (non-local) Ollama, https only (NODE-SPEC 10.1). Default false.
     pub ollama_allow_remote: bool,
@@ -72,6 +75,36 @@ fn output_cap(v: &Value) -> Result<u64, String> {
         ));
     }
     Ok(n as u64)
+}
+
+/// Reads and checks `sandbox_socket` (the p2psandbox runner's Unix socket).
+///
+/// SECURITY: empty (default) refuses every run_job (NIST CM-7). Otherwise an absolute path of at most 100 bytes (the
+/// sun_path limit) without NUL, lexically normalised like Python's os.path.normpath, so a relative path cannot
+/// resolve against an unexpected working directory (CWE-73). Refused on non-Unix hosts, where no runner can be
+/// reached, instead of being silently ignored (fail closed).
+fn sandbox_socket(v: &Value) -> Result<String, String> {
+    let p = s(v, "sandbox_socket", "")?;
+    if p.is_empty() {
+        return Ok(p);
+    }
+    if !p.starts_with('/') || p.len() > 100 || p.contains('\0') {
+        return Err("sandbox_socket must be an absolute path of at most 100 bytes".into());
+    }
+    if !cfg!(unix) {
+        return Err("sandbox_socket needs a Unix host".into());
+    }
+    let mut parts: Vec<&str> = vec![];
+    for seg in p.split('/') {
+        match seg {
+            "" | "." => {}
+            ".." => {
+                parts.pop();
+            }
+            x => parts.push(x),
+        }
+    }
+    Ok(format!("/{}", parts.join("/")))
 }
 
 fn get<'a>(v: &'a Value, k: &str) -> Option<&'a Value> {
@@ -170,6 +203,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
         identity_key_file: PathBuf::from(s(&v, "identity_key_file", "node.key")?),
         enroll_token_file: PathBuf::from(s(&v, "enroll_token_file", "")?),
         platform_file: PathBuf::from(s(&v, "platform_file", "")?),
+        sandbox_socket: sandbox_socket(&v)?,
         ollama_url: s(&v, "ollama_url", "http://127.0.0.1:11434")?,
         ollama_allow_remote: b(&v, "ollama_allow_remote", false)?,
         mode: s(&v, "mode", "PUBLIC")?,

@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "98037524587abe2902ca6bab6413211c3c04d39b18b4b03bbb7f16d626eb376c",
+   "size": 2190
+  },
+  "command.txt": {
+   "sha256": "7390c8c278259a541d82fa5748ed9d59b43b4af2e7a65059387071813050fbe9",
+   "size": 27
+  },
+  "environment.md": {
+   "sha256": "07c3e8df986cbf313bcaae6725a1b61b95d094fd806dd46e036b815ca267ea18",
+   "size": 141
+  },
+  "logs/hist4/tkweb-docs.log": {
+   "sha256": "d8c5d1dc423c14b4c79ce8c9fcb453bc8ba35e92ac81d7621cbf600283c1d814",
+   "size": 14251
+  },
+  "logs/hist4/tkweb-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/hist4/tkweb-env.log": {
+   "sha256": "4310ed57b325e73c9e189ae500ab093d1d8f9d32f3120f1e39a5de76c5ac70ba",
+   "size": 58
+  },
+  "logs/hist4/tkweb-fsws-node.log": {
+   "sha256": "e09eac611ccbca81ebabaf042fea910a9ba23605874071ff6ec32fca9fa3a663",
+   "size": 4117
+  },
+  "logs/hist4/tkweb-node-go.log": {
+   "sha256": "03fa1f2c9deade67cbfd643c7676d98b8aca82d35041c1e227dc445e03695608",
+   "size": 630
+  },
+  "logs/hist4/tkweb-open.log": {
+   "sha256": "5d04942b9b70768bd821a3b99fcefe671bd9d957253460c8ac754b837b72b051",
+   "size": 13704
+  },
+  "logs/hist4/tkweb-sha.txt": {
+   "sha256": "1888f3a977071940a2c6b63b5833b3dc450707f8316473a7256f7b34629f7793",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "ce61dddd60c588de222dd16aac47021e5c71f3354ef6c427fa67b93e25a37777",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "36b1da044829310a94970427777b38f175a38f6a109f173ca17ba2e0cc67da94",
+  "run_id": "2026-11-11_193759Z_node-cpp_e8620ca"
+ },
+ "run": {
+  "area": "web-fetch",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T19:39:31Z",
+  "commit": "f31ced469ae2b825ac04a9f44c440202ca7c4d5d",
+  "count_unit": "",
+  "date_utc": "2026-11-11T19:21:12Z",
+  "dirty": false,
+  "duration_s": 68.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_192112Z_web-fetch_f31ced4",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 54,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Web fetch (node side) compose checks in docs and open mode, node Go tests, fs-workspace tests",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed."
+ },
+ "schema": 1
+}

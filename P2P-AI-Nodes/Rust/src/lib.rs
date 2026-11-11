@@ -14,4 +14,5 @@ pub mod node;
 pub mod ollama;
 pub mod policy;
 pub mod pull_quota;
+pub mod sandbox;
 pub mod tls;

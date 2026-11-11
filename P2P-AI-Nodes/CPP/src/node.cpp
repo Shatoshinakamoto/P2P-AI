@@ -33,6 +33,13 @@ struct Node::StatusSrv {
   httplib::Server srv;
   std::thread th;
 };
+// State shared with the sandbox forwarding threads (see p2p.hpp). `busy` is the one-job-at-a-time flag (CWE-770).
+struct Node::SandboxShared {
+  std::mutex mu;
+  Node* node = nullptr;
+  bool alive = true;  // guarded by mu; false once ~Node runs
+  std::atomic<bool> busy{false};
+};
 
 Node::Node(const Config& c)
     : cfg(c), ident(new Identity(Identity::load_or_create(c.identity_key_file))), ollama(std::make_shared<Ollama>(c.ollama_url, c.ollama_allow_remote)),
@@ -43,9 +50,16 @@ Node::Node(const Config& c)
   if (cfg.allow_pull && quota_bytes(cfg.max_model_disk_gb) == 0)
     std::fprintf(stderr, "warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set\n");
   exec = std::make_shared<Executor>(cfg, ollama, [this](const std::string& job, const json& ev) { post_event(job, ev); });
+  if (!cfg.sandbox_socket.empty()) sandbox_ = std::make_shared<SandboxClient>(cfg.sandbox_socket);
+  sbx_ = std::make_shared<SandboxShared>();
+  sbx_->node = this;
 }
 Node::~Node() {
   stop_ = true;
+  // A forwarded job can run for an hour: it is not joined. Once `alive` is false it no longer touches this Node (a
+  // result being posted right now finishes first, under the lock); the runner ends the job by its own wall_s.
+  { std::lock_guard<std::mutex> g(sbx_->mu); sbx_->alive = false; }
+  { std::lock_guard<std::mutex> g(sandbox_jobs_mu_); for (auto& h : sandbox_jobs_) if (h.joinable()) h.detach(); sandbox_jobs_.clear(); }
   stop_status();  // idempotent: drain() may have stopped it already
   wait_jobs();
 }
@@ -118,7 +132,102 @@ json Node::capabilities() {
           {"devices", devices}, {"max_loaded_models", std::min(cfg.max_loaded_models, HARD_MAX_MODELS)}, {"serve_public_network", cfg.serve_public_network}, {"loaded", loaded_wire(loaded())},
           {"mode", cfg.mode}, {"recommended_models", recommended()}, {"models", model_names}, {"compression", json::array({"gzip"})}, {"version", VERSION}};
   if (!platform_.is_null()) caps["platform"] = platform_;  // routing hint; the gateway validates it
+  json sb = sandbox_ ? sandbox_->info() : json();
+  sandbox_up_ = sb.is_object();
+  if (sb.is_object()) {
+    // The runner's own limits and platform record: the gateway routes run_job by these. This node adds no
+    // node_features (no inputs by reference, no workspace snapshots), so the gateway sends neither.
+    sb["node_features"] = json::array();
+    caps["sandbox"] = sb;
+  }
   return caps;
+}
+
+void Node::refresh_sandbox() {
+  if (!sandbox_) return;
+  auto now = std::chrono::steady_clock::now();
+  if (sandbox_checked_ && now - sandbox_check_ < std::chrono::seconds(30)) return;
+  sandbox_checked_ = true;
+  sandbox_check_ = now;
+  if (sandbox_->info().is_object() != sandbox_up_.load()) {
+    try { authed("/v1/node/capabilities", capabilities()); } catch (...) { std::fprintf(stderr, "capabilities refresh failed\n"); }  // retried at the next check
+  }
+}
+
+// Applies the node's own policy to a verified run_job, then forwards the original envelope to the runner on a
+// background thread; the runner's evidence becomes the command result.
+// Security: deny by default without a runner, mode and origin rules as for run_inference (run_job_refusal; NIST CM-7,
+// AC-3); one job at a time (CWE-770); no job starts once shutdown has begun (NODE-SPEC 11). The envelope is passed
+// unchanged so the runner verifies the signature itself (CWE-345).
+void Node::handle_run_job(const json& env, const std::string& cid, const json& body) {
+  auto refusal = run_job_refusal(cfg.sandbox_socket, cfg.mode, body);
+  if (!refusal.first.empty()) return result(cid, false, refusal.first, refusal.second);
+  if (!sandbox_) return result(cid, false, "permission_denied", "sandbox_disabled");
+  if (stop_) return result(cid, false, "unavailable", "shutting down");
+  bool expected = false;
+  // SECURITY: single-flight flag; a second job while one runs is refused, not queued (CWE-770).
+  if (!sbx_->busy.compare_exchange_strong(expected, true)) return result(cid, false, "resource_exhausted", "sandbox busy");
+  auto sh = sbx_;
+  auto sb = sandbox_;
+  double timeout = wall_timeout_s(body);
+  std::lock_guard<std::mutex> g(sandbox_jobs_mu_);
+  sandbox_jobs_.emplace_back([sh, sb, env, cid, timeout] {
+    bool ok = false;
+    std::string code, msg;
+    json out;
+    try {
+      out = sb->run(env, timeout);
+      ok = true;
+    } catch (const SandboxError& e) {
+      code = e.code;
+      msg = e.what();
+    } catch (...) {
+      code = "internal";
+      msg = "sandbox call failed";
+    }
+    {
+      std::lock_guard<std::mutex> lk(sh->mu);
+      if (sh->alive) {
+        if (ok) sh->node->result(cid, true, "", "", "result", out);
+        else sh->node->result(cid, false, code, msg);
+      }
+    }
+    sh->busy = false;
+  });
+}
+
+// Forwards a verified cancel_run to the runner on a background thread; reports {"cancelled": bool}. Accepted in every
+// mode: stopping a job never starts work. Security: the runner decides which job stops from the signed envelope
+// (CWE-345); deny by default without a runner (NIST CM-7).
+void Node::handle_cancel_run(const json& env, const std::string& cid) {
+  if (!sandbox_) return result(cid, false, "permission_denied", "sandbox_disabled");
+  auto sh = sbx_;
+  auto sb = sandbox_;
+  std::lock_guard<std::mutex> g(sandbox_jobs_mu_);
+  sandbox_jobs_.emplace_back([sh, sb, env, cid] {
+    bool ok = false, cancelled = false;
+    std::string code, msg;
+    try {
+      cancelled = sb->cancel(env);
+      ok = true;
+    } catch (const SandboxError& e) {
+      code = e.code;
+      msg = e.what();
+    } catch (...) {
+      code = "internal";
+      msg = "sandbox call failed";
+    }
+    std::lock_guard<std::mutex> lk(sh->mu);
+    if (!sh->alive) return;
+    if (ok) sh->node->result(cid, true, "", "", "result", json{{"cancelled", cancelled}});
+    else sh->node->result(cid, false, code, msg);
+  });
+}
+
+void Node::wait_sandbox() {
+  std::vector<std::thread> hs;
+  { std::lock_guard<std::mutex> g(sandbox_jobs_mu_); hs.swap(sandbox_jobs_); }
+  for (auto& h : hs) if (h.joinable()) h.join();
 }
 
 void Node::live_gpu(double& util, double& temp, double& free_gb, std::vector<Gpu>* live) {
@@ -151,16 +260,20 @@ void Node::handle_envelope(const json& env) {
   if (code.empty()) {
     // SECURITY: a node that did not opt in never runs public-network work (serve_public_network, default false).
     // One gate for every command type, before any handler; the gateway filters too, this is the node's own
-    // enforcement (CWE-636, NIST AC-6). Health checks and cancels carry no user data.
+    // enforcement (CWE-636, NIST AC-6). Health checks and cancels carry no user data; cancel_run only stops a job.
     std::string typ = st(cmd, "type");
     json body = cmd.contains(typ) && cmd[typ].is_object() ? cmd[typ] : json::object();
-    if (st(body, "origin") == "public_network" && !cfg.serve_public_network && typ != "health_check" && typ != "cancel_job") {
+    if (st(body, "origin") == "public_network" && !cfg.serve_public_network && typ != "health_check" && typ != "cancel_job" &&
+        typ != "cancel_run") {
       if (typ == "run_inference") {
         exec->count("jobs_rejected");
         post_event(st(body, "job_id"), {{"type", "error"}, {"error", {{"code", "permission_denied"}, {"message", "origin_denied"}}}});
       }
       return result(st(cmd, "command_id"), false, "permission_denied", "origin_denied");
     }
+    // Forwarded with the original signed envelope, so the runner can verify it itself.
+    if (typ == "run_job") return handle_run_job(env, st(cmd, "command_id"), body);
+    if (typ == "cancel_run") return handle_cancel_run(env, st(cmd, "command_id"));
     return handle_command(cmd);
   }
   std::string wire = code == "untrusted_gateway" ? "permission_denied" : code == "expired" ? "expired" : code == "replay" ? "replay" : "unauthenticated";
@@ -344,6 +457,7 @@ void Node::cycle() {
   if (!registered_) register_node();
   reconcile();
   auto_load();
+  refresh_sandbox();
   double u, t, fg;
   live_gpu(u, t, fg);
   json status = {{"cpu_util_pct", cpu_util_pct()}, {"gpu_util_pct", u}, {"temperature_c", t}, {"vram_free_bytes", (int64_t)(fg * GB)},
@@ -391,7 +505,7 @@ int Node::run(bool once) {
       continue;
     }
     backoff = 1;
-    if (once) { wait_jobs(); return 0; }
+    if (once) { wait_jobs(); wait_sandbox(); return 0; }  // --once also waits for a forwarded run_job's result
     if (!sleep_s(cfg.heartbeat_interval_s)) break;
   }
   drained_ = drain();
