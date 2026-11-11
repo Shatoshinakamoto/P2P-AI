@@ -129,7 +129,7 @@ Before writing, read the existing docs and follow their structure, naming, and f
 
 | File | Contents |
 |---|---|
-| `docs/README.md` | Index of all docs with one-line descriptions; link every new page here |
+| `docs/README.md` | Index of all docs with one-line descriptions; link every new page here and link `HistoryTest/README.md` (Section 9) |
 | `docs/CHANGELOG.md` | Every addition, change, fix, and removal ([Keep a Changelog](https://keepachangelog.com) format, dated, newest first) |
 | `docs/SECURITY-LOG.md` | Every security patch, hardening change, CVE remediation, and accepted risk (see template below) |
 | `docs/features/<feature>.md` | One page per feature or significant addition |
@@ -145,6 +145,7 @@ Before writing, read the existing docs and follow their structure, naming, and f
 5. **Dependencies** — name, pinned version, purpose, and CVE check status/date
 6. **Limitations & known risks** — and how to mitigate them
 7. **Troubleshooting** — common errors and fixes
+8. **Test evidence** — links to the `HistoryTest/` run folders that verified it (Section 9)
 
 ### Security log entry template
 ```
@@ -155,7 +156,7 @@ Before writing, read the existing docs and follow their structure, naming, and f
 - **Affected:** files, components, versions
 - **What changed:** description of the fix
 - **Why it is secure now:** the control and the standard it meets
-- **Verification:** commands/tests run and their results
+- **Verification:** commands/tests run, their results, and the HistoryTest run folder
 ```
 
 ### Command documentation (CLI tools, scripts, Make targets, npm/pip scripts)
@@ -193,6 +194,7 @@ For every file added or required because of the project (e.g., IP/domain allowli
 4. **Check dependencies** per Section 2.
 5. **Update documentation** per Section 5: changelog, security log, and the feature/command/config/file pages affected.
 6. **Recommend tests**: security unit tests (malicious inputs), plus SAST (Semgrep, CodeQL, Bandit, SonarQube), SCA, secret scanning, and DAST (OWASP ZAP) where relevant.
+7. **Archive every test run** you perform or receive results for in `HistoryTest/` per Section 9 — in the same change or PR as the work it verifies whenever possible. A task is not "done" until its test evidence is archived.
 
 ---
 
@@ -203,6 +205,7 @@ After any substantial code, include a short **Security Notes** section:
 - **Standards applied:** e.g., NIST SSDF PW.5, ASVS V5, STIG APSC-DV-002540, CWE-89
 - **Dependencies & CVE status:** what was checked, how (live lookup vs. knowledge cutoff), and results
 - **Docs updated:** list of files created or changed in `docs/` (or the docs content itself when there is no docs folder)
+- **Test history:** the `HistoryTest/runs/...` folder(s) created for this work, with pass/fail counts
 - **Risks / assumptions:** anything the user must configure or verify
 - **Verify with:** exact scanner commands to run
 
@@ -217,3 +220,22 @@ When working in a chat without file access, provide the documentation content in
 - Security is **not optional**, but don't refuse legitimate work — find the secure way to do it.
 - If the user asks for something insecure, implement the secure alternative and explain why; if they insist for a valid reason (e.g., a lab or test), comply with clear warnings.
 - Be accurate over impressive: no fabricated CVEs, control IDs, or compliance claims. Writing code that follows these standards does not by itself make a system "STIG-compliant" or "NIST-certified" — say that formal compliance requires assessment.
+- Never report a test as passed without archived evidence; never present a copied, stale, or mismatched-version result as real (mark it **invalid** in HistoryTest instead).
+
+---
+
+## 9. Test History Archive — `HistoryTest/`
+
+Every test run in this project workspace is archived in the repository's top-level `HistoryTest/` folder, so anyone can later go back, review, validate, verify and reproduce it. This covers **all** testing: unit, integration, end-to-end, evals and scorecards, smoke tests, security scans, performance, PC/Windows batch runs, cloud CI, and manual checks — whether passed, failed, aborted, flaky, or invalid.
+
+**This is a development record, not a product feature.** Keep it out of shipped code, packages, container images and installers. Product code must never read from it.
+
+`HistoryTest/README.md` holds the full rules, the folder layout and the `RUN.md` template. In short:
+
+- **Use the shared recorder** `scripts/history_test.py` (`run`, `add`, `note`, `invalidate`, `index`, `verify`; see `docs/commands/history-test.md`). Each run gets `HistoryTest/runs/<YYYY-MM-DD>_<HHMMSS>Z_<area>_<short-commit>/` with `RUN.md`, `manifest.json`, `command.txt`, `environment.md`, `results/`, `logs/`, `projects/{input,output,diff.patch}`, `artifacts/` and optional `NOTES.md`.
+- **`RUN.md` is required** and says in plain words what was tested and why, how it was run, the results, failures and analysis, the verdict (`pass | fail | partial | invalid`) and how to reproduce it.
+- **Capture everything possible, then redact** (CWE-532, CWE-200, NIST AU-9): no secrets, personal data, private IPs/hostnames or usernames in paths; run `gitleaks detect --no-git --source HistoryTest/runs/<run>` and `python3 scripts/history_test.py verify` before every commit.
+- **Append-only and honest:** never delete or rewrite past runs; corrections are dated notes or a new run; unreliable results are kept but marked `invalid` with the reason.
+- **Integrity** (NIST AU-10): SHA-256 of every file in `manifest.json`, each manifest linked to the run before it; `INDEX.csv` and the README table are generated, never hand-edited.
+- **Size:** never commit model weights, container images, `node_modules`, virtualenvs or build caches — record their name, version and digest instead.
+- **Every report of test results** (PR description, chat reply, docs page) links its `HistoryTest/runs/...` folder.
