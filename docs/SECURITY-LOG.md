@@ -1,3 +1,12 @@
+## 2026-11-11 — Go gateway: experience records carry shapes and counts only
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200, CWE-359 (project text in a shared record), CWE-20 (admin fact input), CWE-770 (unbounded store), CWE-636 (damaged state). No CVE.
+- **Severity:** low, not scored. New feature, off by default.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/experience.go`, `experience_api.go`, hooks in `missions_autopilot.go`, `agent_runs.go` (`peek`).
+- **What changed:** the new experience store (ADR-023 S1) records a task's type from a fixed menu, the tool names of a run from the event log, the environment label and the model name; it never copies a task title, path, argument, prompt or result (a test asserts none leaks). Facts are admin-only, cleaned, capped at 400 bytes and refused when they match the Auto-approve guard's credential shapes. Records merge by content hash, expire after 90 days and are capped; the state file is owner-only, written atomically, re-validated on load (a record whose id does not match its content is dropped) and a damaged file stops start-up.
+- **Why it is secure now:** least data in a record that is meant to travel between gateways later (NIST SP 800-53 AC-4, SC-28; OWASP LLM01 for the fact path), bounded resources (SC-5), fail closed (CWE-636).
+- **Verification:** [HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6](../HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md) (`go test ./... -race`, pass), incl. `TestExperienceObservesRunsAndMissions`, `TestExperienceAPI`, `TestExperienceIdentityMergeAndCap`, `TestExperienceConfigCaps`.
+
 ## 2026-11-11 — HistoryTest archive: test logs in the repository, redacted and checksummed
 - **Type:** hardening, with an accepted risk
 - **CVE / CWE / advisory:** none. CWE-532 and CWE-200 (sensitive data in stored logs), CWE-22, CWE-59 (copying project folders), CWE-345 (unnoticed change of a record), CWE-1236 (CSV formula), CWE-78.

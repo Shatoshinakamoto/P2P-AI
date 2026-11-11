@@ -1,3 +1,12 @@
+## 2026-11-11 - Go gateway: experience store (ADR-023 slice S1); trainer backend requirements recorded
+
+### Added
+- Go gateway: `GATEWAY_EXPERIENCE` (default false) and `GATEWAY_EXPERIENCE_MAX_RECORDS` (5000). When on, the gateway keeps **experience records** of what its Autopilot runs taught, without project text: a `route` count per task type, model and environment; the completed tool sequence of a finished task as a `recipe`, of a failed task as an `antipattern`; a recipe earns a pass when the mission's acceptance checks pass; admins add `fact` records (cleaned, 400 bytes, credential shapes refused). Identity by SHA-256 of the canonical content, evidence merging, 90-day expiry, cap with lowest-evidence-first eviction, owner-only atomic state file that fails start-up when damaged. API `GET|POST /v1/experimental/experience`, `DELETE /v1/experimental/experience/{id}` (`experience.go`, `experience_api.go`; [features/network-self-training.md](features/network-self-training.md) section 2.1a). Nothing reads records into prompts yet.
+- Design: section 2.4.1 of the same page records the maintainer's requirement that adapter training (level B, not built) run CPU-only, on a passed-through GPU, next to a host Ollama with a GPU, and inside Docker: one trainer sidecar image with `cpu`, `cuda`, `rocm` backends chosen by the node; ADR-023 decision 6 amended. The maintainer chose "safe parts only for now": level B stays design.
+
+### Verified
+- [HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6](../HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md): `go test ./... -race -count=1` in the Go gateway, cloud, pass (4 packages, 1 skipped). New tests: task-type menu, identity and merging, cap and expiry, tampered and damaged files, tool-sequence extraction, run and mission observation incl. a check that no title, path or id leaks into a record, the API (off, list, admin-only facts, cleaning, size and credential refusals, delete), config caps.
+
 ## 2026-11-11 - HistoryTest: an archive of every test run (development record, not a product feature)
 
 ### Added

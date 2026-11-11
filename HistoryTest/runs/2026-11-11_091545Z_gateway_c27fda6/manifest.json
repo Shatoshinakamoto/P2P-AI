@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a1d944dcb510f4a171bd63a51353c7f6be16c885b8b8c9ae588302d059b0ae68",
+   "size": 1670
+  },
+  "command.txt": {
+   "sha256": "6c650b7c468fc34dab5d09dd4adfca44712019b9c73366cc04a16adbffbfc083",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "3b12fcdf9fa02cc85447553c3f7b190362600ab9e3babfbf3e77d850a806ffc0",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "e17b5edc073bd63e9b46eb8a35fd3b553b6b10c3a81b41fcc0c7741016448cad",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "f14f139bbcbc9bba204e45c55d6eea5cb1bca011e7beeeec36dabe74aa4f3cad",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb1bc5d85a303485c3c2432ed74ddf02d66471222937bb69cd8fa5e25c904a06",
+  "run_id": "2026-11-11_091209Z_gateway_8a3a8e0"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "c27fda6ccb4c4066aa242900ea7529e7fe8628f7",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T09:15:45Z",
+  "dirty": false,
+  "duration_s": 97.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_091545Z_gateway_c27fda6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway unit tests with the experience store (ADR-023 S1)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
