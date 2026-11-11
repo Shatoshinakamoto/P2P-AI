@@ -3,6 +3,7 @@
 ### Added
 - `deploy/autopilot_evals.py`: 5 small projects with failing tests (`calc`, `off_by_one`, `two_files`, `slugify`, `two_bugs`) to score Autopilot per model and engine version (after SWE-bench). `deploy/smoke_autopilot.py` picks one with `SMOKE_FIXTURE`, can skip Auto Improve with `SMOKE_SKIP_IMPROVE=1`, and writes `eval-result.json`. Copied into the node dev image; compose passes both variables. Docs: `docs/files/autopilot-evals.md`.
 
+
 ## 2026-11-11 - Autopilot: measured outcome per attempt; context condenser in runs
 
 ### Added
