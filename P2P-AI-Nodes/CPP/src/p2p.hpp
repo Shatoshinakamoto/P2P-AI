@@ -6,6 +6,7 @@
 // (CWE-295, CWE-297, CWE-319; NIST SC-8). Without OpenSSL the build is plain HTTP and rejects https/tls.* (fail closed).
 #pragma once
 #include <atomic>
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -65,6 +66,9 @@ struct Config {
   std::string node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, ollama_url, mode, status_listen;
   std::string enroll_token_file;  // file holding the gateway enrollment token (sent on hello); empty = none
   std::string platform_file;      // JSON file holding the capability record v1 (NODE-SPEC section 10); empty = none
+  // Unix socket of the p2psandbox runner (docs/features/sandbox-runner.md); empty (default) refuses every run_job.
+  // An absolute path of at most 100 bytes, normalised; Unix hosts only.
+  std::string sandbox_socket;
   size_t max_loaded_models = 2;
   std::vector<std::string> allowed_models;
   bool allow_pull = false, compress_results = true;
@@ -386,6 +390,38 @@ class Executor {
   std::map<std::string, uint64_t> counters_;
 };
 
+// ---- p2psandbox runner client (sandbox.cpp; docs/features/sandbox-runner.md) ----
+// The runner's answer: evidence plus a base64 zip (default limits give about 20 MiB; room for raised limits).
+constexpr size_t MAX_RUN_RESPONSE = 96u << 20;
+// GET /v1/sandbox/info and POST /v1/sandbox/cancel answers are small.
+constexpr size_t MAX_SMALL_RESPONSE = 64u << 10;
+// A forwarded call failed: code is a NODE-SPEC error code and what() a fixed text (CWE-209).
+struct SandboxError : std::runtime_error {
+  std::string code;
+  SandboxError(std::string c, const std::string& m) : std::runtime_error(m), code(std::move(c)) {}
+};
+// Calls a p2psandbox runner on the Unix socket `path` (config sandbox_socket). Each call opens its own connection, so
+// one client is safe from several threads.
+class SandboxClient {
+ public:
+  explicit SandboxClient(std::string p) : path(std::move(p)) {}
+  std::string path;
+  size_t max_run = MAX_RUN_RESPONSE;  // bound on a run answer; tests lower it
+  // The runner's GET /v1/sandbox/info record, or null when it does not answer.
+  json info();
+  // Forwards a signed run_job envelope; returns {evidence, artifact_zip_b64}. Throws SandboxError.
+  json run(const json& envelope, double timeout_s);
+  // Forwards a signed cancel_run envelope; true when the job was running and is being stopped. Throws SandboxError.
+  bool cancel(const json& envelope);
+
+ private:
+  int call(const std::string& method, const std::string& route, const json* body, double timeout_s, size_t limit, json& out);
+};
+// The node's own checks of a run_job body before it is forwarded: {"", ""} or {code, message}.
+std::pair<std::string, std::string> run_job_refusal(const std::string& socket, const std::string& mode, const json& body);
+// Seconds to wait for the runner: wall_s (1-3600, default 3600) plus 30.
+double wall_timeout_s(const json& body);
+
 // ---- node ----
 class Node {
  public:
@@ -398,6 +434,8 @@ class Node {
   // Asks the node to stop. Only a lock-free atomic store, so it is safe from a signal handler.
   void stop() { stop_ = true; }
   void wait_jobs();
+  // Waits for every run_job / cancel_run forwarding thread (tests and --once).
+  void wait_sandbox();
   // False after a shutdown that had to abandon jobs still waiting for Ollama (NODE-SPEC 11).
   bool drained() const { return drained_; }
   // Shutdown grace period in seconds (SHUTDOWN_GRACE_S; tests shorten it).
@@ -420,6 +458,9 @@ class Node {
   void post_event(const std::string& job, const json& ev);
   void handle_envelope(const json& env);
   void handle_command(const json& cmd);
+  void handle_run_job(const json& env, const std::string& cid, const json& body);
+  void handle_cancel_run(const json& env, const std::string& cid);
+  void refresh_sandbox();  // re-sends capabilities when the runner appeared or went (at most every 30 s)
   void load_model(const std::string& cid, const json& model, const std::vector<Tag>& tags);
   // Quota-checked pull (NODE-SPEC 4.1); returns a verdict ("" = pulled and kept) and refreshes `tags`.
   std::string pull(const std::string& name, std::vector<Tag>& tags);
@@ -444,6 +485,17 @@ class Node {
   std::vector<std::thread> jobs_;
   struct StatusSrv;
   std::unique_ptr<StatusSrv> status_;
+  // Sandbox forwarding. The threads hold `sandbox_` and `sbx_` by shared_ptr and post their result through sbx_->node
+  // only while sbx_->alive (under sbx_->mu), so ~Node can detach a job that runs for up to an hour without leaving it a
+  // dangling pointer.
+  struct SandboxShared;
+  std::shared_ptr<SandboxClient> sandbox_;  // null without sandbox_socket: every run_job is refused
+  std::shared_ptr<SandboxShared> sbx_;
+  std::mutex sandbox_jobs_mu_;
+  std::vector<std::thread> sandbox_jobs_;
+  std::atomic<bool> sandbox_up_{false};  // whether the last capabilities carried a sandbox record
+  std::chrono::steady_clock::time_point sandbox_check_{};
+  bool sandbox_checked_ = false;  // refresh_sandbox state; touched only by the cycle thread
 };
 
 // ---- Discovery, suggest mode (discovery.cpp; NODE-SPEC 3.5, ADR-021) ----

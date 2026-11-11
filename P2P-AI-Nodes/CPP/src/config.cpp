@@ -72,6 +72,33 @@ Config parse_config(const std::string& text) {
   c.identity_key_file = S(v, "identity_key_file", "node.key");
   c.enroll_token_file = S(v, "enroll_token_file", "");
   c.platform_file = S(v, "platform_file", "");
+  {
+    // SECURITY: the p2psandbox runner's Unix socket. Empty (default) refuses every run_job (NIST CM-7). Otherwise an
+    // absolute path of at most 100 bytes (the sun_path limit) without NUL, lexically normalised like Python's
+    // os.path.normpath, so a relative path cannot resolve against an unexpected working directory (CWE-73). Refused on
+    // Windows, where no runner can be reached, instead of being silently ignored (fail closed).
+    std::string s = S(v, "sandbox_socket", "");
+    if (!s.empty()) {
+      if (s[0] != '/' || s.size() > 100 || s.find('\0') != std::string::npos)
+        throw runtime_error("sandbox_socket must be an absolute path of at most 100 bytes");
+#ifdef _WIN32
+      throw runtime_error("sandbox_socket needs a Unix host");
+#endif
+      std::vector<std::string> parts;
+      size_t i = 0;
+      while (i <= s.size()) {
+        size_t j = s.find('/', i);
+        if (j == std::string::npos) j = s.size();
+        std::string seg = s.substr(i, j - i);
+        if (seg == "..") { if (!parts.empty()) parts.pop_back(); }
+        else if (!seg.empty() && seg != ".") parts.push_back(seg);
+        i = j + 1;
+      }
+      std::string n;
+      for (auto& p : parts) n += "/" + p;
+      c.sandbox_socket = n.empty() ? "/" : n;
+    }
+  }
   c.ollama_url = S(v, "ollama_url", "http://127.0.0.1:11434");
   c.ollama_allow_remote = B(v, "ollama_allow_remote", false);
   c.mode = S(v, "mode", "PUBLIC");
