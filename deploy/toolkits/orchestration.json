@@ -1,10 +1,10 @@
 {
   "registry_version": 1,
   "name": "orchestration",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "kind": "gateway",
   "status": "available",
-  "description": "Helps a model plan its tool use: `environments` lists the operating-system environments the network can run work in right now (OS, image, bundled toolkits and languages, node count), so a model knows what exists when a dev image bundles more than one OS environment. `suggest_tools` ranks the tools available to a run against a short task description (word match).",
+  "description": "Helps a model plan its tool use: `environments` lists the operating-system environments the network can run work in right now (OS, image, bundled toolkits and languages, node count), so a model knows what exists when a dev image bundles more than one OS environment. `suggest_tools` ranks the tools available to a run against a short task description (word match). `plan_step` is a stateless scratchpad for a numbered plan, one call per step. `time_now` gives the current date and time (UTC and one optional IANA time zone).",
   "tools": [
     {
       "name": "environments",
@@ -12,6 +12,14 @@
     },
     {
       "name": "suggest_tools",
+      "access": "read"
+    },
+    {
+      "name": "plan_step",
+      "access": "read"
+    },
+    {
+      "name": "time_now",
       "access": "read"
     }
   ],

@@ -1,3 +1,9 @@
+## 2026-11-11 - Orchestration toolkit 0.3.0: plan_step and time_now
+
+### Added
+- `plan_step` (a stateless scratchpad for a numbered plan, one call per step, at most 20 steps; never repeats the model's text) and `time_now` (the gateway's date and time in UTC and one optional IANA time zone; the zone name is pattern-checked, the zone database is embedded). Both are read tools of the `orchestration` gateway toolkit, behind `GATEWAY_ORCHESTRATION_TOOLS`. Written from scratch after the public "Sequential Thinking" and "Time" MCP reference servers; nothing third-party is bundled.
+- `plan_step` has an example call for small models.
+
 ## 2026-11-11 - Tool-calling scorecard for Ollama models
 
 ### Added
