@@ -1,0 +1,14 @@
+$ save -o D:\p2p-ai-ci\pins-work\img\bridge.tar p2p-pins/bridge:test
+$ run --rm --read-only --tmpfs /tmp -e HOME=/tmp --cap-drop ALL --security-opt no-new-privileges --mount type=bind,source=D:\p2p-ai-ci\pins-work\img,target=/in,readonly --mount type=bind,source=D:\p2p-ai-ci\pins-work\scan,target=/out --mount type=bind,source=D:\p2p-ai-ci\pins-work\cache,target=/cache ghcr.io/aquasecurity/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c image --cache-dir /cache --scanners vuln --no-progress --input /in/bridge.tar --format json --output /out/bridge.json
+2026-11-10T09:28:28Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-10T09:28:30Z	INFO	Detected OS	family="debian" version="13.7"
+2026-11-10T09:28:30Z	INFO	[debian] Detecting vulnerabilities...	os_version="13" pkg_num=87
+2026-11-10T09:28:30Z	INFO	Number of language-specific files	num=1
+2026-11-10T09:28:30Z	INFO	[python-pkg] Detecting vulnerabilities...
+2026-11-10T09:28:30Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+
+📣 [34mNotices:[0m
+  - Version 0.76.2 of Trivy is now available, current version is 0.76.1
+
+To suppress version checks, run Trivy scans with the --skip-version-check flag
+

@@ -1,0 +1,55 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1ca3bae45d37d030eec3974f0c326b2a03eb62cb60ae36f17ca36faf78505296",
+   "size": 1739
+  },
+  "command.txt": {
+   "sha256": "cac7c87f158556a0a4fbeb400cd050250cbfd9aef4ff3711d035d3638190c3ce",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "30385cfe56773edd75de22ce87ea411139f32f0b62412607ff31aeb3c9213919",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "e7551989c828dd76d3944aacd8fb80b900c67cd30006a463485b9c6ab0813015",
+   "size": 116
+  },
+  "results/summary.txt": {
+   "sha256": "0b9f805b1254e7e10eef79f88d4b2d7bc1f230a51b196464a3c7c129d404ee2f",
+   "size": 253
+  }
+ },
+ "previous": null,
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "claude/project-thread-nnbpxn",
+  "collected_utc": "",
+  "commit": "8a3a8e0766db49a12419e2e969079ca35933c626",
+  "count_unit": "tests",
+  "date_utc": "2026-11-11T09:12:08Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_091208Z_history-test_8a3a8e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design experimental autopilot and auto-improve",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Unit tests of the HistoryTest recorder",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

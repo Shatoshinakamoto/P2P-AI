@@ -1,0 +1,11 @@
+id: 2026-11-10_032534Z_release_95183f5
+verdict: partial
+verdict_reason: Several parts passed; node build and govulncheck failed for known causes, docker-p2p did not finish.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 12360.0
+commit: 95183f532e938fdec7c3f3648d67e19065c25ffa
+machine: pc

@@ -1,0 +1,11 @@
+id: 2026-11-10_003128Z_release_bc04073
+verdict: partial
+verdict_reason: Everything passed except the Windows build of the Go node tests.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1354.0
+commit: bc040737b3f689f810cf705617c156d83ca6ecf3
+machine: pc

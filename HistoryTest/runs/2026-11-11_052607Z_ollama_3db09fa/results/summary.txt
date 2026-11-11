@@ -1,0 +1,11 @@
+id: 2026-11-11_052607Z_ollama_3db09fa
+verdict: pass
+verdict_reason: Detection and plans as expected.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1.0
+commit: 3db09fa67fba57a411aa818d28d4f007b9183a59
+machine: pc

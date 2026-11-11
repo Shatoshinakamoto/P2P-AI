@@ -1,0 +1,23 @@
+
+added 3 packages, and audited 4 packages in 1s
+
+found 0 vulnerabilities
+
+> p2p-decentralized-protocol@0.1.0 test
+> tsc -p . && node --test dist/tests/protocol.test.js
+
+✔ canonical JSON sorts keys, drops whitespace, refuses floats and duplicates (1.1852ms)
+✔ a valid advertisement verifies (2.4602ms)
+✔ tampering, wrong id, wrong key, unknown field, bad enrollment and bad endpoints are refused (4.8223ms)
+✔ expiry, future issue, lifetime over 24h and replayed seq (1.9172ms)
+✔ endpoint validation refuses SSRF targets, userinfo, fragments and non-https (0.2339ms)
+✔ probe: right key verifies; replay, wrong nonce, wrong key, bad nonce and old timestamp fail (1.5764ms)
+✔ shared vectors verify (other languages must reproduce these bytes) (1.2882ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 104.4162

@@ -1,0 +1,11 @@
+id: 2026-11-11_091208Z_gateway_8a3a8e0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.2
+commit: 8a3a8e0766db49a12419e2e969079ca35933c626
+machine: cloud

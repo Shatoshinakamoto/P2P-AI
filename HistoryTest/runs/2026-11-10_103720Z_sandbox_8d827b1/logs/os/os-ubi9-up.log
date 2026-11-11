@@ -1,0 +1,306 @@
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/sandbox:dev-core-ubi9 Building 
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/gateway:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.80kB done
+#1 DONE 0.0s
+
+#2 [node internal] load build definition from Dockerfile.node.go
+#2 transferring dockerfile: 3.27kB done
+#2 DONE 0.0s
+
+#3 [gateway internal] load build definition from Dockerfile.gateway
+#3 transferring dockerfile: 2.04kB done
+#3 DONE 0.0s
+
+#4 [mock-ollama internal] load build definition from Dockerfile.node
+#4 transferring dockerfile: 2.28kB done
+#4 DONE 0.1s
+
+#5 [sandbox internal] load build definition from Dockerfile.sandbox.dev-core-ubi9
+#5 transferring dockerfile: 6.97kB 0.0s done
+#5 DONE 0.1s
+
+#6 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#6 DONE 0.1s
+
+#7 [sandbox internal] load metadata for docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#7 DONE 0.1s
+
+#8 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#8 DONE 0.1s
+
+#9 [mock-ollama internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#9 DONE 0.1s
+
+#10 [node internal] load .dockerignore
+#10 transferring context: 173B done
+#10 DONE 0.0s
+
+#11 [sandbox internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#11 DONE 0.1s
+
+#12 [gateway internal] load build context
+#12 DONE 0.0s
+
+#13 [mock-ollama internal] load build context
+#13 transferring context: 342.19kB 0.1s done
+#13 DONE 0.1s
+
+#14 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#14 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#14 DONE 0.1s
+
+#15 [node build 1/5] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#15 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.1s done
+#15 DONE 0.1s
+
+#16 [mock-ollama 1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#16 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.1s done
+#16 DONE 0.1s
+
+#17 [node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#17 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#17 DONE 0.1s
+
+#18 [mock-ollama 6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#18 CACHED
+
+#19 [mock-ollama 4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#19 CACHED
+
+#20 [mock-ollama 2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#20 CACHED
+
+#21 [mock-ollama 7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#21 CACHED
+
+#22 [mock-ollama 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#22 CACHED
+
+#23 [mock-ollama 3/8] WORKDIR /app
+#23 CACHED
+
+#24 [mock-ollama 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/smoke_toolkits.py ./
+#24 CACHED
+
+#25 [node internal] load build context
+#25 transferring context: 865.66kB 0.1s done
+#25 DONE 0.2s
+
+#12 [gateway internal] load build context
+#12 transferring context: 12.18kB 0.0s done
+#12 DONE 0.1s
+
+#26 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#26 CACHED
+
+#27 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#27 CACHED
+
+#28 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#28 CACHED
+
+#29 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#29 CACHED
+
+#30 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#30 CACHED
+
+#31 [node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#31 CACHED
+
+#32 [gateway build 2/5] WORKDIR /src
+#32 CACHED
+
+#33 [node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#33 CACHED
+
+#34 [node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#34 CACHED
+
+#35 [node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#35 CACHED
+
+#36 [node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#36 CACHED
+
+#37 [node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#37 CACHED
+
+#38 [gateway] exporting to image
+#38 exporting layers done
+#38 exporting manifest sha256:5568e80e36f34ec682c79291c1159f5d52d92310207f048abd7c3c7472788500 done
+#38 exporting config sha256:9280afe4bb871248dd1396c4c1de2a7817108815df7130a433e5e3b4f05f3f31 0.0s done
+#38 exporting attestation manifest sha256:ead5178e3964323b93f3a77864a1804630157ec4c6d2de43951394785306c1b4
+#38 exporting attestation manifest sha256:ead5178e3964323b93f3a77864a1804630157ec4c6d2de43951394785306c1b4 0.1s done
+#38 exporting manifest list sha256:7df56fa7a468112d55a0a3e441da7ad88eee7a30fc211f75d844e4e9002ad0fd 0.0s done
+#38 naming to docker.io/p2p-ai/gateway:dev 0.0s done
+#38 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#38 DONE 0.3s
+
+#39 [mock-ollama] exporting to image
+#39 exporting layers done
+#39 exporting manifest sha256:fefce336da3f99a5307e0bbdb86af4bebd88c051dfd85611bef8a00f3479f10c done
+#39 exporting config sha256:24a6be99cc5478cd8349c75e8c11abc0588b7c6e41b793e348f097df692d96b3 done
+#39 exporting attestation manifest sha256:11e5ccac79c941313e4bcc7cb9822340b6e007f3c045e0b725dedd0e6a7eff4b 0.1s done
+#39 exporting manifest list sha256:e2bac15873b4ba34351e7cd7dad1a5a55b7978bf7eb86e5677f6ba71cde90188 0.1s done
+#39 naming to docker.io/p2p-ai/node:dev 0.0s done
+#39 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#39 DONE 0.5s
+
+#40 [node] exporting to image
+#40 exporting layers done
+#40 exporting manifest sha256:a5627df3e169829738fa53ac387f99e4f20bae28c9668b34bc0c189e8673713d done
+#40 exporting config sha256:a38e7d0e023cde4a16e4734f464aa7bcae368fe1f546bb2a786d9c43dfd3813c 0.0s done
+#40 exporting attestation manifest sha256:2f2218685e080a42a801f370a49793abe4cce580fb297e2846b8f6e82ce15f66 0.2s done
+#40 exporting manifest list sha256:c785547e2246b49c1ff675125ec7c620748fcb2f7aa35ef65b54a14584cd253c 0.0s done
+#40 naming to docker.io/p2p-ai/node:go 0.0s done
+#40 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#40 DONE 0.4s
+
+#41 [sandbox internal] load metadata for docker.io/redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+#41 DONE 0.9s
+
+#10 [sandbox internal] load .dockerignore
+#10 transferring context: 173B done
+#10 DONE 0.0s
+
+#15 [sandbox build 1/5] FROM docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18
+#15 resolve docker.io/library/golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18 0.1s done
+#15 DONE 0.1s
+
+#42 [sandbox internal] load build context
+#42 transferring context: 8.70kB 0.0s done
+#42 DONE 0.0s
+
+#43 [sandbox node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#43 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#43 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.2s done
+#43 DONE 0.2s
+
+#44 [sandbox stage-2  1/11] FROM docker.io/redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+#44 resolve docker.io/redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5 0.2s done
+#44 DONE 0.2s
+
+#45 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#45 CACHED
+
+#32 [sandbox build 2/5] WORKDIR /src
+#32 CACHED
+
+#46 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#46 CACHED
+
+#47 [sandbox stage-2  2/11] RUN microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf
+#47 CACHED
+
+#48 [sandbox stage-2  7/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#48 CACHED
+
+#49 [sandbox stage-2  4/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#49 CACHED
+
+#50 [sandbox stage-2  3/11] RUN ln -s /usr/bin/python3.12 /usr/local/bin/python3     && ln -s /usr/bin/pip3.12 /usr/local/bin/pip3     && ln -s /usr/bin/pip3.12 /usr/local/bin/pip     && python3 --version
+#50 CACHED
+
+#51 [sandbox node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#51 CACHED
+
+#52 [sandbox stage-2  8/11] RUN python3 -m pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#52 CACHED
+
+#53 [sandbox stage-2  6/11] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#53 CACHED
+
+#54 [sandbox stage-2  5/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#54 CACHED
+
+#55 [sandbox stage-2  9/11] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox /app     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#55 CACHED
+
+#56 [sandbox stage-2 10/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#56 DONE 0.1s
+
+#57 [mock-ollama] resolving provenance for metadata file
+#57 DONE 0.1s
+
+#58 [gateway] resolving provenance for metadata file
+#58 DONE 0.1s
+
+#59 [node] resolving provenance for metadata file
+#59 DONE 0.0s
+
+#60 [sandbox stage-2 11/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#60 DONE 0.1s
+
+#61 [sandbox] exporting to image
+#61 exporting layers 0.4s done
+#61 exporting manifest sha256:dd29b5ace36e61d459e3435d575a0c53689609cc0d2728b528c7821dd9a9bd1e 0.0s done
+#61 exporting config sha256:db6d8bd0922b154325d6c003ca4fea023682ef2e5426dd0a6794b36a31c8da95 0.0s done
+#61 exporting attestation manifest sha256:669d15e3fbddb8287bec35ed046dc408c43e2df71e3d2e5421c3c7fa4d80b511 0.0s done
+#61 exporting manifest list sha256:216c272053d0c84feefe7dcab560b5fffa1ebd9964864900e9c266f5f6eef877 0.0s done
+#61 naming to docker.io/p2p-ai/sandbox:dev-core-ubi9 done
+#61 unpacking to docker.io/p2p-ai/sandbox:dev-core-ubi9 0.1s done
+#61 DONE 0.6s
+
+#62 [sandbox] resolving provenance for metadata file
+#62 DONE 0.0s
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/sandbox:dev-core-ubi9 Built 
+ Image p2p-ai/node:go Built 
+ Network os-e2e_p2p Creating 
+ Volume os-e2e_gateway_data Creating 
+ Volume os-e2e_gateway_pub Creating 
+ Volume os-e2e_node_data Creating 
+ Volume os-e2e_node_data Creating 
+ Volume os-e2e_gateway_data Creating 
+ Volume os-e2e_gateway_pub Creating 
+ Network os-e2e_p2p Creating 
+ Volume os-e2e_sandbox_sock Creating 
+ Volume os-e2e_sandbox_sock Creating 
+ Volume os-e2e_node_data Created 
+ Volume os-e2e_node_data Created 
+ Volume os-e2e_gateway_data Created 
+ Volume os-e2e_gateway_data Created 
+ Volume os-e2e_gateway_pub Created 
+ Volume os-e2e_gateway_pub Created 
+ Volume os-e2e_sandbox_sock Created 
+ Volume os-e2e_sandbox_sock Created 
+ Network os-e2e_p2p Created 
+ Network os-e2e_p2p Created 
+ Container os-e2e-mock-ollama-1 Creating 
+ Container os-e2e-gateway-1 Creating 
+ Container os-e2e-mock-ollama-1 Created 
+ Container os-e2e-gateway-1 Created 
+ Container os-e2e-sandbox-1 Creating 
+ Container os-e2e-sandbox-1 Created 
+ Container os-e2e-node-1 Creating 
+ Container os-e2e-node-1 Created 
+ Container os-e2e-gateway-1 Starting 
+ Container os-e2e-mock-ollama-1 Starting 
+ Container os-e2e-gateway-1 Started 
+ Container os-e2e-gateway-1 Waiting 
+ Container os-e2e-mock-ollama-1 Started 
+ Container os-e2e-gateway-1 Healthy 
+ Container os-e2e-sandbox-1 Starting 
+ Container os-e2e-sandbox-1 Started 
+ Container os-e2e-gateway-1 Waiting 
+ Container os-e2e-mock-ollama-1 Waiting 
+ Container os-e2e-sandbox-1 Waiting 
+ Container os-e2e-mock-ollama-1 Healthy 
+ Container os-e2e-gateway-1 Healthy 
+ Container os-e2e-sandbox-1 Healthy 
+ Container os-e2e-node-1 Starting 
+ Container os-e2e-node-1 Started 
+ Container os-e2e-node-1 Waiting 
+ Container os-e2e-sandbox-1 Waiting 
+ Container os-e2e-mock-ollama-1 Waiting 
+ Container os-e2e-gateway-1 Waiting 
+ Container os-e2e-node-1 Healthy 
+ Container os-e2e-sandbox-1 Healthy 
+ Container os-e2e-mock-ollama-1 Healthy 
+ Container os-e2e-gateway-1 Healthy 
+up=0 

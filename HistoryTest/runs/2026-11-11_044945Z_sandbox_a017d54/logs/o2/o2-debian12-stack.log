@@ -1,0 +1,158 @@
+node-1     | node-native-entrypoint: starting go node compose-node
+node-1     | 2026/11/11 04:50:11 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy
+gateway-1  | 2026/11/11 04:49:58 p2p-gateway listening on 0.0.0.0:8080
+node-1     | 2026/11/11 04:50:11 workspace sync: workspace prj-41bdbd7184a079af337aa457d3c73eee version 1 ready (3 file(s), 3 fetched, 0 reused)
+gateway-1  | 2026/11/11 04:49:58 node attachment listening on [::]:8090 (gateway_id=p2p-gateway gateway_public_key_hex=181a283c24d52b0a665d72ef0d39457057b6d9fae810995369070b06f10431c5)
+gateway-1  | 2026/11/11 04:50:05 node attach: peer de03052377c2e598f43839e947d70c4975bda143 authenticated from [REDACTED:private-ip]
+gateway-1  | 2026/11/11 04:50:07 INFO request request_id=req-633221dd8655b779 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1  | 2026/11/11 04:50:07 INFO request request_id=req-7832f87b8f37d921 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1  | 2026/11/11 04:50:07 projects: key k08e0395e5f created project 41bdbd7184a079af337aa457d3c73eee
+gateway-1  | 2026/11/11 04:50:07 INFO request request_id=req-5e0a1f6705357478 method=POST route=projects path=/v1/projects status=201 duration_ms=2 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:07 INFO request request_id=req-af3da2893ba74761 method=POST route=files path=/v1/files status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+node-1     | auto-loaded qwen2.5:14b
+gateway-1  | 2026/11/11 04:50:07 INFO request request_id=req-663981648575c805 method=POST route=files path=/v1/files status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:07 INFO request request_id=req-e0e9cea979b7019c method=POST route=files path=/v1/files status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:07 projects: key k08e0395e5f committed 3 change(s) to project 41bdbd7184a079af337aa457d3c73eee (version 1)
+gateway-1  | 2026/11/11 04:50:07 INFO request request_id=req-2c23b829391c5999 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/commit status=200 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:07 projects: key k08e0395e5f set member kb4a47671eb of project 41bdbd7184a079af337aa457d3c73eee to viewer
+gateway-1  | 2026/11/11 04:50:07 INFO request request_id=req-78a88b74d9883b3c method=PATCH route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee status=200 duration_ms=2 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:07 INFO request request_id=req-ff263b19f8e7c0c7 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/context/build status=202 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:07 INFO request request_id=req-3fd0f4890a6b4a31 method=GET route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/context status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:07 context pool: key k08e0395e5f built project 41bdbd7184a079af337aa457d3c73eee (version 1): 3 file(s) indexed, 0 skipped, 3 chunk(s) in 2 ms
+gateway-1  | 2026/11/11 04:50:08 INFO request request_id=req-c41332092a9b6a70 method=GET route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/context status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:08 workspace tools: key k08e0395e5f ran context_imports on project 41bdbd7184a079af337aa457d3c73eee: ok in 0 ms
+gateway-1  | 2026/11/11 04:50:08 INFO request request_id=req-086af7eba03e57e8 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/context_imports status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:08 workspace tools: key k08e0395e5f ran context_imports on project 41bdbd7184a079af337aa457d3c73eee: ok in 0 ms
+gateway-1  | 2026/11/11 04:50:08 INFO request request_id=req-f3ab0f6b20449022 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/context_imports status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:08 workspace tools: key k08e0395e5f ran context_imports on project 41bdbd7184a079af337aa457d3c73eee: ok in 0 ms
+gateway-1  | 2026/11/11 04:50:08 INFO request request_id=req-0af779ee296d3bc5 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/context_imports status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:08 workspace tools: key k08e0395e5f ran context_symbols on project 41bdbd7184a079af337aa457d3c73eee: ok in 0 ms
+gateway-1  | 2026/11/11 04:50:08 INFO request request_id=req-c4af1505b35665d9 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/context_symbols status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:08 workspace tools: key k08e0395e5f ran context_tasks on project 41bdbd7184a079af337aa457d3c73eee: ok in 0 ms
+gateway-1  | 2026/11/11 04:50:08 INFO request request_id=req-590ed35265880590 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/context_tasks status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:08 workspace tools: key k08e0395e5f ran context_outline on project 41bdbd7184a079af337aa457d3c73eee: ok in 0 ms
+gateway-1  | 2026/11/11 04:50:08 INFO request request_id=req-9b3823515cbe8fc4 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/context_outline status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:08 WARN request request_id=req-8769e7dd243249bf method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/task_add status=403 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kb4a47671eb error_code=forbidden
+gateway-1  | 2026/11/11 04:50:08 workspace tools: key k08e0395e5f ran task_add on project 41bdbd7184a079af337aa457d3c73eee: ok in 0 ms
+gateway-1  | 2026/11/11 04:50:08 INFO request request_id=req-cc1883c289804d14 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/task_add status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:08 workspace tools: key k08e0395e5f ran task_update on project 41bdbd7184a079af337aa457d3c73eee: ok in 0 ms
+gateway-1  | 2026/11/11 04:50:08 INFO request request_id=req-cce332ed77ca4507 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/task_update status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:08 workspace tools: key kb4a47671eb ran task_list on project 41bdbd7184a079af337aa457d3c73eee: ok in 0 ms
+gateway-1  | 2026/11/11 04:50:08 INFO request request_id=req-d86fc5850d41ead5 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/task_list status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kb4a47671eb
+gateway-1  | 2026/11/11 04:50:08 WARN request request_id=req-b1e82cb4fc32e829 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/task_add status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f error_code=rate_limit_exceeded
+gateway-1  | 2026/11/11 04:50:09 node attach: peer de03052377c2e598f43839e947d70c4975bda143 routed as compose-node-de0305 (cluster edge)
+gateway-1  | 2026/11/11 04:50:09 workspace sync: keep-list of 0 copy(ies) sent to peer de03052377c2e598f43839e947d70c4975bda143
+gateway-1  | 2026/11/11 04:50:10 workspace tools: key k08e0395e5f ran task_add on project 41bdbd7184a079af337aa457d3c73eee: failing result (exit -1) in 0 ms
+gateway-1  | 2026/11/11 04:50:10 INFO request request_id=req-c70780c21dc61d3d method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/task_add status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:10 workspace tools: key k08e0395e5f ran task_add on project 41bdbd7184a079af337aa457d3c73eee: failing result (exit -1) in 0 ms
+gateway-1  | 2026/11/11 04:50:10 INFO request request_id=req-c66e554b1bd8705a method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/task_add status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:10 workspace tools: key k08e0395e5f ran task_update on project 41bdbd7184a079af337aa457d3c73eee: failing result (exit -1) in 0 ms
+gateway-1  | 2026/11/11 04:50:10 INFO request request_id=req-76bce9294c897628 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/task_update status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:10 workspace tools: key k08e0395e5f ran task_update on project 41bdbd7184a079af337aa457d3c73eee: failing result (exit -1) in 0 ms
+gateway-1  | 2026/11/11 04:50:10 INFO request request_id=req-626c4d719501f7c7 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/task_update status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:10 workspace tools: key k08e0395e5f ran suggest_tools on project 41bdbd7184a079af337aa457d3c73eee: ok in 0 ms
+gateway-1  | 2026/11/11 04:50:10 INFO request request_id=req-846a8a943a84e980 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/suggest_tools status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:10 INFO request request_id=req-2af74973731dbd3c method=GET route=other path=/v1/toolkits status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:10 workspace sync: key k08e0395e5f started copy of project 41bdbd7184a079af337aa457d3c73eee version 1 (3 file(s), 343 byte(s)) on peer de03052377c2e598f43839e947d70c4975bda143
+gateway-1  | 2026/11/11 04:50:10 INFO request request_id=req-39abfa2660e5b641 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/sync status=202 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:10 INFO request request_id=req-94f9c92c304fb509 method=GET route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/sync status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:11 workspace sync: project 41bdbd7184a079af337aa457d3c73eee version 1 ready on peer de03052377c2e598f43839e947d70c4975bda143 (3 fetched, 0 reused)
+gateway-1  | 2026/11/11 04:50:11 run probe: peer compose-node-de0305 passed; toolchains unconfirmed 0 of 4, tools unconfirmed 0, os confirmed true
+gateway-1  | 2026/11/11 04:50:12 INFO request request_id=req-ba8dea8fd7b81405 method=GET route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/sync status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:12 workspace tools: key k08e0395e5f ran os_info on project 41bdbd7184a079af337aa457d3c73eee: ok in 494 ms
+gateway-1  | 2026/11/11 04:50:12 INFO request request_id=req-e74295a484665f97 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/os_info status=200 duration_ms=495 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:14 workspace tools: key k08e0395e5f ran toolchains on project 41bdbd7184a079af337aa457d3c73eee: ok in 1150 ms
+gateway-1  | 2026/11/11 04:50:14 INFO request request_id=req-96f4db78508c818d method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/toolchains status=200 duration_ms=1150 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:14 workspace tools: key k08e0395e5f ran packages_list on project 41bdbd7184a079af337aa457d3c73eee: ok in 862 ms
+gateway-1  | 2026/11/11 04:50:14 INFO request request_id=req-dbfcf0960d48db71 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/packages_list status=200 duration_ms=862 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:14 workspace tools: key k08e0395e5f ran packages_list on project 41bdbd7184a079af337aa457d3c73eee: refused (invalid_request) after 0 ms
+gateway-1  | 2026/11/11 04:50:14 WARN request request_id=req-6b9fbfe821761e3a method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/packages_list status=400 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f error_code=invalid_request
+gateway-1  | 2026/11/11 04:50:15 workspace tools: key k08e0395e5f ran disk_usage on project 41bdbd7184a079af337aa457d3c73eee: ok in 990 ms
+gateway-1  | 2026/11/11 04:50:15 INFO request request_id=req-05906fa02914eb25 method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/disk_usage status=200 duration_ms=990 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:16 workspace tools: key k08e0395e5f ran processes on project 41bdbd7184a079af337aa457d3c73eee: ok in 1004 ms
+gateway-1  | 2026/11/11 04:50:16 INFO request request_id=req-46c22dac88a6138a method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/processes status=200 duration_ms=1004 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:16 INFO request request_id=req-5c2b3191187dd0c0 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:19 INFO request request_id=req-d76a52cd61c3670e method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:22 INFO request request_id=req-b7fe63b5df087f7c method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:25 INFO request request_id=req-c9e7d0eb1a34ae69 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:28 INFO request request_id=req-b2e968cd43bead50 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:31 INFO request request_id=req-8d349226a71935f8 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:34 INFO request request_id=req-e3e3d5c7ae14d270 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:34 agent runs: key k08e0395e5f started run_63dd619f8015bf420ca65acdd37f03d9 on project 41bdbd7184a079af337aa457d3c73eee with 2 tool(s), 6 step(s)
+gateway-1  | 2026/11/11 04:50:34 agent runs: run_63dd619f8015bf420ca65acdd37f03d9 step 1: model call started (model qwen2.5:14b, 2 messages)
+gateway-1  | 2026/11/11 04:50:34 INFO request request_id=req-7f73d5607a3eacb8 method=POST route=agents path=/v1/agents/runs status=202 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:34 INFO request request_id=req-57607e41fa478134 method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:34 INFO request request_id=req-136c714c8d63b43f method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:37 INFO request request_id=req-0326368ebe1a9b7d method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:37 INFO request request_id=req-f56a7e4dd637e155 method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:40 INFO request request_id=req-0cb226a779868104 method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:40 INFO request request_id=req-25f0af42e27950b3 method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:43 INFO request request_id=req-0829dda4cafe4c0a method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:43 INFO request request_id=req-95e97c6b05d12744 method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:46 agent runs: run_63dd619f8015bf420ca65acdd37f03d9 step 1: model call ended after 11725ms (ok)
+gateway-1  | 2026/11/11 04:50:46 INFO request request_id=req-9e0fe42e29b9d5ea method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:46 INFO request request_id=req-3452fab6f8c98143 method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:46 workspace tools: key k08e0395e5f ran task_list on project 41bdbd7184a079af337aa457d3c73eee: ok in 0 ms
+gateway-1  | 2026/11/11 04:50:46 INFO request request_id=req-ffaaf85ca4e7068f method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/task_list status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:46 agent runs: key k08e0395e5f approved call 1 (task_add) of run_63dd619f8015bf420ca65acdd37f03d9
+gateway-1  | 2026/11/11 04:50:46 INFO request request_id=req-67714ab62b8fb7a3 method=POST route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:46 workspace tools: key k08e0395e5f ran task_add on project 41bdbd7184a079af337aa457d3c73eee for run_63dd619f8015bf420ca65acdd37f03d9: ok in 0 ms
+gateway-1  | 2026/11/11 04:50:46 agent runs: run_63dd619f8015bf420ca65acdd37f03d9 step 2: model call started (model qwen2.5:14b, 4 messages)
+gateway-1  | 2026/11/11 04:50:49 INFO request request_id=req-e9d4f50c42f0c205 method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:49 INFO request request_id=req-877ce90a7c22b97c method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:52 INFO request request_id=req-8ca06dc7ecb364d6 method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:52 INFO request request_id=req-a49cf5433236f3ef method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:55 INFO request request_id=req-2d59308a8872724f method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:55 INFO request request_id=req-485c432694266c54 method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:57 agent runs: run_63dd619f8015bf420ca65acdd37f03d9 step 2: model call ended after 10266ms (ok)
+gateway-1  | 2026/11/11 04:50:58 INFO request request_id=req-c1016cf78d179fbe method=GET route=agents path=/v1/agents/runs/run_63dd619f8015bf420ca65acdd37f03d9 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:58 workspace tools: key k08e0395e5f ran task_list on project 41bdbd7184a079af337aa457d3c73eee: ok in 0 ms
+gateway-1  | 2026/11/11 04:50:58 INFO request request_id=req-ca6ed07ee9fc5bea method=POST route=projects path=/v1/projects/41bdbd7184a079af337aa457d3c73eee/workspace/tools/task_list status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:58 agent runs: key k08e0395e5f started run_7bc1eeedd61c53e3901ed820035b6ce0 on project 41bdbd7184a079af337aa457d3c73eee with 2 tool(s), 6 step(s)
+gateway-1  | 2026/11/11 04:50:58 agent runs: run_7bc1eeedd61c53e3901ed820035b6ce0 step 1: model call started (model qwen2.5:14b, 2 messages)
+gateway-1  | 2026/11/11 04:50:58 INFO request request_id=req-807666a5b4d57e59 method=POST route=agents path=/v1/agents/runs status=202 duration_ms=5 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:50:58 INFO request request_id=req-58512be13e2c1370 method=GET route=agents path=/v1/agents/runs/run_7bc1eeedd61c53e3901ed820035b6ce0 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:51:01 INFO request request_id=req-3a7b1bcecb5f7644 method=GET route=agents path=/v1/agents/runs/run_7bc1eeedd61c53e3901ed820035b6ce0 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:51:05 INFO request request_id=req-f1a34730ec26f820 method=GET route=agents path=/v1/agents/runs/run_7bc1eeedd61c53e3901ed820035b6ce0 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:51:08 INFO request request_id=req-edf10e97922cb5c9 method=GET route=agents path=/v1/agents/runs/run_7bc1eeedd61c53e3901ed820035b6ce0 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:51:11 INFO request request_id=req-6de1d11a78b27b49 method=GET route=agents path=/v1/agents/runs/run_7bc1eeedd61c53e3901ed820035b6ce0 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:51:11 agent runs: run_7bc1eeedd61c53e3901ed820035b6ce0 step 1: model call ended after 12455ms (ok)
+gateway-1  | 2026/11/11 04:51:11 workspace tools: key k08e0395e5f ran os_info on project 41bdbd7184a079af337aa457d3c73eee for run_7bc1eeedd61c53e3901ed820035b6ce0: ok in 16 ms
+gateway-1  | 2026/11/11 04:51:12 workspace tools: key k08e0395e5f ran toolchains on project 41bdbd7184a079af337aa457d3c73eee for run_7bc1eeedd61c53e3901ed820035b6ce0: ok in 1078 ms
+gateway-1  | 2026/11/11 04:51:12 agent runs: run_7bc1eeedd61c53e3901ed820035b6ce0 step 2: model call started (model qwen2.5:14b, 5 messages)
+gateway-1  | 2026/11/11 04:51:14 INFO request request_id=req-3e7590b0a47d5e71 method=GET route=agents path=/v1/agents/runs/run_7bc1eeedd61c53e3901ed820035b6ce0 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:51:17 INFO request request_id=req-8bb059868ef7111e method=GET route=agents path=/v1/agents/runs/run_7bc1eeedd61c53e3901ed820035b6ce0 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:51:20 INFO request request_id=req-e56258cc33b1bc14 method=GET route=agents path=/v1/agents/runs/run_7bc1eeedd61c53e3901ed820035b6ce0 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:51:23 INFO request request_id=req-1258e4396d8aabdb method=GET route=agents path=/v1/agents/runs/run_7bc1eeedd61c53e3901ed820035b6ce0 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:51:26 INFO request request_id=req-d78a13327dc6167d method=GET route=agents path=/v1/agents/runs/run_7bc1eeedd61c53e3901ed820035b6ce0 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:51:28 agent runs: run_7bc1eeedd61c53e3901ed820035b6ce0 step 2: model call ended after 16179ms (ok)
+gateway-1  | 2026/11/11 04:51:29 INFO request request_id=req-25803f73d6cc155b method=GET route=agents path=/v1/agents/runs/run_7bc1eeedd61c53e3901ed820035b6ce0 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:51:29 INFO request request_id=req-32af366ef2b87385 method=GET route=agents path=/v1/agents/runs/run_7bc1eeedd61c53e3901ed820035b6ce0/tools status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k08e0395e5f
+gateway-1  | 2026/11/11 04:51:29 INFO request request_id=req-56e1042d9e331bc0 method=DELETE route=admin path=/v1/admin/keys/k08e0395e5f status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1  | 2026/11/11 04:51:29 INFO request request_id=req-b2860ac834ed0e68 method=DELETE route=admin path=/v1/admin/keys/kb4a47671eb status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+ Container os-e2e-node-1 Stopping 
+ Container os-e2e-node-1 Stopped 
+ Container os-e2e-node-1 Removing 
+ Container os-e2e-node-1 Removed 
+ Container os-e2e-sandbox-1 Stopping 
+ Container os-e2e-mock-ollama-1 Stopping 
+ Container os-e2e-sandbox-1 Stopped 
+ Container os-e2e-sandbox-1 Removing 
+ Container os-e2e-sandbox-1 Removed 
+ Container os-e2e-gateway-1 Stopping 
+ Container os-e2e-gateway-1 Stopped 
+ Container os-e2e-gateway-1 Removing 
+ Container os-e2e-gateway-1 Removed 
+ Container os-e2e-mock-ollama-1 Stopped 
+ Container os-e2e-mock-ollama-1 Removing 
+ Container os-e2e-mock-ollama-1 Removed 
+ Volume os-e2e_gateway_pub Removing 
+ Volume os-e2e_node_data Removing 
+ Volume os-e2e_gateway_data Removing 
+ Volume os-e2e_sandbox_sock Removing 
+ Network os-e2e_p2p Removing 
+ Volume os-e2e_gateway_pub Removed 
+ Volume os-e2e_node_data Removed 
+ Volume os-e2e_gateway_data Removed 
+ Volume os-e2e_sandbox_sock Removed 
+ Network os-e2e_p2p Removed 

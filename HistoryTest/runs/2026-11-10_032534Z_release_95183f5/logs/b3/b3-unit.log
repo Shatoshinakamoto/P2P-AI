@@ -1,0 +1,59 @@
+..Test report written: C:\Users\[REDACTED:username]\AppData\Local\Temp\tmpfl8bexvf\r.json
+.ERROR: could not write the test report: disk full
+.
+$ C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\python.exe -I -c pass
+Test report written: C:\Users\[REDACTED:username]\AppData\Local\Temp\tmp71b_pqv5\r.json
+.Isolated federation Docker project: p2p-ai-fed-6aa53c799b48 (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-3778834b55b2 (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-53839fe81fee (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-df1ab248e74f (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-7db4d0e77598 (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+.Isolated federation Docker project: p2p-ai-fed-5e0d16f05432 (node language: python)
+.Invalid node language. Use one of: python, go, rust, typescript, cpp
+.Isolated federation Docker project: p2p-ai-fed-acf91136fae3 (node language: python)
+.Isolated federation Docker project: p2p-ai-fed-fecccf8d058e (node language: python)
+.Isolated multi-node Docker project: p2p-ai-multi-0800ee0b5905 (node language: python)
+ERROR: the first phase did not print node B's PEER_B line
+.Invalid node language. Use one of: python, go, rust, typescript, cpp
+.Isolated multi-node Docker project: p2p-ai-multi-eb6f219a42e8 (node language: python)
+.Isolated multi-node Docker project: p2p-ai-multi-6d3abfef6f55 (node language: python)
+.Isolated negative-test Docker project: p2p-ai-neg-df341d1b279f (node language: python)
+.Invalid node language. Use one of: python, go, rust, typescript, cpp
+.Isolated negative-test Docker project: p2p-ai-neg-674b48030b8d (node language: python)
+.Isolated restart-test Docker project: p2p-ai-restart-4196b8f5927c (node language: python)
+ERROR: the first phase did not print the node's PEER line
+.Isolated restart-test Docker project: p2p-ai-restart-87424aa3ed12 (node language: python)
+.Invalid node language. Use one of: python, go, rust, typescript, cpp
+.Isolated restart-test Docker project: p2p-ai-restart-2290aed5c2f4 (node language: python)
+.Isolated restart-test Docker project: p2p-ai-restart-b207fea7b61d (node language: rust)
+.--latency-baseline must be 0-200.
+--latency-baseline must be 0-200.
+.....s........Test report written: C:\Users\[REDACTED:username]\AppData\Local\Temp\tmpgg19u2ty\r.json
+.Container logs saved: C:\Users\[REDACTED:username]\AppData\Local\Temp\tmpebw9218t\logs\proj-1.log
+Container logs saved: C:\Users\[REDACTED:username]\AppData\Local\Temp\tmpebw9218t\logs\proj-2.log
+..
+----------------------------------------------------------------------
+Ran 39 tests in 0.604s
+
+OK (skipped=1)
+.........
+----------------------------------------------------------------------
+Ran 9 tests in 4.050s
+
+OK
+.......NOTE: peer-node without node-python, node-rust, node-typescript, node-cpp (not published in this release)
+==> p2p-test-dist-9lc8_d0o/products/p2p-ai-peer-node-v1.2.3.tar.gz (25616 bytes, 1 image(s))
+NOTE: everything without ingress (not published in this release)
+==> p2p-test-dist-9lc8_d0o/products/p2p-ai-everything-v1.2.3.tar.gz (19755 bytes, 3 image(s))
+==> p2p-test-dist-9lc8_d0o/products/p2p-ai-peer-gateway-v1.2.3.tar.gz (12335 bytes, 1 image(s))
+run `release.py sign` next, so SHA256SUMS and its signature cover the product archives
+...............
+----------------------------------------------------------------------
+Ran 22 tests in 0.665s
+
+OK

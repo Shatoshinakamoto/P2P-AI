@@ -1,0 +1,110 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2656d1d26b747e6a4beee899015536406cdf8c5a70ee9c35940e32d3730b5f85",
+   "size": 2344
+  },
+  "command.txt": {
+   "sha256": "0d355fc19c11b63eef520779195a639353fd5996a52f156dcc8c8959e0735c05",
+   "size": 37
+  },
+  "environment.md": {
+   "sha256": "e437e82e07c422831ccc58f12b7d91695c35db0a6d8753237f0ad6522f06c92c",
+   "size": 172
+  },
+  "logs/tk/tk-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/tk/tk-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/tk/tk-e2e.log": {
+   "sha256": "8cdc902928ae5ecd8d9d893b7266908d3acc0f3e61c9c3865a205071ff14412a",
+   "size": 1540
+  },
+  "logs/tk/tk-env.log": {
+   "sha256": "39ae001061bea18aa0bc4490fa2882aa3e667e41ce8997c990b9041bdf75eb09",
+   "size": 35
+  },
+  "logs/tk/tk-govuln-gw.log": {
+   "sha256": "6f96eb143cae94a43c814d17a94359fbcfc552a8160bdf478666e7a573b581fd",
+   "size": 33
+  },
+  "logs/tk/tk-gw-go.log": {
+   "sha256": "ee7b9da9eb7207aa071a2ca8d59abcdb94ba0a949270172410b4fa1d36b08caf",
+   "size": 373
+  },
+  "logs/tk/tk-hash.txt": {
+   "sha256": "9c04af3673910c3be9d3087efcbdfb089fc28435ca4448bed5baf594e545461e",
+   "size": 177
+  },
+  "logs/tk/tk-images.txt": {
+   "sha256": "f1536237d2b4e5d1dac40343d2a26caef940fb575cf77dc2a9ab72a080cdecb9",
+   "size": 7458
+  },
+  "logs/tk/tk-proof.log": {
+   "sha256": "c11ba7bd162a74ab9047910bbac5b9762d7f5bdb1dc336ce7e7004a5d714664d",
+   "size": 2803
+  },
+  "logs/tk/tk-pull.log": {
+   "sha256": "8f42479135f4f15dc31b0a76cb531de9f7792980cab9a46a668394dc2f67e54e",
+   "size": 31876
+  },
+  "logs/tk/tk-sha.txt": {
+   "sha256": "7f3fcb2e95cf3c867a5af626dc0caca244179b82e854fc2bfddceab6069d5ba5",
+   "size": 41
+  },
+  "logs/tk/tk-stack.log": {
+   "sha256": "72f0e6fcdf9b69ba51ba0d15bc2c5868b313aa2c7101e088febbcefa97b1b7cb",
+   "size": 21575
+  },
+  "logs/tk/tk-up.log": {
+   "sha256": "94455c007481243c2b8270def3039f4963bbb952517952d49b332bcb629560d9",
+   "size": 13818
+  },
+  "results/summary.txt": {
+   "sha256": "f5ab52c3b7a70af92414c07051cdc32e94789d3498687e0caeb8917a7fcdb0a8",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8fa23276322a0fde17294c2e932dfc3dfbb74e29761ea4e203b935d2f82fb9f6",
+  "run_id": "2026-11-11_091545Z_gateway_c27fda6"
+ },
+ "run": {
+  "area": "toolkits",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:21:06Z",
+  "commit": "96d8bf90b0d8e174a9e05641b142cc4797a3d9ac",
+  "count_unit": "",
+  "date_utc": "2026-11-10T08:34:15Z",
+  "dirty": false,
+  "duration_s": 174.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-10_083415Z_toolkits_96d8bf9",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 23,
+  "record": "imported",
+  "redactions": {
+   "logs/tk/tk-stack.log": {
+    "private-ip": 67
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Toolkits e2e with qwen2.5:14b, agent run and approval, govulncheck",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed."
+ },
+ "schema": 1
+}

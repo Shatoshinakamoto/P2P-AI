@@ -1,0 +1,333 @@
+node-1  | node-native-entrypoint: starting go node compose-node
+node-1  | 2026/11/11 04:59:12 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy
+node-1  | 2026/11/11 04:59:18 workspace sync: workspace prj-902be2a88f7147f7dc64b0d8fc435382 version 1 ready (3 file(s), 3 fetched, 0 reused)
+ollama-1  | [GIN] 2026/11/11 - 04:59:56 | 200 | 13.506µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 04:59:56 | 200 |  10.51µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 04:59:57 | 200 | 43.072µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 04:59:57 | 200 | 12.814µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 04:59:57 | 200 | 12.524µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 04:59:58 | 200 | 45.267µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 04:59:58 | 200 | 17.794µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 04:59:58 | 200 |  15.49µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 04:59:58 | 200 | 23.084µs |       127.0.0.1 | HEAD     "/"
+ollama-1  | [GIN] 2026/11/11 - 04:59:58 | 200 |   2.87ms |       127.0.0.1 | GET      "/api/tags"
+ollama-1  | [GIN] 2026/11/11 - 04:59:59 | 200 | 134.046µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 04:59:59 | 200 |  15.72µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 04:59:59 | 200 |  10.47µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:00 | 200 | 44.445µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:00 | 200 | 16.712µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:00 | 200 | 13.676µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:01 | 200 | 62.961µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:01 | 200 | 15.239µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:01 | 200 | 12.093µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:02 | 200 | 43.854µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:02 | 200 | 20.068µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:02 | 200 | 14.388µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:03 | 200 | 43.603µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:03 | 200 |     21µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:03 | 200 | 14.387µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:03 | 200 | 24.828µs |       127.0.0.1 | HEAD     "/"
+ollama-1  | [GIN] 2026/11/11 - 05:00:03 | 200 |   2.04ms |       127.0.0.1 | GET      "/api/tags"
+ollama-1  | [GIN] 2026/11/11 - 05:00:04 | 200 | 41.149µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:04 | 200 |   26.2µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:04 | 200 | 16.973µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:05 | 200 |  46.84µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:05 | 200 |  20.85µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:05 | 200 |  10.66µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:06 | 200 | 43.012µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:06 | 200 | 14.016µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:06 | 200 | 12.544µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:07 | 200 | 43.153µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:07 | 200 |  21.12µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:07 | 200 | 12.734µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:08 | 200 | 44.886µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:08 | 200 | 22.713µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:08 | 200 | 13.186µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:08 | 200 | 23.675µs |       127.0.0.1 | HEAD     "/"
+ollama-1  | [GIN] 2026/11/11 - 05:00:08 | 200 |   1.97ms |       127.0.0.1 | GET      "/api/tags"
+ollama-1  | [GIN] 2026/11/11 - 05:00:09 | 200 | 61.337µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:09 | 200 | 16.822µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:09 | 200 | 11.341µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:10 | 200 | 44.004µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:10 | 200 | 11.071µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:10 | 200 | 12.444µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:11 | 200 | 44.645µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:11 | 200 | 10.219µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:11 | 200 | 11.873µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:12 | 200 | 80.764µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:12 | 200 | 25.619µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:12 | 200 | 16.903µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:13 | 200 | 49.505µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:13 | 200 | 14.718µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:13 | 200 | 12.354µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:13 | 200 | 23.364µs |       127.0.0.1 | HEAD     "/"
+ollama-1  | [GIN] 2026/11/11 - 05:00:13 | 200 |   1.85ms |       127.0.0.1 | GET      "/api/tags"
+ollama-1  | [GIN] 2026/11/11 - 05:00:14 | 200 | 52.189µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:14 | 200 | 10.981µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:14 | 200 | 46.018µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:15 | 200 | 40.428µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:15 | 200 |  10.36µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:15 | 200 | 14.086µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:16 | 200 | 44.935µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:16 | 200 | 71.686µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:16 | 200 | 11.021µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:17 | 200 | 43.313µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:17 | 200 | 13.686µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:17 | 200 |  10.37µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:18 | 200 | 42.321µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:18 | 200 | 19.136µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:18 | 200 |  15.68µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:18 | 200 | 33.995µs |       127.0.0.1 | HEAD     "/"
+ollama-1  | [GIN] 2026/11/11 - 05:00:18 | 200 |   1.82ms |       127.0.0.1 | GET      "/api/tags"
+ollama-1  | [GIN] 2026/11/11 - 05:00:19 | 200 | 43.944µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:19 | 200 | 17.944µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:19 | 200 | 14.117µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:20 | 200 | 45.578µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:20 | 200 | 21.191µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:20 | 200 | 22.083µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:21 | 200 |  47.46µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:21 | 200 | 12.694µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:21 | 200 | 12.334µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:22 | 200 | 41.309µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:22 | 200 | 22.073µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:22 | 200 | 13.105µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:23 | 200 | 43.874µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:23 | 200 | 21.732µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:23 | 200 | 12.474µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:23 | 200 | 23.675µs |       127.0.0.1 | HEAD     "/"
+ollama-1  | [GIN] 2026/11/11 - 05:00:23 | 200 |   2.83ms |       127.0.0.1 | GET      "/api/tags"
+ollama-1  | [GIN] 2026/11/11 - 05:00:24 | 200 | 114.158µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:24 | 200 | 24.087µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:24 | 200 | 14.277µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:25 | 200 | 44.846µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:25 | 200 | 17.484µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:25 | 200 |  15.31µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:26 | 200 | 43.363µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:26 | 200 | 11.251µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:26 | 200 | 14.999µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:27 | 200 | 44.726µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:27 | 200 | 29.046µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:27 | 200 | 11.412µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:28 | 200 | 41.239µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:28 | 200 | 16.632µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:28 | 200 | 12.815µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:28 | 200 | 23.735µs |       127.0.0.1 | HEAD     "/"
+ollama-1  | [GIN] 2026/11/11 - 05:00:28 | 200 |   1.75ms |       127.0.0.1 | GET      "/api/tags"
+ollama-1  | [GIN] 2026/11/11 - 05:00:29 | 200 | 44.886µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:29 | 200 | 19.037µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:29 | 200 | 13.256µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:30 | 200 | 43.824µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:30 | 200 | 19.287µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:30 | 200 | 11.823µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:31 | 200 | 44.385µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:31 | 200 | 22.964µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:31 | 200 | 10.521µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:32 | 200 | 44.034µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:32 | 200 | 25.669µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:32 | 200 | 12.413µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:33 | 200 | 47.841µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:33 | 200 | 18.987µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:33 | 200 |  10.68µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:33 | 200 | 23.455µs |       127.0.0.1 | HEAD     "/"
+ollama-1  | [GIN] 2026/11/11 - 05:00:33 | 200 |   1.95ms |       127.0.0.1 | GET      "/api/tags"
+ollama-1  | [GIN] 2026/11/11 - 05:00:34 | 200 | 42.091µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:34 | 200 | 20.329µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:34 | 200 |  15.81µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:35 | 200 | 40.889µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:35 | 200 | 20.941µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:35 | 200 | 13.096µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:36 | 200 | 43.804µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:36 | 200 | 16.161µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:36 | 200 | 12.634µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:37 | 200 | 43.413µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:37 | 200 | 19.757µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:37 | 200 | 13.516µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:38 | 200 | 42.982µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:38 | 200 | 18.015µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:38 | 200 | 14.057µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:38 | 200 | 27.973µs |       127.0.0.1 | HEAD     "/"
+ollama-1  | [GIN] 2026/11/11 - 05:00:38 | 200 |   2.01ms |       127.0.0.1 | GET      "/api/tags"
+ollama-1  | [GIN] 2026/11/11 - 05:00:39 | 200 | 44.335µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:39 | 200 | 17.423µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:39 | 200 | 17.955µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:40 | 200 | 43.533µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:40 | 200 | 19.808µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:40 | 200 |     16µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:41 | 200 | 44.184µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:41 | 200 | 14.267µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:41 | 200 | 13.937µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:42 | 200 | 44.134µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:42 | 200 | 14.347µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:42 | 200 | 12.734µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:43 | 200 | 50.446µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:43 | 200 | 17.524µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:43 | 200 | 19.337µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:43 | 200 | 24.697µs |       127.0.0.1 | HEAD     "/"
+ollama-1  | [GIN] 2026/11/11 - 05:00:43 | 200 |    2.8ms |       127.0.0.1 | GET      "/api/tags"
+ollama-1  | [GIN] 2026/11/11 - 05:00:44 | 200 | 53.022µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:44 | 200 | 10.911µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:44 | 200 | 13.055µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:45 | 200 | 42.562µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:45 | 200 | 69.233µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:45 | 200 | 14.358µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:46 | 200 | 43.833µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:46 | 200 | 18.996µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:46 | 200 | 12.484µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:47 | 200 | 42.361µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:47 | 200 | 14.878µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:47 | 200 |  9.849µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:48 | 200 | 44.295µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:48 | 200 | 10.891µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:48 | 200 | 11.051µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:49 | 200 | 22.443µs |       127.0.0.1 | HEAD     "/"
+ollama-1  | [GIN] 2026/11/11 - 05:00:49 | 200 |   1.83ms |       127.0.0.1 | GET      "/api/tags"
+ollama-1  | [GIN] 2026/11/11 - 05:00:49 | 200 | 42.671µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:49 | 200 | 17.203µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:49 | 200 | 11.923µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:50 | 200 | 44.165µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:50 | 200 | 10.831µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:50 | 200 | 10.981µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:51 | 200 | 46.048µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:51 | 200 | 13.375µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:51 | 200 | 12.705µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:52 | 200 | 42.972µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:52 | 200 | 20.449µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:52 | 200 | 17.193µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:53 | 200 | 43.092µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:53 | 200 | 13.075µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:53 | 200 | 10.731µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:54 | 200 | 24.447µs |       127.0.0.1 | HEAD     "/"
+ollama-1  | [GIN] 2026/11/11 - 05:00:54 | 200 |   1.93ms |       127.0.0.1 | GET      "/api/tags"
+ollama-1  | [GIN] 2026/11/11 - 05:00:54 | 200 | 46.659µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:54 | 200 | 20.379µs |      [REDACTED:private-ip] | GET      "/api/ps"
+ollama-1  | [GIN] 2026/11/11 - 05:00:54 | 200 | 12.985µs |      [REDACTED:private-ip] | GET      "/api/ps"
+gateway-1  | 2026/11/11 04:59:04 p2p-gateway listening on 0.0.0.0:8080
+gateway-1  | 2026/11/11 04:59:04 node attachment listening on [::]:8090 (gateway_id=p2p-gateway gateway_public_key_hex=1b0a3ecba3e82e264a37eb1d4fdc46458394e56c3d8a0400b53f1ca3cc517072)
+gateway-1  | 2026/11/11 04:59:12 node attach: peer 5d5536972e9642b3e0682c1c16d77963760ac1ef authenticated from [REDACTED:private-ip]
+gateway-1  | 2026/11/11 04:59:12 node attach: peer 5d5536972e9642b3e0682c1c16d77963760ac1ef routed as compose-node-5d5536 (cluster edge)
+gateway-1  | 2026/11/11 04:59:12 workspace sync: keep-list of 0 copy(ies) sent to peer 5d5536972e9642b3e0682c1c16d77963760ac1ef
+gateway-1  | 2026/11/11 04:59:12 run probe: peer compose-node-5d5536 passed; toolchains unconfirmed 0 of 4, tools unconfirmed 0, os confirmed true
+gateway-1  | 2026/11/11 04:59:15 INFO request request_id=req-795082206f24a076 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1  | 2026/11/11 04:59:15 INFO request request_id=req-48c1e483151cbd17 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1  | 2026/11/11 04:59:15 projects: key kca89a7c7e0 created project 902be2a88f7147f7dc64b0d8fc435382
+gateway-1  | 2026/11/11 04:59:15 INFO request request_id=req-4b551a100e785368 method=POST route=projects path=/v1/projects status=201 duration_ms=33 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:15 INFO request request_id=req-de2e6acedae436c2 method=POST route=files path=/v1/files status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:15 INFO request request_id=req-ff7985608c74a570 method=POST route=files path=/v1/files status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:15 INFO request request_id=req-7a3ad286d90bb3eb method=POST route=files path=/v1/files status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:15 projects: key kca89a7c7e0 committed 3 change(s) to project 902be2a88f7147f7dc64b0d8fc435382 (version 1)
+gateway-1  | 2026/11/11 04:59:15 INFO request request_id=req-eddd526bf76dc697 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/commit status=200 duration_ms=23 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:15 projects: key kca89a7c7e0 set member k4f1883bbc8 of project 902be2a88f7147f7dc64b0d8fc435382 to viewer
+gateway-1  | 2026/11/11 04:59:15 INFO request request_id=req-4c353e6f157b8c66 method=PATCH route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382 status=200 duration_ms=363 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:15 INFO request request_id=req-3f758b2b6bc626b3 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/context/build status=202 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:15 INFO request request_id=req-2c1f7e450613b119 method=GET route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/context status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:15 context pool: key kca89a7c7e0 built project 902be2a88f7147f7dc64b0d8fc435382 (version 1): 3 file(s) indexed, 0 skipped, 3 chunk(s) in 1 ms
+gateway-1  | 2026/11/11 04:59:16 INFO request request_id=req-0f16723c254f795d method=GET route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/context status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:16 workspace tools: key kca89a7c7e0 ran context_imports on project 902be2a88f7147f7dc64b0d8fc435382: ok in 0 ms
+gateway-1  | 2026/11/11 04:59:16 INFO request request_id=req-885ac8995a350761 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/context_imports status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:16 workspace tools: key kca89a7c7e0 ran context_imports on project 902be2a88f7147f7dc64b0d8fc435382: ok in 0 ms
+gateway-1  | 2026/11/11 04:59:16 INFO request request_id=req-99748072dc8087bc method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/context_imports status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:16 workspace tools: key kca89a7c7e0 ran context_imports on project 902be2a88f7147f7dc64b0d8fc435382: ok in 0 ms
+gateway-1  | 2026/11/11 04:59:16 INFO request request_id=req-679c4647d6bce05a method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/context_imports status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:16 workspace tools: key kca89a7c7e0 ran context_symbols on project 902be2a88f7147f7dc64b0d8fc435382: ok in 0 ms
+gateway-1  | 2026/11/11 04:59:16 INFO request request_id=req-fc715f8c7f5086e8 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/context_symbols status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:16 workspace tools: key kca89a7c7e0 ran context_tasks on project 902be2a88f7147f7dc64b0d8fc435382: ok in 0 ms
+gateway-1  | 2026/11/11 04:59:16 INFO request request_id=req-7e0c40bbce36d1a4 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/context_tasks status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:16 workspace tools: key kca89a7c7e0 ran context_outline on project 902be2a88f7147f7dc64b0d8fc435382: ok in 0 ms
+gateway-1  | 2026/11/11 04:59:16 INFO request request_id=req-8141584c127d90d7 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/context_outline status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:16 WARN request request_id=req-bcf2f5b130c2f651 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/task_add status=403 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k4f1883bbc8 error_code=forbidden
+gateway-1  | 2026/11/11 04:59:16 workspace tools: key kca89a7c7e0 ran task_add on project 902be2a88f7147f7dc64b0d8fc435382: ok in 0 ms
+gateway-1  | 2026/11/11 04:59:16 INFO request request_id=req-3e95ba6be9c17a91 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/task_add status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:16 workspace tools: key kca89a7c7e0 ran task_update on project 902be2a88f7147f7dc64b0d8fc435382: ok in 0 ms
+gateway-1  | 2026/11/11 04:59:16 INFO request request_id=req-87641788f4fdcb3f method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/task_update status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:16 workspace tools: key k4f1883bbc8 ran task_list on project 902be2a88f7147f7dc64b0d8fc435382: ok in 0 ms
+gateway-1  | 2026/11/11 04:59:16 INFO request request_id=req-b784df26afbda261 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/task_list status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k4f1883bbc8
+gateway-1  | 2026/11/11 04:59:16 workspace tools: key kca89a7c7e0 ran task_add on project 902be2a88f7147f7dc64b0d8fc435382: failing result (exit -1) in 0 ms
+gateway-1  | 2026/11/11 04:59:16 INFO request request_id=req-33fd8c493439e5a6 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/task_add status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:16 workspace tools: key kca89a7c7e0 ran task_add on project 902be2a88f7147f7dc64b0d8fc435382: failing result (exit -1) in 0 ms
+gateway-1  | 2026/11/11 04:59:16 INFO request request_id=req-359c5df41a7ab39c method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/task_add status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:16 WARN request request_id=req-38ae7f281a0d991f method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/task_update status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0 error_code=rate_limit_exceeded
+gateway-1  | 2026/11/11 04:59:17 workspace tools: key kca89a7c7e0 ran task_update on project 902be2a88f7147f7dc64b0d8fc435382: failing result (exit -1) in 0 ms
+gateway-1  | 2026/11/11 04:59:17 INFO request request_id=req-5b4eaaccc21e00b6 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/task_update status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:17 workspace tools: key kca89a7c7e0 ran task_update on project 902be2a88f7147f7dc64b0d8fc435382: failing result (exit -1) in 0 ms
+gateway-1  | 2026/11/11 04:59:17 INFO request request_id=req-b49121e181848515 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/task_update status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:17 workspace tools: key kca89a7c7e0 ran suggest_tools on project 902be2a88f7147f7dc64b0d8fc435382: ok in 0 ms
+gateway-1  | 2026/11/11 04:59:17 INFO request request_id=req-20b3c1f0895e2ec6 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/suggest_tools status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:17 INFO request request_id=req-3b2d2425642f2343 method=GET route=other path=/v1/toolkits status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:17 workspace sync: key kca89a7c7e0 started copy of project 902be2a88f7147f7dc64b0d8fc435382 version 1 (3 file(s), 343 byte(s)) on peer 5d5536972e9642b3e0682c1c16d77963760ac1ef
+gateway-1  | 2026/11/11 04:59:17 INFO request request_id=req-1603a46804ada47e method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/sync status=202 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:17 INFO request request_id=req-cbbf9a546391f09f method=GET route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/sync status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:18 workspace sync: project 902be2a88f7147f7dc64b0d8fc435382 version 1 ready on peer 5d5536972e9642b3e0682c1c16d77963760ac1ef (3 fetched, 0 reused)
+gateway-1  | 2026/11/11 04:59:19 INFO request request_id=req-a99125db30d63afa method=GET route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/sync status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:20 workspace tools: key kca89a7c7e0 ran os_info on project 902be2a88f7147f7dc64b0d8fc435382: ok in 460 ms
+gateway-1  | 2026/11/11 04:59:20 INFO request request_id=req-19ae604884f2ca8c method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/os_info status=200 duration_ms=460 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:21 workspace tools: key kca89a7c7e0 ran toolchains on project 902be2a88f7147f7dc64b0d8fc435382: ok in 1084 ms
+gateway-1  | 2026/11/11 04:59:21 INFO request request_id=req-ed9c50ddaceffadf method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/toolchains status=200 duration_ms=1084 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:22 workspace tools: key kca89a7c7e0 ran packages_list on project 902be2a88f7147f7dc64b0d8fc435382: ok in 918 ms
+gateway-1  | 2026/11/11 04:59:22 INFO request request_id=req-db353caa5e1a6b4a method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/packages_list status=200 duration_ms=918 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:22 workspace tools: key kca89a7c7e0 ran packages_list on project 902be2a88f7147f7dc64b0d8fc435382: refused (invalid_request) after 0 ms
+gateway-1  | 2026/11/11 04:59:22 WARN request request_id=req-e7bbec03b9b4019b method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/packages_list status=400 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0 error_code=invalid_request
+gateway-1  | 2026/11/11 04:59:23 workspace tools: key kca89a7c7e0 ran disk_usage on project 902be2a88f7147f7dc64b0d8fc435382: ok in 998 ms
+gateway-1  | 2026/11/11 04:59:23 INFO request request_id=req-eaf07cccc01c40a9 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/disk_usage status=200 duration_ms=998 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:24 workspace tools: key kca89a7c7e0 ran processes on project 902be2a88f7147f7dc64b0d8fc435382: ok in 1003 ms
+gateway-1  | 2026/11/11 04:59:24 INFO request request_id=req-461566de8630fb84 method=POST route=projects path=/v1/projects/902be2a88f7147f7dc64b0d8fc435382/workspace/tools/processes status=200 duration_ms=1003 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:24 INFO request request_id=req-14e3b4f0c73fc89f method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:27 INFO request request_id=req-586eda3f9fc1d5f3 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:30 INFO request request_id=req-8451c6c42e0c52d2 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:33 INFO request request_id=req-0964718f98d84308 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:36 INFO request request_id=req-124f6b281e36d008 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:39 INFO request request_id=req-4f594920eb2fe889 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:42 INFO request request_id=req-ac902cb2d912ff59 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:45 INFO request request_id=req-6dc9f133e3d6997a method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:48 INFO request request_id=req-a048fea73ef5c66a method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:51 INFO request request_id=req-04b18fdd5c0038c4 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:54 INFO request request_id=req-2a4c7ea77212f0ed method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 04:59:57 INFO request request_id=req-15352ecd6f148220 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:00 INFO request request_id=req-18992951bf19a521 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:03 INFO request request_id=req-7c9eda9c85933cb1 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:06 INFO request request_id=req-f997e158eca448ab method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:09 INFO request request_id=req-4cb2ebf2908fdfa4 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:12 INFO request request_id=req-671ab983f2a0fd6c method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:15 INFO request request_id=req-ba8930171bfdeccc method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:18 INFO request request_id=req-6e51a57cb52f22ee method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:21 INFO request request_id=req-ea3e001bc2e8fca0 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:24 INFO request request_id=req-cff20a9e065f1ef0 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:27 INFO request request_id=req-55f7120145dd9b2c method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:30 INFO request request_id=req-58a7a28b0589a133 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:33 INFO request request_id=req-23f80ce30de352af method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:36 INFO request request_id=req-bf1fcce945aa34a8 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:39 INFO request request_id=req-a86cf512861a0da6 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:42 INFO request request_id=req-d530a956ceee602c method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:45 INFO request request_id=req-4a03aa4da7ffce8f method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:48 INFO request request_id=req-8ca41258d0c06078 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:51 INFO request request_id=req-581ee10fee7576ec method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:54 INFO request request_id=req-178129537134190b method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=kca89a7c7e0
+gateway-1  | 2026/11/11 05:00:54 INFO request request_id=req-68ab8b75b65f6086 method=DELETE route=admin path=/v1/admin/keys/kca89a7c7e0 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1  | 2026/11/11 05:00:54 INFO request request_id=req-9da54352cb1206e2 method=DELETE route=admin path=/v1/admin/keys/k4f1883bbc8 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+ Container ol-e2e-node-1 Stopping 
+ Container ol-e2e-node-1 Stopped 
+ Container ol-e2e-node-1 Removing 
+ Container ol-e2e-node-1 Removed 
+ Container ol-e2e-sandbox-1 Stopping 
+ Container ol-e2e-ollama-1 Stopping 
+ Container ol-e2e-sandbox-1 Stopped 
+ Container ol-e2e-sandbox-1 Removing 
+ Container ol-e2e-sandbox-1 Removed 
+ Container ol-e2e-gateway-1 Stopping 
+ Container ol-e2e-ollama-1 Stopped 
+ Container ol-e2e-ollama-1 Removing 
+ Container ol-e2e-ollama-1 Removed 
+ Container ol-e2e-gateway-1 Stopped 
+ Container ol-e2e-gateway-1 Removing 
+ Container ol-e2e-gateway-1 Removed 
+ Network ol-e2e_p2p Removing 
+ Volume ol-e2e_ollama_models Removing 
+ Volume ol-e2e_node_data Removing 
+ Volume ol-e2e_gateway_data Removing 
+ Volume ol-e2e_gateway_pub Removing 
+ Volume ol-e2e_sandbox_sock Removing 
+ Volume ol-e2e_node_data Removed 
+ Network ol-e2e_p2p Removed 
+ Volume ol-e2e_ollama_models Removed 
+ Volume ol-e2e_gateway_pub Removed 
+ Volume ol-e2e_sandbox_sock Removed 
+ Volume ol-e2e_gateway_data Removed 

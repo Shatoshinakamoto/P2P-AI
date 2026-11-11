@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ## 2026-11-11 - Egress proxy for a node's internet tools (`p2pegress` 0.1.0, experimental)
 
 ### Added
@@ -10,6 +11,51 @@
 ### Verified
 - Cloud: `go vet ./...` (linux and `GOOS=windows`) and `go test ./internal/egress -race -count=1` in the Go node (every refused address class, mixed DNS answers, rebinding, targets, modes, limits, redirects, log content). Real Docker run in the cloud (Linux, Docker 29): `docker compose -f deploy/compose.egress.yml up --build --exit-code-from egress-check` passed every check in mode `docs`, and in mode `open` with a public name that resolves to 192.168.1.1. Not yet run on Docker Desktop for Windows (PC batch). Nothing uses the proxy yet.
 
+=======
+## 2026-11-11 - HistoryTest: first PC runs recorded, wider redaction rule
+
+### Added
+- Four Autopilot runs from the test PC in `HistoryTest/runs/`: the end-to-end run on 62b8d4f with its raw logs and the test project before and after (23 of 23), the eval baseline on c27a02c with its five task logs and four finished projects (95 of 100 checks, partial), and two runs known only from reports (e9 on fdca8cb, e10 on 6b51a91), labelled as reports without logs.
+- `/mnt/project-files/history-in/<area>/<run>/` is the hand-over place for raw logs from the PC (project workspace, not in the repository).
+
+### Fixed
+- `scripts/history_test.py`: the redaction rule for `NAME=value` secrets now covers every name with a `_KEY` / `-KEY` part, `SIGNING_KEY`, `CREDENTIAL`, `_SEED` and `_SALT`. A compose configuration dump in the first imported PC log held `GATEWAY_SIGNING_KEY` of a throw-away test stack, which the first rule set would have stored. It was caught before the commit. Names that say public (`gateway_public_key_hex`, `PUBKEY_FILE`) are left alone. All 18 runs on main and this branch pass `verify` with the new rule, so no earlier record holds such a value.
+
+### Found
+- Eval task `two_files`: the model passed by rewriting `app.py` and left the bug in `util.py`; the smoke script saved only the file the task lists, so the finished project could not be rebuilt. Follow-up: save every file of the finished project and report fixes outside the expected files.
+
+### Verified
+- Cloud: `python3 -I scripts/test_history_test.py` (17 pass, run `HistoryTest/runs/` area `history-test`), `python3 scripts/history_test.py verify --base origin/main` (18 runs ok, including the runs other threads recorded). The unit tests of each rebuilt finished project were re-run in the cloud and pass.
+## 2026-11-11 - Go gateway: experience store (ADR-023 slice S1); trainer backend requirements recorded
+
+### Added
+- Go gateway: `GATEWAY_EXPERIENCE` (default false) and `GATEWAY_EXPERIENCE_MAX_RECORDS` (5000). When on, the gateway keeps **experience records** of what its Autopilot runs taught, without project text: a `route` count per task type, model and environment; the completed tool sequence of a finished task as a `recipe`, of a failed task as an `antipattern`; a recipe earns a pass when the mission's acceptance checks pass; admins add `fact` records (cleaned, 400 bytes, credential shapes refused). Identity by SHA-256 of the canonical content, evidence merging, 90-day expiry, cap with lowest-evidence-first eviction, owner-only atomic state file that fails start-up when damaged. API `GET|POST /v1/experimental/experience`, `DELETE /v1/experimental/experience/{id}` (`experience.go`, `experience_api.go`; [features/network-self-training.md](features/network-self-training.md) section 2.1a). Nothing reads records into prompts yet.
+- Design: section 2.4.1 of the same page records the maintainer's requirement that adapter training (level B, not built) run CPU-only, on a passed-through GPU, next to a host Ollama with a GPU, and inside Docker: one trainer sidecar image with `cpu`, `cuda`, `rocm` backends chosen by the node; ADR-023 decision 6 amended. The maintainer chose "safe parts only for now": level B stays design.
+
+### Verified
+- [HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6](../HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md): `go test ./... -race -count=1` in the Go gateway, cloud, pass (4 packages, 1 skipped). New tests: task-type menu, identity and merging, cap and expiry, tampered and damaged files, tool-sequence extraction, run and mission observation incl. a check that no title, path or id leaks into a record, the API (off, list, admin-only facts, cleaning, size and credential refusals, delete), config caps.
+## 2026-11-11 - Coordinator uses peer reputation
+
+### Changed
+- The `peer_capacity` recommendation no longer suggests the fastest peer blindly: stale records and peers under 80% of their last 20 probes are skipped, peers first seen a day or more ago come before new ones, and the text gives the age and recent answer rate.
+
+### Added
+- Recommendation `peer_directories_down` (warning) when no peer directory answered and the peer list is the last known one.
+
+## 2026-11-11 - HistoryTest: an archive of every test run (development record, not a product feature)
+
+### Added
+- `HistoryTest/` at the repository root: one folder per test run (`runs/<date>_<time>Z_<area>_<commit>/`) with `RUN.md` (what was tested and why, how, results, failures, verdict, how to reproduce), `manifest.json` (run facts, SHA-256 of every file, link to the run before), `command.txt`, `environment.md`, `results/`, `logs/`, `projects/input`, `projects/output`, `projects/diff.patch`, `artifacts/`, and `INDEX.csv` plus a table in [HistoryTest/README.md](../HistoryTest/README.md). It covers all testing of the project, by every thread and on every machine. Nothing in the product reads it.
+- `scripts/history_test.py` (`run`, `add`, `note`, `invalidate`, `index`, `verify`), documented in [commands/history-test.md](commands/history-test.md): wraps a test command or imports logs from another machine, redacts secrets and personal details, never copies secret-looking files or model weights, and checks the records (checksums, chain, index, secret scan, append-only against a Git ref).
+- `CLAUDE.md` Section 9 "Test History Archive" with workflow step 7, a "Test history" line in Security Notes, "Test evidence" in feature docs and a ground rule: no test is reported as passed without archived evidence.
+- First records: the recorder's own tests, the Go gateway tests and the Autopilot eval tasks with each test project before and after its reference fix (see the table in `HistoryTest/README.md`).
+
+### Changed
+- Root `.dockerignore` excludes `HistoryTest` from image build contexts.
+
+### Verified
+- Cloud only: `python3 -I scripts/test_history_test.py` (17 pass); `python3 scripts/history_test.py verify` on the recorded runs. gitleaks is not installed in the cloud container, so only the built-in secret scan ran there.
+>>>>>>> origin/main
 ## 2026-11-11 - Compose safeguards (`compose-lab` 0.1.0) and the design for internet tools on volunteer nodes
 
 ### Added

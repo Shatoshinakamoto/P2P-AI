@@ -9,6 +9,33 @@
 - **Dependency check:** no new dependency (Go standard library; `scratch` image).
 - **Verification:** `go test ./internal/egress -race -count=1` (`TestIsPublic`, `TestNormalizeHost`, `TestHostList`, `TestPolicyCheckHost`, `TestProxyRefusesPrivateAddresses`, `TestProxyPinsResolvedAddress`, `TestProxyRefusesTargets`, `TestProxyModes`, `TestProxyRedirectIsNotFollowed`, `TestProxyLimits`, `TestProxyClientAndHealth`, `TestPublicControl`); `python3 scripts/check-dockerfile-pins.py`; real Docker run of `deploy/compose.egress.yml` in the cloud, both modes, all checks passed. To run on the PC: the same compose check on Docker Desktop for Windows, and `govulncheck ./...` in `P2P-AI-Nodes/Go`.
 
+## 2026-11-11 — HistoryTest recorder: signing keys and other key-named settings are blanked
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-532, CWE-312.
+- **Severity:** not scored. Nothing was committed: found while importing the first PC log, before the commit.
+- **Affected:** `scripts/history_test.py` (redaction rule `secret`), released one PR earlier (#298).
+- **What changed:** the rule blanked values of names containing SECRET, TOKEN, PASSWORD, API_KEY, ADMIN_KEY, PRIVATE_KEY. A `docker compose config` dump also carries `GATEWAY_SIGNING_KEY`; it would have been stored. The rule now covers any name with a `_KEY` or `-KEY` part, `SIGNING_KEY`, `CREDENTIAL`, `_SEED`, `_SALT`. The keys in that log belonged to a throw-away test stack that no longer exists.
+- **Why it is secure now:** key material in imported logs is blanked whatever the setting is called (CWE-532; NIST SP 800-53 AU-9, SI-11). Still pattern based: read what you commit and run gitleaks (accepted risk of the entry below).
+- **Verification:** `python3 -I scripts/test_history_test.py` (17 pass, new cases for a signing key, `x-api-key` and a seed; ordinary words stay). Run folder: `HistoryTest/runs/` area `history-test`, second run of 2026-11-11. The stored `ap-config.log` was checked by hand: admin key, enrollment tokens, node key file and signing key are blanked.
+
+## 2026-11-11 — Go gateway: experience records carry shapes and counts only
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200, CWE-359 (project text in a shared record), CWE-20 (admin fact input), CWE-770 (unbounded store), CWE-636 (damaged state). No CVE.
+- **Severity:** low, not scored. New feature, off by default.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/experience.go`, `experience_api.go`, hooks in `missions_autopilot.go`, `agent_runs.go` (`peek`).
+- **What changed:** the new experience store (ADR-023 S1) records a task's type from a fixed menu, the tool names of a run from the event log, the environment label and the model name; it never copies a task title, path, argument, prompt or result (a test asserts none leaks). Facts are admin-only, cleaned, capped at 400 bytes and refused when they match the Auto-approve guard's credential shapes. Records merge by content hash, expire after 90 days and are capped; the state file is owner-only, written atomically, re-validated on load (a record whose id does not match its content is dropped) and a damaged file stops start-up.
+- **Why it is secure now:** least data in a record that is meant to travel between gateways later (NIST SP 800-53 AC-4, SC-28; OWASP LLM01 for the fact path), bounded resources (SC-5), fail closed (CWE-636).
+- **Verification:** [HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6](../HistoryTest/runs/2026-11-11_091545Z_gateway_c27fda6/RUN.md) (`go test ./... -race`, pass), incl. `TestExperienceObservesRunsAndMissions`, `TestExperienceAPI`, `TestExperienceIdentityMergeAndCap`, `TestExperienceConfigCaps`.
+
+## 2026-11-11 — HistoryTest archive: test logs in the repository, redacted and checksummed
+- **Type:** hardening, with an accepted risk
+- **CVE / CWE / advisory:** none. CWE-532 and CWE-200 (sensitive data in stored logs), CWE-22, CWE-59 (copying project folders), CWE-345 (unnoticed change of a record), CWE-1236 (CSV formula), CWE-78.
+- **Severity:** not scored.
+- **Affected:** `HistoryTest/` (new), `scripts/history_test.py` (new), `CLAUDE.md` Section 9, root `.dockerignore`.
+- **What changed:** every test run is now archived in the repository with its full logs and the test projects before and after. Logs from real runs can hold tokens, keys, paths with user names and addresses, so the recorder redacts text before storing it (`[REDACTED:<type>]`), never copies secret-looking files, key stores, model weights or dependency folders, follows no symlinks, checks every name, limits sizes, and records no host or user name. Each run has a SHA-256 manifest linked to the run before; `verify` finds changed, missing and added files, broken links, stale index files and secret patterns in stored files, and can check against a Git ref that no earlier run was changed. The folder is excluded from image builds.
+- **Why it is secure now:** audit records of testing are protected against accidental disclosure and unnoticed change (NIST SP 800-53 AU-9, AU-10, SI-11; SSDF PW.8, PS.3). **Accepted risk:** redaction is pattern based and best effort; a secret with no recognisable shape can pass. Mitigation: `CLAUDE.md` Section 9 requires reading what is committed and running gitleaks on each run folder; `verify` runs gitleaks when installed. The records are not signed; integrity beyond checksums rests on the Git history. Formal compliance needs an assessment.
+- **Verification:** `python3 -I scripts/test_history_test.py` (17 pass: redaction, copy rules with symlinks and hostile names, tamper and chain detection, CSV formula guard, argument checks) and `python3 scripts/history_test.py verify`; run folders listed in `HistoryTest/README.md` (area `history-test`).
+
 ## 2026-11-11 — Compose files are checked against an allow-list before any test on a node
 - **Type:** hardening (new control, first step of compose testing)
 - **CVE / CWE / advisory:** none. Related: CWE-22, CWE-250, CWE-284, CWE-436, CWE-526, CWE-552, CWE-918; CIS Docker 5.3, 5.4, 5.5, 5.9, 5.25, 5.31.
