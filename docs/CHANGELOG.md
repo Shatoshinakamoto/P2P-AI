@@ -1,3 +1,8 @@
+## 2026-11-11 - Autopilot: best-of-N for small models
+
+### Added
+- `missions_best_of_n.go` (Go gateway): for models under 8B parameters a task that did not improve the check score gets up to N agent runs (`GATEWAY_AUTOPILOT_BEST_OF_N`, default 3, 1-4; wizard and `deploy/compose.yml`), each from the best state restored by rollback, at temperatures 0, 0.3, 0.6, 0.9. Event `candidate`, mission field `candidate`. Tests `TestBestOfNOnlyForSmallModels`, `TestAutopilotBestOfNRetriesTask`. Cloud unit tests only.
+
 ## 2026-11-11 - Autopilot: rollback to the best state
 
 ### Added

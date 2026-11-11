@@ -160,33 +160,36 @@ type mission struct {
 	SameFails  int           `json:"same_fails,omitempty"`
 	BestFail   int           `json:"best_fail,omitempty"` // best failure score seen + 1 (0 = none yet); see failScore
 	// BestSnap is the snapshot of the copy at the best score (missions_rollback.go); BestChecks its check results.
-	BestSnap      string        `json:"best_snapshot,omitempty"`
-	BestChecks    []checkResult `json:"best_checks,omitempty"`
-	noRollback    bool          // the copy's node has no snapshot tools (memory only)
-	Escalations   int           `json:"escalations,omitempty"` // fail-safe retries used (0..3); each doubles attempts, cycles, steps and tool calls
-	Dossier       *dossier      `json:"dossier,omitempty"`
-	LastVer       int64         `json:"last_ver,omitempty"`
-	NoEdit        int           `json:"no_edit,omitempty"` // consecutive runs that changed no file
-	ranRun        bool          // an agent run just ended (memory only)
-	TasksArchived int           `json:"tasks_archived,omitempty"` // done tasks folded off the board
-	Strategy      int           `json:"strategy,omitempty"`       // changes of direction after repeated failures
-	LastTask      string        `json:"-"`
-	assistSpent   bool          // the assist model reached its call cap (memory only, recomputed each cycle)
-	stratAt       int           // SameFails value of the last change of direction (memory only)
-	AssistModel   string        `json:"assist_model,omitempty"` // EXPERIMENTAL: plans, and runs after the first escalation (operator allow-list)
-	AssistCalls   int           `json:"assist_calls,omitempty"`
-	lastWrote     int           // files the last agent run wrote (memory only)
-	heldFor       string        // approval id the guard last held, so the event is recorded once (memory only)
-	annotate      bool          // the last attempt still waits for its measured outcome (memory only)
-	noEditRun     bool          // the run just followed wrote nothing (memory only)
-	AutoApprove   bool          `json:"auto_approve,omitempty"` // EXPERIMENTAL: approve every write/exec call of its runs without a person
-	Environment   string        `json:"environment,omitempty"`  // where the checks run (node-reported, cleaned; missions_environment.go)
-	OtherEnvs     []string      `json:"other_envs,omitempty"`   // other environments on the network, not tested by this mission
-	EventHead     string        `json:"event_head,omitempty"`   // hash of the newest event (see eventHash)
-	EventBase     string        `json:"event_base,omitempty"`   // hash of the last event dropped from the kept list
-	AutoHeld      int           `json:"auto_held,omitempty"`    // calls the Auto-approve guard left to a person
-	AutoApproved  int           `json:"auto_approved,omitempty"`
-	inflight      bool          // a cycle is running now (memory only)
+	BestSnap   string        `json:"best_snapshot,omitempty"`
+	BestChecks []checkResult `json:"best_checks,omitempty"`
+	noRollback bool          // the copy's node has no snapshot tools (memory only)
+	// Candidate is the best-of-N try of the current task (0 = first; missions_best_of_n.go).
+	Candidate     int      `json:"candidate,omitempty"`
+	newBest       bool     // the last verification reached a new best score (memory only)
+	Escalations   int      `json:"escalations,omitempty"` // fail-safe retries used (0..3); each doubles attempts, cycles, steps and tool calls
+	Dossier       *dossier `json:"dossier,omitempty"`
+	LastVer       int64    `json:"last_ver,omitempty"`
+	NoEdit        int      `json:"no_edit,omitempty"` // consecutive runs that changed no file
+	ranRun        bool     // an agent run just ended (memory only)
+	TasksArchived int      `json:"tasks_archived,omitempty"` // done tasks folded off the board
+	Strategy      int      `json:"strategy,omitempty"`       // changes of direction after repeated failures
+	LastTask      string   `json:"-"`
+	assistSpent   bool     // the assist model reached its call cap (memory only, recomputed each cycle)
+	stratAt       int      // SameFails value of the last change of direction (memory only)
+	AssistModel   string   `json:"assist_model,omitempty"` // EXPERIMENTAL: plans, and runs after the first escalation (operator allow-list)
+	AssistCalls   int      `json:"assist_calls,omitempty"`
+	lastWrote     int      // files the last agent run wrote (memory only)
+	heldFor       string   // approval id the guard last held, so the event is recorded once (memory only)
+	annotate      bool     // the last attempt still waits for its measured outcome (memory only)
+	noEditRun     bool     // the run just followed wrote nothing (memory only)
+	AutoApprove   bool     `json:"auto_approve,omitempty"` // EXPERIMENTAL: approve every write/exec call of its runs without a person
+	Environment   string   `json:"environment,omitempty"`  // where the checks run (node-reported, cleaned; missions_environment.go)
+	OtherEnvs     []string `json:"other_envs,omitempty"`   // other environments on the network, not tested by this mission
+	EventHead     string   `json:"event_head,omitempty"`   // hash of the newest event (see eventHash)
+	EventBase     string   `json:"event_base,omitempty"`   // hash of the last event dropped from the kept list
+	AutoHeld      int      `json:"auto_held,omitempty"`    // calls the Auto-approve guard left to a person
+	AutoApproved  int      `json:"auto_approved,omitempty"`
+	inflight      bool     // a cycle is running now (memory only)
 	cancelFunc    context.CancelFunc
 }
 
