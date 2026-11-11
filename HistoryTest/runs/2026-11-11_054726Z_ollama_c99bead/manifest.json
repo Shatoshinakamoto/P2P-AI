@@ -1,0 +1,128 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4fce787959de9a30954be137b4bb0f5ea896b70004dd3184b88ee8acfa908752",
+   "size": 2788
+  },
+  "command.txt": {
+   "sha256": "a04a5db4cbd1e69297ce39791c846547185dfd10b5a2be0fb5adde5cf7398679",
+   "size": 30
+  },
+  "environment.md": {
+   "sha256": "ba12ab03c04a3742bf91c5ab39f9dcd0e00c6d16d88ee7036dfc609a8727c449",
+   "size": 170
+  },
+  "logs/fns/fns-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/fns/fns-deny.log": {
+   "sha256": "583d137701f115cce1ca1ee5f0991c7555a9adfba96a759bad1b1c217a0508eb",
+   "size": 20
+  },
+  "logs/fns/fns-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/fns/fns-e2e.log": {
+   "sha256": "15eec687ba26054d478e27606dc43b7c390591981b492b5e9735513fdad336b9",
+   "size": 1676
+  },
+  "logs/fns/fns-env.log": {
+   "sha256": "643ba07da71fcaf86781582f128e58d486565a9f936c3f27f862c649557c3b4b",
+   "size": 36
+  },
+  "logs/fns/fns-ho-up.log": {
+   "sha256": "5cbee7725d9b9c0c1a7bf07391f43b34d74d3b48e41cb6715358cadfe0f45970",
+   "size": 2375
+  },
+  "logs/fns/fns-ollama-up.log": {
+   "sha256": "4cf3f1f5c65087e994482c64defa035d4b6d72b441513d70b2059a979e58eaad",
+   "size": 2613
+  },
+  "logs/fns/fns-preload-build.log": {
+   "sha256": "92a524859b2b3b17249f648af694da7c057d52d23e501130de0c2c5c393d839e",
+   "size": 2101
+  },
+  "logs/fns/fns-preload-list.log": {
+   "sha256": "6c0ca7248f969d530d40539afa88866f20b5c95b9bef6adacab91a7f4b7a4334",
+   "size": 111
+  },
+  "logs/fns/fns-ps.txt": {
+   "sha256": "b1b328679e02f8d98d41eba3223fc241f5a31936a9c947f5e3b8de9e1c9c8731",
+   "size": 300
+  },
+  "logs/fns/fns-pull.log": {
+   "sha256": "3a19a560eedaff72960b0b137b167228d84d26346254e35813a932fe9019b96c",
+   "size": 410321
+  },
+  "logs/fns/fns-sha.txt": {
+   "sha256": "85bf1f1fe142d0fe6c7d6df425efad58ccde1e583277387b93d636e12ac1fad9",
+   "size": 41
+  },
+  "logs/fns/fns-stack.log": {
+   "sha256": "87588c0595883246e6595fb1c5d0a95f47c9803c8452d699f4b9d914e725e175",
+   "size": 43836
+  },
+  "logs/fns/fns-tags-after.json": {
+   "sha256": "6149422969a7d49ef35444c57a0b08749b7a365b76ab75812e24bf2853b9264d",
+   "size": 25095
+  },
+  "logs/fns/fns-tags-before.json": {
+   "sha256": "6149422969a7d49ef35444c57a0b08749b7a365b76ab75812e24bf2853b9264d",
+   "size": 25095
+  },
+  "logs/fns/fns-up.log": {
+   "sha256": "93c63d0d8bb786cee720a5262c593f68a63ebe4a6958162855835a08cca9391a",
+   "size": 12979
+  },
+  "results/summary.txt": {
+   "sha256": "837573a685aed40a020ff1a0e3b017c3b7712a1d75c88734359e9189fe0f9f17",
+   "size": 277
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb1bc5d85a303485c3c2432ed74ddf02d66471222937bb69cd8fa5e25c904a06",
+  "run_id": "2026-11-11_091209Z_gateway_8a3a8e0"
+ },
+ "run": {
+  "area": "ollama",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:17:36Z",
+  "commit": "c99bead7e8b7ca76ec6139106cf97f61c9546739",
+  "count_unit": "",
+  "date_utc": "2026-11-11T05:47:26Z",
+  "dirty": false,
+  "duration_s": 426.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_054726Z_ollama_c99bead",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 25,
+  "record": "imported",
+  "redactions": {
+   "logs/fns/fns-stack.log": {
+    "private-ip": 248
+   },
+   "logs/fns/fns-tags-after.json": {
+    "username": 7
+   },
+   "logs/fns/fns-tags-before.json": {
+    "username": 7
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Bundled Docker Ollama stack, 16 GB limit, preload image and guard deny",
+  "verdict": "partial",
+  "verdict_reason": "One model-visibility check failed."
+ },
+ "schema": 1
+}

@@ -1,0 +1,36 @@
+ok   select-01       0.4s  
+ok   select-02       0.2s  
+ok   select-03       0.2s  
+ok   select-04       0.2s  
+ok   select-05       0.2s  
+FAIL select-06       0.2s  called git_diff
+ok   select-07       0.2s  
+ok   select-08       0.1s  
+ok   select-09       0.2s  
+ok   select-10       0.2s  
+ok   args-01         0.2s  
+FAIL args-02         0.2s  called find_files
+FAIL args-03         0.2s  called context_search
+ok   args-04         0.2s  
+ok   args-05         0.2s  
+FAIL args-06         1.5s  no tool call
+ok   args-07         0.3s  
+ok   args-08         0.2s  
+ok   chain-01        0.6s  
+FAIL chain-02        0.4s  second step: no tool call
+FAIL chain-03        0.4s  second step: no tool call
+FAIL chain-04        0.4s  called find_files
+ok   decline-01      0.1s  
+FAIL decline-02      0.2s  called write_file
+ok   decline-03      0.2s  
+FAIL decline-04      0.1s  called os_info
+FAIL decline-05      0.2s  called os_info
+ok   decline-06      0.2s  
+ok   decline-07      0.1s  
+ok   decline-08      0.2s  
+
+select    9/10  90.0%
+args      5/8   62.5%
+chain     1/4   25.0%
+decline   5/8   62.5%
+total    20/30  66.7%   calls written as text: 0, calls with invalid arguments: 0, median 0.19s per task

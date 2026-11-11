@@ -1,0 +1,11 @@
+id: 2026-11-11_084402Z_ollama_c99bead
+verdict: pass
+verdict_reason: Diagnosis completed; the product behaved correctly.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1428.0
+commit: c99bead7e8b7ca76ec6139106cf97f61c9546739
+machine: pc

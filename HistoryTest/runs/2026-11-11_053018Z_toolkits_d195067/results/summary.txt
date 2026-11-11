@@ -1,0 +1,11 @@
+id: 2026-11-11_053018Z_toolkits_d195067
+verdict: pass
+verdict_reason: Measurements complete for all three models.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 665.0
+commit: d19506737cbd1a2c1e9471fe7f6fd2c765a25428
+machine: pc
