@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-11 - Idle-time self-training in the TypeScript node
+
+### Added
+- TypeScript node: the `self_training` block, the idle detector (`idle_ready`, `idle_blocked_by`), the capabilities summary, the refusal gate for `eval_job` / `train_job` and the `eval_job` worker, as in the Go and Python nodes (`src/selftrain.ts`, `src/selftrain_eval.ts`; NODE-SPEC 3.2 and 10). Off by default. Runs the 238 shared `self_training` cases (`test/selftrain.test.ts`, 39 tests).
+- `Http.abortableLines` and `OllamaClient.generateStream`: a streamed request that can be destroyed from outside at any moment.
+
+### Limits
+- The power source is read on Linux only; on Windows and macOS it is unknown, so with the default `never_on_battery: true` the TypeScript node is never idle there.
+
 ## 2026-11-11 - Idle-time self-training in the Python node; shared vectors; two Go fixes
 
 ### Added

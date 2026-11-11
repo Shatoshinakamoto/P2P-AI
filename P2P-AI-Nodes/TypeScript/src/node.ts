@@ -1,6 +1,9 @@
 // Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server.
 // Lifecycle (NODE-SPEC section 11): jittered reconnect backoff, bounded retries for terminal events and command
 // results, and a bounded graceful shutdown that ends every running job with `unavailable` so the gateway can fail over.
+// Idle-time self-training (ADR-023, NODE-SPEC sections 3.2 and 10): when the operator enabled the `self_training`
+// block, the heartbeat reports whether the node is idle by its own readings, and `eval_job` commands run through
+// `EvalWorker` (selftrain_eval.ts). `eval_job` and `train_job` are refused before any handler otherwise.
 import { randomBytes } from "node:crypto";
 import http from "node:http";
 import { HARD_MAX_MODELS, VERSION, readEnrollToken, readPlatform, type Config } from "./config.js";
@@ -8,16 +11,18 @@ import { Identity, EnvelopeVerifier, EnvelopeError, authBytes } from "./crypto.j
 import { Executor } from "./executor.js";
 import { SHUTDOWN_GRACE_S, TERMINAL_EVENTS, jittered, nextBackoff, sendWithRetry } from "./lifecycle.js";
 import { Http, HttpError } from "./http.js";
-import { DEFAULT_CATALOG, cpuUtilPct, defaultBackend, detect, memFreeBytes, queryGpus, ramStatus, selectModels, type Hardware } from "./models.js";
-import { OllamaClient, type OllamaLike, type Tag } from "./ollama.js";
+import { DEFAULT_CATALOG, cpuUtilPct, defaultBackend, detect, memFreeBytes, queryGpus, ramStatus, selectModels, type Gpu, type Hardware } from "./models.js";
+import { OllamaClient, type OllamaLike, type Running, type Tag } from "./ollama.js";
 import { EXCEEDED, FAILED, PullQuota, quotaBytes, resultOf, usedBytes } from "./pull_quota.js";
 import { authorize, type Policy } from "./policy.js";
 import { SandboxClient, SandboxError, runJobRefusal, wallTimeoutMs } from "./sandbox.js";
+import { IdleTracker, clock, emptyProbe, hostIdleReadings, idleWorkAllowed, selfTrainingCaps, type IdleProbe } from "./selftrain.js";
+import { EvalWorker, type EvalHost } from "./selftrain_eval.js";
 
 const GB = 2 ** 30;
 const OPS: Record<string, string> = { load_model: "LOAD_MODEL", unload_model: "UNLOAD_MODEL", run_inference: "RUN_INFERENCE", cancel_job: "CANCEL_JOB", health_check: "HEALTH_CHECK" };
 
-export class Node {
+export class Node implements EvalHost {
   ident: Identity; ollama: OllamaLike; gw: Http; verifier: EnvelopeVerifier; hw: Hardware; executor: Executor;
   token = ""; registered = false; stopped = false; backoff = 1; private modelLock: Promise<void> = Promise.resolve();
   /** False after a shutdown that had to abandon jobs still waiting for Ollama. */
@@ -36,6 +41,13 @@ export class Node {
   private sandboxBusy = false; private sandboxUp = false; private sandboxCheck = 0;
   /** The forwarded job or cancel, if any. Tests await it. */
   sandboxWork?: Promise<void>;
+  /** Judges the node's own readings for idle-time self-training (selftrain.ts); it never starts work. */
+  idle = new IdleTracker();
+  /** Runs at most one idle eval_job at a time (selftrain_eval.ts). */
+  evals = new EvalWorker(this);
+  /** Test seam: when set it may overwrite host readings of an idle probe (the load average and the power source of a
+   * CI runner are not under a test's control). Never set in production code. */
+  probeHook?: (p: IdleProbe) => void;
   constructor(public cfg: Config, ollama?: OllamaLike) {
     this.ident = Identity.loadOrCreate(cfg.identity_key_file);
     this.enroll = readEnrollToken(cfg.enroll_token_file);
@@ -93,7 +105,9 @@ export class Node {
     if (!devices.length) devices.push({ index: 0, vendor: "", model: "cpu", vram_total_bytes: 0, vram_free_bytes: 0, backend: "cpu", driver: "" });
     const caps: Record<string, unknown> = { peer_id: this.ident.peerId, node_name: this.cfg.node_name, cpu_cores: this.hw.cpu_cores, system_ram_bytes: Math.trunc(this.hw.ram_gb * GB),
       devices, max_loaded_models: Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS), serve_public_network: this.cfg.serve_public_network, loaded: this.loadedWire(await this.loaded()),
-      mode: this.cfg.mode, recommended_models: this.recommended(), models: modelNames, compression: ["gzip"], version: VERSION };
+      mode: this.cfg.mode, recommended_models: this.recommended(), models: modelNames, compression: ["gzip"], version: VERSION,
+      // The node's own opt-in to idle work; the gateway sends eval_job only to a node saying enabled with the kind.
+      self_training: selfTrainingCaps(this.cfg) };
     if (this.platform) caps.platform = this.platform;
     const sb = this.sandbox ? await this.sandbox.info() : undefined;
     if (sb) {
@@ -157,9 +171,44 @@ export class Node {
 
   async workerStatus() {
     const g = this.liveGpu();
-    return { cpu_util_pct: cpuUtilPct(), gpu_util_pct: g.util, temperature_c: g.temp, vram_free_bytes: Math.trunc(g.free * GB),
-      loaded: this.loadedWire(await this.loaded()), active_jobs: this.executor.activeJobs() };
+    const loaded = await this.loaded();
+    const st: Record<string, unknown> = { cpu_util_pct: cpuUtilPct(), gpu_util_pct: g.util, temperature_c: g.temp, vram_free_bytes: Math.trunc(g.free * GB),
+      loaded: this.loadedWire(loaded), active_jobs: this.executor.activeJobs() };
+    if (this.cfg.self_training.enabled) {
+      // Idle-time self-training (ADR-023): the node, not the gateway, decides when it is idle; the gateway may send
+      // idle work only after idle_ready and only of a kind the capabilities listed. A node that did not opt in sends
+      // neither field.
+      const [ready, blocked] = this.idle.observe(this.cfg, await this.idleProbe(g.gpus, loaded));
+      st.idle_ready = ready; st.idle_blocked_by = blocked;
+    }
+    return st;
   }
+
+  /**
+   * Gather the node's own readings for the idle detector (selftrain.ts).
+   * @param live the GPU probe of this moment when the caller already took one (so the vendor tools are not started
+   *   twice per heartbeat). @param loaded likewise the loaded-model list.
+   * SECURITY: every value is measured here, by the node; nothing comes from the gateway (ADR-006, NODE-SPEC 4).
+   */
+  async idleProbe(live?: Gpu[], loaded?: Running[]): Promise<IdleProbe> {
+    const g = live ?? (this.hw.gpus.length ? queryGpus() : []);
+    const l = loaded ?? await this.loaded();
+    const [ramPct] = ramStatus(this.hw.ram_gb * GB);
+    const [onBattery, age, ageKnown] = hostIdleReadings();
+    const p: IdleProbe = { ...emptyProbe(), active_jobs: this.executor.activeJobs(), sandbox_busy: this.sandboxBusy,
+      auto_load_busy: this.autoLoading !== undefined, idle_work_busy: this.evals.busy(), cpu_util_pct: cpuUtilPct(), ram_util_pct: ramPct,
+      gpu_util_pct: Math.max(0, ...g.map((x) => x.util_pct ?? 0)), gpu_known: g.length > 0, loaded_models: l.length,
+      temp_c: Math.max(0, ...g.map((x) => x.temp_c ?? 0)), on_battery: onBattery, user_input_age_s: age, user_input_known: ageKnown, ...clock() };
+    this.probeHook?.(p);
+    return p;
+  }
+
+  /** True while an inference job, a sandbox job or a background model load is in flight: real work an idle job must
+   * give way to at once (selftrain_eval.ts). */
+  realWorkBusy(): boolean { return this.executor.activeJobs() > 0 || this.sandboxBusy || this.autoLoading !== undefined; }
+
+  /** The models loaded right now by the node's own /api/ps reading (empty when it cannot be read). */
+  loadedModels(): Promise<Running[]> { return this.loaded(); }
 
   private async policy(extra: string[] = []): Promise<[Policy, { name: string; digest: string; size: number }[]]> {
     const names = new Set(this.cfg.allowed_models.length ? this.cfg.allowed_models : DEFAULT_CATALOG.map((m) => m.name));
@@ -195,6 +244,16 @@ export class Node {
       if (ctype === "run_inference") { this.executor.counters.jobs_rejected++; await this.postEvent(String(cbody.job_id ?? ""), { type: "error", error: { code: "permission_denied", message: "origin_denied" } }); }
       return this.result(String(cmd.command_id ?? ""), false, "permission_denied", "origin_denied");
     }
+    // SECURITY: idle-work commands (eval_job, train_job; ADR-023) run only on a node whose operator enabled
+    // self_training and listed the kind; refused here before any handler, so the opt-in cannot be bypassed by a
+    // gateway that ignores the capabilities report (CWE-636, NIST AC-6).
+    // The gate judges the same string the dispatch below compares, so a type that only becomes "eval_job" when
+    // turned into text (a one-element list) cannot slip past it.
+    const [isIdleWork, idleAllowed] = idleWorkAllowed(this.cfg, ctype);
+    if (isIdleWork && !idleAllowed) return this.result(String(cmd.command_id ?? ""), false, "permission_denied", "self_training_disabled");
+    // Passed the idle-work gate above (self_training enabled, kind eval listed); see selftrain_eval.ts. The body is
+    // handed over as decoded, so a value that is not an object is refused there as invalid.
+    if (ctype === "eval_job") return this.evals.handle(String(cmd.command_id ?? ""), cmd.eval_job);
     // Forwarded with the original signed envelope, so the runner verifies the gateway's signature itself.
     if (ctype === "run_job") return this.handleRunJob(env, String(cmd.command_id ?? ""), cbody);
     if (ctype === "cancel_run") return this.handleCancelRun(env, String(cmd.command_id ?? ""));
@@ -359,16 +418,23 @@ export class Node {
   shutdown() { this.stopped = true; clearTimeout(this.sleepTimer); this.wake?.(); this.httpd?.close(); }
 
   /** NODE-SPEC 11 shutdown steps 2-3: stop every job with unavailable, wait at most SHUTDOWN_GRACE_S. True when idle. */
-  private async drain(): Promise<boolean> {
+  async drain(): Promise<boolean> {
     this.executor.shutdown();
     const idle = await this.executor.waitIdle(SHUTDOWN_GRACE_S);
+    // A running idle eval sees the stop flag within its 100 ms poll, destroys its request and reports
+    // aborted / shutdown; wait for that for a bounded time so shutdown is never held by idle work.
+    const ev = this.evals.work;
+    if (ev) await Promise.race([ev.catch(() => {}), new Promise((r) => setTimeout(r, SHUTDOWN_GRACE_S * 1000).unref())]);
     if (!idle) console.error(`shutdown: ${this.executor.activeJobs()} job(s) still waiting for Ollama, abandoning them`);
     return idle;
   }
 
   async status() {
+    const idle = this.idle.snapshot();
     return { peer_id: this.ident.peerId, mode: this.cfg.mode, registered: this.registered, version: VERSION, hardware: this.hw,
-      loaded: (await this.loaded()).map((m) => m.name), counters: this.executor.counters, active_jobs: this.executor.activeJobs() };
+      loaded: (await this.loaded()).map((m) => m.name), counters: this.executor.counters, active_jobs: this.executor.activeJobs(),
+      // Operator view of the idle detector (loopback only): why the node is or is not idle right now.
+      self_training: { enabled: this.cfg.self_training.enabled, idle_ready: idle.ready, idle_blocked_by: idle.blockers, minutes_used_today: idle.minutes } };
   }
 
   startStatus() {

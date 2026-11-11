@@ -1,3 +1,27 @@
+## 2026-11-11 - Idle-time self-training in the TypeScript node (ADR-023 slice S2b, part 2)
+
+Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node). Third node language for the safe parts (level A: no weights are trained or exchanged). Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3c.
+
+### Added
+- TypeScript node: the `self_training` block of `node.json` (same keys, defaults and ranges as the Go and Python nodes), the idle detector with `idle_ready` and `idle_blocked_by` in the heartbeat and on `/status`, the `self_training` summary in the capabilities message, the refusal gate for `eval_job` and `train_job`, and the `eval_job` worker (`src/selftrain.ts`, `src/selftrain_eval.ts`). Off by default.
+- TypeScript node: `Http.abortableLines` and `OllamaClient.generateStream`, a streamed backend request that can be destroyed from outside while it connects, while the backend is silent and between lines, so real work stops an idle evaluation within about 100 ms.
+- `test/selftrain.test.ts` (39 tests): the 238 shared `self_training` cases of `P2P-AI-Nodes/spec/vectors.json` and the node against a mock gateway and a mock Ollama.
+- `scripts/selftrain_e2e.py --node typescript`: the real Go gateway against the real TypeScript node ([commands/selftrain-e2e.md](commands/selftrain-e2e.md)). The script compiles the node into its work folder with the compiler `npm ci` installed and downloads nothing.
+
+### Changed
+- `P2P-AI-Nodes/spec/NODE-SPEC.md` sections 3.2 and 10: `eval_job` and `self_training` are implemented by the Go, Python and TypeScript nodes; the TypeScript node's power-source reading is Linux only.
+- TypeScript node: `Node.drain()` is public (the tests call it) and waits for a running idle evaluation for at most the 5 s shutdown grace.
+
+### Limits (stated so nobody assumes otherwise)
+- On Windows and macOS the TypeScript node cannot read the power source or the last user input: Node.js has no call for either and the node starts no program to find out. The power source is then `unknown`, which counts as on battery, so with the default `never_on_battery: true` the node is never idle there. On a Windows laptop use the Go or Python node.
+- Not built: the Rust and C++ nodes; the switch in the container entrypoint (a node in Docker cannot opt in yet).
+
+### Dependencies
+- None added or changed. `npm audit` in `P2P-AI-Nodes/TypeScript` on 2026-11-11: 0 vulnerabilities (the two development packages `typescript` and `@types/node`; the node has no runtime package).
+
+### Test evidence
+- EVIDENCE_PLACEHOLDER
+
 ## 2026-11-11 - Idle-time self-training in the Python node, with test cases shared by every node (ADR-023 slice S2b, part 1)
 
 ### Added

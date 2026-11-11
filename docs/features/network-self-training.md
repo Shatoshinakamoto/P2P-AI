@@ -1,6 +1,6 @@
 # Design: idle-time network self-training (opt-in)
 
-* **Status:** proposal (2026-11-11). **Built so far (2026-11-11): S1 experience store on the Go gateway (`GATEWAY_EXPERIENCE`, section 2.1a) and S2a in the Go node: the `self_training` config block, the idle detector with `idle_ready` / `idle_blocked_by` in the heartbeat and `/status`, the capabilities summary and the refusal gate for `eval_job` / `train_job`; S2c idle evaluation jobs between the Go node and the Go gateway (`GATEWAY_SELF_TRAINING`, section 2.3a): short questions with known answers, graded by the gateway, pass counts stored per model and environment; S3 sharing of experience records between Go gateways through a federation hub (`GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `GATEWAY_FEDERATION_HUB_EXPERIENCE`, section 2.1b): three opt-ins, a closed record shape, foreign records kept apart; S2b for the Python node (section 2.3b): the same `self_training` block, idle detector, refusal gate and `eval_job` worker as the Go node, with 238 shared test cases that both nodes run. No model is trained and nothing reads records into prompts.** Everything else is design. Everything it describes is **off by default**, opt-in per node,
+* **Status:** proposal (2026-11-11). **Built so far (2026-11-11): S1 experience store on the Go gateway (`GATEWAY_EXPERIENCE`, section 2.1a) and S2a in the Go node: the `self_training` config block, the idle detector with `idle_ready` / `idle_blocked_by` in the heartbeat and `/status`, the capabilities summary and the refusal gate for `eval_job` / `train_job`; S2c idle evaluation jobs between the Go node and the Go gateway (`GATEWAY_SELF_TRAINING`, section 2.3a): short questions with known answers, graded by the gateway, pass counts stored per model and environment; S3 sharing of experience records between Go gateways through a federation hub (`GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `GATEWAY_FEDERATION_HUB_EXPERIENCE`, section 2.1b): three opt-ins, a closed record shape, foreign records kept apart; S2b for the Python node (section 2.3b): the same `self_training` block, idle detector, refusal gate and `eval_job` worker as the Go node, with 238 shared test cases that both nodes run; S2b for the TypeScript node (section 2.3c), held to the same cases. No model is trained and nothing reads records into prompts.** Everything else is design. Everything it describes is **off by default**, opt-in per node,
   per gateway and per project, fails closed, and has hard caps. Decision record: [ADR-023](../DECISIONS.md).
 * **Source:** maintainer request 2026-11-11: when nodes are idle, let the models of the decentralized network "train off one
   another" in the background, so they learn each other's strategies and routes for particular languages and operating
@@ -307,15 +307,16 @@ The Python node (`P2P-AI-Nodes/Python`, `python -m p2pnode`) now does what the G
 | capabilities summary, refusal gate | `node.go`, `selftrain.go` | `p2pnode/node.py`, `p2pnode/selftrain.py` |
 | `eval_job` worker | `selftrain_eval.go` | `p2pnode/selftrain_eval.py` |
 | ending a running backend request at once | request context | `p2pnode/httpx.py` `AbortableStream` (shuts the socket down) |
-| TypeScript, Rust, C++ nodes | not built: they report no `self_training`, so the gateway sends them no idle work | |
+| TypeScript node | built, see section 2.3c | |
+| Rust, C++ nodes | not built: they report no `self_training`, so the gateway sends them no idle work | |
 
 **One set of test cases for every node.** `P2P-AI-Nodes/spec/vectors.json` has a new section `self_training`
 (written by `spec/gen_vectors.py`) with 238 cases: 52 config blocks that must be accepted or refused, 15 time-window
 checks, 38 sets of readings with the exact `idle_blocked_by` list they give, 3 step-by-step runs of the settling
 period and the daily budget, 42 `eval_job` bodies, 13 answers before and after the cap, 16 lists of blockers with the
 reason a running eval stops, 7 probe intervals, 17 Linux power-supply directories, the defaults and the limits. The
-Go node and the Python node both run them (`selftrain_vectors_test.go`, `tests/test_selftrain.py`), and the three
-remaining nodes will. Writing them found two faults in the Go node, fixed in the same change:
+Go node and the Python node both run them (`selftrain_vectors_test.go`, `tests/test_selftrain.py`), the TypeScript
+node does since section 2.3c (`test/selftrain.test.ts`), and the two remaining nodes will. Writing them found two faults in the Go node, fixed in the same change:
 
 * a time window such as `"+1:00-02:00"` was accepted as 01:00 (the number parser allows a sign); now each part must
   be exactly two ASCII digits;
@@ -341,9 +342,50 @@ only a loaded model, never a load; one eval at a time; answers capped and never 
 **End to end.** `scripts/selftrain_e2e.py --node python` runs the real Go gateway against the real Python node
 ([../commands/selftrain-e2e.md](../commands/selftrain-e2e.md)).
 
-**Not built yet:** the TypeScript, Rust and C++ nodes; a switch for the block in the container entrypoint
+**Not built yet:** the Rust and C++ nodes; a switch for the block in the container entrypoint
 (`deploy/node-native-entrypoint.sh` writes no `self_training` block, so a node in Docker cannot opt in yet, whatever
 its language); a field for it in the Node Manager settings page (edit `node.json` by hand).
+
+### 2.3c What S2b built next (TypeScript node, 2026-11-11)
+
+The TypeScript node (`P2P-AI-Nodes/TypeScript`, Node.js 20 or newer) now has the same `self_training` block, idle
+detector, refusal gate and `eval_job` worker, and runs the same 238 shared cases.
+
+| Part | TypeScript node |
+|---|---|
+| `self_training` block, ranges, defaults | `src/selftrain.ts` (`mergeSelfTraining`, `validateSelfTraining`), called from `src/config.ts` |
+| idle detector, `idle_ready`, `idle_blocked_by`, daily minutes | `src/selftrain.ts` (`idleBlockers`, `IdleTracker`) |
+| power source | `src/selftrain.ts` (`linuxOnBattery`); **Linux only**, see below |
+| capabilities summary, refusal gate | `src/node.ts`, `src/selftrain.ts` (`selfTrainingCaps`, `idleWorkAllowed`) |
+| `eval_job` worker | `src/selftrain_eval.ts` (`EvalWorker`) |
+| ending a running backend request at once | `src/http.ts` `abortableLines` (destroys the request and its socket) |
+
+**How it differs from the Go and Python nodes, and why.**
+
+* *Power source and user input outside Linux.* Node.js has no call for the power source or for the last keyboard or
+  mouse input, and this node starts no program to find out. On Windows and macOS the power source is therefore
+  `unknown`, which counts as on battery: with the default `never_on_battery: true` the TypeScript node is **never
+  idle on Windows or macOS** (`idle_blocked_by: ["battery_unknown"]`). On a machine without a battery the operator
+  can set `never_on_battery: false`; the user-input rule does not apply to this node anywhere. On Windows the Go or
+  Python node reads both and is the better choice for idle work.
+* *Stopping in time.* The node runs on one event loop. A timer looks for real work or shutdown every 100 ms and
+  takes a full idle probe every `preempt_s` ÷ 2 seconds (0.5 to 2 s); it stops the eval by destroying the request,
+  which also works while the connection is still being set up, so no separate connect limit is needed.
+* *One eval at a time* is a flag that is read and set without yielding to the event loop in between, so two jobs
+  can never both take the slot; no lock is involved.
+* *Text.* An answer with an unpaired surrogate is returned with U+FFFD in its place (as the Go node's JSON decoder
+  does); a prompt with one is refused as invalid. The shared cases leave both open.
+* *Object keys.* The block and the `eval_job` body are read by their own keys only, so a key named `__proto__` or
+  an inherited property can never switch anything on (CWE-1321).
+
+**Security of the port:** the same controls as section 2.3b. Verified by 39 tests (`test/selftrain.test.ts`) and by
+18 deliberate faults put into the code one at a time (the gate removed, the not-idle check removed, the abort made
+a no-op, the budget not charged, an unknown power source allowed, and others): every one made a test fail. No new
+dependency (Node.js standard library; `npm audit` reports 0 vulnerabilities for the two development packages,
+checked 2026-11-11).
+
+**End to end.** `scripts/selftrain_e2e.py --node typescript` runs the real Go gateway against the real TypeScript
+node ([../commands/selftrain-e2e.md](../commands/selftrain-e2e.md)).
 
 ### 2.4 Local adapter training (level B, needs go-ahead)
 
@@ -565,7 +607,7 @@ with ROCm; the Windows host Ollama serves the result. No dependency is added by 
 | node never reports `idle_ready` | `windows` exclude the current time, battery unknown, GPU util not reported and a model is loaded | check `GET /status` on the node for `idle_blocked_by` |
 | `eval_job` refused with `permission_denied` | `self_training.enabled` false or kind not in `kinds` | opt in on the node |
 | no score ever appears, counter `sent` stays 0 | the gateway has `GATEWAY_SELF_TRAINING` off or is paused; the node is not routed, did not list `eval`, is below `GATEWAY_SELF_TRAINING_SCORE_TRUST`, has no model loaded, or never reports `idle_ready` | `GET /v1/experimental/self-training` (`paused`, `score_trust`), then the node's `/status` (`idle_blocked_by`) |
-| node shows `battery_unknown` forever | the node cannot read the power source: a container without `/sys/class/power_supply`, or macOS | on a machine that has no battery, set `never_on_battery: false` |
+| node shows `battery_unknown` forever | the node cannot read the power source: a container without `/sys/class/power_supply`, macOS, or the TypeScript node on Windows (it reads the power source on Linux only) | on a machine that has no battery, set `never_on_battery: false`; on a Windows laptop use the Go or Python node |
 | a desktop showed `on_battery` although it has no battery | a wireless mouse or keyboard lists its own battery in `/sys/class/power_supply`; node versions before 2026-11-11 counted it | update the node (Go or Python); peripheral batteries are ignored now |
 | the node refuses to start with `self_training.windows: ... is not HH:MM` | a window is not two times of exactly two digits each, such as `9:00-17:00` or `+1:00-02:00` | write `09:00-17:00` |
 | node shows `gpu_unknown_model_loaded` forever | the host reports no GPU figure (CPU-only node, missing vendor tool) and a model is loaded, so the node cannot tell whether someone is using it | set `allow_gpu_with_loaded_models: true` on a node where nothing else uses the model |
@@ -609,7 +651,7 @@ shortlist (73% to 90% on the scorecard for `qwen2.5:3b`) is of the size that ada
 |---|---|---|---|
 | S0 | this design + ADR-023 | this thread | yes (this PR) |
 | S1 | **Experience records, local** (built 2026-11-11 on the Go gateway, section 2.1a: extraction of `recipe`, `route`, `antipattern`, admin `fact`, capped store, API; vectors in `decentralized/protocol` and the prompt examples are S1b) | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
-| S2 | **Idle detection + `self_training` config + idle evaluation jobs** (S2a Go node idle detection, config, capabilities and refusal gate: built 2026-11-11; S2c `eval_job` worker in the Go node and the Go gateway's coordinator and score store: built 2026-11-11, section 2.3a; S2b: shared vectors and the Python node built 2026-11-11, section 2.3b; TypeScript, Rust and C++ nodes: next): node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
+| S2 | **Idle detection + `self_training` config + idle evaluation jobs** (S2a Go node idle detection, config, capabilities and refusal gate: built 2026-11-11; S2c `eval_job` worker in the Go node and the Go gateway's coordinator and score store: built 2026-11-11, section 2.3a; S2b: shared vectors and the Python node built 2026-11-11, section 2.3b; TypeScript node built 2026-11-11, section 2.3c; Rust and C++ nodes: next): node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
 | S3 | **Sharing records between gateways** (built 2026-11-11 on the Go gateway, section 2.1b: member call `POST /v1/member/experience`, hub relay, signed `fed_experience` command, separate foreign store, `GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `GATEWAY_FEDERATION_HUB_EXPERIENCE`; not built: the `offers_experience` advert flag, the per-project `share_experience` switch, the other three gateways) | this thread | **yes**, built; accepting `public` records is the receiver's own choice (default `none`) |
 | S4 | **Router policy from records**: escalation and first-choice model per task type and environment from `route` records and idle-eval scores | Autopilot thread (owns escalation, item 9) | **yes** once S1/S2 produce data |
 | S5 | **Local adapters**: trainer sidecar image with `cpu`, `cuda`, `rocm` (later `mlx`) backends (section 2.4.1), `train_job`, dataset builder with `allow_training_data`, eval gate on a second node, adapter dossier, catalog entry via `prepare_model`, rollback | this thread, images thread for the trainer image | **stays design** (maintainer 2026-11-11: safe parts only for now); the backend requirements are recorded in 2.4.1 for when it is asked for |
@@ -663,7 +705,8 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | S2b end to end, Go node | [HistoryTest/runs/2026-11-11_192223Z_selftrain_38347ab](../../HistoryTest/runs/2026-11-11_192223Z_selftrain_38347ab/RUN.md): `python3 scripts/selftrain_e2e.py`, cloud | pass (18 of 18 checks) |
 
 Not tested yet: a real model answering the questions, the Go and the Python node's worker on Windows (user-input and
-battery readings stop a running eval; the Python node's Windows calls have not run anywhere yet), and any run inside
+battery readings stop a running eval; the Python node's Windows calls have not run anywhere yet), the TypeScript
+node on Windows (it should report `battery_unknown` and never be idle with the defaults), and any run inside
 Docker. For S3: a hub and two member gateways as separate containers over
 TLS, records produced by real Autopilot missions, and the Windows test run. These are queued for the PC batch.
 
