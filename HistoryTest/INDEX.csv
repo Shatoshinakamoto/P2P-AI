@@ -20,6 +20,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_060704Z_autopilot_c27a02c,2026-11-11T06:07:04Z,autopilot,c27a02c,,user PC (Windows),partial,95,5,0,"Autopilot eval baseline on the PC: five tasks, qwen2.5-coder:7b (c27a02c)"
 2026-11-11_084402Z_ollama_c99bead,2026-11-11T08:44:02Z,ollama,c99bead,,user PC (Windows),pass,,,,Diagnosis: is qwen2.5:14b kept loaded in the bundled Ollama under 16 GB
 2026-11-11_085500Z_autopilot_be60b4a,2026-11-11T08:55:00Z,autopilot,be60b4a,,user PC (Windows),partial,89,11,0,"Autopilot eval round 2 on the PC: five tasks, qwen2.5-coder:7b (be60b4a)"
+2026-11-11_090300Z_sandbox_f932a67,2026-11-11T09:03:00Z,sandbox,f932a67,local/sysubi,user PC (Windows),pass,55,0,0,"dev-systems-ubi9 sandbox image: build, sandbox smoke, release trivy gate"
 2026-11-11_091208Z_autopilot_8a3a8e0,2026-11-11T09:12:08Z,autopilot,8a3a8e0,claude/project-thread-nnbpxn,cloud container,pass,5,0,5,"Autopilot eval tasks are sound (fail as shipped, pass with the reference fix)"
 2026-11-11_091208Z_gateway_8a3a8e0,2026-11-11T09:12:08Z,gateway,8a3a8e0,claude/project-thread-nnbpxn,cloud container,pass,,,,Go gateway: go vet (static checks)
 2026-11-11_091208Z_history-test_8a3a8e0,2026-11-11T09:12:08Z,history-test,8a3a8e0,claude/project-thread-nnbpxn,cloud container,pass,17,0,0,Unit tests of the HistoryTest recorder

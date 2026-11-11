@@ -1,0 +1,11 @@
+id: 2026-11-11_090300Z_sandbox_f932a67
+verdict: pass
+verdict_reason: All smoke checks passed and the release gate exited 0.
+passed: 55
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1500.0
+commit: f932a678f9aa9ac9843a918ff7f9568a536017fe
+machine: pc
