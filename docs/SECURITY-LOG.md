@@ -1,3 +1,14 @@
+## 2026-11-11 — Python node: sandbox job forwarding with the Go node's controls
+- **Type:** hardening (new opt-in feature built to the existing controls)
+- **CVE / CWE / advisory:** none. Related: CWE-345, CWE-770, CWE-209, CWE-73; NIST CM-7, AC-3.
+- **Severity:** not scored. No vulnerability is fixed.
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/sandbox.py` (new), `node.py`, `config.py`; `deploy/node-native-entrypoint.sh`.
+- **What changed:** the Python node can forward gateway-signed `run_job` and `cancel_run` commands to a p2psandbox runner over its Unix socket, as the Go node does.
+- **Why it is secure now:** off unless `sandbox_socket` is set; an empty value refuses every `run_job` (NIST CM-7). The socket must be an absolute path of at most 100 bytes (CWE-73). The envelope is verified by the node and passed unchanged, so the runner verifies the gateway's signature, replay cache and job id itself (CWE-345). `DISABLED` and the mode's origin rule refuse, and public-network jobs still need `serve_public_network` (NIST AC-3); `cancel_run` is allowed in every mode because it starts no work. One job at a time (CWE-770). Runner answers are read up to 96 MiB (64 KiB for info and cancel) and must be JSON objects; only allow-listed error codes and short runner messages pass on, otherwise fixed texts (CWE-770, CWE-209). The node never runs job code and opens no network connection for this. Inputs by reference and workspace snapshots are not implemented here; the node does not advertise them and refuses them.
+- **Accepted limits:** no inputs by reference or workspace tools on the Python node yet. Not yet run against a real runner container on the test PC.
+- **Dependency check:** no new dependency (Python standard library).
+- **Verification:** `python -m pytest tests` in `P2P-AI-Nodes/Python`: 536 passed, 6 skipped; new `tests/test_sandbox.py` (11 tests, fake runner on a Unix socket): envelope forwarded unchanged, refusals (no socket, mode, origin, public network, inputs, workspace), one job at a time, bounded and allow-listed runner answers, unreachable runner, bad `sandbox_socket` values. See the HistoryTest run linked in the PR.
+
 ## 2026-11-11 — Python, TypeScript and Rust gateways: requirements fail closed
 - **Type:** hardening (fail closed on an unsupported routing constraint)
 - **CVE / CWE / advisory:** none. Related: CWE-636 (not failing securely), CWE-172; NIST AC-3.

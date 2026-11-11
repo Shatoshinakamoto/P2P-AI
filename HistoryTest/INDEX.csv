@@ -53,3 +53,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_143931Z_gateway-python_0a085a2,2026-11-11T14:39:31Z,gateway-python,0a085a2,local/pycaps,cloud container,pass,83,0,1,Python gateway unit and mock-node tests: requirements fail closed
 2026-11-11_143932Z_gateway-ts_0a085a2,2026-11-11T14:39:32Z,gateway-ts,0a085a2,local/pycaps,cloud container,pass,63,0,0,TypeScript gateway tests: requirements fail closed
 2026-11-11_143935Z_gateway-rust_0a085a2,2026-11-11T14:39:35Z,gateway-rust,0a085a2,local/pycaps,cloud container,pass,,,,Rust gateway tests: requirements fail closed
+2026-11-11_144710Z_node-python_b687d96,2026-11-11T14:47:10Z,node-python,b687d96,local/runjob,cloud container,pass,,,,Python node tests incl. sandbox run_job forwarding (fake runner on a Unix socket)

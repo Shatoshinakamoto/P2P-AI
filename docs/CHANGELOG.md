@@ -1,3 +1,9 @@
+## 2026-11-11 - Python node forwards sandbox jobs (run_job, cancel_run)
+
+### Added
+- Python node: `sandbox_socket` config key and `p2pnode/sandbox.py`. With a p2psandbox runner's socket the node sends the runner's record as `sandbox` in capabilities (re-sent when the runner appears or goes, checked every 30 s) and forwards gateway-signed `run_job` and `cancel_run` envelopes unchanged, one job at a time, with the same mode and origin rules as the Go node. It lists no `node_features`, so the gateway sends it no inputs by reference and no workspace snapshots ([features/sandbox-runner.md](features/sandbox-runner.md)).
+- `deploy/node-native-entrypoint.sh` accepts `P2P_NODE_SANDBOX_SOCKET` for `P2P_NODE_LANG=python`.
+
 ## 2026-11-11 - Python, TypeScript and Rust gateways refuse requirements instead of ignoring them
 
 ### Changed

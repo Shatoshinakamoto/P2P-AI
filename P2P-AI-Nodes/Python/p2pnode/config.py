@@ -14,7 +14,7 @@ MAX_MODEL_DISK_GB = 1048576
 
 DEFAULTS = {
     "node_name": "", "gateway_url": "", "gateway_id": "", "gateway_public_key_hex": "",
-    "identity_key_file": "node.key", "enroll_token_file": "", "platform_file": "", "ollama_url": "http://127.0.0.1:11434",
+    "identity_key_file": "node.key", "enroll_token_file": "", "platform_file": "", "sandbox_socket": "", "ollama_url": "http://127.0.0.1:11434",
     "ollama_allow_remote": False, "mode": "PUBLIC",
     "max_loaded_models": 2, "allowed_models": [], "allow_pull": False, "max_model_disk_gb": 0, "auto_load": False, "serve_public_network": False, "max_context_tokens": 8192,
     "discovery": "off", "discovery_directories": [], "discovery_denylist": [], "discovery_allow_regions": [], "discovery_require_terms": False, "discovery_probes": 5,
@@ -104,6 +104,14 @@ def validate(cfg):
         raise ConfigError("enroll_token_file must be a string")
     if not isinstance(cfg["platform_file"], str):
         raise ConfigError("platform_file must be a string")
+    s = cfg["sandbox_socket"]
+    # SECURITY: the p2psandbox runner's Unix socket (docs/features/sandbox-runner.md). Empty (default) refuses every
+    # run_job (NIST CM-7). An absolute path of at most 100 bytes (the sun_path limit), normalised, so a relative path
+    # cannot resolve against an unexpected working directory (CWE-73).
+    if not isinstance(s, str) or (s and (not s.startswith("/") or len(s) > 100 or "\0" in s)):
+        raise ConfigError("sandbox_socket must be an absolute path of at most 100 bytes")
+    if s:
+        cfg["sandbox_socket"] = os.path.normpath(s)
     return cfg
 
 

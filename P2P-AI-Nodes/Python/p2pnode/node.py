@@ -12,7 +12,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import crypto, hardware, lifecycle, policy as pol, pull_quota
+from . import crypto, hardware, lifecycle, policy as pol, pull_quota, sandbox
 from .config import HARD_MAX_MODELS, VERSION, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import Http, HttpError
@@ -36,6 +36,13 @@ class Node:
         # Capability record v1 (routing hint; the gateway validates it), or None.
         self.platform = read_platform(cfg.get("platform_file", ""))
         self.hw = hardware.detect(cfg["hardware"])
+        # The p2psandbox runner (sandbox_socket), or None: every run_job is refused then (sandbox.py).
+        self.sandbox = sandbox.SandboxClient(cfg["sandbox_socket"]) if cfg.get("sandbox_socket") else None
+        # Set while a run_job is forwarded (one at a time); sandbox_up is whether the last capabilities had a
+        # sandbox record, sandbox_check when the runner was last asked (monotonic seconds; refresh_sandbox).
+        self._sandbox_busy = threading.Lock()
+        self._sandbox_up = False
+        self._sandbox_check = 0.0
         self.executor = Executor(cfg, self.ollama, self.post_event)
         self.pool = ThreadPoolExecutor(max_workers=cfg["max_concurrent_jobs"])
         self.stop = threading.Event()
@@ -125,7 +132,29 @@ class Node:
                 "version": VERSION}
         if self.platform is not None:
             caps["platform"] = self.platform
+        sb = self.sandbox.info() if self.sandbox is not None else None
+        if sb is not None:
+            # The runner's own limits and platform record: the gateway routes run_job by these. This node adds no
+            # node_features (no inputs by reference, no workspace snapshots), so the gateway sends neither.
+            sb["node_features"] = []
+            caps["sandbox"] = sb
+        self._sandbox_up = sb is not None
         return caps
+
+    def refresh_sandbox(self):
+        """Re-send capabilities when the runner has appeared or gone since they were last sent (at most one check per
+        30 s), so the gateway stops routing runs to a runner that stopped, or starts once it is up."""
+        if self.sandbox is None:
+            return
+        now = time.monotonic()
+        if self._sandbox_check and now - self._sandbox_check < 30:
+            return
+        self._sandbox_check = now
+        if (self.sandbox.info() is not None) != self._sandbox_up:
+            try:
+                self._authed("/v1/node/capabilities", self.capabilities())
+            except Exception as e:  # best effort; retried at the next check
+                log.warning("capabilities refresh failed: %s", e)
 
     def recommended(self):
         return select_models(self.hw, DEFAULT_CATALOG, self.cfg["max_loaded_models"])
@@ -168,13 +197,79 @@ class Node:
         # node's own enforcement (CWE-636, NIST AC-6). Health checks and cancels carry no user data.
         ctype = cmd.get("type", "")
         body = cmd.get(ctype) if isinstance(cmd.get(ctype), dict) else {}
-        if body.get("origin") == "public_network" and not self.cfg["serve_public_network"] and ctype not in ("health_check", "cancel_job"):
+        if body.get("origin") == "public_network" and not self.cfg["serve_public_network"] and \
+                ctype not in ("health_check", "cancel_job", "cancel_run"):
             if ctype == "run_inference":
                 self.executor.counters["jobs_rejected"] += 1
                 self.post_event(str(body.get("job_id", "")), {"type": "error", "error": {"code": "permission_denied", "message": "origin_denied"}})
             self._result(str(cmd.get("command_id", "")), False, "permission_denied", "origin_denied")
             return
+        if ctype == "run_job":
+            # Forwarded with the original signed envelope so the runner can verify it itself.
+            self.handle_run_job(env, cmd, body)
+            return
+        if ctype == "cancel_run":
+            # Also forwarded unchanged: the runner checks the gateway's signature and the job id.
+            self.handle_cancel_run(env, cmd)
+            return
         self.handle_command(cmd)
+
+    def handle_run_job(self, env, cmd, body):
+        """Apply the node's own policy to a verified run_job, then forward it to the runner in the background.
+
+        Security: deny by default without a runner, mode and origin rules as for run_inference (sandbox.run_job_refusal;
+        NIST CM-7, AC-3); one job at a time (CWE-770); no job starts once shutdown has begun (NODE-SPEC 11).
+        """
+        cid = str(cmd.get("command_id", ""))
+        refusal = sandbox.run_job_refusal(self.cfg, body)
+        if refusal:
+            self._result(cid, False, *refusal)
+            return
+        if self.stop.is_set():
+            self._result(cid, False, "unavailable", "shutting down")
+            return
+        if not self._sandbox_busy.acquire(blocking=False):
+            self._result(cid, False, "resource_exhausted", "sandbox busy")
+            return
+
+        def work():
+            try:
+                out = self.sandbox.run(env, sandbox.wall_timeout(body))
+            except sandbox.SandboxError as e:
+                self._result(cid, False, e.code, e.message)
+            except Exception:
+                log.exception("run_job forward failed")
+                self._result(cid, False, "internal", "sandbox call failed")
+            else:
+                self._result(cid, True, result=out)
+            finally:
+                self._sandbox_busy.release()
+
+        threading.Thread(target=work, name="run-job", daemon=True).start()
+
+    def handle_cancel_run(self, env, cmd):
+        """Forward a verified cancel_run to the runner in the background; reports {"cancelled": bool}.
+
+        Accepted in every mode: stopping a job never starts work. Security: the runner decides which job stops from the
+        signed envelope (CWE-345); deny by default without a runner (NIST CM-7).
+        """
+        cid = str(cmd.get("command_id", ""))
+        if self.sandbox is None:
+            self._result(cid, False, "permission_denied", "sandbox_disabled")
+            return
+
+        def work():
+            try:
+                cancelled = self.sandbox.cancel(env)
+            except sandbox.SandboxError as e:
+                self._result(cid, False, e.code, e.message)
+            except Exception:
+                log.exception("cancel_run forward failed")
+                self._result(cid, False, "internal", "sandbox call failed")
+            else:
+                self._result(cid, True, result={"cancelled": cancelled})
+
+        threading.Thread(target=work, name="cancel-run", daemon=True).start()
 
     def _result(self, command_id, ok, code=None, msg="", **extra):
         body = {"command_id": command_id, "ok": ok}
@@ -371,6 +466,7 @@ class Node:
         self.reconcile()
         if self.cfg["auto_load"]:
             self.auto_load()
+        self.refresh_sandbox()
         resp = self._authed("/v1/node/heartbeat", {"status": self.worker_status()})
         for env in (resp.get("commands") or [])[:32]:
             self.handle_envelope(env)
