@@ -1,0 +1,11 @@
+id: 2026-11-11_134506Z_egress_622c3a8
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 14
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 15.2
+commit: 622c3a8ccd6e1303471f0cf4cd74b5df43872954
+machine: cloud

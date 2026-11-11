@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9c625c7e95d6cd586c049c0d522bf7d303f408196a84feed72817b7d19094a49",
+   "size": 2070
+  },
+  "command.txt": {
+   "sha256": "645b4309aca853d9cb50757dda728b2055b2f9516906b7c646a5e457c43a0b19",
+   "size": 272
+  },
+  "environment.md": {
+   "sha256": "423e9c4dbb9a5d49fd21f2006c155dd8569971fb190761f330fd1335f367cd91",
+   "size": 236
+  },
+  "logs/output.log": {
+   "sha256": "b2e7f49918979ba0b1dc515e5bd71b49c3b7b8b2e545523b05be84e27c7fac46",
+   "size": 1063
+  },
+  "results/summary.txt": {
+   "sha256": "539819575ce8d9f1f8097d421fe7be23c54c5dbb620a35c61f0bc020e8e5a9cd",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3dc2da732f6aa040241b90ac831d96f4997aaf63636620584461b1be5ff4d343",
+  "run_id": "2026-11-11_092020Z_history-test_2694222"
+ },
+ "run": {
+  "area": "egress",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "622c3a8ccd6e1303471f0cf4cd74b5df43872954",
+  "count_unit": "tests",
+  "date_utc": "2026-11-11T13:45:06Z",
+  "dirty": false,
+  "duration_s": 15.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_134506Z_egress_622c3a8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 14,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Egress proxy: go vet (linux, windows) and unit tests with the race detector",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

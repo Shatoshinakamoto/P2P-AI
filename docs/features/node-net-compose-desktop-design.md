@@ -1,6 +1,6 @@
 # Internet tools, compose testing and desktop-style toolkits on volunteer nodes: design
 
-Status: **design** (2026-11-11). Built so far: step 1, `compose_check` ([compose-lab.md](compose-lab.md)). Requested by Pheonix on 2026-11-11: volunteer nodes should be able
+Status: **design** (2026-11-11). Built so far: step 1, `compose_check` ([compose-lab.md](compose-lab.md)); step 2, the egress proxy ([egress-proxy.md](egress-proxy.md)). Decided by Pheonix on 2026-11-11: tested compose stacks run on the volunteer's own Docker behind the broker (not a nested engine). Requested by Pheonix on 2026-11-11: volunteer nodes should be able
 to browse and search (Context7, Playwright, web fetch, public internet only, kept apart from the volunteer's LAN), test
 Docker compose set-ups with checks that stop any reach into the volunteer's file system or LAN, and offer Desktop
 Commander style tools on every operating system a volunteer runs. Owner: thread "Prebundle dev MCP tools and context

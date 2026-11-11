@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2eb8e02d010b5bb85dc712807ba130a209c5916cd12807b517f38f564aa4c36c",
+   "size": 1573
+  },
+  "command.txt": {
+   "sha256": "3c11accee15344c130d8100cbae526cb2b3b668a916a89cab6a85b9da08a9fba",
+   "size": 122
+  },
+  "environment.md": {
+   "sha256": "3dbf710119696e50b04eda19044e8f90e0b481e3e486c1767ce026304f1eb6ed",
+   "size": 237
+  },
+  "logs/output.log": {
+   "sha256": "1a41a064bd55c45760dc815ecc263e6fa44afd70290f67b80d9f185ee21170b8",
+   "size": 537
+  },
+  "results/summary.txt": {
+   "sha256": "636905684ec9c06c1848b748ed4bfbbd9826b009f4e2a947067fcdc9a60d9f17",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "25eac8563ee13baf8860ad794532bd670b6dbe58c61862987190fec07c1e9620",
+  "run_id": "2026-11-11_134506Z_egress_622c3a8"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "622c3a8ccd6e1303471f0cf4cd74b5df43872954",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T13:45:30Z",
+  "dirty": false,
+  "duration_s": 25.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_134530Z_node-go_622c3a8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 4,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node module after adding the egress package: go vet and all tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
