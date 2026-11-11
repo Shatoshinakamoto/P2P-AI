@@ -1,3 +1,9 @@
+## 2026-11-11 - Agent runs: example calls and temperature 0 for small models
+
+### Added
+- `agent_examples.go` (Go gateway): one valid example call for each tool with required arguments. For a model below 8 billion parameters the example is added to the tool's description, and an `invalid_arguments` refusal carries it as `hint.example`. A test checks every example against the tool's schema and path rules.
+- A small model whose request set no `temperature` runs at temperature 0 (event `run.small_model`). Items 5 and 6 of `docs/features/tool-capability-plan.md`.
+
 ## 2026-11-11 - Missions: tamper-evident event log
 
 ### Added

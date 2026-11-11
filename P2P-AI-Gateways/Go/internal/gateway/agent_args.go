@@ -387,7 +387,7 @@ func toolSignature(t workspaceTool) string {
 }
 
 // agentArgHint is the extra, machine-readable part of an invalid_arguments refusal: the failing field, the allowed
-// values when the schema lists them, and the tool's signature.
+// values when the schema lists them, the tool's signature and one valid example call.
 func agentArgHint(t workspaceTool, p *argProblem) Map {
 	h := Map{"signature": toolSignature(t)}
 	if p.Field != "" {
@@ -395,6 +395,10 @@ func agentArgHint(t workspaceTool, p *argProblem) Map {
 	}
 	if len(p.Allowed) > 0 {
 		h["allowed"] = p.Allowed
+	}
+	// One valid call to copy the shape from (agent_examples.go; gateway-written, never model text).
+	if ex := agentToolExample(t.Name); ex != nil {
+		h["example"] = ex
 	}
 	return h
 }
