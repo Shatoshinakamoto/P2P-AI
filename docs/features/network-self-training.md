@@ -1,6 +1,6 @@
 # Design: idle-time network self-training (opt-in)
 
-* **Status:** proposal (2026-11-11). **Nothing here is built.** Everything it describes is **off by default**, opt-in per node,
+* **Status:** proposal (2026-11-11). **Slice S2a is built in the Go node (2026-11-11): the `self_training` config block, the idle detector with `idle_ready` / `idle_blocked_by` in the heartbeat and `/status`, the capabilities summary and the refusal gate for `eval_job` / `train_job`; no idle work runs yet.** Everything else is design. Everything it describes is **off by default**, opt-in per node,
   per gateway and per project, fails closed, and has hard caps. Decision record: [ADR-023](../DECISIONS.md).
 * **Source:** maintainer request 2026-11-11: when nodes are idle, let the models of the decentralized network "train off one
   another" in the background, so they learn each other's strategies and routes for particular languages and operating
@@ -109,9 +109,9 @@ A node is **idle** when all of these hold for `idle_after_s` (default 600 s):
   `self_training.max_gpu_util_pct` when the platform reports it (otherwise GPU work is allowed only when Ollama reports no
   loaded model, or `allow_gpu_with_loaded_models` is true);
 - the local time is inside one of `self_training.windows` (for example `["22:00-07:00"]`), or the list is empty;
-- the machine is not on battery (Windows `GetSystemPowerStatus`, Linux `/sys/class/power_supply`; unknown counts as
+- the machine is not on battery (Windows `GetSystemPowerStatus`, Linux `/sys/class/power_supply`: a discharging battery is on battery, a mains supply online or no battery at all is not; macOS is unknown today; unknown counts as
   on battery, so a laptop that cannot report refuses);
-- on Windows, no user input for `idle_after_s` (`GetLastInputInfo`) when `require_no_user_input` is true (default true);
+- on Windows, no user input for `idle_after_s` (`GetLastInputInfo`) when `require_no_user_input` is true (default true); hosts that cannot report user input (Linux, macOS) are not blocked by this rule, the other conditions still apply;
 - the day's budget `max_minutes_per_day` and the disk budget `max_disk_gb` (adapters, checkpoints, datasets) are not used up;
 - temperature below `max_temp_c` where known (existing cap).
 
@@ -348,7 +348,7 @@ shortlist (73% to 90% on the scorecard for `qwen2.5:3b`) is of the size that ada
 |---|---|---|---|
 | S0 | this design + ADR-023 | this thread | yes (this PR) |
 | S1 | **Experience records, local**: schema and vectors in `decentralized/protocol`; gateway extracts `recipe`, `fact`, `route`, `antipattern` from run and mission events; store with caps; offered as examples in the prompt builder; `GET /v1/experimental/experience` | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
-| S2 | **Idle detection + `self_training` config + idle evaluation jobs**: node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
+| S2 | **Idle detection + `self_training` config + idle evaluation jobs** (S2a Go node idle detection, config, capabilities and refusal gate: built 2026-11-11; S2b other nodes + vectors, S2c `eval_job` worker and gateway store: next): node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
 | S3 | **Sharing records between gateways**: `fed_experience` command in the federation protocol (hub relays signed records between members), `GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `offers_experience` flag in discovery adverts | this thread | **yes for `trusted` members**; `public` acceptance stays off until reputation exists |
 | S4 | **Router policy from records**: escalation and first-choice model per task type and environment from `route` records and idle-eval scores | Autopilot thread (owns escalation, item 9) | **yes** once S1/S2 produce data |
 | S5 | **Local adapters**: trainer image, `train_job`, dataset builder with `allow_training_data`, eval gate on a second node, adapter dossier, catalog entry via `prepare_model`, rollback | this thread, images thread for the trainer image | **needs go-ahead**: new large image, GPU on Linux/WSL2, licence checks, real training runs on the PC |

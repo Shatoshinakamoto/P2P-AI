@@ -1,3 +1,13 @@
+## 2026-11-11 - Go node: `self_training` config block and idle detector (ADR-023 slice S2a)
+
+### Added
+- Go node: the `self_training` block of `node.json` (NODE-SPEC section 10; `enabled` default false, `kinds`, `idle_after_s`, `windows`, `max_minutes_per_day`, `max_disk_gb`, `max_gpu_util_pct`, `allow_gpu_with_loaded_models`, `require_no_user_input`, `never_on_battery`, `preempt_s`; every range checked at start-up). When enabled, the node judges from its own readings whether it is idle (no jobs, sandbox or auto-load, CPU, RAM, GPU and temperature under the caps, inside the time windows, not on battery or unknown power, no recent user input on Windows, daily minute and disk budgets) and, after `idle_after_s` of quiet, reports `idle_ready: true` in its heartbeat with `idle_blocked_by` reasons otherwise; the capabilities message carries a `self_training` summary and `/status` the operator view (`selftrain.go`, `idle_other.go`, `idle_windows.go`). No idle work runs yet: the `eval_job` worker is slice S2c.
+- Refusal gate: `eval_job` and `train_job` are refused with `permission_denied` / `self_training_disabled` before any handler unless the operator enabled the block and listed the kind.
+- `node.example.json` shows the block with its defaults; [features/network-self-training.md](features/network-self-training.md) records what is built.
+
+### Verified
+- Cloud only: `go vet` (linux and `GOOS=windows`), `go test ./internal/node -race -count=1` in the Go node, incl. new tests for config ranges, midnight-wrapping windows, every blocking condition, the settling period and daily roll-over, Linux power-supply fixtures, capabilities, heartbeat fields and the refusal gate. Windows `GetSystemPowerStatus` / `GetLastInputInfo` readings need a PC run.
+
 ## 2026-11-11 - Proposal: idle-time network self-training (ADR-023)
 
 ### Added

@@ -1,3 +1,12 @@
+## 2026-11-11 — Go node: idle-work commands refused unless the operator opted in (`self_training`)
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-636 (not failing securely), CWE-770 / CWE-1287 (unchecked caps), CWE-400. No CVE.
+- **Severity:** low, not scored. New feature gate; no existing path changed its behaviour.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/selftrain.go`, `idle_other.go`, `idle_windows.go`, `node.go` (`HandleEnvelope`, `workerStatus`, `Capabilities`, `Status`), `config.go`.
+- **What changed:** the new `eval_job` and `train_job` command types (ADR-023) are refused before any handler unless `self_training.enabled` is true and the kind is listed, the same single gate shape as `serve_public_network`. Every cap of the block is range-checked at start-up whether or not it is enabled, so a typo cannot lift a limit silently. The idle detector fails closed on an unknown power source and on a GPU without a utilisation figure while a model is loaded.
+- **Why it is secure now:** deny by default and least privilege for background work on volunteer machines (NIST SP 800-53 AC-6, CM-7); resource readings are the node's own (ADR-006); reasons are fixed tokens (CWE-117).
+- **Verification:** `go test ./internal/node -race -count=1` incl. `TestSelfTrainingCapabilitiesHeartbeatAndRefusal`, `TestIdleBlockersEachCondition`, `TestSelfTrainingConfigRanges`; `GOOS=windows go vet`. Cloud only; the Windows readings run in the next PC batch.
+
 ## 2026-11-11 — TypeScript gateway writes an access log with request ids
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-778 (insufficient logging), CWE-117 (log injection), CWE-532 (sensitive data in logs), CWE-113 (header injection). No CVE.
