@@ -275,6 +275,10 @@ def run(uk):
     mev = [(e.get("type"), e.get("text")) for e in (evj.get("data") or [])]
     print(f"INFO plans: bad_json={mev.count(('cycle_failed', 'bad_json'))} no_json={mev.count(('cycle_failed', 'no_json'))} "
           f"plan_format_fallback={sum(1 for t, _ in mev if t == 'plan_format_fallback')}", flush=True)
+    # INFO only: rollback and best-of-N at work (missions_rollback.go, missions_best_of_n.go). Event types only.
+    cnt = lambda name: sum(1 for t, _ in mev if t == name)
+    print(f"INFO rollback: snapshot_saved={cnt('snapshot_saved')} rolled_back={cnt('rolled_back')} candidate={cnt('candidate')} "
+          f"rollback_unavailable={cnt('rollback_unavailable')} snapshot_failed={cnt('snapshot_failed')} rollback_failed={cnt('rollback_failed')}", flush=True)
     check("dossier: the agent run, its tool calls and tokens are recorded", len(d.get("agent_runs") or []) >= 1 and (d.get("tool_calls") or 0) >= 1 and (d.get("tokens") or 0) > 0, d.get("tool_calls"))
     check("at least one change waited for approval and was decided", len(approved) + (m.get("auto_approved") or 0) >= 1 or not AUTO_APPROVE,
           {"harness": approved, "auto_approved": m.get("auto_approved")})

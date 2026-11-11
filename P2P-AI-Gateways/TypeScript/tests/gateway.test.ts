@@ -9,16 +9,17 @@ import { gunzipSync } from "node:zlib";
 import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { AuditLog, UsageHistory, adminSourceAllowed, loadHistory, parseAdminAllow, saveHistory } from "../src/admin_observe.js";
 import { tmpdir } from "node:os";
-import { configFromEnv, defaultConfig, parseClusters, validateConfig, ConfigError, Config } from "../src/config.js";
+import { configFromEnv, defaultConfig, parseAccessLog, parseClusters, validateConfig, ConfigError, Config } from "../src/config.js";
 import { AuthFailTracker, KeyStore, RateLimiter, TokenBucket, checkEndpoint, compressMessages, filterToolCalls, meetsTrust, modelVramGb, parseTrust, signRequest, stricterTrust, validateTools } from "../src/core.js";
 import { Gateway } from "../src/server.js";
+import { ID_RE, clientRequestId, formatAccess, levelFor, logPath, writeAccess } from "../src/logging.js";
 import { LAT_DISPATCH, LAT_NODE_LOAD, LAT_TOKEN_RATE, MAX_ERROR_CODES, MAX_LATENCY_SERIES, Metrics, classifyRoute, formatFloat, statusClass } from "../src/metrics.js";
 
 const ADMIN = "admin-key-0123456789abcdef", ENROLL = "enroll-token-0123456789", SIGN = "sign-key-for-tests";
 
 // ---------------------------------------------------------------- mock node
 class MockNode {
-  server!: http.Server; port = 0; fail = false; hits = 0; badSig = 0; lastBody: any = null; lastGzip = false;
+  server!: http.Server; port = 0; fail = false; hits = 0; badSig = 0; lastBody: any = null; lastGzip = false; lastRequestId = "";
   /** Ollama duration fields (nanoseconds) merged into every final answer, for the latency metrics tests. */
   timings: Record<string, unknown> = {};
   async start(): Promise<string> {
@@ -26,7 +27,7 @@ class MockNode {
       const chunks: Buffer[] = [];
       req.on("data", (c) => chunks.push(c));
       req.on("end", () => {
-        this.hits++;
+        this.hits++; this.lastRequestId = String(req.headers["x-request-id"] ?? "");
         let raw = Buffer.concat(chunks);
         this.lastGzip = req.headers["content-encoding"] === "gzip";
         if (this.lastGzip) raw = gunzipSync(raw);
@@ -631,4 +632,76 @@ test("admin history persists across restarts", () => {
   writeFileSync(path, "{not json");
   const a3 = new AuditLog(); loadHistory(path, a3, new UsageHistory(), 7);
   assert.equal(a3.view().length, 0);
+});
+
+// ---------------------------------------------------------------- structured logs and request ids
+/** Run fn while collecting what the gateway writes to stdout (the access log). The original writer is always restored. */
+async function captureStdout(fn: () => Promise<void>): Promise<string[]> {
+  const lines: string[] = []; const orig = process.stdout.write.bind(process.stdout);
+  (process.stdout as any).write = (chunk: any, ...rest: any[]) => {
+    const text = String(chunk);
+    if (/(^|\s)request(\s|")|"msg":"request"/.test(text)) { lines.push(...text.split("\n").filter(Boolean)); return true; }
+    return orig(chunk, ...rest);
+  };
+  try { await fn(); await new Promise((r) => setTimeout(r, 20)); } finally { (process.stdout as any).write = orig; }
+  return lines;
+}
+test("log settings: format and access log must be explicit", () => {
+  const base = { GATEWAY_ADMIN_KEY: ADMIN };
+  assert.equal(configFromEnv(base).logFormat, "text"); assert.equal(configFromEnv(base).accessLog, true);
+  assert.equal(configFromEnv({ ...base, GATEWAY_LOG_FORMAT: "JSON", GATEWAY_ACCESS_LOG: "off" }).logFormat, "json");
+  assert.equal(parseAccessLog("No"), false);
+  assert.throws(() => configFromEnv({ ...base, GATEWAY_LOG_FORMAT: "xml" }), /GATEWAY_LOG_FORMAT must be text or json/);
+  // SECURITY: a typo must not turn the audit trail off (NIST AU-12)
+  assert.throws(() => configFromEnv({ ...base, GATEWAY_ACCESS_LOG: "fales" }), /GATEWAY_ACCESS_LOG must be true or false/);
+});
+test("access line format: escaping, levels, probes", () => {
+  assert.ok(ID_RE.test("abc-1.2:3_x")); assert.equal(clientRequestId("ok-1"), "ok-1");
+  for (const bad of ["a b", "x\ny", "a\"b", "", "x".repeat(65), undefined, ["a", "b"]]) assert.equal(clientRequestId(bad as any), "");
+  assert.equal(levelFor(200), "INFO"); assert.equal(levelFor(403), "WARN"); assert.equal(levelFor(503), "ERROR");
+  assert.ok(Buffer.byteLength(logPath("/" + "é".repeat(200))) <= 128); assert.ok(!logPath("/" + "é".repeat(200)).includes("\uFFFD"));
+  const f = { request_id: "req-1", method: "GET", route: "other", path: "/a b\n\"x", status: 404, duration_ms: 3, client_ip: "127.0.0.1", model: "evil\nlevel=INFO" };
+  const j = formatAccess("json", f); assert.equal(j.split("\n").length, 1); // CWE-117: one line whatever the values hold
+  const o = JSON.parse(j); assert.equal(o.level, "WARN"); assert.equal(o.msg, "request"); assert.equal(o.path, f.path); assert.ok(!("key_id" in o));
+  const t = formatAccess("text", f); assert.equal(t.split("\n").length, 1); assert.ok(t.includes('path="/a b\\n\\"x"')); assert.ok(t.includes(" WARN request "));
+  const out: string[] = [];
+  assert.equal(writeAccess("json", { ...f, route: "health", status: 200 }, (l) => out.push(l)), false); // CWE-779
+  assert.equal(writeAccess("json", { ...f, route: "health", status: 503 }, (l) => out.push(l)), true);
+  assert.equal(out.length, 1);
+});
+test("request id on every response and one access line per request, without secrets", async () => {
+  const e = await setup({ logFormat: "json" }); const node = await addNode(e, "n1", 24); const key = await userKey(e);
+  try {
+    let rid = "", denied: any, ok: any;
+    const lines = await captureStdout(async () => {
+      denied = await call(e, "GET", "/v1/models?token=query-secret-123", "wrong-key-000000000000", undefined, { "X-Request-Id": "bad id\twith tab" });
+      ok = await call(e, "POST", "/v1/chat/completions", key, chat("my-private-prompt"), { "X-Request-Id": "client-42" });
+      await call(e, "GET", "/health", null);
+    });
+    assert.equal(denied.status, 401); assert.match(denied.headers.get("x-request-id") ?? "", /^req-[0-9a-f]{16}$/);
+    assert.equal(ok.status, 200, ok.text); rid = ok.headers.get("x-request-id") ?? ""; assert.match(rid, /^req-[0-9a-f]{16}$/);
+    assert.notEqual(rid, denied.headers.get("x-request-id"));
+    const objs = lines.map((l) => JSON.parse(l));
+    assert.equal(objs.length, 2, lines.join("|")); // /health 200 is not logged
+    const d = objs.find((o) => o.status === 401); const o = objs.find((x) => x.status === 200);
+    assert.equal(d.level, "WARN"); assert.equal(d.error_code, "unauthenticated"); assert.equal(d.route, "models"); assert.equal(d.path, "/v1/models");
+    assert.ok(!("client_request_id" in d)); assert.ok(!("key_id" in d)); // the unsafe client id is dropped (CWE-117)
+    assert.equal(o.request_id, rid); assert.equal(o.client_request_id, "client-42"); assert.equal(o.route, "inference");
+    assert.match(o.key_id, /^k/); assert.equal(o.model, "m"); assert.match(o.job_id, /^job-/); assert.equal(o.job_id, ok.headers.get("x-p2p-job-id"));
+    assert.equal(o.node_attempts, 1); assert.ok(o.node); assert.ok(o.tier); assert.ok(o.duration_ms >= 0);
+    // SECURITY: only the gateway's id reaches the node, never the client's (CWE-113)
+    assert.equal(node.lastRequestId, rid);
+    // SECURITY: no credential, query-string value, prompt or answer in any line (CWE-532)
+    const all = lines.join("\n");
+    for (const secret of [ADMIN, ENROLL, SIGN, key, "wrong-key-000000000000", "query-secret-123", "my-private-prompt", "mock:"]) assert.ok(!all.includes(secret), secret);
+  } finally { await done(e); }
+});
+test("access log can be turned off; text format is one line", async () => {
+  const off = await setup({ accessLog: false });
+  try { assert.equal((await captureStdout(async () => { await call(off, "GET", "/v1/models", "wrong-key-000000000000"); })).length, 0); } finally { await done(off); }
+  const e = await setup();
+  try {
+    const lines = await captureStdout(async () => { await call(e, "GET", "/v1/models", "wrong-key-000000000000"); });
+    assert.equal(lines.length, 1); assert.match(lines[0], /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ WARN request request_id=req-[0-9a-f]{16} method=GET route=models path=\/v1\/models status=401 /);
+  } finally { await done(e); }
 });

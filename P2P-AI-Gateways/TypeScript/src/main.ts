@@ -1,5 +1,6 @@
 import { Gateway } from "./server.js";
 import { ConfigError, configFromEnv } from "./config.js";
+import { setupLogging } from "./logging.js";
 
 async function main(): Promise<void> {
   let cfg;
@@ -7,6 +8,7 @@ async function main(): Promise<void> {
     if (e instanceof ConfigError) { console.error("configuration error: " + e.message); process.exit(2); }
     throw e;
   }
+  setupLogging(cfg.logFormat); // GATEWAY_LOG_FORMAT=json: every log line is one JSON object
   const gw = new Gateway(cfg);
   try { await gw.listen(); } catch (e) {
     console.error("server startup error: " + (e instanceof Error ? e.message : "unknown error"));

@@ -79,7 +79,21 @@ func autoApproveGuard(tool string, args Map) string {
 			}
 		}
 	}
-	for _, k := range []string{"text", "new_text", "content"} {
+	if tool == "apply_patch" {
+		// The paths of a patch are inside its text (patch_tools.go): every file it names is checked like a path
+		// argument. SECURITY: a patch that cannot be read is held, never approved unread (fail closed).
+		patch, _ := args["patch"].(string)
+		files, problem := parsePatch(patch)
+		if problem != "" {
+			return "the patch could not be read"
+		}
+		for _, f := range files {
+			if why := guardProtectedPath(f.path()); why != "" {
+				return "protected path (" + why + ")"
+			}
+		}
+	}
+	for _, k := range []string{"text", "new_text", "content", "patch"} {
 		v, _ := args[k].(string)
 		for _, re := range guardSecretRes {
 			if v != "" && re.MatchString(v) {

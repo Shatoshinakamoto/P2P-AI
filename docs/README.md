@@ -27,6 +27,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/toolkit-orchestration.md](features/toolkit-orchestration.md) | Experimental toolkit helpers: `environments` (OS environments for models), `context_symbols`, tool-call statistics for dashboards, registry `os` tag, planned OS toolkits |
 | [commands/toolcall-scorecard.md](commands/toolcall-scorecard.md) | `scripts/toolcall_scorecard.py`: scores how well an Ollama model calls the project's tools (30 fixed tasks: select, args, chain, decline), with a `--min-score` gate |
 | [files/toolcall-tasks.md](files/toolcall-tasks.md) | `deploy/toolcall-tasks.json`: the scorecard's fixed tasks and tool copies, format and how to change them |
+| [features/edit-toolkit.md](features/edit-toolkit.md) | `edit` toolkit 0.3.0: `replace_in_file`, `apply_patch` (a unified diff over several files, whole or not at all, with a dry run) and the lint gate (checker findings in the edit's own answer, `GATEWAY_EDIT_LINT`) |
 | [features/quality-toolkit.md](features/quality-toolkit.md) | `quality` toolkit: `diagnostics` checks source files without running them (python, json, javascript, shell, c, cpp, go) and returns findings as file, line, column, message |
 | [features/workspace-snapshots.md](features/workspace-snapshots.md) | Workspace snapshots (`fs-workspace` 1.3.0): `workspace_snapshot`, `workspace_restore`, `workspace_snapshots`, `workspace_snapshot_drop` save the whole node copy and put it back; store beside the copy, verified before a restore, limits, access, troubleshooting |
 | [features/tool-capability-plan.md](features/tool-capability-plan.md) | Proposal (nothing built): which public MCP servers to adopt, rebuild or avoid, an adapter for third-party servers, and ranked ways to make small Ollama models call tools reliably |
@@ -164,6 +165,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/backup.md](commands/backup.md) | `scripts/backup.py`: back up, verify and restore a stack's Docker volumes (gateway keys and state, web database, node identity) |
 | [commands/smoke-toolkits.md](commands/smoke-toolkits.md) | Real run of the gateway-side toolkits (context imports/tasks, task board, suggest_tools, approval run) against a running gateway |
 | [commands/smoke-autopilot.md](commands/smoke-autopilot.md) | `deploy/smoke_autopilot.py`: real end-to-end run of Autopilot and Auto Improve (real node and model, approvals, dossier, kill switch) |
+| [commands/check-autopilot-evals.md](commands/check-autopilot-evals.md) | `scripts/check_autopilot_evals.py`: checks that every Autopilot eval task fails as shipped and passes with its reference fix |
 | [commands/compose-smoke.md](commands/compose-smoke.md) | `scripts/compose-smoke.py`: end-to-end smoke test of the root compose stack (CI job `compose-smoke`) |
 | [commands/proto-lint.md](commands/proto-lint.md) | `npm run lint` / `npm run breaking` in `p2p-ai-model-network/protocol`: compile, lint and breaking-change check of `control.proto` with the pinned buf CLI |
 | [commands/p2p-docker-smoke.md](commands/p2p-docker-smoke.md) | Real Ollama + Go gateway + node (any of five languages, `--node-lang`) Docker integration test |
@@ -176,7 +178,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 
 | [files/context-pool-files.md](files/context-pool-files.md) | `GATEWAY_WORKSPACE_DIR/context-pool/`: what the context pool writes, every field, load checks, who may change it |
 | [files/mcp-toolkits.md](files/mcp-toolkits.md) | `deploy/toolkits/*.json`: the MCP toolkit registry, every key, access classes, how to add or change a toolkit |
-| [files/autopilot-evals.md](files/autopilot-evals.md) | `deploy/autopilot_evals.py`: the Autopilot eval suite (5 small projects with failing tests), how a run is scored, how to add a task |
+| [files/autopilot-evals.md](files/autopilot-evals.md) | `deploy/autopilot_evals.py`: the Autopilot eval suite (10 small projects with failing tests), how a run is scored, how to add a task |
 | [files/autopilot-approve-guard.md](files/autopilot-approve-guard.md) | The Auto-approve guard: protected paths and credential patterns Autopilot never approves on its own, why each is listed, how to change the list |
 | [files/model-catalog.md](files/model-catalog.md) | `GATEWAY_MODEL_CATALOG_FILE`: model allow-list format, every key, how to change it safely |
 | [files/gitleaks-config.md](files/gitleaks-config.md) | `.gitleaks.toml` allowlist: every entry, why, and how to change it |

@@ -9,7 +9,7 @@
 1. A throw-away user key; both features are on.
 2. A tiny project with a bug (`calc.py`) and a failing `unittest`, committed and copied to the node; the baseline test fails in the sandbox.
 3. Negative checks: Autopilot is refused before the owner's toggle (403 `project_toggle_off`), without acceptance checks (400) and with a shell string as a check (400).
-4. An Autopilot mission with one acceptance check (`unittest`) runs until it ends. Each change that waits for approval is shown and approved by a person in the web app (Experimental page), or by the script when `SMOKE_AUTO_APPROVE=1`. With `SMOKE_AUTO_APPROVE=1` the mission also asks for the gateway's own Auto-approve; when the gateway accepted it (`auto_approve` in the mission view), the script leaves approvals to the gateway, steps in only after one has waited 90 s, and checks that the mission's `auto_approved` counter and `auto_approved` events are at least 1. For each agent run it prints `INFO run ...: tool.text_calls=N run.nudged=N` (information only, not a check). It also prints `INFO plans: bad_json=N no_json=N plan_format_fallback=N` from the mission events: how often a plan was not valid JSON and how often the constrained plan call (`GATEWAY_AUTOPILOT_PLAN_FORMAT`) fell back to a plain call.
+4. An Autopilot mission with one acceptance check (`unittest`) runs until it ends. Each change that waits for approval is shown and approved by a person in the web app (Experimental page), or by the script when `SMOKE_AUTO_APPROVE=1`. With `SMOKE_AUTO_APPROVE=1` the mission also asks for the gateway's own Auto-approve; when the gateway accepted it (`auto_approve` in the mission view), the script leaves approvals to the gateway, steps in only after one has waited 90 s, and checks that the mission's `auto_approved` counter and `auto_approved` events are at least 1. For each agent run it prints `INFO run ...: tool.text_calls=N run.nudged=N` (information only, not a check). It also prints `INFO plans: bad_json=N no_json=N plan_format_fallback=N` from the mission events: how often a plan was not valid JSON and how often the constrained plan call (`GATEWAY_AUTOPILOT_PLAN_FORMAT`) fell back to a plain call. A line `INFO rollback: snapshot_saved=N rolled_back=N candidate=N rollback_unavailable=N ...` shows whether rollback and best-of-N were used.
 5. The mission ended `completed` with reason `checks_passed`; the dossier names the check result, a 64-hex source digest, the agent run(s), tool calls and tokens; an independent `run_tests` passes.
 6. An Auto Improve mission completes a cycle and stores proposals from the real model.
 7. The admin kill switch stops the running mission and blocks new ones, then is switched back on; switching the features off leaves nothing running.
@@ -39,7 +39,7 @@ set GATEWAY_AUTO_IMPROVE=true  GATEWAY_AUTOPILOT=true
 set P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock  SANDBOX_TOOLKIT=dev-core-debian12
 set P2P_NODE_OLLAMA_URL=http://host.docker.internal:11434  P2P_MODEL=qwen2.5:14b
 docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox up --build --wait
-docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile autopilot run --rm -e SMOKE_AUTO_APPROVE=1 autopilot-e2e
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --profile autopilot run --rm --build -e SMOKE_AUTO_APPROVE=1 autopilot-e2e
 ```
 The batch file `run-autopilot-e2e.cmd` (project files, `batch/`) does this on the PC and keeps the log in `logs\ap-*`. Run it with `SMOKE_AUTO_APPROVE=0` for a human-in-the-loop run: open the web app Experimental page and approve each change.
 
@@ -49,6 +49,8 @@ Real-model stacks also need `P2P_NODE_RAM_GB` large enough for the model (the co
 Python standard library only. Test image `p2p-ai/node:dev` (copies the script). CVE check: no third-party package added; scanners were not run for this file.
 
 ## Limitations and troubleshooting
+
+- **A check fails with `None` values (for example `chain_ok=None`) although the mission passed.** The script in the test image is not from the same commit as the gateway. With a real Ollama nothing else builds `p2p-ai/node:dev`, so an image left by another checkout is reused. Always start the script with `run --rm --build` (the service has its own `build` since 2026-11-11), or build it first with `docker compose ... --profile autopilot build autopilot-e2e`.
 - A small model may not fix the bug within the 6-cycle cap; the script then reports FAIL with the mission state. That is a finding about the model, not the gateway: read `autopilot-events.json`.
 - `tools_unsupported` on `read_file`/`write_file` while `run_tests` works: the node runs no workspace file tools; set `P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node` (Go node image).
 - `checks_unavailable_no_copy` / `tools_unsupported` pause: the node is not approved or holds no copy; check `GATEWAY_NODE_REQUIRE_APPROVAL=false` and the sandbox profile.

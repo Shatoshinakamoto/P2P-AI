@@ -2,6 +2,65 @@
 
 ### Added
 - [features/network-self-training.md](features/network-self-training.md) and ADR-023 in [DECISIONS.md](DECISIONS.md): a design, nothing built, for opt-in self-training of the decentralized network while nodes are idle. Three levels in order: signed **experience records** (recipes, OS and language facts, routing outcomes, antipatterns) produced by the gateway from its event logs and shared between gateways without changing weights; **idle detection** on the node (`self_training` config block: windows, budgets, battery, user input, preemption) with **idle evaluation jobs** (scorecard and canaries per model digest and environment); **local LoRA/QLoRA adapters** on one operator's nodes behind an evaluation gate and a catalog entry (needs the maintainer's go-ahead). Cross-operator weight exchange is not proposed: the page lists the poisoning, verification, privacy and licence problems that would have to be solved first. Includes a survey of public methods (LoRA/QLoRA, distillation, self-play, RL with verifiable rewards, DiLoCo, federated adapters, robust aggregation, model merging, experience libraries, routing policies) with a fit assessment, threats T1 to T12 with controls, caps, slices S0 to S6 with the safe-now / needs-go-ahead split, and open questions with the recommended answer applied.
+## 2026-11-11 - TypeScript gateway: structured logs, access log and request ids
+
+### Added
+- `GATEWAY_LOG_FORMAT` (`text` default, `json`) and `GATEWAY_ACCESS_LOG` (`true` default; must be an explicit true or false value) in the TypeScript gateway (`src/logging.ts`, `src/config.ts`). Every response carries `X-Request-Id` (`req-` plus 16 hex characters from `node:crypto`), and one access line per request records `request_id`, `client_request_id`, `method`, `route`, `path`, `status`, `duration_ms`, `client_ip`, `key_id`, `error_code`, `job_id`, `model`, `node`, `tier` and `node_attempts`. Successful `/health` and `/metrics` requests are not logged. HTTP nodes receive the gateway's id in `X-Request-Id`, never the client's. Same design as the Go gateway: [features/gateway-structured-logs.md](features/gateway-structured-logs.md).
+
+### Verified
+- Cloud only: `npm test` in `P2P-AI-Gateways/TypeScript` (63 tests pass, 4 new). No package added; `npm audit` was not run.
+## 2026-11-11 - Peer view: recent reliability and "new" / "unreliable" hints
+
+### Added
+- Each peer in `GET /v1/admin/overview` has `reliability_recent`: the share of this gateway's last 20 probes the peer answered (null until 3). The lifetime figure alone hid a peer that went bad after a long good history. The window is kept in `DGW_PEER_STATE_FILE` (`recent`, a string of at most 20 `0`/`1`, validated on load; files written before it are still accepted).
+- Web Admin: the peer line shows "N% of the last 20" and a small hint, **unreliable** (under 80% lately) or **new** (first seen under a day ago). Advice only; nothing routes on it.
+## 2026-11-11 - `apply_patch` with dry run, and the lint gate (`edit` 0.3.0)
+
+### Added
+- `apply_patch {patch, dry_run?}` (`patch_tools.go`, Go gateway, `edit` toolkit): a unified diff over up to 10 files, applied whole or not at all. Every hunk is checked against the files first; a hunk is placed by its content, so wrong line numbers in `@@` headers do not matter, and a hunk that does not fit is answered with the file, the hunk and the first line that differs. New files (`--- /dev/null`) and deletions are supported; Go and JSON files keep the syntax guard. Writes are pinned to the SHA-256 that was read, and a refused write puts the earlier files back. `dry_run: true` only checks. See [features/edit-toolkit.md](features/edit-toolkit.md).
+- Lint gate (`edit_lint.go`): after `replace_in_file` or `apply_patch` wrote a file, the `diagnostics` checker for its type (Python, JavaScript, shell, C, C++, Go) runs in the sandbox and the findings of that file come back in the edit's answer (`diagnostics`: errors first, at most 10). Setting `GATEWAY_EDIT_LINT` (default `true`); it runs only where `GATEWAY_EXEC` allows the key.
+- Agent runs: a dry run of `apply_patch` waits for no approval; before the gateway asks the owner to approve an `apply_patch` call it runs the tool's own dry run, so a patch that does not fit is answered to the model at once and never reaches the owner.
+- Autopilot's Auto-approve guard reads the paths inside a patch and its text: a patch that names a protected path, carries a credential pattern or cannot be read stays pending for a person.
+
+### Changed
+- `edit` 0.2.0 to 0.3.0 (`deploy/toolkits/edit.json`, now documented in `docs/features/edit-toolkit.md`). `replace_in_file` answers may carry `diagnostics`.
+- `deploy/compose.yml` passes `GATEWAY_EDIT_LINT`; the setup wizard lists it.
+- `deploy/compose.yml`: the `toolkits-e2e` service builds `p2p-ai/node:dev` itself (as `autopilot-e2e` does since #286), so `run --build` cannot test with a smoke script from another checkout.
+
+### Verified
+- Cloud only: `go vet ./...`, `go test ./... -race -count=1` in the Go gateway (route tests against a fake node for several files, create, delete, dry run, refused write with undo, path refusals; agent run with dry run, refused patch and approval; lint gate with and without `GATEWAY_EXEC`). Not yet run against real sandbox images (PC queue).
+
+## 2026-11-11 - Autopilot eval suite: five harder tasks and a task checker
+
+### Added
+- `deploy/autopilot_evals.py`: tasks `inventory`, `lru_cache`, `csv_line`, `intervals`, `config_merge`, each with a reference `solution` that is never uploaded. Reason: the first real baseline (PC, `qwen2.5-coder:7b`, main c27a02c) solved all of the first five tasks in 1 to 4 cycles, so they no longer separate engine versions for 7B models. The first five tasks are unchanged, so earlier scores stay comparable.
+- `scripts/check_autopilot_evals.py` ([docs](commands/check-autopilot-evals.md)): checks that a task's tests fail as shipped and pass with its solution. Result on this change: 5 checked, 0 not sound.
+
+## 2026-11-11 - Peer reputation survives a restart (`DGW_PEER_STATE_FILE`)
+
+### Added
+- `DGW_PEER_STATE_FILE` (decentralized TypeScript gateway): first-seen times and probe counts of other gateways are kept in a small state file, so "first seen" and "answered" in the Admin page no longer reset on every restart. Off by default.
+
+### Changed
+- Peer observations are one bounded table (5000). Before, the first-seen table was emptied completely when it filled and the probe counters were never pruned; now the peers not seen for the longest time are dropped first.
+
+## 2026-11-11 - Admin page: federation status; Experimental tab stops calling routes that are off
+
+### Added
+- `GET /v1/admin/overview` reports `federation` (state, hub id, last error, counts; no session token or key). Web Admin shows a **Federation** card with the state, the non-zero counts and the last problem as escaped text that wraps on a phone.
+
+### Fixed
+- Web Experimental tab called `/v1/missions` and `/v1/missions/stats` every 5 seconds even when Auto Improve is off, which logged two 503 errors per refresh in the browser console. It now reads `/v1/experimental` first and skips the mission routes when the feature is off. Playwright at 390 px: no overflow, no console errors.
+
+## 2026-11-11 - Autopilot smoke: the test image is built with the run
+
+### Fixed
+- `deploy/compose.yml`: the `autopilot-e2e` service has its own `build`, and the documented command uses `run --rm --build`. On the PC the eval batch and the 3B run each failed one check ("event log: the hash chain verifies", values `None`) although every mission passed: with the bundled Ollama nothing rebuilt `p2p-ai/node:dev`, so a newer `smoke_autopilot.py` left by another checkout ran against an older gateway. Neither the endpoint nor the check was wrong.
+
+## 2026-11-11 - Autopilot smoke: INFO line for rollback and best-of-N
+
+### Added
+- `deploy/smoke_autopilot.py` prints `INFO rollback: ...` with the number of `snapshot_saved`, `rolled_back`, `candidate`, `rollback_unavailable`, `snapshot_failed` and `rollback_failed` events of the mission (information only, not a check).
 
 ## 2026-11-11 - Autopilot runs may use diagnostics and run_python
 

@@ -32,7 +32,7 @@ set GATEWAY_CONTEXT_POOL=true  GATEWAY_ORCHESTRATION_TOOLS=true  GATEWAY_AGENT_R
 set GATEWAY_WORKSPACE_SYNC=true  GATEWAY_WORKSPACE_TOOLS=true  GATEWAY_NODE_REQUIRE_APPROVAL=false
 set SMOKE_MODEL=qwen2.5:14b  SMOKE_AUTO_APPROVE=1
 docker compose -f deploy/compose.yml --env-file deploy/.env up --build --wait
-docker compose -f deploy/compose.yml --env-file deploy/.env --profile toolkits run --rm toolkits-e2e
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile toolkits run --rm --build toolkits-e2e
 ```
 
 ## Limitations and troubleshooting

@@ -1,4 +1,4 @@
-# Gateway structured logs and request ids (Go gateway)
+# Gateway structured logs and request ids (Go, Python and TypeScript gateways)
 
 ## 1. Overview
 The Go gateway writes one **access log line per request**. Each line carries a **request id** that the gateway generates and returns to the client as `X-Request-Id`, so a client, an operator and a node can all point at the same request. With `GATEWAY_LOG_FORMAT=json` every log line is one JSON object, ready for Loki, ELK, CloudWatch or journald without a parser.
@@ -74,10 +74,10 @@ Following these controls does not make a deployment compliant with any standard 
 4. Keep the logs per your retention policy (NIST AU-11) and restrict who can read them: they show client IPs and key ids.
 
 ## 5. Dependencies
-Go standard library only (`log/slog`, Go 1.21+; the module uses Go 1.26). No new package, so nothing new to check for CVEs. `govulncheck` was not run in this session.
+Go standard library only (`log/slog`, Go 1.21+; the module uses Go 1.26). No new package, so nothing new to check for CVEs. `govulncheck` was not run in this session. The TypeScript gateway uses only Node's built-in `node:crypto` (`randomBytes`) and `JSON.stringify`; no package was added and no live CVE scan (`npm audit`) was run for that change.
 
 ## 6. Limitations and known risks
-* **Go and Python gateways.** The Python gateway (2026-11-10, `logsetup.py`) has `GATEWAY_LOG_FORMAT`, `GATEWAY_ACCESS_LOG`, `X-Request-Id` and the access line with the fields `request_id`, `client_request_id`, `method`, `route`, `path`, `status`, `duration_ms`, `client_ip`, `key_id` and `error_code`; it has no `job_id`, `model`, `node`, `tier` or `node_attempts` yet, and does not forward the id to nodes. The TypeScript and Rust gateways and the five nodes still log free text. Nodes do not yet log the request id they receive (to-do: end-to-end correlation in MASTER-TODO section 2).
+* **Go, Python and TypeScript gateways.** The Python gateway (2026-11-10, `logsetup.py`) has `GATEWAY_LOG_FORMAT`, `GATEWAY_ACCESS_LOG`, `X-Request-Id` and the access line with the fields `request_id`, `client_request_id`, `method`, `route`, `path`, `status`, `duration_ms`, `client_ip`, `key_id` and `error_code`; it has no `job_id`, `model`, `node`, `tier` or `node_attempts` yet, and does not forward the id to nodes. The TypeScript gateway (2026-11-11, `src/logging.ts`, hooks in `src/server.ts` and `src/main.ts`) has both settings, `X-Request-Id` on every response, the full field list including `job_id`, `model`, `node`, `tier` and `node_attempts`, and forwards only its own id to HTTP nodes. In JSON mode its other messages (`console.log/info/warn/error`) become `{"time","level","msg"}` objects, and an unhandled error is logged as name and message with the request id, without a stack. The Rust gateway and the five nodes still log free text. Nodes do not yet log the request id they receive (to-do: end-to-end correlation in MASTER-TODO section 2).
 * `client_ip` is the TCP peer. Behind `ingress` it is the proxy. Forwarded headers are not trusted, on purpose; a trusted-proxy setting would be needed to log the real client.
 * Free-text messages (`node attach: ...`) are JSON objects in JSON mode but keep their details inside `msg`, not as separate fields.
 * No tracing (OpenTelemetry) yet.

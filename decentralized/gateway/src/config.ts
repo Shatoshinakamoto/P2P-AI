@@ -4,6 +4,7 @@
 // Inputs: environment (operator). Output: a validated DecentralizedConfig. Fails closed: any bad value is a ConfigError.
 // Security controls: allow-listed values (CWE-20), https-only public URLs checked with the protocol library's endpoint
 //   rules (CWE-918), directory count cap, secrets only in files (CWE-526).
+import path from "node:path";
 import { validateEndpoint } from "p2p-decentralized-protocol";
 import { AllowList } from "./allow.js";
 import type { FederationConfig } from "./federation.js";
@@ -27,6 +28,8 @@ export interface DecentralizedConfig {
   projectsDir: string;
   /** DGW_PEER_DIRECTORIES: directories read for the admin overview of other gateways. Empty = no peer view. */
   peerDirectories: string[];
+  /** DGW_PEER_STATE_FILE: where first-seen times and probe counts of other gateways survive a restart. "" = memory only. */
+  peerStateFile: string;
   /** DGW_WEB_DIR: folder with the built web app (decentralized/web/dist). Empty = the gateway serves no web pages. */
   webDir: string;
   /** DGW_ADMIN_ALLOW: extra IPs/CIDRs (besides loopback) that may reach the operator routes of this layer. */
@@ -44,7 +47,7 @@ export interface DecentralizedConfig {
 }
 
 export const defaultDConfig = (): DecentralizedConfig => ({ advertise: false, directories: [], keyFile: "", publicUrl: "", attachUrl: "",
-  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], webDir: "", adminAllow: [], federation: null, adminTotpFile: "", missions: null, adviceModel: "", nodeAttach: null });
+  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], peerStateFile: "", webDir: "", adminAllow: [], federation: null, adminTotpFile: "", missions: null, adviceModel: "", nodeAttach: null });
 
 /** Reads DGW_* from env. @throws DConfigError. `allowPrivate` is for tests only and never comes from the environment. */
 export function dConfigFromEnv(env: Record<string, string | undefined> = process.env, allowPrivate = false): DecentralizedConfig {
@@ -56,6 +59,8 @@ export function dConfigFromEnv(env: Record<string, string | undefined> = process
   c.projectsDir = g("PROJECTS_DIR"); c.webDir = g("WEB_DIR");
   c.adminAllow = g("ADMIN_ALLOW").split(",").map((x) => x.trim()).filter(Boolean);
   try { new AllowList(c.adminAllow); } catch (e) { throw new DConfigError((e as Error).message); }
+  c.peerStateFile = g("PEER_STATE_FILE");
+  if (c.peerStateFile && (!path.isAbsolute(c.peerStateFile) || c.peerStateFile.includes("\0"))) throw new DConfigError("DGW_PEER_STATE_FILE must be an absolute path");
   c.peerDirectories = g("PEER_DIRECTORIES").split(",").map((x) => x.trim()).filter(Boolean);
   if (c.peerDirectories.length > 8) throw new DConfigError("DGW_PEER_DIRECTORIES must list at most 8 https URLs");
   for (const d of c.peerDirectories) if (validateEndpoint(d, allowPrivate) === null) throw new DConfigError("DGW_PEER_DIRECTORIES entries must be public https URLs");

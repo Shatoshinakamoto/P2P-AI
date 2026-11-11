@@ -22,6 +22,10 @@ It uses only what the sandbox dev images carry today, so there is no image chang
 | `cpp` | `.cc`, `.cpp`, `.cxx` | `g++ -fsyntax-only -Wall -Wextra` | compiler errors and warnings |
 | `go` | `.go` | `gofmt -l` and `go vet ./...` (when the image has Go) | formatting, vet findings, compile errors |
 
+Since 2026-11-11 the edit tools call it on their own: after `replace_in_file` or `apply_patch` wrote a file, the
+checker for its type runs and the findings come back in the edit's answer (the lint gate,
+[edit-toolkit.md](edit-toolkit.md)).
+
 ## 2. How it works
 
 ```mermaid

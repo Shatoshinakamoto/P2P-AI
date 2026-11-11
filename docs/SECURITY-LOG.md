@@ -1,3 +1,39 @@
+## 2026-11-11 — TypeScript gateway writes an access log with request ids
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-778 (insufficient logging), CWE-117 (log injection), CWE-532 (sensitive data in logs), CWE-113 (header injection). No CVE.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/TypeScript/src/logging.ts` (new), `src/server.ts`, `src/config.ts`, `src/main.ts`.
+- **What changed:** the TypeScript gateway logged nothing per request. It now returns `X-Request-Id` on every response and writes one access line per request (text or JSON, `GATEWAY_LOG_FORMAT`), with 401, 403 and 429 at `WARN` and 5xx at `ERROR`. Turning the lines off needs an explicit `GATEWAY_ACCESS_LOG=false`; any other value stops the gateway at start.
+- **Why it is secure now:** access denials and errors leave a record with source, key id and error code (NIST SP 800-53 AU-2, AU-3, AU-12). Bodies, `Authorization`, `x-api-key` and query strings are never logged, and the path is cut to 128 bytes (CWE-532). A client's `X-Request-Id` is kept only when it matches `^[A-Za-z0-9._:-]{1,64}$`, is logged as `client_request_id` and never replaces the gateway's id or reaches a node (CWE-117, CWE-113). Unhandled errors are logged as name and message, and the client gets a plain 500 (CWE-209).
+- **Verification:** `npm test` (63 pass): settings must be explicit; line format, escaping and levels; request id on every response and one access line without the admin key, user key, prompt or query value; node receives only the gateway id; access log off. Cloud only. Formal compliance needs an assessment.
+## 2026-11-11 — `apply_patch`: approval rule for dry runs, and the Auto-approve guard reads patches
+- **Type:** hardening (design decision of a new write tool)
+- **CVE / CWE / advisory:** none. Related: CWE-22, CWE-367, CWE-862; OWASP LLM06.
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/patch_tools.go` (new), `edit_lint.go` (new), `edit_tools.go`, `agent_runs_exec.go`, `missions_approve_guard.go`; toolkit `edit` 0.3.0.
+- **What changed:** (1) `apply_patch` is a write tool like `write_file` (editor role, approval of the exact call in agent runs). One exception: a call whose `dry_run` is the JSON value `true` waits for no approval. (2) The paths a patch changes are inside its text, not in a `path` argument, so two existing controls did not see them: the tool route's path check and Autopilot's Auto-approve guard. Both now read the patch: every path must pass `validToolPath`, and the guard holds a patch that names a protected path, carries a credential pattern, or cannot be parsed. (3) The lint gate starts a sandbox job after an edit; it does so only when `GATEWAY_EXEC` allows the caller's key.
+- **Why it is secure now:** the dry-run exception cannot write: the handler uses the same predicate (`patchDryRun`) as the run and returns before its first write, and a test checks that a dry run sends no write to the node (NIST AC-3). Without the guard change, an Autopilot mission with Auto-approve could have changed `.github/` or `.env` through a patch with no person in the loop; the guard now fails closed for patches (NIST AC-6, CM-5; OWASP LLM06). Paths are checked by the gateway and again by the node (CWE-22); writes are pinned to the content that was checked (CWE-367). The lint gate grants nothing the caller could not do with a direct `diagnostics` call (NIST AC-3, CM-7).
+- **Accepted limits:** deleting through a patch is not pinned to a hash; "whole or not at all" is check-first plus undo, not a transaction on the node (see `docs/features/edit-toolkit.md`, section 6).
+- **Verification:** `go test ./internal/gateway -race` incl. `TestApplyPatch`, `TestParsePatch`, `TestPatchDryRunRule`, `TestAutoApproveGuardPatch`, `TestAgentRunApplyPatch`, `TestEditLintGate`, `TestEditLintNeedsExec`. Cloud only.
+
+## 2026-11-11 — Peer observations: bounded table and validated state file
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770 (allocation without limits), CWE-20 (input validation). No CVE.
+- **Severity:** no CVSS (admin view data; memory growth needed a directory flooded with valid signed adverts over time).
+- **Affected:** `decentralized/gateway/src/peers.ts`, `src/config.ts`.
+- **What changed:** the per-peer probe counters had no upper bound and the first-seen table was wiped when full, which let a flood of throw-away gateway keys grow memory and reset every honest peer's age. Both are now one table capped at 5000 that forgets the least recently seen first. The optional state file (`DGW_PEER_STATE_FILE`) is written 0600 by atomic rename and holds ids and counters only; on load it is size-capped (1 MiB) and every entry is validated (40-hex id, whole non-negative counters, no future times), and any failure drops the whole file.
+- **Why it is secure now:** bounded resources (NIST SC-5, CWE-770); the file is treated as untrusted input (NIST SI-10) and can only change figures an admin reads, never which gateway is contacted or trusted; least-privilege file mode (NIST AC-6).
+- **Verification:** `npm test` in decentralized/gateway: 53 pass, including the restart test and 11 rejected state-file shapes.
+
+## 2026-11-11 — Admin overview shows federation state
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200 and CWE-79 considered. No CVE.
+- **Severity:** no CVSS (admin-only status view).
+- **Affected:** `decentralized/gateway/src/dgateway.ts`, `decentralized/web/src/pages/Admin.tsx`, `decentralized/web/src/pages/Experimental.tsx`.
+- **What changed:** the admin overview includes the federation member's state, hub id, counts and last error. The last error can contain text from another machine, so the page renders it as escaped text only.
+- **Why it is secure now:** the route stays behind the admin key, optional TOTP and the admin allow-list (NIST AC-3); the session token, enrollment token and private key are not in the answer (test asserts this); output is escaped by React (ASVS V5.3, CWE-79).
+- **Verification:** gateway `npm test` 52 pass (federation test checks the overview has no token text); web 21 pass (hostile `last_error` stays text, no `img` element).
+
 ## 2026-11-11 — Agent run events of the small-model helpers were not recorded
 - **Type:** patch
 - **CVE / CWE / advisory:** CWE-778 (insufficient logging). No CVE.
