@@ -217,7 +217,7 @@ func TestMCPEndpointFlow(t *testing.T) {
 	wc := newMCP(t, ae, owner, pid, "?access=write")
 	wc.initialize("2025-06-18")
 	wl := wc.request("tools/list", nil)
-	eq(t, strings.Join(toolNames(t, wl), ","), "delete_path,extract_text,file_info,find_files,list_files,make_directory,move_path,read_file,replace_in_file,search_text,stat_file,workspace_restore,workspace_snapshot,workspace_snapshot_drop,workspace_snapshots,write_file", "write session tools")
+	eq(t, strings.Join(toolNames(t, wl), ","), "apply_patch,delete_path,extract_text,file_info,find_files,list_files,make_directory,move_path,read_file,replace_in_file,search_text,stat_file,workspace_restore,workspace_snapshot,workspace_snapshot_drop,workspace_snapshots,write_file", "write session tools")
 	for _, x := range rpcResult(t, wl, "tools/list")["tools"].([]any) {
 		tool := x.(map[string]any)
 		ann := tool["annotations"].(map[string]any)

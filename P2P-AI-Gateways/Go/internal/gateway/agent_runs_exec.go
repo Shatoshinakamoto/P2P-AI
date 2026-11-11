@@ -743,7 +743,32 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	if (t.Kind == toolKindSandbox || t.Exec) && !g.execAllowed(key) {
 		return refuse("exec_not_allowed", "this gateway does not run code for this key")
 	}
-	if toolNeedsApproval(t) {
+	timeout := defaultToolTimeout
+	if dl, has := ctx.Deadline(); has {
+		timeout = min(timeout, max(time.Until(dl), minToolTimeout))
+	}
+	var res Map
+	// SECURITY: a dry run of apply_patch reads files and writes nothing, so it waits for no approval; the handler
+	// uses the same test (patchDryRun) and stops before its first write (patch_tools.go).
+	needsApproval := toolNeedsApproval(t) && !patchDryRun(t, args)
+	if needsApproval && t.Name == "apply_patch" {
+		// Check first, ask second: a patch that does not fit is answered at once with the hunk at fault, so the
+		// owner is never asked to approve a change that cannot be applied. The check is the tool's own dry run.
+		dry := Map{"dry_run": true}
+		for k, v := range args {
+			if k != "dry_run" {
+				dry[k] = v
+			}
+		}
+		if r, e := g.execWorkspaceTool(&toolCall{ctx: ctx, pr: pr, keyID: key.ID, key: key, need: g.agentTrust(run, key), tool: t,
+			args: dry, timeout: timeout}, run.ID); e == nil && r["is_error"] == true {
+			res, needsApproval = r, false
+		}
+		if ctx.Err() != nil {
+			return "", nil
+		}
+	}
+	if needsApproval {
 		// SECURITY: a write needs the editor role now and again after the decision (AC-3,
 		// CWE-613), and an explicit approve of this exact call by the run's owner key (spec
 		// section 9: writes and deletes require approval; OWASP LLM06).
@@ -776,19 +801,16 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 		started = Map{"approval": approvalApproved}
 	}
 	g.agents.emit(run.ID, "tool.started", "", ev(started), nil)
-	timeout := defaultToolTimeout
-	if dl, has := ctx.Deadline(); has {
-		timeout = min(timeout, max(time.Until(dl), minToolTimeout))
+	if res == nil { // not already answered by the check before the approval
+		e = g.agentRetry(ctx, func() *apiErr {
+			var e *apiErr
+			// SECURITY: the call's arguments go only to a node at or above the run's level; runHostTool
+			// refuses a lower copy node with no_eligible_node (trust.go, NIST AC-4).
+			res, e = g.execWorkspaceTool(&toolCall{ctx: ctx, pr: pr, keyID: key.ID, key: key, need: g.agentTrust(run, key), tool: t,
+				args: args, timeout: timeout}, run.ID)
+			return e
+		}, "tool_in_progress", "busy")
 	}
-	var res Map
-	e = g.agentRetry(ctx, func() *apiErr {
-		var e *apiErr
-		// SECURITY: the call's arguments go only to a node at or above the run's level; runHostTool
-		// refuses a lower copy node with no_eligible_node (trust.go, NIST AC-4).
-		res, e = g.execWorkspaceTool(&toolCall{ctx: ctx, pr: pr, keyID: key.ID, key: key, need: g.agentTrust(run, key), tool: t,
-			args: args, timeout: timeout}, run.ID)
-		return e
-	}, "tool_in_progress", "busy")
 	if ctx.Err() != nil {
 		return "", nil
 	}
@@ -802,7 +824,7 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	// Slice E3: what a successful write_file wrote is kept as an artifact of the run
 	// (agent_runs_artifacts.go); not keeping it never fails the call.
 	var kept Map
-	if toolChangesFiles(t) && !isErr && !tooLarge {
+	if toolChangesFiles(t) && !isErr && !tooLarge && !patchDryRun(t, args) {
 		// Count successful changes (write_file, replace_in_file, ...): Autopilot reads it to tell a run that changed files.
 		g.agents.emit(run.ID, "", "", nil, func(r *agentRun) { r.Writes++ })
 	}

@@ -32,6 +32,7 @@ var agentToolExamples = map[string]Map{
 	"move_path":               {"from": "old_name.py", "to": "new_name.py"},
 	"delete_path":             {"path": "build/out.tmp"},
 	"replace_in_file":         {"path": "src/calc.py", "old_text": "return a - b", "new_text": "return a + b"},
+	"apply_patch":             {"patch": "--- a/src/calc.py\n+++ b/src/calc.py\n@@ -1,2 +1,2 @@\n def add(a, b):\n-    return a - b\n+    return a + b\n"},
 	"git_blame":               {"path": "src/calc.py", "start_line": float64(1), "end_line": float64(40)},
 	"git_grep":                {"pattern": "def add"},
 	"diagnostics":             {"checker": "python", "path": "src"},

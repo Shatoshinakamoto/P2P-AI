@@ -141,6 +141,10 @@ type Config struct {
 	// AgentToolShortlist (GATEWAY_AGENT_TOOL_SHORTLIST, default 8, 0-32; 0 = off): most tools an agent run advertises
 	// per step to a model below 8 billion parameters (agent_shortlist.go). The run's tool policy is not changed by it.
 	AgentToolShortlist int
+	// EditLint (GATEWAY_EDIT_LINT, default true): after replace_in_file or apply_patch wrote a file, the read-only
+	// checker for its type (`diagnostics`) runs and its findings come back in the edit's result (edit_lint.go).
+	// SECURITY: it runs only where the caller's key may run code (GATEWAY_EXEC); false switches it off (NIST CM-7).
+	EditLint bool
 	// AutopilotPlanFormat (GATEWAY_AUTOPILOT_PLAN_FORMAT, default true): the Autopilot planning call carries the JSON Schema
 	// of a plan so nodes that support it constrain the answer to valid JSON (missions_plan_format.go). The schema is fixed
 	// gateway data; false sends the plain call.
@@ -346,6 +350,7 @@ func DefaultConfig() Config {
 		AttachmentDir: "/data/attachments", WorkspaceDir: "/data/workspaces", MaxAttachmentBytes: 8 << 20,
 		LogFormat: "text", AccessLog: true,
 		AgentToolShortlist:      8,
+		EditLint:                true,
 		AutopilotAssistMaxCalls: 40, AutopilotAutoApproveGuard: true, AutopilotPlanFormat: true, AutopilotRepoMap: true, AutopilotRollback: true, AutopilotBestOfN: 3, AutoImproveFormat: true, MissionMaxActive: 2, MissionMaxPerKey: 1, MissionMaxCycles: 20, MissionMaxHours: 12, MissionMinCycleS: 900,
 		MissionTokensPerDay: 200000,
 		UploadMaxFileBytes:  1 << 30, UploadPartBytes: 8 << 20, UploadSessionTTLSec: 86400,
@@ -604,6 +609,10 @@ func parseEnv(get func(string) string) (Config, error) {
 		}
 	}
 	c.AgentToolShortlist = int(num("AGENT_TOOL_SHORTLIST", float64(c.AgentToolShortlist)))
+	switch strings.ToLower(g("EDIT_LINT", "true")) {
+	case "0", "false", "no", "off":
+		c.EditLint = false
+	}
 	switch strings.ToLower(g("AUTOPILOT_AUTO_APPROVE_GUARD", "true")) {
 	case "0", "false", "no", "off":
 		c.AutopilotAutoApproveGuard = false
