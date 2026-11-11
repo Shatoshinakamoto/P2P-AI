@@ -11,10 +11,12 @@ async fn main() {
             std::process::exit(2);
         }
     };
+    // Free-text messages follow GATEWAY_LOG_FORMAT from here on (JSON objects under json).
+    p2p_gateway::logging::setup_logging(cfg.log_format == "json");
     let listener = match tokio::net::TcpListener::bind(&cfg.listen).await {
         Ok(l) => l,
         Err(e) => {
-            eprintln!("cannot listen on {}: {e}", cfg.listen);
+            p2p_gateway::logging::event("ERROR", &format!("cannot listen on {}: {e}", cfg.listen));
             std::process::exit(1);
         }
     };
@@ -24,9 +26,9 @@ async fn main() {
         let _ = tokio::signal::ctrl_c().await;
         g2.close();
     });
-    println!("p2p-gateway listening on {}", cfg.listen);
+    p2p_gateway::logging::event("INFO", &format!("p2p-gateway listening on {}", cfg.listen));
     if let Err(e) = gw.serve(listener).await {
-        eprintln!("server error: {e}");
+        p2p_gateway::logging::event("ERROR", &format!("server error: {e}"));
         std::process::exit(1);
     }
 }
