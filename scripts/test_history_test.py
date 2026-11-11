@@ -47,6 +47,8 @@ class Redaction(unittest.TestCase):
         text = "\n".join([
             "Authorization: Bearer abc123def456ghi789",
             "GATEWAY_ADMIN_KEY=supersecretvalue99",
+            '      GATEWAY_SIGNING_KEY: "c2lnbmluZ2tleXZhbHVlMDAwMQ=="',
+            "x-api-key: userkeyvalue0001 node_identity_seed=seedvalue00000001",
             '{"api_key": "sk_live_abcdefgh1234"}',
             "token " + FAKE_GH,
             FAKE_PEM,
@@ -57,7 +59,8 @@ class Redaction(unittest.TestCase):
             "node at 192.168.1.50:9000 and 10.0.0.7 and 172.20.0.3, loopback 127.0.0.1, version 1.27.3",
         ])
         clean, counts = H.redact(text, extra=["MYHOSTNAME"])
-        for leaked in ("abc123def456", "supersecretvalue99", "sk_live_abcdefgh1234", FAKE_GH, "MHcCAQEEIabc",
+        for leaked in ("abc123def456", "supersecretvalue99", "c2lnbmluZ2tleXZhbHVl", "userkeyvalue0001",
+                       "seedvalue00000001", "sk_live_abcdefgh1234", FAKE_GH, "MHcCAQEEIabc",
                        "hunter2secret", "abcdef0123456789", "someone@example.org", "realname", "192.168.1.50",
                        "10.0.0.7", "172.20.0.3"):
             self.assertNotIn(leaked, clean)
@@ -68,7 +71,10 @@ class Redaction(unittest.TestCase):
         self.assertGreaterEqual(sum(counts.values()), 12)
 
     def test_ordinary_text_stays(self) -> None:
-        text = "max_tokens=4096 token_count: 12 Bearer authentication is basic operations PASSWORD=true ok 5 tests"
+        text = ("max_tokens=4096 token_count: 12 Bearer authentication is basic operations PASSWORD=true ok 5 tests "
+                "key: calc.py keyboard=qwertyuiop monkey=bananas123 PUBKEY_FILE: /run/keys/gateway.pub "
+                "gateway_public_key_hex=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef "
+                "GPG_KEY=0123456789ABCDEF0123456789ABCDEF01234567")
         clean, counts = H.redact(text)
         self.assertEqual(clean, text)
         self.assertEqual(counts, {})

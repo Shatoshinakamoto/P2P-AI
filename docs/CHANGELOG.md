@@ -1,3 +1,17 @@
+## 2026-11-11 - HistoryTest: first PC runs recorded, wider redaction rule
+
+### Added
+- Four Autopilot runs from the test PC in `HistoryTest/runs/`: the end-to-end run on 62b8d4f with its raw logs and the test project before and after (23 of 23), the eval baseline on c27a02c with its five task logs and four finished projects (95 of 100 checks, partial), and two runs known only from reports (e9 on fdca8cb, e10 on 6b51a91), labelled as reports without logs.
+- `/mnt/project-files/history-in/<area>/<run>/` is the hand-over place for raw logs from the PC (project workspace, not in the repository).
+
+### Fixed
+- `scripts/history_test.py`: the redaction rule for `NAME=value` secrets now covers every name with a `_KEY` / `-KEY` part, `SIGNING_KEY`, `CREDENTIAL`, `_SEED` and `_SALT`. A compose configuration dump in the first imported PC log held `GATEWAY_SIGNING_KEY` of a throw-away test stack, which the first rule set would have stored. It was caught before the commit. Names that say public (`gateway_public_key_hex`, `PUBKEY_FILE`) are left alone. All 18 runs on main and this branch pass `verify` with the new rule, so no earlier record holds such a value.
+
+### Found
+- Eval task `two_files`: the model passed by rewriting `app.py` and left the bug in `util.py`; the smoke script saved only the file the task lists, so the finished project could not be rebuilt. Follow-up: save every file of the finished project and report fixes outside the expected files.
+
+### Verified
+- Cloud: `python3 -I scripts/test_history_test.py` (17 pass, run `HistoryTest/runs/` area `history-test`), `python3 scripts/history_test.py verify --base origin/main` (18 runs ok, including the runs other threads recorded). The unit tests of each rebuilt finished project were re-run in the cloud and pass.
 ## 2026-11-11 - Go gateway: experience store (ADR-023 slice S1); trainer backend requirements recorded
 
 ### Added
