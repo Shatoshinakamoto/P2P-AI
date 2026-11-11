@@ -1,3 +1,14 @@
+## 2026-11-11 — Python, TypeScript and Rust gateways: requirements fail closed
+- **Type:** hardening (fail closed on an unsupported routing constraint)
+- **CVE / CWE / advisory:** none. Related: CWE-636 (not failing securely), CWE-172; NIST AC-3.
+- **Severity:** not scored. A client that asked for a toolchain or OS through `requirements` could be answered by any peer without being told; no data or access was exposed.
+- **Affected:** `P2P-AI-Gateways/Python/p2p_gateway/server.py`, `api_routes.py`; `P2P-AI-Gateways/TypeScript/src/server.ts`, `api_routes.ts`; `P2P-AI-Gateways/Rust/src/server.rs`, `src/server/api_routes.rs`.
+- **What changed:** a non-null `requirements` in a chat request is a `503` `no_capacity`; `GET /v1/models?requirements=...` returns an empty list. In Rust the query parameter name is percent-decoded before the compare, and a name that does not decode counts as the filter.
+- **Why it is secure now:** these gateways cannot show that any peer meets requirements, so they refuse rather than route to an arbitrary peer (deny by default, NIST AC-3, CWE-636), the same answer the Go gateway gives when no peer meets them. An encoded parameter name cannot get the unfiltered list (CWE-172).
+- **Accepted limits:** the object is not validated there, so a malformed one is a `503`, not a `400` as on the Go gateway.
+- **Dependency check:** no new dependency.
+- **Verification:** Python `unittest discover` 84 tests ok (1 skipped: live Ollama), TypeScript `npm test` 64 ok, Rust `cargo test` all ok (new tests: `test_requirements_refused_without_records`, "requirements find no peer here", `requirements_find_no_peer_here`, `requirements_param_is_found_in_any_spelling`). See the HistoryTest runs linked in the PR.
+
 ## 2026-11-11 — Model list filter by requirements: strict parsing of a new query parameter
 - **Type:** hardening (input validation on a new read-only filter)
 - **CVE / CWE / advisory:** none. Related: CWE-20, CWE-235, CWE-770; NIST AC-3, SI-10; OWASP API8.
