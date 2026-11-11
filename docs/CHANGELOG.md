@@ -12,6 +12,16 @@
 ### Verified
 - Cloud only: `go vet ./...`, `go test ./... -race -count=1` in the Go gateway.
 
+## 2026-11-11 - Autopilot: best-of-N for small models
+
+### Added
+- `missions_best_of_n.go` (Go gateway): for models under 8B parameters a task that did not improve the check score gets up to N agent runs (`GATEWAY_AUTOPILOT_BEST_OF_N`, default 3, 1-4; wizard and `deploy/compose.yml`), each from the best state restored by rollback, at temperatures 0, 0.3, 0.6, 0.9. Event `candidate`, mission field `candidate`. Tests `TestBestOfNOnlyForSmallModels`, `TestAutopilotBestOfNRetriesTask`. Cloud unit tests only.
+
+## 2026-11-11 - Autopilot: rollback to the best state
+
+### Added
+- `missions_rollback.go` (Go gateway): Autopilot keeps a snapshot of the project copy at its best check score and restores it when an attempt makes things worse, using the workspace snapshot tools from #279. New setting `GATEWAY_AUTOPILOT_ROLLBACK` (default true; wizard and `deploy/compose.yml`). Events `snapshot_saved`, `rolled_back`, `rollback_failed`, `snapshot_failed`, `rollback_unavailable`; mission fields `best_snapshot`, `best_checks`. The snapshot is dropped when the mission stops. Tests `TestAutopilotRollback`, `TestAutopilotRollbackDropsOnEnd`. Cloud unit tests only.
+
 ## 2026-11-11 - Workspace snapshots: `fs-workspace` 1.3.0
 
 ### Added

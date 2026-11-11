@@ -162,7 +162,7 @@ Titles and arXiv ids were confirmed by search on 2026-11-11; the papers were not
 | 2 | Lint gate: `replace_in_file` and `apply_patch` report new `diagnostics` findings of the touched file in their own result | next | toolkit thread |
 | 3 | `apply_patch` with dry run: a unified diff over several files, applied whole or not at all | next | toolkit thread |
 | 4 | `workspace_diff`: what changed since a snapshot or since the copy was made | next | toolkit thread |
-| 5 | Best of N with tests as the judge, for models of 7B or less (uses 0b) | approved by the owner, in progress | Autopilot thread |
+| 5 | Best of N with tests as the judge, for models under 8B, and rollback to the best state (both use 0b) | built 2026-11-11 (PRs #280, #281, [autopilot-and-auto-improve.md](autopilot-and-auto-improve.md)) | Autopilot thread |
 | 6 | Tool shortlist ranked by embeddings (the pool's embedding model) instead of words; keep it only if the scorecard improves | to measure | toolkit thread |
 | 7 | `project-memory`: recipes of tool sequences that worked in this project, offered as examples | planned | toolkit thread |
 | 8 | Reflection note after a failed attempt | planned | Autopilot thread |

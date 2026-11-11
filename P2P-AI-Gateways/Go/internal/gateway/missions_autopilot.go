@@ -716,6 +716,10 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 		}
 		results = append(results, r)
 	}
+	if !reuse {
+		// Keep the best tree, or go back to it when this attempt made things worse (missions_rollback.go).
+		results = s.rollback(ctx, m, key, need, pr, results)
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if m.State != missionRunning {
@@ -816,6 +820,16 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 			}
 		}
 		needPlan = true
+	}
+	if !m.newBest || m.LastTask == "" {
+		// Best-of-N for small models: the same task again from the best state, instead of the next task or a new plan.
+		if s.moreCandidatesLocked(m) && s.retryCandidateLocked(m) {
+			needPlan = false
+		} else {
+			m.Candidate = 0
+		}
+	} else {
+		m.Candidate = 0 // a new best: the task is solved as far as it goes; the next task starts at candidate 0
 	}
 	failText := failureText(results, bud.failBytes)
 	// Chunking: after a change of direction work on ONE failing test at a time.
@@ -1121,7 +1135,11 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 		MaxSteps: min(autopilotRunStep*f, agentMaxSteps), MaxToolCalls: autopilotRunCalls * f,
 		TimeoutS: min(autopilotRunSecs*f, int(agentMaxTimeout.Seconds())), Trust: need.String(), CreatedAt: time.Now().Unix(),
 		ApprovalTimeoutS: int(agentDefaultApprovalTimeout.Seconds()), KeepArtifacts: true}
-	in := &agentInput{messages: []Map{{"role": "system", "content": workSystem}, {"role": "user", "content": user}}, options: Map{}, tools: tools, poolAuto: g.pool != nil, finishGuard: true,
+	opts := Map{}
+	if c := m.Candidate; c > 0 && c < len(candidateTemps) {
+		opts["temperature"] = candidateTemps[c] // best-of-N: later candidates sample a little wider (missions_best_of_n.go)
+	}
+	in := &agentInput{messages: []Map{{"role": "system", "content": workSystem}, {"role": "user", "content": user}}, options: opts, tools: tools, poolAuto: g.pool != nil, finishGuard: true,
 		condenseBytes: 4 * g.promptBudgetFor(model).userBytes}
 	if err := g.startAgentRun(run, in); err != nil {
 		log.Printf("missions: %s could not start an agent run", m.ID)
