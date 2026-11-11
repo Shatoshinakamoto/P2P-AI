@@ -1,3 +1,8 @@
+## 2026-11-11 - Nodes: reputation in auto re-selection (all five nodes)
+
+### Changed
+- `discovery: "auto"` re-selection in the Python, Go, TypeScript, Rust and C++ nodes now remembers each gateway's probe outcome over the last 4 rounds and switches only to a gateway that answered in at least the last 2 and failed none of the last 4. A new gateway that is fast once, or a gateway that flaps, no longer pulls nodes away. First start still picks the fastest open gateway. Memory only, at most 256 gateways. See [features/node-discovery.md](features/node-discovery.md).
+
 ## 2026-11-11 - Fix: `diagnostics` was refused by every real sandbox runner (`quality` 0.1.1)
 
 Found by the PC run on main `c61c989` ([HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989](../HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989/RUN.md)): `diagnostics` answered `400 invalid_argument` on a real stack.

@@ -1,3 +1,12 @@
+## 2026-11-11 — Node auto re-selection: measured reputation before switching
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-345 (insufficient verification of data authenticity: a single fast answer was trusted as a reason to move), CWE-770 (bounded store). No CVE.
+- **Severity:** no CVSS (needs a gateway with a valid signed advert in a directory the node trusts).
+- **Affected:** `P2P-AI-Nodes/{Python,Go,TypeScript,Rust,CPP}` discovery modules.
+- **What changed:** a gateway that answered one probe round quickly could attract every auto-mode node at its next check, then drop them (a cheap way to disrupt a pool). Nodes now switch only to gateways that answered in at least the last 2 rounds and failed none of the last 4, using their own probe results. The per-process history holds at most 256 gateways.
+- **Why it is secure now:** decisions rest on measurements the node made itself over time (NIST SI-10, SC-5); the store is bounded (CWE-770); unchanged fail-closed behaviour when discovery finds nothing.
+- **Verification:** unit tests in all five nodes (flapping gateway not chosen until its failure ages out, proven gateway preferred over a faster newcomer when the current one is gone, first start unchanged, store bounded). HistoryTest runs listed in the PR.
+
 ## 2026-11-11 — Web runner confined to the egress proxy; the node never fetches a page
 - **Type:** hardening (controls of a new, off-by-default feature) and accepted risk
 - **CVE / CWE / advisory:** none. CWE-918 (server-side request forgery, the volunteer's LAN), CWE-345 and CWE-294 (unsigned or replayed commands), CWE-601 (redirects), CWE-400, CWE-770, CWE-409 and CWE-407 (large, compressed or hostile pages), CWE-209, CWE-117 and CWE-532 (what errors and logs hold), CWE-250 (root), OWASP LLM01 (text hidden in a page) and LLM02; NIST SP 800-53 SC-7, AC-4, CM-7, SI-10; CIS Docker 4.1, 5.3, 5.12, 5.25.

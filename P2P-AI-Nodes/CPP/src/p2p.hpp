@@ -467,8 +467,27 @@ Fetch real_fetch(bool allow_private);
 json discover(const Config& cfg, int64_t now, const Fetch& fetch);  // {"gateways": [...], "rejected": {...}}
 // The gateway to use from a ranked list (entries with gateway_id and median_ms), "" for none.
 std::string select_gateway(const std::string& current, const json& ranked);
+// Reputation for re-selection (docs/features/node-discovery.md, "Reputation"): probe outcomes ("1" answered, "0" probe failed) of the last 4 discovery
+// rounds per gateway, at most 256 gateways (oldest-touched dropped first, CWE-770). Measured by this node, never read from an
+// advert (CWE-345). Not thread-safe by itself; resolve_auto guards its default store with a mutex.
+class GatewayHistory {
+ public:
+  static constexpr size_t kRounds = 4, kMaxGateways = 256;
+  // Appends this round: "1" for each entry of open (gateway_id), "0" for each rejected id whose reason is "probe failed".
+  void record(const json& open, const json& rejected);
+  std::string get(const std::string& id) const;
+  // True when the gateway answered in at least the last 2 recorded rounds and failed none of them.
+  bool proven(const std::string& id) const;
+  size_t size() const { return entries_.size(); }
+
+ private:
+  std::vector<std::pair<std::string, std::string>> entries_;
+};
+// The open gateways re-selection may choose from, best first: with the current gateway still listed, it plus the proven
+// others; without it, the proven ones, or every open one when none is proven yet. Pure.
+json switch_candidates(const std::string& current, const json& open, const GatewayHistory& h);
 // discovery="auto": fills out (a copy of cfg with gateway_url, gateway_id, gateway_public_key_hex) from the fastest verified
 // open-enrollment gateway; returns "" or an error text.
 std::string resolve_auto(const Config& cfg, int64_t now, const Fetch& fetch, Config& out, std::string& chosen_id, double& chosen_ms,
-                         const std::string& current = "", bool* changed = nullptr);
+                         const std::string& current = "", bool* changed = nullptr, GatewayHistory* history = nullptr);
 }  // namespace p2p
