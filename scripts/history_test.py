@@ -112,9 +112,9 @@ RULES = [
      "[REDACTED:token]"),
     # NAME=value and "name": "value". The value must be 8+ characters and not a plain number, a boolean or an
     # already redacted mark, so `max_tokens=4096` and `token_count: 12` stay readable.
-    # Names that say public (gateway_public_key_hex, NODE_PUBKEY_FILE) are not secrets and stay.
+    # Names that say public (gateway_public_key_hex, NODE_PUBKEY_FILE, GPG_KEY = the public key id in Python images) stay.
     ("secret", re.compile(
-        r"(?i)(\b(?![A-Za-z0-9_.-]{0,40}PUB)" + _SECRET_NAME + r"\b[\"']?\s*[=:]\s*[\"']?)(?!\[REDACTED)(?!\d+(?:\.\d+)?\b)"
+        r"(?i)(\b(?![A-Za-z0-9_.-]{0,40}(?:PUB|GPG))" + _SECRET_NAME + r"\b[\"']?\s*[=:]\s*[\"']?)(?!\[REDACTED)(?!\d+(?:\.\d+)?\b)"
         r"(?!(?:true|false|null|none)\b)([^\s\"',;&<>]{8,})"), r"\1[REDACTED:secret]"),
     ("password", re.compile(r"(?i)\b([a-z][a-z0-9+.-]*://[^\s:/@]+):(?!\[REDACTED)([^\s@/]{3,})@"),
      r"\1:[REDACTED:password]@"),
