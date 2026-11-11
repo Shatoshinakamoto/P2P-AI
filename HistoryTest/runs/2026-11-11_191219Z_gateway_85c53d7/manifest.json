@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0c1c42a8139bf0ac6e357a3b40f91bcd31e12cdf1e968ed154725f8fc110dd3a",
+   "size": 2026
+  },
+  "command.txt": {
+   "sha256": "d2fe5404482e0987fb82816a8e5add71b4087b1ae5bcb3fa0d6f01537bb3c57d",
+   "size": 250
+  },
+  "environment.md": {
+   "sha256": "ee907df422f15a70c75d21ed5829e396f2420b7e39f70c1a936a8923d769232c",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "d875fe10cae1b4d607336f2fc3a7faef20911d21f31913aa5a2ac5269f7ddcd0",
+   "size": 532
+  },
+  "results/summary.txt": {
+   "sha256": "25ecb76aa8a4d171ab17615fdec47d16c942991536d23354ffb8cfdcc50ab4d3",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0c61900aa3e85ce19d0dd068b4458858a2292f50affa11126bbf73fc838fa39f",
+  "run_id": "2026-11-11_191146Z_node-go_85c53d7"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "85c53d7cd06125ed76a81f34355802ebb442fd94",
+  "count_unit": "tests",
+  "date_utc": "2026-11-11T19:12:19Z",
+  "dirty": false,
+  "duration_s": 2.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_191219Z_gateway_85c53d7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "compose_check: the sanitizer and route tests by name",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

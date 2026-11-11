@@ -117,4 +117,14 @@ None new. `python3` (in every sandbox image) runs the script with its standard l
 
 ## 8. Test evidence
 
-DIAG_RUNS
+| Run | What | Result |
+|---|---|---|
+| [2026-11-11_140902Z_toolkits_c61c989](../../HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989/RUN.md) | Test PC, real stack, main `c61c989`, toolkit 0.1.0: `diagnostics` on a real sandbox runner | **fail for this tool** (run verdict partial): `400 invalid_argument`. This run found the fault of section 6 |
+| [2026-11-11_141037Z_security-scan_c61c989](../../HistoryTest/runs/2026-11-11_141037Z_security-scan_c61c989/RUN.md) | Test PC, Windows: the gateway tests with a Windows `python3` | partial: `TestDiagnosticsScriptWithRealTools` failed on `src\bad.py` (path separator), fixed in 0.1.1 |
+| [2026-11-11_191136Z_toolkits_85c53d7](../../HistoryTest/runs/2026-11-11_191136Z_toolkits_85c53d7/RUN.md) | Cloud, commit `85c53d7`, toolkit 0.1.1: the steps the gateway builds for all seven checkers, given to the node module's real runner code (`ParseJob` with default limits, `Runner.Run`) on a project with one broken file per language; and an argument of 6,019 bytes | pass: all seven accepted and run, six report the broken file, `go` reports the missing program (not on the runner's PATH there); 6,019 bytes refused as on the PC |
+| [2026-11-11_191138Z_gateway_85c53d7](../../HistoryTest/runs/2026-11-11_191138Z_gateway_85c53d7/RUN.md) | Cloud: the size test of every checker program, the step check, builder, parser, the programs with the real `python3`, `node`, `sh`, `gcc`, `go`, `run_python`, the lint gate | pass, 12 tests |
+| [2026-11-11_191146Z_node-go_85c53d7](../../HistoryTest/runs/2026-11-11_191146Z_node-go_85c53d7/RUN.md) | Cloud: Go node module, vet for three operating systems, all tests with the race detector, the pinned argument limit of the runner | pass |
+| [2026-11-11_191232Z_gateway_85c53d7](../../HistoryTest/runs/2026-11-11_191232Z_gateway_85c53d7/RUN.md) | Cloud: whole Go gateway suite with the race detector, vet for Linux and Windows | pass |
+
+Not yet shown: `diagnostics` 0.1.1 inside a sandbox image on a real stack, and the two Windows tests on Windows.
+`deploy/smoke_toolkits.py` now runs every checker through the real runner; the PC run is requested.

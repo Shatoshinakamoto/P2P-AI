@@ -15,7 +15,9 @@ Found by the PC run on main `c61c989` ([HistoryTest/runs/2026-11-11_140902Z_tool
 - Test evidence sections in [features/quality-toolkit.md](features/quality-toolkit.md) and [features/compose-lab.md](features/compose-lab.md); the PC runs are linked in [features/edit-toolkit.md](features/edit-toolkit.md) and [features/egress-proxy.md](features/egress-proxy.md).
 
 ### Test evidence
-DIAG_RUNS_CL
+- Cloud, commit `85c53d7`: [2026-11-11_191136Z_toolkits_85c53d7](../HistoryTest/runs/2026-11-11_191136Z_toolkits_85c53d7/RUN.md) (the gateway's steps for all seven checkers accepted and run by the node module's real runner code; an argument of 6,019 bytes refused, as on the PC: pass), [2026-11-11_191138Z_gateway_85c53d7](../HistoryTest/runs/2026-11-11_191138Z_gateway_85c53d7/RUN.md) (12 tests around the fix: pass), [2026-11-11_191146Z_node-go_85c53d7](../HistoryTest/runs/2026-11-11_191146Z_node-go_85c53d7/RUN.md) (Go node module: pass), [2026-11-11_191219Z_gateway_85c53d7](../HistoryTest/runs/2026-11-11_191219Z_gateway_85c53d7/RUN.md) (`compose_check` tests, 6: pass), [2026-11-11_191232Z_gateway_85c53d7](../HistoryTest/runs/2026-11-11_191232Z_gateway_85c53d7/RUN.md) (whole Go gateway suite with the race detector: pass).
+- The fault and the two Windows test failures: [2026-11-11_140902Z_toolkits_c61c989](../HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989/RUN.md) and [2026-11-11_141037Z_security-scan_c61c989](../HistoryTest/runs/2026-11-11_141037Z_security-scan_c61c989/RUN.md) (test PC, both partial).
+- Not run yet: `diagnostics` 0.1.1 in a sandbox image on a real stack and the Windows tests on Windows (requested from the PC queue).
 
 ## 2026-11-11 - Web fetch, node side: a web runner that can only reach the egress proxy
 
