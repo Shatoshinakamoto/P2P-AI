@@ -1,3 +1,12 @@
+## 2026-11-11 — HistoryTest recorder: signing keys and other key-named settings are blanked
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-532, CWE-312.
+- **Severity:** not scored. Nothing was committed: found while importing the first PC log, before the commit.
+- **Affected:** `scripts/history_test.py` (redaction rule `secret`), released one PR earlier (#298).
+- **What changed:** the rule blanked values of names containing SECRET, TOKEN, PASSWORD, API_KEY, ADMIN_KEY, PRIVATE_KEY. A `docker compose config` dump also carries `GATEWAY_SIGNING_KEY`; it would have been stored. The rule now covers any name with a `_KEY` or `-KEY` part, `SIGNING_KEY`, `CREDENTIAL`, `_SEED`, `_SALT`. The keys in that log belonged to a throw-away test stack that no longer exists.
+- **Why it is secure now:** key material in imported logs is blanked whatever the setting is called (CWE-532; NIST SP 800-53 AU-9, SI-11). Still pattern based: read what you commit and run gitleaks (accepted risk of the entry below).
+- **Verification:** `python3 -I scripts/test_history_test.py` (17 pass, new cases for a signing key, `x-api-key` and a seed; ordinary words stay). Run folder: `HistoryTest/runs/` area `history-test`, second run of 2026-11-11. The stored `ap-config.log` was checked by hand: admin key, enrollment tokens, node key file and signing key are blanked.
+
 ## 2026-11-11 — HistoryTest archive: test logs in the repository, redacted and checksummed
 - **Type:** hardening, with an accepted risk
 - **CVE / CWE / advisory:** none. CWE-532 and CWE-200 (sensitive data in stored logs), CWE-22, CWE-59 (copying project folders), CWE-345 (unnoticed change of a record), CWE-1236 (CSV formula), CWE-78.

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3704208b5836e922d0ff04fdbc2807b9855940cbe32f6bd109c646e2366b29f5",
+   "size": 2699
+  },
+  "artifacts/run-autopilot-e2e10.cmd": {
+   "sha256": "bf361701d8d990927f3d1f49793ee5b902b6ab231f166bc68127f14b8db49cd8",
+   "size": 5191
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d38fd86bc881dacfbdd0535f202826ed17c56f0c1af86c7e093489fc22184eda",
+   "size": 602
+  },
+  "results/summary.txt": {
+   "sha256": "5a8f99709b355764c781d8a3af74b5503d4692d4bf84ef07cf17360bdcb14e3a",
+   "size": 380
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb1bc5d85a303485c3c2432ed74ddf02d66471222937bb69cd8fa5e25c904a06",
+  "run_id": "2026-11-11_091209Z_gateway_8a3a8e0"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:19:02Z",
+  "commit": "6b51a91",
+  "count_unit": "",
+  "date_utc": "2026-11-10T20:50:48Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-10_205048Z_autopilot_6b51a91",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 24,
+  "record": "reported",
+  "redactions": {
+   "artifacts/run-autopilot-e2e10.cmd": {
+    "username": 2
+   }
+  },
+  "requested_by": "Design experimental autopilot and auto-improve; PC run launched by the Make P2P-AI production ready thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Autopilot end to end on the PC, 3B model (e10 on 6b51a91): report only",
+  "verdict": "partial",
+  "verdict_reason": "One of 25 checks failed because the test script was newer than the build under test; the product checks passed. Kept as partial, and as a report because the logs are lost."
+ },
+ "schema": 1
+}

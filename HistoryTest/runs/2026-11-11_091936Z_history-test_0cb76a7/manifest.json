@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a2ca0016f94bad463e1315fed74cc911c39f931c9510dcb9945555b100c43e8a",
+   "size": 1776
+  },
+  "command.txt": {
+   "sha256": "cac7c87f158556a0a4fbeb400cd050250cbfd9aef4ff3711d035d3638190c3ce",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "b8da58d37ea40259c734c64b01ed64a77e3e4d0226749fcddba79fb69ce9fc45",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "10904e8a9b2e4758a97bb83fa87e432fdd8ae9784ccc4bf2429a1a7e3bb1e316",
+   "size": 116
+  },
+  "results/summary.txt": {
+   "sha256": "dfcb71044102cf78b31d0af145a830cdd5f2b3d9dfa402be34f5726a921eb12f",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb1bc5d85a303485c3c2432ed74ddf02d66471222937bb69cd8fa5e25c904a06",
+  "run_id": "2026-11-11_091209Z_gateway_8a3a8e0"
+ },
+ "run": {
+  "area": "history-test",
+  "branch_or_pr": "claude/project-thread-nnbpxn",
+  "collected_utc": "",
+  "commit": "0cb76a762018359ed82972c433d171e3342882c3",
+  "count_unit": "tests",
+  "date_utc": "2026-11-11T09:19:36Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_091936Z_history-test_0cb76a7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design experimental autopilot and auto-improve",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Recorder unit tests after the wider secret-name rule",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
