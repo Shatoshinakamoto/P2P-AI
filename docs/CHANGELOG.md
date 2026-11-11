@@ -20,6 +20,34 @@ Step 3, gateway half, of [features/node-net-compose-desktop-design.md](features/
 - Node side on the PC (Windows, Docker Desktop), main `f31ced4`: [2026-11-11_192112Z_web-fetch_f31ced4](../HistoryTest/runs/2026-11-11_192112Z_web-fetch_f31ced4/RUN.md), pass.
 - Not run yet: a real stack with the gateway, a node and its web runner (next step, needs the runner in `deploy/compose.yml`), and the gateway half on Windows.
 
+## 2026-11-11 - Idle-time self-training in the TypeScript node (ADR-023 slice S2b, part 2)
+
+Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node). Third node language for the safe parts (level A: no weights are trained or exchanged). Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3c.
+
+### Added
+- TypeScript node: the `self_training` block of `node.json` (same keys, defaults and ranges as the Go and Python nodes), the idle detector with `idle_ready` and `idle_blocked_by` in the heartbeat and on `/status`, the `self_training` summary in the capabilities message, the refusal gate for `eval_job` and `train_job`, and the `eval_job` worker (`src/selftrain.ts`, `src/selftrain_eval.ts`). Off by default.
+- TypeScript node: `Http.abortableLines` and `OllamaClient.generateStream`, a streamed backend request that can be destroyed from outside while it connects, while the backend is silent and between lines, so real work stops an idle evaluation within about 100 ms.
+- `test/selftrain.test.ts` (39 tests): the 238 shared `self_training` cases of `P2P-AI-Nodes/spec/vectors.json` and the node against a mock gateway and a mock Ollama.
+- `scripts/selftrain_e2e.py --node typescript`: the real Go gateway against the real TypeScript node ([commands/selftrain-e2e.md](commands/selftrain-e2e.md)). The script compiles the node into its work folder with the compiler `npm ci` installed and downloads nothing.
+
+### Changed
+- `P2P-AI-Nodes/spec/NODE-SPEC.md` sections 3.2 and 10: `eval_job` and `self_training` are implemented by the Go, Python and TypeScript nodes; the TypeScript node's power-source reading is Linux only.
+- TypeScript node: `Node.drain()` is public (the tests call it) and waits for a running idle evaluation for at most the 5 s shutdown grace.
+
+### Limits (stated so nobody assumes otherwise)
+- On Windows and macOS the TypeScript node cannot read the power source or the last user input: Node.js has no call for either and the node starts no program to find out. The power source is then `unknown`, which counts as on battery, so with the default `never_on_battery: true` the node is never idle there. On a Windows laptop use the Go or Python node.
+- Not built: the Rust and C++ nodes; the switch in the container entrypoint (a node in Docker cannot opt in yet).
+
+### Dependencies
+- None added or changed. `npm audit` in `P2P-AI-Nodes/TypeScript` on 2026-11-11: 0 vulnerabilities (the two development packages `typescript` and `@types/node`; the node has no runtime package).
+
+### Test evidence
+- TypeScript node suite: [HistoryTest/runs/2026-11-11_194614Z_node-typescript_2d18b56](../HistoryTest/runs/2026-11-11_194614Z_node-typescript_2d18b56/RUN.md), `npm test`, cloud: 261 tests, 257 passed, 4 skipped (one needs a real Ollama, three need Windows), 0 failed.
+- End to end, real Go gateway with the real TypeScript node: [HistoryTest/runs/2026-11-11_194627Z_selftrain_2d18b56](../HistoryTest/runs/2026-11-11_194627Z_selftrain_2d18b56/RUN.md), `python3 scripts/selftrain_e2e.py --node typescript`, cloud: 18 of 18 checks.
+- The same script with the Go node ([HistoryTest/runs/2026-11-11_194741Z_selftrain_2d18b56](../HistoryTest/runs/2026-11-11_194741Z_selftrain_2d18b56/RUN.md)) and with the Python node ([HistoryTest/runs/2026-11-11_194852Z_selftrain_2d18b56](../HistoryTest/runs/2026-11-11_194852Z_selftrain_2d18b56/RUN.md)), because the script changed: 18 of 18 checks each.
+- After merging main (which had changed the node's discovery code): [HistoryTest/runs/2026-11-11_195128Z_node-typescript_c88a7ca](../HistoryTest/runs/2026-11-11_195128Z_node-typescript_c88a7ca/RUN.md), `npm test` on commit `c88a7ca`: 257 passed, 4 skipped, 0 failed.
+- The first four runs are on commit `2d18b56`, cloud container. Also done, not archived: 18 deliberate faults put into the node one at a time; each made at least one test fail. Not run: anything on Windows or macOS, anything in Docker, a real model. `gitleaks` is not installed in the cloud container.
+
 ## 2026-11-11 - Security: Go 1.27.4 in every Go build image
 
 Remediation of GO-2026-6859 / CVE-2026-97054 (an HTTP/1 server can crash through a race in `net/http` `MaxBytesReader`), found by `govulncheck` on the pinned Go 1.27.3. Details: [SECURITY-LOG.md](SECURITY-LOG.md).

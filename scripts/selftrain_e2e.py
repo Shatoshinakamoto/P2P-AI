@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Native end-to-end check of idle evaluation jobs (ADR-023 slices S2c and S2b; docs/commands/selftrain-e2e.md).
 
-Purpose: the Go gateway half (selftrain.go) and the node half (Go: selftrain_eval.go, Python: selftrain_eval.py) are
-unit-tested against stand-ins of each other. This script runs the real gateway against a real node (--node go, the
-default, or --node python), as plain processes on loopback (no Docker), with the test-only mock Ollama as the model
-backend, and checks the whole path:
+Purpose: the Go gateway half (selftrain.go) and the node half (Go: selftrain_eval.go, Python: selftrain_eval.py,
+TypeScript: selftrain_eval.ts) are unit-tested against stand-ins of each other. This script runs the real gateway
+against a real node (--node go, the default, --node python or --node typescript), as plain processes on loopback (no
+Docker), with the test-only mock Ollama as the model backend, and checks the whole path:
 
     node opts in and reports idle  ->  gateway sends a signed eval_job  ->  node runs 8 generations
     ->  gateway grades the answers and stores one score row  ->  admin pause switch
@@ -24,7 +24,9 @@ Security notes:
   - SECURITY: child processes are always terminated in a finally block, so a failed run leaves no listener behind.
 Dependencies: Python standard library; Go toolchain (to build the gateway and, for --node go, the node); the repo's
 mock Ollama. --node python runs P2P-AI-Nodes/Python with this interpreter, which then needs the node's one
-dependency (`cryptography`, see P2P-AI-Nodes/Python/requirements.txt).
+dependency (`cryptography`, see P2P-AI-Nodes/Python/requirements.txt). --node typescript needs Node.js 20 or newer
+and the node's two development packages already installed (`npm ci` in P2P-AI-Nodes/TypeScript); this script never
+downloads anything, and it compiles into the work folder, not into the checkout.
 """
 from __future__ import annotations
 
@@ -107,7 +109,7 @@ class Checks:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--node", choices=("go", "python"), default="go",
+    ap.add_argument("--node", choices=("go", "python", "typescript"), default="go",
                     help="which node implementation runs against the Go gateway (default go)")
     ap.add_argument("--timeout", type=int, default=180, help="seconds to wait for the first score (30-900, default 180)")
     ap.add_argument("--idle-after", type=int, default=60, help="the node's self_training.idle_after_s (60-600, default 60)")
@@ -125,7 +127,22 @@ def main() -> int:
     logs = []
     c = Checks()
     try:
-        # 1. Build the binaries from this checkout (the Python node needs no build).
+        # 1. Build the binaries from this checkout (the Python node needs no build; the TypeScript node is compiled
+        #    into the work folder with the compiler `npm ci` installed, so nothing is fetched and the checkout stays
+        #    clean).
+        ts_dir = ROOT / "P2P-AI-Nodes" / "TypeScript"
+        if args.node == "typescript":
+            tsc = ts_dir / "node_modules" / "typescript" / "bin" / "tsc"
+            if shutil.which("node") is None or not tsc.is_file():
+                print("--node typescript needs Node.js and `npm ci` run once in P2P-AI-Nodes/TypeScript", file=sys.stderr)
+                return 2
+            r = subprocess.run(["node", str(tsc), "-p", str(ts_dir), "--outDir", str(work / "ts-node")],
+                               cwd=ts_dir, capture_output=True, text=True)
+            if r.returncode != 0:
+                print((r.stdout + r.stderr)[-2000:], file=sys.stderr)
+                return 2
+            # The compiled files are ES modules; without this marker Node.js would load them as CommonJS.
+            (work / "ts-node" / "package.json").write_text('{"type": "module"}\n')
         gw_bin, node_bin = work / "gateway", work / "p2pnode"
         builds = [(gw_bin, ROOT / "P2P-AI-Gateways" / "Go", "./cmd/gateway")]
         if args.node == "go":
@@ -195,6 +212,10 @@ def main() -> int:
         node_env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work)}
         if args.node == "go":
             node_argv = [str(node_bin), "--config", str(work / "node.json")]
+        elif args.node == "typescript":
+            # The GPU probe is off so no vendor tool is started on the test machine.
+            node_env["P2P_NODE_GPU_PROBE"] = "0"
+            node_argv = ["node", str(work / "ts-node" / "src" / "cli.js"), "--config", str(work / "node.json")]
         else:
             # The Python node runs from the checkout as a module; PYTHONPATH names only that folder, and the GPU
             # probe is off so no vendor tool is started on the test machine.

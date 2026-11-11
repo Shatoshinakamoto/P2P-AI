@@ -27,7 +27,12 @@ export class Http {
     }
   }
 
-  private open(method: string, path: string, body: any, headers: Record<string, string>): Promise<http.IncomingMessage> {
+  /**
+   * Send one request and resolve with the response once its headers arrived.
+   * @param onReq called with the request object before anything is sent, so a caller can destroy it later
+   *   (`abortableLines`); omitted by every other caller.
+   */
+  private open(method: string, path: string, body: any, headers: Record<string, string>, onReq?: (req: http.ClientRequest) => void): Promise<http.IncomingMessage> {
     return new Promise((resolve, reject) => {
       const data = body === undefined ? undefined : Buffer.from(JSON.stringify(body));
       const mod = this.u.protocol === "https:" ? https : http;
@@ -46,6 +51,7 @@ export class Http {
       });
       req.on("timeout", () => req.destroy(new Error("timeout")));
       req.on("error", reject);
+      onReq?.(req);
       req.end(data);
     });
   }
@@ -60,8 +66,12 @@ export class Http {
   }
 
   async *streamLines(method: string, path: string, body?: any): AsyncGenerator<any> {
-    const res = await this.open(method, path, body, {});
-    if ((res.statusCode ?? 0) >= 300) throw new HttpError(res.statusCode ?? 0);
+    yield* this.readLines(await this.open(method, path, body, {}));
+  }
+
+  /** NDJSON lines of a response as parsed objects; a line that is not JSON throws. Always frees the socket. */
+  private async *readLines(res: http.IncomingMessage): AsyncGenerator<any> {
+    if ((res.statusCode ?? 0) >= 300) { res.destroy(); throw new HttpError(res.statusCode ?? 0); }
     let buf = "";
     try {
       for await (const c of res) {
@@ -76,4 +86,27 @@ export class Http {
       res.destroy();
     }
   }
+
+  /**
+   * Like `streamLines`, but the request can be stopped from outside at any moment: while it connects, while the
+   * backend is silent, and between lines. Used by the idle eval worker (selftrain_eval.ts), which must give way to
+   * real work without waiting for the model's next token.
+   *
+   * `abort()` destroys the request and with it the socket; the reader then sees an error (or, when nothing was sent
+   * yet, an empty stream). It is safe to call more than once and after the stream ended.
+   * SECURITY: a stopped request frees the connection at once, so idle work cannot hold the backend (CWE-400).
+   */
+  abortableLines(method: string, path: string, body?: any): AbortableLines {
+    let req: http.ClientRequest | undefined; let aborted = false;
+    const open = () => this.open(method, path, body, {}, (r) => { req = r; });
+    const read = (res: http.IncomingMessage) => this.readLines(res);
+    async function* lines(): AsyncGenerator<any> {
+      if (aborted) return; // stopped before it started: nothing is sent
+      yield* read(await open());
+    }
+    return { lines: lines(), abort: () => { aborted = true; req?.destroy(new Error("aborted")); } };
+  }
 }
+
+/** A streamed request that can be stopped from outside (see `Http.abortableLines`). */
+export interface AbortableLines { lines: AsyncGenerator<any>; abort(): void }

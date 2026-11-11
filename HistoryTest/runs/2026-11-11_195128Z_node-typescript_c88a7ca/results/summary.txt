@@ -1,0 +1,11 @@
+id: 2026-11-11_195128Z_node-typescript_c88a7ca
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 257
+failed: 0
+skipped: 4
+count_unit: not recorded
+exit_code: 0
+duration_s: 12.9
+commit: c88a7cac62db9fee5f96458171c918135b378d4b
+machine: cloud

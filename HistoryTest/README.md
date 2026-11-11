@@ -155,6 +155,11 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-11 23:50:18 | gateway | `ea8a0c2` | pass | [govulncheck of the Go gateway module on Go 1.27.4, with web_fetch](runs/2026-11-11_235018Z_gateway_ea8a0c2/RUN.md) |
 | 2026-11-11 23:48:32 | gateway | `ea8a0c2` | pass | [Go gateway: vet and every test with the race detector, with web_fetch](runs/2026-11-11_234832Z_gateway_ea8a0c2/RUN.md) |
 | 2026-11-11 23:47:59 | web-fetch | `ea8a0c2` | pass | [Web fetch, gateway side: the new tests by name](runs/2026-11-11_234759Z_web-fetch_ea8a0c2/RUN.md) |
+| 2026-11-11 19:51:28 | node-typescript | `c88a7ca` | pass | [TypeScript node tests after merging main (self-training together with the auto re-selection change)](runs/2026-11-11_195128Z_node-typescript_c88a7ca/RUN.md) |
+| 2026-11-11 19:48:52 | selftrain | `2d18b56` | pass | [Idle evaluation end to end: real Go gateway with the real python node](runs/2026-11-11_194852Z_selftrain_2d18b56/RUN.md) |
+| 2026-11-11 19:47:41 | selftrain | `2d18b56` | pass | [Idle evaluation end to end: real Go gateway with the real go node](runs/2026-11-11_194741Z_selftrain_2d18b56/RUN.md) |
+| 2026-11-11 19:46:27 | selftrain | `2d18b56` | pass | [Idle evaluation end to end: real Go gateway with the real typescript node](runs/2026-11-11_194627Z_selftrain_2d18b56/RUN.md) |
+| 2026-11-11 19:46:14 | node-typescript | `2d18b56` | pass | [TypeScript node tests incl. idle-time self-training (shared self_training vectors, eval_job worker)](runs/2026-11-11_194614Z_node-typescript_2d18b56/RUN.md) |
 | 2026-11-11 19:37:59 | node-cpp | `e8620ca` | pass | [C++ node sandbox tests under ThreadSanitizer](runs/2026-11-11_193759Z_node-cpp_e8620ca/RUN.md) |
 | 2026-11-11 19:37:47 | node-cpp | `e8620ca` | pass | [C++ node tests with sandbox job forwarding](runs/2026-11-11_193747Z_node-cpp_e8620ca/RUN.md) |
 | 2026-11-11 19:33:48 | security-scan | `c9b6587` | pass | [Go stage of all 17 Dockerfiles built with the new pin; binaries report go1.27.4 and scan clean (repeat with the fixed sc](runs/2026-11-11_193348Z_security-scan_c9b6587/RUN.md) |
