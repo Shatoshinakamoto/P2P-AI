@@ -5,6 +5,17 @@
 import { useEffect, useState } from "react";
 import { Api, ApiError, type Overview, type Recommendation } from "../api";
 
+/**
+ * A one-word hint about another gateway, from what THIS gateway measured (never from the peer's own claims):
+ * "unreliable" when under 80% of the last 20 probes were answered, "new" when first seen under a day ago, else "".
+ * Advice for the reader only; nothing routes on it.
+ */
+export function peerLabel(p: { first_seen_unix: number; reliability_recent?: number | null }, nowUnix = Math.floor(Date.now() / 1000)): string {
+  if (p.reliability_recent != null && p.reliability_recent < 0.8) return "unreliable";
+  if (nowUnix - p.first_seen_unix < 86400) return "new";
+  return "";
+}
+
 export function Admin({ api }: { api: Api }) {
   const [o, setO] = useState<Overview | null>(null); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [recs, setRecs] = useState<Recommendation[]>([]);
@@ -45,13 +56,18 @@ export function Admin({ api }: { api: Api }) {
         <div className="card"><span className="muted">Put these in the node's node.json. The enrollment token goes in its own file (enroll_token_file), never here.</span>
           <code className="wrap">{`"gateway_url": "${o.attach.tls ? "https" : "http"}://<this host>:${o.attach.port}",\n"gateway_id": "${o.attach.gateway_id}",\n"gateway_public_key_hex": "${o.attach.gateway_public_key_hex}"`}</code>
           <button onClick={() => navigator.clipboard?.writeText(`"gateway_id": "${o.attach!.gateway_id}",\n"gateway_public_key_hex": "${o.attach!.gateway_public_key_hex}"`).catch(() => {})}>Copy id and key</button></div></>}
+      {o.federation?.enabled && <><h3>Federation</h3>
+        {/* SECURITY: state and ids only; React escapes the hub's error text (CWE-79). */}
+        <div className="card"><strong>{o.federation.state === "connected" ? "Connected to a hub" : o.federation.state === "left" ? "Left the hub" : o.federation.state === "disconnected" ? "Disconnected, retrying" : "Connecting"}</strong>
+          <span className="muted">{o.federation.hub_id ? `hub ${o.federation.hub_id.slice(0, 12)}… · ` : ""}{o.federation.running ?? 0} hub requests running{Object.entries(o.federation.counts ?? {}).filter(([, v]) => v > 0).map(([k, v]) => ` · ${v} ${k.replace(/_/g, " ")}`).join("")}</span>
+          {o.federation.last_error && <span className="muted wrapany">Last problem: {o.federation.last_error}</span>}</div></>}
       <h3>Other gateways</h3>
       {!o.peers.enabled ? <p className="muted">Peer discovery is off on this gateway.</p> : <>
         <button onClick={() => load(true)} disabled={busy}>{busy ? "Refreshing…" : "Refresh"}</button>
         {Object.keys(o.peers.errors).length > 0 && <p className="muted">{Object.keys(o.peers.errors).length} directory or advert problems (see logs).</p>}
-        <ul className="cards">{o.peers.list.map((p) => <li key={p.gateway_id} className="card"><strong>{p.gateway_id.slice(0, 12)}…</strong>
+        <ul className="cards">{o.peers.list.map((p) => <li key={p.gateway_id} className="card"><strong>{p.gateway_id.slice(0, 12)}…{peerLabel(p) && <span className="tag"> {peerLabel(p)}</span>}</strong>
           <span>{p.median_ms === null ? "probe failed" : `${p.median_ms} ms`}{p.region ? ` · ${p.region}` : ""} · enrollment {p.enrollment}{p.offers_public ? " · public hub" : ""}</span>
-          <span className="muted">nodes private {p.nodes.private} / trusted {p.nodes.trusted} / public {p.nodes.public} · {p.models.length} models · probes {p.probe_ok} ok, {p.probe_fail} failed{p.reliability !== null && ` (${Math.round(p.reliability * 100)}% answered)`} · first seen {new Date(p.first_seen_unix * 1000).toLocaleDateString()}{p.stale && " · directory unreachable, last known record"}</span></li>)}</ul>
+          <span className="muted">nodes private {p.nodes.private} / trusted {p.nodes.trusted} / public {p.nodes.public} · {p.models.length} models · probes {p.probe_ok} ok, {p.probe_fail} failed{p.reliability !== null && ` (${Math.round(p.reliability * 100)}% answered${p.reliability_recent != null ? `, ${Math.round(p.reliability_recent * 100)}% of the last 20` : ""})`} · first seen {new Date(p.first_seen_unix * 1000).toLocaleDateString()}{p.stale && " · directory unreachable, last known record"}</span></li>)}</ul>
         {o.peers.list.length === 0 && <p className="muted">No other gateways found yet.</p>}</>}
     </section>
   );

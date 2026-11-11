@@ -97,6 +97,10 @@ var agentEventTypes = map[string]bool{
 	"run.created": true, "run.queued": true, "inference.started": true, "inference.completed": true,
 	"tool.proposed": true, "tool.approval_required": true, "tool.started": true, "tool.completed": true, "tool.failed": true,
 	"artifact.created": true, "tool.text_calls": true, "run.nudged": true, "context.condensed": true, "context.injected": true, "run.completed": true, "run.failed": true, "run.cancelled": true,
+	// Small-model helpers and environment awareness (agent_args.go, agent_shortlist.go, agent_examples.go,
+	// agent_repair.go, agent_environment.go). TestAgentEventTypesCoverEveryEmit keeps this list complete: a type
+	// that is emitted but not listed here would be dropped without a trace.
+	"run.small_model": true, "run.environment": true, "tools.shortlisted": true, "tool.cleaned": true, "tool.repair": true,
 }
 
 // agentRun is a run's record. The JSON form is the file on disk; view builds the API answer.

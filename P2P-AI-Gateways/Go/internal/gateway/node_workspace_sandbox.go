@@ -19,6 +19,7 @@
 //
 //	exec-sandbox  run_command {argv, cwd?}               any program on the runner's PATH, no shell
 //	exec-sandbox  run_tests   {framework, cwd?}          pytest | unittest | go | npm | cargo | make
+//	exec-sandbox  run_python  {code, cwd?}               python3 -c with the given program (scratch_tools.go)
 //	git           git_status  {cwd?}                     porcelain v1 with the branch line
 //	git           git_diff    {cwd?, path?, staged?, stat?}
 //	git           git_log     {cwd?, max_count?}         1-200 commits, tab-separated fields
@@ -114,7 +115,7 @@ var sandboxTools = map[string]sandboxToolSpec{}
 func init() {
 	// The versions the registry manifests (deploy/toolkits/exec-sandbox.json, git.json) must carry; TestToolkitRegistryMatchesTable
 	// compares them, so the tool table and the registry cannot drift apart (ADR-019).
-	toolkitVersions["exec-sandbox"] = "0.1.0"
+	toolkitVersions["exec-sandbox"] = "0.2.0" // 0.2.0 adds run_python (scratch_tools.go)
 	// toolkitVersions["git"] is set by git_read_tools.go, which adds git_show, git_blame and git_grep (0.2.0).
 	cwdOnly := map[string]bool{"cwd": true}
 	// Desc and Params describe each tool to a model in agent runs (workspaceTool, slice E1). They

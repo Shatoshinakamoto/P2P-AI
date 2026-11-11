@@ -11,6 +11,10 @@ package gateway
 // records the nodes report (platform_caps.go), grouped by identical environment, filtered to
 // nodes the run may use.
 //
+// The answer also names the project's own environment (`current`: where its commands and tests run), the other ones
+// (`other_environments`), `single_environment`, and a one-sentence `note`, so a model knows when it cannot test on
+// another system (agent_environment.go).
+//
 // SECURITY controls:
 //   - No node name, peer id, endpoint or address is shown: only the environment (OS, image
 //     name and tag, toolchains, toolkits) and how many nodes have it (CWE-200). Image digests
@@ -117,7 +121,13 @@ func orchestrationEnvironments(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 		out = append(out, Map{"id": fmt.Sprintf("env-%d", i+1), "os": e.os, "image": e.image,
 			"languages": capStrings(e.langs, maxEnvLanguages), "toolkits": capStrings(e.kits, maxEnvToolkits), "nodes": e.nodes})
 	}
-	return Map{"object": "orchestration.environments", "environments": out, "verification": "self_reported", "untrusted": true}, false, nil
+	res := Map{"object": "orchestration.environments", "environments": out, "verification": "self_reported", "untrusted": true}
+	// Which of them is this project's own, and is it the only one (agent_environment.go). The same trust filter applies.
+	here, others := g.missionEnvironment(c.pr.ID, c.need)
+	for k, v := range environmentSummary(here, others) {
+		res[k] = v
+	}
+	return res, false, nil
 }
 
 var suggestStop = map[string]bool{"the": true, "and": true, "for": true, "with": true, "that": true, "this": true, "from": true, "into": true,

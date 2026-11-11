@@ -87,6 +87,15 @@ func TestAgentRunRepairStep(t *testing.T) {
 	if run["state"] != agentCompleted {
 		t.Fatalf("run: %v", run)
 	}
+	repairs := 0
+	for _, e := range openEvents(t, ae, owner, id, "").all(t) {
+		if e.typ == "tool.repair" {
+			repairs++
+		}
+	}
+	if repairs != 2 {
+		t.Fatalf("tool.repair events: %d", repairs)
+	}
 	if len(formats) != 5 || formats[0] != nil || formats[1] == nil || formats[2] == nil || formats[3] != nil || formats[4] != nil {
 		t.Fatalf("formats per step: %v", formats)
 	}

@@ -116,7 +116,8 @@ export interface Overview {
   own: { nodes_total: number; nodes_online: number; inflight: number; nodes: { id: string; name: string; kind: string; tier: string; trust: string; online: boolean; models: number; inflight: number; failures: number }[] };
   attach?: { enabled: boolean; gateway_id?: string; gateway_public_key_hex?: string; port?: number; tls?: boolean };
   advice?: { enabled: boolean; model: string };
-  peers: { enabled: boolean; last_refresh_unix: number; errors: Record<string, string>; list: { gateway_id: string; region: string; enrollment: string; offers_public: boolean; models: string[]; nodes: { private: number; trusted: number; public: number }; median_ms: number | null; probe_ok: number; probe_fail: number; first_seen_unix: number; reliability: number | null; stale: boolean }[] };
+  federation?: { enabled: boolean; state?: "starting" | "connected" | "disconnected" | "left"; member_id?: string; hub_id?: string | null; last_error?: string | null; running?: number; counts?: Record<string, number> };
+  peers: { enabled: boolean; last_refresh_unix: number; errors: Record<string, string>; list: { gateway_id: string; region: string; enrollment: string; offers_public: boolean; models: string[]; nodes: { private: number; trusted: number; public: number }; median_ms: number | null; probe_ok: number; probe_fail: number; first_seen_unix: number; reliability: number | null; reliability_recent?: number | null; stale: boolean }[] };
 }
 
 export interface Recommendation { id: string; rule: string; severity: "critical" | "warning" | "info"; title: string; why: string; steps: string[]; status: "open" | "approved" | "dismissed" }

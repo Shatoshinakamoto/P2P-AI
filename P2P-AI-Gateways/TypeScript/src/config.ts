@@ -60,6 +60,10 @@ export interface Config {
   modelCatalogFile: string;
   /** GATEWAY_MODEL_AUTO_PROVISION: Go gateway only (needs attached nodes); validateConfig refuses true here. */
   modelAutoProvision: boolean;
+  /** GATEWAY_LOG_FORMAT: "text" (default) or "json" (one JSON object per log line). */
+  logFormat: "text" | "json";
+  /** GATEWAY_ACCESS_LOG: one line per request; turning it off needs an explicit false (NIST AU-12). */
+  accessLog: boolean;
   /** The loaded catalog (configFromEnv loads it, so a bad file is a configuration error at start-up); not an env var. */
   modelCatalog?: ModelCatalog;
 }
@@ -91,7 +95,7 @@ export function defaultConfig(): Config {
     rebalanceIntervalSec: 15, nodeTimeoutSec: 300, compressMinBytes: 1024, contextBudgetTokens: 32768,
     allowPrivateNodes: true, modelVramGb: {}, stateFile: "", adminAllowCidrs: [], adminHistoryFile: "", adminHistoryDays: 30, tlsCert: "", tlsKey: "", allowInsecureHttp: false, metricsToken: "",
     nodeTrust: "trusted", defaultMinTrust: "trusted",
-    maxOutputTokens: 4096, modelCatalogFile: "", modelAutoProvision: false,
+    maxOutputTokens: 4096, modelCatalogFile: "", modelAutoProvision: false, logFormat: "text", accessLog: true,
   };
 }
 
@@ -129,6 +133,9 @@ export function configFromEnv(envIn: Record<string, string | undefined> = proces
     nodeTrust: g("NODE_TRUST", "trusted") as Trust, defaultMinTrust: g("DEFAULT_MIN_TRUST", "trusted") as Trust,
     modelCatalogFile: g("MODEL_CATALOG_FILE"),
     modelAutoProvision: ["1", "true", "yes", "on"].includes(g("MODEL_AUTO_PROVISION", "false").toLowerCase()),
+    // An unknown value stays as typed so validateConfig names it (fail closed, CWE-20).
+    logFormat: g("LOG_FORMAT", "text").trim().toLowerCase() as Config["logFormat"],
+    accessLog: parseAccessLog(g("ACCESS_LOG", "true")),
   };
   validateConfig(c);
   // SECURITY: an unreadable, unsafe or invalid catalog stops start-up instead of serving without the allow-list
@@ -140,7 +147,19 @@ export function configFromEnv(envIn: Record<string, string | undefined> = proces
   return c;
 }
 
+/**
+ * Parse GATEWAY_ACCESS_LOG. Only explicit true/false spellings are accepted.
+ * SECURITY: a typo must not silently turn the audit trail off, so anything else is a configuration error (NIST AU-12, CWE-20).
+ */
+export function parseAccessLog(v: string): boolean {
+  const s = v.trim().toLowerCase();
+  if (["1", "true", "yes", "on"].includes(s)) return true;
+  if (["0", "false", "no", "off"].includes(s)) return false;
+  throw new ConfigError("GATEWAY_ACCESS_LOG must be true or false");
+}
+
 export function validateConfig(c: Config): void {
+  if (c.logFormat !== "text" && c.logFormat !== "json") throw new ConfigError("GATEWAY_LOG_FORMAT must be text or json");
   try { parseAdminAllow(c.adminAllowCidrs); } catch (e) { throw new ConfigError((e as Error).message); }
   if (!Number.isInteger(c.adminHistoryDays) || c.adminHistoryDays < 1 || c.adminHistoryDays > 90) throw new ConfigError("GATEWAY_ADMIN_HISTORY_DAYS must be 1..90");
   if (c.adminKey.length < 16) throw new ConfigError("GATEWAY_ADMIN_KEY is required and must be at least 16 characters");

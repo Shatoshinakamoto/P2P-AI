@@ -110,6 +110,9 @@ Every write call the model proposes waits for a decision of the key that started
 
 1. The gateway checks the call as for any tool (enabled for this run, valid arguments, canonical paths) and checks
    that the key still has the editor role. A call that fails a check is refused at once and never waits.
+   Two rules of `apply_patch` ([edit-toolkit.md](edit-toolkit.md)) belong here: a call with `dry_run: true` writes
+   nothing and waits for no approval, and a patch that does not fit the files is answered at once (the gateway runs
+   the tool's own dry run before it asks), so the owner is never asked to approve a change that cannot be applied.
 2. It records the approval: event `tool.approval_required` (with `approval_id` and `expires_at`), and
    `pending_approval` on the run (`GET /v1/agents/runs/{id}`).
 3. The run's key reads the call with `GET /v1/agents/runs/{id}/approvals`: tool, `arguments` (as the node will get
@@ -212,6 +215,7 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `inference.completed` | `step`, `prompt_tokens`, `completion_tokens`, `tool_calls` (count) |
 | `tools.shortlisted` | `step`, `offered`, `of` (how many of the run's tools the model is offered from this step on; only for small models, see "Tool shortlist for small models") |
 | `run.small_model` | `examples` (true), `temperature` (what the run uses); once, at the start of a run with tools whose model is below 8 billion parameters |
+| `run.environment` | `environment` (where the run's commands and tests execute, as the node reports it), `others` (how many other environments exist), `single` (true when there is no other); once, at the start of a run that can run code, see "Where the code runs" |
 | `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
 | `tool.cleaned` | `step`, `call`, `tool`, `fields` (names of the arguments the gateway repaired, for example `"5"` to `5` or `src/` to `src`; never values) |
 | `tool.repair` | `step`, `tool`: this step's model call is constrained to that tool's schema, after a call whose arguments did not fit (at most 2 per run) |
@@ -512,6 +516,31 @@ tools, as before.
 same: a tool of the run that is not offered can still be called, a tool outside the run is still refused with
 `policy_denied`, and approvals, roles and budgets apply unchanged (NIST AC-3, AC-6, OWASP LLM06). Untrusted text (the
 task, the model's `suggest_tools` request) can only reorder that subset; at most 128 words are kept (CWE-770).
+
+## Where the code runs
+
+A run with a tool that executes on the sandbox (`run_command`, `run_tests`, `diagnostics`, the git tools) is told, in
+the gateway's system note, where that code runs and whether another operating-system environment exists
+(`agent_environment.go`, event `run.environment`):
+
+```text
+ENVIRONMENT (reported by the node, data): the commands and tests of this run execute on linux debian 12 amd64
+(image p2p-ai/sandbox:dev) and nowhere else. No other operating-system environment is available, so nothing can be
+tested on another system. Write portable code where a portable way exists (paths, line endings, no shell-specific
+commands). In your answer name the system the work was tested on, and do not claim it works on systems it was not
+tested on.
+```
+
+When other environments exist on the network the second sentence lists them instead ("but this run cannot test on
+them"). The environment is the one of the sandbox runner next to the node that holds the project copy; it is unknown
+before the first copy, and then nothing is added. Autopilot missions carry the same line in their prompt
+([autopilot-and-auto-improve.md](autopilot-and-auto-improve.md)), so their runs do not get it twice. The
+`environments` tool gives the same facts on request ([toolkit-orchestration.md](toolkit-orchestration.md)).
+
+Security: the text is built from capability fields that are checked against strict patterns when a node reports them
+(lower-case words, versions, image names), cleaned and bounded again, and labelled as data (OWASP LLM01). Only nodes at
+or above the run's trust level are described, and no node name, peer id or address is shown (NIST AC-3, CWE-200).
+Testing on several systems in one run is not built yet; see [tool-capability-plan.md](tool-capability-plan.md).
 
 ## Examples and settings for small models
 
