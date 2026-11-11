@@ -11,6 +11,28 @@
 ### Verified
 - Cloud only: toolkit `node --test` (53 tests, incl. damaged and tampered snapshots, links, limits, and a run under the Node.js permission model), Go node `go vet` and `go test ./...`, Go gateway `go vet` and `go test ./... -race`. Not yet run on a real stack or on Windows.
 
+## 2026-11-11 - Sandbox image dev-data-debian12 (platform roadmap phase 4, `dev-data` preset)
+
+### Added
+- `deploy/Dockerfile.sandbox.dev-data-debian12`: `dev-core-debian12` plus numpy 2.5.4, pandas 3.1.1 and pyarrow 26.0.1 from the new hash lock `deploy/requirements/sandbox-dev-data.txt` (`.in` alongside).
+- `deploy/probe-platform.sh`: the python toolchain lists `numpy`, `pandas` and `pyarrow` as tools when they are installed, so runs can require them.
+- Release image `sandbox-dev-data-debian12` (`scripts/release.py` `IMAGES` and `MANIFEST_IMAGES`); `setup.sh` / `setup.ps1` accept `--sandbox dev-data-debian12` (first and only entry).
+- `deploy/smoke.py`: `SMOKE_SANDBOX_DEV_DATA` (a run routed by those tools writes and reads a Parquet file offline).
+- Go gateway probe job (`probe.go` `probeToolsScript`): a claimed tool also counts when it is one of those three modules and `python3 -I` finds it, so the probe confirms them (`probed`) instead of dropping them.
+
+## 2026-11-11 - Autopilot: repository map in the plan prompt
+
+### Added
+- `missions_repo_map.go` (Go gateway): the Autopilot planner sees what the files named in the failing output or the goal define (kind, name, line), not only file names. New setting `GATEWAY_AUTOPILOT_REPO_MAP` (default true; wizard and `deploy/compose.yml`). Bounded to 8 files, 12 names per file and 1200 bytes (models under 8B) or 3000 bytes. Test `TestRepoMap`. Cloud unit tests only.
+
+## 2026-11-11 - Auto Improve: valid JSON, near-duplicates, "do not propose again"
+
+### Added
+- `missions_improve_quality.go` (Go gateway): the Auto Improve call carries the JSON Schema of its answer (`GATEWAY_AUTO_IMPROVE_FORMAT`, default true; wizard and `deploy/compose.yml`), with one plain retry on failure (event `proposal_format_fallback`). Titles that say the same in other words are no longer stored twice (shared words, 75% overlap, light stemming). Dismissed ideas are listed to the model as rejected and block their near-duplicates. Tests `TestImproveFormatFitsNodeBounds`, `TestSimilarTitles`, `TestDismissedIdeaDoesNotComeBack`, `TestImproveFormatFallbackEvent`. Cloud unit tests only.
+
+### Changed
+- The `cycle_done` event of an Auto Improve mission adds ", N already known" when duplicates were skipped. The prompt lists the newest 40 known titles (before: the oldest 40).
+
 ## 2026-11-11 - `quality` toolkit 0.1.0: diagnostics; scorecard results with the helpers
 
 ### Added

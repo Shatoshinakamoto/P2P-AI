@@ -570,7 +570,7 @@ func (s *missionStore) runCycle(m *mission) {
 		s.mu.Unlock()
 		return
 	}
-	text, tokens, e := s.ask(ctx, key, need, m.Model, msgs)
+	text, tokens, fell, e := s.askShaped(ctx, key, need, m.Model, msgs, improveFormat, g.Cfg.AutoImproveFormat)
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -580,6 +580,10 @@ func (s *missionStore) runCycle(m *mission) {
 	}
 	s.addTokensLocked(m, tokens)
 	m.NextAt = time.Now().Unix() + int64(m.IntervalS)
+	if fell != "" {
+		// The constrained call failed and the proposals were asked for again without the schema.
+		s.eventLocked(m, "proposal_format_fallback", fell)
+	}
 	if e != nil {
 		m.Failures++
 		s.eventLocked(m, "cycle_failed", e.code)
@@ -599,9 +603,14 @@ func (s *missionStore) runCycle(m *mission) {
 	}
 	m.Failures = 0
 	m.Cycle++
-	added := s.addProposalsLocked(m, props)
+	added, dups := s.addProposalsLocked(m, props)
 	m.Proposed += added
-	s.eventLocked(m, "cycle_done", "cycle "+itoa(m.Cycle)+": "+itoa(added)+" new proposal(s)")
+	note := "cycle " + itoa(m.Cycle) + ": " + itoa(added) + " new proposal(s)"
+	if dups > 0 {
+		// Ideas the project already has (any state, including dismissed) are counted, never stored again.
+		note += ", " + itoa(dups) + " already known"
+	}
+	s.eventLocked(m, "cycle_done", note)
 }
 
 func itoa(n int) string {
@@ -722,13 +731,15 @@ func (g *Gateway) improvePrompt(m *mission) ([]Map, string) {
 		b.WriteString("- " + cleanText(p, 120) + "\n")
 	}
 	g.missions.mu.Lock()
-	var titles []string
-	for _, p := range g.missions.f.Props[m.ProjectID] {
-		if len(titles) < 40 {
-			titles = append(titles, p.Title)
+	rejected, titles := knownIdeas(g.missions.f.Props[m.ProjectID])
+	g.missions.mu.Unlock()
+	if len(rejected) > 0 {
+		// "Do not propose again": what the owner dismissed is named first and separately (missions_improve_quality.go).
+		b.WriteString("\nIdeas the owner rejected (never propose these or variations of them):\n")
+		for _, t := range rejected {
+			b.WriteString("- " + t + "\n")
 		}
 	}
-	g.missions.mu.Unlock()
 	if len(titles) > 0 {
 		b.WriteString("\nIdeas already proposed (do not repeat):\n")
 		for _, t := range titles {
@@ -806,27 +817,36 @@ func (s *missionStore) totalPropsLocked() int {
 	return n
 }
 
-// addProposalsLocked stores new proposals, skipping duplicates by normalised title and
-// honouring the caps. It returns how many were stored.
-func (s *missionStore) addProposalsLocked(m *mission, in []*proposal) int {
+// addProposalsLocked stores new proposals, skipping duplicates (the same normalised title, or a title that says the
+// same in other words: similarTitles, missions_improve_quality.go) of anything the project already has in any state,
+// so a dismissed idea does not come back, and honouring the caps. It returns how many were stored and how many were
+// skipped as already known.
+func (s *missionStore) addProposalsLocked(m *mission, in []*proposal) (int, int) {
 	list := s.f.Props[m.ProjectID]
 	seen := map[string]bool{}
+	var known []map[string]bool
 	for _, p := range list {
 		seen[normTitle(p.Title)] = true
+		known = append(known, titleWords(p.Title))
 	}
-	added := 0
+	added, dups := 0, 0
 	for _, p := range in {
-		n := normTitle(p.Title)
-		if seen[n] || len(list) >= proposalsPerProject || s.totalPropsLocked() >= proposalsTotal {
+		n, w := normTitle(p.Title), titleWords(p.Title)
+		if seen[n] || similarToAny(w, known) {
+			dups++
+			continue
+		}
+		if len(list) >= proposalsPerProject || s.totalPropsLocked() >= proposalsTotal {
 			continue
 		}
 		seen[n] = true
+		known = append(known, w)
 		p.ID, p.MissionID, p.State, p.CreatedAt, p.Cycle = "prp_"+randHex(8), m.ID, propNew, time.Now().Unix(), m.Cycle
 		list = append(list, p)
 		s.f.Props[m.ProjectID] = list
 		added++
 	}
-	return added
+	return added, dups
 }
 
 // forgetProject deletes a project's flags, missions and proposals (called when the project is

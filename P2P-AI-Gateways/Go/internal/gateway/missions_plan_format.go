@@ -54,17 +54,24 @@ var planFormatFinal = map[string]bool{"model_not_found": true, "no_capacity": tr
 // Preconditions: the caller (autopilotCycle) has re-authorised the mission; key is the delegate, need its trust floor.
 // SECURITY: fell is a short error code from this gateway, never model or node text, so it is safe in a mission event.
 func (s *missionStore) askPlan(ctx context.Context, key *APIKey, need Trust, model string, msgs []Map) (text string, tokens int, fell string, e *apiErr) {
-	if s.askFormat == nil || !s.g.Cfg.AutopilotPlanFormat {
+	return s.askShaped(ctx, key, need, model, msgs, planFormat, s.g.Cfg.AutopilotPlanFormat)
+}
+
+// askShaped is the shared constrained call of missions: with on true and the production seam present it sends format
+// (a constant schema of this gateway: planFormat or improveFormat), and repeats the call once without it when the
+// constrained call fails for a reason a plain call may not share. Returns as askPlan.
+func (s *missionStore) askShaped(ctx context.Context, key *APIKey, need Trust, model string, msgs []Map, format Map, on bool) (text string, tokens int, fell string, e *apiErr) {
+	if s.askFormat == nil || !on {
 		text, tokens, e = s.ask(ctx, key, need, model, msgs)
 		return text, tokens, "", e
 	}
-	text, tokens, e = s.askFormat(ctx, key, need, model, msgs, planFormat)
+	text, tokens, e = s.askFormat(ctx, key, need, model, msgs, format)
 	if e == nil || planFormatFinal[e.code] || ctx.Err() != nil {
 		return text, tokens, "", e
 	}
 	fell = e.code
 	// SECURITY: only the code is logged, never the prompt or the answer (CWE-532).
-	log.Printf("missions: plan call with a format failed (%s); asking once more without it", fell)
+	log.Printf("missions: model call with a format failed (%s); asking once more without it", fell)
 	text, more, e := s.ask(ctx, key, need, model, msgs)
 	return text, tokens + more, fell, e
 }
