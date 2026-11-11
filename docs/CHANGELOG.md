@@ -1,3 +1,9 @@
+## 2026-11-11 - Agent runs: repair step with a forced schema; nodes forward `format`
+
+### Added
+- `agent_repair.go` (Go gateway): after one call to a tool of the run is refused for its arguments, the next model call is constrained to that tool's schema through Ollama's `format`, at temperature 0 (event `tool.repair`, at most 2 per run). The answer is JSON content, read as a call and checked like any other. Item 2 of `docs/features/tool-capability-plan.md` ("constrain late").
+- `run_inference` has an optional `format` (NODE-SPEC section 4). The Go and Python nodes forward a JSON Schema object of at most 16 KiB and depth 8 to `/api/chat`; anything else is dropped. Other nodes ignore the field.
+
 ## 2026-11-11 - Scorecard: assist mode, first real scores, task set version 2
 
 ### Added

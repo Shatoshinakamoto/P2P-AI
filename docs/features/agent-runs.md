@@ -214,6 +214,7 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `run.small_model` | `examples` (true), `temperature` (what the run uses); once, at the start of a run with tools whose model is below 8 billion parameters |
 | `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
 | `tool.cleaned` | `step`, `call`, `tool`, `fields` (names of the arguments the gateway repaired, for example `"5"` to `5` or `src/` to `src`; never values) |
+| `tool.repair` | `step`, `tool`: this step's model call is constrained to that tool's schema, after a call whose arguments did not fit (at most 2 per run) |
 | `tool.approval_required` | `step`, `call`, `tool`, `approval_id`, `expires_at` (unix seconds) |
 | `tool.started` | `step`, `call`, `tool`, `approval` (`approved`, write calls only) |
 | `tool.completed` | `step`, `call`, `tool`, `is_error`, `bytes`, `too_large`; for `write_file` in runs that keep artifacts, `artifact_id` or `artifact_skipped` |
@@ -524,3 +525,25 @@ For a model below 8 billion parameters, a run with tools also (`agent_examples.g
 
 **Security:** the examples are fixed text written by the maintainers, with made-up relative paths and no secrets; a test
 proves each one passes the same checks as a real call, so an example cannot teach a refused call (CWE-20, CWE-200).
+
+## Repair step with a forced schema
+
+Research on small models ("The Constraint Tax", "Repair, Not Improvement", see
+[tool-capability-plan.md](tool-capability-plan.md)) finds that forcing a JSON schema from the first token costs accuracy
+and hurts the decision not to call a tool, while a grammar is good at giving back well-formed output. So a run is
+unconstrained until a model has picked a tool and got its arguments wrong (`agent_repair.go`):
+
+1. A step with exactly one call, to a tool of the run, is refused with `invalid_arguments` (with the hint above).
+2. The next model call carries `format`: `{"name": <that tool>, "arguments": <the tool's schema, structural keywords only>}`,
+   at temperature 0. Event `tool.repair`.
+3. Ollama answers with that JSON as message content, which the run reads as a call and checks like any other.
+
+At most 2 repair calls per run; each takes the place of a normal step, so `max_steps`, token and time limits are
+unchanged. Checked on the PC on 2026-11-11 (Ollama 0.40.16, `qwen2.5:3b`): `format` together with `tools` is accepted
+and the answer is JSON content without `tool_calls`.
+
+**Security:** the grammar is not a validator. The constrained answer passes the same policy, argument, path, role,
+approval and budget checks (a test sends `../../etc/passwd` through a repair and it is refused). The schema is built
+from the gateway's tool table only, without descriptions or bounds, and nodes bound it again (16 KiB, depth 8; CWE-400).
+`format` cannot be set through the public API. **Limits:** only the Go and Python nodes forward `format`; with another
+node the step is an ordinary retry. Not yet run end to end with a real model through a node.

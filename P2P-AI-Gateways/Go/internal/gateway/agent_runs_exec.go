@@ -230,6 +230,9 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 	// run's soft max_tool_calls budget; cache holds results of repeated read-only calls.
 	executed := 0
 	cache := map[string]string{}
+	// repair names the tool whose schema constrains the next model call; repairs counts them (agent_repair.go).
+	var repair *workspaceTool
+	repairs := 0
 	for step := 1; ; step++ {
 		if ctx.Err() != nil { // cancelled, past the deadline or stopping before this step
 			g.agentStop(ctx, id, "")
@@ -252,8 +255,21 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 				g.agents.emit(id, "tools.shortlisted", "", Map{"step": step, "offered": len(picked), "of": len(in.tools)}, nil)
 			}
 		}
+		// Repair step (agent_repair.go): after a call with arguments that did not fit, this one model call is
+		// constrained to that tool's schema ("constrain late"). Everything it returns is checked as usual.
+		stepOptions, format := options, Map(nil)
+		if repair != nil {
+			format, stepOptions = repairFormat(*repair), Map{"temperature": float64(0)}
+			for k, v := range options {
+				if k != "temperature" { // a repair is a formatting task: always temperature 0
+					stepOptions[k] = v
+				}
+			}
+			g.agents.emit(id, "tool.repair", "", Map{"step": step, "tool": repair.Name}, nil)
+			repair = nil
+		}
 		g.agents.emit(id, "inference.started", "", Map{"step": step}, nil)
-		res, jobID, pt, ct, e := g.loggedAgentComplete(ctx, run, step, key, msgs, defs, options)
+		res, jobID, pt, ct, e := g.loggedAgentComplete(ctx, run, step, key, msgs, defs, stepOptions, format)
 		if e != nil {
 			g.agentStop(ctx, id, e.code)
 			return
@@ -324,6 +340,11 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 				return
 			}
 			msgs = append(msgs, Map{"role": "tool", "content": content, "tool_name": c.name})
+			// One call, to a tool of the run, refused for its arguments: constrain the next try to that tool's schema.
+			if t, isTool := allowed[c.name]; isTool && len(parsed) == 1 && repairs < agentMaxRepairs && step < run.MaxSteps && isArgRefusal(content) {
+				repairs++
+				repair = &t
+			}
 			if t, isTool := allowed[c.name]; isTool && t.Write {
 				wrote, untested = true, true
 			} else if c.name == "run_tests" {
@@ -473,15 +494,15 @@ func (g *Gateway) agentRetry(ctx context.Context, fn func() *apiErr, retry ...st
 // infer (server.go) without tiers, attachments or the client's response format. It returns
 // the node's answer, the job id and the tokens it charged to the key. A full gateway or key
 // is waited out (agentRetry), as a durable run should.
-func (g *Gateway) agentComplete(ctx context.Context, key *APIKey, need Trust, model string, msgs, tools []Map, opts Map) (Map, string, int, int, *apiErr) {
-	return g.completeOnce(ctx, key, need, model, msgs, tools, opts, true)
+func (g *Gateway) agentComplete(ctx context.Context, key *APIKey, need Trust, model string, msgs, tools []Map, opts, format Map) (Map, string, int, int, *apiErr) {
+	return g.completeOnceFormat(ctx, key, need, model, msgs, tools, opts, format, true)
 }
 
 // loggedAgentComplete is agentComplete with log lines that make a stuck model call visible:
 // one when the call starts, one every agentSlowLog while it waits, one when it ends (with its
 // duration and error code). SECURITY: the lines hold the run id, step, model name, counts and
 // codes only: never prompts, answers, tool arguments or keys (CWE-532).
-func (g *Gateway) loggedAgentComplete(ctx context.Context, run *agentRun, step int, key *APIKey, msgs, defs []Map, opts Map) (Map, string, int, int, *apiErr) {
+func (g *Gateway) loggedAgentComplete(ctx context.Context, run *agentRun, step int, key *APIKey, msgs, defs []Map, opts, format Map) (Map, string, int, int, *apiErr) {
 	started := time.Now()
 	log.Printf("agent runs: %s step %d: model call started (model %s, %d messages)", run.ID, step, run.Model, len(msgs))
 	done := make(chan struct{})
@@ -499,7 +520,7 @@ func (g *Gateway) loggedAgentComplete(ctx context.Context, run *agentRun, step i
 			}
 		}
 	}()
-	res, jobID, pt, ct, e := g.agentComplete(ctx, key, g.agentTrust(run, key), run.Model, msgs, defs, opts)
+	res, jobID, pt, ct, e := g.agentComplete(ctx, key, g.agentTrust(run, key), run.Model, msgs, defs, opts, format)
 	close(done)
 	code := "ok"
 	if e != nil {
@@ -513,6 +534,12 @@ func (g *Gateway) loggedAgentComplete(ctx context.Context, run *agentRun, step i
 // or answer a full gateway at once (wait false: federated requests, federation_member.go,
 // where the hub should try another member instead of holding the request here).
 func (g *Gateway) completeOnce(ctx context.Context, key *APIKey, need Trust, model string, msgs, tools []Map, opts Map, wait bool) (Map, string, int, int, *apiErr) {
+	return g.completeOnceFormat(ctx, key, need, model, msgs, tools, opts, nil, wait)
+}
+
+// completeOnceFormat is completeOnce with an optional JSON Schema for the answer (format; nil = none). Only the
+// repair step of agent runs passes one (agent_repair.go).
+func (g *Gateway) completeOnceFormat(ctx context.Context, key *APIKey, need Trust, model string, msgs, tools []Map, opts, format Map, wait bool) (Map, string, int, int, *apiErr) {
 	// SECURITY: the key's model allow-list (CWE-639) and the gateway's output cap (CWE-770).
 	if !key.MayUse(model) {
 		return nil, "", 0, 0, errModelNotFound()
@@ -536,7 +563,7 @@ func (g *Gateway) completeOnce(ctx context.Context, key *APIKey, need Trust, mod
 		return nil, "", 0, 0, e
 	}
 	defer release()
-	c := &Canon{Model: model, Messages: msgs, Tools: tools, Options: o, API: "ollama"}
+	c := &Canon{Model: model, Messages: msgs, Tools: tools, Options: o, API: "ollama", Format: format}
 	finals, _ := g.plan(c, g.Cfg.RoutingMode, "", need) // lower tiers are not used by agent runs
 	if len(finals) == 0 {
 		// SECURITY: fail closed, never a lower level (NIST SC-24, CWE-636). As in infer, the
