@@ -56,7 +56,7 @@ export class DecentralizedGateway extends Gateway {
     if (dcfg.projectsDir) this.projects = new ProjectStore(dcfg.projectsDir);
     // A damaged missions file stops start-up (fail closed).
     if (dcfg.missions && this.projects) this.missions = new MissionEngine(this, this.projects, dcfg.projectsDir + "/missions.json", dcfg.missions, () => this.selfBase);
-    if (dcfg.peerDirectories.length) this.peers = new PeerView(dcfg.peerDirectories, () => this.advertiser?.key.id ?? "", allowPrivate, 3, clock);
+    if (dcfg.peerDirectories.length) this.peers = new PeerView(dcfg.peerDirectories, () => this.advertiser?.key.id ?? "", allowPrivate, 3, clock, dcfg.peerStateFile);
     if (dcfg.advertise) {
       // The HTTP-registration node port has no signed attach identity yet: the advert names this gateway's discovery id
       // and key so the fields are well formed; nodes learn the enrollment token from the operator (enrollment is closed).

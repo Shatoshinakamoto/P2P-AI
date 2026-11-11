@@ -6,13 +6,13 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import net from "node:net";
-import { mkdtempSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { defaultConfig } from "p2p-gateway/config";
 import { DecentralizedGateway } from "../src/dgateway.js";
 import { defaultDConfig, dConfigFromEnv, DConfigError } from "../src/config.js";
-import { blockedAddress, safeGet } from "../src/peers.js";
+import { blockedAddress, loadHistory, PeerView, safeGet } from "../src/peers.js";
 
 const ADMIN = "admin-key-0123456789abcdef";
 const freePort = (): Promise<number> => new Promise((ok) => { const s = net.createServer(); s.listen(0, "127.0.0.1", () => { const p = (s.address() as net.AddressInfo).port; s.close(() => ok(p)); }); });
@@ -131,4 +131,47 @@ test("directory outage keeps the last good peers, flagged stale, until their adv
     await mine.peers!.refresh();
     assert.equal(mine.peers!.list().length, 0);
   } finally { await mine.close(); await remote.close(); rmSync(dir, { recursive: true, force: true }); }
+});
+
+test("peer observations survive a restart through the state file; a damaged file is ignored", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "dgw-ps-")); const d = await directory(); const file = path.join(dir, "peers.json");
+  const remote = await remoteGateway(d.url, dir, "remote.key");
+  try {
+    await remote.advertiser!.publishOnce();
+    const a = new PeerView([d.url], () => "", true, 3, undefined, file);
+    await a.refresh(); await a.refresh(); await a.refresh();
+    const p = a.list()[0]; assert.equal(p.probe_ok, 3); assert.equal(p.reliability, 1);
+    assert.ok(existsSync(file) && !existsSync(file + ".tmp"));
+    if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600);
+    const doc = JSON.parse(readFileSync(file, "utf8"));
+    assert.deepEqual(Object.keys(doc.peers), [p.gateway_id]); assert.deepEqual(Object.keys(doc.peers[p.gateway_id]).sort(), ["fail", "first", "last", "ok"]); // ids and counters only
+
+    // a new process: first seen and the counts continue instead of starting over
+    const b = new PeerView([d.url], () => "", true, 3, undefined, file);
+    await b.refresh();
+    const q = b.list()[0]; assert.equal(q.first_seen_unix, p.first_seen_unix); assert.equal(q.probe_ok, 4); assert.equal(q.reliability, 1);
+
+    // validation: any bad entry drops the whole file
+    const now = Math.floor(Date.now() / 1000); const id = "ab".repeat(20);
+    const load = (doc: unknown) => { writeFileSync(file, typeof doc === "string" ? doc : JSON.stringify(doc)); return loadHistory(file, now).size; };
+    assert.equal(load({ version: 1, peers: { [id]: { first: now - 10, last: now, ok: 2, fail: 1 } } }), 1);
+    assert.equal(load("{not json"), 0);
+    assert.equal(load({ version: 2, peers: {} }), 0);
+    assert.equal(load({ version: 1, peers: [] }), 0);
+    assert.equal(load({ version: 1, peers: { "../x": { first: 1, last: 2, ok: 0, fail: 0 } } }), 0);
+    assert.equal(load({ version: 1, peers: { [id]: { first: now - 10, last: now, ok: -1, fail: 0 } } }), 0);
+    assert.equal(load({ version: 1, peers: { [id]: { first: now - 10, last: now, ok: 1.5, fail: 0 } } }), 0);
+    assert.equal(load({ version: 1, peers: { [id]: { first: now + 99999, last: now + 99999, ok: 1, fail: 0 } } }), 0); // claims to be seen in the future
+    assert.equal(load({ version: 1, peers: { [id]: { first: now, last: now - 5, ok: 1, fail: 0 } } }), 0);
+    assert.equal(load({ version: 1, peers: { [id]: { first: now - 10, last: now, ok: 1, fail: 0 }, ["cd".repeat(20)]: "x" } }), 0);
+    assert.equal(load("x".repeat((1 << 20) + 1)), 0);
+    assert.equal(loadHistory(path.join(dir, "missing.json"), now).size, 0);
+    // a view started on a damaged file works and overwrites it with a good one
+    writeFileSync(file, "{broken");
+    const c = new PeerView([d.url], () => "", true, 3, undefined, file); await c.refresh();
+    assert.equal(c.list()[0].probe_ok, 1); assert.equal(JSON.parse(readFileSync(file, "utf8")).version, 1);
+
+    // config: the path must be absolute
+    assert.throws(() => dConfigFromEnv({ DGW_PEER_STATE_FILE: "peers.json" } as NodeJS.ProcessEnv), DConfigError);
+  } finally { await remote.close(); d.srv.close(); rmSync(dir, { recursive: true, force: true }); }
 });
