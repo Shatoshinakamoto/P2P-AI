@@ -632,6 +632,11 @@ func (s *missionStore) autopilotCycle(m *mission, key *APIKey, need Trust) {
 				m.Tasks[i].State = state
 			}
 		}
+		if err == nil {
+			// Experience store (ADR-023 S1): the task type, outcome and tool sequence of this run, never its text.
+			// The store has its own lock and never calls back into the mission store.
+			g.experience.observeRun(m, run, state)
+		}
 		for _, t := range m.Tasks {
 			if t.RunID == m.RunID {
 				m.LastTask = t.ID
@@ -1169,6 +1174,8 @@ func (s *missionStore) finishLocked(m *mission, pr *Project, results []checkResu
 		VerifiedOn: m.Environment, NotVerifiedOn: append([]string(nil), m.OtherEnvs...),
 		Tasks: append([]missionTask(nil), m.Tasks...),
 		Note:  "Every check passed on the source named by source_manifest_sha256, run in the sandbox by the gateway. Output is self-reported by the runner. The checks ran on one environment (verified_on); a pass says nothing about other operating systems. Export the project to keep the source with this record."}
+	// Experience store (ADR-023 S1): the recipes of the finished tasks earn a pass, since the owner's checks went green.
+	s.g.experience.observeMissionPassed(m, s.g.agents.peek)
 	s.endLocked(m, missionCompleted, "checks_passed")
 	m.Dossier.EventsHead = m.EventHead // the dossier names the event log it belongs to (chain head, incl. the final event)
 }
