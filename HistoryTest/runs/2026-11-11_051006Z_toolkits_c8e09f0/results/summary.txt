@@ -1,0 +1,11 @@
+id: 2026-11-11_051006Z_toolkits_c8e09f0
+verdict: pass
+verdict_reason: Measurement run completed for every model.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 375.0
+commit: c8e09f0be859d036705455139afa51ff4ea38f89
+machine: pc

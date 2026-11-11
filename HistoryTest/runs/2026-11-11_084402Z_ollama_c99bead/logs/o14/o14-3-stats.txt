@@ -1,0 +1,3 @@
+CONTAINER ID   NAME              CPU %     MEM USAGE / LIMIT     MEM %     NET I/O           BLOCK I/O         PIDS
+2dd5a4fb763a   magical_feistel   28.00%    31.71MiB / 47.04GiB   0.07%     7.43kB / 3.92kB   176MB / 0B        16
+ececd945a954   o14-ollama-1      992.44%   10.97GiB / 16GiB      68.59%    11.2GB / 232MB    3.94GB / 10.6GB   143

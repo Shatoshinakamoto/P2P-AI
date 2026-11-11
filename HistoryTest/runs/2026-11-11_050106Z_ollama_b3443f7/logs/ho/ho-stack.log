@@ -1,0 +1,354 @@
+node-1     | node-native-entrypoint: starting go node compose-node
+node-1     | 2026/11/11 05:01:28 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy
+node-1     | 2026/11/11 05:01:31 workspace sync: workspace prj-759dc6c84121138f8e9d1b94c76276b4 version 1 ready (3 file(s), 3 fetched, 0 reused)
+gateway-1  | 2026/11/11 05:01:18 p2p-gateway listening on 0.0.0.0:8080
+gateway-1  | 2026/11/11 05:01:18 node attachment listening on [::]:8090 (gateway_id=p2p-gateway gateway_public_key_hex=a41e8a2d5413ec5fa140ed461f549f764894dd48f00003d6a14088e5e327d854)
+gateway-1  | 2026/11/11 05:01:25 node attach: peer f86dcb5172227701941faa2c3fe5f232cc578935 authenticated from [REDACTED:private-ip]
+gateway-1  | 2026/11/11 05:01:28 node attach: peer f86dcb5172227701941faa2c3fe5f232cc578935 routed as compose-node-f86dcb (cluster edge)
+gateway-1  | 2026/11/11 05:01:28 workspace sync: keep-list of 0 copy(ies) sent to peer f86dcb5172227701941faa2c3fe5f232cc578935
+gateway-1  | 2026/11/11 05:01:28 run probe: peer compose-node-f86dcb passed; toolchains unconfirmed 0 of 4, tools unconfirmed 0, os confirmed true
+gateway-1  | 2026/11/11 05:01:28 INFO request request_id=req-3925e031c3034ae0 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1  | 2026/11/11 05:01:28 INFO request request_id=req-ca46d14d1244f20b method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1  | 2026/11/11 05:01:28 projects: key k459ae58611 created project 759dc6c84121138f8e9d1b94c76276b4
+gateway-1  | 2026/11/11 05:01:28 INFO request request_id=req-1aa8571ba229ba7e method=POST route=projects path=/v1/projects status=201 duration_ms=209 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:28 INFO request request_id=req-1a29ede03a382d8e method=POST route=files path=/v1/files status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:28 INFO request request_id=req-7173a5f0b1b578cd method=POST route=files path=/v1/files status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:28 INFO request request_id=req-543da9853ff7d45a method=POST route=files path=/v1/files status=201 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:29 projects: key k459ae58611 committed 3 change(s) to project 759dc6c84121138f8e9d1b94c76276b4 (version 1)
+gateway-1  | 2026/11/11 05:01:29 INFO request request_id=req-6dbf1b377c80e45d method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/commit status=200 duration_ms=82 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:29 projects: key k459ae58611 set member k2bb1cd7e1f of project 759dc6c84121138f8e9d1b94c76276b4 to viewer
+gateway-1  | 2026/11/11 05:01:29 INFO request request_id=req-f4ed497e20e75a6a method=PATCH route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4 status=200 duration_ms=2 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:29 INFO request request_id=req-11fa3e9575b9ff1c method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/context/build status=202 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:29 INFO request request_id=req-7f481d49f2ea4f39 method=GET route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/context status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:29 context pool: key k459ae58611 built project 759dc6c84121138f8e9d1b94c76276b4 (version 1): 3 file(s) indexed, 0 skipped, 3 chunk(s) in 1 ms
+gateway-1  | 2026/11/11 05:01:30 INFO request request_id=req-c99d40d63a5ad0ff method=GET route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/context status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:30 workspace tools: key k459ae58611 ran context_imports on project 759dc6c84121138f8e9d1b94c76276b4: ok in 0 ms
+gateway-1  | 2026/11/11 05:01:30 INFO request request_id=req-940ba7accb37f281 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/context_imports status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:30 workspace tools: key k459ae58611 ran context_imports on project 759dc6c84121138f8e9d1b94c76276b4: ok in 0 ms
+gateway-1  | 2026/11/11 05:01:30 INFO request request_id=req-edee9a8255a495f4 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/context_imports status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:30 workspace tools: key k459ae58611 ran context_imports on project 759dc6c84121138f8e9d1b94c76276b4: ok in 0 ms
+gateway-1  | 2026/11/11 05:01:30 INFO request request_id=req-c44b42686efba5b2 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/context_imports status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:30 workspace tools: key k459ae58611 ran context_symbols on project 759dc6c84121138f8e9d1b94c76276b4: ok in 0 ms
+gateway-1  | 2026/11/11 05:01:30 INFO request request_id=req-34cc7fd3f3e9b4a1 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/context_symbols status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:30 workspace tools: key k459ae58611 ran context_tasks on project 759dc6c84121138f8e9d1b94c76276b4: ok in 0 ms
+gateway-1  | 2026/11/11 05:01:30 INFO request request_id=req-30414fbfcf57dc4e method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/context_tasks status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:30 workspace tools: key k459ae58611 ran context_outline on project 759dc6c84121138f8e9d1b94c76276b4: ok in 0 ms
+gateway-1  | 2026/11/11 05:01:30 INFO request request_id=req-01a4feb9c720d62e method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/context_outline status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:30 WARN request request_id=req-efcaf0998e87ddf4 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/task_add status=403 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k2bb1cd7e1f error_code=forbidden
+gateway-1  | 2026/11/11 05:01:30 workspace tools: key k459ae58611 ran task_add on project 759dc6c84121138f8e9d1b94c76276b4: ok in 0 ms
+gateway-1  | 2026/11/11 05:01:30 INFO request request_id=req-0be925262dd47cae method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/task_add status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:30 workspace tools: key k459ae58611 ran task_update on project 759dc6c84121138f8e9d1b94c76276b4: ok in 0 ms
+gateway-1  | 2026/11/11 05:01:30 INFO request request_id=req-e7bf69e5f79a7f75 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/task_update status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:30 workspace tools: key k2bb1cd7e1f ran task_list on project 759dc6c84121138f8e9d1b94c76276b4: ok in 0 ms
+gateway-1  | 2026/11/11 05:01:30 INFO request request_id=req-219c314c5305c6db method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/task_list status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k2bb1cd7e1f
+gateway-1  | 2026/11/11 05:01:30 workspace tools: key k459ae58611 ran task_add on project 759dc6c84121138f8e9d1b94c76276b4: failing result (exit -1) in 0 ms
+gateway-1  | 2026/11/11 05:01:30 INFO request request_id=req-b60f2bb452fec537 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/task_add status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:30 WARN request request_id=req-ca1e6dd5331287ab method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/task_add status=429 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611 error_code=rate_limit_exceeded
+gateway-1  | 2026/11/11 05:01:31 workspace tools: key k459ae58611 ran task_add on project 759dc6c84121138f8e9d1b94c76276b4: failing result (exit -1) in 0 ms
+gateway-1  | 2026/11/11 05:01:31 INFO request request_id=req-8c45d96a54759c89 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/task_add status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:31 workspace tools: key k459ae58611 ran task_update on project 759dc6c84121138f8e9d1b94c76276b4: failing result (exit -1) in 0 ms
+gateway-1  | 2026/11/11 05:01:31 INFO request request_id=req-1f98fe5c52b08772 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/task_update status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:31 workspace tools: key k459ae58611 ran task_update on project 759dc6c84121138f8e9d1b94c76276b4: failing result (exit -1) in 0 ms
+gateway-1  | 2026/11/11 05:01:31 INFO request request_id=req-5a8500cb3867f27f method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/task_update status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:31 workspace tools: key k459ae58611 ran suggest_tools on project 759dc6c84121138f8e9d1b94c76276b4: ok in 0 ms
+gateway-1  | 2026/11/11 05:01:31 INFO request request_id=req-e77c9a6463ede9c6 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/suggest_tools status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:31 INFO request request_id=req-9e903d1d8d13d612 method=GET route=other path=/v1/toolkits status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:31 workspace sync: key k459ae58611 started copy of project 759dc6c84121138f8e9d1b94c76276b4 version 1 (3 file(s), 343 byte(s)) on peer f86dcb5172227701941faa2c3fe5f232cc578935
+gateway-1  | 2026/11/11 05:01:31 INFO request request_id=req-de4634578930c466 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/sync status=202 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:31 INFO request request_id=req-bf3f8ca6c010663c method=GET route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/sync status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:31 workspace sync: project 759dc6c84121138f8e9d1b94c76276b4 version 1 ready on peer f86dcb5172227701941faa2c3fe5f232cc578935 (3 fetched, 0 reused)
+gateway-1  | 2026/11/11 05:01:33 INFO request request_id=req-b4c55a57c319cbf7 method=GET route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/sync status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:33 workspace tools: key k459ae58611 ran os_info on project 759dc6c84121138f8e9d1b94c76276b4: ok in 168 ms
+gateway-1  | 2026/11/11 05:01:33 INFO request request_id=req-26cbd2589d7503a1 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/os_info status=200 duration_ms=169 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:34 workspace tools: key k459ae58611 ran toolchains on project 759dc6c84121138f8e9d1b94c76276b4: ok in 1097 ms
+gateway-1  | 2026/11/11 05:01:34 INFO request request_id=req-c31c66576341d264 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/toolchains status=200 duration_ms=1097 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:35 workspace tools: key k459ae58611 ran packages_list on project 759dc6c84121138f8e9d1b94c76276b4: ok in 924 ms
+gateway-1  | 2026/11/11 05:01:35 INFO request request_id=req-58ce01b2476a8bd0 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/packages_list status=200 duration_ms=924 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:35 workspace tools: key k459ae58611 ran packages_list on project 759dc6c84121138f8e9d1b94c76276b4: refused (invalid_request) after 0 ms
+gateway-1  | 2026/11/11 05:01:35 WARN request request_id=req-2bfba18b25b94cd8 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/packages_list status=400 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611 error_code=invalid_request
+gateway-1  | 2026/11/11 05:01:36 workspace tools: key k459ae58611 ran disk_usage on project 759dc6c84121138f8e9d1b94c76276b4: ok in 1006 ms
+gateway-1  | 2026/11/11 05:01:36 INFO request request_id=req-4f53c76e8e0e02ca method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/disk_usage status=200 duration_ms=1006 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:37 workspace tools: key k459ae58611 ran processes on project 759dc6c84121138f8e9d1b94c76276b4: ok in 1014 ms
+gateway-1  | 2026/11/11 05:01:37 INFO request request_id=req-0116284c5ab7ab3a method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/processes status=200 duration_ms=1014 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:37 INFO request request_id=req-71861211ab8c871e method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:37 agent runs: key k459ae58611 started run_1e815fcf06055905f326fa786801864f on project 759dc6c84121138f8e9d1b94c76276b4 with 2 tool(s), 6 step(s)
+gateway-1  | 2026/11/11 05:01:37 agent runs: run_1e815fcf06055905f326fa786801864f step 1: model call started (model qwen2.5:14b, 2 messages)
+gateway-1  | 2026/11/11 05:01:37 INFO request request_id=req-3472e41df9ca2144 method=POST route=agents path=/v1/agents/runs status=202 duration_ms=63 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:37 INFO request request_id=req-2882b91626b0708e method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:37 INFO request request_id=req-6070e26f0bc5bc89 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:40 INFO request request_id=req-3aa3f7feb188b747 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:40 INFO request request_id=req-1488a2ccfe912099 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:43 INFO request request_id=req-01348ed857c471a1 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:43 INFO request request_id=req-65757db2cca1ce43 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:46 INFO request request_id=req-fb9ed9503b93c677 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:46 INFO request request_id=req-0ff3e576a2ec431f method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:49 INFO request request_id=req-3bed03ccb2adce37 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:49 INFO request request_id=req-3c6dbaef7bd1fa50 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:50 agent runs: run_1e815fcf06055905f326fa786801864f step 1: model call ended after 12296ms (ok)
+gateway-1  | 2026/11/11 05:01:52 INFO request request_id=req-03ed48b2bcfdba04 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:52 INFO request request_id=req-8864b29f6ab306c5 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:52 workspace tools: key k459ae58611 ran task_list on project 759dc6c84121138f8e9d1b94c76276b4: ok in 0 ms
+gateway-1  | 2026/11/11 05:01:52 INFO request request_id=req-bd5f308c79068064 method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/task_list status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:52 agent runs: key k459ae58611 approved call 1 (task_add) of run_1e815fcf06055905f326fa786801864f
+gateway-1  | 2026/11/11 05:01:52 INFO request request_id=req-3f71da94992f2a9a method=POST route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:52 workspace tools: key k459ae58611 ran task_add on project 759dc6c84121138f8e9d1b94c76276b4 for run_1e815fcf06055905f326fa786801864f: ok in 0 ms
+gateway-1  | 2026/11/11 05:01:52 agent runs: run_1e815fcf06055905f326fa786801864f step 2: model call started (model qwen2.5:14b, 4 messages)
+gateway-1  | 2026/11/11 05:01:55 INFO request request_id=req-26d20df7ff816ffd method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:55 INFO request request_id=req-56b5ecae9444b8ea method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:58 INFO request request_id=req-43b958a14dcbc608 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:01:58 INFO request request_id=req-161cb79f1882f4c5 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:01 INFO request request_id=req-fb626f78af26e31a method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:01 INFO request request_id=req-bf77ad22c4225d67 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f/approvals status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:03 agent runs: run_1e815fcf06055905f326fa786801864f step 2: model call ended after 10217ms (ok)
+gateway-1  | 2026/11/11 05:02:04 INFO request request_id=req-90b7b14cf0f3cc22 method=GET route=agents path=/v1/agents/runs/run_1e815fcf06055905f326fa786801864f status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:04 workspace tools: key k459ae58611 ran task_list on project 759dc6c84121138f8e9d1b94c76276b4: ok in 0 ms
+gateway-1  | 2026/11/11 05:02:04 INFO request request_id=req-207281bc3bd6d53c method=POST route=projects path=/v1/projects/759dc6c84121138f8e9d1b94c76276b4/workspace/tools/task_list status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:04 agent runs: key k459ae58611 started run_51ecbfdefff2a0507103923bde4f1e67 on project 759dc6c84121138f8e9d1b94c76276b4 with 2 tool(s), 6 step(s)
+gateway-1  | 2026/11/11 05:02:04 INFO request request_id=req-2a7e76f21315ec65 method=POST route=agents path=/v1/agents/runs status=202 duration_ms=3 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:04 agent runs: run_51ecbfdefff2a0507103923bde4f1e67 step 1: model call started (model qwen2.5:14b, 2 messages)
+gateway-1  | 2026/11/11 05:02:04 INFO request request_id=req-2a2c3733c1ef609a method=GET route=agents path=/v1/agents/runs/run_51ecbfdefff2a0507103923bde4f1e67 status=200 duration_ms=1 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:07 INFO request request_id=req-8fd2a2a64e984e6e method=GET route=agents path=/v1/agents/runs/run_51ecbfdefff2a0507103923bde4f1e67 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:10 INFO request request_id=req-c53fba1e46079953 method=GET route=agents path=/v1/agents/runs/run_51ecbfdefff2a0507103923bde4f1e67 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:13 INFO request request_id=req-f400524cd0a4f83a method=GET route=agents path=/v1/agents/runs/run_51ecbfdefff2a0507103923bde4f1e67 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:16 INFO request request_id=req-c77ee459f8354290 method=GET route=agents path=/v1/agents/runs/run_51ecbfdefff2a0507103923bde4f1e67 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:17 agent runs: run_51ecbfdefff2a0507103923bde4f1e67 step 1: model call ended after 12524ms (ok)
+gateway-1  | 2026/11/11 05:02:17 workspace tools: key k459ae58611 ran os_info on project 759dc6c84121138f8e9d1b94c76276b4 for run_51ecbfdefff2a0507103923bde4f1e67: ok in 340 ms
+gateway-1  | 2026/11/11 05:02:18 workspace tools: key k459ae58611 ran toolchains on project 759dc6c84121138f8e9d1b94c76276b4 for run_51ecbfdefff2a0507103923bde4f1e67: ok in 1088 ms
+gateway-1  | 2026/11/11 05:02:18 agent runs: run_51ecbfdefff2a0507103923bde4f1e67 step 2: model call started (model qwen2.5:14b, 5 messages)
+gateway-1  | 2026/11/11 05:02:19 INFO request request_id=req-f8a86f6a0541ba63 method=GET route=agents path=/v1/agents/runs/run_51ecbfdefff2a0507103923bde4f1e67 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:22 INFO request request_id=req-c6bc369b8933403c method=GET route=agents path=/v1/agents/runs/run_51ecbfdefff2a0507103923bde4f1e67 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:25 INFO request request_id=req-b81b7e4ede105921 method=GET route=agents path=/v1/agents/runs/run_51ecbfdefff2a0507103923bde4f1e67 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:28 INFO request request_id=req-2bce7121af2520dd method=GET route=agents path=/v1/agents/runs/run_51ecbfdefff2a0507103923bde4f1e67 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:31 INFO request request_id=req-ed93d6efe7c76bc1 method=GET route=agents path=/v1/agents/runs/run_51ecbfdefff2a0507103923bde4f1e67 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:34 INFO request request_id=req-bf43d62e1089b866 method=GET route=agents path=/v1/agents/runs/run_51ecbfdefff2a0507103923bde4f1e67 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:36 agent runs: run_51ecbfdefff2a0507103923bde4f1e67 step 2: model call ended after 17127ms (ok)
+gateway-1  | 2026/11/11 05:02:37 INFO request request_id=req-87f81d72552832eb method=GET route=agents path=/v1/agents/runs/run_51ecbfdefff2a0507103923bde4f1e67 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:37 INFO request request_id=req-bfe4846ae29ae98e method=GET route=agents path=/v1/agents/runs/run_51ecbfdefff2a0507103923bde4f1e67/tools status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=k459ae58611
+gateway-1  | 2026/11/11 05:02:37 INFO request request_id=req-6863a85ba6033f9b method=DELETE route=admin path=/v1/admin/keys/k459ae58611 status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+gateway-1  | 2026/11/11 05:02:37 INFO request request_id=req-3347091b4af94f6e method=DELETE route=admin path=/v1/admin/keys/k2bb1cd7e1f status=200 duration_ms=0 client_ip=[REDACTED:private-ip] key_id=admin-root
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/tags ok 24591 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: POST /api/chat ok 589 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/tags ok 24591 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: POST /api/chat ok 3294 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/tags ok 24591 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: POST /api/chat ok 768 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/tags ok 24591 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: POST /api/chat ok 4344 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/version ok 21 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ollama-guard-1  | ollama-guard: GET /api/ps ok 409 bytes
+ Container ho-e2e-node-1 Stopping 
+ Container ho-e2e-node-1 Stopped 
+ Container ho-e2e-node-1 Removing 
+ Container ho-e2e-node-1 Removed 
+ Container ho-e2e-ollama-guard-1 Stopping 
+ Container ho-e2e-sandbox-1 Stopping 
+ Container ho-e2e-sandbox-1 Stopped 
+ Container ho-e2e-sandbox-1 Removing 
+ Container ho-e2e-sandbox-1 Removed 
+ Container ho-e2e-gateway-1 Stopping 
+ Container ho-e2e-gateway-1 Stopped 
+ Container ho-e2e-gateway-1 Removing 
+ Container ho-e2e-gateway-1 Removed 
+ Container ho-e2e-ollama-guard-1 Stopped 
+ Container ho-e2e-ollama-guard-1 Removing 
+ Container ho-e2e-ollama-guard-1 Removed 
+ Volume ho-e2e_sandbox_sock Removing 
+ Volume ho-e2e_gateway_data Removing 
+ Volume ho-e2e_gateway_pub Removing 
+ Network ho-e2e_p2p Removing 
+ Volume ho-e2e_sandbox_sock Removed 
+ Volume ho-e2e_node_data Removing 
+ Volume ho-e2e_gateway_data Removed 
+ Volume ho-e2e_gateway_pub Removed 
+ Volume ho-e2e_node_data Removed 
+ Network ho-e2e_p2p Removed 

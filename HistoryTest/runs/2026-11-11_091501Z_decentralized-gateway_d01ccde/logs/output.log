@@ -1,0 +1,344 @@
+
+> p2p-decentralized-gateway@0.1.0 test
+> tsc -p . && node --test dist/tests/dgateway.test.js dist/tests/projects.test.js dist/tests/peers.test.js dist/tests/static.test.js dist/tests/allow.test.js dist/tests/coordinator.test.js dist/tests/federation.test.js dist/tests/totp.test.js dist/tests/missions.test.js dist/tests/advice.test.js dist/tests/node_attach.test.js
+
+TAP version 13
+# Subtest: prompt treats recommendations as data and cleaning strips control characters and caps length
+ok 1 - prompt treats recommendations as data and cleaning strips control characters and caps length
+  ---
+  duration_ms: 0.836249
+  type: 'test'
+  ...
+# Subtest: off by default: the advice route does not exist
+ok 2 - off by default: the advice route does not exist
+  ---
+  duration_ms: 28.783111
+  type: 'test'
+  ...
+# Subtest: advice needs the admin key, is cached, runs one call at a time and records no decision
+ok 3 - advice needs the admin key, is cached, runs one call at a time and records no decision
+  ---
+  duration_ms: 83.261149
+  type: 'test'
+  ...
+# Subtest: AllowList: loopback by default, extra CIDRs on request, everything else refused
+ok 4 - AllowList: loopback by default, extra CIDRs on request, everything else refused
+  ---
+  duration_ms: 5.983033
+  type: 'test'
+  ...
+# Subtest: operator gate: a peer outside the list gets 404 even with the right key; an allowed peer still needs the key
+ok 5 - operator gate: a peer outside the list gets 404 even with the right key; an allowed peer still needs the key
+  ---
+  duration_ms: 1.508018
+  type: 'test'
+  ...
+# Subtest: DGW_ADMIN_ALLOW config
+ok 6 - DGW_ADMIN_ALLOW config
+  ---
+  duration_ms: 1.036056
+  type: 'test'
+  ...
+# Subtest: rules fire for the situations they describe and stay quiet otherwise
+ok 7 - rules fire for the situations they describe and stay quiet otherwise
+  ---
+  duration_ms: 11.005331
+  type: 'test'
+  ...
+# Subtest: decisions apply by id, persist 0600, and unknown ids are refused
+ok 8 - decisions apply by id, persist 0600, and unknown ids are refused
+  ---
+  duration_ms: 1.702015
+  type: 'test'
+  ...
+# Subtest: operator routes: admin key required; approve and dismiss record the decision and change nothing else
+ok 9 - operator routes: admin key required; approve and dismiss record the decision and change nothing else
+  ---
+  duration_ms: 45.394078
+  type: 'test'
+  ...
+# Subtest: off by default: discovery routes answer 404 and the base gateway still works
+ok 10 - off by default: discovery routes answer 404 and the base gateway still works
+  ---
+  duration_ms: 51.126702
+  type: 'test'
+  ...
+# Subtest: probe is signed, verifies under the advertised key, and rejects bad nonces; admin status needs the admin key
+ok 11 - probe is signed, verifies under the advertised key, and rejects bad nonces; admin status needs the admin key
+  ---
+  duration_ms: 46.012332
+  type: 'test'
+  ...
+# Subtest: advertisement is published to the directory, verifies, and carries counts and model names only
+ok 12 - advertisement is published to the directory, verifies, and carries counts and model names only
+  ---
+  duration_ms: 17.129346
+  type: 'test'
+  ...
+# Subtest: a redirecting or failing directory is recorded by status code only
+ok 13 - a redirecting or failing directory is recorded by status code only
+  ---
+  duration_ms: 7.084401
+  type: 'test'
+  ...
+# Subtest: key file: created owner-only, reused, and unsafe or malformed files are refused
+ok 14 - key file: created owner-only, reused, and unsafe or malformed files are refused
+  ---
+  duration_ms: 2.66056
+  type: 'test'
+  ...
+# Subtest: DGW_* config: off by default, and every bad value stops start-up
+ok 15 - DGW_* config: off by default, and every bad value stops start-up
+  ---
+  duration_ms: 2.342121
+  type: 'test'
+  ...
+# Subtest: envelope verifier: signature, key pinning, lifetime, replay, strict fields
+ok 16 - envelope verifier: signature, key pinning, lifetime, replay, strict fields
+  ---
+  duration_ms: 4.259339
+  type: 'test'
+  ...
+# Subtest: fed_infer parser refuses private, streaming, unknown fields and bad messages
+ok 17 - fed_infer parser refuses private, streaming, unknown fields and bad messages
+  ---
+  duration_ms: 0.643244
+  type: 'test'
+  ...
+# Subtest: config rules for DGW_FEDERATION_*
+ok 18 - config rules for DGW_FEDERATION_*
+  ---
+  duration_ms: 5.509342
+  type: 'test'
+  ...
+# {"log":"federation","event":"joined","hub_id":"test-hub","member_id":"d5578d83b4262e356ea07b562cb43fd0bef81a7b"}
+# {"log":"federation","event":"command_rejected","code":"replay"}
+# {"log":"federation","event":"command_refused","command_id":"c-r2","request_id":"","code":"private_not_federated"}
+# {"log":"federation","event":"command_refused","command_id":"c-x","request_id":"","code":"unsupported_command"}
+# {"log":"federation","event":"command_rejected","code":"bad_signature"}
+# {"log":"federation","event":"command_refused","command_id":"c-r4","request_id":"","code":"unsupported"}
+# {"log":"federation","event":"fed_cancel","command_id":"c-y","request_id":"nope","cancelled":false}
+# {"log":"federation","event":"fed_infer","command_id":"c-r1","request_id":"r1","model":"m1","trust":"trusted","outcome":"ok","duration_ms":37,"prompt_tokens":5,"completion_tokens":7}
+# {"log":"federation","event":"left"}
+# Subtest: member joins a hub, reports capacity and runs signed commands through the gateway
+ok 19 - member joins a hub, reports capacity and runs signed commands through the gateway
+  ---
+  duration_ms: 5478.378343
+  type: 'test'
+  ...
+# Subtest: a federation member refuses to start with GATEWAY_TLS_CERT
+ok 20 - a federation member refuses to start with GATEWAY_TLS_CERT
+  ---
+  duration_ms: 0.821914
+  type: 'test'
+  ...
+# Subtest: missions are off without DGW_AUTO_IMPROVE
+ok 21 - missions are off without DGW_AUTO_IMPROVE
+  ---
+  duration_ms: 66.549843
+  type: 'test'
+  ...
+# Subtest: config: off by default, needs projects, caps are range checked
+ok 22 - config: off by default, needs projects, caps are range checked
+  ---
+  duration_ms: 2.06457
+  type: 'test'
+  ...
+# Subtest: toggle is owner only; start needs the toggle, an editor and valid input; one per project
+ok 23 - toggle is owner only; start needs the toggle, an editor and valid input; one per project
+  ---
+  duration_ms: 82.142789
+  type: 'test'
+  ...
+# Subtest: a cycle stores proposals, skips duplicates, and the owner triages them
+ok 24 - a cycle stores proposals, skips duplicates, and the owner triages them
+  ---
+  duration_ms: 32.537956
+  type: 'test'
+  ...
+# Subtest: bad answers pause after three failures; resume works; the daily token cap pauses before the next call
+ok 25 - bad answers pause after three failures; resume works; the daily token cap pauses before the next call
+  ---
+  duration_ms: 16.840849
+  type: 'test'
+  ...
+# Subtest: the cycle cap completes a mission
+ok 26 - the cycle cap completes a mission
+  ---
+  duration_ms: 12.276559
+  type: 'test'
+  ...
+# Subtest: the per-key cap refuses a second running mission
+ok 27 - the per-key cap refuses a second running mission
+  ---
+  duration_ms: 19.217178
+  type: 'test'
+  ...
+# Subtest: lost access, removed key and the kill switch stop a mission without a model call
+ok 28 - lost access, removed key and the kill switch stop a mission without a model call
+  ---
+  duration_ms: 48.737118
+  type: 'test'
+  ...
+# Subtest: a running mission comes back paused after a restart, the kill switch survives, deleting a project removes its data
+ok 29 - a running mission comes back paused after a restart, the kill switch survives, deleting a project removes its data
+  ---
+  duration_ms: 24.562191
+  type: 'test'
+  ...
+# Subtest: parseProposals and cleanText bound and clean model text
+ok 30 - parseProposals and cleanText bound and clean model text
+  ---
+  duration_ms: 2.919259
+  type: 'test'
+  ...
+# node attach: listening on port 37467; gateway_id=d455630b8561104c35fba5e3e9355d39c9114679 gateway_public_key_hex=b5607598cf50920602eae08597a65e621bd8de3a1b00829df7e2118633e1dc5b
+# Subtest: hello needs the token; a bad auth signature and a replayed auth are refused
+ok 31 - hello needs the token; a bad auth signature and a replayed auth are refused
+  ---
+  duration_ms: 74.100561
+  type: 'test'
+  ...
+# node attach: listening on port 45263; gateway_id=e5e308e2e5d645bfef2c33231f9440563ce34153 gateway_public_key_hex=c2202af8f67f8b3f36d3b2124e1eb4293072d011c66ce9903b66ca06f63f2f2c
+# Subtest: an attached node serves /api/chat through a signed run_inference command (non-streaming and streaming)
+ok 32 - an attached node serves /api/chat through a signed run_inference command (non-streaming and streaming)
+  ---
+  duration_ms: 188.114843
+  type: 'test'
+  ...
+# node attach: listening on port 34861; gateway_id=9bc48685ecf861c0d0e0b0f2f3bc2b0c41b70f94 gateway_public_key_hex=01a78fe3c30c5c6daf232b030d849d8afbe4408653329b7c287574101b30ddb7
+# Subtest: allow-list refuses unknown peers and a non-loopback listener needs TLS
+ok 33 - allow-list refuses unknown peers and a non-loopback listener needs TLS
+  ---
+  duration_ms: 12.104296
+  type: 'test'
+  ...
+# Subtest: admin overview lists own nodes and a verified, probed peer; it needs the admin key
+ok 34 - admin overview lists own nodes and a verified, probed peer; it needs the admin key
+  ---
+  duration_ms: 80.448504
+  type: 'test'
+  ...
+# Subtest: forged adverts, a bad probe and the gateway itself are not listed as healthy peers
+ok 35 - forged adverts, a bad probe and the gateway itself are not listed as healthy peers
+  ---
+  duration_ms: 27.280656
+  type: 'test'
+  ...
+# Subtest: blocked addresses and oversized or redirecting answers are refused
+ok 36 - blocked addresses and oversized or redirecting answers are refused
+  ---
+  duration_ms: 7.549929
+  type: 'test'
+  ...
+# Subtest: DGW_PEER_DIRECTORIES rules
+ok 37 - DGW_PEER_DIRECTORIES rules
+  ---
+  duration_ms: 1.437309
+  type: 'test'
+  ...
+# Subtest: directory outage keeps the last good peers, flagged stale, until their adverts expire; reputation fields are measured here
+ok 38 - directory outage keeps the last good peers, flagged stale, until their adverts expire; reputation fields are measured here
+  ---
+  duration_ms: 26.318065
+  type: 'test'
+  ...
+# Subtest: peer observations survive a restart through the state file; a damaged file is ignored
+ok 39 - peer observations survive a restart through the state file; a damaged file is ignored
+  ---
+  duration_ms: 41.153994
+  type: 'test'
+  ...
+# Subtest: projects are off without DGW_PROJECTS_DIR
+ok 40 - projects are off without DGW_PROJECTS_DIR
+  ---
+  duration_ms: 28.572519
+  type: 'test'
+  ...
+# Subtest: create, files, memory and search work for the owner; everyone else is refused by role
+ok 41 - create, files, memory and search work for the owner; everyone else is refused by role
+  ---
+  duration_ms: 91.176677
+  type: 'test'
+  ...
+# Subtest: hostile paths, ids, sizes and bodies are refused
+ok 42 - hostile paths, ids, sizes and bodies are refused
+  ---
+  duration_ms: 53.091241
+  type: 'test'
+  ...
+# Subtest: state survives a restart; identical content is stored once; erasing the key removes its projects
+ok 43 - state survives a restart; identical content is stored once; erasing the key removes its projects
+  ---
+  duration_ms: 21.591164
+  type: 'test'
+  ...
+# Subtest: a damaged blob is detected, and limits are enforced
+ok 44 - a damaged blob is detected, and limits are enforced
+  ---
+  duration_ms: 3.220667
+  type: 'test'
+  ...
+# Subtest: tokenizer splits identifiers
+ok 45 - tokenizer splits identifiers
+  ---
+  duration_ms: 0.302322
+  type: 'test'
+  ...
+# Subtest: chat with a project adds instructions and untrusted excerpts as one system message and hides the project field
+ok 46 - chat with a project adds instructions and untrusted excerpts as one system message and hides the project field
+  ---
+  duration_ms: 25.042158
+  type: 'test'
+  ...
+# Subtest: serves the app with a strict CSP, falls back to index.html for client routes, and keeps API prefixes
+ok 47 - serves the app with a strict CSP, falls back to index.html for client routes, and keeps API prefixes
+  ---
+  duration_ms: 88.848602
+  type: 'test'
+  ...
+# Subtest: start-up refuses a folder without index.html or with oversized files
+ok 48 - start-up refuses a folder without index.html or with oversized files
+  ---
+  duration_ms: 5.871816
+  type: 'test'
+  ...
+# Subtest: HOTP/TOTP match the RFC 6238 SHA-1 vectors and base32 round-trips
+ok 49 - HOTP/TOTP match the RFC 6238 SHA-1 vectors and base32 round-trips
+  ---
+  duration_ms: 1.836182
+  type: 'test'
+  ...
+# Subtest: a code works once per step, the window is +-1 step, sessions expire and are capped
+ok 50 - a code works once per step, the window is +-1 step, sessions expire and are capped
+  ---
+  duration_ms: 2.792882
+  type: 'test'
+  ...
+# Subtest: secret file: created owner-only and never overwritten; unsafe or malformed files are refused
+ok 51 - secret file: created owner-only and never overwritten; unsafe or malformed files are refused
+  ---
+  duration_ms: 1.963345
+  type: 'test'
+  ...
+# Subtest: DGW_ADMIN_TOTP_FILE is read from the environment
+ok 52 - DGW_ADMIN_TOTP_FILE is read from the environment
+  ---
+  duration_ms: 5.44851
+  type: 'test'
+  ...
+# Subtest: gateway: admin routes need the admin key AND a session from the TOTP login; wrong codes lock out
+ok 53 - gateway: admin routes need the admin key AND a session from the TOTP login; wrong codes lock out
+  ---
+  duration_ms: 58.442653
+  type: 'test'
+  ...
+1..53
+# tests 53
+# suites 0
+# pass 53
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 30632.478866

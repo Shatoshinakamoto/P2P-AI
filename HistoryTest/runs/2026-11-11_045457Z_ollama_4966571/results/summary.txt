@@ -1,0 +1,11 @@
+id: 2026-11-11_045457Z_ollama_4966571
+verdict: partial
+verdict_reason: One model-visibility check failed.
+passed: 24
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 1023.0
+commit: 4966571ffec43debcc279832df39a5eaa987299f
+machine: pc

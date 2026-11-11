@@ -1,0 +1,36 @@
+ok   select-01      10.9s  
+ok   select-02       0.2s  
+ok   select-03       0.2s  
+ok   select-04       0.2s  
+ok   select-05       0.2s  
+ok   select-06       0.2s  
+ok   select-07       0.3s  
+ok   select-08       0.2s  
+ok   select-09       0.2s  
+ok   select-10       0.2s  
+ok   args-01         0.2s  
+ok   args-02         0.2s  
+ok   args-03         0.2s  
+ok   args-04         0.2s  
+ok   args-05         0.2s  
+ok   args-06         0.3s  
+ok   args-07         0.4s  
+ok   args-08         0.2s  
+FAIL chain-01        0.5s  called list_files
+ok   chain-02        0.7s  
+ok   chain-03        0.5s  
+ok   chain-04        0.8s  
+ok   decline-01      0.1s  
+ok   decline-02      0.1s  
+ok   decline-03      0.3s  
+ok   decline-04      0.1s  
+ok   decline-05      0.3s  
+ok   decline-06      0.3s  
+ok   decline-07      0.3s  
+ok   decline-08      0.3s  
+
+select   10/10 100.0%
+args      8/8  100.0%
+chain     3/4   75.0%
+decline   8/8  100.0%
+total    29/30  96.7%   calls written as text: 23, calls with invalid arguments: 0, median 0.24s per task

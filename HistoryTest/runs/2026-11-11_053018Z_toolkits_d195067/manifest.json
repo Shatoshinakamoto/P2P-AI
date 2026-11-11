@@ -1,0 +1,138 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0f75578ef3916645dbb1c0c8ffcfb27e1acf9530990490004469930f957ed21c",
+   "size": 2849
+  },
+  "command.txt": {
+   "sha256": "5b92a9af552b121b96cecde67c31717a5d1ab0ef979eb63665a41b998af06727",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "050b5fe033e6c94390f06a4eed685bef3f24f875f057e0503e54b68bfb759ad7",
+   "size": 172
+  },
+  "logs/s2/s2-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/s2/s2-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/s2/s2-llama3.2": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/s2/s2-pull.log": {
+   "sha256": "dd0360026a5f17d64ca164b8fe73b06fb79d9a61845ade50e21fbd878e110579",
+   "size": 48920
+  },
+  "logs/s2/s2-qwen2.5": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/s2/s2-qwen2.5-coder": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/s2/s2-sha.txt": {
+   "sha256": "d4bc34570826650db902865421432d0b18c0cacb736c906d3ffb58d3d252cd4b",
+   "size": 41
+  },
+  "logs/s2/s2f-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/s2/s2f-llama3.2_1b-assist.txt": {
+   "sha256": "b243e3431cf3fd2da74278615caa676ad4f4f806e23b19fcd398e83a7b02390d",
+   "size": 68
+  },
+  "logs/s2/s2f-llama3.2_1b-plain.txt": {
+   "sha256": "b243e3431cf3fd2da74278615caa676ad4f4f806e23b19fcd398e83a7b02390d",
+   "size": 68
+  },
+  "logs/s2/s2f-qwen2.5-coder_7b-assist.txt": {
+   "sha256": "b243e3431cf3fd2da74278615caa676ad4f4f806e23b19fcd398e83a7b02390d",
+   "size": 68
+  },
+  "logs/s2/s2f-qwen2.5-coder_7b-plain.txt": {
+   "sha256": "b243e3431cf3fd2da74278615caa676ad4f4f806e23b19fcd398e83a7b02390d",
+   "size": 68
+  },
+  "logs/s2/s2f-qwen2.5_3b-assist.txt": {
+   "sha256": "b243e3431cf3fd2da74278615caa676ad4f4f806e23b19fcd398e83a7b02390d",
+   "size": 68
+  },
+  "logs/s2/s2f-qwen2.5_3b-plain.txt": {
+   "sha256": "b243e3431cf3fd2da74278615caa676ad4f4f806e23b19fcd398e83a7b02390d",
+   "size": 68
+  },
+  "logs/s2/s2g-c7a.txt": {
+   "sha256": "baa3da3577517ee35e98fb53c51b12daadeab0bd4e0dd050857ea02a91b68449",
+   "size": 1134
+  },
+  "logs/s2/s2g-c7p.txt": {
+   "sha256": "8c7c16ee75e6fc2a800c900e5452923d14a1fd167e6346c6e033d339d27c1243",
+   "size": 1144
+  },
+  "logs/s2/s2g-done.txt": {
+   "sha256": "9f2a59a60e65fbcd5a3e1b7248adf92890ce3a32b19e43fb4751c2657196de13",
+   "size": 4
+  },
+  "logs/s2/s2g-l1a.txt": {
+   "sha256": "bd54a9278ad9639cbd984b66b6bb419a5efb0eaf7a88b32edda55afd69f67593",
+   "size": 1648
+  },
+  "logs/s2/s2g-l1p.txt": {
+   "sha256": "4f9614bd411237833b290eb96ac737c8db8648558c88f3013c6d2ead06c3349a",
+   "size": 1653
+  },
+  "logs/s2/s2g-q3a.txt": {
+   "sha256": "78cd4073100d70f37fa084aa5a45e670ddb0639629ea3b0e1a79fca4561a94ed",
+   "size": 1208
+  },
+  "logs/s2/s2g-q3p.txt": {
+   "sha256": "91447abde999f11f025b3a7bd38ff0957ab52788c1e2764ab8efde14aa0eaddb",
+   "size": 1262
+  },
+  "results/summary.txt": {
+   "sha256": "68b4b14f17d8d28fd8e898915084ef0c6afabe9b4b846548c6792ae0b1f55a2b",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb1bc5d85a303485c3c2432ed74ddf02d66471222937bb69cd8fa5e25c904a06",
+  "run_id": "2026-11-11_091209Z_gateway_8a3a8e0"
+ },
+ "run": {
+  "area": "toolkits",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:17:36Z",
+  "commit": "d19506737cbd1a2c1e9471fe7f6fd2c765a25428",
+  "count_unit": "",
+  "date_utc": "2026-11-11T05:30:18Z",
+  "dirty": false,
+  "duration_s": 665.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_053018Z_toolkits_d195067",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Tool-calling scorecard, plain vs --assist (3b, llama3.2 1b, coder 7b)",
+  "verdict": "pass",
+  "verdict_reason": "Measurements complete for all three models."
+ },
+ "schema": 1
+}

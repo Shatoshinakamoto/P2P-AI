@@ -1,0 +1,11 @@
+id: 2026-11-11_054726Z_ollama_c99bead
+verdict: partial
+verdict_reason: One model-visibility check failed.
+passed: 25
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 426.0
+commit: c99bead7e8b7ca76ec6139106cf97f61c9546739
+machine: pc

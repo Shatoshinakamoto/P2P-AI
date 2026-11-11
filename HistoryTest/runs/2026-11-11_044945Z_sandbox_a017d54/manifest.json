@@ -1,0 +1,124 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "518f60b917810f66e3d2606982069773ae70b5ad6a93fa514a43e44e1a27054a",
+   "size": 2800
+  },
+  "command.txt": {
+   "sha256": "33ab00d681ba2842d979696750bdd35379518967b8ec5b9cc87846e466c3f05e",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "beccde870076e0a84888b0043d589a1d79dd24f132ae3b060172224dd689f9cd",
+   "size": 171
+  },
+  "logs/o2/o2-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/o2/o2-debian12-e2e.log": {
+   "sha256": "47b4aa5fec624d87ec4d05fbbe3ec946cc319714a3289be3dafeb8f69d51f7f9",
+   "size": 1916
+  },
+  "logs/o2/o2-debian12-stack.log": {
+   "sha256": "1407fdbfda5bd9e3c84ad43ac104a852626b6046463b9f3fb5057c8eb92704b5",
+   "size": 27287
+  },
+  "logs/o2/o2-debian12-up.log": {
+   "sha256": "80138af6a1c2ed9c0d210539d7a5851283560abb2b059cfe016397135552f22d",
+   "size": 13763
+  },
+  "logs/o2/o2-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/o2/o2-env.log": {
+   "sha256": "9b1fdb56734aae54687c5b68880b6050ca42d645e3402977bc7e8783c3a66d64",
+   "size": 36
+  },
+  "logs/o2/o2-hash.txt": {
+   "sha256": "b1c0b60c18dbbd9ac8848cfa7afe988720fcf3e3ea20578fecd15c6f656b6df0",
+   "size": 164
+  },
+  "logs/o2/o2-pull.log": {
+   "sha256": "a466ec2a31ed2ce60ab5d4c69f5b028fd132cbfecf57c82553d57d3494cc6c0f",
+   "size": 30179
+  },
+  "logs/o2/o2-sha.txt": {
+   "sha256": "d6b66555d238ad3f59d56d985fb8dd2604974c5f29d38b5b669b9ed4cbb48c21",
+   "size": 41
+  },
+  "logs/o2/o2-ubi9-e2e.log": {
+   "sha256": "12fd09d356e89f9357bbb526a2b3704073e02a77d6471d931183356d2e04f087",
+   "size": 2680
+  },
+  "logs/o2/o2-ubi9-stack.log": {
+   "sha256": "155fa4fc08cbafdff60cc9e8b9628d81ebe3c45266160e55bce32f0bc5889606",
+   "size": 30637
+  },
+  "logs/o2/o2-ubi9-up.log": {
+   "sha256": "37f4d0faec12c362a61becdf431eab836081790066bf06a77a7c4ef545634487",
+   "size": 14294
+  },
+  "logs/o2/o2-ubuntu2604-e2e.log": {
+   "sha256": "e2b0500fd43895d1f95e4e3a961cfe359b3027feb696c4d4699c7fe06193c697",
+   "size": 1916
+  },
+  "logs/o2/o2-ubuntu2604-stack.log": {
+   "sha256": "4d962c8fd54516d22bc628409a480296302506683db0b6f6f6d19e07b5c5ccba",
+   "size": 26076
+  },
+  "logs/o2/o2-ubuntu2604-up.log": {
+   "sha256": "c101fe6056d5c776d6cb4dd3b14ea3109daae6f314e6a2ae0dd48cbeb68c2f8c",
+   "size": 14735
+  },
+  "results/summary.txt": {
+   "sha256": "7829f62da1aa991596e629b12df203cfb62358e87cf3edd716c58626d89239fc",
+   "size": 315
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb1bc5d85a303485c3c2432ed74ddf02d66471222937bb69cd8fa5e25c904a06",
+  "run_id": "2026-11-11_091209Z_gateway_8a3a8e0"
+ },
+ "run": {
+  "area": "sandbox",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-11T09:17:36Z",
+  "commit": "a017d5489ce029105e63d05d0d4427d97087a086",
+  "count_unit": "",
+  "date_utc": "2026-11-11T04:49:45Z",
+  "dirty": false,
+  "duration_s": 308.0,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_044945Z_sandbox_a017d54",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 96,
+  "record": "imported",
+  "redactions": {
+   "logs/o2/o2-debian12-stack.log": {
+    "private-ip": 81
+   },
+   "logs/o2/o2-ubi9-stack.log": {
+    "private-ip": 92
+   },
+   "logs/o2/o2-ubuntu2604-stack.log": {
+    "private-ip": 75
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Toolkit e2e on three sandbox OS images (debian12, ubi9, ubuntu2604)",
+  "verdict": "partial",
+  "verdict_reason": "One check failed on one image; it was a smoke bug, not a product fault."
+ },
+ "schema": 1
+}

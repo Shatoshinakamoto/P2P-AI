@@ -1,0 +1,17 @@
+RAM 96 GB, GPUs: amd AMD Radeon RX 580 2048SP 8GB, amd AMD Radeon RX 7900 XT 20GB, free disk 1039 GB
+  note: fast memory 20.0 GB (gpu), free disk 1039 GB, download budget 519 GB
+  detect: registry class key not readable (FileNotFoundError)
+  detect: registry video key: 3 subkeys
+  detect: windows registry: 2 usable adapter(s)
+  nomic-embed-text         embed    ~0.3 GB  context pool embeddings (GATEWAY_CONTEXT_POOL_EMBED_MODEL)
+  llama3.2:1b              fast     ~1.3 GB  smoke tests, tiny machines
+  qwen2.5:14b              general  ~9.0 GB  
+  qwen2.5-coder:14b        coder    ~9.0 GB  
+
+Host Ollama mode: pull on the host, then start the stack with the guard proxy:
+  ollama pull nomic-embed-text
+  ollama pull llama3.2:1b
+  ollama pull qwen2.5:14b
+  ollama pull qwen2.5-coder:14b
+  deploy/peer-node/setup.ps1 ... -HostOllama -Gpus "amd:AMD Radeon RX 7900 XT:20"   (Windows)   |   setup.sh ... --host-ollama --gpus "amd:AMD Radeon RX 7900 XT:20"
+  dev stack: docker compose -f deploy/compose.yml -f deploy/compose.host-ollama.yml --env-file deploy/.env up --build --wait
