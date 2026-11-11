@@ -1,3 +1,13 @@
+## 2026-11-11 — Compose files are checked against an allow-list before any test on a node
+- **Type:** hardening (new control, first step of compose testing)
+- **CVE / CWE / advisory:** none. Related: CWE-22, CWE-250, CWE-284, CWE-436, CWE-526, CWE-552, CWE-918; CIS Docker 5.3, 5.4, 5.5, 5.9, 5.25, 5.31.
+- **Severity:** not scored. Nothing ran compose files before this change.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/compose_policy.go`, `compose_tools.go` (new); toolkit `compose-lab` 0.1.0; `go.mod` (new dependency `go.yaml.in/yaml/v3` v3.0.6).
+- **What changed:** `compose_check` builds a safe compose document from an allow-list of settings and reports everything it leaves out. Host mounts, the Docker socket, published ports, host and external networks, privilege settings, builds and node-side files never reach the safe document; isolation and limits are always written. The tool is read only and starts nothing.
+- **Why it is secure now:** deny by default at every level, so an unknown compose setting is refused (NIST AC-3, CM-7). Only the JSON output is meant to be run, so a difference between YAML readers cannot add a setting (CWE-436). Findings carry key names and fixed reasons, never values (CWE-532). The control will be applied again on the node before anything runs; the gateway's check alone is advice.
+- **Dependency check:** `go.yaml.in/yaml/v3` v3.0.6 looked up in OSV (`api.osv.dev`) on 2026-11-11: no known vulnerability. The reader's protections used here: repeated keys are an error, alias expansion is bounded; a panic in the library is caught.
+- **Verification:** `go test ./internal/gateway -race` incl. `TestSanitizeComposeBackdoors`, `TestSanitizeComposeSafeFile`, `TestSanitizeComposeRefused`, `TestParseComposeText`, `TestComposeCheckRoute`. Cloud only. To run on the PC: `govulncheck ./...` in `P2P-AI-Gateways/Go`.
+
 ## 2026-11-11 — Go node: idle-work commands refused unless the operator opted in (`self_training`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-636 (not failing securely), CWE-770 / CWE-1287 (unchecked caps), CWE-400. No CVE.
@@ -6,6 +16,7 @@
 - **What changed:** the new `eval_job` and `train_job` command types (ADR-023) are refused before any handler unless `self_training.enabled` is true and the kind is listed, the same single gate shape as `serve_public_network`. Every cap of the block is range-checked at start-up whether or not it is enabled, so a typo cannot lift a limit silently. The idle detector fails closed on an unknown power source and on a GPU without a utilisation figure while a model is loaded.
 - **Why it is secure now:** deny by default and least privilege for background work on volunteer machines (NIST SP 800-53 AC-6, CM-7); resource readings are the node's own (ADR-006); reasons are fixed tokens (CWE-117).
 - **Verification:** `go test ./internal/node -race -count=1` incl. `TestSelfTrainingCapabilitiesHeartbeatAndRefusal`, `TestIdleBlockersEachCondition`, `TestSelfTrainingConfigRanges`; `GOOS=windows go vet`. Cloud only; the Windows readings run in the next PC batch.
+
 ## 2026-11-11 — Rust gateway writes an access log with request ids
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-778, CWE-117, CWE-532, CWE-113. No CVE.
@@ -23,6 +34,7 @@
 - **What changed:** the TypeScript gateway logged nothing per request. It now returns `X-Request-Id` on every response and writes one access line per request (text or JSON, `GATEWAY_LOG_FORMAT`), with 401, 403 and 429 at `WARN` and 5xx at `ERROR`. Turning the lines off needs an explicit `GATEWAY_ACCESS_LOG=false`; any other value stops the gateway at start.
 - **Why it is secure now:** access denials and errors leave a record with source, key id and error code (NIST SP 800-53 AU-2, AU-3, AU-12). Bodies, `Authorization`, `x-api-key` and query strings are never logged, and the path is cut to 128 bytes (CWE-532). A client's `X-Request-Id` is kept only when it matches `^[A-Za-z0-9._:-]{1,64}$`, is logged as `client_request_id` and never replaces the gateway's id or reaches a node (CWE-117, CWE-113). Unhandled errors are logged as name and message, and the client gets a plain 500 (CWE-209).
 - **Verification:** `npm test` (63 pass): settings must be explicit; line format, escaping and levels; request id on every response and one access line without the admin key, user key, prompt or query value; node receives only the gateway id; access log off. Cloud only. Formal compliance needs an assessment.
+
 ## 2026-11-11 — `apply_patch`: approval rule for dry runs, and the Auto-approve guard reads patches
 - **Type:** hardening (design decision of a new write tool)
 - **CVE / CWE / advisory:** none. Related: CWE-22, CWE-367, CWE-862; OWASP LLM06.
