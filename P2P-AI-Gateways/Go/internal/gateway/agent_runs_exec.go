@@ -212,7 +212,14 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 	if in.poolAuto {
 		msgs = g.injectPoolContext(ctx, run, msgs)
 	}
-	defs := agentToolDefs(in.tools)
+	// Small models (agent_examples.go): examples in the tool descriptions, and temperature 0 unless the caller chose one.
+	small := len(in.tools) > 0 && g.isSmallModel(run.Model)
+	options := in.options
+	if small {
+		options = agentSmallModelOptions(options)
+		g.agents.emit(id, "run.small_model", "", Map{"examples": true, "temperature": options["temperature"]}, nil)
+	}
+	defs := agentToolDefsFor(in.tools, small)
 	allowed := map[string]workspaceTool{}
 	for _, t := range in.tools {
 		allowed[t.Name] = t
@@ -240,13 +247,13 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 		if shortlist != nil {
 			// SECURITY: only what is advertised changes; `allowed` (the run's policy) stays the full set of the run.
 			picked := shortlist.pick()
-			defs = agentToolDefs(picked)
+			defs = agentToolDefsFor(picked, small)
 			if shortlist.changed(picked) {
 				g.agents.emit(id, "tools.shortlisted", "", Map{"step": step, "offered": len(picked), "of": len(in.tools)}, nil)
 			}
 		}
 		g.agents.emit(id, "inference.started", "", Map{"step": step}, nil)
-		res, jobID, pt, ct, e := g.loggedAgentComplete(ctx, run, step, key, msgs, defs, in.options)
+		res, jobID, pt, ct, e := g.loggedAgentComplete(ctx, run, step, key, msgs, defs, options)
 		if e != nil {
 			g.agentStop(ctx, id, e.code)
 			return

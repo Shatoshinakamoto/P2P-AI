@@ -211,6 +211,7 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `inference.started` | `step` |
 | `inference.completed` | `step`, `prompt_tokens`, `completion_tokens`, `tool_calls` (count) |
 | `tools.shortlisted` | `step`, `offered`, `of` (how many of the run's tools the model is offered from this step on; only for small models, see "Tool shortlist for small models") |
+| `run.small_model` | `examples` (true), `temperature` (what the run uses); once, at the start of a run with tools whose model is below 8 billion parameters |
 | `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
 | `tool.cleaned` | `step`, `call`, `tool`, `fields` (names of the arguments the gateway repaired, for example `"5"` to `5` or `src/` to `src`; never values) |
 | `tool.approval_required` | `step`, `call`, `tool`, `approval_id`, `expires_at` (unix seconds) |
@@ -487,7 +488,7 @@ reaching a node, with
            "hint": {"field": "file", "signature": "read_file(path: string, encoding?: \"utf8\"|\"base64\", length?: integer, offset?: integer)"}}}
 ```
 
-`hint.allowed` lists the allowed values when the schema has them. **Security:** the text comes from the gateway's schema
+`hint.allowed` lists the allowed values when the schema has them. `hint.example` is one valid call of that tool (`{"name", "arguments"}`), written by the gateway. **Security:** the text comes from the gateway's schema
 only; the model's values are never repeated, and an odd field name is shown as `?` (OWASP LLM01, CWE-20). The check only
 refuses more than before: path rules, role, exec policy, approval and the toolkit's own validation still apply.
 
@@ -510,3 +511,16 @@ tools, as before.
 same: a tool of the run that is not offered can still be called, a tool outside the run is still refused with
 `policy_denied`, and approvals, roles and budgets apply unchanged (NIST AC-3, AC-6, OWASP LLM06). Untrusted text (the
 task, the model's `suggest_tools` request) can only reorder that subset; at most 128 words are kept (CWE-770).
+
+## Examples and settings for small models
+
+For a model below 8 billion parameters, a run with tools also (`agent_examples.go`, event `run.small_model`):
+
+- adds one valid example to the description of each offered tool that has required arguments, for instance
+  `Example arguments (use your own values): {"path":"src/main.py"}`. A small model copies a pattern more reliably than
+  it reads a schema. The schema itself is unchanged.
+- uses **temperature 0** when the request set no `temperature` (Ollama's advice for tool calling). A `temperature` in
+  the request always wins.
+
+**Security:** the examples are fixed text written by the maintainers, with made-up relative paths and no secrets; a test
+proves each one passes the same checks as a real call, so an example cannot teach a refused call (CWE-20, CWE-200).
