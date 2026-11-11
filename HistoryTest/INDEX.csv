@@ -57,4 +57,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_143932Z_gateway-ts_0a085a2,2026-11-11T14:39:32Z,gateway-ts,0a085a2,local/pycaps,cloud container,pass,63,0,0,TypeScript gateway tests: requirements fail closed
 2026-11-11_143935Z_gateway-rust_0a085a2,2026-11-11T14:39:35Z,gateway-rust,0a085a2,local/pycaps,cloud container,pass,,,,Rust gateway tests: requirements fail closed
 2026-11-11_144710Z_node-python_b687d96,2026-11-11T14:47:10Z,node-python,b687d96,local/runjob,cloud container,pass,,,,Python node tests incl. sandbox run_job forwarding (fake runner on a Unix socket)
+2026-11-11_144844Z_gateway_ca68b30,2026-11-11T14:48:44Z,gateway,ca68b30,claude/project-thread-wray30,cloud container,pass,4,0,1,Go gateway: full test suite with experience sharing through a federation hub (ADR-023 slice S3)
+2026-11-11_145044Z_gateway_ca68b30,2026-11-11T14:50:44Z,gateway,ca68b30,claude/project-thread-wray30,cloud container,pass,17,0,0,"Go gateway: the experience tests by name (sharing through a federation hub, ADR-023 slice S3)"
+2026-11-11_145048Z_gateway_ca68b30,2026-11-11T14:50:48Z,gateway,ca68b30,claude/project-thread-wray30,cloud container,pass,,,,Go gateway: Windows type-check with the experience sharing code and tests (ADR-023 slice S3)
 2026-11-11_145200Z_sandbox_9e79334,2026-11-11T14:52:00Z,sandbox,9e79334,local/pyrunner,user PC (Windows),pass,51,0,,Python node with a real p2psandbox runner (dev-core-debian12): sandbox smoke
+2026-11-11_145225Z_gateway_68e1c91,2026-11-11T14:52:25Z,gateway,68e1c91,claude/project-thread-wray30,cloud container,pass,4,0,1,Go gateway: full test suite after merging main into the experience sharing branch (ADR-023 slice S3)

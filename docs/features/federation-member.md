@@ -15,9 +15,10 @@ a Go gateway that joins a hub. When `GATEWAY_FEDERATION=on`, the gateway:
 * opens an outbound HTTPS link to the hub (no new open port, like a node connecting to its gateway);
 * reports a **capacity record** every 5 seconds: model names and digests, node counts per trust level, free slots and
   the remaining quota, never node ids or hardware;
-* accepts exactly two signed commands, `fed_infer` (run one chat request) and `fed_cancel` (stop one), and runs them
+* accepts exactly three signed commands: `fed_infer` (run one chat request) and `fed_cancel` (stop one), which run
   as the internal API key `federation` under its own limits, through the gateway's normal scheduler, trust levels
-  and model catalog;
+  and model catalog; and `fed_experience` (store experience records another member shared: data only, refused
+  unless this gateway's operator opted in, section 2.6);
 * lets the operator leave at once (`POST /v1/admin/federation/leave`) and remembers it across restarts.
 
 Federation is off by default, and there is no built-in hub: the operator sets the hub URL, the hub's key and the
@@ -56,6 +57,7 @@ a redirect. Answers larger than 64 KiB (16 MiB for a heartbeat) are refused.
 | `/v1/member/heartbeat` | `Bearer <session_token>` | `{capacity: {...}}` (section 2.2) | `{commands: [envelope, ...]}`, at most 32; 401 makes the member join again |
 | `/v1/member/command_result` | `Bearer <session_token>` | `{command_id, request_id?, status, result?, error?}` (section 2.4) | any 2xx |
 | `/v1/member/leave` | `Bearer <session_token>` | `{member_id}` | any; sent once, best effort |
+| `/v1/member/experience` | `Bearer <session_token>` | `{accept, records: [0 to 32]}` (section 2.6); sent only when `GATEWAY_EXPERIENCE_SHARE` or `GATEWAY_EXPERIENCE_ACCEPT_TRUST` is set, at most every 10 minutes | `{accepted, refused, relayed_to}`; 404, or 403 `experience_relay_off`, means this hub does not relay and is not asked again in this session |
 
 * `member_id` is the first 40 hex characters of SHA-256 of the member's public key (the NODE-SPEC peer id rule).
 * `hub_id` matches `[A-Za-z0-9._:-]{1,64}`. The member keeps the first `hub_id` it sees; a different one on a
@@ -97,6 +99,9 @@ federation slots left, the gateway's per-key limit and its global limit. When th
 
 `fed_cancel` body: exactly `{request_id}`. The answer says whether the request was running (`cancelled: true`).
 
+`fed_experience` body: exactly `{from, from_trust, records}` (section 2.6). An accepted command is not answered; a
+refused one answers `refused`.
+
 ### 2.4 Results
 
 | `status` | When | Other fields |
@@ -105,7 +110,7 @@ federation slots left, the gateway's per-key limit and its global limit. When th
 | `ok` | `fed_cancel` | `result: {cancelled}` |
 | `cancelled` | a `fed_infer` stopped by `fed_cancel` or a leave | none |
 | `error` | the request ran into a gateway error | `error: {code, message}`: the gateway's own codes, for example `no_eligible_node`, `no_capacity`, `quota_exceeded`, `rate_limit_exceeded`, `model_not_found` |
-| `refused` | a verified command the member will not run | `error: {code, message}`: `unsupported_command`, `invalid_request`, `private_not_federated`, `unsupported`, `too_large`, `busy`, `duplicate_request` |
+| `refused` | a verified command the member will not run | `error: {code, message}`: `unsupported_command`, `invalid_request`, `private_not_federated`, `unsupported`, `too_large`, `busy`, `duplicate_request`, `experience_off` |
 
 An envelope that fails verification gets no answer at all (section 3); it is counted and logged.
 
@@ -119,11 +124,30 @@ API). Its level is the higher of the request's `min_trust` and `GATEWAY_FEDERATI
 `busy` or `overloaded` at once, so the hub can try another member. Usage is recorded under the key id `federation`
 like any key's (state file or Redis).
 
+### 2.6 Experience records (optional, off by default)
+
+A member can send its own experience records to the hub and store the records other members sent
+([network-self-training.md](network-self-training.md) section 2.1b has the record shape, the caps and the API). Both
+directions are separate opt-ins and need `GATEWAY_EXPERIENCE=true`:
+
+| Setting | Default | Effect |
+|---|---|---|
+| `GATEWAY_EXPERIENCE_SHARE` | `false` | after a heartbeat, at most every 10 minutes, the member posts its next 32 own records to `/v1/member/experience` |
+| `GATEWAY_EXPERIENCE_ACCEPT_TRUST` | `none` | `trusted` or `public`: `fed_experience` commands are accepted and records of at least that origin level are stored; `none` refuses the command with `experience_off` |
+
+`fed_experience` body: `from` (`m-` and 12 hex characters, the hub's pseudonym for the sending member), `from_trust`
+(`trusted` or `public`, the level the hub approved the sender at) and `records` (at most 32). The member checks every
+record again, lowers its `origin_trust` to `from_trust`, drops what is below its accept level and stores the rest in
+`experience/foreign.json`, apart from its own records. The status route shows `experience_shared`,
+`experience_received` and `experience_refused`; the log has `experience_shared`, `experience_received` and
+`experience_unavailable` records with counts only.
+
 ## 3. How it is secure
 
 | Threat | Control | Reference |
 |---|---|---|
-| A stolen or rogue hub key takes over the member | Only `fed_infer` and `fed_cancel` exist; any other type is refused. They run as the capped `federation` key; no command touches keys, users, files, nodes or settings | NIST AC-6, AC-3; CWE-269 |
+| A stolen or rogue hub key takes over the member | Only `fed_infer`, `fed_cancel` and `fed_experience` exist; any other type is refused. The first two run as the capped `federation` key; no command touches keys, users, files, nodes or settings. `fed_experience` is refused unless the operator opted in; it carries records in a closed shape (menus, a label grammar, tool names from the member's own registry, counts), which are stored apart from the member's own records under caps and are read by nothing that acts | NIST AC-6, AC-3; CWE-269, CWE-20 |
+| A hub or another member plants misleading or instruction-like records | Each record is checked again on the member (the hub is trusted for where a record came from, not for its shape); origin levels are lowered to the sender's level and filtered; counts are replaced, not added; caps per origin and in total with the oldest first; an admin can delete one origin's records; nothing reads them into a prompt | OWASP LLM01; CWE-20, CWE-807, CWE-770 |
 | Forged, altered or replayed commands | Strict envelope parser (missing, null, unknown or mistyped fields refused); pinned hub keys (one or two); lifetime at most 300 s, 30 s skew, overflow-safe TTL check; signature over the tagged layout; replay cache keyed on the decoded nonce, holding every nonce until its envelope expires; a full cache refuses commands | NIST SC-8, SC-13, IA-3; CWE-345, CWE-294, CWE-190 |
 | A node signature reused as a hub command (or the reverse) | Separate tags (`P2PFED-AUTH-V1`, `P2PFED-CMD-V1` against `P2PNODE-*`) and a member key that must differ from the node and plan keys | NIST SP 800-57; CWE-323 |
 | A man in the middle on the link | `https://` only (no plaintext option, even with `GATEWAY_ALLOW_INSECURE_HTTP`), TLS 1.2+, verification on, optional private CA, leaf pin, mutual TLS; no redirects, so the bearer token only goes to the hub URL | NIST SC-8, SC-23; CWE-319, CWE-295, CWE-601 |
@@ -194,6 +218,11 @@ code, so there is nothing new to check for CVEs; the Go toolchain is covered by 
 * **Members see federated prompts.** The member's operator and the nodes that serve a request can read it, as with
   any `trusted` node today; effective trust limits who that can be.
 * **Self-reported capacity.** The record is a routing hint for the hub, not proof.
+* **Experience records are claims.** With `GATEWAY_EXPERIENCE_ACCEPT_TRUST` set, a hub (or a stolen hub key) can
+  send records under any origin, within the caps; another member's counts cannot be verified. They are kept apart
+  and nothing acts on them in this version. With `GATEWAY_EXPERIENCE_SHARE` set, other members that accept records
+  learn this gateway's task types, operating-system labels (without image names), model names, tool sequences and
+  counts under a stable pseudonym.
 * **UBI and FIPS.** The member uses Go's TLS stack; in FIPS mode use a Go toolchain built for FIPS 140-3 (Go's
   `GOFIPS140` module) and keep Ed25519 out of FIPS-only deployments until it is approved there.
 

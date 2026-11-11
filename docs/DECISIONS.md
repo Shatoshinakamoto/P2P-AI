@@ -472,3 +472,7 @@ The network gains shared strategies and a learned router without any training to
 ### Security notes
 
 Threats T1 to T12 in the feature page. NIST AC-6, AU-2, AU-3, AU-12, CM-7, SC-5, SC-6, SC-28, SI-7, SR-3, SR-4; OWASP LLM01, LLM03 (training data poisoning), LLM06; CWE-20, 74, 200, 294, 345, 359, 400, 494, 636, 770, 778, 807. No compliance is claimed.
+
+### Update 2026-11-11 (slice S3 as built)
+
+Decision 5 is built on the Go gateway with two deliberate differences (feature page, section 2.1b). (a) Accepting records is off by default (`GATEWAY_EXPERIENCE_ACCEPT_TRUST=none`) instead of on for `trusted` members: receiving other operators' data is its own opt-in, and the hub relays only with `GATEWAY_FEDERATION_HUB_EXPERIENCE`. (b) Records are not signed one by one by the sending gateway: members hold no list of each other's keys, so the hub, which authenticated the sender's key for its session, stamps the origin and signs the relay command. A hub key can therefore place records in members that opted in; they are closed-shape data kept apart from a gateway's own records and read by nothing that acts. Per-record signatures become worth building together with a directory of member keys.

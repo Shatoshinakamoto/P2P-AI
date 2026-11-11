@@ -1,6 +1,6 @@
 # Design: idle-time network self-training (opt-in)
 
-* **Status:** proposal (2026-11-11). **Built so far (2026-11-11): S1 experience store on the Go gateway (`GATEWAY_EXPERIENCE`, section 2.1a) and S2a in the Go node: the `self_training` config block, the idle detector with `idle_ready` / `idle_blocked_by` in the heartbeat and `/status`, the capabilities summary and the refusal gate for `eval_job` / `train_job`; S2c idle evaluation jobs between the Go node and the Go gateway (`GATEWAY_SELF_TRAINING`, section 2.3a): short questions with known answers, graded by the gateway, pass counts stored per model and environment. No model is trained.** Everything else is design. Everything it describes is **off by default**, opt-in per node,
+* **Status:** proposal (2026-11-11). **Built so far (2026-11-11): S1 experience store on the Go gateway (`GATEWAY_EXPERIENCE`, section 2.1a) and S2a in the Go node: the `self_training` config block, the idle detector with `idle_ready` / `idle_blocked_by` in the heartbeat and `/status`, the capabilities summary and the refusal gate for `eval_job` / `train_job`; S2c idle evaluation jobs between the Go node and the Go gateway (`GATEWAY_SELF_TRAINING`, section 2.3a): short questions with known answers, graded by the gateway, pass counts stored per model and environment; S3 sharing of experience records between Go gateways through a federation hub (`GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `GATEWAY_FEDERATION_HUB_EXPERIENCE`, section 2.1b): three opt-ins, a closed record shape, foreign records kept apart. No model is trained and nothing reads records into prompts.** Everything else is design. Everything it describes is **off by default**, opt-in per node,
   per gateway and per project, fails closed, and has hard caps. Decision record: [ADR-023](../DECISIONS.md).
 * **Source:** maintainer request 2026-11-11: when nodes are idle, let the models of the decentralized network "train off one
   another" in the background, so they learn each other's strategies and routes for particular languages and operating
@@ -117,12 +117,98 @@ The task type comes from a fixed word list over the task title (`test`, `docs`, 
 itself is not stored. `origin_trust` is the run's required trust level. Identity is the SHA-256 of the canonical JSON
 of (`v`, `kind`, `task_type`, `environment`, `model`, `body`), so the same experience merges into one record; records
 not seen for 90 days expire; over `GATEWAY_EXPERIENCE_MAX_RECORDS` (5000) the lowest-evidence records drop first.
-`sig` and `gateway_id` stay empty until S3 publishes a record.
+`sig` stays empty; `gateway_id` is set only on foreign records (section 2.1b), to the origin the hub stamped.
 
 API: `GET /v1/experimental/experience?kind=&task_type=&limit=` (any key; answer `{records, count, total, summary}`),
 `POST /v1/experimental/experience {task_type?, environment?, model?, text}` (admin, facts only),
 `DELETE /v1/experimental/experience/{id}` (admin). 503 while the feature is off. **Nothing reads records into prompts
 yet** (S1b, after the Autopilot thread's evaluation baseline, so eval runs stay comparable).
+
+### 2.1b What S3 built (sharing through a federation hub, Go gateway, 2026-11-11)
+
+Gateways that are members of the same federation hub ([federation-member.md](federation-member.md),
+[federation-hub.md](federation-hub.md)) can pass each other their experience records. Three parties, three switches,
+all off by default:
+
+| Party | Setting | Default | What it does when on |
+|---|---|---|---|
+| sender (member) | `GATEWAY_EXPERIENCE_SHARE` | `false` | sends this gateway's own records to the hub, 32 at a time, every 10 minutes, round after round |
+| hub | `GATEWAY_FEDERATION_HUB_EXPERIENCE` | `false` | checks each record, stamps where it came from and relays it to the members that accept records; keeps none |
+| receiver (member) | `GATEWAY_EXPERIENCE_ACCEPT_TRUST` | `none` | `trusted` or `public`: the lowest origin level stored; with `none` the command is refused |
+
+```mermaid
+sequenceDiagram
+    participant A as member A (shares)
+    participant H as hub (relay on)
+    participant B as member B (accepts)
+    B->>H: POST /v1/member/experience {accept: true, records: []}
+    A->>H: POST /v1/member/experience {accept: false, records: [up to 32]}
+    Note over H: approved member? one call a minute?<br/>each record checked, origin lowered to A's level
+    H-->>A: {accepted, refused, relayed_to}
+    B->>H: heartbeat
+    H-->>B: signed command fed_experience {from, from_trust, records}
+    Note over B: hub signature verified (pinned key)<br/>each record checked again, origin lowered,<br/>below the accept level dropped,<br/>stored in experience/foreign.json
+```
+
+**What travels.** Only `route`, `recipe` and `antipattern` records, each as exactly eight fields:
+
+| Field | Rule on the wire (the hub and the receiver run the same check) |
+|---|---|
+| `v` | `1` |
+| `kind` | `route`, `recipe` or `antipattern`; a `fact` is a person's free text and never leaves |
+| `task_type` | the fixed menu (`code`, `test`, `docs`, `research`, `tool_call`) |
+| `environment` | empty, or `family [distro] [version] arch` with single spaces: family from `linux`, `windows`, `darwin`, `freebsd`; architecture from a fixed list (`amd64`, `arm64`, `x86_64`, `aarch64` and 16 more); version digits and dots; the distro one lower-case word of at most 32 characters. The sender cuts the image part (` (image name:tag)`) off its own labels first, so an operator's image names stay home |
+| `model` | empty, or a model name (no spaces, at most 120 characters) |
+| `body` | `route`: `{}`; `recipe` and `antipattern`: `{"tools": [1 to 16 names]}`, each a name in the checking gateway's own tool registry |
+| `evidence` | exactly `seen`, `passed`, `failed`, `used`: whole numbers from 0 to 1,000,000 |
+| `origin_trust` | `private`, `trusted` or `public` |
+
+No id, time, gateway name, project, key, prompt, path, tool argument or result is sent. A record with any other key, a
+credential-shaped string or a value outside these rules is refused whole. Records of one gateway that differ only in
+the image part of their label are sent as one record, with their counts summed and the lowest of their origin levels.
+
+**Where a record came from** is decided by the hub, not by the sender: `from` is `m-` plus the first 12 hex characters
+of the sender's member id (a stable pseudonym, no name and no address), and every record's `origin_trust` is lowered
+to the level the hub operator approved the sender at (`trusted` or `public`). The receiver lowers it again to
+`from_trust` and drops what is below `GATEWAY_EXPERIENCE_ACCEPT_TRUST`.
+
+**What the receiver does with it.** Foreign records live in their own file (`experience/foreign.json`, owner-only,
+written atomically, a damaged file stops start-up), apart from the gateway's own records: they never merge into them,
+never change their counts and cannot push them out. A record sent again **replaces** the last counts from that
+origin; it does not add to them. Caps: as many foreign records in total as `GATEWAY_EXPERIENCE_MAX_RECORDS`, at most
+a quarter of that (never less than 100) from one origin; over a cap the records refreshed longest ago go first,
+whatever counts they claim; a record not refreshed for 90 days is dropped. A received record is never passed on.
+
+Limits on the way: 32 records per call and per command; one call per member per minute at the hub (HTTP 429 with
+`Retry-After`); relay to at most 64 members; at most 8 record commands waiting for one receiver, so inference commands
+always have room in its queue. A hub that does not relay (an older hub answers 404, a hub with the switch off answers
+403 `experience_relay_off`) is asked once per session.
+
+API additions: `GET /v1/experimental/experience?origin=foreign` lists foreign records (the default is `origin=local`;
+the answer names its `origin`, and the foreign summary counts records per origin);
+`DELETE /v1/experimental/experience/origin/{m-<12 hex>}` (admin) removes everything one origin sent. Counters:
+`experience_shared`, `experience_received`, `experience_refused` in `GET /v1/admin/federation` on a member;
+`experience_in`, `experience_out`, `experience_refused` per member in `GET /v1/admin/federation/members` on the hub.
+Log events, counts only: `experience_shared`, `experience_unavailable`, `experience_received` on a member,
+`experience_relayed` on the hub.
+
+**Nothing reads foreign records yet**: no prompt and no routing decision. Two rules bind whoever builds that (S1b,
+S4): a foreign record is a claim of its origin, never this gateway's own measurement; and its `model` and the distro
+word of its `environment` may only be **compared** with values this gateway already knows (its catalog, its nodes'
+labels), never copied into a prompt, because those two are the only open words on the wire (OWASP LLM01).
+
+Differences from the design in section 2.1, on purpose:
+
+* `GATEWAY_EXPERIENCE_ACCEPT_TRUST` defaults to `none`, not `trusted`: receiving is an opt-in of its own (stricter).
+* Records are not signed one by one with the sending gateway's key. A member has no list of other members' keys, so
+  it could not check such a signature; the hub, which authenticated the sender's key for its session, vouches for the
+  origin and signs the relay command. A dishonest hub, or a stolen hub key, can therefore invent records under any
+  origin, within the caps above; they stay data that nothing executes.
+* The `offers_experience` flag in discovery adverts is not built: members find each other through their hub.
+* Go gateway only. The TypeScript decentralized gateway is a member that knows `fed_infer` and `fed_cancel`; it
+  never asks a hub for records, so a hub never sends it any.
+* The per-project switch `share_experience: false` (section 4.3) is not built: sharing is one decision of the gateway
+  operator for all projects. What leaves is the table above, and nothing of a project.
 
 ### 2.2 Idle detection and the idle worker (node side)
 
@@ -280,8 +366,9 @@ Gateway (all optional; **defaults are the limits**):
 | `GATEWAY_SELF_TRAINING` | `false` | **built (S2c):** idle evaluation jobs for attached nodes that opted in |
 | `GATEWAY_SELF_TRAINING_EVAL_HOURS` | `24` | **built (S2c):** least hours between two evals of the same model in the same environment (1 to 720) |
 | `GATEWAY_SELF_TRAINING_KINDS` | `eval` | allowed idle job kinds: `eval`, `train` (`train` also needs the trainer image digest set) |
-| `GATEWAY_EXPERIENCE_SHARE` | `false` | publish this gateway's experience records to its federation hub / members |
-| `GATEWAY_EXPERIENCE_ACCEPT_TRUST` | `trusted` | lowest trust level whose records are stored (`public` records refused by default) |
+| `GATEWAY_EXPERIENCE_SHARE` | `false` | **built (S3):** send this gateway's own experience records to its federation hub (section 2.1b) |
+| `GATEWAY_EXPERIENCE_ACCEPT_TRUST` | `none` | **built (S3):** lowest origin level of other gateways' records that is stored: `none` (nothing), `trusted`, `public` |
+| `GATEWAY_FEDERATION_HUB_EXPERIENCE` | `false` | **built (S3):** a hub relays experience records between its members; it keeps none |
 | `GATEWAY_EXPERIENCE_MAX_RECORDS` | `5000` | store cap; oldest lowest-evidence records drop first |
 | `GATEWAY_SELF_TRAINING_SCORE_TRUST` | `trusted` | **built (S2c):** lowest node trust level that is measured at all (scores do not influence routing yet) |
 | `GATEWAY_TRAIN_MAX_ACTIVE` | `1` | concurrent train jobs per gateway |
@@ -306,7 +393,7 @@ are text placed as untrusted examples; adapters are weights behind a new digest 
 | # | Threat | Control | Reference |
 |---|---|---|---|
 | T1 | Poisoned record carries an instruction ("ignore the acceptance checks") | records are schema-checked, size-capped, placed only in untrusted user/tool messages, never system; `fact` text from models needs a person's acceptance | OWASP LLM01; CWE-20, CWE-74 |
-| T2 | Fake or replayed records | Ed25519 signature of the producing gateway, id from content hash, expiry, trust filter, per-gateway store quota, duplicate drop | CWE-345, CWE-294, CWE-770 |
+| T2 | Fake or replayed records | design: Ed25519 signature of the producing gateway, id from content hash, expiry, trust filter, per-gateway store quota, duplicate drop. **As built (S3):** the origin is stamped by the hub from the authenticated member session and carried in a hub-signed command (no per-record signature, section 2.1b); id from content hash; counts replaced, never added; expiry; trust filter; caps per origin and in total | CWE-345, CWE-294, CWE-770 |
 | T3 | Records leak a project's content or secrets | gateway extracts shapes and counts, never contents or prompts; secret filter before signing; `allow_training_data` per project default false; `sensitive` requests excluded; `origin_trust` carried | CWE-200, CWE-359; NIST SC-28 |
 | T4 | A node runs idle work its operator did not want | node-side opt-in reported in capabilities and enforced in `HandleEnvelope` before any handler, as `serve_public_network`; windows, battery, user-input checks | CWE-636; NIST AC-6, CM-7 |
 | T5 | Idle work starves real work | preemption within `preempt_s`, trainer in a separate killable process, GPU released before the next inference, daily minute and disk budgets, thermal cap | CWE-400; NIST SC-5, SC-6 |
@@ -369,15 +456,17 @@ Every key is optional except `enabled`; a missing key takes the default above; a
 ```yaml
 GATEWAY_SELF_TRAINING: "true"
 GATEWAY_SELF_TRAINING_KINDS: "eval"
+GATEWAY_EXPERIENCE: "true"
 GATEWAY_EXPERIENCE_SHARE: "false"
-GATEWAY_EXPERIENCE_ACCEPT_TRUST: "trusted"
+GATEWAY_EXPERIENCE_ACCEPT_TRUST: "none"
 ```
 
 ### 4.3 Project
 
 The owner sets `allow_training_data: true` in the project settings (web app: Experimental section) before any of the
 project's runs may contribute to a dataset. Experience **records** (shapes and counts) are produced for every project
-unless the owner sets `share_experience: false`; they never contain project text.
+unless the owner sets `share_experience: false`; they never contain project text. **Not built yet:** neither switch
+exists; until `share_experience` does, `GATEWAY_EXPERIENCE_SHARE` is the operator's one decision for all projects.
 
 ### 4.4 What the operator sees
 
@@ -426,7 +515,10 @@ with ROCm; the Windows host Ollama serves the result. No dependency is added by 
 | counter `refused` grows, results `not_idle` or `model_not_loaded` | the node stopped being idle, or unloaded the model, between its heartbeat and the job | nothing: the gateway waits five minutes and asks again |
 | counter `aborted` grows | real work or a lost idle condition stopped the eval (`preempted`, `idle_lost`, `model_unloaded`) | expected on a busy node; widen `windows` or raise `max_minutes_per_day` only if you want more coverage |
 | counter `invalid` grows | a node returned a result that does not match the job, or its trust level changed while it worked | look at the node; a healthy node never does this |
-| records never appear from a member gateway | `GATEWAY_EXPERIENCE_SHARE` false on the sender, or sender trust below `GATEWAY_EXPERIENCE_ACCEPT_TRUST` | raise the sender's level or lower the filter on purpose |
+| no foreign records appear on a member (`?origin=foreign` stays empty) | one of the three switches is off (sender `GATEWAY_EXPERIENCE_SHARE`, hub `GATEWAY_FEDERATION_HUB_EXPERIENCE`, receiver `GATEWAY_EXPERIENCE_ACCEPT_TRUST=none`); the sender is a `public` member and the receiver accepts `trusted`; or a member is not approved yet | member log: `experience_unavailable` (the hub does not relay) or `experience_received` with `below_trust`; hub: counters `experience_in`, `experience_out` in `GET /v1/admin/federation/members` |
+| a member's own records do not leave (`experience_shared` stays 0) | the store is empty or holds only facts; the labels do not fit the grammar; the first try was refused (not approved, rate limit) and the next comes a minute later | `GET /v1/experimental/experience` on the sender; wait for the next round (10 minutes) |
+| counter `experience_refused` grows | records do not pass the wire check on the hub or the receiver, usually a tool the older gateway does not know; or they are below the receiver's accept level | update the older gateway, or leave it: refused records are dropped and nothing else happens |
+| you no longer want one origin's records | | `DELETE /v1/experimental/experience/origin/{m-<12 hex>}` (admin); set `GATEWAY_EXPERIENCE_ACCEPT_TRUST=none` to stop receiving |
 | adapter gate `regression` | scorecard dropped with the adapter | the adapter is not published; inspect the dossier; try a smaller rank or more data |
 | train job `preempt_timeout` | trainer did not stop in `preempt_s` | lower `checkpoint_s`; the node already killed it |
 
@@ -461,7 +553,7 @@ shortlist (73% to 90% on the scorecard for `qwen2.5:3b`) is of the size that ada
 | S0 | this design + ADR-023 | this thread | yes (this PR) |
 | S1 | **Experience records, local** (built 2026-11-11 on the Go gateway, section 2.1a: extraction of `recipe`, `route`, `antipattern`, admin `fact`, capped store, API; vectors in `decentralized/protocol` and the prompt examples are S1b) | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
 | S2 | **Idle detection + `self_training` config + idle evaluation jobs** (S2a Go node idle detection, config, capabilities and refusal gate: built 2026-11-11; S2c `eval_job` worker in the Go node and the Go gateway's coordinator and score store: built 2026-11-11, section 2.3a; S2b other nodes + vectors: next): node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
-| S3 | **Sharing records between gateways**: `fed_experience` command in the federation protocol (hub relays signed records between members), `GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `offers_experience` flag in discovery adverts | this thread | **yes for `trusted` members**; `public` acceptance stays off until reputation exists |
+| S3 | **Sharing records between gateways** (built 2026-11-11 on the Go gateway, section 2.1b: member call `POST /v1/member/experience`, hub relay, signed `fed_experience` command, separate foreign store, `GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `GATEWAY_FEDERATION_HUB_EXPERIENCE`; not built: the `offers_experience` advert flag, the per-project `share_experience` switch, the other three gateways) | this thread | **yes**, built; accepting `public` records is the receiver's own choice (default `none`) |
 | S4 | **Router policy from records**: escalation and first-choice model per task type and environment from `route` records and idle-eval scores | Autopilot thread (owns escalation, item 9) | **yes** once S1/S2 produce data |
 | S5 | **Local adapters**: trainer sidecar image with `cpu`, `cuda`, `rocm` (later `mlx`) backends (section 2.4.1), `train_job`, dataset builder with `allow_training_data`, eval gate on a second node, adapter dossier, catalog entry via `prepare_model`, rollback | this thread, images thread for the trainer image | **stays design** (maintainer 2026-11-11: safe parts only for now); the backend requirements are recorded in 2.4.1 for when it is asked for |
 | S6 | **Cross-operator adapter exchange** with robust aggregation | none yet | **not proposed**; revisit after public-network reputation is built and the maintainer asks |
@@ -503,9 +595,14 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | S2c Go gateway | [HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36](../../HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36/RUN.md): `go test ./... -race -count=1`, cloud | pass (4 packages, 0 failed, 1 skipped) |
 | S2c end to end | [HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36](../../HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36/RUN.md): `python3 scripts/selftrain_e2e.py`, real Go gateway and real Go node as native processes with the mock Ollama, cloud | pass (18 of 18 checks) |
 | S2c after merging main | [HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc](../../HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc/RUN.md) (Go node suite) and [HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc](../../HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc/RUN.md) (Go gateway suite), cloud, on the merge of main into the branch | pass (0 failed in both) |
+| S3 Go gateway | [HistoryTest/runs/2026-11-11_144844Z_gateway_ca68b30](../../HistoryTest/runs/2026-11-11_144844Z_gateway_ca68b30/RUN.md): `go test ./... -race -count=1`, cloud | pass (4 packages, 0 failed, 1 skipped) |
+| S3 experience tests by name | [HistoryTest/runs/2026-11-11_145044Z_gateway_ca68b30](../../HistoryTest/runs/2026-11-11_145044Z_gateway_ca68b30/RUN.md): `go test ./internal/gateway -race -count=1 -v -run 'ParseSharedRecord\|Experience'`, cloud; a real hub and real member gateways in one process over loopback TLS | pass (17 tests, 13 of them new in S3) |
+| S3 Go gateway, Windows compile | [HistoryTest/runs/2026-11-11_145048Z_gateway_ca68b30](../../HistoryTest/runs/2026-11-11_145048Z_gateway_ca68b30/RUN.md): `GOOS=windows go vet ./...`, cloud (type-checks code and tests for Windows; runs nothing on Windows) | pass |
+| S3 after merging main | [HistoryTest/runs/2026-11-11_145225Z_gateway_68e1c91](../../HistoryTest/runs/2026-11-11_145225Z_gateway_68e1c91/RUN.md): `go test ./... -race -count=1`, cloud, on the merge of main into the branch | pass (4 packages, 0 failed, 1 skipped) |
 
 Not tested yet: a real model answering the questions, the Go node's worker on Windows (user-input and battery readings
-stop a running eval), and any run inside Docker. These are queued for the PC batch.
+stop a running eval), and any run inside Docker. For S3: a hub and two member gateways as separate containers over
+TLS, records produced by real Autopilot missions, and the Windows test run. These are queued for the PC batch.
 
 ## Sources
 

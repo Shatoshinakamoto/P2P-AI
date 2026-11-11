@@ -1,0 +1,125 @@
+=== RUN   TestParseSharedRecord
+--- PASS: TestParseSharedRecord (0.00s)
+=== RUN   TestExperienceShareEndToEnd
+2026/11/11 14:50:45 federation hub on (hub_id=hub-1 hub_public_key_hex=b1d9e29eb31f7acf657211e56570d5cbe937f1a6f05a9ace857ac7ccd9fe04c7)
+2026/11/11 14:50:45 federation member on (hub https://127.0.0.1:39177, member_id=8b2806a9edea51d84f0f8ab5a8ab4c5c5d9d960c)
+2026/11/11 14:50:45 INFO request request_id=req-64464c5aaa08862d method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/11 14:50:45 federation hub: member 8b2806a9edea51d84f0f8ab5a8ab4c5c5d9d960c is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/11 14:50:45 federation hub: member 8b2806a9edea51d84f0f8ab5a8ab4c5c5d9d960c routed as fed-8b2806a9edea-trusted
+2026/11/11 14:50:45 federation member on (hub https://127.0.0.1:39177, member_id=7ac13ba6ca52cbb3f1416f8213d40426e1acc434)
+2026/11/11 14:50:45 INFO request request_id=req-4ac61fe71e53f8ce method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/11 14:50:45 federation hub: member 7ac13ba6ca52cbb3f1416f8213d40426e1acc434 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/11 14:50:45 federation hub: member 7ac13ba6ca52cbb3f1416f8213d40426e1acc434 routed as fed-7ac13ba6ca52-trusted
+2026/11/11 14:50:45 federation member on (hub https://127.0.0.1:39177, member_id=4d12c54aa9d0aa01a2075b61ba419c98b6a61b78)
+2026/11/11 14:50:45 INFO request request_id=req-21c9ca0c9d44b2eb method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/11 14:50:45 federation hub: member 4d12c54aa9d0aa01a2075b61ba419c98b6a61b78 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/11 14:50:45 federation hub: member 4d12c54aa9d0aa01a2075b61ba419c98b6a61b78 routed as fed-4d12c54aa9d0-trusted
+--- PASS: TestExperienceShareEndToEnd (0.12s)
+=== RUN   TestExperienceShareWaitsForApproval
+2026/11/11 14:50:45 federation hub on (hub_id=hub-1 hub_public_key_hex=f4cc964328170efa1be74ad1731bf1be2e45a9d6f14cb8ba69ee9fd1a54787ea)
+2026/11/11 14:50:45 federation member on (hub https://127.0.0.1:41991, member_id=48a2366743406f6fa99c4685df615c937d196c07)
+2026/11/11 14:50:45 INFO request request_id=req-3900b515b72e2ee1 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/11 14:50:46 federation hub: member 48a2366743406f6fa99c4685df615c937d196c07 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/11 14:50:46 INFO federation event=joined hub_id=hub-1 member_id=48a2366743406f6fa99c4685df615c937d196c07
+2026/11/11 14:50:46 federation hub: member 48a2366743406f6fa99c4685df615c937d196c07 routed as fed-48a236674340-trusted
+2026/11/11 14:50:46 INFO federation event=experience_shared accepted=1 members=0 records=1
+--- PASS: TestExperienceShareWaitsForApproval (0.05s)
+=== RUN   TestExperienceShareTrustLevels
+2026/11/11 14:50:46 federation hub on (hub_id=hub-1 hub_public_key_hex=184593294d388b9ff1e99b87f5c03f5fc0e20e1946e71c23cef88591797ac40d)
+2026/11/11 14:50:46 federation member on (hub https://127.0.0.1:35365, member_id=5e7c6880d5f761399ae6ade7e4d74f0be223497f)
+2026/11/11 14:50:46 INFO request request_id=req-93b902407c8de6bd method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/11 14:50:46 federation hub: member 5e7c6880d5f761399ae6ade7e4d74f0be223497f is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/11 14:50:46 federation hub: member 5e7c6880d5f761399ae6ade7e4d74f0be223497f routed as fed-5e7c6880d5f7-public
+2026/11/11 14:50:46 federation member on (hub https://127.0.0.1:35365, member_id=5695d1d9e106b904a6729f55a076978ab46a962c)
+2026/11/11 14:50:46 INFO request request_id=req-4207c37fe7f21593 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/11 14:50:46 federation hub: member 5695d1d9e106b904a6729f55a076978ab46a962c is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/11 14:50:46 federation hub: member 5695d1d9e106b904a6729f55a076978ab46a962c routed as fed-5695d1d9e106-trusted
+2026/11/11 14:50:46 federation member on (hub https://127.0.0.1:35365, member_id=43602fda0f189e78c75b3fb9073ba85d5607a393)
+2026/11/11 14:50:46 INFO request request_id=req-5609344a08ffaba6 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/11 14:50:46 federation hub: member 43602fda0f189e78c75b3fb9073ba85d5607a393 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/11 14:50:46 federation hub: member 43602fda0f189e78c75b3fb9073ba85d5607a393 routed as fed-43602fda0f18-trusted
+--- PASS: TestExperienceShareTrustLevels (0.10s)
+=== RUN   TestExperienceHubRefusals
+2026/11/11 14:50:46 federation hub on (hub_id=hub-1 hub_public_key_hex=3c0d78d68c7172c930cf5a5883e516d52dd403453597ef9cfd03af03d51f8413)
+2026/11/11 14:50:46 federation hub: member c1387dbbbe809708c2423fbb33618651c8a6f91b is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/11 14:50:46 federation hub: member c1387dbbbe809708c2423fbb33618651c8a6f91b routed as fed-c1387dbbbe80-trusted
+2026/11/11 14:50:46 federation hub on (hub_id=hub-1 hub_public_key_hex=aef101066e5f539f16e0a34df62188f000d5a86bb18d80197c4737a4b7e078cb)
+2026/11/11 14:50:46 federation hub: member 42f3dd35a64fbe8ed804547c4e326d95155af63a is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/11 14:50:46 federation hub: member 42f3dd35a64fbe8ed804547c4e326d95155af63a routed as fed-42f3dd35a64f-trusted
+2026/11/11 14:50:46 federation hub: member a790441a031b7bf8a14642572e71ac52dd727e9d is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/11 14:50:46 federation hub: member a790441a031b7bf8a14642572e71ac52dd727e9d routed as fed-a790441a031b-public
+2026/11/11 14:50:46 federation hub: member 2052a4ad3ce98b4a292a6f622bf188a1c6081dc1 is awaiting approval (POST /v1/admin/federation/members/approve)
+--- PASS: TestExperienceHubRefusals (0.10s)
+=== RUN   TestExperienceHubQueueRoom
+2026/11/11 14:50:46 federation hub on (hub_id=hub-1 hub_public_key_hex=5cc6fea666490b267d8bbf584306779245c205cc33bf05d983c70ceafab697ad)
+2026/11/11 14:50:46 federation hub: member 196021b6dd4f1cac280e74847a7c59c9bceb6723 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/11 14:50:46 federation hub: member 196021b6dd4f1cac280e74847a7c59c9bceb6723 routed as fed-196021b6dd4f-trusted
+2026/11/11 14:50:46 federation hub: member de0bc45b69f4ee9f1c98a4c71e181e40eac4b384 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/11 14:50:46 federation hub: member de0bc45b69f4ee9f1c98a4c71e181e40eac4b384 routed as fed-de0bc45b69f4-trusted
+--- PASS: TestExperienceHubQueueRoom (0.07s)
+=== RUN   TestExperienceMemberRefusals
+2026/11/11 14:50:46 federation member on (hub https://127.0.0.1:33881, member_id=0bd8d6524e0f6eea752fc5cfb34572431f862a46)
+2026/11/11 14:50:46 federation member on (hub https://127.0.0.1:39851, member_id=921c217e1024f17a41d6c401c3a8629a7f21bd8c)
+2026/11/11 14:50:46 federation member on (hub https://127.0.0.1:40553, member_id=f58c693754195f9819eb5208de7f2c00deb7c3b6)
+2026/11/11 14:50:46 federation member on (hub https://127.0.0.1:45707, member_id=1fa7017d7b7ac770fbd59b066980ade5f0920b98)
+--- PASS: TestExperienceMemberRefusals (0.59s)
+=== RUN   TestExperienceOldHubAskedOncePerSession
+2026/11/11 14:50:46 federation member on (hub https://127.0.0.1:33721, member_id=37c5ebd5e13a2610fc5358ee73cdeb603449a1bb)
+--- PASS: TestExperienceOldHubAskedOncePerSession (0.02s)
+=== RUN   TestExperienceShareBatchRounds
+--- PASS: TestExperienceShareBatchRounds (0.11s)
+=== RUN   TestExperienceForeignStoreCaps
+--- PASS: TestExperienceForeignStoreCaps (0.06s)
+=== RUN   TestExperienceForeignStoreFile
+--- PASS: TestExperienceForeignStoreFile (0.01s)
+=== RUN   TestExperienceForeignAPI
+2026/11/11 14:50:47 INFO request request_id=req-125add2a11b41aa0 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 14:50:47 INFO request request_id=req-810ed0e5b6260c13 method=GET route=other path=/v1/experimental/experience status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3d6bf8b6f7
+2026/11/11 14:50:47 INFO request request_id=req-b4bea32105de3b11 method=GET route=other path=/v1/experimental/experience status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3d6bf8b6f7
+2026/11/11 14:50:47 INFO request request_id=req-45434731faeabed8 method=GET route=other path=/v1/experimental/experience status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3d6bf8b6f7
+2026/11/11 14:50:47 INFO request request_id=req-64db8fe17f3d8c3a method=GET route=other path=/v1/experimental/experience status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k3d6bf8b6f7
+2026/11/11 14:50:47 WARN request request_id=req-4f37ff07407aa7e8 method=GET route=other path=/v1/experimental/experience status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k3d6bf8b6f7 error_code=invalid_request
+2026/11/11 14:50:47 WARN request request_id=req-48806fe3ca74523d method=GET route=other path=/v1/experimental/experience status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k3d6bf8b6f7 error_code=invalid_request
+2026/11/11 14:50:47 WARN request request_id=req-af6ad439b7a1a49f method=DELETE route=other path=/v1/experimental/experience/origin/m-aaaaaaaaaaaa status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k3d6bf8b6f7 error_code=forbidden
+2026/11/11 14:50:47 WARN request request_id=req-d2e55a2e73e586e4 method=DELETE route=other path=/v1/experimental/experience/origin/m-aaaaaaaaaaaa status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/11/11 14:50:47 WARN request request_id=req-968474cd68e59ac4 method=DELETE route=other path=/v1/experimental/experience/origin/gw-1 status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+2026/11/11 14:50:47 WARN request request_id=req-c8aa5319aad34cd1 method=DELETE route=other path=/v1/experimental/experience/origin/m-AAAAAAAAAAAA status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+2026/11/11 14:50:47 WARN request request_id=req-2f8700513933a516 method=DELETE route=other path=/v1/experimental/experience/origin/m-aaaaaaaaaaaa0 status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+2026/11/11 14:50:47 WARN request request_id=req-6cbd526482ca9ce7 method=DELETE route=other path=/v1/experimental/experience/origin/../../x status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+2026/11/11 14:50:47 INFO request request_id=req-a3394797e7b9c359 method=DELETE route=other path=/v1/experimental/experience/origin/m-aaaaaaaaaaaa status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 14:50:47 INFO request request_id=req-a61cc0e8d4855be5 method=DELETE route=other path=/v1/experimental/experience/origin/m-aaaaaaaaaaaa status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 14:50:47 WARN request request_id=req-9ad064b906a3e886 method=GET route=other path=/v1/experimental/experience/origin/m-aaaaaaaaaaaa status=405 duration_ms=0 client_ip=127.0.0.1 key_id=k3d6bf8b6f7 error_code=method_not_allowed
+--- PASS: TestExperienceForeignAPI (0.02s)
+=== RUN   TestExperienceShareConfig
+--- PASS: TestExperienceShareConfig (0.00s)
+=== RUN   TestExperienceIdentityMergeAndCap
+--- PASS: TestExperienceIdentityMergeAndCap (0.28s)
+=== RUN   TestExperienceObservesRunsAndMissions
+--- PASS: TestExperienceObservesRunsAndMissions (0.01s)
+=== RUN   TestExperienceAPI
+2026/11/11 14:50:47 INFO request request_id=req-83e2e9c4e028dc61 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 14:50:47 ERROR request request_id=req-991c3b06ece91ebe method=GET route=other path=/v1/experimental/experience status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k7531203444 error_code=service_unavailable
+2026/11/11 14:50:47 WARN request request_id=req-5c677cd45ed79f53 method=GET route=other path=/v1/experimental/experience status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+2026/11/11 14:50:47 INFO request request_id=req-c1b01732e4120aa5 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 14:50:47 INFO request request_id=req-18c73ca0a0a5f00e method=GET route=other path=/v1/experimental/experience status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kd965e0b07b
+2026/11/11 14:50:47 WARN request request_id=req-d8e76194756f4df0 method=GET route=other path=/v1/experimental/experience status=400 duration_ms=0 client_ip=127.0.0.1 key_id=kd965e0b07b error_code=invalid_request
+2026/11/11 14:50:47 WARN request request_id=req-c17103bc440a8770 method=GET route=other path=/v1/experimental/experience status=400 duration_ms=0 client_ip=127.0.0.1 key_id=kd965e0b07b error_code=invalid_request
+2026/11/11 14:50:47 WARN request request_id=req-dd6073b3e4055a45 method=POST route=other path=/v1/experimental/experience status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kd965e0b07b error_code=forbidden
+2026/11/11 14:50:47 INFO request request_id=req-98ae3efc3ab8d040 method=POST route=other path=/v1/experimental/experience status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 14:50:47 WARN request request_id=req-b68a2f252d99b4e1 method=POST route=other path=/v1/experimental/experience status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026/11/11 14:50:47 WARN request request_id=req-b53ef6c0046460f3 method=POST route=other path=/v1/experimental/experience status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026/11/11 14:50:47 WARN request request_id=req-ef278788eb2cd8ab method=POST route=other path=/v1/experimental/experience status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026/11/11 14:50:47 WARN request request_id=req-08dff5d83f5c44e0 method=POST route=other path=/v1/experimental/experience status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026/11/11 14:50:47 WARN request request_id=req-fa1aacec171f8918 method=POST route=other path=/v1/experimental/experience status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026/11/11 14:50:47 WARN request request_id=req-d5f5004f7afc41d3 method=POST route=other path=/v1/experimental/experience status=400 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=invalid_request
+2026/11/11 14:50:47 INFO request request_id=req-4d3dfa77dfddf611 method=GET route=other path=/v1/experimental/experience status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kd965e0b07b
+2026/11/11 14:50:47 WARN request request_id=req-1861a964815eeb87 method=DELETE route=other path=/v1/experimental/experience/9c6f71699ed9cc7e337a7df3e13d13949f80b08244f2a07f2c611fc3b0617aa1 status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kd965e0b07b error_code=forbidden
+2026/11/11 14:50:47 INFO request request_id=req-4decb2480299b95b method=DELETE route=other path=/v1/experimental/experience/9c6f71699ed9cc7e337a7df3e13d13949f80b08244f2a07f2c611fc3b0617aa1 status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 14:50:47 WARN request request_id=req-633a1d19e4449d15 method=DELETE route=other path=/v1/experimental/experience/9c6f71699ed9cc7e337a7df3e13d13949f80b08244f2a07f2c611fc3b0617aa1 status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+2026/11/11 14:50:47 WARN request request_id=req-3d37bd6d718bc1fb method=PUT route=other path=/v1/experimental/experience status=405 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=method_not_allowed
+2026/11/11 14:50:47 INFO request request_id=req-36fd4618fc06343a method=GET route=missions path=/v1/experimental status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kd965e0b07b
+--- PASS: TestExperienceAPI (0.02s)
+=== RUN   TestExperienceConfigCaps
+--- PASS: TestExperienceConfigCaps (0.00s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	2.671s

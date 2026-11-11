@@ -389,6 +389,11 @@ type fedCounts struct {
 	Refused   int64 `json:"refused"`  // verified commands the member would not run
 	Rejected  int64 `json:"rejected"` // envelopes that failed verification
 	Dropped   int64 `json:"results_not_sent"`
+	// Experience sharing (experience_share.go): own records the hub accepted, foreign records stored, foreign
+	// records not stored (invalid, or below GATEWAY_EXPERIENCE_ACCEPT_TRUST).
+	ExperienceShared   int64 `json:"experience_shared"`
+	ExperienceReceived int64 `json:"experience_received"`
+	ExperienceRefused  int64 `json:"experience_refused"`
 }
 
 // fedMember is the federation client of one gateway (nil on Gateway when federation is off).
@@ -427,6 +432,10 @@ type fedMember struct {
 	running       map[string]*fedJob
 	perUser       map[string]int
 	counts        fedCounts
+	// Experience sharing (experience_share.go): the earliest time of the next batch, and the session in which the
+	// hub said it does not relay records (not asked again until the member joins anew).
+	expNext       time.Time
+	expOffSession string
 }
 
 // newFedMember loads the federation secrets and builds the hub client. The link starts with
@@ -689,6 +698,7 @@ func (m *fedMember) heartbeat(ctx context.Context) error {
 	m.mu.Lock()
 	m.lastHeartbeat, m.lastCapacity = m.now(), rec
 	m.mu.Unlock()
+	m.shareExperience(ctx, tok) // opt-in; at most one small call every ten minutes (experience_share.go)
 	for i, raw := range hb.Commands {
 		if i >= fedCommandsPerHeartbeat {
 			// SECURITY: bounded work per heartbeat (CWE-770); the rest are not run.
@@ -706,7 +716,9 @@ func (m *fedMember) heartbeat(ctx context.Context) error {
 // handle verifies one envelope and dispatches its command.
 //
 // SECURITY: nothing from an envelope that fails verification is acted on or answered (CWE-345);
-// only the two allow-listed command types run (NIST AC-6, CWE-269); the payload may hold exactly
+// only the allow-listed command types run (NIST AC-6, CWE-269): fed_infer, fed_cancel and, when this
+// gateway opted in to receiving experience records, fed_experience, which only stores checked data
+// records apart from the gateway's own (experience_share.go). The payload may hold exactly
 // command_id, type and the body of that type.
 func (m *fedMember) handle(raw []byte, hubID string) {
 	cmd, code := m.hubVerifier().verify(raw, hubID, m.now().Unix())
@@ -742,8 +754,10 @@ func (m *fedMember) handle(raw []byte, hubID string) {
 		m.startInfer(cid, body)
 	case "fed_cancel":
 		m.cancelRequest(cid, body)
+	case "fed_experience":
+		m.acceptExperience(cid, body)
 	default:
-		m.refuse(cid, "", "unsupported_command", "this member runs only fed_infer and fed_cancel")
+		m.refuse(cid, "", "unsupported_command", "this member runs only fed_infer, fed_cancel and fed_experience")
 	}
 }
 
