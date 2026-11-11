@@ -1,0 +1,11 @@
+id: 2026-11-10_103720Z_sandbox_8d827b1
+verdict: partial
+verdict_reason: Only the model-visibility check failed, for a setup reason.
+passed: 54
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 363.0
+commit: 8d827b1df354783a3d6f9653f0208d8330f7d5d0
+machine: pc

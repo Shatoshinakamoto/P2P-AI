@@ -1,0 +1,145 @@
+npm warn deprecated eslint@9.39.4: This version is no longer supported. Please see https://eslint.org/version-support for other options.
+
+added 388 packages, and audited 389 packages in 1m
+
+154 packages are looking for funding
+  run `npm fund` for details
+
+7 moderate severity vulnerabilities
+
+To address all issues, run:
+  npm audit fix
+
+Run `npm audit` for details.
+npm warn install-scripts 1 package has install scripts not yet covered by allowScripts:
+npm warn install-scripts   unrs-resolver@1.12.2 (postinstall: node postinstall.js)
+npm warn install-scripts
+npm warn install-scripts Run `npm install-scripts ls` to review, or `npm install-scripts approve <pkg>` to allow.
+
+> p2p-ai-web@0.1.0 typecheck
+> tsc --noEmit
+
+
+> p2p-ai-web@0.1.0 lint
+> eslint .
+
+
+> p2p-ai-web@0.1.0 test
+> vitest run
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.0.5 [39m[90mD:/p2p-ai-ci/b3/P2P-AI-Web/TypeScript[39m
+
+ [32m✓[39m tests/unit/csp.test.ts [2m([22m[2m5 tests[22m[2m)[22m[32m 21[2mms[22m[39m
+ [32m✓[39m tests/unit/experimental.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 28[2mms[22m[39m
+ [32m✓[39m tests/unit/core.test.ts [2m([22m[2m11 tests[22m[2m)[22m[32m 93[2mms[22m[39m
+[90mstderr[2m | tests/unit/gateway-credentials.test.ts[2m > [22m[2mper-user gateway keys[2m > [22m[2mauto mode is on only with an admin key and a data key; unknown values mean required
+[22m[39m[gateway-credentials] GATEWAY_PER_USER_KEYS=true needs GATEWAY_ADMIN_KEY and a valid WEB_DATA_KEY / WEB_DATA_KEY_FILE
+
+[90mstderr[2m | tests/unit/gateway-credentials.test.ts[2m > [22m[2mper-user gateway keys[2m > [22m[2mfails closed when a key cannot be issued, without leaking the gateway's error and without the shared key
+[22m[39m[gateway-credentials] key issue failed with status 500
+
+[90mstderr[2m | tests/unit/gateway-credentials.test.ts[2m > [22m[2mper-user gateway keys[2m > [22m[2mrequired mode without a data key refuses chat
+[22m[39m[gateway-credentials] GATEWAY_PER_USER_KEYS=true needs GATEWAY_ADMIN_KEY and a valid WEB_DATA_KEY / WEB_DATA_KEY_FILE
+
+ [32m✓[39m tests/unit/gateway-credentials.test.ts [2m([22m[2m13 tests[22m[2m)[22m[33m 480[2mms[22m[39m
+ [32m✓[39m tests/unit/projects-onboarding.test.ts [2m([22m[2m14 tests[22m[2m)[22m[33m 481[2mms[22m[39m
+ [32m✓[39m tests/unit/mfa.test.ts [2m([22m[2m12 tests[22m[2m)[22m[33m 884[2mms[22m[39m
+[90mstderr[2m | tests/unit/security.test.ts[2m > [22m[2mbootstrap admin[2m > [22m[2mrejects short and documented placeholder passwords
+[22m[39m[bootstrap] ADMIN_PASSWORD is too short or a documented placeholder; bootstrap admin NOT created.
+[bootstrap] ADMIN_PASSWORD is too short or a documented placeholder; bootstrap admin NOT created.
+
+ [32m✓[39m tests/unit/security.test.ts [2m([22m[2m38 tests[22m[2m)[22m[33m 2766[2mms[22m[39m
+   [32m✓[39m password hash migration (docs/features/password-hashing.md) [2m(3)[22m
+     [33m[2m✓[22m[39m verifies every supported scheme, including the original scrypt format, and flags old ones for rehash[33m 1063[2mms[22m[39m
+   [32m✓[39m login [2m(5)[22m
+     [33m[2m✓[22m[39m throttles brute force per account even when the right password follows, and success resets the counter[33m 497[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m7 passed[39m[22m[90m (7)[39m
+[2m      Tests [22m [1m[32m100 passed[39m[22m[90m (100)[39m
+[2m   Start at [22m 22:28:40
+[2m   Duration [22m 3.36s[2m (tests 71%, transform 15%, import 13%, worker 1%)[22m
+
+
+> p2p-ai-web@0.1.0 build
+> next build
+
+▲ Next.js 16.4.3 (Turbopack)
+✓ Running next.config.ts took 47ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 4.9s
+  Running TypeScript ...
+  Finished TypeScript in 3.3s ...
+  Collecting page data using 23 workers ...
+  Generating static pages using 23 workers (0/51) ...
+  Generating static pages using 23 workers (12/51) 
+  Generating static pages using 23 workers (25/51) 
+  Generating static pages using 23 workers (38/51) 
+✓ Generating static pages using 23 workers (51/51) in 1163ms
+  Finalizing page optimization ...
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /api/admin/audit
+├ ƒ /api/api-keys
+├ ƒ /api/api-keys/[id]
+├ ƒ /api/auth/login
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/me
+├ ƒ /api/auth/mfa
+├ ƒ /api/auth/mfa/disable
+├ ƒ /api/auth/mfa/enable
+├ ƒ /api/auth/mfa/recovery-codes
+├ ƒ /api/auth/mfa/setup
+├ ƒ /api/auth/mfa/verify
+├ ƒ /api/auth/register
+├ ƒ /api/chat
+├ ƒ /api/clusters
+├ ƒ /api/clusters/[id]
+├ ƒ /api/conversations
+├ ƒ /api/conversations/[id]
+├ ƒ /api/experimental/[...path]
+├ ƒ /api/gateway/heartbeat
+├ ƒ /api/gateway/status
+├ ƒ /api/generate
+├ ƒ /api/health
+├ ƒ /api/health/inference
+├ ƒ /api/join
+├ ƒ /api/models
+├ ƒ /api/network
+├ ƒ /api/onboarding
+├ ƒ /api/peers
+├ ƒ /api/peers/[id]
+├ ƒ /api/projects
+├ ƒ /api/projects/[id]
+├ ƒ /api/settings
+├ ƒ /api/tags
+├ ƒ /api/ui/chat
+├ ƒ /api/usage
+├ ƒ /api/users
+├ ƒ /api/users/[id]
+├ ƒ /api/v1/chat/completions
+├ ƒ /api/v1/models
+├ ƒ /api/version
+├ ƒ /app
+├ ƒ /app/admin
+├ ƒ /app/admin/gateway
+├ ƒ /app/admin/peers
+├ ƒ /app/admin/users
+├ ƒ /app/experimental
+├ ƒ /app/join
+├ ƒ /app/keys
+├ ƒ /app/projects
+├ ƒ /app/security
+├ ƒ /app/usage
+├ ƒ /app/welcome
+├ ƒ /login
+└ ƒ /support
+
+
+ƒ Proxy (Middleware)
+
+ƒ  (Dynamic)  server-rendered on demand
+

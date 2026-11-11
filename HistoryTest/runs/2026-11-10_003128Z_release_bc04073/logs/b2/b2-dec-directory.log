@@ -1,0 +1,21 @@
+
+added 3 packages, and audited 4 packages in 1s
+
+found 0 vulnerabilities
+
+> p2p-decentralized-directory@0.1.0 test
+> tsc -p . && node --test dist/directory/tests/directory.test.js
+
+✔ store: valid record kept, higher seq replaces, lower or equal refused, expired dropped (5.9293ms)
+✔ store: forged, tampered and garbage records are refused; cap blocks new ids but not refresh (2.0436ms)
+✔ limiter: burst then refuse, refill over time, bounded keys (0.1962ms)
+✔ http: publish, list with ETag, size cap, content type, unknown route (58.2386ms)
+✔ http: rate limit returns 429 (10.3088ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 192.0463

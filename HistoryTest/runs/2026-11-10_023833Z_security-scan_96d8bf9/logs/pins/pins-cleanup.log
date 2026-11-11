@@ -1,0 +1,5 @@
+$ image rm p2p-pins/bridge:test
+Untagged: p2p-pins/bridge:test
+Deleted: sha256:c81a03f7ad3abe3b6e8498560fd4e2e8f1304da6eb9a1a8d64ca1c24617ec957
+$ image prune -f --filter dangling=true
+Total reclaimed space: 0B

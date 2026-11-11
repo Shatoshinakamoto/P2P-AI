@@ -1,0 +1,54 @@
+
+added 3 packages, and audited 4 packages in 1s
+
+found 0 vulnerabilities
+
+> p2p-decentralized-protocol@0.1.0 test
+> tsc -p . && node --test dist/tests/protocol.test.js
+
+✔ canonical JSON sorts keys, drops whitespace, refuses floats and duplicates (1.1144ms)
+✔ a valid advertisement verifies (1.995ms)
+✔ tampering, wrong id, wrong key, unknown field, bad enrollment and bad endpoints are refused (4.3733ms)
+✔ expiry, future issue, lifetime over 24h and replayed seq (1.7563ms)
+✔ endpoint validation refuses SSRF targets, userinfo, fragments and non-https (0.215ms)
+✔ probe: right key verifies; replay, wrong nonce, wrong key, bad nonce and old timestamp fail (1.3906ms)
+✔ shared vectors verify (other languages must reproduce these bytes) (1.0613ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 91.4543
+
+added 5 packages, and audited 8 packages in 1s
+
+found 0 vulnerabilities
+
+> p2p-decentralized-gateway@0.1.0 test
+> tsc -p . && node --test dist/tests/dgateway.test.js dist/tests/projects.test.js dist/tests/peers.test.js dist/tests/static.test.js dist/tests/allow.test.js dist/tests/coordinator.test.js dist/tests/federation.test.js dist/tests/totp.test.js dist/tests/missions.test.js
+
+✔ AllowList: loopback by default, extra CIDRs on request, everything else refused (5.1348ms)
+✔ operator gate: a peer outside the list gets 404 even with the right key; an allowed peer still needs the key (2.4892ms)
+✔ DGW_ADMIN_ALLOW config (0.9911ms)
+✔ rules fire for the situations they describe and stay quiet otherwise (10.7464ms)
+✔ decisions apply by id, persist 0600, and unknown ids are refused (3.2575ms)
+✔ operator routes: admin key required; approve and dismiss record the decision and change nothing else (45.3679ms)
+✔ off by default: discovery routes answer 404 and the base gateway still works (33.2393ms)
+✔ probe is signed, verifies under the advertised key, and rejects bad nonces; admin status needs the admin key (38.1653ms)
+✔ advertisement is published to the directory, verifies, and carries counts and model names only (17.6312ms)
+✔ a redirecting or failing directory is recorded by status code only (11.6573ms)
+﹣ key file: created owner-only, reused, and unsafe or malformed files are refused (0.3339ms) # SKIP
+✔ DGW_* config: off by default, and every bad value stops start-up (3.9858ms)
+
+added 86 packages, and audited 87 packages in 3s
+
+21 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+
+> p2p-decentralized-web@0.1.0 build
+> tsc --noEmit && vite build
+

@@ -1,0 +1,38 @@
+ Container os-e2e-sandbox-1 Running 
+ Container os-e2e-mock-ollama-1 Running 
+ Container os-e2e-gateway-1 Running 
+ Container os-e2e-node-1 Running 
+ Container os-e2e-gateway-1 Waiting 
+ Container os-e2e-gateway-1 Healthy 
+ Container os-e2e-gateway-1 Waiting 
+ Container os-e2e-mock-ollama-1 Waiting 
+ Container os-e2e-sandbox-1 Waiting 
+ Container os-e2e-mock-ollama-1 Healthy 
+ Container os-e2e-gateway-1 Healthy 
+ Container os-e2e-sandbox-1 Healthy 
+ Container os-e2e-toolkits-e2e-run-220a66565727 Creating 
+ Container os-e2e-toolkits-e2e-run-220a66565727 Created 
+PASS throw-away keys
+PASS project committed
+PASS viewer added to the project
+PASS context build started
+PASS context build completed
+PASS context_imports lists Go imports, not strings
+PASS context_imports lists Python imports
+PASS context_imports lists TS imports and require
+PASS context_symbols kind import finds the importer
+PASS context_tasks lists TODO, FIXME and HACK
+PASS context_outline shows definitions only
+PASS a viewer cannot add a task (403)
+PASS owner adds a task; control characters are cleaned
+PASS owner updates it
+PASS a viewer lists it
+PASS bad task input is refused
+PASS suggest_tools suggests context_symbols
+PASS toolkit versions
+SKIP os-linux tools (start the sandbox profile with GATEWAY_EXEC=all): 409 {"error":{"code":"no_copy","message":"no copy of this project is on a node; start one with POST .../workspace/sync","type":"no_copy"}}
+FAIL the gateway sees the model qwen2.5:14b (a node must reach Ollama and serve it) :: ['qwen2.5-coder:7b']
+
+18/19 checks passed
+
+rc=1 

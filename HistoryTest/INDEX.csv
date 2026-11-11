@@ -1,4 +1,12 @@
 run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,summary
+2026-11-10_003128Z_release_bc04073,2026-11-10T00:31:28Z,release,bc04073,,user PC (Windows),partial,,,,"PC batch pass 2: unit, Windows Go tests, docker-p2p, negative, restart, federation, Ubuntu sandbox"
+2026-11-10_011232Z_sandbox_a9672a3,2026-11-10T01:12:32Z,sandbox,a9672a3,,user PC (Windows),pass,,,,Dev sandbox images ship npm 11.21.2 (PR #164)
+2026-11-10_023833Z_security-scan_96d8bf9,2026-11-10T02:38:33Z,security-scan,96d8bf9,,user PC (Windows),invalid,,,,"Legacy bridge image rebuild and trivy rescan, attempt 1 (invalid)"
+2026-11-10_032534Z_release_95183f5,2026-11-10T03:25:34Z,release,95183f5,,user PC (Windows),partial,,,,"PC batch pass 3: Windows Go tests, govulncheck, sandbox smoke, docker-p2p, negative, web builds"
+2026-11-10_073416Z_toolkits_1021254,2026-11-10T07:34:16Z,toolkits,1021254,,user PC (Windows),fail,,,,"Toolkits e2e with real models, two compose projects in parallel"
+2026-11-10_083415Z_toolkits_96d8bf9,2026-11-10T08:34:15Z,toolkits,96d8bf9,,user PC (Windows),pass,23,0,,"Toolkits e2e with qwen2.5:14b, agent run and approval, govulncheck"
+2026-11-10_092749Z_security-scan_96d8bf9,2026-11-10T09:27:49Z,security-scan,96d8bf9,,user PC (Windows),pass,,,,Legacy bridge image rebuilt without cache and rescanned (PR #192)
+2026-11-10_103720Z_sandbox_8d827b1,2026-11-10T10:37:20Z,sandbox,8d827b1,,user PC (Windows),partial,54,3,,"Toolkit e2e on three sandbox OS images, first try"
 2026-11-11_044945Z_sandbox_a017d54,2026-11-11T04:49:45Z,sandbox,a017d54,,user PC (Windows),partial,96,1,,"Toolkit e2e on three sandbox OS images (debian12, ubi9, ubuntu2604)"
 2026-11-11_045457Z_ollama_4966571,2026-11-11T04:54:57Z,ollama,4966571,,user PC (Windows),partial,24,1,,Bundled Docker Ollama stack with model pull job and preload image (first try)
 2026-11-11_050106Z_ollama_b3443f7,2026-11-11T05:01:06Z,ollama,b3443f7,,user PC (Windows),pass,32,0,,Host Ollama behind the ollama-guard proxy (PR #237)

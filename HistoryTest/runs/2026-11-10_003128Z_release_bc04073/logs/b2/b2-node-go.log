@@ -1,0 +1,10 @@
+# github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node [github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node.test]
+internal\node\discovery_test.go:345:8: undefined: fakeRunner
+internal\node\discovery_test.go:346:24: undefined: startRunner
+internal\node\discovery_test.go:348:10: undefined: runJob
+internal\node\discovery_test.go:358:10: undefined: runJob
+internal\node\discovery_test.go:366:10: undefined: runJob
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+FAIL	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node [build failed]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	[no test files]
+FAIL

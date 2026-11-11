@@ -1,0 +1,124 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.bridge
+#1 transferring dockerfile: 2.27kB 0.0s done
+#1 DONE 0.1s
+
+#2 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#2 DONE 0.9s
+
+#3 [internal] load .dockerignore
+#3 transferring context:
+#3 transferring context: 173B 0.0s done
+#3 DONE 0.2s
+
+#4 [stage-0 1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#4 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#4 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 114.48kB 0.0s done
+#5 DONE 0.1s
+
+#6 [stage-0 2/8] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#6 1.291 Get:1 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie InRelease [140 kB]
+#6 1.358 Get:2 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie-updates InRelease [47.3 kB]
+#6 1.388 Get:3 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security InRelease [43.4 kB]
+#6 1.442 Get:4 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie/main amd64 Packages [9678 kB]
+#6 2.063 Get:5 http://snapshot.debian.org/archive/debian/20261109T000000Z trixie-updates/main amd64 Packages [1108 B]
+#6 2.094 Get:6 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security/main amd64 Packages [301 kB]
+#6 2.709 Fetched 10.2 MB in 2s (4840 kB/s)
+#6 2.709 Reading package lists...
+#6 3.573 Reading package lists...
+#6 4.517 Building dependency tree...
+#6 4.857 Reading state information...
+#6 4.963 Calculating upgrade...
+#6 5.401 The following packages will be upgraded:
+#6 5.401   zlib1g
+#6 5.818 1 upgraded, 0 newly installed, 0 to remove and 0 not upgraded.
+#6 5.818 Need to get 88.7 kB of archives.
+#6 5.818 After this operation, 1024 B disk space will be freed.
+#6 5.818 Get:1 http://snapshot.debian.org/archive/debian-security/20261109T000000Z trixie-security/main amd64 zlib1g amd64 1:1.3.dfsg+really1.3.1-1+deb13u1 [88.7 kB]
+#6 6.865 N: Ignoring file 'debian.sources.p2p-orig' in directory '/etc/apt/sources.list.d/' as it has an invalid filename extension
+#6 6.947 Fetched 88.7 kB in 0s (215 kB/s)
+#6 6.992 (Reading database ... (Reading database ... 5%(Reading database ... 10%(Reading database ... 15%(Reading database ... 20%(Reading database ... 25%(Reading database ... 30%(Reading database ... 35%(Reading database ... 40%(Reading database ... 45%(Reading database ... 50%(Reading database ... 55%(Reading database ... 60%(Reading database ... 65%(Reading database ... 70%(Reading database ... 75%(Reading database ... 80%(Reading database ... 85%(Reading database ... 90%(Reading database ... 95%(Reading database ... 100%(Reading database ... 5658 files and directories currently installed.)
+#6 7.028 Preparing to unpack .../zlib1g_1%3a1.3.dfsg+really1.3.1-1+deb13u1_amd64.deb ...
+#6 7.047 Unpacking zlib1g:amd64 (1:1.3.dfsg+really1.3.1-1+deb13u1) over (1:1.3.dfsg+really1.3.1-1+b1) ...
+#6 7.114 Setting up zlib1g:amd64 (1:1.3.dfsg+really1.3.1-1+deb13u1) ...
+#6 7.146 Processing triggers for libc-bin (2.41-12+deb13u4) ...
+#6 7.240 apt-install-pinned: snapshot 20261109T000000Z: 87 packages installed in total
+#6 DONE 7.3s
+
+#7 [stage-0 3/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /keys /pub && chown 10001:10001 /keys /pub
+#7 0.384 useradd warning: p2p's uid 10001 is greater than SYS_UID_MAX 999
+#7 DONE 0.4s
+
+#8 [stage-0 4/8] WORKDIR /app
+#8 DONE 0.1s
+
+#9 [stage-0 5/8] COPY deploy/requirements/bridge.txt /tmp/requirements.txt
+#9 DONE 0.1s
+
+#10 [stage-0 6/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt     && python -m pip uninstall -y pip
+#10 2.464 Collecting aiohappyeyeballs==2.7.1 (from -r /tmp/requirements.txt (line 15))
+#10 2.700   Downloading aiohappyeyeballs-2.7.1-py3-none-any.whl (15 kB)
+#10 3.636 Collecting aiohttp==3.14.5 (from -r /tmp/requirements.txt (line 19))
+#10 3.680   Downloading aiohttp-3.14.5-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (1.9 MB)
+#10 3.840      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.9/1.9 MB 18.1 MB/s  0:00:00
+#10 3.882 Collecting aiosignal==1.4.0 (from -r /tmp/requirements.txt (line 182))
+#10 3.918   Downloading aiosignal-1.4.0-py3-none-any.whl (7.5 kB)
+#10 3.970 Collecting attrs==26.1.0 (from -r /tmp/requirements.txt (line 186))
+#10 4.008   Downloading attrs-26.1.0-py3-none-any.whl (67 kB)
+#10 4.175 Collecting cffi==2.1.1 (from -r /tmp/requirements.txt (line 190))
+#10 4.208   Downloading cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+#10 4.469 Collecting cryptography==50.0.2 (from -r /tmp/requirements.txt (line 292))
+#10 4.500   Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl (4.8 MB)
+#10 4.692      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.8/4.8 MB 24.6 MB/s  0:00:00
+#10 4.849 Collecting frozenlist==1.8.0 (from -r /tmp/requirements.txt (line 353))
+#10 4.882   Downloading frozenlist-1.8.0-cp313-cp313-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (234 kB)
+#10 4.933 Collecting idna==3.20 (from -r /tmp/requirements.txt (line 485))
+#10 4.972   Downloading idna-3.20-py3-none-any.whl (69 kB)
+#10 5.318 Collecting multidict==7.2.1 (from -r /tmp/requirements.txt (line 489))
+#10 5.348   Downloading multidict-7.2.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (516 kB)
+#10 5.464 Collecting propcache==0.5.4 (from -r /tmp/requirements.txt (line 642))
+#10 5.500   Downloading propcache-0.5.4-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (234 kB)
+#10 5.547 Collecting pycparser==3.12 (from -r /tmp/requirements.txt (line 782))
+#10 5.580   Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+#10 5.623 Collecting typing-extensions==4.16.0 (from -r /tmp/requirements.txt (line 786))
+#10 5.660   Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+#10 5.971 Collecting yarl==1.25.1 (from -r /tmp/requirements.txt (line 790))
+#10 6.005   Downloading yarl-1.25.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (117 kB)
+#10 6.314 Installing collected packages: typing-extensions, pycparser, propcache, multidict, idna, frozenlist, attrs, aiohappyeyeballs, yarl, cffi, aiosignal, cryptography, aiohttp
+#10 7.352 
+#10 7.355 Successfully installed aiohappyeyeballs-2.7.1 aiohttp-3.14.5 aiosignal-1.4.0 attrs-26.1.0 cffi-2.1.1 cryptography-50.0.2 frozenlist-1.8.0 idna-3.20 multidict-7.2.1 propcache-0.5.4 pycparser-3.12 typing-extensions-4.16.0 yarl-1.25.1
+#10 7.355 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#10 7.357 
+#10 7.357 [notice] A new release of pip is available: 26.2.2 -> 26.3
+#10 7.357 [notice] To update, run: pip install --upgrade pip
+#10 8.836 Found existing installation: pip 26.2.2
+#10 8.889 Uninstalling pip-26.2.2:
+#10 9.164   Successfully uninstalled pip-26.2.2
+#10 9.181 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#10 DONE 9.3s
+
+#11 [stage-0 7/8] COPY P2P-AI-Gateways/NodeBridge/p2p_nodebridge ./p2p_nodebridge
+#11 DONE 0.1s
+
+#12 [stage-0 8/8] COPY deploy/bridge_keygen.py ./bridge_keygen.py
+#12 DONE 0.1s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 1.3s done
+#13 exporting manifest sha256:09ed56912208ecc431c1a47b0f89ba43ce9faea38f9dab2d1933236d01fd9207 0.0s done
+#13 exporting config sha256:a847d4b13b536c405530ae14eadb5890679b3740e50ce4e3d5a7b680618942c3 0.0s done
+#13 exporting attestation manifest sha256:93c98f152585f2d3d698bbf4508166600b6644000c90dffcd2a648a9151d5bbf 0.0s done
+#13 exporting manifest list sha256:877a2e3585f0b538e519e1e53a083b05b3040a988ab26723a7abe548b1a01cc9 0.0s done
+#13 naming to docker.io/p2p-pins/bridge:test
+#13 naming to docker.io/p2p-pins/bridge:test done
+#13 unpacking to docker.io/p2p-pins/bridge:test
+#13 unpacking to docker.io/p2p-pins/bridge:test 0.5s done
+#13 DONE 1.9s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/dtn41a4aaqznahp8nlk7rjkpr
+build=0 
