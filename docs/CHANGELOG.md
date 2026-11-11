@@ -1,3 +1,15 @@
+## 2026-11-11 - Egress proxy for a node's internet tools (`p2pegress` 0.1.0, experimental)
+
+### Added
+- `p2pegress` (`P2P-AI-Nodes/Go/internal/egress`, `cmd/p2pegress`): an HTTP proxy that is the only way out for a volunteer node's future web runner. It carries `CONNECT host:443` and plain `GET`/`HEAD` on port 80 to public addresses and refuses private, loopback, link-local, carrier-NAT, metadata and other special addresses after resolving the name, IP literals in every spelling, local-only names, other ports, request bodies on plain HTTP and URLs over 2048 bytes. It resolves a name once and connects to the address it judged (DNS rebinding). Modes `docs` (allow-list, [files/egress-docs-allowlist.md](files/egress-docs-allowlist.md)) and `open` (block list); limits per minute, per day, per connection. Step 2 of [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md). Requested by Pheonix. See [features/egress-proxy.md](features/egress-proxy.md), [commands/p2pegress.md](commands/p2pegress.md).
+- `p2pegress-probe` (`cmd/p2pegress-probe`), `deploy/Dockerfile.egress` (two `scratch` images) and `deploy/compose.egress.yml` ([configuration/compose-egress.md](configuration/compose-egress.md)): the proxy between an `internal: true` network and an ordinary one, and a check container that tries a direct connection, the LAN, the host, metadata addresses and other ports from the internal network.
+
+### Changed
+- The design page records the decision of 2026-11-11: tested compose stacks run on the volunteer's own Docker behind the node's broker.
+
+### Verified
+- Cloud: `go vet ./...` (linux and `GOOS=windows`) and `go test ./internal/egress -race -count=1` in the Go node (every refused address class, mixed DNS answers, rebinding, targets, modes, limits, redirects, log content). Real Docker run in the cloud (Linux, Docker 29): `docker compose -f deploy/compose.egress.yml up --build --exit-code-from egress-check` passed every check in mode `docs`, and in mode `open` with a public name that resolves to 192.168.1.1. Not yet run on Docker Desktop for Windows (PC batch). Nothing uses the proxy yet.
+
 ## 2026-11-11 - Compose safeguards (`compose-lab` 0.1.0) and the design for internet tools on volunteer nodes
 
 ### Added
