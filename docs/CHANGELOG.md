@@ -1,3 +1,8 @@
+## 2026-11-11 - Autopilot smoke: INFO line for rollback and best-of-N
+
+### Added
+- `deploy/smoke_autopilot.py` prints `INFO rollback: ...` with the number of `snapshot_saved`, `rolled_back`, `candidate`, `rollback_unavailable`, `snapshot_failed` and `rollback_failed` events of the mission (information only, not a check).
+
 ## 2026-11-11 - Autopilot runs may use diagnostics and run_python
 
 ### Changed
