@@ -1,3 +1,12 @@
+## 2026-11-11 — Autopilot restores its best snapshot without a new approval
+- **Type:** accepted risk (design decision of an experimental feature)
+- **CVE / CWE / advisory:** none. Related: CWE-770 (slot use), CWE-117 (event text).
+- **Severity:** not scored.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/missions_rollback.go`, `missions.go`, `missions_autopilot.go`, `config.go`.
+- **What changed:** with `GATEWAY_AUTOPILOT_ROLLBACK` (default true) an Autopilot mission restores the node copy to the snapshot of its best check score when an attempt makes the score worse. The restore is a gateway call, not a model call, and does not wait for a person.
+- **Why it is acceptable:** the restored tree consists only of writes that were each approved before (by a person, or under the owner's Auto-approve choice); nothing new enters the copy. The restore runs only between agent runs of the mission, so no approval for that copy can be pending. Each save and restore is recorded with snapshot id and manifest digest in the hash-chained mission log (NIST SP 800-53 AC-3, CM-3, AU-2, AU-9). Only ids matching `^[0-9a-f]{16}$`, digests matching `^[0-9a-f]{64}$` and short lower-case codes from the node reach the log (CWE-117). One snapshot per mission, dropped when it stops (CWE-770). Operators who want a person to approve every change, including undoing one, set the setting to false.
+- **Verification:** `go vet ./internal/gateway`, `go test ./internal/gateway -race` (`TestAutopilotRollback`, `TestAutopilotRollbackDropsOnEnd`). Cloud only; no real stack yet.
+
 ## 2026-11-11 — Workspace snapshots: controls of a new store on the node, and accepted risks
 - **Type:** hardening (of a new feature) and accepted risk
 - **CVE / CWE / advisory:** CWE-22, CWE-59, CWE-354, CWE-400, CWE-459; OWASP LLM06. No CVE.
