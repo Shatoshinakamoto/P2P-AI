@@ -1,3 +1,12 @@
+## 2026-11-11 — Agent runs: schema check of model tool calls at the gateway
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (improper input validation); OWASP LLM01 (no reflection of model text). No CVE.
+- **Severity:** not scored (defense in depth).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway` (agent_args.go, agent_runs_exec.go).
+- **What changed:** a model's tool call in an agent run is checked against the gateway's own schema of the tool (unknown fields, required fields, types, ranges, enums) before any node sees it; only slips with one reading are repaired first. Refusals are built from the schema, never from the model's values; odd field names are shown as `?`.
+- **Why it is secure now:** validation happens earlier and in one more place (NIST SI-10); the path rules, role, exec policy, approval and the toolkit's own validation are unchanged, and the approval prompt shows the arguments that will run.
+- **Verification:** `go vet ./...`, `go test ./... -race -count=1` pass, incl. `TestAgentCleanArgs`, `TestAgentCheckArgs`, `TestAgentCheckArgsAllTools`, `TestAgentRunArgsCleanAndHint`. Cloud only; no real-model run yet.
+
 ## 2026-11-10 — Autopilot assist model: call cap
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770 (allocation without limits). No CVE.

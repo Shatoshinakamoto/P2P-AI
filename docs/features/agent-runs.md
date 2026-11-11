@@ -211,10 +211,11 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `inference.started` | `step` |
 | `inference.completed` | `step`, `prompt_tokens`, `completion_tokens`, `tool_calls` (count) |
 | `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
+| `tool.cleaned` | `step`, `call`, `tool`, `fields` (names of the arguments the gateway repaired, for example `"5"` to `5` or `src/` to `src`; never values) |
 | `tool.approval_required` | `step`, `call`, `tool`, `approval_id`, `expires_at` (unix seconds) |
 | `tool.started` | `step`, `call`, `tool`, `approval` (`approved`, write calls only) |
 | `tool.completed` | `step`, `call`, `tool`, `is_error`, `bytes`, `too_large`; for `write_file` in runs that keep artifacts, `artifact_id` or `artifact_skipped` |
-| `tool.failed` | `step`, `call`, `tool`, `code` (`policy_denied`, `invalid_arguments`, `forbidden_role`, `approval_rejected`, `approval_timeout`, or the tool route's code such as `tool_in_progress`, `copy_stale`, `timeout`) |
+| `tool.failed` | `step`, `call`, `tool`, `code` (`policy_denied`, `invalid_arguments` (then also `field`, the argument at fault), `forbidden_role`, `approval_rejected`, `approval_timeout`, or the tool route's code such as `tool_in_progress`, `copy_stale`, `timeout`) |
 | `artifact.created` | `step`, `call`, `artifact_id`, `bytes`, `sha256`, `replaced` (true when it replaced the artifact of an earlier write of the same path); never the path |
 | `run.completed`, `run.failed`, `run.cancelled` | `steps`, `tool_calls`, `code` (failed only) |
 
@@ -462,3 +463,29 @@ curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' "$G
 | A run fails with `context_limit` | The tool results filled the context; ask for smaller reads or raise `GATEWAY_CONTEXT_BUDGET_TOKENS`. |
 | A run fails with `gateway_stopping` or `gateway_restarted` | The gateway was stopped or crashed during the run; start the run again. |
 | Gateway does not start: `agent runs: invalid agent run file …` | A record under `GATEWAY_WORKSPACE_DIR/agent-runs/` is damaged. Move it away (keep it for review) and start again. |
+
+## Argument clean-up and helpful refusals
+
+Small models often get the shape of a call wrong while meaning the right thing. Before a call is checked, the gateway
+repairs slips that have exactly one reading (`agent_args.go`):
+
+| Slip | Becomes | Condition |
+|---|---|---|
+| `"length": "100"` | `100` | the schema wants an integer or a number and the text converts exactly |
+| `"recursive": "true"` | `true` | the schema wants a boolean; only `true` and `false` |
+| `"path": ["a.txt"]` | `"a.txt"` | the schema wants a string and the list has one string |
+| `"path": "./src/"` | `"src"` | path arguments only: leading `./` and trailing `/`; `.` is the root where the tool accepts the root |
+
+Nothing else is changed and a missing value is never filled in. The approval prompt shows the repaired arguments, which
+are the ones that run. The call is then checked against the tool's schema. A call that does not fit is answered, without
+reaching a node, with
+
+```json
+{"tool": "read_file", "is_error": true, "untrusted": true,
+ "error": {"code": "invalid_arguments", "message": "this tool has no argument with that name; use only the arguments in the signature",
+           "hint": {"field": "file", "signature": "read_file(path: string, encoding?: \"utf8\"|\"base64\", length?: integer, offset?: integer)"}}}
+```
+
+`hint.allowed` lists the allowed values when the schema has them. **Security:** the text comes from the gateway's schema
+only; the model's values are never repeated, and an odd field name is shown as `?` (OWASP LLM01, CWE-20). The check only
+refuses more than before: path rules, role, exec policy, approval and the toolkit's own validation still apply.

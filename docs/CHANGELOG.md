@@ -1,3 +1,11 @@
+## 2026-11-11 - Agent runs: argument clean-up and helpful refusals for model tool calls
+
+### Added
+- `agent_args.go` (Go gateway): before a model's tool call is checked, slips with one reading are repaired (`"100"` for an integer, `"true"` for a boolean, a one-element list for a string, `./src/` for `src`); event `tool.cleaned` names the fields. The call is then checked against the tool's schema, and a call that does not fit is answered with `invalid_arguments` plus `hint` (`field`, `allowed`, `signature`) instead of the toolkit's short error. Items 3 and 4 of `docs/features/tool-capability-plan.md`.
+
+### Changed
+- The size caps of read tools in runs are applied before the schema check (a too-large `length` is still lowered, not refused).
+
 ## 2026-11-11 - Proposal: more public MCP tools, better tool use by small Ollama models
 
 ### Added
