@@ -1,3 +1,7 @@
+## 2026-11-11 - Proposal: idle-time network self-training (ADR-023)
+
+### Added
+- [features/network-self-training.md](features/network-self-training.md) and ADR-023 in [DECISIONS.md](DECISIONS.md): a design, nothing built, for opt-in self-training of the decentralized network while nodes are idle. Three levels in order: signed **experience records** (recipes, OS and language facts, routing outcomes, antipatterns) produced by the gateway from its event logs and shared between gateways without changing weights; **idle detection** on the node (`self_training` config block: windows, budgets, battery, user input, preemption) with **idle evaluation jobs** (scorecard and canaries per model digest and environment); **local LoRA/QLoRA adapters** on one operator's nodes behind an evaluation gate and a catalog entry (needs the maintainer's go-ahead). Cross-operator weight exchange is not proposed: the page lists the poisoning, verification, privacy and licence problems that would have to be solved first. Includes a survey of public methods (LoRA/QLoRA, distillation, self-play, RL with verifiable rewards, DiLoCo, federated adapters, robust aggregation, model merging, experience libraries, routing policies) with a fit assessment, threats T1 to T12 with controls, caps, slices S0 to S6 with the safe-now / needs-go-ahead split, and open questions with the recommended answer applied.
 ## 2026-11-11 - TypeScript gateway: structured logs, access log and request ids
 
 ### Added

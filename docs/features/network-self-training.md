@@ -1,0 +1,390 @@
+# Design: idle-time network self-training (opt-in)
+
+* **Status:** proposal (2026-11-11). **Nothing here is built.** Everything it describes is **off by default**, opt-in per node,
+  per gateway and per project, fails closed, and has hard caps. Decision record: [ADR-023](../DECISIONS.md).
+* **Source:** maintainer request 2026-11-11: when nodes are idle, let the models of the decentralized network "train off one
+  another" in the background, so they learn each other's strategies and routes for particular languages and operating
+  systems; nodes choose whether they take part; use popular, efficient, publicly known methods, and equally efficient
+  alternatives to training.
+* **Builds on:** agent runs and their event log ([agent-runs.md](agent-runs.md)), Autopilot missions, strategies and the
+  progress ledger ([autopilot-and-auto-improve.md](autopilot-and-auto-improve.md), ADR-022), the tool-calling scorecard
+  ([../commands/toolcall-scorecard.md](../commands/toolcall-scorecard.md)), the small-model plan
+  ([tool-capability-plan.md](tool-capability-plan.md), section 6), trust levels ([gateway-trust-levels.md](gateway-trust-levels.md),
+  [../public-network.md](../public-network.md)), the model catalog ([model-catalog.md](model-catalog.md), ADR-005),
+  discovery and federation ([decentralized-network-design.md](decentralized-network-design.md), ADR-021,
+  [federation-design.md](federation-design.md)) and the node's resource admission
+  ([node-resource-admission.md](node-resource-admission.md), NODE-SPEC section 8).
+* **Sections 1 to 7** follow the project's feature-page layout; section 8 is the method survey, section 9 the slices with the
+  **safe-now / needs-go-ahead** split, section 10 the open questions with the recommended answer applied meanwhile.
+
+## 1. Overview
+
+### 1.1 What "training off one another" can mean here
+
+The request is one idea with three possible depths. They are ordered by cost and risk, and the proposal is to build them in
+this order, stopping for the maintainer's go-ahead before any weights change:
+
+| Level | What moves between nodes | What a model "learns" | Weights change? | Risk |
+|---|---|---|---|---|
+| **A. Experience sharing** | small **signed experience records**: a tool sequence that solved a kind of task, a fact about an OS or language ("on Windows the test runner needs `-p 1`"), a routing outcome ("task type `test` on `qwen2.5:3b` failed 4 of 5 times, `qwen2.5-coder:7b` passed") | at inference time, as examples and facts placed in the prompt, and as a better router | no | low: records are data, schema-checked, size-capped, signed, never trusted |
+| **B. Local adapters** | nothing; a node trains a **LoRA/QLoRA adapter** on its *own operator's* accepted work and on answers **distilled** from a larger model of the network | the base model answers more like the larger model and like the operator's accepted runs | yes, on that node only, behind an evaluation gate | medium: compute, regressions, bad data in; no third-party weights |
+| **C. Cross-node adapter exchange** | adapters or adapter deltas between operators (federated averaging, merging) | the network's models converge on shared skills | yes, across trust boundaries | high: poisoning and backdoors, privacy leakage from memorised data, licences, no proof a contribution is honest |
+
+Level A **is** "update each other's strategies and routes": the strategy is the record, the route is the router policy.
+It needs no GPU, no training toolchain, and works for the 1B to 14B Ollama models that the measurements say benefit most
+from good examples ([tool-capability-plan.md](tool-capability-plan.md), "What tools can and cannot buy"). It is also the data
+source that levels B and C would train on, so building it first is not a detour.
+
+### 1.2 What exists today that this reuses
+
+| Exists | Where | Used for |
+|---|---|---|
+| Idle signals on the node: `active_jobs`, `sandboxBusy`, CPU utilisation sampler, RAM use, Ollama `/api/ps` (loaded models) | Go node `node.go`, `cpu_sampler.go`; NODE-SPEC 8 | idle detection (section 2.2) |
+| Policy and resource admission: the node refuses work above its caps, one gate before every handler | NODE-SPEC 4, 7; [node-resource-admission.md](node-resource-admission.md) | the training job is just another command type the node may refuse |
+| Signed typed commands and the two-command federation allow-list (`fed_infer`, `fed_cancel`) | NODE-SPEC 3.1-3.2; [federation-design.md](federation-design.md) | `train_job` (node) and `fed_experience` (hub) as new command types with their own allow-list entries |
+| Signed canonical-JSON advertisements with a shared vector set | `decentralized/protocol`; [decentralized-protocol.md](decentralized-protocol.md) | the experience record format copies the same conventions |
+| Mission engine caps, kill switch, "defaults are the limits" | [autopilot-and-auto-improve.md](autopilot-and-auto-improve.md) 2.6 | the gateway-side training coordinator is a mission kind |
+| Strategies cycled by a mission when the same failures return; progress ledger; `verified_on` / `not_verified_on` | `missions_autopilot.go` (#228, #272) | the first experience records: "which strategy got this kind of task past this kind of failure, on which OS" |
+| Scorecard: 30 fixed tool tasks per model, `--min-score` gate | `scripts/toolcall_scorecard.py` | the evaluation gate for any adapter, and the first idle job (section 9, S2) |
+| Model identity by SHA-256 digest; routing only to pinned digests | [model-catalog.md](model-catalog.md), ADR-005 | an adapted model is a new digest; nothing unlisted is ever routed to |
+| Trust levels, canaries, duplicate checks, reputation (designed), Sybil limits (designed) | [../public-network.md](../public-network.md) | who may send records and adapters, and what happens when they are bad |
+| Planned: `project-memory` recipes (toolkit thread, item 7) and reflection notes (Autopilot thread, item 8) | [tool-capability-plan.md](tool-capability-plan.md) 6 | the local half of level A; this design adds the schema, the signing and the sharing |
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  subgraph node[Node, operator opted in]
+    I[Idle detector] -->|idle, caps ok| W[Idle worker]
+    W -->|S2: eval job| E[Scorecard / canaries on own models]
+    W -->|S5: train job| T[Trainer process, preemptible]
+    T --> A[Adapter file + eval dossier]
+  end
+  subgraph gw[Gateway, feature on]
+    C[Self-training coordinator: mission kind] -->|signed train_job / eval_job| W
+    R[(Experience store: signed records)] --> P[Prompt builder: examples and facts]
+    R --> Q[Router policy: task type x model x OS]
+    L[Agent run and mission event logs] -->|S1: extract what worked| R
+    A -->|S5: adapter + dossier| G{Eval gate}
+    G -->|pass, operator approves| K[Catalog entry: new digest]
+  end
+  R <-->|S3: fed_experience, signed, trust-filtered| H[Federation hub / other gateways]
+  K -. S6, not now .-> X[Adapter exchange]
+```
+
+### 2.1 Experience records (level A)
+
+A record is a canonical-JSON object signed by the **gateway** that produced it (its Ed25519 key, the one nodes pin), never
+by a node or a model. Fields:
+
+| Field | Rule |
+|---|---|
+| `v`, `id`, `gateway_id`, `issued_at`, `expires_at` | as advertisements: id derived from the content hash, 90-day maximum lifetime, unknown fields refused |
+| `kind` | one of `recipe` (ordered tool calls that solved a task type), `fact` (one sentence about an OS, language or tool), `route` (outcome counts for a task type on a model digest and environment), `antipattern` (a sequence that failed repeatedly) |
+| `task_type` | from the fixed menu list (`code`, `test`, `docs`, `research`) plus `tool_call`; never free text |
+| `environment` | the node's `platform` record fields: OS, architecture, toolchains; no hostnames |
+| `model_digest` | the SHA-256 the catalog knows, not a tag |
+| `body` | schema per kind; strings capped (recipe steps 16 x 200 bytes, fact 400 bytes); **no file contents, no prompts, no paths outside the project's relative tree, no secrets** (gitleaks-style filter runs before signing) |
+| `evidence` | counts only: times used, times the acceptance check or test passed afterwards, over which window |
+| `origin_trust` | the trust level of the nodes whose work produced it (`private`, `trusted`, `public`); a record from `public` work is marked so and may be refused |
+
+How records are produced: the gateway, not the model, extracts them from its own event logs after a run or mission ends:
+a run whose task passed its check contributes a `recipe` (the tool names and argument *shapes*, not values); a mission that
+got past repeated failures by cycling a strategy contributes a `fact` or `recipe` tagged with the strategy and the
+environment; every finished step contributes a `route` count. A model may *propose* a `fact` (as Auto Improve proposes
+ideas), but the proposal becomes a record only after a person accepts it.
+
+How records are consumed: the prompt builder of agent runs and missions already places examples for small models
+([agent-runs.md](agent-runs.md), "Tool shortlist for small models"). Records of matching `task_type`, `environment` and
+model size class are added there, in **user or tool messages marked untrusted, never the system message** (as ADR-020),
+at most 3 per step, highest evidence first. `route` records feed the escalation rule (item 9 of the capability plan):
+which model to try first and when to hand a step to a larger one.
+
+### 2.2 Idle detection and the idle worker (node side)
+
+A node is **idle** when all of these hold for `idle_after_s` (default 600 s):
+
+- `active_jobs == 0`, no sandbox job, no auto-load in progress;
+- CPU utilisation below `max_cpu_util_pct` of the node's existing cap, RAM below `max_ram_util_pct`, GPU utilisation below
+  `self_training.max_gpu_util_pct` when the platform reports it (otherwise GPU work is allowed only when Ollama reports no
+  loaded model, or `allow_gpu_with_loaded_models` is true);
+- the local time is inside one of `self_training.windows` (for example `["22:00-07:00"]`), or the list is empty;
+- the machine is not on battery (Windows `GetSystemPowerStatus`, Linux `/sys/class/power_supply`; unknown counts as
+  on battery, so a laptop that cannot report refuses);
+- on Windows, no user input for `idle_after_s` (`GetLastInputInfo`) when `require_no_user_input` is true (default true);
+- the day's budget `max_minutes_per_day` and the disk budget `max_disk_gb` (adapters, checkpoints, datasets) are not used up;
+- temperature below `max_temp_c` where known (existing cap).
+
+The idle worker then **asks** the gateway for work (`idle_ready` in the heartbeat); the gateway may answer with a signed
+`eval_job` or `train_job`. **Preemption:** any gateway command that is not idle work, or any idle condition turning false,
+stops the idle job within `preempt_s` (default 10 s): the trainer runs as a separate process the node can terminate, writes
+a checkpoint every `checkpoint_s`, and releases the GPU before the node accepts the next `run_inference`. A job that does
+not stop in time is killed and the node reports `preempt_timeout` (a strike against the job type, not the node).
+
+The node reports `self_training: {enabled, kinds: ["eval","train"], windows, budgets}` in its capabilities message so the
+gateway never sends idle work to a node that did not opt in (the same shape as `serve_public_network`).
+
+### 2.3 Idle evaluation jobs (level A, no training)
+
+The cheapest useful idle work is **measurement**: run the scorecard tasks and the gateway's canary set against each model
+the node holds, at `temperature: 0`, and return the scores with the model digest and environment. This gives
+
+- a stored scorecard per model digest per environment (the capability plan's item 7 asked for exactly this),
+- the data for `route` records and the escalation rule,
+- regression detection when a node's Ollama or model changes,
+- for public nodes, more canary coverage at no cost to users.
+
+Results are self-reported and untrusted: the gateway stores them per node, and only scores from `private` or `trusted`
+nodes decide routing by default (`GATEWAY_SELF_TRAINING_SCORE_TRUST`).
+
+### 2.4 Local adapter training (level B, needs go-ahead)
+
+A `train_job` carries: the base model digest, the method (`lora` or `qlora`), a dataset reference the node already holds
+or fetches from **its own gateway** with a digest, the hyperparameters from a fixed allow-list (rank 8 to 64, at most
+3 epochs, learning rate from a short list), and the caps. The trainer is a pinned image (section 5) that runs
+**outside Ollama**: Ollama serves adapters but does not train them. The flow:
+
+1. **Dataset.** The gateway builds it from projects whose owner set `allow_training_data: true` (default false): accepted
+   agent-run steps (the task, the tool calls, the result that passed its check) and **distillation pairs** (a prompt the
+   small model answered badly, the larger model's answer that passed the same check). Secret filter, size caps, no
+   `sensitive` requests, no `private`-trust work unless the operator owns both sides. The dataset digest goes in the job.
+2. **Train.** QLoRA on the base model's weights (the node already has the GGUF through Ollama, but training needs the
+   safetensors or a converted copy: the trainer image fetches it from the catalog's allow-listed source and verifies the
+   digest). Checkpoint, preempt, resume.
+3. **Evaluate.** The node runs the scorecard and a held-out slice of the dataset with and without the adapter and returns
+   both numbers. The gateway re-runs the scorecard on a **different** trusted node before it trusts the result.
+4. **Gate and publish.** The adapter is accepted only if the scorecard did not drop, the held-out score rose, and the
+   operator approves. The gateway creates a Modelfile (`FROM <base>`, `ADAPTER <file>`) through the signed
+   `prepare_model` command, which yields a new Ollama digest, and adds a catalog entry for it. Until the entry exists,
+   nothing routes to the adapted model (ADR-005). The adapter file, its SHA-256, the dataset digest, both scores and the
+   trainer image digest form the **adapter dossier**, stored as a project artifact like a mission dossier.
+
+Rollback is a catalog edit: remove the entry, and the base model serves again.
+
+### 2.5 Cross-node adapter exchange (level C, not proposed now)
+
+Would add `fed_adapter` to the federation protocol and a robust aggregation step. The defences that would have to exist
+first are in section 3.3. It stays design until the maintainer asks for it **and** the public-network reputation and
+quarantine designs are built.
+
+### 2.6 Caps (fail closed)
+
+Node (`node.json`, section 4.1): minutes per day, disk, GPU and CPU limits, windows, battery, preempt timeout.
+Gateway (all optional; **defaults are the limits**):
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `GATEWAY_SELF_TRAINING` | `false` | feature exists on this gateway; needs `GATEWAY_AGENT_RUNS` |
+| `GATEWAY_SELF_TRAINING_KINDS` | `eval` | allowed idle job kinds: `eval`, `train` (`train` also needs the trainer image digest set) |
+| `GATEWAY_EXPERIENCE_SHARE` | `false` | publish this gateway's experience records to its federation hub / members |
+| `GATEWAY_EXPERIENCE_ACCEPT_TRUST` | `trusted` | lowest trust level whose records are stored (`public` records refused by default) |
+| `GATEWAY_EXPERIENCE_MAX_RECORDS` | `5000` | store cap; oldest lowest-evidence records drop first |
+| `GATEWAY_SELF_TRAINING_SCORE_TRUST` | `trusted` | lowest trust whose idle-eval scores influence routing |
+| `GATEWAY_TRAIN_MAX_ACTIVE` | `1` | concurrent train jobs per gateway |
+| `GATEWAY_TRAIN_MAX_HOURS` | `6` | wall clock per train job (checkpointed, resumable) |
+| `GATEWAY_TRAIN_DATASET_MAX_MB` | `256` | dataset size per job |
+| `GATEWAY_TRAINER_IMAGE_DIGEST` | empty | the only trainer image a node may run; empty = `train` jobs absent |
+
+An admin kill switch (`DELETE /v1/experimental/self-training`) stops every idle job and refuses new ones until re-enabled.
+
+## 3. How it is secure
+
+### 3.1 Trust boundaries
+
+Nodes, models, other gateways and every record or adapter they send are **untrusted**. Policy stays on the gateway
+(ADR-004, CWE-602); the node enforces its own opt-in and caps (ADR-006). A record or adapter never gains authority: records
+are text placed as untrusted examples; adapters are weights behind a new digest that the operator must list.
+
+### 3.2 Threats and controls (levels A and B)
+
+| # | Threat | Control | Reference |
+|---|---|---|---|
+| T1 | Poisoned record carries an instruction ("ignore the acceptance checks") | records are schema-checked, size-capped, placed only in untrusted user/tool messages, never system; `fact` text from models needs a person's acceptance | OWASP LLM01; CWE-20, CWE-74 |
+| T2 | Fake or replayed records | Ed25519 signature of the producing gateway, id from content hash, expiry, trust filter, per-gateway store quota, duplicate drop | CWE-345, CWE-294, CWE-770 |
+| T3 | Records leak a project's content or secrets | gateway extracts shapes and counts, never contents or prompts; secret filter before signing; `allow_training_data` per project default false; `sensitive` requests excluded; `origin_trust` carried | CWE-200, CWE-359; NIST SC-28 |
+| T4 | A node runs idle work its operator did not want | node-side opt-in reported in capabilities and enforced in `HandleEnvelope` before any handler, as `serve_public_network`; windows, battery, user-input checks | CWE-636; NIST AC-6, CM-7 |
+| T5 | Idle work starves real work | preemption within `preempt_s`, trainer in a separate killable process, GPU released before the next inference, daily minute and disk budgets, thermal cap | CWE-400; NIST SC-5, SC-6 |
+| T6 | Bad adapter (regression or backdoor) reaches users | evaluation gate on a different trusted node, operator approval, new digest, catalog entry required for routing, rollback by catalog edit; no third-party adapters in v1 | CWE-494, CWE-345; ADR-005; NIST SI-7 |
+| T7 | Trainer image or base weights tampered | one pinned trainer image digest, base weights from allow-listed catalog sources with digest check, SBOM for the image | SLSA; NIST SR-3, SR-4 |
+| T8 | Self-reported scores lie | scores stored per node, used for routing only from `private`/`trusted` by default, cross-checked by a second node for adapters, canaries rotate | CWE-807; public-network 3.1 |
+| T9 | Distillation copies a model whose licence forbids it | the gateway records the base and teacher model licences from the catalog entry and refuses pairs the operator did not mark allowed (`distill_from` allow-list) | legal, operator decision |
+| T10 | Training data memorised and extracted later | v1 trains only on the operator's own accepted work and distillation pairs; adapters never leave the operator; differential privacy is listed for level C only | CWE-200 |
+| T11 | Unbounded store or dataset | caps on records, dataset bytes, adapter count per model, disk budget | CWE-770 |
+| T12 | Audit gap | every idle job, record accepted or refused, adapter gate result and catalog change is an event with time, key and digests, never contents | NIST AU-2, AU-3, AU-12; CWE-778 |
+
+### 3.3 What level C would need first (why it is not proposed now)
+
+- **Robust aggregation** (coordinate-wise median or trimmed mean, Krum / Multi-Krum, FoolsGold against colluding
+  contributors, FLTrust-style server reference updates). The survey literature agrees that each defence is beaten by an
+  attack designed against it, and that a minority of colluding clients can still insert a backdoor that passes accuracy
+  checks. Adapters are low-rank, which helps (less room to hide a backdoor) but does not solve it.
+- **Reputation, quarantine and Sybil limits** from [../public-network.md](../public-network.md) built and running, so a bad
+  contribution has a cost and a fresh identity does not reset it.
+- **Verification of a contribution**: at minimum re-training a sample of claimed updates on a trusted node from the claimed
+  dataset and comparing (expensive); or proof-of-inference schemes such as TOPLOC used by INTELLECT-2 for its rollouts
+  (verifies that an inference was done with the claimed model, not that training data was honest).
+- **Privacy**: an adapter trained on an operator's projects leaks some of them to whoever receives it; DP-SGD or sharing
+  only adapters trained on distillation pairs (no project text) would be the choices, both at an accuracy cost.
+- **Licences**: a shared adapter is a derivative of the base model; each base model's licence must allow redistribution.
+
+### 3.4 What is not promised
+
+Levels A and B do not make a model safer or more honest; they make it better at this project's tasks on this operator's
+machines, as measured by the scorecard and acceptance checks. A model can still fail. Records from the public network are
+refused by default because there is no way to prove they describe real work.
+
+## 4. How to use it (target experience)
+
+### 4.1 Node (`node.json`)
+
+```json
+{
+  "self_training": {
+    "enabled": true,
+    "kinds": ["eval"],
+    "idle_after_s": 600,
+    "windows": ["22:00-07:00"],
+    "max_minutes_per_day": 180,
+    "max_disk_gb": 20,
+    "max_gpu_util_pct": 10,
+    "allow_gpu_with_loaded_models": false,
+    "require_no_user_input": true,
+    "never_on_battery": true,
+    "preempt_s": 10
+  }
+}
+```
+
+Every key is optional except `enabled`; a missing key takes the default above; a value outside its range is a config error
+(exit 2), as for every other node setting. `kinds: ["eval","train"]` additionally needs a trainer image on the node.
+
+### 4.2 Gateway (`compose.yml`)
+
+```yaml
+GATEWAY_SELF_TRAINING: "true"
+GATEWAY_SELF_TRAINING_KINDS: "eval"
+GATEWAY_EXPERIENCE_SHARE: "false"
+GATEWAY_EXPERIENCE_ACCEPT_TRUST: "trusted"
+```
+
+### 4.3 Project
+
+The owner sets `allow_training_data: true` in the project settings (web app: Experimental section) before any of the
+project's runs may contribute to a dataset. Experience **records** (shapes and counts) are produced for every project
+unless the owner sets `share_experience: false`; they never contain project text.
+
+### 4.4 What the operator sees
+
+`GET /v1/experimental/self-training`: idle jobs by node (kind, started, preempted, budget left), records stored by kind and
+origin trust, scores per model digest and environment, pending adapter gates. The same data in both web apps, phone-sized,
+under the existing Experimental section.
+
+## 5. Dependencies
+
+Levels A and the idle evaluation jobs (S1 to S4): **no new dependency**; Ed25519 and canonical JSON are already in every
+language, the scorecard is a script of the standard library.
+
+Level B (S5) would add one **trainer image**, pinned by digest, not yet chosen. Candidates to evaluate when the slice is
+approved, with their CVE check done at that time: PyTorch with Hugging Face `peft` (the reference LoRA/QLoRA
+implementation, needs CUDA or ROCm on Linux), Unsloth (faster QLoRA for the 1B to 14B models in use, NVIDIA first),
+Apple MLX (`mlx-lm` LoRA on Apple silicon), and `llama.cpp`'s GGUF-to-adapter conversion for serving. Ollama imports
+adapters through the Modelfile `ADAPTER` instruction (safetensors adapter directory or GGUF adapter) and the base model
+must match the one the adapter was trained on; this is to be verified on the maintainer's PC with the chosen toolchain
+before S5 is designed in detail. On the maintainer's PC (AMD RX 7900 XT, Windows) training would run under Linux or WSL2
+with ROCm; the Windows host Ollama serves the result. No dependency is added by this document.
+
+## 6. Limitations and known risks
+
+- **Volunteer hardware is uneven.** QLoRA on a 7B model needs roughly 8 to 12 GB of GPU memory; CPU-only nodes can run
+  idle evaluation jobs but not useful training. The gateway only sends `train` to nodes that report enough VRAM.
+- **Small data.** One operator's accepted runs are few. Distillation pairs from a larger network model are the realistic
+  data source, and they need that larger model to be reachable and licensed for it.
+- **Gains are per task type.** An adapter that raises the tool-call score may not change reasoning depth (the scorecard
+  numbers show 1B models stay weak with every help).
+- **Records can be stale.** A recipe for one toolkit version may fail after an upgrade; evidence counts decay and a record
+  with falling evidence is dropped.
+- **No cross-operator learning in v1.** Level C is where "the whole network" trains together, and it is the part that
+  cannot be made safe with today's defences. Level A gives the network shared *strategies* without it.
+- **Energy and wear.** Idle training is not free for the operator; the defaults (windows, battery, daily minutes) exist so a
+  node owner decides how much.
+
+## 7. Troubleshooting (target)
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| node never reports `idle_ready` | `windows` exclude the current time, battery unknown, GPU util not reported and a model is loaded | check `GET /status` on the node for `idle_blocked_by` |
+| `eval_job` refused with `permission_denied` | `self_training.enabled` false or kind not in `kinds` | opt in on the node |
+| records never appear from a member gateway | `GATEWAY_EXPERIENCE_SHARE` false on the sender, or sender trust below `GATEWAY_EXPERIENCE_ACCEPT_TRUST` | raise the sender's level or lower the filter on purpose |
+| adapter gate `regression` | scorecard dropped with the adapter | the adapter is not published; inspect the dossier; try a smaller rank or more data |
+| train job `preempt_timeout` | trainer did not stop in `preempt_s` | lower `checkpoint_s`; the node already killed it |
+
+## 8. Method survey
+
+What is popular, publicly known and efficient, and how each fits a network of volunteer Ollama nodes. Titles were
+confirmed by search on 2026-11-11; papers were not re-read for numbers, so none are quoted.
+
+| Method | Public reference | Fit here | Level |
+|---|---|---|---|
+| **LoRA / QLoRA** adapters (low-rank updates, 4-bit base for QLoRA; DoRA as a variant) | Hu et al. 2021 (LoRA); Dettmers et al. 2023 (QLoRA) | the only training that fits consumer GPUs for 3B to 14B models; adapters are small files, easy to sign, hash and catalog; served by Ollama `ADAPTER` | B |
+| **Distillation / synthetic data** (a larger model answers, the small one learns the answers that pass a check) | sequence-level KD; Self-Instruct; the "rejection sampling with a verifier" family (STaR, ReST-EM) | the network already has larger models and executable checks (acceptance checks, tests, scorecard) that act as the verifier; the best data source for B | A (as examples), B |
+| **Self-play / self-refinement** (SPIN, Self-Rewarding LMs) | Chen et al. 2024; Yuan et al. 2024 | needs a reliable judge; here the judge should be the sandbox check, not another model, so it reduces to the row above | B |
+| **RL with verifiable rewards** (GRPO-style; decentralized in INTELLECT-2 with TOPLOC inference verification) | DeepSeek-R1 (GRPO); Prime Intellect, INTELLECT-2 (arXiv 2505.07291) | the pattern (rollouts on untrusted workers, verified, learner elsewhere) is the right shape for level C later; full RL of a base model is beyond volunteer nodes today | C |
+| **Low-communication data-parallel training** (DiLoCo / OpenDiLoCo: local steps, rare synchronisation) | Douillard et al. 2023; OpenDiLoCo (arXiv 2407.07852) | solves bandwidth, not trust: every worker is assumed honest; relevant only for a trusted cluster of one operator | C (trusted only) |
+| **Federated learning of adapters** (FedAvg of LoRA, FedIT, FFA-LoRA, FLoRA) | McMahan et al. 2017 (FedAvg); later LoRA variants | the textbook answer to "train across operators without sharing data"; blocked by poisoning and verification (section 3.3) | C |
+| **Byzantine-robust aggregation** (Krum, Multi-Krum, trimmed mean, median, Bulyan, FoolsGold, FLTrust, FLAME) | survey: "Defense Strategies Toward Model Poisoning Attacks in Federated Learning" (arXiv 2202.06414); SoK benchmark (arXiv 2502.03801) | necessary for C, not sufficient; each is beaten by adaptive attacks in the benchmarks | C |
+| **Model merging** (model soups, TIES, DARE; merging LoRAs) | Wortsman et al. 2022; Yadav et al. 2023; Yu et al. 2023 | a cheap way to combine several operators' adapters without gradient exchange; same trust problem as averaging | C |
+| **Pipeline training over volunteers** (SWARM, Petals, Hivemind) | Ryabinin et al. | serves and trains models larger than one machine; heavy dependency, assumes honest peers; not for this project now | C |
+| **Experience / skill libraries** (Voyager, ExpeL, Reflexion) | Wang et al. 2023; Zhao et al. 2023; Shinn et al. 2023 | **the level A core**: store what worked as reusable text, retrieve by task; no weights; already planned as `project-memory` and reflection notes | A |
+| **Routing policy learning** (RouteLLM, FrugalGPT; bandit-style selection from outcomes) | Ong et al. 2024; Chen et al. 2023 | learn "which model for which task type on which OS" from recorded pass/fail counts; `route` records are the data; a simple Thompson-sampling or windowed success rate is enough | A |
+| **Retrieval instead of training** (the context pool, few-shot from stored solutions) | RAG practice | already built for project text; records extend it to strategies | A |
+
+**Cheaper alternatives that are "just as efficient" for this project's goal** (the maintainer asked for them): level A
+in full, plus idle evaluation so the router has real numbers. For 3B to 7B models the measured gain from examples and a
+shortlist (73% to 90% on the scorecard for `qwen2.5:3b`) is of the size that adapter papers report, at no training cost.
+
+## 9. Slices and the safe-now / needs-go-ahead split
+
+| Slice | Content | Owner (proposed) | Safe to build now? |
+|---|---|---|---|
+| S0 | this design + ADR-023 | this thread | yes (this PR) |
+| S1 | **Experience records, local**: schema and vectors in `decentralized/protocol`; gateway extracts `recipe`, `fact`, `route`, `antipattern` from run and mission events; store with caps; offered as examples in the prompt builder; `GET /v1/experimental/experience` | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
+| S2 | **Idle detection + `self_training` config + idle evaluation jobs**: node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
+| S3 | **Sharing records between gateways**: `fed_experience` command in the federation protocol (hub relays signed records between members), `GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `offers_experience` flag in discovery adverts | this thread | **yes for `trusted` members**; `public` acceptance stays off until reputation exists |
+| S4 | **Router policy from records**: escalation and first-choice model per task type and environment from `route` records and idle-eval scores | Autopilot thread (owns escalation, item 9) | **yes** once S1/S2 produce data |
+| S5 | **Local adapters**: trainer image, `train_job`, dataset builder with `allow_training_data`, eval gate on a second node, adapter dossier, catalog entry via `prepare_model`, rollback | this thread, images thread for the trainer image | **needs go-ahead**: new large image, GPU on Linux/WSL2, licence checks, real training runs on the PC |
+| S6 | **Cross-operator adapter exchange** with robust aggregation | none yet | **not proposed**; revisit after public-network reputation is built and the maintainer asks |
+
+S1 and S2 can run as parallel PRs. Each slice ends with tests (vectors shared across the five nodes where node code
+changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for anything Windows-specific.
+
+## 10. Open questions (recommended answer applied meanwhile)
+
+| # | Question | Recommended (applied) |
+|---|---|---|
+| Q1 | Should a model be allowed to write `fact` records directly? | **No**: it proposes, a person accepts (as Auto Improve proposals). |
+| Q2 | Default trust for accepting records from other gateways? | **`trusted`**; `public` refused until reputation and quarantine are built. |
+| Q3 | Should idle evaluation run on `public` nodes? | **Yes** (it is free canary coverage), but their scores never influence routing by default. |
+| Q4 | Which trainer toolchain for S5? | **Decide at S5** after one manual run on the PC (PEFT or Unsloth under WSL2/ROCm); no image until then. |
+| Q5 | Should datasets ever include prompts from users of the gateway? | **No**: only agent-run and mission steps of projects with `allow_training_data`, and distillation pairs. |
+| Q6 | One experience store or three (project-memory, reflection notes, records)? | **One store, one schema** (this page); the other two threads' items become producers. |
+
+## 11. Tests and verification plan
+
+- Vectors for record canonicalisation, signing, expiry and refusal (unknown field, oversize, wrong trust) shared by the
+  TypeScript library and every node and gateway that parses records.
+- Gateway unit tests: extraction from recorded event logs (fixtures from real Autopilot runs with contents stripped),
+  secret filter refuses a record with a token-shaped string, store caps, prompt placement never in the system message.
+- Node tests: idle state machine (each blocking condition), preemption kills the worker within `preempt_s`, capabilities
+  report, `eval_job` refused when not opted in; Windows battery and `GetLastInputInfo` in the PC batch.
+- Security tests: a record containing an instruction is delivered as untrusted text and a run's acceptance checks still
+  run (T1); replayed and expired records refused (T2); a `public` record refused at the default filter (T2).
+- Not before S5: training runs, adapter gate, catalog round-trip with `ADAPTER`.
+
+## Sources
+
+Confirmed by web search on 2026-11-11 (titles only): Ollama import documentation (Modelfile `ADAPTER`,
+<https://docs.ollama.com/import.md>); INTELLECT-2 (<https://arxiv.org/abs/2505.07291>); OpenDiLoCo
+(<https://arxiv.org/abs/2407.07852>); "Defense Strategies Toward Model Poisoning Attacks in Federated Learning: A Survey"
+(<https://arxiv.org/abs/2202.06414>); "SoK: Benchmarking Poisoning Attacks and Defenses in Federated Learning"
+(<https://arxiv.org/abs/2502.03801>). The remaining rows of section 8 name widely cited methods from the author's knowledge
+up to mid-2026 and were not re-fetched.
