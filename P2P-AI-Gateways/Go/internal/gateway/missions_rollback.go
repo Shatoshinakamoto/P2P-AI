@@ -101,6 +101,9 @@ func (s *missionStore) rollback(ctx context.Context, m *mission, key *APIKey, ne
 	s.mu.Lock()
 	best, snap, off := m.BestFail, m.BestSnap, m.noRollback
 	bestChecks := append([]checkResult(nil), m.BestChecks...)
+	m.newBest = false
+	// Best-of-N: a candidate that only equals the best is undone too, so the next candidate starts from the best state.
+	again := s.moreCandidatesLocked(m)
 	s.mu.Unlock()
 	if off {
 		return results
@@ -126,11 +129,11 @@ func (s *missionStore) rollback(ctx context.Context, m *mission, key *APIKey, ne
 		case !snapIDRe.MatchString(id) || !snapShaRe.MatchString(sha):
 			s.eventLocked(m, "snapshot_failed", "invalid_answer")
 		default:
-			m.BestSnap, m.BestChecks = id, append([]checkResult(nil), results...)
+			m.BestSnap, m.BestChecks, m.newBest = id, append([]checkResult(nil), results...), true
 			s.eventLocked(m, "snapshot_saved", "best so far ("+itoa(score)+"): snapshot "+id+", manifest "+short(sha))
 		}
 		return results
-	case score+1 > best && snap != "" && len(bestChecks) == len(results):
+	case (score+1 > best || (score+1 == best && again)) && snap != "" && len(bestChecks) == len(results):
 		// Worse than the best: go back to the best tree before planning again.
 		st, code := s.snapTool(ctx, m, key, need, pr, "workspace_restore", Map{"snapshot_id": snap})
 		sha, _ := st["manifest_sha256"].(string)
@@ -153,7 +156,11 @@ func (s *missionStore) rollback(ctx context.Context, m *mission, key *APIKey, ne
 			m.annotate = false
 			m.Attempts[len(m.Attempts)-1] += outcomeNote(results, score, best) + " (undone: the copy was restored to the best state)"
 		}
-		s.eventLocked(m, "rolled_back", "the last attempt made it worse ("+itoa(score)+" vs best "+itoa(best-1)+"); restored snapshot "+snap+", manifest "+short(sha))
+		why := "the last attempt made it worse (" + itoa(score) + " vs best " + itoa(best-1) + ")"
+		if score+1 == best {
+			why = "the last candidate was no better (" + itoa(score) + ")"
+		}
+		s.eventLocked(m, "rolled_back", why+"; restored snapshot "+snap+", manifest "+short(sha))
 		return bestChecks
 	}
 	return results
