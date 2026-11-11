@@ -1,0 +1,11 @@
+id: 2026-11-11_145044Z_gateway_ca68b30
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 17
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 3.9
+commit: ca68b30b58bb64ac1964d1cb6244221f189b4a97
+machine: cloud

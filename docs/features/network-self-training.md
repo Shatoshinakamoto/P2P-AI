@@ -595,9 +595,13 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | S2c Go gateway | [HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36](../../HistoryTest/runs/2026-11-11_140944Z_gateway_200aa36/RUN.md): `go test ./... -race -count=1`, cloud | pass (4 packages, 0 failed, 1 skipped) |
 | S2c end to end | [HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36](../../HistoryTest/runs/2026-11-11_141132Z_selftrain_200aa36/RUN.md): `python3 scripts/selftrain_e2e.py`, real Go gateway and real Go node as native processes with the mock Ollama, cloud | pass (18 of 18 checks) |
 | S2c after merging main | [HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc](../../HistoryTest/runs/2026-11-11_141410Z_node-go_ef1aecc/RUN.md) (Go node suite) and [HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc](../../HistoryTest/runs/2026-11-11_141441Z_gateway_ef1aecc/RUN.md) (Go gateway suite), cloud, on the merge of main into the branch | pass (0 failed in both) |
+| S3 Go gateway | [HistoryTest/runs/2026-11-11_144844Z_gateway_ca68b30](../../HistoryTest/runs/2026-11-11_144844Z_gateway_ca68b30/RUN.md): `go test ./... -race -count=1`, cloud | pass (4 packages, 0 failed, 1 skipped) |
+| S3 experience tests by name | [HistoryTest/runs/2026-11-11_145044Z_gateway_ca68b30](../../HistoryTest/runs/2026-11-11_145044Z_gateway_ca68b30/RUN.md): `go test ./internal/gateway -race -count=1 -v -run 'ParseSharedRecord\|Experience'`, cloud; a real hub and real member gateways in one process over loopback TLS | pass (17 tests, 13 of them new in S3) |
+| S3 Go gateway, Windows compile | [HistoryTest/runs/2026-11-11_145048Z_gateway_ca68b30](../../HistoryTest/runs/2026-11-11_145048Z_gateway_ca68b30/RUN.md): `GOOS=windows go vet ./...`, cloud (type-checks code and tests for Windows; runs nothing on Windows) | pass |
 
 Not tested yet: a real model answering the questions, the Go node's worker on Windows (user-input and battery readings
-stop a running eval), and any run inside Docker. These are queued for the PC batch.
+stop a running eval), and any run inside Docker. For S3: a hub and two member gateways as separate containers over
+TLS, records produced by real Autopilot missions, and the Windows test run. These are queued for the PC batch.
 
 ## Sources
 

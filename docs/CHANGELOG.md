@@ -16,7 +16,7 @@
 - Nothing reads foreign records into a prompt or a routing decision. The per-project switch `share_experience`, the `offers_experience` advert flag, per-record signatures and the other three gateways (Python, TypeScript, Rust) are not part of this change.
 
 ### Test evidence
-- RUN_EVIDENCE
+- [HistoryTest/runs/2026-11-11_144844Z_gateway_ca68b30](../HistoryTest/runs/2026-11-11_144844Z_gateway_ca68b30/RUN.md) (whole Go gateway suite with the race detector: pass, 4 packages, 0 failed, 1 skipped), [HistoryTest/runs/2026-11-11_145044Z_gateway_ca68b30](../HistoryTest/runs/2026-11-11_145044Z_gateway_ca68b30/RUN.md) (the 17 experience tests by name, 13 of them new: pass), [HistoryTest/runs/2026-11-11_145048Z_gateway_ca68b30](../HistoryTest/runs/2026-11-11_145048Z_gateway_ca68b30/RUN.md) (`GOOS=windows go vet ./...`: pass; it type-checks the code and tests for Windows and runs nothing there). All on a cloud Linux container, hub and members as real gateway instances in one process. Not tested: two gateways and a hub in Docker over TLS, a Windows run, real Autopilot records (PC batch).
 
 ## 2026-11-11 - Idle evaluation jobs between the Go node and the Go gateway (ADR-023 slice S2c)
 
