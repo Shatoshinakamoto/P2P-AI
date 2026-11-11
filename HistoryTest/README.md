@@ -163,6 +163,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-11 09:12:08 | history-test | `8a3a8e0` | pass | [Unit tests of the HistoryTest recorder](runs/2026-11-11_091208Z_history-test_8a3a8e0/RUN.md) |
 | 2026-11-11 09:12:08 | gateway | `8a3a8e0` | pass | [Go gateway: go vet (static checks)](runs/2026-11-11_091208Z_gateway_8a3a8e0/RUN.md) |
 | 2026-11-11 09:12:08 | autopilot | `8a3a8e0` | pass | [Autopilot eval tasks are sound (fail as shipped, pass with the reference fix)](runs/2026-11-11_091208Z_autopilot_8a3a8e0/RUN.md) |
+| 2026-11-11 09:03:00 | sandbox | `f932a67` | pass | [dev-systems-ubi9 sandbox image: build, sandbox smoke, release trivy gate](runs/2026-11-11_090300Z_sandbox_f932a67/RUN.md) |
 | 2026-11-11 08:55:00 | autopilot | `be60b4a` | partial | [Autopilot eval round 2 on the PC: five tasks, qwen2.5-coder:7b (be60b4a)](runs/2026-11-11_085500Z_autopilot_be60b4a/RUN.md) |
 | 2026-11-11 08:44:02 | ollama | `c99bead` | pass | [Diagnosis: is qwen2.5:14b kept loaded in the bundled Ollama under 16 GB](runs/2026-11-11_084402Z_ollama_c99bead/RUN.md) |
 | 2026-11-11 06:07:04 | autopilot | `c27a02c` | partial | [Autopilot eval baseline on the PC: five tasks, qwen2.5-coder:7b (c27a02c)](runs/2026-11-11_060704Z_autopilot_c27a02c/RUN.md) |

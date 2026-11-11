@@ -126,6 +126,7 @@ IMAGES: dict[str, tuple[str, str]] = {
     "sandbox-dev-data-debian12": (".", "deploy/Dockerfile.sandbox.dev-data-debian12"),
     "sandbox-dev-web-debian12": (".", "deploy/Dockerfile.sandbox.dev-web-debian12"),
     "sandbox-dev-systems-ubuntu2604": (".", "deploy/Dockerfile.sandbox.dev-systems-ubuntu2604"),
+    "sandbox-dev-systems-ubi9": (".", "deploy/Dockerfile.sandbox.dev-systems-ubi9"),
 }
 
 # SECURITY: allow-lists for values that reach docker/git arguments or file names (CWE-88, CWE-22).
@@ -145,7 +146,8 @@ MANIFEST_NAME = "toolchain-manifest.json"
 MANIFEST_BUNDLE = "toolchain-manifest.sigstore.json"
 MANIFEST_IMAGES = ("sandbox", "sandbox-dev-core-debian12", "sandbox-dev-core-ubi9", "sandbox-dev-core-ubuntu2604",
                    "sandbox-dev-systems-debian12", "sandbox-dev-data-debian12",
-                   "sandbox-dev-web-debian12", "sandbox-dev-systems-ubuntu2604")
+                   "sandbox-dev-web-debian12", "sandbox-dev-systems-ubuntu2604",
+                   "sandbox-dev-systems-ubi9")
 # The same patterns the gateway applies to capability records and manifests (platform_caps.go);
 # anything that does not match makes `manifest` fail rather than sign a strange value.
 MF_TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
