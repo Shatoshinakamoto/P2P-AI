@@ -13,6 +13,29 @@
 ### Verified
 - Cloud only: `go vet ./...`, `go test ./... -race -count=1` in the Go gateway (route tests against a fake node for several files, create, delete, dry run, refused write with undo, path refusals; agent run with dry run, refused patch and approval; lint gate with and without `GATEWAY_EXEC`). Not yet run against real sandbox images (PC queue).
 
+## 2026-11-11 - Admin page: federation status; Experimental tab stops calling routes that are off
+
+### Added
+- `GET /v1/admin/overview` reports `federation` (state, hub id, last error, counts; no session token or key). Web Admin shows a **Federation** card with the state, the non-zero counts and the last problem as escaped text that wraps on a phone.
+
+### Fixed
+- Web Experimental tab called `/v1/missions` and `/v1/missions/stats` every 5 seconds even when Auto Improve is off, which logged two 503 errors per refresh in the browser console. It now reads `/v1/experimental` first and skips the mission routes when the feature is off. Playwright at 390 px: no overflow, no console errors.
+
+## 2026-11-11 - Autopilot smoke: the test image is built with the run
+
+### Fixed
+- `deploy/compose.yml`: the `autopilot-e2e` service has its own `build`, and the documented command uses `run --rm --build`. On the PC the eval batch and the 3B run each failed one check ("event log: the hash chain verifies", values `None`) although every mission passed: with the bundled Ollama nothing rebuilt `p2p-ai/node:dev`, so a newer `smoke_autopilot.py` left by another checkout ran against an older gateway. Neither the endpoint nor the check was wrong.
+
+## 2026-11-11 - Autopilot smoke: INFO line for rollback and best-of-N
+
+### Added
+- `deploy/smoke_autopilot.py` prints `INFO rollback: ...` with the number of `snapshot_saved`, `rolled_back`, `candidate`, `rollback_unavailable`, `snapshot_failed` and `rollback_failed` events of the mission (information only, not a check).
+
+## 2026-11-11 - Autopilot runs may use diagnostics and run_python
+
+### Changed
+- Autopilot agent runs are offered `diagnostics` (toolkit `quality`, #275) and `run_python` (exec-sandbox 0.2.0, #284) when the gateway has them, so a run can lint or try code before the next verification. Both keep their approval rules (`run_python` is an exec tool and waits for approval, or for Auto-approve); the small-model shortlist still limits each step to 8 tools.
+
 ## 2026-11-11 - `run_python`: a scratch interpreter for models (`exec-sandbox` 0.2.0)
 
 ### Added

@@ -272,6 +272,10 @@ services:
   autopilot-e2e:
     <<: *hardening
     image: p2p-ai/node:dev
+    # Built here too: with a real Ollama (compose.ollama.yml) nothing else in the run builds this image, and a stale
+    # p2p-ai/node:dev from another checkout then runs a different smoke_autopilot.py than the gateway under test
+    # (seen on the PC: a newer script's check failed against an older gateway). Run it with `run --build`.
+    build: { context: .., dockerfile: deploy/Dockerfile.node }
     profiles: [autopilot]
     depends_on:
       node: { condition: service_started }
