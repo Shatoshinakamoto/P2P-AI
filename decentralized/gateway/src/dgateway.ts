@@ -269,6 +269,10 @@ export class DecentralizedGateway extends Gateway {
       models: n.models.length, inflight: n.inflight, failures: n.failures, static: n.isStatic, last_seen_s: Math.max(0, Math.round(now - n.lastSeen)) }));
     return { gateway: { id: this.advertiser?.key.id ?? null, discovery: !!this.advertiser, projects: !!this.projects, uptime_s: Math.round((Date.now() - this.started) / 1000) },
       own: { nodes_total: nodes.length, nodes_online: nodes.filter((n) => n.online).length, inflight: this.globalInflight, nodes },
-      peers: { enabled: !!this.peers, last_refresh_unix: this.peers?.lastRefreshUnix ?? 0, errors: this.peers?.lastErrors ?? {}, list: this.peers?.list() ?? [] } };
+      peers: { enabled: !!this.peers, last_refresh_unix: this.peers?.lastRefreshUnix ?? 0, errors: this.peers?.lastErrors ?? {}, list: this.peers?.list() ?? [] },
+      // What an operator copies into a node's node.json to attach it. Public values only: the enrollment token is never sent.
+      attach: this.nodeAttach ? { enabled: true, gateway_id: this.nodeAttach.gatewayId, gateway_public_key_hex: this.nodeAttach.key.publicKey.toString("hex"), port: this.nodePort,
+        tls: !!this.dcfg.nodeAttach?.tlsCert } : { enabled: false },
+      advice: { enabled: !!this.advisor, model: this.advisor?.model ?? "" } };
   }
 }

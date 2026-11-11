@@ -8,6 +8,8 @@ import { Api, ApiError, type Overview, type Recommendation } from "../api";
 export function Admin({ api }: { api: Api }) {
   const [o, setO] = useState<Overview | null>(null); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
   const [recs, setRecs] = useState<Recommendation[]>([]);
+  const [advice, setAdvice] = useState(""); const [adviceBusy, setAdviceBusy] = useState(false);
+  const explain = () => { setAdviceBusy(true); setAdvice(""); api.advice().then((a) => setAdvice(a.text)).catch((e) => setAdvice(e instanceof ApiError ? "Could not get advice: " + e.message : "Could not reach the gateway.")).finally(() => setAdviceBusy(false)); };
   const [needCode, setNeedCode] = useState(false); const [code, setCode] = useState("");
   const load = (refresh: boolean) => { setBusy(true); (refresh ? api.refreshOverview() : api.overview()).then((x) => { setO(x); setErr(""); }).catch((e) => { if (e instanceof ApiError && e.code === "second_factor_required") { setNeedCode(true); setErr(""); } else setErr(e instanceof ApiError ? e.message : "Could not reach the gateway."); }).finally(() => setBusy(false)); };
   const login = (ev: React.FormEvent) => { ev.preventDefault(); api.totpLogin(code.trim()).then(() => { setNeedCode(false); setCode(""); setErr(""); api.recommendations().then(setRecs).catch(() => setRecs([])); load(false); }).catch((e) => setErr(e instanceof ApiError ? e.message : "Could not reach the gateway.")); };
@@ -29,6 +31,9 @@ export function Admin({ api }: { api: Api }) {
         <span className="muted">{n.kind} · {n.tier} · {n.trust} · {n.models} models · {n.inflight} running · {n.failures} failures</span></li>)}</ul>
       <h3>Recommendations</h3>
       <p className="muted">Advice only. Nothing changes until you run the steps yourself.</p>
+      {o.advice?.enabled && recs.some((r) => r.status === "open") && <div className="card">
+        <button onClick={explain} disabled={adviceBusy}>{adviceBusy ? "Asking the model…" : `Explain with ${o.advice.model}`}</button>
+        {advice && <><p className="pre">{advice}</p><span className="muted">Written by a model and can be wrong. It changes nothing.</span></>}</div>}
       {recs.length === 0 ? <p className="muted">Nothing to suggest right now.</p> : <ul className="cards">{recs.map((r) => <li key={r.id} className="card">
         <strong>{r.title}</strong> <span className={r.severity === "info" ? "muted" : "bad"}>{r.severity}</span>
         <span className="muted">{r.why}</span>
@@ -36,6 +41,10 @@ export function Admin({ api }: { api: Api }) {
         {r.status === "open" ? <span className="row"><button className="primary" onClick={() => api.decide(r.id, "approve").then((x) => setRecs((l) => l.map((y) => (y.id === x.id ? x : y)))).catch(() => {})}>Approve and show steps</button>
           <button onClick={() => api.decide(r.id, "dismiss").then((x) => setRecs((l) => l.map((y) => (y.id === x.id ? x : y)))).catch(() => {})}>Dismiss</button></span> : <span className="muted">{r.status}</span>}
       </li>)}</ul>}
+      {o.attach?.enabled && <><h3>Attach a node</h3>
+        <div className="card"><span className="muted">Put these in the node's node.json. The enrollment token goes in its own file (enroll_token_file), never here.</span>
+          <code className="wrap">{`"gateway_url": "${o.attach.tls ? "https" : "http"}://<this host>:${o.attach.port}",\n"gateway_id": "${o.attach.gateway_id}",\n"gateway_public_key_hex": "${o.attach.gateway_public_key_hex}"`}</code>
+          <button onClick={() => navigator.clipboard?.writeText(`"gateway_id": "${o.attach!.gateway_id}",\n"gateway_public_key_hex": "${o.attach!.gateway_public_key_hex}"`).catch(() => {})}>Copy id and key</button></div></>}
       <h3>Other gateways</h3>
       {!o.peers.enabled ? <p className="muted">Peer discovery is off on this gateway.</p> : <>
         <button onClick={() => load(true)} disabled={busy}>{busy ? "Refreshing…" : "Refresh"}</button>
