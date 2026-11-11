@@ -250,10 +250,10 @@ func TestToolkitsRoute(t *testing.T) {
 	eq(t, r.json["enabled"], true, "enabled")
 	fs := toolkitEntry(t, r, "fs-workspace")
 	eq(t, fs["kind"], toolKindHost, "kind")
-	eq(t, fs["version"], "1.2.0", "version")
+	eq(t, fs["version"], "1.3.0", "version")
 	eq(t, fs["runner"], true, "runner")
 	tools := fs["tools"].([]any)
-	eq(t, len(tools), 11, "fs-workspace tools")
+	eq(t, len(tools), 15, "fs-workspace tools")
 	byName := map[string]map[string]any{}
 	var order []string
 	for _, x := range tools {
@@ -261,7 +261,7 @@ func TestToolkitsRoute(t *testing.T) {
 		byName[m["name"].(string)] = m
 		order = append(order, m["name"].(string))
 	}
-	eq(t, strings.Join(order, ","), "delete_path,extract_text,file_info,find_files,list_files,make_directory,move_path,read_file,search_text,stat_file,write_file", "sorted")
+	eq(t, strings.Join(order, ","), "delete_path,extract_text,file_info,find_files,list_files,make_directory,move_path,read_file,search_text,stat_file,workspace_restore,workspace_snapshot,workspace_snapshot_drop,workspace_snapshots,write_file", "sorted")
 	w := byName["write_file"]
 	if w["access"] != "write" || w["approval"] != "required" || w["agent_runs"] != true || w["parameters"] == nil || w["description"] == "" {
 		t.Fatalf("write_file: %v", w)

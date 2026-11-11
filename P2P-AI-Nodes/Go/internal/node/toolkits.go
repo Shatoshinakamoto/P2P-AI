@@ -32,12 +32,13 @@ import (
 
 //go:embed toolkits/fs-workspace/server.mjs toolkits/fs-workspace/tools.mjs toolkits/fs-workspace/paths.mjs
 //go:embed toolkits/fs-workspace/extract.mjs toolkits/fs-workspace/zip.mjs toolkits/fs-workspace/glob.mjs toolkits/fs-workspace/pdf.mjs
+//go:embed toolkits/fs-workspace/snapshots.mjs
 var fsWorkspaceFiles embed.FS
 
-// fsWorkspaceManifestSHA256 pins the fs-workspace 1.2.0 tool manifest (manifestDigest of
+// fsWorkspaceManifestSHA256 pins the fs-workspace 1.3.0 tool manifest (manifestDigest of
 // its tools/list answer). TestFsWorkspaceManifestPinned fails when tools.mjs changes, so a
 // manifest change always comes with a new toolkit version and a reviewed digest.
-const fsWorkspaceManifestSHA256 = "0e1ca3fd23dc69d8f4ab4f56287615ba0657ed2e2fc534202facce0988ce2bc4"
+const fsWorkspaceManifestSHA256 = "5456fa78c0b944829d764081f432c32df8a8e2a2e12c66d917ad6a95a84e1ea3"
 
 // toolSpec is what the Go node knows about one tool before forwarding a call.
 type toolSpec struct {
@@ -47,6 +48,10 @@ type toolSpec struct {
 	PathArgs []string
 	// RootOK names the path arguments that may be "" (the workspace folder itself).
 	RootOK map[string]bool
+	// CopyOnly is true for tools that keep data outside the workspace folder (the snapshot
+	// tools). They run only on a project copy made by workspace sync, whose removal
+	// (drop, prune, a newer version) also removes that data (workspace_sync.go, dropSnapshots).
+	CopyOnly bool
 }
 
 // toolkit is one built-in MCP server.
@@ -102,7 +107,7 @@ func (k *toolkit) extract(base string) (string, error) {
 // fsWorkspaceKit builds the fs-workspace toolkit from the embedded files.
 func fsWorkspaceKit() *toolkit {
 	files := map[string][]byte{}
-	for _, name := range []string{"server.mjs", "tools.mjs", "paths.mjs", "extract.mjs", "zip.mjs", "glob.mjs", "pdf.mjs"} {
+	for _, name := range []string{"server.mjs", "tools.mjs", "paths.mjs", "extract.mjs", "zip.mjs", "glob.mjs", "pdf.mjs", "snapshots.mjs"} {
 		b, err := fsWorkspaceFiles.ReadFile("toolkits/fs-workspace/" + name)
 		if err != nil {
 			panic("fs-workspace toolkit file missing from the binary: " + name) // build error
@@ -111,7 +116,7 @@ func fsWorkspaceKit() *toolkit {
 	}
 	root := map[string]bool{"path": true}
 	return &toolkit{
-		Name: "fs-workspace", Version: "1.2.0", ServerName: "p2p-fs-workspace", Entry: "server.mjs",
+		Name: "fs-workspace", Version: "1.3.0", ServerName: "p2p-fs-workspace", Entry: "server.mjs",
 		Files: files, Manifest: fsWorkspaceManifestSHA256,
 		Tools: map[string]toolSpec{
 			"list_files":     {PathArgs: []string{"path"}, RootOK: root},
@@ -125,6 +130,13 @@ func fsWorkspaceKit() *toolkit {
 			"make_directory": {Write: true, PathArgs: []string{"path"}},
 			"move_path":      {Write: true, PathArgs: []string{"from", "to"}},
 			"delete_path":    {Write: true, PathArgs: []string{"path"}},
+			// 1.3.0: snapshots, kept beside the copy (toolkits/fs-workspace/snapshots.mjs). Saving
+			// and dropping one do not change the workspace but write to this node's disk, so a
+			// read-only node refuses them as well.
+			"workspace_snapshot":      {Write: true, CopyOnly: true},
+			"workspace_restore":       {Write: true, CopyOnly: true},
+			"workspace_snapshots":     {CopyOnly: true},
+			"workspace_snapshot_drop": {Write: true, CopyOnly: true},
 		},
 	}
 }

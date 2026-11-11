@@ -7,7 +7,7 @@
 
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { mkdtemp, mkdir, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, before, test as nodeTest } from "node:test";
@@ -83,7 +83,7 @@ test("handshake, tools/list, calls and workspace metadata", async () => {
   assert.equal(init.result.serverInfo.name, "p2p-fs-workspace");
   c.send({ jsonrpc: "2.0", method: "notifications/initialized" });
   const list = await c.req("tools/list", {});
-  assert.equal(list.result.tools.length, 11);
+  assert.equal(list.result.tools.length, 15);
   const ok = await c.req("tools/call", { name: "read_file", arguments: { path: "a.txt" }, _meta: meta("ws1") });
   assert.equal(ok.result.isError, false);
   assert.equal(ok.result.structuredContent.text, "alpha\n");
@@ -156,6 +156,32 @@ test("a result over --max-output-bytes becomes an error", async () => {
   const r = await c.req("tools/call", { name: "read_file", arguments: { path: "big.txt" }, _meta: meta("ws1") });
   assert.equal(r.result.isError, true);
   assert.equal(r.result.structuredContent.error.code, "resource_exhausted");
+  c.end();
+  await c.exited;
+});
+
+test("snapshots work under the permission model and live beside the workspace", async () => {
+  await mkdir(join(root, "ws2"));
+  await writeFile(join(root, "ws2", "a.txt"), "one\n");
+  const c = start();
+  await c.req("initialize", { protocolVersion: "2025-06-18", capabilities: {} });
+  const snap = await c.req("tools/call", { name: "workspace_snapshot", arguments: { label: "start" }, _meta: meta("ws2") });
+  assert.equal(snap.result.isError, false, JSON.stringify(snap.result));
+  const id = snap.result.structuredContent.snapshot_id;
+  // The store is a private folder of the root, not part of the workspace, and never a workspace.
+  assert.deepEqual(await readdir(join(root, ".snap-ws2")), [id]);
+  assert.deepEqual(await readdir(join(root, "ws2")), ["a.txt"]);
+  const asWs = await c.req("tools/call", { name: "list_files", arguments: {}, _meta: meta(".snap-ws2") });
+  assert.equal(asWs.result.structuredContent.error.code, "invalid_argument");
+  // Another workspace has its own store.
+  const other = await c.req("tools/call", { name: "workspace_snapshots", arguments: {}, _meta: meta("ws1") });
+  assert.deepEqual(other.result.structuredContent.snapshots, []);
+  await c.req("tools/call", { name: "write_file", arguments: { path: "a.txt", text: "two\n" }, _meta: meta("ws2") });
+  const back = await c.req("tools/call", { name: "workspace_restore", arguments: { snapshot_id: id }, _meta: meta("ws2") });
+  assert.equal(back.result.isError, false, JSON.stringify(back.result));
+  assert.equal(await readFile(join(root, "ws2", "a.txt"), "utf8"), "one\n");
+  const drop = await c.req("tools/call", { name: "workspace_snapshot_drop", arguments: { all: true }, _meta: meta("ws2") });
+  assert.deepEqual(drop.result.structuredContent, { dropped: [id], kept: 0 });
   c.end();
   await c.exited;
 });

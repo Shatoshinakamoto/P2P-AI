@@ -27,6 +27,8 @@ package node
 //     (CWE-400).
 //   - One operation per workspace at a time: the call holds the workspace's sync lock, so it
 //     never interleaves with a copy, delta or drop of the same workspace (CWE-362).
+//   - Snapshot tools (fs-workspace 1.3.0) run only on project copies (prj-<id>): their store,
+//     .snap-<workspace id> under the root, is removed with the copy (CWE-459, NIST SI-12).
 //   - Results are marked untrusted: they are data for the model, never instructions or
 //     policy (OWASP LLM01 prompt injection).
 //   - Logs carry the tool name, workspace id, outcome and duration only, never arguments or
@@ -72,6 +74,12 @@ func (n *Node) runWorkspaceTool(body map[string]any) (map[string]any, error) {
 	}
 	if spec.Write && h.cfg.ReadOnly {
 		return nil, failSync("permission_denied", "this node runs workspace tools read-only")
+	}
+	// SECURITY: snapshots live outside the workspace folder; they are kept only for copies
+	// whose whole life cycle (drop, prune, refresh) this node manages, so none is left behind
+	// (data minimization, NIST SI-12; CWE-459).
+	if spec.CopyOnly && !syncCopyIDRe.MatchString(wsID) {
+		return nil, failSync("failed_precondition", "snapshots are kept for project copies only")
 	}
 	args := map[string]any{}
 	if raw, present := body["arguments"]; present && raw != nil {

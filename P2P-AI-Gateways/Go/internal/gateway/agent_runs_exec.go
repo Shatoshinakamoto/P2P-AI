@@ -793,7 +793,7 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	// Slice E3: what a successful write_file wrote is kept as an artifact of the run
 	// (agent_runs_artifacts.go); not keeping it never fails the call.
 	var kept Map
-	if t.Write && !isErr && !tooLarge {
+	if toolChangesFiles(t) && !isErr && !tooLarge {
 		// Count successful changes (write_file, replace_in_file, ...): Autopilot reads it to tell a run that changed files.
 		g.agents.emit(run.ID, "", "", nil, func(r *agentRun) { r.Writes++ })
 	}
