@@ -4,6 +4,7 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { App } from "../src/App";
+import { peerLabel } from "../src/pages/Admin";
 
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 function gateway(opts: { admin?: boolean; reply?: string; chatStatus?: number; federation?: unknown } = {}) {
@@ -29,6 +30,18 @@ const signIn = async (key = "user-key-1234567890") => { fireEvent.change(screen.
 
 beforeEach(() => { sessionStorage.clear(); localStorage.clear(); });
 afterEach(cleanup);
+
+describe("peerLabel", () => {
+  it("flags a peer that answers badly lately, then a young one, else nothing", () => {
+    const now = 1_800_000_000;
+    expect(peerLabel({ first_seen_unix: now - 90 * 86400, reliability_recent: 0.5 }, now)).toBe("unreliable");
+    expect(peerLabel({ first_seen_unix: now - 3600, reliability_recent: 0.5 }, now)).toBe("unreliable");
+    expect(peerLabel({ first_seen_unix: now - 3600, reliability_recent: 1 }, now)).toBe("new");
+    expect(peerLabel({ first_seen_unix: now - 3600, reliability_recent: null }, now)).toBe("new");
+    expect(peerLabel({ first_seen_unix: now - 2 * 86400, reliability_recent: 0.8 }, now)).toBe("");
+    expect(peerLabel({ first_seen_unix: now - 2 * 86400 }, now)).toBe("");
+  });
+});
 
 describe("App", () => {
   it("shows sign-in first, then Chat and Projects for a normal key (no Admin tab)", async () => {

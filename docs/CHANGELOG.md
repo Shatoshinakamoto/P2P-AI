@@ -1,3 +1,9 @@
+## 2026-11-11 - Peer view: recent reliability and "new" / "unreliable" hints
+
+### Added
+- Each peer in `GET /v1/admin/overview` has `reliability_recent`: the share of this gateway's last 20 probes the peer answered (null until 3). The lifetime figure alone hid a peer that went bad after a long good history. The window is kept in `DGW_PEER_STATE_FILE` (`recent`, a string of at most 20 `0`/`1`, validated on load; files written before it are still accepted).
+- Web Admin: the peer line shows "N% of the last 20" and a small hint, **unreliable** (under 80% lately) or **new** (first seen under a day ago). Advice only; nothing routes on it.
+
 ## 2026-11-11 - Autopilot eval suite: five harder tasks and a task checker
 
 ### Added

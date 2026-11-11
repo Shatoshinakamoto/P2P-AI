@@ -26,6 +26,8 @@ export interface Peer {
   first_seen_unix: number;
   /** Share of this gateway's own probes the peer answered correctly, 0-1; null until 3 probes. Measured here, never advertised. */
   reliability: number | null;
+  /** Share of the LAST 20 probes answered, 0-1; null until 3 probes. A long good history cannot hide a peer that went bad. */
+  reliability_recent: number | null;
   /** true when the directories could not be reached and this is the last good record (kept until its advert expires). */
   stale: boolean;
 }
@@ -65,7 +67,9 @@ export function safeGet(url: string, maxBytes: number, allowPrivate = false, tim
   });
 }
 
-interface Observed { first: number; last: number; ok: number; fail: number }
+/** recent: outcomes of the last RECENT probes, oldest first, "1" answered and "0" failed (optional in files written before it existed). */
+interface Observed { first: number; last: number; ok: number; fail: number; recent?: string }
+const RECENT = 20;
 const MAX_HISTORY = 5000;
 const MAX_STATE_BYTES = 1 << 20;
 
@@ -87,8 +91,9 @@ export function loadHistory(file: string, now: number): Map<string, Observed> {
     const int = (v: unknown, max: number) => typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= max;
     for (const [id, v] of entries) {
       const o = v as Observed;
-      if (!/^[0-9a-f]{40}$/.test(id) || typeof o !== "object" || o === null || !int(o.first, now + 300) || !int(o.last, now + 300) || o.first > o.last || !int(o.ok, 1e9) || !int(o.fail, 1e9)) return new Map();
-      out.set(id, { first: o.first, last: o.last, ok: o.ok, fail: o.fail });
+      if (!/^[0-9a-f]{40}$/.test(id) || typeof o !== "object" || o === null || !int(o.first, now + 300) || !int(o.last, now + 300) || o.first > o.last || !int(o.ok, 1e9) || !int(o.fail, 1e9) ||
+          (o.recent !== undefined && (typeof o.recent !== "string" || !/^[01]{0,20}$/.test(o.recent)))) return new Map();
+      out.set(id, { first: o.first, last: o.last, ok: o.ok, fail: o.fail, recent: o.recent ?? "" });
     }
   } catch { return new Map(); }
   return out;
@@ -150,8 +155,9 @@ export class PeerView {
       const ms = await this.probe(a);
       if (ms === null) c.fail++; else c.ok++;
       c.last = this.clock();
-      const n = c.ok + c.fail;
-      next.set(id, { first_seen_unix: c.first, reliability: n >= 3 ? Math.round((c.ok / n) * 100) / 100 : null, stale: false, gateway_id: id, api: a.endpoints.api, region: a.summary.region, enrollment: a.enrollment, offers_public: a.offers_public, terms_url: a.terms_url,
+      c.recent = ((c.recent ?? "") + (ms === null ? "0" : "1")).slice(-RECENT); // sliding window, fixed size
+      const n = c.ok + c.fail; const rn = c.recent.length;
+      next.set(id, { reliability_recent: rn >= 3 ? Math.round((c.recent.split("1").length - 1) / rn * 100) / 100 : null, first_seen_unix: c.first, reliability: n >= 3 ? Math.round((c.ok / n) * 100) / 100 : null, stale: false, gateway_id: id, api: a.endpoints.api, region: a.summary.region, enrollment: a.enrollment, offers_public: a.offers_public, terms_url: a.terms_url,
         models: a.summary.models, nodes: a.summary.nodes, median_ms: ms, probe_ok: c.ok, probe_fail: c.fail, seen_unix: this.clock(), advert_expires_unix: a.expires_at });
     }
     // Bounded (CWE-770): beyond MAX_HISTORY the peers not seen for the longest time are forgotten first, so flooding the
