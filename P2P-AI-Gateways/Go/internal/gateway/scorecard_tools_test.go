@@ -29,7 +29,11 @@ func TestScorecardToolsMatchGateway(t *testing.T) {
 			m, _ := e.(map[string]any)
 			name, _ := m["name"].(string)
 			if tool, known := workspaceTools[name]; known {
-				list[i] = map[string]any{"name": name, "description": tool.Desc, "parameters": tool.Params}
+				entry := map[string]any{"name": name, "description": tool.Desc, "parameters": tool.Params}
+				if ex, has := agentToolExamples[name]; has {
+					entry["example"] = ex // the example shown to small models (agent_examples.go)
+				}
+				list[i] = entry
 			}
 		}
 		if raw, err = json.MarshalIndent(whole, "", "  "); err != nil {
@@ -45,6 +49,7 @@ func TestScorecardToolsMatchGateway(t *testing.T) {
 			Name        string         `json:"name"`
 			Description string         `json:"description"`
 			Parameters  map[string]any `json:"parameters"`
+			Example     map[string]any `json:"example"`
 		} `json:"tools"`
 		Tasks []struct {
 			ID     string `json:"id"`
@@ -72,6 +77,15 @@ func TestScorecardToolsMatchGateway(t *testing.T) {
 		_ = json.Unmarshal(b, &want)
 		if d.Description != tool.Desc || !reflect.DeepEqual(d.Parameters, want) {
 			t.Errorf("%s differs from the gateway's tool table; regenerate deploy/toolcall-tasks.json", d.Name)
+		}
+		// The example must be the gateway's own (or absent on both sides).
+		var wantEx map[string]any
+		if ex, has := agentToolExamples[d.Name]; has {
+			eb, _ := json.Marshal(ex)
+			_ = json.Unmarshal(eb, &wantEx)
+		}
+		if !reflect.DeepEqual(d.Example, wantEx) {
+			t.Errorf("%s: example differs from agent_examples.go; regenerate deploy/toolcall-tasks.json", d.Name)
 		}
 	}
 	// Every field a task checks is an argument of the expected tool.

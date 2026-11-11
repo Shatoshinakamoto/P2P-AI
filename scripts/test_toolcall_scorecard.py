@@ -101,6 +101,41 @@ class ScorecardTest(unittest.TestCase):
         self.assertEqual(len(SEEN), 34)
         self.assertTrue(all(b["options"]["temperature"] == 0 and b["stream"] is False and len(b["tools"]) == 14 for b in SEEN))
 
+    def test_assist_mode_offers_a_shortlist_with_examples(self):
+        rc, out, _ = self.run_main("perfect", "--json", "--assist")
+        rep = json.loads(out)
+        self.assertEqual((rc, rep["score"]["percent"], rep["assist"]), (0, 100.0, True))
+        self.assertTrue(all(len(b["tools"]) == sc.ASSIST_LIMIT for b in SEEN))
+        descs = [t["function"]["description"] for b in SEEN for t in b["tools"] if t["function"]["name"] == "read_file"]
+        self.assertTrue(descs and all(d.endswith(sc.EXAMPLE_NOTE + '{"path":"src/main.py"}') for d in descs))
+        # The example is part of the description only; "example" is never sent as a field of the function.
+        self.assertTrue(all("example" not in t["function"] for b in SEEN for t in b["tools"]))
+
+    def test_shortlist_keeps_the_expected_tool_for_every_task(self):
+        # A guard for the gateway's tool descriptions: if a rewording makes the word match drop the right tool,
+        # a small model would not even see it.
+        for t in DOC["tasks"]:
+            offered = {x["name"] for x in sc.shortlist(DOC["tools"], t["prompt"])}
+            self.assertLessEqual(len(offered), sc.ASSIST_LIMIT)
+            self.assertIn("suggest_tools", offered)
+            need = [t["expect"]["tool"]] + ([t["then"]["tool"]] if t["kind"] == "chain" else [])
+            for name in need:
+                if name:
+                    self.assertIn(name, offered, t["id"])
+
+    def test_alternative_tool_is_accepted(self):
+        task = next(t for t in DOC["tasks"] if t["id"] == "select-06")
+        self.assertEqual(task["expect"].get("also"), ["git_diff"])
+
+        class Client:
+            def chat(self, messages, tools):
+                return {"content": "", "tool_calls": [{"function": {"name": "git_diff", "arguments": {}}}]}, 0.0
+
+        schemas = {t["name"]: t["parameters"] for t in DOC["tools"]}
+        self.assertTrue(sc.run_task(Client(), DOC, task, schemas)["pass"])
+        other = next(t for t in DOC["tasks"] if t["id"] == "select-08")
+        self.assertFalse(sc.run_task(Client(), DOC, other, schemas)["pass"])
+
     def test_text_and_string_arguments_count(self):
         rc, out, _ = self.run_main("text", "--json")
         rep = json.loads(out)
