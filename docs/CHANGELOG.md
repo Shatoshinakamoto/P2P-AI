@@ -3,6 +3,14 @@
 ### Added
 - Mission events are hash-chained (SHA-256 over the previous hash and the event). The events endpoint returns `head_sha256` and `chain_ok`, the dossier records `events_head_sha256`, and each mission end logs `events_head`. Events stored before this change carry no hash and are accepted at the start of a log only. `deploy/smoke_autopilot.py` checks the chain. Test `TestMissionEventChain`.
 
+## 2026-11-11 - Agent runs: tool shortlist per step for small models
+
+### Added
+- `agent_shortlist.go` (Go gateway): a model below 8 billion parameters is offered at most `GATEWAY_AGENT_TOOL_SHORTLIST` tools per step (default 8, 0 = off, 0-32): tools already called, `suggest_tools`, in Autopilot runs `run_tests` and a write tool, then the best word matches for the task. Event `tools.shortlisted`. The run's tool policy is unchanged: a tool of the run that is not offered can still be called. Item 1 of `docs/features/tool-capability-plan.md`. The setting is in the wizard schema, `deploy/compose.yml` and `docs/configuration/gateway-compose.md`.
+
+### Changed
+- `suggest_tools` and the shortlist share one scorer (`toolWordScore`); its answers are the same.
+
 ## 2026-11-11 - Autopilot: guard in front of Auto-approve
 
 ### Added

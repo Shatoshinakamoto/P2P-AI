@@ -210,6 +210,7 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `context.injected` | `hits` (number of pool hits added before step 1; `context: {"pool":"auto"}` only) |
 | `inference.started` | `step` |
 | `inference.completed` | `step`, `prompt_tokens`, `completion_tokens`, `tool_calls` (count) |
+| `tools.shortlisted` | `step`, `offered`, `of` (how many of the run's tools the model is offered from this step on; only for small models, see "Tool shortlist for small models") |
 | `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
 | `tool.cleaned` | `step`, `call`, `tool`, `fields` (names of the arguments the gateway repaired, for example `"5"` to `5` or `src/` to `src`; never values) |
 | `tool.approval_required` | `step`, `call`, `tool`, `approval_id`, `expires_at` (unix seconds) |
@@ -489,3 +490,23 @@ reaching a node, with
 `hint.allowed` lists the allowed values when the schema has them. **Security:** the text comes from the gateway's schema
 only; the model's values are never repeated, and an odd field name is shown as `?` (OWASP LLM01, CWE-20). The check only
 refuses more than before: path rules, role, exec policy, approval and the toolkit's own validation still apply.
+
+## Tool shortlist for small models
+
+A model of a few billion parameters picks the wrong tool more often as the list grows. For a model below 8 billion
+parameters (read from its name, for example `qwen2.5:3b`, or from `GATEWAY_AUTOPILOT_MODEL_SIZES`) a run with more than
+`GATEWAY_AGENT_TOOL_SHORTLIST` tools (default 8, `0` = off) offers only that many per step (`agent_shortlist.go`):
+
+1. tools the run has already called, `suggest_tools` when the run has it, and in Autopilot runs `run_tests` and one
+   write tool (these are kept even past the limit);
+2. the best word matches between the tool's name and description and the run's user messages, plus the task text of
+   the model's own `suggest_tools` calls;
+3. the run's own order.
+
+Event `tools.shortlisted` reports `offered` and `of` when the list changes. A model whose size is unknown gets all
+tools, as before.
+
+**Security:** the shortlist is a subset of the run's tools and changes only what is offered. The run's policy is the
+same: a tool of the run that is not offered can still be called, a tool outside the run is still refused with
+`policy_denied`, and approvals, roles and budgets apply unchanged (NIST AC-3, AC-6, OWASP LLM06). Untrusted text (the
+task, the model's `suggest_tools` request) can only reorder that subset; at most 128 words are kept (CWE-770).
