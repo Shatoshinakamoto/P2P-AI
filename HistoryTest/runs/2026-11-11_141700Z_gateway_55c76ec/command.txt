@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+env P2P_PYQUICK_FULL=1 sh -c go test ./internal/gateway -run TestPyQuickCheckAgainstPython -count=1 -v

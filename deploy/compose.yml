@@ -86,6 +86,11 @@ services:
       # Lint gate: after replace_in_file or apply_patch wrote a file, the read-only checker for its type runs in the
       # sandbox and its findings come back with the edit. SECURITY: it runs only where GATEWAY_EXEC allows the key.
       GATEWAY_EDIT_LINT: ${GATEWAY_EDIT_LINT:-true}
+      # Write guard: for write_file calls of agent runs, line breaks that arrived as backslash-n are written as real
+      # line breaks when the file type proves it, a Python or Go file that cannot parse is answered instead of
+      # written, and the lint gate's findings come back with the write.
+      # SECURITY: it acts before the approval prompt is built, so what the owner approves is what is written.
+      GATEWAY_AGENT_WRITE_GUARD: ${GATEWAY_AGENT_WRITE_GUARD:-true}
       # Experience store (ADR-023): records of what worked in Autopilot runs, without project text. Off by default.
       GATEWAY_EXPERIENCE: ${GATEWAY_EXPERIENCE:-false}
       GATEWAY_EXPERIENCE_MAX_RECORDS: ${GATEWAY_EXPERIENCE_MAX_RECORDS:-5000}
