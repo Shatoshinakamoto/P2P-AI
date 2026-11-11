@@ -176,6 +176,10 @@ test("member joins a hub, reports capacity and runs signed commands through the 
     assert.ok(!text.includes("session-token") && !text.includes("enroll-token"));
     assert.equal(JSON.parse(text).state, "connected");
     assert.equal((await fetch(`http://127.0.0.1:${port}/v1/admin/federation`)).status, 401);
+    // the admin overview carries the same state for the Admin page, also without secrets
+    const ovText = await (await fetch(`http://127.0.0.1:${port}/v1/admin/overview`, { headers: { Authorization: "Bearer admin-key-0123456789abcdef" } })).text();
+    assert.ok(!ovText.includes("session-token") && !ovText.includes("enroll-token"));
+    assert.equal(JSON.parse(ovText).federation.enabled, true); assert.equal(JSON.parse(ovText).federation.state, "connected");
 
     // leave: link down, marker written, stays out after a restart
     const left = await fetch(`http://127.0.0.1:${port}/v1/admin/federation/leave`, { method: "POST", headers: { Authorization: "Bearer admin-key-0123456789abcdef" } });

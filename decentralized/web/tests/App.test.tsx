@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { App } from "../src/App";
 
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
-function gateway(opts: { admin?: boolean; reply?: string; chatStatus?: number } = {}) {
+function gateway(opts: { admin?: boolean; reply?: string; chatStatus?: number; federation?: unknown } = {}) {
   const calls: string[] = [];
   const f = (async (url: string, init?: RequestInit) => {
     calls.push(`${init?.method ?? "GET"} ${url}`);
@@ -15,7 +15,7 @@ function gateway(opts: { admin?: boolean; reply?: string; chatStatus?: number } 
     if (url === "/v1/admin/keys") return opts.admin ? json({ keys: [] }) : json({ error: { message: "admin key required", code: "forbidden" } }, 403);
     if (url === "/v1/admin/recommendations") return json({ data: [{ id: "rec-aaaaaaaaaaaa", rule: "single_provider", severity: "info", title: "Only one node serves qwen", why: "gpu-box is the only provider", steps: ["ollama pull qwen"], status: "open" }], note: "advice" });
     if (url === "/v1/admin/recommendations/rec-aaaaaaaaaaaa/approve") return json({ id: "rec-aaaaaaaaaaaa", rule: "single_provider", severity: "info", title: "Only one node serves qwen", why: "gpu-box is the only provider", steps: ["ollama pull qwen"], status: "approved" });
-    if (url === "/v1/admin/overview") return json({ gateway: { id: null, discovery: false, projects: true, uptime_s: 120 }, own: { nodes_total: 1, nodes_online: 1, inflight: 0, nodes: [{ id: "n1", name: "gpu-box", kind: "gpu", tier: "mid", trust: "private", online: true, models: 2, inflight: 0, failures: 0 }] }, peers: { enabled: false, last_refresh_unix: 0, errors: {}, list: [] } });
+    if (url === "/v1/admin/overview") return json({ gateway: { id: null, discovery: false, projects: true, uptime_s: 120 }, own: { nodes_total: 1, nodes_online: 1, inflight: 0, nodes: [{ id: "n1", name: "gpu-box", kind: "gpu", tier: "mid", trust: "private", online: true, models: 2, inflight: 0, failures: 0 }] }, peers: { enabled: false, last_refresh_unix: 0, errors: {}, list: [] }, ...(opts.federation ? { federation: opts.federation } : {}) });
     if (url === "/v1/chat/completions") {
       if (opts.chatStatus) return json({ error: { message: "rate limit exceeded", code: "rate_limit_exceeded" } }, opts.chatStatus);
       const text = opts.reply ?? "Hello there";
@@ -42,6 +42,13 @@ describe("App", () => {
     const g = gateway({ admin: true }); render(<App fetcher={g.f} />); await signIn("admin-key-1234567890abc");
     fireEvent.click(await screen.findByRole("button", { name: "Admin" }));
     await screen.findByText("gpu-box"); expect(screen.getByText(/Peer discovery is off/)).toBeTruthy();
+  });
+  it("shows federation state for an admin, hides zero counts and keeps a hostile hub error as text", async () => {
+    const fed = { enabled: true, state: "disconnected", member_id: "m1", hub_id: "abcdef0123456789abcdef", last_error: "<img src=x onerror=alert(1)>", running: 0, counts: { accepted: 3, failed: 0, results_not_sent: 1 } };
+    const g = gateway({ admin: true, federation: fed }); const { container } = render(<App fetcher={g.f} />); await signIn("admin-key-1234567890abc");
+    fireEvent.click(await screen.findByRole("button", { name: "Admin" }));
+    await screen.findByText("Disconnected, retrying"); expect(screen.getByText(/hub abcdef012345… · 0 hub requests running · 3 accepted · 1 results not sent/)).toBeTruthy();
+    expect(screen.queryByText(/failed/)).toBeNull(); expect(screen.getByText(/Last problem: <img/)).toBeTruthy(); expect(container.querySelector("img")).toBeNull();
   });
   it("lists recommendations as advice and reveals the steps only after approval", async () => {
     const g = gateway({ admin: true }); render(<App fetcher={g.f} />); await signIn("admin-key-1234567890abc");

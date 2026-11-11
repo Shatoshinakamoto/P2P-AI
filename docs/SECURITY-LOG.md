@@ -1,3 +1,12 @@
+## 2026-11-11 — Admin overview shows federation state
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200 and CWE-79 considered. No CVE.
+- **Severity:** no CVSS (admin-only status view).
+- **Affected:** `decentralized/gateway/src/dgateway.ts`, `decentralized/web/src/pages/Admin.tsx`, `decentralized/web/src/pages/Experimental.tsx`.
+- **What changed:** the admin overview includes the federation member's state, hub id, counts and last error. The last error can contain text from another machine, so the page renders it as escaped text only.
+- **Why it is secure now:** the route stays behind the admin key, optional TOTP and the admin allow-list (NIST AC-3); the session token, enrollment token and private key are not in the answer (test asserts this); output is escaped by React (ASVS V5.3, CWE-79).
+- **Verification:** gateway `npm test` 52 pass (federation test checks the overview has no token text); web 21 pass (hostile `last_error` stays text, no `img` element).
+
 ## 2026-11-11 — Agent run events of the small-model helpers were not recorded
 - **Type:** patch
 - **CVE / CWE / advisory:** CWE-778 (insufficient logging). No CVE.

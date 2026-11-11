@@ -41,6 +41,8 @@ Storage: `<DGW_PROJECTS_DIR>/prj-<16 hex>/` with `project.json` (manifest path -
 
 The overview also has `attach` (`enabled`, and when signed node attachment is on: `gateway_id`, `gateway_public_key_hex`, `port`, `tls`) and `advice` (`enabled`, `model`). These are public values a node must pin; the private key never leaves the key file. The web Admin page uses them for an **Attach a node** card (a `node.json` snippet and a "Copy id and key" button; the enrollment token stays in its own file) and an **Explain with <model>** button that calls `POST /v1/admin/recommendations/advice` and shows the answer as plain text (React escapes it; no HTML from the model is rendered).
 
+With `DGW_FEDERATION` set the overview also has `federation` (`enabled`, `state`, `member_id`, `hub_id`, `last_error`, `running`, `counts`; no session token and no key) and the Admin page shows a **Federation** card: connected, disconnected and retrying, or left, plus the counts that are above zero and the last problem as plain text. The Experimental tab asks `GET /v1/experimental` first and calls the mission routes only when the feature is available, so a gateway without `DGW_AUTO_IMPROVE` no longer logs 503 errors in the browser console.
+
 ### 2.4 Operator network gate (4c-2)
 The operator routes of this layer (`/v1/admin/overview*`, `/v1/admin/decentralized`, `/v1/admin/recommendations*`) need the admin key AND a peer address on the allow-list: loopback by default, plus `DGW_ADMIN_ALLOW` (IPs or CIDRs, IPv4 and IPv6). Outside the list the route answers 404. Behind a reverse proxy the peer is the proxy: list its address and restrict clients there.
 

@@ -61,7 +61,7 @@ test("admin overview lists own nodes and a verified, probed peer; it needs the a
     const lo = await (await fetch(`http://127.0.0.1:${lp}/v1/admin/overview`, { headers: { Authorization: "Bearer " + ADMIN } })).json() as any;
     assert.equal(lo.peers.enabled, false); assert.deepEqual(lo.peers.list, []);
     // attach and advice are reported off when not configured
-    assert.deepEqual(lo.attach, { enabled: false }); assert.deepEqual(lo.advice, { enabled: false, model: "" });
+    assert.deepEqual(lo.attach, { enabled: false }); assert.deepEqual(lo.federation, { enabled: false }); assert.deepEqual(lo.advice, { enabled: false, model: "" });
     assert.equal((await fetch(`http://127.0.0.1:${lp}/v1/admin/overview/refresh`, { method: "POST", headers: { Authorization: "Bearer " + ADMIN } })).status, 404);
     await lone.close();
   } finally { await mine.close(); await remote.close(); d.srv.close(); rmSync(dir, { recursive: true, force: true }); }
