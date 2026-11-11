@@ -95,7 +95,7 @@ func (m *mission) view() Map {
 		"max_hours": m.MaxHours, "interval_s": m.IntervalS, "tokens": m.Tokens, "failures": m.Failures, "proposals_created": m.Proposed,
 		"created_at": m.CreatedAt, "started_at": m.StartedAt, "updated_at": m.UpdatedAt, "next_at": m.NextAt,
 		"run_id": m.RunID, "waiting_approval": m.Waiting, "tool_calls": m.ToolCalls, "verifications": m.Verifies, "escalations": m.Escalations, "cycle_limit": cycleLimit(m), "has_dossier": m.Dossier != nil,
-		"checks_passed": passedCount(m.Checks), "tests_failed": failedTests(m.Checks), "checks_total": len(m.Checks), "assist_model": m.AssistModel, "auto_approve": m.AutoApprove, "auto_approved": m.AutoApproved, "assist_calls": m.AssistCalls, "tasks_done": taskCount(m.Tasks, "done") + m.TasksArchived, "tasks_total": len(m.Tasks) + m.TasksArchived, "strategy": m.Strategy}
+		"checks_passed": passedCount(m.Checks), "tests_failed": failedTests(m.Checks), "checks_total": len(m.Checks), "assist_model": m.AssistModel, "auto_approve": m.AutoApprove, "auto_approved": m.AutoApproved, "auto_held": m.AutoHeld, "assist_calls": m.AssistCalls, "tasks_done": taskCount(m.Tasks, "done") + m.TasksArchived, "tasks_total": len(m.Tasks) + m.TasksArchived, "strategy": m.Strategy}
 }
 
 // detail is view plus what an Autopilot mission shows on its own page: the acceptance checks, the
@@ -508,7 +508,8 @@ func (g *Gateway) missionOne(w http.ResponseWriter, r *http.Request, k *APIKey, 
 				ev = append(ev, e)
 			}
 		}
-		return ok(w, Map{"object": "list", "mission_id": m.ID, "last_seq": m.Seq, "data": ev})
+		return ok(w, Map{"object": "list", "mission_id": m.ID, "last_seq": m.Seq, "data": ev,
+			"head_sha256": m.EventHead, "chain_ok": verifyEvents(m)})
 	case r.Method != http.MethodPost || sub == "" || sub == "/events" || sub == "/dossier":
 		return newErr(405, "method not allowed", "method_not_allowed")
 	}

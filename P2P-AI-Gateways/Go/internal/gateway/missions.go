@@ -31,6 +31,8 @@ package gateway
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"log"
@@ -85,6 +87,38 @@ type missionEvent struct {
 	At   int64  `json:"at"`
 	Type string `json:"type"`
 	Text string `json:"text,omitempty"`
+	// Hash chains the log: SHA-256 over the previous event's hash and this event's fields (eventHash). Removing or
+	// editing a stored event breaks the chain from that point on (tamper evidence, NIST AU-9, AU-10).
+	Hash string `json:"hash,omitempty"`
+}
+
+// eventHash is the chain hash of one event after prev. The fields are JSON-encoded as an array, so no field can run
+// into the next (unambiguous encoding). Standard library SHA-256 (FIPS 180-4); integrity only, not a signature.
+func eventHash(prev string, e missionEvent) string {
+	b, _ := json.Marshal([]any{prev, e.Seq, e.At, e.Type, e.Text})
+	sum := sha256.Sum256(b)
+	return hex.EncodeToString(sum[:])
+}
+
+// verifyEvents checks a mission's kept events against the chain: each hash must follow from the one before (EventBase
+// for the oldest kept event) and the last must equal EventHead. Events stored before the chain existed carry no hash
+// and are skipped, but only at the start: an unhashed event after a hashed one is a break.
+func verifyEvents(m *mission) bool {
+	prev, hashed := m.EventBase, false
+	for _, e := range m.Events {
+		if e.Hash == "" {
+			if hashed {
+				return false
+			}
+			prev = ""
+			continue
+		}
+		if eventHash(prev, e) != e.Hash {
+			return false
+		}
+		prev, hashed = e.Hash, true
+	}
+	return !hashed || prev == m.EventHead
 }
 
 // mission is the stored record. KeyID is the delegate: the mission acts with that key's
@@ -138,8 +172,13 @@ type mission struct {
 	AssistModel   string        `json:"assist_model,omitempty"` // EXPERIMENTAL: plans, and runs after the first escalation (operator allow-list)
 	AssistCalls   int           `json:"assist_calls,omitempty"`
 	lastWrote     int           // files the last agent run wrote (memory only)
+	heldFor       string        // approval id the guard last held, so the event is recorded once (memory only)
+	annotate      bool          // the last attempt still waits for its measured outcome (memory only)
 	noEditRun     bool          // the run just followed wrote nothing (memory only)
 	AutoApprove   bool          `json:"auto_approve,omitempty"` // EXPERIMENTAL: approve every write/exec call of its runs without a person
+	EventHead     string        `json:"event_head,omitempty"`   // hash of the newest event (see eventHash)
+	EventBase     string        `json:"event_base,omitempty"`   // hash of the last event dropped from the kept list
+	AutoHeld      int           `json:"auto_held,omitempty"`    // calls the Auto-approve guard left to a person
 	AutoApproved  int           `json:"auto_approved,omitempty"`
 	inflight      bool          // a cycle is running now (memory only)
 	cancelFunc    context.CancelFunc
@@ -201,8 +240,9 @@ type missionStore struct {
 	ask  missionAsk
 	// Seams of Autopilot that tests replace (missions_autopilot.go).
 	follow func(k *APIKey, id string) (*agentRun, error)
-	// autoApprove approves the pending write or exec call of an agent run (EXPERIMENTAL Auto-approve). Tests replace it.
-	autoApprove func(runID string) (tool, path string, ok bool)
+	// autoApprove approves the pending write or exec call of an agent run (EXPERIMENTAL Auto-approve), unless the guard
+	// holds it for a person (held = the reason; ok is then false). Tests replace it.
+	autoApprove func(runID string) (tool, path, held string, ok bool)
 	startRun    func(m *mission, key *APIKey, need Trust, title, detail, failText string, level int) (*agentRun, string)
 	ctx         context.Context
 	cancel      context.CancelFunc
@@ -223,16 +263,23 @@ func (g *Gateway) initMissions() error {
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &missionStore{g: g, path: filepath.Join(dir, "missions.json"), byID: map[string]*mission{}, ctx: ctx, cancel: cancel}
 	s.ask = g.askMissionModel
-	s.autoApprove = func(runID string) (string, string, bool) {
+	s.autoApprove = func(runID string) (string, string, string, bool) {
 		p := g.agents.pendingApproval(runID)
 		if p == nil {
-			return "", "", false
-		}
-		if _, err := g.agents.decide(runID, p.ID, approvalApproved, p.ArgsSHA); err != nil {
-			return "", "", false
+			return "", "", "", false
 		}
 		path, _ := p.Args["path"].(string)
-		return p.Tool, path, true
+		// SECURITY: protected paths and credential-looking content are never auto-approved; the call stays pending
+		// for a person (missions_approve_guard.go; OWASP LLM06, NIST AC-6, CM-5).
+		if g.Cfg.AutopilotAutoApproveGuard {
+			if held := autoApproveGuard(p.Tool, p.Args); held != "" {
+				return p.Tool, path, held, false
+			}
+		}
+		if _, err := g.agents.decide(runID, p.ID, approvalApproved, p.ArgsSHA); err != nil {
+			return "", "", "", false
+		}
+		return p.Tool, path, "", true
 	}
 	s.follow = func(k *APIKey, id string) (*agentRun, error) {
 		if g.agents == nil {
@@ -359,9 +406,15 @@ func cleanText(s string, max int) string {
 
 func (s *missionStore) eventLocked(m *mission, typ, text string) {
 	m.Seq++
-	m.Events = append(m.Events, missionEvent{Seq: m.Seq, At: time.Now().Unix(), Type: typ, Text: cleanText(text, missionEventText)})
+	e := missionEvent{Seq: m.Seq, At: time.Now().Unix(), Type: typ, Text: cleanText(text, missionEventText)}
+	// SECURITY: tamper-evident log: each event is chained to the one before (NIST AU-9).
+	e.Hash = eventHash(m.EventHead, e)
+	m.EventHead = e.Hash
+	m.Events = append(m.Events, e)
 	if len(m.Events) > missionMaxEvents {
-		m.Events = append([]missionEvent{}, m.Events[len(m.Events)-missionMaxEvents:]...)
+		cut := len(m.Events) - missionMaxEvents
+		m.EventBase = m.Events[cut-1].Hash // the chain of the kept events starts after the last dropped one
+		m.Events = append([]missionEvent{}, m.Events[cut:]...)
 	}
 	m.UpdatedAt = time.Now().Unix()
 }
@@ -370,6 +423,9 @@ func (s *missionStore) eventLocked(m *mission, typ, text string) {
 func (s *missionStore) endLocked(m *mission, state, reason string) {
 	m.State, m.Reason = state, reason
 	s.eventLocked(m, "state", state+": "+reason)
+	// The head of the event chain goes to the gateway log: a second place that a later edit of the stored mission
+	// would have to change too (the anchor that makes the chain tamper-evident).
+	log.Printf("missions: %s %s (%s) events=%d events_head=%s", m.ID, state, cleanText(reason, 60), m.Seq, m.EventHead)
 	if m.cancelFunc != nil {
 		m.cancelFunc()
 	}

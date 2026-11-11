@@ -19,7 +19,7 @@ type Check = { id: string; kind: "tests" | "command"; framework?: string; argv?:
 type CheckResult = { id: string; passed: boolean; exit_code: number; timed_out?: boolean; error?: string; stdout?: string; stderr?: string; evidence_sha256?: string; duration_ms: number; tests?: { passed: number; failed: number; skipped: number; total: number; failures?: string[] } };
 type Task = { id: string; title: string; detail?: string; state: string };
 export type ApMission = {
-  id: string; state: string; reason: string; run_id?: string; waiting_approval?: boolean; tool_calls?: number; verifications?: number; escalations?: number; cycle_limit?: number; assist_model?: string; assist_calls?: number; auto_approve?: boolean; auto_approved?: number;
+  id: string; state: string; reason: string; run_id?: string; waiting_approval?: boolean; tool_calls?: number; verifications?: number; escalations?: number; cycle_limit?: number; assist_model?: string; assist_calls?: number; auto_approve?: boolean; auto_approved?: number; auto_held?: number;
   checks_passed?: number; checks_total?: number; tasks_done?: number; tasks_total?: number; has_dossier?: boolean;
   acceptance?: Check[]; tasks?: Task[]; checks?: CheckResult[];
 };
@@ -128,7 +128,7 @@ export function AutopilotDetail({ summary, onChanged }: { summary: ApMission; on
         <div>Tasks <strong>{m.tasks_done ?? 0}/{m.tasks_total ?? 0}</strong> done</div>
         <div>Tool calls <strong>{m.tool_calls ?? 0}</strong></div>
         <div>Verifications <strong>{m.verifications ?? 0}</strong></div>
-        {m.auto_approve && <div>Auto-approve <strong>on</strong> ({m.auto_approved ?? 0} approved)</div>}
+        {m.auto_approve && <div>Auto-approve <strong>on</strong> ({m.auto_approved ?? 0} approved{(m.auto_held ?? 0) > 0 ? `, ${m.auto_held} left for you: protected file or possible secret` : ""})</div>}
         {m.assist_model && <div>Assist model <strong>{m.assist_model}</strong> ({m.assist_calls ?? 0} plans)</div>}
         {(m.escalations ?? 0) > 0 && <div>Fail-safe retries <strong>{m.escalations}</strong></div>}
       </div>

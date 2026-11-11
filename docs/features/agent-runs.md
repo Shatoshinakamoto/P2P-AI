@@ -210,11 +210,14 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `context.injected` | `hits` (number of pool hits added before step 1; `context: {"pool":"auto"}` only) |
 | `inference.started` | `step` |
 | `inference.completed` | `step`, `prompt_tokens`, `completion_tokens`, `tool_calls` (count) |
+| `tools.shortlisted` | `step`, `offered`, `of` (how many of the run's tools the model is offered from this step on; only for small models, see "Tool shortlist for small models") |
+| `run.small_model` | `examples` (true), `temperature` (what the run uses); once, at the start of a run with tools whose model is below 8 billion parameters |
 | `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
+| `tool.cleaned` | `step`, `call`, `tool`, `fields` (names of the arguments the gateway repaired, for example `"5"` to `5` or `src/` to `src`; never values) |
 | `tool.approval_required` | `step`, `call`, `tool`, `approval_id`, `expires_at` (unix seconds) |
 | `tool.started` | `step`, `call`, `tool`, `approval` (`approved`, write calls only) |
 | `tool.completed` | `step`, `call`, `tool`, `is_error`, `bytes`, `too_large`; for `write_file` in runs that keep artifacts, `artifact_id` or `artifact_skipped` |
-| `tool.failed` | `step`, `call`, `tool`, `code` (`policy_denied`, `invalid_arguments`, `forbidden_role`, `approval_rejected`, `approval_timeout`, or the tool route's code such as `tool_in_progress`, `copy_stale`, `timeout`) |
+| `tool.failed` | `step`, `call`, `tool`, `code` (`policy_denied`, `invalid_arguments` (then also `field`, the argument at fault), `forbidden_role`, `approval_rejected`, `approval_timeout`, or the tool route's code such as `tool_in_progress`, `copy_stale`, `timeout`) |
 | `artifact.created` | `step`, `call`, `artifact_id`, `bytes`, `sha256`, `replaced` (true when it replaced the artifact of an earlier write of the same path); never the path |
 | `run.completed`, `run.failed`, `run.cancelled` | `steps`, `tool_calls`, `code` (failed only) |
 
@@ -462,3 +465,62 @@ curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' "$G
 | A run fails with `context_limit` | The tool results filled the context; ask for smaller reads or raise `GATEWAY_CONTEXT_BUDGET_TOKENS`. |
 | A run fails with `gateway_stopping` or `gateway_restarted` | The gateway was stopped or crashed during the run; start the run again. |
 | Gateway does not start: `agent runs: invalid agent run file …` | A record under `GATEWAY_WORKSPACE_DIR/agent-runs/` is damaged. Move it away (keep it for review) and start again. |
+
+## Argument clean-up and helpful refusals
+
+Small models often get the shape of a call wrong while meaning the right thing. Before a call is checked, the gateway
+repairs slips that have exactly one reading (`agent_args.go`):
+
+| Slip | Becomes | Condition |
+|---|---|---|
+| `"length": "100"` | `100` | the schema wants an integer or a number and the text converts exactly |
+| `"recursive": "true"` | `true` | the schema wants a boolean; only `true` and `false` |
+| `"path": ["a.txt"]` | `"a.txt"` | the schema wants a string and the list has one string |
+| `"path": "./src/"` | `"src"` | path arguments only: leading `./` and trailing `/`; `.` is the root where the tool accepts the root |
+
+Nothing else is changed and a missing value is never filled in. The approval prompt shows the repaired arguments, which
+are the ones that run. The call is then checked against the tool's schema. A call that does not fit is answered, without
+reaching a node, with
+
+```json
+{"tool": "read_file", "is_error": true, "untrusted": true,
+ "error": {"code": "invalid_arguments", "message": "this tool has no argument with that name; use only the arguments in the signature",
+           "hint": {"field": "file", "signature": "read_file(path: string, encoding?: \"utf8\"|\"base64\", length?: integer, offset?: integer)"}}}
+```
+
+`hint.allowed` lists the allowed values when the schema has them. `hint.example` is one valid call of that tool (`{"name", "arguments"}`), written by the gateway. **Security:** the text comes from the gateway's schema
+only; the model's values are never repeated, and an odd field name is shown as `?` (OWASP LLM01, CWE-20). The check only
+refuses more than before: path rules, role, exec policy, approval and the toolkit's own validation still apply.
+
+## Tool shortlist for small models
+
+A model of a few billion parameters picks the wrong tool more often as the list grows. For a model below 8 billion
+parameters (read from its name, for example `qwen2.5:3b`, or from `GATEWAY_AUTOPILOT_MODEL_SIZES`) a run with more than
+`GATEWAY_AGENT_TOOL_SHORTLIST` tools (default 8, `0` = off) offers only that many per step (`agent_shortlist.go`):
+
+1. tools the run has already called, `suggest_tools` when the run has it, and in Autopilot runs `run_tests` and one
+   write tool (these are kept even past the limit);
+2. the best word matches between the tool's name and description and the run's user messages, plus the task text of
+   the model's own `suggest_tools` calls;
+3. the run's own order.
+
+Event `tools.shortlisted` reports `offered` and `of` when the list changes. A model whose size is unknown gets all
+tools, as before.
+
+**Security:** the shortlist is a subset of the run's tools and changes only what is offered. The run's policy is the
+same: a tool of the run that is not offered can still be called, a tool outside the run is still refused with
+`policy_denied`, and approvals, roles and budgets apply unchanged (NIST AC-3, AC-6, OWASP LLM06). Untrusted text (the
+task, the model's `suggest_tools` request) can only reorder that subset; at most 128 words are kept (CWE-770).
+
+## Examples and settings for small models
+
+For a model below 8 billion parameters, a run with tools also (`agent_examples.go`, event `run.small_model`):
+
+- adds one valid example to the description of each offered tool that has required arguments, for instance
+  `Example arguments (use your own values): {"path":"src/main.py"}`. A small model copies a pattern more reliably than
+  it reads a schema. The schema itself is unchanged.
+- uses **temperature 0** when the request set no `temperature` (Ollama's advice for tool calling). A `temperature` in
+  the request always wins.
+
+**Security:** the examples are fixed text written by the maintainers, with made-up relative paths and no secrets; a test
+proves each one passes the same checks as a real call, so an example cannot teach a refused call (CWE-20, CWE-200).

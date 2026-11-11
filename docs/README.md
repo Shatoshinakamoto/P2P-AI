@@ -25,6 +25,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/agent-runs.md](features/agent-runs.md) | Go gateway: durable agent runs (`/v1/agents/runs`) where a model works on a project for several steps with the workspace tools; tool policy, approvals of write calls by the run's key, per-step access checks, limits, an event log with SSE replay, cancellation, deadlines, restart handling; `GATEWAY_AGENT_RUNS` |
 | [features/task-board.md](features/task-board.md) | Task board toolkit: `task_list`, `task_add`, `task_update` per project, editor role and approval for changes |
 | [features/toolkit-orchestration.md](features/toolkit-orchestration.md) | Experimental toolkit helpers: `environments` (OS environments for models), `context_symbols`, tool-call statistics for dashboards, registry `os` tag, planned OS toolkits |
+| [features/tool-capability-plan.md](features/tool-capability-plan.md) | Proposal (nothing built): which public MCP servers to adopt, rebuild or avoid, an adapter for third-party servers, and ranked ways to make small Ollama models call tools reliably |
 | [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md) | Design (ADR-022, nothing built): experimental Autopilot and Auto Improve missions, tool orchestrator, caps, toggles and dashboards |
 | [features/context-pool.md](features/context-pool.md) | Per-project context pool: BM25 search, outline and chunk tools over a project's text files, builds, limits, deletion with the project (ADR-020) |
 | [features/text-extraction-and-search.md](features/text-extraction-and-search.md) | Go node `fs-workspace` 1.1.0: `find_files`, `file_info`, `extract_text` (text, HTML, docx, xlsx, pptx, OpenDocument) and documents in `search_text`; bounded ZIP and XML parsing, formats, limits, errors |
@@ -170,6 +171,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 
 | [files/context-pool-files.md](files/context-pool-files.md) | `GATEWAY_WORKSPACE_DIR/context-pool/`: what the context pool writes, every field, load checks, who may change it |
 | [files/mcp-toolkits.md](files/mcp-toolkits.md) | `deploy/toolkits/*.json`: the MCP toolkit registry, every key, access classes, how to add or change a toolkit |
+| [files/autopilot-evals.md](files/autopilot-evals.md) | `deploy/autopilot_evals.py`: the Autopilot eval suite (5 small projects with failing tests), how a run is scored, how to add a task |
+| [files/autopilot-approve-guard.md](files/autopilot-approve-guard.md) | The Auto-approve guard: protected paths and credential patterns Autopilot never approves on its own, why each is listed, how to change the list |
 | [files/model-catalog.md](files/model-catalog.md) | `GATEWAY_MODEL_CATALOG_FILE`: model allow-list format, every key, how to change it safely |
 | [files/gitleaks-config.md](files/gitleaks-config.md) | `.gitleaks.toml` allowlist: every entry, why, and how to change it |
 | [files/deploy-requirements.md](files/deploy-requirements.md) | `deploy/requirements/`: hash-pinned Python locks installed into the node and bridge images |

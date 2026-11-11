@@ -1,6 +1,7 @@
 package gateway
 
 import (
+	"strings"
 	"testing"
 	"time"
 )
@@ -31,5 +32,32 @@ func TestAgentRunFinishGuard(t *testing.T) {
 	last := m.body(m.count() - 1)["messages"].([]any)
 	if c := last[len(last)-1].(map[string]any)["content"]; c != nudgeNoChange {
 		t.Fatalf("the reminder must be the fixed text: %v", c)
+	}
+}
+
+// TestCondenseMsgs: the oldest tool results fold first, the newest agentKeepResults stay whole, folding is idempotent.
+func TestCondenseMsgs(t *testing.T) {
+	big := strings.Repeat("x", 5000)
+	msgs := []Map{{"role": "system", "content": "s"}, {"role": "user", "content": "u"}}
+	for i := 0; i < 6; i++ {
+		msgs = append(msgs, Map{"role": "assistant", "content": "a"}, Map{"role": "tool", "content": big})
+	}
+	if n := condenseMsgs(msgs, 12000); n != 3 {
+		t.Fatalf("folded %d, want 3 (6 results, 3 kept whole)", n)
+	}
+	whole := 0
+	for _, m := range msgs {
+		if m["role"] == "tool" && m["content"] == big {
+			whole++
+		}
+	}
+	if whole != 3 {
+		t.Fatalf("whole results left: %d", whole)
+	}
+	if n := condenseMsgs(msgs, 12000); n != 0 {
+		t.Fatalf("second pass folded %d", n)
+	}
+	if n := condenseMsgs(msgs, 1<<20); n != 0 {
+		t.Fatal("under the limit nothing folds")
 	}
 }

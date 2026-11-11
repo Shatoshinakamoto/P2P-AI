@@ -8,6 +8,70 @@
 ### Known gaps
 - The image is written but not built yet: the cloud container cannot reach the registries, so the build, probe, trivy scan and smoke run on the PC next. `dev-web`, `dev-data` and the UBI/Ubuntu variants are still to do.
 
+## 2026-11-11 - Agent runs: example calls and temperature 0 for small models
+
+### Added
+- `agent_examples.go` (Go gateway): one valid example call for each tool with required arguments. For a model below 8 billion parameters the example is added to the tool's description, and an `invalid_arguments` refusal carries it as `hint.example`. A test checks every example against the tool's schema and path rules.
+- A small model whose request set no `temperature` runs at temperature 0 (event `run.small_model`). Items 5 and 6 of `docs/features/tool-capability-plan.md`.
+
+## 2026-11-11 - Missions: tamper-evident event log
+
+### Added
+- Mission events are hash-chained (SHA-256 over the previous hash and the event). The events endpoint returns `head_sha256` and `chain_ok`, the dossier records `events_head_sha256`, and each mission end logs `events_head`. Events stored before this change carry no hash and are accepted at the start of a log only. `deploy/smoke_autopilot.py` checks the chain. Test `TestMissionEventChain`.
+
+## 2026-11-11 - Agent runs: tool shortlist per step for small models
+
+### Added
+- `agent_shortlist.go` (Go gateway): a model below 8 billion parameters is offered at most `GATEWAY_AGENT_TOOL_SHORTLIST` tools per step (default 8, 0 = off, 0-32): tools already called, `suggest_tools`, in Autopilot runs `run_tests` and a write tool, then the best word matches for the task. Event `tools.shortlisted`. The run's tool policy is unchanged: a tool of the run that is not offered can still be called. Item 1 of `docs/features/tool-capability-plan.md`. The setting is in the wizard schema, `deploy/compose.yml` and `docs/configuration/gateway-compose.md`.
+
+### Changed
+- `suggest_tools` and the shortlist share one scorer (`toolWordScore`); its answers are the same.
+
+## 2026-11-11 - Autopilot: guard in front of Auto-approve
+
+### Added
+- Auto-approve guard (`GATEWAY_AUTOPILOT_AUTO_APPROVE_GUARD`, default `true`): with Auto-approve the gateway no longer approves calls that touch protected paths (CI and automation files, version control internals, key and credential files, `.env`) or write credential-shaped content. Such a call waits for a person (`auto_approve_held` event, `auto_held` in the mission view and the web panel). Setting in compose and the wizard schema. Docs: `docs/files/autopilot-approve-guard.md`. Tests `TestAutoApproveGuardPaths`, `TestAutoApproveGuardSecrets`, `TestAutopilotAutoApproveHeld`.
+
+### Changed
+- Behaviour change for Auto-approve missions: before, every waiting call was approved. Set the guard to `false` on throw-away stacks to get that back (INSECURE - DEV ONLY).
+
+## 2026-11-11 - Agent runs: argument clean-up and helpful refusals for model tool calls
+
+### Added
+- `agent_args.go` (Go gateway): before a model's tool call is checked, slips with one reading are repaired (`"100"` for an integer, `"true"` for a boolean, a one-element list for a string, `./src/` for `src`); event `tool.cleaned` names the fields. The call is then checked against the tool's schema, and a call that does not fit is answered with `invalid_arguments` plus `hint` (`field`, `allowed`, `signature`) instead of the toolkit's short error. Items 3 and 4 of `docs/features/tool-capability-plan.md`.
+
+### Changed
+- The size caps of read tools in runs are applied before the schema check (a too-large `length` is still lowered, not refused).
+
+## 2026-11-11 - Autopilot eval suite
+
+### Added
+- `deploy/autopilot_evals.py`: 5 small projects with failing tests (`calc`, `off_by_one`, `two_files`, `slugify`, `two_bugs`) to score Autopilot per model and engine version (after SWE-bench). `deploy/smoke_autopilot.py` picks one with `SMOKE_FIXTURE`, can skip Auto Improve with `SMOKE_SKIP_IMPROVE=1`, and writes `eval-result.json`. Copied into the node dev image; compose passes both variables. Docs: `docs/files/autopilot-evals.md`.
+
+
+
+## 2026-11-11 - Admin page: attach a node card, model advice button
+
+### Added
+- `GET /v1/admin/overview` reports `attach` (gateway id, public key, node port, TLS on or off) and `advice` (on or off, model). Public values only; tests check that no private key field appears.
+- Web Admin: an **Attach a node** card with a `node.json` snippet and a "Copy id and key" button, and an **Explain with <model>** button for the open recommendations. Checked at 390 px with Playwright: no horizontal overflow on any tab. The two 503 console messages on the Experimental tab are `/v1/missions` answering "off" when `DGW_AUTO_IMPROVE` is not set (expected).
+
+## 2026-11-11 - Autopilot: measured outcome per attempt; context condenser in runs
+
+### Added
+- Each Autopilot attempt shown to the planner and the next run ends with the measured result after it (failing checks and tests, and BETTER / no better / WORSE than the best so far). Test `TestOutcomeNote`.
+- Autopilot agent runs fold their oldest tool results (all but the newest 3, to 300 bytes) when the messages pass 4x the prompt budget, instead of failing with `context_limit`; event `context.condensed`, counted by `deploy/smoke_autopilot.py`. Test `TestCondenseMsgs`.
+
+## 2026-11-11 - Proposal: more public MCP tools, better tool use by small Ollama models
+
+### Added
+- `docs/features/tool-capability-plan.md`: a proposal only, no code. It reviews the public MCP servers (official reference set and the popular vendor ones) against our offline sandbox model, proposes an adapter for pinned third-party servers (digest pin, hash of `tools/list`), and ranks nine changes that help small models call tools (tool shortlist per step, schema-constrained repair after a bad call, helpful refusals, argument clean-up, examples, a tool-calling scorecard). Sources and what was not verified (licences) are listed in the page.
+
+## 2026-11-11 - replace_in_file: syntax guard and edit context (edit toolkit 0.2.0)
+
+### Added
+- `replace_in_file` refuses a Go or JSON edit that breaks a file which parsed before (`edit_breaks_syntax` with the parser message; parse only, in the gateway) and answers with the numbered lines around the change (`context`). After SWE-agent's lint-checked edit command; helps small models fix a broken edit inside the same run. Tests `TestEditSyntaxGuard`, `TestEditContext`.
+
 ## 2026-11-10 - Advice endpoint: real-model run on the PC; shorter prompt
 
 ### Changed

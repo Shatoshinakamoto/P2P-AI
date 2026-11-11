@@ -107,6 +107,43 @@ type agentInput struct {
 	// finishGuard (Autopilot runs): when the model tries to finish without having changed a file, or after a change
 	// without running the tests, the run answers with one short reminder instead of ending, at most agentMaxNudges times.
 	finishGuard bool
+	// condenseBytes (Autopilot runs; 0 = off): when the run's messages grow past this many bytes, the oldest tool results
+	// (all but the last agentKeepResults) are folded to a short head, so a small model's context stays usable over a long
+	// run (after OpenHands' condenser; deterministic, no extra model call). Event context.condensed.
+	condenseBytes int
+}
+
+// agentKeepResults is how many of the newest tool results a condensed run keeps whole.
+const agentKeepResults = 3
+
+// condenseMsgs folds the oldest tool results in place until the messages fit limit bytes or only the newest
+// agentKeepResults are left whole; it returns how many it folded. Folded text keeps its first 300 bytes.
+func condenseMsgs(msgs []Map, limit int) int {
+	size := 0
+	var tools []int
+	for i, m := range msgs {
+		c, _ := m["content"].(string)
+		size += len(c)
+		if m["role"] == "tool" {
+			tools = append(tools, i)
+		}
+	}
+	folded := 0
+	for k, i := range tools {
+		if size <= limit || len(tools)-k <= agentKeepResults {
+			break
+		}
+		c, _ := msgs[i]["content"].(string)
+		head, _ := capUTF8(c, 300)
+		short := "[folded older result, first 300 bytes; call the tool again if you need it] " + head
+		if strings.HasPrefix(c, "[folded") || len(short) >= len(c) {
+			continue // already folded, or too short to gain anything
+		}
+		size -= len(c) - len(short)
+		msgs[i]["content"] = short
+		folded++
+	}
+	return folded
 }
 
 // agentMaxNudges bounds the finish-guard reminders of one run (CWE-770).
@@ -151,6 +188,8 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 	}()
 	g.agents.emit(id, "", "", nil, func(r *agentRun) { r.State, r.StartedAt = agentRunning, time.Now().Unix() })
 	msgs := append([]Map{}, in.messages...)
+	// A small model is offered a shortlist of the run's tools per step (agent_shortlist.go); nil = all tools.
+	shortlist := g.newToolShortlist(run.Model, in)
 	if len(in.tools) > 0 {
 		note := agentSystemNote
 		for _, t := range in.tools {
@@ -165,12 +204,22 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 				break
 			}
 		}
+		if shortlist != nil && shortlist.pin["suggest_tools"] {
+			note += agentShortlistNote
+		}
 		msgs = append([]Map{{"role": "system", "content": note}}, msgs...)
 	}
 	if in.poolAuto {
 		msgs = g.injectPoolContext(ctx, run, msgs)
 	}
-	defs := agentToolDefs(in.tools)
+	// Small models (agent_examples.go): examples in the tool descriptions, and temperature 0 unless the caller chose one.
+	small := len(in.tools) > 0 && g.isSmallModel(run.Model)
+	options := in.options
+	if small {
+		options = agentSmallModelOptions(options)
+		g.agents.emit(id, "run.small_model", "", Map{"examples": true, "temperature": options["temperature"]}, nil)
+	}
+	defs := agentToolDefsFor(in.tools, small)
 	allowed := map[string]workspaceTool{}
 	for _, t := range in.tools {
 		allowed[t.Name] = t
@@ -195,8 +244,16 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 			g.agentStop(ctx, id, e.code)
 			return
 		}
+		if shortlist != nil {
+			// SECURITY: only what is advertised changes; `allowed` (the run's policy) stays the full set of the run.
+			picked := shortlist.pick()
+			defs = agentToolDefsFor(picked, small)
+			if shortlist.changed(picked) {
+				g.agents.emit(id, "tools.shortlisted", "", Map{"step": step, "offered": len(picked), "of": len(in.tools)}, nil)
+			}
+		}
 		g.agents.emit(id, "inference.started", "", Map{"step": step}, nil)
-		res, jobID, pt, ct, e := g.loggedAgentComplete(ctx, run, step, key, msgs, defs, in.options)
+		res, jobID, pt, ct, e := g.loggedAgentComplete(ctx, run, step, key, msgs, defs, options)
 		if e != nil {
 			g.agentStop(ctx, id, e.code)
 			return
@@ -253,6 +310,9 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 		msgs = append(msgs, Map{"role": "assistant", "content": text, "tool_calls": echo})
 		for i, c := range parsed {
 			calls++
+			if _, isTool := allowed[c.name]; isTool {
+				shortlist.noteCall(c) // a called tool stays in the shortlist (nil-safe)
+			}
 			g.agents.emit(id, "", "", nil, func(r *agentRun) { r.ToolCalls = calls })
 			content, stop := g.agentBudgetedCall(ctx, run, step, i+1, c, allowed, cache, &executed)
 			if ctx.Err() != nil {
@@ -268,6 +328,11 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 				wrote, untested = true, true
 			} else if c.name == "run_tests" {
 				untested = false
+			}
+		}
+		if in.condenseBytes > 0 {
+			if n := condenseMsgs(msgs, in.condenseBytes); n > 0 {
+				g.agents.emit(id, "context.condensed", "", Map{"step": step, "folded": n}, nil)
 			}
 		}
 		if !g.agentContextOK(msgs) {
@@ -611,11 +676,26 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	if c.args == nil {
 		return refuse("invalid_arguments", "the arguments must be a JSON object")
 	}
-	args, _, e := parseToolRequest(Map{"arguments": c.args}, t)
-	if e != nil {
-		return refuse("invalid_arguments", e.msg)
+	// Repair slips with one reading ("5" for 5, "src/" for "src"), then check the call against the tool's schema
+	// so a wrong call is answered with the field at fault and the signature (agent_args.go).
+	// SECURITY: both steps only narrow what reaches the checks below; nothing is guessed (CWE-20, NIST SI-10).
+	cleaned, fixed := agentCleanArgs(t, c.args)
+	if len(fixed) > 0 {
+		g.agents.emit(run.ID, "tool.cleaned", "", ev(Map{"fields": fixed}), nil)
 	}
-	args = agentCapArgs(t, args)
+	refuseArgs := func(p *argProblem) (string, *apiErr) {
+		g.agents.emit(run.ID, "tool.failed", "", ev(Map{"code": "invalid_arguments", "field": p.Field}), nil)
+		return agentToolErrorHint(c.name, "invalid_arguments", p.Message, agentArgHint(t, p)), nil
+	}
+	// The size caps of read tools come first: a too-large "length" is lowered, not refused (agentCapArgs).
+	cleaned = agentCapArgs(t, cleaned)
+	if p := agentCheckArgs(t, cleaned); p != nil {
+		return refuseArgs(p)
+	}
+	args, _, e := parseToolRequest(Map{"arguments": cleaned}, t)
+	if e != nil {
+		return refuseArgs(&argProblem{Message: e.msg + "; paths are relative to the workspace root, without a leading / or .."})
+	}
 	key, pr, role, e := g.agentAccess(ctx, run)
 	if e != nil {
 		g.agents.emit(run.ID, "tool.failed", "", ev(Map{"code": e.code}), nil)
@@ -749,6 +829,13 @@ func agentToolContent(name string, res Map) (string, int, bool) {
 // agentToolError is the tool message content for a call that did not run or failed.
 func agentToolError(name, code, msg string) string {
 	b, _ := json.Marshal(Map{"tool": name, "is_error": true, "untrusted": true, "error": Map{"code": code, "message": msg}})
+	return string(b)
+}
+
+// agentToolErrorHint is agentToolError with a hint for the next try (field, allowed values, signature). The hint
+// comes from the gateway's schema only, never from the model's values (agent_args.go).
+func agentToolErrorHint(name, code, msg string, hint Map) string {
+	b, _ := json.Marshal(Map{"tool": name, "is_error": true, "untrusted": true, "error": Map{"code": code, "message": msg, "hint": hint}})
 	return string(b)
 }
 

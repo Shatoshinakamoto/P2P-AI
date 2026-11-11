@@ -1,3 +1,41 @@
+## 2026-11-11 — Missions: tamper-evident event log
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-345 (insufficient verification of data authenticity). No CVE.
+- **Severity:** no CVSS (hardening of an experimental feature).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway` (missions.go, missions_api.go, missions_autopilot.go), `deploy/smoke_autopilot.py`.
+- **What changed:** every mission event stores a SHA-256 chain hash; the API verifies the chain on read (`chain_ok`), the dossier and the gateway log record the head.
+- **Why it is secure now:** audit records such as `auto_approved` can no longer be removed or edited in the stored mission without the break showing (NIST SP 800-53 AU-9 protection of audit information, AU-10). SHA-256 from the Go standard library (approved algorithm; for FIPS mode build the gateway with a FIPS-validated Go crypto module).
+- **Verification:** `go vet ./internal/gateway`, `go test ./internal/gateway -race` pass, incl. `TestMissionEventChain`.
+- **Accepted risk:** not a signature. An attacker who rewrites the whole stored mission and the log can recompute the chain; ship the gateway log to a store the gateway cannot rewrite. TODO(security): sign the dossier with the release key (plan doc, signed provenance).
+
+## 2026-11-11 — Autopilot Auto-approve: protected paths and credentials always need a person
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-798, CWE-522, CWE-532; OWASP LLM06 (excessive agency). No CVE.
+- **Severity:** no CVSS (hardening of an experimental, off-by-default feature). Before this change an Auto-approve mission could write a CI workflow, a Git hook or a credential file with no human review.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway` (missions_approve_guard.go, missions.go, missions_autopilot.go, missions_api.go, config.go, admin_ui.go), `deploy/compose.yml`, web `autopilot-panel.tsx`.
+- **What changed:** a guard runs before the gateway auto-approves a call. Calls on protected paths or with credential-shaped content stay pending for a person; the mission records `auto_approve_held` once per call with a fixed reason. `GATEWAY_AUTOPILOT_AUTO_APPROVE_GUARD` (default true) can switch it off for throw-away stacks.
+- **Why it is secure now:** least privilege for automation (NIST AC-6), access restrictions for change (CM-5), deny by default for the listed places (AC-3). The reason text never contains argument content, so a credential a model wrote does not reach events or logs. Patterns are RE2 (no ReDoS).
+- **Verification:** `go vet ./internal/gateway`, `go test ./internal/gateway -race` pass, incl. the three new tests; web `tsc --noEmit` (see PR).
+- **Accepted risk:** sandboxed commands are still auto-approved and could write a protected path inside the node copy; the patterns are not a full secret scanner.
+
+## 2026-11-11 — Agent runs: schema check of model tool calls at the gateway
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (improper input validation); OWASP LLM01 (no reflection of model text). No CVE.
+- **Severity:** not scored (defense in depth).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway` (agent_args.go, agent_runs_exec.go).
+- **What changed:** a model's tool call in an agent run is checked against the gateway's own schema of the tool (unknown fields, required fields, types, ranges, enums) before any node sees it; only slips with one reading are repaired first. Refusals are built from the schema, never from the model's values; odd field names are shown as `?`.
+- **Why it is secure now:** validation happens earlier and in one more place (NIST SI-10); the path rules, role, exec policy, approval and the toolkit's own validation are unchanged, and the approval prompt shows the arguments that will run.
+- **Verification:** `go vet ./...`, `go test ./... -race -count=1` pass, incl. `TestAgentCleanArgs`, `TestAgentCheckArgs`, `TestAgentCheckArgsAllTools`, `TestAgentRunArgsCleanAndHint`. Cloud only; no real-model run yet.
+
+## 2026-11-11 — Admin overview shows node attach identity
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200 (exposure of sensitive information) considered. No CVE.
+- **Severity:** no CVSS (admin-only view of public values).
+- **Affected:** `decentralized/gateway/src/dgateway.ts`, `decentralized/web/src/pages/Admin.tsx`.
+- **What changed:** the admin overview returns the node-attach gateway id and Ed25519 **public** key so operators can pin them in `node.json`. The private key and the enrollment token are never returned; the snippet tells operators to keep the token in `enroll_token_file`. Model advice text is rendered as escaped plain text.
+- **Why it is secure now:** the route stays behind the admin key, optional TOTP and the admin network allow-list (NIST AC-3, IA-2); only public key material is exposed (NIST SC-12).
+- **Verification:** `npm test` in decentralized/gateway (52 pass; overview test asserts no private key or seed fields), web tests 20 pass.
+
 ## 2026-11-10 — Autopilot assist model: call cap
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-770 (allocation without limits). No CVE.

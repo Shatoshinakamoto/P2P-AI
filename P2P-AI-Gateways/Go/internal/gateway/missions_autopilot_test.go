@@ -597,7 +597,10 @@ func TestAutopilotAutoApprove(t *testing.T) {
 		return r, ""
 	}
 	approved := 0
-	s.autoApprove = func(runID string) (string, string, bool) { approved++; return "write_file", "calc.py", true }
+	s.autoApprove = func(runID string) (string, string, string, bool) {
+		approved++
+		return "write_file", "calc.py", "", true
+	}
 	body := Map{"project_id": x.pid, "kind": "autopilot", "goal": "make the parser tests pass", "model": "m", "auto_approve": true,
 		"acceptance": []any{Map{"id": "unit", "kind": "tests", "framework": "pytest"}}}
 	// Off by default: the operator has not allowed Auto-approve.
@@ -689,5 +692,23 @@ func TestAutopilotAssistCap(t *testing.T) {
 	ev := x.call("GET", "/v1/missions/"+id+"/events", x.owner, nil)
 	if !strings.Contains(ev.text, "assist_capped") {
 		t.Fatalf("no assist_capped event: %s", ev.text)
+	}
+}
+
+// TestOutcomeNote: the measured result is attached to an attempt, with a verdict against the best so far.
+func TestOutcomeNote(t *testing.T) {
+	rs := []checkResult{{ID: "unit", Tests: &testSummary{Failed: 2}}, {ID: "lint", Passed: true}}
+	sc := failScore(rs)
+	if n := outcomeNote(rs, sc, 0); !strings.Contains(n, "1 check(s) and 2 test(s) failing") || !strings.Contains(n, "first measurement") {
+		t.Fatalf("first: %q", n)
+	}
+	if n := outcomeNote(rs, sc, sc+2); !strings.Contains(n, "BETTER") {
+		t.Fatalf("better: %q", n)
+	}
+	if n := outcomeNote(rs, sc, sc+1); !strings.Contains(n, "no better") {
+		t.Fatalf("same: %q", n)
+	}
+	if n := outcomeNote(rs, sc, sc); !strings.Contains(n, "WORSE") {
+		t.Fatalf("worse: %q", n)
 	}
 }
