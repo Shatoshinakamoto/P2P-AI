@@ -144,18 +144,31 @@ test("peer observations survive a restart through the state file; a damaged file
     assert.ok(existsSync(file) && !existsSync(file + ".tmp"));
     if (process.platform !== "win32") assert.equal(statSync(file).mode & 0o777, 0o600);
     const doc = JSON.parse(readFileSync(file, "utf8"));
-    assert.deepEqual(Object.keys(doc.peers), [p.gateway_id]); assert.deepEqual(Object.keys(doc.peers[p.gateway_id]).sort(), ["fail", "first", "last", "ok"]); // ids and counters only
+    assert.deepEqual(Object.keys(doc.peers), [p.gateway_id]); assert.deepEqual(Object.keys(doc.peers[p.gateway_id]).sort(), ["fail", "first", "last", "ok", "recent"]); // ids and counters only
 
     // a new process: first seen and the counts continue instead of starting over
     const b = new PeerView([d.url], () => "", true, 3, undefined, file);
     await b.refresh();
     const q = b.list()[0]; assert.equal(q.first_seen_unix, p.first_seen_unix); assert.equal(q.probe_ok, 4); assert.equal(q.reliability, 1);
 
-    // validation: any bad entry drops the whole file
+    assert.equal(q.reliability_recent, 1); assert.equal(JSON.parse(readFileSync(file, "utf8")).peers[p.gateway_id].recent, "1111");
     const now = Math.floor(Date.now() / 1000); const id = "ab".repeat(20);
+
+    // a long good history does not hide a peer that went bad lately: lifetime stays high, the last 20 show it
+    writeFileSync(file, JSON.stringify({ version: 1, peers: { [p.gateway_id]: { first: now - 90 * 86400, last: now - 60, ok: 5000, fail: 20, recent: "0".repeat(20) } } }));
+    const w = new PeerView([d.url], () => "", true, 3, undefined, file); await w.refresh();
+    const bad = w.list()[0]; assert.equal(bad.reliability, 1); assert.equal(bad.reliability_recent, 0.05);
+    assert.equal(JSON.parse(readFileSync(file, "utf8")).peers[p.gateway_id].recent.length, 20, "window stays at 20");
+
+    // validation: any bad entry drops the whole file
+    assert.equal(loadHistory(file, now).size, 1);
     const load = (doc: unknown) => { writeFileSync(file, typeof doc === "string" ? doc : JSON.stringify(doc)); return loadHistory(file, now).size; };
     assert.equal(load({ version: 1, peers: { [id]: { first: now - 10, last: now, ok: 2, fail: 1 } } }), 1);
     assert.equal(load("{not json"), 0);
+    assert.equal(load({ version: 1, peers: { [id]: { first: now - 10, last: now, ok: 2, fail: 1, recent: "110" } } }), 1);
+    assert.equal(load({ version: 1, peers: { [id]: { first: now - 10, last: now, ok: 2, fail: 1, recent: "1x0" } } }), 0);
+    assert.equal(load({ version: 1, peers: { [id]: { first: now - 10, last: now, ok: 2, fail: 1, recent: "1".repeat(21) } } }), 0);
+    assert.equal(load({ version: 1, peers: { [id]: { first: now - 10, last: now, ok: 2, fail: 1, recent: 7 } } }), 0);
     assert.equal(load({ version: 2, peers: {} }), 0);
     assert.equal(load({ version: 1, peers: [] }), 0);
     assert.equal(load({ version: 1, peers: { "../x": { first: 1, last: 2, ok: 0, fail: 0 } } }), 0);
