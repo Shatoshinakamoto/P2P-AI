@@ -107,6 +107,43 @@ type agentInput struct {
 	// finishGuard (Autopilot runs): when the model tries to finish without having changed a file, or after a change
 	// without running the tests, the run answers with one short reminder instead of ending, at most agentMaxNudges times.
 	finishGuard bool
+	// condenseBytes (Autopilot runs; 0 = off): when the run's messages grow past this many bytes, the oldest tool results
+	// (all but the last agentKeepResults) are folded to a short head, so a small model's context stays usable over a long
+	// run (after OpenHands' condenser; deterministic, no extra model call). Event context.condensed.
+	condenseBytes int
+}
+
+// agentKeepResults is how many of the newest tool results a condensed run keeps whole.
+const agentKeepResults = 3
+
+// condenseMsgs folds the oldest tool results in place until the messages fit limit bytes or only the newest
+// agentKeepResults are left whole; it returns how many it folded. Folded text keeps its first 300 bytes.
+func condenseMsgs(msgs []Map, limit int) int {
+	size := 0
+	var tools []int
+	for i, m := range msgs {
+		c, _ := m["content"].(string)
+		size += len(c)
+		if m["role"] == "tool" {
+			tools = append(tools, i)
+		}
+	}
+	folded := 0
+	for k, i := range tools {
+		if size <= limit || len(tools)-k <= agentKeepResults {
+			break
+		}
+		c, _ := msgs[i]["content"].(string)
+		head, _ := capUTF8(c, 300)
+		short := "[folded older result, first 300 bytes; call the tool again if you need it] " + head
+		if strings.HasPrefix(c, "[folded") || len(short) >= len(c) {
+			continue // already folded, or too short to gain anything
+		}
+		size -= len(c) - len(short)
+		msgs[i]["content"] = short
+		folded++
+	}
+	return folded
 }
 
 // agentMaxNudges bounds the finish-guard reminders of one run (CWE-770).
@@ -268,6 +305,11 @@ func (g *Gateway) execAgentRun(ctx context.Context, run *agentRun, in *agentInpu
 				wrote, untested = true, true
 			} else if c.name == "run_tests" {
 				untested = false
+			}
+		}
+		if in.condenseBytes > 0 {
+			if n := condenseMsgs(msgs, in.condenseBytes); n > 0 {
+				g.agents.emit(id, "context.condensed", "", Map{"step": step, "folded": n}, nil)
 			}
 		}
 		if !g.agentContextOK(msgs) {
