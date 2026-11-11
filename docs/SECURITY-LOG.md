@@ -8,6 +8,15 @@
 - **Verification:** `go vet ./internal/gateway`, `go test ./internal/gateway -race` pass, incl. the three new tests; web `tsc --noEmit` (see PR).
 - **Accepted risk:** sandboxed commands are still auto-approved and could write a protected path inside the node copy; the patterns are not a full secret scanner.
 
+## 2026-11-11 — Agent runs: schema check of model tool calls at the gateway
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-20 (improper input validation); OWASP LLM01 (no reflection of model text). No CVE.
+- **Severity:** not scored (defense in depth).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway` (agent_args.go, agent_runs_exec.go).
+- **What changed:** a model's tool call in an agent run is checked against the gateway's own schema of the tool (unknown fields, required fields, types, ranges, enums) before any node sees it; only slips with one reading are repaired first. Refusals are built from the schema, never from the model's values; odd field names are shown as `?`.
+- **Why it is secure now:** validation happens earlier and in one more place (NIST SI-10); the path rules, role, exec policy, approval and the toolkit's own validation are unchanged, and the approval prompt shows the arguments that will run.
+- **Verification:** `go vet ./...`, `go test ./... -race -count=1` pass, incl. `TestAgentCleanArgs`, `TestAgentCheckArgs`, `TestAgentCheckArgsAllTools`, `TestAgentRunArgsCleanAndHint`. Cloud only; no real-model run yet.
+
 ## 2026-11-11 — Admin overview shows node attach identity
 - **Type:** hardening
 - **CVE / CWE / advisory:** CWE-200 (exposure of sensitive information) considered. No CVE.

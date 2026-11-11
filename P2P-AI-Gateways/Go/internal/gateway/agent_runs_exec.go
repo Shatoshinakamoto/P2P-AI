@@ -653,11 +653,26 @@ func (g *Gateway) agentToolCall(ctx context.Context, run *agentRun, step, n int,
 	if c.args == nil {
 		return refuse("invalid_arguments", "the arguments must be a JSON object")
 	}
-	args, _, e := parseToolRequest(Map{"arguments": c.args}, t)
-	if e != nil {
-		return refuse("invalid_arguments", e.msg)
+	// Repair slips with one reading ("5" for 5, "src/" for "src"), then check the call against the tool's schema
+	// so a wrong call is answered with the field at fault and the signature (agent_args.go).
+	// SECURITY: both steps only narrow what reaches the checks below; nothing is guessed (CWE-20, NIST SI-10).
+	cleaned, fixed := agentCleanArgs(t, c.args)
+	if len(fixed) > 0 {
+		g.agents.emit(run.ID, "tool.cleaned", "", ev(Map{"fields": fixed}), nil)
 	}
-	args = agentCapArgs(t, args)
+	refuseArgs := func(p *argProblem) (string, *apiErr) {
+		g.agents.emit(run.ID, "tool.failed", "", ev(Map{"code": "invalid_arguments", "field": p.Field}), nil)
+		return agentToolErrorHint(c.name, "invalid_arguments", p.Message, agentArgHint(t, p)), nil
+	}
+	// The size caps of read tools come first: a too-large "length" is lowered, not refused (agentCapArgs).
+	cleaned = agentCapArgs(t, cleaned)
+	if p := agentCheckArgs(t, cleaned); p != nil {
+		return refuseArgs(p)
+	}
+	args, _, e := parseToolRequest(Map{"arguments": cleaned}, t)
+	if e != nil {
+		return refuseArgs(&argProblem{Message: e.msg + "; paths are relative to the workspace root, without a leading / or .."})
+	}
 	key, pr, role, e := g.agentAccess(ctx, run)
 	if e != nil {
 		g.agents.emit(run.ID, "tool.failed", "", ev(Map{"code": e.code}), nil)
@@ -791,6 +806,13 @@ func agentToolContent(name string, res Map) (string, int, bool) {
 // agentToolError is the tool message content for a call that did not run or failed.
 func agentToolError(name, code, msg string) string {
 	b, _ := json.Marshal(Map{"tool": name, "is_error": true, "untrusted": true, "error": Map{"code": code, "message": msg}})
+	return string(b)
+}
+
+// agentToolErrorHint is agentToolError with a hint for the next try (field, allowed values, signature). The hint
+// comes from the gateway's schema only, never from the model's values (agent_args.go).
+func agentToolErrorHint(name, code, msg string, hint Map) string {
+	b, _ := json.Marshal(Map{"tool": name, "is_error": true, "untrusted": true, "error": Map{"code": code, "message": msg, "hint": hint}})
 	return string(b)
 }
 

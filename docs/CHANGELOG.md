@@ -6,6 +6,14 @@
 ### Changed
 - Behaviour change for Auto-approve missions: before, every waiting call was approved. Set the guard to `false` on throw-away stacks to get that back (INSECURE - DEV ONLY).
 
+## 2026-11-11 - Agent runs: argument clean-up and helpful refusals for model tool calls
+
+### Added
+- `agent_args.go` (Go gateway): before a model's tool call is checked, slips with one reading are repaired (`"100"` for an integer, `"true"` for a boolean, a one-element list for a string, `./src/` for `src`); event `tool.cleaned` names the fields. The call is then checked against the tool's schema, and a call that does not fit is answered with `invalid_arguments` plus `hint` (`field`, `allowed`, `signature`) instead of the toolkit's short error. Items 3 and 4 of `docs/features/tool-capability-plan.md`.
+
+### Changed
+- The size caps of read tools in runs are applied before the schema check (a too-large `length` is still lowered, not refused).
+
 ## 2026-11-11 - Autopilot eval suite
 
 ### Added
@@ -18,6 +26,7 @@
 ### Added
 - `GET /v1/admin/overview` reports `attach` (gateway id, public key, node port, TLS on or off) and `advice` (on or off, model). Public values only; tests check that no private key field appears.
 - Web Admin: an **Attach a node** card with a `node.json` snippet and a "Copy id and key" button, and an **Explain with <model>** button for the open recommendations. Checked at 390 px with Playwright: no horizontal overflow on any tab. The two 503 console messages on the Experimental tab are `/v1/missions` answering "off" when `DGW_AUTO_IMPROVE` is not set (expected).
+
 ## 2026-11-11 - Autopilot: measured outcome per attempt; context condenser in runs
 
 ### Added
