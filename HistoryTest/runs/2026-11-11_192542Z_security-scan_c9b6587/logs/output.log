@@ -1,0 +1,47 @@
+PASS P2P-AI-Distributed/CPP/Dockerfile
+PASS P2P-AI-Web/TypeScript/Dockerfile
+PASS deploy/Dockerfile.bridge
+PASS deploy/Dockerfile.egress
+PASS deploy/Dockerfile.gateway
+PASS deploy/Dockerfile.gateway.go
+PASS deploy/Dockerfile.gateway.python
+PASS deploy/Dockerfile.gateway.rust
+PASS deploy/Dockerfile.gateway.typescript
+PASS deploy/Dockerfile.ingress
+PASS deploy/Dockerfile.node
+PASS deploy/Dockerfile.node.cpp
+PASS deploy/Dockerfile.node.go
+PASS deploy/Dockerfile.node.python
+PASS deploy/Dockerfile.node.rust
+PASS deploy/Dockerfile.node.typescript
+PASS deploy/Dockerfile.ollama-dev
+PASS deploy/Dockerfile.ollama-guard
+PASS deploy/Dockerfile.sandbox
+PASS deploy/Dockerfile.sandbox.dev-core-debian12
+PASS deploy/Dockerfile.sandbox.dev-core-ubi9
+PASS deploy/Dockerfile.sandbox.dev-core-ubuntu2604
+PASS deploy/Dockerfile.sandbox.dev-data-debian12
+PASS deploy/Dockerfile.sandbox.dev-data-ubi9
+PASS deploy/Dockerfile.sandbox.dev-data-ubuntu2604
+PASS deploy/Dockerfile.sandbox.dev-systems-debian12
+PASS deploy/Dockerfile.sandbox.dev-systems-ubi9
+PASS deploy/Dockerfile.sandbox.dev-systems-ubuntu2604
+PASS deploy/Dockerfile.sandbox.dev-web-debian12
+PASS deploy/Dockerfile.stage
+PASS deploy/Dockerfile.web
+check-dockerfile-pins: 31 Dockerfile(s), 0 violation(s); APT snapshot(s): 20261109T000000Z
+...................NOTE: peer-node without node-python, node-rust, node-typescript, node-cpp (not published in this release)
+==> p2p-test-dist-dhg5x89t/products/p2p-ai-peer-node-v1.2.3.tar.gz (32855 bytes, 1 image(s))
+NOTE: everything without ingress (not published in this release)
+==> p2p-test-dist-dhg5x89t/products/p2p-ai-everything-v1.2.3.tar.gz (20353 bytes, 3 image(s))
+==> p2p-test-dist-dhg5x89t/products/p2p-ai-peer-gateway-v1.2.3.tar.gz (12319 bytes, 1 image(s))
+run `release.py sign` next, so SHA256SUMS and its signature cover the product archives
+...........==> probe sandbox
+==> probe sandbox-dev-core-debian12
+signed 2 image(s): p2p-test-dist-6s3tfz_1/toolchain-manifest.json + toolchain-manifest.sigstore.json
+run `release.py sign` next, so SHA256SUMS covers them; gateways pin cosign.pub (GATEWAY_TOOLCHAIN_MANIFEST_KEY_FILE)
+..........
+----------------------------------------------------------------------
+Ran 40 tests in 0.286s
+
+OK

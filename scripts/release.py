@@ -99,7 +99,7 @@ TOOL_IMAGES = {
     "trivy": "ghcr.io/aquasecurity/trivy:0.76.1@sha256:790fd66d1697395d8693d1acaa1ea702406a20f109b6fc7bac8db623eca6c06c",
     "syft": "ghcr.io/anchore/syft:v1.55.0@sha256:4cc92b64ca74ffca4c94d4c8fcc01f217731375300be14d0b6eeb2e82eaa110a",
     # Same Go toolchain image the Go gateway and node Dockerfiles build with (check-dockerfile-pins.py D1).
-    "golang": "golang:1.27-alpine@sha256:fa3d596898d9f126af7c01d14ee7597bab3f39cccf392ef36b69fe77cd681f18",
+    "golang": "golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf",
 }
 
 # The release images: name -> (build context, Dockerfile), both relative to the repo root.

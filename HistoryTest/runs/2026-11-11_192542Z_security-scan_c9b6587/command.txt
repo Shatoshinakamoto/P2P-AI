@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c python3 scripts/check-dockerfile-pins.py && cd scripts && python3 -m unittest test_check_dockerfile_pins test_release

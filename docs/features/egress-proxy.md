@@ -126,6 +126,13 @@ None new. Go standard library only (`net/http`, `net/netip`). The image is `scra
 with the Go toolchain image the node already pins by digest. No third-party package was added, so there is nothing to
 check for CVEs in this change; `govulncheck` for the Go node module covers the standard library (PC batch).
 
+Since 2026-11-11 that build image is `golang:1.27.4-alpine`
+(`@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf`, Go 1.27.4). The image before it held
+Go 1.27.3, where `govulncheck` reports GO-2026-6859 / CVE-2026-97054 (an HTTP/1 server can crash through a race in
+`net/http` `MaxBytesReader`; the proxy is an HTTP/1 server). On Go 1.27.4 the scan finds nothing, in the source and
+in the built `p2pegress` binary (section 8; [SECURITY-LOG.md](../SECURITY-LOG.md), "Go 1.27.4 in every Go build
+image").
+
 ## 6. Limitations and known risks
 
 - **Inside a tunnel the proxy sees nothing.** HTTPS is ciphertext to it: it cannot see the URL, the method or a request
@@ -172,6 +179,9 @@ Recorded in [HistoryTest](../../HistoryTest/README.md) (cloud, Linux, Docker 29;
 | [2026-11-11_134640Z_egress_622c3a8](../../HistoryTest/runs/2026-11-11_134640Z_egress_622c3a8/RUN.md) | Real Docker run, mode `open`, with a public name that resolves to a private address | pass, 23 checks |
 | [2026-11-11_141048Z_egress_c61c989](../../HistoryTest/runs/2026-11-11_141048Z_egress_c61c989/RUN.md) | Test PC, Docker Desktop for Windows, main `c61c989`: mode `docs` and mode `open` (with the private-address name), and the Go tests of `internal/egress` on Windows | pass, both modes exit 0 |
 | [2026-11-11_141037Z_security-scan_c61c989](../../HistoryTest/runs/2026-11-11_141037Z_security-scan_c61c989/RUN.md) | Test PC: `govulncheck` of the node and gateway modules on Go 1.27.3 | partial: one finding, GO-2026-6859 (`net/http`), fixed in Go 1.27.4; the pinned Go image is updated in a separate change |
+| [2026-11-11_193348Z_security-scan_c9b6587](../../HistoryTest/runs/2026-11-11_193348Z_security-scan_c9b6587/RUN.md) | After the build image moved to Go 1.27.4 (commit `c9b6587`): the Go stage of `deploy/Dockerfile.egress` built from an empty cache; `p2pegress` and `p2pegress-probe` report `go1.27.4`; `govulncheck -mode binary` on both | pass, no vulnerabilities found |
+| [2026-11-11_193250Z_egress_c9b6587](../../HistoryTest/runs/2026-11-11_193250Z_egress_c9b6587/RUN.md) | Real Docker run, mode `docs`, image rebuilt with the Go 1.27.4 pin | pass, 23 checks |
+| [2026-11-11_192547Z_node-go_c9b6587](../../HistoryTest/runs/2026-11-11_192547Z_node-go_c9b6587/RUN.md) | `govulncheck` of the node module on Go 1.27.4 | pass, no vulnerabilities found |
 
 Not covered yet: Docker Desktop on macOS. The recorder blanks private addresses in the stored logs, so some probe
 lines read `[REDACTED:private-ip]`.

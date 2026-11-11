@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "da77950e52b59b1bf001f48e435cd1f47e03f5576c4fe5f70bef2b9238e4c9c0",
+   "size": 1942
+  },
+  "command.txt": {
+   "sha256": "8bde638880841b16fdd019bfe8eef23a82dcc5c09c6c8d797d84e516dc87ffe5",
+   "size": 187
+  },
+  "environment.md": {
+   "sha256": "464d4ec770100162c81f348f1ee8f6f3eb2a577d7fb728d23fbc7c4fded35646",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "d54e64b27c61c276b9c022086a7274acfb2056bdaefc4a1acfd3968e4b3adde0",
+   "size": 2239
+  },
+  "results/summary.txt": {
+   "sha256": "db74d0c5eda0d4833aaeca866d30581ddb5aa869e3d4cba07fb8419a76ff828d",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2e5671af4d98af57900a0dcfd09f42db6b75b60b860f93af53f7997f2318354b",
+  "run_id": "2026-11-11_191232Z_gateway_85c53d7"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "c9b658786c05c20f0592bab1f0a68f801ba1ee0d",
+  "count_unit": "tests",
+  "date_utc": "2026-11-11T19:25:42Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_192542Z_security-scan_c9b6587",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": 40,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dockerfile pin rules and release script tests after the Go 1.27.4 pin",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

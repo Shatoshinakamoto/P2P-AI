@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8e27eaccf766df23ef10a95af4a76aa448070b7970d720c8a71ea6577c9d0eea",
+   "size": 2084
+  },
+  "command.txt": {
+   "sha256": "a0b212f3012fb13a59ffce384eeed2bb82acd164678246b80d2a07fb2a89389c",
+   "size": 508
+  },
+  "environment.md": {
+   "sha256": "46296f986c0331bc48daa5a537789c8b18ba3b784b88654df41e44af28ff9d76",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "4a5b9a062fb028ce77c4ae5605aab79e8d8fa30d31e3135231447b1d2ebe361c",
+   "size": 14009
+  },
+  "projects/input/cloud-ca.override.yml": {
+   "sha256": "a609438612eb3f4d6ffc0232dd30865f6b76b67df09c966a8492c7aab16d8cd7",
+   "size": 423
+  },
+  "results/summary.txt": {
+   "sha256": "9dffc21c530f69f511679f47ab02b1401e7a6aeacb8cdfd23ab9578cae66b0fc",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "82403f75e728552c3c4a389367bdb09f957d851ec040d99414424e9c9072c943",
+  "run_id": "2026-11-11_193250Z_egress_c9b6587"
+ },
+ "run": {
+  "area": "web-fetch",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "c9b658786c05c20f0592bab1f0a68f801ba1ee0d",
+  "count_unit": "",
+  "date_utc": "2026-11-11T19:32:56Z",
+  "dirty": false,
+  "duration_s": 9.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_193256Z_web-fetch_c9b6587",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web runner check in real Docker, mode docs, images built with the Go 1.27.4 pin",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

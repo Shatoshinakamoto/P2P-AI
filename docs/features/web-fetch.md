@@ -173,12 +173,16 @@ server can crash through a race in `net/http` `MaxBytesReader`; fixed in Go 1.27
 change: it applies to the egress proxy, the sandbox runner and the node's status server as well, and was first
 reported by the PC run on main `c61c989`. For the web runner the server is a Unix socket that only the node
 container can reach, so the effect would be a crashed runner (the node then answers `unavailable`), not access to
-anything. On Go 1.27.4 the scan finds nothing. The update of the pinned image in all Go Dockerfiles is a separate
-change. CVSS, EPSS and the CISA KEV list were not looked up for this advisory.
+anything. On Go 1.27.4 the scan finds nothing.
+
+**Fixed on 2026-11-11:** the pinned build image of every Go Dockerfile, this one included, is now
+`golang:1.27.4-alpine` (Go 1.27.4). The advisory is CVE-2026-97054 in the CVE list; NVD had not scored it on that
+day, EPSS had no score and it is not in the CISA KEV catalog. See the entry "Go 1.27.4 in every Go build image" in
+[SECURITY-LOG.md](../SECURITY-LOG.md) and the last rows of section 8.
 
 | Item | Version | Purpose | Check |
 |---|---|---|---|
-| `golang:1.27-alpine` build image | pinned by digest, the same as `deploy/Dockerfile.egress` and `Dockerfile.node.go` | builds the static binaries | Go 1.27.3: one advisory (above), update pending |
+| `golang:1.27.4-alpine` build image | `@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf`, the same as `deploy/Dockerfile.egress` and `Dockerfile.node.go` | builds the static binaries | Go 1.27.4: `govulncheck` finds nothing, in the source and in the built `p2pweb` binary (2026-11-11) |
 | CA bundle | the one inside that build image | certificate authorities the runner trusts | changes only when the digest is updated |
 | `scratch` | (empty image) | base of both final images | nothing to scan |
 
@@ -237,6 +241,9 @@ All runs are on commit `2660b37`, in the cloud container, on 2026-11-11. No run 
 | [2026-11-11_185359Z_node-entrypoint_2660b37](../../HistoryTest/runs/2026-11-11_185359Z_node-entrypoint_2660b37/RUN.md) | Node entrypoint: `P2P_NODE_WEB_SOCKET` validated, written for the Go node, refused for other languages, injection attempts refused | pass, 12 of 12 |
 | [2026-11-11_185529Z_node-go_2660b37](../../HistoryTest/runs/2026-11-11_185529Z_node-go_2660b37/RUN.md) | `govulncheck` of the node module on Go 1.27.3 (the pinned image's version) | **fail: 1 advisory**, GO-2026-6859 in `net/http`, fixed in Go 1.27.4 (see section 5) |
 | [2026-11-11_185533Z_node-go_2660b37](../../HistoryTest/runs/2026-11-11_185533Z_node-go_2660b37/RUN.md) | `govulncheck` of the node module on Go 1.27.4 | pass, no vulnerabilities found |
+| [2026-11-11_193348Z_security-scan_c9b6587](../../HistoryTest/runs/2026-11-11_193348Z_security-scan_c9b6587/RUN.md) | After the build image moved to Go 1.27.4 (commit `c9b6587`): the Go stage of `deploy/Dockerfile.web` built from an empty cache; `p2pweb` and `p2pweb-probe` report `go1.27.4`; `govulncheck -mode binary` on both | pass, no vulnerabilities found |
+| [2026-11-11_193256Z_web-fetch_c9b6587](../../HistoryTest/runs/2026-11-11_193256Z_web-fetch_c9b6587/RUN.md) | Real Docker, proxy mode `docs`, images rebuilt with the Go 1.27.4 pin: the 26 checks of `web-check` | pass, 26 of 26 |
+| [2026-11-11_192916Z_node-go_c9b6587](../../HistoryTest/runs/2026-11-11_192916Z_node-go_c9b6587/RUN.md) | Go node module on Go 1.27.4: `go vet` for Linux, Windows and macOS, every test with the race detector | pass |
 
 In the two Docker runs that fetch pages, a test-only override made the runner trust the certificate authority with
 which the cloud environment re-terminates outbound TLS (the file is kept in each run's `projects/input`).

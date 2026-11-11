@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cab4023819f892e112b85dd925618518791f9927eb18a736052bb694156a6e39",
+   "size": 2435
+  },
+  "command.txt": {
+   "sha256": "545b0633ea15bf6c1b0aafa5ce91b3d4143835526939eb2a06b38b3663e6109d",
+   "size": 275
+  },
+  "environment.md": {
+   "sha256": "db976ee591e207a42ad755e0d98a417cb76532a101aa9f0735d95a6b849ba150",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "09902d1ae4ce4596c3737f2ce02b1b83d5e53fa2612f998b832b20104900549f",
+   "size": 6187
+  },
+  "projects/input/build-go-stages.sh": {
+   "sha256": "388603508e1e995abdc672ee48c9474b9c366bc758346416e8d2b86633b6a117",
+   "size": 5132
+  },
+  "results/summary.txt": {
+   "sha256": "994cd355c0dbc15810edf5cd5a42d970afb1f15f0bb2da5df28cd14c2c573072",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b613a944d4bef8cad2b9b73abbad033aeccbef4ed54bdeb6a682c5f183e53ffb",
+  "run_id": "2026-11-11_192916Z_node-go_c9b6587"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "c9b658786c05c20f0592bab1f0a68f801ba1ee0d",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T19:30:15Z",
+  "dirty": false,
+  "duration_s": 154.9,
+  "exit_code": 1,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_193015Z_security-scan_c9b6587",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": 55,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go stage of all 17 Dockerfiles built with the new pin; binaries report go1.27.4 and scan clean",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

@@ -304,8 +304,8 @@ By hand, for any other set-up:
 
 | Name | Version | Purpose | CVE check |
 |---|---|---|---|
-| Go standard library | toolchain of `golang:1.27-alpine` (build), module `go 1.22` | Runner, node and gateway code; no third-party Go module was added | `govulncheck` could not run in the cloud container on 2026-11-08 (vuln.go.dev answers 403 through its proxy); run it with the commands below |
-| `golang:1.27-alpine` | `@sha256:d200d2dd76b03a99b52651fd1325aff7dcd35422c35c01bac56571b0507f3deb` | Build stage | Same pinned image as `deploy/Dockerfile.node.go`; no new image |
+| Go standard library | toolchain of `golang:1.27.4-alpine` (build), module `go 1.22` | Runner, node and gateway code; no third-party Go module was added | `govulncheck` on 2026-11-11 (cloud, Go 1.27.4): no vulnerabilities found in the node module; Go 1.27.3 had one, GO-2026-6859 / CVE-2026-97054, see `docs/SECURITY-LOG.md` (2026-11-11, Go 1.27.4). Commands below |
+| `golang:1.27.4-alpine` | `@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf` | Build stage | Same pinned image as `deploy/Dockerfile.node.go`; no new image |
 | `python:3.13-slim` | `@sha256:aaf08c5490d52cd92bc27142a5215b1e47355a5eaf9adfad2a0fbc022d0b5490` | Runtime: Debian slim with `sh`, coreutils and Python 3.13 for jobs | Same pinned image as `deploy/Dockerfile.node.python`; scan with Trivy or Grype before release (not run: no Docker daemon in the cloud container) |
 
 ## 6. Limitations and known risks
