@@ -44,6 +44,8 @@ describe("Experimental tab", () => {
     const g = gateway({ available: false }); await open(g);
     await screen.findByText("Auto Improve is not enabled on this gateway.");
     await pick(); const box = await screen.findByRole("checkbox"); expect((box as HTMLInputElement).disabled).toBe(true); expect((box as HTMLInputElement).checked).toBe(false);
+    // the mission routes (503 while the feature is off) are never called
+    expect(g.calls.some((c) => c.url.startsWith("/v1/missions"))).toBe(false);
   });
   it("lets the owner switch it on, then start a mission", async () => {
     const g = gateway(); await open(g); await pick();

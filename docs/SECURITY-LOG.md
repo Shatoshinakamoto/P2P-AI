@@ -6,6 +6,23 @@
 - **What changed:** the TypeScript gateway logged nothing per request. It now returns `X-Request-Id` on every response and writes one access line per request (text or JSON, `GATEWAY_LOG_FORMAT`), with 401, 403 and 429 at `WARN` and 5xx at `ERROR`. Turning the lines off needs an explicit `GATEWAY_ACCESS_LOG=false`; any other value stops the gateway at start.
 - **Why it is secure now:** access denials and errors leave a record with source, key id and error code (NIST SP 800-53 AU-2, AU-3, AU-12). Bodies, `Authorization`, `x-api-key` and query strings are never logged, and the path is cut to 128 bytes (CWE-532). A client's `X-Request-Id` is kept only when it matches `^[A-Za-z0-9._:-]{1,64}$`, is logged as `client_request_id` and never replaces the gateway's id or reaches a node (CWE-117, CWE-113). Unhandled errors are logged as name and message, and the client gets a plain 500 (CWE-209).
 - **Verification:** `npm test` (63 pass): settings must be explicit; line format, escaping and levels; request id on every response and one access line without the admin key, user key, prompt or query value; node receives only the gateway id; access log off. Cloud only. Formal compliance needs an assessment.
+## 2026-11-11 — Peer observations: bounded table and validated state file
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-770 (allocation without limits), CWE-20 (input validation). No CVE.
+- **Severity:** no CVSS (admin view data; memory growth needed a directory flooded with valid signed adverts over time).
+- **Affected:** `decentralized/gateway/src/peers.ts`, `src/config.ts`.
+- **What changed:** the per-peer probe counters had no upper bound and the first-seen table was wiped when full, which let a flood of throw-away gateway keys grow memory and reset every honest peer's age. Both are now one table capped at 5000 that forgets the least recently seen first. The optional state file (`DGW_PEER_STATE_FILE`) is written 0600 by atomic rename and holds ids and counters only; on load it is size-capped (1 MiB) and every entry is validated (40-hex id, whole non-negative counters, no future times), and any failure drops the whole file.
+- **Why it is secure now:** bounded resources (NIST SC-5, CWE-770); the file is treated as untrusted input (NIST SI-10) and can only change figures an admin reads, never which gateway is contacted or trusted; least-privilege file mode (NIST AC-6).
+- **Verification:** `npm test` in decentralized/gateway: 53 pass, including the restart test and 11 rejected state-file shapes.
+
+## 2026-11-11 — Admin overview shows federation state
+- **Type:** hardening
+- **CVE / CWE / advisory:** CWE-200 and CWE-79 considered. No CVE.
+- **Severity:** no CVSS (admin-only status view).
+- **Affected:** `decentralized/gateway/src/dgateway.ts`, `decentralized/web/src/pages/Admin.tsx`, `decentralized/web/src/pages/Experimental.tsx`.
+- **What changed:** the admin overview includes the federation member's state, hub id, counts and last error. The last error can contain text from another machine, so the page renders it as escaped text only.
+- **Why it is secure now:** the route stays behind the admin key, optional TOTP and the admin allow-list (NIST AC-3); the session token, enrollment token and private key are not in the answer (test asserts this); output is escaped by React (ASVS V5.3, CWE-79).
+- **Verification:** gateway `npm test` 52 pass (federation test checks the overview has no token text); web 21 pass (hostile `last_error` stays text, no `img` element).
 
 ## 2026-11-11 — Agent run events of the small-model helpers were not recorded
 - **Type:** patch

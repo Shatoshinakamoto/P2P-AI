@@ -5,6 +5,35 @@
 
 ### Verified
 - Cloud only: `npm test` in `P2P-AI-Gateways/TypeScript` (63 tests pass, 4 new). No package added; `npm audit` was not run.
+## 2026-11-11 - Autopilot eval suite: five harder tasks and a task checker
+
+### Added
+- `deploy/autopilot_evals.py`: tasks `inventory`, `lru_cache`, `csv_line`, `intervals`, `config_merge`, each with a reference `solution` that is never uploaded. Reason: the first real baseline (PC, `qwen2.5-coder:7b`, main c27a02c) solved all of the first five tasks in 1 to 4 cycles, so they no longer separate engine versions for 7B models. The first five tasks are unchanged, so earlier scores stay comparable.
+- `scripts/check_autopilot_evals.py` ([docs](commands/check-autopilot-evals.md)): checks that a task's tests fail as shipped and pass with its solution. Result on this change: 5 checked, 0 not sound.
+## 2026-11-11 - Peer reputation survives a restart (`DGW_PEER_STATE_FILE`)
+
+### Added
+- `DGW_PEER_STATE_FILE` (decentralized TypeScript gateway): first-seen times and probe counts of other gateways are kept in a small state file, so "first seen" and "answered" in the Admin page no longer reset on every restart. Off by default.
+
+### Changed
+- Peer observations are one bounded table (5000). Before, the first-seen table was emptied completely when it filled and the probe counters were never pruned; now the peers not seen for the longest time are dropped first.
+
+## 2026-11-11 - Admin page: federation status; Experimental tab stops calling routes that are off
+
+### Added
+- `GET /v1/admin/overview` reports `federation` (state, hub id, last error, counts; no session token or key). Web Admin shows a **Federation** card with the state, the non-zero counts and the last problem as escaped text that wraps on a phone.
+
+### Fixed
+- Web Experimental tab called `/v1/missions` and `/v1/missions/stats` every 5 seconds even when Auto Improve is off, which logged two 503 errors per refresh in the browser console. It now reads `/v1/experimental` first and skips the mission routes when the feature is off. Playwright at 390 px: no overflow, no console errors.
+## 2026-11-11 - Autopilot smoke: the test image is built with the run
+
+### Fixed
+- `deploy/compose.yml`: the `autopilot-e2e` service has its own `build`, and the documented command uses `run --rm --build`. On the PC the eval batch and the 3B run each failed one check ("event log: the hash chain verifies", values `None`) although every mission passed: with the bundled Ollama nothing rebuilt `p2p-ai/node:dev`, so a newer `smoke_autopilot.py` left by another checkout ran against an older gateway. Neither the endpoint nor the check was wrong.
+
+## 2026-11-11 - Autopilot smoke: INFO line for rollback and best-of-N
+
+### Added
+- `deploy/smoke_autopilot.py` prints `INFO rollback: ...` with the number of `snapshot_saved`, `rolled_back`, `candidate`, `rollback_unavailable`, `snapshot_failed` and `rollback_failed` events of the mission (information only, not a check).
 
 ## 2026-11-11 - Autopilot runs may use diagnostics and run_python
 

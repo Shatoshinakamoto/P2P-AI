@@ -56,7 +56,7 @@ export class DecentralizedGateway extends Gateway {
     if (dcfg.projectsDir) this.projects = new ProjectStore(dcfg.projectsDir);
     // A damaged missions file stops start-up (fail closed).
     if (dcfg.missions && this.projects) this.missions = new MissionEngine(this, this.projects, dcfg.projectsDir + "/missions.json", dcfg.missions, () => this.selfBase);
-    if (dcfg.peerDirectories.length) this.peers = new PeerView(dcfg.peerDirectories, () => this.advertiser?.key.id ?? "", allowPrivate, 3, clock);
+    if (dcfg.peerDirectories.length) this.peers = new PeerView(dcfg.peerDirectories, () => this.advertiser?.key.id ?? "", allowPrivate, 3, clock, dcfg.peerStateFile);
     if (dcfg.advertise) {
       // The HTTP-registration node port has no signed attach identity yet: the advert names this gateway's discovery id
       // and key so the fields are well formed; nodes learn the enrollment token from the operator (enrollment is closed).
@@ -273,6 +273,8 @@ export class DecentralizedGateway extends Gateway {
       // What an operator copies into a node's node.json to attach it. Public values only: the enrollment token is never sent.
       attach: this.nodeAttach ? { enabled: true, gateway_id: this.nodeAttach.gatewayId, gateway_public_key_hex: this.nodeAttach.key.publicKey.toString("hex"), port: this.nodePort,
         tls: !!this.dcfg.nodeAttach?.tlsCert } : { enabled: false },
-      advice: { enabled: !!this.advisor, model: this.advisor?.model ?? "" } };
+      advice: { enabled: !!this.advisor, model: this.advisor?.model ?? "" },
+      // Federation membership as the admin page shows it (state, hub id, last error, counts). No session token, no key.
+      federation: this.federation ? { enabled: true, ...this.federation.status() } : { enabled: false } };
   }
 }
