@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eece5341ce821ee8ccac65cb3e79ab27d570eeba50854e6d9b4281013624202d",
+   "size": 1935
+  },
+  "command.txt": {
+   "sha256": "40950b85930efc24b0a5a4134a547104539a207da79871e17cbe25b4a1438dc7",
+   "size": 366
+  },
+  "environment.md": {
+   "sha256": "5bdc495e52cc1f0df5e4bb04a0e8a03e24364ecee15511b139a264cffd8eb77f",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "2a0fb363be3aef9e7790eec0602dadf9f7fb8f7b277255fe08a5137c22a2fb38",
+   "size": 74986
+  },
+  "results/summary.txt": {
+   "sha256": "afc43f9b6fc5880bfb13b601c64c04a907c44754227bd607e16bcd4bc3f6feaf",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "36b1da044829310a94970427777b38f175a38f6a109f173ca17ba2e0cc67da94",
+  "run_id": "2026-11-11_193759Z_node-cpp_e8620ca"
+ },
+ "run": {
+  "area": "web-fetch",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "ea8a0c2b5492a2fe4e2f52b30299aad38cd183a2",
+  "count_unit": "tests",
+  "date_utc": "2026-11-11T23:47:59Z",
+  "dirty": false,
+  "duration_s": 22.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_234759Z_web-fetch_ea8a0c2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 15,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web fetch, gateway side: the new tests by name",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

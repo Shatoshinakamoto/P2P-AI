@@ -256,6 +256,8 @@ type attachedPeer struct {
 	runs      int           // run_job commands sent and not yet answered (one at a time per runner), probes included
 	probes    int           // of those, toolchain probes (probe.go); they keep the normal result size bound
 	probe     *runProbe     // toolchain probe state of the sandbox record (probe.go), nil when not probed
+	net       *netCaps      // validated web runner record (net_tools.go), nil when the node offers no web access
+	webs      int           // web_fetch commands sent and not yet answered (at most netMaxPeerFetches)
 	nodeName  string
 	open      bool               // enrolled without the token: always public trust, counted against the open cap
 	loaded    map[string]string  // model name -> digest, as the node last reported
@@ -651,8 +653,14 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	if serr != nil {
 		log.Printf("node attach: peer %s sent an invalid sandbox record (%s); no runs go to it", p.peerID, serr)
 	}
+	// The web runner's record: invalid, or a runner that is not confined to the egress proxy, means
+	// "no web access" (net_tools.go, NIST SC-7).
+	nt, nerr := parseNetCaps(b["net"])
+	if nerr != nil {
+		log.Printf("node attach: peer %s sent an invalid net record (%s); no web fetches go to it", p.peerID, nerr)
+	}
 	a.mu.Lock()
-	p.caps, p.lastSeen, p.platform, p.sandbox = b, a.now(), plat, sb
+	p.caps, p.lastSeen, p.platform, p.sandbox, p.net = b, a.now(), plat, sb, nt
 	p.nodeName, _ = b["node_name"].(string)
 	// SECURITY: the opt-in is read with strict types; a missing or odd record means the node did not opt in.
 	p.evalKind = selfTrainEvalKind(b["self_training"])
@@ -748,6 +756,11 @@ func (a *nodeAttach) commandResult(w http.ResponseWriter, r *http.Request, ip st
 	a.mu.Lock()
 	if p.runs > p.probes && a.g.Cfg.RunMaxResultBytes > limit {
 		limit = a.g.Cfg.RunMaxResultBytes
+	}
+	// A page's text can be larger than a lowered GATEWAY_MAX_BODY_BYTES: the bound of a web_fetch
+	// answer applies while this peer has one outstanding, and only then (CWE-770).
+	if p.webs > 0 && netMaxResultBytes > limit {
+		limit = netMaxResultBytes
 	}
 	a.mu.Unlock()
 	b, e := a.g.readBodyLimit(w, r, limit)

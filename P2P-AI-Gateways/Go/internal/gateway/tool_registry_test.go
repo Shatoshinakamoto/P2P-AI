@@ -59,7 +59,7 @@ func loadRegistry(t *testing.T) map[string]registryManifest {
 	if err != nil {
 		t.Skip("deploy/toolkits is not in this checkout")
 	}
-	kinds := map[string]bool{toolKindHost: true, toolKindSandbox: true, toolKindGateway: true}
+	kinds := map[string]bool{toolKindHost: true, toolKindSandbox: true, toolKindGateway: true, toolKindNet: true}
 	out := map[string]registryManifest{}
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
@@ -87,7 +87,7 @@ func loadRegistry(t *testing.T) map[string]registryManifest {
 		case !platVersionRe.MatchString(m.Version):
 			bad("version must be a dotted number")
 		case !kinds[m.Kind]:
-			bad("kind must be host, sandbox or gateway")
+			bad("kind must be host, sandbox, gateway or net")
 		case m.Status != "available" && m.Status != "planned":
 			bad("status must be available or planned")
 		case m.Description == "" || m.Owner == "" || m.RequestedBy == "" || m.Docs == "":
@@ -115,10 +115,14 @@ func loadRegistry(t *testing.T) map[string]registryManifest {
 				bad("tool name " + safeField(tool.Name) + " is invalid")
 			case seen[tool.Name]:
 				bad("tool " + tool.Name + " is listed twice")
-			case tool.Access != "read" && tool.Access != "write" && tool.Access != "exec":
-				bad("tool " + tool.Name + ": access must be read, write or exec")
+			case tool.Access != "read" && tool.Access != "write" && tool.Access != "exec" && tool.Access != "net":
+				bad("tool " + tool.Name + ": access must be read, write, exec or net")
 			case tool.Access == "exec" && m.Kind != toolKindSandbox:
 				bad("tool " + tool.Name + ": only sandbox toolkits have exec tools")
+			case (tool.Access == "net") != (m.Kind == toolKindNet):
+				// SECURITY: internet access is a class of its own with its own switch and approval rule; it
+				// cannot hide in a toolkit of another kind, and a net toolkit holds nothing else.
+				bad("tool " + tool.Name + ": net tools and net toolkits belong together")
 			case tool.Access == "write" && m.Kind == toolKindGateway && !gatewayWriteToolkits[m.Name]:
 				// SECURITY: gateway write tools are an exception granted per toolkit (T8); each
 				// needs the editor role and an approval in runs.

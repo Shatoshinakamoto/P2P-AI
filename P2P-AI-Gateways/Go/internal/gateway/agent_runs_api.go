@@ -224,11 +224,18 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 		}
 		poolAuto = true
 	}
-	writes, writesFiles := false, false
+	writes, writesFiles, asks := false, false, false
 	for _, t := range tools {
 		// writes: some call waits for an approval (write tools and tools that run caller-chosen code).
 		writes = writes || toolNeedsApproval(t)
+		// asks: some call can wait for an approval; internet tools ask for a host the operator did not list.
+		asks = asks || toolNeedsApproval(t) || t.Net
 		writesFiles = writesFiles || t.Name == "write_file"
+		// SECURITY: internet tools only where the operator's GATEWAY_NET_TOOLS covers this key (NIST AC-3,
+		// CM-7). Checked again at every call. They read the internet, not the project, so no editor role.
+		if t.Net && !g.netAllowed(k) {
+			return nil, errNetNotAllowed()
+		}
 		// SECURITY: sandbox tools run code on a node: the operator's GATEWAY_EXEC must allow this
 		// key and the project role must be editor, exactly as for the project tool route
 		// (NIST AC-3, AC-6; OWASP LLM06). Checked again before and after every approval.
@@ -267,8 +274,8 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	switch {
 	case !okApproval:
 		return nil, bad(fmt.Sprintf("approval_timeout_s must be a whole number from %d to %d", minA, maxA))
-	case !writes && body["approval_timeout_s"] != nil:
-		return nil, bad("approval_timeout_s needs a write tool in tools")
+	case !asks && body["approval_timeout_s"] != nil:
+		return nil, bad("approval_timeout_s needs a tool that can wait for an approval in tools (a write tool, run_command or web_fetch)")
 	case !okBudget:
 		return nil, bad(fmt.Sprintf("max_tool_calls must be a whole number from 1 to %d", agentMaxCallsPerRun))
 	case !okSteps:
@@ -294,7 +301,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	}
 	run := &agentRun{ID: "run_" + randHex(16), KeyID: k.ID, ProjectID: pr.ID, Model: model, Tools: names,
 		State: agentQueued, MaxSteps: steps, MaxToolCalls: budget, TimeoutS: timeout, Trust: trust.String(), CreatedAt: time.Now().Unix()}
-	if writes {
+	if asks {
 		run.ApprovalTimeoutS = approval
 	}
 	run.KeepArtifacts = keep

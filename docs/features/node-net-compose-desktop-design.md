@@ -1,6 +1,6 @@
 # Internet tools, compose testing and desktop-style toolkits on volunteer nodes: design
 
-Status: **design** (2026-11-11). Built so far: step 1, `compose_check` ([compose-lab.md](compose-lab.md)); step 2, the egress proxy ([egress-proxy.md](egress-proxy.md)); step 3, node half: the web runner and the node forwarding `web_fetch` ([web-fetch.md](web-fetch.md)). Decided by Pheonix on 2026-11-11: tested compose stacks run on the volunteer's own Docker behind the broker (not a nested engine). Requested by Pheonix on 2026-11-11: volunteer nodes should be able
+Status: **design** (2026-11-11). Built so far: step 1, `compose_check` ([compose-lab.md](compose-lab.md)); step 2, the egress proxy ([egress-proxy.md](egress-proxy.md)); step 3: the web runner, the node forwarding `web_fetch`, and the gateway's `web_fetch` tool with `GATEWAY_NET_TOOLS`, the approval of new hosts and the stop of Auto-approve for runs that read a page ([web-fetch.md](web-fetch.md)); the web runner is not yet part of the main stack `deploy/compose.yml`. Decided by Pheonix on 2026-11-11: tested compose stacks run on the volunteer's own Docker behind the broker (not a nested engine). Requested by Pheonix on 2026-11-11: volunteer nodes should be able
 to browse and search (Context7, Playwright, web fetch, public internet only, kept apart from the volunteer's LAN), test
 Docker compose set-ups with checks that stop any reach into the volunteer's file system or LAN, and offer Desktop
 Commander style tools on every operating system a volunteer runs. Owner: thread "Prebundle dev MCP tools and context
@@ -142,7 +142,7 @@ Formal compliance needs an assessment; these are the controls the design applies
 |---|---|---|
 | 1 | `compose_check`: allow-list sanitizer and findings (gateway tool, read only). **Built 2026-11-11** | cloud |
 | 2 | Egress proxy (Go, standard library) with tests for every refused address class and for rebinding. **Built 2026-11-11** | cloud, then PC |
-| 3 | `web_fetch` through the proxy; node and gateway switches; approval of new hosts. **Node half built 2026-11-11** (web runner `p2pweb`, node `web_socket`; [web-fetch.md](web-fetch.md)); the gateway tool, its switch and the approval of new hosts are next | cloud, then PC |
+| 3 | `web_fetch` through the proxy; node and gateway switches; approval of new hosts. **Built 2026-11-11**: node half (web runner `p2pweb`, node `web_socket`) and gateway half (tool `web_fetch`, toolkit `web`, `GATEWAY_NET_TOOLS`, `GATEWAY_NET_ALLOWED_HOSTS`, approval of new hosts, Auto-approve stops once a run read a page; [web-fetch.md](web-fetch.md)). Next: the web runner and proxy in `deploy/compose.yml` with a real-stack check | cloud, then PC |
 | 4 | `shell-session` in the sandbox runner | cloud, then PC |
 | 5 | `compose_up_test` with the broker | PC only (needs Docker) |
 | 6 | `browser_*`, `web_search`, `docs_lookup` with Context7 | PC |

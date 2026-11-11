@@ -1,0 +1,22 @@
+{
+  "registry_version": 1,
+  "name": "web",
+  "version": "0.1.0",
+  "kind": "net",
+  "status": "available",
+  "description": "Read the public internet through a volunteer node's web runner: `web_fetch` returns one public page as plain text. The runner can reach nothing but the node's egress proxy, which refuses private, local and metadata addresses. Off unless the gateway operator sets GATEWAY_NET_TOOLS and the volunteer runs the web runner. In agent runs the first request to a host the operator did not list waits for the owner's approval; page text is untrusted data.",
+  "tools": [
+    {
+      "name": "web_fetch",
+      "access": "net"
+    }
+  ],
+  "os": [
+    "linux"
+  ],
+  "images": [],
+  "docs": "docs/features/web-fetch.md",
+  "owner": "thread: Prebundle dev MCP tools and context pooling",
+  "added": "2026-11-11",
+  "requested_by": "Pheonix, 2026-11-11 (volunteer nodes that can browse and fetch web pages, public internet only, kept separate from the volunteer's LAN)"
+}

@@ -163,6 +163,46 @@ func (s *agentStore) pendingApproval(id string) *agentApproval {
 	return &c
 }
 
+// netHostState reports whether host is approved for web_fetch in run id, and how many hosts the
+// run has approved so far.
+func (s *agentStore) netHostState(id, host string) (approved bool, count int) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.runs[id]
+	if r == nil {
+		return false, 0
+	}
+	for _, h := range r.NetHosts {
+		if h == host {
+			return true, len(r.NetHosts)
+		}
+	}
+	return false, len(r.NetHosts)
+}
+
+// approveNetHost records that the run's owner approved host for the rest of the run. The list is
+// replaced, not appended in place, so a view built earlier never sees it change.
+func (s *agentStore) approveNetHost(id, host string) {
+	s.emit(id, "", "", nil, func(r *agentRun) {
+		for _, h := range r.NetHosts {
+			if h == host {
+				return
+			}
+		}
+		if len(r.NetHosts) < netMaxHostsPerRun {
+			r.NetHosts = append(append([]string{}, r.NetHosts...), host)
+		}
+	})
+}
+
+// holdsWebContent reports whether a page's text reached the conversation of run id.
+func (s *agentStore) holdsWebContent(id string) bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	r := s.runs[id]
+	return r != nil && r.WebContent
+}
+
 // decide records the owner's decision on a pending approval.
 //
 // SECURITY: only a pending, unexpired approval with this id; an approve must name the

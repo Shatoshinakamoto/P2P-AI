@@ -185,14 +185,16 @@ not from the node: a node cannot make a write tool look like a read tool for vie
 gateway does not know are ignored. Each tool has a **kind** that picks its runner: `host` tools run in the node's
 MCP host (this page); `sandbox` tools (`exec-sandbox`: `run_command`, `run_tests`; `git`: `git_status`, `git_diff`,
 `git_log`) run in the copy's node's sandbox runner on a snapshot of the copy, with `access: exec`
-([sandbox-workspace-tools.md](sandbox-workspace-tools.md)). A kind without a registered runner answers 501.
+([sandbox-workspace-tools.md](sandbox-workspace-tools.md)). `net` tools (`web`: `web_fetch`) need no copy: a node's web
+runner fetches one public page, with `access: net` ([web-fetch.md](web-fetch.md), which also lists its own errors).
+A kind without a registered runner answers 501.
 
 Errors (fixed codes, never node text):
 
 | Status | Code | When |
 |---|---|---|
 | 400 | `invalid_request` | Unknown body field, `arguments` not an object, a bad path argument, a bad `timeout_ms`, an unknown or repeated `X-P2P-Trust` header |
-| 403 | `forbidden`, `exec_not_allowed` | A viewer runs a write or exec tool; `GATEWAY_EXEC` does not let this key run code (sandbox tools) |
+| 403 | `forbidden`, `exec_not_allowed`, `net_not_allowed` | A viewer runs a write or exec tool; `GATEWAY_EXEC` does not let this key run code (sandbox tools); `GATEWAY_NET_TOOLS` does not let this key use the internet tools |
 | 404 | `not_found`, `unknown_tool` | No such project for this key; a tool the gateway does not know |
 | 409 | `no_copy`, `sync_in_progress`, `delta_in_progress`, `tool_in_progress`, `copy_stale` | No ready copy; a copy, a delta or another call of this project is running (`Retry-After` on `tool_in_progress`); the node left or restarted |
 | 409 | `tools_unsupported`, `tool_unavailable` | The copy's node runs no tool host or is no longer approved, or does not offer this tool (for example a write tool on a read-only node) |

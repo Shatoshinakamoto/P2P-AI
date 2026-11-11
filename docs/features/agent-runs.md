@@ -128,6 +128,14 @@ Only one call waits at a time (a run's calls are made one after another). The wa
 deadline; cancel, the deadline or a gateway stop end the wait and the run. Only the run's own key sees and decides
 its approvals: admins can read and cancel the run but get 403 here, and other keys (project members included) get 404.
 
+**Internet tools** (`web_fetch`, [web-fetch.md](web-fetch.md)) use the same approvals with their own rule
+(`approval: "new_host"` in `GET /v1/toolkits`): the first request of a run to a host that is not in
+`GATEWAY_NET_ALLOWED_HOSTS` waits, with `access: "net"` and the full address in the approval; once approved the host
+is listed in the run's `net_hosts` and is not asked for again in that run (at most 32 hosts, then `net_host_limit`).
+They need no editor role, because they change nothing in the project, and `GATEWAY_NET_TOOLS` must cover the key at
+the start, at every call and after the approval (`net_not_allowed`). After a page reached the run, its view says
+`web_content: true`, and Autopilot's Auto-approve approves nothing more for it.
+
 ### Artifacts
 
 A run that may use `write_file` keeps the files it writes as artifacts of the run, unless it was started with
@@ -222,7 +230,7 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `tool.approval_required` | `step`, `call`, `tool`, `approval_id`, `expires_at` (unix seconds) |
 | `tool.started` | `step`, `call`, `tool`, `approval` (`approved`, write calls only) |
 | `tool.completed` | `step`, `call`, `tool`, `is_error`, `bytes`, `too_large`; for `write_file` in runs that keep artifacts, `artifact_id` or `artifact_skipped` |
-| `tool.failed` | `step`, `call`, `tool`, `code` (`policy_denied`, `invalid_arguments` (then also `field`, the argument at fault), `text_breaks_syntax` (the write guard refused a `write_file` text that cannot parse; nothing was written and no approval was asked), `forbidden_role`, `approval_rejected`, `approval_timeout`, or the tool route's code such as `tool_in_progress`, `copy_stale`, `timeout`) |
+| `tool.failed` | `step`, `call`, `tool`, `code` (`policy_denied`, `invalid_arguments` (then also `field`, the argument at fault), `text_breaks_syntax` (the write guard refused a `write_file` text that cannot parse; nothing was written and no approval was asked), `forbidden_role`, `approval_rejected`, `approval_timeout`, `net_not_allowed`, `net_host_limit`, or the tool route's code such as `tool_in_progress`, `copy_stale`, `timeout`) |
 | `artifact.created` | `step`, `call`, `artifact_id`, `bytes`, `sha256`, `replaced` (true when it replaced the artifact of an earlier write of the same path); never the path |
 | `run.completed`, `run.failed`, `run.cancelled` | `steps`, `tool_calls`, `code` (failed only) |
 
@@ -316,7 +324,7 @@ Start body:
 | `model` | string | yes | a model name the key may use | |
 | `messages` | list | yes | 1-256 objects with only `role` (`system`, `user`, `assistant`) and `content` (string); at least one `user`; at most 256 KiB; within `GATEWAY_CONTEXT_BUDGET_TOKENS` | |
 | `tools` | list of strings | no | up to 16 distinct tools of the toolkit: the read tools `list_files`, `stat_file`, `read_file`, `search_text`, `find_files`, `file_info`, `extract_text` (any member), and the write tools `write_file`, `make_directory`, `move_path`, `delete_path` (editor or owner; each call needs an approval) | none |
-| `approval_timeout_s` | whole number | no | 10-3600; only with a write tool | 600 |
+| `approval_timeout_s` | whole number | no | 10-3600; only with a tool that can wait for an approval (a write tool, `run_command`, `web_fetch`) | 600 |
 | `keep_artifacts` | boolean | no | `true` only with `write_file` in `tools` | `true` when `tools` has `write_file` |
 | `context` | object | no | exactly `{"pool": "auto"}`; needs the context pool on | none |
 | `max_steps` | whole number | no | 1-32 | 8 |
