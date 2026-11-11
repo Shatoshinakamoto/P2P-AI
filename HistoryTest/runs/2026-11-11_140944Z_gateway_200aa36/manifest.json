@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ba79c90cdd69f6a521a08bd18670a8eb35433e9d1f01aad4e5b949b38d040db8",
+   "size": 2012
+  },
+  "command.txt": {
+   "sha256": "6c650b7c468fc34dab5d09dd4adfca44712019b9c73366cc04a16adbffbfc083",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "07dfaebea85f265606c6e734daa4cde19d01e81122322cbe6cc1f184e24ceabd",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "0e15924376435ac41857685f484c8e1fad649c4b2d8226d98159e59899586a53",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "9c7159f1c5288917998579ce0202d3989c2b5ab142aa937e3f74cd613f00b1c2",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2a69810863733f66363a0b930470120db12a9e0057bb064499ecce25b6478423",
+  "run_id": "2026-11-11_140901Z_node-go_200aa36"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "200aa36d5f3d40d6f332852381c5ada2027f047f",
+  "count_unit": "packages",
+  "date_utc": "2026-11-11T14:09:44Z",
+  "dirty": false,
+  "duration_s": 98.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_140944Z_gateway_200aa36",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: full test suite with idle evaluation jobs and the score store (ADR-023 S2c)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

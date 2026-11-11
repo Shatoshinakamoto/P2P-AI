@@ -89,6 +89,12 @@ services:
       # Experience store (ADR-023): records of what worked in Autopilot runs, without project text. Off by default.
       GATEWAY_EXPERIENCE: ${GATEWAY_EXPERIENCE:-false}
       GATEWAY_EXPERIENCE_MAX_RECORDS: ${GATEWAY_EXPERIENCE_MAX_RECORDS:-5000}
+      # Idle evaluations (ADR-023): nodes that opted in and report idle answer a few short questions for a loaded
+      # model; the gateway grades them and keeps pass counts. Off by default. No model is trained.
+      # SECURITY: only nodes at SCORE_TRUST or above are measured (scores are self-reported, CWE-807).
+      GATEWAY_SELF_TRAINING: ${GATEWAY_SELF_TRAINING:-false}
+      GATEWAY_SELF_TRAINING_SCORE_TRUST: ${GATEWAY_SELF_TRAINING_SCORE_TRUST:-trusted}
+      GATEWAY_SELF_TRAINING_EVAL_HOURS: ${GATEWAY_SELF_TRAINING_EVAL_HOURS:-24}
       GATEWAY_AUTO_IMPROVE: ${GATEWAY_AUTO_IMPROVE:-false}
       # Proposals are asked for with a fixed JSON shape (constrained output on nodes that support it); false = plain call.
       GATEWAY_AUTO_IMPROVE_FORMAT: ${GATEWAY_AUTO_IMPROVE_FORMAT:-true}

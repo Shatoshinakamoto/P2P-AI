@@ -135,8 +135,15 @@ def main() -> int:
     if not port_text.isdigit() or not 1 <= int(port_text) <= 65535:
         print("MOCK_OLLAMA_PORT must be 1-65535", file=sys.stderr)
         return 2
+    # MOCK_OLLAMA_HOST is the bind address. Compose keeps 0.0.0.0 (the node reaches the mock over the private
+    # compose network, and the port is never published); a native run (scripts/selftrain_e2e.py) sets 127.0.0.1.
+    # SECURITY: only these two values are accepted, so the test-only mock cannot be bound somewhere else by a typo.
+    host = os.environ.get("MOCK_OLLAMA_HOST", "0.0.0.0")
+    if host not in ("0.0.0.0", "127.0.0.1"):
+        print("MOCK_OLLAMA_HOST must be 0.0.0.0 or 127.0.0.1", file=sys.stderr)
+        return 2
     # SECURITY: container-internal network only; compose never publishes this port.
-    srv = ThreadingHTTPServer(("0.0.0.0", int(port_text)), ComposeOllamaHandler)
+    srv = ThreadingHTTPServer((host, int(port_text)), ComposeOllamaHandler)
     srv.daemon_threads = True
     srv.owner = Mock(models)
     srv.serve_forever()

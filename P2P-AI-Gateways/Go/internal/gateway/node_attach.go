@@ -270,6 +270,11 @@ type attachedPeer struct {
 	awaitLogged, overClaimLogged bool
 	// keepSent records that this session got its workspace keep-list (node_workspace_prune.go).
 	keepSent bool
+	// Idle-time self-training (selftrain.go, ADR-023): idleReady is the node's last heartbeat claim, evalKind says
+	// its capabilities list the idle-work kind "eval", evalOut is set while one eval_job is outstanding and evalNext
+	// is the earliest time the next one may be offered.
+	idleReady, evalKind, evalOut bool
+	evalNext                     time.Time
 }
 
 // nodeAttach serves the node attachment protocol for one gateway.
@@ -649,6 +654,8 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	a.mu.Lock()
 	p.caps, p.lastSeen, p.platform, p.sandbox = b, a.now(), plat, sb
 	p.nodeName, _ = b["node_name"].(string)
+	// SECURITY: the opt-in is read with strict types; a missing or odd record means the node did not opt in.
+	p.evalKind = selfTrainEvalKind(b["self_training"])
 	setLoaded(p, b["loaded"])
 	// A gone or changed sandbox record loses its probe result at once (probe.go); syncNode
 	// starts the probe of a new record once the peer is routed.
@@ -679,9 +686,16 @@ func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string
 		p.active = int(n)
 	}
 	setLoaded(p, st["loaded"])
+	// SECURITY: only the JSON value true counts as idle; a node that leaves the field out is never sent idle work.
+	ready, isBool := st["idle_ready"].(bool)
+	p.idleReady = isBool && ready
 	a.mu.Unlock()
 	if err := a.syncNode(p, false); err != nil {
 		log.Printf("node attach: registry update failed for peer %s", p.peerID)
+	}
+	if a.g.selftrain != nil {
+		// May queue one eval_job for an idle, opted-in node; it leaves with this heartbeat's answer.
+		a.g.selftrain.offer(a, p)
 	}
 	a.mu.Lock()
 	n := min(len(p.queue), commandsPerHeartbeat)
