@@ -33,7 +33,7 @@ Also verified on the PC (2026-11-11): sandbox smoke 55/55 and the release trivy 
 (Parquet and Arrow files), with python-dateutil and tzdata, from a second hash lock
 (`deploy/requirements/sandbox-dev-data.txt`, cp313 manylinux x86_64/aarch64 and pure-Python wheels only, installed with
 `--require-hashes --only-binary=:all:` in the same pip run as the dev-core lock; pip is removed afterwards as in dev-core).
-The probe lists the three modules as python tools (`deploy/probe-platform.sh` checks a fixed list with `python3 -I` and
+The probe lists the three modules as python tools (`deploy/probe-platform.sh` checks a fixed list with `python3 -E -P` and
 `importlib.util.find_spec`, so nothing is imported), so a run asks for them with
 `{"languages": ["python"], "tools": ["pandas", "pyarrow"]}` and is refused (503) where no runner has them. It is a
 release image (`sandbox-dev-data-debian12`) with its own entry in the signed toolchain manifest; `setup.sh --sandbox
