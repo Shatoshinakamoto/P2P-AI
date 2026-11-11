@@ -115,7 +115,7 @@ func init() {
 	// The versions the registry manifests (deploy/toolkits/exec-sandbox.json, git.json) must carry; TestToolkitRegistryMatchesTable
 	// compares them, so the tool table and the registry cannot drift apart (ADR-019).
 	toolkitVersions["exec-sandbox"] = "0.1.0"
-	toolkitVersions["git"] = "0.1.0"
+	// toolkitVersions["git"] is set by git_read_tools.go, which adds git_show, git_blame and git_grep (0.2.0).
 	cwdOnly := map[string]bool{"cwd": true}
 	// Desc and Params describe each tool to a model in agent runs (workspaceTool, slice E1). They
 	// match the checks of the build functions below, which stay the authority: a schema is only a

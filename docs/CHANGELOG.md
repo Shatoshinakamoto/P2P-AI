@@ -1,3 +1,9 @@
+## 2026-11-11 - git toolkit 0.2.0: git_show, git_blame, git_grep
+
+### Added
+- Three read-only sandbox tools (`git_read_tools.go`): `git_show` (one commit: message and diff or a summary; revisions limited to a hexadecimal hash, `HEAD` or `HEAD~N`), `git_blame` (who last changed each line, at most 400 lines per call) and `git_grep` (fixed-text search in tracked files, 50 matches per file). Same class as the other git tools: read, no approval, exec policy and role apply. Example calls for `git_blame` and `git_grep`.
+- Security: revisions after `--end-of-options`, patterns after `-e`, literal pathspecs inside `cwd`, `--no-textconv` on all three (blame runs textconv filters by default; a test with the real git binary plants a textconv filter, an external diff, a pager and an fsmonitor program and checks none ran).
+
 ## 2026-11-11 - Bundled Ollama warms every pulled model; toolkits smoke check order
 
 ### Fixed
