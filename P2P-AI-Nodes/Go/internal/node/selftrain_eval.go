@@ -47,6 +47,22 @@ var evalIDRe = regexp.MustCompile(`^[a-z0-9_]{1,32}$`)
 // evalOwnLoad lists the idle blockers a running eval causes itself; they do not end it.
 var evalOwnLoad = map[string]bool{"idle_work": true, "cpu_util": true, "gpu_util": true, "gpu_unknown_model_loaded": true}
 
+// evalStopReason says why a running eval must stop, given the tokens of a fresh idle probe ("" = keep going). Its own
+// load never stops it; real work gives "preempted"; any other condition that turned false gives "idle_lost"
+// (shared vectors self_training.eval_stop).
+func evalStopReason(blockers []string) string {
+	for _, b := range blockers {
+		switch {
+		case evalOwnLoad[b]:
+		case b == "active_jobs" || b == "sandbox_busy" || b == "auto_load":
+			return "preempted" // real work arrived between the cheap check and the probe
+		default:
+			return "idle_lost"
+		}
+	}
+	return ""
+}
+
 // evalStop reports why running idle work must stop now ("" means keep going). The cheap part runs on every poll:
 // shutdown, or real work (an inference job, a sandbox job, a background model load). With full it also takes a fresh
 // idle probe and stops when a condition the job did not cause itself turned false. started is when the job began,
@@ -67,23 +83,51 @@ func (n *Node) evalStop(full bool, started time.Time) string {
 	p := n.idleProbe(now)
 	_, _, used := n.idle.snapshot()
 	p.MinutesUsed = used + now.Sub(started).Minutes()
-	for _, b := range IdleBlockers(n.Cfg, p) {
-		switch {
-		case evalOwnLoad[b]:
-		case b == "active_jobs" || b == "sandbox_busy" || b == "auto_load":
-			return "preempted" // real work arrived between the cheap check and the probe
-		default:
-			return "idle_lost"
-		}
-	}
-	return ""
+	return evalStopReason(IdleBlockers(n.Cfg, p))
 }
 
 // evalProbeEvery is how often a running eval takes a full idle probe: half of preempt_s, between 0.5 s and 2 s
 // (the probe may start a GPU vendor tool, so it is not taken on every 100 ms poll).
-func (n *Node) evalProbeEvery() time.Duration {
-	d := time.Duration(n.Cfg.SelfTraining.PreemptS) * time.Second / 2
+func evalProbeEvery(preemptS int) time.Duration {
+	d := time.Duration(preemptS) * time.Second / 2
 	return max(500*time.Millisecond, min(2*time.Second, d))
+}
+
+// evalTask is one prompt of an eval_job.
+type evalTask struct{ id, prompt string }
+
+// parseEvalJob validates the eval_job object of a command (NODE-SPEC section 3.2; shared vectors
+// self_training.eval_job). ok is false for anything outside the limits; the caller answers invalid_argument.
+// SECURITY: allow-list validation of every field at the trust boundary; sizes are bytes (CWE-20, CWE-770).
+func parseEvalJob(body map[string]any) (digest string, work []evalTask, maxTok int, ok bool) {
+	digest = str(body, "model_digest")
+	tasks, _ := body["tasks"].([]any)
+	maxTok = int(num(body, "max_tokens"))
+	if !hex64.MatchString(digest) || len(tasks) < 1 || len(tasks) > evalMaxTasks || maxTok < 1 || maxTok > evalMaxTokens || num(body, "max_tokens") != float64(maxTok) {
+		return "", nil, 0, false
+	}
+	seen := map[string]bool{}
+	for _, t := range tasks {
+		m, _ := t.(map[string]any)
+		id, prompt := str(m, "id"), str(m, "prompt")
+		if !evalIDRe.MatchString(id) || seen[id] || prompt == "" || len(prompt) > evalMaxPromptBytes {
+			return "", nil, 0, false
+		}
+		seen[id] = true
+		work = append(work, evalTask{id, prompt})
+	}
+	return digest, work, maxTok, true
+}
+
+// capAnswer turns what the backend generated into the text the node returns: trimmed, valid UTF-8, at most 400
+// bytes; a character the cut would split is dropped whole (shared vectors self_training.eval_answer).
+// SECURITY: the answer is model output, untrusted text; it is bounded before it leaves the node (CWE-770).
+func capAnswer(s string) string {
+	ans := strings.ToValidUTF8(strings.TrimSpace(s), "")
+	if len(ans) > evalMaxAnswerBytes {
+		ans = strings.ToValidUTF8(ans[:evalMaxAnswerBytes], "")
+	}
+	return ans
 }
 
 // evalModelLoaded reports whether the model with this digest is loaded right now (the node's own /api/ps reading).
@@ -98,26 +142,10 @@ func (n *Node) evalModelLoaded(digest string) bool {
 
 // handleEvalJob validates an eval_job, starts the worker in the background and answers when it ends.
 func (n *Node) handleEvalJob(cid string, cmd map[string]any) {
-	body := sub(cmd, "eval_job")
-	digest := str(body, "model_digest")
-	tasks, _ := body["tasks"].([]any)
-	maxTok := int(num(body, "max_tokens"))
-	if !hex64.MatchString(digest) || len(tasks) < 1 || len(tasks) > evalMaxTasks || maxTok < 1 || maxTok > evalMaxTokens || num(body, "max_tokens") != float64(maxTok) {
+	digest, work, maxTok, ok := parseEvalJob(sub(cmd, "eval_job"))
+	if !ok {
 		n.result(cid, false, "invalid_argument", "invalid eval_job", nil)
 		return
-	}
-	type task struct{ id, prompt string }
-	var work []task
-	seen := map[string]bool{}
-	for _, t := range tasks {
-		m, _ := t.(map[string]any)
-		id, prompt := str(m, "id"), str(m, "prompt")
-		if !evalIDRe.MatchString(id) || seen[id] || prompt == "" || len(prompt) > evalMaxPromptBytes {
-			n.result(cid, false, "invalid_argument", "invalid eval_job task", nil)
-			return
-		}
-		seen[id] = true
-		work = append(work, task{id, prompt})
 	}
 	if n.Cfg.Mode == "DISABLED" {
 		n.result(cid, false, "permission_denied", "disabled", nil)
@@ -231,7 +259,7 @@ func (n *Node) evalOne(model, prompt string, maxTok int, started time.Time) (str
 	go func() {
 		tick := time.NewTicker(evalPreemptPoll)
 		defer tick.Stop()
-		every, lastFull := n.evalProbeEvery(), time.Now()
+		every, lastFull := evalProbeEvery(n.Cfg.SelfTraining.PreemptS), time.Now()
 		for {
 			select {
 			case <-done:
@@ -268,9 +296,5 @@ func (n *Node) evalOne(model, prompt string, maxTok int, started time.Time) (str
 		return "", "", err
 	}
 	// The answer is model output: untrusted text. It is returned as data only, trimmed, valid UTF-8, capped.
-	ans := strings.ToValidUTF8(strings.TrimSpace(b.String()), "")
-	if len(ans) > evalMaxAnswerBytes {
-		ans = strings.ToValidUTF8(ans[:evalMaxAnswerBytes], "")
-	}
-	return ans, "", nil
+	return capAnswer(b.String()), "", nil
 }

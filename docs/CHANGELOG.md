@@ -1,3 +1,32 @@
+## 2026-11-11 - Idle-time self-training in the Python node, with test cases shared by every node (ADR-023 slice S2b, part 1)
+
+### Added
+- Python node: the `self_training` block of `node.json` (same keys, defaults and ranges as the Go node), the idle detector with `idle_ready` and `idle_blocked_by` in the heartbeat and on `/status`, the `self_training` summary in the capabilities message, the refusal gate for `eval_job` and `train_job`, and the `eval_job` worker (`P2P-AI-Nodes/Python/p2pnode/selftrain.py`, `selftrain_eval.py`). Off by default; nothing is trained, loaded or downloaded.
+- `AbortableStream` in the Python node's HTTP helper: a streamed request that another thread can end at once, used so an idle evaluation yields to real work without waiting for the model's next token.
+- `P2P-AI-Nodes/spec/vectors.json` section `self_training`: 238 cases (config blocks, time windows, idle readings and the reasons they give, the settling period and daily budget, `eval_job` bodies, the answer cap, why a running evaluation stops, probe intervals, Linux power-supply directories). The Go node (`selftrain_vectors_test.go`) and the Python node (`tests/test_selftrain.py`) both run them.
+- `scripts/selftrain_e2e.py --node python`: the real Go gateway against the real Python node ([commands/selftrain-e2e.md](commands/selftrain-e2e.md)).
+- Docs: [features/network-self-training.md](features/network-self-training.md) section 2.3b, three troubleshooting rows; NODE-SPEC sections 3.2 and 10 name the vectors and state the rules they pin.
+
+### Fixed
+- Go node: a time window written with a sign, such as `"+1:00-02:00"`, was read as 01:00. Each part of `HH:MM` must now be exactly two ASCII digits; anything else is a config error at start-up.
+- Go node: on Linux, the battery of a wireless mouse or keyboard appears in `/sys/class/power_supply`. While it was discharging the node reported `on_battery` and never turned idle. A battery whose `scope` is `Device` is ignored now.
+
+### Changed
+- Go node: an invalid `eval_job` is always answered with `invalid_argument` and the message `invalid eval_job` (an invalid task used to say `invalid eval_job task`). The body checks moved into one function that the shared cases test directly.
+- `P2P-AI-Nodes/spec/gen_vectors.py` writes identical `compression` strings on every Python build: the gzip header byte that names the writer's operating system is fixed. The committed values did not change.
+- Node Manager: a new `node.json` written by the settings page no longer pins the default `self_training` block (the node fills it in, as for `tls` and `hardware`).
+
+### Not built (stated so nobody assumes it)
+- The TypeScript, Rust and C++ nodes. A switch for the block in the container entrypoint: a node started by `deploy/node-native-entrypoint.sh` cannot opt in yet. A field in the Node Manager settings page.
+
+### Test evidence
+- Python node suite: [HistoryTest/runs/2026-11-11_191837Z_node-python_38347ab](../HistoryTest/runs/2026-11-11_191837Z_node-python_38347ab/RUN.md), `python -m pytest -q tests`, cloud: 772 passed, 6 skipped, 0 failed (the shared `self_training` cases, the node against mock gateway and mock Ollama; the one Windows-only test is skipped on Linux).
+- Go node suite with the race detector: [HistoryTest/runs/2026-11-11_192018Z_node-go_38347ab](../HistoryTest/runs/2026-11-11_192018Z_node-go_38347ab/RUN.md), `go test ./... -race -count=1`, cloud: pass (4 packages with tests, 0 failed).
+- Go node type-check for Windows: [HistoryTest/runs/2026-11-11_192106Z_node-go_38347ab](../HistoryTest/runs/2026-11-11_192106Z_node-go_38347ab/RUN.md), `GOOS=windows go vet ./...`, cloud: pass (compiles code and tests for Windows; runs nothing on Windows).
+- End to end, real Go gateway with the real Python node: [HistoryTest/runs/2026-11-11_192107Z_selftrain_38347ab](../HistoryTest/runs/2026-11-11_192107Z_selftrain_38347ab/RUN.md), `python3 scripts/selftrain_e2e.py --node python`, cloud: 18 of 18 checks.
+- End to end, real Go gateway with the real Go node: [HistoryTest/runs/2026-11-11_192223Z_selftrain_38347ab](../HistoryTest/runs/2026-11-11_192223Z_selftrain_38347ab/RUN.md), `python3 scripts/selftrain_e2e.py`, cloud: 18 of 18 checks.
+- All five runs are on commit `38347ab` (this change merged with main). Not run: anything on Windows, anything in Docker, a real model. `gitleaks` and `govulncheck` are not installed in the cloud container; no dependency was added or changed.
+
 ## 2026-11-11 - Autopilot plan: which files do the failing tests reach? (import reach)
 
 ### Added

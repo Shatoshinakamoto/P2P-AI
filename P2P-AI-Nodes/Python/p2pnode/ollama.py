@@ -2,7 +2,7 @@
 import json
 
 from . import netpolicy
-from .httpx import Http
+from .httpx import AbortableStream, Http
 
 PULL_IDLE_S = 1800  # NODE-SPEC 4.1: longest a pull may go without data
 
@@ -100,6 +100,20 @@ class OllamaClient:
             return self.h.stream_lines("POST", "/api/chat", body)
         body = {"model": name, "prompt": cmd["prompt"], "stream": True, "keep_alive": -1, "options": options}
         return self.h.stream_lines("POST", "/api/generate", body)
+
+    def generate_stream(self, name, prompt, num_predict):
+        """Return an abortable stream of one plain /api/generate answer for the idle eval worker (selftrain_eval.py).
+
+        Fixed sampling (temperature 0, seed 42) and a hard output cap; no tools, no files. ``keep_alive`` stays -1
+        like every other call of this node, so an eval never shortens the life of a loaded model. The caller ends
+        the request with ``abort()`` (preemption, per-task deadline).
+
+        SECURITY: ``num_predict`` is always sent, because Ollama's own default is to generate until the model stops
+        (CWE-770). The request goes through the same address policy as every other Ollama call (CWE-918).
+        """
+        return AbortableStream(self.h, "POST", "/api/generate", {
+            "model": name, "prompt": prompt, "stream": True, "keep_alive": -1,
+            "options": {"num_predict": int(num_predict), "temperature": 0.0, "seed": 42}})
 
     def alive(self):
         try:

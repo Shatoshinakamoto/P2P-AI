@@ -1,18 +1,21 @@
 # scripts/selftrain_e2e.py
 
 Native end-to-end check of idle evaluation jobs
-([../features/network-self-training.md](../features/network-self-training.md) section 2.3a, ADR-023 slice S2c).
-It builds the Go gateway and the Go node from the checkout, starts them with the test-only mock Ollama as plain
-processes on loopback, and checks the whole path: the node opts in and reports idle, the gateway sends one signed
+([../features/network-self-training.md](../features/network-self-training.md) sections 2.3a and 2.3b, ADR-023 slices
+S2c and S2b). It builds the Go gateway and, by default, the Go node from the checkout (`--node python` runs the
+Python node instead), starts them with the test-only mock Ollama as plain processes on loopback, and checks the whole path: the node opts in and reports idle, the gateway sends one signed
 `eval_job`, the node runs eight generations, the gateway grades them and stores one score row, and the admin pause
-switch works. Added 2026-11-11. Needs Python 3.9+ (standard library only) and the Go toolchain. No root, no Docker.
+switch works. Added 2026-11-11; `--node` added the same day. Needs Python 3.9+ (standard library only) and the Go
+toolchain; `--node python` also needs the Python node's one dependency, `cryptography`
+(`P2P-AI-Nodes/Python/requirements.txt`), in the interpreter that runs the script. No root, no Docker.
 
 ```
-python3 scripts/selftrain_e2e.py [--timeout S] [--idle-after S] [--keep]
+python3 scripts/selftrain_e2e.py [--node go|python] [--timeout S] [--idle-after S] [--keep]
 ```
 
 | Flag | Default | Allowed | What it does | Security |
 |---|---|---|---|---|
+| `--node` | `go` | `go`, `python` | Which node implementation runs against the Go gateway. `go` builds `P2P-AI-Nodes/Go`; `python` runs `python -m p2pnode` from `P2P-AI-Nodes/Python` with the interpreter that runs the script, with the GPU probe off (`P2P_NODE_GPU_PROBE=0`). | none: the same checks, the same loopback-only set-up |
 | `--timeout` | 180 | 30-900 | Seconds to wait for the first score after the node started. | none |
 | `--idle-after` | 60 | 60-600 | The node's `self_training.idle_after_s`: how long it must be quiet before it reports idle. 60 is the lowest value a node accepts. | none |
 | `--keep` | off | | Keep the work folder (logs, node file, score file) and print its path. | The folder holds throw-away key files of the run (the enrollment token, the node's and the gateway's own keys). They are valid for that run only; delete the folder when done. |
@@ -24,7 +27,8 @@ so nothing from your shell (keys, proxy settings) reaches them.
 Exit codes: `0` every check passed, `1` at least one check failed, `2` setup error (bad flag, no Go toolchain, a
 build failed, a process did not start).
 
-Output: one `PASS: ...` or `FAIL: ...` line per check, then `selftrain-e2e: N passed, M failed`.
+Output: one `PASS: ...` or `FAIL: ...` line per check, then `selftrain-e2e (go node): N passed, M failed` (or
+`(python node)`).
 
 ## What it checks
 
@@ -71,6 +75,9 @@ python3 scripts/selftrain_e2e.py
 # Keep the logs for a look afterwards
 python3 scripts/selftrain_e2e.py --keep
 
+# The Python node instead of the Go node
+python3 scripts/selftrain_e2e.py --node python
+
 # Record the run in the test archive (commit the code under test first)
 python3 scripts/history_test.py run --area selftrain --kind e2e --title "Idle evaluation jobs, Go gateway with Go node, native" \
   --what "..." --how "..." --by "Design idle-time network self-training" -- python3 scripts/selftrain_e2e.py
@@ -83,6 +90,7 @@ python3 scripts/history_test.py run --area selftrain --kind e2e --title "Idle ev
 | exit 2, `the Go toolchain is required` | `go` is not on `PATH` | install Go (the version in the two `go.mod` files) |
 | exit 2 after a build error | the checkout does not compile | run `go build ./...` in `P2P-AI-Gateways/Go` and `P2P-AI-Nodes/Go` |
 | `FAIL: gateway: a score row appears ...` | the node never turned idle: the machine's load average is at or above its CPU count, or the node stopped | run again on a quiet machine with `--keep` and read `node.log` and the node's `idle_blocked_by` |
+| with `--node python`: `FAIL: node: opted in, not idle yet ...` and no score | the Python node did not start; `node.log` (with `--keep`) shows `ModuleNotFoundError: No module named 'cryptography'` | `python3 -m pip install -r P2P-AI-Nodes/Python/requirements.txt`, or run the script with an interpreter that has it |
 | `FAIL: backend: exactly 8 generations were run` | another process used the same mock (should not happen: ports are per run) | run again |
 
 ## Test evidence

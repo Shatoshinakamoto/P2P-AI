@@ -100,7 +100,7 @@ file operation for a command):
 messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`,
 `run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}],
 inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`,
-`eval_job{job_id, model_digest, tasks[{id, prompt}], max_tokens}` (idle work, section 10; Go node only so far).
+`eval_job{job_id, model_digest, tasks[{id, prompt}], max_tokens}` (idle work, section 10; Go and Python nodes).
 `web_fetch{request_id, url, links?, origin?}` (Go node only so far; below).
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `format` (optional, since 2026-11-11) is a JSON Schema object for the answer, forwarded to Ollama `/api/chat` as `format` (structured outputs); a node MUST drop it, not fail, when it is not an object, is larger than 16 KiB as JSON or nested deeper than 8 levels (CWE-400: Ollama compiles it into a grammar), and a node that does not implement it ignores it. Implemented in the Go and Python nodes; the Rust, TypeScript and C++ nodes ignore it. `origin` ∈ public|owner|trusted|admin (default `public`).
@@ -145,12 +145,13 @@ repeats and no path that is also a folder of another one (against `files` and `i
 `evidence.workspace: {workspace_id, files, bytes, manifest_sha256}` (the workspace-sync manifest digest of what it
 received). Snapshot content cannot be checked against a signed hash (the node holds the copy); it is self-reported.
 
-`eval_job` (Go node only so far; idle-time self-training, ADR-023): a few short prompts for one model the node has
+`eval_job` (Go and Python nodes; idle-time self-training, ADR-023; vectors `self_training`): a few short prompts for one model the node has
 loaded, answered at temperature 0 and graded by the gateway. A node MUST refuse it with `permission_denied` /
 `self_training_disabled` before any other check unless `self_training.enabled` is true and `kinds` lists `eval`
 (section 10). It then MUST check, in this order: the body (`model_digest` 64 lower-case hex; 1 to 16 `tasks`, each
-`id` matching `^[a-z0-9_]{1,32}$` and unique, each `prompt` 1 to 1000 bytes; `max_tokens` a whole number 1 to 256;
-otherwise `invalid_argument`); `mode` not `DISABLED` (`permission_denied` / `disabled`); the digest is one of its own
+`id` matching `^[a-z0-9_]{1,32}$` (the whole string) and unique, each `prompt` 1 to 1000 bytes of UTF-8;
+`max_tokens` a whole number 1 to 256; unknown keys are ignored; otherwise `invalid_argument`, vectors
+`self_training.eval_job`); `mode` not `DISABLED` (`permission_denied` / `disabled`); the digest is one of its own
 installed models (`not_found`) and allowed by `allowed_models` (`permission_denied` / `model_not_allowed`); the model
 is loaded right now (`failed_precondition` / `model_not_loaded`: an eval never loads or unloads a model); no other
 eval is running (`resource_exhausted` / `busy`); the node is `idle_ready` by its own readings, with the day's minute
@@ -158,10 +159,16 @@ budget not spent (`resource_exhausted` / `not_idle`). The work runs in the backg
 the backend's plain generation call with `temperature` 0, a fixed seed and `num_predict` = `max_tokens`; no tools, no
 files, no sandbox. It MUST stop within `preempt_s` with `aborted` and one of the messages `preempted` (an inference
 job, a sandbox job or a model load started), `idle_lost` (an idle condition the job did not cause itself turned
-false; CPU and GPU utilisation are not judged while the job runs), `model_unloaded` or `shutdown`. Each prompt has a
-120 s deadline (`unavailable` / `backend unavailable`). On success it answers
-`command_result{ok:true, eval:{model_digest, outputs[{id, text}], duration_ms}}` with every `text` trimmed, valid
-UTF-8 and at most 400 bytes. The time spent, whatever the outcome, counts against `max_minutes_per_day`.
+false; CPU and GPU utilisation are not judged while the job runs; vectors `self_training.eval_stop`), `model_unloaded`
+or `shutdown`. To do so the node looks for real work and shutdown every 100 ms and takes a full idle probe every
+`preempt_s` ÷ 2 seconds, not less than 0.5 s and not more than 2 s apart (vectors `self_training.eval_probe`); it
+ends the running backend request itself and does not wait for the next token. Each prompt has a 120 s deadline
+(`unavailable` / `backend unavailable`). On success it answers
+`command_result{ok:true, eval:{model_digest, outputs[{id, text}], duration_ms}}` with every `text` trimmed (leading
+and trailing white space removed, the ASCII white-space characters at least), valid UTF-8 and at most 400 bytes: a
+character the cut would split is dropped whole and the result is not trimmed again (vectors
+`self_training.eval_answer`). A node stops reading an answer once 3200 bytes arrived. The time spent, whatever the
+outcome, counts against `max_minutes_per_day`.
 
 `cancel_run{job_id}` (Go, Python and TypeScript nodes): the gateway sends it when it stops waiting for a `run_job` (client gone,
 timeout, peer offline). Without `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node
@@ -471,22 +478,28 @@ sends public-network work only to a node that reported `true`; a node that repor
 `discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool) and `discovery_probes`
 (1-10, default 5): see section 3.5. `"auto"` is a config error until it exists.
 
-`self_training` (object, default `{"enabled": false}`; **Go node**, ADR-023 slice S2a; `docs/features/network-self-training.md`
-section 4.1): the operator's opt-in to idle-time self-training with its caps. Keys: `enabled` (bool, default false),
+`self_training` (object, default `{"enabled": false}`; **Go and Python nodes**, ADR-023 slices S2a and S2b; vectors
+`self_training`; `docs/features/network-self-training.md` section 4.1; the TypeScript, Rust and C++ nodes do not
+implement it yet and report no `self_training` in capabilities, so a gateway sends them no idle work): the operator's opt-in to idle-time self-training with its caps. Keys: `enabled` (bool, default false),
 `kinds` (list of `"eval"` and/or `"train"`, default `["eval"]`; empty with enabled=true is a config error), `idle_after_s`
-(60-86400, default 600), `windows` (0-8 local-time ranges `"HH:MM-HH:MM"`, a range may wrap midnight, start = end refused;
-empty = always), `max_minutes_per_day` (1-1440, default 180), `max_disk_gb` (0-`max_model_disk_gb` cap, default 20),
+(60-86400, default 600), `windows` (0-8 local-time ranges `"HH:MM-HH:MM"`, each part exactly two ASCII digits, no sign
+or space; a range may wrap midnight, the start is inside and the end is not, start = end refused; empty = always), `max_minutes_per_day` (1-1440, default 180), `max_disk_gb` (0-`max_model_disk_gb` cap, default 20),
 `max_gpu_util_pct` (0-100, default 10), `allow_gpu_with_loaded_models` (bool, default false), `require_no_user_input`
 (bool, default true; applies on hosts that report user input, today Windows), `never_on_battery` (bool, default true; an
-unknown power source counts as on battery), `preempt_s` (1-120, default 10). Every range is checked at start-up whether or
+unknown power source counts as on battery; on Linux a battery whose `scope` is `Device`, a wireless mouse or keyboard,
+is not the machine's battery and is ignored: vectors `self_training.power_supply`), `preempt_s` (1-120, default 10). Every range is checked at start-up whether or
 not the block is enabled (exit 2 on a value outside it). When enabled, the heartbeat `status` carries `idle_ready` (bool)
 and `idle_blocked_by` (fixed tokens: `active_jobs`, `sandbox_busy`, `auto_load`, `cpu_util`, `ram_util`, `gpu_util`,
 `gpu_unknown_model_loaded`, `temperature`, `outside_windows`, `on_battery`, `battery_unknown`, `user_input`,
-`minutes_budget`, `disk_budget`, `settling`, and `idle_work` while an idle job runs), the capabilities message carries `self_training` (`enabled`, and when true
+`minutes_budget`, `disk_budget`, `settling`, and `idle_work` while an idle job runs; always in the order of the vectors
+`self_training.blockers`), the capabilities message carries `self_training` (`enabled`, and when true
 `kinds`, `windows`, `max_minutes_per_day`, `max_gpu_util_pct`, `preempt_s`), and the loopback `/status` shows the same
 plus `minutes_used_today`. The commands `eval_job` and `train_job` are refused with `permission_denied` /
 `self_training_disabled` before any handler unless `enabled` is true and the command's kind is listed. `eval_job` is
 described in section 3.2; `train_job` has no handler (an allowed command ends as `unknown_op`). Idle is judged by the node from its own readings only.
+A value of the wrong JSON type (`"yes"` or `1` for a boolean, `"600"` or `true` for a number, a fraction for a whole
+number) is a config error; unknown keys inside the block are ignored (vectors `self_training.config`). The settling
+period is measured on a clock that a change of the wall clock does not move; the daily budget follows the local date.
 
 `tls{...}` configures the node-to-gateway HTTPS trust (CA, optional mTLS client identity and SHA-256 leaf certificate pin).
 `ollama_tls{...}` is an optional independent trust policy for the node-to-provider-Ollama HTTPS connection; it must never reuse gateway credentials implicitly. TLS options on an HTTP URL are rejected. Certificate/key paths are resolved relative to the node config file. The Go reference node implements this independent provider trust policy first; the other language ports must add equivalent behavior and conformance tests before claiming parity.
