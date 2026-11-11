@@ -26,3 +26,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_091501Z_decentralized-gateway_d01ccde,2026-11-11T09:15:01Z,decentralized-gateway,d01ccde,claude/project-thread-placvl,cloud container,pass,53,0,0,Decentralized TS gateway tests: coordinator uses peer reputation
 2026-11-11_091545Z_gateway_c27fda6,2026-11-11T09:15:45Z,gateway,c27fda6,claude/project-thread-wray30,cloud container,pass,4,0,1,Go gateway unit tests with the experience store (ADR-023 S1)
 2026-11-11_092020Z_history-test_2694222,2026-11-11T09:20:20Z,history-test,2694222,claude/project-thread-nnbpxn,cloud container,pass,17,0,0,Recorder unit tests after the wider secret-name rule
+2026-11-11_134506Z_egress_622c3a8,2026-11-11T13:45:06Z,egress,622c3a8,claude/project-thread-zbymsc,cloud container,pass,14,0,0,"Egress proxy: go vet (linux, windows) and unit tests with the race detector"
+2026-11-11_134530Z_node-go_622c3a8,2026-11-11T13:45:30Z,node-go,622c3a8,claude/project-thread-zbymsc,cloud container,pass,3,0,4,Go node module after adding the egress package: go vet and all tests
+2026-11-11_134613Z_egress_622c3a8,2026-11-11T13:46:13Z,egress,622c3a8,claude/project-thread-zbymsc,cloud container,pass,,,,"Egress proxy in Docker, mode docs: probe from the internal network"
+2026-11-11_134640Z_egress_622c3a8,2026-11-11T13:46:40Z,egress,622c3a8,claude/project-thread-zbymsc,cloud container,pass,,,,"Egress proxy in Docker, mode open: a public name that resolves to a private address"

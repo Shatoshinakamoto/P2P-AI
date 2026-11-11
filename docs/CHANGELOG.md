@@ -8,7 +8,7 @@
 - The design page records the decision of 2026-11-11: tested compose stacks run on the volunteer's own Docker behind the node's broker.
 
 ### Verified
-- Cloud: `go vet ./...` (linux and `GOOS=windows`) and `go test ./internal/egress -race -count=1` in the Go node (every refused address class, mixed DNS answers, rebinding, targets, modes, limits, redirects, log content). Real Docker run in the cloud (Linux, Docker 29): `docker compose -f deploy/compose.egress.yml up --build --exit-code-from egress-check` passed every check in mode `docs`, and in mode `open` with a public name that resolves to 192.168.1.1. Not yet run on Docker Desktop for Windows (PC batch). Nothing uses the proxy yet.
+- Cloud: `go vet ./...` (linux and `GOOS=windows`) and `go test ./internal/egress -race -count=1` in the Go node (every refused address class, mixed DNS answers, rebinding, targets, modes, limits, redirects, log content). Real Docker run in the cloud (Linux, Docker 29): `docker compose -f deploy/compose.egress.yml up --build --exit-code-from egress-check` passed every check in mode `docs`, and in mode `open` with a public name that resolves to 192.168.1.1. Not yet run on Docker Desktop for Windows (PC batch). Nothing uses the proxy yet. HistoryTest runs `2026-11-11_134506Z_egress_622c3a8`, `2026-11-11_134530Z_node-go_622c3a8`, `2026-11-11_134613Z_egress_622c3a8`, `2026-11-11_134640Z_egress_622c3a8`.
 
 ## 2026-11-11 - HistoryTest: first PC runs recorded, wider redaction rule
 

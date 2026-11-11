@@ -145,7 +145,7 @@ check for CVEs in this change; `govulncheck` for the Go node module covers the s
 - **IP literals are always refused**, also public ones. A page that links to a bare address cannot be fetched.
 - **Limits are per proxy, not per job.** One job can use the minute's or the day's allowance.
 - **Tested:** unit tests with a fake resolver and dialer, and a real Docker run of the check in the cloud (Linux,
-  Docker 29, both modes). Docker Desktop on Windows is in the PC queue.
+  Docker 29, both modes); see section 8. Docker Desktop on Windows is in the PC queue.
 
 ## 7. Troubleshooting
 
@@ -159,3 +159,18 @@ check for CVEs in this change; `govulncheck` for the Go node module covers the s
 | `rate_limited` or `budget_exhausted` | The volunteer's limit. Raise `P2P_EGRESS_RATE_PER_MIN` or `P2P_EGRESS_MAX_MB_PER_DAY`, or wait (minute, UTC day). |
 | The check prints `FAIL direct connection ... is impossible` | The check container has a route out: it must be attached only to the `internal: true` network. |
 | The check prints `warn the internal network resolves public names` | An older Docker engine forwards DNS from internal networks. Update Docker. |
+
+## 8. Test evidence
+
+Recorded in [HistoryTest](../../HistoryTest/README.md) (cloud, Linux, Docker 29; commit `622c3a8` of the work branch):
+
+| Run | What | Result |
+|---|---|---|
+| [2026-11-11_134506Z_egress_622c3a8](../../HistoryTest/runs/2026-11-11_134506Z_egress_622c3a8/RUN.md) | `go vet` (linux, windows) and `go test -race` of `internal/egress` | pass, 14 tests |
+| [2026-11-11_134530Z_node-go_622c3a8](../../HistoryTest/runs/2026-11-11_134530Z_node-go_622c3a8/RUN.md) | `go vet` and all tests of the Go node module | pass |
+| [2026-11-11_134613Z_egress_622c3a8](../../HistoryTest/runs/2026-11-11_134613Z_egress_622c3a8/RUN.md) | Real Docker run, mode `docs`: the probe on the internal network | pass, 23 checks |
+| [2026-11-11_134640Z_egress_622c3a8](../../HistoryTest/runs/2026-11-11_134640Z_egress_622c3a8/RUN.md) | Real Docker run, mode `open`, with a public name that resolves to a private address | pass, 23 checks |
+
+Not covered yet: Docker Desktop on Windows and macOS, and `govulncheck` (PC batch). The recorder blanks private
+addresses in the stored logs, so some probe lines read `[REDACTED:private-ip]`.
+
