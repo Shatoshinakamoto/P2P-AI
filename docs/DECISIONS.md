@@ -444,3 +444,31 @@ Large background spend is possible but bounded; every change to a project still 
 ### Security notes
 
 Threats T1 to T14 in the feature page. NIST AC-2, AC-3, AC-6, AU-9, CM-7, SC-5, SC-7, SI-7; OWASP LLM01, LLM02, LLM06; ASVS V5, V14; CWE-77, 117, 345, 770, 862, 918. No compliance is claimed.
+
+## ADR-023 — Idle-Time Network Self-Training: Experience Sharing First, Local Adapters Behind an Evaluation Gate, No Cross-Operator Weight Exchange
+
+* **Status:** Proposed 2026-11-11 (design only; nothing is built). Slices S1 to S4 of the feature page may be built on the project's default rule; S5 needs the maintainer's explicit go-ahead; S6 is not proposed.
+* **Deciders:** the maintainer; thread "Design idle-time network self-training"
+* **Sources:** maintainer request 2026-11-11; [features/network-self-training.md](features/network-self-training.md); ADR-004, ADR-005, ADR-006, ADR-013, ADR-020, ADR-021, ADR-022; [public-network.md](public-network.md); [features/tool-capability-plan.md](features/tool-capability-plan.md) section 6.
+
+### Context
+
+The maintainer wants idle nodes of the decentralized network, when their operators opt in, to train in the background so the network's models learn each other's strategies and routes for particular languages and operating systems, using popular and efficient public methods, with equally efficient alternatives to training. The nodes are volunteer machines with 1B to 14B Ollama models; the measurements of 2026-11-11 show that examples and a tool shortlist already lift a 3B model from 73% to 90% on the tool scorecard. Cross-operator training is the textbook federated-learning setting, whose poisoning defences are known to be beaten by adaptive attacks, and the project's reputation and quarantine designs are not built.
+
+### Decision
+
+1. **Three levels, built in order: A experience sharing (no weights), B local adapters (weights on one operator's nodes), C cross-operator adapter exchange (not proposed).** "Strategies and routes" are carried by signed **experience records** (recipes, facts, route outcomes, antipatterns) produced by the gateway from its own event logs, never by a model directly; consumed as untrusted examples in prompts and as router data.
+2. **Opt-in at every level, off by default, fails closed:** node `self_training` block (reported in capabilities and enforced before any handler, as `serve_public_network`), gateway `GATEWAY_SELF_TRAINING` and kinds, project `allow_training_data`; an admin kill switch.
+3. **Idle is decided by the node** from its own signals (no jobs, CPU, RAM, GPU, time windows, battery, user input, daily budgets), and idle work is **preempted** within seconds by real work; the trainer is a separate killable process.
+4. **The first idle job is measurement, not training:** scorecard and canaries per model digest and environment, scores trusted for routing only from `private` and `trusted` nodes.
+5. **Records cross gateways only through the signed federation protocol** (`fed_experience`), accepted from `trusted` members by default, `public` refused until reputation exists. Records carry shapes and counts, never project text, prompts or secrets.
+6. **Adapters (level B) never leave their operator in v1**, are trained only on projects that opted in plus distillation pairs, pass an evaluation gate re-run on a second trusted node, need operator approval, and become a new catalog digest before anything routes to them (ADR-005). Rollback is a catalog edit.
+7. **Level C needs, before it is designed further:** robust aggregation, built reputation and quarantine, a verification scheme for contributions, a privacy mechanism and licence checks.
+
+### Consequences
+
+The network gains shared strategies and a learned router without any training toolchain, GPU requirement or new dependency; a node owner controls when and how much idle work runs. Real weight training stays local and gated, so no third-party weights reach users through this feature. The slice order, caps and open questions are in the feature page, sections 2.6, 9 and 10.
+
+### Security notes
+
+Threats T1 to T12 in the feature page. NIST AC-6, AU-2, AU-3, AU-12, CM-7, SC-5, SC-6, SC-28, SI-7, SR-3, SR-4; OWASP LLM01, LLM03 (training data poisoning), LLM06; CWE-20, 74, 200, 294, 345, 359, 400, 494, 636, 770, 778, 807. No compliance is claimed.
