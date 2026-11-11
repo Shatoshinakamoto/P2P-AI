@@ -508,7 +508,8 @@ func (g *Gateway) missionOne(w http.ResponseWriter, r *http.Request, k *APIKey, 
 				ev = append(ev, e)
 			}
 		}
-		return ok(w, Map{"object": "list", "mission_id": m.ID, "last_seq": m.Seq, "data": ev})
+		return ok(w, Map{"object": "list", "mission_id": m.ID, "last_seq": m.Seq, "data": ev,
+			"head_sha256": m.EventHead, "chain_ok": verifyEvents(m)})
 	case r.Method != http.MethodPost || sub == "" || sub == "/events" || sub == "/dossier":
 		return newErr(405, "method not allowed", "method_not_allowed")
 	}
