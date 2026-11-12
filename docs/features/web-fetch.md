@@ -7,8 +7,9 @@ apart from the volunteer's LAN). Step 3 of [node-net-compose-desktop-design.md](
 Code: node `P2P-AI-Nodes/Go/internal/webrunner/`, `cmd/p2pweb/`, `cmd/p2pweb-probe/`, `internal/node/web_client.go`;
 gateway `P2P-AI-Gateways/Go/internal/gateway/net_tools.go` (with small changes in `agent_runs_exec.go`,
 `missions.go`, `node_attach.go`, `node_workspace_tools.go`, `chat_tools.go`), manifest `deploy/toolkits/web.json`.
-Not yet wired into the main stack `deploy/compose.yml` (next step): today the web runner runs in the test stack
-`deploy/compose.egress.yml`.
+Stacks: the main stack `deploy/compose.yml` starts the egress proxy and the web runner with the profile `web`, and
+checks the whole chain with the profile `webtest` (`deploy/smoke_web.py`); the test stack `deploy/compose.egress.yml`
+checks the runner and the proxy alone.
 
 ## 1. Overview
 
@@ -294,8 +295,28 @@ P2P_EGRESS_MODE=open P2P_WEB_PROBE_PRIVATE_URL=https://192.168.1.1.nip.io/ \
   docker compose -f deploy/compose.egress.yml --profile web up --build --abort-on-container-exit --exit-code-from web-check egress web web-check
 ```
 
-For a real node: start `egress` and `web` next to the node, mount the `web_sock`
-volume into the node container read-only, give the web runner the gateway's public key file, and set
+### Check the whole chain on the main stack
+
+Gateway, Go node, web runner and proxy together, with the check `web-e2e`
+([commands/smoke-web.md](../commands/smoke-web.md)):
+
+```sh
+python deploy/generate_env.py
+export NODE_LANG=go P2P_NODE_WEB_SOCKET=/run/p2p-web/web.sock GATEWAY_NET_TOOLS=admin \
+  GATEWAY_WORKSPACE_SYNC=true GATEWAY_WORKSPACE_TOOLS=true GATEWAY_AGENT_RUNS=true
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile web up --build --wait
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile web --profile webtest run --rm --build web-e2e
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile web --profile webtest down -v
+```
+
+The layout of the profile `web` ([configuration/deploy-compose.md](../configuration/deploy-compose.md)): the proxy on
+`net-internal` and `net-out`, the web runner on `net-internal` only, the node on `p2p` only with the runner's socket
+mounted read-only. The node and the runner share no network.
+
+### On a volunteer's machine
+
+The same pieces as the profile `web`: start `egress` and `web` next to the node, mount the `web_sock` volume into
+the node container read-only, give the web runner the gateway's public key file, and set
 `P2P_NODE_WEB_SOCKET=/run/p2p-web/web.sock` for the Go node. Settings: [commands/p2pweb.md](../commands/p2pweb.md),
 [configuration/compose-egress.md](../configuration/compose-egress.md).
 
@@ -327,9 +348,8 @@ day, EPSS had no score and it is not in the CISA KEV catalog. See the entry "Go 
 
 ## 6. Limitations and known risks
 
-- **Not in the main stack yet.** `deploy/compose.yml` passes the three `GATEWAY_NET_*` settings to the gateway, but
-  it does not start the web runner and the egress proxy next to the node yet; that is the next step, with a real-stack
-  check. Until then a node gets the runner by hand (section 4).
+- **No volunteer setup script yet.** The main stack (`--profile web`) and the test stack start the runner and the
+  proxy; the volunteer node setup (`deploy/peer-node`) does not offer them yet.
 - **Go gateway only.** The Python, TypeScript and Rust gateways do not offer `web_fetch`; they ignore the node's
   `net` record.
 - **A host the operator lists is a channel without a person.** In a run, a model can put up to 2 KB of project data
@@ -386,8 +406,8 @@ day, EPSS had no score and it is not in the CISA KEV catalog. See the entry "Go 
 
 Node side: the first runs are on commit `2660b37` in the cloud container; the PC (Windows, Docker Desktop) repeated the
 compose checks in both proxy modes on main `f31ced4` without a TLS override. Gateway side: cloud runs on commit
-`ea8a0c2`; no real-stack or Windows run of the gateway half exists yet (it needs the runner in the main stack, the
-next step).
+`ea8a0c2`. Whole chain on the main stack (profile `web`): cloud runs on commit `f4ebe73`, both proxy modes. No run of
+the gateway half on Windows and no agent run with a real model through the chain exist yet (requested from the PC).
 
 | Run | What | Result |
 |---|---|---|
@@ -408,7 +428,11 @@ next step).
 | [2026-11-11_234759Z_web-fetch_ea8a0c2](../../HistoryTest/runs/2026-11-11_234759Z_web-fetch_ea8a0c2/RUN.md) | Gateway half, the new tests by name with the race detector: URL rules, `net` records, settings, deny by default (MCP sessions and chat completions included), the tool route with a fake node (routing, trust levels, confined runner only, hostile node answers, size caps, page errors), the approval of new hosts in runs, Auto-approve stopping after web content; plus the registry, table, example and scorecard tests | pass, 15 tests |
 | [2026-11-11_234832Z_gateway_ea8a0c2](../../HistoryTest/runs/2026-11-11_234832Z_gateway_ea8a0c2/RUN.md) | Whole Go gateway module: `gofmt`, `go vet`, every test with the race detector | pass, 4 packages (1 without tests) |
 | [2026-11-11_235018Z_gateway_ea8a0c2](../../HistoryTest/runs/2026-11-11_235018Z_gateway_ea8a0c2/RUN.md) | `govulncheck` of the gateway module on Go 1.27.4 (the pinned image's version), live database | pass, no vulnerabilities found |
+| [2026-11-12_000014Z_web-fetch_f4ebe73](../../HistoryTest/runs/2026-11-12_000014Z_web-fetch_f4ebe73/RUN.md) | The five images of the profile `web` built from an empty cache (gateway and dev image with a test-only CA for the download step, the other three unchanged) | pass |
+| [2026-11-12_000146Z_web-fetch_f4ebe73](../../HistoryTest/runs/2026-11-12_000146Z_web-fetch_f4ebe73/RUN.md) | **Whole chain on the main stack**, proxy mode `docs`: `web-e2e` (switch per role, a page as untrusted text, links, `max_chars`, 9 addresses refused by the gateway, an unlisted host refused by the proxy, chat completions), and no fetched host in the gateway's log | pass, 22 of 22 (2 skipped: no private-name URL in this mode, no model) |
+| [2026-11-12_000233Z_web-fetch_f4ebe73](../../HistoryTest/runs/2026-11-12_000233Z_web-fetch_f4ebe73/RUN.md) | Whole chain, proxy mode `open`: `https://192.168.1.1.nip.io/` refused by the proxy as `private_address` after it resolved the name | pass, 22 of 22 (2 skipped: unlisted host is allowed in this mode, no model) |
+| [2026-11-12_000314Z_security-scan_f4ebe73](../../HistoryTest/runs/2026-11-12_000314Z_security-scan_f4ebe73/RUN.md) | `compose-hardening-check.py` over every service of the profiles `web`, `webtest`, `sandbox` and `test` | pass, 112 of 112 |
 
-In the two Docker runs that fetch pages, a test-only override made the runner trust the certificate authority with
+In the cloud Docker runs that fetch pages, a test-only override made the runner trust the certificate authority with
 which the cloud environment re-terminates outbound TLS (the file is kept in each run's `projects/input`).
 Certificate verification stayed on. The command in section 4 has no override.

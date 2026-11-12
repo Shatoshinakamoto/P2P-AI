@@ -1,6 +1,7 @@
 # Egress proxy and web runner for a volunteer node's internet tools, and their checks
 # (docs/features/egress-proxy.md, docs/features/web-fetch.md, docs/commands/p2pegress.md,
-# docs/commands/p2pweb.md). EXPERIMENTAL, off by default: nothing in deploy/compose.yml starts it.
+# docs/commands/p2pweb.md). EXPERIMENTAL, off by default. This file checks the proxy and the runner alone; the main
+# stack deploy/compose.yml starts the same two services with --profile web and checks the whole chain (web-e2e).
 # Steps 2 and 3 (node side) of docs/features/node-net-compose-desktop-design.md.
 #
 # Check the proxy on a machine (needs internet for the last check):

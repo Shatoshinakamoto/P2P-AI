@@ -166,6 +166,8 @@ services:
       mock-ollama: { condition: service_healthy }
       # Only with --profile sandbox; otherwise there is no sandbox service and this is skipped.
       sandbox: { condition: service_healthy, required: false }
+      # Only with --profile web (the web runner behind the egress proxy); skipped otherwise.
+      web: { condition: service_healthy, required: false }
     environment:
       P2P_NODE_NAME: compose-node
       P2P_NODE_GATEWAY_URL: http://gateway:8090
@@ -193,6 +195,10 @@ services:
       # every run_job. With --profile sandbox (any NODE_LANG), set it to
       # /run/p2p-sandbox/sandbox.sock.
       P2P_NODE_SANDBOX_SOCKET: ${P2P_NODE_SANDBOX_SOCKET:-}
+      # Web runner socket (docs/features/web-fetch.md). Empty (default) = the node answers every web_fetch with
+      # net_tools_disabled and advertises no "net" record. With --profile web and NODE_LANG=go (the only node that
+      # forwards web_fetch; the entrypoint refuses it for the others), set it to /run/p2p-web/web.sock.
+      P2P_NODE_WEB_SOCKET: ${P2P_NODE_WEB_SOCKET:-}
       # Same reasoning for host RAM use: this dev stack shares the host with its builds. Real nodes keep 95.
       P2P_NODE_MAX_RAM_UTIL_PCT: ${P2P_NODE_MAX_RAM_UTIL_PCT:-100}
       # RAM the node advertises for models. Models run in (mock) Ollama, not in this container, so
@@ -210,8 +216,10 @@ services:
     memswap_limit: 512m
     pids_limit: 256
     # Only the gateway's PUBLIC key is shared with the node (read-only); /data holds the node's own identity key.
-    # The sandbox socket directory is read-only for the node: it can connect, not create or remove files.
-    volumes: [gateway_pub:/keys:ro, node_data:/data, sandbox_sock:/run/p2p-sandbox:ro]
+    # The sandbox and web socket directories are read-only for the node: it can connect, not create or remove files.
+    # SECURITY: the node stays on the p2p network only; it never joins net-internal or net-out, and the web runner
+    # never joins p2p, so the socket is the one path between them (NIST SC-7).
+    volumes: [gateway_pub:/keys:ro, node_data:/data, sandbox_sock:/run/p2p-sandbox:ro, web_sock:/run/p2p-web:ro]
 
   sandbox:
     # Sandbox runner (deploy/Dockerfile.sandbox, docs/features/sandbox-runner.md). Off unless the
@@ -263,6 +271,125 @@ services:
       retries: 20
     # Exit 3 means the runner saw its socket replaced by a job; it is not restarted in this test stack.
     restart: "no"
+
+  # ---- Internet tools (profile `web`; docs/features/web-fetch.md, docs/features/egress-proxy.md) ----
+  # Off unless the "web" profile is on. Test it with NODE_LANG=go, P2P_NODE_WEB_SOCKET=/run/p2p-web/web.sock,
+  # GATEWAY_NET_TOOLS=admin (or all), GATEWAY_WORKSPACE_SYNC=true, GATEWAY_WORKSPACE_TOOLS=true and the
+  # "webtest" profile's web-e2e check. The layout is the control (NIST SC-7, CWE-918):
+  #   net-internal  `internal: true`: no route out and no route to the LAN. Only the web runner and the proxy.
+  #   net-out       an ordinary bridge. ONLY the proxy is attached to it.
+  # So the only path from the web runner to anywhere is the proxy, and the proxy refuses private addresses.
+  egress:
+    image: p2p-ai/egress:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.egress }
+    profiles: [web]
+    # SECURITY: the proxy's port is NOT published on the host (no `ports:`) and the proxy is not on the p2p
+    # network: only the web runner can reach it. Publishing it would offer the volunteer's connection to others.
+    networks: [net-internal, net-out]
+    environment:
+      # docs = only the documentation and package sites of the built-in list plus ALLOW_HOSTS (the safer choice);
+      # open = every public host except BLOCK_HOSTS. Private, loopback, link-local and metadata addresses are
+      # refused in both modes, after the proxy resolved the name itself.
+      P2P_EGRESS_MODE: ${P2P_EGRESS_MODE:-docs}
+      P2P_EGRESS_ALLOW_HOSTS: ${P2P_EGRESS_ALLOW_HOSTS:-}
+      P2P_EGRESS_BLOCK_HOSTS: ${P2P_EGRESS_BLOCK_HOSTS:-}
+      # The volunteer's limits (CWE-400, NIST SC-5): requests per minute, megabytes per day.
+      P2P_EGRESS_RATE_PER_MIN: ${P2P_EGRESS_RATE_PER_MIN:-60}
+      P2P_EGRESS_MAX_MB_PER_DAY: ${P2P_EGRESS_MAX_MB_PER_DAY:-500}
+    # SECURITY: no capabilities, no privilege gain, immutable root filesystem, not root, Docker's default seccomp
+    # profile (CIS Docker 5.3, 5.12, 5.21, 5.25; NIST AC-6); its own UID, not the node's (10001).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "10003:10003"
+    # SECURITY: resource limits for a small proxy (CIS Docker 5.10, 5.11, 5.28; CWE-770).
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 64
+    ulimits: { core: 0 }
+    healthcheck:
+      # The image has no shell and no curl: the binary asks its own /healthz.
+      test: ["CMD", "/p2pegress", "--healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+    restart: "no"
+
+  # The web runner: fetches one page for a gateway-signed web_fetch command, through the proxy and nothing else.
+  web:
+    image: p2p-ai/web:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.web }
+    profiles: [web]
+    depends_on:
+      egress: { condition: service_healthy }
+      # The runner reads the gateway's public key at start-up.
+      gateway: { condition: service_healthy }
+    # SECURITY: ONLY the internal network. The runner reads its own routing table at start and refuses to run
+    # with a default route, so attaching it to an ordinary network by mistake stops it (NIST SC-7, fail closed).
+    networks: [net-internal]
+    environment:
+      P2P_WEB_GATEWAY_ID: p2p-gateway
+      # SECURITY: the runner verifies the gateway's Ed25519 signature on every command itself, with the same
+      # public key the node and the sandbox runner use (CWE-345). Only the public half is shared.
+      P2P_WEB_GATEWAY_PUBKEY_FILE: /keys/gateway_public_key_hex
+      # The only address the runner ever dials (never read from HTTP_PROXY or NO_PROXY).
+      P2P_WEB_PROXY: egress:3128
+      P2P_WEB_SOCKET: /run/p2p-web/web.sock
+    # SECURITY: no capabilities, no privilege gain, immutable root filesystem, not root, Docker's default seccomp
+    # profile (CIS Docker 5.3, 5.12, 5.21, 5.25; NIST AC-6). No project folder and no workspace is mounted: a page
+    # cannot get the runner to read files that are not there (OWASP LLM02).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # Not the UID of the node (10001), the sandbox (10002) or the proxy (10003); the node's group, so the node can
+    # connect to the socket (mode 0660).
+    user: "10005:10001"
+    # SECURITY: resource limits (CIS Docker 5.10, 5.11, 5.28; CWE-770): four pages of 2 MiB at a time.
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    ulimits: { core: 0 }
+    volumes: [gateway_pub:/keys:ro, web_sock:/run/p2p-web]
+    healthcheck:
+      # The image has no shell: the binary asks its own socket for the info record.
+      test: ["CMD", "/p2pweb", "--healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+    restart: "no"
+
+  # TEST ONLY. Real-stack check of web_fetch through the gateway, the Go node, the web runner and the proxy
+  # (deploy/smoke_web.py): the switch per key role, routing, a page that arrives as untrusted text, refusals for
+  # an unlisted host and private addresses, nothing in MCP sessions or chat completions; with SMOKE_MODEL an agent
+  # run whose request to a new host waits for an approval.
+  web-e2e:
+    <<: *hardening
+    image: p2p-ai/node:dev
+    # Built here too, like toolkits-e2e, so a stale image from another checkout never runs an older script.
+    build: { context: .., dockerfile: deploy/Dockerfile.node }
+    profiles: [webtest]
+    depends_on:
+      node: { condition: service_started }
+    command: ["python", "smoke_web.py"]
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    environment:
+      GATEWAY_ADMIN_KEY: ${GATEWAY_ADMIN_KEY:?run python deploy/generate_env.py}
+      # The same switch as the gateway's, so the check knows which keys must be refused.
+      SMOKE_NET_TOOLS: ${GATEWAY_NET_TOOLS:-off}
+      SMOKE_EGRESS_MODE: ${P2P_EGRESS_MODE:-docs}
+      # "-" skips the checks that need the internet. The private URL is a public name that resolves to a private
+      # address (for example https://192.168.1.1.nip.io/); empty skips that check.
+      SMOKE_WEB_ALLOWED_URL: ${SMOKE_WEB_ALLOWED_URL:-https://docs.python.org/3/}
+      SMOKE_WEB_UNLISTED_URL: ${SMOKE_WEB_UNLISTED_URL:-https://example.com/}
+      SMOKE_WEB_PRIVATE_URL: ${SMOKE_WEB_PRIVATE_URL:-}
+      SMOKE_MODEL: ${SMOKE_MODEL:-}
+      # SECURITY-WARNING: INSECURE - DEV ONLY. "1" approves the new host without a person.
+      SMOKE_AUTO_APPROVE: ${SMOKE_AUTO_APPROVE:-0}
 
   smoke:
     <<: *hardening
@@ -360,6 +487,11 @@ services:
 
 networks:
   p2p: {}
+  # SECURITY: `internal: true` removes the route to the outside and to the host's other networks (profile web).
+  net-internal:
+    internal: true
+  # Only the egress proxy is attached to it.
+  net-out: {}
 
 volumes:
   gateway_pub: {}
@@ -370,3 +502,8 @@ volumes:
   sandbox_sock:
     driver: local
     driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10002,gid=10001,mode=0750" }
+  # The web runner's socket directory. tmpfs, so the socket never touches disk; owned by the runner (10005) and
+  # searchable by the node's group (10001), nobody else (mode 0750).
+  web_sock:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10005,gid=10001,mode=0750" }

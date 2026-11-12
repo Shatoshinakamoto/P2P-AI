@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env WEB_E2E_DIR=/tmp/claude-0/-home-user/4c63adef-992b-5906-8990-c40bb4a46ce9/scratchpad/webstack-input WEB_E2E_ENV=/tmp/claude-0/-home-user/4c63adef-992b-5906-8990-c40bb4a46ce9/scratchpad/webstack/test.env sh /tmp/claude-0/-home-user/4c63adef-992b-5906-8990-c40bb4a46ce9/scratchpad/webstack-input/web-e2e.sh docs

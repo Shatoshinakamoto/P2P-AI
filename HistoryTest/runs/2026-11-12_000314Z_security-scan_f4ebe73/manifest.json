@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0f61e0a7241769d9ac357a33ab42aa4d3df6bb6603f6efe324b9dd75ff71811a",
+   "size": 1898
+  },
+  "command.txt": {
+   "sha256": "978f6c7f3dd3f103064c50f0621c38613fcc5b0aef58a733ffc27963c6e24ac9",
+   "size": 211
+  },
+  "environment.md": {
+   "sha256": "aafd8a1a50bec97b91cb1646ac1a2e5acb8770f01a2f5b20b3007f735aa14278",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "154da6f500665e8d3f409efe1998392bcd3d0dae96c6fb21373e36dfd32184bf",
+   "size": 3882
+  },
+  "results/summary.txt": {
+   "sha256": "5595c83ac8327606cb258af1df6e152086beab7dd47e0a3f85c0cee7b6d26681",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "449f4db2006063455a2b51d1c6cb3ec40634f776ca1f1753f6bd711b64019972",
+  "run_id": "2026-11-12_000233Z_web-fetch_f4ebe73"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "f4ebe736da875df98a68c05a876f972831bad84d",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:03:14Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_000314Z_security-scan_f4ebe73",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compose hardening check of the main stack with the web, webtest, sandbox and test profiles",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

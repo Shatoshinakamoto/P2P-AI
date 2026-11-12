@@ -1,0 +1,30 @@
+=== build p2p-ai/gateway:dev from /tmp/claude-0/-home-user/4c63adef-992b-5906-8990-c40bb4a46ce9/scratchpad/webstack-input/Dockerfile.gateway.cloudca
+#14 naming to docker.io/p2p-ai/gateway:dev done
+#14 unpacking to docker.io/p2p-ai/gateway:dev
+#14 unpacking to docker.io/p2p-ai/gateway:dev 0.2s done
+#14 DONE 1.3s
+=== build p2p-ai/node:dev from /tmp/claude-0/-home-user/4c63adef-992b-5906-8990-c40bb4a46ce9/scratchpad/webstack-input/Dockerfile.node.cloudca
+#13 exporting manifest list sha256:0a24bf69ca2e295dcfd769d2ae51dd1bd167a6e409d0d44fe23a70b6644727e7 done
+#13 naming to docker.io/p2p-ai/node:dev done
+#13 unpacking to docker.io/p2p-ai/node:dev 0.1s done
+#13 DONE 0.8s
+=== build p2p-ai/node:go from deploy/Dockerfile.node.go
+#15 exporting manifest list sha256:616d051ab16dd54c3a2874d0f06711264019ac37d743a266301bea3e91b10752 done
+#15 naming to docker.io/p2p-ai/node:go done
+#15 unpacking to docker.io/p2p-ai/node:go 0.1s done
+#15 DONE 0.4s
+=== build p2p-ai/web:dev from deploy/Dockerfile.web
+#11 exporting manifest list sha256:3ae569c2f622d4544a23a238c365fe699557d1751f18a3d1428c0dfe69ee1528 done
+#11 naming to docker.io/p2p-ai/web:dev done
+#11 unpacking to docker.io/p2p-ai/web:dev 0.1s done
+#11 DONE 0.4s
+=== build p2p-ai/egress:dev from deploy/Dockerfile.egress
+#10 exporting manifest list sha256:89eca402a8369215a9efdf7bb9c105042ac5ad8992d5a43c1a243018bf717c95 done
+#10 naming to docker.io/p2p-ai/egress:dev done
+#10 unpacking to docker.io/p2p-ai/egress:dev 0.0s done
+#10 DONE 0.3s
+p2p-ai/gateway:dev sha256:42024c938f40331830e7d4f7d17c0dbde81989d05ac47273e90cc093b55c5c7c
+p2p-ai/node:dev sha256:0a24bf69ca2e295dcfd769d2ae51dd1bd167a6e409d0d44fe23a70b6644727e7
+p2p-ai/node:go sha256:616d051ab16dd54c3a2874d0f06711264019ac37d743a266301bea3e91b10752
+p2p-ai/web:dev sha256:3ae569c2f622d4544a23a238c365fe699557d1751f18a3d1428c0dfe69ee1528
+p2p-ai/egress:dev sha256:89eca402a8369215a9efdf7bb9c105042ac5ad8992d5a43c1a243018bf717c95
