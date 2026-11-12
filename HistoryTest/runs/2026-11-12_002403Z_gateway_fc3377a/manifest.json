@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "63e9951b6b46202990c9578d6013149acae836a5d2dd518376c4e1b83e6c42ce",
+   "size": 1661
+  },
+  "command.txt": {
+   "sha256": "c63f94ebb6df20bb14bbdd51ee03225c6b33f677f5d1cc55353eca8de0e51fa5",
+   "size": 133
+  },
+  "environment.md": {
+   "sha256": "4e9f5ec7f2fe1fff55ce370325e3612f6060521a611862dea44b33f1bd5a1542",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "a94c4bb8c99b68f528a17c3edf539644392ed795375c8f5f6c3bd450c43ccc50",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "76c8ae880f5a10dc6607de2f0b6609c609d12753668d783ead493e8c00f7324a",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "776ff39bc4faaf1d7c8f8f3a4d7c01c2abd417cde0d952912eb7272a9e7e8134",
+  "run_id": "2026-11-12_002150Z_gateway_d6b9c3d"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-zbymsc (PR #335)",
+  "collected_utc": "",
+  "commit": "fc3377a05b698c32051eaf687a1f3ec564e7378d",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T00:24:03Z",
+  "dirty": false,
+  "duration_s": 109.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_002403Z_gateway_fc3377a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: whole suite with race after merging main (find_definition + max_minutes)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
