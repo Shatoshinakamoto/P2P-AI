@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5f95ab164cb8f8d386a2d0877d348812958e20409848c9dd4d2411ff3af94218",
+   "size": 1701
+  },
+  "command.txt": {
+   "sha256": "14e7ab18320dcd517ab99a82e035fb7598a6175704501cbeb8d28a33a08763cb",
+   "size": 343
+  },
+  "environment.md": {
+   "sha256": "06bc8427ea3be789d271c26d23033fd083611b000eb5c96681da1552148a5a57",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "584b1a0844be50840643f3a43ceac3edb4f81b2198933d317d0937d06d014c6e",
+   "size": 71
+  },
+  "results/summary.txt": {
+   "sha256": "35c8b24b721fb18bca06dfb0c6e3ffb53eb70ee9c778a95b573fa12a02112177",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b35464ba39191f76cf95348d25099777eb4e5bd0713b9b4797765298332ee360",
+  "run_id": "2026-11-12_155802Z_compose-test_68c442f"
+ },
+ "run": {
+  "area": "compose-test",
+  "branch_or_pr": "#426 (merged)",
+  "collected_utc": "",
+  "commit": "dfd295a578927df79f78e94aba4885b83fd92e29",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T15:59:42Z",
+  "dirty": false,
+  "duration_s": 10.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_155942Z_compose-test_dfd295a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "After merging #426: gateway builds, compose-test tests on main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

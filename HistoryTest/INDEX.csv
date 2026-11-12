@@ -429,3 +429,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_154958Z_compose-broker_b869e9e,2026-11-12T15:49:58Z,compose-broker,b869e9e,,user PC (Windows),invalid,,,,"volunteer stack with docker-tests profile, hardening check not run (PC)"
 2026-11-12_154958Z_hub-site_0aa31a1,2026-11-12T15:49:58Z,hub-site,0aa31a1,,user PC (Windows),pass,61,0,,"p2p.py docker-hub-site (PC Docker, main 0aa31a1)"
 2026-11-12_155802Z_compose-test_68c442f,2026-11-12T15:58:02Z,compose-test,68c442f,claude/project-thread-zbymsc,cloud container,pass,60,0,0,"Python checks after the compose-test change, merged with main"
+2026-11-12_155942Z_compose-test_dfd295a,2026-11-12T15:59:42Z,compose-test,dfd295a,#426 (merged),cloud container,pass,1,0,0,"After merging #426: gateway builds, compose-test tests on main"
