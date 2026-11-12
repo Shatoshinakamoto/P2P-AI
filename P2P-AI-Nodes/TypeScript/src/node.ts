@@ -93,15 +93,20 @@ export class Node implements EvalHost {
   // Terminal events are retried: a lost "completed" would leave the user waiting for the job timeout.
   async postEvent(jobId: string, event: any) { try { await this.send("/v1/node/events", { job_id: jobId, event }, TERMINAL_EVENTS.has(event?.type)); } catch { /* best effort */ } }
 
-  private async loaded() { try { return await this.ollama.ps(); } catch { return []; } }
-  /** The loaded models for the gateway: only the ones this node serves (see `reported`). */
-  private loadedWire(l: { digest: string; name: string; vram_bytes: number }[]) { return this.reported(l).map((m) => ({ digest: m.digest, name: m.name, vram_bytes: m.vram_bytes })); }
+  /**
+   * The loaded models of the local Ollama that this node serves (see `reported`), for every caller.
+   * SECURITY: on a shared Ollama (the host Ollama behind ollama-guard) the owner's own models are neither advertised
+   * to the gateway (CWE-200) nor counted, unloaded or treated as "something is loaded" by auto_load and the limits
+   * (NIST AC-3), as in the Go node (NODE-SPEC section 10).
+   */
+  private async loaded() { try { return this.reported(await this.ollama.ps()); } catch { return []; } }
+  private loadedWire(l: { digest: string; name: string; vram_bytes: number }[]) { return l.map((m) => ({ digest: m.digest, name: m.name, vram_bytes: m.vram_bytes })); }
   /** The model names this node serves: `allowed_models`, or the default catalog when that list is empty (as `policy`). */
   private allowedNames(): Set<string> { return new Set(this.cfg.allowed_models.length ? this.cfg.allowed_models : DEFAULT_CATALOG.map((m) => m.name)); }
   /**
    * Only the entries of `models` that this node serves.
    * SECURITY: an Ollama shared with other programs or users may hold models this node must not serve; their names
-   * and digests are not sent to the gateway (CWE-200, NIST AC-4). The node's own checks use the full list.
+   * and digests are not sent to the gateway (CWE-200, NIST AC-4).
    */
   private reported<T extends { name: string }>(models: T[]): T[] { const n = this.allowedNames(); return models.filter((m) => n.has(m.name)); }
   recommended() { return selectModels(this.hw, DEFAULT_CATALOG, this.cfg.max_loaded_models); }

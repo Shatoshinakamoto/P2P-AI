@@ -247,18 +247,20 @@ impl Node {
     fn post_event(&self, job: &str, ev: Value) {
         send_event(&self.gw, &self.stop, job, ev);
     }
-    fn loaded(&self) -> Vec<Running> {
-        self.ollama.ps().unwrap_or_default()
-    }
-    /// The loaded models for the gateway: only the ones this node serves.
+    /// The loaded models of the local Ollama that this node serves (`allowed_names`), for every caller.
     ///
-    /// SECURITY: an Ollama shared with other programs or users may hold models this node must not serve; their names
-    /// and digests are not sent to the gateway (CWE-200, NIST AC-4). The node's own checks use the full list.
-    fn loaded_wire(&self, l: &[Running]) -> Value {
+    /// SECURITY: on a shared Ollama (the host Ollama behind ollama-guard) the owner's own models are neither
+    /// advertised to the gateway (CWE-200) nor counted, unloaded or treated as "something is loaded" by auto_load and
+    /// the limits (NIST AC-3), as in the Go node (NODE-SPEC section 10).
+    fn loaded(&self) -> Vec<Running> {
         let names = self.allowed_names();
+        let mut l = self.ollama.ps().unwrap_or_default();
+        l.retain(|m| names.contains(&m.name));
+        l
+    }
+    fn loaded_wire(&self, l: &[Running]) -> Value {
         Value::Array(
             l.iter()
-                .filter(|m| names.contains(&m.name))
                 .map(|m| json!({"digest": m.digest, "name": m.name, "vram_bytes": m.vram_bytes}))
                 .collect(),
         )
@@ -298,7 +300,7 @@ impl Node {
     }
 
     pub fn capabilities(&self) -> Value {
-        // SECURITY: only installed models this node serves are listed (CWE-200; see loaded_wire).
+        // SECURITY: only installed models this node serves are listed (CWE-200; see loaded).
         let allowed = self.allowed_names();
         let model_names: Vec<String> = self
             .ollama

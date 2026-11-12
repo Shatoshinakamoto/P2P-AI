@@ -3,7 +3,7 @@
 - **CVE / CWE / advisory:** none (project finding). CWE-200 (exposure of information to an unauthorized actor)
 - **Severity:** not scored; low. The gateway (and through it, its operators) learned the names and digests of every model installed or loaded on the node's Ollama, including ones the node does not serve. No model content and no prompts were exposed.
 - **Affected:** `P2P-AI-Nodes/Python/p2pnode/node.py`, `P2P-AI-Nodes/TypeScript/src/node.ts`, `P2P-AI-Nodes/Rust/src/node.rs`, `P2P-AI-Nodes/CPP/src/node.cpp` (capabilities `models` and `loaded`, heartbeat `status.loaded`). The Go node is fixed in its own change.
-- **What changed:** each node filters these lists by the names it serves (`allowed_models`, or the default catalog when empty), using the same rule as its policy. The loopback-only status endpoint and the node's own limit and idle checks keep the full list.
+- **What changed:** each node reads the loaded models through one filter by the names it serves (`allowed_models`, or the default catalog when empty), the same rule as its policy and as the Go node's fix (#364). The installed-model list `models` is filtered the same way. The owner's models are thus also not counted, unloaded or treated as loaded by `auto_load` (NIST AC-3).
 - **Why it is secure now:** least disclosure and information flow control (NIST AC-4, SC-4 intent): the gateway sees only what the operator chose to offer. This follows the project's standards; it is not a compliance claim.
 - **Verification:** new tests `test_models_this_node_does_not_serve_are_not_reported` (Python), "models this node does not serve are not reported" (TypeScript), `models_this_node_does_not_serve_are_not_reported` (Rust and C++); whole suites pass.
 

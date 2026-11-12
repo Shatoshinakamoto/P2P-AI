@@ -34,8 +34,8 @@ test("models this node does not serve are not reported (shared Ollama, CWE-200)"
   assert.deepEqual(gw.capabilities.loaded.map((m: any) => m.name), ["llama3.2:1b"]);
   assert.ok(!gw.capabilities.models.includes("random-model:1") && gw.capabilities.models.includes("llama3.2:3b"));
   assert.deepEqual(gw.heartbeats[gw.heartbeats.length - 1].status.loaded.map((m: any) => m.name), ["llama3.2:1b"]);
-  // the node's own checks still see everything that uses memory
-  assert.equal((await n.idleProbe()).loaded_models, 2);
+  // as in the Go node, the owner's model is invisible to every caller (limits, auto_load, idle detection)
+  assert.equal((await n.idleProbe()).loaded_models, 1);
   n.cfg.allowed_models = ["random-model:1"];
   const caps: any = await n.capabilities();
   assert.deepEqual(caps.loaded.map((m: any) => m.name), ["random-model:1"]);

@@ -54,8 +54,8 @@ def test_models_this_node_does_not_serve_are_not_reported(env, tmp_path):
     assert [m["name"] for m in gw.capabilities["loaded"]] == ["llama3.2:1b"]
     assert "random-model:1" not in gw.capabilities["models"] and "llama3.2:3b" in gw.capabilities["models"]
     assert [m["name"] for m in gw.heartbeats[-1]["status"]["loaded"]] == ["llama3.2:1b"]
-    # the node's own checks still see everything that uses memory
-    assert n.idle_probe().loaded_models == 2
+    # as in the Go node, the owner's model is invisible to every caller (limits, auto_load, idle detection)
+    assert n.idle_probe().loaded_models == 1
     cfg = dict(n.cfg, allowed_models=["random-model:1"], identity_key_file=str(tmp_path / "k2"))
     n2 = Node(cfg)
     try:

@@ -91,18 +91,20 @@ void Node::post_event(const std::string& job, const json& ev) {
     else send();
   } catch (...) {}  // best effort; the job's end is also visible in the heartbeat's active_jobs
 }
+// The loaded models of the local Ollama that this node serves (allowed_names), for every caller.
+// SECURITY: on a shared Ollama (the host Ollama behind ollama-guard) the owner's own models are neither advertised to
+// the gateway (CWE-200) nor counted, unloaded or treated as "something is loaded" by auto_load and the limits
+// (NIST AC-3), as in the Go node (NODE-SPEC section 10).
 std::vector<Running> Node::loaded() {
-  try { return ollama->ps(); } catch (...) { return {}; }
-}
-// The loaded models for the gateway: only the ones this node serves.
-// SECURITY: an Ollama shared with other programs or users may hold models this node must not serve; their names and
-// digests are not sent to the gateway (CWE-200, NIST AC-4). The node's own checks use the full list.
-json Node::loaded_wire(const std::vector<Running>& l) {
+  std::vector<Running> l;
+  try { l = ollama->ps(); } catch (...) { return {}; }
   auto names = allowed_names();
+  l.erase(std::remove_if(l.begin(), l.end(), [&](const Running& m) { return std::find(names.begin(), names.end(), m.name) == names.end(); }), l.end());
+  return l;
+}
+json Node::loaded_wire(const std::vector<Running>& l) {
   json a = json::array();
-  for (auto& m : l)
-    if (std::find(names.begin(), names.end(), m.name) != names.end())
-      a.push_back({{"digest", m.digest}, {"name", m.name}, {"vram_bytes", m.vram_bytes}});
+  for (auto& m : l) a.push_back({{"digest", m.digest}, {"name", m.name}, {"vram_bytes", m.vram_bytes}});
   return a;
 }
 std::vector<std::string> Node::recommended() { return select_models(hw, DEFAULT_CATALOG, cfg.max_loaded_models); }
@@ -125,7 +127,7 @@ void Node::register_node() {
 
 json Node::capabilities() {
   std::vector<std::string> model_names;
-  // SECURITY: only installed models this node serves are listed (CWE-200; see loaded_wire).
+  // SECURITY: only installed models this node serves are listed (CWE-200; see loaded()).
   auto allowed = allowed_names();
   try {
     for (const auto& t : ollama->tags())

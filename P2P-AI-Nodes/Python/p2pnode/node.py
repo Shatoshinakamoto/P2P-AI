@@ -114,9 +114,14 @@ class Node:
 
     # ---- state ----
     def _loaded(self):
-        """Every model the local Ollama has loaded (for the node's own checks: limits, idle detection)."""
+        """The loaded models of the local Ollama that this node serves (see _reported), for every caller.
+
+        SECURITY: on a shared Ollama (the host Ollama behind ollama-guard) the owner's own models are neither
+        advertised to the gateway (CWE-200) nor counted, unloaded or treated as "something is loaded" by auto_load
+        and the limits (NIST AC-3), as in the Go node (NODE-SPEC section 10).
+        """
         try:
-            return self.ollama.ps()
+            return self._reported(self.ollama.ps())
         except Exception:
             return []
 
@@ -133,14 +138,14 @@ class Node:
         """Only the entries of ``models`` (dicts with "name") that this node serves.
 
         SECURITY: an Ollama shared with other programs or users may hold models this node must not serve; their
-        names and digests are not sent to the gateway (CWE-200, NIST AC-4). Internal checks use the full list.
+        names and digests are not sent to the gateway (CWE-200, NIST AC-4).
         """
         names = self._allowed_names()
         return [m for m in models if self._name_allowed(m.get("name"), names)]
 
     def capabilities(self):
         # SECURITY: only models this node serves are reported (CWE-200; see _reported).
-        loaded = self._reported(self._loaded())
+        loaded = self._loaded()
         try:
             model_names = [t.get('name') for t in self._reported(self.ollama.tags())]
         except Exception:
@@ -200,9 +205,7 @@ class Node:
               "gpu_util_pct": max([g["util_pct"] for g in live] or [0.0]),
               "temperature_c": max([g["temp_c"] for g in live] or [0.0]),
               "vram_free_bytes": int(sum(g.get("vram_free_gb", 0) for g in live) * GB),
-              # SECURITY: only models this node serves are reported (CWE-200); the idle probe below sees all.
-              "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]}
-                         for m in self._reported(loaded)],
+              "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in loaded],
               "active_jobs": self.executor.active_jobs()}
         if self.cfg["self_training"]["enabled"]:
             # Idle-time self-training (ADR-023): the node, not the gateway, decides when it is idle; the gateway may
