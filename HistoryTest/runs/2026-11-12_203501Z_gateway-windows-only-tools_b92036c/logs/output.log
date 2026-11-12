@@ -1,0 +1,120 @@
+go version go1.27.4 linux/amd64
+== gofmt -l (must list nothing)
+PASS
+== go vet linux
+PASS
+== go vet windows
+PASS
+== go vet darwin
+PASS
+== go test -race ./... (gateway module)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	1.081s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	1.803s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	107.240s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	1.514s
+PASS
+== new tests, verbose
+=== RUN   TestSandboxToolsEndToEnd
+--- PASS: TestSandboxToolsEndToEnd (0.26s)
+=== RUN   TestOSLinuxToolsRunForReal
+--- PASS: TestOSLinuxToolsRunForReal (0.34s)
+=== RUN   TestToolBundlesTable
+--- PASS: TestToolBundlesTable (0.00s)
+=== RUN   TestToolBundleRuns
+--- PASS: TestToolBundleRuns (0.11s)
+=== RUN   TestToolBundlesFollowGatewayPolicy
+--- PASS: TestToolBundlesFollowGatewayPolicy (0.10s)
+=== RUN   TestToolBundleProcessNote
+--- PASS: TestToolBundleProcessNote (0.08s)
+=== RUN   TestToolBundleDesktopCommander
+--- PASS: TestToolBundleDesktopCommander (0.10s)
+=== RUN   TestToolBundleDesktopCommanderSessionsOff
+--- PASS: TestToolBundleDesktopCommanderSessionsOff (0.08s)
+=== RUN   TestToolkitRegistryMatchesTable
+--- PASS: TestToolkitRegistryMatchesTable (0.00s)
+=== RUN   TestWindowsCopyOnRequest
+--- PASS: TestWindowsCopyOnRequest (0.13s)
+=== RUN   TestWindowsCopyNeedsConfirmedRunner
+--- PASS: TestWindowsCopyNeedsConfirmedRunner (0.06s)
+=== RUN   TestWindowsCopyStaysOnWindowsAfterDelta
+--- PASS: TestWindowsCopyStaysOnWindowsAfterDelta (0.11s)
+=== RUN   TestWindowsOnlyToolSteps
+--- PASS: TestWindowsOnlyToolSteps (0.00s)
+=== RUN   TestWindowsOnlyToolsOnLinuxCopy
+--- PASS: TestWindowsOnlyToolsOnLinuxCopy (0.05s)
+=== RUN   TestWindowsOnlyToolsOnWindowsCopy
+--- PASS: TestWindowsOnlyToolsOnWindowsCopy (0.10s)
+=== RUN   TestWindowsOSToolSteps
+--- PASS: TestWindowsOSToolSteps (0.00s)
+=== RUN   TestWindowsOSToolsOnCopies
+--- PASS: TestWindowsOSToolsOnCopies (0.13s)
+=== RUN   TestOSToolsStayPOSIXOnLinux
+--- PASS: TestOSToolsStayPOSIXOnLinux (0.10s)
+=== RUN   TestBuildProbePlanWindows
+--- PASS: TestBuildProbePlanWindows (0.00s)
+=== RUN   TestEvaluateProbeWindows
+--- PASS: TestEvaluateProbeWindows (0.00s)
+=== RUN   TestWindowsRunnerRouting
+--- PASS: TestWindowsRunnerRouting (0.15s)
+=== RUN   TestWindowsRunnerProbeMismatch
+--- PASS: TestWindowsRunnerProbeMismatch (0.03s)
+=== RUN   TestProjectCopiesAvoidWindowsRunners
+--- PASS: TestProjectCopiesAvoidWindowsRunners (0.05s)
+=== RUN   TestProjectCopyMovesOffLateWindowsRunner
+--- PASS: TestProjectCopyMovesOffLateWindowsRunner (0.07s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	3.228s
+PASS
+== govulncheck ./... (gateway module)
+No vulnerabilities found.
+PASS
+PASS mutation Windows-only tool reaches a Linux runner: --- FAIL: TestWindowsOnlyToolsOnLinuxCopy (0.05s) 
+PASS mutation Windows-only tools listed on a Linux copy: --- FAIL: TestSandboxToolsEndToEnd (0.04s) 
+PASS mutation agent run on a Linux copy takes a Windows-only tool: --- FAIL: TestWindowsOnlyToolsOnLinuxCopy (0.04s) 
+PASS mutation bundle keeps a Windows-only tool on a Linux copy: --- FAIL: TestWindowsOnlyToolsOnLinuxCopy (0.04s) 
+PASS mutation services filter not checked: --- FAIL: TestWindowsOnlyToolSteps (0.00s) 
+PASS mutation services filter not passed: --- FAIL: TestWindowsOnlyToolSteps (0.00s) --- FAIL: TestWindowsOnlyToolsOnWindowsCopy (0.09s) 
+PASS mutation event log name not checked: --- FAIL: TestWindowsOnlyToolSteps (0.00s) 
+PASS mutation event count not bounded: --- FAIL: TestWindowsOnlyToolSteps (0.00s) 
+grep: /tmp/tmp.jqw3Wa9RrU/out: binary file matches
+PASS mutation event settings spliced into the script: 
+PASS mutation Windows copies still refuse Linux-only tools (3c): --- FAIL: TestWindowsCopyOnRequest (0.12s) 
+PASS mutation Linux copy gets the Windows build (3d): --- FAIL: TestOSToolsStayPOSIXOnLinux (0.08s) 
+== Windows scripts identical in the gateway and the Windows test
+PASS windowsOSInfoScript: identical, 474 bytes
+PASS windowsDiskUsageScript: identical, 223 bytes
+PASS windowsProcessesScript: identical, 111 bytes
+PASS windowsToolchainsScript: identical, 406 bytes
+PASS windowsProgramsScript: identical, 482 bytes
+PASS windowsServicesScript: identical, 432 bytes
+PASS windowsEventLogScript: identical, 643 bytes
+PASS
+== PowerShell 7 parse, and the event log script's own checks (pinned container, no network, read-only)
+PASS parse windowsDiskUsageScript.ps1
+PASS parse windowsEventLogScript.ps1
+PASS parse windowsOSInfoScript.ps1
+PASS parse windowsProcessesScript.ps1
+PASS parse windowsProgramsScript.ps1
+PASS parse windowsServicesScript.ps1
+PASS parse windowsToolchainsScript.ps1
+PASS event log 'Security' '5': exit 2, error: bad log or count
+FAIL event log 'system' '5': exit 0, output error: CommandNotFoundException
+
+PASS event log 'System; Get-Process' '5': exit 2, error: bad log or count
+PASS event log '' '5': exit 2, error: bad log or count
+PASS event log 'System' '0': exit 2, error: bad log or count
+PASS event log 'System' '51': exit 2, error: bad log or count
+PASS event log 'System' '5x': exit 2, error: bad log or count
+PASS event log 'System' '': exit 2, error: bad log or count
+PASS event log 'System' '5': exit 0, error: CommandNotFoundException
+PASS event log 'Application' '50': exit 0, error: CommandNotFoundException
+RESULT: 1 failed
+FAIL (exit 1)
+== node gofmt -l internal/sandbox
+PASS
+== node go vet windows
+PASS
+== node test -c internal/sandbox for windows
+PASS
+RESULT: 1 failed

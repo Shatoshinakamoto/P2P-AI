@@ -3,8 +3,8 @@
   "name": "os-windows",
   "version": "0.1.0",
   "kind": "sandbox",
-  "status": "planned",
-  "description": "Windows-only read-only tools, still planned: services_status and event_log_tail. The OS inspection tools themselves (os_info, packages_list, disk_usage, processes, toolchains) run on Windows runners as part of os-linux 0.2.0 (2026-11-12), under the same names.",
+  "status": "available",
+  "description": "Windows-only read-only tools for the Windows VM's sandbox runner (the \"with Windows\" volunteer release): services_status (services with status and start type, optional literal filter) and event_log_tail (the newest events of the System or Application log). Each runs one fixed Windows PowerShell script; arguments travel in the job environment, never in the script. They run only when the project's copy is on a Windows runner. The OS inspection tools (os_info, packages_list, disk_usage, processes, toolchains) run on Windows as part of os-linux 0.2.0 under the same names.",
   "tools": [
     {
       "name": "services_status",

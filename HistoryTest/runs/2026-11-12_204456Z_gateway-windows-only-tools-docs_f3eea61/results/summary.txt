@@ -1,0 +1,11 @@
+id: 2026-11-12_204456Z_gateway-windows-only-tools-docs_f3eea61
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.5
+commit: f3eea616d014b8f5bfa85e2a110e5d3f78a0bc3d
+machine: cloud

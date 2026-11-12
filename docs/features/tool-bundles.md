@@ -69,6 +69,7 @@ that, with overrides that clear the advisories, install scripts off and a lockfi
    | `needs_editor` | it writes or runs code and the key is only a viewer of the project |
    | `not_for_runs` | its kind has no run policy (none of the bundled tools today) |
    | `not_on_windows` | the project's copy is on a Windows runner (`{"os": "windows"}`) and the tool runs Linux commands in the sandbox (every sandbox tool but `run_command`, the process tools and, since 2026-11-12, the five OS tools of `os-linux` 0.2.0, which have a Windows build) |
+   | `windows_only` | the tool runs Windows commands and has no Linux build (`os-windows`: `services_status`, `event_log_tail`), and the project's copy is not on a Windows runner |
 
 3. The run gets the bundle's usable tools first, then the tools of `tools` that the bundle does not name; together at
    most 16. If no tool of the bundle is usable, the run is refused (`403 bundle_unavailable`).

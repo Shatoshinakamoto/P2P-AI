@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b5bda11525aa242d0354f48986fdd0da1657dec2d2297b76cf7d0ff22365c913",
+   "size": 2004
+  },
+  "command.txt": {
+   "sha256": "b3b8b0845e6d55fce1e04b054ed138ecac35c2d953383aefd2936a42279cd3b0",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "b28752eef27f4e774869454d0a0a910213ae6386ac4546b4cf48f54e0cc05b73",
+   "size": 220
+  },
+  "logs/output.log": {
+   "sha256": "d8a8b6cae0d52562804e3f63b103e08e922b20e576f843fd120290847d0471b9",
+   "size": 108
+  },
+  "projects/input/docs_checks.sh": {
+   "sha256": "e9ebb667cbf3898c7f44510e0152ff75649b04d7f2ac34b38e880814ba89106c",
+   "size": 1080
+  },
+  "projects/input/links.py": {
+   "sha256": "8894dcb3571101aadae641763cefa665be4d2c5f5599c2041473d74a07b671cf",
+   "size": 1645
+  },
+  "results/summary.txt": {
+   "sha256": "50b8078d994553c005a16bfddc660da3e7e48e8fcea3828d96e749b02a1f2406",
+   "size": 311
+  }
+ },
+ "previous": {
+  "manifest_sha256": "889cf91a3820c9b5030d2e521dfc5cf10cae1b17568429a7cc41ec3cff23eee6",
+  "run_id": "2026-11-12_204032Z_gateway-windows-only-tools_9cd1499"
+ },
+ "run": {
+  "area": "gateway-windows-only-tools-docs",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "f3eea616d014b8f5bfa85e2a110e5d3f78a0bc3d",
+  "count_unit": "",
+  "date_utc": "2026-11-12T20:44:56Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_204456Z_gateway-windows-only-tools-docs_f3eea61",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks for the os-windows toolkit, on the tree merged with main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

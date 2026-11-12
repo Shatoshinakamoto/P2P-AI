@@ -1,0 +1,11 @@
+id: 2026-11-12_203501Z_gateway-windows-only-tools_b92036c
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 24
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 281.3
+commit: b92036c93d51b7bdd9b839d52482f9f9548cd2cc
+machine: cloud

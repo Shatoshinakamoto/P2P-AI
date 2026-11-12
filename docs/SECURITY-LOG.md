@@ -1,3 +1,24 @@
+## 2026-11-12 — Windows-only tools (os-windows): never on Linux, arguments as data
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-78, CWE-400
+- **Severity:** not scored (new feature, built with its controls)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/os_windows_tools.go`, `node_workspace_sandbox.go`,
+  `node_workspace_tools.go`, `tool_bundles.go`, `agent_runs_api.go`; `deploy/toolkits/os-windows.json`
+- **What changed:** `services_status` and `event_log_tail` run one constant, read-only PowerShell script each on a
+  Windows copy. Their arguments pass allow-lists (filter: letters, digits, `. + _ : -`, 1-64; log: `System` or
+  `Application` only, so not the Security log, which needs administrator rights and holds sign-in data; count: a
+  whole number 1-50) and reach the script only as environment variables; the event log script checks log and count
+  again before it reads. A tool with no Linux build is refused on any other runner at every call, not only hidden.
+- **Why it is secure now:** no caller text in a command or script (CWE-78; ASVS V5.3.8); allow-listed, bounded input
+  and output (CWE-20, CWE-400: 300 services, 50 events, 200 message characters); deny by default on runners the tool
+  was not written for (NIST CM-7, AC-3). Event messages are text from the runner's machine (in the VM, the VM's own)
+  and reach the model as untrusted data (OWASP LLM01).
+- **Verification:** cloud, `HistoryTest/runs/2026-11-12_204032Z_gateway-windows-only-tools_9cd1499` (pass; the first run
+  `..._203501Z_gateway-windows-only-tools_b92036c` failed on a wrong harness expectation, see its notes): hostile filters, logs and counts refused, eleven
+  mutations each caught by a named test, govulncheck, PowerShell 7 parse and the script's own refusal of bad
+  settings. Windows PowerShell 5.1 in a real confined job on the PC (rd41): `HistoryTest/runs/2026-11-12_203803Z_sandbox-windows_b92036c`,
+  **pass**.
+
 ## 2026-11-12 — Windows runner: confined jobs got the account's environment, not the runner's
 - **Type:** patch
 - **CVE / CWE / advisory:** none (a fault in this project's code, not in Go: `os/exec` documents that a command
