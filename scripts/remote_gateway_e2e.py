@@ -13,7 +13,8 @@ host with Docker (Linux Docker Engine or Docker Desktop on Windows with Git Bash
     3. setup.sh --gateway-url https://<lan-ip>:<port> --gateway-on-lan --mock-ollama sets up and starts the stack; its
        isolation probes must say probe-backend and probe-relay are isolated;
     4. the node attaches through the relay, is approved, serves the mock model, and one chat reaches it;
-    5. the relay's log shows "kind=relay target=<lan-ip>:<port> outcome=ok" and no other target opened;
+    5. the relay's log shows "kind=relay target=<lan-ip>:<port> outcome=ok" with bytes both ways and no other
+       target opened (the node is stopped to close its tunnel, then started: it must come back, still approved);
     6. from where the node sits (relay_internal), the relay opens a tunnel to the gateway's node port only: the admin
        port, the host's other ports, loopback, cloud metadata and public sites are refused (403).
 
@@ -39,6 +40,7 @@ import hashlib
 import ipaddress
 import json
 import os
+import re
 import secrets
 import shutil
 import socket
@@ -279,7 +281,9 @@ def main() -> int:
             "GATEWAY_TLS_CERT": str(tls / "server" / "tls.crt"), "GATEWAY_TLS_KEY": str(tls / "server" / "tls.key"),
             "GATEWAY_NODE_KEY_FILE": str(work / "gateway-node.key"),
             "GATEWAY_NODE_PUBKEY_FILE": str(work / "gateway_public_key_hex"),
-            "GATEWAY_ATTACHMENT_DIR": str(work / "attachments"), "GATEWAY_WORKSPACE_DIR": str(work / "workspaces")})
+            "GATEWAY_ATTACHMENT_DIR": str(work / "attachments"), "GATEWAY_WORKSPACE_DIR": str(work / "workspaces"),
+            # The stack's node heartbeats every 5 s; a stopped node shows offline after 20 s (step 7).
+            "GATEWAY_HEARTBEAT_TIMEOUT_SEC": "20"})
         gw_log = open(work / "gateway.log", "wb")
         gw = subprocess.Popen([str(gw_bin)], cwd=work, env=gw_env, stdin=subprocess.DEVNULL, stdout=gw_log,
                               stderr=subprocess.STDOUT)
@@ -368,15 +372,27 @@ def main() -> int:
         if kid:
             api.call("DELETE", "/v1/admin/keys/" + str(kid), admin)
 
-        # ---- 7. The relay's own log: tunnels to the gateway's node port, and nothing else ---------------------
-        r = dc("logs", "--no-color", "gateway-relay")
-        saved["relay.log"] = r.stdout + r.stderr
+        # ---- 7. The relay's own log: the node's tunnel, and nothing else ------------------------------------
+        # The relay writes one line when a tunnel closes, and the node keeps its connection open, so the node is
+        # stopped (its tunnel ends), the line is read, and the node is started again: it must come back through
+        # the relay without a new approval (the gateway keeps it by peer id).
         target = f"{lan_ip}:{node_port}"
-        lines = [ln for ln in saved["relay.log"].splitlines() if "kind=relay" in ln]
-        ok_lines = [ln for ln in lines if "outcome=ok" in ln]
-        check(any(f"target={target}" in ln for ln in ok_lines),
-              f"relay log: kind=relay target=<lan-ip>:{node_port} outcome=ok ({len(ok_lines)} tunnels)")
-        check(all(f"target={target}" in ln for ln in ok_lines), "relay log: no other target was opened")
+
+        def tunnels():
+            r = dc("logs", "--no-color", "gateway-relay")
+            saved["relay.log"] = r.stdout + r.stderr
+            return [ln for ln in saved["relay.log"].splitlines() if "kind=relay" in ln]
+
+        dc("stop", "p2p-node", timeout=120)
+        lines = wait_for("relay log line", lambda: [ln for ln in tunnels() if "outcome=ok" in ln], 30, 1) or []
+        used = [ln for ln in lines if f"target={target} " in ln and not re.search(r"bytes_up=0 |bytes_down=0 ", ln)]
+        check(bool(used), f"relay log: kind=relay target=<lan-ip>:{node_port} outcome=ok, with bytes both ways "
+              f"({len(lines)} tunnels)")
+        check(all(f"target={target}" in ln for ln in tunnels() if "outcome=ok" in ln), "relay log: no other target was opened")
+        check(bool(wait_for("node offline", lambda: not model_listed(), 90, 1)), "gateway: the stopped node went offline")
+        dc("start", "p2p-node", timeout=120)
+        check(bool(wait_for("model listed again", model_listed, 120, 1)),
+              "gateway: the node came back through the relay after a restart, still approved")
 
         # ---- 8. From relay_internal, the relay opens the gateway's node port only ----------------------------
         refused = ",".join([f"{lan_ip}:{api_port}", f"{lan_ip}:22", f"{lan_ip}:445", f"127.0.0.1:{node_port}",
