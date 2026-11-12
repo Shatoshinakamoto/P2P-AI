@@ -116,8 +116,14 @@ for f in secrets/admin_key secrets/enroll_token secrets/signing_key tls/ca/ca.pe
     [ -s "$vol/$f" ] && pass "setup wrote $f" || fail "setup did not write $f"
 done
 # SECURITY: the secrets folder is owner-only and the CA key is never inside a mounted folder (CWE-732, CWE-522).
-perm="$(stat -c '%a' "$vol/secrets" 2>/dev/null || stat -f '%Lp' "$vol/secrets")"
-[ "$perm" = 700 ] && pass "secrets/ is mode 700" || fail "secrets/ is mode $perm, not 700"
+# Git Bash on NTFS has no POSIX modes (setup.sh set_mode), so the mode check is skipped there and says so.
+case "$(uname -s)" in
+    MINGW*|MSYS*|CYGWIN*)
+        echo "SKIP secrets/ mode 700: NTFS has no POSIX modes; the folder keeps its inherited NTFS permissions" ;;
+    *)
+        perm="$(stat -c '%a' "$vol/secrets" 2>/dev/null || stat -f '%Lp' "$vol/secrets")"
+        [ "$perm" = 700 ] && pass "secrets/ is mode 700" || fail "secrets/ is mode $perm, not 700" ;;
+esac
 [ ! -e "$vol/tls/server/ca.key" ] && [ ! -e "$vol/gateway/ca.key" ] && pass "the CA key is not in a mounted folder" \
     || fail "a CA key is inside a mounted folder"
 if grep -Eq '(_KEY|_TOKEN|SECRET)=[A-Za-z0-9+/=_-]{16,}' "$vol/.env"; then

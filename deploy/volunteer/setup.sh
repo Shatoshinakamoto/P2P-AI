@@ -224,11 +224,24 @@ if [ "$force" = 1 ]; then
     fi
     rm -rf secrets gateway tls .env
 fi
-mkdir -m 700 secrets
-mkdir -m 755 gateway
+# set_mode MODE PATH: apply a POSIX mode. On Linux and macOS a failure stops setup (fail closed, CWE-732).
+# SECURITY-WARNING: Git Bash on NTFS (Windows) cannot apply POSIX modes, and `mkdir -m` there fails with
+# "cannot change permissions" (found by the PC run rd11, 2026-11-12). On Windows the folders keep the NTFS
+# permissions they inherit from deploy/volunteer, which under the user's own profile already shuts out other
+# users; keep the checkout there. TODO(security): restrict secrets/ and tls/ with icacls in setup.ps1.
+set_mode() {
+    if [ "$win" = 1 ]; then chmod "$1" "$2" 2>/dev/null || true; else chmod "$1" "$2"; fi
+}
+# make_dir MODE DIR: a new folder with MODE (see set_mode). On Linux the mode is set at creation (mkdir -m),
+# so the folder is never readable by others, not even for a moment (CWE-367).
+make_dir() {
+    if [ "$win" = 1 ]; then mkdir "$2" && set_mode "$1" "$2"; else mkdir -m "$1" "$2"; fi
+}
+make_dir 700 secrets
+make_dir 755 gateway
 
 # write_file PATH MODE: stdin to PATH through a temporary file and a rename (CWE-367).
-write_file() { local tmp; tmp="$(mktemp "$1.XXXXXX")"; cat > "$tmp"; chmod "$2" "$tmp"; mv -f "$tmp" "$1"; }
+write_file() { local tmp; tmp="$(mktemp "$1.XXXXXX")"; cat > "$tmp"; set_mode "$2" "$tmp"; mv -f "$tmp" "$1"; }
 # A secret from the OS CSPRNG: 32 random bytes, URL-safe base64 (same strength as generate_env.py).
 new_secret() { head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n'; }
 
@@ -340,7 +353,7 @@ if [ "$mode" = local ]; then
         docker build -q -t p2p-ai/ingress:dev -f "$(hostpath "$here/../Dockerfile.ingress")" "$(hostpath "$here/../..")" >/dev/null \
             || die 4 "building the certificate tool (p2p-ai/ingress:dev) failed"
     fi
-    mkdir -m 700 tls
+    make_dir 700 tls
     # SECURITY: gencert runs with no network, no capabilities and a read-only root; only tls/ is mounted.
     uid="$(id -u)"; gid="$(id -g)"
     docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
@@ -349,7 +362,7 @@ if [ "$mode" = local ]; then
         || die 4 "creating the gateway certificate failed"
     # The gateway runs as UID 10001, not this user: it must read the server key. tls/ stays 0700 (only this
     # user gets in on the host); the CA key stays 0600 and is never mounted (NIST SC-12, CWE-522).
-    chmod 755 tls/server && chmod 644 tls/server/tls.key
+    set_mode 755 tls/server && set_mode 644 tls/server/tls.key
     write_file gateway/ca.pem 644 < tls/ca/ca.pem
 fi
 
