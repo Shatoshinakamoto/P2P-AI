@@ -1,0 +1,74 @@
+=== RUN   TestJobStructSizes
+--- PASS: TestJobStructSizes (0.00s)
+=== RUN   TestConfineCheckPasses
+--- PASS: TestConfineCheckPasses (0.20s)
+=== RUN   TestHelperFailsClosedOnBadArguments
+--- PASS: TestHelperFailsClosedOnBadArguments (0.08s)
+=== RUN   TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace
+--- PASS: TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace (0.27s)
+=== RUN   TestConfinedStepCannotOpenTheRunnerOrTheHelper
+    sys_windows_test.go:388: runner (unprotected): terminate true
+    sys_windows_test.go:388: helper (unprotected): terminate true
+--- PASS: TestConfinedStepCannotOpenTheRunnerOrTheHelper (0.15s)
+=== RUN   TestJobCannotEndAProtectedRunner
+--- PASS: TestJobCannotEndAProtectedRunner (0.11s)
+=== RUN   TestCleanStartRemovesLeftoverWorkspaces
+--- PASS: TestCleanStartRemovesLeftoverWorkspaces (0.01s)
+=== RUN   TestHelperEndsWhatTheStepLeftBehind
+--- PASS: TestHelperEndsWhatTheStepLeftBehind (12.14s)
+=== RUN   TestJobLimitsHold
+--- PASS: TestJobLimitsHold (0.22s)
+=== RUN   TestLookPathOnWindows
+--- PASS: TestLookPathOnWindows (0.00s)
+=== RUN   TestJunctionsAreNeverFollowed
+--- PASS: TestJunctionsAreNeverFollowed (0.02s)
+=== RUN   TestFixedEnvironmentIgnoresCase
+--- PASS: TestFixedEnvironmentIgnoresCase (0.00s)
+=== RUN   TestCheckFirewall
+--- PASS: TestCheckFirewall (0.00s)
+=== RUN   TestKillAllReapsAndClearsLowStores
+    sys_windows_test.go:612: set P2P_SANDBOX_TEST_KILLALL=1 on a dedicated account only (this ends every process of the account, so run the compiled test binary itself, not through go test, whose go.e
+--- SKIP: TestKillAllReapsAndClearsLowStores (0.00s)
+=== RUN   TestGatewayProbeOSCommand
+--- PASS: TestGatewayProbeOSCommand (0.25s)
+=== RUN   TestGatewayOSToolScripts
+=== RUN   TestGatewayOSToolScripts/os_info
+    sys_windows_test.go:796: 227 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/disk_usage
+    sys_windows_test.go:796: 116 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/processes
+    sys_windows_test.go:796: 860 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/toolchains
+    sys_windows_test.go:796: 443 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/packages_list
+    sys_windows_test.go:796: 14743 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/packages_list_filtered
+    sys_windows_test.go:796: 0 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/services_status
+    sys_windows_test.go:796: 17281 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/services_status_filtered
+    sys_windows_test.go:796: 0 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/event_log_tail_system
+    sys_windows_test.go:796: 931 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/event_log_tail_application
+    sys_windows_test.go:796: 418 bytes of output, stderr 0 bytes
+--- PASS: TestGatewayOSToolScripts (7.70s)
+    --- PASS: TestGatewayOSToolScripts/os_info (0.40s)
+    --- PASS: TestGatewayOSToolScripts/disk_usage (0.22s)
+    --- PASS: TestGatewayOSToolScripts/processes (0.43s)
+    --- PASS: TestGatewayOSToolScripts/toolchains (1.86s)
+    --- PASS: TestGatewayOSToolScripts/packages_list (0.77s)
+    --- PASS: TestGatewayOSToolScripts/packages_list_filtered (0.73s)
+    --- PASS: TestGatewayOSToolScripts/services_status (0.56s)
+    --- PASS: TestGatewayOSToolScripts/services_status_filtered (0.43s)
+    --- PASS: TestGatewayOSToolScripts/event_log_tail_system (1.38s)
+    --- PASS: TestGatewayOSToolScripts/event_log_tail_application (0.86s)
+=== RUN   TestJobEnvironmentIsTheRunners
+=== RUN   TestJobEnvironmentIsTheRunners/confined=true
+=== RUN   TestJobEnvironmentIsTheRunners/confined=false
+--- PASS: TestJobEnvironmentIsTheRunners (0.45s)
+    --- PASS: TestJobEnvironmentIsTheRunners/confined=true (0.25s)
+    --- PASS: TestJobEnvironmentIsTheRunners/confined=false (0.19s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	22.092s
+rc=0 
