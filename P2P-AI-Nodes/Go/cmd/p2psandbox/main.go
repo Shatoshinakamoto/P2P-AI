@@ -288,6 +288,10 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		return die(2, cfgError{"P2P_SANDBOX_WORK_DIR: " + err.Error()})
 	}
 	runner.KillAll = os.Getpid() == 1
+	if runner.KillAll {
+		// SECURITY: empty /dev/shm after every job (only safe once reap has killed every job process).
+		runner.ShmDir = "/dev/shm"
+	}
 	if err := setupConfinement(runner, work); err != nil {
 		return die(2, err)
 	}

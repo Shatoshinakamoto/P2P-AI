@@ -417,3 +417,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_152815Z_sandbox-confine_f4e91bb,2026-11-12T15:28:15Z,sandbox-confine,f4e91bb,claude/project-thread-gz8gbn,cloud container,pass,4,0,0,sandbox-confine
 2026-11-12_153612Z_federation-hub-site_fa570cf,2026-11-12T15:36:12Z,federation-hub-site,fa570cf,claude/project-thread-gz8gbn,cloud container,pass,,,,federation-hub-site
 2026-11-12_153728Z_federation-hub-site_fa570cf,2026-11-12T15:37:28Z,federation-hub-site,fa570cf,claude/project-thread-gz8gbn,cloud container,pass,58,0,0,federation-hub-site
+2026-11-12_154052Z_sandbox-confine_f77e541,2026-11-12T15:40:52Z,sandbox-confine,f77e541,claude/project-thread-gz8gbn,cloud container,pass,2,0,0,sandbox-confine
+2026-11-12_154119Z_sandbox-confine_f77e541,2026-11-12T15:41:19Z,sandbox-confine,f77e541,claude/project-thread-gz8gbn,cloud container,pass,5,0,0,sandbox-confine

@@ -1,3 +1,16 @@
+## 2026-11-12 — sandbox runner: no files in /dev/shm across jobs
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-212, CWE-59
+- **Severity:** not scored (closes the accepted risk logged with Landlock job confinement the same day)
+- **Affected:** `P2P-AI-Nodes/Go/internal/sandbox` (`confine.go` `clearShm`, `runner.go`, `session.go`), `cmd/p2psandbox`
+- **What changed:** after `reap` has killed every job process, the runner removes every entry of its UID in
+  `/dev/shm` (at most 10000 per job; `os.RemoveAll` removes symlinks without following them).
+- **Why it is secure now:** no state passes between jobs through shared memory files (NIST SC-4); the cleanup cannot
+  race a job because none is left, and cannot be steered outside `/dev/shm` by a symlink (CWE-59).
+- **Verification:** HistoryTest runs `2026-11-12_154119Z_sandbox-confine_f77e541` (unit incl. a symlink case;
+  removing the call fails the test) and `2026-11-12_154052Z_sandbox-confine_f77e541` (real container: a file a job
+  left in `/dev/shm` is gone for the next job).
+
 ## 2026-11-12 — hub mode test: the discovery directory over verified TLS
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-295, CWE-319, CWE-347, CWE-732

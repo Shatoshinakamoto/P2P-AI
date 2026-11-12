@@ -8,6 +8,7 @@ package sandbox
 
 import (
 	"errors"
+	"os"
 	"os/exec"
 )
 
@@ -42,3 +43,6 @@ func ConfineExec([]string) int { return 126 }
 
 // ConfineCheck is not available outside Linux.
 func ConfineCheck(string, string) error { return errors.New("sandbox runner needs Linux") }
+
+// ownedBy is false outside Linux, so clearShm removes nothing there.
+func ownedBy(os.FileInfo, int) bool { return false }

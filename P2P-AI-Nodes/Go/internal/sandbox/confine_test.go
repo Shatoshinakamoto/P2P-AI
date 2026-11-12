@@ -193,3 +193,45 @@ func TestConfineHelperFailsClosed(t *testing.T) {
 		t.Fatal("helper path not absolute")
 	}
 }
+
+func TestShmIsEmptiedAfterEachJob(t *testing.T) {
+	r := newRunner(t)
+	confineRunner(t, r)
+	// A stand-in for /dev/shm: the helper allows writes beneath /dev/shm only, so the job writes
+	// through it when it exists; the cleanup itself is what this test checks, on its own directory.
+	shm := t.TempDir()
+	r.ShmDir = shm
+	if err := os.WriteFile(filepath.Join(shm, "left"), []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(filepath.Join(shm, "dir"), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	// A symlink to a file outside: the link goes, the target stays (CWE-59).
+	target := filepath.Join(t.TempDir(), "keep")
+	if err := os.WriteFile(target, []byte("keep"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(target, filepath.Join(shm, "link")); err != nil {
+		t.Fatal(err)
+	}
+	job := mustJob(t, map[string]any{"job_id": "run-shm", "steps": steps([]string{"true"})}, r.Limits)
+	if _, err := r.Run(context.Background(), job); err != nil {
+		t.Fatal(err)
+	}
+	if ents, _ := os.ReadDir(shm); len(ents) != 0 {
+		t.Fatalf("shm not emptied: %v", ents)
+	}
+	if b, err := os.ReadFile(target); err != nil || string(b) != "keep" {
+		t.Fatal("the cleanup followed a symlink")
+	}
+	// Off when unset.
+	r.ShmDir = ""
+	_ = os.WriteFile(filepath.Join(shm, "stay"), []byte("x"), 0o600)
+	if _, err := r.Run(context.Background(), mustJob(t, map[string]any{"job_id": "run-shm2", "steps": steps([]string{"true"})}, r.Limits)); err != nil {
+		t.Fatal(err)
+	}
+	if ents, _ := os.ReadDir(shm); len(ents) != 1 {
+		t.Fatalf("cleanup ran with ShmDir unset: %v", ents)
+	}
+}

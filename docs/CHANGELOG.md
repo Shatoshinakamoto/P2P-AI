@@ -1,3 +1,10 @@
+## 2026-11-12 - Sandbox runner: /dev/shm emptied after every job
+
+### Changed
+- `p2psandbox` empties `/dev/shm` after every job and session (when it is PID 1), the one place outside its workspace a
+  confined job may write, so nothing written there reaches the next job
+  ([features/sandbox-runner.md](features/sandbox-runner.md#job-confinement)).
+
 ## 2026-11-12 - Hub mode: the discovery directory in the Compose test (slice 7j, part 2)
 
 ### Added

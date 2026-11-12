@@ -214,7 +214,7 @@ Linux security module that lets an unprivileged process restrict itself and ever
 no capability and no setuid helper. The ruleset handles every write right the kernel's Landlock ABI knows (write,
 truncate, create, remove, rename and link of files, directories, sockets, FIFOs, devices and symlinks) and grants them
 only beneath the job's workspace, plus writing existing files under `/dev` (such as `/dev/null`) and all of
-`/dev/shm`. Reading and executing stay allowed everywhere. With Landlock ABI 6 or newer (Linux 6.12+), the job also
+`/dev/shm` (which the runner empties after every job and session). Reading and executing stay allowed everywhere. With Landlock ABI 6 or newer (Linux 6.12+), the job also
 cannot signal processes outside its domain or connect to their abstract Unix sockets. The ruleset is inherited by every
 process the job starts and cannot be lifted.
 
@@ -353,8 +353,9 @@ By hand, for any other set-up:
   or the work root for a later job. Info reports `confinement: "none"` then, and `P2P_SANDBOX_CONFINE=require` refuses
   to start instead. Either way a job can fill the workspace tmpfs (bounded by its size) and cannot read the runner's
   memory (non-dumpable).
-- **`/dev/shm` stays writable** to confined jobs (POSIX shared memory and semaphores need it). A file left there
-  survives the job. `TODO(security)`: empty `/dev/shm` after each job.
+- **`/dev/shm` stays writable** to confined jobs (POSIX shared memory and semaphores need it). The runner empties it
+  after every job and session, once no job process is left (only when it is PID 1, as in every Compose file), so
+  nothing written there reaches the next job.
 - **Docker's default seccomp profile allows `ptrace`** of processes of the same UID. The runner is non-dumpable, so it
   is not a target; jobs can trace their own processes.
 - **Workspaces on the Go node only; inputs by reference on every node.** The Python node (`p2pnode/sandbox.py`), the
