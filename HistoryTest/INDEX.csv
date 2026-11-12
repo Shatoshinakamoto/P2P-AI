@@ -568,3 +568,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_204456Z_gateway-windows-only-tools-docs_f3eea61,2026-11-12T20:44:56Z,gateway-windows-only-tools-docs,f3eea61,claude/project-thread-zbymsc,cloud container,pass,,,,"Docs checks for the os-windows toolkit, on the tree merged with main"
 2026-11-12_204802Z_gateway-agent-run-os_32d5f6b,2026-11-12T20:48:02Z,gateway-agent-run-os,32d5f6b,claude/project-thread-zbymsc,cloud container,pass,57,0,0,Agent runs name the operating system they need
 2026-11-12_205212Z_gateway-agent-run-os-docs_8b866b4,2026-11-12T20:52:12Z,gateway-agent-run-os-docs,8b866b4,claude/project-thread-zbymsc,cloud container,pass,,,,Docs checks for the agent run os field
+2026-11-12_213251Z_peer-node_7b393c2,2026-11-12T21:32:51Z,peer-node,7b393c2,PR #460,user PC (Windows),partial,73,4,,setup.ps1 PC check against a TLS gateway with the gateway relay: 73 of 77
