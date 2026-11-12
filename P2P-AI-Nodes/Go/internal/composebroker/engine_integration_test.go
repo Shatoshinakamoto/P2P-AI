@@ -10,6 +10,10 @@ package composebroker
 // the Docker bridge), the internet and the engine's DNS for outside names cannot be reached; the containers have no
 // capabilities and no-new-privileges; volumes are tmpfs; exit codes, unhealthy services, time limits and the disk
 // budget give their outcomes; nothing with the test label is left on the engine afterwards.
+//
+// P2P_COMPOSE_IT_PROBE_URLS (optional) adds addresses the stack must not reach, comma-separated http:// URLs with a
+// literal IPv4 address, for example the LAN router and the machine's own LAN address on a volunteer PC (Docker
+// Desktop runs the engine in a VM, so the test process's own addresses are not the PC's). At most 16.
 
 import (
 	"context"
@@ -17,6 +21,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -93,6 +98,28 @@ func hostAddrs(t *testing.T) []string {
 	return out
 }
 
+// probeURLRe is the form of one extra probe: http, a literal IPv4 address, an optional port and path. SECURITY: the
+// URLs go into a shell script inside the test container, so only these characters are accepted (CWE-78).
+var probeURLRe = regexp.MustCompile(`^http://[0-9]{1,3}(\.[0-9]{1,3}){3}(:[0-9]{1,5})?(/[A-Za-z0-9._/-]*)?$`)
+
+// probeURLs reads P2P_COMPOSE_IT_PROBE_URLS; a value that does not match probeURLRe fails the test.
+func probeURLs(t *testing.T) []string {
+	t.Helper()
+	v := strings.TrimSpace(os.Getenv("P2P_COMPOSE_IT_PROBE_URLS"))
+	if v == "" {
+		return nil
+	}
+	var out []string
+	for _, u := range strings.Split(v, ",") {
+		u = strings.TrimSpace(u)
+		if !probeURLRe.MatchString(u) || len(out) >= 16 {
+			t.Fatalf("P2P_COMPOSE_IT_PROBE_URLS: each entry must be http://IPv4[:port][/path], at most 16")
+		}
+		out = append(out, u)
+	}
+	return out
+}
+
 func TestEngineStackIsolated(t *testing.T) {
 	eng, lim := itEngine(t)
 	// A host service on every address: the test stack must not reach it on any of them.
@@ -108,8 +135,10 @@ func TestEngineStackIsolated(t *testing.T) {
 	for _, a := range hostAddrs(t) {
 		urls = append(urls, "http://"+a+":"+port+"/")
 	}
+	extra := probeURLs(t)
+	urls = append(urls, extra...)
 	urls = append(urls, "http://1.1.1.1/", "http://example.com/")
-	t.Logf("host addresses tried from inside: %d", len(urls)-2)
+	t.Logf("host addresses tried from inside: %d, extra addresses: %d", len(urls)-2-len(extra), len(extra))
 	script := `set -u
 out=$(wget -qO- -T 5 http://web:8080/index.html) || { echo WEB_FAIL; exit 10; }
 echo "web said: $out"
