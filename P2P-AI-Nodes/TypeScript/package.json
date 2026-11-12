@@ -7,7 +7,7 @@
   "bin": { "p2pnode": "dist/src/cli.js" },
   "scripts": {
     "build": "tsc -p .",
-    "test": "tsc -p . && node --test dist/test/unit.test.js dist/test/keyfile.test.js dist/test/integration.test.js dist/test/discovery.test.js dist/test/sandbox.test.js dist/test/selftrain.test.js",
+    "test": "tsc -p . && node --test dist/test/unit.test.js dist/test/keyfile.test.js dist/test/integration.test.js dist/test/discovery.test.js dist/test/sandbox.test.js dist/test/selftrain.test.js dist/test/model_worker.test.js",
     "start": "node dist/src/cli.js"
   },
   "engines": { "node": ">=20" },

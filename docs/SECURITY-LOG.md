@@ -1,3 +1,13 @@
+## 2026-11-12 — TypeScript node: a model download no longer stops the heartbeats
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-400 (an awaited pull held up the heartbeat loop), CWE-770 (the new queue is bounded)
+- **Severity:** not applicable (no CVE). Availability: the same fault as the Go and Python entry below, in the TypeScript node.
+- **Affected:** `P2P-AI-Nodes/TypeScript/src/node.ts` (`enqueueModel`, `modelWorker`, `pull`, `reconcile`, `drain`, `run`), `test/model_worker.test.ts` (new).
+- **What changed:** verified `load_model`/`unload_model` go to one background model worker (a promise that runs the queue in order; `modelBusy` is cleared in the same tick that finds the queue empty, so no queued command is left without a worker). At most 8 wait (`resource_exhausted`). Shutdown stops queued commands and a running pull with `unavailable` / `shutting down`, and `drain` waits for the worker at most `SHUTDOWN_GRACE_S`. `reconcile` skips a round while a model command runs. A model command counts as real work for idle-time self-training.
+- **Why it is secure now:** the heartbeat loop never awaits a download (NIST SC-5); the queue is bounded and fails closed; commands are verified before they are queued, as before.
+- **Verification:** `npm test` 270 pass, 0 fail, 4 skipped. With the old inline handling 4 of the 5 new tests fail. HistoryTest run linked in the PR.
+- **Remaining risk:** the Rust and C++ nodes still handle model commands inline (follow-up).
+
 ## 2026-11-12 — Go and Python nodes: a model download no longer stops the heartbeats
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-400 (a long blocking call starved the node's heartbeat loop), CWE-770 (the new queue is bounded)

@@ -1,3 +1,8 @@
+## 2026-11-12 - TypeScript node keeps heartbeating during a model download
+
+### Fixed
+- TypeScript node: `load_model` and `unload_model` run on a background model worker, as in the Go and Python nodes: in order, at most 8 waiting (`resource_exhausted` / `model queue full`), stopped at shutdown with `unavailable` / `shutting down`. `reconcile` skips a round while a model command runs, and a model command counts as real work for idle-time self-training (NODE-SPEC 3.2 "Model commands"). The Rust and C++ nodes follow.
+
 ## 2026-11-12 - Go and Python nodes keep heartbeating during a model download
 
 ### Fixed
