@@ -688,6 +688,40 @@ fn register_and_capabilities() {
     assert_eq!(g.heartbeats.len(), 1);
 }
 
+/// A shared host Ollama may hold other models: the node reports only the ones it serves (CWE-200).
+#[test]
+fn models_this_node_does_not_serve_are_not_reported() {
+    let (gw, ol, n) = setup();
+    ol.set_loaded(&["llama3.2:1b", "random-model:1"]);
+    n.cycle().unwrap();
+    let names = |v: &Value| -> Vec<String> {
+        v.as_array()
+            .unwrap()
+            .iter()
+            .map(|m| m["name"].as_str().unwrap().to_string())
+            .collect()
+    };
+    {
+        // allowed_models is empty: the default catalog decides, as for the policy.
+        let g = gw.st.lock().unwrap();
+        assert_eq!(names(&g.caps["loaded"]), vec!["llama3.2:1b"]);
+        let models = g.caps["models"].as_array().unwrap();
+        assert!(!models.contains(&json!("random-model:1")));
+        assert!(models.contains(&json!("llama3.2:3b")));
+        assert_eq!(
+            names(&g.heartbeats.last().unwrap()["status"]["loaded"]),
+            vec!["llama3.2:1b"]
+        );
+    }
+    let mut c = cfg_json(&gw, &ol);
+    c["allowed_models"] = json!(["random-model:1"]);
+    c["identity_key_file"] = json!(format!("{}-2", c["identity_key_file"].as_str().unwrap()));
+    let n2 = Node::new(config::parse(&c.to_string()).unwrap()).unwrap();
+    let caps = n2.capabilities();
+    assert_eq!(names(&caps["loaded"]), vec!["random-model:1"]);
+    assert_eq!(caps["models"], json!(["random-model:1"]));
+}
+
 #[test]
 fn gateway_identity_mismatch() {
     let (gw, _ol, n) = setup();

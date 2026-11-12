@@ -153,9 +153,17 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 08:45:00 | peer-node | `03f85a6` | pass | [setup.ps1 PC check against a TLS gateway: 65 of 65 (PowerShell 5.1 and 7, single node and three OSes, host Ollama)](runs/2026-11-12_084500Z_peer-node_03f85a6/RUN.md) |
+| 2026-11-12 08:40:25 | node-cpp | `60de805` | pass | [Served-models filter at source (C++)](runs/2026-11-12_084025Z_node-cpp_60de805/RUN.md) |
+| 2026-11-12 08:40:13 | node-rust | `60de805` | pass | [Served-models filter at source (Rust)](runs/2026-11-12_084013Z_node-rust_60de805/RUN.md) |
+| 2026-11-12 08:40:00 | node-typescript | `60de805` | pass | [Served-models filter at source (TypeScript)](runs/2026-11-12_084000Z_node-typescript_60de805/RUN.md) |
+| 2026-11-12 08:38:17 | node-python | `60de805` | pass | [Served-models filter at source (Python)](runs/2026-11-12_083817Z_node-python_60de805/RUN.md) |
 | 2026-11-12 08:34:54 | decentralized | `a99cabb` | pass | [All decentralized suites via run.mjs test](runs/2026-11-12_083454Z_decentralized_a99cabb/RUN.md) |
 | 2026-11-12 08:34:48 | decentralized-interop | `a99cabb` | pass | [Decentralized gateway joins a real Go federation hub](runs/2026-11-12_083448Z_decentralized-interop_a99cabb/RUN.md) |
 | 2026-11-12 08:34:42 | decentralized-interop | `a99cabb` | pass | [Original nodes (all five languages) attach to the decentralized gateway](runs/2026-11-12_083442Z_decentralized-interop_a99cabb/RUN.md) |
+| 2026-11-12 08:33:08 | node-cpp | `ff1d8c8` | pass | [Nodes report only served models (C++)](runs/2026-11-12_083308Z_node-cpp_ff1d8c8/RUN.md) |
+| 2026-11-12 08:32:56 | node-rust | `ff1d8c8` | pass | [Nodes report only served models (Rust)](runs/2026-11-12_083256Z_node-rust_ff1d8c8/RUN.md) |
+| 2026-11-12 08:32:43 | node-typescript | `ff1d8c8` | pass | [Nodes report only served models (TypeScript)](runs/2026-11-12_083243Z_node-typescript_ff1d8c8/RUN.md) |
+| 2026-11-12 08:30:59 | node-python | `ff1d8c8` | pass | [Nodes report only served models (Python)](runs/2026-11-12_083059Z_node-python_ff1d8c8/RUN.md) |
 | 2026-11-12 08:29:50 | node-go | `8c24575` | pass | [Go node unit tests for the setup-ps1-pc-check branch (allowed-models filter) on current main](runs/2026-11-12_082950Z_node-go_8c24575/RUN.md) |
 | 2026-11-12 08:27:29 | node-go | `ce3bb1b` | pass | [Go node unit tests and the SAST gate self-test for the sast branch on current main](runs/2026-11-12_082729Z_node-go_ce3bb1b/RUN.md) |
 | 2026-11-12 08:22:53 | gateway | `3f55dd9` | pass | [Go gateway unit tests for the load-test branch (full-node failover fix) on current main](runs/2026-11-12_082253Z_gateway_3f55dd9/RUN.md) |

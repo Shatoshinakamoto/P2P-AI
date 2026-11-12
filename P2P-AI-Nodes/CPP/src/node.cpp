@@ -91,8 +91,16 @@ void Node::post_event(const std::string& job, const json& ev) {
     else send();
   } catch (...) {}  // best effort; the job's end is also visible in the heartbeat's active_jobs
 }
+// The loaded models of the local Ollama that this node serves (allowed_names), for every caller.
+// SECURITY: on a shared Ollama (the host Ollama behind ollama-guard) the owner's own models are neither advertised to
+// the gateway (CWE-200) nor counted, unloaded or treated as "something is loaded" by auto_load and the limits
+// (NIST AC-3), as in the Go node (NODE-SPEC section 10).
 std::vector<Running> Node::loaded() {
-  try { return ollama->ps(); } catch (...) { return {}; }
+  std::vector<Running> l;
+  try { l = ollama->ps(); } catch (...) { return {}; }
+  auto names = allowed_names();
+  l.erase(std::remove_if(l.begin(), l.end(), [&](const Running& m) { return std::find(names.begin(), names.end(), m.name) == names.end(); }), l.end());
+  return l;
 }
 json Node::loaded_wire(const std::vector<Running>& l) {
   json a = json::array();
@@ -119,7 +127,12 @@ void Node::register_node() {
 
 json Node::capabilities() {
   std::vector<std::string> model_names;
-  try { for (const auto& t : ollama->tags()) model_names.push_back(t.name); } catch (...) {}
+  // SECURITY: only installed models this node serves are listed (CWE-200; see loaded()).
+  auto allowed = allowed_names();
+  try {
+    for (const auto& t : ollama->tags())
+      if (std::find(allowed.begin(), allowed.end(), t.name) != allowed.end()) model_names.push_back(t.name);
+  } catch (...) {}
   json devices = json::array();
   for (size_t i = 0; i < hw.gpus.size(); i++) {
     auto& g = hw.gpus[i];
@@ -283,6 +296,7 @@ void Node::live_gpu(double& util, double& temp, double& free_gb, std::vector<Gpu
   if (live) *live = std::move(gpus);
 }
 
+// The model names this node serves: allowed_models, or the default catalog when that list is empty (as the policy).
 std::vector<std::string> Node::allowed_names() {
   if (!cfg.allowed_models.empty()) return cfg.allowed_models;
   std::vector<std::string> o;

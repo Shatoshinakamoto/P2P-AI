@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-12 - Python, TypeScript, Rust and C++ nodes report only the models they serve
+
+### Fixed
+- Capabilities `models` and `loaded` and heartbeat `status.loaded` list only models in `allowed_models` (or the default catalog when empty), so other models on a shared Ollama are not disclosed (CWE-200), counted, unloaded or treated as loaded by `auto_load` (as the Go node, #364). Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
+### Tests
+- One new test per node.
+
 ## 2026-11-12 - C++ node: sandbox runs with inputs by reference
 
 ### Added

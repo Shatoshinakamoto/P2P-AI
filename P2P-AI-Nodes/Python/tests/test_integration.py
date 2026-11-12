@@ -45,6 +45,28 @@ def test_register_and_capabilities(env):
     assert len(gw.heartbeats) == 1
 
 
+def test_models_this_node_does_not_serve_are_not_reported(env, tmp_path):
+    """A shared host Ollama may hold other models: the node reports only the ones it serves (CWE-200)."""
+    gw, ol, n = env
+    ol.loaded.update({"llama3.2:1b", "random-model:1"})
+    n.cycle()
+    # allowed_models is empty: the default catalog decides, as for the policy.
+    assert [m["name"] for m in gw.capabilities["loaded"]] == ["llama3.2:1b"]
+    assert "random-model:1" not in gw.capabilities["models"] and "llama3.2:3b" in gw.capabilities["models"]
+    assert [m["name"] for m in gw.heartbeats[-1]["status"]["loaded"]] == ["llama3.2:1b"]
+    # as in the Go node, the owner's model is invisible to every caller (limits, auto_load, idle detection)
+    assert n.idle_probe().loaded_models == 1
+    cfg = dict(n.cfg, allowed_models=["random-model:1"], identity_key_file=str(tmp_path / "k2"))
+    n2 = Node(cfg)
+    try:
+        caps = n2.capabilities()
+        assert [m["name"] for m in caps["loaded"]] == ["random-model:1"]
+        assert caps["models"] == ["random-model:1"]
+        assert [m["name"] for m in n2.worker_status()["loaded"]] == ["random-model:1"]
+    finally:
+        n2.shutdown()
+
+
 def test_gateway_identity_mismatch_refused(env):
     gw, ol, n = env
     gw.gateway_id_reply = "evil"

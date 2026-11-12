@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Rust`, as an argument list (no shell)
+env P2P_NODE_GPU_PROBE=0 cargo test -q

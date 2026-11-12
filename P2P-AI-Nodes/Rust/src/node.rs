@@ -247,10 +247,18 @@ impl Node {
     fn post_event(&self, job: &str, ev: Value) {
         send_event(&self.gw, &self.stop, job, ev);
     }
+    /// The loaded models of the local Ollama that this node serves (`allowed_names`), for every caller.
+    ///
+    /// SECURITY: on a shared Ollama (the host Ollama behind ollama-guard) the owner's own models are neither
+    /// advertised to the gateway (CWE-200) nor counted, unloaded or treated as "something is loaded" by auto_load and
+    /// the limits (NIST AC-3), as in the Go node (NODE-SPEC section 10).
     fn loaded(&self) -> Vec<Running> {
-        self.ollama.ps().unwrap_or_default()
+        let names = self.allowed_names();
+        let mut l = self.ollama.ps().unwrap_or_default();
+        l.retain(|m| names.contains(&m.name));
+        l
     }
-    fn loaded_wire(l: &[Running]) -> Value {
+    fn loaded_wire(&self, l: &[Running]) -> Value {
         Value::Array(
             l.iter()
                 .map(|m| json!({"digest": m.digest, "name": m.name, "vram_bytes": m.vram_bytes}))
@@ -292,12 +300,15 @@ impl Node {
     }
 
     pub fn capabilities(&self) -> Value {
+        // SECURITY: only installed models this node serves are listed (CWE-200; see loaded).
+        let allowed = self.allowed_names();
         let model_names: Vec<String> = self
             .ollama
             .tags()
             .unwrap_or_default()
             .into_iter()
             .map(|t| t.name)
+            .filter(|n| allowed.contains(n))
             .collect();
         let mut devices: Vec<Value> = self.hw.gpus.iter().enumerate().map(|(i, g)| {
             let free = if g.free_gb > 0.0 { g.free_gb } else { g.vram_gb };
@@ -307,7 +318,7 @@ impl Node {
             devices.push(json!({"index": 0, "vendor": "", "model": "cpu", "vram_total_bytes": 0, "vram_free_bytes": 0, "backend": "cpu", "driver": ""}));
         }
         let mut caps = json!({"peer_id": self.ident.peer_id, "node_name": self.cfg.node_name, "cpu_cores": self.hw.cpu_cores, "system_ram_bytes": (self.hw.ram_gb * GB) as i64,
-            "devices": devices, "max_loaded_models": self.cfg.max_loaded_models.min(HARD_MAX_MODELS), "serve_public_network": self.cfg.serve_public_network, "loaded": Self::loaded_wire(&self.loaded()), "mode": self.cfg.mode,
+            "devices": devices, "max_loaded_models": self.cfg.max_loaded_models.min(HARD_MAX_MODELS), "serve_public_network": self.cfg.serve_public_network, "loaded": self.loaded_wire(&self.loaded()), "mode": self.cfg.mode,
             "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"], "version": VERSION});
         if let Some(p) = &self.platform {
             caps["platform"] = p.clone();
@@ -473,7 +484,7 @@ impl Node {
     fn worker_status(&self) -> Value {
         let (u, t, f) = self.live_gpu();
         let mut st = json!({"cpu_util_pct": cpu_util_pct(), "gpu_util_pct": u, "temperature_c": t, "vram_free_bytes": (f * GB) as i64,
-            "loaded": Self::loaded_wire(&self.loaded()), "active_jobs": self.exec.active_jobs()});
+            "loaded": self.loaded_wire(&self.loaded()), "active_jobs": self.exec.active_jobs()});
         if self.cfg.self_training.enabled {
             // Idle-time self-training (ADR-023): the node, not the gateway, decides when it is idle; the gateway may
             // send idle work only after idle_ready and only of a kind the capabilities listed.
@@ -530,6 +541,7 @@ impl Node {
         }
     }
 
+    /// The model names this node serves: `allowed_models`, or the default catalog when that list is empty.
     fn allowed_names(&self) -> Vec<String> {
         if self.cfg.allowed_models.is_empty() {
             DEFAULT_CATALOG.iter().map(|m| m.name.to_string()).collect()

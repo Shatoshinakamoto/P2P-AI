@@ -1,0 +1,11 @@
+id: 2026-11-12_084000Z_node-typescript_60de805
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 268
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 12.1
+commit: 60de805226a0194fe27f10ea80b4284b0236de3a
+machine: cloud
