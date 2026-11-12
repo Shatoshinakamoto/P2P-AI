@@ -1,0 +1,3 @@
+Run: ev6 (Autopilot evals, ten tasks, 7B CPU bundled Ollama), main 19f7c12 (minute limit, find_definition hint, workspace_diff, rollback of broken files), PC (Windows + Docker), 2026-11-12 ~00:52Z to 04:46Z.
+Per-task results in ev6-summary.txt.
+Scrub: redact [REDACTED:hostname] and [REDACTED:hostname] before recording.

@@ -1,0 +1,1277 @@
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/ollama:dev Building 
+ Image p2p-ai/sandbox:dev-core-debian12 Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.85kB done
+#1 DONE 0.0s
+
+#2 [sandbox internal] load build definition from Dockerfile.sandbox.dev-core-debian12
+#2 transferring dockerfile: 6.80kB done
+#2 DONE 0.0s
+
+#3 [ollama internal] load build definition from Dockerfile.ollama-dev
+#3 transferring dockerfile: 1.89kB done
+#3 DONE 0.0s
+
+#4 [gateway internal] load build definition from Dockerfile.gateway
+#4 transferring dockerfile: 2.05kB done
+#4 DONE 0.0s
+
+#5 [node internal] load build definition from Dockerfile.node.go
+#5 transferring dockerfile: 3.27kB done
+#5 DONE 0.0s
+
+#6 [node internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#6 ...
+
+#7 [sandbox internal] load metadata for docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#7 DONE 0.8s
+
+#8 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#8 DONE 0.8s
+
+#9 [ollama internal] load metadata for docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#9 DONE 0.8s
+
+#10 [node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#10 DONE 0.8s
+
+#11 [gateway internal] load .dockerignore
+#11 transferring context: 186B done
+#11 DONE 0.0s
+
+#12 [sandbox internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#12 DONE 0.8s
+
+#6 [gateway internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#6 DONE 0.8s
+
+#13 [gateway internal] load build context
+#13 DONE 0.0s
+
+#14 [sandbox internal] load build context
+#14 transferring context: 8.92kB 0.0s done
+#14 DONE 0.0s
+
+#15 [sandbox build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#15 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#15 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#15 DONE 0.1s
+
+#16 [node internal] load build context
+#16 transferring context: 1.24MB 0.1s done
+#16 DONE 0.1s
+
+#17 [ollama 1/2] FROM docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+#17 resolve docker.io/ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429 0.1s done
+#17 DONE 0.1s
+
+#18 [node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#18 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#18 DONE 0.1s
+
+#19 [ollama 2/2] RUN set -eu;     if [ -n "" ]; then       case "" in *[!A-Za-z0-9.:_,-]*) echo "bad OLLAMA_PRELOAD" >&2; exit 2 ;; esac;       OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/serve.log 2>&1 & pid=$!;       i=0; until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do i=$((i+1)); [ "$i" -lt 60 ] || { cat /tmp/serve.log; exit 1; }; sleep 1; done;       for m in $(printf '%s' "" | tr ',' ' '); do OLLAMA_HOST=127.0.0.1:11434 ollama pull "$m"; done;       kill "$pid"; wait "$pid" || true;     fi
+#19 CACHED
+
+#20 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#20 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#20 DONE 0.1s
+
+#21 [sandbox node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#21 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.1s done
+#21 DONE 0.1s
+
+#22 [node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#22 CACHED
+
+#23 [node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#23 CACHED
+
+#24 [node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#24 CACHED
+
+#25 [node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#25 CACHED
+
+#26 [node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#26 CACHED
+
+#27 [node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#27 CACHED
+
+#28 [sandbox stage-2  1/11] FROM docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#28 resolve docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72 0.1s done
+#28 DONE 0.1s
+
+#29 [sandbox stage-2  4/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#29 CACHED
+
+#30 [sandbox stage-2  5/11] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#30 CACHED
+
+#31 [sandbox stage-2  6/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#31 CACHED
+
+#32 [sandbox stage-2  7/11] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#32 CACHED
+
+#33 [sandbox stage-2 10/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#33 CACHED
+
+#34 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#34 CACHED
+
+#35 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#35 CACHED
+
+#36 [sandbox node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#36 CACHED
+
+#37 [sandbox stage-2  2/11] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential
+#37 CACHED
+
+#38 [sandbox stage-2  8/11] RUN python -m pip uninstall -y pip
+#38 CACHED
+
+#39 [sandbox stage-2  9/11] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#39 CACHED
+
+#40 [sandbox stage-2  3/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#40 CACHED
+
+#41 [sandbox stage-2 11/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#41 CACHED
+
+#13 [gateway internal] load build context
+#13 transferring context: 17.30kB 0.0s done
+#13 DONE 0.0s
+
+#42 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#42 CACHED
+
+#43 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#43 CACHED
+
+#44 [gateway build 2/4] WORKDIR /src
+#44 CACHED
+
+#45 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#45 CACHED
+
+#46 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#46 CACHED
+
+#47 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#47 CACHED
+
+#48 [node] exporting to image
+#48 exporting layers done
+#48 exporting manifest sha256:aeabfcadee3867924fec8ce63d583f07681a2e51362a5ab54c76f92076f73eda 0.0s done
+#48 exporting config sha256:d84a5f2e37259c16d01f3314fc2ba97b726e65a32da9230630b2368696e41e8a done
+#48 exporting attestation manifest sha256:449363e481d58c6803c8f664ae8e3f97fd4e369c0cd1156d4b6de38f714b5b05
+#48 ...
+
+#49 [ollama] exporting to image
+#49 exporting layers done
+#49 exporting manifest sha256:2b86cc0b7e3b8b84377c9facfa477acdbc31b685d9c25a19e94b87072051a4e8 done
+#49 exporting config sha256:bed34421d777cdc08f77f5f369c1510570a3629f2e3861fb6579517eea617e00 done
+#49 exporting attestation manifest sha256:4b05c1c5cc7384755edb1a00d8d6da88605db8b65b8878d742a7346c60ebf617 0.1s done
+#49 exporting manifest list sha256:dae9c35ef6041bed9ffa489542e5f6d69a7033945e1caf29849a5753cea2de06 0.1s done
+#49 naming to docker.io/p2p-ai/ollama:dev 0.0s done
+#49 unpacking to docker.io/p2p-ai/ollama:dev 0.0s done
+#49 DONE 0.3s
+
+#50 [gateway] exporting to image
+#50 exporting layers done
+#50 exporting manifest sha256:097cfebc1d9d2dc8832a08c6dbe0327ffb8cbd7830155ff7bec8561bd161f90d 0.0s done
+#50 exporting config sha256:f5521d12cf2759389f0355690458b3fcdc605d4d9f5eebdefe782fad652c4a36 0.0s done
+#50 exporting attestation manifest sha256:4eed78c7c4cb20ecd94c7ad1370770f0db6b69297760ce298d9ecc769493b358 0.1s done
+#50 exporting manifest list sha256:58e94b9955df09d69d551a07df640d1c24f5ff5a63b35a34fdd863b7a87d0e40 0.0s done
+#50 naming to docker.io/p2p-ai/gateway:dev done
+#50 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#50 DONE 0.3s
+
+#48 [node] exporting to image
+#48 exporting attestation manifest sha256:449363e481d58c6803c8f664ae8e3f97fd4e369c0cd1156d4b6de38f714b5b05 0.1s done
+#48 exporting manifest list sha256:c587a34d5d585e9b9ccd7218ccc006cc04eeb0bfcb9799990c647ab513cf7f63 0.0s done
+#48 naming to docker.io/p2p-ai/node:go 0.0s done
+#48 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#48 DONE 0.3s
+
+#51 [sandbox] exporting to image
+#51 exporting layers done
+#51 exporting manifest sha256:288289cbb639c9ce539a8f4085f20453a7a9e7d4b98885ad313283f9bfde8024 done
+#51 exporting config sha256:15ec10a7d17885cdf8f687741511e70cdb66a4b5f1d93de8fca90531567d7ec2 0.0s done
+#51 exporting attestation manifest sha256:8e0df0660e7f9b9067c068bc8104c76330af6905fb0aa9c5f7837f5a40b28954 0.1s done
+#51 exporting manifest list sha256:0baf86a98be5a4deafc56f91f215fbcc05f99ba983db6dbb3f90d9bc6698c1a8 0.0s done
+#51 naming to docker.io/p2p-ai/sandbox:dev-core-debian12 0.0s done
+#51 unpacking to docker.io/p2p-ai/sandbox:dev-core-debian12 0.0s done
+#51 DONE 0.3s
+
+#52 [ollama] resolving provenance for metadata file
+#52 DONE 0.1s
+
+#53 [gateway] resolving provenance for metadata file
+#53 DONE 0.1s
+
+#54 [node] resolving provenance for metadata file
+#54 DONE 0.0s
+
+#55 [sandbox] resolving provenance for metadata file
+#55 DONE 0.0s
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/ollama:dev Built 
+ Image p2p-ai/sandbox:dev-core-debian12 Built 
+ Image p2p-ai/gateway:dev Built 
+ Container ap-e2e-ollama-1 Running 
+ Container ap-e2e-gateway-1 Running 
+ Container ap-e2e-node-1 Running 
+ Container ap-e2e-sandbox-1 Running 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-gateway-1 Healthy 
+ Container ap-e2e-sandbox-1 Waiting 
+ Container ap-e2e-gateway-1 Waiting 
+ Container ap-e2e-ollama-1 Waiting 
+ Container ap-e2e-sandbox-1 Healthy 
+ Container ap-e2e-ollama-1 Healthy 
+ Container ap-e2e-gateway-1 Healthy 
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 2.21kB done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.33kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 186B done
+#4 DONE 0.0s
+
+#5 [1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#5 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 459.68kB 0.0s done
+#6 DONE 0.0s
+
+#7 [5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#7 CACHED
+
+#8 [7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#8 CACHED
+
+#9 [2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#9 CACHED
+
+#10 [4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#10 CACHED
+
+#11 [3/8] WORKDIR /app
+#11 CACHED
+
+#12 [6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#12 CACHED
+
+#13 [8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py ./
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:2ec3d163f5531bc1f659860387217d78c4bcedfd93a30898396261bddc6187db done
+#14 exporting config sha256:bf1c8591950f5e0fd597db552f3e442ac70607dd9ebe7defdbaddb144e27fd45 done
+#14 exporting attestation manifest sha256:08ca3297b093cfcc690e3845c1b46aa371b2c96adba350b9698b79412a153a16 0.0s done
+#14 exporting manifest list sha256:b1dbbe664ba146e0fd5c7ba8590f62b5c2fe984f26dc9826c5b3011b24f1a3bd 0.0s done
+#14 naming to docker.io/p2p-ai/node:dev done
+#14 unpacking to docker.io/p2p-ai/node:dev done
+#14 DONE 0.1s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+ Container ap-e2e-autopilot-e2e-run-7f2e843b227e Creating 
+ Container ap-e2e-autopilot-e2e-run-7f2e843b227e Created 
+PASS a throw-away user key
+PASS both experimental features are on (GATEWAY_AUTOPILOT, GATEWAY_AUTO_IMPROVE)
+PASS the node is attached and serves qwen2.5-coder:7b
+PASS the model is real, not the test-only mock
+PASS project with a bug and a failing test
+PASS project copied to the node
+PASS baseline: the test fails in the sandbox
+PASS Autopilot is refused until the owner switches it on
+PASS owner switches both features on
+PASS a mission without acceptance checks is refused
+PASS a shell string as a check is refused
+PASS Autopilot mission started
+  state=running reason= cycle=0 checks=0/0 tasks=0/0 waiting=False
+  state=running reason= cycle=0 checks=0/1 tasks=0/0 waiting=False
+  state=running reason= cycle=1 checks=0/1 tasks=0/8 waiting=False
+  state=running reason= cycle=2 checks=0/1 tasks=0/16 waiting=False
+  state=completed reason=checks_passed cycle=2 checks=1/1 tasks=1/16 waiting=False
+PASS finished tasks are never lost: tasks_done (plus noop re-marks) never went down
+PASS Autopilot ended completed because the checks passed
+PASS dossier: the check passed on a named source digest
+PASS event log: the hash chain verifies and the dossier names its head
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+PASS dossier: the agent run, its tool calls and tokens are recorded
+PASS at least one change waited for approval and was decided
+PASS gateway Auto-approve approved the changes (auto_approved counter and events)
+INFO run run_0576f140345732b5746e464acfbb706a: tool.text_calls=8 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_7dde6c89a74270ec69c93d82a3349d0e: tool.text_calls=6 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+PASS independent re-run: the test passes now
+
+===== evidence/overview.json =====
+{
+  "auto_improve": {
+    "available": true
+  },
+  "autopilot": {
+    "available": true
+  },
+  "caps": {
+    "max_active": 2,
+    "max_cycles": 20,
+    "max_hours": 12,
+    "max_per_key": 1,
+    "min_cycle_s": 900,
+    "tokens_per_day": 200000
+  },
+  "disabled": false,
+  "object": "experimental",
+  "tokens_today": 0
+}
+
+===== evidence/model-probe.json =====
+{
+  "answer": "OK",
+  "status": 200
+}
+
+===== evidence/sync-request.json =====
+{
+  "body": "{\"bytes\":1265,\"file_count\":2,\"object\":\"workspace.sync\",\"peer_id\":\"5bbf3d8fa7c07937543e030e4eac50c6ec9f2f1d\",\"project_id\":\"cc6e3d36e52189f6cd111e542e075216\",\"started_at\":1794453133,\"state\":\"pending\",\"version\":1,\"workspace_id\":\"prj-cc6e3d36e52189f6cd111e542e075216\"}",
+  "status": 202
+}
+
+===== evidence/autopilot-mission.json =====
+{
+  "acceptance": [
+    {
+      "expect_exit": 0,
+      "framework": "unittest",
+      "id": "unit",
+      "kind": "tests",
+      "timeout_s": 120
+    }
+  ],
+  "assist_calls": 0,
+  "assist_model": "",
+  "auto_approve": true,
+  "auto_approved": 5,
+  "auto_held": 0,
+  "checks": [
+    {
+      "at": 1794453746,
+      "duration_ms": 1153,
+      "evidence_sha256": "9c47ead50dca3ccbd1e2a3f649ece180ba9ac2bde397b0240b7b6a34369118a0",
+      "exit_code": 0,
+      "id": "unit",
+      "passed": true,
+      "source_manifest_sha256": "0e057ffd4693fc77bcdd2c52639ecf6dcc6abbcecfd74fbd2f09589636c399c6",
+      "stderr": "----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nOK\n",
+      "tests": {
+        "failed": 0,
+        "framework": "unittest",
+        "passed": 4,
+        "skipped": 0,
+        "total": 4
+      }
+    }
+  ],
+  "checks_passed": 1,
+  "checks_total": 1,
+  "created_at": 1794453136,
+  "cycle": 2,
+  "cycle_limit": 6,
+  "environment": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)",
+  "escalations": 0,
+  "failures": 0,
+  "goal": "Implement the LRU class in cache.py so that every unit test in test_cache.py passes. Change only cache.py.",
+  "has_dossier": true,
+  "id": "msn_6d5c625f4c149ad7",
+  "interval_s": 3600,
+  "key_id": "k8742b69d5b",
+  "kind": "autopilot",
+  "max_cycles": 6,
+  "max_hours": 12,
+  "max_minutes": 55,
+  "model": "qwen2.5-coder:7b",
+  "next_at": 1794453740,
+  "object": "mission",
+  "other_environments": null,
+  "project_id": "cc6e3d36e52189f6cd111e542e075216",
+  "proposals_created": 0,
+  "reason": "checks_passed",
+  "resource_scope": "public",
+  "run_id": "",
+  "runs": [
+    "run_0576f140345732b5746e464acfbb706a",
+    "run_7dde6c89a74270ec69c93d82a3349d0e"
+  ],
+  "started_at": 1794453136,
+  "state": "completed",
+  "strategy": 1,
+  "tasks": [
+    {
+      "cycle": 1,
+      "detail": "Open cache.py and remove the `raise NotImplementedError` in the `__init__` method of the `LRU` class.",
+      "id": "tsk_8541b2e8",
+      "run_id": "run_0576f140345732b5746e464acfbb706a",
+      "state": "noop",
+      "title": "Remove `NotImplementedError` in `LRU` class constructor"
+    },
+    {
+      "cycle": 1,
+      "detail": "In the `__init__` method of the `LRU` class, initialize an empty dictionary to store cache items and a list to maintain the order of items.",
+      "id": "tsk_812a5bb6",
+      "state": "skipped",
+      "title": "Initialize cache storage and order list in `__init__` method"
+    },
+    {
+      "cycle": 1,
+      "detail": "Implement the `get` method to retrieve an item from the cache. If the item exists, move it to the end of the order list and return its value. If it doesn't exist, return `None`.",
+      "id": "tsk_4dbf5643",
+      "state": "skipped",
+      "title": "Implement `get` method"
+    },
+    {
+      "cycle": 1,
+      "detail": "Implement the `put` method to add or update an item in the cache. If the cache is at capacity, remove the oldest item (the first item in the order list) before adding the new item. Add the new item to the end of the order list.",
+      "id": "tsk_e3d04095",
+      "state": "skipped",
+      "title": "Implement `put` method"
+    },
+    {
+      "cycle": 1,
+      "detail": "Run the unit tests to ensure that `test_get_put` passes. If it fails, review the implementation of the `get` and `put` methods.",
+      "id": "tsk_68c3986a",
+      "state": "skipped",
+      "title": "Run unit tests and fix `test_get_put` if necessary"
+    },
+    {
+      "cycle": 1,
+      "detail": "Run the unit tests again to ensure that `test_evicts_oldest` passes. If it fails, review the implementation of the `put` method to ensure it correctly evicts the oldest item when the cache is at capacity.",
+      "id": "tsk_3c012526",
+      "state": "skipped",
+      "title": "Run unit tests and fix `test_evicts_oldest` if necessary"
+    },
+    {
+      "cycle": 1,
+      "detail": "Run the unit tests again to ensure that `test_get_refreshes` passes. If it fails, review the implementation of the `get` method to ensure it correctly refreshes the order of items when an item is accessed.",
+      "id": "tsk_ff11167f",
+      "state": "skipped",
+      "title": "Run unit tests and fix `test_get_refreshes` if necessary"
+    },
+    {
+      "cycle": 1,
+      "detail": "Run the unit tests again to ensure that `test_update_keeps_size` passes. If it fails, review the implementation of the `put` method to ensure it correctly maintains the size of the cache when an item is updated.",
+      "id": "tsk_9b8cb7e9",
+      "state": "skipped",
+      "title": "Run unit tests and fix `test_update_keeps_size` if necessary"
+    },
+    {
+      "cycle": 2,
+      "detail": "Open cache.py and replace `raise NotImplementedError` in the `__init__` method of the `LRU` class with an actual implementation.",
+      "id": "tsk_ed5c6c94",
+      "run_id": "run_7dde6c89a74270ec69c93d82a3349d0e",
+      "state": "done",
+      "title": "Implement LRU constructor in cache.py"
+    },
+    {
+      "cycle": 2,
+      "detail": "Run the tests again to see if the `test_get_put` error is resolved.",
+      "id": "tsk_3775f24b",
+      "state": "todo",
+      "title": "Re-run tests to check progress"
+    },
+    {
+      "cycle": 2,
+      "detail": "If `test_get_put` passes, move on to the next failing test, `test_evicts_oldest`. Open cache.py and add the necessary logic to handle eviction in the `LRU` class.",
+      "id": "tsk_34d4ec29",
+      "state": "todo",
+      "title": "Implement LRU eviction logic in cache.py"
+    },
+    {
+      "cycle": 2,
+      "detail": "Run the tests again to check if `test_evicts_oldest` passes.",
+      "id": "tsk_523df1fe",
+      "state": "todo",
+      "title": "Re-run tests to check progress"
+    },
+    {
+      "cycle": 2,
+      "detail": "If `test_evicts_oldest` passes, move on to the next failing test, `test_get_refreshes`. Open cache.py and add the necessary logic to refresh items in the `LRU` class.",
+      "id": "tsk_72082e5f",
+      "state": "todo",
+      "title": "Implement LRU refresh logic in cache.py"
+    },
+    {
+      "cycle": 2,
+      "detail": "Run the tests again to check if `test_get_refreshes` passes.",
+      "id": "tsk_596431e5",
+      "state": "todo",
+      "title": "Re-run tests to check progress"
+    },
+    {
+      "cycle": 2,
+      "detail": "If `test_get_refreshes` passes, move on to the next failing test, `test_update_keeps_size`. Open cache.py and add the necessary logic to handle updates in the `LRU` class without changing its size.",
+      "id": "tsk_a9388ac9",
+      "state": "todo",
+      "title": "Implement LRU update logic in cache.py"
+    },
+    {
+      "cycle": 2,
+      "detail": "Run the tests again to check if all tests pass.",
+      "id": "tsk_8e7a562e",
+      "state": "todo",
+      "title": "Re-run tests to check final progress"
+    }
+  ],
+  "tasks_done": 1,
+  "tasks_retried": 0,
+  "tasks_total": 16,
+  "tests_failed": 0,
+  "tokens": 19843,
+  "tool_calls": 7,
+  "updated_at": 1794453746,
+  "verifications": 3,
+  "waiting_approval": false
+}
+
+===== evidence/autopilot-events.json =====
+{
+  "chain_ok": true,
+  "data": [
+    {
+      "at": 1794453136,
+      "hash": "7f1e2c309da30bab8de27275532af442650e5e31c7f5736925a26ff2d3ef49b7",
+      "seq": 1,
+      "text": "running: started",
+      "type": "state"
+    },
+    {
+      "at": 1794453141,
+      "hash": "1c88976d518748726d85f0b7e73a97af593b25544cf9e13a245fc6f8e5d49611",
+      "seq": 2,
+      "text": "best so far (1004): snapshot 9a5dd49bf658187c, manifest d97958a2327a",
+      "type": "snapshot_saved"
+    },
+    {
+      "at": 1794453141,
+      "hash": "efe3d53fc8650e9c7e07cbb64edd9f22de00052b71d3c56aef00920db9338c66",
+      "seq": 3,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 4 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794453255,
+      "hash": "000cdd5eab7f3a355b0688bfc680e787fa4c68b06f823933b895e22c9e37fe84",
+      "seq": 4,
+      "text": "cycle 1: Remove `NotImplementedError` in `LRU` class constructor",
+      "type": "run_started"
+    },
+    {
+      "at": 1794453285,
+      "hash": "b629c47e743e094ddc7f93437253ff253f4761dfc6d561c68022f2c23d77dbc9",
+      "seq": 5,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794453310,
+      "hash": "364694d029b04ce3ab80d6fbe724058bbb3aac94c83d0ae2c1c750d68050fa40",
+      "seq": 6,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794453335,
+      "hash": "97aaeb79d13674da7b77268cb8025d0edec816c98d5ce63ba1590f8fe9f0334a",
+      "seq": 7,
+      "text": "auto-approved replace_in_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794453390,
+      "hash": "a84af1220ee08acbf40556792dc9f967f8b4b719c5325cde1ba33ebeed84da3f",
+      "seq": 8,
+      "text": "agent run completed (4 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794453390,
+      "hash": "679add52a21eb13ea479ba3450cd690ef8bee7cd378f85b1976124cb07513999",
+      "seq": 9,
+      "text": "the agent run changed no file",
+      "type": "no_edit"
+    },
+    {
+      "at": 1794453390,
+      "hash": "37bff1888c6970fde751c3a2e84c24d30ce8893d917ea533eb452eef621f47a3",
+      "seq": 10,
+      "text": "no file changed since the last verification; its result stands",
+      "type": "checks_reused"
+    },
+    {
+      "at": 1794453390,
+      "hash": "e320f8644e71ad1bd95fb4719adb776b5cc088954e9e179870384cc48831d981",
+      "seq": 11,
+      "text": "0 of 1 checks passed (failing: unit: 0 passed, 4 failed, exit 1)",
+      "type": "checks"
+    },
+    {
+      "at": 1794453390,
+      "hash": "d61ea10ffc48e821315715e3b356f73a421acc238cc17c4dc2b6fe3d97e3b886",
+      "seq": 12,
+      "text": "same failures again; changing direction (strategy 1)",
+      "type": "strategy"
+    },
+    {
+      "at": 1794453481,
+      "hash": "9e5fe550a1cf72b97380e269377277ee4bf215394d71c11496eb4fdf75305736",
+      "seq": 13,
+      "text": "cycle 2: Implement LRU constructor in cache.py",
+      "type": "run_started"
+    },
+    {
+      "at": 1794453635,
+      "hash": "2c3c75a9c240fcf62d6ba9aa878fb36c05f8f1a177e9a1307b28095fa18e2efa",
+      "seq": 14,
+      "text": "auto-approved write_file cache.py",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794453690,
+      "hash": "2362e6cad9b9cf1f8c6b6d6394cca945a848f25d1d796d3d3d160ae48e39c2db",
+      "seq": 15,
+      "text": "auto-approved run_tests",
+      "type": "auto_approved"
+    },
+    {
+      "at": 1794453744,
+      "hash": "f1ccb6b30ac9ddf4576f3f3c30eac9c7ed1319768b0ccebb8b10b54ccb3af309",
+      "seq": 16,
+      "text": "agent run completed (3 tool calls)",
+      "type": "run_finished"
+    },
+    {
+      "at": 1794453746,
+      "hash": "afa70b48f4fe3182a0e2754b7562649a4c048f7e82eec9feaf51ada5443e21fd",
+      "seq": 17,
+      "text": "1 of 1 checks passed",
+      "type": "checks"
+    },
+    {
+      "at": 1794453746,
+      "hash": "9abb2f77ae1dee62792f6c05be49e49d9a6a71ba7995a1856a8007c726918b97",
+      "seq": 18,
+      "text": "completed: checks_passed",
+      "type": "state"
+    }
+  ],
+  "head_sha256": "9abb2f77ae1dee62792f6c05be49e49d9a6a71ba7995a1856a8007c726918b97",
+  "last_seq": 18,
+  "mission_id": "msn_6d5c625f4c149ad7",
+  "object": "list"
+}
+
+===== evidence/autopilot-approved.json =====
+[]
+
+===== evidence/autopilot-dossier.json =====
+{
+  "dossier": {
+    "agent_runs": [
+      "run_0576f140345732b5746e464acfbb706a",
+      "run_7dde6c89a74270ec69c93d82a3349d0e"
+    ],
+    "checks": [
+      {
+        "at": 1794453746,
+        "duration_ms": 1153,
+        "evidence_sha256": "9c47ead50dca3ccbd1e2a3f649ece180ba9ac2bde397b0240b7b6a34369118a0",
+        "exit_code": 0,
+        "id": "unit",
+        "passed": true,
+        "source_manifest_sha256": "0e057ffd4693fc77bcdd2c52639ecf6dcc6abbcecfd74fbd2f09589636c399c6",
+        "stderr": "----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nOK\n",
+        "tests": {
+          "failed": 0,
+          "framework": "unittest",
+          "passed": 4,
+          "skipped": 0,
+          "total": 4
+        }
+      }
+    ],
+    "completed_at": 1794453746,
+    "cycles": 2,
+    "events_head_sha256": "9abb2f77ae1dee62792f6c05be49e49d9a6a71ba7995a1856a8007c726918b97",
+    "note": "Every check passed on the source named by source_manifest_sha256, run in the sandbox by the gateway. Output is self-reported by the runner. The checks ran on one environment (verified_on); a pass says nothing about other operating systems. Export the project to keep the source with this record.",
+    "project_id": "cc6e3d36e52189f6cd111e542e075216",
+    "project_version": 1,
+    "source_manifest_sha256": "0e057ffd4693fc77bcdd2c52639ecf6dcc6abbcecfd74fbd2f09589636c399c6",
+    "tasks": [
+      {
+        "cycle": 1,
+        "detail": "Open cache.py and remove the `raise NotImplementedError` in the `__init__` method of the `LRU` class.",
+        "id": "tsk_8541b2e8",
+        "run_id": "run_0576f140345732b5746e464acfbb706a",
+        "state": "noop",
+        "title": "Remove `NotImplementedError` in `LRU` class constructor"
+      },
+      {
+        "cycle": 1,
+        "detail": "In the `__init__` method of the `LRU` class, initialize an empty dictionary to store cache items and a list to maintain the order of items.",
+        "id": "tsk_812a5bb6",
+        "state": "skipped",
+        "title": "Initialize cache storage and order list in `__init__` method"
+      },
+      {
+        "cycle": 1,
+        "detail": "Implement the `get` method to retrieve an item from the cache. If the item exists, move it to the end of the order list and return its value. If it doesn't exist, return `None`.",
+        "id": "tsk_4dbf5643",
+        "state": "skipped",
+        "title": "Implement `get` method"
+      },
+      {
+        "cycle": 1,
+        "detail": "Implement the `put` method to add or update an item in the cache. If the cache is at capacity, remove the oldest item (the first item in the order list) before adding the new item. Add the new item to the end of the order list.",
+        "id": "tsk_e3d04095",
+        "state": "skipped",
+        "title": "Implement `put` method"
+      },
+      {
+        "cycle": 1,
+        "detail": "Run the unit tests to ensure that `test_get_put` passes. If it fails, review the implementation of the `get` and `put` methods.",
+        "id": "tsk_68c3986a",
+        "state": "skipped",
+        "title": "Run unit tests and fix `test_get_put` if necessary"
+      },
+      {
+        "cycle": 1,
+        "detail": "Run the unit tests again to ensure that `test_evicts_oldest` passes. If it fails, review the implementation of the `put` method to ensure it correctly evicts the oldest item when the cache is at capacity.",
+        "id": "tsk_3c012526",
+        "state": "skipped",
+        "title": "Run unit tests and fix `test_evicts_oldest` if necessary"
+      },
+      {
+        "cycle": 1,
+        "detail": "Run the unit tests again to ensure that `test_get_refreshes` passes. If it fails, review the implementation of the `get` method to ensure it correctly refreshes the order of items when an item is accessed.",
+        "id": "tsk_ff11167f",
+        "state": "skipped",
+        "title": "Run unit tests and fix `test_get_refreshes` if necessary"
+      },
+      {
+        "cycle": 1,
+        "detail": "Run the unit tests again to ensure that `test_update_keeps_size` passes. If it fails, review the implementation of the `put` method to ensure it correctly maintains the size of the cache when an item is updated.",
+        "id": "tsk_9b8cb7e9",
+        "state": "skipped",
+        "title": "Run unit tests and fix `test_update_keeps_size` if necessary"
+      },
+      {
+        "cycle": 2,
+        "detail": "Open cache.py and replace `raise NotImplementedError` in the `__init__` method of the `LRU` class with an actual implementation.",
+        "id": "tsk_ed5c6c94",
+        "run_id": "run_7dde6c89a74270ec69c93d82a3349d0e",
+        "state": "done",
+        "title": "Implement LRU constructor in cache.py"
+      },
+      {
+        "cycle": 2,
+        "detail": "Run the tests again to see if the `test_get_put` error is resolved.",
+        "id": "tsk_3775f24b",
+        "state": "todo",
+        "title": "Re-run tests to check progress"
+      },
+      {
+        "cycle": 2,
+        "detail": "If `test_get_put` passes, move on to the next failing test, `test_evicts_oldest`. Open cache.py and add the necessary logic to handle eviction in the `LRU` class.",
+        "id": "tsk_34d4ec29",
+        "state": "todo",
+        "title": "Implement LRU eviction logic in cache.py"
+      },
+      {
+        "cycle": 2,
+        "detail": "Run the tests again to check if `test_evicts_oldest` passes.",
+        "id": "tsk_523df1fe",
+        "state": "todo",
+        "title": "Re-run tests to check progress"
+      },
+      {
+        "cycle": 2,
+        "detail": "If `test_evicts_oldest` passes, move on to the next failing test, `test_get_refreshes`. Open cache.py and add the necessary logic to refresh items in the `LRU` class.",
+        "id": "tsk_72082e5f",
+        "state": "todo",
+        "title": "Implement LRU refresh logic in cache.py"
+      },
+      {
+        "cycle": 2,
+        "detail": "Run the tests again to check if `test_get_refreshes` passes.",
+        "id": "tsk_596431e5",
+        "state": "todo",
+        "title": "Re-run tests to check progress"
+      },
+      {
+        "cycle": 2,
+        "detail": "If `test_get_refreshes` passes, move on to the next failing test, `test_update_keeps_size`. Open cache.py and add the necessary logic to handle updates in the `LRU` class without changing its size.",
+        "id": "tsk_a9388ac9",
+        "state": "todo",
+        "title": "Implement LRU update logic in cache.py"
+      },
+      {
+        "cycle": 2,
+        "detail": "Run the tests again to check if all tests pass.",
+        "id": "tsk_8e7a562e",
+        "state": "todo",
+        "title": "Re-run tests to check final progress"
+      }
+    ],
+    "tokens": 19843,
+    "tool_calls": 7,
+    "verified_on": "linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)"
+  },
+  "goal": "Implement the LRU class in cache.py so that every unit test in test_cache.py passes. Change only cache.py.",
+  "mission_id": "msn_6d5c625f4c149ad7",
+  "object": "mission.dossier"
+}
+
+===== evidence/agent-run-run_0576f140345732b5746e464acfbb706a.json =====
+{
+  "approval_timeout_s": 600,
+  "artifacts": 0,
+  "created_at": 1794453255,
+  "events": 39,
+  "finished_at": 1794453387,
+  "id": "run_0576f140345732b5746e464acfbb706a",
+  "keep_artifacts": true,
+  "max_steps": 32,
+  "max_tool_calls": 48,
+  "model": "qwen2.5-coder:7b",
+  "object": "agent.run",
+  "project_id": "cc6e3d36e52189f6cd111e542e075216",
+  "result": "Let's read the file `cache.py` and provide the exact text to replace the `raise NotImplementedError` in the `__init__` method of the `LRU` class.\n\nPlease read the file `cache.py` and provide the exact text to replace the `raise NotImplementedError` in the `__init__` method of the `LRU` class.",
+  "result_truncated": false,
+  "started_at": 1794453255,
+  "state": "completed",
+  "steps": 7,
+  "timeout_s": 1800,
+  "tool_calls": 4,
+  "tools": [
+    "list_files",
+    "read_file",
+    "search_text",
+    "find_files",
+    "write_file",
+    "make_directory",
+    "find_definition",
+    "workspace_diff",
+    "replace_in_file",
+    "run_tests",
+    "run_command",
+    "git_status",
+    "git_diff",
+    "git_log",
+    "diagnostics",
+    "run_python"
+  ],
+  "trust": "trusted",
+  "usage": {
+    "completion_tokens": 416,
+    "prompt_tokens": 8488,
+    "total_tokens": 8904
+  }
+}
+
+===== evidence/agent-run-run_0576f140345732b5746e464acfbb706a-events.txt =====
+id: 1
+event: run.created
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-1","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":1,"timestamp":1794453255868,"type":"run.created","model_id":"qwen2.5-coder:7b","payload":{"max_steps":32,"messages":2,"project_id":"cc6e3d36e52189f6cd111e542e075216","timeout_s":1800,"tools":["list_files","read_file","search_text","find_files","write_file","make_directory","find_definition","workspace_diff","replace_in_file","run_tests","run_command","git_status","git_diff","git_log","diagnostics","run_python"]}}
+
+id: 2
+event: run.small_model
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-2","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":2,"timestamp":1794453255873,"type":"run.small_model","model_id":"qwen2.5-coder:7b","payload":{"examples":true,"temperature":0}}
+
+id: 3
+event: tools.shortlisted
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-3","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":3,"timestamp":1794453255873,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":16,"offered":8,"step":1}}
+
+id: 4
+event: inference.started
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-4","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":4,"timestamp":1794453255873,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":1}}
+
+id: 5
+event: inference.completed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-5","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":5,"timestamp":1794453278112,"type":"inference.completed","job_id":"job-d30b48db2e280dba","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":46,"prompt_tokens":969,"step":1,"tool_calls":1}}
+
+id: 6
+event: tool.text_calls
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-6","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":6,"timestamp":1794453278116,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":1}}
+
+id: 7
+event: tool.proposed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-7","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":7,"timestamp":1794453278118,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":1,"tool":"replace_in_file"}}
+
+id: 8
+event: tool.approval_required
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-8","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":8,"timestamp":1794453278118,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_0291c7a7eaf517843a9d81109d5ba728","call":1,"expires_at":1794453878,"step":1,"tool":"replace_in_file"}}
+
+id: 9
+event: tool.started
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-9","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":9,"timestamp":1794453285041,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":1,"tool":"replace_in_file"}}
+
+id: 10
+event: tool.completed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-10","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":10,"timestamp":1794453285779,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":206,"call":1,"is_error":true,"step":1,"too_large":false,"tool":"replace_in_file"}}
+
+id: 11
+event: inference.started
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-11","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":11,"timestamp":1794453285779,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":2}}
+
+id: 12
+event: inference.completed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-12","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":12,"timestamp":1794453306886,"type":"inference.completed","job_id":"job-f632190d70fd0b13","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":91,"prompt_tokens":1021,"step":2,"tool_calls":1}}
+
+id: 13
+event: tool.text_calls
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-13","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":13,"timestamp":1794453306889,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":2}}
+
+id: 14
+event: tool.proposed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-14","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":14,"timestamp":1794453306891,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":2,"tool":"replace_in_file"}}
+
+id: 15
+event: tool.approval_required
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-15","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":15,"timestamp":1794453306891,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_092e39bdca8ffbe53b32da219d01c715","call":1,"expires_at":1794453906,"step":2,"tool":"replace_in_file"}}
+
+id: 16
+event: tool.started
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-16","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":16,"timestamp":1794453310037,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":2,"tool":"replace_in_file"}}
+
+id: 17
+event: tool.completed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-17","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":17,"timestamp":1794453310901,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":249,"call":1,"is_error":true,"step":2,"too_large":false,"tool":"replace_in_file"}}
+
+id: 18
+event: inference.started
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-18","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":18,"timestamp":1794453310902,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":3}}
+
+id: 19
+event: inference.completed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-19","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":19,"timestamp":1794453317600,"type":"inference.completed","job_id":"job-25e7674837f511b7","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":17,"prompt_tokens":1083,"step":3,"tool_calls":1}}
+
+id: 20
+event: tool.text_calls
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-20","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":20,"timestamp":1794453317603,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":3}}
+
+id: 21
+event: tool.proposed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-21","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":21,"timestamp":1794453317605,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":3,"tool":"read_file"}}
+
+id: 22
+event: tool.started
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-22","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":22,"timestamp":1794453317605,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":1,"step":3,"tool":"read_file"}}
+
+id: 23
+event: tool.completed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-23","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":23,"timestamp":1794453317931,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":575,"call":1,"is_error":false,"step":3,"too_large":false,"tool":"read_file"}}
+
+id: 24
+event: inference.started
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-24","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":24,"timestamp":1794453317931,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":4}}
+
+id: 25
+event: inference.completed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-25","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":25,"timestamp":1794453331534,"type":"inference.completed","job_id":"job-92ccbabb730a20ea","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":45,"prompt_tokens":1227,"step":4,"tool_calls":1}}
+
+id: 26
+event: tool.text_calls
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-26","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":26,"timestamp":1794453331536,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":4}}
+
+id: 27
+event: tool.proposed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-27","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":27,"timestamp":1794453331539,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":4,"tool":"replace_in_file"}}
+
+id: 28
+event: tool.approval_required
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-28","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":28,"timestamp":1794453331539,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_da731fe70878a98fe0650b0f3b26e083","call":1,"expires_at":1794453931,"step":4,"tool":"replace_in_file"}}
+
+id: 29
+event: tool.started
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-29","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":29,"timestamp":1794453335034,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":4,"tool":"replace_in_file"}}
+
+id: 30
+event: tool.completed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-30","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":30,"timestamp":1794453336003,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":249,"call":1,"is_error":true,"step":4,"too_large":false,"tool":"replace_in_file"}}
+
+id: 31
+event: inference.started
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-31","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":31,"timestamp":1794453336003,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":5}}
+
+id: 32
+event: inference.completed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-32","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":32,"timestamp":1794453353519,"type":"inference.completed","job_id":"job-cac233243e58ee85","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":69,"prompt_tokens":1289,"step":5,"tool_calls":0}}
+
+id: 33
+event: run.nudged
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-33","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":33,"timestamp":1794453353522,"type":"run.nudged","model_id":"qwen2.5-coder:7b","payload":{"reason":"no_test","step":5}}
+
+id: 34
+event: inference.started
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-34","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":34,"timestamp":1794453353523,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":6}}
+
+id: 35
+event: inference.completed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-35","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":35,"timestamp":1794453370670,"type":"inference.completed","job_id":"job-a31587250dfdf199","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":74,"prompt_tokens":1397,"step":6,"tool_calls":0}}
+
+id: 36
+event: run.nudged
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-36","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":36,"timestamp":1794453370672,"type":"run.nudged","model_id":"qwen2.5-coder:7b","payload":{"reason":"no_test","step":6}}
+
+id: 37
+event: inference.started
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-37","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":37,"timestamp":1794453370673,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":7}}
+
+id: 38
+event: inference.completed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-38","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":38,"timestamp":1794453387970,"type":"inference.completed","job_id":"job-9f5208d1275e0b85","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":74,"prompt_tokens":1502,"step":7,"tool_calls":0}}
+
+id: 39
+event: run.completed
+data: {"event_id":"run_0576f140345732b5746e464acfbb706a-39","run_id":"run_0576f140345732b5746e464acfbb706a","sequence":39,"timestamp":1794453387972,"type":"run.completed","model_id":"qwen2.5-coder:7b","payload":{"steps":7,"tool_calls":4}}
+
+
+
+===== evidence/agent-run-run_7dde6c89a74270ec69c93d82a3349d0e.json =====
+{
+  "approval_timeout_s": 600,
+  "artifacts": 1,
+  "created_at": 1794453481,
+  "events": 30,
+  "finished_at": 1794453730,
+  "id": "run_7dde6c89a74270ec69c93d82a3349d0e",
+  "keep_artifacts": true,
+  "max_steps": 32,
+  "max_tool_calls": 48,
+  "model": "qwen2.5-coder:7b",
+  "object": "agent.run",
+  "project_id": "cc6e3d36e52189f6cd111e542e075216",
+  "result": "All unit tests have passed successfully. The `LRU` class implementation in `cache.py` now satisfies the requirements of the tests.\n\nHere is a summary of the changes made:\n1. Implemented the `__init__` method in the `LRU` class to initialize the cache with a given capacity and set up data structures to maintain the cache and order of keys.\n2. Implemented the `get` method to retrieve values from the cache, update the order of keys, and handle cases where the key is not found.\n3. Implemented the `put` method to add new key-value pairs to the cache, update existing values, and manage the cache size by removing the least recently used key when necessary.\n\nNo further changes are required at this time.",
+  "result_truncated": false,
+  "started_at": 1794453481,
+  "state": "completed",
+  "steps": 5,
+  "timeout_s": 1800,
+  "tool_calls": 3,
+  "tools": [
+    "list_files",
+    "read_file",
+    "search_text",
+    "find_files",
+    "write_file",
+    "make_directory",
+    "find_definition",
+    "workspace_diff",
+    "replace_in_file",
+    "run_tests",
+    "run_command",
+    "git_status",
+    "git_diff",
+    "git_log",
+    "diagnostics",
+    "run_python"
+  ],
+  "trust": "trusted",
+  "usage": {
+    "completion_tokens": 978,
+    "prompt_tokens": 7357,
+    "total_tokens": 8335
+  }
+}
+
+===== evidence/agent-run-run_7dde6c89a74270ec69c93d82a3349d0e-events.txt =====
+id: 1
+event: run.created
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-1","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":1,"timestamp":1794453481536,"type":"run.created","model_id":"qwen2.5-coder:7b","payload":{"max_steps":32,"messages":2,"project_id":"cc6e3d36e52189f6cd111e542e075216","timeout_s":1800,"tools":["list_files","read_file","search_text","find_files","write_file","make_directory","find_definition","workspace_diff","replace_in_file","run_tests","run_command","git_status","git_diff","git_log","diagnostics","run_python"]}}
+
+id: 2
+event: run.small_model
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-2","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":2,"timestamp":1794453481541,"type":"run.small_model","model_id":"qwen2.5-coder:7b","payload":{"examples":true,"temperature":0}}
+
+id: 3
+event: tools.shortlisted
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-3","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":3,"timestamp":1794453481542,"type":"tools.shortlisted","model_id":"qwen2.5-coder:7b","payload":{"of":16,"offered":8,"step":1}}
+
+id: 4
+event: inference.started
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-4","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":4,"timestamp":1794453481542,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":1}}
+
+id: 5
+event: inference.completed
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-5","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":5,"timestamp":1794453501341,"type":"inference.completed","job_id":"job-64483574c1bd00f7","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":22,"prompt_tokens":1188,"step":1,"tool_calls":1}}
+
+id: 6
+event: tool.text_calls
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-6","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":6,"timestamp":1794453501344,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":1}}
+
+id: 7
+event: tool.proposed
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-7","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":7,"timestamp":1794453501346,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":1,"tool":"read_file"}}
+
+id: 8
+event: tool.started
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-8","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":8,"timestamp":1794453501346,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"call":1,"step":1,"tool":"read_file"}}
+
+id: 9
+event: tool.completed
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-9","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":9,"timestamp":1794453501816,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":575,"call":1,"is_error":false,"step":1,"too_large":false,"tool":"read_file"}}
+
+id: 10
+event: inference.started
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-10","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":10,"timestamp":1794453501816,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":2}}
+
+id: 11
+event: inference.completed
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-11","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":11,"timestamp":1794453631155,"type":"inference.completed","job_id":"job-0c0f1afcea956cc1","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":601,"prompt_tokens":1332,"step":2,"tool_calls":1}}
+
+id: 12
+event: tool.text_calls
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-12","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":12,"timestamp":1794453631157,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":2}}
+
+id: 13
+event: tool.proposed
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-13","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":13,"timestamp":1794453631159,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"write","call":1,"step":2,"tool":"write_file"}}
+
+id: 14
+event: tool.approval_required
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-14","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":14,"timestamp":1794453631159,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_b74b510bcbe39c05a011bfd0ae4db3eb","call":1,"expires_at":1794454231,"step":2,"tool":"write_file"}}
+
+id: 15
+event: tool.started
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-15","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":15,"timestamp":1794453635010,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":2,"tool":"write_file"}}
+
+id: 16
+event: tool.completed
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-16","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":16,"timestamp":1794453636583,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"artifact_id":"6a73db4bfca18ffb0696a2bf2a2eeb22","bytes":265,"call":1,"is_error":false,"step":2,"too_large":false,"tool":"write_file"}}
+
+id: 17
+event: artifact.created
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-17","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":17,"timestamp":1794453636583,"type":"artifact.created","model_id":"qwen2.5-coder:7b","payload":{"artifact_id":"6a73db4bfca18ffb0696a2bf2a2eeb22","bytes":908,"call":1,"replaced":false,"sha256":"cf492b8b32c2d288788bbb6e2fe87489b5ebb360695b4090d27196aad1031b9a","step":2}}
+
+id: 18
+event: inference.started
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-18","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":18,"timestamp":1794453636584,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":3}}
+
+id: 19
+event: inference.completed
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-19","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":19,"timestamp":1794453683845,"type":"inference.completed","job_id":"job-a20fde328359b2f4","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":186,"prompt_tokens":1398,"step":3,"tool_calls":0}}
+
+id: 20
+event: run.nudged
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-20","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":20,"timestamp":1794453683848,"type":"run.nudged","model_id":"qwen2.5-coder:7b","payload":{"reason":"no_test","step":3}}
+
+id: 21
+event: inference.started
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-21","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":21,"timestamp":1794453683849,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":4}}
+
+id: 22
+event: inference.completed
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-22","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":22,"timestamp":1794453689501,"type":"inference.completed","job_id":"job-db0d17a2b2f30b61","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":16,"prompt_tokens":1633,"step":4,"tool_calls":1}}
+
+id: 23
+event: tool.text_calls
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-23","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":23,"timestamp":1794453689504,"type":"tool.text_calls","model_id":"qwen2.5-coder:7b","payload":{"calls":1,"step":4}}
+
+id: 24
+event: tool.proposed
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-24","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":24,"timestamp":1794453689507,"type":"tool.proposed","model_id":"qwen2.5-coder:7b","payload":{"access":"read","call":1,"step":4,"tool":"run_tests"}}
+
+id: 25
+event: tool.approval_required
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-25","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":25,"timestamp":1794453689507,"type":"tool.approval_required","model_id":"qwen2.5-coder:7b","payload":{"approval_id":"apr_7d4947ca32034b50713cd3ba556ac2b7","call":1,"expires_at":1794454289,"step":4,"tool":"run_tests"}}
+
+id: 26
+event: tool.started
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-26","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":26,"timestamp":1794453690005,"type":"tool.started","model_id":"qwen2.5-coder:7b","payload":{"approval":"approved","call":1,"step":4,"tool":"run_tests"}}
+
+id: 27
+event: tool.completed
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-27","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":27,"timestamp":1794453691107,"type":"tool.completed","model_id":"qwen2.5-coder:7b","payload":{"bytes":692,"call":1,"is_error":false,"step":4,"too_large":false,"tool":"run_tests"}}
+
+id: 28
+event: inference.started
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-28","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":28,"timestamp":1794453691108,"type":"inference.started","model_id":"qwen2.5-coder:7b","payload":{"step":5}}
+
+id: 29
+event: inference.completed
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-29","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":29,"timestamp":1794453730337,"type":"inference.completed","job_id":"job-f1d5c45e17b3ade4","model_id":"qwen2.5-coder:7b","payload":{"completion_tokens":153,"prompt_tokens":1806,"step":5,"tool_calls":0}}
+
+id: 30
+event: run.completed
+data: {"event_id":"run_7dde6c89a74270ec69c93d82a3349d0e-30","run_id":"run_7dde6c89a74270ec69c93d82a3349d0e","sequence":30,"timestamp":1794453730341,"type":"run.completed","model_id":"qwen2.5-coder:7b","payload":{"steps":5,"tool_calls":3}}
+
+
+
+===== evidence/final-cache.py =====
+class LRU:
+    """A cache of at most `capacity` keys. get returns None for a missing key. Both get and put make the key
+    the most recently used; when a new key does not fit, the least recently used key is dropped."""
+
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.cache = {}
+        self.order = []
+
+    def get(self, key):
+        if key in self.cache:
+            self.order.remove(key)
+            self.order.append(key)
+            return self.cache[key]
+        return None
+
+    def put(self, key, value):
+        if key in self.cache:
+            self.cache[key] = value
+            self.order.remove(key)
+            self.order.append(key)
+        else:
+            if len(self.cache) >= self.capacity:
+                oldest_key = [REDACTED:secret]
+                del self.cache[oldest_key]
+            self.cache[key] = value
+            self.order.append(key)
+
+
+===== evidence/eval-result.json =====
+{
+  "auto_approved": 5,
+  "cycles": 2,
+  "escalations": 0,
+  "model": "qwen2.5-coder:7b",
+  "passed": true,
+  "reason": "checks_passed",
+  "seconds": 614,
+  "state": "completed",
+  "task": "lru_cache",
+  "tokens": 19843,
+  "tool_calls": 7
+}
+
+20/20 checks passed; evidence in /tmp/autopilot-e2e

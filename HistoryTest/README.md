@@ -205,6 +205,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 00:58:31 | gateway | `4b8493f` | pass | [govulncheck on the Go gateway (lookup_docs)](runs/2026-11-12_005831Z_gateway_4b8493f/RUN.md) |
 | 2026-11-12 00:56:39 | gateway | `4b8493f` | pass | [Go gateway: whole suite with race (lookup_docs)](runs/2026-11-12_005639Z_gateway_4b8493f/RUN.md) |
 | 2026-11-12 00:56:16 | offline-docs | `4b8493f` | pass | [lookup_docs tests by name (offline-docs 0.1.0)](runs/2026-11-12_005616Z_offline-docs_4b8493f/RUN.md) |
+| 2026-11-12 00:52:00 | autopilot | `19f7c12` | partial | [Autopilot eval round 6 on the PC: ten tasks with find_definition, workspace_diff and rollback of broken files, qwen2.5-c](runs/2026-11-12_005200Z_autopilot_19f7c12/RUN.md) |
 | 2026-11-12 00:50:40 | toolkits | `2722e75` | pass | [Toolkits e2e (qwen2.5:3b) and edit/compose/snapshot extra checks after the diagnostics fix](runs/2026-11-12_005040Z_toolkits_2722e75/RUN.md) |
 | 2026-11-12 00:46:27 | autopilot | `0820222` | pass | [Go gateway tests: tests that cannot load rank worst, tasks_retried](runs/2026-11-12_004627Z_autopilot_0820222/RUN.md) |
 | 2026-11-12 00:45:13 | web-fetch | `2722e75` | pass | [Web fetch gateway tests and web-e2e on the main stack in docs and open mode](runs/2026-11-12_004513Z_web-fetch_2722e75/RUN.md) |
