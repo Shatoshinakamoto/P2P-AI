@@ -1,0 +1,5 @@
+=== RUN   TestGatewayProbeOSCommand
+--- PASS: TestGatewayProbeOSCommand (0.59s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	1.086s
+rc=0 
