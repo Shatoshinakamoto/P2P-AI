@@ -5,7 +5,7 @@
 // Models are identified by sha256 digest (ADR-005). Commands are signed envelopes; workers enforce
 // their own policy regardless of signature validity (ADR-006).
 // STATUS: compiles with `buf build` and passes `buf lint` (STANDARD rules, two naming exceptions in ../../../buf.yaml),
-// checked 2026-11-08 with buf 1.74.0; run `npm ci --ignore-scripts && npm run lint` in p2p-ai-model-network/protocol.
+// checked 2026-11-08 with buf 1.74.0; run `npm ci --ignore-scripts && npm run lint` in protocol/control.
 // No code is generated from it yet; NODE-SPEC nodes use its JSON mapping over HTTPS.
 syntax = "proto3";
 

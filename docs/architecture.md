@@ -154,7 +154,7 @@ which never compiled and was removed; see [MASTER-TODO.md](MASTER-TODO.md) secti
 | Metrics, logs, shared state | `metrics.go`, `logging.go`, `shared*.go` | `/metrics`, structured logs, Redis-backed limits and keys |
 | Peer nodes | `P2P-AI-Nodes/<Language>/` | Compute suppliers that register with a gateway and serve models |
 | Node policy | `P2P-AI-Nodes/<Language>/` (Go: `internal/node/policy.go`), checked by `P2P-AI-Nodes/spec/vectors.json` | Closed op set, trusted gateways, digest allowlist, model cap, context and load limits, contribution mode |
-| Control proto | `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto` | Draft gRPC+Protobuf control schema (not linted yet) |
+| Control proto | `protocol/control/proto/p2p/v1/control.proto` | Control-plane schema; compiles and passes `buf lint` and `buf breaking` ([proto-lint](commands/proto-lint.md)) |
 | Web app | `P2P-AI-Web/TypeScript/` | User-facing website and admin pages |
 
 ### Key Design Decisions

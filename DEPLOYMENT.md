@@ -229,8 +229,8 @@ The gateway writes one access line per request with a request id that it also re
 |---|---|
 | `docker compose up` stops with `Set GATEWAY_ADMIN_KEY` | Export the three gateway secrets or use `scripts/dev-stack`. |
 | Gateway unhealthy | `docker compose logs gateway`. Ollama must be healthy first; secrets must be at least 16 characters. |
-| Cannot sign in to the web app | No admin exists yet. See [step 2](#2-create-the-first-web-admin). Check `docker compose logs web` for `[bootstrap]` messages. |
-| Web app shows `Gateway returned 401` | Set `WEB_GATEWAY_API_KEY` ([step 3](#3-connect-the-web-app-to-the-gateway-optional)). If it worked before a gateway restart, the key was not persisted: check `docker compose logs gateway` for `saving GATEWAY_STATE_FILE failed`. |
+| Cannot sign in to the web app | No admin exists yet. See [step 3](#3-create-the-first-web-admin-legacy-direct-compatibility-stack). Check `docker compose logs web` for `[bootstrap]` messages. |
+| Web app shows `Gateway returned 401` | Set `WEB_GATEWAY_API_KEY` ([step 4](#4-connect-the-web-app-to-the-gateway-legacy-direct-compatibility-stack)). If it worked before a gateway restart, the key was not persisted: check `docker compose logs gateway` for `saving GATEWAY_STATE_FILE failed`. |
 | Gateway exits with `startup error: state file (GATEWAY_STATE_FILE)` | The file on `gateway_data` exists but is not valid JSON or cannot be read. The gateway refuses to start rather than lose the keys. Restore it from a backup, or move it aside to start with no keys. |
 | Chat returns no model | Run the `ollama-model-init` step (P2P layout: `docker compose --profile p2p-node run --rm p2p-model-init`), or `docker compose exec ollama ollama pull <model>`. |
 | Node port `/health` shows `"nodes":0` | `docker compose logs p2p-node gateway`. `hello refused (bad enrollment token)` means the node's token differs from `GATEWAY_ENROLL_TOKEN`; a missing public key means the gateway had not written `gateway_pub` yet (restart the node). |
@@ -238,8 +238,10 @@ The gateway writes one access line per request with a request id that it also re
 | Web data or gateway keys lost after `down` | `docker compose down -v` deletes volumes, including `web_data` and `gateway_data`. Use `down` without `-v`. |
 
 ## API reference
-* Gateway HTTP API (OpenAI and Ollama compatible, admin, nodes): [P2P-AI-Gateways/SPEC.md](P2P-AI-Gateways/SPEC.md), [docs/protocol-and-api.md](docs/protocol-and-api.md).
-* Web front-end routes: `P2P-AI-Web/TypeScript/src/app/api/`.
+* Every HTTP route of every service, with auth and a plain description: [docs/api/](docs/api/README.md). A check keeps
+  it complete (`python3 scripts/check_api_docs.py`).
+* Gateway contract for every gateway language: [P2P-AI-Gateways/SPEC.md](P2P-AI-Gateways/SPEC.md).
+* Web front-end routes: [docs/api/web.md](docs/api/web.md).
 * Runtime protocol (sharded inference): `P2P-AI-Distributed/CPP/protocol/protocol-v0.1.md`.
 
 ## License

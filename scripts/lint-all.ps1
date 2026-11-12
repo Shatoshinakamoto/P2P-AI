@@ -55,7 +55,7 @@ try {
     }
     # Control-plane schema: buf build + buf lint with the pinned CLI. SECURITY: npm ci installs only the locked,
     # integrity-checked packages and --ignore-scripts skips install scripts (supply chain, NIST SP 800-161).
-    $proto = "p2p-ai-model-network\protocol"
+    $proto = "protocol\control"  # moved from p2p-ai-model-network\protocol on 2026-11-12
     if (Test-Path "$proto\package.json") {
         Push-Location $proto
         try {

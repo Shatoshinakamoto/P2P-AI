@@ -1,6 +1,9 @@
 #!/usr/bin/env node
 // Peer agent: dependency-free (Node >= 18). Sends heartbeats with hardware/load to the gateway.
-// Usage: node peer-agent.mjs --gateway https://host --token p2p_peer_xxx [--interval 15] [--region eu]
+// Usage: node scripts/peer-agent.mjs --gateway https://host --token p2p_peer_xxx [--interval 15] [--region eu]
+// --gateway is the WEB APP's address: the agent posts to <url>/api/gateway/heartbeat (P2P-AI-Web legacy peer
+// registry). Real inference nodes attach to a gateway instead (P2P-AI-Nodes). Moved here from
+// p2p-ai-model-network/cli/ on 2026-11-12 when that legacy folder was removed. Docs: docs/commands/peer-agent.md.
 // SECURITY: token via --token or P2P_PEER_TOKEN env (prefer env; never logged). Only HTTPS gateways
 // are accepted except localhost (CWE-319). Agent never executes remote commands; it only reports state.
 import os from "node:os";

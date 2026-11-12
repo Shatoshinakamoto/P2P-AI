@@ -6,7 +6,7 @@
   "scripts": {
     "build": "buf build",
     "lint": "buf build && buf lint",
-    "breaking": "buf breaking --against ../../.git#ref=origin/main,subdir=p2p-ai-model-network/protocol"
+    "breaking": "buf breaking --against ../../.git#ref=origin/main,subdir=protocol/control"
   },
   "devDependencies": {
     "@bufbuild/buf": "1.74.0"

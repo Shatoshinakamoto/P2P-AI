@@ -42,7 +42,7 @@ Normative spec shared by all languages. Legend: **[impl]** exists in code, **[pa
 
 `400` invalid JSON/parameters, `401` missing/invalid credentials, `403` forbidden, `404` unknown model, `413` body too large, `429` rate/cap exceeded, `502/503` no capable cluster or backend down, `504` stream timeout (`GATEWAY_STREAM_TIMEOUT`).
 
-## 6. Control plane (Gateways <-> Nodes) [spec; schema in `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto`]
+## 6. Control plane (Gateways <-> Nodes) [spec; schema in `protocol/control/proto/p2p/v1/control.proto`]
 
 `HELLO` (versions, capabilities) -> `CHALLENGE` (nonce) -> `REGISTER` (signed identity, VRAM/CPU/RAM/bandwidth, `--max-models`) -> periodic `HEARTBEAT` -> `EXECUTION_PLAN` (Ed25519-signed, model digest, layer range, expiry, nonce) -> `STATUS`/`ABORT`. Failure recovery = abort + reschedule (ADR-007). Workers re-validate every plan against local policy (ADR-006).
 

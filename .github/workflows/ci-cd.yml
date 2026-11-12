@@ -196,7 +196,8 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: p2p-ai-model-network/protocol
+        # Moved from p2p-ai-model-network/protocol on 2026-11-12 (the legacy folder was removed).
+        working-directory: protocol/control
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

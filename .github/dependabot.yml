@@ -61,10 +61,10 @@ updates:
     open-pull-requests-limit: 5
 
   # SECURITY: the buf CLI used to build and lint control.proto is pinned exactly in
-  # p2p-ai-model-network/protocol/package-lock.json (integrity hashes). Updates arrive as
+  # protocol/control/package-lock.json (integrity hashes). Updates arrive as
   # reviewed PRs; `npm run lint` and `npm run breaking` must still pass on them.
   - package-ecosystem: npm
-    directory: "/p2p-ai-model-network/protocol"
+    directory: "/protocol/control"
     schedule:
       interval: monthly
     groups:

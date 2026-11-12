@@ -121,7 +121,7 @@ curl -X POST http://localhost:8080/api/generate \
 
 ## Control Plane (gRPC + Protobuf over mTLS)
 
-Defined in `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto`.
+Defined in `protocol/control/proto/p2p/v1/control.proto`.
 
 ### Worker Registration Flow
 

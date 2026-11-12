@@ -256,7 +256,7 @@ Options:
 1. Keep `node:sqlite`. No native addon, no extra supply chain, patched together with Node.
 2. `better-sqlite3`: mature, but a native addon (prebuilt binaries or a compiler toolchain in the image build, one more
    package to track for CVEs). It gives no feature the app needs.
-3. PostgreSQL (`p2p-ai-model-network/database/schema.sql`): needed only for several web replicas; adds a service to
+3. PostgreSQL (`deploy/postgres/schema.sql`, moved from `p2p-ai-model-network/database/` on 2026-11-12): needed only for several web replicas; adds a service to
    run and secure.
 
 Decision: option 1. Constraints that keep the risk small:

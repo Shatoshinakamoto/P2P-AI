@@ -148,7 +148,7 @@ List available models across all adapters.
 
 ## 2. Control Plane API — gRPC + Protobuf
 
-Defined in `p2p-ai-model-network/protocol/proto/p2p/v1/control.proto`.
+Defined in `protocol/control/proto/p2p/v1/control.proto`.
 
 **Service:** `Gateway`
 
