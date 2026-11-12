@@ -64,6 +64,9 @@ The operator routes of this layer (`/v1/admin/overview*`, `/v1/admin/decentraliz
 - Same canonical bytes as the Go gateway and the directory, checked by the shared vectors (CWE-347).
 
 ## 4. How to use it
+
+The quickest way is the run script: `node decentralized/run.mjs setup`, then `node decentralized/run.mjs start` (tutorial: [../tutorials/decentralized-quickstart.md](../tutorials/decentralized-quickstart.md), command: [../commands/decentralized-run.md](../commands/decentralized-run.md)). The original nodes in all five languages attach to it unchanged: `node decentralized/run.mjs check-nodes`.
+
 ```
 cd decentralized/protocol && npm ci && npm run build
 cd ../../P2P-AI-Gateways/TypeScript && npm ci && npm run build
@@ -197,7 +200,7 @@ The TypeScript gateway can serve the same node protocol as the Go gateway (NODE-
 | `DGW_NODE_ALLOW_INSECURE_HTTP` | `false` | `true` allows plain http on a non-loopback address (INSECURE - DEV ONLY). |
 | `DGW_NODE_ALLOWED_PEERS` | empty | Comma-separated 40-hex peer ids; when set, other nodes are refused. |
 
-The enrollment token is `GATEWAY_ENROLL_TOKEN` (also needed by the HTTP registration route). At start the gateway prints its `gateway_id` and `gateway_public_key_hex` (public values): put them in each node's `node.json` as `gateway_id` and `gateway_public_key_hex`, point `gateway_url` at the node listener, and give the node an `enroll_token_file`. When discovery advertising is also on, the advert names this id and key. Check: `node scripts/interop-python-node.mjs` runs the real Python node against a stub Ollama.
+The enrollment token is `GATEWAY_ENROLL_TOKEN` (also needed by the HTTP registration route). At start the gateway prints its `gateway_id` and `gateway_public_key_hex` (public values): put them in each node's `node.json` as `gateway_id` and `gateway_public_key_hex`, point `gateway_url` at the node listener, and give the node an `enroll_token_file`. When discovery advertising is also on, the advert names this id and key. Check: `node scripts/interop-node.mjs <python|go|typescript|rust|cpp>` runs that real original node against a stub Ollama (all five pass, 2026-11-12; `node decentralized/run.mjs check-nodes` runs them all).
 
 **How it is secure.** No hello without the token (constant-time compare, per-IP lockout, CWE-306/307); the peer id must be sha256 of the key and the node proves the key (CWE-287); a nonce pair is single use and expires after 60 s (CWE-294); command envelopes are signed and short lived (CWE-345); bounded peers, hellos, queues, events and bodies (CWE-770); the loopback proxy path holds a random 128-bit secret and listens on 127.0.0.1 only; prompts and tokens are never logged (CWE-532).
 

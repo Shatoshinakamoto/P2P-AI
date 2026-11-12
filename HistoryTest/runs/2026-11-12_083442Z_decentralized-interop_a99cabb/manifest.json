@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4ed7dd45f30ab569d9869729d822b5c657f66461f8c819bb9e87b95f03746ba9",
+   "size": 1883
+  },
+  "command.txt": {
+   "sha256": "5cf386408ab486be843e88da6a97e3f77ce8dcb038a4b2e77ae1de3e9f925a1b",
+   "size": 102
+  },
+  "environment.md": {
+   "sha256": "a4509af75fa875c27687e73dcafd9ee7e82223e1f910f38d5663b327d85ffa6f",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "216510d9351818bd58d68b8f96b7fa6c2c24950b3847da8f29821df81a8a0a2a",
+   "size": 4130
+  },
+  "results/summary.txt": {
+   "sha256": "ff17665f9309d7d8155259c6ff3774b1f619847fccd5feba0d75d9eee1ec940e",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0331c070a5a7ed819b5ef0235855a9ef2004151648861ed74e88d127a3421c2",
+  "run_id": "2026-11-12_082013Z_node-cpp_0fae602"
+ },
+ "run": {
+  "area": "decentralized-interop",
+  "branch_or_pr": "claude/project-thread-placvl",
+  "collected_utc": "",
+  "commit": "a99cabb163453c8789fe89ab1263f2c8761765d5",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:34:42Z",
+  "dirty": false,
+  "duration_s": 6.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_083442Z_decentralized-interop_a99cabb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Decentralized-discovery-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Original nodes (all five languages) attach to the decentralized gateway",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

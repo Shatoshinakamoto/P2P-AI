@@ -90,3 +90,15 @@ test("store: one source cannot hold more than its share of ids; others, refreshe
   const u = new Store(100, false, 0);
   for (let i = 1; i <= 5; i++) assert.ok(u.publish(signAdvert(new GatewayKey(Buffer.alloc(32, 40 + i)), body(1)), NOW, "x").ok);
 });
+
+// The shared vector advert is byte-identical to what the ORIGINAL Go gateway signs (Go test TestDiscoveryMatchesSharedVectors
+// in P2P-AI-Gateways/Go builds it and compares), so accepting it here shows a Go gateway's advert is accepted by this directory.
+test("store accepts the advert the original Go gateway signs (shared vector)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { fileURLToPath } = await import("node:url");
+  const p = fileURLToPath(new URL("../../../../protocol/vectors/vectors.json", import.meta.url) /* from dist/directory/tests */);
+  const v = JSON.parse(readFileSync(p, "utf8")) as { now: number; advert: string };
+  const s = new Store();
+  assert.ok(s.publish(v.advert, v.now).ok);
+  assert.deepEqual(s.list(v.now), [v.advert]);
+});

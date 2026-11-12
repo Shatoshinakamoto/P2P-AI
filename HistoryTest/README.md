@@ -157,6 +157,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 08:40:13 | node-rust | `60de805` | pass | [Served-models filter at source (Rust)](runs/2026-11-12_084013Z_node-rust_60de805/RUN.md) |
 | 2026-11-12 08:40:00 | node-typescript | `60de805` | pass | [Served-models filter at source (TypeScript)](runs/2026-11-12_084000Z_node-typescript_60de805/RUN.md) |
 | 2026-11-12 08:38:17 | node-python | `60de805` | pass | [Served-models filter at source (Python)](runs/2026-11-12_083817Z_node-python_60de805/RUN.md) |
+| 2026-11-12 08:34:54 | decentralized | `a99cabb` | pass | [All decentralized suites via run.mjs test](runs/2026-11-12_083454Z_decentralized_a99cabb/RUN.md) |
+| 2026-11-12 08:34:48 | decentralized-interop | `a99cabb` | pass | [Decentralized gateway joins a real Go federation hub](runs/2026-11-12_083448Z_decentralized-interop_a99cabb/RUN.md) |
+| 2026-11-12 08:34:42 | decentralized-interop | `a99cabb` | pass | [Original nodes (all five languages) attach to the decentralized gateway](runs/2026-11-12_083442Z_decentralized-interop_a99cabb/RUN.md) |
 | 2026-11-12 08:33:08 | node-cpp | `ff1d8c8` | pass | [Nodes report only served models (C++)](runs/2026-11-12_083308Z_node-cpp_ff1d8c8/RUN.md) |
 | 2026-11-12 08:32:56 | node-rust | `ff1d8c8` | pass | [Nodes report only served models (Rust)](runs/2026-11-12_083256Z_node-rust_ff1d8c8/RUN.md) |
 | 2026-11-12 08:32:43 | node-typescript | `ff1d8c8` | pass | [Nodes report only served models (TypeScript)](runs/2026-11-12_083243Z_node-typescript_ff1d8c8/RUN.md) |

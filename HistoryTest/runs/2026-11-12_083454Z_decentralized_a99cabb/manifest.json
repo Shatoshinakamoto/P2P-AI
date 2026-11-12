@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d70555f95eae5141207179a2b6d0edaa54907693de187189a54b461b7dccc73f",
+   "size": 1562
+  },
+  "command.txt": {
+   "sha256": "4d33aeb81c5ba3082db46bd4ea073329148dbf6177a0ab2fab12546d9d40997b",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "d3e1c2644d4c5370b4fc2b296e11e9ed428244deaa8431a3d9123eb3e87ec617",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "95f3be4169ec3b76604e937d8a70a7bf7c4c6577dfd2008601f5ab14460d5f58",
+   "size": 24560
+  },
+  "results/summary.txt": {
+   "sha256": "b2b9220bfa06ece1158c3aaa04b6c988516b31528b0c0c19c5be9275ecb3966c",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a19c82c1fe84c2a95c6cd089fe4fcd1824c87d9d779a088e2e09257d7e727958",
+  "run_id": "2026-11-12_083448Z_decentralized-interop_a99cabb"
+ },
+ "run": {
+  "area": "decentralized",
+  "branch_or_pr": "claude/project-thread-placvl",
+  "collected_utc": "",
+  "commit": "a99cabb163453c8789fe89ab1263f2c8761765d5",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T08:34:54Z",
+  "dirty": false,
+  "duration_s": 38.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_083454Z_decentralized_a99cabb",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 67,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Decentralized-discovery-thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "All decentralized suites via run.mjs test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
