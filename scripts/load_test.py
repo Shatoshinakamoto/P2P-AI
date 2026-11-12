@@ -31,7 +31,7 @@ turned into an unbounded flood tool: hard caps below, NIST SC-5), secrets only f
 keys limited to one model with a token cap and deleted in ``finally`` (NIST AC-2, AC-6).
 
 Exit codes: 0 when the error rate is at or under ``--max-error-rate`` and, when given, p95 is at or
-under ``--max-p95-ms``; 1 when a threshold failed; 2 for a bad option, a refused URL, a missing
+under ``--max-p95-ms`` and the rate of successful requests at or over ``--min-ok-rps``; 1 when a threshold failed; 2 for a bad option, a refused URL, a missing
 environment variable or when no key could be created.
 
 Dependencies: Python standard library only (no new package, CLAUDE.md section 2).
@@ -205,13 +205,14 @@ def main() -> int:
     ap.add_argument("--allow-status", default="", help="comma-separated status codes counted as expected, not errors (e.g. 429,503)")
     ap.add_argument("--max-error-rate", type=float, default=0.01, help="highest share of error answers that still passes")
     ap.add_argument("--max-p95-ms", type=float, default=0.0, help="highest p95 of successful requests that passes (0 = no check)")
+    ap.add_argument("--min-ok-rps", type=float, default=0.0, help="lowest rate of successful requests that passes (0 = no check)")
     ap.add_argument("--out", default="", help="write the JSON report here")
     a = ap.parse_args()
 
     # SECURITY: allow-list validation of every option (CWE-20).
     if not (1 <= a.concurrency <= MAX_CONCURRENCY and 1 <= a.duration <= MAX_DURATION_S and 1 <= a.keys <= MAX_KEYS
             and 1 <= a.max_tokens <= 4096 and 1 <= a.window <= 3600 and 0 <= a.rate <= 10000
-            and 0 <= a.max_error_rate <= 1 and a.max_p95_ms >= 0):
+            and 0 <= a.max_error_rate <= 1 and a.max_p95_ms >= 0 and a.min_ok_rps >= 0):
         print("an option is out of range", file=sys.stderr)
         return 2
     if not a.model or len(a.model) > 128 or not all(ch.isalnum() or ch in "._:-/" for ch in a.model):
@@ -301,6 +302,7 @@ def main() -> int:
     report = {
         "config": {"concurrency": a.concurrency, "duration_s": a.duration, "rate": a.rate, "keys": a.keys,
                    "stream": a.stream, "max_tokens": a.max_tokens, "model": a.model, "allow_status": sorted(allowed),
+                   "max_error_rate": a.max_error_rate, "max_p95_ms": a.max_p95_ms, "min_ok_rps": a.min_ok_rps,
                    "gateway": f"{t.scheme}://{t.host}:{t.port}"},
         "elapsed_s": round(elapsed, 1),
         "requests": total, "ok": len(ok), "expected_refusals": len(expected), "errors": len(errors),
@@ -317,6 +319,8 @@ def main() -> int:
     p95 = report["latency_ok_total"].get("p95_ms")
     if a.max_p95_ms and (p95 is None or p95 > a.max_p95_ms):
         failed.append(f"p95 {p95} ms > {a.max_p95_ms} ms")
+    if a.min_ok_rps and report["ok_rps"] < a.min_ok_rps:
+        failed.append(f"successful requests {report['ok_rps']}/s < {a.min_ok_rps}/s")
     if not ok and not allowed:
         failed.append("no successful request")
     report["verdict"] = "fail" if failed else "pass"
