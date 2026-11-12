@@ -129,3 +129,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_002038Z_autopilot_a583c3e,2026-11-12T00:20:38Z,autopilot,a583c3e,,cloud container,pass,1,0,0,Go gateway mission tests with the per-mission minute limit
 2026-11-12_002150Z_gateway_d6b9c3d,2026-11-12T00:21:50Z,gateway,d6b9c3d,claude/project-thread-zbymsc,cloud container,pass,,,,govulncheck on the Go gateway (find_definition)
 2026-11-12_002403Z_gateway_fc3377a,2026-11-12T00:24:03Z,gateway,fc3377a,claude/project-thread-zbymsc (PR #335),cloud container,pass,4,0,1,Go gateway: whole suite with race after merging main (find_definition + max_minutes)
+2026-11-12_004104Z_fs-workspace_acf0818,2026-11-12T00:41:04Z,fs-workspace,acf0818,claude/project-thread-zbymsc,cloud container,pass,59,0,0,fs-workspace 1.4.0 toolkit tests (workspace_diff)
+2026-11-12_004116Z_node-go_acf0818,2026-11-12T00:41:16Z,node-go,acf0818,claude/project-thread-zbymsc,cloud container,pass,4,0,6,"Go node: whole suite (fs-workspace 1.4.0, workspace_diff)"
+2026-11-12_004154Z_gateway_acf0818,2026-11-12T00:41:54Z,gateway,acf0818,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway: whole suite with race (workspace_diff)
+2026-11-12_004342Z_security-scan_acf0818,2026-11-12T00:43:42Z,security-scan,acf0818,claude/project-thread-zbymsc,cloud container,pass,,,,govulncheck: Go gateway and Go node (workspace_diff)

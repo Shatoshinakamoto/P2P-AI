@@ -1,0 +1,11 @@
+id: 2026-11-12_004104Z_fs-workspace_acf0818
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 59
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 1.6
+commit: acf08184652c542a5a17aaa968c1becf88be4711
+machine: cloud

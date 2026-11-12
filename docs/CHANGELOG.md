@@ -10,6 +10,10 @@ Requested by the Autopilot thread (a small model should see what it changed befo
 - Autopilot work runs are offered `workspace_diff` when the copy's node has it (after `find_definition`).
 - [features/node-workspace-tools.md](features/node-workspace-tools.md), [files/mcp-toolkits.md](files/mcp-toolkits.md), [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md), [features/tool-capability-plan.md](features/tool-capability-plan.md), `P2P-AI-Nodes/spec/NODE-SPEC.md`, [README.md](README.md).
 
+### Test evidence
+- Cloud, commit `acf0818`: the toolkit tests ([2026-11-12_004104Z_fs-workspace_acf0818](../HistoryTest/runs/2026-11-12_004104Z_fs-workspace_acf0818/RUN.md), pass, 59 tests), the Go node suite ([2026-11-12_004116Z_node-go_acf0818](../HistoryTest/runs/2026-11-12_004116Z_node-go_acf0818/RUN.md), pass), the Go gateway suite with the race detector ([2026-11-12_004154Z_gateway_acf0818](../HistoryTest/runs/2026-11-12_004154Z_gateway_acf0818/RUN.md), pass), `govulncheck` for both ([2026-11-12_004342Z_security-scan_acf0818](../HistoryTest/runs/2026-11-12_004342Z_security-scan_acf0818/RUN.md), no vulnerabilities found).
+- Not run yet: a real stack and Windows (PC).
+
 ## 2026-11-12 - `find_definition` for small models (toolkit `code-nav` 0.1.0)
 
 Requested by the Autopilot thread (the 7B model fixed the wrong file in the `two_files` eval) as part of Pheonix's request to make small Ollama models more tool capable. Page: [features/code-nav.md](features/code-nav.md).

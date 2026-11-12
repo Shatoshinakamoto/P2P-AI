@@ -182,3 +182,17 @@ change (no third-party package was added or updated).
 | `failed_precondition`: "snapshots are kept for project copies only" | The tool was called on a job workspace, not on a project copy |
 | A listed snapshot shows `damaged: true` | Its `info.json` cannot be read. It still uses a slot; drop it |
 | `skipped` is not 0 | The workspace holds links, special files or names that are not portable; they are not in the snapshot |
+
+## 8. Test evidence
+
+| Run | What | Result |
+|---|---|---|
+| [2026-11-12_004104Z_fs-workspace_acf0818](../../HistoryTest/runs/2026-11-12_004104Z_fs-workspace_acf0818/RUN.md) | Cloud, commit `acf0818`, Node.js v22.23.4: every toolkit test, including `workspace_diff` (shortest line diffs checked against an LCS on 1500 random cases and applied back; the bounded fallback; added, modified and deleted files with exact diffs; filters and limits; binary and large files; no snapshot, bad ids and paths, a link, a tampered stored file, read-only mode, cancellation) | pass, 59 tests |
+| [2026-11-12_004116Z_node-go_acf0818](../../HistoryTest/runs/2026-11-12_004116Z_node-go_acf0818/RUN.md) | Cloud, Go 1.27.4: the Go node suite (pinned manifest, tools capability, `workspace_diff` through the signed command with the real toolkit, refused on a job workspace, allowed read-only) | pass, 4 packages |
+| [2026-11-12_004154Z_gateway_acf0818](../../HistoryTest/runs/2026-11-12_004154Z_gateway_acf0818/RUN.md) | Cloud: the Go gateway suite with the race detector, including `TestWorkspaceDiffRoute` | pass, 4 packages |
+| [2026-11-12_004342Z_security-scan_acf0818](../../HistoryTest/runs/2026-11-12_004342Z_security-scan_acf0818/RUN.md) | Cloud: `govulncheck ./...` for the Go gateway and the Go node | pass, no vulnerabilities found |
+
+The 1.3.0 snapshot tools were tested in the cloud before the archive existed; no run of that day is archived for
+them. The PC run [2026-11-11_140902Z_toolkits_c61c989](../../HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989/RUN.md)
+included snapshot checks but is `partial`. Not yet shown: `workspace_diff` on a real stack and on Windows (queued for
+the PC).
