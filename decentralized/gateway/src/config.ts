@@ -11,6 +11,7 @@ import type { FederationConfig } from "./federation.js";
 import type { NodeAttachConfig } from "./node_attach.js";
 import { defaultMissionConfig, type MissionConfig } from "./missions.js";
 import { defaultAccountsConfig, type AccountsConfig } from "./accounts.js";
+import type { HubConfig } from "./hub_view.js";
 
 export class DConfigError extends Error {}
 
@@ -47,10 +48,12 @@ export interface DecentralizedConfig {
   nodeAttach: NodeAttachConfig | null;
   /** DGW_ACCOUNTS=on: email and password accounts for the web app (docs/features/decentralized-accounts.md). null = off. */
   accounts: AccountsConfig | null;
+  /** DGW_HUB_ADMIN_URL + DGW_HUB_MONITOR_KEY_FILE: read a federation hub's members for the Federation Hub page. null = off. */
+  hub: HubConfig | null;
 }
 
 export const defaultDConfig = (): DecentralizedConfig => ({ advertise: false, directories: [], keyFile: "", publicUrl: "", attachUrl: "",
-  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], peerStateFile: "", webDir: "", adminAllow: [], federation: null, adminTotpFile: "", missions: null, adviceModel: "", nodeAttach: null, accounts: null });
+  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], peerStateFile: "", webDir: "", adminAllow: [], federation: null, adminTotpFile: "", missions: null, adviceModel: "", nodeAttach: null, accounts: null, hub: null });
 
 /** Reads DGW_* from env. @throws DConfigError. `allowPrivate` is for tests only and never comes from the environment. */
 export function dConfigFromEnv(env: Record<string, string | undefined> = process.env, allowPrivate = false): DecentralizedConfig {
@@ -72,6 +75,7 @@ export function dConfigFromEnv(env: Record<string, string | undefined> = process
   c.missions = missionsFromEnv(g, c.projectsDir);
   c.nodeAttach = nodeAttachFromEnv(g);
   c.accounts = accountsFromEnv(g);
+  c.hub = hubFromEnv(g);
   c.adviceModel = g("ADVICE_MODEL");
   if (c.adviceModel && !/^[A-Za-z0-9._:\/-]{1,100}$/.test(c.adviceModel)) throw new DConfigError("DGW_ADVICE_MODEL must be a model name (letters, digits, . _ : / -)");
   if (!c.advertise) return c;
@@ -115,6 +119,24 @@ function accountsFromEnv(g: (k: string) => string): AccountsConfig | null {
   c.sessionHours = int("ACCOUNTS_SESSION_HOURS", 12, 1, 168);
   c.monthlyCap = g("ACCOUNTS_MONTHLY_CAP").toLowerCase() === "none" ? null : int("ACCOUNTS_MONTHLY_CAP", 200_000, 0, 1e12);
   return c;
+}
+
+/**
+ * DGW_HUB_ADMIN_URL and DGW_HUB_MONITOR_KEY_FILE: both or neither; DGW_HUB_CA_FILE optional (PEM for a hub with a private certificate). The URL must be https, or http to a loopback address (a hub on the
+ * same machine), without user info; the key file must be an absolute path (CWE-20, CWE-319: no key over plain HTTP between machines).
+ */
+function hubFromEnv(g: (k: string) => string): HubConfig | null {
+  const url = g("HUB_ADMIN_URL"), keyFile = g("HUB_MONITOR_KEY_FILE");
+  if (!url && !keyFile) return null;
+  if (!url || !keyFile) throw new DConfigError("DGW_HUB_ADMIN_URL and DGW_HUB_MONITOR_KEY_FILE must be set together");
+  let u: URL; try { u = new URL(url); } catch { throw new DConfigError("DGW_HUB_ADMIN_URL must be a URL"); }
+  const loop = ["127.0.0.1", "localhost", "[::1]"].includes(u.hostname);
+  if (!(u.protocol === "https:" || (u.protocol === "http:" && loop)) || u.username || u.password || u.search || u.hash)
+    throw new DConfigError("DGW_HUB_ADMIN_URL must be https (or http to 127.0.0.1/localhost/[::1]) without user info, query or fragment");
+  if (!path.isAbsolute(keyFile) || keyFile.includes("\0")) throw new DConfigError("DGW_HUB_MONITOR_KEY_FILE must be an absolute path");
+  const caFile = g("HUB_CA_FILE");
+  if (caFile && (!path.isAbsolute(caFile) || caFile.includes("\0"))) throw new DConfigError("DGW_HUB_CA_FILE must be an absolute path");
+  return { url: u.origin + u.pathname.replace(/\/+$/, ""), keyFile, ...(caFile ? { caFile } : {}) };
 }
 
 /** DGW_NODE_* (off by default). Fails closed on a missing key file, a bad listen address or a bad peer id. */

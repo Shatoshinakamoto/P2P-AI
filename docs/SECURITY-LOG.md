@@ -1,3 +1,17 @@
+## 2026-11-12 — Decentralized gateway reads the federation hub's member list server-side
+- **Type:** hardening (feature with its controls)
+- **CVE / CWE / advisory:** none. Designed against CWE-522, CWE-532, CWE-732, CWE-295, CWE-601, CWE-918, CWE-20, CWE-400, CWE-770, CWE-79
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `decentralized/gateway/src/hub_view.ts`, `config.ts`, `dgateway.ts`; `decentralized/web/src/pages/NetworkMap.tsx`, `Admin.tsx`
+- **What changed:**
+  - The hub key is read from an owner-only file and used only server-side, towards the configured hub URL. Redirects are not followed, and TLS is always verified (with an optional CA file).
+  - The URL must be https, or http to loopback only.
+  - Answers are capped at 2 MiB and 5 s, cached for 15 s and shaped through an allow-list, which drops token ids, approver ids, public keys and unknown fields. Failures use fixed texts.
+  - The route is behind the operator gate (network allow-list plus admin key).
+  - The map renders all labels as text.
+- **Why it is secure now:** NIST AC-6 (the hub key stays server-side; a read-only monitor key is recommended once the hub offers one), SC-8 (TLS), SI-10 (input validation), OWASP API3:2023. This follows the project's standards; it is not a compliance claim.
+- **Verification:** decentralized gateway tests (65 passed, 5 of them for the hub view), web tests (37 passed), `check-hub` against the real Go federation hub, phone check; see the HistoryTest runs linked in the PR.
+
 ## 2026-11-12 — All-in-one stack, remote mode: the node reaches its gateway only through a relay
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-918 (the node container could open connections to

@@ -1,11 +1,12 @@
 // File: decentralized/web/src/pages/Admin.tsx
-// Purpose: operator overview: this gateway's own nodes and the other gateways found through discovery (advertised data plus
+// Purpose: operator overview: a network map from the federation hub down to the nodes (NetworkMap), this gateway's own nodes and the other gateways found through discovery (advertised data plus
 //   latency this gateway measured), then API keys, usage and the audit log (AdminKeys). Shown only for admin keys; the server enforces the role on every call regardless.
 // Security controls: text rendering only (CWE-79); no endpoints or tokens are ever shown because the API does not send them.
 import { useEffect, useState } from "react";
-import { Api, ApiError, type Overview, type Recommendation } from "../api";
+import { Api, ApiError, type HubInfo, type Overview, type Recommendation } from "../api";
 import { AdminKeys } from "./AdminKeys";
 import { AdminAccounts } from "./AdminAccounts";
+import { NetworkMap } from "./NetworkMap";
 
 /**
  * A one-word hint about another gateway, from what THIS gateway measured (never from the peer's own claims):
@@ -20,11 +21,11 @@ export function peerLabel(p: { first_seen_unix: number; reliability_recent?: num
 
 export function Admin({ api }: { api: Api }) {
   const [o, setO] = useState<Overview | null>(null); const [err, setErr] = useState(""); const [busy, setBusy] = useState(false);
-  const [recs, setRecs] = useState<Recommendation[]>([]);
+  const [recs, setRecs] = useState<Recommendation[]>([]); const [hub, setHub] = useState<HubInfo | null>(null);
   const [advice, setAdvice] = useState(""); const [adviceBusy, setAdviceBusy] = useState(false);
   const explain = () => { setAdviceBusy(true); setAdvice(""); api.advice().then((a) => setAdvice(a.text)).catch((e) => setAdvice(e instanceof ApiError ? "Could not get advice: " + e.message : "Could not reach the gateway.")).finally(() => setAdviceBusy(false)); };
   const [needCode, setNeedCode] = useState(false); const [code, setCode] = useState("");
-  const load = (refresh: boolean) => { setBusy(true); (refresh ? api.refreshOverview() : api.overview()).then((x) => { setO(x); setErr(""); }).catch((e) => { if (e instanceof ApiError && e.code === "second_factor_required") { setNeedCode(true); setErr(""); } else setErr(e instanceof ApiError ? e.message : "Could not reach the gateway."); }).finally(() => setBusy(false)); };
+  const load = (refresh: boolean) => { setBusy(true); (refresh ? api.refreshOverview() : api.overview()).then((x) => { setO(x); setErr(""); api.hub().then(setHub).catch(() => setHub(null)); }).catch((e) => { if (e instanceof ApiError && e.code === "second_factor_required") { setNeedCode(true); setErr(""); } else setErr(e instanceof ApiError ? e.message : "Could not reach the gateway."); }).finally(() => setBusy(false)); };
   const login = (ev: React.FormEvent) => { ev.preventDefault(); api.totpLogin(code.trim()).then(() => { setNeedCode(false); setCode(""); setErr(""); api.recommendations().then(setRecs).catch(() => setRecs([])); load(false); }).catch((e) => setErr(e instanceof ApiError ? e.message : "Could not reach the gateway.")); };
   useEffect(() => { api.recommendations().then(setRecs).catch(() => setRecs([])); load(false); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [api]);
   if (needCode) return (
@@ -39,6 +40,8 @@ export function Admin({ api }: { api: Api }) {
       <div className="stats"><div className="card"><strong>{o.own.nodes_online}/{o.own.nodes_total}</strong><span className="muted">nodes online</span></div>
         <div className="card"><strong>{o.own.inflight}</strong><span className="muted">requests running</span></div>
         <div className="card"><strong>{Math.round(o.gateway.uptime_s / 60)} min</strong><span className="muted">uptime</span></div></div>
+      <h3>Network map</h3>
+      <NetworkMap o={o} hub={hub} />
       <h3>Your nodes</h3>
       <ul className="cards">{o.own.nodes.map((n) => <li key={n.id} className="card"><strong>{n.name}</strong> <span className={n.online ? "ok" : "bad"}>{n.online ? "online" : "offline"}</span>
         <span className="muted">{n.kind} · {n.tier} · {n.trust} · {n.models} models · {n.inflight} running · {n.failures} failures</span></li>)}</ul>

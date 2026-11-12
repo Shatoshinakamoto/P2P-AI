@@ -27,7 +27,7 @@ gateways found through discovery. It also has the P2P-Web pages that fit a key-b
 | Join | More > Lend your computer | How to attach an original node. |
 | Support | More > About | |
 | Experimental | Experimental tab | |
-| Admin gateway, peers | Admin tab | Plus recommendations, attach-a-node and federation cards. |
+| Admin gateway, peers | Admin tab | Plus a network map (federation hub, member gateways, this gateway, nodes, discovery peers), recommendations, attach-a-node and federation cards. |
 | Login and register with accounts | Sign-in screen: Email, Create account (when open), API key | Gateway accounts, `DGW_ACCOUNTS` ([decentralized-accounts.md](decentralized-accounts.md)). |
 | Security (password, MFA) | More > Account | Change password; two-step sign-in with an authenticator app. |
 | Users (accounts) | Admin > Accounts | Create with a one-time password, disable, delete. |
