@@ -93,6 +93,25 @@ Requested by Pheonix on 2026-11-12 (enterprise-release outline: "no load or soak
 ### Dependencies
 - None added. Python standard library only.
 
+## 2026-11-12 - SAST in CI (Bandit, gosec, Semgrep) with a reviewed baseline; two fixes
+
+Requested by Pheonix on 2026-11-12 (enterprise-release outline: "SAST in the pipeline"). Guide: [commands/sast-gate.md](commands/sast-gate.md).
+
+### Added
+- CI job `sast`: Bandit 1.9.4, gosec v2.30.0 and Semgrep 1.184.0 (`p/default`); reports of every severity uploaded as `sast-reports`.
+- `scripts/sast_gate.py` and `scripts/test_sast_gate.py`: a high-severity finding not in `.sast-baseline.json` fails the job.
+- `.sast-baseline.json`: 58 reviewed high-severity findings with their reasons ([files/sast-baseline.md](files/sast-baseline.md)).
+
+### Fixed
+- Go node: workspace search read files through symlinks, so a link in a workspace could make a search look into a file outside it (gosec G122, CWE-59). It reads regular files only now.
+- Gateway conformance runner: npm ran through `cmd.exe` on Windows (`shell=True`, Bandit B602). It is resolved with `shutil.which` and run without a shell.
+
+### Tests
+- Go `TestWorkspaceSearchSkipsSymlinks` (fails without the fix); 7 gate self-tests. PC runs: [scan](../HistoryTest/runs/2026-11-12_071540Z_security-scan_8a51738/RUN.md), [gate tests](../HistoryTest/runs/2026-11-12_071542Z_security-scan_8a51738/RUN.md), [Go node unit tests](../HistoryTest/runs/2026-11-12_071559Z_node-go_8a51738/RUN.md).
+
+### Dependencies
+- CI-only scanners, exact versions: bandit 1.9.4, gosec v2.30.0, semgrep 1.184.0 (latest stable on 2026-11-12 except semgrep, one release back). No runtime dependency added. Live CVE lookup of the three scanners: not done from the PC; run `pip-audit` on a venv with bandit and semgrep before the job is relied on.
+
 ## 2026-11-12 - Self-training: a running eval stops at once on Windows (Python, Rust and C++ nodes)
 
 Found by the PC batches st1 to st3, the first Windows runs of ADR-023 slice S2b (requested by Pheonix on 2026-11-11). Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3g.

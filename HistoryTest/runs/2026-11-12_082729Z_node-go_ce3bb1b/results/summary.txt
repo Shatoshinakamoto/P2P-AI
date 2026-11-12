@@ -1,0 +1,11 @@
+id: 2026-11-12_082729Z_node-go_ce3bb1b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 32.8
+commit: ce3bb1b98a1222a4b4afbaa502e116dabc88a4a5
+machine: cloud

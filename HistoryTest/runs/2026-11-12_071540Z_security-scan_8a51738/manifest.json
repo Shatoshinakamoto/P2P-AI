@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1f16e071c53d9f6de41b007da1e4f2d82b250ccd40673ac7f2c9295e51a71584",
+   "size": 2680
+  },
+  "command.txt": {
+   "sha256": "b967dad9e7094092e4b4fb778c58ba528933a3ecea79e6818d3ea794d96ccfeb",
+   "size": 1070
+  },
+  "environment.md": {
+   "sha256": "02b71f5a970c861319b74d3b07304a3d5ccd9cc929413900277ed12e55e0082f",
+   "size": 339
+  },
+  "logs/output.log": {
+   "sha256": "1d8da4adae514dafae51f0d8b15353d68e0e24cd51dde71f9eda55b77df4b7ec",
+   "size": 109
+  },
+  "results/bandit.json": {
+   "sha256": "65cbbb477633fa2f68b12675f2b04f654632de8d0895d73429e98784bcccfd58",
+   "size": 165181
+  },
+  "results/gosec-P2P-AI-Gateways.json": {
+   "sha256": "359d5ff424bf4eaab7ad3dd51b79602966d14e238c60329845ae327f0a8cac05",
+   "size": 104441
+  },
+  "results/gosec-P2P-AI-Nodes.json": {
+   "sha256": "5cf9129edfdcf1125790045ee5b4a8b7c885cf18676ab7e0a03e2b4b7d7c15ff",
+   "size": 41897
+  },
+  "results/gosec-linux-P2P-AI-Gateways.json": {
+   "sha256": "359d5ff424bf4eaab7ad3dd51b79602966d14e238c60329845ae327f0a8cac05",
+   "size": 104441
+  },
+  "results/gosec-linux-P2P-AI-Nodes.json": {
+   "sha256": "7027fce56cd452e8eed109000717249bc540340832bebf39c74bdabc633a20d5",
+   "size": 35453
+  },
+  "results/semgrep.json": {
+   "sha256": "9956f154ff18c719f5adad0a973cdd7da1c18fa02e1b18587cf2a4039d4baa1e",
+   "size": 167915
+  },
+  "results/summary.txt": {
+   "sha256": "5a2266512988c99d254d970634e8614bec5c3b92b33594a32c5442b4f1fd7389",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "16bd378fd46b14fa05ad16e9719341726a1377f842d83c3a102400757064f429",
+  "run_id": "2026-11-12_060719Z_node-python_5001135"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "local/sast",
+  "collected_utc": "",
+  "commit": "8a51738aff15d4b5e5fc1379b99e54dceb4e0a03",
+  "count_unit": "",
+  "date_utc": "2026-11-12T07:15:40Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_071540Z_security-scan_8a51738",
+  "kind": "scan",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "results/bandit.json": {
+    "secret": 3
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "SAST: Bandit, gosec (Windows and Linux targets), Semgrep, gate against the reviewed baseline",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

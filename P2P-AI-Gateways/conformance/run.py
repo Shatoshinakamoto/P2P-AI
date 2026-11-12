@@ -61,6 +61,9 @@ ALL_GATEWAYS = ("go", "python", "ts", "rust")
 OPT_IN_GATEWAYS = ("dts",)
 KNOWN_GATEWAYS = ALL_GATEWAYS + OPT_IN_GATEWAYS
 EXE = ".exe" if os.name == "nt" else ""
+# npm is npm.cmd on Windows. Resolving it here lets every call run without a shell; before, the calls passed
+# shell=os.name == "nt" and went through cmd.exe (Bandit B602). SECURITY: no shell, fixed argv only (CWE-78).
+NPM = shutil.which("npm") or "npm"
 
 # Allowed keys in cases.json (SECURITY: allow-list the fixture format, so a typo is an error and not a skipped check).
 CASE_KEYS = {"id", "profile", "spec", "why", "gateways", "skip_reason", "request", "expect", "save", "save_headers",
@@ -427,8 +430,8 @@ def build(lang: str, work: Path, do_build: bool) -> tuple[list[str], Path]:
         ts = ROOT / "TypeScript"
         if do_build:
             if not (ts / "node_modules").is_dir():
-                subprocess.run(["npm", "ci"], cwd=ts, check=True, shell=os.name == "nt")
-            subprocess.run(["npm", "run", "build"], cwd=ts, check=True, shell=os.name == "nt")
+                subprocess.run([NPM, "ci"], cwd=ts, check=True)
+            subprocess.run([NPM, "run", "build"], cwd=ts, check=True)
         if not (ts / "dist" / "src" / "main.js").exists():
             raise SuiteError("TypeScript gateway not built (run without --no-build)")
         return ["node", "dist/src/main.js"], ts
@@ -438,8 +441,8 @@ def build(lang: str, work: Path, do_build: bool) -> tuple[list[str], Path]:
             # The decentralized gateway links the base TypeScript gateway and the protocol library from this repository.
             for sub in (ROOT.parent / "decentralized" / "protocol", ROOT / "TypeScript", dts):
                 if not (sub / "node_modules").is_dir():
-                    subprocess.run(["npm", "ci"], cwd=sub, check=True, shell=os.name == "nt")
-                subprocess.run(["npm", "run", "build"], cwd=sub, check=True, shell=os.name == "nt")
+                    subprocess.run([NPM, "ci"], cwd=sub, check=True)
+                subprocess.run([NPM, "run", "build"], cwd=sub, check=True)
         if not (dts / "dist" / "src" / "main.js").exists():
             raise SuiteError("decentralized gateway not built (run without --no-build)")
         return ["node", "dist/src/main.js"], dts

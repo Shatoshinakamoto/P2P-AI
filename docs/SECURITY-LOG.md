@@ -36,6 +36,27 @@
 - **Verification:** before [2026-11-12_064910Z_load_1e01729](../HistoryTest/runs/2026-11-12_064910Z_load_1e01729/RUN.md) (error rate 0.90, repeated quarantines) and after [2026-11-12_065233Z_load_ef510fd](../HistoryTest/runs/2026-11-12_065233Z_load_ef510fd/RUN.md) (0 errors, 0 quarantines, 772 busy refusals failed over). Go unit tests pass: [2026-11-12_064837Z_gateway_1e01729](../HistoryTest/runs/2026-11-12_064837Z_gateway_1e01729/RUN.md) (run on the working tree before the commit; the fix commit is 739d9cb).
 - **Accepted risk:** federation members' `busy` answers still count toward quarantine (docs/features/federation-hub.md); the gateway does not yet know a node's own limits, so it still sends work a node will refuse.
 
+## 2026-11-12 — Go node: workspace search no longer follows symlinks
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-59 (link following), CWE-22. Found by gosec G122 in the first SAST run.
+- **Severity:** not scored. Local information disclosure inside a node: a symlink placed in a workspace (for example by a sandbox job that can write it) let `search_files` read a file outside the workspace that the node process can read, and answer whether it contains the search text. File contents were not returned, only the match.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/workspace.go` (`WorkspaceManager.Search`), all versions with workspace tools up to main 1e01729e.
+- **What changed:** the walk reads only entries whose type is a regular file; symlinks, devices and sockets are skipped (the zip export already skipped symlinks).
+- **Why it is secure now:** link following is refused at the walk (CWE-59). TestWorkspaceSearchSkipsSymlinks fails on the old code and passes now.
+- **Dependency check:** none changed.
+- **Verification:** [2026-11-12_071559Z_node-go_8a51738](../HistoryTest/runs/2026-11-12_071559Z_node-go_8a51738/RUN.md) (all Go node packages pass on Windows), [2026-11-12_071540Z_security-scan_8a51738](../HistoryTest/runs/2026-11-12_071540Z_security-scan_8a51738/RUN.md).
+- **Accepted risk:** a link swapped in between the walk and the read (TOCTOU) is still possible where a job can write the workspace while a search runs; reading with `O_NOFOLLOW` would close it.
+
+## 2026-11-12 — SAST added to CI, conformance runner without a shell
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Bandit B602 (CWE-78) in `P2P-AI-Gateways/conformance/run.py`.
+- **Severity:** not scored. The four calls used fixed argument lists, so nothing untrusted reached `cmd.exe`; it was a latent risk only.
+- **Affected:** `P2P-AI-Gateways/conformance/run.py` (Windows only); `.github/workflows/ci-cd.yml`.
+- **What changed:** npm is resolved with `shutil.which` and started without a shell. New CI job `sast` (Bandit, gosec, Semgrep) with `scripts/sast_gate.py` and a reviewed baseline of 58 accepted findings, each with its reason.
+- **Why it is secure now:** NIST SP 800-218 PW.7.2 and SP 800-53 SA-11(1): every change gets static analysis, and new high findings block it. Accepted findings are recorded with a reason (RA-7).
+- **Dependency check:** CI-only scanners at exact versions; no live CVE lookup of them from the PC.
+- **Verification:** [2026-11-12_071540Z_security-scan_8a51738](../HistoryTest/runs/2026-11-12_071540Z_security-scan_8a51738/RUN.md) (gate PASS, 0 new), [2026-11-12_071542Z_security-scan_8a51738](../HistoryTest/runs/2026-11-12_071542Z_security-scan_8a51738/RUN.md) (7/7). The CI job itself has not run on GitHub yet (no Actions minutes).
+
 ## 2026-11-12 — Self-training: idle work stops at once on Windows too
 - **Type:** patch
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption: idle work outliving its deadline, preemption and shutdown).
