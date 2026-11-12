@@ -14,6 +14,11 @@ Requested by the Autopilot thread (a small model should see what it changed befo
 - Cloud, commit `acf0818`: the toolkit tests ([2026-11-12_004104Z_fs-workspace_acf0818](../HistoryTest/runs/2026-11-12_004104Z_fs-workspace_acf0818/RUN.md), pass, 59 tests), the Go node suite ([2026-11-12_004116Z_node-go_acf0818](../HistoryTest/runs/2026-11-12_004116Z_node-go_acf0818/RUN.md), pass), the Go gateway suite with the race detector ([2026-11-12_004154Z_gateway_acf0818](../HistoryTest/runs/2026-11-12_004154Z_gateway_acf0818/RUN.md), pass), `govulncheck` for both ([2026-11-12_004342Z_security-scan_acf0818](../HistoryTest/runs/2026-11-12_004342Z_security-scan_acf0818/RUN.md), no vulnerabilities found).
 - Not run yet: a real stack and Windows (PC).
 
+## 2026-11-12 - Autopilot: work runs are told to use `find_definition`
+
+### Changed
+- Go gateway: a work run that is offered `find_definition` gets a fixed hint in its task, before the copied DATA: look up where the failing function or class is defined, read that file and fix it there (round 4: the 7B model never opened `util.py` in `two_files`). Test `TestToolTip`. See [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md).
+
 ## 2026-11-12 - `find_definition` for small models (toolkit `code-nav` 0.1.0)
 
 Requested by the Autopilot thread (the 7B model fixed the wrong file in the `two_files` eval) as part of Pheonix's request to make small Ollama models more tool capable. Page: [features/code-nav.md](features/code-nav.md).
@@ -29,6 +34,17 @@ Requested by the Autopilot thread (the 7B model fixed the wrong file in the `two
 ### Test evidence
 - Cloud, commit `d6b9c3d`, Go 1.27.4: the new tests by name ([2026-11-12_001939Z_code-nav_d6b9c3d](../HistoryTest/runs/2026-11-12_001939Z_code-nav_d6b9c3d/RUN.md), pass, 8 tests); the whole Go gateway suite with the race detector ([2026-11-12_001950Z_gateway_d6b9c3d](../HistoryTest/runs/2026-11-12_001950Z_gateway_d6b9c3d/RUN.md), pass); `govulncheck` ([2026-11-12_002150Z_gateway_d6b9c3d](../HistoryTest/runs/2026-11-12_002150Z_gateway_d6b9c3d/RUN.md), no vulnerabilities found); the whole suite again on the merge with main `7fc104a` ([2026-11-12_002403Z_gateway_fc3377a](../HistoryTest/runs/2026-11-12_002403Z_gateway_fc3377a/RUN.md), pass).
 - Not run yet: a real stack with a real node and model, and Windows (PC).
+
+## 2026-11-12 - Peer-gateway archive: signed web app images
+
+### Added
+- `scripts/release.py`: the peer-gateway archive's `RELEASE-IMAGES.env` lists `P2P_WEB_IMAGE` and `P2P_INGRESS_IMAGE` (the web app and its TLS front for the `web` profile of `deploy/gateway/compose.yml`) when the release published them, pinned to their digests. `README-RELEASE.txt` lists every image line and, only when both web images are there, the step `docker compose --profile web up -d --no-build`.
+
+### Changed
+- Docs: [features/release-products.md](features/release-products.md), [configuration/gateway-compose.md](configuration/gateway-compose.md) (`P2P_WEB_IMAGE`, `P2P_INGRESS_IMAGE`), [platform-roadmap.md](platform-roadmap.md) phase 6.
+
+### Test evidence
+- Cloud: `scripts/test_release.py` (30 tests, one new); `docker compose --profile web config` in an archive-shaped folder without the web source resolves all three digest-pinned images. HistoryTest link in the PR.
 
 ## 2026-11-12 - Autopilot and Auto Improve: per-mission minute limit (`max_minutes`)
 
@@ -80,6 +96,24 @@ Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each ot
 ### Test evidence
 - Cloud, commit `f4ebe73`: images built from an empty cache ([2026-11-12_000014Z_web-fetch_f4ebe73](../HistoryTest/runs/2026-11-12_000014Z_web-fetch_f4ebe73/RUN.md), pass); the whole chain in proxy mode `docs` ([2026-11-12_000146Z_web-fetch_f4ebe73](../HistoryTest/runs/2026-11-12_000146Z_web-fetch_f4ebe73/RUN.md), pass, 22 of 22) and mode `open` with a name that resolves to a private address ([2026-11-12_000233Z_web-fetch_f4ebe73](../HistoryTest/runs/2026-11-12_000233Z_web-fetch_f4ebe73/RUN.md), pass, 22 of 22); the compose hardening check ([2026-11-12_000314Z_security-scan_f4ebe73](../HistoryTest/runs/2026-11-12_000314Z_security-scan_f4ebe73/RUN.md), pass, 112 of 112).
 - Not run yet: the same on the PC (Windows, Docker Desktop, unmodified Dockerfiles, no CA override) and the agent-run part with a real model.
+
+## 2026-11-12 - Peer-node archive: signed sandbox runner images; setup reads RELEASE-IMAGES.env
+
+### Added
+- `scripts/release.py`: the peer-node archive's `RELEASE-IMAGES.env` lists every published sandbox runner image (`P2P_SANDBOX_IMAGE_BASE`, `P2P_SANDBOX_IMAGE_DEV_CORE_DEBIAN12`, ... one line per preset), pinned to its digest; the archive README lists them all and says that setup picks them up.
+- `deploy/peer-node/setup.sh` and `setup.ps1`: inside a release archive (`../../RELEASE-IMAGES.env`), `--image`, `--sandbox-image` and the image of every extra runner OS come from that file when not given. Only `name@sha256:<64 hex>` values are taken; anything else is ignored. Explicit options win.
+- Extra runner OS: `.env` gets `P2P_SANDBOX_IMAGE_DIGEST_<OS>`; `compose.os.<os>.yml` passes it to its own runner, so each runner reports its own image digest instead of the main runner's.
+
+### Changed
+- `--sandbox` works with every `--lang` (all five nodes forward `run_job` since #327); the "needs the Go node" refusal is gone.
+- Docs: [commands/peer-node-setup.md](commands/peer-node-setup.md) (new section "Release archive images"), [configuration/peer-node-compose.md](configuration/peer-node-compose.md), [features/release-products.md](features/release-products.md), [features/toolchain-manifests.md](features/toolchain-manifests.md), [platform-roadmap.md](platform-roadmap.md) phases 3, 4 and 6.
+
+### Fixed
+- `setup.sh` exited with status 1, silently and before writing `.env`, on every run without `--amd` since 2026-11-10 (#226): a `$( [ ... ] && printf ...)` inside an assignment under `set -e`. Its tests had been skipping instead of failing; they now assert.
+
+### Test evidence
+- Cloud: `scripts/test_setup_images.py` (10 tests, including six new release-file cases) and `scripts/test_release.py` (29 tests); HistoryTest links in the PR.
+- Not run yet: `setup.ps1` on Windows PowerShell 5.1 (no PowerShell in the cloud).
 
 ## 2026-11-11 - Web fetch, gateway side: the `web_fetch` tool for clients and agent runs (EXPERIMENTAL, off by default)
 

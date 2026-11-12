@@ -168,6 +168,15 @@ MF_OS_FAMILIES = ("linux", "windows", "darwin", "freebsd")
 #   images: release image name -> variable written to RELEASE-IMAGES.env.
 # SECURITY: only committed files can be bundled, and product_member_ok() also refuses any
 # secret-looking name, so a bundle never carries an operator's .env, keys or tokens (CWE-540).
+# The peer-node archive also lists every signed sandbox runner image: deploy/peer-node/setup.sh and
+# setup.ps1 read P2P_NODE_IMAGE_<LANG> for --lang and P2P_SANDBOX_IMAGE_<TOOLKIT> for --sandbox
+# (base = the plain runner image "sandbox"; dev-core-ubi9 -> P2P_SANDBOX_IMAGE_DEV_CORE_UBI9).
+def _sandbox_env_name(image: str) -> str:
+    """RELEASE-IMAGES.env variable of a sandbox release image (the setup scripts use the same rule)."""
+    toolkit = "base" if image == "sandbox" else image[len("sandbox-"):]
+    return "P2P_SANDBOX_IMAGE_" + toolkit.upper().replace("-", "_")
+
+
 PRODUCTS: dict[str, dict[str, object]] = {
     "peer-node": {
         "paths": ["LICENSE", "NOTICE", "deploy/peer-node"],
@@ -177,6 +186,7 @@ PRODUCTS: dict[str, dict[str, object]] = {
             "node-rust": "P2P_NODE_IMAGE_RUST",
             "node-typescript": "P2P_NODE_IMAGE_TYPESCRIPT",
             "node-cpp": "P2P_NODE_IMAGE_CPP",
+            **{name: _sandbox_env_name(name) for name in MANIFEST_IMAGES},
         },
     },
     # Single-host bundle: the root docker-compose.yml stack (gateway, node, Ollama, web, ingress)
@@ -190,9 +200,11 @@ PRODUCTS: dict[str, dict[str, object]] = {
             "ingress": "P2P_INGRESS_IMAGE",
         },
     },
+    # The public gateway plus its optional HTTPS web app (profile "web" of deploy/gateway/compose.yml:
+    # the web app and its TLS front, the ingress image). The web images are listed when published.
     "peer-gateway": {
         "paths": ["LICENSE", "NOTICE", "deploy/gateway", "deploy/generate_env.py"],
-        "images": {"gateway": "P2P_GATEWAY_IMAGE"},
+        "images": {"gateway": "P2P_GATEWAY_IMAGE", "web": "P2P_WEB_IMAGE", "ingress": "P2P_INGRESS_IMAGE"},
     },
 }
 # Executable binaries (`binaries` command): the Go gateway, Go federation hub, Go node and the Go
@@ -834,15 +846,19 @@ def product_texts(product: str, version: str, commit: str, images: dict[str, str
             "   sha256sum -c SHA256SUMS, and for each image below: cosign verify --key cosign.pub <image>",
             "   Get cosign.pub from the project, not from this archive.", ""]
     if product == "peer-node":
+        langs = [n.split("-", 1)[1] for n in images if n.startswith("node-")]
+        runners = ["base" if n == "sandbox" else n[len("sandbox-"):] for n in images if n.startswith("sandbox")]
         steps = ["2. cd deploy/peer-node",
-                 ("3. Start the node with the image for your node language "
-                  "(the other options: ./setup.sh --help, docs/commands/peer-node-setup.md):")]
-        for n, ref in images.items():
-            lang = n.split("-", 1)[1]
-            steps += [f"     {lang}:",
-                      (f"       ./setup.sh --lang {lang} --image {ref} --gateway-url <url> "
-                       "--gateway-id <id> --pubkey <hex> --token-file <file>"),
-                      f"       Windows: .\\setup.ps1 -Lang {lang} -Image {ref} ..."]
+                 "3. Start the node. setup.sh (Windows: setup.ps1) takes the signed images listed in",
+                 "   RELEASE-IMAGES.env by itself; --image / --sandbox-image still override them.",
+                 "   Other options: ./setup.sh --help, docs/commands/peer-node-setup.md.",
+                 ("     ./setup.sh --lang <" + "|".join(langs) + "> --gateway-url <url> --gateway-id <id> "
+                  "--pubkey <hex> --token-file <file>"),
+                 "     Windows: .\\setup.ps1 -Lang <language> -GatewayUrl <url> ..."]
+        if runners:
+            steps += ["4. To also run signed jobs for the gateway, add --sandbox <runner> (Windows: -Sandbox), one of:",
+                      "     " + ", ".join(runners)]
+        steps += ["", "Images (the same lines as RELEASE-IMAGES.env):"] + [f"  {n}: {ref}" for n, ref in images.items()]
     elif product == "everything":
         steps = ["2. In this folder: sh deploy/everything/setup.sh   (Windows: .\\deploy\\everything\\setup.ps1)",
                  "   It writes deploy/.env and a local HTTPS certificate in .local-tls/ and prints how to trust it.",
@@ -853,9 +869,15 @@ def product_texts(product: str, version: str, commit: str, images: dict[str, str
                  "5. Open https://localhost:3000"]
     else:
         steps = ["2. cd deploy/gateway, then follow the steps at the top of compose.yml (.env, tls/).",
-                 "3. Add the line from RELEASE-IMAGES.env to .env, so Compose runs the signed image:",
-                 f"     P2P_GATEWAY_IMAGE={images['gateway']}",
-                 "4. docker compose up -d --no-build   (--no-build: never build from source here)"]
+                 "3. Add the lines from RELEASE-IMAGES.env to .env, so Compose runs the signed images:"]
+        steps += [f"     {names[n]}={ref}" for n, ref in images.items()]
+        steps += ["4. docker compose up -d --no-build   (--no-build: never build from source here)"]
+        # SECURITY: the web profile is offered only when both of its images were published and signed,
+        # so --no-build never falls back to a local tag that nobody verified (SLSA, NIST SI-7).
+        if "web" in images and "ingress" in images:
+            steps += ["5. Optional HTTPS web app on port 3000: set GATEWAY_PUBLIC_HOST (a name in the gateway",
+                      "   certificate) and the WEB_* settings in .env (docs/configuration/gateway-compose.md), then",
+                      "     docker compose --profile web up -d --no-build"]
     return {"RELEASE-IMAGES.env": "\n".join(env) + "\n", "README-RELEASE.txt": "\n".join(head + steps) + "\n"}
 
 

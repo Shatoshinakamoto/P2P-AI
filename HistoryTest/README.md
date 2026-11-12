@@ -156,6 +156,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 00:41:54 | gateway | `acf0818` | pass | [Go gateway: whole suite with race (workspace_diff)](runs/2026-11-12_004154Z_gateway_acf0818/RUN.md) |
 | 2026-11-12 00:41:16 | node-go | `acf0818` | pass | [Go node: whole suite (fs-workspace 1.4.0, workspace_diff)](runs/2026-11-12_004116Z_node-go_acf0818/RUN.md) |
 | 2026-11-12 00:41:04 | fs-workspace | `acf0818` | pass | [fs-workspace 1.4.0 toolkit tests (workspace_diff)](runs/2026-11-12_004104Z_fs-workspace_acf0818/RUN.md) |
+| 2026-11-12 00:30:06 | release | `522c3de` | pass | [release.py peer-gateway archive with web app images](runs/2026-11-12_003006Z_release_522c3de/RUN.md) |
+| 2026-11-12 00:28:46 | autopilot | `a49744b` | pass | [Go gateway tests with the find_definition hint in work runs](runs/2026-11-12_002846Z_autopilot_a49744b/RUN.md) |
+| 2026-11-12 00:26:24 | release | `8b5b5d3` | pass | [release.py peer-node archive lists every sandbox image](runs/2026-11-12_002624Z_release_8b5b5d3/RUN.md) |
+| 2026-11-12 00:26:22 | release | `8b5b5d3` | pass | [Peer-node setup reads RELEASE-IMAGES.env](runs/2026-11-12_002622Z_release_8b5b5d3/RUN.md) |
 | 2026-11-12 00:24:03 | gateway | `fc3377a` | pass | [Go gateway: whole suite with race after merging main (find_definition + max_minutes)](runs/2026-11-12_002403Z_gateway_fc3377a/RUN.md) |
 | 2026-11-12 00:21:50 | gateway | `d6b9c3d` | pass | [govulncheck on the Go gateway (find_definition)](runs/2026-11-12_002150Z_gateway_d6b9c3d/RUN.md) |
 | 2026-11-12 00:20:38 | autopilot | `a583c3e` | pass | [Go gateway mission tests with the per-mission minute limit](runs/2026-11-12_002038Z_autopilot_a583c3e/RUN.md) |

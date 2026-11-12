@@ -16,6 +16,15 @@
 - **Why it is secure now:** least privilege (read class, NIST AC-6, AC-3), input validation of caller and node data (NIST SI-10; ASVS V5.1), bounded resource use (CWE-400, CWE-770). This follows the project's standards; it is not a compliance claim.
 - **Verification:** see the changelog entry of the same date and [features/code-nav.md](features/code-nav.md) section 8.
 
+## 2026-11-12 — Peer-gateway archive offers the web app only from signed images
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-494 (running an unverified image)
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `scripts/release.py` (peer-gateway product)
+- **What changed:** the archive names the web and ingress images by registry digest (each cosign-signed by `publish`), and the README offers the `web` profile only when both were published, always with `--no-build`, so a missing image never falls back to a locally built or re-tagged one.
+- **Why it is secure now:** integrity by digest pinning and signature (NIST SI-7, SR-4; SLSA). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `python3 -I scripts/test_release.py` (README without web images has no web step; with them, every variable is one that `deploy/gateway/compose.yml` reads).
+
 ## 2026-11-12 — Rust node: idle-time self-training with the Go node's controls
 - **Type:** hardening (controls of a new, off-by-default feature in the Rust node) and accepted risk
 - **CVE / CWE / advisory:** none. CWE-636 (not failing securely), CWE-770 and CWE-400 (unbounded idle work, a request that cannot be stopped), CWE-1287 and CWE-20 (types and formats of the config block and the command body), CWE-918 (server-side request forgery through the backend URL), CWE-295 (certificate validation), CWE-444 (inconsistent HTTP framing), CWE-532 and CWE-117 (prompts, answers and names in logs), CWE-78 (no program run for the Windows readings).
@@ -36,6 +45,15 @@
 - **What changed:** the profile `web` brings the same isolation as `deploy/compose.egress.yml` into the main stack: the web runner is attached only to an `internal: true` network whose only other member is the proxy; only the proxy reaches the outside; the proxy's port is not published; the node stays on its own network and reaches the runner only through a read-only, tmpfs socket directory (mode 0750, runner UID 10005, node group 10001). Every new service drops all capabilities, keeps `no-new-privileges`, a read-only root file system, Docker's default seccomp profile and resource limits. Off unless the profile is named.
 - **Why it is secure now:** boundary protection and least functionality (NIST SC-7, CM-7, AC-6; CIS Docker 5.3, 5.10, 5.11, 5.12, 5.25, 5.28). `scripts/compose-hardening-check.py` passes for every service of the profiles `web`, `webtest`, `sandbox` and `test`.
 - **Verification:** see the changelog entry of the same date and [features/web-fetch.md](features/web-fetch.md) section 8.
+
+## 2026-11-12 — Peer-node setup takes only digest-pinned release images; each extra runner reports its own digest
+- **Type:** hardening and patch (fail-silent setup bug)
+- **CVE / CWE / advisory:** none. CWE-494 (code from an unpinned image), CWE-20 and CWE-78 (values from a file reaching `.env` and Compose), CWE-345 (a runner reporting another image's digest), CWE-755 (setup failing silently)
+- **Severity:** not applicable (no published vulnerability)
+- **Affected:** `deploy/peer-node/setup.sh`, `setup.ps1`, `compose.os.{debian12,ubi9,ubuntu2604}.yml`, `scripts/release.py`
+- **What changed:** setup reads `RELEASE-IMAGES.env` only from the fixed place in the archive, never sources it, takes the first line of each name and accepts only `name@sha256:<64 hex>` (tags, spaces, `$`, quotes and newlines are ignored). Explicit options still win and are validated as before. Each extra runner OS gets its own `P2P_SANDBOX_IMAGE_DIGEST_<OS>`, so its capability record names its own image. `setup.sh` no longer exits without writing `.env` when `--amd` is not given.
+- **Why it is secure now:** software and image integrity by digest pinning (NIST SI-7, SR-4; SLSA), input validation by allow-list (NIST SI-10), accurate component reporting (NIST CM-8). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `python3 -I scripts/test_setup_images.py` (unpinned and hostile values ignored, explicit options win, extra-OS digests) and `python3 -I scripts/test_release.py`; `setup.ps1` untested until the next PC run.
 
 ## 2026-11-11 — Web fetch, gateway side: deny by default, approval of new hosts, Auto-approve stops after web content
 - **Type:** hardening (new feature with its controls) and accepted risk
