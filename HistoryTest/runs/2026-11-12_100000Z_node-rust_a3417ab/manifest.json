@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "eafd7c93f4212b3ccd92ba1058bd85773045589d2e993e40ad3c111507da2ab1",
+   "size": 1748
+  },
+  "command.txt": {
+   "sha256": "1073ecc3a1b4bfb1262d6637e412cd058325be31d604fcdc93211c09b37dbe69",
+   "size": 13
+  },
+  "environment.md": {
+   "sha256": "a2c3142638f2d11b84bdcfcaa631d6ec23e730a7025f062a2ce967f42d1f3289",
+   "size": 109
+  },
+  "logs/rust/rd10-cargo.log": {
+   "sha256": "807aecadc2fb0449c0795bc9751d4dcae82116237c6481135c1c2cfd52ff2a93",
+   "size": 6132
+  },
+  "results/summary.txt": {
+   "sha256": "5f21d7a8c8ef599b643665f6b577e7efa5c73229a5bd2f7fefda827646075ab7",
+   "size": 320
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6ba7ce395611afbcb8af70ddaae020e4e1515d7713ef6d552d09c5b5ee1cb356",
+  "run_id": "2026-11-12_100400Z_toolkits_a3417ab"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T10:18:51Z",
+  "commit": "a3417ab",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_100000Z_node-rust_a3417ab",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/rust/rd10-cargo.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "cargo test of the Rust node on Windows (round rd10, toolchain missing)",
+  "verdict": "invalid",
+  "verdict_reason": "test environment lacks a C toolchain, so the result says nothing about the code"
+ },
+ "schema": 1
+}

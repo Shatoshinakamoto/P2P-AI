@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7427340a4cae23812307ae000390e0c07c2ba8833ce4a5c774311e724f9c6490",
+   "size": 1628
+  },
+  "command.txt": {
+   "sha256": "1073ecc3a1b4bfb1262d6637e412cd058325be31d604fcdc93211c09b37dbe69",
+   "size": 13
+  },
+  "environment.md": {
+   "sha256": "d75a6a31a6399720f96eef14e4241de228ed85f2d5b0fb144617f512122f32f1",
+   "size": 108
+  },
+  "logs/cpp/rd10-cpp.log": {
+   "sha256": "dfa2d328b841bb782f0366ac8bae02df4aff3707e7840a041b5af1ff7378a020",
+   "size": 1106
+  },
+  "results/summary.txt": {
+   "sha256": "bf36cc6b6d0f95e15a54b0a94d26ef8ac977c8ff00ca61af107e6f6799142312",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6ba7ce395611afbcb8af70ddaae020e4e1515d7713ef6d552d09c5b5ee1cb356",
+  "run_id": "2026-11-12_100400Z_toolkits_a3417ab"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T10:18:51Z",
+  "commit": "a3417ab",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_100000Z_node-cpp_a3417ab",
+  "kind": "build",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/cpp/rd10-cpp.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "C++ node CMake build on Windows (round rd10, no compiler)",
+  "verdict": "invalid",
+  "verdict_reason": "test environment lacks a compiler"
+ },
+ "schema": 1
+}

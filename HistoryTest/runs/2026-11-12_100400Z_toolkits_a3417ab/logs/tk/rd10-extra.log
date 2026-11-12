@@ -1,0 +1,91 @@
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 522B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.33kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 186B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 2.02kB done
+#5 DONE 0.0s
+
+#6 [1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#6 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#6 DONE 0.0s
+
+#7 [4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#7 CACHED
+
+#8 [2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#8 CACHED
+
+#9 [3/8] WORKDIR /app
+#9 CACHED
+
+#10 [5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#10 CACHED
+
+#11 [6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#11 CACHED
+
+#12 [7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#12 CACHED
+
+#13 [8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py ./
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:5e6ff9f4f16bdb6ed357be5374f3810c411502e7b9b6a76ea8593066a35b3e39 0.0s done
+#14 exporting config sha256:3eeefcc9e88d5cd38030071f4286c18f4788fc97c9bf75b8709cba15bca95a8b 0.0s done
+#14 exporting attestation manifest sha256:3a1c74adf12a65fbf507fab85dcf2c30cbf482e300790a517c16b7ed545bba1a 0.0s done
+#14 exporting manifest list sha256:5c35da7fdb7659d4fbdf4238ddf2181a22d429fd44f87d62423936b02636fcfe 0.0s done
+#14 naming to docker.io/p2p-ai/node:dev done
+#14 unpacking to docker.io/p2p-ai/node:dev done
+#14 DONE 0.1s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+ Container rd10tk-toolkits-e2e-run-c1be604953e9 Creating 
+ Container rd10tk-toolkits-e2e-run-c1be604953e9 Created 
+PASS throw-away key
+PASS project created
+PASS files committed
+PASS project copy ready on the node
+INFO find_definition: status=200 body='{"is_error":false,"object":"workspace.tool_result","project_id":"ed096843719e4f6723d58a96feb0934c","structured":{"count":1,"definitions":[{"kind":"function","line":5,"path":"calc.py","text":"def helper_unique_name():"}],"files_scanned":2,"mentions":0,"name":"helper_unique_name","searched_for":"helper_unique_name","truncated":false},"tool":"find_definition","toolkit":"code-nav","untrusted":true}'
+PASS find_definition answers 200
+PASS find_definition names calc.py
+PASS find_definition gives line 5
+INFO workspace_snapshot: status=200 body='{"base_version":1,"is_error":false,"object":"workspace.tool_result","peer_id":"20f11eb3e6b24045066ea18d8761738ca5065c7b","project_id":"ed096843719e4f6723d58a96feb0934c","structured":{"bytes":252,"files":2,"kept":1,"manifest_sha256":"48e4dd58031290746f30a0a82146ca7944f5c64ef48060de4a281cc5cac3f84a","max":4,"skipped":0,"snapshot_id":"ea4842b81dc56db5"},"tool":"workspace_snapshot","toolkit":"fs-works'
+PASS snapshot saved
+INFO workspace_diff: status=200 body='{"base_version":1,"is_error":false,"object":"workspace.tool_result","peer_id":"20f11eb3e6b24045066ea18d8761738ca5065c7b","project_id":"ed096843719e4f6723d58a96feb0934c","structured":{"added":0,"created_at":1794477823,"deleted":0,"diff_chars":127,"files":[{"change":"modified","diff":"--- a/calc.py\\n+++ b/calc.py\\n@@ -1,5 +1,5 @@\\n def add(a, b):\\n-    return a - b\\n+    return a + b\\n \\n \\n def hel'
+PASS workspace_diff answers 200
+PASS workspace_diff shows the change
+INFO lookup_docs python: status=200 body='{"base_version":1,"is_error":false,"object":"workspace.tool_result","peer":"compose-node-20f11e","peer_id":"20f11eb3e6b24045066ea18d8761738ca5065c7b","project_id":"ed096843719e4f6723d58a96feb0934c","structured":{"docs":{"found":true,"kind":"function","language":"python","name":"json.loads","offset":0,"signature":"loads(s, *, cls=None, object_hook=None, parse_float=None, parse_int=None, parse_const'
+PASS lookup_docs python json.loads found
+INFO lookup_docs go: status=200 body='{"base_version":1,"is_error":false,"object":"workspace.tool_result","peer":"compose-node-20f11e","peer_id":"20f11eb3e6b24045066ea18d8761738ca5065c7b","project_id":"ed096843719e4f6723d58a96feb0934c","structured":{"docs":{"error":"missing","found":false,"language":"go","name":"encoding/json.Marshal"},"duration_ms":0,"exit_code":0,"job_id":"tool-ee7e1e75780a479b","runner_version":"0.4.0","status":"su'
+PASS lookup_docs go on dev-core answers missing (no Go in this image)
+INFO bundles: status=200 body='{"data":[{"available":["read_file","list_files","search_text","find_definition","write_file","replace_in_file","apply_patch","run_tests","run_python","run_command","diagnostics","lookup_docs","git_status","git_diff","workspace_snapshot","workspace_restore"],"name":"dev-core","object":"agent.bundle","skipped":[],"title":"Edit, run and test code in the sandbox","tools":["read_file","list_files","sea'
+PASS GET /v1/agents/bundles lists the four bundles
+PASS the gateway sees the model qwen2.5-coder:7b
+PASS agent run with bundle dev-core started
+AUTO-APPROVE (TEST HARNESS ONLY): run_tests
+INFO run bundle: status=0 body='{"name": "dev-core", "skipped": [], "version": "0.1.0"}'
+PASS the run view shows bundle.name dev-core
+PASS the run finished
+INFO run tools: status=0 body='{"calls":[{"call":0,"state":"text_calls","step":1,"tool":null},{"access":"read","approval":"approved","approval_id":"apr_1857064197368ccaa18ac8c0931e14fc","bytes":691,"call":1,"is_error":false,"state":"completed","step":1,"too_large":false,"tool":"run_tests"}],"object":"agent.run.tools","policy":[{"access":"read","approval":"auto","name":"read_file"},{"access":"read","approval":"auto","name":"list'
+PASS the model called run_tests (a tool call with outcome, not only the tool list)
+INFO calc.py after the run: status=0 body='{"base_version":1,"is_error":false,"object":"workspace.tool_result","peer_id":"20f11eb3e6b24045066ea18d8761738ca5065c7b","project_id":"ed096843719e4f6723d58a96feb0934c","structured":{"bytes_read":73,"eof":true,"offset":0,"path":"calc.py","size":73,"text":"def add(a, b):\\n    return a + b\\n\\n\\ndef helper_unique_name():\\n    return 1\\n"},"tool":"read_file","toolkit":"fs-workspace","untrusted":true}'
+
+18/18 checks passed
+rc=0 

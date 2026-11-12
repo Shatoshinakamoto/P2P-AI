@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "765c01dc864ca2ed95c21f1776d061a6727e7c367539c885958ed40af2bd90e1",
+   "size": 1890
+  },
+  "command.txt": {
+   "sha256": "1073ecc3a1b4bfb1262d6637e412cd058325be31d604fcdc93211c09b37dbe69",
+   "size": 13
+  },
+  "environment.md": {
+   "sha256": "dc877fc1c3010d11f701b7ea3b00e12a1fe8a3ac7a49369c2ec25ca60d7c4703",
+   "size": 124
+  },
+  "logs/sbx/rd10-sbx-cpp.log": {
+   "sha256": "3798477f9d5a8f6eecd984073513ccf0cfaa3ad62467baa03cf94584951108fd",
+   "size": 24232
+  },
+  "logs/sbx/rd10-sbx-go.log": {
+   "sha256": "e7ac3bff186d91337266dbeac1e455e5de0368e16dfb7c0d47080d40717da898",
+   "size": 19444
+  },
+  "logs/sbx/rd10-sbx-python.log": {
+   "sha256": "826e04de005f4fe7f4fd3af177fa2636a3cbe8007fcdd408c6a9e9013d0f9352",
+   "size": 18627
+  },
+  "logs/sbx/rd10-sbx-rust.log": {
+   "sha256": "1556c0ab4101ccd8c9ed34b6ba59fbc96b49013198f6165272a5540bcdca8929",
+   "size": 26889
+  },
+  "logs/sbx/rd10-sbx-typescript.log": {
+   "sha256": "b23bfb0322e8677ce6a00e0894a25febba712765a0d147a890c7cd8cc62226d2",
+   "size": 19538
+  },
+  "results/summary.txt": {
+   "sha256": "417dfb4056f78a11dfe9acbfb32f9401bf7f3f2d139b67f993efee8b30f40683",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "21301f605062eb1b61a4736408159737f98e8c9beb7033eaa2671b88706a4142",
+  "run_id": "2026-11-12_100000Z_peer-node_a3417ab"
+ },
+ "run": {
+  "area": "sandbox",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T10:18:51Z",
+  "commit": "a3417ab",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:03:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_100300Z_sandbox_a3417ab",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 255,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Sandbox smoke with run inputs, all five nodes (round rd10)",
+  "verdict": "pass",
+  "verdict_reason": "all five nodes passed with inputs"
+ },
+ "schema": 1
+}

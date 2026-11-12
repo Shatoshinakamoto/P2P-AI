@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1774a6b653e3b558a53251f3803d70764aa332c7481c52364f3c470a770e59d7",
+   "size": 1637
+  },
+  "command.txt": {
+   "sha256": "2d2f9f711d711a392cd2e830fc649b88621c045bf7845a11adc2ee3e922bc632",
+   "size": 29
+  },
+  "environment.md": {
+   "sha256": "0ba96eeaf7a2aeb9d17adec7005ffeb1447fa0fb56ce7b8347497404d005d234",
+   "size": 107
+  },
+  "logs/gw/rd10-env.log": {
+   "sha256": "2716386faa41466d22eca7000a1c4d8ea90ead3a9cfc8f5e7d81d9146119035e",
+   "size": 48
+  },
+  "logs/gw/rd10-gw-go.log": {
+   "sha256": "51a4f6745e331aa58ac3853fccb644f9fd68e16c667c6903c1aaf3fcf848dd7c",
+   "size": 373
+  },
+  "logs/gw/rd10-hash.txt": {
+   "sha256": "15453ee37052343d1789c4ea76e8927901498cad0f6156ecd685a5af1ed3d986",
+   "size": 161
+  },
+  "results/summary.txt": {
+   "sha256": "2e444fa324c9ffc3147ca516923b49d36ba3413071c460ea947984f7bc03a5e3",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "598ca4b272eb7843cd028b2fd57847a533e240ddab89b4b7a56e2e4f5430900c",
+  "run_id": "2026-11-12_091728Z_decentralized-web_9ec9820"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T10:18:51Z",
+  "commit": "a3417ab",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_100000Z_gateway_a3417ab",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Windows go test of gateway and federation-hub (round rd10)",
+  "verdict": "pass",
+  "verdict_reason": "all packages ok, exit code 0"
+ },
+ "schema": 1
+}

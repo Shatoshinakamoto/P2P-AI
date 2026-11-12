@@ -1,0 +1,11 @@
+id: 2026-11-12_100300Z_sandbox_a3417ab
+verdict: pass
+verdict_reason: all five nodes passed with inputs
+passed: 255
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: a3417ab
+machine: pc

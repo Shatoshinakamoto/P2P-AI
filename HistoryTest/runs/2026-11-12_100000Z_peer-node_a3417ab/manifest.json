@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1a5b286f37f4f38a3c03d3f8ec9cb2b81e7b9717caf02c0bc02e14e6cb9383cb",
+   "size": 1970
+  },
+  "command.txt": {
+   "sha256": "1073ecc3a1b4bfb1262d6637e412cd058325be31d604fcdc93211c09b37dbe69",
+   "size": 13
+  },
+  "environment.md": {
+   "sha256": "6849740e5217ac51414320630ff2964236460f01e1808447efbbac698f18ba49",
+   "size": 139
+  },
+  "logs/node/rd10-models-node.log": {
+   "sha256": "1c8a4ff2bf5557a02481230fc0b715391ec1467f27303a410cc77b2944d77a85",
+   "size": 230
+  },
+  "logs/node/rd10-models.log": {
+   "sha256": "6d387974fe369925459d3c048840d1de20284c99f4b4fe778d468cee28bdd5d6",
+   "size": 2648
+  },
+  "logs/node/rd10-node-go.log": {
+   "sha256": "6fe45a96070c6e01d9a2e6d05cb0cef200b72bd0bccee6fd498dbfe80aa09ad6",
+   "size": 630
+  },
+  "logs/node/rd10-other-load.log": {
+   "sha256": "57bf73f4a612e9d01a0e7b179592bb9f28b5a364fef2c6070fe02dddb7941756",
+   "size": 528
+  },
+  "results/summary.txt": {
+   "sha256": "f63e4d654b2bc7b727f71b32e3f3efba220dc865ab689cb3bd36ce182fba3cb5",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "00a7467e6a42a0c65458f9e86acdc6515f965aeb074cc03b1a43c9bff40db62d",
+  "run_id": "2026-11-12_100000Z_gateway_a3417ab"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T10:18:51Z",
+  "commit": "a3417ab",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:00:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_100000Z_peer-node_a3417ab",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Windows Go node tests and loaded-model filter check on the Python node (round rd10)",
+  "verdict": "pass",
+  "verdict_reason": "all checks passed"
+ },
+ "schema": 1
+}

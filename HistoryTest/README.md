@@ -156,6 +156,12 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 10:15:31 | docs | `be4dff7` | pass | [Relative link and anchor check of the new and changed docs and DOCUMENTATION.md](runs/2026-11-12_101531Z_docs_be4dff7/RUN.md) |
 | 2026-11-12 10:15:12 | docs | `be4dff7` | pass | [API docs checker tests and full route check after merging main](runs/2026-11-12_101512Z_docs_be4dff7/RUN.md) |
 | 2026-11-12 10:15:11 | docs | `be4dff7` | pass | [Docs bundle generator unit tests](runs/2026-11-12_101511Z_docs_be4dff7/RUN.md) |
+| 2026-11-12 10:04:00 | toolkits | `a3417ab` | pass | [Real-model toolkit checks and dev-core bundle run (round rd10)](runs/2026-11-12_100400Z_toolkits_a3417ab/RUN.md) |
+| 2026-11-12 10:03:00 | sandbox | `a3417ab` | pass | [Sandbox smoke with run inputs, all five nodes (round rd10)](runs/2026-11-12_100300Z_sandbox_a3417ab/RUN.md) |
+| 2026-11-12 10:00:00 | peer-node | `a3417ab` | pass | [Windows Go node tests and loaded-model filter check on the Python node (round rd10)](runs/2026-11-12_100000Z_peer-node_a3417ab/RUN.md) |
+| 2026-11-12 10:00:00 | node-rust | `a3417ab` | invalid | [cargo test of the Rust node on Windows (round rd10, toolchain missing)](runs/2026-11-12_100000Z_node-rust_a3417ab/RUN.md) |
+| 2026-11-12 10:00:00 | node-cpp | `a3417ab` | invalid | [C++ node CMake build on Windows (round rd10, no compiler)](runs/2026-11-12_100000Z_node-cpp_a3417ab/RUN.md) |
+| 2026-11-12 10:00:00 | gateway | `a3417ab` | pass | [Windows go test of gateway and federation-hub (round rd10)](runs/2026-11-12_100000Z_gateway_a3417ab/RUN.md) |
 | 2026-11-12 09:56:33 | sandbox-sessions | `ba2cf02` | pass | [sandbox-session-e2e.sh after the openssl path fix (Linux)](runs/2026-11-12_095633Z_sandbox-sessions_ba2cf02/RUN.md) |
 | 2026-11-12 09:56:24 | ingress-gencert | `ba2cf02` | pass | [ingress gencert: certificates pass strict verifiers (script attached)](runs/2026-11-12_095624Z_ingress-gencert_ba2cf02/RUN.md) |
 | 2026-11-12 09:55:51 | ingress-gencert | `ba2cf02` | pass | [ingress gencert: certificates pass strict verifiers](runs/2026-11-12_095551Z_ingress-gencert_ba2cf02/RUN.md) |

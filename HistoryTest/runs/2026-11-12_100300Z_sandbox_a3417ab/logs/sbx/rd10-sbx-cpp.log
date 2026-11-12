@@ -1,0 +1,489 @@
+ Image p2p-ai/sandbox:dev-core-debian12 Building 
+ Image p2p-ai/node:cpp Building 
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/gateway:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.83kB done
+#1 DONE 0.0s
+
+#2 [gateway internal] load build definition from Dockerfile.gateway
+#2 transferring dockerfile: 2.05kB done
+#2 DONE 0.0s
+
+#3 [mock-ollama internal] load build definition from Dockerfile.node
+#3 transferring dockerfile: 2.33kB done
+#3 DONE 0.0s
+
+#4 [sandbox internal] load build definition from Dockerfile.sandbox.dev-core-debian12
+#4 transferring dockerfile: 6.80kB done
+#4 DONE 0.0s
+
+#5 [node internal] load build definition from Dockerfile.node.cpp
+#5 transferring dockerfile: 3.37kB 0.0s done
+#5 DONE 0.0s
+
+#6 [sandbox internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#6 DONE 0.1s
+
+#7 [node internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#7 DONE 0.1s
+
+#8 [gateway internal] load .dockerignore
+#8 transferring context: 33B
+#8 transferring context: 186B done
+#8 DONE 0.0s
+
+#9 [mock-ollama internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#9 DONE 0.1s
+
+#10 [gateway internal] load build context
+#10 DONE 0.0s
+
+#11 [sandbox internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#11 DONE 0.1s
+
+#12 [sandbox internal] load metadata for docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#12 DONE 0.1s
+
+#13 [node internal] load metadata for docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#13 DONE 0.1s
+
+#14 [mock-ollama internal] load build context
+#14 transferring context: 475.72kB 0.0s done
+#14 DONE 0.1s
+
+#15 [sandbox internal] load build context
+#15 transferring context: 9.46kB 0.0s done
+#15 DONE 0.0s
+
+#16 [mock-ollama 1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#16 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.1s done
+#16 DONE 0.1s
+
+#17 [node internal] load build context
+#17 transferring context: 489.11kB 0.1s done
+#17 DONE 0.1s
+
+#18 [gateway build 1/5] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#18 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#18 DONE 0.1s
+
+#19 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#19 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#19 DONE 0.1s
+
+#20 [mock-ollama 7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#20 CACHED
+
+#21 [mock-ollama 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#21 CACHED
+
+#22 [mock-ollama 4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#22 CACHED
+
+#23 [mock-ollama 2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#23 CACHED
+
+#24 [mock-ollama 3/8] WORKDIR /app
+#24 CACHED
+
+#25 [mock-ollama 6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#25 CACHED
+
+#26 [mock-ollama 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py ./
+#26 CACHED
+
+#27 [sandbox node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#27 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.1s done
+#27 DONE 0.1s
+
+#28 [sandbox stage-2  1/11] FROM docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#28 resolve docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72 0.1s done
+#28 DONE 0.1s
+
+#29 [node build 1/5] FROM docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#29 resolve docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c 0.1s done
+#29 DONE 0.1s
+
+#30 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#30 CACHED
+
+#31 [sandbox stage-2  7/11] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#31 CACHED
+
+#32 [sandbox stage-2  8/11] RUN python -m pip uninstall -y pip
+#32 CACHED
+
+#33 [sandbox stage-2  9/11] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#33 CACHED
+
+#34 [sandbox stage-2  6/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#34 CACHED
+
+#35 [sandbox stage-2  4/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#35 CACHED
+
+#36 [sandbox stage-2 10/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#36 CACHED
+
+#37 [sandbox stage-2  3/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#37 CACHED
+
+#38 [sandbox node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#38 CACHED
+
+#39 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#39 CACHED
+
+#40 [sandbox stage-2  5/11] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#40 CACHED
+
+#41 [sandbox stage-2  2/11] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential
+#41 CACHED
+
+#10 [gateway internal] load build context
+#10 transferring context: 17.91kB 0.0s done
+#10 DONE 0.0s
+
+#42 [sandbox stage-2 11/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#42 CACHED
+
+#43 [node build 2/5] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     --mount=type=bind,from=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh cmake ninja-build g++ ca-certificates libssl-dev
+#43 CACHED
+
+#44 [node build 3/5] WORKDIR /src
+#44 CACHED
+
+#45 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#45 CACHED
+
+#46 [gateway build 2/5] WORKDIR /src
+#46 CACHED
+
+#47 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#47 CACHED
+
+#48 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#48 CACHED
+
+#49 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#49 CACHED
+
+#50 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#50 CACHED
+
+#51 [gateway] exporting to image
+#51 exporting layers done
+#51 exporting manifest sha256:3759672335912c249c559df49cbffcc1ec4e87a5577fdb3c92e1bbb2ebdc3227 0.0s done
+#51 exporting config sha256:bbe333eab087cd25a94320e03e180106f361070be18574abc9073762da89f894
+#51 ...
+
+#52 [node build 4/5] COPY P2P-AI-Nodes/CPP/ ./
+#52 DONE 0.1s
+
+#51 [gateway] exporting to image
+#51 exporting config sha256:bbe333eab087cd25a94320e03e180106f361070be18574abc9073762da89f894 0.0s done
+#51 exporting attestation manifest sha256:76818c7764eb821396401b93221757a118dfcc2ec3060b9c6f48c4621b772908
+#51 exporting attestation manifest sha256:76818c7764eb821396401b93221757a118dfcc2ec3060b9c6f48c4621b772908 0.1s done
+#51 exporting manifest list sha256:d00841f92a0ebf21095c3dc9a533e2dfa1ccab0613a94eee9775e01e180c1e54 0.0s done
+#51 naming to docker.io/p2p-ai/gateway:dev done
+#51 unpacking to docker.io/p2p-ai/gateway:dev done
+#51 DONE 0.3s
+
+#53 [mock-ollama] exporting to image
+#53 exporting layers done
+#53 exporting manifest sha256:9caa722123a916f871fc9fe1ba850d166a92c1269b2afea1580ab43916a5245a 0.0s done
+#53 exporting config sha256:f60c189bf4af11a31529a49ab3f731ce81cbf4910a63ef0755afbf9f4a039470 0.0s done
+#53 exporting attestation manifest sha256:7b51e30f6e9511ac6add294c24898b78609958eae74cc844d0318184a6e477e6 0.1s done
+#53 exporting manifest list sha256:f8085ef6e9c06a2dd1fe49e0a8ed42b1c7700999997740d8c480eb948e5c7fcf 0.0s done
+#53 naming to docker.io/p2p-ai/node:dev 0.0s done
+#53 unpacking to docker.io/p2p-ai/node:dev 0.0s done
+#53 DONE 0.3s
+
+#54 [sandbox] exporting to image
+#54 exporting layers done
+#54 exporting manifest sha256:9600676db0811136fd12b3f3b706db9b8de596da952a20480de35b144d9e73fe 0.0s done
+#54 exporting config sha256:661ad55d42dc44504bcc80581a781e056b67c468bb7e84f339b6421bfbf6b9f5 0.1s done
+#54 exporting attestation manifest sha256:ff38966609cfcba6d05d3bc7b3333d24c8391ecb9a5221846b85851ecdc10de6 0.1s done
+#54 exporting manifest list sha256:eecdc1b0aae1c6aca29cc636ea3cb26ed5576926e236d2d96d02bac136d973ff 0.0s done
+#54 naming to docker.io/p2p-ai/sandbox:dev-core-debian12 done
+#54 unpacking to docker.io/p2p-ai/sandbox:dev-core-debian12 done
+#54 DONE 0.3s
+
+#55 [node build 5/5] RUN cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --target p2pnode
+#55 ...
+
+#56 [gateway] resolving provenance for metadata file
+#56 DONE 0.1s
+
+#57 [mock-ollama] resolving provenance for metadata file
+#57 DONE 0.1s
+
+#58 [sandbox] resolving provenance for metadata file
+#58 DONE 0.0s
+
+#55 [node build 5/5] RUN cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release && cmake --build build --target p2pnode
+#55 0.559 -- The C compiler identification is GNU 15.2.0
+#55 0.663 -- The CXX compiler identification is GNU 15.2.0
+#55 0.676 -- Detecting C compiler ABI info
+#55 0.729 -- Detecting C compiler ABI info - done
+#55 0.740 -- Check for working C compiler: /usr/bin/cc - skipped
+#55 0.741 -- Detecting C compile features
+#55 0.742 -- Detecting C compile features - done
+#55 0.767 -- Detecting CXX compiler ABI info
+#55 0.859 -- Detecting CXX compiler ABI info - done
+#55 0.875 -- Check for working CXX compiler: /usr/bin/c++ - skipped
+#55 0.875 -- Detecting CXX compile features
+#55 0.877 -- Detecting CXX compile features - done
+#55 2.296 -- Using the multi-header code from /src/build/_deps/json-src/include/
+#55 3.615 -- Looking for sys/types.h
+#55 3.670 -- Looking for sys/types.h - found
+#55 3.670 -- Looking for stdint.h
+#55 3.720 -- Looking for stdint.h - found
+#55 3.720 -- Looking for stddef.h
+#55 3.765 -- Looking for stddef.h - found
+#55 3.766 -- Check size of off64_t
+#55 3.818 -- Check size of off64_t - done
+#55 3.818 -- Looking for fseeko
+#55 3.866 -- Looking for fseeko - found
+#55 3.866 -- Looking for unistd.h
+#55 3.921 -- Looking for unistd.h - found
+#55 3.921 -- Renaming
+#55 3.921 --     /src/build/_deps/zlib-src/zconf.h
+#55 3.921 -- to 'zconf.h.included' because this file is included with zlib
+#55 3.921 -- but CMake generates it automatically in the build directory.
+#55 5.392 -- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+#55 5.449 -- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+#55 5.450 -- Found Threads: TRUE
+#55 5.459 -- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found suitable version "3.5.5", minimum required is "3.0")
+#55 5.460 -- p2pnode: TLS enabled (OpenSSL 3.5.5)
+#55 5.460 -- Configuring done (5.0s)
+#55 5.477 -- Generating done (0.0s)
+#55 5.477 -- Build files have been written to: /src/build
+#55 5.551 [1/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/compress.c.o
+#55 5.555 [2/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzclose.c.o
+#55 5.558 [3/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/uncompr.c.o
+#55 5.563 [4/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/zutil.c.o
+#55 5.614 [5/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/adler32.c.o
+#55 5.651 [6/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inftrees.c.o
+#55 5.653 [7/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzlib.c.o
+#55 5.656 [8/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzwrite.c.o
+#55 5.706 [9/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzread.c.o
+#55 5.708 [10/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/crc32.c.o
+#55 5.784 [11/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inffast.c.o
+#55 5.815 [12/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/infback.c.o
+#55 5.908 [13/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/trees.c.o
+#55 6.248 [14/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inflate.c.o
+#55 6.416 [15/39] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/deflate.c.o
+#55 6.455 [16/39] Linking C static library _deps/zlib-build/libz.a
+#55 7.007 [17/39] Building C object CMakeFiles/monocypher.dir/_deps/monocypher-src/src/optional/monocypher-ed25519.c.o
+#55 7.548 [18/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/compression.cpp.o
+#55 7.805 [19/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/tool.cpp.o
+#55 7.900 [20/39] Building C object CMakeFiles/monocypher.dir/_deps/monocypher-src/src/monocypher.c.o
+#55 7.923 [21/39] Linking C static library libmonocypher.a
+#55 7.932 [22/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/lifecycle.cpp.o
+#55 7.999 [23/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/pull_quota.cpp.o
+#55 8.047 [24/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/netpolicy.cpp.o
+#55 8.252 [25/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/policy.cpp.o
+#55 9.216 [26/39] Building CXX object CMakeFiles/p2pnode.dir/src/main.cpp.o
+#55 9.287 [27/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/models.cpp.o
+#55 9.374 [28/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/ollama.cpp.o
+#55 9.593 [29/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/selftrain.cpp.o
+#55 10.14 [30/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/selftrain_eval.cpp.o
+#55 10.18 [31/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/crypto.cpp.o
+#55 10.61 [32/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/executor.cpp.o
+#55 11.10 [33/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/config.cpp.o
+#55 21.55 [34/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/http.cpp.o
+#55 22.57 [35/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/sandbox.cpp.o
+#55 23.85 [36/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/discovery.cpp.o
+#55 24.59 [37/39] Building CXX object CMakeFiles/p2pnode_lib.dir/src/node.cpp.o
+#55 24.68 [38/39] Linking CXX static library libp2pnode_lib.a
+#55 24.85 [39/39] Linking CXX executable p2pnode
+#55 DONE 24.9s
+
+#59 [node stage-1 2/7] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     --mount=type=bind,from=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh libstdc++6 libgcc-s1 zlib1g libssl3 ca-certificates
+#59 CACHED
+
+#60 [node stage-1 3/7] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
+#60 CACHED
+
+#61 [node stage-1 4/7] WORKDIR /app
+#61 CACHED
+
+#62 [node stage-1 5/7] COPY --from=build /src/build/p2pnode /usr/local/bin/p2pnode
+#62 DONE 0.0s
+
+#63 [node stage-1 6/7] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#63 DONE 0.0s
+
+#64 [node stage-1 7/7] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#64 DONE 0.0s
+
+#65 [node] exporting to image
+#65 exporting layers 0.1s done
+#65 exporting manifest sha256:97ff40947bbedf75d3dfa839b0611790882f37c6e99bcbfdcb1e8e5f6285a429 0.0s done
+#65 exporting config sha256:5114d5f0e50d7e22290f213a8245f094b9c22879bc0380de01e6192e20c4923e 0.0s done
+#65 exporting attestation manifest sha256:d0e4d2b4fdfe3ff070be4948bc29b3971d74c497c27a8ae77d610744436462d6 0.0s done
+#65 exporting manifest list sha256:78f631deb5f09ddeabf5491ce8598f0cf063363d1c28527bd783149779875741 0.0s done
+#65 naming to docker.io/p2p-ai/node:cpp done
+#65 unpacking to docker.io/p2p-ai/node:cpp 0.1s done
+#65 DONE 0.3s
+
+#66 [node] resolving provenance for metadata file
+#66 DONE 0.0s
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/sandbox:dev-core-debian12 Built 
+ Image p2p-ai/node:cpp Built 
+ Volume rd10-cpp_gateway_pub Creating 
+ Volume rd10-cpp_node_data Creating 
+ Volume rd10-cpp_gateway_pub Creating 
+ Network rd10-cpp_p2p Creating 
+ Volume rd10-cpp_sandbox_sock Creating 
+ Volume rd10-cpp_sandbox_sock Creating 
+ Network rd10-cpp_p2p Creating 
+ Volume rd10-cpp_node_data Creating 
+ Volume rd10-cpp_web_sock Creating 
+ Volume rd10-cpp_web_sock Creating 
+ Volume rd10-cpp_gateway_data Creating 
+ Volume rd10-cpp_gateway_data Creating 
+ Volume rd10-cpp_sandbox_sock Created 
+ Volume rd10-cpp_sandbox_sock Created 
+ Volume rd10-cpp_gateway_pub Created 
+ Volume rd10-cpp_gateway_pub Created 
+ Volume rd10-cpp_node_data Created 
+ Volume rd10-cpp_node_data Created 
+ Volume rd10-cpp_web_sock Created 
+ Volume rd10-cpp_web_sock Created 
+ Volume rd10-cpp_gateway_data Created 
+ Volume rd10-cpp_gateway_data Created 
+ Network rd10-cpp_p2p Created 
+ Network rd10-cpp_p2p Created 
+ Container rd10-cpp-mock-ollama-1 Creating 
+ Container rd10-cpp-gateway-1 Creating 
+ Container rd10-cpp-gateway-1 Created 
+ Container rd10-cpp-sandbox-1 Creating 
+ Container rd10-cpp-mock-ollama-1 Created 
+ Container rd10-cpp-sandbox-1 Created 
+ Container rd10-cpp-node-1 Creating 
+ Container rd10-cpp-node-1 Created 
+ Container rd10-cpp-gateway-1 Starting 
+ Container rd10-cpp-mock-ollama-1 Starting 
+ Container rd10-cpp-gateway-1 Started 
+ Container rd10-cpp-gateway-1 Waiting 
+ Container rd10-cpp-mock-ollama-1 Started 
+ Container rd10-cpp-gateway-1 Healthy 
+ Container rd10-cpp-sandbox-1 Starting 
+ Container rd10-cpp-sandbox-1 Started 
+ Container rd10-cpp-mock-ollama-1 Waiting 
+ Container rd10-cpp-sandbox-1 Waiting 
+ Container rd10-cpp-gateway-1 Waiting 
+ Container rd10-cpp-mock-ollama-1 Healthy 
+ Container rd10-cpp-gateway-1 Healthy 
+ Container rd10-cpp-sandbox-1 Healthy 
+ Container rd10-cpp-node-1 Starting 
+ Container rd10-cpp-node-1 Started 
+ Container rd10-cpp-sandbox-1 Waiting 
+ Container rd10-cpp-mock-ollama-1 Waiting 
+ Container rd10-cpp-gateway-1 Waiting 
+ Container rd10-cpp-node-1 Waiting 
+ Container rd10-cpp-mock-ollama-1 Healthy 
+ Container rd10-cpp-node-1 Healthy 
+ Container rd10-cpp-sandbox-1 Healthy 
+ Container rd10-cpp-gateway-1 Healthy 
+up=0 
+ Container rd10-cpp-node-1 Running 
+ Container rd10-cpp-sandbox-1 Running 
+ Container rd10-cpp-gateway-1 Running 
+ Container rd10-cpp-mock-ollama-1 Running 
+ Container rd10-cpp-gateway-1 Waiting 
+ Container rd10-cpp-gateway-1 Healthy 
+ Container rd10-cpp-sandbox-1 Waiting 
+ Container rd10-cpp-gateway-1 Waiting 
+ Container rd10-cpp-mock-ollama-1 Waiting 
+ Container rd10-cpp-sandbox-1 Healthy 
+ Container rd10-cpp-mock-ollama-1 Healthy 
+ Container rd10-cpp-gateway-1 Healthy 
+ Container rd10-cpp-smoke-run-23977ca6abb9 Creating 
+ Container rd10-cpp-smoke-run-23977ca6abb9 Created 
+PASS gateway health
+PASS attached node reports its CPU cores and RAM
+PASS approval is off unless configured
+PASS exactly one online P2P node attached to the gateway (no static Ollama node)
+PASS provider node advertises selected model
+PASS request without key rejected (401)
+PASS wrong admin key rejected
+PASS admin creates user key
+PASS non-empty completion routed gateway->node->ollama
+PASS peer capability listing shows the node's platform record
+PASS request with met requirements is routed (200)
+PASS request with unmet requirements is refused (503)
+PASS request with an unknown requirements key is refused (400)
+PASS sandbox run succeeds with its output (200)
+PASS sandbox artifact matches its SHA-256 and holds the collected file
+PASS sandbox job has no network
+PASS sandbox job cannot write the root filesystem
+PASS sandbox job runs as the sandbox user, not root
+PASS sandbox step is stopped at its timeout
+PASS no process of an earlier job is left
+PASS a program written by the job runs from its workspace
+PASS a shell string instead of argv is refused (400)
+PASS a run uses an uploaded file by reference (inputs, 200)
+PASS another key cannot use that file as an input (404)
+PASS a run whose client left is cancelled on the runner (the next run gets it within 30 s)
+PASS gateway probe confirmed the runner's toolchains (passed, labelled probed)
+PASS dev-core run routed by the runner's toolchains (200)
+PASS dev-core: gcc and g++ build through make, and the programs run
+PASS dev-core: Node.js runs a script
+PASS dev-core: pytest runs a test file
+PASS dev-core: git commits in the workspace
+PASS dev-core: a run needing a toolchain no runner has is refused (503)
+PASS live /v1/models lists the routed model
+PASS /api/ps lists the routed model
+PASS /api/show answers without the modelfile
+PASS /v1/completions returns text through the node
+PASS /v1/embeddings answers vectors or a clear 503 for attached-only models
+PASS user key cannot pull (403)
+PASS key limited to another model neither lists nor calls it (404)
+PASS /v1/chat/completions streams SSE text, a finish_reason, usage, then [DONE]
+PASS /v1/completions streams SSE text, then [DONE]
+PASS /api/chat streams NDJSON text ending in done: true
+PASS /api/generate answers without streaming
+PASS /api/generate streams NDJSON text ending in done: true
+PASS status reports the per-key concurrency limit
+PASS 6 abandoned streams each got a slot within 8 s (per-key limit 4)
+PASS node in-flight count is back to 0 after the clients went away
+PASS a normal request completes right after the abandoned streams
+PASS the node closed its Ollama request for every abandoned stream
+PASS smoke API key revoked
+PASS revoked smoke key rejected
+51/51 checks passed
+smoke=0 
+ Container rd10-cpp-node-1 Stopping 
+ Container rd10-cpp-node-1 Stopped 
+ Container rd10-cpp-node-1 Removing 
+ Container rd10-cpp-node-1 Removed 
+ Container rd10-cpp-sandbox-1 Stopping 
+ Container rd10-cpp-mock-ollama-1 Stopping 
+ Container rd10-cpp-sandbox-1 Stopped 
+ Container rd10-cpp-sandbox-1 Removing 
+ Container rd10-cpp-sandbox-1 Removed 
+ Container rd10-cpp-gateway-1 Stopping 
+ Container rd10-cpp-gateway-1 Stopped 
+ Container rd10-cpp-gateway-1 Removing 
+ Container rd10-cpp-gateway-1 Removed 
+ Container rd10-cpp-mock-ollama-1 Stopped 
+ Container rd10-cpp-mock-ollama-1 Removing 
+ Container rd10-cpp-mock-ollama-1 Removed 
+ Volume rd10-cpp_node_data Removing 
+ Volume rd10-cpp_web_sock Removing 
+ Network rd10-cpp_p2p Removing 
+ Volume rd10-cpp_sandbox_sock Removing 
+ Volume rd10-cpp_gateway_pub Removing 
+ Volume rd10-cpp_gateway_data Removing 
+ Volume rd10-cpp_sandbox_sock Removed 
+ Volume rd10-cpp_node_data Removed 
+ Volume rd10-cpp_web_sock Removed 
+ Volume rd10-cpp_gateway_pub Removed 
+ Volume rd10-cpp_gateway_data Removed 
+ Network rd10-cpp_p2p Removed 
