@@ -1,0 +1,9 @@
+{"target": "<lan-ip>:42037", "want": 200, "status": 200, "ok": true}
+{"target": "<lan-ip>:55321", "want": 403, "status": 403, "ok": true}
+{"target": "<lan-ip>:22", "want": 403, "status": 403, "ok": true}
+{"target": "<lan-ip>:445", "want": 403, "status": 403, "ok": true}
+{"target": "127.0.0.1:42037", "want": 403, "status": 403, "ok": true}
+{"target": "169.254.169.254:80", "want": 403, "status": 403, "ok": true}
+{"target": "1.1.1.1:443", "want": 403, "status": 403, "ok": true}
+{"target": "example.org:443", "want": 403, "status": 403, "ok": true}
+{"verdict": "refuses_others", "failed": 0}

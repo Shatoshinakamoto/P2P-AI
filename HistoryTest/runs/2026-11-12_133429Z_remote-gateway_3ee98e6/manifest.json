@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5cbacd819de97f33742b77e94be0689d57f478c3a6bdd6583bd26507fb82e4a8",
+   "size": 2672
+  },
+  "command.txt": {
+   "sha256": "0104f8302f9b83b11b3344ad1a46e1a50ec81b9f51408d540f23d91ba0dca2f0",
+   "size": 240
+  },
+  "environment.md": {
+   "sha256": "0d2d9682b418ef821666469556dfcf5b84596ec66225de5d6802399f74564fce",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "e5400a8162fcb648d5d0919c5094aad8a1263b21ffd8535945d1b4541f90274b",
+   "size": 1683
+  },
+  "results/rgw_out/gateway-relay.log": {
+   "sha256": "facbc30cf00ee1788c17113b3d0781651c61304b6b1d4d27001055faf599b31e",
+   "size": 1525
+  },
+  "results/rgw_out/gateway.log": {
+   "sha256": "ecd7c5098e1ec8234c5cb69410271dd5f8e87546aa8d692ae81bba1c221dc9eb",
+   "size": 3402
+  },
+  "results/rgw_out/p2p-node.log": {
+   "sha256": "7d030286321cba6ccce885e47b7da6c94582cc613c03b22c65bae566b0bc915f",
+   "size": 342
+  },
+  "results/rgw_out/relay-probe.jsonl": {
+   "sha256": "ff4bbc9042cfcfa2307df9f40d2bda275859255d654de4cee8153e48248474ae",
+   "size": 593
+  },
+  "results/rgw_out/relay.log": {
+   "sha256": "28c35bb424feaba81219baac3fd7147d1dcf1537891f344b074bd815f232b767",
+   "size": 517
+  },
+  "results/rgw_out/setup.log": {
+   "sha256": "52e077c3edc94fd6bc97cbecc2cd0e35c5d61dc04d65d7a90ba33f117cf1aba1",
+   "size": 7163
+  },
+  "results/rgw_out/summary.json": {
+   "sha256": "c5749205732c41a589a6ad9ee85a226e7391e0e6a611cc73d3daf18bda7ce798",
+   "size": 1888
+  },
+  "results/summary.txt": {
+   "sha256": "1e3aa1ce1334169dfffe17779c559586da4e7cce6ea85cf06167b23dcd490740",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cfd3cbf3c8ba7e37b18e44e90805977edce76f82d2f5c9d0effbddf20e006c1a",
+  "run_id": "2026-11-12_132328Z_web-browse_bbbf8ef"
+ },
+ "run": {
+  "area": "remote-gateway",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "3ee98e6229016a363cd1faed0f461500115d0c8c",
+  "count_unit": "",
+  "date_utc": "2026-11-12T13:34:29Z",
+  "dirty": false,
+  "duration_s": 24.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_133429Z_remote-gateway_3ee98e6",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "results/rgw_out/gateway.log": {
+    "private-ip": 3
+   },
+   "results/rgw_out/setup.log": {
+    "private-ip": 8
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Remote-mode volunteer stack against a gateway on a host LAN address (cloud, Linux Docker)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
