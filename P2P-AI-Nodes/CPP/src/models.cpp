@@ -88,24 +88,6 @@ bool parse_num(const std::string& s, double& out) {
   out = strtod(s.c_str(), &end);
   return !s.empty() && !*end && std::isfinite(out);
 }
-// SECURITY: fixed command string, no user input (CWE-78). Output is untrusted and size-bounded (CWE-400).
-std::string run_cmd(const char* cmd) {
-#ifdef _WIN32
-  FILE* f = _popen(cmd, "r");
-#else
-  FILE* f = popen(cmd, "r");
-#endif
-  if (!f) return "";
-  std::string out;
-  char buf[512];
-  while (fgets(buf, sizeof buf, f) && out.size() < (1u << 20)) out += buf;
-#ifdef _WIN32
-  _pclose(f);
-#else
-  pclose(f);
-#endif
-  return out;
-}
 }  // namespace
 
 std::string vendor_from_text(const std::string& s) {
@@ -192,15 +174,10 @@ std::vector<Gpu> apple_gpu(const std::string& os, const std::string& arch, doubl
 }
 
 std::vector<Gpu> query_gpus() {
-#ifdef _WIN32
-  const char* nv = "nvidia-smi --query-gpu=name,memory.total,memory.free,utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>nul";
-  const char* rc = "rocm-smi --showproductname --showmeminfo vram --showuse --showtemp --csv 2>nul";
-#else
-  const char* nv = "nvidia-smi --query-gpu=name,memory.total,memory.free,utilization.gpu,temperature.gpu --format=csv,noheader,nounits 2>/dev/null";
-  const char* rc = "rocm-smi --showproductname --showmeminfo vram --showuse --showtemp --csv 2>/dev/null";
-#endif
-  auto g = parse_nvidia_smi(run_cmd(nv));
-  auto a = parse_rocm_smi(run_cmd(rc));
+  // SECURITY: fixed argv lists, no shell, 5 s limit each (run_tool, CWE-78 / CWE-400).
+  auto g = parse_nvidia_smi(run_tool({"nvidia-smi", "--query-gpu=name,memory.total,memory.free,utilization.gpu,temperature.gpu",
+                                      "--format=csv,noheader,nounits"}));
+  auto a = parse_rocm_smi(run_tool({"rocm-smi", "--showproductname", "--showmeminfo", "vram", "--showuse", "--showtemp", "--csv"}));
   g.insert(g.end(), a.begin(), a.end());
   return g;
 }
@@ -222,7 +199,8 @@ Hardware detect_hardware(const Config& c) {
     h.gpus = query_gpus();
 #ifdef _WIN32
     if (h.gpus.empty())
-      h.gpus = parse_wmi(run_cmd("powershell -NoProfile -NonInteractive -Command \"Get-CimInstance Win32_VideoController | ForEach-Object { '{0}|{1}|{2}|{3}' -f $_.Name,$_.AdapterRAM,$_.AdapterCompatibility,$_.DriverVersion }\" 2>nul"));
+      h.gpus = parse_wmi(run_tool({"powershell", "-NoProfile", "-NonInteractive", "-Command",
+                                   "Get-CimInstance Win32_VideoController | ForEach-Object { '{0}|{1}|{2}|{3}' -f $_.Name,$_.AdapterRAM,$_.AdapterCompatibility,$_.DriverVersion }"}));
 #endif
 #ifdef __APPLE__
     if (h.gpus.empty()) h.gpus = apple_gpu("darwin", "arm64", h.ram_gb);
@@ -349,7 +327,7 @@ std::pair<double, int64_t> ram_status(int64_t total_hint) {
   if (!GlobalMemoryStatusEx(&m) || m.ullTotalPhys >= (uint64_t)kMemLimit || m.ullAvailPhys >= (uint64_t)kMemLimit) return {0.0, -1};
   return ram_reading((int64_t)m.ullTotalPhys, (int64_t)m.ullAvailPhys);
 #elif defined(__APPLE__)
-  return ram_reading(total_hint, parse_vm_stat(run_cmd("vm_stat")));
+  return ram_reading(total_hint, parse_vm_stat(run_tool({"vm_stat"})));
 #else
   (void)total_hint;
   std::ifstream f("/proc/meminfo", std::ios::binary);

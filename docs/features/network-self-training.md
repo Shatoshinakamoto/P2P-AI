@@ -464,7 +464,9 @@ The C++ node (`P2P-AI-Nodes/CPP`) now has the same `self_training` block, idle d
   Ollama calls keep theirs), so an unreachable backend cannot hold the slot past the 120 s deadline for long.
 * *Two watchers per prompt,* as in the Rust node: one thread looks for shutdown, real work and the 120 s deadline
   every 100 ms; the full idle probe (which may start a GPU vendor tool) runs on a thread of its own every
-  `preempt_s` ÷ 2 seconds (0.5 to 2 s), so a slow vendor tool never delays the cheap checks.
+  `preempt_s` ÷ 2 seconds (0.5 to 2 s), so a slow vendor tool never delays the cheap checks. Since 2026-11-12 every
+  vendor tool run is also limited to 5 s and then killed (`src/tool.cpp`; the Rust node's `run_tool_within` likewise),
+  as in the Go, Python and TypeScript nodes, so a stuck tool can no longer hold an eval or the heartbeat.
 * *Shutdown.* The drain waits for a running eval as it does for jobs and an auto-load; an eval that does not end in
   time (for example one stuck in a GPU vendor tool) is abandoned with the rest (`std::_Exit`, NODE-SPEC 11 step 3).
 * *Text.* The JSON library refuses invalid UTF-8 and unpaired surrogates, and the worker checks prompts again, so
