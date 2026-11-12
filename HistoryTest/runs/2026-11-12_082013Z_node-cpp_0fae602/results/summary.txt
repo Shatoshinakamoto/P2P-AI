@@ -1,0 +1,11 @@
+id: 2026-11-12_082013Z_node-cpp_0fae602
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 36.7
+commit: 0fae602161c42f0e7bc0c9803454c9179d8dd103
+machine: cloud

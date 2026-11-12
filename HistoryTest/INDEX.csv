@@ -213,3 +213,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_075848Z_node-python_32d1841,2026-11-12T07:58:48Z,node-python,32d1841,claude/project-thread-gz8gbn,cloud container,pass,,,,Python node run inputs by reference
 2026-11-12_080546Z_node-typescript_1da970a,2026-11-12T08:05:46Z,node-typescript,1da970a,claude/project-thread-gz8gbn,cloud container,pass,267,0,0,TypeScript node run inputs by reference
 2026-11-12_081139Z_node-rust_7642d6c,2026-11-12T08:11:39Z,node-rust,7642d6c,claude/project-thread-gz8gbn,cloud container,pass,,,,Rust node run inputs by reference
+2026-11-12_082013Z_node-cpp_0fae602,2026-11-12T08:20:13Z,node-cpp,0fae602,claude/project-thread-gz8gbn,cloud container,pass,,,,C++ node run inputs by reference
