@@ -612,6 +612,32 @@ func TestAgentRunComposeApproval(t *testing.T) {
 	}
 }
 
+// TestComposeRunnerRechecksTheSwitches: the runner itself checks the operator's switch and the exec policy at every
+// call, not only the route, so a run that started before the operator changed them cannot send a test (NIST AC-3).
+func TestComposeRunnerRechecksTheSwitches(t *testing.T) {
+	user, admin := &APIKey{ID: "k1", Role: "user"}, &APIKey{ID: "k2", Role: "admin"}
+	for name, c := range map[string]struct {
+		cfg  Config
+		key  *APIKey
+		want string
+	}{
+		"switch off":            {Config{ComposeTests: false, Exec: "all"}, admin, "service_unavailable"},
+		"EXEC admin, user key":  {Config{ComposeTests: true, Exec: "admin"}, user, "exec_not_allowed"},
+		"EXEC off":              {Config{ComposeTests: true, Exec: "off"}, admin, "exec_not_allowed"},
+		"no key":                {Config{ComposeTests: true, Exec: "all"}, nil, "exec_not_allowed"},
+		"gateway without nodes": {Config{ComposeTests: true, Exec: "all"}, admin, ""},
+	} {
+		a := &nodeAttach{g: &Gateway{Cfg: c.cfg}}
+		if name == "gateway without nodes" {
+			a = nil
+		}
+		_, e := runComposeTool(a, &toolCall{key: c.key, tool: composeUpTestTool, args: Map{"path": "docker-compose.yml"}})
+		if e == nil || (c.want != "" && e.code != c.want) || (c.want == "" && e.status != 503) {
+			t.Errorf("%s: %+v", name, e)
+		}
+	}
+}
+
 func TestComposeFailReason(t *testing.T) {
 	for _, c := range []struct {
 		st    Map

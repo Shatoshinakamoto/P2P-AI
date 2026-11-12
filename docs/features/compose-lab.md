@@ -1,8 +1,9 @@
 # The `compose-lab` toolkit: checking a Docker compose file before it is tested on a node
 
 Status: **`compose_check` available since 2026-11-11** (toolkit `compose-lab` 0.1.0, Go gateway, gateway kind, read
-only). Running the checked file on a node (`compose_up_test`): the node's **compose broker** is built (2026-11-12,
-[compose-broker.md](compose-broker.md)); the gateway tool that sends it comes next. Requested by Pheonix on 2026-11-11:
+only). Running the checked file on a volunteer's Docker (`compose_up_test`): available since 2026-11-12 in its own
+toolkit `compose-test` (off unless `GATEWAY_COMPOSE_TESTS`), through the node's **compose broker**
+([compose-broker.md](compose-broker.md)). Requested by Pheonix on 2026-11-11:
 "someone may need docker tests done and verify their compose works", with checks that nobody gains "backdoor access
 to the volunteer's filesystem" or the volunteer's LAN. Design:
 [node-net-compose-desktop-design.md](node-net-compose-desktop-design.md), part B. Code: `compose_policy.go` (the
@@ -108,8 +109,8 @@ In an agent run, name `compose_check` in `tools`. To keep the safe version, writ
 
 ## 6. Limitations and known risks
 
-- The verdict says what a node would accept, not that the stack works; `compose_up_test` (broker built, gateway tool
-  next) answers that.
+- The verdict says what a node would accept, not that the stack works; `compose_up_test` (toolkit `compose-test`,
+  [compose-broker.md](compose-broker.md)) answers that.
 - A stack that needs its source mounted (`./src:/app`) loses that mount: put the files in the image.
 - Builds are not supported; `image` is required.
 - `labels` are removed (they can steer other software on a node), which breaks stacks that depend on them.

@@ -1,3 +1,27 @@
+## 2026-11-12 — compose tests from the gateway: who may start a stack, and where
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-209, CWE-400, CWE-770; OWASP LLM01, LLM05, LLM06
+- **Severity:** not scored (no CVE): a new, opt-in way to start containers on volunteers' machines
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/compose_test_tools.go`, `config.go`, `node_attach.go`,
+  `node_workspace_tools.go`, `missions.go`; `deploy/volunteer/setup.sh` (`--docker-tests`)
+- **What changed:** the gateway tool `compose_up_test` sends a sanitized compose file to a node's compose broker. It
+  is off by default (`GATEWAY_COMPOSE_TESTS`) and an `exec` tool: `GATEWAY_EXEC` and the editor role apply; in agent
+  runs every call waits for the owner, Auto-approve never approves it (not switchable), MCP sessions do not get it.
+  Only the safe document is sent, only to an approved node at or above the caller's trust level that serves the
+  caller's origin and whose broker reported network `none` and a usable engine (fail closed); one test per node;
+  the wait is bounded by the time limit plus a fixed margin. The node's answer passes through fixed fields with
+  allow-list patterns and size caps; the node's message is replaced by the gateway's own sentence. Setup refuses
+  a non-Linux engine or one older than 26.0 (CVE-2024-29018) for `--docker-tests`, and reads the socket's group in a
+  container with no network, no capabilities, a read-only root and the socket mounted read-only.
+- **Why it is secure now:** least functionality and deny by default (NIST CM-7, AC-3), information flow only to
+  isolated, approved nodes (NIST AC-4, SC-7), a person decides every model-made test (OWASP LLM06), bounded and
+  untrusted answers (CWE-400, OWASP LLM05). This is not a compliance claim.
+- **Verification:** `TestParseComposeCaps`, `TestComposeTestsConfig`, `TestComposeUpTestDenyByDefault`,
+  `TestComposeUpTestRoute`, `TestComposeUpTestNodeAnswers`, `TestComposeUpTestNeedsAnIsolatedBroker`,
+  `TestComposeUpTestOneAtATime`, `TestComposeUpTestTrustLevels`, `TestAgentRunComposeApproval`; removing the
+  Auto-approve hold, the network check or the trust check makes them fail. End to end in the cloud:
+  HistoryTest/runs/2026-11-12_153239Z_compose-test_2e2d86c (pass).
+
 ## 2026-11-12 — compose broker: the Docker engine socket for compose tests (accepted risk)
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none; CWE-250 and CIS Docker 5.31 (do not mount the Docker socket) are what the risk is about
