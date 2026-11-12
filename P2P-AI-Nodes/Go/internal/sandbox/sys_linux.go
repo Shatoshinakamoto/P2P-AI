@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"strings"
 	"syscall"
 )
 
@@ -127,8 +128,29 @@ func CheckNoNetwork() error {
 // Supported reports whether this platform can run the sandbox.
 func Supported() bool { return true }
 
+// isExecutable reports whether a file found on PATH may be started: a regular file with an exec bit.
+func isExecutable(fi os.FileInfo, name string) bool {
+	return fi.Mode().IsRegular() && fi.Mode()&0o111 != 0
+}
+
+// lookCandidates are the names lookPath tries for name: on Linux only the name itself.
+func lookCandidates(name string) []string { return []string{name} }
+
+// hasPathSeparator reports whether argv[0] names a path rather than a command to find on PATH.
+func hasPathSeparator(s string) bool { return strings.Contains(s, "/") }
+
+// platformEnv adds nothing on Linux.
+func platformEnv(ws string) []string { return nil }
+
+// platformReservedEnv is false on Linux: names are case-sensitive and spec.go reservedEnv already
+// refuses the fixed ones.
+func platformReservedEnv(k string) bool { return false }
+
 // ownedBy reports whether fi belongs to uid.
 func ownedBy(fi os.FileInfo, uid int) bool {
 	st, ok := fi.Sys().(*syscall.Stat_t)
 	return ok && int(st.Uid) == uid
 }
+
+// prepareWorkspace is a no-op on Linux: Landlock, set up by the job helper, limits writes to the workspace.
+func prepareWorkspace(string) error { return nil }

@@ -1,3 +1,44 @@
+## 2026-11-12 — Windows sandbox runner: job objects, low integrity, firewall check
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-250, CWE-284, CWE-269, CWE-400, CWE-404, CWE-59, CWE-454, CWE-426, CWE-252
+- **Severity:** not scored (new component; one existing defect fixed, see below)
+- **Affected:** `P2P-AI-Nodes/Go/cmd/p2psandbox/main_windows.go`, `config.go`, `internal/sandbox/sys_windows.go`,
+  `confine_windows.go`, `runner.go`, `session.go`
+- **What changed:** a Windows runner for the Windows VM. Each step runs through a helper that puts itself in a job
+  object (kill on close, no breakaway, process and committed-memory limits, die on unhandled exception, every UI
+  restriction) and starts the command with a low-integrity copy of its token; the workspace gets a low mandatory
+  label before any file is written, so it is the only place a job can write. The runner refuses an elevated token and
+  the SYSTEM, LOCAL SERVICE and NETWORK SERVICE accounts, refuses to start unless Windows Firewall blocks outbound
+  connections in all three profiles, and runs the helper once end to end at start. With `P2P_SANDBOX_KILL_ALL=1` (a
+  dedicated account) it ends every other process of the account after each job and empties the account's
+  low-integrity stores. Environment names are compared without case; junctions are refused like symlinks. Also fixed:
+  a shadowed `err` let a session start when its workspace's `.tmp` folder could not be made (CWE-252).
+- **Why it is secure now:** job objects bound and end the whole process tree (CWE-400, CWE-404, NIST SC-6); mandatory
+  integrity control keeps a job from writing outside its workspace and from opening the runner or the helper to read
+  or change their memory or take the job's handle (CWE-284, CWE-269, NIST AC-6, SC-39); the firewall check fails
+  closed (NIST SC-7, CWE-636); no elevated or service account (CWE-250).
+- **Verification:** cloud build, vet and test compile for windows/amd64 and windows/arm64, Linux suites unchanged
+  (10 of 10 checks pass): `HistoryTest/runs/2026-11-12_174029Z_sandbox-windows_68355e0`. The Windows tests themselves run on the PC (requested); until they
+  pass, the Windows runner is not used by any release.
+
+## 2026-11-12 — Windows sandbox runner: residual risks (accepted risk)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-284, CWE-212, CWE-668
+- **Severity:** not scored (bounded by the dedicated VM and account)
+- **Affected:** `p2psandbox.exe` in the Windows VM
+- **What changed:** documented, not changed. (1) Jobs and the runner share one Windows account: a standard account
+  cannot start processes as another user without a stored password or a service, so low integrity is the boundary.
+  Whether a low process may still end (not change) the runner is recorded by the PC test; the worst case is a stopped
+  runner that the VM's task restarts. (2) Low-labelled folders other than `LocalLow`, `Temp\Low` and
+  `HKCU\Software\AppDataLow` that programs create after an interactive logon are not emptied; the runner account never
+  logs on interactively, and a fresh VM disk per start is planned. (3) `P2P_SANDBOX_KILL_ALL=1` ends every process of
+  the account and is safe only on a dedicated account; off by default. (4) A Windows Firewall rule by program also
+  covers a copy of `p2psandbox.exe` a job starts, so the VM's rules (next slice) must also name the local port and
+  the one remote address. (5) No per-file size or open-file limit on Windows; the VM's disk bounds writes.
+- **Why it is secure now:** each residual is bounded by the VM (no LAN, internal network only), the dedicated account
+  and the job object; each has a follow-up in [features/sandbox-runner.md](features/sandbox-runner.md) section 6.
+- **Verification:** review; the Windows tests on the PC record item (1).
+
 ## 2026-11-12 — Rust gateway: slow-header and slow-handshake timeouts
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-400

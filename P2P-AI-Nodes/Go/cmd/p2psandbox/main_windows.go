@@ -1,0 +1,262 @@
+//go:build windows
+
+// Command p2psandbox on Windows is the P2P-AI sandbox runner inside the "with Windows" release's VM
+// (docs/features/volunteer-windows-vm.md, docs/commands/p2psandbox.md section "Windows"). It serves gateway-signed
+// run_job commands, forwarded by the node, on a TCP port, and runs each job step in a Windows job object.
+//
+// Usage: p2psandbox.exe [--check] [--version]
+//
+// Configuration is read from the environment (trust boundary: the operator, here the VM's install script):
+//
+//	P2P_SANDBOX_GATEWAY_ID            the gateway's GATEWAY_ID (required)
+//	P2P_SANDBOX_GATEWAY_PUBKEY_FILE   file with the gateway's node-command public key, 64 hex (required)
+//	P2P_SANDBOX_LISTEN                IPv4 address and port, default 127.0.0.1:7400 (the VM listens on its own
+//	                                  address behind Windows Firewall)
+//	P2P_SANDBOX_WORK_DIR              workspace root, an absolute path (default C:\p2p\work)
+//	P2P_SANDBOX_PATH                  the jobs' PATH: up to 16 absolute folders separated by ';' (default the
+//	                                  system folders and Windows PowerShell)
+//	P2P_SANDBOX_PLATFORM              auto (default: os windows and the CPU) | off | an absolute path to a record
+//	P2P_SANDBOX_MAX_WALL_S, _MAX_OUTPUT_BYTES, _MAX_FILES_BYTES, _MAX_ARTIFACT_BYTES, _MAX_WORKSPACE_FILES,
+//	_MAX_WORKSPACE_BYTES, _MAX_SESSION_S, _MAX_PROCS   as on Linux (config.go)
+//	P2P_SANDBOX_MAX_JOB_MEMORY_MB     committed memory of one step's process tree, 0-1048576 (default 4096; 0 = none)
+//	P2P_SANDBOX_KILL_ALL              0 (default) | 1  -- after each job end every other process of this account;
+//	                                  only for a dedicated account (the VM's runner account), never a desktop user
+//	P2P_SANDBOX_ALLOW_NETWORK         0 (default) | 1  -- 1 is INSECURE, DEV ONLY (runs without the firewall check)
+//
+// Exit codes: 0 clean stop or --check ok, 1 runtime failure, 2 invalid configuration or an unsafe environment
+// (elevated or a service account, the firewall lets jobs out, the job helper does not work). 3 is Linux only.
+//
+// TODO(security): Windows Firewall allow rules that name this program also cover a copy of it that a job starts, so
+// the VM's rules (deploy/volunteer/windows, next slice) must also name the local port and the bridge's address.
+//
+// Security: fails closed on every check above; never elevated or as a service account (CWE-250); refuses to start
+// unless Windows Firewall blocks outbound connections in every profile (NIST SC-7); verifies every command's gateway
+// signature itself (CWE-345); every step in a kill-on-close job object with process, memory and UI limits, at low
+// integrity, writing only in its low-labelled workspace (internal/sandbox/confine_windows.go, CWE-400, CWE-284); the
+// job environment is built from scratch (CWE-526). The TCP port carries no secret: a request that is not signed by
+// the gateway does nothing.
+// Dependencies: Go standard library and this module's internal packages.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"flag"
+	"fmt"
+	"log"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"regexp"
+	"runtime"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node"
+	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox"
+)
+
+// listenRe is the only form of P2P_SANDBOX_LISTEN: a dotted IPv4 address and a port (CWE-20).
+var listenRe = regexp.MustCompile(`^([0-9]{1,3}(?:\.[0-9]{1,3}){3}):([0-9]{1,5})$`)
+
+// winPathRe is one folder of P2P_SANDBOX_PATH or the work root: a drive-letter path without quotes, ';' or '%'
+// (no variable expansion, no relative entries; CWE-426, CWE-22).
+var winPathRe = regexp.MustCompile(`^[A-Za-z]:\\[A-Za-z0-9 ()._\\-]{0,200}$`)
+
+func main() {
+	// SECURITY: the job helper mode (argv[0] p2psandbox-confine) and the self check run before anything else: no
+	// flag parsing, no configuration (internal/sandbox/confine_windows.go).
+	if code, ok := sandbox.ConfineMain(); ok {
+		os.Exit(code)
+	}
+	os.Exit(run())
+}
+
+func run() int {
+	fs := flag.NewFlagSet("p2psandbox", flag.ContinueOnError)
+	check := fs.Bool("check", false, "validate the configuration and environment, print info, exit")
+	ver := fs.Bool("version", false, "print the version")
+	if err := fs.Parse(os.Args[1:]); err != nil {
+		return 2
+	}
+	if *ver {
+		fmt.Println("p2psandbox " + sandbox.Version)
+		return 0
+	}
+	log.SetFlags(log.LstdFlags | log.LUTC)
+	srv, ln, code := setup(*check)
+	if code >= 0 {
+		return code
+	}
+	hs := &http.Server{Handler: srv, ReadHeaderTimeout: 10 * time.Second, MaxHeaderBytes: 16 << 10}
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, os.Interrupt)
+	go func() {
+		<-sig
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		_ = hs.Shutdown(ctx)
+	}()
+	log.Printf("p2psandbox %s: serving on %s", sandbox.Version, ln.Addr())
+	if err := hs.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		log.Printf("p2psandbox: %v", err)
+		return 1
+	}
+	return 0
+}
+
+// listenAddr validates P2P_SANDBOX_LISTEN.
+func listenAddr() (string, error) {
+	v := os.Getenv("P2P_SANDBOX_LISTEN")
+	if v == "" {
+		return "127.0.0.1:7400", nil
+	}
+	m := listenRe.FindStringSubmatch(v)
+	if m == nil || net.ParseIP(m[1]).To4() == nil {
+		return "", cfgError{"P2P_SANDBOX_LISTEN must be an IPv4 address and a port, such as 127.0.0.1:7400"}
+	}
+	port, err := strconv.Atoi(m[2])
+	if err != nil || port < 1024 || port > 65535 {
+		return "", cfgError{"P2P_SANDBOX_LISTEN port must be 1024-65535"}
+	}
+	return v, nil
+}
+
+// jobPath validates P2P_SANDBOX_PATH: up to 16 absolute drive-letter folders.
+func jobPath() (string, error) {
+	v := os.Getenv("P2P_SANDBOX_PATH")
+	if v == "" {
+		return sandbox.DefaultWindowsPath, nil
+	}
+	parts := strings.Split(v, ";")
+	if len(parts) > 16 {
+		return "", cfgError{"P2P_SANDBOX_PATH may hold at most 16 folders"}
+	}
+	for _, p := range parts {
+		if !winPathRe.MatchString(p) {
+			return "", cfgError{"P2P_SANDBOX_PATH must be absolute folders such as C:\\Python313, separated by ';'"}
+		}
+	}
+	return v, nil
+}
+
+// platformRecord returns the runner's capability record v1 (docs/features/peer-capabilities.md), or nil when off.
+// "auto" reports the operating system and the CPU only; a file gives the operator's full record (toolchains).
+func platformRecord(mode string) (map[string]any, error) {
+	switch mode {
+	case "off":
+		return nil, nil
+	case "", "auto":
+		arch := runtime.GOARCH
+		return map[string]any{"capabilities_version": 1, "os": map[string]any{"family": "windows", "arch": arch},
+			"image": map[string]any{"name": "p2p-sandbox-windows"}}, nil
+	}
+	if !filepath.IsAbs(mode) {
+		return nil, cfgError{"P2P_SANDBOX_PLATFORM must be auto, off or an absolute path"}
+	}
+	rec, err := node.ReadPlatform(mode)
+	if err != nil {
+		return nil, cfgError{"P2P_SANDBOX_PLATFORM: " + err.Error()}
+	}
+	return rec, nil
+}
+
+// setup validates everything and opens the listener. code >= 0 means "exit with code".
+func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
+	die := func(code int, err error) (*sandbox.Server, net.Listener, int) {
+		fmt.Fprintln(os.Stderr, "p2psandbox:", err)
+		return nil, nil, code
+	}
+	// SECURITY: never elevated and never as a service account: a job runs with the runner's rights (CWE-250).
+	if err := sandbox.CheckNotElevated(); err != nil {
+		return die(2, err)
+	}
+	allowNet, err := envFlag("P2P_SANDBOX_ALLOW_NETWORK", false)
+	if err != nil {
+		return die(2, err)
+	}
+	network := "none"
+	if err := sandbox.CheckNoNetwork(); err != nil {
+		if !allowNet {
+			return die(2, err)
+		}
+		// SECURITY-WARNING: INSECURE - DEV ONLY. Jobs can reach the network. The runner says so in its info record,
+		// and gateways refuse to send jobs to it.
+		network = "present"
+		log.Printf("p2psandbox: WARNING: %v; continuing because P2P_SANDBOX_ALLOW_NETWORK=1 (INSECURE, DEV ONLY)", err)
+	}
+	gid, pub, err := readGateway()
+	if err != nil {
+		return die(2, err)
+	}
+	lim, procs, err := readLimits()
+	if err != nil {
+		return die(2, err)
+	}
+	memMB, err := envInt("P2P_SANDBOX_MAX_JOB_MEMORY_MB", 4096, 0, 1<<20)
+	if err != nil {
+		return die(2, err)
+	}
+	killAll, err := envFlag("P2P_SANDBOX_KILL_ALL", false)
+	if err != nil {
+		return die(2, err)
+	}
+	path, err := jobPath()
+	if err != nil {
+		return die(2, err)
+	}
+	addr, err := listenAddr()
+	if err != nil {
+		return die(2, err)
+	}
+	work := os.Getenv("P2P_SANDBOX_WORK_DIR")
+	if work == "" {
+		work = `C:\p2p\work`
+	}
+	if !winPathRe.MatchString(work) {
+		return die(2, cfgError{"P2P_SANDBOX_WORK_DIR must be an absolute folder such as C:\\p2p\\work"})
+	}
+	runner, err := sandbox.NewRunner(work, lim)
+	if err != nil {
+		return die(2, cfgError{"P2P_SANDBOX_WORK_DIR: " + err.Error()})
+	}
+	runner.Path, runner.KillAll, runner.JobProcs, runner.JobMemoryMB = path, killAll, int(procs), int(memMB)
+	// SECURITY: every step runs in a job object; there is no unconfined mode on Windows (fail closed). The helper is
+	// run once end to end first, so a broken setup is found at start-up, not by every job failing with 126.
+	switch os.Getenv("P2P_SANDBOX_CONFINE") {
+	case "", "auto", "require":
+	default:
+		return die(2, cfgError{"P2P_SANDBOX_CONFINE must be auto or require on Windows (jobs always run in a job object)"})
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		return die(2, fmt.Errorf("cannot find the runner's own program: %w", err))
+	}
+	if err := sandbox.ConfineCheck(exe, work); err != nil {
+		return die(2, err)
+	}
+	runner.ConfineExe = exe
+	plat, err := platformRecord(os.Getenv("P2P_SANDBOX_PLATFORM"))
+	if err != nil {
+		return die(2, err)
+	}
+	srv := &sandbox.Server{Runner: runner, Verifier: node.NewEnvelopeVerifier(gid, pub), Platform: plat, Network: network}
+	if checkOnly {
+		out, _ := json.MarshalIndent(srv.Info(), "", "  ")
+		fmt.Println(string(out))
+		return nil, nil, 0
+	}
+	if err := sandbox.Harden(sandbox.HardenOptions{MaxProcs: uint64(procs), MaxJobMemoryMB: uint64(memMB)}); err != nil {
+		return die(2, fmt.Errorf("hardening failed: %w", err))
+	}
+	ln, err := net.Listen("tcp4", addr)
+	if err != nil {
+		return die(1, fmt.Errorf("listen: %w", err))
+	}
+	// No AfterJob check on Windows: a job cannot replace a TCP listener the way it could a socket file on Linux.
+	return srv, ln, -1
+}

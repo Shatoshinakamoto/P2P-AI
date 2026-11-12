@@ -288,7 +288,13 @@ func (r *Runner) OpenSession(job *Job, after func()) (*Session, error) {
 	if err != nil {
 		return nil, fmt.Errorf("workspace: %w", err)
 	}
-	if err := os.Chmod(ws, 0o700); err == nil {
+	// Each step sets the one err checked below (an inner "err :=" here once hid the Chmod and Mkdir errors, CWE-252).
+	err = os.Chmod(ws, 0o700)
+	if err == nil {
+		// SECURITY: the low integrity label on Windows, before anything is written (runner.go Run).
+		err = prepareWorkspace(ws)
+	}
+	if err == nil {
 		err = os.Mkdir(filepath.Join(ws, ".tmp"), 0o700)
 	}
 	if err == nil {

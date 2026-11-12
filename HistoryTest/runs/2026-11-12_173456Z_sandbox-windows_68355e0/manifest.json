@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5f2f71735aa7984dd2a0f6fb6e81724b567d638ccd0cca52216f18c4f1129e7b",
+   "size": 2214
+  },
+  "command.txt": {
+   "sha256": "aebfd28972d6640d2dc05978548f99b327dd5a6a5996956d4412110d8962509b",
+   "size": 177
+  },
+  "environment.md": {
+   "sha256": "677ac6671c53a67dbdd6ea239fffac07dd9c1f89f57bdfd487d9b7199da03fec",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "4e3ea8fc5c9c8ca1c1c7c093491f8d3ca47c044c98d2b71bf157e00936e42417",
+   "size": 1445
+  },
+  "projects/input/cloud_checks.sh": {
+   "sha256": "cb9f2c3ee6204eef9fb21375a79f2c1c7bb679410988b71c3d468b05ece4e0a0",
+   "size": 1995
+  },
+  "results/summary.txt": {
+   "sha256": "dcac95d9553e8fefa9c4d7c585e2470278cfdf781a2d92ce6d7f3657a575dd29",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "862ef53e49515d81b4ab515029270163746d41563d62dfb65eee4c1570d2ff66",
+  "run_id": "2026-11-12_173048Z_rust-gateway-timeouts_2c1e501"
+ },
+ "run": {
+  "area": "sandbox-windows",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "68355e0f7f1bb12a4e9f4eacb1735d710bf02412",
+  "count_unit": "",
+  "date_utc": "2026-11-12T17:34:56Z",
+  "dirty": true,
+  "duration_s": 36.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_173456Z_sandbox-windows_68355e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows sandbox runner (slice 2a): cloud build, vet, test compile; Linux suites unchanged",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
