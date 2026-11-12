@@ -1,0 +1,11 @@
+id: 2026-11-12_022738Z_shell-session_a43135a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 1
+count_unit: packages
+exit_code: 0
+duration_s: 88.1
+commit: a43135abae228366c3f73ced965529ef5ce20661
+machine: cloud

@@ -153,7 +153,11 @@ None added: Go standard library only. CVE check 2026-11-12: `govulncheck` on P2P
 
 ## 8. Test evidence
 
-- Gateway unit tests (whole Go gateway module, race detector, `go vet`, `GOOS=windows go vet`), cloud: see the
-  HistoryTest runs listed in [../../HistoryTest/README.md](../../HistoryTest/README.md) under area `shell-session`.
-- `govulncheck` (Go 1.27.4): area `shell-session`, kind `scan`.
-- Real gateway, Go node and runner together, and the PC (Windows): pending.
+- Whole Go gateway module (`go vet`, `GOOS=windows go vet`, `go test ./... -race`, incl. `TestShellSession*` with
+  hostile arguments, a lying node, the off switch, timers and limits), cloud, commit `a43135a`:
+  [2026-11-12_022738Z_shell-session_a43135a](../../HistoryTest/runs/2026-11-12_022738Z_shell-session_a43135a/RUN.md) (pass).
+- `govulncheck` (Go 1.27.4), no vulnerabilities found:
+  [2026-11-12_022906Z_shell-session_a43135a](../../HistoryTest/runs/2026-11-12_022906Z_shell-session_a43135a/RUN.md).
+- Real gateway, Go node and runner container, `scripts/shell_session_stack_e2e.py`, 16 of 16 checks:
+  [2026-11-12_022908Z_shell-session_a43135a](../../HistoryTest/runs/2026-11-12_022908Z_shell-session_a43135a/RUN.md) (pass).
+- PC (Windows gateway tests, the stack check under WSL) and an agent run with a real model: pending.
