@@ -205,7 +205,9 @@ func (g *Gateway) catalogFor(k *APIKey, req *Requirements) []catalogModel {
 			continue // the requirements filter of GET /v1/models?requirements=...
 		}
 		for _, m := range n.Models {
-			if n.Cluster != "distributed" && !n.CanServe(m, ModelVRAMGB(m, g.Cfg.ModelVRAMGB)) {
+			// Distributed nodes and federation members plan their own memory, as routing does
+			// (scheduler.go fitLocked), so only a plain node is checked for room here.
+			if n.Cluster != "distributed" && n.fedMember == "" && !n.CanServe(m, ModelVRAMGB(m, g.Cfg.ModelVRAMGB)) {
 				continue // too little memory for it: routing would never pick this node
 			}
 			// SECURITY: under GATEWAY_MODEL_CATALOG_FILE, list a model only when the operator

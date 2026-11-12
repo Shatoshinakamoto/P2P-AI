@@ -291,7 +291,7 @@ func TestHubPlacementViewBound(t *testing.T) {
 		id := fmt.Sprintf("%040x", i+1)
 		h.members[id] = hubMember{MemberID: id, Status: "approved", Trust: "trusted"}
 		h.links[id] = &hubLink{memberID: id, lastSeen: now, software: "p2p-gateway-go/test",
-			capacity: &hubCapacity{maxConc: 1 + i%4}, nodes: map[Trust]*Node{TrustPublic: {}}}
+			capacity: &hubCapacity{maxConc: 1 + i%4, gateways: 1}, nodes: map[Trust]*Node{TrustPublic: {}}}
 	}
 	h.mu.Unlock()
 	for i := 0; i < hubMaxProjects; i++ {
@@ -353,4 +353,55 @@ func placeIDs(ms []placeMember) []string {
 	}
 	sort.Strings(out)
 	return out
+}
+
+// TestHubPlacementPin: X-P2P-Project-Cluster pins a project's placement to one cluster; a pin to
+// an empty cluster falls back to the planner's order; a bad pin is refused without echo.
+func TestHubPlacementPin(t *testing.T) {
+	he := newHubEnv(t, nil)
+	rec := capRec(Map{"trusted": 1}, Map{"max_concurrent": 2})
+	rms := []*rawMember{}
+	for i := 0; i < 3; i++ {
+		rm := he.joinedRaw(t, "trusted", Map{"trusted": 1})
+		rm.beat(rec)
+		rms = append(rms, rm)
+	}
+	proj := "0123456789abcdef0123456789abcdef"
+	now := he.h.now()
+	he.h.projects.touch(proj, now)
+	he.h.mu.Lock()
+	placed := place(proj, "", he.h.placeMembersLocked(now, TrustPublic), 1)
+	he.h.mu.Unlock()
+	// Put the member the project likes least alone in cluster "eu" and pin the project there.
+	last := placed[len(placed)-1]
+	want := -1
+	for i, rm := range rms {
+		if rm.id == last {
+			want = i
+		}
+	}
+	eq(t, he.call("POST", "/v1/admin/federation/clusters", adminKey, Map{"name": "eu", "label": "EU"}).status, 201, "cluster")
+	eq(t, he.call("POST", "/v1/admin/federation/members/cluster", adminKey, Map{"member_id": last, "cluster": "eu"}).status, 200, "move")
+	user := he.userKey(-1)
+	for _, c := range []struct {
+		pin  string
+		want int
+	}{{"eu", want}, {"nowhere", -1}} {
+		done := make(chan resp, 1)
+		go func() {
+			done <- he.call("POST", "/v1/chat/completions", user, chat("x", nil), "X-P2P-Project", proj, "X-P2P-Project-Cluster", c.pin)
+		}()
+		got := serveOne(t, rms, rec)
+		if c.want >= 0 {
+			eq(t, got, c.want, "pinned member answers")
+		}
+		eq(t, (<-done).status, 200, "answer with pin "+c.pin)
+	}
+	for _, bad := range []string{"EU", "-eu", strings.Repeat("a", 33), "eu west"} {
+		r := he.call("POST", "/v1/chat/completions", user, chat("x", nil), "X-P2P-Project", proj, "X-P2P-Project-Cluster", bad)
+		eq(t, r.status, 400, "bad pin "+bad)
+		if strings.Contains(r.text, bad) {
+			t.Fatal("the bad pin was echoed")
+		}
+	}
 }

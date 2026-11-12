@@ -1,0 +1,168 @@
+=== RUN   TestHubMonitorKeyReadsOnlyFourRoutes
+2026/11/12 14:52:30 federation hub on (hub_id=hub-1 hub_public_key_hex=4a775bce20c36e50f1c906137abc26f6a80d947001cbc2d3b5cddd6b6b0d926b)
+2026/11/12 14:52:30 federation hub: member e212eb5ff3fe2b83200ea622ce51e0650901ba01 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:30 federation hub: member e212eb5ff3fe2b83200ea622ce51e0650901ba01 routed as fed-e212eb5ff3fe-public
+--- PASS: TestHubMonitorKeyReadsOnlyFourRoutes (0.04s)
+=== RUN   TestHubClusters
+2026/11/12 14:52:30 federation hub on (hub_id=hub-1 hub_public_key_hex=25789ec60cca0a2e1171f61b9a377cd6034ccc398976c57c0f5a0fae11851e43)
+2026/11/12 14:52:30 federation hub: member 624db798e6793c4a4518006f8325d2911efcf829 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:30 federation hub: member 624db798e6793c4a4518006f8325d2911efcf829 routed as fed-624db798e679-trusted
+--- PASS: TestHubClusters (0.14s)
+=== RUN   TestHubClustersFile
+2026/11/12 14:52:30 federation hub on (hub_id=hub-1 hub_public_key_hex=dcf53aaaecefc1ff69441699052f207e1095d1a60ada5c2c1fb36c234203ae72)
+2026/11/12 14:52:30 federation hub: member ceeb72398efef575e274f9d93390d87f8a1a2890 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:30 federation hub: member ceeb72398efef575e274f9d93390d87f8a1a2890 routed as fed-ceeb72398efe-public
+2026/11/12 14:52:30 federation hub on (hub_id=hub-1 hub_public_key_hex=dcf53aaaecefc1ff69441699052f207e1095d1a60ada5c2c1fb36c234203ae72)
+--- PASS: TestHubClustersFile (0.03s)
+=== RUN   TestPlacementVectors
+--- PASS: TestPlacementVectors (0.00s)
+=== RUN   TestPlacementWorkedExample
+--- PASS: TestPlacementWorkedExample (0.00s)
+=== RUN   TestHubProjectsSet
+--- PASS: TestHubProjectsSet (0.29s)
+=== RUN   TestHubProjectHeader
+2026/11/12 14:52:31 federation hub on (hub_id=hub-1 hub_public_key_hex=50026e466abcd398ea1ee79d3ae2cd162b2a31f217f1abf733a0097fbed135d5)
+2026/11/12 14:52:31 INFO request request_id=req-a4159afeac53a5d1 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/12 14:52:31 INFO request request_id=req-99e0ed9a064ec1d5 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/12 14:52:31 INFO request request_id=req-3f072ce3b42d0cb7 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k390154d292 job_id=job-73e58a462e50c23d model=m node=n1 tier=mid node_attempts=1
+--- PASS: TestHubProjectHeader (0.01s)
+=== RUN   TestHubPlacementRouting
+2026/11/12 14:52:31 federation hub on (hub_id=hub-1 hub_public_key_hex=eca5ea022f53370b67f8deecacc2f04f40ebd45df403b56ff2cccf0a93306f59)
+2026/11/12 14:52:31 federation hub: member 4f6a3f2692bd5f9ac47f6bcf8c295f059914cce1 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:31 federation hub: member 4f6a3f2692bd5f9ac47f6bcf8c295f059914cce1 routed as fed-4f6a3f2692bd-trusted
+2026/11/12 14:52:31 federation hub: member c30d6f21cb572a307d595f87f46b81fbaa0a685c is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:31 federation hub: member c30d6f21cb572a307d595f87f46b81fbaa0a685c routed as fed-c30d6f21cb57-trusted
+2026/11/12 14:52:31 federation hub: member a608298d0501c59e7cc51acbdf7ff58527b220c1 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:31 federation hub: member a608298d0501c59e7cc51acbdf7ff58527b220c1 routed as fed-a608298d0501-trusted
+--- PASS: TestHubPlacementRouting (0.10s)
+=== RUN   TestHubPlacementViewBound
+2026/11/12 14:52:31 federation hub on (hub_id=hub-1 hub_public_key_hex=6e3f68fe16311bd8b29fd1bf3accb22f5616125c9786a453c8f121bbd9957d1b)
+    federation_hub_place_test.go:314: view over 100000 projects x 30 members took 3.859623504s
+--- PASS: TestHubPlacementViewBound (4.17s)
+=== RUN   TestHubPlacementTrust
+2026/11/12 14:52:35 federation hub on (hub_id=hub-1 hub_public_key_hex=c9c42487b12da806fd610633e3708683da9ae3b5e61af8d0706cc6c29b889bf2)
+--- PASS: TestHubPlacementTrust (0.01s)
+=== RUN   TestHubPlacementPin
+2026/11/12 14:52:35 federation hub on (hub_id=hub-1 hub_public_key_hex=bc917085361327252eca5502fdd4b1b2796aa5bfa2bbc6b71ff19ab3382f2463)
+2026/11/12 14:52:35 federation hub: member 131ce46c69c181a0ead028365e556280d093f6bf is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:35 federation hub: member 131ce46c69c181a0ead028365e556280d093f6bf routed as fed-131ce46c69c1-trusted
+2026/11/12 14:52:35 federation hub: member fc7b108f05d85239f1dae46abe1adf26b45ca63c is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:35 federation hub: member fc7b108f05d85239f1dae46abe1adf26b45ca63c routed as fed-fc7b108f05d8-trusted
+2026/11/12 14:52:35 federation hub: member 13fff021ae8547cc162fc2a6052dbb0a0b9c2028 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:35 federation hub: member 13fff021ae8547cc162fc2a6052dbb0a0b9c2028 routed as fed-13fff021ae85-trusted
+--- PASS: TestHubPlacementPin (0.08s)
+=== RUN   TestFederationHubConfigValidation
+--- PASS: TestFederationHubConfigValidation (0.00s)
+=== RUN   TestFederationHubEndToEnd
+2026/11/12 14:52:35 federation hub on (hub_id=hub-1 hub_public_key_hex=02db7421eb97b3c62420ccd68860e946b7d950ad99bbbb8851d9ef9d9056c598)
+2026/11/12 14:52:35 federation member on (hub https://127.0.0.1:39597, member_id=aaa154dde63809dd80213853cbdabf153425c3fd)
+2026/11/12 14:52:35 INFO request request_id=req-4fc2d6271a164852 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/12 14:52:35 federation hub: member aaa154dde63809dd80213853cbdabf153425c3fd is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:35 INFO federation event=joined hub_id=hub-1 member_id=aaa154dde63809dd80213853cbdabf153425c3fd
+2026/11/12 14:52:35 federation hub: member aaa154dde63809dd80213853cbdabf153425c3fd routed as fed-aaa154dde638-trusted
+2026/11/12 14:52:35 INFO federation event=fed_infer command_id=cf9a512283807a58 request_id=job-0bebc78910667e95.00b10b17 completion_tokens=5 duration_ms=2 job_id=job-02a327936d6d642c model=m outcome=ok prompt_tokens=10 trust=trusted user=uabb23473e60aef7e47491b6edd6c18a1
+2026/11/12 14:52:35 INFO federation event=fed_infer command_id=fa4b77efa3b4f8b7 request_id=job-10083256e6710eac.dba65e10 completion_tokens=5 duration_ms=0 job_id=job-2d8902d32933c417 model=m outcome=ok prompt_tokens=10 trust=trusted user=uabb23473e60aef7e47491b6edd6c18a1
+2026/11/12 14:52:35 INFO federation event=left by=admin cancelled_requests=0
+--- PASS: TestFederationHubEndToEnd (0.09s)
+=== RUN   TestFederationHubCommandShape
+2026/11/12 14:52:35 federation hub on (hub_id=hub-1 hub_public_key_hex=78bd2b82b64f46153d303273a4ec47fe6443f7b75aa2a9d4835158a95ac1c1b3)
+2026/11/12 14:52:35 federation hub: member f1f55a6dd8fdc50dcd2882c1d2fe5c1d1b68fe9e is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:35 federation hub: member f1f55a6dd8fdc50dcd2882c1d2fe5c1d1b68fe9e routed as fed-f1f55a6dd8fd-trusted
+--- PASS: TestFederationHubCommandShape (0.03s)
+=== RUN   TestFederationHubEffectiveTrust
+2026/11/12 14:52:35 federation hub on (hub_id=hub-1 hub_public_key_hex=542b5e50eba8082b9ad11fe54815f84356c0ba54aacc188240bb71b1c4a1ac4d)
+2026/11/12 14:52:35 federation hub: member 9e0c3c46cce490c865728fe86e6a11de9703504e is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:35 federation hub: member 9e0c3c46cce490c865728fe86e6a11de9703504e routed as fed-9e0c3c46cce4-public
+2026/11/12 14:52:35 federation hub: member 9e0c3c46cce490c865728fe86e6a11de9703504e routed as fed-9e0c3c46cce4-trusted
+--- PASS: TestFederationHubEffectiveTrust (0.04s)
+=== RUN   TestFederationHubHostileJoin
+2026/11/12 14:52:35 federation hub on (hub_id=hub-1 hub_public_key_hex=b90cc06953c94a4c71d9bdafa19767a2e30f578d6859b8c59c3c0884239addf1)
+2026/11/12 14:52:35 federation hub: hello refused (unknown or revoked enrollment token) from 127.0.0.1
+2026/11/12 14:52:35 federation hub: bad auth signature for member abfc0fdeb01ce76f88a0f7d475aa91513c1f113d from 127.0.0.1
+2026/11/12 14:52:35 federation hub: member abfc0fdeb01ce76f88a0f7d475aa91513c1f113d is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:35 federation hub: hello refused: token t4609ad21db29 belongs to member abfc0fdeb01ce76f88a0f7d475aa91513c1f113d, not 992366df5a129b259caed8c3fc31805cb65147e7
+--- PASS: TestFederationHubHostileJoin (0.03s)
+=== RUN   TestFederationHubHostileRecords
+2026/11/12 14:52:35 federation hub on (hub_id=hub-1 hub_public_key_hex=c882774c8a2bc1ed993e14ddf9bc860044bcd0f4d6fe55c972377dfce9af7d01)
+2026/11/12 14:52:35 federation hub: member b3bff798255e5d7d6294d897827de732c1505e48 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:35 federation hub: member b3bff798255e5d7d6294d897827de732c1505e48 routed as fed-b3bff798255e-trusted
+--- PASS: TestFederationHubHostileRecords (0.04s)
+=== RUN   TestFederationHubHostileResults
+2026/11/12 14:52:35 federation hub on (hub_id=hub-1 hub_public_key_hex=cff23efd19660d1f5590cf8f6cdf07203ca78be6a3a1dbf7a2db4cccc86543a7)
+2026/11/12 14:52:35 federation hub: member e407e333ba6f6de5756723fd6336015ae52db49b is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:35 federation hub: member e407e333ba6f6de5756723fd6336015ae52db49b routed as fed-e407e333ba6f-trusted
+--- PASS: TestFederationHubHostileResults (0.74s)
+=== RUN   TestFederationHubPlainChatOnly
+2026/11/12 14:52:36 federation hub on (hub_id=hub-1 hub_public_key_hex=d1299ac8d0269a2a637bde16935bdb03705b28aece4c9df0e4604d55fd692282)
+2026/11/12 14:52:36 federation hub: member 3fa6ddadb611773bcecb981eb7df2193a9175172 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:36 federation hub: member 3fa6ddadb611773bcecb981eb7df2193a9175172 routed as fed-3fa6ddadb611-trusted
+--- PASS: TestFederationHubPlainChatOnly (0.02s)
+=== RUN   TestFederationHubCancelBusyAndQuarantine
+2026/11/12 14:52:36 federation hub on (hub_id=hub-1 hub_public_key_hex=be6aaa7c603a0ceebd4e616862b76a76ce1c2ce9599e33520a1dc7bc3510ca60)
+2026/11/12 14:52:36 federation hub: member a9a5e35f5e4d0915779cd7c97db8bf46d366dd4e is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:36 federation hub: member a9a5e35f5e4d0915779cd7c97db8bf46d366dd4e routed as fed-a9a5e35f5e4d-trusted
+--- PASS: TestFederationHubCancelBusyAndQuarantine (0.04s)
+=== RUN   TestFederationHubRevoke
+2026/11/12 14:52:36 federation hub on (hub_id=hub-1 hub_public_key_hex=315d92c3e8bf59132c6e30438e985003a99b71d83bda7da2a19a7d9e2f9b7207)
+2026/11/12 14:52:36 federation hub: member 0874c92f44d1ff54b1ebac52c269e49d78375335 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:36 federation hub: member 0874c92f44d1ff54b1ebac52c269e49d78375335 routed as fed-0874c92f44d1-trusted
+2026/11/12 14:52:36 federation hub: hello refused (unknown or revoked enrollment token) from 127.0.0.1
+2026/11/12 14:52:36 federation hub: hello refused (unknown or revoked enrollment token) from 127.0.0.1
+--- PASS: TestFederationHubRevoke (0.04s)
+=== RUN   TestFederationHubMembersFile
+2026/11/12 14:52:36 federation hub on (hub_id=hub-1 hub_public_key_hex=77f355cc44371a6067b24451f371951799a240403cfce00621de0856f727d081)
+2026/11/12 14:52:36 federation hub: member 92fe9b51952ae5015f72c763ad086f0c13fc5466 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:36 federation hub on (hub_id=hub-1 hub_public_key_hex=77f355cc44371a6067b24451f371951799a240403cfce00621de0856f727d081)
+--- PASS: TestFederationHubMembersFile (0.02s)
+=== RUN   TestFederationHubListenerRules
+2026/11/12 14:52:36 federation hub on (hub_id=hub-1 hub_public_key_hex=46fb58342aefc65dea82dfa1afcd7d5134561c4d750d143afed756c58e9a6989)
+2026/11/12 14:52:36 federation hub on (hub_id=hub-1 hub_public_key_hex=0bcba09387beb60e07ac84f194e401ab8ac3458463bc4f0dc90eb1ee408de057)
+2026/11/12 14:52:36 federation hub on (hub_id=hub-1 hub_public_key_hex=46fb58342aefc65dea82dfa1afcd7d5134561c4d750d143afed756c58e9a6989)
+2026/11/12 14:52:36 federation hub listening on 127.0.0.1:36699 (hub_id=hub-1 hub_public_key_hex=46fb58342aefc65dea82dfa1afcd7d5134561c4d750d143afed756c58e9a6989)
+2026/11/12 14:52:36 http: TLS handshake error from 127.0.0.1:53880: client sent an HTTP request to an HTTPS server
+2026/11/12 14:52:36 WARN request request_id=req-46a2d9bf860be2b1 method=GET route=admin path=/v1/admin/federation/members status=404 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root error_code=not_found
+--- PASS: TestFederationHubListenerRules (0.04s)
+=== RUN   TestNestedHubsThreeLevels
+2026/11/12 14:52:36 federation hub on (hub_id=hub-1 hub_public_key_hex=f3091f7610b1c051e3818fa0d44b5f5613d0159e0d6a401642f7adee83ae832b)
+2026/11/12 14:52:36 federation member on (hub https://127.0.0.1:33213, member_id=43fca40e8777a55cdde5b2aaa0699fce4989169d)
+2026/11/12 14:52:36 federation hub on (hub_id=hub-2 hub_public_key_hex=0c895c0c04f2eecc87a421df4a2efed461f1ddf898f8ef0d9ab65ce42db7459b)
+2026/11/12 14:52:36 federation hub: member a43dda0546d1921ea104563a852606e00490d760 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:36 federation hub: member a43dda0546d1921ea104563a852606e00490d760 routed as fed-a43dda0546d1-trusted
+2026/11/12 14:52:36 federation hub: member 43fca40e8777a55cdde5b2aaa0699fce4989169d is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:36 federation hub: member 43fca40e8777a55cdde5b2aaa0699fce4989169d routed as fed-43fca40e8777-trusted
+2026/11/12 14:52:36 http: TLS handshake error from 127.0.0.1:51008: write tcp 127.0.0.1:38893->127.0.0.1:51008: use of closed network connection
+--- PASS: TestNestedHubsThreeLevels (0.09s)
+=== RUN   TestNestedHubDepthAndRecords
+2026/11/12 14:52:36 federation hub on (hub_id=hub-1 hub_public_key_hex=dcec4c6e23ce0956bfe86dc752a439bccc1ad31daef1fefaf5b2849dc5dee425)
+2026/11/12 14:52:36 federation hub: member fa7b598b95e09b7c8afa1ac15ec7d4a0007d05a2 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:36 federation hub: member fa7b598b95e09b7c8afa1ac15ec7d4a0007d05a2 routed as fed-fa7b598b95e0-trusted
+2026/11/12 14:52:36 federation hub: member fa7b598b95e09b7c8afa1ac15ec7d4a0007d05a2 routed as fed-fa7b598b95e0-trusted
+--- PASS: TestNestedHubDepthAndRecords (0.06s)
+=== RUN   TestParseHubPath
+--- PASS: TestParseHubPath (0.00s)
+=== RUN   TestFederationHubQuotaExhaustion
+2026/11/12 14:52:36 federation hub on (hub_id=hub-1 hub_public_key_hex=f11b341d6c40a08d568630025acee7affad43abffd64e4f3777ec259f2e839ea)
+2026/11/12 14:52:36 federation member on (hub https://127.0.0.1:33299, member_id=a16e75fabdf8a8418bbbf1bbd275f378aae51745)
+2026/11/12 14:52:36 INFO request request_id=req-2015a0a56815ee85 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/12 14:52:36 federation hub: member a16e75fabdf8a8418bbbf1bbd275f378aae51745 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:36 INFO federation event=joined hub_id=hub-1 member_id=a16e75fabdf8a8418bbbf1bbd275f378aae51745
+2026/11/12 14:52:36 federation hub: member a16e75fabdf8a8418bbbf1bbd275f378aae51745 routed as fed-a16e75fabdf8-trusted
+2026/11/12 14:52:36 INFO federation event=fed_infer command_id=1290c589206d61b4 request_id=job-0a6d6279f24c07c1.fac3d83c completion_tokens=5 duration_ms=1 job_id=job-da2197939eea6a61 model=m outcome=ok prompt_tokens=10 trust=trusted user=u8f86eaf7acfe2dde85b5efff6a285737
+2026/11/12 14:52:36 INFO request request_id=req-f23555e290c1ece5 method=GET route=admin path=/v1/admin/federation status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+--- PASS: TestFederationHubQuotaExhaustion (0.04s)
+=== RUN   TestFederationHubKeyRotation
+2026/11/12 14:52:36 federation hub on (hub_id=hub-1 hub_public_key_hex=1283ef5cf8786e58e55d0265078b9da80752395c2eb9acf90f75f5cdc7b1ee35)
+2026/11/12 14:52:36 federation member on (hub https://127.0.0.1:38293, member_id=7be2b573b68445f2c0f9108468e789d133b24af9)
+2026/11/12 14:52:36 INFO request request_id=req-3fd7609861ba8951 method=POST route=nodes path=/v1/nodes/register status=201 duration_ms=0 client_ip=127.0.0.1
+2026/11/12 14:52:36 federation hub: member 7be2b573b68445f2c0f9108468e789d133b24af9 is awaiting approval (POST /v1/admin/federation/members/approve)
+2026/11/12 14:52:36 INFO federation event=joined hub_id=hub-1 member_id=7be2b573b68445f2c0f9108468e789d133b24af9
+2026/11/12 14:52:36 federation hub: member 7be2b573b68445f2c0f9108468e789d133b24af9 routed as fed-7be2b573b684-trusted
+2026/11/12 14:52:36 INFO federation event=fed_infer command_id=dd017552e3e7e4a6 request_id=job-66d9f40e6bfac799.1642975b completion_tokens=5 duration_ms=1 job_id=job-45e3ec5427255297 model=m outcome=ok prompt_tokens=10 trust=trusted user=u90ce2bf6dfa1aff95da9c3ec1fba442a
+2026/11/12 14:52:36 INFO federation event=fed_infer command_id=5c0c243885e0f005 request_id=job-441309c6f24215a1.8221b3a2 completion_tokens=5 duration_ms=0 job_id=job-7d42c7db96270046 model=m outcome=ok prompt_tokens=10 trust=trusted user=u90ce2bf6dfa1aff95da9c3ec1fba442a
+2026/11/12 14:52:36 INFO federation event=fed_infer command_id=0fec72a61e3b9375 request_id=job-77d00689a059f150.70fc8b76 completion_tokens=5 duration_ms=0 job_id=job-6d762f80f78ddf35 model=m outcome=ok prompt_tokens=10 trust=trusted user=u90ce2bf6dfa1aff95da9c3ec1fba442a
+2026/11/12 14:52:36 INFO federation event=fed_infer command_id=9f432e65fb0c1ebe request_id=job-b495456d7cbab3bd.06974126 completion_tokens=5 duration_ms=0 job_id=job-deb98bffee1ed734 model=m outcome=ok prompt_tokens=10 trust=trusted user=u90ce2bf6dfa1aff95da9c3ec1fba442a
+2026/11/12 14:52:36 INFO federation event=command_rejected code=bad_signature
+2026/11/12 14:52:41 INFO federation event=command_rejected code=bad_signature
+--- PASS: TestFederationHubKeyRotation (5.15s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	12.547s

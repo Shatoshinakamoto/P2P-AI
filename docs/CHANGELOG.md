@@ -6,10 +6,33 @@
   (HMAC-SHA256 pseudonym of the project id) and `X-P2P-Trust`; answers marked `X-P2P-Route: hub-pool`
   (`decentralized/gateway/src/hub_pool.ts`).
 - Admin > Project placement says whether project chats use the hub's pool.
+- Network map and hub view show child hubs (kind `hub`, with gateways and depth) from nested hubs (slice 7g).
 
 ### Changed
 - `interop-go-hub.mjs` answers a site project chat through the real Go hub's pool and checks the hub counts its
   pseudonym, never its id.
+
+## 2026-11-12 - Federation Hub: nested hubs (gateways of gateways, slice 7g) and the project cluster pin
+
+### Added
+- Go gateway (`federation_nested.go`): a gateway may be a Federation Hub and a member of another hub at once. Its
+  capacity record adds `gateways`, `depth` and `kind`, sent only to a hub whose hello answer lists `nested_v1`;
+  every `fed_infer` to a nested-aware member carries `hub_path`. A hub refuses work that crossed it or four hubs
+  (`federation_loop`), never joins itself, and does not route a member deeper than 3.
+- The hub's hello answer lists `features: ["nested_v1"]`.
+- `X-P2P-Project-Cluster` on a hub: the web admin's cluster pin for a project (one value, empty or a cluster name).
+- Tests: `TestNestedHubsThreeLevels` (root, child hub, grandchild over TLS: record facts, `hub_path` [root, child],
+  the answer, loops, self-join), `TestNestedHubDepthAndRecords`, `TestParseHubPath`, `TestHubPlacementPin`.
+
+### Changed
+- `GATEWAY_FEDERATION=on` together with `GATEWAY_FEDERATION_HUB=on` is now accepted (it was refused); the member key
+  and token files must differ from the hub key and members files.
+- The members list and placement view take `kind`, `gateways` and `depth` from a nested-aware member's record.
+
+### Fixed
+- `/v1/models` on a hub and a hub-member's capacity record now list models served only by federation members: the
+  catalog no longer applies the local memory check to member entries, matching routing (`api_models.go`).
+- Test helper: the raw member verifies commands with its own hub's id (it had `hub-1` fixed).
 
 ## 2026-11-12 - Federation Hub site: project placement (slice 7h, part 2)
 

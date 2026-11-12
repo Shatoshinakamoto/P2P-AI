@@ -9,7 +9,9 @@
 // Security (platform roadmap phase 7, open question O1): a separate command so a hub is a
 // deliberate deployment with its own keys and image. It refuses settings a hub does not need in
 // this version, to keep its attack surface small (NIST CM-7, least functionality):
-//   - GATEWAY_FEDERATION=on: a gateway is a member or a hub, never both (checked by Validate);
+//   - GATEWAY_FEDERATION_HUB=off: use the gateway command instead;
+//   - (GATEWAY_FEDERATION=on is allowed since slice 7g: the hub is then also a member of a parent hub,
+//     with separate key files and the hub_path loop check, internal/gateway/federation_nested.go);
 //   - GATEWAY_EXEC other than "off": no code or tool execution on a hub (no runs across networks
 //     in federation v1).
 //

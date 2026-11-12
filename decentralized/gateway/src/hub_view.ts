@@ -65,7 +65,7 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >=
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const arr = (v: unknown, max: number): unknown[] => (Array.isArray(v) ? v.slice(0, max) : []);
 const TRUST = new Set(["private", "trusted", "public"]);
-const KINDS = new Set(["go", "decentralized", "unknown"]);
+const KINDS = new Set(["go", "decentralized", "hub", "unknown"]); // "hub": a child hub (nested hubs, slice 7g)
 
 /** Shapes one /clusters answer. Names that break the hub's own rule are dropped (CWE-20). */
 export function shapeClusters(v: unknown): HubCluster[] {

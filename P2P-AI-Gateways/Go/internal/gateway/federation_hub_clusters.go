@@ -326,12 +326,14 @@ func (h *fedHub) memberFactsLocked(m hubMember, now time.Time) Map {
 	if s := h.stats[m.MemberID]; s != nil {
 		rel = s.rel.value(now)
 	}
-	kind := "unknown"
+	kind, gateways, depth := "unknown", 1, 0
 	if l := h.links[m.MemberID]; l != nil {
 		kind = hubKind(l.software)
+		// Slice 7g: a nested-aware member reports its own (self-reported, bounded) facts.
+		if c := l.capacity; c != nil && c.nested {
+			kind, gateways, depth = c.kind, c.gateways, c.depth
+		}
 	}
-	// gateways and depth: a plain member is one gateway at depth 0 until nested hubs report their
-	// own (slice 7g).
-	return Map{"cluster": m.Cluster, "kind": kind, "gateways": 1, "depth": 0,
+	return Map{"cluster": m.Cluster, "kind": kind, "gateways": gateways, "depth": depth,
 		"reliability": math.Round(rel*1e4) / 1e4}
 }
