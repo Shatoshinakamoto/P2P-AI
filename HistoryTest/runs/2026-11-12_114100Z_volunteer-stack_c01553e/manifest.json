@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2c10949f32c36bbec8380cc3017920b19aa99b82397609f0d9ec5fc238f2f15e",
+   "size": 2556
+  },
+  "command.txt": {
+   "sha256": "bcefacb3bd2ebdadb68807cd89e7b571cd5f848fc6c29fb5322c9b85fc897c08",
+   "size": 53
+  },
+  "environment.md": {
+   "sha256": "ff86dc15238aa44a2a9e52fd9da3a5348e87132465329b309f78b8ac712f4e2c",
+   "size": 132
+  },
+  "logs/h14/rd14-env.log": {
+   "sha256": "1e765765bb2c963fba002902d6bad88549bf31b75aac24a99e0596e9fcb7b510",
+   "size": 54
+  },
+  "logs/h14/rd14-gateway.log": {
+   "sha256": "b674999cfd0d774549d2c0a3eace1843ac9d4f57b7767157cac884c32006c250",
+   "size": 1199
+  },
+  "logs/h14/rd14-node.log": {
+   "sha256": "171df94ec4357ab03ce8bf016bd731b6fecd803b689cfd42fad3f433f757e0ae",
+   "size": 1012
+  },
+  "logs/h14/rd14-ps.log": {
+   "sha256": "0fe3cdb41be7516ccf33c4ae0a74ae7a21fc25b3119accc841b889afcb8dc9cc",
+   "size": 1015
+  },
+  "logs/h14/rd14-sandbox.log": {
+   "sha256": "062d8be25f60485d5c9a4e7756b20e02994032eea41df99b7934f3d8ab3e98eb",
+   "size": 902
+  },
+  "logs/h14/rd14-sha.txt": {
+   "sha256": "de6778521bb1dcd388987ef2e9ade211b8bfe4c36cdd3fa55d23371476bdc130",
+   "size": 41
+  },
+  "logs/h14/rd14-teardown.log": {
+   "sha256": "9e08fdf3248c689f20ccd7dead8d0b11fc44504b6cab1c01dedb73baae3a0cd3",
+   "size": 1934
+  },
+  "logs/h14/rd14-v1.log": {
+   "sha256": "1227093b5d2b8b858e513c0d3d21ce26368efddd1f732c39c57e2391cf388e9b",
+   "size": 23857
+  },
+  "logs/h14/rd14-web.log": {
+   "sha256": "beda1554a090064e1ef474ee57269f911ed5c7304df1c2cec9cfe2a967baab85",
+   "size": 770
+  },
+  "results/summary.txt": {
+   "sha256": "9210866b16f91671fe8b5d1d6d58843a156b5912b34166e3d095e00861a54a2d",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "07d59047ab2ee055e3069d1e923da3a032d28d4c2ac6cf96e350f7b64f9ded3f",
+  "run_id": "2026-11-12_112600Z_volunteer-stack_91d5aec"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T11:46:52Z",
+  "commit": "c01553e",
+  "count_unit": "",
+  "date_utc": "2026-11-12T11:41:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_114100Z_volunteer-stack_c01553e",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "V1 volunteer stack diagnostic with container logs on Windows (round rd14)",
+  "verdict": "fail",
+  "verdict_reason": "cause found; not yet fixed"
+ },
+ "schema": 1
+}
