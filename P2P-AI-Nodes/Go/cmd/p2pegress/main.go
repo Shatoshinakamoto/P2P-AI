@@ -18,7 +18,8 @@
 //	P2P_EGRESS_RATE_PER_MIN    new requests and tunnels per minute, 1-6000 (default 60)
 //	P2P_EGRESS_MAX_MB_PER_DAY  megabytes in both directions per UTC day, 1-102400 (default 500)
 //	P2P_EGRESS_MAX_CONNS       requests and tunnels at the same time, 1-256 (default 32)
-//	P2P_EGRESS_MAX_CONN_S      seconds one request or tunnel may live, 5-900 (default 120)
+//	P2P_EGRESS_MAX_CONN_S      seconds one request or tunnel may live, 5-14400 (default 120; the Windows VM's
+//	                           first download sets 14400, docs/features/volunteer-windows-vm.md)
 //
 // Mode gateway (added 2026-11-12) runs the gateway relay instead (internal/egress/relay.go): CONNECT tunnels
 // to the node's gateway and nothing else, for the all-in-one stack's remote mode. It reads:
@@ -58,6 +59,9 @@ import (
 )
 
 const version = "0.1.0"
+
+// maxConnSeconds is the highest P2P_EGRESS_MAX_CONN_S: 4 hours.
+const maxConnSeconds = 14400
 
 // envInt reads an integer setting inside [lo, hi]; an empty value gives def.
 // SECURITY: a value out of range is an error, never silently clamped (fail closed, CWE-20).
@@ -149,7 +153,10 @@ func loadConfig() (egress.Config, string, error) {
 	if cfg.MaxConns, err = envInt("P2P_EGRESS_MAX_CONNS", 32, 1, 256); err != nil {
 		return cfg, "", err
 	}
-	secs, err := envInt("P2P_EGRESS_MAX_CONN_S", 120, 5, 900)
+	// The ceiling was 900 s until 2026-11-12. The Windows VM's one-time download (5-8 GB from Microsoft through its own
+	// proxy instance, compose.windows.yml) needs hours on a slow line, so the ceiling is 4 h. The default stays
+	// 120 s, and the daily byte budget still bounds what any tunnel can move (CWE-400).
+	secs, err := envInt("P2P_EGRESS_MAX_CONN_S", 120, 5, maxConnSeconds)
 	if err != nil {
 		return cfg, "", err
 	}

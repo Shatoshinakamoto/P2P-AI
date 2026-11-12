@@ -45,6 +45,24 @@ class ServiceChecks(unittest.TestCase):
     def test_hardened_service_passes(self):
         self.assertEqual(failures(dict(GOOD)), [])
 
+    def test_windows_vm_exceptions(self):
+        """The Windows VM services may add SETUID/SETGID, keep a writable root and have /dev/kvm (2026-11-12)."""
+        vm = {**GOOD, "read_only": False, "cap_add": ["SETUID", "SETGID"],
+              "devices": [{"source": "/dev/kvm", "target": "/dev/kvm", "permissions": "rwm"}]}
+        for name in ("windows", "windows-prepare"):
+            self.assertEqual(failures(vm, name=name), [], name)
+        # SECURITY: any other service with the same settings fails three checks (caps, devices, read_only).
+        self.assertEqual(len(failures(vm, name="sandbox")), 3)
+        # The VM services get nothing beyond the two capabilities.
+        self.assertEqual(len(failures({**vm, "cap_add": ["SETUID", "SETGID", "NET_ADMIN"]}, name="windows")), 1)
+
+    def test_devices_allow_list(self):
+        gpu = {**GOOD, "devices": ["/dev/kfd:/dev/kfd", {"source": "/dev/dri/renderD128", "target": "/dev/dri/renderD128"}]}
+        self.assertEqual(failures(gpu, name="ollama"), [])
+        for bad in ("/dev/sda", "/dev/mem", "/dev/net/tun", "/dev/kvm", "/dev/bus/usb"):
+            self.assertEqual(len(failures({**GOOD, "devices": [bad]}, name="ollama")), 1, bad)
+        self.assertEqual(len(failures({**GOOD, "devices": ["/dev/net/tun"]}, name="windows")), 1)
+
     def test_privileged_fails(self):
         self.assertTrue(any("privileged" in f for f in failures({**GOOD, "privileged": True})))
 
