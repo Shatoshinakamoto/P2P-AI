@@ -124,28 +124,31 @@ func verifyEvents(m *mission) bool {
 // mission is the stored record. KeyID is the delegate: the mission acts with that key's
 // limits, project role and model allow-list and never with more.
 type mission struct {
-	ID        string         `json:"id"`
-	Kind      string         `json:"kind"`
-	ProjectID string         `json:"project_id"`
-	KeyID     string         `json:"key_id"`
-	Model     string         `json:"model"`
-	Goal      string         `json:"goal"`
-	Scope     string         `json:"resource_scope"`
-	State     string         `json:"state"`
-	Reason    string         `json:"reason,omitempty"`
-	Cycle     int            `json:"cycle"`
-	MaxCycles int            `json:"max_cycles"`
-	MaxHours  int            `json:"max_hours"`
-	IntervalS int            `json:"interval_s"`
-	Tokens    int64          `json:"tokens"`
-	Failures  int            `json:"failures"`
-	CreatedAt int64          `json:"created_at"`
-	StartedAt int64          `json:"started_at"`
-	UpdatedAt int64          `json:"updated_at"`
-	NextAt    int64          `json:"next_at"`
-	Seq       int            `json:"seq"`
-	Events    []missionEvent `json:"events"`
-	Proposed  int            `json:"proposals_created"`
+	ID        string `json:"id"`
+	Kind      string `json:"kind"`
+	ProjectID string `json:"project_id"`
+	KeyID     string `json:"key_id"`
+	Model     string `json:"model"`
+	Goal      string `json:"goal"`
+	Scope     string `json:"resource_scope"`
+	State     string `json:"state"`
+	Reason    string `json:"reason,omitempty"`
+	Cycle     int    `json:"cycle"`
+	MaxCycles int    `json:"max_cycles"`
+	MaxHours  int    `json:"max_hours"`
+	// MaxMinutes, when set, is a finer wall-clock limit below MaxHours (1 to MaxHours*60). It lets a caller such as
+	// the eval harness end a mission itself, with the clear reason "max_minutes", before its own wait runs out.
+	MaxMinutes int            `json:"max_minutes,omitempty"`
+	IntervalS  int            `json:"interval_s"`
+	Tokens     int64          `json:"tokens"`
+	Failures   int            `json:"failures"`
+	CreatedAt  int64          `json:"created_at"`
+	StartedAt  int64          `json:"started_at"`
+	UpdatedAt  int64          `json:"updated_at"`
+	NextAt     int64          `json:"next_at"`
+	Seq        int            `json:"seq"`
+	Events     []missionEvent `json:"events"`
+	Proposed   int            `json:"proposals_created"`
 	// Autopilot only (missions_autopilot.go).
 	Acceptance []acceptCheck `json:"acceptance,omitempty"`
 	Tasks      []missionTask `json:"tasks,omitempty"`
@@ -545,8 +548,10 @@ func (s *missionStore) runCycle(m *mission) {
 	}
 	// ---- caps (T2)
 	switch {
-	case time.Since(time.Unix(m.StartedAt, 0)) > time.Duration(m.MaxHours)*time.Hour:
-		s.endLocked(m, missionStopped, "max_hours")
+	case wallClockSpent(m) != "":
+		// SECURITY: wall-clock cap (CWE-400, NIST SC-6): checked before every step, so a mission overshoots by at
+		// most one step (bounded by the step context below).
+		s.endLocked(m, missionStopped, wallClockSpent(m))
 	case m.Kind != missionAutopilot && m.Cycle >= m.MaxCycles: // Autopilot checks its cap in autopilotCycle
 
 		s.endLocked(m, missionCompleted, "max_cycles")
@@ -897,4 +902,20 @@ func (s *missionStore) forgetProject(pid string) {
 	}
 	s.f.Missions = kept
 	s.saveLocked()
+}
+
+// wallClockSpent reports which wall-clock limit a mission has used up: "max_minutes" when its finer minute limit
+// has passed, "max_hours" when its hour limit has, or "" while time is left. The smaller limit always wins.
+//
+// Security: both limits come from the create request, already clamped to the gateway's MissionMaxHours cap, so a
+// caller can only shorten a mission, never lengthen it (CWE-770).
+func wallClockSpent(m *mission) string {
+	ran := time.Since(time.Unix(m.StartedAt, 0))
+	if m.MaxMinutes > 0 && m.MaxMinutes < m.MaxHours*60 && ran > time.Duration(m.MaxMinutes)*time.Minute {
+		return "max_minutes"
+	}
+	if ran > time.Duration(m.MaxHours)*time.Hour {
+		return "max_hours"
+	}
+	return ""
 }

@@ -124,3 +124,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_001200Z_node-rust_a7228ca,2026-11-12T00:12:00Z,node-rust,a7228ca,claude/project-thread-wray30,cloud container,pass,,,,cargo audit of the Rust node's Cargo.lock (RustSec advisory database)
 2026-11-12_001223Z_node-rust_a7228ca,2026-11-12T00:12:23Z,node-rust,a7228ca,claude/project-thread-wray30,cloud container,pass,24,0,,"Rust node self-training: 24 deliberate faults, each must make a test fail"
 2026-11-12_001655Z_selftrain_a7228ca,2026-11-12T00:16:55Z,selftrain,a7228ca,claude/project-thread-wray30,cloud container,pass,,,,Idle evaluation end to end: real Go gateway with the real Go node (regression after adding --node rust)
+2026-11-12_002038Z_autopilot_a583c3e,2026-11-12T00:20:38Z,autopilot,a583c3e,,cloud container,pass,1,0,0,Go gateway mission tests with the per-mission minute limit
