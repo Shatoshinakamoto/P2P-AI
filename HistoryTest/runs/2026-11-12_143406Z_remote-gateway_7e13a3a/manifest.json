@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6c1194935c2a137240dc4a248874933bb055b7a239bef17376c4684da521fa40",
+   "size": 1833
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "dd20094f135e9c229341442f4ddf76155a71e86f90598d55df7fc460efae48ea",
+   "size": 135
+  },
+  "logs/rd22-composels-after.log": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/rd22-composels-before.log": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/rd22-env.log": {
+   "sha256": "709c93fb6619d94b24b16452f1a068de2785e48dd97a69ea1a5331d5ca6473f9",
+   "size": 69
+  },
+  "logs/rd22-hash.txt": {
+   "sha256": "72b953e3a6a0422de54c94611e78bdbe6b218f86f2ce2b4793050e29968b23d0",
+   "size": 161
+  },
+  "logs/rd22-remote.log": {
+   "sha256": "ccc9ba655569db5a42c7b4847019a9c4a7f2880eeb91225d4afd1673d7bbb194",
+   "size": 1720
+  },
+  "results/rd22-summary.json": {
+   "sha256": "a00593b0d3c588181923c2f18c79ccf8aa14a1cf5c2ded61e25afdbf27b4e972",
+   "size": 1975
+  },
+  "results/summary.txt": {
+   "sha256": "7b6ffdd6c34533047702124bf67b8d6341d38192bb2afa0182e9313652b65740",
+   "size": 234
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dceedf551c49222ba271efd0cfdf86ad05026485b3fdb933191efc258f77cd0f",
+  "run_id": "2026-11-12_143308Z_web-browse_b4273ad-2"
+ },
+ "run": {
+  "area": "remote-gateway",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T14:34:06Z",
+  "commit": "7e13a3a",
+  "count_unit": "",
+  "date_utc": "2026-11-12T14:34:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_143406Z_remote-gateway_7e13a3a",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 19,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd22-7e13a3a",
+  "title": "remote_gateway_e2e.py with setup.sh --gateway-on-lan (PC Docker)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-12_143406Z_remote-gateway_7e13a3a
+verdict: pass
+verdict_reason: not recorded
+passed: 19
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7e13a3a
+machine: pc

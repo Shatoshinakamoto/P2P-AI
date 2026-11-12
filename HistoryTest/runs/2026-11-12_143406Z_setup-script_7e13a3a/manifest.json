@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3b50510b94beb882efb345b4b903f98c3218105230d26e27fb8e390e51f2d412",
+   "size": 1873
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d624fc910a6b9c959cd0dc8fc47256f0f1ba091146ce11a81a5939cbf1233885",
+   "size": 133
+  },
+  "logs/rd22-regexbounds.log": {
+   "sha256": "35e80bad50b5c38ad166532dd8ad3f4666e03ec80aadc2df825e3657d6f4f70c",
+   "size": 1941
+  },
+  "results/summary.txt": {
+   "sha256": "62918d9b51b1c0375b2ac52365fdf185543ab1d80cf0bc80847b7e244e17a2a3",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f92765e0438713c47a68fa406e8d424c005ebd8824930cdaaca2e588705198f7",
+  "run_id": "2026-11-12_143406Z_remote-gateway_7e13a3a"
+ },
+ "run": {
+  "area": "setup-script",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T14:34:06Z",
+  "commit": "7e13a3a",
+  "count_unit": "",
+  "date_utc": "2026-11-12T14:34:06Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_143406Z_setup-script_7e13a3a",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd22-7e13a3a",
+  "title": "test_shell_regex_bounds.py under Git Bash (PC)",
+  "verdict": "fail",
+  "verdict_reason": "Two checks could not run the shell on this PC."
+ },
+ "schema": 1
+}
