@@ -228,4 +228,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_082013Z_node-cpp_0fae602,2026-11-12T08:20:13Z,node-cpp,0fae602,claude/project-thread-gz8gbn,cloud container,pass,,,,C++ node run inputs by reference
 2026-11-12_082253Z_gateway_3f55dd9,2026-11-12T08:22:53Z,gateway,3f55dd9,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway unit tests for the load-test branch (full-node failover fix) on current main
 2026-11-12_082729Z_node-go_ce3bb1b,2026-11-12T08:27:29Z,node-go,ce3bb1b,claude/project-thread-zbymsc,cloud container,pass,7,0,0,Go node unit tests and the SAST gate self-test for the sast branch on current main
+2026-11-12_082950Z_node-go_8c24575,2026-11-12T08:29:50Z,node-go,8c24575,claude/project-thread-zbymsc,cloud container,pass,4,0,6,Go node unit tests for the setup-ps1-pc-check branch (allowed-models filter) on current main
 2026-11-12_084500Z_peer-node_03f85a6,2026-11-12T08:45:00Z,peer-node,03f85a6,local/setup-ps1-pc-check,user PC (Windows),pass,65,0,,"setup.ps1 PC check against a TLS gateway: 65 of 65 (PowerShell 5.1 and 7, single node and three OSes, host Ollama)"

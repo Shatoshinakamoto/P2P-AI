@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c bash -n deploy/peer-node/setup.sh && bash -n scripts/setup-ps1-pc-check.sh && cd P2P-AI-Nodes/Go && go vet ./... && GOOS=windows go vet ./... && go test ./... -count=1

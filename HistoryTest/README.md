@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 08:45:00 | peer-node | `03f85a6` | pass | [setup.ps1 PC check against a TLS gateway: 65 of 65 (PowerShell 5.1 and 7, single node and three OSes, host Ollama)](runs/2026-11-12_084500Z_peer-node_03f85a6/RUN.md) |
+| 2026-11-12 08:29:50 | node-go | `8c24575` | pass | [Go node unit tests for the setup-ps1-pc-check branch (allowed-models filter) on current main](runs/2026-11-12_082950Z_node-go_8c24575/RUN.md) |
 | 2026-11-12 08:27:29 | node-go | `ce3bb1b` | pass | [Go node unit tests and the SAST gate self-test for the sast branch on current main](runs/2026-11-12_082729Z_node-go_ce3bb1b/RUN.md) |
 | 2026-11-12 08:22:53 | gateway | `3f55dd9` | pass | [Go gateway unit tests for the load-test branch (full-node failover fix) on current main](runs/2026-11-12_082253Z_gateway_3f55dd9/RUN.md) |
 | 2026-11-12 08:20:13 | node-cpp | `0fae602` | pass | [C++ node run inputs by reference](runs/2026-11-12_082013Z_node-cpp_0fae602/RUN.md) |
