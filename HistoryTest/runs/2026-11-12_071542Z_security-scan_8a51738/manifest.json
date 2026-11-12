@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "21b59931f99866db92652dcab22d57b0cfa579c7e1977072cf5f55e9296577c8",
+   "size": 1447
+  },
+  "command.txt": {
+   "sha256": "ba0e78c50b11215bace191a41f533f5ecf0b63df90d1f0e2aa82a2408c9f0c91",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "56a36030825cfa5006e245af7bd1c0636f439f6fca1cfb534d3f755d5662b264",
+   "size": 174
+  },
+  "logs/output.log": {
+   "sha256": "7302a9ccba687e135d0870e17a056570d1441c61e8eca97d868fcc94eae6cb8c",
+   "size": 110
+  },
+  "results/summary.txt": {
+   "sha256": "00606f1919b82b4408cbb0b09fa7f4148b85e38e6b1945f1f161a9148f36c530",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f9a199ce26a4c5bbd13a6f9f1774997aead112e1c503ffd22ebfb5f1e908687",
+  "run_id": "2026-11-12_071540Z_security-scan_8a51738"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "local/sast",
+  "collected_utc": "",
+  "commit": "8a51738aff15d4b5e5fc1379b99e54dceb4e0a03",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T07:15:42Z",
+  "dirty": false,
+  "duration_s": 1.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_071542Z_security-scan_8a51738",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sast_gate.py self-tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "42a0e56abeb59119a01a217bda2a9f02feb2c4d264a7dcd9c6dc755b9d672697",
+   "size": 1496
+  },
+  "command.txt": {
+   "sha256": "4ef35e4381c0a87902c04331c6d60605fec7544c5e84431a8add35f690470f12",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "3cf9103d208482905bbe9e56b661e5e96c47982ab12f3c016eadf6ad837ae916",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "df404bbe0df94805f8ecfaf463bf43b1f5854302f2199e7abdb2c9e489933068",
+   "size": 623
+  },
+  "results/summary.txt": {
+   "sha256": "5bf799b4ebc3c383140008f4bdcdec636b36f6ecc278d27cced4450cbbb9127c",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d29301a68e474e262d3572af3453246c58440f51529aca9f54cf7c29dfc025aa",
+  "run_id": "2026-11-12_071542Z_security-scan_8a51738"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "local/sast",
+  "collected_utc": "",
+  "commit": "8a51738aff15d4b5e5fc1379b99e54dceb4e0a03",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T07:15:59Z",
+  "dirty": false,
+  "duration_s": 27.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_071559Z_node-go_8a51738",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node unit tests with the workspace search symlink fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

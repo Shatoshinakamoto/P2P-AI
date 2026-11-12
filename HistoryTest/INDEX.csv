@@ -198,3 +198,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_060632Z_node-python_5001135,2026-11-12T06:06:32Z,node-python,5001135,claude/project-thread-gz8gbn,cloud container,pass,,,,Linux node package install.sh checks
 2026-11-12_060644Z_node-python_5001135,2026-11-12T06:06:44Z,node-python,5001135,claude/project-thread-gz8gbn,cloud container,pass,,,,Linux node package is reproducible
 2026-11-12_060719Z_node-python_5001135,2026-11-12T06:07:19Z,node-python,5001135,claude/project-thread-gz8gbn,cloud container,pass,,,,pip-audit of the node package build requirements
+2026-11-12_071540Z_security-scan_8a51738,2026-11-12T07:15:40Z,security-scan,8a51738,local/sast,user PC (Windows),pass,,,,"SAST: Bandit, gosec (Windows and Linux targets), Semgrep, gate against the reviewed baseline"
+2026-11-12_071542Z_security-scan_8a51738,2026-11-12T07:15:42Z,security-scan,8a51738,local/sast,user PC (Windows),pass,7,0,0,sast_gate.py self-tests
+2026-11-12_071559Z_node-go_8a51738,2026-11-12T07:15:59Z,node-go,8a51738,local/sast,user PC (Windows),pass,3,0,5,Go node unit tests with the workspace search symlink fix
