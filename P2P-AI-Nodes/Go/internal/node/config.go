@@ -108,11 +108,14 @@ type Config struct {
 	SandboxSocket string `json:"sandbox_socket"`
 	// WebSocket is the Unix socket of a p2pweb runner (docs/features/web-fetch.md). Empty
 	// (default) = web_fetch is refused: the node never fetches a page itself.
-	WebSocket    string         `json:"web_socket"`
-	TLS          TLSConfig      `json:"tls"`
-	OllamaTLS    TLSConfig      `json:"ollama_tls"`
-	StatusListen string         `json:"status_listen"`
-	Hardware     HardwareConfig `json:"hardware"`
+	WebSocket string `json:"web_socket"`
+	// ComposeSocket is the Unix socket of a p2pcompose broker (docs/features/compose-broker.md). Empty (default)
+	// = compose_up_test is refused: the node never talks to a Docker engine itself.
+	ComposeSocket string         `json:"compose_socket"`
+	TLS           TLSConfig      `json:"tls"`
+	OllamaTLS     TLSConfig      `json:"ollama_tls"`
+	StatusListen  string         `json:"status_listen"`
+	Hardware      HardwareConfig `json:"hardware"`
 	// MCPHost configures the workspace tool host (toolhost.go). Go node extension.
 	MCPHost MCPHostConfig `json:"mcp_host"`
 	// ServePublicNetwork (default false) lets this node run requests that came from the public network
@@ -274,6 +277,13 @@ func ParseConfig(data []byte) (Config, error) {
 			return c, cfgErr("web_socket must be an absolute path of at most 100 bytes")
 		}
 		c.WebSocket = filepath.Clean(c.WebSocket)
+	}
+	if c.ComposeSocket != "" {
+		// SECURITY: the same rule as sandbox_socket: an absolute path the operator chose.
+		if !strings.HasPrefix(c.ComposeSocket, "/") || len(c.ComposeSocket) > 100 {
+			return c, cfgErr("compose_socket must be an absolute path of at most 100 bytes")
+		}
+		c.ComposeSocket = filepath.Clean(c.ComposeSocket)
 	}
 	if err := validateMCPHost(c.MCPHost); err != nil {
 		return c, err

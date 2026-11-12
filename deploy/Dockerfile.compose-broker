@@ -1,0 +1,27 @@
+# Compose broker image for a volunteer node's Docker tests (docs/features/compose-broker.md,
+# docs/commands/p2pcompose.md). Started by deploy/volunteer/compose.docker-tests.yml (profile docker-tests).
+#
+# The broker is the only container of the node stack that holds the Docker engine's socket. It runs with no
+# network at all (network_mode: none), serves gateway-signed compose_up_test commands on a Unix socket shared with
+# the node, checks each compose document again with the gateway's allow-list, runs it on isolated networks and
+# removes everything afterwards.
+#
+# SECURITY: `scratch` has no shell, no package manager, no libc and no other program: nothing to scan, nothing for
+# an attacker to use after a bug (CIS Docker 4.3, NIST CM-7 least functionality). The broker talks to the engine
+# over its Unix socket only and opens no TLS connection, so the image needs no CA bundle.
+
+# Build stage: the same pinned Go toolchain image as deploy/Dockerfile.node.go and deploy/Dockerfile.egress (SLSA,
+# NIST SP 800-161; update the digest only together with its tag and a CVE check, docs/SECURITY-LOG.md).
+FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+WORKDIR /src
+COPY P2P-AI-Nodes/Go/ ./
+# CGO off: one static binary. The module has no third-party dependency, so the build downloads nothing.
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pcompose ./cmd/p2pcompose
+
+FROM scratch
+COPY --from=build /out/p2pcompose /p2pcompose
+# SECURITY: not root (the binary also refuses to run as root), and not the UID of any other container of the
+# stack (node 10001, sandbox 10002, egress 10003, web probe 10004, web 10005, probes 10006) (CIS Docker 4.1,
+# CWE-250). The compose file adds the engine socket's group with group_add.
+USER 10007:10007
+ENTRYPOINT ["/p2pcompose"]

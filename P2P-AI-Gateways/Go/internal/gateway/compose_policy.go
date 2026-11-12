@@ -33,7 +33,9 @@
 //     is not copied into findings or logs (CWE-532).
 //
 // This file is pure (no I/O, no globals written) so the node's compose broker can apply the same rules again
-// before it runs anything: the node must not trust the gateway's copy of the check.
+// before it runs anything: the node must not trust the gateway's copy of the check. The broker keeps a copy of this
+// file (P2P-AI-Nodes/Go/internal/composebroker/policy.go) that differs only in its package line; a test there fails
+// when the two drift apart. Checking a sanitized document again gives verdict "safe" and the same document.
 //
 // Dependencies: Go standard library only.
 package gateway
@@ -526,6 +528,13 @@ func sanitizeService(name string, spec Map, kept map[string]bool, networks, volu
 			}
 		case "mem_limit", "memswap_limit", "cpus", "pids_limit", "cap_drop":
 			// read below: limits are clamped, cap_drop is always ALL
+		case "security_opt":
+			// The hardening this file writes itself is accepted silently, so that checking a sanitized document
+			// again (the node's compose broker does) gives verdict "safe". Any other option is dropped; the
+			// hardening is written below either way.
+			if list, _ := v.([]any); len(list) != 1 || list[0] != "no-new-privileges:true" {
+				drop(k, "")
+			}
 		default:
 			if strings.HasPrefix(k, "x-") {
 				continue // extension fields carry no meaning for compose

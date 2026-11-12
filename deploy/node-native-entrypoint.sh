@@ -47,6 +47,9 @@
 #   P2P_NODE_WEB_SOCKET           optional absolute path of a p2pweb runner's Unix socket
 #                                 (docs/features/web-fetch.md). Unset (default) = web_fetch
 #                                 commands are refused. Go node only (P2P_NODE_LANG=go).
+#   P2P_NODE_COMPOSE_SOCKET       optional absolute path of a p2pcompose broker's Unix socket
+#                                 (docs/features/compose-broker.md). Unset (default) = compose_up_test
+#                                 commands are refused. Go node only (P2P_NODE_LANG=go).
 #   P2P_NODE_MCP_NODE_PATH        optional, Go node only: absolute path of a Node.js 22.13+ binary
 #                                 in the image; turns on workspace tools (mcp_host, see
 #                                 docs/features/node-workspace-tools.md). Empty: tools stay off.
@@ -358,6 +361,16 @@ if [ -n "${P2P_NODE_WEB_SOCKET:-}" ]; then
     web_line="  \"web_socket\": \"$P2P_NODE_WEB_SOCKET\","
 fi
 
+# ---- Compose broker (docs/features/compose-broker.md). The node never talks to a Docker engine; with a
+# socket it forwards gateway-signed compose_up_test commands to the broker container, which alone holds the
+# engine's socket and has no network. SECURITY: opt-in (NIST CM-7), Go node only, fail closed otherwise.
+compose_line=""
+if [ -n "${P2P_NODE_COMPOSE_SOCKET:-}" ]; then
+    [ "$lang" = "go" ] || die "P2P_NODE_COMPOSE_SOCKET is supported by the Go node only (P2P_NODE_LANG=go)"
+    check P2P_NODE_COMPOSE_SOCKET "$P2P_NODE_COMPOSE_SOCKET" '/[A-Za-z0-9._/-]{1,99}'
+    compose_line="  \"compose_socket\": \"$P2P_NODE_COMPOSE_SOCKET\","
+fi
+
 # ---- Workspace tools (Go node only, off unless an operator names a Node.js binary).
 mcp_line=""
 if [ -n "${P2P_NODE_MCP_NODE_PATH:-}" ]; then
@@ -470,6 +483,7 @@ umask 077
     if [ -n "$platform_line" ]; then printf '%s\n' "$platform_line"; fi
     if [ -n "$sandbox_line" ]; then printf '%s\n' "$sandbox_line"; fi
     if [ -n "$web_line" ]; then printf '%s\n' "$web_line"; fi
+    if [ -n "$compose_line" ]; then printf '%s\n' "$compose_line"; fi
     if [ -n "$mcp_line" ]; then printf '%s\n' "$mcp_line"; fi
     if [ -n "$st_line" ]; then printf '%s\n' "$st_line"; fi
     # SECURITY: the status server stays on loopback inside the container (CWE-668).

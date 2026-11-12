@@ -1,0 +1,94 @@
+# deploy/volunteer/compose.docker-tests.yml -- overlay: let the node run compose tests on this machine's Docker
+# engine behind the compose broker (profile docker-tests; docs/features/compose-broker.md).
+#
+# Purpose: someone may need a Docker compose set-up tested ("does my stack come up and answer?"). The gateway's
+# compose_check makes a safe version of the file; with this overlay the node forwards a gateway-signed
+# compose_up_test to the broker, which checks the file again, runs it on this engine on isolated networks, runs one
+# check, reports states, exit codes and logs, and removes every container, network and volume it made.
+# Off by default: the stack uses this file only when COMPOSE_FILE lists it and COMPOSE_PROFILES holds docker-tests.
+#
+# SECURITY-WARNING (accepted risk, docs/SECURITY-LOG.md 2026-11-12 "compose broker"): the broker mounts the
+# engine's socket, and whoever controls that socket is root on this machine (CIS Docker 5.31). It is the only
+# container of the stack that gets it, and the job never does. The controls around it:
+#   - The broker has no network at all (network_mode: none) and refuses to start with an interface: it is reachable
+#     only through its Unix socket, which only the node's group can open.
+#   - It runs nothing that the gateway did not sign (Ed25519, its own replay cache), and checks every document
+#     again with the gateway's allow-list: no bind mount, no Docker socket, no port, no host network or namespace,
+#     no privilege, no capability, no device, no build, no label.
+#   - Test stacks get internal networks without a host address (checked after creation), tmpfs volumes, memory,
+#     CPU, process, disk and time limits, images from allow-listed registries only, pulled anonymously and run by
+#     image ID; everything is removed afterwards, and at the broker's start.
+#   - The broker itself: non-root (10007), no capabilities, no-new-privileges, read-only root, static binary on
+#     scratch, memory and process limits.
+#   - Safer still: point P2P_DOCKER_SOCKET at a rootless Docker engine's socket (docs/features/compose-broker.md).
+# A read-only (:ro) mount would not help: it does not stop API calls over a socket.
+# Every setting: docs/configuration/volunteer-compose.md, "Docker tests overlay".
+services:
+  p2p-node:
+    depends_on:
+      compose-broker: { condition: service_healthy, required: false }
+    environment:
+      # The node forwards compose_up_test to this socket; empty = refused (NIST CM-7).
+      P2P_NODE_COMPOSE_SOCKET: /run/p2p-compose/compose.sock
+    volumes:
+      # The broker's socket folder, read-only: the node connects, nothing more.
+      - compose_sock:/run/p2p-compose:ro
+
+  compose-broker:
+    image: ${P2P_COMPOSE_BROKER_IMAGE:-p2p-ai/compose-broker:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.compose-broker
+    profiles: [docker-tests]
+    depends_on:
+      # Own gateway: its public key must exist before the broker reads it.
+      gateway: { condition: service_healthy, required: false }
+    # SECURITY: no network at all; the broker also refuses to start with any interface but loopback (NIST SC-7).
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # SECURITY: its own UID; the node's group (10001) so the node can open the broker's socket; and the engine
+    # socket's group, which setup reads with `p2pcompose --socket-gid` (CWE-250: no root).
+    user: "10007:10001"
+    group_add: ["${P2P_DOCKER_SOCKET_GID:?Set P2P_DOCKER_SOCKET_GID in .env (setup.sh --docker-tests does it)}"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    ulimits: { core: 0 }
+    environment:
+      P2P_COMPOSE_GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
+      # SECURITY: the broker verifies every test's Ed25519 signature with this public key (CWE-345).
+      P2P_COMPOSE_GATEWAY_PUBKEY_FILE: ${P2P_GATEWAY_PUBKEY_PATH:-/keys/gateway_public_key_hex}
+      P2P_COMPOSE_SOCKET: /run/p2p-compose/compose.sock
+      P2P_COMPOSE_DOCKER_SOCKET: /var/run/docker.sock
+      # Registries images may come from (DNS names; never an address, a port or localhost).
+      P2P_COMPOSE_REGISTRIES: ${P2P_COMPOSE_REGISTRIES:-docker.io,ghcr.io,quay.io,registry.access.redhat.com}
+      P2P_COMPOSE_MAX_SERVICES: ${P2P_COMPOSE_MAX_SERVICES:-5}
+      P2P_COMPOSE_MAX_TIMEOUT_S: ${P2P_COMPOSE_MAX_TIMEOUT_S:-600}
+      P2P_COMPOSE_MEMORY_BUDGET_MB: ${P2P_COMPOSE_MEMORY_BUDGET_MB:-4096}
+      P2P_COMPOSE_CPU_BUDGET: ${P2P_COMPOSE_CPU_BUDGET:-4}
+      P2P_COMPOSE_DISK_BUDGET_MB: ${P2P_COMPOSE_DISK_BUDGET_MB:-2048}
+      P2P_COMPOSE_IMAGE_BUDGET_MB: ${P2P_COMPOSE_IMAGE_BUDGET_MB:-4096}
+      P2P_COMPOSE_VOLUME_MB: ${P2P_COMPOSE_VOLUME_MB:-64}
+      P2P_COMPOSE_KEEP_IMAGES: ${P2P_COMPOSE_KEEP_IMAGES:-0}
+    volumes:
+      - ./gateway:/gateway:ro
+      - gateway_pub:/keys:ro
+      - compose_sock:/run/p2p-compose
+      # SECURITY-WARNING: the engine socket (see the header). Only this service may have it; the hardening check
+      # (scripts/compose-hardening-check.py) allows it here only together with network_mode: none.
+      - ${P2P_DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+    healthcheck:
+      test: ["CMD", "/p2pcompose", "--healthcheck"]
+      interval: 3s
+      timeout: 6s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  # The broker's socket folder on tmpfs: owned by the broker, searchable by the node's group, nobody else.
+  compose_sock:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10007,gid=10001,mode=0750" }

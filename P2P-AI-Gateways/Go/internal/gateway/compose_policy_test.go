@@ -267,3 +267,67 @@ func TestEscapeDollar(t *testing.T) {
 		t.Error("an escaped dollar is not a variable")
 	}
 }
+
+// TestSanitizeComposeIdempotent: checking the sanitized document again (what the node's compose broker does) gives
+// verdict "safe" and the same document, after a JSON round trip as on the wire. SECURITY: the broker must not see
+// changes that are not there, and must not lose the hardening (cap_drop ALL, no-new-privileges, limits).
+func TestSanitizeComposeIdempotent(t *testing.T) {
+	for name, text := range map[string]string{
+		"hostile": `
+services:
+  web:
+    image: nginx:1.27
+    privileged: true
+    security_opt: ["seccomp=unconfined"]
+    volumes: ["/:/host", "data:/data", "/var/cache/x"]
+    ports: ["8080:80"]
+    environment: ["A=$HOME", "B=$$x", "C"]
+    mem_limit: 64g
+    cpus: 9
+    pids_limit: 100000
+    tmpfs: /run
+    restart: always
+  db:
+    image: postgres:17
+    healthcheck: {test: "pg_isready", interval: 2s, retries: 3}
+    depends_on: [web]
+networks:
+  n1: {driver: macvlan}
+`,
+		"safe": `
+services:
+  a:
+    image: busybox:1.37
+    command: ["sh", "-c", "sleep 5"]
+    networks: [back]
+    volumes: [{type: volume, source: vol, target: /v, read_only: true}, {type: tmpfs, target: /t}]
+    depends_on: {b: {condition: service_healthy}}
+  b:
+    image: busybox:1.37
+    network_mode: none
+volumes: {vol: {}}
+networks: {back: {}}
+`,
+	} {
+		first, _, verdict := sanitizeCompose(composeDoc(t, text))
+		if verdict == "refused" {
+			t.Fatalf("%s: refused", name)
+		}
+		wire, err := json.Marshal(first)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var again Map
+		if err := json.Unmarshal(wire, &again); err != nil {
+			t.Fatal(err)
+		}
+		second, f, verdict := sanitizeCompose(again)
+		if verdict != "safe" {
+			t.Fatalf("%s: second verdict %s, findings %v", name, verdict, f.list)
+		}
+		w2, _ := json.Marshal(second)
+		if string(w2) != string(wire) {
+			t.Fatalf("%s: second pass changed the document\n%s\n%s", name, wire, w2)
+		}
+	}
+}
