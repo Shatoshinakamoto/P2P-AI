@@ -94,5 +94,8 @@ None added: Go standard library only. CVE check 2026-11-12: `govulncheck` on P2P
 
 ## 8. Test evidence
 
-- Whole Go gateway module (`go vet`, `GOOS=windows go vet`, `go test ./... -race`, incl. `TestToolBundle*`): see
-  HistoryTest area `tool-bundles`, listed in [../../HistoryTest/README.md](../../HistoryTest/README.md).
+- Whole Go gateway module (`go vet`, `GOOS=windows go vet`, `go test ./... -race`, incl. `TestToolBundle*`), cloud,
+  commit `29debf4`: [2026-11-12_024144Z_tool-bundles_29debf4](../../HistoryTest/runs/2026-11-12_024144Z_tool-bundles_29debf4/RUN.md) (pass).
+- `govulncheck` (Go 1.27.4), no vulnerabilities found:
+  [2026-11-12_024314Z_tool-bundles_29debf4](../../HistoryTest/runs/2026-11-12_024314Z_tool-bundles_29debf4/RUN.md).
+- A real-model agent run with a bundle (PC): pending.

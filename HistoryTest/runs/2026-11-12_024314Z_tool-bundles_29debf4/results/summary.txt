@@ -1,0 +1,11 @@
+id: 2026-11-12_024314Z_tool-bundles_29debf4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.8
+commit: 29debf42b67235892a7bf41835fdb9c6528d0d39
+machine: cloud
