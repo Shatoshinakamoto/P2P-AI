@@ -52,7 +52,8 @@ Static mode, for each service:
 | Check | Why | Reference |
 |---|---|---|
 | `cap_drop` contains `ALL` | No Linux capabilities | CIS Docker 5.3; NIST AC-6 |
-| no `cap_add` outside the allow-list | The allow-list is empty: every service runs without capabilities | CIS Docker 5.3 |
+| no `cap_add` outside the allow-lists | `CAP_ALLOWLIST` (every service) is empty; `SERVICE_CAP_ALLOWLIST` gives one named service its own entries | CIS Docker 5.3 |
+| `devices` only from the allow-list | Host devices only when needed: `/dev/kfd` and `/dev/dri` (GPU overlays), `/dev/kvm` only for `windows` and `windows-prepare`; a device below one of these (for example `/dev/dri/renderD128`) counts as that entry | CIS Docker 5.17 |
 | `security_opt` has `no-new-privileges:true` | setuid binaries cannot raise privileges | CIS Docker 5.25; CWE-269 |
 | no `seccomp=unconfined`, `apparmor=unconfined`, `label=disable`, `systempaths=unconfined` | The Docker default seccomp profile, and AppArmor or SELinux where the host has them, stay on | CIS Docker 5.1, 5.2, 5.21 |
 | not `privileged`; no host `network_mode`, `pid`, `ipc`, `uts`; no `docker.sock` mount (a service in `DOCKER_SOCKET_ALLOWLIST` may have it only with `network_mode: none`) | Container isolation | CIS Docker 5.4, 5.9, 5.15, 5.16, 5.20, 5.31 |
@@ -70,6 +71,10 @@ Running mode, for each container: `CapDrop` contains `ALL`, not privileged, no u
 |---|---|---|---|
 | `CAP_ALLOWLIST` | (empty) | No service needs a capability | 2026-11-08, this thread's PR |
 | `READ_WRITE_ALLOWLIST` | `p2p-runtime-tests` | The C++ test binary may write scratch files next to itself (test profile only) | 2026-11-08 |
+| `SERVICE_CAP_ALLOWLIST` | `windows`, `windows-prepare`: `SETUID`, `SETGID` | dockur/windows's passt and dnsmasq change to their own unprivileged users; without these two they stop (found in the cloud test, 2026-11-12). Requested by Pheonix ("with Windows" release). Accepted risk: [SECURITY-LOG.md](../SECURITY-LOG.md) 2026-11-12 "Windows VM container" | 2026-11-12, thread "Prebundle dev MCP tools and context pooling" |
+| `DEVICE_ALLOWLIST` | `/dev/kfd`, `/dev/dri` | AMD ROCm and GPU render nodes for Ollama (`deploy/gpu/amd.yml`, the volunteer stack's GPU overlay) | 2026-11-12, same thread |
+| `DEVICE_ALLOWLIST` + `KVM_SERVICES` | `/dev/kvm` for `windows`, `windows-prepare` only | hardware virtualization for the Windows VM ([features/volunteer-windows-vm.md](../features/volunteer-windows-vm.md)); any other service with `/dev/kvm` fails | 2026-11-12, same thread |
+| `READ_WRITE_ALLOWLIST` | `windows`, `windows-prepare` | dockur writes its runtime files into `/run`, `/var` and `/etc` at start; the VM, not the container, runs the work | 2026-11-12, same thread |
 | `DOCKER_SOCKET_ALLOWLIST` | `compose-broker` | The compose broker (`deploy/volunteer/compose.docker-tests.yml`) is the only holder of the Docker engine socket, for compose tests on the volunteer's engine (requested by Pheonix, 2026-11-11). The check still fails unless the service has `network_mode: none`. Accepted risk: [SECURITY-LOG.md](../SECURITY-LOG.md) 2026-11-12 "compose broker" | 2026-11-12, thread "Prebundle dev MCP tools and context pooling" |
 
 Removed: `READ_WRITE_ALLOWLIST` `web` (added and removed 2026-11-08). The web app now runs with

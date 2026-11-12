@@ -10,6 +10,8 @@ deploy/volunteer/setup.sh [--linux KIND] [--web MODE [--browser]] [--gpu KIND] [
                           [--gpus CLAIM] [--name NAME] [--gateway-id ID] [--dev-tools] [--public-host NAME]
                           [--serve-nodes] [--docker-tests] [--no-start] [--no-build] [--no-probe] [--force]
                           [--mock-ollama]
+                          [--windows [--windows-version V] [--windows-ram GB] [--windows-cpus N]
+                           [--windows-disk GB] [--windows-prepare-minutes N]]
 deploy/volunteer/setup.sh --gateway-url URL --gateway-id ID (--pubkey HEX | --pubkey-file FILE)
                           (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX] [--gateway-on-lan]
                           [options]
@@ -34,6 +36,12 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--web` | mode | `off` | `off`, `docs`, `open` | web runner and egress proxy; `docs` = documentation sites only, `open` = any public site | `open` widens what jobs can read; never private addresses |
 | `--browser` | none | off | with `--web docs` or `--web open` | the web runner's browser image (Playwright MCP, Chromium) for `web_browse`: adds `compose.browser.yml` ([features/web-browse.md](../features/web-browse.md)); about 1.3 GB of image and 1 GB of memory | same networks and hardening as the web runner; Chromium's own sandbox is off, the container is the sandbox (accepted risk); without `--web` setup stops with exit 1 |
 | `--docker-tests` | none | off | own or remote gateway; a Linux Docker engine (Docker Desktop with Linux containers counts) 26.0 or later | compose tests ([features/compose-broker.md](../features/compose-broker.md)): adds `compose.docker-tests.yml` and the profile `docker-tests`, builds `p2p-ai/compose-broker:dev` (with `--no-build` the image must exist), reads the engine socket's group with `p2pcompose --socket-gid` in a throw-away container and writes `P2P_DOCKER_SOCKET_GID` and `P2P_COMPOSE_BROKER_IMAGE`; with `--dev-tools` and a Linux environment also `GATEWAY_COMPOSE_TESTS=true`, so the own gateway offers `compose_up_test` to admin keys (with `--linux off` it says why it does not) | **the broker holds the Docker socket** (root on the machine; accepted risk, SECURITY-LOG 2026-11-12): it has no network, no capabilities, a read-only root and runs only tests the gateway signed. Setup stops with exit 2 for a non-Linux engine or one older than 26.0 (CVE-2024-29018), and exit 3/4 when the image is missing or the group cannot be read. The group-reading container has no network, no capabilities, a read-only root, and the socket mounted read-only |
+| `--windows` | none | off | a Linux Docker engine with KVM: Linux with `/dev/kvm`, or Windows 11 with Docker Desktop (WSL 2 nested virtualization) | the "with Windows" release ([features/volunteer-windows-vm.md](../features/volunteer-windows-vm.md)): before any file is written, builds `p2p-ai/windows-vm:dev` (with `--no-build` the image must exist, exit 3), checks KVM in a throw-away container of that image and that Docker has the VM's memory plus 4 GB; writes `secrets/windows_password` and the `P2P_WINDOWS_*` lines; adds `compose.windows.yml` and the profile `windows`; on the first start downloads Windows from Microsoft through the Microsoft-only proxy `windows-egress`, installs it and waits for the VM's own shutdown (the prepare step), then starts it in run mode and runs `probe-windows` | **stops with exit 2 when KVM is missing** (Pheonix's rule, 2026-11-12) and names the cause (`/dev/kvm` missing, not writable, or no VT-x/AMD-V). The KVM check container has no network, no capabilities, a read-only root and only `/dev/kvm`. The VM container has `/dev/kvm`, `SETUID` and `SETGID` and a writable root (accepted risk, SECURITY-LOG 2026-11-12 "Windows VM container"); its run network is internal with no host address, and its console page needs the secret password |
+| `--windows-version` | edition | `11` | `11` (Windows 11 Pro, your licence), `11e`, `11l` (Enterprise or LTSC evaluation, 90 days), `2025` (Windows Server 2025 evaluation) | which Windows dockur downloads from Microsoft | only editions with media from Microsoft and a listed SHA-256 |
+| `--windows-ram` | GB | `8` | 4-256 | VM memory; the container limit is this plus 2 GB | Docker must have this plus 4 GB |
+| `--windows-cpus` | count | `4` | 1-64 | VM cores and the container's CPU limit | |
+| `--windows-disk` | GB | `64` | 64-2048 | VM disk (grows as Windows writes) | |
+| `--windows-prepare-minutes` | minutes | `240` | 30-1440 | time limit of the one-time download and install; at the limit the VM is stopped (2 minutes to shut down) and setup stops with exit 4 | an interrupted prepare leaves no marker, so a half-installed VM never starts in run mode; the next run resumes |
 | `--gpu` | kind | `auto` | `auto`, `nvidia`, `amd`, `none` | GPU for the bundled Ollama; `auto` uses `nvidia-smi`, then `/dev/kfd` (Linux), then a host Ollama | `amd` is Linux only (devices `/dev/kfd`, `/dev/dri`) |
 | `--host-ollama` | none | off | | use the Ollama installed on this host through `ollama-guard` (AMD on Windows, macOS) | the guard reaches `host.docker.internal` only |
 | `--models` | list | `llama3.2:1b` | up to 8 names, comma-separated | models to serve; downloaded once by `model-init` | the node never pulls a model a job names |
@@ -78,6 +86,13 @@ outbound bridge itself and could reach the LAN and the host.
    gateway). Any failure stops the stack.
 8. Prints the API address, the CA path and the admin key's path (never the key).
 
+With `--windows` the KVM and memory checks run before step 3, and the Windows VM's prepare step runs before step 5's
+`up` when the storage volume has no `p2p-prepared` marker: `windows-egress` starts, `probe-windows-prep` must pass,
+then `docker compose run --rm -T windows-prepare` runs in the foreground under `timeout`
+(`--windows-prepare-minutes`); afterwards any leftover prepare container is stopped and the proxy removed. The marker
+is read in a throw-away container with no network, no capabilities and the volume mounted read-only.
+`probe-windows` joins step 7's probes.
+
 Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_EXCL` under Git Bash, `LC_ALL=C` and
 `umask 077`). Output files: see [configuration/volunteer-compose.md](../configuration/volunteer-compose.md).
 
@@ -87,10 +102,10 @@ Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_E
 |---|---|
 | 0 | done |
 | 1 | usage error (unknown option, missing value, an option that needs another mode) |
-| 2 | a bad value or a failed host check (for example `.env exists` without `--force`, `--gpu amd` on Windows, a private `--gateway-url` without `--gateway-on-lan`, a loopback or link-local `--gateway-url`) |
-| 3 | a tool is missing (Docker, Compose 2.24+) |
-| 4 | a Docker step failed (build, certificate, model download, start, stopping the old stack) |
-| 5 | isolation failed: an internal network has a host address or a probe found a way out; the stack was stopped |
+| 2 | a bad value or a failed host check (for example `.env exists` without `--force`, `--gpu amd` on Windows, a private `--gateway-url` without `--gateway-on-lan`, a loopback or link-local `--gateway-url`, `--windows` without KVM or without enough memory for the VM) |
+| 3 | a tool is missing (Docker, Compose 2.24+, or the Windows VM image with `--no-build`) |
+| 4 | a Docker step failed (build, certificate, model download, start, stopping the old stack, or the Windows VM's prepare step did not finish; exit code 124 in its message means the time limit) |
+| 5 | isolation failed: an internal network has a host address or a probe found a way out (also `probe-windows-prep` before the Windows download, which then does not start); the stack was stopped |
 
 ## Examples
 
@@ -107,6 +122,10 @@ Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_E
 # A gateway on your own LAN (the relay may then reach that one private address and port)
 ./setup.sh --gateway-url https://192.168.1.20:8090 --gateway-id home-gw --pubkey-file ./gw.pub \
     --ca-file ./gw-ca.pem --token-file ./enroll_token --gateway-on-lan
+# The "with Windows" release: a Windows 11 Pro VM (needs KVM); the first run downloads and installs it
+./setup.sh --windows --models llama3.2:1b
+# A 90-day evaluation edition with more memory and 8 hours for a slow download
+./setup.sh --windows --windows-version 11e --windows-ram 12 --windows-prepare-minutes 480
 # Test machine: mock Ollama, all parts, prebuilt images
 ./setup.sh --force --no-build --mock-ollama --models mock-model:1b --linux base --web docs --dev-tools
 ```

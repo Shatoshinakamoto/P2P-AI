@@ -1,7 +1,8 @@
 # All-in-one volunteer stack (`deploy/volunteer/`)
 
-Status: **experimental, slice 1 of the design** (added 2026-11-12). Linux environments only. The Windows 11 VM
-release comes in a later slice; Desktop Commander's tools come from the gateway bundle `desktop-commander`, the
+Status: **experimental, slice 1 of the design** (added 2026-11-12). Linux environments, plus the frame of the
+Windows 11 VM release since 2026-11-12 (`setup.sh --windows`, [volunteer-windows-vm.md](volunteer-windows-vm.md);
+the Windows runner comes next); Desktop Commander's tools come from the gateway bundle `desktop-commander`, the
 Playwright container is the web runner's browser image (`setup.sh --browser`, [web-browse.md](web-browse.md)), the
 secured Docker control for compose tests is the compose broker overlay (`compose.docker-tests.yml`, 2026-11-12,
 [compose-broker.md](compose-broker.md)), and the comparison runs are in section 8 (see section 6).
@@ -28,9 +29,11 @@ or a `dev-core` toolkit image); the web runner with its egress proxy (public pag
 **Two releases are planned** (decided by Pheonix on 2026-11-12):
 
 - **Standard:** everything above, on any host that runs Docker.
-- **With Windows:** the same stack plus an optional Windows 11 VM in a container. It needs KVM: a Linux host with
-  KVM, or Windows 11 with nested virtualization in Docker Desktop. Setup will check for KVM and stop with a clear
-  message when it is missing. That release is a later slice; this page describes the standard one.
+- **With Windows:** the same stack plus an optional Windows 11 VM in a container (`setup.sh --windows`). It needs
+  KVM: a Linux host with KVM, or Windows 11 with nested virtualization in Docker Desktop. Setup checks for KVM and
+  stops with a clear message when it is missing. Part 1 (2026-11-12) installs the VM once through a
+  Microsoft-only proxy and then runs it with no way out; jobs in Windows come with the runner in part 2. See
+  [volunteer-windows-vm.md](volunteer-windows-vm.md); this page describes the standard stack.
 
 There is no macOS environment. A test that asks for macOS runs in Linux as a labelled baseline, because macOS VMs are
 allowed only on Apple hardware.
@@ -159,14 +162,16 @@ Every option: [volunteer-setup](../commands/volunteer-setup.md). Every setting:
 
 Playwright MCP 0.0.83 (Apache-2.0) was added on 2026-11-12 in the web runner's browser image, with Debian's Chromium;
 the tarballs are pinned by SHA-256 and were checked for CVEs on that day ([web-browse.md](web-browse.md) section 5).
-dockur/windows (MIT) is planned for a later slice; its licence was checked on 2026-11-12 and it will be pinned by
-digest and checked for CVEs when it is added. Desktop Commander (MIT) was checked on 2026-11-12 and not added: 0.3.1 pulls 650 npm packages with 2 high and
+dockur/windows 6.06 (MIT) was added on 2026-11-12 for the "with Windows" release, pinned by digest; no live image
+scan was possible that day, so its CVE status and the scan command are in
+[volunteer-windows-vm.md](volunteer-windows-vm.md) section 5. Desktop Commander (MIT) was checked on 2026-11-12 and not added: 0.3.1 pulls 650 npm packages with 2 high and
 4 moderate advisories. Its tools come from the gateway's bundle `desktop-commander` instead
 ([tool-bundles.md](tool-bundles.md) section 1.1).
 
 ## 6. Limitations and known risks
 
-- **Linux only in this slice.** The Windows 11 VM release is a later slice. The Docker test broker exists since
+- **Linux jobs only in this slice.** The Windows 11 VM's frame exists since 2026-11-12 (`setup.sh --windows`,
+  [volunteer-windows-vm.md](volunteer-windows-vm.md)); jobs run in it once the Windows runner is added. The Docker test broker exists since
   2026-11-12 as the overlay `compose.docker-tests.yml` ([compose-broker.md](compose-broker.md)); its gateway tool and
   `setup.sh --docker-tests` come next. Playwright MCP
   runs in the web runner's browser image since 2026-11-12 (`setup.sh --web docs|open --browser`,
@@ -237,6 +242,9 @@ digest and checked for CVEs when it is added. Desktop Commander (MIT) was checke
   isolated, layout A's chats refused (read its notes). `..._123558Z_volunteer-compare_d722c95`: layout A three times
   with container logs, clean. `..._124046Z_volunteer-compare_63c7b65`: the final comparison, below, **every layout
   clean**.
+- Windows VM frame (2026-11-12): the runs listed in [volunteer-windows-vm.md](volunteer-windows-vm.md) section 8,
+  last `HistoryTest/runs/2026-11-12_164625Z_windows-vm_eacefb5` (entry wrapper, 32 cases) and
+  `..._164717Z_windows-vm_eacefb5` (the overlay in Docker without KVM, 16 checks), **pass**.
 
 ### Comparison with today's layout (2026-11-12)
 
