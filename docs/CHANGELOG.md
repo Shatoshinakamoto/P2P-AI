@@ -1,3 +1,27 @@
+## 2026-11-12 - gateway relay: the all-in-one stack's remote-mode node has no route to the LAN
+
+### Added
+- `p2pegress` mode `gateway`, the **gateway relay** ([features/egress-proxy.md](features/egress-proxy.md) section 2.1,
+  [commands/p2pegress.md](commands/p2pegress.md)): a CONNECT-only relay to 1-8 exact `host:port` targets
+  (`P2P_EGRESS_GATEWAY_TARGETS`). Public addresses only, or private ones with `P2P_EGRESS_GATEWAY_ALLOW_PRIVATE=1`;
+  loopback, link-local and cloud metadata never. Tunnels per minute (120), at once (16) and an idle timeout
+  (`P2P_EGRESS_IDLE_S`, 300 s) are limited; TLS stays end to end.
+- Go node setting `gateway_proxy` (NODE-SPEC section 10) and entrypoint variable `P2P_NODE_GATEWAY_PROXY`
+  ([commands/node-entrypoint.md](commands/node-entrypoint.md)): the gateway connection goes as a CONNECT tunnel
+  through that relay. Needs an https `gateway_url` and a fixed gateway; never taken from `HTTP(S)_PROXY`.
+- `deploy/volunteer/setup.sh --gateway-on-lan` for a gateway on a private address (LAN, VPN, this host), and
+  `probe-relay` on the new `relay_internal` network ([commands/volunteer-setup.md](commands/volunteer-setup.md)).
+- Comparison harness: layout B asks the relay for tunnels it must refuse (`relay.json`, a row in `compare.md`),
+  and every layout's container logs are kept in the output folder ([commands/volunteer-compare.md](commands/volunteer-compare.md)).
+
+### Changed
+- `deploy/volunteer/compose.remote-gateway.yml`: the node no longer joins the outbound bridge `gateway_egress`. It
+  joins `relay_internal` (internal, no host address), and the new `gateway-relay` service is the only container on
+  `gateway_egress` ([configuration/volunteer-compose.md](configuration/volunteer-compose.md), keys
+  `P2P_RELAY_TARGETS`, `P2P_RELAY_ALLOW_PRIVATE`, `P2P_RELAY_RATE_PER_MIN`, `P2P_RELAY_MAX_CONNS`, `P2P_RELAY_IDLE_S`).
+- `setup.sh` remote mode writes the relay target from `--gateway-url` (port 443 when none), refuses a loopback or
+  link-local gateway, and needs `--gateway-on-lan` for a private address (exit 2 otherwise).
+
 ## 2026-11-12 - instant job pickup for attached nodes (Go gateway, Go node)
 
 ### Added

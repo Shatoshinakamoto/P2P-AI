@@ -10,7 +10,7 @@ Added 2026-11-12.
 | `deploy/volunteer/compose.yml` | Compose YAML | every service, each under a profile; networks; secrets; volumes |
 | `deploy/volunteer/compose.nvidia.yml` | Compose YAML overlay | one NVIDIA GPU reserved for `ollama` |
 | `deploy/volunteer/compose.amd.yml` | Compose YAML overlay | the ROCm Ollama image and `/dev/kfd`, `/dev/dri` with the host's render and video groups (Linux only) |
-| `deploy/volunteer/compose.remote-gateway.yml` | Compose YAML overlay | the node joins `gateway_egress` to reach a gateway on another machine |
+| `deploy/volunteer/compose.remote-gateway.yml` | Compose YAML overlay | remote gateway: the `gateway-relay` service (the node's only way out, to the gateway's `host:port`), the `relay_internal` network, the node's `P2P_NODE_GATEWAY_PROXY`, and `probe-relay` |
 | `deploy/volunteer/compose.mock-ollama.yml` | Compose YAML overlay | **TEST-ONLY**: `ollama-mock` (the project's mock Ollama) instead of a model |
 | `deploy/volunteer/.env` | `KEY=value` lines | written by `setup.sh`; no secret; gitignored |
 | `deploy/volunteer/secrets/` | one file per secret | `enroll_token`, `admin_key`, `signing_key`; folder 0700; gitignored |
@@ -33,9 +33,9 @@ over with new secrets. Run Compose commands without `--profile`: that flag repla
 | `gateway` | `gateway` | own-gateway mode (the default) |
 | `linux` | `sandbox` | `--linux` other than `off` (default `base`) |
 | `web` | `web`, `egress` | `--web docs` or `--web open` |
-| `probe` | `probe-backend`, `probe-gateway`, `probe-web` | setup runs them after start |
+| `probe` | `probe-backend`, `probe-gateway`, `probe-web`, `probe-relay` (remote overlay) | setup runs them after start |
 
-`p2p-node` and `ollama-mock` (overlay) have no profile and always run.
+`p2p-node`, `ollama-mock` (overlay) and `gateway-relay` (remote overlay) have no profile and always run.
 
 ## Networks
 
@@ -45,7 +45,8 @@ over with new secrets. Run Compose commands without `--profile`: that flag repla
 | `gw_internal` | internal, `inhibit_ipv4` | node, gateway (alias `gateway`), `probe-gateway` | the node attaches to its own gateway |
 | `web_internal` | internal, `inhibit_ipv4` | web runner, egress proxy, `probe-web` | web fetches go only to the proxy |
 | `gateway_public` | bridge | gateway | needed to publish 8080 and 8090 |
-| `gateway_egress` | bridge (remote overlay) | node | reach a remote gateway |
+| `relay_internal` | internal, `inhibit_ipv4` (remote overlay) | node, `gateway-relay`, `probe-relay` | the node's tunnel requests go only to the relay |
+| `gateway_egress` | bridge (remote overlay) | `gateway-relay` | the relay reaches the remote gateway's `host:port` and nothing else (before 2026-11-12 the node itself joined this bridge) |
 | `model_egress` | bridge | `model-init` | one-shot model download |
 | `host_access` | bridge | `ollama-guard` | `host.docker.internal` only (the guard refuses other upstreams) |
 | `web_out` | bridge | egress proxy | public addresses on ports 80 and 443 |
@@ -119,12 +120,30 @@ Fixed in `compose.yml` (not settable): TLS files `/tls/tls.crt` and `/tls/tls.ke
 `GATEWAY_P2P_ONLY=true`; `GATEWAY_ALLOW_PRIVATE_NODES=false`; `GATEWAY_MAX_BODY_BYTES=16777216`;
 `P2P_NODE_REQUIRE_HTTPS=1`.
 
+### Remote gateway: the gateway relay
+
+Written by setup in remote mode (`--gateway-url`) only. Every setting of the relay itself:
+[commands/p2pegress.md](../commands/p2pegress.md) (mode `gateway`).
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_RELAY_TARGETS` | `host:port` | from `--gateway-url` (port 443 when the URL has none) | 1-8 `host:port` entries | yes (remote) | the only address the relay connects to (`P2P_EGRESS_GATEWAY_TARGETS`) | every entry is a way out of the stack; list the gateway only |
+| `P2P_RELAY_ALLOW_PRIVATE` | `0`/`1` | `0` (`1` with `--gateway-on-lan`) | `0`, `1` | no | `1` lets the target resolve to a private address (LAN, VPN, this host) | **leave `0`** unless the gateway is on your LAN; loopback, link-local and metadata stay closed even with `1` (CWE-918) |
+| `P2P_RELAY_RATE_PER_MIN` | integer | `120` | 1-6000 | optional | new tunnels per minute | CWE-400 |
+| `P2P_RELAY_MAX_CONNS` | integer | `16` | 1-256 | optional | tunnels open at once | CWE-770 |
+| `P2P_RELAY_IDLE_S` | integer | `300` | 30-3600 | optional | an idle tunnel is closed after this many seconds | CWE-400 |
+
+Fixed in the overlay: `P2P_EGRESS_MODE=gateway`, the node's `P2P_NODE_GATEWAY_PROXY=http://gateway-relay:3128`,
+the relay's user `10006:10006`, no capabilities, read-only root, 64 MiB, no published port.
+
 ### Isolation probes
 
 | Key | Type | Default | Allowed | Required | Description |
 |---|---|---|---|---|---|
 | `P2P_PROBE_MUST_FAIL` | list | this host's router and LAN address on ports 22, 80, 443, 445, if found | `host:port`, comma-separated, at most 64 | no | extra addresses that must stay unreachable |
 | `P2P_PROBE_BACKEND_PASS`, `P2P_PROBE_GATEWAY_PASS`, `P2P_PROBE_WEB_PASS` | list | the Ollama, `gateway:8090`, `egress:3128` | `host:port` | no | what each network must still reach |
+
+`probe-relay` (remote overlay) must reach `gateway-relay:3128`; that is fixed in the overlay.
 
 See [isolation-probe](../commands/isolation-probe.md) for the fixed targets.
 
@@ -167,3 +186,14 @@ P2P_PROBE_WEB_PASS=egress:3128
 ```
 
 (Compose `.env` files do not support trailing comments; they are shown here for reading only.)
+
+Remote gateway (`--gateway-url https://gw.example.org:8090`), the lines that differ:
+
+```
+COMPOSE_FILE=compose.yml:compose.remote-gateway.yml
+COMPOSE_PROFILES=ollama,linux                 # no gateway profile
+P2P_GATEWAY_NODE_URL=https://gw.example.org:8090
+P2P_GATEWAY_PUBKEY_PATH=/gateway/gateway_public_key_hex
+P2P_RELAY_TARGETS=gw.example.org:8090         # the relay's only target
+P2P_RELAY_ALLOW_PRIVATE=0                     # 1 only with --gateway-on-lan
+```

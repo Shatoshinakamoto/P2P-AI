@@ -1,3 +1,38 @@
+## 2026-11-12 — All-in-one stack, remote mode: the node reaches its gateway only through a relay
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-918 (the node container could open connections to
+  the volunteer's LAN, router, host and cloud metadata), CWE-441 (an outbound path usable for anything)
+- **Severity:** not applicable (no CVE). Found by the layout comparison runs on 2026-11-12: from the remote-mode
+  node's network `gateway_egress` the default route, 169.254.169.254, a public address and router-style private
+  addresses all answered (`gateway_egress NOT_ISOLATED`, the same as for `deploy/peer-node`).
+- **Affected:** `deploy/volunteer/compose.remote-gateway.yml`, `deploy/volunteer/setup.sh`,
+  `deploy/node-native-entrypoint.sh`, `P2P-AI-Nodes/Go/internal/egress/relay.go` (new),
+  `P2P-AI-Nodes/Go/cmd/p2pegress/main.go`, `P2P-AI-Nodes/Go/internal/node/{config,httpc,node}.go`
+- **What changed:**
+  - The remote-mode node is on internal networks only (`backend`, `gw_internal`, and the new `relay_internal`
+    with `inhibit_ipv4`). Its only peer on `relay_internal` that can leave the stack is `gateway-relay`.
+  - `gateway-relay` (`p2pegress` mode `gateway`, UID 10006, no capabilities, read-only `scratch` image, 64 MiB, no
+    published port) accepts `CONNECT` only to the configured gateway `host:port`, resolves the name itself,
+    judges every answer, connects to the judged literal and checks it again in the dialer. Private ranges need
+    `--gateway-on-lan`; loopback, link-local, `0.0.0.0/8` and metadata addresses are refused always.
+  - The Go node's `gateway_proxy` sends its gateway connection through the relay with TLS end to end; it needs an
+    https gateway (the relay never sees the token) and never takes a proxy from the environment (CWE-15).
+  - Setup refuses loopback and link-local gateway URLs, needs the explicit switch for private ones, and runs
+    `probe-relay` after start.
+- **Why it is secure now:** the node, which handles model output and job results, has no route out of the stack
+  (NIST SC-7, AC-4). The one component with a way out runs only project code and allows one destination
+  (CWE-918, CWE-441; OWASP SSRF prevention). Tunnels are rate, count and idle limited (CWE-400, CWE-770).
+  Accepted risk: the relay container itself is on an ordinary bridge, so a fault in its code could reach the LAN;
+  with `--gateway-on-lan` it can reach that one LAN address and port by design. `deploy/peer-node` (layout A)
+  still puts its node on an ordinary bridge.
+- **Verification:** `HistoryTest/runs/2026-11-12_122823Z_gateway-relay_444e64c` (Go node module with `-race`,
+  govulncheck clean, `p2pegress --check` 12 cases, entrypoint 6 cases, setup.sh 10 cases: pass) and
+  `HistoryTest/runs/2026-11-12_122953Z_volunteer-compare_e9d5929` (layout B: `backend`, `gw_internal`,
+  `relay_internal` isolated; through the relay the gateway's address opened and the host's API and SSH ports,
+  `1.1.1.1:443`, `169.254.169.254:80` and an unlisted name were refused with 403; chat p50 11.4 ms), repeated on
+  the final commit with the images rebuilt in `HistoryTest/runs/2026-11-12_124046Z_volunteer-compare_63c7b65`
+  (the same isolation and relay answers; every layout clean).
+
 ## 2026-11-12 — Volunteer setup on Windows: certificate file modes set where Docker reads them
 - **Type:** patch
 - **CVE / CWE / advisory:** none. Related weaknesses: CWE-732 (permissions of key files), CWE-522 (the CA key must stay unreadable to the containers)

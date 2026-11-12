@@ -6,7 +6,7 @@ Checks from inside a container that its network reaches only what it should. Par
 ## Synopsis
 
 ```
-docker compose run --rm probe-backend      # in deploy/volunteer; also probe-gateway, probe-web
+docker compose run --rm probe-backend      # in deploy/volunteer; also probe-gateway, probe-web, probe-relay (remote mode)
 python3 isolation_probe.py                 # inside any container (configuration from the environment)
 ```
 

@@ -56,6 +56,10 @@ flowchart LR
     G -->|gateway_public| L[127.0.0.1:8080 and :8090]
     E -->|web_out| I[public internet, ports 80 and 443]
     O -->|host_access, guard only| H[host's own Ollama]
+    subgraph rel[relay_internal: internal, no host address; remote mode only]
+      N --- R[gateway-relay]
+    end
+    R -->|gateway_egress, relay only| RG[remote gateway host:port only]
   end
 ```
 
@@ -67,8 +71,12 @@ flowchart LR
   server certificate for `gateway`, `localhost` and `127.0.0.1`. The gateway serves TLS on both ports. The node calls
   `https://gateway:8090` and checks the certificate against `gateway/ca.pem`. The gateway writes its public command
   key into the `gateway_pub` volume; the node, sandbox and web runner read it there and verify every signed job.
-- **Remote gateway.** The node joins one more ordinary network, `gateway_egress`, to reach the gateway's address.
-  The gateway's public key and optional CA come from the operator and are stored in `gateway/`.
+- **Remote gateway.** The node stays on internal networks and joins one more, `relay_internal`, whose only other
+  member is `gateway-relay` (`p2pegress` in mode `gateway`, [egress-proxy.md](egress-proxy.md) section 2.1). The
+  node's gateway connection is a CONNECT tunnel through the relay (`gateway_proxy`), with TLS end to end. The relay
+  is the only container on the ordinary bridge `gateway_egress` and connects only to the gateway's `host:port`
+  (public addresses only, or a private one with `--gateway-on-lan`). Before 2026-11-12 the node itself joined
+  `gateway_egress`. The gateway's public key and optional CA come from the operator and are stored in `gateway/`.
 - **Start.** Setup builds the images (unless `--no-build`), downloads the model once with `model-init` (the only
   service with a download route, and only while it runs), then `docker compose up -d --wait`.
 - **Checks after start.** Setup checks that every internal network leaves its bridge without a host address, then
@@ -88,6 +96,7 @@ container can reach the LAN, the router, the host, or cloud metadata, and that t
 | Isolation proven at every start | `isolation_probe.py` on each internal network: no default route; metadata, public, router, LAN, `host.docker.internal` and bridge addresses unreachable; needed peers reachable | NIST SC-7, CA-7 |
 | Host Ollama reaches the host only | `ollama-guard` with `GUARD_HOST_ONLY=1` (default) refuses any upstream but `host.docker.internal`, forwards inference routes only | NIST SC-7, AC-3 |
 | Internet only through the egress proxy | public addresses on ports 80 and 443, `docs` mode by default; never private, loopback or metadata addresses | NIST SC-7(5), OWASP SSRF (CWE-918) |
+| Remote gateway only through the gateway relay | the remote-mode node has no route out; `gateway-relay` tunnels to the configured `host:port` only, refuses loopback, link-local and metadata always and private addresses unless `--gateway-on-lan`; `probe-relay` and the comparison's relay probe check it | NIST SC-7, AC-4; CWE-918, CWE-441 |
 | TLS everywhere the token or admin key travels | own gateway: local CA, TLS on 8080 and 8090, the node requires HTTPS and verifies the CA; remote: `https://` only, optional CA or pin | NIST SC-8, CWE-319, CWE-295 |
 | Signed work only | node, sandbox and web runner verify each job's Ed25519 signature with the gateway's public key | CWE-345, NIST SI-7 |
 | Secrets are files | `secrets/` (0700) holds the enrollment token, admin key and signing key from the OS CSPRNG; mounted as Compose secrets; never in `.env`, never printed, never on a command line | CWE-522, CWE-526, CWE-532, CWE-214 |
@@ -156,12 +165,13 @@ for CVEs when it is added.
 - **The gateway's own network is ordinary.** `gateway_public` must be a normal bridge to publish ports, so the
   gateway container could reach the LAN. It runs only project code, never jobs, never dials nodes
   (`GATEWAY_P2P_ONLY=true`, no node URLs). Accepted risk; a host firewall rule can restrict it further.
-- **Remote mode:** the node's `gateway_egress` network is ordinary too; the node's code is what limits it to the
-  gateway's address. The setup probes do not run on that network. The comparison runs (section 8) do, and confirm
-  the gap: from `gateway_egress` the default route, the cloud metadata address, a public address and router-style
-  private addresses all answered, the same as for today's `deploy/peer-node`. TODO(security): send the remote node's
-  traffic through the egress proxy, which refuses private and link-local addresses, so that only the gateway's
-  address is reachable (planned next slice).
+- **Remote mode (fixed 2026-11-12):** the node used to join the ordinary `gateway_egress` bridge, and the comparison
+  runs found that from there the default route, the cloud metadata address, a public address and router-style
+  private addresses all answered, as for today's `deploy/peer-node`. Now only `gateway-relay` joins that bridge, and
+  it opens a tunnel to the gateway's `host:port` and nothing else (section 8 has the before and after). What stays:
+  the relay container itself is on an ordinary bridge and could reach the LAN if its code had a fault; it runs only
+  the project's small `scratch` binary, as non-root with no capabilities. With `--gateway-on-lan` it can reach that
+  one LAN address and port. `deploy/peer-node` (layout A) still puts its node on an ordinary bridge.
 - **Docker Desktop (Windows, macOS)** has no `DOCKER-USER` firewall chain, so the egress proxy's own checks are the
   only LAN control for web fetches. The probes still run.
 - **Older engines.** `inhibit_ipv4` is an old bridge option; on Docker Engine before 28 the inspected gateway address
@@ -210,6 +220,12 @@ for CVEs when it is added.
 - `HistoryTest/runs/2026-11-12_115530Z_volunteer-compare_75e6cd4`: layout B alone with logs, **pass** (no 502 alone).
 - `HistoryTest/runs/2026-11-12_115915Z_node-pickup_d8783f5` (Go suites with the departed-node fix, **pass**) and
   `..._120154Z_volunteer-compare_d8783f5`: the comparison after that fix, below, every layout measured.
+- `HistoryTest/runs/2026-11-12_122823Z_gateway-relay_444e64c`: the gateway relay's Go tests, `p2pegress --check`,
+  the node entrypoint and setup.sh option checks, **pass**.
+- `HistoryTest/runs/2026-11-12_122953Z_volunteer-compare_e9d5929`: first comparison with the relay; B clean and
+  isolated, layout A's chats refused (read its notes). `..._123558Z_volunteer-compare_d722c95`: layout A three times
+  with container logs, clean. `..._124046Z_volunteer-compare_63c7b65`: the final comparison, below, **every layout
+  clean**.
 
 ### Comparison with today's layout (2026-11-12)
 
@@ -287,3 +303,30 @@ What this shows:
   That run kept only status codes; the harness now records the gateway's error code, so a repeat would show more.
 - **The layouts now perform the same.** With the mock Ollama, A, B and C are within a millisecond of each other; the
   differences that remain are isolation (only C keeps every node network isolated) and footprint (section 8 above).
+
+### With the gateway relay (2026-11-12)
+
+Layout B's node no longer joins an ordinary bridge: it reaches the separate gateway only through `gateway-relay`
+(`HistoryTest/runs/2026-11-12_124046Z_volunteer-compare_63c7b65`, images rebuilt from the commit first).
+
+| Measure | A: peer-node + gateway | B: all-in-one node + gateway | C: all-in-one stack |
+|---|---|---|---|
+| sequential chat p50 / p95 (ms) | 11.0 / 13.1 | 11.8 / 14.0 | 11.7 / 18.4 |
+| concurrent good answers per second | 3.03 | 3.07 | 3.04 |
+| code job p50 (ms) | 24.3 | 30.4 | 25.9 |
+| containers / memory in use (MiB) | 4 / 59.7 | 5 / 54.7 | 4 / 63.7 |
+| node networks isolated | `backend` yes, `gateway_egress` **no** | `backend`, `gw_internal`, `relay_internal` yes | `backend`, `gw_internal` yes |
+| through the relay | - | the gateway's node port opened; the host's API and SSH ports, `1.1.1.1:443`, `169.254.169.254:80` and an unlisted name refused (403) | - |
+
+What this shows:
+
+- **The remote-mode node is now isolated like the stack with its own gateway.** Every network B's node joins is
+  internal, and the probe on each found no way out. The one way out is the relay, and it opened a tunnel only to
+  the gateway's address.
+- **The relay costs almost nothing.** The tunnel stays open (keep-alive and held heartbeats), so a chat goes through
+  in about 12 ms, within a millisecond of A and C. It adds one container of about 4 MiB.
+- **Layout A's refusals.** In two earlier runs (`113228Z`, `122953Z`) layout A's node got every chat refused with
+  `503 no_capacity` while its code jobs worked; four later runs of A were clean. The cause is not found. The harness
+  now keeps every container's log and asks the gateway's scheduler why it skipped a node after a `no_capacity`
+  refusal, so the next occurrence will say. Layout A is today's `deploy/peer-node`, which this change does not touch.
+

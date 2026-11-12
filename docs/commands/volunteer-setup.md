@@ -10,7 +10,8 @@ deploy/volunteer/setup.sh [--linux KIND] [--web MODE] [--gpu KIND] [--host-ollam
                           [--gpus CLAIM] [--name NAME] [--gateway-id ID] [--dev-tools] [--public-host NAME]
                           [--serve-nodes] [--no-start] [--no-build] [--no-probe] [--force] [--mock-ollama]
 deploy/volunteer/setup.sh --gateway-url URL --gateway-id ID (--pubkey HEX | --pubkey-file FILE)
-                          (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX] [options]
+                          (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX] [--gateway-on-lan]
+                          [options]
 ```
 
 **Privileges:** a normal user that may use Docker. Never `sudo`: the files it writes belong to the user, and
@@ -44,12 +45,20 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--token-file` / `--token-stdin` | file / none | none | 16-512 printable characters | remote gateway's enrollment token | `--token` is refused: it would show in `ps` and history (CWE-214) |
 | `--ca-file` | file | none | PEM | CA of a remote gateway with a private CA | verification stays on |
 | `--pin` | hex | none | 64 lower-case hex | SHA-256 pin of the remote gateway's leaf certificate | |
+| `--gateway-on-lan` | none | off | remote mode only | the gateway has a private address (your LAN, a VPN such as 100.64/10, this host's Docker bridge): writes `P2P_RELAY_ALLOW_PRIVATE=1`, so the gateway relay may connect to that one address | without it a private address in `--gateway-url` stops setup (exit 2), and a name that resolves to one is refused by the relay; loopback and link-local are refused either way (CWE-918) |
 | `--no-start` | none | off | | write the files only | |
 | `--no-build` | none | off | | use images that exist (a release archive, or prebuilt test images) | |
 | `--no-probe` | none | off | | skip the isolation probes | **not recommended**; the internal-network host-address check still runs |
 | `--force` | none | off | | replace `.env`, `secrets/`, `gateway/` and `tls/`; a running stack is stopped first | new secrets: clients need the new admin key |
 | `--mock-ollama` | none | off | | **TEST-ONLY**: mock Ollama overlay instead of a model | never for real work |
 | `-h`, `--help` | none | | | print the help | |
+
+**Remote mode and the gateway relay (2026-11-12).** With `--gateway-url` the node stays on internal networks
+only. Setup adds `compose.remote-gateway.yml`, which starts `gateway-relay` (`p2pegress` in mode `gateway`) as the
+only container with a way out, and writes the relay's one target, `host:port` of `--gateway-url` (port 443 when the
+URL has none), as `P2P_RELAY_TARGETS`. The node's gateway connection is a CONNECT tunnel through the relay with TLS
+end to end ([features/egress-proxy.md](../features/egress-proxy.md) section 2.1). Before this, the node joined the
+outbound bridge itself and could reach the LAN and the host.
 
 ## What it does
 
@@ -62,7 +71,8 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 5. Builds the images (unless `--no-build`), downloads and warms the models (bundled Ollama), `docker compose up -d --wait`.
 6. **Checks every internal network has no host address** (`inhibit_ipv4`; on Engine 28+ also an empty gateway).
    Runs even with `--no-probe`.
-7. Runs `probe-backend`, `probe-gateway` (own gateway) and `probe-web` (with `--web`). Any failure stops the stack.
+7. Runs `probe-backend`, `probe-gateway` (own gateway), `probe-web` (with `--web`) and `probe-relay` (remote
+   gateway). Any failure stops the stack.
 8. Prints the API address, the CA path and the admin key's path (never the key).
 
 Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_EXCL` under Git Bash, `LC_ALL=C` and
@@ -74,7 +84,7 @@ Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_E
 |---|---|
 | 0 | done |
 | 1 | usage error (unknown option, missing value, an option that needs another mode) |
-| 2 | a bad value or a failed host check (for example `.env exists` without `--force`, `--gpu amd` on Windows) |
+| 2 | a bad value or a failed host check (for example `.env exists` without `--force`, `--gpu amd` on Windows, a private `--gateway-url` without `--gateway-on-lan`, a loopback or link-local `--gateway-url`) |
 | 3 | a tool is missing (Docker, Compose 2.24+) |
 | 4 | a Docker step failed (build, certificate, model download, start, stopping the old stack) |
 | 5 | isolation failed: an internal network has a host address or a probe found a way out; the stack was stopped |
@@ -91,6 +101,9 @@ Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_E
 # Advanced: lend the node to a remote gateway with a private CA, token from stdin
 ./setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway --pubkey-file ./gw.pub \
     --ca-file ./gw-ca.pem --token-stdin --models llama3.2:1b < ./enroll_token
+# A gateway on your own LAN (the relay may then reach that one private address and port)
+./setup.sh --gateway-url https://192.168.1.20:8090 --gateway-id home-gw --pubkey-file ./gw.pub \
+    --ca-file ./gw-ca.pem --token-file ./enroll_token --gateway-on-lan
 # Test machine: mock Ollama, all parts, prebuilt images
 ./setup.sh --force --no-build --mock-ollama --models mock-model:1b --linux base --web docs --dev-tools
 ```

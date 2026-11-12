@@ -27,6 +27,7 @@ The images run it as `ENTRYPOINT ["/bin/sh", "/app/node-native-entrypoint.sh"]` 
 | `P2P_NODE_ENROLL_TOKEN` | one of these two | 16-512 printable ASCII, no spaces | **Dev only.** The token itself. Written to `/tmp/enroll_token` (0600, tmpfs), then removed from the environment before the node starts. |
 | `P2P_NODE_TLS_CA_FILE` | no | absolute path to a readable file | CA bundle for an `https://` gateway. Needs an https URL. |
 | `P2P_NODE_TLS_PIN_SHA256` | no | 64 lowercase hex | Pin of the gateway's leaf certificate. Needs an https URL. |
+| `P2P_NODE_GATEWAY_PROXY` | no | `http://host:port`, host `[A-Za-z0-9.-]{1,253}`; Go node only; needs an `https://` gateway URL | Writes `"gateway_proxy"`: the node's gateway connection goes as a CONNECT tunnel through this relay (`p2pegress` mode `gateway`, the all-in-one stack's remote mode, added 2026-11-12). TLS stays end to end, so the relay sees no token or prompt (CWE-319). No user name, password or path can be given (CWE-522). Set for another language, with a plain-http gateway, or malformed, the entrypoint exits 2. Empty: a direct connection. |
 | `P2P_NODE_OLLAMA_URL` | yes | `http(s)://host[:port]` | The node's own Ollama. |
 | `P2P_NODE_MODELS` | yes | comma-separated tags, each `[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}` | Models the node serves. |
 | `P2P_NODE_HEARTBEAT_S` | no (`1`) | 1-300 | Poll interval in seconds. |
