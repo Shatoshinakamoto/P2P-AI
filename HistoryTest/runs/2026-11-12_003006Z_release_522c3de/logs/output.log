@@ -1,0 +1,16 @@
+..............................
+----------------------------------------------------------------------
+Ran 30 tests in 0.171s
+
+OK
+NOTE: peer-node without node-python, node-rust, node-typescript, node-cpp, sandbox, sandbox-dev-core-debian12, sandbox-dev-core-ubi9, sandbox-dev-core-ubuntu2604, sandbox-dev-systems-debian12, sandbox-dev-data-debian12, sandbox-dev-web-debian12, sandbox-dev-systems-ubuntu2604, sandbox-dev-systems-ubi9, sandbox-dev-data-ubuntu2604, sandbox-dev-data-ubi9 (not published in this release)
+==> p2p-test-dist-ap604ho5/products/p2p-ai-peer-node-v1.2.3.tar.gz (35985 bytes, 1 image(s))
+NOTE: everything without ingress (not published in this release)
+==> p2p-test-dist-ap604ho5/products/p2p-ai-everything-v1.2.3.tar.gz (20352 bytes, 3 image(s))
+NOTE: peer-gateway without ingress (not published in this release)
+==> p2p-test-dist-ap604ho5/products/p2p-ai-peer-gateway-v1.2.3.tar.gz (12337 bytes, 2 image(s))
+run `release.py sign` next, so SHA256SUMS and its signature cover the product archives
+==> probe sandbox
+==> probe sandbox-dev-core-debian12
+signed 2 image(s): p2p-test-dist-cq06zhzr/toolchain-manifest.json + toolchain-manifest.sigstore.json
+run `release.py sign` next, so SHA256SUMS covers them; gateways pin cosign.pub (GATEWAY_TOOLCHAIN_MANIFEST_KEY_FILE)

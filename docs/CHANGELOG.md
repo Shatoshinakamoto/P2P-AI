@@ -19,6 +19,17 @@ Requested by the Autopilot thread (the 7B model fixed the wrong file in the `two
 - Cloud, commit `d6b9c3d`, Go 1.27.4: the new tests by name ([2026-11-12_001939Z_code-nav_d6b9c3d](../HistoryTest/runs/2026-11-12_001939Z_code-nav_d6b9c3d/RUN.md), pass, 8 tests); the whole Go gateway suite with the race detector ([2026-11-12_001950Z_gateway_d6b9c3d](../HistoryTest/runs/2026-11-12_001950Z_gateway_d6b9c3d/RUN.md), pass); `govulncheck` ([2026-11-12_002150Z_gateway_d6b9c3d](../HistoryTest/runs/2026-11-12_002150Z_gateway_d6b9c3d/RUN.md), no vulnerabilities found); the whole suite again on the merge with main `7fc104a` ([2026-11-12_002403Z_gateway_fc3377a](../HistoryTest/runs/2026-11-12_002403Z_gateway_fc3377a/RUN.md), pass).
 - Not run yet: a real stack with a real node and model, and Windows (PC).
 
+## 2026-11-12 - Peer-gateway archive: signed web app images
+
+### Added
+- `scripts/release.py`: the peer-gateway archive's `RELEASE-IMAGES.env` lists `P2P_WEB_IMAGE` and `P2P_INGRESS_IMAGE` (the web app and its TLS front for the `web` profile of `deploy/gateway/compose.yml`) when the release published them, pinned to their digests. `README-RELEASE.txt` lists every image line and, only when both web images are there, the step `docker compose --profile web up -d --no-build`.
+
+### Changed
+- Docs: [features/release-products.md](features/release-products.md), [configuration/gateway-compose.md](configuration/gateway-compose.md) (`P2P_WEB_IMAGE`, `P2P_INGRESS_IMAGE`), [platform-roadmap.md](platform-roadmap.md) phase 6.
+
+### Test evidence
+- Cloud: `scripts/test_release.py` (30 tests, one new); `docker compose --profile web config` in an archive-shaped folder without the web source resolves all three digest-pinned images. HistoryTest link in the PR.
+
 ## 2026-11-12 - Autopilot and Auto Improve: per-mission minute limit (`max_minutes`)
 
 ### Added

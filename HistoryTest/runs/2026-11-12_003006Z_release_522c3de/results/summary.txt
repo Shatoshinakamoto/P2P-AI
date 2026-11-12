@@ -1,0 +1,11 @@
+id: 2026-11-12_003006Z_release_522c3de
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 30
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.3
+commit: 522c3de72eab0d88122daf0c5077c1ef8f366bd5
+machine: cloud

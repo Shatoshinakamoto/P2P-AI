@@ -47,7 +47,7 @@ flowchart LR
 
    | File | Contents |
    |---|---|
-   | `RELEASE-IMAGES.env` | `P2P_NODE_IMAGE_GO=<registry>/p2p-ai-node-go@sha256:...`, one line per published node image, and `P2P_SANDBOX_IMAGE_<RUNNER>=...` per published sandbox runner image (`P2P_SANDBOX_IMAGE_BASE`, `P2P_SANDBOX_IMAGE_DEV_CORE_DEBIAN12`, ...; since 2026-11-12) (peer node), or `P2P_GATEWAY_IMAGE=...` (peer gateway). The peer node's `setup.sh` / `setup.ps1` read it by themselves ([../commands/peer-node-setup.md](../commands/peer-node-setup.md#release-archive-images)) |
+   | `RELEASE-IMAGES.env` | `P2P_NODE_IMAGE_GO=<registry>/p2p-ai-node-go@sha256:...`, one line per published node image, and `P2P_SANDBOX_IMAGE_<RUNNER>=...` per published sandbox runner image (`P2P_SANDBOX_IMAGE_BASE`, `P2P_SANDBOX_IMAGE_DEV_CORE_DEBIAN12`, ...; since 2026-11-12) (peer node), or `P2P_GATEWAY_IMAGE=...` plus, when published, `P2P_WEB_IMAGE=...` and `P2P_INGRESS_IMAGE=...` for the optional web app (peer gateway, since 2026-11-12). The peer node's `setup.sh` / `setup.ps1` read it by themselves ([../commands/peer-node-setup.md](../commands/peer-node-setup.md#release-archive-images)) |
    | `README-RELEASE.txt` | how to verify the release and the images, then the start command (for nodes `setup.sh --lang <language>`, which takes the images from `RELEASE-IMAGES.env`, the `--sandbox` runners this release has, and every image reference; the `.env` line and `docker compose up -d --no-build` for the gateway) |
 
 5. It writes a reproducible `tar.gz`: entries sorted by name, owner `0:0` with no user or group names, mode `0755` for
@@ -102,8 +102,12 @@ Without this repository, `cosign verify-blob` and `sha256sum -c SHA256SUMS` chec
 ([../commands/release.md](../commands/release.md), Examples).
 
 Network operator (peer gateway): unpack `p2p-ai-peer-gateway-<version>.tar.gz`, follow the steps at the top of
-`deploy/gateway/compose.yml`, add the `P2P_GATEWAY_IMAGE=...` line from `RELEASE-IMAGES.env` to `.env`, and start with
-`docker compose up -d --no-build`.
+`deploy/gateway/compose.yml`, add the lines from `RELEASE-IMAGES.env` to `.env`, and start with
+`docker compose up -d --no-build`. When the release published the web app and its TLS front (`web` and `ingress`), the
+README also gives the step for the HTTPS web app on port 3000: set `GATEWAY_PUBLIC_HOST` and the `WEB_*` settings
+([../configuration/gateway-compose.md](../configuration/gateway-compose.md)), then
+`docker compose --profile web up -d --no-build`. The web app's source is not in the archive, so `--no-build` matters:
+Compose then uses only the signed images.
 
 ## 5. Dependencies
 
@@ -114,8 +118,9 @@ third-party package, so there is nothing new to check against CVE databases.
 
 * **Needs a registry.** A release without `publish` (tarballs only) has no registry digests, so `products` refuses to
   run; those users `docker load` the image tarballs and use the source archive.
-* **The web app is not in the peer-gateway archive yet.** The gateway product is the gateway alone, as
-  `deploy/gateway/compose.yml` is today; the web app ships as its own image.
+* **The web app comes as images only.** Since 2026-11-12 the peer-gateway archive lists the signed `web` and `ingress`
+  images for the `web` profile of `deploy/gateway/compose.yml`; the web app's source is not packed, so that profile
+  cannot be built from the archive. A release that did not publish both images leaves the web step out of the README.
 * **Runner images are listed, not packed.** The peer-node archive names every published sandbox runner image by digest
   (since 2026-11-12) and `setup.sh` / `setup.ps1` use them; the images themselves come from the registry. A runner that
   a release did not publish still needs `--sandbox-image` or a local build.

@@ -132,3 +132,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_002622Z_release_8b5b5d3,2026-11-12T00:26:22Z,release,8b5b5d3,claude/project-thread-gz8gbn,cloud container,pass,10,0,0,Peer-node setup reads RELEASE-IMAGES.env
 2026-11-12_002624Z_release_8b5b5d3,2026-11-12T00:26:24Z,release,8b5b5d3,claude/project-thread-gz8gbn,cloud container,pass,29,0,0,release.py peer-node archive lists every sandbox image
 2026-11-12_002846Z_autopilot_a49744b,2026-11-12T00:28:46Z,autopilot,a49744b,,cloud container,pass,1,0,0,Go gateway tests with the find_definition hint in work runs
+2026-11-12_003006Z_release_522c3de,2026-11-12T00:30:06Z,release,522c3de,claude/project-thread-gz8gbn,cloud container,pass,30,0,0,release.py peer-gateway archive with web app images
