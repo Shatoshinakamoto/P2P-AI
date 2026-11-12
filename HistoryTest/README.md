@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 00:30:06 | release | `522c3de` | pass | [release.py peer-gateway archive with web app images](runs/2026-11-12_003006Z_release_522c3de/RUN.md) |
+| 2026-11-12 00:28:46 | autopilot | `a49744b` | pass | [Go gateway tests with the find_definition hint in work runs](runs/2026-11-12_002846Z_autopilot_a49744b/RUN.md) |
 | 2026-11-12 00:26:24 | release | `8b5b5d3` | pass | [release.py peer-node archive lists every sandbox image](runs/2026-11-12_002624Z_release_8b5b5d3/RUN.md) |
 | 2026-11-12 00:26:22 | release | `8b5b5d3` | pass | [Peer-node setup reads RELEASE-IMAGES.env](runs/2026-11-12_002622Z_release_8b5b5d3/RUN.md) |
 | 2026-11-12 00:24:03 | gateway | `fc3377a` | pass | [Go gateway: whole suite with race after merging main (find_definition + max_minutes)](runs/2026-11-12_002403Z_gateway_fc3377a/RUN.md) |
