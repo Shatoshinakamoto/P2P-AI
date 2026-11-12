@@ -6,9 +6,16 @@
 //     hostname/IP always verified by httplib (CWE-295, CWE-297), optional CA file instead of the system
 //     store, optional client certificate for mTLS (NIST IA-3), optional leaf pin compared in constant time
 //     (CWE-208). The pin is checked in addition to, never instead of, chain verification.
+//   - An abortable stream (the idle eval worker's backend request) over plain http reads in 100 ms slices and gives
+//     up once its StreamAbort is set, so stopping idle work never waits for the backend's next byte (NODE-SPEC 3.2,
+//     CWE-400). A shutdown() of the socket alone does not wake a blocked read on Windows (seen on the PC test
+//     machine 2026-11-12, and noted in cpp-httplib itself). See InterruptibleClient.
 // Dependency: cpp-httplib 0.62.0 (single header, SHA-256 pinned in CMakeLists.txt) + system OpenSSL >= 3.0.
 #include <httplib.h>
+#include <chrono>
 #include <fstream>
+#include <functional>
+#include <memory>
 #include "p2p.hpp"
 #ifdef CPPHTTPLIB_OPENSSL_SUPPORT
 #include <openssl/crypto.h>
@@ -45,6 +52,33 @@ bool readable(const std::string& f) {
   return static_cast<bool>(in);
 }
 #endif
+
+// A plain-http client whose reads wait in 100 ms slices and give up once `interrupted` returns true.
+// cpp-httplib's own streams support this (Stream::set_read_interrupt, the wait is select_read_interruptible) but its
+// Client offers no way to set it, so this overrides the one virtual hook that creates the stream for a request and
+// sets the interrupt on it. The body is ClientImpl::process_socket's own (one call); the override is tied to the
+// pinned httplib version and fails to compile, rather than misbehave, if that hook changes.
+// Security: the interrupt only ends a read early; TLS, timeouts, size caps and the address map are unchanged. With
+// https (SSLClient is final) the stream keeps httplib::Client and Client::stop(), which wakes the read on Linux and
+// macOS; on a Windows TLS build (off by default) a silent https backend then holds the reader until its read timeout.
+class InterruptibleClient final : public httplib::ClientImpl {
+ public:
+  InterruptibleClient(const std::string& host, int port, std::function<bool()> interrupted)
+      : httplib::ClientImpl(host, port), interrupted_(std::move(interrupted)) {}
+
+ private:
+  bool process_socket(const Socket& socket, std::chrono::time_point<std::chrono::steady_clock> start_time,
+                      std::function<bool(httplib::Stream& strm)> callback) override {
+    return httplib::detail::process_client_socket(
+        socket.sock, read_timeout_sec_, read_timeout_usec_, write_timeout_sec_, write_timeout_usec_,
+        max_timeout_msec_, start_time, [&](httplib::Stream& strm) {
+          // SECURITY: every wait for the response (head and body) now looks at the abort flag every 100 ms.
+          strm.set_read_interrupt(interrupted_);
+          return callback(strm);
+        });
+  }
+  std::function<bool()> interrupted_;
+};
 
 std::unique_ptr<httplib::Client> make_client(const std::string& base, const TlsConfig& tls) {
   const bool https = base.rfind("https://", 0) == 0;
@@ -121,6 +155,28 @@ struct HttpClient::Impl {
     local->set_hostname_addr_map({{url.host, ip}});
     return local.get();
   }
+  // A fresh InterruptibleClient for one abortable stream, set up like configured() and pinned like acquire() to an
+  // address that passed the policy. nullptr when the stream keeps the httplib::Client path: no address policy (the
+  // gateway link) or https (see InterruptibleClient).
+  std::unique_ptr<InterruptibleClient> interruptible(std::function<bool()> interrupted) const {
+    if (!policy.enabled || url.scheme != "http") return nullptr;
+    std::string ip;
+    try {
+      // SECURITY: resolve + check + connect use the same address (CWE-918, CWE-367), as in acquire().
+      ip = resolve_allowed(url.host, url.port, url.scheme, policy.allow_remote);
+    } catch (const std::exception& e) {
+      throw HttpErr(0, e.what());
+    }
+    auto x = std::make_unique<InterruptibleClient>(url.host, url.port, std::move(interrupted));
+    x->set_connection_timeout(connect_timeout, 0);
+    x->set_read_timeout(timeout, 0);
+    x->set_write_timeout(timeout, 0);
+    x->set_keep_alive(false);
+    // SECURITY: never follow redirects (CWE-601).
+    x->set_follow_location(false);
+    x->set_hostname_addr_map({{url.host, ip}});
+    return x;
+  }
 };
 
 HttpClient::HttpClient(const std::string& base, int t, const TlsConfig& tls, AddrPolicy policy, int connect_timeout_s)
@@ -191,15 +247,25 @@ void HttpClient::stream(const std::string& path, const json& body, const std::fu
     return true;
   };
   std::unique_ptr<httplib::Client> local;
-  httplib::Client* cl = impl_->acquire(local);
+  std::unique_ptr<InterruptibleClient> own;
+  httplib::Client* cl = nullptr;
+  // An abortable plain-http stream gets a client whose reads see ab->aborted() within 100 ms on every platform.
+  if (ab) own = impl_->interruptible([ab] { return ab->aborted(); });
+  if (!own) cl = impl_->acquire(local);
   if (ab) {
     // Registers this request's client with the abort handle. With an address policy (every Ollama client) the client
-    // is this request's own, so stopping it touches no other request.
+    // is this request's own, so stopping it touches no other request. stop() also shuts the socket down, which
+    // wakes the read at once where the platform allows it and tells the backend to stop generating.
     std::lock_guard<std::mutex> g(ab->mu_);
     if (ab->aborted_) throw HttpErr(0, "aborted");
-    ab->stop_ = [cl] { cl->stop(); };
+    if (own) {
+      InterruptibleClient* o = own.get();
+      ab->stop_ = [o] { o->stop(); };
+    } else {
+      ab->stop_ = [cl] { cl->stop(); };
+    }
   }
-  auto r = cl->send(req);
+  auto r = own ? own->send(req) : cl->send(req);
   if (ab) {
     // Unregistered before `local` (the client) is destroyed, so a late abort() never calls a dead client.
     std::lock_guard<std::mutex> g(ab->mu_);

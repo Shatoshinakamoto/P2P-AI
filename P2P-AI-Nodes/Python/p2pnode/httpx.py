@@ -6,13 +6,18 @@ Optional ``addr_policy`` (NODE-SPEC 10.1): when given, the client resolves the h
 an address the policy allows, so the provider-Ollama client cannot be pointed at metadata or remote hosts (CWE-918).
 ``AbortableStream`` lets another thread end a streamed request at once (idle work that must yield to real work,
 CWE-400); it uses the same connection set-up, so TLS verification, pinning and the address policy still apply.
+Its reader waits for the server in short steps and looks at the abort flag between them, because Windows does not
+wake a thread blocked in ``recv()`` when another thread shuts the socket down (seen on the PC test machine,
+2026-11-12; Linux does wake it).
 """
 import hashlib
 import http.client
+import io
 import json
 import socket
 import ssl
 import threading
+import time
 import urllib.parse
 
 from . import netpolicy
@@ -21,6 +26,10 @@ MAX_RESPONSE_BYTES = 64 * 1024 * 1024
 #: Longest an AbortableStream waits for the TCP connection (and TLS handshake). A connect cannot be interrupted from
 #: another thread, so it is kept short; the client's own timeout applies again once the connection stands.
 ABORTABLE_CONNECT_TIMEOUT_S = 5.0
+#: Longest an AbortableStream's reader waits for the server at a time before it looks at the abort flag again. An
+#: abort is therefore seen within this time on every platform, even where shutting the socket down does not wake a
+#: blocked read (Windows).
+ABORT_POLL_S = 0.1
 
 
 class HttpError(Exception):
@@ -128,18 +137,70 @@ class Http:
             c.close()
 
 
+class _PollingReader(io.RawIOBase):
+    """Raw reader for an AbortableStream's response that waits for data in ``ABORT_POLL_S`` steps.
+
+    :param sock: the connected socket (plain or TLS) whose timeout is already ``ABORT_POLL_S``.
+    :param aborted: callable that returns True once the stream was aborted.
+    :param idle_s: longest silence accepted from the server (the client's own timeout); then ``TimeoutError``.
+
+    Security: an abort is seen within ``ABORT_POLL_S`` whatever the server does and whether or not the platform
+    wakes a blocked read on shutdown, so a silent backend cannot hold the reading thread (CWE-400). A step that
+    ends without data is not an error for the layers above, so their partial state (a half-read line or chunk) is
+    never lost; only the idle limit or the abort ends the read.
+    """
+
+    def __init__(self, sock, aborted, idle_s):
+        super().__init__()
+        self._sock, self._aborted, self._idle_s = sock, aborted, idle_s
+
+    def readable(self):
+        return True
+
+    def readinto(self, b):
+        start = time.monotonic()
+        while True:
+            if self._aborted():
+                raise ConnectionAbortedError("aborted")
+            try:
+                return self._sock.recv_into(b)
+            except (socket.timeout, InterruptedError):  # socket.timeout is TimeoutError on Python 3.10+
+                if time.monotonic() - start >= self._idle_s:
+                    raise TimeoutError("backend idle") from None
+
+
+class _ResponseSocket:
+    """What ``http.client.HTTPResponse`` needs from a socket: ``makefile()``, here over a :class:`_PollingReader`.
+
+    ``close()`` does nothing: http.client calls it on the connection while the response may still be read, and the
+    real socket is closed by AbortableStream itself, under its lock (CWE-362).
+    """
+
+    def __init__(self, reader):
+        self._reader = reader
+
+    def makefile(self, mode="rb", *args, **kwargs):
+        return io.BufferedReader(self._reader)
+
+    def close(self):
+        pass
+
+
 class AbortableStream:
     """One NDJSON request whose reader can be stopped from another thread.
 
     Iterate it (once) in the thread that reads; call :meth:`abort` from any other thread to end the request at once,
-    even while the reader is blocked waiting for the server. After an abort the iteration simply ends (or raises a
-    connection error); the caller knows it asked for the abort and must not treat the lines read so far as complete.
+    even while the reader is waiting for the server. After an abort the iteration simply ends, whatever error the
+    abort caused in the read; the caller knows it asked for the abort and must not treat the lines read so far as
+    complete.
 
     :param http: the :class:`Http` client whose connection settings (TLS, pin, address policy, timeout) are used.
     :param method, path, obj, headers: as for ``Http.stream_lines``.
 
-    Security: stopping works by shutting the socket down, so it never depends on the server sending another byte
-    (CWE-400: a silent backend cannot hold the thread). The socket is registered and shut down under one lock, and
+    Security: stopping never depends on the server sending another byte (CWE-400: a silent backend cannot hold the
+    thread). The abort shuts the socket down, which wakes a blocked read at once on Linux and tells the backend to
+    stop; and the reader waits in ``ABORT_POLL_S`` steps and looks at the abort flag between them, which also works
+    where a shutdown does not wake the read (Windows). The socket is registered and shut down under one lock, and
     closed under the same lock, so an abort never touches a descriptor that was closed and reused (CWE-362).
     Setting the connection up cannot be interrupted, so it has its own short limit (``ABORTABLE_CONNECT_TIMEOUT_S``).
     """
@@ -156,9 +217,15 @@ class AbortableStream:
             self._aborted = True
             if self._sock is not None:
                 try:
-                    self._sock.shutdown(socket.SHUT_RDWR)  # wakes a reader blocked in recv with end-of-stream
+                    # Wakes a reader blocked in recv at once on Linux and sends the backend a FIN so it can stop
+                    # generating; on Windows the reader sees the flag at its next ABORT_POLL_S step instead.
+                    self._sock.shutdown(socket.SHUT_RDWR)
                 except OSError:
                     pass  # the peer already closed it
+
+    def _is_aborted(self):
+        with self._lock:
+            return self._aborted
 
     def __iter__(self):
         method, path, obj, headers = self._args
@@ -166,17 +233,22 @@ class AbortableStream:
             if self._aborted:
                 return
         c = self._http._conn(ABORTABLE_CONNECT_TIMEOUT_S)  # connected here: abort needs the socket from the start
+        raw = c.sock
         try:
             with self._lock:
                 if self._aborted:
                     return
                 # http.client drops its own reference once the response is read to the end of a close-delimited
                 # body, so the socket is kept here from the start.
-                self._sock = c.sock
+                self._sock = raw
             body = None if obj is None else json.dumps(obj).encode()
             h = {"Content-Type": "application/json", "Accept": "application/json"}
             h.update(headers or {})
             c.request(method, self._http.prefix + path, body=body, headers=h)
+            # SECURITY: from here every read of the response waits at most ABORT_POLL_S before it looks at the abort
+            # flag; the client's own timeout still bounds how long the server may stay silent (CWE-400).
+            raw.settimeout(ABORT_POLL_S)
+            c.sock = _ResponseSocket(_PollingReader(raw, self._is_aborted, self._http.timeout))
             r = c.getresponse()
             if r.status >= 300:
                 raise HttpError(r.status, r.read(512))
@@ -187,7 +259,14 @@ class AbortableStream:
                 line = line.strip()
                 if line:
                     yield json.loads(line)
+        except Exception:
+            if self._is_aborted():
+                # The caller asked for the end. What the abort did to the read (a reset connection, a cut chunk,
+                # a half line) is its consequence, not a backend fault, and differs by platform.
+                return
+            raise
         finally:
             with self._lock:
                 self._sock = None
                 c.close()
+                raw.close()

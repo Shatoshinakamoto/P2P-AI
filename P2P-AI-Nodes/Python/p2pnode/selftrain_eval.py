@@ -149,8 +149,8 @@ class EvalWorker:
         """Why running idle work must stop now ("" = keep going).
 
         The cheap part runs on every poll: shutdown, or real work (an inference job, a sandbox job, a background model
-        load). With ``full`` it also takes a fresh idle probe. ``started`` (monotonic seconds) is when the job began,
-        so the minutes it has used so far count against the daily budget before they are booked.
+        load). With ``full`` it also takes a fresh idle probe. ``started`` (``time.perf_counter()`` seconds) is when
+        the job began, so the minutes it has used so far count against the daily budget before they are booked.
         """
         n = self.node
         if n.stop.is_set():
@@ -160,7 +160,7 @@ class EvalWorker:
         if not full:
             return ""
         p = n.idle_probe()
-        p.minutes_used = n.idle.snapshot()[2] + (time.monotonic() - started) / 60.0
+        p.minutes_used = n.idle.snapshot()[2] + (time.perf_counter() - started) / 60.0
         return stop_reason(selftrain.idle_blockers(n.cfg, p))
 
     def handle(self, cid, body):
@@ -214,7 +214,9 @@ class EvalWorker:
 
     def _run(self, cid, digest, name, work, max_tok):
         n = self.node
-        start = time.monotonic()
+        # perf_counter, not monotonic: on Windows before Python 3.13 monotonic() moves in 15.6 ms steps, so a short
+        # eval would book no time at all against max_minutes_per_day. Both clocks never go backwards.
+        start = time.perf_counter()
         try:
             # The operator can see in the node's log when idle work ran and how it ended (NIST AU-2, AU-3). The model
             # name is the node's own tag, written with %r so control characters cannot forge a log line (CWE-117);
@@ -222,7 +224,7 @@ class EvalWorker:
             log.info("self-training: eval of %r started (%d tasks)", name, len(work))
 
             def end(ok, code=None, msg="", **extra):
-                log.info("self-training: eval of %r ended after %.3f s: %s", name, time.monotonic() - start,
+                log.info("self-training: eval of %r ended after %.3f s: %s", name, time.perf_counter() - start,
                          "completed" if ok else "%s / %s" % (code, msg))
                 n._result(cid, ok, code, msg, **extra)
 
@@ -243,13 +245,14 @@ class EvalWorker:
                 if failed:
                     return end(False, "unavailable", "backend unavailable")
                 outs.append({"id": tid, "text": text})
-            end(True, eval={"model_digest": digest, "outputs": outs, "duration_ms": int((time.monotonic() - start) * 1000)})
+            took_ms = int((time.perf_counter() - start) * 1000)
+            end(True, eval={"model_digest": digest, "outputs": outs, "duration_ms": took_ms})
         except Exception:
             log.exception("eval_job failed")
             n._result(cid, False, "internal", "command failed")
         finally:
             # Whatever the outcome, the time spent counts against the operator's daily budget.
-            n.idle.spend(datetime.datetime.now().strftime("%Y-%m-%d"), (time.monotonic() - start) / 60.0)
+            n.idle.spend(datetime.datetime.now().strftime("%Y-%m-%d"), (time.perf_counter() - start) / 60.0)
             self._busy.release()
 
     def _one(self, model, prompt, max_tok, started):

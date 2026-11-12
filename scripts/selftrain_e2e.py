@@ -282,13 +282,17 @@ def main() -> int:
         c.check(http(st_url)[0] == 401, "gateway: the score view needs a key")
 
         # 5. Node, opted in for eval jobs. The cloud runner has no battery reading and no GPU figure, so the two
-        #    rules that depend on them are relaxed here (documented node settings, not a bypass of the gate).
+        #    rules that depend on them are relaxed here (documented node settings, not a bypass of the gate). The
+        #    user-input rule is relaxed too: on Windows the nodes read the last keyboard or mouse input
+        #    (GetLastInputInfo), and someone working at the test machine would hold the node in "user_input" for
+        #    the whole run (seen on the PC, 2026-11-12). The node unit tests cover that rule with fixed readings.
         cfg = {"node_name": "e2e-node", "gateway_url": f"http://127.0.0.1:{node_port}", "gateway_id": GATEWAY_ID,
                "gateway_public_key_hex": pub, "identity_key_file": str(work / "node.key"), "enroll_token_file": str(token_file),
                "ollama_url": ol_url, "heartbeat_interval_s": 1, "status_listen": f"127.0.0.1:{st_port}",
                "max_cpu_util_pct": 100, "max_ram_util_pct": 100, "hardware": {"cpu_cores": 4, "ram_gb": 16},
                "self_training": {"enabled": True, "kinds": ["eval"], "idle_after_s": args.idle_after,
-                                 "never_on_battery": False, "allow_gpu_with_loaded_models": True}}
+                                 "never_on_battery": False, "allow_gpu_with_loaded_models": True,
+                                 "require_no_user_input": False}}
         (work / "node.json").write_text(json.dumps(cfg))
         (work / "node.json").chmod(0o600)
         node_env = child_env(work, {})
@@ -315,8 +319,10 @@ def main() -> int:
             return (s or {}).get("self_training") or {}
 
         first = wait_for("node status", lambda: node_st() if node_st().get("enabled") else None, 30)
-        c.check(bool(first) and first.get("idle_ready") is False and "settling" in (first.get("idle_blocked_by") or []),
-                "node: opted in, not idle yet right after start (settling)")
+        settling = bool(first) and first.get("idle_ready") is False and "settling" in (first.get("idle_blocked_by") or [])
+        # On a failure the node's own reasons are shown (fixed tokens such as "user_input", never free text).
+        c.check(settling, "node: opted in, not idle yet right after start (settling)"
+                + ("" if settling else f" [node reports: {(first or {}).get('idle_blocked_by')}]"))
         _, view = http(st_url, key=admin)
         c.check(bool(view) and view["counters"]["sent"] == 0, "gateway: no eval is sent while the node is still settling")
 
@@ -329,7 +335,8 @@ def main() -> int:
 
         view = wait_for("first score", lambda: scored() or (node.poll() is not None and {"dead": True}), args.timeout)
         if not view or view.get("dead"):
-            c.check(False, "gateway: a score row appears after the node turned idle")
+            c.check(False, "gateway: a score row appears after the node turned idle"
+                    f" [node reports: {node_st().get('idle_blocked_by') if node.poll() is None else 'exited'}]")
         else:
             row = view["scores"][0]
             digest = hashlib.sha256(MODEL.encode()).hexdigest()  # the mock's stand-in digest for the model
