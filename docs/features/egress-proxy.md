@@ -9,6 +9,10 @@ image `deploy/Dockerfile.egress`; stack `deploy/compose.egress.yml`.
 Since 2026-11-12 the same binary has a third mode, `gateway`: the **gateway relay** of the all-in-one stack's
 remote mode (section 2.1, code `internal/egress/relay.go`, overlay `deploy/volunteer/compose.remote-gateway.yml`).
 
+Since 2026-11-12 (Windows VM release, part 3a) it has a fourth mode, `socket`: the **socket bridge** between the
+Windows node and the Windows runner in the VM (section 2.2, code `internal/egress/bridge.go`,
+`cmd/p2pegress/socket.go`, service `windows-bridge` in `deploy/volunteer/compose.windows.yml`).
+
 ## 1. Overview
 
 A model that can browse from a volunteer's machine must not be able to open the volunteer's router page, NAS, printer,
@@ -96,6 +100,55 @@ flowchart LR
    the setting yet; the entrypoint refuses it for them.
 6. **The log.** One line per tunnel: target (or `-`), outcome, bytes each way, milliseconds.
 
+### 2.2 Mode `socket`: the socket bridge
+
+The "with Windows" release runs the Windows sandbox runner inside a VM ([volunteer-windows-vm.md](volunteer-windows-vm.md)).
+The VM sits on `win_internal`, an internal network with no route out. A node must send it jobs, but the node must not
+join `win_internal`: once jobs run in the VM, the guest is untrusted, and a node on its network could be reached
+from it. Mode `socket` is the one container on `win_internal` that the node can use:
+
+```mermaid
+flowchart LR
+  N["p2p-node-windows
+gw_internal only"] -- "HTTP over the Unix socket
+/run/p2p-windows/sandbox.sock" --> B["windows-bridge
+p2pegress mode socket
+win_internal only"]
+  B --> C{limits left?
+every answer for 'windows'
+a private address?}
+  C -- no --> X[connection closed, log line refused:code]
+  C -- yes --> V["windows:7400
+the runner in the VM"]
+  V -. "no route, no listener
+on the bridge" .-> B
+```
+
+1. **In.** The bridge listens on a Unix socket in the `windows_sock` volume (tmpfs, owner 10008, group 10001,
+   mode 0750); the socket is mode 0660, so the bridge's user and the node's group (10001) can connect and nobody
+   else. The node mounts the volume read-only and talks HTTP over the socket, as it does with the Linux runner.
+2. **Out.** Every connection goes to the one configured `host:port`, `P2P_EGRESS_SOCKET_TARGET` (`windows:7400`).
+   The client cannot choose another one. There is no request to parse: the bytes are carried both ways unchanged.
+3. **The address.** The target is resolved once per connection and every answer is judged: only private addresses
+   pass (10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7). Public, loopback, link-local, multicast, unspecified and
+   metadata addresses are refused whatever the setting, so a wrong setting cannot turn the bridge into a way to the
+   internet or the host. The connection goes to the judged literal and the dialer's `Control` hook judges the
+   address and the port once more.
+4. **Nothing listens on the network.** The bridge has no TCP or UDP listener at all, so the VM, the only other
+   container on `win_internal`, cannot connect to it (checked: no port in 1-65535 answers,
+   section 8).
+5. **Limits.** Connections per minute (120), at once (8, the node runs one job at a time plus its checks) and an
+   idle timeout per connection of 3900 s, longer than the runner's longest job (3600 s), because the node waits
+   silently for the job's answer.
+6. **Health.** `p2pegress --healthcheck` in mode `socket` only checks that the socket exists. It does not connect, so
+   a health check never opens a connection to the VM and never adds a log line.
+7. **The log.** One line per connection: `egress kind=bridge target=windows:7400 outcome=ok|refused:<code>
+   bytes_up=N bytes_down=N ms=N`. Never a byte of the traffic.
+
+The runner checks the gateway's Ed25519 signature on every command itself, so the bridge carries no secret and a
+connection that is not signed by the gateway does nothing in the VM. The node bounds the runner's answers, and the
+gateway validates them again (the sandbox record, the platform record).
+
 Answers of the proxy when it refuses: the HTTP status and the header `X-Egress-Refused` with a fixed code.
 
 | Code | Status | Meaning |
@@ -114,6 +167,11 @@ Answers of the proxy when it refuses: the HTTP status and the header `X-Egress-R
 | `rate_limited`, `budget_exhausted` | 429 | The volunteer's limit per minute or per day is used up. |
 | `busy` | 503 | Too many connections at once. |
 | `resolve_failed`, `connect_failed` | 502 | The name does not resolve, or no judged address answered. |
+| `address_not_allowed` | (log only) | Mode `socket`: the target resolved to an address outside the bridge's rule (not private, or loopback, link-local, metadata). The bridge answers no HTTP: it closes the connection and logs the code. |
+
+In mode `socket` the bridge sends no answer of its own: a refused connection is closed without a byte and the code
+appears only in its log line (`refused:busy`, `refused:rate_limited`, `refused:resolve_failed`,
+`refused:address_not_allowed`, `refused:connect_failed`).
 
 ## 3. How it is secure
 
@@ -141,6 +199,12 @@ could be sent out.
 | Mode `gateway`: the remote-mode node has no route out; the relay is the only container on the outbound bridge | `compose.remote-gateway.yml` | NIST SC-7; CIS Docker 5.x network segmentation |
 | Mode `gateway`: TLS end to end through the tunnel; the node requires https and checks the certificate | node `gateway_proxy`, `P2P_NODE_REQUIRE_HTTPS=1` | CWE-319, CWE-295; NIST SC-8 |
 | Mode `gateway`: idle tunnels closed, tunnels per minute and at once limited | `idleCopy`, `admit` | CWE-400, CWE-770 |
+| Mode `socket`: one fixed target; the client cannot choose where its bytes go | `Bridge.dial`, `ParseBridgeTarget` | NIST AC-4, CM-7 |
+| Mode `socket`: private addresses only, every answer judged, the judged literal dialled and checked again in `Control` | `BridgeAddrOK`, `NewBridge` | CWE-918, CWE-367; NIST SC-7 |
+| Mode `socket`: no network listener; the Windows node never joins `win_internal`, the bridge is the only container there besides the VM | `listenSocket`, `compose.windows.yml` | NIST SC-7; CIS Docker 5.x network segmentation |
+| Mode `socket`: socket 0660 in a 0750 tmpfs folder, owner 10008 and the node's group only; a stale socket is replaced, nothing else at that path is followed or removed; the folder must not be a link | `listenSocket`, `windows_sock` volume | CWE-732, CWE-59 |
+| Mode `socket`: connections per minute and at once limited, idle connections closed | `admit`, `idleCopy` | CWE-400, CWE-770 |
+| Mode `socket`: every setting validated (absolute clean path of at most 100 bytes, one `host:port`, ranges), root refused | `loadBridgeConfig`, `runSocket` | CWE-20, CWE-22, CWE-250; NIST CM-6 |
 
 This follows the project's standards; it is not a compliance claim. Formal compliance needs an assessment.
 
@@ -165,6 +229,19 @@ P2P_EGRESS_MODE=open P2P_EGRESS_PROBE_UNLISTED=- P2P_EGRESS_PROBE_PRIVATE=192.16
 
 Every setting, flag and exit code: [commands/p2pegress.md](../commands/p2pegress.md). The compose file's keys:
 [configuration/compose-egress.md](../configuration/compose-egress.md).
+
+Mode `socket` is started by `deploy/volunteer/setup.sh --windows` with the rest of the Windows VM release; there is
+nothing to set. Check a configuration by hand (as any user but root):
+
+```sh
+P2P_EGRESS_MODE=socket P2P_EGRESS_SOCKET=/run/p2p-windows/sandbox.sock P2P_EGRESS_SOCKET_TARGET=windows:7400 \
+  ./p2pegress --check
+# p2pegress: configuration ok (mode socket, socket /run/p2p-windows/sandbox.sock, target windows:7400)
+```
+
+In the running stack: `docker compose logs windows-bridge` shows one line per connection, and
+`docker compose ps windows-bridge` its health. The settings of the two services:
+[configuration/volunteer-compose.md](../configuration/volunteer-compose.md) ("The Windows node and its bridge").
 
 ## 5. Dependencies
 
@@ -208,6 +285,14 @@ image").
 - **Mode `gateway` with discovery:** a node that picks gateways from adverts (`discovery auto`) has no fixed target
   and cannot use the relay; it is refused at start.
 - **Mode `gateway` on Windows:** remote mode on Docker Desktop is not yet in a PC batch.
+- **Mode `socket` carries what the node sends.** It cannot tell a job from anything else; the runner's signature
+  check is what stops an unsigned command. A process in the node container that runs as the node's group can use
+  the socket like the node does (the node runs no jobs itself).
+- **Mode `socket` and the VM's address.** The bridge accepts any private address for `windows`; Docker's resolver on
+  `win_internal` answers with the VM container's address. Someone who can change the stack's Compose files can
+  point it elsewhere, but only to a private address, and only on the networks the bridge is on (`win_internal`).
+- **Mode `socket` is tested with a stand-in for the VM** in the cloud (no KVM there); the real VM in a PC batch
+  waits for KVM in Docker Desktop on the test PC ([volunteer-windows-vm.md](volunteer-windows-vm.md)).
 
 ## 7. Troubleshooting
 
@@ -225,6 +310,11 @@ image").
 | Mode `gateway` logs `refused:private_address` | The gateway name resolves to a private address. If the gateway really is on your LAN, re-run setup with `--gateway-on-lan`. |
 | Mode `gateway` logs `target=- outcome=refused:host_not_listed` | Something asked for a tunnel to an address other than the gateway. For the node this means a wrong `gateway_url`; from anything else it is the relay doing its job. |
 | The node logs heartbeat errors through the relay | `docker compose logs gateway-relay`: a `connect_failed` means the gateway is down or the port is wrong; `resolve_failed` means the name does not resolve from this machine. |
+| Mode `socket` exits with code 2 at start | `P2P_EGRESS_SOCKET` is not a clean absolute path of at most 100 bytes, `P2P_EGRESS_SOCKET_TARGET` is not one `host:port` (an IP must be private), a limit is out of range, or it runs as root. |
+| Mode `socket` exits with code 1: `the folder of P2P_EGRESS_SOCKET must exist and be a folder` or `exists and is not a socket` | The `windows_sock` volume is missing or something else is at the socket path. `docker compose down` and up again (the volume is tmpfs). |
+| `windows-bridge` logs `refused:resolve_failed` | The VM container (`windows`) is not running: `docker compose ps windows`. |
+| `windows-bridge` logs `refused:connect_failed` | The VM runs but its runner does not answer on 7400 yet (Windows still booting, or the runner's checks failed: `C:\p2p\config\config.log` in the VM, [files/windows-vm-oem.md](../files/windows-vm-oem.md)). |
+| `windows-bridge` logs `refused:address_not_allowed` | `windows` resolved to an address that is not private. Check that nothing but the VM uses that name on `win_internal`. |
 
 ## 8. Test evidence
 
@@ -248,6 +338,14 @@ Gateway relay (mode `gateway`, 2026-11-12, cloud Linux):
 |---|---|---|
 | [2026-11-12_122823Z_gateway-relay_444e64c](../../HistoryTest/runs/2026-11-12_122823Z_gateway-relay_444e64c/RUN.md) | Go node module with `-race` (relay tests: targets, address rule, tunnel to a TLS server, refusals, private targets, idle close, rate and connection limits, healthz; node `gateway_proxy` tests), govulncheck, `p2pegress --check` (12 settings), node entrypoint (6 values), setup.sh remote-mode checks (10 cases) | pass |
 | [2026-11-12_124046Z_volunteer-compare_63c7b65](../../HistoryTest/runs/2026-11-12_124046Z_volunteer-compare_63c7b65/RUN.md) | Real Docker run: the all-in-one stack in remote mode behind the relay (layout B of the comparison). Every node network isolated; through the relay the gateway opened and the host's other ports, a public address, metadata and an unlisted name were refused | pass |
+
+Socket bridge (mode `socket`, 2026-11-12, cloud Linux, Docker 29):
+
+| Run | What | Result |
+|---|---|---|
+| [2026-11-12_185800Z_egress-socket-bridge_3af3362](../../HistoryTest/runs/2026-11-12_185800Z_egress-socket-bridge_3af3362/RUN.md) | gofmt, vet (linux, windows, darwin), every node-module test with `-race` (bridge: address rule, targets, the judged address, public, mixed, loopback, metadata and rebinding answers, resolve failure, busy, rate and idle limits; socket: settings, mode 0660, stale socket, link and file never replaced), govulncheck, `p2pegress --check` (14 cases) | pass (before the `address_not_allowed` code; see the re-run below) |
+| [2026-11-12_185640Z_windows-bridge-stack_3af3362](../../HistoryTest/runs/2026-11-12_185640Z_windows-bridge-stack_3af3362/RUN.md) | Compose (own and remote gateway), static and running hardening checks, setup.sh, and a real stack with a stand-in for the VM's runner: node to socket to bridge to `windows:7400`, the gateway lists the Windows node with a Windows sandbox, `win_internal` isolated (no other name, no bridge port) | pass, 18/18 |
+| [2026-11-12_185511Z_windows-bridge-stack_3af3362](../../HistoryTest/runs/2026-11-12_185511Z_windows-bridge-stack_3af3362/RUN.md) | The first run of the same harness | fail, 14/17: harness faults (node names carry an id suffix; the stand-in's own health check counted), see its notes |
 
 Not covered yet: Docker Desktop on macOS. The recorder blanks private addresses in the stored logs, so some probe
 lines read `[REDACTED:private-ip]`.

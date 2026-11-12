@@ -1,14 +1,17 @@
 # Windows VM for the all-in-one volunteer stack (`setup.sh --windows`)
 
-Status: **experimental, parts 1, 2a and 2b of the "with Windows" release** (all added 2026-11-12). This part gives the volunteer
+Status: **experimental, parts 1, 2a, 2b and 3a of the "with Windows" release** (all added 2026-11-12). This part gives the volunteer
 stack an isolated Windows VM that installs itself once and then runs with no way out. The Windows runner (jobs in
 Windows, Desktop Commander's tools there, prompts for Windows routed to it) comes in the next part; until then the
 VM boots and waits. Part 2a, the runner program itself (`p2psandbox.exe`, jobs in a job object at low integrity), is
 built ([sandbox-runner.md](sandbox-runner.md#windows-runner)). Part 2b (2026-11-12) installs it in the VM: the image
 carries the program, the prepare step installs it with its own account, folders, firewall rule and scheduled tasks,
 and at every start the VM reads the gateway's id and key from a read-only CD and starts the runner on port 7400
-([files/windows-vm-oem.md](../files/windows-vm-oem.md)). The node does not send jobs to it yet; the bridge between
-the node and the VM comes next. Pheonix decided on 2026-11-12 that there are two releases, standard and with Windows, and that
+([files/windows-vm-oem.md](../files/windows-vm-oem.md)). Part 3a (2026-11-12) connects it: a second node of the
+volunteer, `p2p-node-windows`, reaches the runner through `windows-bridge`, a small container that listens on a Unix
+socket only and carries each connection to the VM's port 7400, so no node ever joins the VM's network. The gateway
+then lists the Windows node with a Windows sandbox. Routing of OS-specific runs and prompts to it and Desktop
+Commander in Windows come next. Pheonix decided on 2026-11-12 that there are two releases, standard and with Windows, and that
 setup checks for KVM and stops with a clear message when it is missing.
 Parent feature: [volunteer-all-in-one.md](volunteer-all-in-one.md). Settings:
 [configuration/volunteer-compose.md](../configuration/volunteer-compose.md) section "Windows VM overlay". Files in
@@ -51,8 +54,10 @@ flowchart LR
   end
   subgraph run[Run step, every start]
     WR[windows: dockur + QEMU, KVM] --- PR[probe-windows]
-    WR -.- NODE[the node, next part]
+    BR[windows-bridge: p2pegress mode socket] -->|win_internal, TCP 7400 only| WR
   end
+  NW[p2p-node-windows: gw_internal only] -->|Unix socket in windows_sock| BR
+  NW -->|attaches| GW[the gateway]
   WP -->|volume windows_storage: disk + p2p-prepared marker| WR
 ```
 
@@ -94,6 +99,26 @@ runner", which runs `p2psandbox.exe` as the standard account `p2prunner` (no sto
 token). The runner checks every job's signature itself and runs each job in a job object at low integrity
 ([sandbox-runner.md](sandbox-runner.md#windows-runner)).
 
+**The Windows node and its bridge (part 3a).** With the running VM come two more services:
+
+1. `windows-bridge` (the egress image in mode `socket`, [egress-proxy.md](egress-proxy.md) section 2.2) creates
+   `/run/p2p-windows/sandbox.sock` (mode 0660, owner 10008, group 10001) in the tmpfs volume `windows_sock`. It is the
+   only container on `win_internal` besides the VM, it has no network listener, and every connection on its socket
+   goes to `windows:7400` and nowhere else: the name must resolve to a private address, the connection goes to that
+   judged address.
+2. `p2p-node-windows` is a second node of the same volunteer: the same image, gateway settings and enrollment
+   token as `p2p-node`, its own identity key, the VM's cores and memory as its hardware claim, no GPU and no
+   Ollama. Its sandbox socket is the bridge's. It sits on `gw_internal` only (with a remote gateway also on
+   `relay_internal`, `compose.windows-remote.yml`), never on `win_internal` or `backend`.
+3. The node asks the runner for `GET /v1/sandbox/info` through the socket at start and every 30 s and sends the
+   answer to the gateway with its capabilities. The runner's record says `os.family` `windows`, so the gateway lists
+   the node with a Windows sandbox (`GET /v1/peers/capabilities`, for keys that may start runs). When the runner
+   stops answering, the node sends its capabilities again without the sandbox, so the gateway stops sending it runs.
+4. A run the gateway signs travels gateway → `p2p-node-windows` (its own checks) → socket → bridge → the runner,
+   which checks the signature again; the answer comes back the same way.
+5. With `--dev-tools`, setup now turns on runs for admin keys (`GATEWAY_EXEC=admin`) also when Windows is the only
+   environment.
+
 ## 3. How it is secure
 
 **Threats.** A Windows guest is a large, unpatched-over-time system that runs code the network sends it (next
@@ -110,7 +135,11 @@ download coming from an untrusted mirror.
 | No silent widening | the wrapper refuses `ARGUMENTS`, `HOST_PORTS`, `COMMAND`, `PASS`, and `DHCP`, `DEBUG`, `NETWORK`, `SAMBA` other than the safe value, with a fixed message and exit 2; it then forces `NETWORK=passt DHCP=N SAMBA=N VERIFY=Y DEBUG=N LOG=Y PROTECT=Y DISPLAY=disabled` | CM-7, CWE-20 |
 | Deny by default | dockur reads about a hundred settings, several straight into QEMU's command line (`MONITOR`, `QMP`, `SERIAL` open control sockets). The wrapper starts dockur with `env -i` and only the checked and forced values, so any other variable the container was given is dropped (added 2026-11-12) | CM-7, CWE-20, CWE-88 |
 | Allow-listed sizes and names | `VERSION`, `RAM_SIZE`, `CPU_CORES`, `DISK_SIZE`, `USERNAME`, `KVM` each match a pattern and a range, in setup and again in the wrapper; `USER_PORTS` is refused unless empty and set by the wrapper (none in prepare mode, 7400 in run mode); messages name the setting, never its value | CWE-20, CWE-117 |
-| Runner settings without a network path | the gateway's id and key reach the VM on a read-only CD built at each start (no share, no download); the wrapper and `config.ps1` both check them against the runner's patterns, the key file must be a plain file in `/keys` (no link, no traversal); a second line cannot add a setting (part 2b) | SC-7, CWE-20, CWE-59 |
+| Runner settings without a network path | the gateway's id and key reach the VM on a read-only CD built at each start (no share, no download); the wrapper and `config.ps1` both check them against the runner's patterns, the key file must be a plain file in `/keys` or `/gateway` (no link, no traversal); a second line cannot add a setting (part 2b) | SC-7, CWE-20, CWE-59 |
+| No node on the VM's network | the Windows node reaches the runner through `windows-bridge`'s Unix socket; it never joins `win_internal`, and the bridge has no network listener, so the guest can connect to nothing but the VM container's own services and the bridge's (none); checked from `win_internal`: only the bridge's and the VM's names resolve, and no TCP port of the bridge answers (part 3a) | SC-7, AC-4 |
+| One target for the bridge | every connection on the socket goes to `windows:7400`; the name must resolve to private addresses only (never public, loopback, link-local or metadata), the judged literal is dialled and checked again before `connect(2)`; connections per minute (120), at once (8) and idle time (3900 s) are limited (part 3a) | CWE-918, CWE-367, CWE-400; SC-7 |
+| Socket permissions | the socket is 0660 in a 0750 tmpfs folder owned by the bridge's UID 10008 and the node's group 10001; the node mounts it read-only; the bridge replaces only a stale socket and follows no link (part 3a) | CWE-732, CWE-59; AC-6 |
+| The Windows node is a normal node | the same hardening, gateway TLS checks and job-signature checks as `p2p-node`; no Ollama network, so it serves runs only; its hardware claim is the VM's, capped by the gateway at what its operator approved (part 3a) | SC-8, CWE-345, CM-7 |
 | Runner least privilege in the guest | `p2prunner` is a standard account (Users only, refused if it is an administrator) with a random password nobody knows; S4U task with a limited token; it can change only `C:\p2p\work` and `C:\p2p\log`; the SYSTEM boot script writes only to `C:\p2p\config`, which the account cannot change; the runner task stays disabled until each start's settings are checked (part 2b) | AC-6, AC-3, IA-5, CWE-250, CWE-732, CWE-59 |
 | Guest firewall both ways | inbound and outbound blocked in every profile, every outbound allow rule off but the DHCP client's, one inbound rule (TCP 7400, the runner's program, the VM's subnet); set at install and again at every start, and the runner refuses to start otherwise (part 2b) | SC-7, CM-7 |
 | No unauthenticated console | dockur's default display starts QEMU with `-vnc :0`: a raw VNC server on every container address with **no password**, so any container on the VM's network could drive its screen and keyboard (found 2026-11-12 by a port check after #434). `DISPLAY=disabled` turns VNC off; outside loopback the container now listens only on 3389 (passt into the VM, where Remote Desktop is off) and 8006. dockur's page on 8006 has no password by default either: `PROTECT=Y` puts HTTP basic authentication on it with `USERNAME` and the secret password, and `PASS` (a second, unmanaged password) is refused | CWE-306, CWE-1188, IA-2 |
@@ -170,14 +199,23 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
 
 ## 6. Limitations and known risks
 
-- **The node does not use the Windows runner yet.** Part 2b installs and starts the runner in the VM; the bridge
-  that lets the node send jobs to it, Desktop Commander in Windows and OS-specific prompt routing come next. The
-  install and boot scripts have been checked in PowerShell 7 on Linux, the boot script also in Windows PowerShell
-  5.1 on the PC, and the container side in the cloud (section 8); not yet in a real Windows VM (no KVM on the test
+- **OS routing and Desktop Commander in Windows are not done yet.** Part 3a connects the Windows node to the runner
+  and the gateway lists it with a Windows sandbox; checking that runs and prompts that need Windows go to it (and
+  only to it), and Desktop Commander's tools in the VM, come next. The gateway's own probe job reaches the runner,
+  but the cloud test used a stand-in that cannot check signatures, so the probe state there is `failed` (section 8).
+- **Tested with a stand-in, not a real VM.** The bridge and the Windows node ran in the cloud with a small Python
+  program in place of the VM (no KVM there). The install and boot scripts have been checked in PowerShell 7 on
+  Linux, the boot script also in Windows PowerShell 5.1 on the PC; not yet in a real Windows VM (no KVM on the test
   PC yet).
-- **The runner's inbound rule trusts the VM's subnet.** Any container on `win_internal` can connect to port 7400;
-  the runner still accepts only jobs signed by the gateway. passt shows the guest the real address of a container
-  that connects, which is on the VM's subnet; this is to be confirmed in the first real VM run.
+- **The runner's inbound rule trusts the VM's subnet.** Any container on `win_internal` can connect to port 7400:
+  since part 3a that is the VM itself and `windows-bridge`. The runner still accepts only jobs signed by the
+  gateway. passt shows the guest the real address of a container that connects, which is on the VM's subnet; this
+  is to be confirmed in the first real VM run.
+- **A second node to approve.** With `--serve-nodes` (approval on) or a remote gateway that approves nodes, the
+  Windows node is a new node with its own key and waits for approval like any other; its name ends in `-windows`.
+- **The Windows node's hardware claim is the VM's.** `P2P_WINDOWS_CPUS` and `P2P_WINDOWS_RAM_GB` are sent as its
+  cores and memory; the gateway caps them at what its operator approved. Both nodes share the machine, so a busy
+  Windows job and a model answer compete for the same CPU.
 - **A job can read the runner's log and settings folders** (`C:\p2p\log`: job ids and statuses; `C:\p2p\config`:
   public values), as it runs as the runner's account at low integrity (accepted risk, SECURITY-LOG 2026-11-12).
 - **Not tested with real Windows yet.** The cloud has no KVM, so the cloud tests ran QEMU without acceleration
@@ -197,8 +235,8 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
   address), so only containers on that network can see the password on the wire.
 - **The guest can reach the container's own services.** passt maps the guest's gateway address to the container's
   loopback, so the guest reaches dockur's page on 8006 (password) and its DNS forwarder; nothing else listens there
-  since VNC is off. The guest's outgoing connections leave through the container onto `win_internal`, so whatever
-  joins that network next (the node, in part 2) must treat the VM as untrusted.
+  since VNC is off. The guest's outgoing connections leave through the container onto `win_internal`, where since
+  part 3a only `windows-bridge` is, and it listens on no network address.
 - **The admin password is in the VM.** dockur writes it into Windows' unattended answer file at install time; treat
   the `windows_storage` volume as holding the secret, and remove the volume when the VM is retired.
 - **A prepare step that installed Windows but did not finish** (for example the time limit ended during the last
@@ -225,6 +263,9 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
 | dockur says exit code 68 | The download failed (see the lines above it); 88 means no KVM |
 | `windows` stops with exit 3, `not prepared yet` | Run `./setup.sh --windows`; the prepare step has not finished |
 | `windows` stops with exit 2 and a setting name | `.env` or the environment holds a refused value; restore it from setup |
+| The gateway lists `<name>-windows-<id>` without a sandbox | The runner in the VM does not answer yet (Windows boots in about a minute; the node re-checks every 30 s). `docker compose logs windows-bridge`: `refused:connect_failed` means nothing listens on 7400 yet (see `C:\p2p\config\config.log` in the VM), `refused:resolve_failed` means the `windows` container is not running |
+| `windows-bridge` is unhealthy | Its socket is missing: `docker compose logs windows-bridge` names the setting or the folder problem ([commands/p2pegress.md](../commands/p2pegress.md), mode `socket`) |
+| `p2p-node-windows` does not appear at the gateway | It waits for approval (`--serve-nodes` or a remote gateway), or it cannot reach the gateway: `docker compose logs p2p-node-windows` |
 
 ## 8. Test evidence
 
@@ -284,5 +325,17 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
     `HistoryTest/runs/2026-11-12_183910Z_windows-vm-scripts_5b525f2`, **pass**: both scripts parse; `config.ps1
     -NoSystem` with a good CD gives exit 0 and an 8-line `runner.env`, with a bad gateway id exit 2 and no file.
     `setup-runner.ps1` itself was not run on the desktop (it creates an account and changes the firewall).
+- Part 3a (the Windows node and its bridge), cloud, 2026-11-12:
+  - `HistoryTest/runs/2026-11-12_185800Z_egress-socket-bridge_3af3362`: the bridge and `p2pegress` mode `socket`:
+    gofmt, vet for linux, windows and darwin, every node-module test with `-race`, govulncheck, 14 `--check` cases,
+    **pass**.
+  - `HistoryTest/runs/2026-11-12_185511Z_windows-bridge-stack_3af3362`: **fail**, 14 of 17, faults of the harness
+    (node names carry an id suffix; the stand-in's own health check counted as a second source), see its notes.
+    Re-run `..._185640Z_windows-bridge-stack_3af3362`, 18 checks, **pass**: the resolved Compose files (own and remote
+    gateway), both hardening checks, setup.sh with `--windows`, and a real stack with a stand-in runner: the node's
+    requests reach the stand-in from the bridge's address only, the gateway's probe job travels through, the gateway
+    lists `bt-windows-<id>` with a Windows sandbox (runner 0.4.0, windows amd64) and no models, from `win_internal`
+    only the bridge's and the VM's names resolve and no bridge port in 1-65535 answers, and when the stand-in stops
+    the gateway drops the sandbox within 16 s.
 - Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
-  `config.ps1` in Windows PowerShell 5.1.
+  `config.ps1` in Windows PowerShell 5.1, and a job through the bridge to the real runner.

@@ -443,6 +443,8 @@ fi
 windows_lines="" windows_pass=""
 if [ "$windows" = 1 ]; then
     files="$files:compose.windows.yml"; add_profile windows; windows_pass="windows:8006"
+    # A remote gateway: the Windows node gets the same relay as p2p-node, nothing more.
+    [ "$mode" = remote ] && files="$files:compose.windows-remote.yml"
     windows_lines="# Windows VM (setup.sh --windows; docs/features/volunteer-windows-vm.md). Memory limit = VM RAM + 2 GB.
 P2P_WINDOWS_IMAGE=$windows_image
 P2P_WINDOWS_VERSION=$windows_version
@@ -477,11 +479,15 @@ gw_tools=""
 if [ "$mode" = local ]; then
     exec_mode="off"; net_tools="off"; ws="false" compose_tests="false"
     if [ "$dev_tools" = 1 ]; then
-        ws="true"; [ "$linux" != off ] && exec_mode="admin"; [ "$web" != off ] && net_tools="admin"
-        # compose_up_test is an exec tool: it needs GATEWAY_EXEC, which --dev-tools sets with a Linux environment.
+        ws="true"; [ "$web" != off ] && net_tools="admin"
+        # Runs for admin keys when there is an environment to run them in: the Linux sandbox, or the Windows VM's
+        # runner behind the Windows node (part 3a). SECURITY: admin keys only, never "all" (NIST AC-6).
+        if [ "$linux" != off ] || [ "$windows" = 1 ]; then exec_mode="admin"; fi
+        # compose_up_test is an exec tool: it needs GATEWAY_EXEC, which --dev-tools sets with a Linux or Windows
+        # environment.
         if [ "$docker_tests" = 1 ]; then
             if [ "$exec_mode" != off ]; then compose_tests="true"
-            else echo "setup: --docker-tests with --linux off: the own gateway does not offer compose_up_test (it needs GATEWAY_EXEC, which needs a Linux environment)"
+            else echo "setup: --docker-tests with --linux off: the own gateway does not offer compose_up_test (it needs GATEWAY_EXEC, which needs a Linux or Windows environment)"
             fi
         fi
     fi

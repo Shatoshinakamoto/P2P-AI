@@ -1,0 +1,16 @@
+# deploy/volunteer/compose.windows-remote.yml -- overlay: the Windows node (compose.windows.yml) attached to a
+# REMOTE gateway. setup.sh lists it after compose.remote-gateway.yml and compose.windows.yml when it is given both
+# --windows and --gateway-url.
+#
+# Purpose: compose.remote-gateway.yml gives p2p-node its one way out, the gateway relay; this file gives the same,
+# and nothing more, to p2p-node-windows: CONNECT tunnels through gateway-relay to the configured gateway address.
+# Security: the Windows node stays on internal networks only (gw_internal, relay_internal); the relay is the only
+# container that can leave the stack, and only to the configured target (NIST SC-7, AC-4; docs/features/egress-proxy.md
+# "Gateway relay"). Every setting: docs/configuration/volunteer-compose.md.
+services:
+  p2p-node-windows:
+    depends_on:
+      gateway-relay: { condition: service_healthy }
+    environment:
+      P2P_NODE_GATEWAY_PROXY: http://gateway-relay:3128
+    networks: [gw_internal, relay_internal]

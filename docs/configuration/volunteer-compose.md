@@ -13,7 +13,8 @@ Added 2026-11-12.
 | `deploy/volunteer/compose.remote-gateway.yml` | Compose YAML overlay | remote gateway: the `gateway-relay` service (the node's only way out, to the gateway's `host:port`), the `relay_internal` network, the node's `P2P_NODE_GATEWAY_PROXY`, and `probe-relay` |
 | `deploy/volunteer/compose.mock-ollama.yml` | Compose YAML overlay | **TEST-ONLY**: `ollama-mock` (the project's mock Ollama) instead of a model |
 | `deploy/volunteer/compose.docker-tests.yml` | Compose YAML overlay | the compose broker (`compose-broker`, profile `docker-tests`), its socket volume `compose_sock`, and the node's `P2P_NODE_COMPOSE_SOCKET` (added 2026-11-12; see "Docker tests overlay" below) |
-| `deploy/volunteer/compose.windows.yml` | Compose YAML overlay | the "with Windows" release: `windows-egress`, `windows-prepare` (profile `windows-prepare`), `windows` (profile `windows`), `probe-windows`, `probe-windows-prep`, the networks `win_internal`, `win_prep`, `win_out`, the volume `windows_storage` and the secret `windows_password` (added 2026-11-12; see "Windows VM overlay" below) |
+| `deploy/volunteer/compose.windows.yml` | Compose YAML overlay | the "with Windows" release: `windows-egress`, `windows-prepare` (profile `windows-prepare`), `windows`, `windows-bridge` and `p2p-node-windows` (profile `windows`), `probe-windows`, `probe-windows-prep`, the networks `win_internal`, `win_prep`, `win_out`, the volumes `windows_storage`, `node_windows_data`, `windows_sock` and the secret `windows_password` (added 2026-11-12; see "Windows VM overlay" below) |
+| `deploy/volunteer/compose.windows-remote.yml` | Compose YAML overlay | with a remote gateway and `--windows`: the Windows node's way to the gateway relay (`relay_internal`, `P2P_NODE_GATEWAY_PROXY`), nothing more; setup lists it after `compose.remote-gateway.yml` and `compose.windows.yml` (added 2026-11-12, part 3a) |
 | `deploy/volunteer/.env` | `KEY=value` lines | written by `setup.sh`; no secret; gitignored |
 | `deploy/volunteer/secrets/` | one file per secret | `enroll_token`, `admin_key`, `signing_key`, and `windows_password` with `--windows`; folder 0700; gitignored |
 | `deploy/volunteer/gateway/` | public files | `ca.pem` (own gateway) or the remote gateway's `gateway_public_key_hex` and optional `ca.pem`; gitignored |
@@ -38,7 +39,7 @@ over with new secrets. Run Compose commands without `--profile`: that flag repla
 | `probe` | `probe-backend`, `probe-gateway`, `probe-web`, `probe-relay` (remote overlay), `probe-windows` (Windows VM overlay) | setup runs them after start |
 | `docker-tests` | `compose-broker` (Docker tests overlay) | `--docker-tests` (section "Docker tests overlay") |
 | `windows-prepare` | `windows-egress`, `windows-prepare` (Windows VM overlay) | setup runs them once, in the foreground, with `--profile windows-prepare`; never in `COMPOSE_PROFILES` |
-| `windows` | `windows` (Windows VM overlay) | `--windows` (section "Windows VM overlay") |
+| `windows` | `windows`, `windows-bridge`, `p2p-node-windows` (Windows VM overlay) | `--windows` (section "Windows VM overlay") |
 | `probe-windows-prep` | `probe-windows-prep` (Windows VM overlay) | setup runs it before the prepare step |
 
 `p2p-node`, `ollama-mock` (overlay) and `gateway-relay` (remote overlay) have no profile and always run.
@@ -48,15 +49,15 @@ over with new secrets. Run Compose commands without `--profile`: that flag repla
 | Network | Kind | Members | Why |
 |---|---|---|---|
 | `backend` | internal, `inhibit_ipv4` | node, Ollama or guard or mock, `model-init`, `probe-backend` | inference calls |
-| `gw_internal` | internal, `inhibit_ipv4` | node, gateway (alias `gateway`), `probe-gateway` | the node attaches to its own gateway |
+| `gw_internal` | internal, `inhibit_ipv4` | node, `p2p-node-windows` (Windows VM overlay), gateway (alias `gateway`), `probe-gateway` | the nodes attach to their own gateway |
 | `web_internal` | internal, `inhibit_ipv4` | web runner, egress proxy, `probe-web` | web fetches go only to the proxy |
 | `gateway_public` | bridge | gateway | needed to publish 8080 and 8090 |
-| `relay_internal` | internal, `inhibit_ipv4` (remote overlay) | node, `gateway-relay`, `probe-relay` | the node's tunnel requests go only to the relay |
+| `relay_internal` | internal, `inhibit_ipv4` (remote overlay) | node, `p2p-node-windows` (with `compose.windows-remote.yml`), `gateway-relay`, `probe-relay` | the nodes' tunnel requests go only to the relay |
 | `gateway_egress` | bridge (remote overlay) | `gateway-relay` | the relay reaches the remote gateway's `host:port` and nothing else (before 2026-11-12 the node itself joined this bridge) |
 | `model_egress` | bridge | `model-init` | one-shot model download |
 | `host_access` | bridge | `ollama-guard` | `host.docker.internal` only (the guard refuses other upstreams) |
 | `web_out` | bridge | egress proxy | public addresses on ports 80 and 443 |
-| `win_internal` | internal, `inhibit_ipv4` (Windows VM overlay) | `windows`, `probe-windows` | the running VM: no route out; the node joins in the next slice |
+| `win_internal` | internal, `inhibit_ipv4` (Windows VM overlay) | `windows`, `windows-bridge`, `probe-windows` | the running VM: no route out. No node joins it: the Windows node reaches the VM's runner through `windows-bridge`, which listens on a Unix socket only (part 3a) |
 | `win_prep` | internal, `inhibit_ipv4` (Windows VM overlay) | `windows-prepare`, `windows-egress`, `probe-windows-prep` | the one-time download goes only to the Microsoft-only proxy |
 | `win_out` | bridge (Windows VM overlay) | `windows-egress` | Microsoft's public download hosts on port 443 |
 
@@ -231,8 +232,9 @@ Fixed in the overlay (not settings), with their security effect:
   "QEMU runs and is not shutting down". For the Windows runner in the VM (part 2b, 2026-11-12):
   `P2P_WINDOWS_GATEWAY_ID` from `P2P_GATEWAY_ID` (required: Compose stops with "Set P2P_GATEWAY_ID in .env"),
   `P2P_WINDOWS_GATEWAY_PUBKEY_FILE` from `P2P_GATEWAY_PUBKEY_PATH` (default `/keys/gateway_public_key_hex`; the
-  wrapper accepts only a plain file directly in `/keys`), the `gateway_pub` volume read-only at `/keys` (the
-  gateway's public key, public information, the same volume the node uses), and `depends_on: gateway` healthy with
+  wrapper accepts only a plain file, not a link, directly in `/keys` or `/gateway`), the `gateway_pub` volume read-only
+  at `/keys` and the public `./gateway` folder read-only at `/gateway` (the gateway's public key, public information,
+  the same two places the node reads it from), and `depends_on: gateway` healthy with
   `required: false` (own gateway: its key exists before the wrapper reads it; skipped with a remote gateway). The
   wrapper puts both values on a read-only CD for the VM at every start
   ([files/windows-vm-oem.md](../files/windows-vm-oem.md)).
@@ -246,6 +248,40 @@ Volume `windows_storage`: the VM's disk and the downloaded media, and `/storage/
 wrapper writes after a clean prepare step. Remove it (`docker volume rm p2p-volunteer_windows_storage`, with the
 stack stopped) to start over.
 
+#### The Windows node and its bridge (part 3a, 2026-11-12)
+
+Two more services start with the running VM (profile `windows`). They have no settings of their own in `.env`: the
+Windows node takes the same gateway settings as `p2p-node` and its hardware claims from the VM's keys above.
+
+```mermaid
+flowchart LR
+  NW[p2p-node-windows] -- "gw_internal (or relay_internal\nwith a remote gateway)" --> G[gateway]
+  NW -- "Unix socket, windows_sock volume\n(read-only mount)" --> B[windows-bridge]
+  B -- "win_internal, TCP 7400 only" --> V["windows (VM)\nthe Windows runner"]
+```
+
+- **`windows-bridge`:** the egress image (`P2P_EGRESS_IMAGE`) in mode `socket`: `P2P_EGRESS_SOCKET` =
+  `/run/p2p-windows/sandbox.sock`, `P2P_EGRESS_SOCKET_TARGET` = `windows:7400`, `P2P_EGRESS_MAX_CONNS` 8,
+  `P2P_EGRESS_RATE_PER_MIN` 120, `P2P_EGRESS_IDLE_S` 3900 (longer than the runner's longest job). User `10008:10001`
+  (its own UID, the node's group), network `win_internal` only, the volume `windows_sock` at `/run/p2p-windows`; no
+  capabilities, `no-new-privileges`, read-only root, 64 MiB, 0.5 CPU, 64 processes, no core dumps, no port.
+  Healthcheck `p2pegress --healthcheck` (the socket exists; it does not connect). Every setting:
+  [commands/p2pegress.md](../commands/p2pegress.md) (mode `socket`).
+- **`p2p-node-windows`:** the node image (`P2P_NODE_IMAGE`) with `P2P_NODE_NAME` = the node's name plus
+  `-windows`, the same `P2P_GATEWAY_*` and TLS settings and the same `enroll_token` secret as `p2p-node`,
+  `P2P_NODE_CPU_CORES` from `P2P_WINDOWS_CPUS`, `P2P_NODE_RAM_GB` from `P2P_WINDOWS_RAM_GB`, no GPU, and
+  `P2P_NODE_SANDBOX_SOCKET` = the bridge's socket. Its own identity key in `node_windows_data` (back it up). Network
+  `gw_internal` only (with a remote gateway, `compose.windows-remote.yml` adds `relay_internal` and
+  `P2P_NODE_GATEWAY_PROXY=http://gateway-relay:3128`); never `backend`, so it reaches no Ollama and lists no
+  models, and never `win_internal`. The same hardening as `p2p-node`. It waits for the bridge to be healthy, not for
+  the VM: until the runner answers it reports no sandbox, and it re-checks every 30 s.
+- **Volume `windows_sock`:** tmpfs, 1 MB, owner 10008, group 10001, mode 0750; the socket in it is 0660. Only the
+  bridge and the node's group can use it; it never touches the disk.
+- **Volume `node_windows_data`:** the Windows node's identity key, created owner-only on first start.
+
+With `--dev-tools`, setup sets `GATEWAY_EXEC=admin` also when `--windows` is the only environment (`--linux off`),
+so admin keys can start runs on the Windows node (part 3a; before, only a Linux environment turned it on).
+
 ### Own gateway
 
 | Key | Type | Default | Allowed | Required | Description | Security |
@@ -257,9 +293,9 @@ stack stopped) to start over.
 | `GATEWAY_NODE_TRUST`, `GATEWAY_DEFAULT_MIN_TRUST` | string | `trusted` | see [gateway-compose.md](gateway-compose.md) | optional | trust levels | never `public` with strangers |
 | `GATEWAY_NODE_ALLOWED_PEERS` | list | empty | 40-hex peer ids | optional | allow-list on top of approval | narrows who can attach |
 | `GATEWAY_WORKSPACE_SYNC`, `GATEWAY_WORKSPACE_TOOLS`, `GATEWAY_AGENT_RUNS` | bool | `false` (`true` with `--dev-tools`) | `true`, `false` | no | developer features | off by default (NIST CM-7) |
-| `GATEWAY_EXEC` | string | `off` (`admin` with `--dev-tools` and `linux`) | `off`, `admin` | no | who may run code jobs | never `all` on a volunteer machine |
+| `GATEWAY_EXEC` | string | `off` (`admin` with `--dev-tools` and `linux` or `--windows`) | `off`, `admin` | no | who may run code jobs | never `all` on a volunteer machine |
 | `GATEWAY_NET_TOOLS` | string | `off` (`admin` with `--dev-tools` and `web`) | `off`, `admin` | no | who may use `web_fetch` | admin keys only |
-| `GATEWAY_COMPOSE_TESTS` | bool | `false` (`true` with `--dev-tools`, `--docker-tests` and `linux`) | `true`, `false` | no | offers `compose_up_test` on this node's broker ([features/compose-broker.md](../features/compose-broker.md)) | an exec tool: admin keys only here (`GATEWAY_EXEC=admin`), every call in an agent run waits for the owner |
+| `GATEWAY_COMPOSE_TESTS` | bool | `false` (`true` with `--dev-tools`, `--docker-tests` and `linux` or `--windows`) | `true`, `false` | no | offers `compose_up_test` on this node's broker ([features/compose-broker.md](../features/compose-broker.md)) | an exec tool: admin keys only here (`GATEWAY_EXEC=admin`), every call in an agent run waits for the owner |
 | `GATEWAY_NET_ALLOWED_HOSTS`, `GATEWAY_SHELL_SESSIONS`, `GATEWAY_ORCHESTRATION_TOOLS`, `GATEWAY_RUN_PROBE` (`on`), `GATEWAY_LOG_FORMAT` (`json`), `GATEWAY_ACCESS_LOG` (`true`) | various | as shown | see [gateway-compose.md](gateway-compose.md) | optional | same meaning as for the peer gateway | logging stays on (NIST AU-2) |
 
 Fixed in `compose.yml` (not settable): TLS files `/tls/tls.crt` and `/tls/tls.key`; the three `*_FILE` secrets;
@@ -280,7 +316,8 @@ Written by setup in remote mode (`--gateway-url`) only. Every setting of the rel
 | `P2P_RELAY_IDLE_S` | integer | `300` | 30-3600 | optional | an idle tunnel is closed after this many seconds | CWE-400 |
 
 Fixed in the overlay: `P2P_EGRESS_MODE=gateway`, the node's `P2P_NODE_GATEWAY_PROXY=http://gateway-relay:3128`,
-the relay's user `10006:10006`, no capabilities, read-only root, 64 MiB, no published port.
+the relay's user `10006:10006`, no capabilities, read-only root, 64 MiB, no published port. With `--windows`,
+`compose.windows-remote.yml` gives `p2p-node-windows` the same proxy setting and `relay_internal`, nothing more.
 
 ### Isolation probes
 

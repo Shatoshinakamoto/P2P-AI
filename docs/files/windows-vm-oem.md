@@ -121,7 +121,7 @@ code. It reads nothing from outside the VM.
 | 3c | rule group `@FirewallAPI.dll,-28752` off | Remote Desktop rules |
 | 3d | rule group `@FirewallAPI.dll,-32752` off | Network Discovery rules |
 | 3e | rule group `@FirewallAPI.dll,-28502` off | File and Printer Sharing rules |
-| 4 | `powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\OEM\p2p\setup-runner.ps1` (absolute path of Windows PowerShell) | installs the Windows runner (next section); a failure is logged in `C:\OEM\install.log` and the prepare step still ends, so the runner is missing; a health check through the bridge to the node (next part) will report it (part 2b) |
+| 4 | `powershell.exe -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File C:\OEM\p2p\setup-runner.ps1` (absolute path of Windows PowerShell) | installs the Windows runner (next section); a failure is logged in `C:\OEM\install.log` and the prepare step still ends, so the runner is missing; since part 3a the gateway then lists the Windows node without a sandbox, because nothing answers through the bridge (part 2b) |
 | 5 | `C:\OEM\p2p-prepared.txt` with the date | a marker inside the VM for troubleshooting |
 | 6 | `shutdown /s /t 30` | ends the prepare step: the clean shutdown is what lets the wrapper write the marker |
 
