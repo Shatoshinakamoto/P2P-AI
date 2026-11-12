@@ -32,13 +32,13 @@ import (
 
 //go:embed toolkits/fs-workspace/server.mjs toolkits/fs-workspace/tools.mjs toolkits/fs-workspace/paths.mjs
 //go:embed toolkits/fs-workspace/extract.mjs toolkits/fs-workspace/zip.mjs toolkits/fs-workspace/glob.mjs toolkits/fs-workspace/pdf.mjs
-//go:embed toolkits/fs-workspace/snapshots.mjs
+//go:embed toolkits/fs-workspace/snapshots.mjs toolkits/fs-workspace/diff.mjs
 var fsWorkspaceFiles embed.FS
 
-// fsWorkspaceManifestSHA256 pins the fs-workspace 1.3.0 tool manifest (manifestDigest of
+// fsWorkspaceManifestSHA256 pins the fs-workspace 1.4.0 tool manifest (manifestDigest of
 // its tools/list answer). TestFsWorkspaceManifestPinned fails when tools.mjs changes, so a
 // manifest change always comes with a new toolkit version and a reviewed digest.
-const fsWorkspaceManifestSHA256 = "5456fa78c0b944829d764081f432c32df8a8e2a2e12c66d917ad6a95a84e1ea3"
+const fsWorkspaceManifestSHA256 = "e1c293fe5ab3a532af0e131788914604c79ff9927d1949d48e0cf25fa045a5a3"
 
 // toolSpec is what the Go node knows about one tool before forwarding a call.
 type toolSpec struct {
@@ -107,7 +107,7 @@ func (k *toolkit) extract(base string) (string, error) {
 // fsWorkspaceKit builds the fs-workspace toolkit from the embedded files.
 func fsWorkspaceKit() *toolkit {
 	files := map[string][]byte{}
-	for _, name := range []string{"server.mjs", "tools.mjs", "paths.mjs", "extract.mjs", "zip.mjs", "glob.mjs", "pdf.mjs", "snapshots.mjs"} {
+	for _, name := range []string{"server.mjs", "tools.mjs", "paths.mjs", "extract.mjs", "zip.mjs", "glob.mjs", "pdf.mjs", "snapshots.mjs", "diff.mjs"} {
 		b, err := fsWorkspaceFiles.ReadFile("toolkits/fs-workspace/" + name)
 		if err != nil {
 			panic("fs-workspace toolkit file missing from the binary: " + name) // build error
@@ -116,7 +116,7 @@ func fsWorkspaceKit() *toolkit {
 	}
 	root := map[string]bool{"path": true}
 	return &toolkit{
-		Name: "fs-workspace", Version: "1.3.0", ServerName: "p2p-fs-workspace", Entry: "server.mjs",
+		Name: "fs-workspace", Version: "1.4.0", ServerName: "p2p-fs-workspace", Entry: "server.mjs",
 		Files: files, Manifest: fsWorkspaceManifestSHA256,
 		Tools: map[string]toolSpec{
 			"list_files":     {PathArgs: []string{"path"}, RootOK: root},
@@ -137,6 +137,9 @@ func fsWorkspaceKit() *toolkit {
 			"workspace_restore":       {Write: true, CopyOnly: true},
 			"workspace_snapshots":     {CopyOnly: true},
 			"workspace_snapshot_drop": {Write: true, CopyOnly: true},
+			// 1.4.0: what changed since a snapshot (snapshots.mjs, diff.mjs); read only, but it reads the
+			// snapshot store, so it runs only on a project copy like the other snapshot tools.
+			"workspace_diff": {PathArgs: []string{"path"}, RootOK: root, CopyOnly: true},
 		},
 	}
 }

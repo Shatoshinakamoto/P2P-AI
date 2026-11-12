@@ -83,7 +83,7 @@ test("handshake, tools/list, calls and workspace metadata", async () => {
   assert.equal(init.result.serverInfo.name, "p2p-fs-workspace");
   c.send({ jsonrpc: "2.0", method: "notifications/initialized" });
   const list = await c.req("tools/list", {});
-  assert.equal(list.result.tools.length, 15);
+  assert.equal(list.result.tools.length, 16);
   const ok = await c.req("tools/call", { name: "read_file", arguments: { path: "a.txt" }, _meta: meta("ws1") });
   assert.equal(ok.result.isError, false);
   assert.equal(ok.result.structuredContent.text, "alpha\n");

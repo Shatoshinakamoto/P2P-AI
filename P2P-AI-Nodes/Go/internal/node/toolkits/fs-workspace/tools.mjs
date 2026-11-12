@@ -1,4 +1,4 @@
-// tools.mjs - the fixed tool manifest and handlers of the fs-workspace toolkit (version 1.3.0).
+// tools.mjs - the fixed tool manifest and handlers of the fs-workspace toolkit (version 1.4.0).
 //
 // Purpose: file tools for coding agents, confined to one workspace folder on the node:
 // list_files, stat_file, read_file, search_text, find_files, file_info, extract_text
@@ -7,7 +7,8 @@
 // file_info, extract_text and search_text's include_documents; their parsers are in
 // extract.mjs, zip.mjs and glob.mjs. Version 1.3.0 added the snapshot tools
 // (workspace_snapshot, workspace_restore, workspace_snapshots, workspace_snapshot_drop;
-// handlers in snapshots.mjs, guide docs/features/workspace-snapshots.md). The manifest is fixed: the Go node pins
+// handlers in snapshots.mjs, guide docs/features/workspace-snapshots.md). Version 1.4.0 added workspace_diff (read
+// only: what changed since a snapshot, with a unified diff per text file; diff.mjs). The manifest is fixed: the Go node pins
 // the SHA-256 of the tools/list answer and refuses to use a toolkit whose manifest differs
 // (toolkits.go, fsWorkspaceManifestSHA256). Changing anything in TOOLS means a new toolkit
 // version and a new pinned digest.
@@ -44,10 +45,12 @@ import { join } from "node:path";
 import { DOCUMENT_FORMATS, EXTRACT_MAX_FILE_BYTES, detect, extOf, extensionFits, extractText } from "./extract.mjs";
 import { MAX_PATTERN_CHARS, compileGlob } from "./glob.mjs";
 import { ToolError, caseClash, checkRel, locate, lstatOrNull, mapFsError, openSame } from "./paths.mjs";
-import { MAX_LABEL_CHARS, MAX_SNAPSHOTS, snapshotCreate, snapshotDrop, snapshotList, snapshotRestore } from "./snapshots.mjs";
+import {
+  DIFF_DEFAULT_FILES, DIFF_MAX_FILES, MAX_LABEL_CHARS, MAX_SNAPSHOTS, snapshotCreate, snapshotDiff, snapshotDrop, snapshotList, snapshotRestore,
+} from "./snapshots.mjs";
 
 /** Toolkit identity, checked by the Go supervisor during initialize. */
-export const TOOLKIT = { name: "p2p-fs-workspace", version: "1.3.0" };
+export const TOOLKIT = { name: "p2p-fs-workspace", version: "1.4.0" };
 
 /** Largest read and write per call (bytes). */
 export const MAX_READ_BYTES = 256 * 1024;
@@ -295,6 +298,23 @@ export const TOOLS = [
       additionalProperties: false,
     },
     annotations: { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false },
+  },
+  // fs-workspace 1.4.0: what changed since a snapshot (snapshots.mjs, diff.mjs). Read only.
+  {
+    name: "workspace_diff",
+    title: "Changes since a snapshot",
+    description: "Show what changed in the workspace since a snapshot: added, modified and deleted files, with a unified diff of each text file. Without snapshot_id the newest snapshot is used. Changes nothing.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        snapshot_id: { type: "string", pattern: "^[0-9a-f]{16}$", description: "Snapshot to compare with (default: the newest)." },
+        path: { type: "string", maxLength: 4096, description: "Only this folder or file, relative to the workspace root; empty for the whole workspace." },
+        max_files: { type: "integer", minimum: 1, maximum: DIFF_MAX_FILES, description: `Most changed files to list (default ${DIFF_DEFAULT_FILES}).` },
+        diff: { type: "boolean", description: "Include the line changes of each text file (default true); false lists the files only." },
+      },
+      additionalProperties: false,
+    },
+    annotations: ro,
   },
 ];
 
@@ -1026,6 +1046,7 @@ const HANDLERS = {
   workspace_restore: snapshotRestore,
   workspace_snapshots: snapshotList,
   workspace_snapshot_drop: snapshotDrop,
+  workspace_diff: snapshotDiff,
 };
 
 /**

@@ -1,3 +1,15 @@
+## 2026-11-12 - `workspace_diff`: what changed since a snapshot (`fs-workspace` 1.4.0)
+
+Requested by the Autopilot thread (a small model should see what it changed before it runs the tests or rolls back), item 4 of [features/tool-capability-plan.md](features/tool-capability-plan.md). Page: [features/workspace-snapshots.md](features/workspace-snapshots.md).
+
+### Added
+- Go node toolkit `fs-workspace` 1.4.0: the read tool `workspace_diff {snapshot_id?, path?, max_files?, diff?}`. It compares the project copy with a snapshot (the newest by default) and lists each `added`, `modified` and `deleted` file, with a unified diff for text files (`--- a/path`, `+++ b/path`, `@@` hunks, 3 lines of context), the format `apply_patch` reads. New module `toolkits/fs-workspace/diff.mjs`: shortest line diffs (Myers) with bounded work. New pinned manifest digest `e1c293fe...a5a3`.
+- Go gateway: `workspace_diff` in the tool table (host kind, read class, viewers may call it), registry version `fs-workspace` 1.4.0 (`deploy/toolkits/fs-workspace.json`).
+
+### Changed
+- Autopilot work runs are offered `workspace_diff` when the copy's node has it (after `find_definition`).
+- [features/node-workspace-tools.md](features/node-workspace-tools.md), [files/mcp-toolkits.md](files/mcp-toolkits.md), [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md), [features/tool-capability-plan.md](features/tool-capability-plan.md), `P2P-AI-Nodes/spec/NODE-SPEC.md`, [README.md](README.md).
+
 ## 2026-11-12 - `find_definition` for small models (toolkit `code-nav` 0.1.0)
 
 Requested by the Autopilot thread (the 7B model fixed the wrong file in the `two_files` eval) as part of Pheonix's request to make small Ollama models more tool capable. Page: [features/code-nav.md](features/code-nav.md).

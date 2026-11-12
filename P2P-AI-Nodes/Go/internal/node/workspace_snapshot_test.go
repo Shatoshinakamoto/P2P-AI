@@ -1,7 +1,8 @@
 package node
 
-// workspace_snapshot_test.go - the snapshot tools of fs-workspace 1.3.0 through the signed
-// workspace_tool command and the real toolkit (guide docs/features/workspace-snapshots.md).
+// workspace_snapshot_test.go - the snapshot tools of fs-workspace 1.3.0 and workspace_diff (1.4.0)
+// through the signed workspace_tool command and the real toolkit (guide
+// docs/features/workspace-snapshots.md).
 //
 // SECURITY: checks that snapshots are kept only for project copies, that a read-only node
 // keeps none, and that the store goes away with the copy: on drop, on prune and when a new
@@ -48,6 +49,20 @@ func TestWorkspaceSnapshotTools(t *testing.T) {
 			t.Fatalf("write: %v", res)
 		}
 	}
+	// workspace_diff (1.4.0): what changed since the snapshot, with a unified diff; it changes nothing.
+	res = snapTool(t, gw, n, "df1", ws, "workspace_diff", map[string]any{})
+	diff, _ := res["structured"].(map[string]any)
+	if res["is_error"] != false || diff["snapshot_id"] != id || diff["modified"] != float64(1) || diff["added"] != float64(1) || diff["deleted"] != float64(0) {
+		t.Fatalf("diff: %v", res)
+	}
+	if f, _ := diff["files"].([]any)[0].(map[string]any); f["path"] != "a.txt" ||
+		f["diff"] != "--- a/a.txt\n+++ b/a.txt\n@@ -1,1 +1,1 @@\n-alpha\n+changed\n\\ No newline at end of file\n" {
+		t.Fatalf("diff entry: %v", f)
+	}
+	// SECURITY: path arguments are checked by the node before the toolkit sees them (CWE-22).
+	if res := snapTool(t, gw, n, "df2", ws, "workspace_diff", map[string]any{"path": "../x"}); res["ok"] != false {
+		t.Fatalf("diff with a traversal path: %v", res)
+	}
 	res = snapTool(t, gw, n, "r1", ws, "workspace_restore", map[string]any{"snapshot_id": id})
 	back, _ := res["structured"].(map[string]any)
 	if res["is_error"] != false || back["restored"] != float64(1) || back["removed"] != float64(1) || back["manifest_sha256"] != copyDigest {
@@ -68,7 +83,7 @@ func TestWorkspaceSnapshotTools(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, "ws1"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for i, tool := range []string{"workspace_snapshot", "workspace_snapshots"} {
+	for i, tool := range []string{"workspace_snapshot", "workspace_snapshots", "workspace_diff"} {
 		if res := snapTool(t, gw, n, "j"+string(rune('0'+i)), "ws1", tool, map[string]any{}); res["ok"] != false || syncErrCode(res) != "failed_precondition" {
 			t.Fatalf("%s on a job workspace: %v", tool, res)
 		}
@@ -132,6 +147,10 @@ func TestWorkspaceSnapshotReadOnlyNode(t *testing.T) {
 	}
 	if res := snapTool(t, gw, n, "ro9", ws, "workspace_snapshots", map[string]any{}); res["is_error"] != false {
 		t.Fatalf("list on a read-only node: %v", res)
+	}
+	// workspace_diff reads only: allowed on a read-only node, where there is no snapshot to compare with.
+	if res := snapTool(t, gw, n, "ro8", ws, "workspace_diff", map[string]any{}); res["ok"] != true || res["is_error"] != true {
+		t.Fatalf("diff on a read-only node: %v", res)
 	}
 	if left := hidden(t, root); len(left) != 1 || !strings.HasPrefix(left[0], ".meta-") {
 		t.Fatalf("hidden entries: %v", left)
