@@ -113,7 +113,7 @@ func TestWindowsOSToolsOnCopies(t *testing.T) {
 			t.Fatalf("dev-multi-os on Windows lacks %s: %v", n, usable)
 		}
 	}
-	if !skippedFor(skipped, "run_tests", "not_on_windows") || !skippedFor(skipped, "git_status", "not_on_windows") {
+	if !skippedFor(skipped, "test_matrix", "not_on_windows") || !skippedFor(skipped, "git_status", "not_on_windows") {
 		t.Fatalf("dev-multi-os on Windows keeps Linux-only tools: %v", skipped)
 	}
 }

@@ -141,7 +141,7 @@ var sandboxTools = map[string]sandboxToolSpec{}
 func init() {
 	// The versions the registry manifests (deploy/toolkits/exec-sandbox.json, git.json) must carry; TestToolkitRegistryMatchesTable
 	// compares them, so the tool table and the registry cannot drift apart (ADR-019).
-	toolkitVersions["exec-sandbox"] = "0.2.0" // 0.2.0 adds run_python (scratch_tools.go)
+	toolkitVersions["exec-sandbox"] = "0.3.0" // 0.2.0 adds run_python (scratch_tools.go), 0.3.0 test_matrix
 	// toolkitVersions["git"] is set by git_read_tools.go, which adds git_show, git_blame and git_grep (0.2.0).
 	cwdOnly := map[string]bool{"cwd": true}
 	// Desc and Params describe each tool to a model in agent runs (workspaceTool, slice E1). They
@@ -172,6 +172,16 @@ func init() {
 			args: map[string]bool{"argv": true, "cwd": true}, build: buildRunCommand},
 		{tool: workspaceTool{Name: "run_tests", Toolkit: "exec-sandbox", PathArgs: []string{"cwd"}, RootOK: cwdOnly,
 			Desc: "Run the project's tests with a known test runner on a snapshot of the workspace in the sandbox.",
+			Params: schema(Map{"framework": Map{"type": "string", "enum": frameworks,
+				"description": "Test runner to use."}}, "framework")},
+			args: map[string]bool{"framework": true, "cwd": true}, build: buildRunTests},
+		// test_matrix runs run_tests' step on the copy and, when the copy is the project's current version, on one
+		// runner of every other Linux distribution the network offers (test_matrix_tool.go). Same arguments, gates
+		// and approvals as run_tests; refused on a Windows copy (no Windows build).
+		{tool: workspaceTool{Name: "test_matrix", Toolkit: "exec-sandbox", PathArgs: []string{"cwd"}, RootOK: cwdOnly,
+			Desc: "Run the project's tests with a known test runner on every Linux environment the network offers " +
+				"(the copy's own, and each other distribution when the copy has no uncommitted changes). " +
+				"Answers one result per environment and which environments were not tested.",
 			Params: schema(Map{"framework": Map{"type": "string", "enum": frameworks,
 				"description": "Test runner to use."}}, "framework")},
 			args: map[string]bool{"framework": true, "cwd": true}, build: buildRunTests},
@@ -352,6 +362,9 @@ var sandboxToolErrors = map[string]int{"invalid_argument": 400, "permission_deni
 func runSandboxTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	if sessionToolNames[c.tool.Name] {
 		return runSessionTool(a, c) // the shell-session toolkit (shell_session_tools.go)
+	}
+	if c.tool.Name == "test_matrix" {
+		return runTestMatrix(a, c) // run_tests on the copy, then on the other Linux environments (test_matrix_tool.go)
 	}
 	spec, known := sandboxTools[c.tool.Name]
 	if !known {

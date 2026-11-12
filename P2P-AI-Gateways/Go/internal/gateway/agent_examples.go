@@ -46,6 +46,7 @@ var agentToolExamples = map[string]Map{
 	"run_command":             {"argv": []any{"python3", "-m", "pytest", "-q"}},
 	"run_python":              {"code": "import glob\nprint(len(glob.glob('**/*.py', recursive=True)))"},
 	"run_tests":               {"framework": "pytest"},
+	"test_matrix":             {"framework": "pytest"},
 	"context_search":          {"query": "where is the config loaded"},
 	"context_imports":         {"path": "src/main.py"},
 	"context_symbols":         {"name": "parse_args"},
