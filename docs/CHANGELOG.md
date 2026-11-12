@@ -9,6 +9,7 @@
 - Measured with the mock Ollama: a chat through an attached Go node takes about 11 ms instead of about 5 s, in every layout ([features/volunteer-all-in-one.md](features/volunteer-all-in-one.md) section 8).
 
 ### Fixed
+- Go gateway: a node that had just stopped stayed routable for the whole heartbeat timeout (30 s by default), so work sent to it waited and then failed with `502 upstream_error` (found by the comparison runs: layout B ran right after layout A's node left the shared gateway). A node that closes its held heartbeat is now out of routing at once and counts as offline until its next heartbeat, and a request waiting for that node's acknowledgement fails over within about a second ([api/node-port.md](api/node-port.md)).
 - `deploy/volunteer/setup.sh` on Windows: the gateway restarted with `open /tls/tls.key: permission denied` (PC run rd14), because Docker Desktop keeps the Linux modes of container-written files apart from NTFS and the Git Bash `chmod` did nothing. Setup now sets the modes inside the same locked-down container that made the certificate; the end-to-end test checks, as the gateway's user, that the server key is readable and the CA key is not ([commands/volunteer-setup.md](commands/volunteer-setup.md)).
 
 ## 2026-11-12 - attached nodes: no cut-off answer returned as success; a node's own rate bucket

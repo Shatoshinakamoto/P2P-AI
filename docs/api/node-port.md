@@ -74,6 +74,10 @@ any envelope whose signature, gateway id, expiry or nonce is wrong.
   or when the gateway stops. A `wait_ms` that is not a positive whole number is ignored (CWE-20). There is at most one
   held request per attached peer at a time in practice, and every request is still charged to the peer's bucket
   (CWE-400, NIST SC-5).
+* **Departed nodes.** A node that closes its held heartbeat (it is stopping, or its connection broke) is taken out of
+  routing at once and counts as offline until its next heartbeat, which routes it again. A command already queued for
+  it stays queued, and a request waiting for that node's acknowledgement fails over within about a second instead of
+  after the heartbeat timeout (fail closed for routing, NIST SC-5).
 * **Complete answers.** A job's answer must match the `completed` event's `result_sha256` and, when the node sends it,
   `token_events` (NODE-SPEC 3.3). Otherwise a non-streamed answer is rebuilt from `result_gzip_b64` when possible, or the
   job fails as a node error; a stream ends with an error line, never a clean `done` (CWE-354, NIST SI-7; added

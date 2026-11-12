@@ -53,8 +53,10 @@ request until one is queued or `wait_ms` has passed (the Go gateway also caps th
 heartbeat timeout, so a held node never looks offline), and adds `held: true`. After a held answer the node sends its next
 heartbeat at once; housekeeping that ran on every heartbeat (Reconcile, section 5; auto_load) then runs at most once per
 interval. A node must still sleep out the interval when `held` comes back early with no command, so a faulty gateway
-cannot make it spin, and must cut a held request short when shutdown begins. Gateways that do not know `wait_ms` ignore
-it and answer at once without `held`; nodes that do not send it are never held. Both keep the old behaviour.
+cannot make it spin, and must cut a held request short when shutdown begins. A gateway may treat a node that closes its
+held request as departed: no new work until its next heartbeat, and work waiting for it fails over (the Go gateway
+does). Gateways that do not know `wait_ms` ignore it and answer at once without `held`; nodes that do not send it are
+never held. Both keep the old behaviour.
 
 **Auth signature** over `"P2PNODE-AUTH-V1" ‖ client_nonce ‖ server_nonce ‖ utf8(gateway_id)`.
 The node refuses to proceed if `gateway_id` ≠ configured `gateway_id`.
