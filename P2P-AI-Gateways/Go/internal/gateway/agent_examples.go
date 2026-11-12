@@ -39,6 +39,7 @@ var agentToolExamples = map[string]Map{
 	"diagnostics":             {"checker": "python", "path": "src"},
 	"lookup_docs":             {"language": "python", "name": "json.loads"},
 	"compose_check":           {"path": "docker-compose.yml"},
+	"compose_up_test":         {"path": "docker-compose.yml", "check": Map{"service": "app", "command": []any{"sh", "-c", "wget -qO- http://api:8080/health"}}},
 	"workspace_snapshot":      {"label": "before-refactor"},
 	"workspace_restore":       {"snapshot_id": "0123456789abcdef"},
 	"workspace_snapshot_drop": {"snapshot_id": "0123456789abcdef"},

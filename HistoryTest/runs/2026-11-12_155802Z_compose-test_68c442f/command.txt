@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c for f in test_shell_regex_bounds test_compose_hardening_check test_build_docs_bundle test_check_api_docs test_history_test; do python3 scripts/$f.py || exit 1; done && python3 -I scripts/build_docs_bundle.py --check && python3 -I scripts/check_api_docs.py && cd P2P-AI-Nodes/Go && GOTOOLCHAIN=go1.27.4 go build ./... && cd ../../P2P-AI-Gateways/Go && GOTOOLCHAIN=go1.27.4 go build ./... && GOTOOLCHAIN=go1.27.4 go test -count=1 -run "Compose|Toolkit|Registry|AgentToolExamples" ./internal/gateway/

@@ -1,0 +1,22 @@
+{
+  "registry_version": 1,
+  "name": "compose-test",
+  "version": "0.1.0",
+  "kind": "compose",
+  "status": "available",
+  "description": "Run a project's Docker compose file on a volunteer's own Docker engine. `compose_up_test` makes the file safe exactly as `compose_check` does, signs it and sends it to a node whose compose broker (p2pcompose) starts the stack with no network to the host, the LAN or the internet (only the stack's own internal networks), runs one check, and answers with each service's state, exit code and the end of its log; everything the test made is then removed. Images are pulled anonymously from the volunteer's allowed registries. Off unless the gateway operator sets GATEWAY_COMPOSE_TESTS and the volunteer runs the broker (setup.sh --docker-tests). It is an exec tool: the editor role and GATEWAY_EXEC apply, every call in an agent run waits for the owner's approval, Auto-approve never approves it, and MCP sessions do not get it. Logs are untrusted data.",
+  "tools": [
+    {
+      "name": "compose_up_test",
+      "access": "exec"
+    }
+  ],
+  "os": [
+    "linux"
+  ],
+  "images": [],
+  "docs": "docs/features/compose-broker.md",
+  "owner": "thread: Prebundle dev MCP tools and context pooling",
+  "added": "2026-11-12",
+  "requested_by": "Pheonix, 2026-11-12 (tested compose stacks run on the volunteer's own Docker behind a broker, secured and isolated from the LAN)"
+}

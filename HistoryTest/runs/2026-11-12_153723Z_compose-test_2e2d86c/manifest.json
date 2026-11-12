@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5776278e683be4d0b53efc29dd050c638727b579679141f7d9f7536e28490079",
+   "size": 2127
+  },
+  "command.txt": {
+   "sha256": "60647be4660d1c8260e035c293c48f1c60d350cbfd23313e85d562c80f58a53f",
+   "size": 178
+  },
+  "environment.md": {
+   "sha256": "df90dc68854c6a7a61b7442a321e05c079892457aa774c9ea034f7804d45052b",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "d90a469313c2850799aa21cbb92c3343bf411f21693b5b7318843a45abb68f69",
+   "size": 1019
+  },
+  "results/summary.txt": {
+   "sha256": "79ea6fba3aaf9f763d87319b78caa51b74fb45e6b92419e7092a8786d697a1eb",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4cdb5947f71f3b4f9186b035bb34b9bcaa594359114dbd53c071308c29c59de4",
+  "run_id": "2026-11-12_153443Z_compose-test_2e2d86c"
+ },
+ "run": {
+  "area": "compose-test",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "2e2d86c1b7e7caf0bff8165a474ce294050b6e7e",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T15:37:23Z",
+  "dirty": true,
+  "duration_s": 539.7,
+  "exit_code": 1,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_153723Z_compose-test_2e2d86c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "compose-test safeguards: each removed safeguard is caught",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

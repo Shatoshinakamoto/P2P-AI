@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "79837a05a497b89e9d8a5131354998fbcfe2eda3e242b2ed0cac7865f4185752",
+   "size": 2241
+  },
+  "command.txt": {
+   "sha256": "b81e12033233720c9ad7ea5fc1a6797673f0ee8aef658b34c7ae87fae8d417ef",
+   "size": 131
+  },
+  "environment.md": {
+   "sha256": "3ea48e9f6e03b77a108fbb270183e0b70409436eabff25071366fba58923c1d1",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "b484c0dd05e511c530b45d4b2f364896fe2f1a327576d7b2d49aedeae830e86c",
+   "size": 367
+  },
+  "results/summary.txt": {
+   "sha256": "c918fc7be4d3888e320ad713efb9a78a975f58e8f156df923db847aee1c1adba",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6ce0cd9dd1717bf7e827497b0f289bf7842913b2a1b2455a16095519b103b5aa",
+  "run_id": "2026-11-12_153239Z_compose-test_2e2d86c"
+ },
+ "run": {
+  "area": "compose-test",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "2e2d86c1b7e7caf0bff8165a474ce294050b6e7e",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T15:34:43Z",
+  "dirty": true,
+  "duration_s": 139.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_153443Z_compose-test_2e2d86c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway suite with the compose-test toolkit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

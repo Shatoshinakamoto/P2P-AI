@@ -1,0 +1,11 @@
+id: 2026-11-12_154734Z_compose-test_9bd77b5
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 558.4
+commit: 9bd77b5402ece27dd2d58b2a8caa058b588c93cd
+machine: cloud

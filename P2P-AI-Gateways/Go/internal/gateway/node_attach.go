@@ -260,6 +260,8 @@ type attachedPeer struct {
 	webs      int           // web_fetch and web_browse commands sent and not yet answered (at most netMaxPeerFetches)
 	browses   int           // of those, web_browse commands (at most the runner's browser max_concurrent)
 	embeds    int           // embed commands sent and not yet answered (node_embed.go)
+	compose   *composeCaps  // validated compose broker record (compose_test_tools.go), nil when the node runs no tests
+	composes  int           // compose_up_test commands sent and not yet answered (one at a time per node)
 	nodeName  string
 	open      bool               // enrolled without the token: always public trust, counted against the open cap
 	loaded    map[string]string  // model name -> digest, as the node last reported
@@ -710,8 +712,14 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	if nerr != nil {
 		log.Printf("node attach: peer %s sent an invalid net record (%s); no web fetches or browser jobs go to it", p.peerID, nerr)
 	}
+	// The compose broker's record: invalid, or a broker that is not network none, means "no compose tests"
+	// (compose_test_tools.go, NIST SC-7).
+	ct, cerr := parseComposeCaps(b["compose"])
+	if cerr != nil {
+		log.Printf("node attach: peer %s sent an invalid compose record (%s); no compose tests go to it", p.peerID, cerr)
+	}
 	a.mu.Lock()
-	p.caps, p.lastSeen, p.platform, p.sandbox, p.net = b, a.now(), plat, sb, nt
+	p.caps, p.lastSeen, p.platform, p.sandbox, p.net, p.compose = b, a.now(), plat, sb, nt, ct
 	p.nodeName, _ = b["node_name"].(string)
 	// SECURITY: the opt-in is read with strict types; a missing or odd record means the node did not opt in.
 	p.evalKind = selfTrainEvalKind(b["self_training"])
@@ -869,6 +877,11 @@ func (a *nodeAttach) commandResult(w http.ResponseWriter, r *http.Request, ip st
 	// embed outstanding (CWE-770).
 	if p.embeds > 0 && attachEmbedMaxResult > limit {
 		limit = attachEmbedMaxResult
+	}
+	// SECURITY: a compose test's answer (logs and check output, bounded by the node) gets its bound only while
+	// this peer has a test outstanding (CWE-770).
+	if p.composes > 0 && composeMaxResultBytes > limit {
+		limit = composeMaxResultBytes
 	}
 	a.mu.Unlock()
 	b, e := a.g.readBodyLimit(w, r, limit)

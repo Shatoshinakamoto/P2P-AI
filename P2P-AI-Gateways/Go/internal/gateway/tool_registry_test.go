@@ -59,7 +59,7 @@ func loadRegistry(t *testing.T) map[string]registryManifest {
 	if err != nil {
 		t.Skip("deploy/toolkits is not in this checkout")
 	}
-	kinds := map[string]bool{toolKindHost: true, toolKindSandbox: true, toolKindGateway: true, toolKindNet: true}
+	kinds := map[string]bool{toolKindHost: true, toolKindSandbox: true, toolKindGateway: true, toolKindNet: true, toolKindCompose: true}
 	out := map[string]registryManifest{}
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".json") {
@@ -87,7 +87,7 @@ func loadRegistry(t *testing.T) map[string]registryManifest {
 		case !platVersionRe.MatchString(m.Version):
 			bad("version must be a dotted number")
 		case !kinds[m.Kind]:
-			bad("kind must be host, sandbox, gateway or net")
+			bad("kind must be host, sandbox, gateway, net or compose")
 		case m.Status != "available" && m.Status != "planned":
 			bad("status must be available or planned")
 		case m.Description == "" || m.Owner == "" || m.RequestedBy == "" || m.Docs == "":
@@ -117,8 +117,12 @@ func loadRegistry(t *testing.T) map[string]registryManifest {
 				bad("tool " + tool.Name + " is listed twice")
 			case tool.Access != "read" && tool.Access != "write" && tool.Access != "exec" && tool.Access != "net":
 				bad("tool " + tool.Name + ": access must be read, write, exec or net")
-			case tool.Access == "exec" && m.Kind != toolKindSandbox:
-				bad("tool " + tool.Name + ": only sandbox toolkits have exec tools")
+			case tool.Access == "exec" && m.Kind != toolKindSandbox && m.Kind != toolKindCompose:
+				// SECURITY: code runs only through a runner that confines it: the sandbox runner, or a node's
+				// compose broker (network none, fixed hardening; compose_test_tools.go).
+				bad("tool " + tool.Name + ": only sandbox and compose toolkits have exec tools")
+			case m.Kind == toolKindCompose && tool.Access != "exec":
+				bad("tool " + tool.Name + ": a compose toolkit holds exec tools only")
 			case (tool.Access == "net") != (m.Kind == toolKindNet):
 				// SECURITY: internet access is a class of its own with its own switch and approval rule; it
 				// cannot hide in a toolkit of another kind, and a net toolkit holds nothing else.

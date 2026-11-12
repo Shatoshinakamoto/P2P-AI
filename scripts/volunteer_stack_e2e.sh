@@ -10,12 +10,15 @@
 # unreachable from the stack's networks (the fix). Everything is torn down at the end.
 # Documentation: docs/commands/volunteer-stack-e2e.md.
 #
-# Synopsis: scripts/volunteer_stack_e2e.sh --replace [--no-build] [--keep] [--no-canary]
+# Synopsis: scripts/volunteer_stack_e2e.sh --replace [--no-build] [--keep] [--no-canary] [--docker-tests]
 #   --replace    required: this test REPLACES deploy/volunteer/.env, secrets/, gateway/ and tls/ and stops any
 #                running p2p-volunteer project. Use it on a test machine, never on a volunteer's real setup.
 #   --no-build   use the images as they are (setup.sh --no-build)
 #   --keep       leave the stack and its files in place for inspection
 #   --no-canary  skip the host canary (it needs a Linux Docker Engine on this machine)
+#   --docker-tests  also set up the compose broker (setup.sh --docker-tests) and run compose_up_test through the
+#                gateway (volunteer_stack_check.py --compose); the teardown then also checks that no test
+#                container, network or volume of the broker is left. Needs Docker Engine 26+.
 # Needs: bash, Docker Engine or Docker Desktop with Compose v2.24+, python3. No root; the user must be
 # allowed to use Docker.
 #
@@ -31,14 +34,15 @@ set -euo pipefail
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 vol="$repo/deploy/volunteer"
 model="mock-model:1b"
-build=1 keep=0 replace=0 canary=1
+build=1 keep=0 replace=0 canary=1 docker_tests=0
 while [ $# -gt 0 ]; do
     case "$1" in
         --replace) replace=1; shift ;;
         --no-build) build=0; shift ;;
         --keep) keep=1; shift ;;
         --no-canary) canary=0; shift ;;
-        -h | --help) sed -n '2,29p' "$0"; exit 0 ;;
+        --docker-tests) docker_tests=1; shift ;;
+        -h | --help) sed -n '2,32p' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
@@ -96,6 +100,7 @@ echo "== 1. setup (own gateway, mock Ollama, Linux base sandbox, web docs, dev t
 remove_project
 args=(--force --mock-ollama --models "$model" --linux base --web docs --dev-tools)
 [ "$build" = 1 ] || args+=(--no-build)
+[ "$docker_tests" = 1 ] && args+=(--docker-tests)
 if bash "$vol/setup.sh" "${args[@]}" >"$work/setup.log" 2>&1; then
     pass "setup.sh exits 0 (files written, stack healthy, internal networks without host address, probes isolated)"
 else
@@ -148,7 +153,9 @@ else
 fi
 
 echo "== 2. API checks through the gateway (HTTPS on 127.0.0.1, verified against the stack's CA)"
-if python3 "$repo/scripts/volunteer_stack_check.py" --dir "$vol" --model "$model" --sandbox; then
+check_args=(--sandbox)
+[ "$docker_tests" = 1 ] && check_args+=(--compose)
+if python3 "$repo/scripts/volunteer_stack_check.py" --dir "$vol" --model "$model" "${check_args[@]}"; then
     pass "volunteer_stack_check.py: every check passed"
 else
     fail "volunteer_stack_check.py reported a failure"
@@ -224,6 +231,14 @@ if [ "$keep" = 0 ]; then
     nets="$(docker network ls -q --filter label=com.docker.compose.project=p2p-volunteer | wc -l | tr -d ' ')"
     [ "$left" = 0 ] && [ "$nets" = 0 ] && pass "no container or network of the stack is left" \
         || fail "$left container(s) and $nets network(s) of the stack are left"
+    if [ "$docker_tests" = 1 ]; then
+        # The broker removes what each test made (label io.p2p-ai.compose-test) and sweeps at its start (CWE-459).
+        t_c="$(docker ps -aq --filter label=io.p2p-ai.compose-test | wc -l | tr -d ' ')"
+        t_n="$(docker network ls -q --filter label=io.p2p-ai.compose-test | wc -l | tr -d ' ')"
+        t_v="$(docker volume ls -q --filter label=io.p2p-ai.compose-test | wc -l | tr -d ' ')"
+        [ "$t_c$t_n$t_v" = 000 ] && pass "no compose test container, network or volume is left" \
+            || fail "compose test objects are left: $t_c container(s), $t_n network(s), $t_v volume(s)"
+    fi
 else
     echo "SKIP teardown (--keep)"
 fi

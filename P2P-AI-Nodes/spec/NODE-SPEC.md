@@ -277,7 +277,9 @@ and output are text the test's containers wrote and MUST be treated as untrusted
 `invalid_argument`, `permission_denied`, `unauthenticated`, `expired`, `replay`, `resource_exhausted`, `internal`,
 `unavailable`, `refused`, `timeout`, `pull_failed` (any other code of the broker becomes `internal`), the broker's
 message when it is at most 200 bytes (else a fixed one), and `error_reason` (`[a-z_]{1,40}`). The node logs nothing
-of the document.
+of the document. The Go gateway sends it from the tool `compose_up_test` (toolkit `compose-test`, `GATEWAY_COMPOSE_TESTS`,
+since 2026-11-12) only to nodes whose capabilities carry a valid `compose` record, one test per node at a time, with
+`timeout_s` no higher than the record's `limits.max_timeout_s`, and never passes the node's message on.
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,

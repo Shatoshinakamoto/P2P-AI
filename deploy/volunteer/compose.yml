@@ -198,6 +198,8 @@ services:
       GATEWAY_NET_TOOLS: ${GATEWAY_NET_TOOLS:-off}
       GATEWAY_NET_ALLOWED_HOSTS: ${GATEWAY_NET_ALLOWED_HOSTS:-}
       GATEWAY_SHELL_SESSIONS: ${GATEWAY_SHELL_SESSIONS:-false}
+      # compose_up_test on this node's broker (setup.sh --docker-tests sets it with --dev-tools); an exec tool.
+      GATEWAY_COMPOSE_TESTS: ${GATEWAY_COMPOSE_TESTS:-false}
       GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}
       # SECURITY: work goes only to attached nodes; no node is registered by URL (CWE-918).
       GATEWAY_P2P_ONLY: "true"

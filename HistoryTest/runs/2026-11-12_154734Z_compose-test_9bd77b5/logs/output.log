@@ -1,0 +1,11 @@
+PASS Auto-approve hold for compose tests: caught by TestAgentRunComposeApproval 
+PASS broker must report network none: caught by TestComposeUpTestNeedsAnIsolatedBroker TestParseComposeCaps 
+PASS engine must be usable: caught by TestComposeUpTestNeedsAnIsolatedBroker TestParseComposeCaps 
+PASS node trust level: caught by TestComposeUpTestTrustLevels 
+PASS one test per node: caught by TestComposeUpTestOneAtATime 
+PASS off by default (toolkit gate): caught by TestComposeUpTestDenyByDefault 
+PASS exec policy in the runner: caught by TestComposeRunnerRechecksTheSwitches 
+PASS switch in the runner: caught by TestComposeRunnerRechecksTheSwitches 
+PASS only the sanitized document is sent: caught by TestComposeUpTestRoute 
+PASS node message replaced: caught by TestComposeUpTestNodeAnswers 
+mutants not caught: 0
