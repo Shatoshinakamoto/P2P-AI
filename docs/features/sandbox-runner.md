@@ -521,7 +521,30 @@ docker build -f deploy/Dockerfile.sandbox -t p2p-ai/sandbox:dev . && trivy image
   [HistoryTest/runs/2026-11-12_175530Z_sandbox-windows_6fadfb7](../../HistoryTest/runs/2026-11-12_175530Z_sandbox-windows_6fadfb7/RUN.md)
   (pass, 11 checks). Docs checks (bundle, API docs, links and anchors):
   [HistoryTest/runs/2026-11-12_173957Z_docs-sandbox-windows_68355e0](../../HistoryTest/runs/2026-11-12_173957Z_docs-sandbox-windows_68355e0/RUN.md)
-  (pass). The Windows tests themselves run on the PC; their run will be listed here.
+  (pass); after the fixes for the PC run on 733ca156 (the protection test skips when elevated, the log file test
+  closes its file):
+  [2026-11-12_180228Z_sandbox-windows_81db6ec](../../HistoryTest/runs/2026-11-12_180228Z_sandbox-windows_81db6ec/RUN.md) (pass, 11 checks).
+- Windows tests on the PC (Windows 11, Go 1.27.3, a fresh clone of each commit, no Docker):
+  - first run, elevated prompt: [2026-11-12_182634Z_sandbox-windows_5d1d0c1](../../HistoryTest/runs/2026-11-12_182634Z_sandbox-windows_5d1d0c1/RUN.md) (pass; it showed that a job
+    could end the runner and the helper with `PROCESS_TERMINATE`, fixed in 733ca156); restricted-token run:
+    [2026-11-12_182635Z_sandbox-windows_68355e0](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_68355e0/RUN.md) (pass).
+  - on 733ca156 (the termination fix): elevated [2026-11-12_182635Z_sandbox-windows_733ca15](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_733ca15/RUN.md) (fail:
+    `TestJobCannotEndAProtectedRunner`, because Administrators keep full access in an elevated session, and
+    `TestOpenLogFile`'s clean-up) and restricted token [2026-11-12_182635Z_sandbox-windows_733ca15-2](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_733ca15-2/RUN.md) (fail:
+    `TestOpenLogFile` only). Both fixed in 310b9f0c (the protection test skips when elevated; the test closes the file).
+  - on 81db6ec2, at true medium integrity (S-1-16-8192) through explorer.exe:
+    [2026-11-12_182635Z_sandbox-windows_81db6ec-2](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_81db6ec-2/RUN.md) (partial: everything passes, `TestJobCannotEndAProtectedRunner`
+    included, but `TestOpenLogFile`); elevated [2026-11-12_182635Z_sandbox-windows_81db6ec](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_81db6ec/RUN.md) (fail, the same two
+    tests as on 733ca156).
+  - on 310b9f0c, the head of PR #441: medium integrity [2026-11-12_182635Z_sandbox-windows_310b9f0-2](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_310b9f0-2/RUN.md) and
+    elevated [2026-11-12_182635Z_sandbox-windows_310b9f0](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_310b9f0/RUN.md), **pass** in `internal/sandbox`, `cmd/p2psandbox`,
+    `internal/composebroker` and `internal/webrunner` (skips: `TestKillAllReapsAndClearsLowStores`, which is never run
+    on a desktop, the Docker engine tests and, on Windows, `TestBrowseCommandLine`; elevated, the protection test
+    skips by design).
+- After merging main's go line 1.27.0 (Go 1.27 GODEBUG defaults) into PR #441, cloud vet, build, test compile for
+  Windows and Linux tests, no DefaultGODEBUG overrides left in `p2psandbox.exe`:
+  [2026-11-12_183033Z_sandbox-windows_310b9f0](../../HistoryTest/runs/2026-11-12_183033Z_sandbox-windows_310b9f0/RUN.md)
+  (pass, 14 checks).
 - Earlier runs of the Linux runner are in [HistoryTest/README.md](../../HistoryTest/README.md) (areas `sandbox`,
   `sandbox-confine` and `sandbox-sessions`).
 

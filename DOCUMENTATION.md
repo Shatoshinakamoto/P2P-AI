@@ -3377,7 +3377,7 @@ Commands come from each component's README (checked 2026-11-08). Run them from t
 | Gateway / TypeScript `P2P-AI-Gateways/TypeScript` | Node.js | `npm install` | `npm run build` | `npm test` | `npm start` |
 | NodeBridge `P2P-AI-Gateways/NodeBridge` | Python 3 | `pip install -r requirements.txt` | n/a | see its README | Legacy: only for the Python, TypeScript and Rust gateways, which have no built-in node port. |
 | Node / Python `P2P-AI-Nodes/Python` | Python 3 | `python -m pip install -r requirements.txt` | n/a | `python -m pytest tests` | `python -m p2pnode --config node.json` |
-| Node / Go `P2P-AI-Nodes/Go` | Go 1.22+ | `go mod download` | `go build -o p2pnode ./cmd/p2pnode` | `go vet ./... && go test ./...` | `./p2pnode --config node.json` |
+| Node / Go `P2P-AI-Nodes/Go` | Go 1.27+ | `go mod download` | `go build -o p2pnode ./cmd/p2pnode` | `go vet ./... && go test ./...` | `./p2pnode --config node.json` |
 | Node / Rust `P2P-AI-Nodes/Rust` | Rust (cargo) | fetched by cargo | `cargo build --release` | `cargo test` | `cargo run --release -- --config node.json` |
 | Node / TypeScript `P2P-AI-Nodes/TypeScript` | Node.js 20+ | `npm ci` | `npm run build` | `npm test` | `npm start -- --config node.json` |
 | Node / C++17 `P2P-AI-Nodes/CPP` | CMake, Ninja, g++; OpenSSL 3 for TLS (not on Windows) | fetched by CMake as SHA-256-pinned tarballs | `cmake -S . -B build -G Ninja && cmake --build build` | `ctest --test-dir build --output-on-failure` | `build/p2pnode --config node.json` |
@@ -9657,7 +9657,7 @@ st, err := c.Raw(ctx, "GET", "/v1/projects/"+p.ID+"/workspace", nil, nil)
 ### 5. Dependencies
 | Name | Version | Purpose | CVE check |
 |---|---|---|---|
-| Go standard library | the toolchain the module is built with (`go 1.22` minimum; the repository pins Go 1.27.4 for releases) | HTTP, TLS, JSON, multipart | No third-party modules, so there is nothing to pin. `govulncheck` could not reach vuln.go.dev from the cloud session on 2026-11-12 (403); CI runs it on this module (`ci-cd.yml`). Standard-library advisories depend on the toolchain: build with a current patch release. |
+| Go standard library | the toolchain the module is built with (`go 1.27.0` minimum since 2026-11-12, so the CLI gets the toolchain's secure GODEBUG defaults instead of Go 1.22's; the repository pins Go 1.27.4 for releases) | HTTP, TLS, JSON, multipart | No third-party modules, so there is nothing to pin. `govulncheck` could not reach vuln.go.dev from the cloud session on 2026-11-12 (403); CI runs it on this module (`ci-cd.yml`). Standard-library advisories depend on the toolchain: build with a current patch release. |
 
 ### 6. Limitations and known risks
 * Only the routes in the table above have typed methods; others go through `Raw`. Resumable uploads, artifacts,
@@ -24125,7 +24125,30 @@ docker build -f deploy/Dockerfile.sandbox -t p2p-ai/sandbox:dev . && trivy image
   [HistoryTest/runs/2026-11-12_175530Z_sandbox-windows_6fadfb7](HistoryTest/runs/2026-11-12_175530Z_sandbox-windows_6fadfb7/RUN.md)
   (pass, 11 checks). Docs checks (bundle, API docs, links and anchors):
   [HistoryTest/runs/2026-11-12_173957Z_docs-sandbox-windows_68355e0](HistoryTest/runs/2026-11-12_173957Z_docs-sandbox-windows_68355e0/RUN.md)
-  (pass). The Windows tests themselves run on the PC; their run will be listed here.
+  (pass); after the fixes for the PC run on 733ca156 (the protection test skips when elevated, the log file test
+  closes its file):
+  [2026-11-12_180228Z_sandbox-windows_81db6ec](HistoryTest/runs/2026-11-12_180228Z_sandbox-windows_81db6ec/RUN.md) (pass, 11 checks).
+- Windows tests on the PC (Windows 11, Go 1.27.3, a fresh clone of each commit, no Docker):
+  - first run, elevated prompt: [2026-11-12_182634Z_sandbox-windows_5d1d0c1](HistoryTest/runs/2026-11-12_182634Z_sandbox-windows_5d1d0c1/RUN.md) (pass; it showed that a job
+    could end the runner and the helper with `PROCESS_TERMINATE`, fixed in 733ca156); restricted-token run:
+    [2026-11-12_182635Z_sandbox-windows_68355e0](HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_68355e0/RUN.md) (pass).
+  - on 733ca156 (the termination fix): elevated [2026-11-12_182635Z_sandbox-windows_733ca15](HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_733ca15/RUN.md) (fail:
+    `TestJobCannotEndAProtectedRunner`, because Administrators keep full access in an elevated session, and
+    `TestOpenLogFile`'s clean-up) and restricted token [2026-11-12_182635Z_sandbox-windows_733ca15-2](HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_733ca15-2/RUN.md) (fail:
+    `TestOpenLogFile` only). Both fixed in 310b9f0c (the protection test skips when elevated; the test closes the file).
+  - on 81db6ec2, at true medium integrity (S-1-16-8192) through explorer.exe:
+    [2026-11-12_182635Z_sandbox-windows_81db6ec-2](HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_81db6ec-2/RUN.md) (partial: everything passes, `TestJobCannotEndAProtectedRunner`
+    included, but `TestOpenLogFile`); elevated [2026-11-12_182635Z_sandbox-windows_81db6ec](HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_81db6ec/RUN.md) (fail, the same two
+    tests as on 733ca156).
+  - on 310b9f0c, the head of PR #441: medium integrity [2026-11-12_182635Z_sandbox-windows_310b9f0-2](HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_310b9f0-2/RUN.md) and
+    elevated [2026-11-12_182635Z_sandbox-windows_310b9f0](HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_310b9f0/RUN.md), **pass** in `internal/sandbox`, `cmd/p2psandbox`,
+    `internal/composebroker` and `internal/webrunner` (skips: `TestKillAllReapsAndClearsLowStores`, which is never run
+    on a desktop, the Docker engine tests and, on Windows, `TestBrowseCommandLine`; elevated, the protection test
+    skips by design).
+- After merging main's go line 1.27.0 (Go 1.27 GODEBUG defaults) into PR #441, cloud vet, build, test compile for
+  Windows and Linux tests, no DefaultGODEBUG overrides left in `p2psandbox.exe`:
+  [2026-11-12_183033Z_sandbox-windows_310b9f0](HistoryTest/runs/2026-11-12_183033Z_sandbox-windows_310b9f0/RUN.md)
+  (pass, 14 checks).
 - Earlier runs of the Linux runner are in [HistoryTest/README.md](HistoryTest/README.md) (areas `sandbox`,
   `sandbox-confine` and `sandbox-sessions`).
 
@@ -40762,8 +40785,8 @@ The mobile-first React web app the decentralized gateway serves: sign-in with an
 
 ## P2P AI Go client (`p2pai`)
 
-The Go library and command-line client of a P2P AI gateway. Standard library only; Go 1.22 or newer (build releases
-with the Go version the repository pins).
+The Go library and command-line client of a P2P AI gateway. Standard library only; Go 1.27 or newer (`go 1.27.0` in
+`go.mod`, so builds get Go 1.27's secure GODEBUG defaults; releases use the Go version the repository pins).
 
 * Library: `github.com/shatoshinakamoto/p2p-ai-clients/go/p2pai` ([docs/features/client-sdk-go.md](docs/features/client-sdk-go.md))
 * CLI: `cmd/p2pai` ([docs/commands/p2pai.md](docs/commands/p2pai.md))
@@ -43029,6 +43052,11 @@ Idle-time self-training (off by default): `"self_training": {"enabled": true}` i
 <!-- source: P2P-AI-Nodes/docs/CHANGELOG.md -->
 
 ## Changelog
+
+### 2026-11-12 - Go node module declares go 1.27.0
+
+#### Changed
+- Go: `go.mod` `go 1.22` → `go 1.27.0`, so the binaries get secure GODEBUG defaults. Full entry: [`../../docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
 ### 2026-11-12 - TypeScript, Rust and C++ nodes answer `model_info` (NODE-SPEC 3.2 "Model metadata")
 

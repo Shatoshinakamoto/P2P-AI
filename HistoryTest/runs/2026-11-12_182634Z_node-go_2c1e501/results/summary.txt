@@ -1,0 +1,11 @@
+id: 2026-11-12_182634Z_node-go_2c1e501
+verdict: fail
+verdict_reason: Two test-side Windows failures, not product faults.
+passed: 0
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2c1e501
+machine: pc

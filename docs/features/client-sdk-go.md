@@ -138,7 +138,7 @@ st, err := c.Raw(ctx, "GET", "/v1/projects/"+p.ID+"/workspace", nil, nil)
 ## 5. Dependencies
 | Name | Version | Purpose | CVE check |
 |---|---|---|---|
-| Go standard library | the toolchain the module is built with (`go 1.22` minimum; the repository pins Go 1.27.4 for releases) | HTTP, TLS, JSON, multipart | No third-party modules, so there is nothing to pin. `govulncheck` could not reach vuln.go.dev from the cloud session on 2026-11-12 (403); CI runs it on this module (`ci-cd.yml`). Standard-library advisories depend on the toolchain: build with a current patch release. |
+| Go standard library | the toolchain the module is built with (`go 1.27.0` minimum since 2026-11-12, so the CLI gets the toolchain's secure GODEBUG defaults instead of Go 1.22's; the repository pins Go 1.27.4 for releases) | HTTP, TLS, JSON, multipart | No third-party modules, so there is nothing to pin. `govulncheck` could not reach vuln.go.dev from the cloud session on 2026-11-12 (403); CI runs it on this module (`ci-cd.yml`). Standard-library advisories depend on the toolchain: build with a current patch release. |
 
 ## 6. Limitations and known risks
 * Only the routes in the table above have typed methods; others go through `Raw`. Resumable uploads, artifacts,

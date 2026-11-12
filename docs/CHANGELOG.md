@@ -34,6 +34,13 @@
   only in its Linux image). Found by the PC run rd30;
   [HistoryTest/runs/2026-11-12_175806Z_node-windows-portability_733ca15](../HistoryTest/runs/2026-11-12_175806Z_node-windows-portability_733ca15/RUN.md).
 
+## 2026-11-12 - Go node and Go client modules declare go 1.27.0
+
+### Changed
+- `P2P-AI-Nodes/Go/go.mod` and `P2P-AI-Clients/Go/go.mod`: `go 1.22` → `go 1.27.0`. Their binaries now build with
+  Go 1.27's secure GODEBUG defaults instead of Go 1.22's (no SHA-1 in TLS, RSA ≥ 1024, ML-KEM key exchange, stricter
+  x509). Go 1.27 or newer is required to build them ([build-matrix.md](build-matrix.md)).
+
 ## 2026-11-12 - Rust gateway: header-read and TLS handshake timeouts
 
 ### Fixed

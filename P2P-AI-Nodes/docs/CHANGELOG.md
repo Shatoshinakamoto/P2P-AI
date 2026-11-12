@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-12 - Go node module declares go 1.27.0
+
+### Changed
+- Go: `go.mod` `go 1.22` → `go 1.27.0`, so the binaries get secure GODEBUG defaults. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
 ## 2026-11-12 - TypeScript, Rust and C++ nodes answer `model_info` (NODE-SPEC 3.2 "Model metadata")
 
 ### Added

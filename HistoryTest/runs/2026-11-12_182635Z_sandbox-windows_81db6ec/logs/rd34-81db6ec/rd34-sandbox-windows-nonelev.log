@@ -1,0 +1,196 @@
+=== RUN   TestJobStructSizes
+--- PASS: TestJobStructSizes (0.00s)
+=== RUN   TestConfineCheckPasses
+--- PASS: TestConfineCheckPasses (0.22s)
+=== RUN   TestHelperFailsClosedOnBadArguments
+--- PASS: TestHelperFailsClosedOnBadArguments (0.09s)
+=== RUN   TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace
+--- PASS: TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace (0.30s)
+=== RUN   TestConfinedStepCannotOpenTheRunnerOrTheHelper
+    sys_windows_test.go:379: runner (unprotected): terminate true
+    sys_windows_test.go:379: helper (unprotected): terminate true
+--- PASS: TestConfinedStepCannotOpenTheRunnerOrTheHelper (0.16s)
+=== RUN   TestJobCannotEndAProtectedRunner
+--- PASS: TestJobCannotEndAProtectedRunner (0.12s)
+=== RUN   TestCleanStartRemovesLeftoverWorkspaces
+--- PASS: TestCleanStartRemovesLeftoverWorkspaces (0.01s)
+=== RUN   TestHelperEndsWhatTheStepLeftBehind
+--- PASS: TestHelperEndsWhatTheStepLeftBehind (12.16s)
+=== RUN   TestJobLimitsHold
+--- PASS: TestJobLimitsHold (0.24s)
+=== RUN   TestLookPathOnWindows
+--- PASS: TestLookPathOnWindows (0.00s)
+=== RUN   TestJunctionsAreNeverFollowed
+--- PASS: TestJunctionsAreNeverFollowed (0.02s)
+=== RUN   TestFixedEnvironmentIgnoresCase
+--- PASS: TestFixedEnvironmentIgnoresCase (0.00s)
+=== RUN   TestCheckFirewall
+--- PASS: TestCheckFirewall (0.00s)
+=== RUN   TestKillAllReapsAndClearsLowStores
+    sys_windows_test.go:597: set P2P_SANDBOX_TEST_KILLALL=1 on a dedicated account only (this ends every process of the account, so run the compiled test binary itself, not through go test, whose go.exe it would end too)
+--- SKIP: TestKillAllReapsAndClearsLowStores (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	13.848s
+=== RUN   TestReadEnvFile
+--- PASS: TestReadEnvFile (0.00s)
+=== RUN   TestReadEnvFileRefuses
+--- PASS: TestReadEnvFileRefuses (0.03s)
+=== RUN   TestApplyEnvFile
+--- PASS: TestApplyEnvFile (0.00s)
+=== RUN   TestListenAddr
+--- PASS: TestListenAddr (0.00s)
+=== RUN   TestJobPath
+--- PASS: TestJobPath (0.00s)
+=== RUN   TestPlatformRecord
+--- PASS: TestPlatformRecord (0.00s)
+=== RUN   TestOpenLogFile
+    testing.go:1619: TempDir RemoveAll cleanup: unlinkat D:\p2p-ai-ci\gotmp-nonelev\TestOpenLogFile189434097\001\runner.log: The process cannot access the file because it is being used by another process.
+--- FAIL: TestOpenLogFile (1.43s)
+FAIL
+FAIL	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	1.976s
+=== RUN   TestEngineStackIsolated
+    engine_integration_test.go:132: set P2P_COMPOSE_IT_DOCKER to the Docker socket to run the engine tests
+--- SKIP: TestEngineStackIsolated (0.00s)
+=== RUN   TestEngineOutcomes
+    engine_integration_test.go:188: set P2P_COMPOSE_IT_DOCKER to the Docker socket to run the engine tests
+--- SKIP: TestEngineOutcomes (0.00s)
+=== RUN   TestEngineDiskBudget
+    engine_integration_test.go:218: set P2P_COMPOSE_IT_DOCKER to the Docker socket to run the engine tests
+--- SKIP: TestEngineDiskBudget (0.00s)
+=== RUN   TestEnginePullByTag
+    engine_integration_test.go:232: set P2P_COMPOSE_IT_DOCKER to the Docker socket to run the engine tests
+--- SKIP: TestEnginePullByTag (0.00s)
+=== RUN   TestEngineSweep
+    engine_integration_test.go:242: set P2P_COMPOSE_IT_DOCKER to the Docker socket to run the engine tests
+--- SKIP: TestEngineSweep (0.00s)
+=== RUN   TestParseImageRef
+--- PASS: TestParseImageRef (0.00s)
+=== RUN   TestBuildPlanRefusals
+--- PASS: TestBuildPlanRefusals (0.00s)
+=== RUN   TestBuildPlanHostile
+--- PASS: TestBuildPlanHostile (0.00s)
+=== RUN   TestBuildPlanOrderAndFields
+--- PASS: TestBuildPlanOrderAndFields (0.00s)
+=== RUN   TestSplitArgs
+--- PASS: TestSplitArgs (0.00s)
+=== RUN   TestParseRequest
+--- PASS: TestParseRequest (0.00s)
+=== RUN   TestRepoDigestMatches
+--- PASS: TestRepoDigestMatches (0.00s)
+=== RUN   TestPolicyMatchesGateway
+--- PASS: TestPolicyMatchesGateway (0.00s)
+=== RUN   TestServerEnvelopes
+    server.go:282: compose: test ct_bbbbbbbbbbbbbbbb outcome=refused reason=network_unsafe ms=0
+--- PASS: TestServerEnvelopes (0.01s)
+=== RUN   TestRunnerFailsClosed
+    server.go:282: compose: test ct_cccccccccccccccc outcome=refused reason=network_unsafe ms=0
+    server.go:282: compose: test ct_cccccccccccccccc outcome=refused reason=network_unsafe ms=0
+    server.go:282: compose: test ct_cccccccccccccccc outcome=refused reason=image_origin ms=0
+    server.go:282: compose: test ct_cccccccccccccccc outcome=refused reason=image_origin ms=1
+    server.go:282: compose: test ct_dddddddddddddddd outcome=unavailable reason=engine ms=0
+--- PASS: TestRunnerFailsClosed (0.01s)
+=== RUN   TestServerInfo
+--- PASS: TestServerInfo (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.916s
+=== RUN   TestParseSteps
+--- PASS: TestParseSteps (0.00s)
+=== RUN   TestBrowseRunsAllowListedToolsInOrder
+--- PASS: TestBrowseRunsAllowListedToolsInOrder (0.35s)
+=== RUN   TestBrowseOutcomes
+=== RUN   TestBrowseOutcomes/refused_by_the_proxy
+=== RUN   TestBrowseOutcomes/refused_by_the_proxy_over_plain_http
+=== RUN   TestBrowseOutcomes/redirect_to_another_host
+=== RUN   TestBrowseOutcomes/a_click_to_another_host
+=== RUN   TestBrowseOutcomes/www_counts_as_the_same_site
+=== RUN   TestBrowseOutcomes/a_failed_step_stops_the_steps
+=== RUN   TestBrowseOutcomes/HTTP_status_and_a_long_page
+=== RUN   TestBrowseOutcomes/requests_from_the_server_are_refused
+=== RUN   TestBrowseOutcomes/missing_tools_fail_closed
+=== RUN   TestBrowseOutcomes/a_child_that_never_answers
+=== RUN   TestBrowseOutcomes/a_huge_message
+=== RUN   TestBrowseOutcomes/bad_addresses_never_start_a_browser
+--- PASS: TestBrowseOutcomes (1.75s)
+    --- PASS: TestBrowseOutcomes/refused_by_the_proxy (0.02s)
+    --- PASS: TestBrowseOutcomes/refused_by_the_proxy_over_plain_http (0.02s)
+    --- PASS: TestBrowseOutcomes/redirect_to_another_host (0.02s)
+    --- PASS: TestBrowseOutcomes/a_click_to_another_host (0.02s)
+    --- PASS: TestBrowseOutcomes/www_counts_as_the_same_site (0.02s)
+    --- PASS: TestBrowseOutcomes/a_failed_step_stops_the_steps (0.02s)
+    --- PASS: TestBrowseOutcomes/HTTP_status_and_a_long_page (0.04s)
+    --- PASS: TestBrowseOutcomes/requests_from_the_server_are_refused (0.02s)
+    --- PASS: TestBrowseOutcomes/missing_tools_fail_closed (0.02s)
+    --- PASS: TestBrowseOutcomes/a_child_that_never_answers (1.51s)
+    --- PASS: TestBrowseOutcomes/a_huge_message (0.03s)
+    --- PASS: TestBrowseOutcomes/bad_addresses_never_start_a_browser (0.00s)
+=== RUN   TestBrowseCommandLine
+    browse_test.go:392: the web runner runs only in its Linux image (POSIX program paths)
+--- SKIP: TestBrowseCommandLine (0.00s)
+=== RUN   TestServerBrowse
+--- PASS: TestServerBrowse (0.03s)
+=== RUN   TestCheckURL
+--- PASS: TestCheckURL (0.00s)
+=== RUN   TestFetchHTMLOverTLS
+--- PASS: TestFetchHTMLOverTLS (0.01s)
+=== RUN   TestFetchPlainHTTPAndTypes
+--- PASS: TestFetchPlainHTTPAndTypes (0.02s)
+=== RUN   TestFetchRedirects
+--- PASS: TestFetchRedirects (0.01s)
+=== RUN   TestFetchRedirectDowngrade
+--- PASS: TestFetchRedirectDowngrade (0.00s)
+=== RUN   TestFetchRefusedByProxy
+--- PASS: TestFetchRefusedByProxy (0.00s)
+=== RUN   TestFetcherDialsOnlyTheProxy
+--- PASS: TestFetcherDialsOnlyTheProxy (0.00s)
+=== RUN   TestFetchTimeoutAndUnreachable
+2026/11/12 13:00:16 http: TLS handshake error from 127.0.0.1:64300: remote error: tls: bad certificate
+--- PASS: TestFetchTimeoutAndUnreachable (0.32s)
+=== RUN   TestRoutingTableCheck
+--- PASS: TestRoutingTableCheck (0.00s)
+=== RUN   TestServerFetchAndRefusals
+--- PASS: TestServerFetchAndRefusals (0.51s)
+=== RUN   TestServerBusy
+--- PASS: TestServerBusy (0.00s)
+=== RUN   TestHTMLToTextShape
+--- PASS: TestHTMLToTextShape (0.00s)
+=== RUN   TestHTMLToTextDropsHiddenText
+--- PASS: TestHTMLToTextDropsHiddenText (0.00s)
+=== RUN   TestHTMLToTextMainContent
+--- PASS: TestHTMLToTextMainContent (0.00s)
+=== RUN   TestHTMLToTextLinks
+--- PASS: TestHTMLToTextLinks (0.00s)
+=== RUN   TestHTMLToTextLimitAndOddInput
+--- PASS: TestHTMLToTextLimitAndOddInput (0.00s)
+=== RUN   TestHTMLToTextIsLinear
+    htmltext_test.go:206: 18 inputs of 2 MiB in 301.7736ms
+--- PASS: TestHTMLToTextIsLinear (0.31s)
+=== RUN   TestPlainText
+--- PASS: TestPlainText (0.00s)
+=== RUN   FuzzHTMLToText
+=== RUN   FuzzHTMLToText/seed#0
+=== RUN   FuzzHTMLToText/seed#1
+=== RUN   FuzzHTMLToText/seed#2
+=== RUN   FuzzHTMLToText/seed#3
+=== RUN   FuzzHTMLToText/seed#4
+=== RUN   FuzzHTMLToText/seed#5
+=== RUN   FuzzHTMLToText/seed#6
+=== RUN   FuzzHTMLToText/seed#7
+=== RUN   FuzzHTMLToText/seed#8
+=== RUN   FuzzHTMLToText/seed#9
+=== RUN   FuzzHTMLToText/seed#10
+--- PASS: FuzzHTMLToText (0.00s)
+    --- PASS: FuzzHTMLToText/seed#0 (0.00s)
+    --- PASS: FuzzHTMLToText/seed#1 (0.00s)
+    --- PASS: FuzzHTMLToText/seed#2 (0.00s)
+    --- PASS: FuzzHTMLToText/seed#3 (0.00s)
+    --- PASS: FuzzHTMLToText/seed#4 (0.00s)
+    --- PASS: FuzzHTMLToText/seed#5 (0.00s)
+    --- PASS: FuzzHTMLToText/seed#6 (0.00s)
+    --- PASS: FuzzHTMLToText/seed#7 (0.00s)
+    --- PASS: FuzzHTMLToText/seed#8 (0.00s)
+    --- PASS: FuzzHTMLToText/seed#9 (0.00s)
+    --- PASS: FuzzHTMLToText/seed#10 (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	4.314s
+FAIL
+rc=1 

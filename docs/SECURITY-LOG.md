@@ -28,8 +28,11 @@
   (10 of 10 checks pass): `HistoryTest/runs/2026-11-12_174029Z_sandbox-windows_68355e0`; with the outbound-rule
   check (11 of 11, the firewall parser test also on Linux): `HistoryTest/runs/2026-11-12_174744Z_sandbox-windows_5d1d0c1`;
   with the termination fix, clean start, settings and log files (11 of 11): `HistoryTest/runs/2026-11-12_175530Z_sandbox-windows_6fadfb7`.
-  First PC run (all Windows tests pass, elevated prompt; it found the termination gap): archived by the PC thread. The Windows tests themselves run on the PC (requested); until they
-  pass, the Windows runner is not used by any release.
+  Windows tests on the PC: first run, elevated (pass; it found the termination gap):
+  `HistoryTest/runs/2026-11-12_182634Z_sandbox-windows_5d1d0c1`; on the head 310b9f0c at true medium integrity and
+  elevated, **pass** in all four packages: `HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_310b9f0-2` and
+  `..._182635Z_sandbox-windows_310b9f0` (the runs in between are listed in features/sandbox-runner.md section 8).
+  The Windows runner is not used by any release until the VM part (2b) and the bridge are done.
 
 ## 2026-11-12 — Windows sandbox runner: residual risks (accepted risk)
 - **Type:** accepted risk
@@ -46,7 +49,29 @@
   the one remote address. (5) No per-file size or open-file limit on Windows; the VM's disk bounds writes.
 - **Why it is secure now:** each residual is bounded by the VM (no LAN, internal network only), the dedicated account
   and the job object; each has a follow-up in [features/sandbox-runner.md](features/sandbox-runner.md) section 6.
-- **Verification:** review; item (1) is checked on Windows by `TestConfinedStepCannotOpenTheRunnerOrTheHelper` and `TestJobCannotEndAProtectedRunner` (PC).
+- **Verification:** review; item (1) is checked on Windows by `TestConfinedStepCannotOpenTheRunnerOrTheHelper` and
+  `TestJobCannotEndAProtectedRunner`, which pass at medium integrity on the PC:
+  `HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_310b9f0-2`.
+
+## 2026-11-12 — Go node and Go client: secure GODEBUG defaults (go line 1.22 → 1.27.0)
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-327 (SHA-1 in TLS), CWE-326 (RSA keys under 1024 bits), CWE-295 (x509
+  negative serials and policy checks), CWE-1104
+- **Severity:** not scored (configuration of crypto defaults; reported by the toolkit thread)
+- **Affected:** `P2P-AI-Nodes/Go/go.mod` (p2pnode, p2psandbox, p2pweb, p2pcompose, p2pegress and their probes),
+  `P2P-AI-Clients/Go/go.mod` (the `p2pai` library and CLI)
+- **What changed:** both modules declared `go 1.22`. Even on the pinned 1.27 toolchain, their binaries therefore got
+  Go 1.22's GODEBUG defaults, which `go version -m` shows on a build from main: `tlssha1=1`, `rsa1024min=0`,
+  `tlsmlkem=0`, `tlssecpmlkem=0`, `x509negativeserial=1`, `x509usepolicies=0`, `x509rsacrt=0` and others. Both go lines
+  are now `go 1.27.0`.
+- **Why it is secure now:** a rebuilt p2pnode, p2psandbox and p2pai have no DefaultGODEBUG overrides in
+  `go version -m`. TLS refuses SHA-1 signatures, RSA keys under 1024 bits are rejected, hybrid post-quantum key
+  exchange (X25519MLKEM768) is offered, and x509 enforces serial and policy checks (NIST SP 800-52r2, SP 800-131A).
+  The gateway module already declares `go 1.26.0`, whose defaults match on these settings.
+- **Accepted risk:** the library now needs Go 1.27 or newer to build.
+- **Verification:** HistoryTest `go-godebug`. `go vet` and `go test ./...` pass in both modules on Go 1.27.0.
+  `client_sdk_e2e.py` (TLS gateway and node) passes 25 of 25. The Windows check is queued with the PC batches:
+  `winsymlink` and `winreadlinkvolume` change how `os.Lstat` and `os.Readlink` treat mount points on Windows.
 
 ## 2026-11-12 — Rust gateway: slow-header and slow-handshake timeouts
 - **Type:** hardening
