@@ -127,6 +127,17 @@ Requested by Pheonix on 2026-11-12 (enterprise-release outline: "SAST in the pip
 ### Dependencies
 - CI-only scanners, exact versions: bandit 1.9.4, gosec v2.30.0, semgrep 1.184.0 (latest stable on 2026-11-12 except semgrep, one release back). No runtime dependency added. Live CVE lookup of the three scanners: not done from the PC; run `pip-audit` on a venv with bandit and semgrep before the job is relied on.
 
+## 2026-11-12 - Production readiness and the Master-TODO status refreshed
+
+Requested by Pheonix on 2026-11-12 (enterprise-release outline: the status pages a buyer reads first were out of date).
+
+### Changed
+- [production-readiness.md](production-readiness.md): reviewed against main 1e01729e. CI is marked off since 2026-11-02; blockers fixed since then are removed (MFA, Argon2id, per-user web keys, metrics and structured logs in all four gateways, Rust node TLS options); the load test, soak, SAST and the Windows setup check are added; the known blockers list the secret rotation, the missing multi-machine and Linux-host runs, and formal compliance.
+- [MASTER-TODO.md](MASTER-TODO.md): "Where we are" rewritten for 2026-11-12; the load and soak item is partly done.
+
+### Dependencies
+- None.
+
 ## 2026-11-12 - Self-training: a running eval stops at once on Windows (Python, Rust and C++ nodes)
 
 Found by the PC batches st1 to st3, the first Windows runs of ADR-023 slice S2b (requested by Pheonix on 2026-11-11). Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3g.
