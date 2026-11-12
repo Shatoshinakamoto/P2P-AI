@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b67ac69b54234033fe98ec3cef5feaa3c8be46529a15a1f5cd7792ab10204498",
+   "size": 2081
+  },
+  "artifacts/linkcheck.py": {
+   "sha256": "a01b1ddf4f676d9bcd83fbda68c362f198443d7d774649e2e78b89997af5c43b",
+   "size": 1178
+  },
+  "command.txt": {
+   "sha256": "e4eaf29a2831d6b35f5cdc218e3cbfcfe098a061685d5a951776ef9501a9ddef",
+   "size": 1315
+  },
+  "environment.md": {
+   "sha256": "2887095c9b194827fd32c6fa764e570b3c37dce8e69f69bea467918a68e15f6e",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "da75f20188e7ed381751498aac74a227a488291d4055103a270367bdd83a4fd8",
+   "size": 7
+  },
+  "results/summary.txt": {
+   "sha256": "31872fd2964a0824a8829aeeb101752848992268b57a0b5dbc4f7bd3cb104030",
+   "size": 284
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4dad06c33361f12a4434103751f09f3f4ef6d10e5e6ca527a47910f54b538f8f",
+  "run_id": "2026-11-12_101512Z_docs_be4dff7"
+ },
+ "run": {
+  "area": "docs",
+  "branch_or_pr": "claude/project-thread-rlz1bm",
+  "collected_utc": "",
+  "commit": "be4dff7a1a95d3cdb77030f346450c35c0ba8dd2",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:15:31Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_101531Z_docs_be4dff7",
+  "kind": "manual",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Clean up project docs and layout",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Relative link and anchor check of the new and changed docs and DOCUMENTATION.md",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

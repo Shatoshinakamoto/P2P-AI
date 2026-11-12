@@ -25406,7 +25406,8 @@ the merged tree. `.gitattributes` marks it `linguist-generated`, so GitHub folds
 
 | Date | Run | Result |
 |---|---|---|
-| 2026-11-12 | See the docs runs of this date in [HistoryTest/README.md](HistoryTest/README.md) | Unit tests, and a link check of the built file |
+| 2026-11-12 | [2026-11-12_101511Z_docs_be4dff7](HistoryTest/runs/2026-11-12_101511Z_docs_be4dff7/RUN.md) | Unit tests: 11 passed, 0 failed |
+| 2026-11-12 | [2026-11-12_101531Z_docs_be4dff7](HistoryTest/runs/2026-11-12_101531Z_docs_be4dff7/RUN.md) | Link and anchor check of the built file and the new pages: 0 bad |
 
 
 <!-- source: docs/commands/build-node-linux.md -->
@@ -25780,6 +25781,7 @@ unit tests.
 |---|---|---|
 | 2026-11-12 | [2026-11-12_094705Z_docs_cfbd0f6](HistoryTest/runs/2026-11-12_094705Z_docs_cfbd0f6/RUN.md) | Unit tests, 15 passed, 0 failed (cloud) |
 | 2026-11-12 | [2026-11-12_094713Z_docs_cfbd0f6](HistoryTest/runs/2026-11-12_094713Z_docs_cfbd0f6/RUN.md) | Full check: 362 routes in 7 services, 0 missing (cloud) |
+| 2026-11-12 | [2026-11-12_101512Z_docs_be4dff7](HistoryTest/runs/2026-11-12_101512Z_docs_be4dff7/RUN.md) | After merging the latest main: unit tests 15 passed, including the full check with 0 missing (cloud) |
 
 
 <!-- source: docs/commands/check-autopilot-evals.md -->

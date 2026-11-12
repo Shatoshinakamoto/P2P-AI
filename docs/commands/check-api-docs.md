@@ -125,3 +125,4 @@ unit tests.
 |---|---|---|
 | 2026-11-12 | [2026-11-12_094705Z_docs_cfbd0f6](../../HistoryTest/runs/2026-11-12_094705Z_docs_cfbd0f6/RUN.md) | Unit tests, 15 passed, 0 failed (cloud) |
 | 2026-11-12 | [2026-11-12_094713Z_docs_cfbd0f6](../../HistoryTest/runs/2026-11-12_094713Z_docs_cfbd0f6/RUN.md) | Full check: 362 routes in 7 services, 0 missing (cloud) |
+| 2026-11-12 | [2026-11-12_101512Z_docs_be4dff7](../../HistoryTest/runs/2026-11-12_101512Z_docs_be4dff7/RUN.md) | After merging the latest main: unit tests 15 passed, including the full check with 0 missing (cloud) |

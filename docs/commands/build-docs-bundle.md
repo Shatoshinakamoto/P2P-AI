@@ -104,4 +104,5 @@ the merged tree. `.gitattributes` marks it `linguist-generated`, so GitHub folds
 
 | Date | Run | Result |
 |---|---|---|
-| 2026-11-12 | See the docs runs of this date in [HistoryTest/README.md](../../HistoryTest/README.md) | Unit tests, and a link check of the built file |
+| 2026-11-12 | [2026-11-12_101511Z_docs_be4dff7](../../HistoryTest/runs/2026-11-12_101511Z_docs_be4dff7/RUN.md) | Unit tests: 11 passed, 0 failed |
+| 2026-11-12 | [2026-11-12_101531Z_docs_be4dff7](../../HistoryTest/runs/2026-11-12_101531Z_docs_be4dff7/RUN.md) | Link and anchor check of the built file and the new pages: 0 bad |

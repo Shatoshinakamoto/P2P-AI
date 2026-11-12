@@ -261,3 +261,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_095551Z_ingress-gencert_ba2cf02,2026-11-12T09:55:51Z,ingress-gencert,ba2cf02,claude/project-thread-zbymsc,cloud container,pass,,,,ingress gencert: certificates pass strict verifiers
 2026-11-12_095624Z_ingress-gencert_ba2cf02,2026-11-12T09:56:24Z,ingress-gencert,ba2cf02,claude/project-thread-zbymsc,cloud container,pass,,,,ingress gencert: certificates pass strict verifiers (script attached)
 2026-11-12_095633Z_sandbox-sessions_ba2cf02,2026-11-12T09:56:33Z,sandbox-sessions,ba2cf02,claude/project-thread-zbymsc,cloud container,pass,1,0,0,sandbox-session-e2e.sh after the openssl path fix (Linux)
+2026-11-12_101511Z_docs_be4dff7,2026-11-12T10:15:11Z,docs,be4dff7,claude/project-thread-rlz1bm,cloud container,pass,11,0,0,Docs bundle generator unit tests
+2026-11-12_101512Z_docs_be4dff7,2026-11-12T10:15:12Z,docs,be4dff7,claude/project-thread-rlz1bm,cloud container,pass,15,0,0,API docs checker tests and full route check after merging main
+2026-11-12_101531Z_docs_be4dff7,2026-11-12T10:15:31Z,docs,be4dff7,claude/project-thread-rlz1bm,cloud container,pass,,,,Relative link and anchor check of the new and changed docs and DOCUMENTATION.md
