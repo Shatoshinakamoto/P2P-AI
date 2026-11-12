@@ -1,3 +1,16 @@
+## 2026-11-12 - Federation Hub site: project placement (slice 7h, part 2)
+
+### Added
+- `decentralized/protocol/src/placement.ts`: TypeScript mirror of the hub's placement function (federation-design.md
+  9.4), checked against every case of `decentralized/protocol/vectors/placement.json`.
+- Admin > **Project placement** in the decentralized web app: the hub's active projects per member gateway (slots,
+  reliability, power, projects), and a "what if" for another number of projects.
+- `GET /v1/admin/hub/what-if?projects=N` on the decentralized gateway (operator only, N 1-2000, advice only).
+
+### Changed
+- `GET /v1/admin/hub` also returns the hub's `placement` summary (counts only, never pseudonyms; `null` on an older hub).
+- `interop-go-hub.mjs` sends `X-P2P-Project` with its chat and checks the real hub's placement and the what-if view.
+
 ## 2026-11-12 - Federation Hub: project placement and the placement view (slice 7f)
 
 ### Added
