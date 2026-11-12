@@ -10,7 +10,7 @@ What a run does, in order:
 2. Checks that Docker and the Compose v2 plugin work.
 3. Validates every value with the same allow-lists as the node image entrypoint ([node-entrypoint.md](node-entrypoint.md)).
 4. Reads the token from a file, standard input or a hidden prompt.
-5. Fetches `GET /v1/node/identity` from the gateway over verified https and checks that the gateway id and public key match what the operator gave. With `--pin` it also checks the certificate's SHA-256.
+5. Fetches `GET /v1/node/identity` from the gateway over verified https and checks that the gateway id and public key match what the operator gave. With `--pin` it also checks that the certificate's SHA-256 is one of the pins.
 6. Writes `.env` (no secret), `gateway/gateway_public_key_hex`, `gateway/ca.pem` (optional) and `secrets/enroll_token`.
 7. Downloads the models once (`model-init`), starts the two containers (plus the sandbox runner with `--sandbox`, and the web runner and its egress proxy with `--web`), and waits for `p2p-node` to run.
 
@@ -50,7 +50,7 @@ Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker
 | `--lang` | `-Lang` | name | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | Node implementation (`deploy/Dockerfile.node.<lang>`). |
 | `--image` | `-Image` | image | build locally | `name[:tag][@sha256:<64 hex>]` | Use a published node image instead of building. Warns when it is not pinned by digest. |
 | `--ca-file` | `-CaFile` | path | system trust store | PEM bundle | CA for a gateway certificate from a private CA. Copied to `gateway/ca.pem`. |
-| `--pin` | `-Pin` | hex | none | 64 hex (colons allowed) | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. |
+| `--pin` | `-Pin` | hex list | none | 64 hex (colons allowed), or up to four separated by commas | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. Later entries are backups, so the next certificate can be pinned before the gateway switches ([backup pins](../features/node-gateway-tls.md#backup-pins-and-certificate-rotation)). |
 | `--gpus` | `-Gpus` | list | detected (usually none in a container) | `none` or `vendor:model:vram_gb[,...]` | GPUs reported to the gateway, for example `nvidia:RTX 4090:24`. |
 | `--nvidia` | `-Nvidia` | flag | off | | Adds `compose.gpu.yml`, which gives Ollama the NVIDIA GPU. Needs the NVIDIA Container Toolkit (Linux) or Docker Desktop GPU support (WSL 2). Use it with `--gpus`. |
 | `--host-ollama` | `-HostOllama` | flag | off | | Adds `compose.host-ollama.yml`: the node uses the Ollama installed on the host (for its AMD GPU) through the allow-listing `ollama-guard` proxy; the bundled Ollama and model download are off. Declare the GPU with `--gpus`. Not with `--nvidia`/`--amd`. See [../features/host-ollama.md](../features/host-ollama.md). |

@@ -11,6 +11,7 @@ wake a thread blocked in ``recv()`` when another thread shuts the socket down (s
 2026-11-12; Linux does wake it).
 """
 import hashlib
+import hmac
 import http.client
 import io
 import json
@@ -39,6 +40,40 @@ class HttpError(Exception):
         self.body = body
 
 
+#: pin_sha256 holds the current certificate's pin plus up to three backups (NODE-SPEC section 10).
+MAX_PINS = 4
+
+
+def parse_pins(raw):
+    """Parse ``tls.pin_sha256``: empty (no pin) or 1 to :data:`MAX_PINS` SHA-256 digests of the leaf certificate DER
+    (64 hex characters, colons allowed), separated by commas. A second pin is a backup, so the next gateway
+    certificate can be pinned before the gateway switches to it.
+
+    :param raw: the config string (anything else is an error).
+    :returns: a list of lowercase hex digests (empty = no pin).
+    :raises ValueError: on a non-string, an empty entry, a malformed digest or too many pins.
+
+    Security: strict format and a bounded count; a bad pin stops start-up instead of being ignored (fail closed,
+    CWE-295, CWE-20).
+    """
+    if raw is None:
+        return []
+    if not isinstance(raw, str):
+        raise ValueError("tls.pin_sha256 must be a string")
+    if not raw.strip():
+        return []
+    parts = raw.split(",")
+    if len(parts) > MAX_PINS:
+        raise ValueError(f"tls.pin_sha256 holds at most {MAX_PINS} pins (comma-separated)")
+    pins = []
+    for p in parts:
+        pin = p.strip().replace(":", "").lower()
+        if len(pin) != 64 or any(ch not in "0123456789abcdef" for ch in pin):
+            raise ValueError("tls.pin_sha256 must be a 32-byte SHA-256 hex digest, or several separated by commas")
+        pins.append(pin)
+    return pins
+
+
 def make_ssl_context(tls):
     ctx = ssl.create_default_context(cafile=tls.get("ca_file") or None)
     ctx.minimum_version = ssl.TLSVersion.TLSv1_2
@@ -58,6 +93,7 @@ class Http:
         self.prefix = u.path.rstrip("/")
         self.timeout = timeout
         self.tls = tls or {}
+        self.pins = parse_pins(self.tls.get("pin_sha256"))  # SECURITY: validated once, before any connection
         self.ctx = make_ssl_context(self.tls) if u.scheme == "https" else None
         self.addr_policy = addr_policy
 
@@ -89,10 +125,12 @@ class Http:
             else:
                 # SECURITY: TLS still verifies the certificate against the configured host name (CWE-295).
                 c.sock = self.ctx.wrap_socket(raw, server_hostname=self.host)
-            pin = (self.tls.get("pin_sha256") or "").lower().replace(":", "")
-            if pin:
+            if self.pins:
+                # SECURITY: checked after the handshake verified chain and host name; the leaf must match one of
+                # the pins, current or backup (CWE-295). Constant-time compare per pin.
                 der = c.sock.getpeercert(binary_form=True)
-                if hashlib.sha256(der).hexdigest() != pin:
+                got = hashlib.sha256(der).hexdigest()
+                if not any(hmac.compare_digest(got, pin) for pin in self.pins):
                     c.close()
                     raise ssl.SSLError("certificate pin mismatch")
             return c

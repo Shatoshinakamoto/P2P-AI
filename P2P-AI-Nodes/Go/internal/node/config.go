@@ -161,13 +161,38 @@ func validateTLSConfig(base string, t TLSConfig) error {
 	if t.ClientKeyFile != "" && t.ClientCertFile == "" {
 		return errors.New("client_key_file requires client_cert_file")
 	}
-	if t.PinSHA256 != "" {
-		pin := strings.ToLower(strings.ReplaceAll(t.PinSHA256, ":", ""))
-		if !hex64.MatchString(pin) {
-			return errors.New("pin_sha256 must be a 32-byte SHA-256 hex digest")
-		}
+	if _, err := parsePins(t.PinSHA256); err != nil {
+		return err
 	}
 	return nil
+}
+
+// maxPins bounds pin_sha256: the current certificate plus up to three backups (NODE-SPEC 10).
+const maxPins = 4
+
+// parsePins reads pin_sha256: empty (no pin), or 1 to maxPins SHA-256 digests of leaf
+// certificates (64 hex characters, colons allowed) separated by commas. A second pin is a
+// backup: the next certificate can be pinned before the gateway switches to it, so a
+// rotation needs no change on the node at the same moment.
+// SECURITY: strict format, bounded count; a malformed entry stops start-up (fail closed,
+// CWE-295, CWE-20). It returns lowercase hex digests.
+func parsePins(raw string) ([]string, error) {
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+	parts := strings.Split(raw, ",")
+	if len(parts) > maxPins {
+		return nil, fmt.Errorf("pin_sha256 holds at most %d pins (comma-separated)", maxPins)
+	}
+	pins := make([]string, 0, len(parts))
+	for _, p := range parts {
+		pin := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(p), ":", ""))
+		if !hex64.MatchString(pin) {
+			return nil, errors.New("pin_sha256 must be a 32-byte SHA-256 hex digest, or several separated by commas")
+		}
+		pins = append(pins, pin)
+	}
+	return pins, nil
 }
 
 // ParseConfig decodes and validates a JSON config. Unknown keys are ignored.

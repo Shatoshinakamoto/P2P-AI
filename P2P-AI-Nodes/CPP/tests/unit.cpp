@@ -473,6 +473,21 @@ TEST(ram_status_live_and_mem_free) {
   CHECK_EQ(mem_free_bytes(-1, 600, g), int64_t(-1));
 }
 
+// tls.pin_sha256: one pin or up to four (current plus backups), colons and spaces allowed; anything else throws.
+TEST(config_pin_list) {
+  const std::string a(64, 'a'), b(64, 'b');
+  CHECK_EQ(normalize_pins(""), std::string());
+  CHECK_EQ(normalize_pins("  "), std::string());
+  std::string upper(64, 'A');
+  CHECK_EQ(normalize_pins(upper.substr(0, 2) + ":" + upper.substr(2) + " , " + b), a + "," + b);
+  CHECK_EQ(normalize_pins(a + "," + a + "," + a + "," + a).size(), 4 * 64 + 3u);
+  for (const std::string& bad : {a + ",", a + ",bad", a + "," + a + "," + a + "," + a + "," + a, a.substr(1), a + "0", std::string("zz")}) {
+    bool threw = false;
+    try { normalize_pins(bad); } catch (const std::exception&) { threw = true; }
+    CHECK(threw);
+  }
+}
+
 TEST(config_max_ram_util_pct) {
   std::string base = R"({"node_name":"n","gateway_url":"http://127.0.0.1:1","gateway_id":"g","gateway_public_key_hex":")" + std::string(64, '0') + "\"";
   CHECK(parse_config(base + "}").max_ram_util_pct == 95);

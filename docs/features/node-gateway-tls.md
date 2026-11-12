@@ -59,6 +59,8 @@ Both nodes do the same four things:
 | Fake gateway, untrusted issuer | C++: `SSL_get_verify_result == X509_V_OK`. Rust: WebPKI chain to the CA file or Mozilla roots, validity dates | CWE-295 |
 | Valid certificate for another host | C++: `X509_check_host` (no partial wildcards) or `X509_check_ip_asc` for IP literals. Rust: WebPKI SAN match for DNS names and IP addresses | CWE-297 |
 | Compromised or misissued CA | Optional `pin_sha256` over the leaf DER, compared in constant time. It is checked in addition to the chain, never instead | CWE-295, CWE-208 |
+| Outage at certificate rotation, tempting operators to drop the pin | Up to four pins (current plus backups); any one must match. A malformed entry or a fifth pin is a config error, never "no pin" | CWE-295, CWE-20, NIST SC-17 |
+| A reused HTTPS connection skipping the pin (TypeScript) | The TypeScript node checks the pin on every request: at once on a kept-alive socket, after the handshake on a new one (before 2026-11-12 only new sockets were checked) | CWE-295 |
 | Node impersonation at the gateway | Optional client certificate (mTLS) | CWE-287, NIST IA-3 |
 | Silent misconfiguration | `tls.*` with an `http://` gateway is rejected, as are a non-string value, a bad pin, a key without a certificate, unreadable or empty PEM files, a key that does not match the certificate, and (C++) https on a no-TLS build | fail closed, ASVS V1.14 |
 | Redirect to another host | C++ `set_follow_location(false)`; Rust `redirects(0)` | CWE-601 |
@@ -97,7 +99,21 @@ error.
 
 Get a pin value with `openssl x509 -in gateway.pem -outform DER | openssl dgst -sha256`. That gives the leaf
 certificate hash, the same value every node uses. The colon form printed by `openssl x509 -fingerprint -sha256` works
-too. Rotate the pin together with the gateway certificate.
+too.
+
+### Backup pins and certificate rotation
+`pin_sha256` takes up to four pins separated by commas (added 2026-11-12 in all five nodes, the container entrypoint
+and both installers). The leaf certificate must match one of them. List the current certificate first and the next one
+after it, so a rotation needs no change on the nodes at the moment the gateway switches:
+
+1. Make the next certificate (or its key pair and CSR) ahead of time and compute its pin.
+2. Give the nodes both pins: `"pin_sha256": "<current pin>,<next pin>"` (or
+   `P2P_NODE_TLS_PIN_SHA256=<current>,<next>`, or `setup.sh --pin <current>,<next>`).
+3. Switch the gateway to the next certificate. Nodes keep connecting, because the new leaf is the backup pin.
+4. Later, drop the old pin and add the pin of the certificate after that.
+
+A backup pin only helps if its certificate's private key is kept as safe as the live one; a leaked backup key can
+impersonate the gateway to every node that lists it. Remove a pin as soon as its certificate is retired.
 
 Keep `client_key_file` readable only by the account that runs the node (`chmod 600` on Linux and macOS).
 
@@ -113,8 +129,10 @@ Keep `client_key_file` readable only by the account that runs the node (`chmod 6
 ## 6. Limitations and known risks
 * Windows/MinGW C++ builds default to `P2PNODE_TLS=OFF` (no static MinGW OpenSSL on the runners), so use a TLS sidecar
   there. The Rust node has TLS on every platform.
-* No CRL or OCSP checking for the gateway certificate in either node. Use short-lived certificates or the pin.
-* The pin is a single value with no backup pin, so rotation needs a config change at the same time.
+* No CRL or OCSP checking for the gateway certificate in any node. Use short-lived certificates or the pin. A
+  revoked certificate stays accepted by a node that pins it until its pin is removed from the node's list.
+* Pins cover the leaf certificate, not its public key, so a renewed certificate with the same key still needs a new
+  pin. Up to four pins (current plus three backups).
 * The Rust node's `ca_file` replaces the Mozilla roots; it does not add to them. Put every CA the gateway may use in the
   file.
 * Rust uses rustls with the ring provider, which is not a FIPS 140-3 validated module. A FIPS deployment needs the
@@ -130,7 +148,8 @@ Keep `client_key_file` readable only by the account that runs the node (`chmod 6
 | `tls.ca_file holds no certificate` (Rust) | The file has no `-----BEGIN CERTIFICATE-----` block. Use PEM, not DER. |
 | `tls: cannot read a private key from tls.client_key_file` (Rust) | Point `client_key_file` at the PEM key, or put the key in the certificate file. |
 | `tls: client certificate and key do not match or are unusable` (Rust) | The key belongs to another certificate. |
-| `tls.pin_sha256 must be a 32-byte SHA-256 hex digest` | Use the 64-hex-character SHA-256 of the leaf DER (colons allowed). |
+| `tls.pin_sha256 must be a 32-byte SHA-256 hex digest` (or `..., or several separated by commas`) | Use the 64-hex-character SHA-256 of the leaf DER (colons allowed); for backups, separate the pins with commas and leave no empty entry (no trailing comma). |
+| `tls.pin_sha256 holds at most 4 pins` | Remove retired pins; keep the current certificate and at most three backups. |
 | `SSL server verification failed` at register (C++), or `invalid peer certificate: UnknownIssuer` / `certificate not valid for name` (Rust) | The CA does not issue the gateway certificate, the host name or IP is not in its SAN, or the certificate has expired. |
 | `certificate pin mismatch` (Rust) | The gateway certificate changed. Update the pin together with the new certificate. |
 | `received fatal alert: CertificateRequired` or `UnknownCA` (Rust) | The gateway requires mTLS. Set `client_cert_file` to a certificate from the client CA the gateway trusts. |

@@ -526,3 +526,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_184412Z_clients-go_3af3362,2026-11-12T18:44:12Z,clients-go,3af3362,,user PC (Windows),pass,2,0,,Go client tests on Windows after go.mod move to go 1.27.0
 2026-11-12_184412Z_clients-go_3af3362-2,2026-11-12T18:44:12Z,clients-go,3af3362,,user PC (Windows),pass,25,0,,"Go client SDK e2e on Windows (TLS, 0600 check skipped on Windows)"
 2026-11-12_184412Z_node-go_3af3362,2026-11-12T18:44:12Z,node-go,3af3362,,user PC (Windows),pass,8,0,,Go node tests on Windows after go.mod move to go 1.27.0
+2026-11-12_185448Z_backup-pins_2c91c6b,2026-11-12T18:54:48Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,7,0,5,backup-pins
+2026-11-12_185519Z_backup-pins_2c91c6b,2026-11-12T18:55:19Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins
+2026-11-12_185741Z_backup-pins_2c91c6b,2026-11-12T18:57:41Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,310,0,0,backup-pins
+2026-11-12_185755Z_backup-pins_2c91c6b,2026-11-12T18:57:55Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins
+2026-11-12_185809Z_backup-pins_2c91c6b,2026-11-12T18:58:09Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins
+2026-11-12_185851Z_backup-pins_2c91c6b,2026-11-12T18:58:51Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,12,0,0,backup-pins
+2026-11-12_185902Z_backup-pins_2c91c6b,2026-11-12T18:59:02Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,fail,2,0,0,backup-pins
+2026-11-12_185927Z_backup-pins_2c91c6b,2026-11-12T18:59:27Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins

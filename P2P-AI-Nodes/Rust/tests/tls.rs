@@ -319,6 +319,54 @@ fn pin_match_and_mismatch() {
 }
 
 #[test]
+fn backup_pins() {
+    // NODE-SPEC 10: pin_sha256 may list the current certificate and backups; any listed pin passes, a list without
+    // the leaf fails. Same cases as the Go node's TestBackupPins.
+    let g = gateway();
+    let port = start_server(&g.leaf, None);
+    let leaf = pin_of(&g.leaf.der);
+    let (other, other2) = ("0".repeat(64), "1".repeat(64));
+    let with = |pins: String| TlsSettings {
+        ca_file: g.ca_file.clone(),
+        pin_sha256: normalize_pin(&pins).unwrap(),
+        ..Default::default()
+    };
+    get(port, &with(format!("{other}, {}", leaf.to_uppercase()))).unwrap();
+    get(port, &with(format!("{leaf},{other}"))).unwrap();
+    let e = get(port, &with(format!("{other},{other2}"))).unwrap_err();
+    assert!(e.contains("pin"), "{e}");
+    // A list built in code (not through node.json) is normalised and checked the same way.
+    let raw = TlsSettings {
+        ca_file: g.ca_file.clone(),
+        pin_sha256: format!("{other},bad"),
+        ..Default::default()
+    };
+    assert!(client_config(&raw).is_err());
+}
+
+#[test]
+fn pin_list_forms() {
+    let (a, b) = ("a".repeat(64), "b".repeat(64));
+    assert_eq!(normalize_pin("").unwrap(), "");
+    assert_eq!(
+        normalize_pin(&format!(" {} , {b}", a.to_uppercase())).unwrap(),
+        format!("{a},{b}")
+    );
+    assert_eq!(
+        normalize_pin(&vec![a.clone(); 4].join(",")).unwrap().len(),
+        4 * 64 + 3
+    );
+    for bad in [
+        format!("{a},"),
+        format!("{a},bad"),
+        vec![a.clone(); 5].join(","),
+        a[1..].to_string(),
+    ] {
+        assert!(normalize_pin(&bad).is_err(), "{bad}");
+    }
+}
+
+#[test]
 fn pin_never_replaces_chain_verification() {
     // SECURITY: the right pin on an untrusted chain (built-in roots, private CA) is still refused (CWE-295).
     let g = gateway();
@@ -448,6 +496,10 @@ fn config_tls_rules() {
         cfg_text("https://gw", json!({"client_key_file": "c.key"})),
         cfg_text("https://gw", json!({"pin_sha256": "abcd"})),
         cfg_text("https://gw", json!({"pin_sha256": "z".repeat(64)})),
+        cfg_text(
+            "https://gw",
+            json!({"pin_sha256": "a".repeat(64) + ",abcd"}),
+        ),
         cfg_text("https://gw", json!({"ca_file": 5})),
         cfg_text("https://gw", json!("ca.pem")),
     ];

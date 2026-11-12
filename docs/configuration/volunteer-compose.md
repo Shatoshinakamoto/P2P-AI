@@ -81,7 +81,7 @@ Written by setup unless marked "optional". Values must never be secrets; secrets
 | `P2P_GATEWAY_NODE_URL` | URL | `https://gateway:8090` | `https://host[:port]` | yes | node address of the gateway | `https` only (CWE-319) |
 | `P2P_GATEWAY_PUBKEY_PATH` | path | `/keys/gateway_public_key_hex` (own), `/gateway/gateway_public_key_hex` (remote) | those two | yes | where node, sandbox and web runner read the gateway's public key | read-only mounts |
 | `P2P_NODE_TLS_CA_FILE` | path | `/gateway/ca.pem` (own), empty (remote) | a path under `/gateway` or empty | no | CA that signs the gateway certificate | verification stays on (CWE-295) |
-| `P2P_NODE_TLS_PIN_SHA256` | hex | empty | 64 lower-case hex | no | pin of the remote gateway's leaf certificate | extra binding against a mis-issued certificate |
+| `P2P_NODE_TLS_PIN_SHA256` | hex list | empty | 64 lower-case hex, or up to four separated by commas | no | pin of the remote gateway's leaf certificate, plus backups for a rotation | extra binding against a mis-issued certificate; keep backup keys as safe as the live one |
 
 ### Ollama and the node
 

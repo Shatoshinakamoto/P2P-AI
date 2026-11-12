@@ -1,0 +1,12 @@
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pcompose	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	0.007s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.011s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.028s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	0.328s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	29.633s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	12.313s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	2.862s

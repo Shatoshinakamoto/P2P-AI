@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+[REDACTED:hostname]/setup_pin_check.sh [REDACTED:hostname]/wtn

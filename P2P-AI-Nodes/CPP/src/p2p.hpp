@@ -42,10 +42,16 @@ struct TlsConfig {
   std::string ca_file;           // PEM trust anchors; empty = system store
   std::string client_cert_file;  // PEM client certificate (mTLS); empty = none
   std::string client_key_file;   // PEM key; empty with a cert = key is inside client_cert_file
-  std::string pin_sha256;        // lowercase hex SHA-256 of the leaf certificate DER; empty = no pin
+  std::string pin_sha256;        // lowercase hex SHA-256 of the leaf certificate DER, current pin plus up to 3
+                                 // backups joined by ','; empty = no pin (normalize_pins)
   bool any() const { return !ca_file.empty() || !client_cert_file.empty() || !client_key_file.empty() || !pin_sha256.empty(); }
 };
 bool tls_supported();  // true when this binary was built with OpenSSL
+constexpr size_t kMaxPins = 4;  // tls.pin_sha256: the current certificate's pin plus up to three backups
+// Normalises tls.pin_sha256: one pin ("AB:CD:..." or "abcd...") or up to kMaxPins separated by commas, to 64
+// lowercase hex characters each, joined by ','. Empty or blank = "" (no pin). SECURITY: throws std::runtime_error on
+// an empty entry, a malformed digest or too many pins, so a typo never becomes "no pin" (fail closed, CWE-295).
+std::string normalize_pins(const std::string& raw);
 
 // ---- ollama_url policy (NODE-SPEC 10.1, SSRF defence CWE-918; netpolicy.cpp) ----
 struct OllamaUrl {

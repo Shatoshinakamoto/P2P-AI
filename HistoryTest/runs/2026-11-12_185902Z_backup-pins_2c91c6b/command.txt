@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/TypeScript`, as an argument list (no shell)
+sh -c npx tsc -p . && node --test dist/test/pins.test.js

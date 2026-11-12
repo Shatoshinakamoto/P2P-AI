@@ -66,7 +66,8 @@
 .PARAMETER CaFile
     CA bundle (PEM) when the gateway certificate comes from a private CA.
 .PARAMETER Pin
-    SHA-256 of the gateway's leaf certificate (64 hex), checked as well as the chain.
+    SHA-256 of the gateway's leaf certificate (64 hex), checked as well as the chain. Up to four
+    separated by commas: the current certificate plus backups for a rotation.
 .PARAMETER Gpus
     GPUs to report: "none" or vendor:model:vram_gb[,...], for example "nvidia:RTX 4090:24".
 .PARAMETER Amd
@@ -160,6 +161,7 @@ $here = $PSScriptRoot
 $NameRe = '\A[A-Za-z0-9._-]{1,64}\z'
 $HttpsRe = '\Ahttps://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?\z'
 $Hex64Re = '\A[0-9a-f]{64}\z'
+$PinListRe = '\A[0-9a-f]{64}(,[0-9a-f]{64}){0,3}\z'
 $ModelRe = '[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}'
 $GpuRe = '(nvidia|amd|intel|apple|other):[A-Za-z0-9 ._()+-]{1,64}:[0-9]{1,4}(\.[0-9]{1,2})?'
 $TokenRe = '\A[!-~]{16,512}\z'
@@ -342,8 +344,9 @@ if ($Web -ne "" -and -not $NoStart -and ($Image -ne "" -or $NoBuild)) {
     if ($LASTEXITCODE -ne 0) { Stop-Setup 1 "-Web without a build needs the images p2p-ai/web-runner:dev and p2p-ai/egress:dev on this PC (build them first: cd $here; docker compose --profile web build web egress)" }
 }
 if ($Pin -ne "") {
-    $Pin = ($Pin -replace ':', '').ToLowerInvariant()
-    if ($Pin -cnotmatch $Hex64Re) { Stop-Setup 2 "-Pin must be 64 hex characters (SHA-256 of the leaf certificate)" }
+    $Pin = ($Pin -replace '[: ]', '').ToLowerInvariant()
+    # SECURITY: one to four digests, comma-separated (backup pins); anything else stops the setup (CWE-20).
+    if ($Pin -cnotmatch $PinListRe) { Stop-Setup 2 "-Pin must be 64 hex characters (SHA-256 of the leaf certificate), or up to four separated by commas" }
 }
 $caCert = $null
 if ($CaFile -ne "") {
@@ -467,7 +470,8 @@ public static class P2PSetupTls {
     if ($liveId -cne $GatewayId) { Stop-Setup 4 "the gateway reports id '$liveId', not '$GatewayId'" }
     Write-Step "Gateway key and id match"
     if ($Pin -ne "") {
-        if ($leafSha -cne $Pin) { Stop-Setup 4 "the gateway certificate does not match -Pin" }
+        # The live certificate must be one of the pins (current or backup).
+        if (($Pin -split ',') -cnotcontains $leafSha) { Stop-Setup 4 "the gateway certificate does not match -Pin" }
         Write-Step "Certificate pin matches"
     }
 }

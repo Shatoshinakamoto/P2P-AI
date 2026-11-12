@@ -1,3 +1,19 @@
+## 2026-11-12 - Backup pins for the gateway certificate (all five nodes)
+
+### Added
+- `tls.pin_sha256` takes up to four pins separated by commas: the current gateway certificate plus backups. The leaf
+  must match one of them, after the chain and host-name checks. A rotation therefore needs no node change at the moment
+  the gateway switches certificates. Go, Python, TypeScript, Rust and C++ nodes; `P2P_NODE_TLS_PIN_SHA256` in the
+  container entrypoint; `--pin` / `-Pin` in `deploy/peer-node/setup.sh`, `setup.ps1` and `deploy/volunteer/setup.sh`
+  (the live certificate check accepts any listed pin). NODE-SPEC section 10 describes the format
+  ([features/node-gateway-tls.md](features/node-gateway-tls.md#backup-pins-and-certificate-rotation)).
+
+### Fixed
+- TypeScript node: the certificate pin is now checked on every request. Before, it was checked only when a new TLS
+  connection finished its handshake, so a request on a kept-alive connection opened by another client to the same
+  host skipped the pin. Found by the new backup-pin test.
+- Python and TypeScript nodes: a malformed `tls.pin_sha256` is now a config error at start-up (before, it only made
+  every connection fail).
 ## 2026-11-12 - The Windows runner in the VM (Windows VM release, part 2b)
 
 ### Added
