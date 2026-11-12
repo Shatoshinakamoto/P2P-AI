@@ -579,3 +579,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_214720Z_agent-run-os_f2a75ba,2026-11-12T21:47:20Z,agent-run-os,f2a75ba,claude/project-thread-zbymsc,cloud container,pass,5,0,0,macOS runs as a labelled Linux baseline: targeted tests
 2026-11-12_214739Z_gateway-go_f2a75ba,2026-11-12T21:47:39Z,gateway-go,f2a75ba,claude/project-thread-zbymsc,cloud container,pass,4,0,0,Go gateway: vet and full unit tests after the macOS baseline
 2026-11-12_214921Z_agent-run-os-docs_f2a75ba,2026-11-12T21:49:21Z,agent-run-os-docs,f2a75ba,claude/project-thread-zbymsc,cloud container,pass,,,,macOS baseline docs: bundle and API docs checks
+2026-11-12_221425Z_test-matrix_ff0c1eb,2026-11-12T22:14:25Z,test-matrix,ff0c1eb,claude/project-thread-zbymsc,cloud container,fail,16,4,,"test_matrix real stack, first run: 16 of 20 (two harness faults)"
+2026-11-12_221441Z_test-matrix_7242993,2026-11-12T22:14:41Z,test-matrix,7242993,claude/project-thread-zbymsc,cloud container,pass,,,,"test_matrix real stack: Debian 12, Ubuntu 24.04, Alpine 3.22"
+2026-11-12_221858Z_gateway-go_9f955a7,2026-11-12T22:18:58Z,gateway-go,9f955a7,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway module with test_matrix
+2026-11-12_222053Z_test-matrix-docs_aec5022,2026-11-12T22:20:53Z,test-matrix-docs,aec5022,claude/project-thread-zbymsc,cloud container,pass,,,,test_matrix docs checks

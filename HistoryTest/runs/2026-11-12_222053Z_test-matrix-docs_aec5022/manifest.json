@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "84d3e1a8a1180f5d1f1f2b8232b740b6ce0a4e64ad68d7ed9d02a78bbbff6be4",
+   "size": 1641
+  },
+  "command.txt": {
+   "sha256": "5f9c3a168bc986578df6729a4bca151473c86b1fc69656b81c1ece2527c868ad",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "af55c76c843f4f079657d51b833a054a85b4b483740325cf04aafbbbe04d52aa",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "22810fd9d40729a5a11fd047c8ee4d0e0c202dc07042e6ad91bb46c7fde15362",
+   "size": 560
+  },
+  "results/summary.txt": {
+   "sha256": "d358c14267e35f25ba5e55eb6ac38a43658686766e6df61e063a543b80279a97",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2c2b955f4c87dd6d677a4cd27747c9f38f1e3be2987a5cd77b04dbbf6b74240b",
+  "run_id": "2026-11-12_221858Z_gateway-go_9f955a7"
+ },
+ "run": {
+  "area": "test-matrix-docs",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "aec502290bbee7377919fd141fd135514482d95f",
+  "count_unit": "",
+  "date_utc": "2026-11-12T22:20:53Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_222053Z_test-matrix-docs_aec5022",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "test_matrix docs checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

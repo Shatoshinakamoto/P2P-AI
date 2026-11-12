@@ -1,0 +1,39 @@
+PASS: all 3 node + runner pairs attach
+PASS: a throw-away key
+PASS: a project with three committed files
+PASS: the project is copied to a node
+PASS: an unknown argument is refused
+PASS: a framework outside the table is refused
+PASS: a cwd outside the workspace is refused
+  environments: linux debian 12 amd64 (image p2p-sandbox) [copy] succeeded; linux alpine 3.22.8 amd64 (image p2p-sandbox) [version 1] succeeded; linux ubuntu 24.04 amd64 (image p2p-sandbox) [version 1] failed
+PASS: test_matrix tests all 3 environments
+PASS: one entry per distribution, named
+PASS: the copy's entry first, the others on version 1
+PASS: debian: all three tests pass
+PASS: alpine: all three tests pass
+PASS: ubuntu: the distribution test fails there, the two others pass
+PASS: is_error follows the per-environment results; untrusted, self_reported
+PASS: the note asks for per-environment reporting
+PASS: no peer id in the answer
+PASS: write_file changes the copy
+PASS: after the change only the copy's environment is tested
+PASS: the other environments are listed with reason copy_has_changes
+PASS: the note says how to test the change everywhere
+== runner 0 log (last 5 lines)
+    2026/11/12 22:14:44 p2psandbox: jobs confined with Landlock ABI 7
+    2026/11/12 22:14:44 p2psandbox 0.4.0: serving on /run/p2p-sandbox/sandbox.sock
+    2026/11/12 22:14:45 sandbox: job probe-445a1e8cbb16b2f9 succeeded in 23 ms (3 steps)
+    2026/11/12 22:14:48 sandbox: job tool-3b743b477982c916 succeeded in 251 ms (1 steps)
+    2026/11/12 22:14:49 sandbox: job tool-6203334b328302a2 succeeded in 186 ms (1 steps)
+== runner 1 log (last 5 lines)
+    2026/11/12 22:14:45 p2psandbox: jobs confined with Landlock ABI 7
+    2026/11/12 22:14:45 p2psandbox 0.4.0: serving on /run/p2p-sandbox/sandbox.sock
+    2026/11/12 22:14:45 sandbox: job probe-36abbb481d6b9900 succeeded in 19 ms (3 steps)
+    2026/11/12 22:14:48 sandbox: job matrix-f2e551cfc1a576f5 failed in 189 ms (1 steps)
+== runner 2 log (last 5 lines)
+    2026/11/12 22:14:46 p2psandbox: jobs confined with Landlock ABI 7
+    2026/11/12 22:14:46 p2psandbox 0.4.0: serving on /run/p2p-sandbox/sandbox.sock
+    2026/11/12 22:14:46 sandbox: job probe-03224c90f47ebf24 succeeded in 19 ms (3 steps)
+    2026/11/12 22:14:49 sandbox: job matrix-7c481bc4ee4e781e succeeded in 285 ms (1 steps)
+
+20/20 checks passed

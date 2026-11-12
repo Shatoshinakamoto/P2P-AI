@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "99d02d97ca06f50b38951fec7f91127c3a3363393c2ac0cd4e37d43e9e7d6f66",
+   "size": 2635
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c359e06ab2e5fce1f4295069587f4c4164483b30921d0ca89ffeb51ac1707c34",
+   "size": 130
+  },
+  "logs/matrix-first-run.log": {
+   "sha256": "5bb0cf421fad5b0e9940c8382372687a71dbc2b14e31668baf6a34dfed5adee3",
+   "size": 2644
+  },
+  "results/summary.txt": {
+   "sha256": "ea2cf0fa3b417b93825bc4ddde92955c7084711c1fd7d3e2425294de21bbd9bb",
+   "size": 358
+  }
+ },
+ "previous": {
+  "manifest_sha256": "69a8ca7f092b5766b41e86f9d52bd8334b236c33de7f7094d758f03979548a79",
+  "run_id": "2026-11-12_214921Z_agent-run-os-docs_f2a75ba"
+ },
+ "run": {
+  "area": "test-matrix",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "2026-11-12T22:14:25Z",
+  "commit": "ff0c1eb",
+  "count_unit": "",
+  "date_utc": "2026-11-12T22:14:25Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_221425Z_test-matrix_ff0c1eb",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "test_matrix real stack, first run: 16 of 20 (two harness faults)",
+  "verdict": "fail",
+  "verdict_reason": "Harness faults, not product faults: fixed by using a Debian image with pytest and by calling write_file with text and checking is_error."
+ },
+ "schema": 1
+}

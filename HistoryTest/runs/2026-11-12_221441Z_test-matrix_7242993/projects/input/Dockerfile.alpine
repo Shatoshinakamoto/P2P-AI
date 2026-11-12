@@ -1,0 +1,17 @@
+# TEST ONLY stand-in runner image for scripts/test_matrix_stack_e2e.py in the cloud container (2026-11-12).
+# Not a release image (see Dockerfile.ubuntu). The runner binary of p2p-ai/sandbox:dev on a real Alpine 3.22 userland
+# (musl) with python3 and pytest from Alpine's repositories, as a third distribution. The proxy CA is used only for the
+# package download and removed in the same layer.
+FROM p2p-ai/sandbox:dev AS runner
+FROM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f
+ARG HTTPS_PROXY
+COPY proxy-ca.crt /tmp/proxy-ca.crt
+RUN SSL_CERT_FILE=/tmp/proxy-ca.crt https_proxy="$HTTPS_PROXY" apk add --no-cache --cache-max-age 0 python3 py3-pytest \
+    && rm -f /tmp/proxy-ca.crt
+RUN addgroup -S -g 10001 p2p && adduser -S -D -H -u 10002 -G p2p -s /sbin/nologin p2psandbox \
+    && mkdir -p /work /run/p2p-sandbox /app && chown 10002:10001 /work /run/p2p-sandbox && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+COPY --from=runner /usr/local/bin/p2psandbox /usr/local/bin/p2psandbox
+COPY probe-platform.sh /app/probe-platform.sh
+ENV P2P_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock P2P_SANDBOX_WORK_DIR=/work P2P_SANDBOX_PLATFORM=auto PYTHONDONTWRITEBYTECODE=1
+USER 10002:10001
+ENTRYPOINT ["/usr/local/bin/p2psandbox"]
