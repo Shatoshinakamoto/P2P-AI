@@ -1,3 +1,17 @@
+## 2026-11-12 — Decentralized gateway reads the federation hub's member list server-side
+- **Type:** hardening (feature with its controls)
+- **CVE / CWE / advisory:** none. Designed against CWE-522, CWE-532, CWE-732, CWE-295, CWE-601, CWE-918, CWE-20, CWE-400, CWE-770, CWE-79
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `decentralized/gateway/src/hub_view.ts`, `config.ts`, `dgateway.ts`; `decentralized/web/src/pages/NetworkMap.tsx`, `Admin.tsx`
+- **What changed:**
+  - The hub key is read from an owner-only file and used only server-side, towards the configured hub URL. Redirects are not followed, and TLS is always verified (with an optional CA file).
+  - The URL must be https, or http to loopback only.
+  - Answers are capped at 2 MiB and 5 s, cached for 15 s and shaped through an allow-list, which drops token ids, approver ids, public keys and unknown fields. Failures use fixed texts.
+  - The route is behind the operator gate (network allow-list plus admin key).
+  - The map renders all labels as text.
+- **Why it is secure now:** NIST AC-6 (the hub key stays server-side; a read-only monitor key is recommended once the hub offers one), SC-8 (TLS), SI-10 (input validation), OWASP API3:2023. This follows the project's standards; it is not a compliance claim.
+- **Verification:** decentralized gateway tests (65 passed, 5 of them for the hub view), web tests (37 passed), `check-hub` against the real Go federation hub, phone check; see the HistoryTest runs linked in the PR.
+
 ## 2026-11-12 — Desktop Commander: upstream server not bundled, same tools from the sandbox instead
 - **Type:** hardening (supply-chain decision)
 - **CVE / CWE / advisory:** advisories in the upstream dependency tree, found by `npm audit` and not shipped:
@@ -203,6 +217,7 @@
 - **What changed:** the admin keys card shows a new key's secret once from React state only; it is never written to sessionStorage or localStorage and is gone on Done or reload. Revoking asks first, and the root admin key has no revoke button (the server refuses it anyway). Key names, audit paths and usage are rendered as text. The Connect an app page uses a placeholder and never the signed-in key. The server checks the admin role on every call.
 - **Why it is secure now:** secrets not stored client-side (ASVS V8.2, NIST SC-28), output encoding (ASVS V5.3), server-side authorization (NIST AC-3). This follows the project's standards; it is not a compliance claim.
 - **Verification:** `npm test` in `decentralized/web` (27 passed) and the phone check; see the HistoryTest runs linked in the PR.
+
 ## 2026-11-12 — Go node no longer lists other installed models of a shared Ollama
 - **Type:** patch
 - **CVE / CWE / advisory:** none (project finding). CWE-200
@@ -220,6 +235,7 @@
 - **What changed:** each node reads the loaded models through one filter by the names it serves (`allowed_models`, or the default catalog when empty), the same rule as its policy and as the Go node's fix (#364). The installed-model list `models` is filtered the same way. The owner's models are thus also not counted, unloaded or treated as loaded by `auto_load` (NIST AC-3).
 - **Why it is secure now:** least disclosure and information flow control (NIST AC-4, SC-4 intent): the gateway sees only what the operator chose to offer. This follows the project's standards; it is not a compliance claim.
 - **Verification:** new tests `test_models_this_node_does_not_serve_are_not_reported` (Python), "models this node does not serve are not reported" (TypeScript), `models_this_node_does_not_serve_are_not_reported` (Rust and C++); whole suites pass.
+
 ## 2026-11-12 — C++ node downloads run inputs by reference with the Go node's checks
 - **Type:** hardening (feature with its controls)
 - **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-190, CWE-345, CWE-400, CWE-409, CWE-416, CWE-770, CWE-209

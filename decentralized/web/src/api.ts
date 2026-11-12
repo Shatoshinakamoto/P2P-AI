@@ -17,6 +17,15 @@ export interface Usage { key_id: string; name: string; role: string; period: str
 export interface KeyInfo { id: string; name: string; role: string; monthly_cap: number | null; rps: number | null; min_trust: string; models: string[] | null }
 export interface AuditEvent { at: number; kind: "change" | "denied"; method: string; path: string; key_id: string; ip: string; status: number }
 export interface Account { id: string; email: string; name: string; created: number; last_login: number; disabled: boolean; totp: boolean; key_id: string }
+export interface HubMember {
+  member_id: string; label: string; status: string; trust: string; connected: boolean; last_seen: string; software: string;
+  in_flight: number; entries: number; models: { name: string; nodes: Record<string, number> }[]; free_slots: number; max_concurrent: number;
+  requests: number; ok: number; errors: number; reliability: number | null;
+}
+export interface HubInfo {
+  configured: boolean; ok?: boolean; error?: string; self_member_id?: string | null; fetched_unix?: number;
+  hub?: { hub_id: string; members: { pending: number; approved: number; revoked: number }; connected: number }; members?: HubMember[];
+}
 export interface Hit { path: string; start_line: number; end_line: number; score: number; snippet: string }
 
 /** Splits an SSE buffer into complete `data:` payloads and the unfinished rest. Pure, so it is unit tested. */
@@ -123,6 +132,8 @@ export class Api {
   createAccount = (email: string, name: string) => this.json<{ account: Account; password: string }>("POST", "/v1/admin/accounts", { email, ...(name ? { name } : {}) });
   setAccountDisabled = (id: string, disabled: boolean) => this.json<{ account: Account }>("POST", `/v1/admin/accounts/${encodeURIComponent(id)}/${disabled ? "disable" : "enable"}`);
   deleteAccount = (id: string) => this.json<{ deleted: boolean }>("DELETE", "/v1/admin/accounts/" + encodeURIComponent(id));
+  /** Federation hub members as this gateway reads them (server side, DGW_HUB_ADMIN_URL); {configured:false} when not set. */
+  hub = () => this.json<HubInfo>("GET", "/v1/admin/hub");
   projects = () => this.json<{ data: Project[] }>("GET", "/v1/projects").then((r) => r.data);
   createProject = (name: string, instructions: string) => this.json<Project>("POST", "/v1/projects", { name, instructions });
   deleteProject = (id: string) => this.json("DELETE", this.fp(id));

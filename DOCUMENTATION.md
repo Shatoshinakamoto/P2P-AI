@@ -6454,6 +6454,7 @@ session when `DGW_ADMIN_TOTP_FILE` is set.
 | `POST` | `/v1/admin/totp/login` | admin key | Second factor for the operator: `{code}` returns an admin session for the other admin routes |
 | `GET` | `/v1/admin/overview` | operator | Own nodes, other gateways with reputation, recommendations |
 | `POST` | `/v1/admin/overview/refresh` | operator | Re-read the directories now |
+| `GET` | `/v1/admin/hub` | operator | Federation hub view for the network map: `{configured:false}`, or hub totals and allow-listed members (needs `DGW_HUB_ADMIN_URL` and `DGW_HUB_MONITOR_KEY_FILE`) |
 | `GET` | `/v1/admin/recommendations` | operator | Advice for the operator; nothing changes until they act |
 | `POST` | `/v1/admin/recommendations/advice` | operator | Ask the model for written advice on the current state |
 | `POST` | `/v1/admin/recommendations/{id}/approve` · `/v1/admin/recommendations/{id}/dismiss` | operator | Record a decision on one recommendation |
@@ -10496,6 +10497,8 @@ Storage: `<DGW_PROJECTS_DIR>/prj-<16 hex>/` with `project.json` (manifest path -
 
 Reputation signals (`first_seen_unix`, `reliability`, `reliability_recent`) are what **this** gateway measured, never what a peer claims. `reliability` is the share of all probes answered; `reliability_recent` is the share of the last 20, so a long good history cannot hide a peer that went bad lately. The Admin page adds a hint next to a peer: **unreliable** when under 80% of the last 20 probes were answered, **new** when first seen under a day ago. The hints are advice for the operator; nothing routes on them. The coordinator follows the same measurements: its "Another gateway is reachable" suggestion skips stale peers and peers under 80% of their last 20 probes, prefers peers first seen a day or more ago over faster new ones, and says the age and recent answer rate in its text. When no peer directory answered, a **Peer directories are unreachable** warning appears. Without `DGW_PEER_STATE_FILE` they restart from zero with the process, so every peer looks new after an upgrade; with it they continue. When more than 5000 peers have been observed, the ones not seen for the longest time are forgotten first, so a flood of throw-away keys in a directory cannot erase the record of a peer that is still listed.
 
+**Network map (Federation Hub view).** `GET /v1/admin/hub` (operator gate) returns `{configured, ok, error?, self_member_id, hub: {hub_id, members: {pending, approved, revoked}, connected}, members: [...]}`. Each member has `member_id, label, status, trust, connected, last_seen, software, in_flight, entries, models [{name, nodes per trust}], free_slots, max_concurrent, requests, ok, errors, reliability`. The gateway fetches the hub's `/v1/admin/federation/hub` and `/members` itself with `DGW_HUB_MONITOR_KEY_FILE`, keeps only those fields (token ids, approver ids, public keys and anything unknown are dropped), caps answers at 2 MiB, 5 s and 200 members, caches for 15 s and refuses redirects. Capacity is self-reported, as the hub labels it. The web app draws the Admin > Network map from it: the hub, its member gateways, this gateway and its nodes, and the other gateways found through discovery. Gateway clusters and project placement are designed and built on the hub side (federation-design.md); the map will show them once that API exists.
+
 The overview also has `attach` (`enabled`, and when signed node attachment is on: `gateway_id`, `gateway_public_key_hex`, `port`, `tls`) and `advice` (`enabled`, `model`). These are public values a node must pin; the private key never leaves the key file. The web Admin page uses them for an **Attach a node** card (a `node.json` snippet and a "Copy id and key" button; the enrollment token stays in its own file) and an **Explain with <model>** button that calls `POST /v1/admin/recommendations/advice` and shows the answer as plain text (React escapes it; no HTML from the model is rendered).
 
 With `DGW_FEDERATION` set the overview also has `federation` (`enabled`, `state`, `member_id`, `hub_id`, `last_error`, `running`, `counts`; no session token and no key) and the Admin page shows a **Federation** card: connected, disconnected and retrying, or left, plus the counts that are above zero and the last problem as plain text. The Experimental tab asks `GET /v1/experimental` first and calls the mission routes only when the feature is available, so a gateway without `DGW_AUTO_IMPROVE` no longer logs 503 errors in the browser console.
@@ -10542,6 +10545,9 @@ Add the discovery settings to advertise:
 | `DGW_ACCOUNTS_MAX` | `1000` | 1-100000 accounts in total. |
 | `DGW_ACCOUNTS_MONTHLY_CAP` | `200000` | Monthly token cap of each new account's key (0-10^12, or `none`). |
 | `DGW_ACCOUNTS_SESSION_HOURS` | `12` | 1-168: absolute session lifetime; sessions also end after 60 idle minutes. |
+| `DGW_HUB_ADMIN_URL` | none (off) | Admin API of a federation hub (the Go `federation-hub`) whose member list the network map shows: https, or http to a loopback address. Set together with `DGW_HUB_MONITOR_KEY_FILE`. |
+| `DGW_HUB_MONITOR_KEY_FILE` | none | Absolute path of an owner-only file with a hub key that may read `GET /v1/admin/federation/hub` and `/members`. Read on the server only; never sent to the browser. Use the hub's read-only monitor key when it has one, not its full admin key. |
+| `DGW_HUB_CA_FILE` | none | Optional PEM file to trust when the hub uses a private certificate. TLS is always verified. |
 | `DGW_DISCOVERY_ADVERTISE` | `off` | `on` publishes adverts and answers probes. |
 | `DGW_DISCOVERY_DIRECTORIES` | none | 1-8 public https directory URLs. |
 | `DGW_DISCOVERY_KEY_FILE` | none | Discovery key (64 hex), created owner-only on first start. Keep it apart from other keys. |
@@ -11070,7 +11076,7 @@ gateways found through discovery. It also has the P2P-Web pages that fit a key-b
 | Join | More > Lend your computer | How to attach an original node. |
 | Support | More > About | |
 | Experimental | Experimental tab | |
-| Admin gateway, peers | Admin tab | Plus recommendations, attach-a-node and federation cards. |
+| Admin gateway, peers | Admin tab | Plus a network map (federation hub, member gateways, this gateway, nodes, discovery peers), recommendations, attach-a-node and federation cards. |
 | Login and register with accounts | Sign-in screen: Email, Create account (when open), API key | Gateway accounts, `DGW_ACCOUNTS` ([decentralized-accounts.md](docs/features/decentralized-accounts.md)). |
 | Security (password, MFA) | More > Account | Change password; two-step sign-in with an authenticator app. |
 | Users (accounts) | Admin > Accounts | Create with a one-time password, disable, delete. |

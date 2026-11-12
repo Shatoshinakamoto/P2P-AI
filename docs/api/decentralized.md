@@ -97,6 +97,7 @@ session when `DGW_ADMIN_TOTP_FILE` is set.
 | `POST` | `/v1/admin/totp/login` | admin key | Second factor for the operator: `{code}` returns an admin session for the other admin routes |
 | `GET` | `/v1/admin/overview` | operator | Own nodes, other gateways with reputation, recommendations |
 | `POST` | `/v1/admin/overview/refresh` | operator | Re-read the directories now |
+| `GET` | `/v1/admin/hub` | operator | Federation hub view for the network map: `{configured:false}`, or hub totals and allow-listed members (needs `DGW_HUB_ADMIN_URL` and `DGW_HUB_MONITOR_KEY_FILE`) |
 | `GET` | `/v1/admin/recommendations` | operator | Advice for the operator; nothing changes until they act |
 | `POST` | `/v1/admin/recommendations/advice` | operator | Ask the model for written advice on the current state |
 | `POST` | `/v1/admin/recommendations/{id}/approve` · `/v1/admin/recommendations/{id}/dismiss` | operator | Record a decision on one recommendation |

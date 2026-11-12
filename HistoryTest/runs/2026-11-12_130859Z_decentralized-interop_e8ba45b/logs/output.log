@@ -1,0 +1,6 @@
+{"log":"federation","event":"joined","hub_id":"hub-1","member_id":"ab24dc22a34c79a0635c61f1f9afa2cc8f207c89"}
+member joined, pending: ab24dc22a34c79a0635c61f1f9afa2cc8f207c89
+2026-11-12T13:09:04Z INFO request request_id=req-fd81a9c81ad91d31 method=POST route=inference path=/api/chat status=200 duration_ms=8 client_ip=127.0.0.1 key_id=k489359a7fa job_id=job-266b99c42e2e2e51 model=m1 node=da1db50b9b834653 tier=mid node_attempts=1
+{"log":"federation","event":"fed_infer","command_id":"d6543c17c0fc7de2","request_id":"job-cf5f6e0ce8758677.56c6c0b8","model":"m1","trust":"trusted","user":"u45df090679b5092b0302c93346b39500","outcome":"ok","duration_ms":11,"prompt_tokens":4,"completion_tokens":6}
+OK: hub user request was answered through the TypeScript member: member says: hello hub
+OK: network map sees hub hub-1 with 1 member(s), including this gateway (trusted)

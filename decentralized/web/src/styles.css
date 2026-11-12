@@ -57,3 +57,9 @@ code.wrap { display: block; white-space: pre-wrap; overflow-wrap: anywhere; word
 .card ol { margin: .4rem 0; padding-left: 1.2rem; }
 .table { width: 100%; border-collapse: collapse; font-size: .9rem; }
 .table td, .table th { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+/* Network map (Federation Hub): an indented tree with connector lines; wraps on narrow phones, no horizontal scroll. */
+.netmap, .netmap ul { list-style: none; margin: 0; padding: 0; }
+.netmap ul { margin-left: 10px; padding-left: 12px; border-left: 1px solid var(--line); }
+.netmap li { padding: 6px 0; position: relative; }
+.netmap ul > li::before { content: ""; position: absolute; left: -12px; top: 18px; width: 10px; border-top: 1px solid var(--line); }
+.netmap .maplabel, .netmap .mapdetail { display: block; overflow-wrap: anywhere; }

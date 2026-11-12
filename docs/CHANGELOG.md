@@ -1,3 +1,10 @@
+## 2026-11-12 - decentralized site as Federation Hub: network map
+
+### Added
+- Admin > **Network map** in the decentralized web app: one tree from the federation hub through its member gateways down to this gateway's nodes, plus the other gateways found through discovery. Works with no hub (this gateway only), as a hub member (`DGW_FEDERATION`) and with the hub's full member list.
+- `GET /v1/admin/hub` on the decentralized gateway with settings `DGW_HUB_ADMIN_URL`, `DGW_HUB_MONITOR_KEY_FILE`, `DGW_HUB_CA_FILE`: reads the Go federation hub's member list server-side and passes only allow-listed fields.
+- `check-hub` (`interop-go-hub.mjs`) now also proves the member reads the real Go hub's member list and finds itself in it.
+
 ## 2026-11-12 - Desktop Commander's tools in the sandbox: bundle `desktop-commander`
 
 Requested by Pheonix on 2026-11-12 (Desktop Commander in each environment of the all-in-one volunteer stack).
@@ -198,6 +205,7 @@ Requested by Pheonix on 2026-11-12 (Desktop Commander in each environment of the
 
 ### Test evidence
 - Cloud: one new test per node (shared Ollama with an extra model, empty and set `allowed_models`); whole suites pass (Python 798, TypeScript 264, Rust all, C++ 137). HistoryTest links in the PR.
+
 ## 2026-11-12 - decentralized/: one run script, tutorial, and proof the original nodes and Go gateway connect
 
 ### Added
