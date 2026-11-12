@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "640350c8b44be72295aaf0a8c92055e688c73acc937f084b09f128b8765731f2",
+   "size": 2921
+  },
+  "command.txt": {
+   "sha256": "28848a7ab9e5b24e7f881b0884d87b953616c9b7696dc228c08631cc6990e49e",
+   "size": 178
+  },
+  "environment.md": {
+   "sha256": "da11467ce3d16ba992cc25ff3525b0a65485314465ba8aeccd85e30a7a07ed1b",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "735a88b7cd334cc50b833a3ccbaf83c7039884ffac4e17860cedaf968c4b5e40",
+   "size": 1379
+  },
+  "projects/input/cloud_windows_compose.sh": {
+   "sha256": "91fa70112676eea313eaff9cc73944c67eb2df3e555852c5423c19f8c4f09cb6",
+   "size": 6837
+  },
+  "results/summary.txt": {
+   "sha256": "4ea1a1c97b7556ca82725c7b1f8eab1dc8f6e132374f9f1d05b3d2e4c13d1252",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8bfe1d784c293aac73b35017321d6cf1b0de74b8f3fd472f4c80b3de401bd852",
+  "run_id": "2026-11-12_164010Z_windows-vm_8cc3b88"
+ },
+ "run": {
+  "area": "windows-vm",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "8cc3b88b6aba66732ccdb292f243b53466b7e518",
+  "count_unit": "",
+  "date_utc": "2026-11-12T16:40:37Z",
+  "dirty": false,
+  "duration_s": 71.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_164037Z_windows-vm_8cc3b88",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM overlay in Docker without KVM: Microsoft-only download, isolated run",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

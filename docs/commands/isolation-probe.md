@@ -6,13 +6,20 @@ Checks from inside a container that its network reaches only what it should. Par
 ## Synopsis
 
 ```
-docker compose run --rm probe-backend      # in deploy/volunteer; also probe-gateway, probe-web, probe-relay (remote mode)
+docker compose run --rm probe-backend      # in deploy/volunteer; also probe-gateway, probe-web, probe-relay (remote mode),
+                                           # probe-windows and probe-windows-prep (setup.sh --windows)
 python3 isolation_probe.py                 # inside any container (configuration from the environment)
 ```
 
 `setup.sh` runs the three probe services after every start. Each one uses the `ollama-guard` image (Python standard
 library only), mounts `isolation_probe.py` read-only and joins exactly one internal network. No privileges: it only
 opens and closes TCP connections and reads `/proc/net/route`.
+
+**Windows VM probes (2026-11-12, `setup.sh --windows`,
+[features/volunteer-windows-vm.md](../features/volunteer-windows-vm.md)).** `probe-windows` joins `win_internal`
+and must reach `windows:8006` (setup sets `P2P_PROBE_WINDOWS_PASS`), so only the VM container answers.
+`probe-windows-prep` (profile `probe-windows-prep`) joins `win_prep` before the one-time download and must reach
+`windows-egress:3128` and nothing else; if it fails, setup stops with exit 5 before anything is downloaded.
 
 ## What it checks
 
@@ -71,6 +78,7 @@ cd deploy/volunteer
 docker compose run --rm probe-backend
 docker compose run --rm -e PROBE_MUST_FAIL=192.0.2.10:22 probe-web      # add a target for one run
 docker compose run --rm -e PROBE_DNS_MUST_FAIL=1 probe-gateway          # strict DNS
+docker compose --profile windows-prepare up -d --wait windows-egress && docker compose run --rm probe-windows-prep
 ```
 
 Tests: `python3 -m unittest scripts/test_isolation_probe.py` (loopback only, a fake routing table).

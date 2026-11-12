@@ -1,0 +1,28 @@
+== go test p2pegress (config ranges, Microsoft-only allow-list) and internal/egress
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	0.004s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	0.372s
+== compose-hardening-check unit tests
+................
+----------------------------------------------------------------------
+Ran 16 tests in 0.002s
+
+OK
+== shell regex bounds (setup.sh)
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.026s
+
+OK
+== bash -n
+== Dockerfile pins
+PASS deploy/Dockerfile.windows-vm
+check-dockerfile-pins: 43 Dockerfile(s), 0 violation(s); APT snapshot(s): 20261109T000000Z
+== static hardening: volunteer stack + Windows overlay, all Windows profiles
+SKIP windows: read_only (allow-listed: dockur/windows writes into /run, /var and /etc; the VM, not the container, holds the job)
+SKIP windows-prepare: read_only (allow-listed: dockur/windows writes into /run, /var and /etc; the VM, not the container, holds the job)
+compose-hardening-check: 178 passed, 0 failed
+== static hardening: AMD and docker-tests overlays (new devices check)
+compose-hardening-check: 135 passed, 0 failed
+compose-hardening-check: 150 passed, 0 failed
+compose-hardening-check: 30 passed, 0 failed
+unit.sh exit 0

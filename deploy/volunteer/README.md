@@ -18,6 +18,8 @@ every start. **Guide: [docs/features/volunteer-all-in-one.md](../../docs/feature
 | `compose.remote-gateway.yml` | The node works for a gateway on another machine, reaching it only through `gateway-relay` (a CONNECT relay to that gateway's `host:port` and nothing else) |
 | `compose.browser.yml` | A headless browser in the web runner for `web_browse` (Playwright MCP, Chromium; `setup.sh --web docs\|open --browser`, [guide](../../docs/features/web-browse.md)) |
 | `compose.docker-tests.yml` | Docker compose tests on this machine's engine behind the compose broker (profile `docker-tests`; the broker holds the engine socket and has no network; [guide](../../docs/features/compose-broker.md)) |
+| `compose.windows.yml` | The **with Windows** release: an optional Windows 11 VM (profiles `windows-prepare` once, then `windows`; needs KVM; `setup.sh --windows`; [guide](../../docs/features/volunteer-windows-vm.md)) |
+| `windows/` | The VM image's entry wrapper (`p2p-windows-entry.sh`) and first-logon script (`oem/install.bat`) |
 | `compose.mock-ollama.yml` | **Test only:** a mock Ollama instead of a model |
 | `isolation_probe.py` | The isolation check each probe service runs ([isolation-probe](../../docs/commands/isolation-probe.md)) |
 
@@ -29,6 +31,8 @@ through the gateway relay;
 TLS between the node and the gateway with a local CA whose key is never mounted; non-root containers with all
 capabilities dropped and a read-only root; ports on 127.0.0.1 only.
 
-Two releases are planned: **standard** (this, any host) and **with Windows** (an optional Windows 11 VM in Docker,
-which needs KVM). The Windows release and Playwright MCP come in later steps. Desktop Commander's tools are
+Two releases: **standard** (any host) and **with Windows** (`./setup.sh --windows`: an optional Windows 11 VM in Docker,
+which needs KVM; setup checks it first and stops with a clear message when it is missing). The Windows VM installs
+once through a Microsoft-only proxy and then runs on a network with no way out; its job runner comes in the next
+step. Desktop Commander's tools are
 offered in the Linux sandbox by the gateway bundle `desktop-commander` (docs/features/tool-bundles.md section 1.1).

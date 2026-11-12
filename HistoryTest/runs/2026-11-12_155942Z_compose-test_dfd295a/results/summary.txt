@@ -1,0 +1,11 @@
+id: 2026-11-12_155942Z_compose-test_dfd295a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 10.9
+commit: dfd295a578927df79f78e94aba4885b83fd92e29
+machine: cloud

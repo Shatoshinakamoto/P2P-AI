@@ -18,6 +18,55 @@
 - **Verification:** HistoryTest `model-info` runs. Gateway unit tests (feature required, signed command fields, cache,
   hostile values, fallback) and node unit tests (record, policy refusals, backend error, hostile values) pass.
   `embed_e2e.py` passes 10 of 10 with the Go node (metadata) and the Python node (minimal answer).
+## 2026-11-12 — Windows VM container (accepted risk)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-250, CWE-269
+- **Severity:** not scored (new opt-in component; a guest escape would need a QEMU or KVM vulnerability)
+- **Affected:** `deploy/Dockerfile.windows-vm`, services `windows` and `windows-prepare` in
+  `deploy/volunteer/compose.windows.yml`, `scripts/compose-hardening-check.py` (`SERVICE_CAP_ALLOWLIST`,
+  `DEVICE_ALLOWLIST`, `KVM_SERVICES`, `READ_WRITE_ALLOWLIST`)
+- **What changed:** the opt-in "with Windows" release (`setup.sh --windows`, requested by Pheonix) runs a Windows VM
+  with QEMU and KVM in a container. That container needs `/dev/kvm`, the capabilities `SETUID` and `SETGID` (passt
+  and dnsmasq drop to their own users; with none they stop) and a writable root (dockur writes its configuration into
+  `/run`, `/var` and `/etc`), and dockur's scripts run as root inside it. Accepted because the rest is locked down:
+  `cap_drop: ALL` with only those two back, `no-new-privileges`, Docker's default seccomp profile, no `NET_ADMIN`,
+  no tun device, no host mounts, no Docker socket, memory, CPU and pid limits, no core dumps, and user-mode
+  networking (passt) on an internal network with no host address. The hardening check allows each of these only for
+  the two VM services.
+- **Why it is secure now:** a QEMU or KVM escape would land in an unprivileged container that reaches no LAN, host
+  or internet (NIST AC-6, CM-7, SC-7; CIS Docker 5.3, 5.17, 5.25). Residual risk: a kernel KVM flaw is reachable
+  from the guest by design; keep the host kernel patched.
+- **Verification:** `HistoryTest/runs/2026-11-12_164717Z_windows-vm_eacefb5` (CapEff `00000000000000c0`, NoNewPrivs 1,
+  Seccomp 2, only `eth0` and `lo`, the running hardening check 7/0) and `..._163759Z_windows-vm_8cc3b88` (static
+  check, allow-list tests). No live image scan was possible in the cloud session (trivy and grype downloads blocked);
+  run `trivy image ghcr.io/dockur/windows:6.06@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea`.
+
+## 2026-11-12 — Windows VM: console password, Microsoft-only download, no silent widening
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-494, CWE-20, CWE-526, CWE-532, CWE-117, CWE-400
+- **Severity:** not scored (found before release: dockur's console page has no authentication by default)
+- **Affected:** `deploy/volunteer/windows/p2p-windows-entry.sh`, `deploy/volunteer/windows/oem/install.bat`,
+  `deploy/volunteer/compose.windows.yml`, `deploy/volunteer/setup.sh` (`--windows`), `P2P-AI-Nodes/Go/cmd/p2pegress`
+  (`P2P_EGRESS_MAX_CONN_S` ceiling 900 to 14400)
+- **What changed:** the entry wrapper forces `PROTECT=Y`, so dockur's page on port 8006, which carries the VM's
+  screen and keyboard, needs the user name and the secret password, and refuses `PASS`, a second console password.
+  It refuses `ARGUMENTS`, `HOST_PORTS`, `COMMAND`, `DHCP`, `DEBUG`, a `NETWORK` other than passt and `SAMBA`, checks
+  every size and name against an allow-list, reads the password from a Compose secret, forces `VERIFY=Y` (SHA-256 of
+  the ISO) and `LOG=Y`, and writes the prepared marker only after the VM's own clean shutdown. The one-time download
+  goes through `windows-egress`, `p2pegress` with only `.microsoft.com` allowed (dockur's third-party mirrors are
+  refused), and the running VM has no proxy and no route out. `install.bat` turns off Remote Desktop and insecure
+  guest SMB logons and blocks inbound connections in every firewall profile. The egress ceiling for one tunnel was
+  raised to 4 hours for this download only; the default stays 120 seconds and the daily cap and connection limit
+  still apply.
+- **Why it is secure now:** the console is no longer open to every container on the VM's network (CWE-306, NIST
+  IA-2); the media come only from Microsoft over verified TLS and are checked (CWE-494, SI-7); a volunteer setting
+  cannot put the VM on the LAN or run unreviewed commands (CM-7, SC-7, CWE-20); a half-installed VM never runs.
+- **Verification:** `HistoryTest/runs/2026-11-12_164625Z_windows-vm_eacefb5` (32 wrapper cases: every refusal, no
+  password printed, `PASS` refused, no marker after a stop), `..._164717Z_windows-vm_eacefb5` (16 checks: only
+  `*.microsoft.com` let through and four mirrors refused, no marker after a failed prepare, isolated networks, the
+  console answering 401, 401, 200), `..._164010Z_windows-vm_8cc3b88` (setup stops without KVM, 9 checks) and
+  `..._163759Z_windows-vm_8cc3b88` (`p2pegress` range and Microsoft-only list tests). A real Windows install is
+  pending a PC run on a KVM host.
 
 ## 2026-11-12 — Python client library: secure transport defaults
 - **Type:** hardening

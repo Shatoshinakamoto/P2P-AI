@@ -1,0 +1,15 @@
+-- no /dev/kvm: exit 2: setup: --windows needs KVM, and this Docker engine has none (/dev/kvm is missing). Turn on virtualization (Int
+grep: unrecognized option '--windows needs KVM, and this Docker engine has none'
+Usage: grep [OPTION]... PATTERNS [FILE]...
+Try 'grep --help' for more information.
+FAIL no /dev/kvm
+PASS no /dev/kvm: no file written
+-- unusable /dev/kvm: exit 2: setup: --windows: /dev/kvm exists but containers cannot write it. Turn on virtualization (Intel VT-x or AMD-V/
+PASS unusable /dev/kvm
+PASS unusable /dev/kvm: no file written
+PASS --windows-version xp refused (exit 2)
+PASS --windows-ram 2 refused (exit 2)
+PASS --windows-cpus 0 refused (exit 2)
+PASS --windows-disk 32 refused (exit 2)
+PASS --windows-prepare-minutes 5 refused (exit 2)
+kvm stop: 8 passed, 1 failed

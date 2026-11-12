@@ -63,6 +63,7 @@ between folders. New files go in the group below that fits them.
 | `Dockerfile.sandbox.dev-<toolkit>-<os>` | The sandbox runner with a toolkit (`core`, `data`, `systems`, `web`) on Debian 12, UBI 9 or Ubuntu 26.04 |
 | `Dockerfile.web` | The web runner for `web_fetch` |
 | `Dockerfile.compose-broker` | The compose broker `p2pcompose`: runs gateway-signed compose tests on the volunteer's engine; the only holder of the engine socket, no network ([guide](../docs/features/compose-broker.md)) |
+| `Dockerfile.windows-vm` | The Windows VM of the "with Windows" release: dockur/windows pinned by digest, our entry wrapper and first-logon script ([guide](../docs/features/volunteer-windows-vm.md)) |
 | `Dockerfile.egress` | The egress proxy |
 | `Dockerfile.ingress` | The ingress proxy |
 | `Dockerfile.ollama-guard` | The allow-listing proxy in front of a host Ollama |

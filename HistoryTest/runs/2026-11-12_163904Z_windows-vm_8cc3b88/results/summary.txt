@@ -1,0 +1,11 @@
+id: 2026-11-12_163904Z_windows-vm_8cc3b88
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 35.7
+commit: 8cc3b88b6aba66732ccdb292f243b53466b7e518
+machine: cloud

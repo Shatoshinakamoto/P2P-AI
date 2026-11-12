@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "86b8e3aea3ab1b40a449b12edeff80030f2479bacea2644ffe91ae916444b3ae",
+   "size": 2155
+  },
+  "command.txt": {
+   "sha256": "c5965f067f6c6bcb2b4c71f93fd9537f09cbb49c7378978d49d9ac09cf3f6aa2",
+   "size": 161
+  },
+  "environment.md": {
+   "sha256": "ed17895b052d58741122f4babd44ff78bb8ffcee6e3f61995cfbcb96995fcc5e",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "365b917abd21d4fdbfb3316fc846ebbefe8dd5c23d703458ec9af42db23b4b1b",
+   "size": 793
+  },
+  "projects/input/kvm_stop.sh": {
+   "sha256": "06da7a6c4c693eecfb6ee701504b29ee5b781a52dab03b1a5c4253a7398f3ef8",
+   "size": 1772
+  },
+  "results/summary.txt": {
+   "sha256": "8c6c8a7c17f09a0637cf74112d7a000e0566efaafb48d9f38a0ef69f0ab5dac9",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e08967e794a71ac9c906f3d3094af4de8c4353cb92e8dd5bd98b722e2764fc9",
+  "run_id": "2026-11-12_163904Z_windows-vm_8cc3b88"
+ },
+ "run": {
+  "area": "windows-vm",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "8cc3b88b6aba66732ccdb292f243b53466b7e518",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T16:39:55Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_163955Z_windows-vm_8cc3b88",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "setup.sh --windows stops without KVM",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

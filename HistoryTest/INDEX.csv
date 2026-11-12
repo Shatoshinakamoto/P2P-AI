@@ -429,6 +429,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_154958Z_compose-broker_b869e9e,2026-11-12T15:49:58Z,compose-broker,b869e9e,,user PC (Windows),invalid,,,,"volunteer stack with docker-tests profile, hardening check not run (PC)"
 2026-11-12_154958Z_hub-site_0aa31a1,2026-11-12T15:49:58Z,hub-site,0aa31a1,,user PC (Windows),pass,61,0,,"p2p.py docker-hub-site (PC Docker, main 0aa31a1)"
 2026-11-12_155802Z_compose-test_68c442f,2026-11-12T15:58:02Z,compose-test,68c442f,claude/project-thread-zbymsc,cloud container,pass,60,0,0,"Python checks after the compose-test change, merged with main"
+2026-11-12_155942Z_compose-test_dfd295a,2026-11-12T15:59:42Z,compose-test,dfd295a,#426 (merged),cloud container,pass,1,0,0,"After merging #426: gateway builds, compose-test tests on main"
 2026-11-12_160248Z_client-sdk_f862228,2026-11-12T16:02:48Z,client-sdk,f862228,claude/project-thread-gz8gbn,cloud container,pass,16,0,0,client-sdk
 2026-11-12_160250Z_client-sdk_f862228,2026-11-12T16:02:50Z,client-sdk,f862228,claude/project-thread-gz8gbn,cloud container,pass,,,,client-sdk
 2026-11-12_161345Z_hub-site_f7c62a2,2026-11-12T16:13:45Z,hub-site,f7c62a2,,user PC (Windows),pass,68,0,,"p2p.py docker-hub-site with discovery directory (PC Docker, main f7c62a2)"
@@ -440,13 +441,21 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_163622Z_clients-go_4fb9508,2026-11-12T16:36:22Z,clients-go,4fb9508,,user PC (Windows),pass,2,0,,P2P-AI-Clients/Go go test ./... (PC)
 2026-11-12_163622Z_clients-go_4fb9508-2,2026-11-12T16:36:22Z,clients-go,4fb9508,,user PC (Windows),partial,24,1,,client_sdk_e2e.py (go client) on Windows
 2026-11-12_163622Z_compose-test_4fb9508,2026-11-12T16:36:22Z,compose-test,4fb9508,,user PC (Windows),pass,,,,volunteer_stack_e2e.sh --replace --docker-tests on Docker Desktop 29.9.2 (PC)
+2026-11-12_163759Z_windows-vm_8cc3b88,2026-11-12T16:37:59Z,windows-vm,8cc3b88,claude/project-thread-zbymsc,cloud container,pass,19,0,0,Windows VM frame: unit and static checks
 2026-11-12_163831Z_client-sdk_f1e022d,2026-11-12T16:38:31Z,client-sdk,f1e022d,claude/project-thread-gz8gbn,cloud container,pass,,,,client-sdk
+2026-11-12_163904Z_windows-vm_8cc3b88,2026-11-12T16:39:04Z,windows-vm,8cc3b88,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM entry wrapper: refusals and the prepared marker
+2026-11-12_163955Z_windows-vm_8cc3b88,2026-11-12T16:39:55Z,windows-vm,8cc3b88,claude/project-thread-zbymsc,cloud container,fail,0,1,0,setup.sh --windows stops without KVM
+2026-11-12_164010Z_windows-vm_8cc3b88,2026-11-12T16:40:10Z,windows-vm,8cc3b88,claude/project-thread-zbymsc,cloud container,pass,,,,"setup.sh --windows stops without KVM (re-run, harness fixed)"
+2026-11-12_164037Z_windows-vm_8cc3b88,2026-11-12T16:40:37Z,windows-vm,8cc3b88,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows VM overlay in Docker without KVM: Microsoft-only download, isolated run"
+2026-11-12_164625Z_windows-vm_eacefb5,2026-11-12T16:46:25Z,windows-vm,eacefb5,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows VM entry wrapper: refusals, console password and the prepared marker"
+2026-11-12_164717Z_windows-vm_eacefb5,2026-11-12T16:47:17Z,windows-vm,eacefb5,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows VM overlay in Docker without KVM: Microsoft-only download, isolated run, console password"
 2026-11-12_165306Z_clients-go_231ec16,2026-11-12T16:53:06Z,clients-go,231ec16,,user PC (Windows),pass,2,0,,"P2P-AI-Clients/Go go test ./... (PC, re-run)"
 2026-11-12_165306Z_clients-go_231ec16-2,2026-11-12T16:53:06Z,clients-go,231ec16,,user PC (Windows),pass,25,0,,"client_sdk_e2e.py --client go (PC, after #432)"
 2026-11-12_165306Z_clients-ts_231ec16,2026-11-12T16:53:06Z,clients-ts,231ec16,,user PC (Windows),pass,12,0,,P2P-AI-Clients/TypeScript npm ci and npm test (PC)
 2026-11-12_165307Z_clients-python_231ec16,2026-11-12T16:53:07Z,clients-python,231ec16,,user PC (Windows),pass,12,0,,P2P-AI-Clients/Python unittest discover (PC)
 2026-11-12_165307Z_clients-python_231ec16-2,2026-11-12T16:53:07Z,clients-python,231ec16,,user PC (Windows),pass,21,0,,client_sdk_e2e.py --client python (PC)
 2026-11-12_165307Z_clients-ts_231ec16,2026-11-12T16:53:07Z,clients-ts,231ec16,,user PC (Windows),pass,21,0,,client_sdk_e2e.py --client typescript (PC)
+2026-11-12_165419Z_windows-vm_4b4a6da,2026-11-12T16:54:19Z,windows-vm,4b4a6da,claude/project-thread-zbymsc,cloud container,pass,42,0,0,"Windows VM frame: docs bundle, API docs, checker tests, shell bounds"
 2026-11-12_170221Z_model-info_d93be23,2026-11-12T17:02:21Z,model-info,d93be23,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
 2026-11-12_170224Z_model-info_d93be23,2026-11-12T17:02:24Z,model-info,d93be23,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
 2026-11-12_170236Z_model-info_d93be23,2026-11-12T17:02:36Z,model-info,d93be23,claude/project-thread-gz8gbn,cloud container,pass,1,0,0,model-info

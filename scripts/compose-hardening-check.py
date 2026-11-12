@@ -64,12 +64,33 @@ from typing import Any
 # and a SECURITY-LOG entry (NIST CM-3 change control).
 CAP_ALLOWLIST: frozenset[str] = frozenset()
 
+# SECURITY: capabilities that one named service may add back, and why. Each entry is an accepted risk with a
+# SECURITY-LOG entry and a row in docs/commands/compose-hardening-check.md (NIST CM-3 change control).
+SERVICE_CAP_ALLOWLIST: dict[str, frozenset[str]] = {
+    # Added 2026-11-12, requested by Pheonix ("with Windows" release, docs/features/volunteer-windows-vm.md,
+    # docs/SECURITY-LOG.md "Windows VM container"): dockur's passt and dnsmasq change to unprivileged users.
+    "windows": frozenset({"SETUID", "SETGID"}),
+    "windows-prepare": frozenset({"SETUID", "SETGID"}),
+}
+
+# SECURITY: host devices a service may have, and why (CIS Docker 5.17: no host devices unless needed). /dev/kvm is
+# allowed for the Windows VM services only; the GPU devices for any service (the Ollama GPU overlays).
+DEVICE_ALLOWLIST: dict[str, str] = {
+    "/dev/kfd": "AMD GPU compute (ROCm) for Ollama",
+    "/dev/dri": "GPU render nodes for Ollama",
+    "/dev/kvm": "hardware virtualization for the Windows VM",
+}
+KVM_SERVICES = frozenset({"windows", "windows-prepare"})
+
 # Services allowed a writable root filesystem, and why. Each entry is also listed in the docs.
 # SECURITY: `web` is no longer on this list: it runs read-only with size-capped noexec tmpfs mounts for
 # /tmp and .next/cache (CIS Docker 5.12), so the check now fails if its read_only flag is removed.
 READ_WRITE_ALLOWLIST: dict[str, str] = {
     # The C++ runtime tests may write scratch files next to the test binary.
     "p2p-runtime-tests": "test binary writes scratch files next to itself",
+    # dockur/windows writes its runtime files into /run, /var and /etc (docs/SECURITY-LOG.md "Windows VM container").
+    "windows": "dockur/windows writes into /run, /var and /etc; the VM, not the container, holds the job",
+    "windows-prepare": "dockur/windows writes into /run, /var and /etc; the VM, not the container, holds the job",
 }
 
 # SECURITY: services that may mount the Docker engine's socket, and why (CIS Docker 5.31 says none should). The
@@ -185,8 +206,17 @@ def check_service(name: str, svc: dict[str, Any], report: Report, allow_public_p
     report.check("ALL" in cap_drop, name, "cap_drop: [ALL]", f"cap_drop={sorted(cap_drop)}")
 
     cap_add = {str(c).upper().removeprefix("CAP_") for c in svc.get("cap_add") or []}
-    extra = sorted(cap_add - CAP_ALLOWLIST)
+    extra = sorted(cap_add - CAP_ALLOWLIST - SERVICE_CAP_ALLOWLIST.get(name, frozenset()))
     report.check(not extra, name, "no cap_add outside the allow-list", f"cap_add={extra}")
+
+    # SECURITY: host devices only from the allow-list, and /dev/kvm only for the VM services (CIS Docker 5.17).
+    bad_dev = []
+    for dev in svc.get("devices") or []:
+        src = str(dev.get("source", "") if isinstance(dev, dict) else str(dev).split(":", 1)[0])
+        top = "/".join(src.split("/")[:3])  # /dev/dri/renderD128 -> /dev/dri
+        if top not in DEVICE_ALLOWLIST or (top == "/dev/kvm" and name not in KVM_SERVICES):
+            bad_dev.append(src)
+    report.check(not bad_dev, name, "devices only from the allow-list", f"devices={sorted(bad_dev)}")
 
     opts = [str(o).strip() for o in svc.get("security_opt") or []]
     nnp = any(o.replace(" ", "") in ("no-new-privileges:true", "no-new-privileges=true", "no-new-privileges")

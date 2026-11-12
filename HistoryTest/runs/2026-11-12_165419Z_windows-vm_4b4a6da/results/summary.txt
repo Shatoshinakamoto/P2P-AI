@@ -1,0 +1,11 @@
+id: 2026-11-12_165419Z_windows-vm_4b4a6da
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 42
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.5
+commit: 4b4a6da25bd8626e35a8fa82c5c30562fca32b03
+machine: cloud

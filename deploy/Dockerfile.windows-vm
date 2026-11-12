@@ -1,0 +1,34 @@
+# Windows VM image of the all-in-one volunteer stack's "with Windows" release
+# (docs/features/volunteer-windows-vm.md). Started by deploy/volunteer/compose.windows.yml.
+#
+# What it is: dockur/windows (MIT, https://github.com/dockur/windows), which runs a Windows 11 VM with QEMU and
+# KVM inside a Linux container, plus three small changes of ours:
+#   - an entry wrapper (deploy/volunteer/windows/p2p-windows-entry.sh) that reads the VM's admin password from
+#     a Compose secret and forces the settings that keep the VM isolated before dockur's own entry starts;
+#   - our first-logon script (deploy/volunteer/windows/oem/install.bat), which dockur copies into the VM and
+#     runs once at the end of the install;
+#   - nginx's two log files owned by root, so the container needs no CAP_DAC_OVERRIDE.
+# The project ships no Windows: the VM downloads Microsoft's own installation media on its first start.
+#
+# Trust boundaries: the base image (third party, pinned by digest below); the VM guest (untrusted once jobs run
+# in it; separated from the container by hardware virtualization); the operator's secret and settings (trusted).
+#
+# SECURITY: pinned by tag AND digest (SLSA, CIS Docker 4.2, NIST SP 800-161). ghcr.io and Docker Hub serve the same
+# index digest for 6.06 (checked 2026-11-12); ghcr.io is used because Docker Hub rate-limits anonymous pulls.
+# Update the digest only together with the tag, after reading the release notes and a scan
+# (trivy image ghcr.io/dockur/windows:<tag>), and log it in docs/SECURITY-LOG.md.
+FROM ghcr.io/dockur/windows:6.06@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea
+
+# SECURITY: dockur runs as root inside the container (QEMU, passt and dnsmasq need it; docs/SECURITY-LOG.md
+# 2026-11-12 "Windows VM container"). The Compose file drops every capability except SETUID and SETGID. nginx
+# (dockur's progress page) opens its logs, which belong to www-data with mode 0640; without CAP_DAC_OVERRIDE root
+# cannot open them, so they are handed to root here instead of granting that capability (NIST AC-6).
+RUN chown root:adm /var/log/nginx/access.log /var/log/nginx/error.log
+
+# Our first-logon script. dockur copies /oem into the VM as C:\OEM and runs install.bat once, at the end of the
+# install. Baked into the image, so no host folder of the volunteer is mounted (NIST SC-7).
+COPY deploy/volunteer/windows/oem/ /oem/
+COPY --chmod=0755 deploy/volunteer/windows/p2p-windows-entry.sh /usr/local/bin/p2p-windows-entry
+
+# tini stays PID 1 (signal forwarding, zombie reaping, as in the base image); the wrapper execs dockur's entry.
+ENTRYPOINT ["/usr/bin/tini", "-s", "/usr/local/bin/p2p-windows-entry"]

@@ -156,13 +156,21 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 17:02:36 | model-info | `d93be23` | pass | [model-info](runs/2026-11-12_170236Z_model-info_d93be23/RUN.md) |
 | 2026-11-12 17:02:24 | model-info | `d93be23` | pass | [model-info](runs/2026-11-12_170224Z_model-info_d93be23/RUN.md) |
 | 2026-11-12 17:02:21 | model-info | `d93be23` | pass | [model-info](runs/2026-11-12_170221Z_model-info_d93be23/RUN.md) |
+| 2026-11-12 16:54:19 | windows-vm | `4b4a6da` | pass | [Windows VM frame: docs bundle, API docs, checker tests, shell bounds](runs/2026-11-12_165419Z_windows-vm_4b4a6da/RUN.md) |
 | 2026-11-12 16:53:07 | clients-ts | `231ec16` | pass | [client_sdk_e2e.py --client typescript (PC)](runs/2026-11-12_165307Z_clients-ts_231ec16/RUN.md) |
 | 2026-11-12 16:53:07 | clients-python | `231ec16` | pass | [client_sdk_e2e.py --client python (PC)](runs/2026-11-12_165307Z_clients-python_231ec16-2/RUN.md) |
 | 2026-11-12 16:53:07 | clients-python | `231ec16` | pass | [P2P-AI-Clients/Python unittest discover (PC)](runs/2026-11-12_165307Z_clients-python_231ec16/RUN.md) |
 | 2026-11-12 16:53:06 | clients-ts | `231ec16` | pass | [P2P-AI-Clients/TypeScript npm ci and npm test (PC)](runs/2026-11-12_165306Z_clients-ts_231ec16/RUN.md) |
 | 2026-11-12 16:53:06 | clients-go | `231ec16` | pass | [client_sdk_e2e.py --client go (PC, after #432)](runs/2026-11-12_165306Z_clients-go_231ec16-2/RUN.md) |
 | 2026-11-12 16:53:06 | clients-go | `231ec16` | pass | [P2P-AI-Clients/Go go test ./... (PC, re-run)](runs/2026-11-12_165306Z_clients-go_231ec16/RUN.md) |
+| 2026-11-12 16:47:17 | windows-vm | `eacefb5` | pass | [Windows VM overlay in Docker without KVM: Microsoft-only download, isolated run, console password](runs/2026-11-12_164717Z_windows-vm_eacefb5/RUN.md) |
+| 2026-11-12 16:46:25 | windows-vm | `eacefb5` | pass | [Windows VM entry wrapper: refusals, console password and the prepared marker](runs/2026-11-12_164625Z_windows-vm_eacefb5/RUN.md) |
+| 2026-11-12 16:40:37 | windows-vm | `8cc3b88` | pass | [Windows VM overlay in Docker without KVM: Microsoft-only download, isolated run](runs/2026-11-12_164037Z_windows-vm_8cc3b88/RUN.md) |
+| 2026-11-12 16:40:10 | windows-vm | `8cc3b88` | pass | [setup.sh --windows stops without KVM (re-run, harness fixed)](runs/2026-11-12_164010Z_windows-vm_8cc3b88/RUN.md) |
+| 2026-11-12 16:39:55 | windows-vm | `8cc3b88` | fail | [setup.sh --windows stops without KVM](runs/2026-11-12_163955Z_windows-vm_8cc3b88/RUN.md) |
+| 2026-11-12 16:39:04 | windows-vm | `8cc3b88` | pass | [Windows VM entry wrapper: refusals and the prepared marker](runs/2026-11-12_163904Z_windows-vm_8cc3b88/RUN.md) |
 | 2026-11-12 16:38:31 | client-sdk | `f1e022d` | pass | [client-sdk](runs/2026-11-12_163831Z_client-sdk_f1e022d/RUN.md) |
+| 2026-11-12 16:37:59 | windows-vm | `8cc3b88` | pass | [Windows VM frame: unit and static checks](runs/2026-11-12_163759Z_windows-vm_8cc3b88/RUN.md) |
 | 2026-11-12 16:36:22 | compose-test | `4fb9508` | pass | [volunteer_stack_e2e.sh --replace --docker-tests on Docker Desktop 29.9.2 (PC)](runs/2026-11-12_163622Z_compose-test_4fb9508/RUN.md) |
 | 2026-11-12 16:36:22 | clients-go | `4fb9508` | partial | [client_sdk_e2e.py (go client) on Windows](runs/2026-11-12_163622Z_clients-go_4fb9508-2/RUN.md) |
 | 2026-11-12 16:36:22 | clients-go | `4fb9508` | pass | [P2P-AI-Clients/Go go test ./... (PC)](runs/2026-11-12_163622Z_clients-go_4fb9508/RUN.md) |
@@ -174,6 +182,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 16:13:45 | hub-site | `f7c62a2` | pass | [p2p.py docker-hub-site with discovery directory (PC Docker, main f7c62a2)](runs/2026-11-12_161345Z_hub-site_f7c62a2/RUN.md) |
 | 2026-11-12 16:02:50 | client-sdk | `f862228` | pass | [client-sdk](runs/2026-11-12_160250Z_client-sdk_f862228/RUN.md) |
 | 2026-11-12 16:02:48 | client-sdk | `f862228` | pass | [client-sdk](runs/2026-11-12_160248Z_client-sdk_f862228/RUN.md) |
+| 2026-11-12 15:59:42 | compose-test | `dfd295a` | pass | [After merging #426: gateway builds, compose-test tests on main](runs/2026-11-12_155942Z_compose-test_dfd295a/RUN.md) |
 | 2026-11-12 15:58:02 | compose-test | `68c442f` | pass | [Python checks after the compose-test change, merged with main](runs/2026-11-12_155802Z_compose-test_68c442f/RUN.md) |
 | 2026-11-12 15:49:58 | hub-site | `0aa31a1` | pass | [p2p.py docker-hub-site (PC Docker, main 0aa31a1)](runs/2026-11-12_154958Z_hub-site_0aa31a1/RUN.md) |
 | 2026-11-12 15:49:58 | compose-broker | `b869e9e` | invalid | [volunteer stack with docker-tests profile, hardening check not run (PC)](runs/2026-11-12_154958Z_compose-broker_b869e9e/RUN.md) |

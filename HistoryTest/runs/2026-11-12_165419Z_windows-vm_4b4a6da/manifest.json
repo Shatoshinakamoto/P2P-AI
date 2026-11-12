@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "81b78eb81eb9af126a83c01553b54e81d333919dde9cd91267552705fd2a923e",
+   "size": 1866
+  },
+  "command.txt": {
+   "sha256": "469013118e5a937588c1487b31e1604b8d7d7f705d3653a2b05cdcbef70a22cf",
+   "size": 165
+  },
+  "environment.md": {
+   "sha256": "2a64ed23d40c06859125c1f830a8f9da841420a77cdb30b69b9df482101046d0",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "28c6e7d17fc0ccc5a7dc3b6ee4dc2fb592d11c6e5530682ee47227854337d56d",
+   "size": 121
+  },
+  "projects/input/docs_checks.sh": {
+   "sha256": "517b893a94c215ec6f10e2e40ada533d6aff2b923d5b180f856d0a77fb49dbd5",
+   "size": 679
+  },
+  "results/summary.txt": {
+   "sha256": "e092edc46c589f4a7f8a442ae4629c199b5a2774058286af825d60a59f730a0d",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e0e66114e95cf69e5c551c1aa6724ca7bd13fa061f4f65c7055fe5fde31ac72c",
+  "run_id": "2026-11-12_164717Z_windows-vm_eacefb5"
+ },
+ "run": {
+  "area": "windows-vm",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "4b4a6da25bd8626e35a8fa82c5c30562fca32b03",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T16:54:19Z",
+  "dirty": false,
+  "duration_s": 1.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_165419Z_windows-vm_4b4a6da",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 42,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM frame: docs bundle, API docs, checker tests, shell bounds",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

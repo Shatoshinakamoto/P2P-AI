@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Gateways/Go`, as an argument list (no shell)
+sh -c cd ../../P2P-AI-Nodes/Go && GOTOOLCHAIN=go1.27.4 go build ./... && cd ../../P2P-AI-Gateways/Go && GOTOOLCHAIN=go1.27.4 go build ./... && GOTOOLCHAIN=go1.27.4 go test -count=1 -run "Compose|Toolkit|Registry|AgentToolExamples|AutoApprove" ./internal/gateway/
