@@ -171,7 +171,7 @@ Titles and arXiv ids were confirmed by search on 2026-11-11; the papers were not
 | 7 | `project-memory`: recipes of tool sequences that worked in this project, offered as examples | planned | toolkit thread |
 | 8 | Reflection note after a failed attempt | planned | Autopilot thread |
 | 9 | Escalation: after the repair budget is used up, hand that one step to a larger model on the network; the scorecard score stored with each model decides who is "larger" | planned (needs the stored score) | both |
-| 10 | Test matrix across operating systems (below) | design | toolkit thread |
+| 10 | Test matrix across operating systems (below) | built 2026-11-12 for Linux (`test_matrix`, [test-matrix.md](test-matrix.md)); the Windows case and testing the copy's uncommitted changes elsewhere are later steps | toolkit thread |
 | 11 | `sec-scan` toolkit (secret scan, dependency audit, static analysis with offline rules); `ruff`, `eslint` and `shellcheck` for `diagnostics` | planned (image changes, licences to check) | toolkit thread with the images thread |
 | 12 | Scorecard as an admission gate: a model below a threshold is not given write or exec tools unless the operator overrides | planned | toolkit thread |
 | 13 | Offline `lookup_docs` for the languages in the image | built 2026-11-12 for Python and Go (offline-docs 0.1.0, [offline-docs.md](offline-docs.md)); other languages need an offline reference in the images | toolkit thread |
@@ -190,6 +190,12 @@ several systems needs three more things:
    those nodes.
 3. **Honest reporting:** the run's summary and the mission dossier list "verified on" and "not verified on" per
    environment, as the dossier already does for one.
+
+**Built 2026-11-12 (Linux):** [test-matrix.md](test-matrix.md). It differs from this plan in two places. No second
+copy is kept: the other environments get the version's files as run-job inputs by reference. The copy's uncommitted
+changes are not sent as a patch: when the copy differs from the version, the other environments are listed as not
+tested (`copy_has_changes`) until the changes are committed. The answer has `tested_on` and `not_tested_on`; the
+mission dossier does not use it yet.
 
 The Windows runner exists only in the optional Windows VM ([volunteer-windows-vm.md](volunteer-windows-vm.md));
 until `test_matrix` is built with a Windows case, the matrix covers the Linux images (Debian, Ubuntu, UBI). The security rules stay as for `run_tests`: exec policy, editor role, no network, results

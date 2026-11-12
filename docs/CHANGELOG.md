@@ -1,3 +1,20 @@
+## 2026-11-12 - test_matrix: the project's tests on every Linux environment
+
+### Added
+- Workspace tool `test_matrix {framework, cwd?}` (toolkit `exec-sandbox` 0.3.0). It runs `run_tests` on the project
+  copy and, when the copy's tree is exactly the project's current version, the same fixed step on one runner of every
+  other Linux distribution the network offers (at most three), as run jobs with the version's files as inputs by
+  reference. The answer has one entry per environment (environment line, tree, status, exit code, test counts, head
+  and tail of the output), `tested_on` and `not_tested_on`, and never a merged verdict. Environments that cannot test
+  the tree are listed with a fixed reason (`copy_has_changes`, `copy_not_current`, `busy`, `too_large`, ...).
+  Item 10 of the tool capability plan, for Linux ([test-matrix.md](features/test-matrix.md)).
+- `scripts/test_matrix_stack_e2e.py`: a real-stack check with one Go gateway and one Go node and runner per Linux image
+  ([test-matrix-stack-e2e.md](commands/test-matrix-stack-e2e.md)).
+
+### Changed
+- Bundle `dev-multi-os` 0.2.0: `test_matrix` replaces `run_tests` (it runs `run_tests` on the copy too).
+- The agent-run finish guard counts `test_matrix` as a test, like `run_tests`.
+
 ## 2026-11-12 - Agent runs: macOS requests run on Linux as a labelled baseline
 
 ### Added
