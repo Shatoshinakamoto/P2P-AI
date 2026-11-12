@@ -1,8 +1,9 @@
 # All-in-one volunteer stack (`deploy/volunteer/`)
 
 Status: **experimental, slice 1 of the design** (added 2026-11-12). Linux environments only. The Windows 11 VM
-release and Playwright MCP come in later slices; Desktop Commander's tools come from the gateway bundle
-`desktop-commander`, and the comparison runs are in section 8 (see section 6).
+release comes in a later slice; Desktop Commander's tools come from the gateway bundle `desktop-commander`, the
+Playwright container is the web runner's browser image (`setup.sh --browser`, [web-browse.md](web-browse.md)), and the
+comparison runs are in section 8 (see section 6).
 Design document: [All-in-one volunteer node design](https://claude.ai/artifact/JoCsuDQn8qKTzkHgxUB7vb).
 
 ## 1. Overview
@@ -155,16 +156,18 @@ Every option: [volunteer-setup](../commands/volunteer-setup.md). Every setting:
 | Docker Engine / Desktop, Compose | Compose 2.24+ (tested 5.6.1 with Engine 29.9.2) | runtime | user-installed; keep them current |
 | Python 3 (standard library only) | 3.9+ (tested 3.13) | `isolation_probe.py`, `volunteer_stack_check.py` | no third-party package |
 
-No new third-party dependency was added. Playwright MCP (Apache-2.0) and dockur/windows (MIT) are planned for later
-slices; their licences were checked on 2026-11-12 and each will be pinned by digest and checked for CVEs when it is
-added. Desktop Commander (MIT) was checked on 2026-11-12 and not added: 0.3.1 pulls 650 npm packages with 2 high and
+Playwright MCP 0.0.83 (Apache-2.0) was added on 2026-11-12 in the web runner's browser image, with Debian's Chromium;
+the tarballs are pinned by SHA-256 and were checked for CVEs on that day ([web-browse.md](web-browse.md) section 5).
+dockur/windows (MIT) is planned for a later slice; its licence was checked on 2026-11-12 and it will be pinned by
+digest and checked for CVEs when it is added. Desktop Commander (MIT) was checked on 2026-11-12 and not added: 0.3.1 pulls 650 npm packages with 2 high and
 4 moderate advisories. Its tools come from the gateway's bundle `desktop-commander` instead
 ([tool-bundles.md](tool-bundles.md) section 1.1).
 
 ## 6. Limitations and known risks
 
-- **Linux only in this slice.** The Windows 11 VM release, Playwright MCP in the web runner and the Docker test
-  broker are later slices. Desktop Commander's tools are offered in the Linux sandbox through the gateway bundle
+- **Linux only in this slice.** The Windows 11 VM release and the Docker test broker are later slices. Playwright MCP
+  runs in the web runner's browser image since 2026-11-12 (`setup.sh --web docs|open --browser`,
+  [web-browse.md](web-browse.md)); Chromium's own sandbox is off there, and the container is the sandbox. Desktop Commander's tools are offered in the Linux sandbox through the gateway bundle
   `desktop-commander` (2026-11-12, [tool-bundles.md](tool-bundles.md) section 1.1); the Windows environment gets the
   same bundle when it exists. The comparison runs are in section 8.
 - **The gateway's own network is ordinary.** `gateway_public` must be a normal bridge to publish ports, so the

@@ -134,7 +134,10 @@ its approvals: admins can read and cancel the run but get 403 here, and other ke
 is listed in the run's `net_hosts` and is not asked for again in that run (at most 32 hosts, then `net_host_limit`).
 They need no editor role, because they change nothing in the project, and `GATEWAY_NET_TOOLS` must cover the key at
 the start, at every call and after the approval (`net_not_allowed`). After a page reached the run, its view says
-`web_content: true`, and Autopilot's Auto-approve approves nothing more for it.
+`web_content: true`, and Autopilot's Auto-approve approves nothing more for it. `web_browse`
+([web-browse.md](web-browse.md)) has the rule `new_host_or_input`: besides the new-host rule, **every call with a
+`type` or `select` step waits for the owner**, even on a listed host, with the exact steps in the approval, because
+typed text goes to the site. Auto-approve never approves an internet tool call.
 
 ### Artifacts
 

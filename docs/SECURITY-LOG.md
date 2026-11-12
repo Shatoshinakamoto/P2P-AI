@@ -1,3 +1,46 @@
+## 2026-11-12 — web_browse: a headless browser behind the egress proxy, typed text approved by a person
+- **Type:** hardening (new feature with its controls) and accepted risk (Chromium without its own sandbox)
+- **CVE / CWE / advisory:** none open for the shipped versions. Checked live on 2026-11-12 (OSV): `@playwright/mcp`
+  0.0.83, `playwright` and `playwright-core` 1.64.0-alpha-1790635538000 have no advisory. The packages' known advisories
+  are fixed long before these versions: GHSA-6fg3-hvw7-2fwq (CVE-2025-9611, DNS rebinding of Playwright MCP's HTTP
+  server, fixed in 0.0.40; the runner uses stdio) and GHSA-7mvr-c777-76hp (CVE-2025-59288, browser download without a
+  certificate check, fixed in 1.55.1; the image downloads no browser). Weaknesses addressed: CWE-918, CWE-94, CWE-20,
+  CWE-601, CWE-400, CWE-459, CWE-209, CWE-532; OWASP LLM01, LLM05, LLM06.
+- **Severity:** CVE-2025-9611 CVSS 4.0 vector `AV:N/AC:L/AT:N/PR:N/UI:P/VC:L/VI:L/VA:H/SC:L/SI:L/SA:L`;
+  CVE-2025-59288 `AV:N/AC:H/AT:P/PR:H/UI:A/VC:H/VI:H/VA:H/SC:H/SI:H/SA:H` (both as published in OSV; neither affects the
+  shipped versions). Neither is in the CISA KEV catalog (2026.11.10). EPSS not looked up (not affected).
+- **Affected:** `P2P-AI-Nodes/Go/internal/webrunner/browse.go` (new), `server.go`, `cmd/p2pweb`, `cmd/p2pweb-probe`,
+  `internal/node/web_client.go`, `node.go`; `deploy/Dockerfile.web` (new targets `pwmcp`, `browser`),
+  `deploy/volunteer/compose.browser.yml`, `deploy/compose.egress.browser.yml` (new), `deploy/volunteer/setup.sh
+  --browser`; `P2P-AI-Gateways/Go/internal/gateway/net_browse.go` (new), `net_tools.go`, `agent_runs_exec.go`,
+  `node_attach.go`, `node_workspace_tools.go`, `tool_registry.go`; `deploy/toolkits/web.json` 0.2.0.
+- **What changed:** a gateway-signed `web_browse` opens one public page in a new headless Chromium (Playwright MCP over
+  stdio) in the web runner's browser image and returns its accessibility snapshot. Only 10 allow-listed Playwright MCP
+  tools are ever called; steps name elements by reference only (no selectors, no page scripts, no file upload, no cookie
+  or network tools); at most 8 steps; typed text 1-512 bytes. The runner and the node check the signature; the node
+  sends a job only to a runner that reports network `internal` and a browser. A page that leaves the signed site stops
+  the job. In agent runs every call with a `type` or `select` step waits for the owner, who sees the text, even on a
+  listed host; Auto-approve never approves an internet tool call. The browser overlays set a default
+  `P2P_EGRESS_BLOCK_HOSTS` with eight Google hosts, so Chromium's own background calls are refused in mode `open` too.
+  Supply chain: `node:22-bookworm-slim` by digest, the three npm tarballs by SHA-256 (no install scripts), Debian's
+  `chromium` from the 2026-11-09 snapshot, npm, yarn and corepack removed from the final image.
+- **Accepted risk (SECURITY-WARNING):** Chromium runs with `--no-sandbox`: its sandbox needs user namespaces, which
+  `no-new-privileges` and Docker's default seccomp profile refuse. The container is the sandbox: UID 10005, no
+  capabilities, read-only root, only the internal network whose one way out is the egress proxy, no workspace, no
+  secret, a new profile and HOME per job on a `noexec` tmpfs, memory, CPU and process limits. Residual risk: a Chromium
+  exploit runs as the runner's user in that container and can reach the proxy only. Mitigation: rebuild the browser
+  image after each Chromium DSA; review if a seccomp profile with user namespaces becomes practical. Accepted by the
+  thread "Prebundle dev MCP tools and context pooling" under the user's request for the Playwright container.
+- **Why it is secure now:** deny by default (NIST CM-7, AC-3); no route to the LAN or host (NIST SC-7, AC-4);
+  signed and replay-checked jobs (CWE-345); allow-listed actions (OWASP LLM06, CWE-94); a person approves data typed
+  into a page (exfiltration rule A.6, OWASP LLM01); bounded work and answers (CWE-400, CWE-770, CWE-20); hardened
+  container (CIS Docker 5.3, 5.10, 5.12, 5.25, 5.28). Formal compliance needs an assessment.
+- **Verification:** HistoryTest/runs/2026-11-12_132009Z_web-browse_dc0f9d2 (runner and node unit tests),
+  2026-11-12_132154Z_web-browse_dc0f9d2 and 2026-11-12_132328Z_web-browse_bbbf8ef (browser image end to end in cloud
+  Docker: 39 checks in mode open and 38 in mode docs, Google hosts `refused:host_blocked`),
+  2026-11-12_134949Z_web-browse-gateway_9a5a314 (gateway module, web tests). Still open: an https page and an off-site
+  click on the PC without TLS interception.
+
 ## 2026-11-12 — Desktop Commander: upstream server not bundled, same tools from the sandbox instead
 - **Type:** hardening (supply-chain decision)
 - **CVE / CWE / advisory:** advisories in the upstream dependency tree, found by `npm audit` and not shipped:

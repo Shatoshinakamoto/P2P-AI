@@ -1,3 +1,29 @@
+## 2026-11-12 - web_browse: the Playwright container of the all-in-one stack
+
+Requested by Pheonix on 2026-11-12 (keep the Playwright container in the all-in-one volunteer stack).
+
+### Added
+- `web_browse` in the toolkit `web` 0.2.0 ([features/web-browse.md](features/web-browse.md)): one public page opened in
+  a volunteer node's headless browser, up to 8 allow-listed steps (`click`, `hover`, `type`, `press`, `select`, `wait`,
+  `back`) on element references, and the page back as an accessibility snapshot (untrusted text). Gateway:
+  `net_browse.go`; only nodes whose `net` record lists `web_browse` with a valid `browser` record get a job. Registry
+  approval `new_host_or_input`: in agent runs a call that types or selects waits for the owner, even on a listed host.
+- Web runner `p2pweb` 0.2.0: `POST /v1/web/browse` with Playwright MCP 0.0.83 and Debian's Chromium, a new browser and
+  temporary HOME per job, allow-listed MCP tools only, a stop when the page leaves the site
+  ([commands/p2pweb.md](commands/p2pweb.md)). Settings `P2P_WEB_BROWSER`, `P2P_WEB_BROWSER_TIMEOUT_S`,
+  `P2P_WEB_BROWSER_MAX_CONCURRENT`; the probe's browser checks (`P2P_WEB_PROBE_BROWSE_URL`,
+  `P2P_WEB_PROBE_BROWSE_UNTRUSTED_URL`).
+- `deploy/Dockerfile.web` targets `pwmcp` and `browser` (npm tarballs pinned by SHA-256, Chromium from the Debian
+  snapshot); `deploy/volunteer/compose.browser.yml` and `setup.sh --browser`
+  ([configuration/volunteer-compose.md](configuration/volunteer-compose.md) "Browser overlay"); the test overlay
+  `deploy/compose.egress.browser.yml`.
+
+### Changed
+- The Go node forwards `web_browse` to `/v1/web/browse` only when its runner lists `web_browse`; `browser_unavailable`
+  passes through.
+- The browser overlays set a default `P2P_EGRESS_BLOCK_HOSTS` (eight Google hosts Chromium calls by itself).
+- The agent system note now also asks the model never to type secrets or file contents into a page.
+
 ## 2026-11-12 - remote-mode end-to-end check against a gateway on the host's LAN address
 
 Asked for by the PC test thread (the remote-mode PC check of the gateway relay needs a gateway on the PC's own address).

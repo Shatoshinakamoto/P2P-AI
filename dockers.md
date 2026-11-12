@@ -384,6 +384,19 @@ The proxy and runner can also be checked alone with `deploy/compose.egress.yml`.
 [docs/features/web-fetch.md](docs/features/web-fetch.md), [docs/features/egress-proxy.md](docs/features/egress-proxy.md).
 Settings: [docs/configuration/compose-egress.md](docs/configuration/compose-egress.md).
 
+**A headless browser for `web_browse`** (experimental, 2026-11-12). The web runner's browser image
+(`deploy/Dockerfile.web --target browser`: Playwright MCP and Debian's Chromium, about 1.3 GB) opens a page, runs a few
+allow-listed steps and returns its text; it stays behind the same egress proxy. On the volunteer all-in-one stack:
+`deploy/volunteer/setup.sh --web docs --browser`. Test it alone:
+
+```bash
+P2P_EGRESS_MODE=open P2P_WEB_PROBE_BROWSE_URL=http://example.com/ \
+  docker compose -f deploy/compose.egress.yml -f deploy/compose.egress.browser.yml --profile web \
+  up --build --abort-on-container-exit --exit-code-from web-check egress web web-check
+```
+
+Guide: [docs/features/web-browse.md](docs/features/web-browse.md).
+
 ## 12. Test layouts
 
 Each command builds, runs, reports pass or fail and cleans up. Each uses its own Compose project name and ports, so it

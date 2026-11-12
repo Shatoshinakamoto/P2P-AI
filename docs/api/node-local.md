@@ -85,18 +85,21 @@ bodies, fixed error codes (CWE-770, CWE-209).
 
 ## Web runner
 
-Fetches public web pages for the `web_fetch` tool, through the egress proxy only. Guide:
-[web-fetch.md](../features/web-fetch.md). Command: [p2pweb.md](../commands/p2pweb.md).
+Fetches public web pages for the `web_fetch` tool and, in the browser image, opens them in a headless browser for
+`web_browse`, through the egress proxy only. Guides: [web-fetch.md](../features/web-fetch.md),
+[web-browse.md](../features/web-browse.md). Command: [p2pweb.md](../commands/p2pweb.md).
 
 * **Address:** Unix socket `/run/p2p-web/web.sock`. **Source:** `P2P-AI-Nodes/Go/internal/webrunner/server.go`.
 
 | Method | Path | Body | What it does |
 |---|---|---|---|
-| `GET` | `/v1/web/info` | none | `{version, network, tools, limits}`; advertised only when `network` is `internal` |
+| `GET` | `/v1/web/info` | none | `{version, network, tools, limits}` and, in the browser image, `browser`; advertised only when `network` is `internal` |
 | `POST` | `/v1/web/fetch` | `{envelope}` | Fetch one URL from a gateway-signed `web_fetch` and return text and links, marked untrusted |
+| `POST` | `/v1/web/browse` | `{envelope}` | Browser image only: open the URL of a gateway-signed `web_browse` in a new headless Chromium, run its steps, return the accessibility snapshot, the steps' outcomes, `left_site` and `redirect_to` |
 
 **Security:** signed requests only, an internal network whose one way out is the egress proxy, size and redirect limits,
-a concurrency cap (CWE-918, CWE-400).
+a concurrency cap (CWE-918, CWE-400); browser jobs call only allow-listed Playwright MCP tools, a new profile each
+(OWASP LLM06, CWE-459).
 
 ## Egress proxy
 
