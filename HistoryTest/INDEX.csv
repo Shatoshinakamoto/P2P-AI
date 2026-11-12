@@ -357,3 +357,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_140906Z_volunteer-setup_3733dcb,2026-11-12T14:09:06Z,volunteer-setup,3733dcb,claude/project-thread-zbymsc,cloud container,pass,3,0,0,setup.sh token check without a regex bound over 255
 2026-11-12_141158Z_gateway_b4273ad,2026-11-12T14:11:58Z,gateway,b4273ad,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,gateway
 2026-11-12_141530Z_docs_b4273ad,2026-11-12T14:15:30Z,docs,b4273ad,claude/project-thread-gz8gbn,cloud container,pass,,,,docs
+2026-11-12_142708Z_decentralized-gateway_c180c95,2026-11-12T14:27:08Z,decentralized-gateway,c180c95,,cloud container,pass,69,0,0,Hub clusters: gateway unit tests
+2026-11-12_142741Z_decentralized-web_c180c95,2026-11-12T14:27:41Z,decentralized-web,c180c95,,cloud container,pass,,,,Hub clusters: web unit tests
+2026-11-12_142744Z_decentralized-interop_c180c95,2026-11-12T14:27:44Z,decentralized-interop,c180c95,,cloud container,pass,,,,Clusters against a real Go federation hub with a monitor key
+2026-11-12_142752Z_decentralized-web_c180c95,2026-11-12T14:27:52Z,decentralized-web,c180c95,,cloud container,pass,,,,Phone check after gateway clusters

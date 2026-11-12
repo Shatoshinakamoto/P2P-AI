@@ -1,0 +1,11 @@
+id: 2026-11-12_142752Z_decentralized-web_c180c95
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 3.9
+commit: c180c95aa0c4b3e52e7eca0afccf8f8cebf71ad2
+machine: cloud

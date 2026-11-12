@@ -21,10 +21,16 @@ export interface HubMember {
   member_id: string; label: string; status: string; trust: string; connected: boolean; last_seen: string; software: string;
   in_flight: number; entries: number; models: { name: string; nodes: Record<string, number> }[]; free_slots: number; max_concurrent: number;
   requests: number; ok: number; errors: number; reliability: number | null;
+  /** 7e fields; absent on an older gateway. kind: go | decentralized | unknown. cluster: "" when in none. */
+  kind?: string; cluster?: string; gateways?: number; depth?: number;
 }
+/** A gateway cluster on the hub (a named group of members; it never changes trust). */
+export interface HubCluster { name: string; label: string; members: string[]; open: boolean; created_at: number }
 export interface HubInfo {
   configured: boolean; ok?: boolean; error?: string; self_member_id?: string | null; fetched_unix?: number;
   hub?: { hub_id: string; members: { pending: number; approved: number; revoked: number }; connected: number }; members?: HubMember[];
+  /** null: the hub has no cluster API yet. can_edit_clusters: the gateway holds DGW_HUB_ADMIN_KEY_FILE. */
+  clusters?: HubCluster[] | null; can_edit_clusters?: boolean;
 }
 export interface Hit { path: string; start_line: number; end_line: number; score: number; snippet: string }
 
@@ -134,6 +140,11 @@ export class Api {
   deleteAccount = (id: string) => this.json<{ deleted: boolean }>("DELETE", "/v1/admin/accounts/" + encodeURIComponent(id));
   /** Federation hub members as this gateway reads them (server side, DGW_HUB_ADMIN_URL); {configured:false} when not set. */
   hub = () => this.json<HubInfo>("GET", "/v1/admin/hub");
+  // Cluster changes: the gateway re-checks them and sends them to the hub with its admin key (the browser never holds a hub key).
+  createCluster = (name: string, label: string) => this.json<{ changed: true }>("POST", "/v1/admin/hub/clusters", { name, label });
+  relabelCluster = (name: string, label: string) => this.json<{ changed: true }>("PATCH", "/v1/admin/hub/clusters/" + encodeURIComponent(name), { label });
+  deleteCluster = (name: string) => this.json<{ changed: true }>("DELETE", "/v1/admin/hub/clusters/" + encodeURIComponent(name));
+  moveMember = (member_id: string, cluster: string) => this.json<{ changed: true }>("POST", "/v1/admin/hub/members/cluster", { member_id, cluster });
   projects = () => this.json<{ data: Project[] }>("GET", "/v1/projects").then((r) => r.data);
   createProject = (name: string, instructions: string) => this.json<Project>("POST", "/v1/projects", { name, instructions });
   deleteProject = (id: string) => this.json("DELETE", this.fp(id));
