@@ -1,3 +1,14 @@
+## 2026-11-12 — Experience records: the project owner's opt-out (`share_experience`)
+- **Type:** hardening (privacy control for an opt-in feature)
+- **CVE / CWE / advisory:** none. CWE-359 (exposure of private information: the owner can keep even the shapes and counts of a project's runs out of the store), CWE-20 (input validation of the flag).
+- **Severity:** not scored. No vulnerability is fixed; records never contained project text.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/missions.go`, `missions_api.go`, `missions_autopilot.go`; `P2P-AI-Web/TypeScript/src/app/app/experimental/page.tsx`.
+- **What changed:** `PUT /v1/projects/{id}/experimental` accepts `share_experience` (JSON boolean only, owner only, merged with the other flags). When it is `false`, the two places that write experience records (a finished run, a passed mission) skip the project, checked under the mission store's lock before any record exists. Sharing with other gateways reads only that store, so an opted-out project contributes nothing to it either.
+- **Why it is secure now:** purpose limitation and owner consent per project (NIST SP 800-53 PT-2, PT-3 in spirit; OWASP ASVS V8 data protection), deny by type at the boundary (SI-10), the same owner check as the other project flags (AC-3).
+- **Dependency check:** no dependency added or changed.
+- **Verification:** [2026-11-12_022412Z_gateway_ddf22cc](../HistoryTest/runs/2026-11-12_022412Z_gateway_ddf22cc/RUN.md) (Go gateway, vet and all tests with `-race`), [2026-11-12_022245Z_gateway_ddf22cc](../HistoryTest/runs/2026-11-12_022245Z_gateway_ddf22cc/RUN.md) (7 of 7 faults caught), [2026-11-12_022339Z_web_ddf22cc](../HistoryTest/runs/2026-11-12_022339Z_web_ddf22cc/RUN.md) and [2026-11-12_022343Z_web_ddf22cc](../HistoryTest/runs/2026-11-12_022343Z_web_ddf22cc/RUN.md) (web app). Cloud, commit `ddf22cc`.
+- **Accepted risk:** records stored before the switch was turned off cannot be attributed to the project (by design they carry no project id) and stay until they expire (90 days without a new sighting) or the operator removes them. Documented in section 4.3 of the feature page.
+
 ## 2026-11-12 — Rust and C++ nodes: hardware tools get a time limit
 - **Type:** patch
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits), CWE-78 (OS command injection: the C++ node no longer uses a shell).

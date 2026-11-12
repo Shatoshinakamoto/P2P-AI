@@ -207,8 +207,10 @@ Differences from the design in section 2.1, on purpose:
 * The `offers_experience` flag in discovery adverts is not built: members find each other through their hub.
 * Go gateway only. The TypeScript decentralized gateway is a member that knows `fed_infer` and `fed_cancel`; it
   never asks a hub for records, so a hub never sends it any.
-* The per-project switch `share_experience: false` (section 4.3) is not built: sharing is one decision of the gateway
-  operator for all projects. What leaves is the table above, and nothing of a project.
+* Per project (S3b, added 2026-11-12, Go gateway): the owner's `share_experience: false` keeps that project's runs out
+  of the experience store, so they can never be shared (sharing reads only that store). See section 4.3. Whether the
+  gateway shares at all stays the operator's one decision (`GATEWAY_EXPERIENCE_SHARE`). What leaves is the table
+  above, and nothing of a project.
 
 ### 2.2 Idle detection and the idle worker (node side)
 
@@ -705,8 +707,29 @@ GATEWAY_EXPERIENCE_ACCEPT_TRUST: "none"
 
 The owner sets `allow_training_data: true` in the project settings (web app: Experimental section) before any of the
 project's runs may contribute to a dataset. Experience **records** (shapes and counts) are produced for every project
-unless the owner sets `share_experience: false`; they never contain project text. **Not built yet:** neither switch
-exists; until `share_experience` does, `GATEWAY_EXPERIENCE_SHARE` is the operator's one decision for all projects.
+unless the owner sets `share_experience: false`; they never contain project text. **Not built yet:** `allow_training_data`
+(it belongs to level B, which is design only).
+
+`share_experience` (S3b, built 2026-11-12 on the Go gateway) is a project flag next to `auto_improve`, `autopilot` and
+`resource_scope`:
+
+| Key | Type | Default | Who may change it | Effect |
+|---|---|---|---|---|
+| `share_experience` | boolean | `true` | the project owner | `false`: the project's Autopilot runs and passed missions add no experience record (no route, recipe or antipattern, no evidence count). Nothing of the project can then be shared, because sharing reads only that store. `true`: records as before (shapes and counts only, never text). |
+
+```
+# Keep a project's runs out of the experience records (owner key)
+curl -X PUT -H "Authorization: Bearer $KEY" -d '{"share_experience":false}' $GW/v1/projects/$PID/experimental
+# Read it back (any member of the project)
+curl -H "Authorization: Bearer $KEY" $GW/v1/projects/$PID/experimental
+```
+
+The web app shows it as a checkbox in the Experimental section ("Let the gateway learn from this project's runs") on a
+gateway that reports the flag. Turning it off stops new records; records that already exist carry no project id (that
+is how they stay free of project data), so they cannot be picked out and stay until they expire (90 days without a
+new sighting) or the operator removes them. Security: only a JSON boolean is accepted (CWE-20), only the owner may
+change it (the same check as the other flags), and changing another flag keeps it. The TypeScript decentralized
+gateway has no experience store, so the flag does not exist there.
 
 ### 4.4 What the operator sees
 
@@ -797,7 +820,7 @@ shortlist (73% to 90% on the scorecard for `qwen2.5:3b`) is of the size that ada
 | S0 | this design + ADR-023 | this thread | yes (this PR) |
 | S1 | **Experience records, local** (built 2026-11-11 on the Go gateway, section 2.1a: extraction of `recipe`, `route`, `antipattern`, admin `fact`, capped store, API; vectors in `decentralized/protocol` and the prompt examples are S1b) | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
 | S2 | **Idle detection + `self_training` config + idle evaluation jobs** (S2a Go node idle detection, config, capabilities and refusal gate: built 2026-11-11; S2c `eval_job` worker in the Go node and the Go gateway's coordinator and score store: built 2026-11-11, section 2.3a; S2b: shared vectors and the Python node built 2026-11-11, section 2.3b; TypeScript node built 2026-11-11, section 2.3c; Rust node built 2026-11-12, section 2.3d; C++ node built 2026-11-12, section 2.3e; container switch `P2P_NODE_SELF_TRAINING` 2026-11-12, section 2.3f): node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
-| S3 | **Sharing records between gateways** (built 2026-11-11 on the Go gateway, section 2.1b: member call `POST /v1/member/experience`, hub relay, signed `fed_experience` command, separate foreign store, `GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `GATEWAY_FEDERATION_HUB_EXPERIENCE`; not built: the `offers_experience` advert flag, the per-project `share_experience` switch, the other three gateways) | this thread | **yes**, built; accepting `public` records is the receiver's own choice (default `none`) |
+| S3 | **Sharing records between gateways** (built 2026-11-11 on the Go gateway, section 2.1b: member call `POST /v1/member/experience`, hub relay, signed `fed_experience` command, separate foreign store, `GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `GATEWAY_FEDERATION_HUB_EXPERIENCE`; per-project `share_experience` switch S3b built 2026-11-12; not built: the `offers_experience` advert flag, the other three gateways) | this thread | **yes**, built; accepting `public` records is the receiver's own choice (default `none`) |
 | S4 | **Router policy from records**: escalation and first-choice model per task type and environment from `route` records and idle-eval scores | Autopilot thread (owns escalation, item 9) | **yes** once S1/S2 produce data |
 | S5 | **Local adapters**: trainer sidecar image with `cpu`, `cuda`, `rocm` (later `mlx`) backends (section 2.4.1), `train_job`, dataset builder with `allow_training_data`, eval gate on a second node, adapter dossier, catalog entry via `prepare_model`, rollback | this thread, images thread for the trainer image | **stays design** (maintainer 2026-11-11: safe parts only for now); the backend requirements are recorded in 2.4.1 for when it is asked for |
 | S6 | **Cross-operator adapter exchange** with robust aggregation | none yet | **not proposed**; revisit after public-network reputation is built and the maintainer asks |
@@ -867,6 +890,7 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | S2b container switch, Compose files | [2026-11-12_012802Z_deploy_b8dcffa](../../HistoryTest/runs/2026-11-12_012802Z_deploy_b8dcffa/RUN.md): `scripts/compose-hardening-check.py --placeholders` on the three changed files, cloud | pass |
 | S2b end to end, Windows changes to the script | [2026-11-12_014244Z_selftrain_71bdb34](../../HistoryTest/runs/2026-11-12_014244Z_selftrain_71bdb34/RUN.md): `scripts/selftrain_e2e.py` (Go node) after the Windows changes, cloud (Linux; the Windows branches run in PC batch st2) | pass (18 of 18) |
 | Rust and C++ hardware tool time limit | [2026-11-12_015711Z_node-rust_558627b](../../HistoryTest/runs/2026-11-12_015711Z_node-rust_558627b/RUN.md) (Rust 150 tests), [2026-11-12_015723Z_node-cpp_558627b](../../HistoryTest/runs/2026-11-12_015723Z_node-cpp_558627b/RUN.md) (C++ 129 tests), [2026-11-12_015853Z_node_558627b](../../HistoryTest/runs/2026-11-12_015853Z_node_558627b/RUN.md) (12 of 12 faults), [2026-11-12_015813Z_node-rust_558627b](../../HistoryTest/runs/2026-11-12_015813Z_node-rust_558627b/RUN.md) and [2026-11-12_015813Z_node-cpp_558627b](../../HistoryTest/runs/2026-11-12_015813Z_node-cpp_558627b/RUN.md) (Windows builds), cloud | pass |
+| S3b per-project `share_experience` | [2026-11-12_022412Z_gateway_ddf22cc](../../HistoryTest/runs/2026-11-12_022412Z_gateway_ddf22cc/RUN.md) (Go gateway, `-race`), [2026-11-12_022245Z_gateway_ddf22cc](../../HistoryTest/runs/2026-11-12_022245Z_gateway_ddf22cc/RUN.md) (7 of 7 faults), [2026-11-12_022339Z_web_ddf22cc](../../HistoryTest/runs/2026-11-12_022339Z_web_ddf22cc/RUN.md) and [2026-11-12_022343Z_web_ddf22cc](../../HistoryTest/runs/2026-11-12_022343Z_web_ddf22cc/RUN.md) (web app), cloud | pass |
 
 Not tested yet: a real model answering the questions, the Go and the Python node's worker on Windows (user-input and
 battery readings stop a running eval; the Python node's Windows calls have not run anywhere yet), the TypeScript

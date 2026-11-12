@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "89ebc63a72f075966a851bd41eb8bfc4f9756db4fa29b518821ec46357d8f48b",
+   "size": 1827
+  },
+  "artifacts/s3b_mutate.py": {
+   "sha256": "d1180a40387a98e00f83d84e8010b86cc48af005034afca705dc2e285c6f97e5",
+   "size": 2113
+  },
+  "command.txt": {
+   "sha256": "53e94d7a5558bc6d4e76b6c2352bf225d8a4f5a3e53e28bc817edeea07f35bea",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "01e9980073ba90339cdc9e5cd46aa9163b557a58a852f21328ad5dccbb4d5cbe",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "8c9ea92fc59b4e5a606c4d0d4e65264ddb660fc1bad40ed6192fd19daec6f33d",
+   "size": 221
+  },
+  "results/summary.txt": {
+   "sha256": "468e412ce65ca22ddb09a64f6e5b04269730d78caa30383893a4f81583a738c6",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "10dc7a3f4fb303cd8115bb1660dcd6326deeaa829efa66956e40e020dade29ac",
+  "run_id": "2026-11-12_020331Z_sandbox-sessions_69e2112"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ddf22cc8879650197d4baf55eebb8f5d0f3dc078",
+  "count_unit": "",
+  "date_utc": "2026-11-12T02:22:45Z",
+  "dirty": false,
+  "duration_s": 53.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_022245Z_gateway_ddf22cc",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Per-project share_experience switch: deliberate faults",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

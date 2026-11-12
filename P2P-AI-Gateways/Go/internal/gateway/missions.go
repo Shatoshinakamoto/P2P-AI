@@ -205,8 +205,12 @@ type projectFlags struct {
 	AutoImprove bool   `json:"auto_improve"`
 	Autopilot   bool   `json:"autopilot"`
 	Scope       string `json:"resource_scope"`
-	By          string `json:"by,omitempty"`
-	At          int64  `json:"at,omitempty"`
+	// NoExperience is the owner's `share_experience: false` (ADR-023 S3b, added 2026-11-12): the project's runs add
+	// nothing to the experience store, so nothing of them can reach other gateways either. Stored inverted, so a
+	// project without the field keeps the documented default (records on, shapes and counts only, never text).
+	NoExperience bool   `json:"no_experience,omitempty"`
+	By           string `json:"by,omitempty"`
+	At           int64  `json:"at,omitempty"`
 }
 
 // proposal is one idea of an Auto Improve cycle. All text is model output, cleaned and capped,
@@ -649,6 +653,14 @@ func (s *missionStore) runCycle(m *mission) {
 func itoa(n int) string {
 	b, _ := json.Marshal(n)
 	return string(b)
+}
+
+// experienceOnLocked reports whether a project's runs may add experience records (ADR-023 S3b). The caller holds s.mu.
+// SECURITY: the owner's per-project opt-out is checked at the source, before any record exists (privacy by default
+// for an owner who asked; NIST SP 800-53 PT-2 style purpose limitation).
+func (s *missionStore) experienceOnLocked(projectID string) bool {
+	fl := s.f.Flags[projectID]
+	return fl == nil || !fl.NoExperience
 }
 
 // missionGate re-checks everything that lets a mission act. It returns a reason code, or "".

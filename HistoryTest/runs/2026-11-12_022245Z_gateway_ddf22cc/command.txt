@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 -I /tmp/claude-0/-home-user/76017f7b-78c9-5e30-8cff-36a603d8e819/scratchpad/s3bmut/s3b_mutate.py .

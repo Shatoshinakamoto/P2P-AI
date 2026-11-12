@@ -148,7 +148,7 @@ API (Go gateway; the decentralized TypeScript gateway implements the same shapes
 | Method | Path | Meaning |
 |---|---|---|
 | `GET` | `/v1/experimental` | which features this gateway has, whether the operator enabled them, global caps and usage today (any valid key; no secrets) |
-| `PUT` | `/v1/projects/{id}/experimental` | project owner: `{autopilot: bool, auto_improve: bool, resource_scope: "own"\|"public"}` |
+| `PUT` | `/v1/projects/{id}/experimental` | project owner: `{autopilot: bool, auto_improve: bool, resource_scope: "own"\|"public", share_experience: bool}` (`share_experience`, default true, added 2026-11-12: see [network-self-training.md](network-self-training.md) section 4.3) |
 | `POST`/`GET` | `/v1/missions`, `/v1/missions/{id}` | create (owner/editor of the project, feature on both globally and per project) / read |
 | `POST` | `/v1/missions/{id}/pause\|resume\|stop` | delegate key or project owner; stop is final |
 | `GET` | `/v1/missions/{id}/events` | SSE like agent runs (replayable by sequence) |
