@@ -1,3 +1,14 @@
+## 2026-11-12 - C++ node: sandbox runs with inputs by reference (all five nodes now)
+
+### Added
+- C++ node (`src/sandbox.cpp`, `node.cpp`, `http.cpp`, `p2p.hpp`): `run_job` with `inputs` and `input_grant`, with the same checks and limits as the other nodes. Before any download the node checks the list: at most 256 entries and 64 MiB (checked without overflow), digests, file ids, unsigned-integer sizes and the grant shape. It downloads each file from `GET /v1/node/files/{file_id}` with the session token and `X-P2P-Grant`, using a fresh client with a whole-request deadline and no decompression, and reads at most the signed size plus one byte. It checks size and SHA-256 and sends the content to the runner as `input_data`. The capability record lists `node_features: ["inputs_v1"]`. Retries: up to five attempts on 429/503. A 403, 404, 409 or a mismatch is `aborted`; a 401 makes the node register again. The download thread has its own gateway client and a copy of the token, so it stays safe when the node object is destroyed while a job runs. With this change every node language takes runs with inputs by reference.
+
+### Changed
+- [features/sandbox-runner.md](features/sandbox-runner.md) (limitations), [configuration/deploy-compose.md](configuration/deploy-compose.md) (`NODE_LANG`; `SMOKE_SANDBOX_NO_INPUTS` is no longer needed for any current node image), `deploy/smoke.py` header, [platform-roadmap.md](platform-roadmap.md) phase 3.
+
+### Test evidence
+- Cloud: `p2pnode_tests sandbox` 13/13 against the mock gateway and a fake runner (six new: good path including an empty file; changed digest, longer file, wrong grant, unknown file and server error; 503/429 retry and give-up; eleven malformed lists; empty inputs; expired session); the whole C++ suite passes (136/136). HistoryTest links in the PR.
+
 ## 2026-11-12 - Rust node: sandbox runs with inputs by reference
 
 ### Added
