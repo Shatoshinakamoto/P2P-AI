@@ -1,0 +1,11 @@
+id: 2026-11-12_163622Z_clients-go_4fb9508-2
+verdict: partial
+verdict_reason: One of 25 checks fails for a platform reason.
+passed: 24
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 4fb9508
+machine: pc

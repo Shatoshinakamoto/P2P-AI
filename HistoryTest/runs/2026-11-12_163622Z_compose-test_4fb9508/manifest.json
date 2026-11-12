@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "11863444842e58aebc0905c376d8cffd94d4f66cdd20d07efab88ca0bcf0c9cc",
+   "size": 2699
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "be4b3fb48a480c778725efe29cd86208beac82bd8dba9bbddd02a558ed3a41ea",
+   "size": 133
+  },
+  "logs/rd27-composels-after.log": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/rd27-composels-before.log": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/rd27-e2e.log": {
+   "sha256": "ace6abfd47b63f7c7610c0b528861fe1c91f63460deef13fc610373473ff070f",
+   "size": 35238
+  },
+  "logs/rd27-engine.log": {
+   "sha256": "4b347a6480bfb7d1abbbfeb132e7c9b2ae5144ccc8524445502abe234e71ee57",
+   "size": 13
+  },
+  "logs/rd27-env.log": {
+   "sha256": "49807a3df540478622ef16c3e07342d95c0cc38d65efd350cf6317aa5533630c",
+   "size": 35
+  },
+  "logs/rd27-leftover-containers.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rd27-sha.txt": {
+   "sha256": "8d22844dc74e631676e83cd008b9481714ad4a6fd990d38ba3ff35591f2acf42",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "cba186014b78824e0a784600cb2226c4666818c7aaeb8700bb4f4b8f04a867b1",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2fb875107ad37597def58a9e9d277d16a98d5be08388ffc962295ab21d274873",
+  "run_id": "2026-11-12_162504Z_client-sdk-py_b6e0407"
+ },
+ "run": {
+  "area": "compose-test",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T16:36:22Z",
+  "commit": "4fb9508",
+  "count_unit": "",
+  "date_utc": "2026-11-12T16:36:22Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_163622Z_compose-test_4fb9508",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/rd27-e2e.log": {
+    "private-ip": 21
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd27-4fb9508",
+  "title": "volunteer_stack_e2e.sh --replace --docker-tests on Docker Desktop 29.9.2 (PC)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
