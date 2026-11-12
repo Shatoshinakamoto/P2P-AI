@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c21b4883952e4f7ed20963b5d99a18eb2410fc2bcbc3710036823df76bfd4a25",
+   "size": 2000
+  },
+  "command.txt": {
+   "sha256": "694a034e6ca7706767dc25cc83bae00006f42de88f9679404b35559a620b1c19",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "d1ac353e2645375cce77a342697062aa24a3644f7fc982de67caef867721e37e",
+   "size": 145
+  },
+  "logs/sec/rd9-cargo.log": {
+   "sha256": "c16c447d8082bb3cdbfe6ebc8cedc4b2bc762a030367387117de59f85c39f354",
+   "size": 51
+  },
+  "logs/sec/rd9-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/sec/rd9-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/sec/rd9-env.log": {
+   "sha256": "2716386faa41466d22eca7000a1c4d8ea90ead3a9cfc8f5e7d81d9146119035e",
+   "size": 48
+  },
+  "logs/sec/rd9-govuln-gw.log": {
+   "sha256": "a7580f4113756aca7aa2bdfd2e555ae812c1d51b482f36e09054920d4e443cab",
+   "size": 67
+  },
+  "logs/sec/rd9-govuln-node.log": {
+   "sha256": "6f96eb143cae94a43c814d17a94359fbcfc552a8160bdf478666e7a573b581fd",
+   "size": 33
+  },
+  "logs/sec/rd9-hash.txt": {
+   "sha256": "6b45b42d5372a7fc6d42ced484740b0d296f6cbe32431c4bf1990e2f03509c23",
+   "size": 160
+  },
+  "logs/sec/rd9-sha.txt": {
+   "sha256": "308ab28277aca2d63fa1e7eea6db3c8ede32d1c666b12275e6b5fe37b2f4cb7d",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "5eda5a7ffd1862e29a374f0e4fbbbd6a32158bf977a09d3ba87f8351def95d12",
+   "size": 281
+  }
+ },
+ "previous": {
+  "manifest_sha256": "598ca4b272eb7843cd028b2fd57847a533e240ddab89b4b7a56e2e4f5430900c",
+  "run_id": "2026-11-12_091728Z_decentralized-web_9ec9820"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T09:51:45Z",
+  "commit": "28ea85157b3dca7be5e69382a9260a705c06dfe0",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:18:03Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_081803Z_security-scan_28ea851",
+  "kind": "scan",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/sec/rd9-cargo.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "govulncheck with go1.27.4 on the Windows host (gateway and node)",
+  "verdict": "pass",
+  "verdict_reason": "Clean."
+ },
+ "schema": 1
+}

@@ -224,8 +224,13 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_080546Z_node-typescript_1da970a,2026-11-12T08:05:46Z,node-typescript,1da970a,claude/project-thread-gz8gbn,cloud container,pass,267,0,0,TypeScript node run inputs by reference
 2026-11-12_081139Z_node-rust_7642d6c,2026-11-12T08:11:39Z,node-rust,7642d6c,claude/project-thread-gz8gbn,cloud container,pass,,,,Rust node run inputs by reference
 2026-11-12_081657Z_node-go_03f85a6,2026-11-12T08:16:57Z,node-go,03f85a6,local/setup-ps1-pc-check,user PC (Windows),pass,3,0,5,Go node unit tests with the shared-backend model filter
+2026-11-12_081803Z_security-scan_28ea851,2026-11-12T08:18:03Z,security-scan,28ea851,,user PC (Windows),pass,,,,govulncheck with go1.27.4 on the Windows host (gateway and node)
+2026-11-12_081818Z_peer-node_28ea851,2026-11-12T08:18:18Z,peer-node,28ea851,,user PC (Windows),pass,,,,setup.ps1 -Web argument checks on Windows PowerShell 5.1
+2026-11-12_081820Z_sandbox-sessions_28ea851,2026-11-12T08:18:20Z,sandbox-sessions,28ea851,,user PC (Windows),fail,,,,sandbox-session-e2e.sh under Git Bash on Windows (K)
+2026-11-12_081820Z_sandbox_28ea851,2026-11-12T08:18:20Z,sandbox,28ea851,,user PC (Windows),pass,,,,"Sandbox smoke WITH run inputs for the python, typescript and rust nodes"
 2026-11-12_082000Z_peer-node_f3c9086,2026-11-12T08:20:00Z,peer-node,f3c9086,local/setup-ps1-pc-check,user PC (Windows),fail,,,,"setup.ps1 PC check, both PowerShell editions and -Preset dev-all: multi-OS with host Ollama refused by Compose"
 2026-11-12_082013Z_node-cpp_0fae602,2026-11-12T08:20:13Z,node-cpp,0fae602,claude/project-thread-gz8gbn,cloud container,pass,,,,C++ node run inputs by reference
+2026-11-12_082126Z_toolkits_28ea851,2026-11-12T08:21:26Z,toolkits,28ea851,,user PC (Windows),partial,,,,"Real-model checks: find_definition, workspace_diff, lookup_docs, tool bundle dev-core (qwen2.5-coder:7b)"
 2026-11-12_082253Z_gateway_3f55dd9,2026-11-12T08:22:53Z,gateway,3f55dd9,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway unit tests for the load-test branch (full-node failover fix) on current main
 2026-11-12_082729Z_node-go_ce3bb1b,2026-11-12T08:27:29Z,node-go,ce3bb1b,claude/project-thread-zbymsc,cloud container,pass,7,0,0,Go node unit tests and the SAST gate self-test for the sast branch on current main
 2026-11-12_082950Z_node-go_8c24575,2026-11-12T08:29:50Z,node-go,8c24575,claude/project-thread-zbymsc,cloud container,pass,4,0,6,Go node unit tests for the setup-ps1-pc-check branch (allowed-models filter) on current main
@@ -252,3 +257,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_094705Z_docs_cfbd0f6,2026-11-12T09:47:05Z,docs,cfbd0f6,claude/project-thread-rlz1bm,cloud container,pass,15,0,0,API docs coverage check: unit tests
 2026-11-12_094713Z_docs_cfbd0f6,2026-11-12T09:47:13Z,docs,cfbd0f6,claude/project-thread-rlz1bm,cloud container,pass,,,,API docs coverage check: every route in docs/api
 2026-11-12_095316Z_docs_821469d,2026-11-12T09:53:16Z,docs,821469d,claude/project-thread-rlz1bm,cloud container,pass,,,,Removal of p2p-ai-model-network: moved parts still work
+2026-11-12_095537Z_ingress-gencert_ba2cf02,2026-11-12T09:55:37Z,ingress-gencert,ba2cf02,claude/project-thread-zbymsc,cloud container,pass,7,0,0,ingress gencert: leaf Authority Key Identifier (unit tests)
+2026-11-12_095551Z_ingress-gencert_ba2cf02,2026-11-12T09:55:51Z,ingress-gencert,ba2cf02,claude/project-thread-zbymsc,cloud container,pass,,,,ingress gencert: certificates pass strict verifiers
+2026-11-12_095624Z_ingress-gencert_ba2cf02,2026-11-12T09:56:24Z,ingress-gencert,ba2cf02,claude/project-thread-zbymsc,cloud container,pass,,,,ingress gencert: certificates pass strict verifiers (script attached)
+2026-11-12_095633Z_sandbox-sessions_ba2cf02,2026-11-12T09:56:33Z,sandbox-sessions,ba2cf02,claude/project-thread-zbymsc,cloud container,pass,1,0,0,sandbox-session-e2e.sh after the openssl path fix (Linux)

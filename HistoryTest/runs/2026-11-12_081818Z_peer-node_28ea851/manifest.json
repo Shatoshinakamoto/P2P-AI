@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ca19c4735a52c4e64409563b879793ae1ca5d511a1acc8c5ca415521efd8dd8e",
+   "size": 1791
+  },
+  "command.txt": {
+   "sha256": "694a034e6ca7706767dc25cc83bae00006f42de88f9679404b35559a620b1c19",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "d389e0a006dc7ecf6f9363bde1aaaf982973fe9740d394208ab15f38574043a3",
+   "size": 141
+  },
+  "logs/peer/rd9-setup-pyweb.log": {
+   "sha256": "c53084b5a6f8c83ae9ffd8557d4613c5d839584e3cf96ad7ee27beee73697b49",
+   "size": 93
+  },
+  "logs/peer/rd9-setup-webbad.log": {
+   "sha256": "e5c3ace1f7d212dd3c3ab9d99ecf46f23737a14c069ba92f0d3bbd150b029559",
+   "size": 61
+  },
+  "results/summary.txt": {
+   "sha256": "4979f32218d0cbde703f544aedc3d91b9c1e7b9165d6b0c74e766e013d611e87",
+   "size": 307
+  }
+ },
+ "previous": {
+  "manifest_sha256": "598ca4b272eb7843cd028b2fd57847a533e240ddab89b4b7a56e2e4f5430900c",
+  "run_id": "2026-11-12_091728Z_decentralized-web_9ec9820"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T09:51:45Z",
+  "commit": "28ea85157b3dca7be5e69382a9260a705c06dfe0",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:18:18Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_081818Z_peer-node_28ea851",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "setup.ps1 -Web argument checks on Windows PowerShell 5.1",
+  "verdict": "pass",
+  "verdict_reason": "Both refused with the right message."
+ },
+ "schema": 1
+}

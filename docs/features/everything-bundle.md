@@ -28,6 +28,9 @@ ingress, which then serves both ports over TLS (`INGRESS_TLS_CERT`, `INGRESS_TLS
 * The CA private key stays in `.local-tls/ca/` (folder 0700, key 0600) and is never mounted into a container
   (NIST SC-12, CWE-522). The server key is world-readable inside the 0700 folder so the ingress (UID 10002) can read it.
 * The CA may sign servers only (MaxPathLen 0); the server certificate is server-auth only and valid at most 365 days.
+* The server certificate names its issuer's key (Authority Key Identifier, RFC 5280 4.2.1.1), so strict verifiers
+  such as Python 3.13+ and `openssl verify -x509_strict` accept it with verification on (CWE-295). Certificates made
+  before 2026-11-12 lack it; delete the TLS folder and run setup again to replace them.
 * gencert runs with no network, no capabilities and a read-only root, refuses to overwrite files (O_EXCL) and
   validates names (CWE-20, CWE-59, CWE-732).
 * The script never changes the system trust store; trusting the CA is a step the user performs and can undo.
@@ -60,4 +63,5 @@ Single host; no TLS between gateway and node (internal network). The certificate
 | Browser warns "not private" | Import `.local-tls/ca/ca.pem` as a trusted root (see the script's output). |
 | Ingress restarts, log says `set both INGRESS_TLS_CERT and INGRESS_TLS_KEY` | The overlay file was not passed, or `.local-tls/server` is empty. |
 | Windows `curl.exe` says `schannel: the revocation status is unknown` | Add `--ssl-no-revoke`: a local CA has no revocation list. Browsers soft-fail this check and are not affected. |
+| Python 3.13+ says `certificate verify failed: Missing Authority Key Identifier` | The certificate was made by gencert before 2026-11-12. Delete the TLS folder and run setup again. Never turn verification off instead. |
 | `permission denied` reading the key (Linux) | `chmod 755 .local-tls/server && chmod 644 .local-tls/server/tls.key` (setup does this). |

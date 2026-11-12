@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a5335c8d98d8c286e2abf63eeac2fb35c21a10f3fa8f87fc0bff5e121153ed61",
+   "size": 1668
+  },
+  "command.txt": {
+   "sha256": "54c915f0c0de4d7325ff5b5c4d7afad68abe460e270875e941929a974bf9fdf7",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "df1aac5d0cc320f515b188d310e1b06852e6e9f56d2360676fc28e72bd895c96",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "6a94e952b2d374a2ea5fc9efd5bc6ac8230df55d932716e27b9cb256df62ef51",
+   "size": 850
+  },
+  "results/summary.txt": {
+   "sha256": "6ea47c495f145e06a0a80c4d4988c43ed99195e4d62f4eb54f9b021431d93859",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "598ca4b272eb7843cd028b2fd57847a533e240ddab89b4b7a56e2e4f5430900c",
+  "run_id": "2026-11-12_091728Z_decentralized-web_9ec9820"
+ },
+ "run": {
+  "area": "ingress-gencert",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "ba2cf023656651dff3f905671b0ad42788de8653",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T09:55:37Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_095537Z_ingress-gencert_ba2cf02",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ingress gencert: leaf Authority Key Identifier (unit tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

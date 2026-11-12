@@ -1,0 +1,16 @@
+=== RUN   TestProxyHandlerForwardsRequestAndStreamingResponse
+--- PASS: TestProxyHandlerForwardsRequestAndStreamingResponse (0.00s)
+=== RUN   TestProxyHealthDoesNotCallUpstream
+--- PASS: TestProxyHealthDoesNotCallUpstream (0.00s)
+=== RUN   TestProxyHandlerRejectsInvalidUpstream
+--- PASS: TestProxyHandlerRejectsInvalidUpstream (0.00s)
+=== RUN   TestProxyReturnsBadGatewayWhenUpstreamIsDown
+--- PASS: TestProxyReturnsBadGatewayWhenUpstreamIsDown (0.00s)
+=== RUN   TestBuildServersCanLeaveOutTheGatewayListener
+--- PASS: TestBuildServersCanLeaveOutTheGatewayListener (0.00s)
+=== RUN   TestGenerateLocalCAProducesVerifiableServerCertificate
+--- PASS: TestGenerateLocalCAProducesVerifiableServerCertificate (0.00s)
+=== RUN   TestGenerateLocalCARejectsBadInput
+--- PASS: TestGenerateLocalCARejectsBadInput (0.00s)
+PASS
+ok  	command-line-arguments	0.013s

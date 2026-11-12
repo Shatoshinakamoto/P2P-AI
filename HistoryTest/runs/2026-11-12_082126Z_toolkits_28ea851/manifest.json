@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ce529536255dca7dfa2c054894653ed1ce452337b141da4db4e850f72f595313",
+   "size": 2657
+  },
+  "command.txt": {
+   "sha256": "694a034e6ca7706767dc25cc83bae00006f42de88f9679404b35559a620b1c19",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "fa852775872d2bf4f7c72c894d37533d1d290f72aa80578bc230687f606fc2e2",
+   "size": 140
+  },
+  "logs/tk/rd9-extra.log": {
+   "sha256": "10bed107a3ff8de3043deeaba0edba857c5748b8d632b49fbc1a0f55e8f1a383",
+   "size": 6309
+  },
+  "logs/tk/rd9-genenv.log": {
+   "sha256": "c12420f9025e0fcf34195de7569e3754a52062b96b1b079db9935252a871df4e",
+   "size": 64
+  },
+  "logs/tk/rd9-pull.log": {
+   "sha256": "67e6be86502b04f665ff6a39ac221609ce666bbaf354749b3fb4cc35db43e2b2",
+   "size": 24166
+  },
+  "logs/tk/rd9-stack.log": {
+   "sha256": "c40631e935bafd40096c5747e1145ec6be5fddcd54fb6d6caeaf88ea8961705e",
+   "size": 10664
+  },
+  "logs/tk/rd9-up.log": {
+   "sha256": "289658eba13472d1b033ec01d16e0b8f386351b84af66824c3977e33cb8a3932",
+   "size": 13728
+  },
+  "results/summary.txt": {
+   "sha256": "7ff541d154783aa0ee67d3420040a68a22a1815e44950b31786820352f7d8a90",
+   "size": 370
+  }
+ },
+ "previous": {
+  "manifest_sha256": "598ca4b272eb7843cd028b2fd57847a533e240ddab89b4b7a56e2e4f5430900c",
+  "run_id": "2026-11-12_091728Z_decentralized-web_9ec9820"
+ },
+ "run": {
+  "area": "toolkits",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T09:51:46Z",
+  "commit": "28ea85157b3dca7be5e69382a9260a705c06dfe0",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:21:26Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_082126Z_toolkits_28ea851",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/tk/rd9-stack.log": {
+    "private-ip": 24
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Real-model checks: find_definition, workspace_diff, lookup_docs, tool bundle dev-core (qwen2.5-coder:7b)",
+  "verdict": "partial",
+  "verdict_reason": "Tool answers verified; the agent run part is not verified and the lookup_docs go check was wrong."
+ },
+ "schema": 1
+}
