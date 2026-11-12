@@ -1,3 +1,15 @@
+## 2026-11-12 - Model metadata from attached nodes (`/api/show`)
+
+### Added
+- NODE-SPEC 3.2 "Model metadata": the `model_info{request_id, model_digest, origin?}` command and the capabilities
+  feature `model_info_v1`. The Go node answers it with an allow-listed record of its backend's `/api/show` (details,
+  a few numeric `model_info` fields such as the context length, and capabilities).
+- Go gateway: `POST /api/show` asks up to two attached nodes that list `model_info_v1` when its own Ollama does not
+  have the model, checks the record again and caches it per digest for 10 minutes
+  ([features/gateway-api-routes.md](features/gateway-api-routes.md) section 2.5).
+- `deploy/mock_ollama.py` answers `POST /api/show`; `scripts/embed_e2e.py` checks `/api/show`
+  ([commands/embed-e2e.md](commands/embed-e2e.md)).
+
 ## 2026-11-12 - Client e2e download check on Windows
 
 ### Fixed

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-12 - Go node answers `model_info` (NODE-SPEC 3.2 "Model metadata")
+
+### Added
+- Go: the `model_info` command and the feature `model_info_v1`; the other nodes follow. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
 ## 2026-11-12 - C++ node answers `embed` (NODE-SPEC 3.2 "Embeddings")
 
 ### Added

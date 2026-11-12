@@ -98,7 +98,27 @@ class ComposeOllamaHandler(OllamaHandler):
             return self.slow_stream(self.path == "/api/chat")
         if self.path == "/api/embed":
             return self.embed(b)
+        if self.path == "/api/show":
+            return self.show(b)
         return super().do_POST()
+
+    def show(self, b):
+        """POST /api/show (added 2026-11-12, scripts/embed_e2e.py): a fixed llama-like record for an installed model.
+        It also carries a modelfile, template, license and tokenizer list, which the node must drop (NODE-SPEC
+        "Model metadata"), so the e2e can prove they never reach a client. Test-only stand-in values.
+        """
+        name = b.get("model") or b.get("name")
+        if name not in self.server.owner.installed:
+            return self.reply({"error": "model not found"}, 404)
+        return self.reply({
+            "modelfile": "FROM /root/.ollama/models/blobs/mock", "template": "{{ .Prompt }}", "license": "mock licence",
+            "parameters": "stop <|eot|>",
+            "details": {"format": "gguf", "family": "llama", "families": ["llama"], "parameter_size": "1.2B",
+                        "quantization_level": "Q8_0", "parent_model": ""},
+            "model_info": {"general.architecture": "llama", "general.parameter_count": 1235814432,
+                           "llama.context_length": 131072, "llama.embedding_length": 2048,
+                           "tokenizer.ggml.tokens": ["a", "b"]},
+            "capabilities": ["completion", "tools"]})
 
     def embed(self, b):
         """POST /api/embed (added 2026-11-12, scripts/embed_e2e.py): vector i is [len(input_i), 0.5, -1], padded with

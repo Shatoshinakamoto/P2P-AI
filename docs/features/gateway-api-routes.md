@@ -85,7 +85,8 @@ sequenceDiagram
 ### 2.5 `/api/show`
 `POST /api/show {"model": "..."}` (or `"name"`). The model must be in the key's catalog, otherwise 404.
 * When the gateway's own Ollama serves it, its metadata is returned, reduced to `parameters`, `template`, `details`, `model_info`, `capabilities` and `modified_at`. `modelfile` and `license` are never returned: the modelfile names paths on the gateway host.
-* Otherwise (the model lives on contributor nodes, which have no metadata command) the answer is `{"details":{},"model_info":{},"capabilities":["completion"]}`.
+* Otherwise the Go gateway (since 2026-11-12) asks up to two attached nodes that serve the model at the key's trust level and list `model_info_v1` (NODE-SPEC 3.2, "Model metadata"; Go node so far). The node's record is checked again against the same allow-list (`sanitizeModelInfo`): `details` (format, family, families, parameter_size, quantization_level), `model_info` (`general.architecture`, `general.parameter_count` and `<arch>.context_length`, `embedding_length`, `block_count`, head counts, `feed_forward_length`, `vocab_size`) and `capabilities`. A contributor node never supplies `template`, `parameters`, `modelfile` or `license`. The record is cached per digest for 10 minutes (at most 256 digests). The wait is at most one heartbeat plus 10 s.
+* When no node answers (no such node, a refusal, a timeout), the answer is `{"details":{},"model_info":{},"capabilities":["completion"]}`.
 * Both carry `p2p: {providers, clusters, digests}`.
 
 ### 2.6 `/api/pull` (admin)
@@ -161,6 +162,7 @@ Threat model (STRIDE, short): a user key tries to discover or use models it shou
 | Node answers bounded (64 MiB embeddings, 4 MiB show) and validated (count, equal length, finite numbers) before use | `embedOnce`, `validVectors`, `localShow` | CWE-400, CWE-20, NIST SI-10 |
 | Calls to HTTP nodes are HMAC-signed; client credentials never forwarded; redirects not followed | `embedOnce` (`SignRequest`), `pullLocal` | CWE-345, CWE-522, CWE-918 |
 | `/api/show` never returns `modelfile`, `license`, peer ids or endpoints | `showFields` | CWE-200 |
+| A contributor node cannot put markup, a template or large data in `/api/show` | allow-list of keys, shapes and counts on the node and again on the gateway (`sanitizeModelInfo`); 10-minute cache of at most 256 digests; at most two nodes per request | CWE-20, CWE-116, CWE-400 |
 | Go gateway: the catalog lists only nodes in service, and under `GATEWAY_MODEL_CATALOG_FILE` only allow-listed models held with the pinned digest; embeddings answer 404 for models outside the catalog | `catalog` (`inServiceLocked`, `catalogReasonLocked`), `embeddings` | NIST SI-17, CWE-494, CWE-345, CWE-204 |
 | Pull: admin only; signed `load_model`; node checks its own policy and the digest; local digest checked and a mismatch deleted; one pull at a time; ≤ 64 targets; under the Go catalog only listed models, always with the pinned digest | `pull`, `loadModel`, `pullLocal`, `ModelCatalog.PinnedDigest` | NIST AC-6, CWE-494, ADR-005, CWE-770 |
 | Audit log of every pull request and every target's outcome, with the admin key id (never the key) | `pull` | NIST AU-2, AU-3 |
@@ -220,7 +222,7 @@ None added. TypeScript gateway: Node.js built-ins only (`fetch`, `crypto`). Rust
 * **One model, two names.** A model reported as `m` by one node and `m:latest` by another shows twice in the catalog. Routing treats them as the same.
 * **Digests are reported by nodes.** For attached nodes the digest in the catalog is what the node says it has loaded (the node verified it against Ollama). The gateway cannot check the bytes itself. With `GATEWAY_MODEL_CATALOG_FILE` (Go gateway) the reported digest must equal the operator's pin, which stops a swapped tag but not a node that lies.
 * **Allow-lists are per key, not per user.** The web app's users all share the web's gateway key unless it creates one key per user.
-* **`/api/show` for contributor-only models is minimal.** Real metadata needs a node metadata command.
+* **`/api/show` for contributor-only models** is minimal unless a node lists `model_info_v1` (the Go node so far; the Python, TypeScript, Rust and C++ nodes follow). Contributor metadata is informational: a node could report a wrong context length within the allow-list, and the first answer for a digest is cached for 10 minutes. Nothing in it is used for routing or limits.
 * **Batch completions** (several prompts in one request) are refused; send one request per prompt.
 
 ## 7. Troubleshooting
