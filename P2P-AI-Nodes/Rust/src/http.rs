@@ -145,6 +145,49 @@ impl Client {
         serde_json::from_slice(&buf).map_err(|e| HttpErr::Other(e.to_string()))
     }
 
+    /// GETs `path` as raw bytes (run inputs by reference, NODE-SPEC 3.2); returns (status, body, Retry-After).
+    ///
+    /// `headers` are extra request headers (session token, grant); `limit` is the most bytes the caller accepts: the
+    /// read stops at `limit + 1`, so a caller that gets more knows the server sent too much. `timeout` bounds the
+    /// whole request. The body is empty unless the status is 200; Retry-After is "" when absent.
+    /// Security: bounded read and a whole-request deadline (CWE-400, CWE-770); the client's TLS settings and pin
+    /// apply (CWE-295); redirects are not followed (redirects(0): a 3xx comes back as a status, CWE-601). A transport
+    /// error is `HttpErr::Other`; the caller turns it into a fixed text (CWE-209).
+    pub fn download(
+        &self,
+        path: &str,
+        headers: &[(&str, &str)],
+        limit: u64,
+        timeout: Duration,
+    ) -> Result<(u16, Vec<u8>, String), HttpErr> {
+        let mut r = self
+            .agent
+            .get(&format!("{}{}", self.base, path))
+            .timeout(timeout)
+            .set("Accept", "application/octet-stream");
+        for (k, v) in headers {
+            r = r.set(k, v);
+        }
+        match r.call() {
+            Ok(res) if res.status() == 200 => {
+                let mut buf = Vec::new();
+                // SECURITY: never read more than the signed size plus one byte (CWE-770).
+                res.into_reader()
+                    .take(limit.saturating_add(1))
+                    .read_to_end(&mut buf)
+                    .map_err(|e| HttpErr::Other(e.to_string()))?;
+                Ok((200, buf, String::new()))
+            }
+            Ok(res) => Ok((res.status(), Vec::new(), String::new())),
+            Err(ureq::Error::Status(c, res)) => Ok((
+                c,
+                Vec::new(),
+                res.header("Retry-After").unwrap_or("").to_string(),
+            )),
+            Err(ureq::Error::Transport(t)) => Err(HttpErr::Other(t.to_string())),
+        }
+    }
+
     /// Calls f per NDJSON line until EOF or f returns false.
     pub fn stream(
         &self,

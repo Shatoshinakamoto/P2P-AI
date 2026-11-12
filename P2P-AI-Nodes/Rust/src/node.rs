@@ -42,6 +42,32 @@ impl Gateway {
         }
         r
     }
+
+    /// GETs one run input (`path` = /v1/node/files/{id}) with the session token and the job's grant; see
+    /// `http::Client::download` for `limit` and `timeout`. A 401 marks the node unregistered so it registers again.
+    /// Security: the token and grant go only to the configured gateway, in headers, never into a URL or a log.
+    pub fn download(
+        &self,
+        path: &str,
+        grant: &str,
+        limit: u64,
+        timeout: Duration,
+    ) -> sandbox::Download {
+        let auth = format!("Bearer {}", self.token.lock().unwrap());
+        let r = self
+            .client
+            .download(
+                path,
+                &[("Authorization", &auth), ("X-P2P-Grant", grant)],
+                limit,
+                timeout,
+            )
+            .map_err(|e| format!("{e:?}"));
+        if let Ok((401, ..)) = r {
+            self.registered.store(false, Ordering::SeqCst);
+        }
+        r
+    }
 }
 
 pub struct Node {
@@ -79,6 +105,8 @@ pub struct Node {
     // Forwarding threads. Kept apart from `jobs`: a sandbox job can run for an hour, so shutdown does not join
     // them (the process exit ends the wait; the runner keeps or stops the job by its own wall_s limit).
     sandbox_jobs: Mutex<Vec<JoinHandle<()>>>,
+    /// Longest wait between retries of a run-input download (`sandbox::MAX_RETRY_WAIT`; tests lower it).
+    pub input_retry_wait: Duration,
     // Idle-time self-training (ADR-023, crate::selftrain): the idle detector's state and the one-eval-at-a-time flag.
     idle: Arc<IdleTracker>,
     eval_busy: Arc<AtomicBool>,
@@ -205,6 +233,7 @@ impl Node {
             sandbox_up: AtomicBool::new(false),
             sandbox_check: Mutex::new(None),
             sandbox_jobs: Mutex::new(vec![]),
+            input_retry_wait: sandbox::MAX_RETRY_WAIT,
             idle: Arc::new(IdleTracker::new()),
             eval_busy: Arc::new(AtomicBool::new(false)),
             probe_hook: None,
@@ -288,10 +317,11 @@ impl Node {
         let sb = self.sandbox.as_ref().and_then(|s| s.info());
         self.sandbox_up.store(sb.is_some(), Ordering::SeqCst);
         if let Some(mut sb) = sb {
-            // The runner's own limits and platform record: the gateway routes run_job by these. This node adds no
-            // node_features (no inputs by reference, no workspace snapshots), so the gateway sends neither.
+            // The runner's own limits and platform record: the gateway routes run_job by these. This node supports
+            // inputs by reference (sandbox::fetch_run_inputs) but not workspace snapshots, so the gateway sends no
+            // workspace. The gateway also needs the runner's own `features` to list inputs_v1 before it sends inputs.
             if sb.is_object() {
-                sb["node_features"] = json!([]);
+                sb["node_features"] = json!([sandbox::RUN_INPUTS_FEATURE]);
                 caps["sandbox"] = sb;
             }
         }
@@ -329,12 +359,18 @@ impl Node {
     /// Security: deny by default without a runner, mode and origin rules as for run_inference
     /// (`sandbox::run_job_refusal`; NIST CM-7, AC-3); one job at a time (CWE-770); no job starts once shutdown has
     /// begun (NODE-SPEC 11). The envelope is passed unchanged so the runner verifies the signature itself (CWE-345).
+    /// Inputs by reference are checked before anything is downloaded and by size and SHA-256 after
+    /// (`sandbox::parse_run_inputs` / `fetch_run_inputs`; CWE-20, CWE-345).
     fn handle_run_job(&self, env: &Value, cid: &str, body: &Value) {
         if let Some((code, msg)) =
             sandbox::run_job_refusal(&self.cfg.sandbox_socket, &self.cfg.mode, body)
         {
             return self.result(cid, false, code, msg, None);
         }
+        let (inputs, grant) = match sandbox::parse_run_inputs(body) {
+            Ok(v) => v,
+            Err(e) => return self.result(cid, false, e.code, &e.message, None),
+        };
         let Some(sb) = self.sandbox.clone() else {
             return self.result(cid, false, "permission_denied", "sandbox_disabled", None);
         };
@@ -357,9 +393,18 @@ impl Node {
             cid.to_string(),
         );
         let timeout = sandbox::wall_timeout(body);
+        let max_wait = self.input_retry_wait;
         let h = std::thread::spawn(move || {
             let _guard = guard;
-            match sb.run(&env, timeout) {
+            // SECURITY: the inputs come only from this node's own gateway, with the session token and the grant.
+            let data = if inputs.is_empty() {
+                Ok(vec![])
+            } else {
+                sandbox::fetch_run_inputs(&inputs, &stop, max_wait, |p, limit, t| {
+                    gw.download(p, &grant, limit, t)
+                })
+            };
+            match data.and_then(|d| sb.run(&env, timeout, &d)) {
                 Ok(out) => post_result(&gw, &stop, &cid, true, "", "", Some(("result", out))),
                 Err(e) => post_result(&gw, &stop, &cid, false, e.code, &e.message, None),
             }
