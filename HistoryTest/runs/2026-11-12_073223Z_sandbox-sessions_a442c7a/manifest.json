@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8b8dd2f746ef83f47dc43b5a679fccdd6858fd6a45d4768d00239d78dc92d6ca",
+   "size": 1750
+  },
+  "command.txt": {
+   "sha256": "cef3793f2d74ffe0ee843a065db7d2586f5983531abf12252411666db2ea6535",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "f1072bd1c968da9ba78088cc53f119bc455a66df103bc6fff7b4e3683cd63f2d",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "26a5255b0bac28b93bee5277f17d82531922bf5884138dd80bb656b07bd12858",
+   "size": 1851
+  },
+  "results/summary.txt": {
+   "sha256": "ce1cf8446dc071d0ac0536f8479634ad6474384fb19c9b720e7e612bf6c605be",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "28eab8c6625ca9e159775950f63b735a519ab1fb2344f8f541bd57c9dd06cc84",
+  "run_id": "2026-11-12_073145Z_sandbox-sessions_a442c7a"
+ },
+ "run": {
+  "area": "sandbox-sessions",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "a442c7a7d0244b7233e19139ff35c434022a703b",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T07:32:23Z",
+  "dirty": false,
+  "duration_s": 49.5,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_073223Z_sandbox-sessions_a442c7a",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sandbox session e2e after the Git Bash changes (Linux unchanged)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

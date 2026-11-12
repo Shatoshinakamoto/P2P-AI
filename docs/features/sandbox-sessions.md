@@ -153,4 +153,5 @@ P2P-AI-Nodes/Go with Go 1.27.4 (see test evidence).
 - `govulncheck` (Go 1.27.4), no vulnerabilities found: [2026-11-12_020329Z_sandbox-sessions_69e2112](../../HistoryTest/runs/2026-11-12_020329Z_sandbox-sessions_69e2112/RUN.md).
 - Real runner container (PID 1, no network, read-only, non-root), `scripts/sandbox-session-e2e.sh`, 6 of 6 checks:
   [2026-11-12_020331Z_sandbox-sessions_69e2112](../../HistoryTest/runs/2026-11-12_020331Z_sandbox-sessions_69e2112/RUN.md).
-- PC (Windows Docker Desktop): pending. Gateway tools: [shell-session-tools.md](shell-session-tools.md) section 8.
+- After the Git Bash changes, Linux unchanged, 6 of 6, commit `a442c7a`: [2026-11-12_073223Z_sandbox-sessions_a442c7a](../../HistoryTest/runs/2026-11-12_073223Z_sandbox-sessions_a442c7a/RUN.md) (pass; the run before it, `2026-11-12_073145Z_sandbox-sessions_a442c7a`, is invalid: the cloud Docker daemon was not running).
+- PC (Windows Docker Desktop, Git Bash): pending. Round rd8 could not start it (`bash` was the WSL launcher). Gateway tools: [shell-session-tools.md](shell-session-tools.md) section 8.
