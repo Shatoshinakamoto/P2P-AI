@@ -12,6 +12,12 @@ scripts/sandbox-session-e2e.sh [--no-build] [--keep] [--image REF]
 Needs Docker (Linux Docker Engine or Docker Desktop with Linux containers), Go (the version in
 `P2P-AI-Nodes/Go/go.mod` or newer) and openssl. Runs as a normal user that may use Docker; no root, no `sudo`.
 
+**Windows** (added 2026-11-12): run it with Git Bash by its full path, for example
+`"C:\Program Files\Git\bin\bash.exe" scripts/sandbox-session-e2e.sh`, with Docker Desktop in Linux-container mode.
+`bash` on the Windows `PATH` is often the WSL launcher (`C:\Windows\System32\bash.exe`), which fails without a WSL
+distribution. Under Git Bash the script turns off MSYS path rewriting (`MSYS_NO_PATHCONV=1`), converts host paths with
+`cygpath -m` for `docker.exe` and `go.exe`, and builds the client with `GOOS=linux` (it runs in a Linux container).
+
 ## Options
 
 | Option | Argument | Default | What it does |
@@ -21,7 +27,8 @@ Needs Docker (Linux Docker Engine or Docker Desktop with Linux containers), Go (
 | `--image` | image reference | `p2p-ai/sandbox:dev` | The runner image, for example a toolkit image `p2p-ai/sandbox:dev-core-ubuntu2604` (with `--no-build`) |
 | `-h`, `--help` | none | | Print the header |
 
-No environment variables are read. The script sets `P2P_SANDBOX_E2E_SOCKET`, `P2P_SANDBOX_E2E_KEY` and
+No environment variables are read (under Git Bash it sets `MSYS_NO_PATHCONV` and `MSYS2_ARG_CONV_EXCL` for its own
+commands). The script sets `P2P_SANDBOX_E2E_SOCKET`, `P2P_SANDBOX_E2E_KEY` and
 `P2P_SANDBOX_E2E_GATEWAY_ID` for the client container only.
 
 ## What it does

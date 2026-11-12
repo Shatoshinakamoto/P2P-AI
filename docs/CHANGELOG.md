@@ -1,3 +1,13 @@
+## 2026-11-12 - Sandbox session check runs under Git Bash on Windows
+
+Found in PC round rd8: item K never started, because `bash` on the PC's path is the WSL launcher without a distribution, and the script was not ready for Git Bash.
+
+### Fixed
+- `scripts/sandbox-session-e2e.sh`: the e2e client is built with `GOOS=linux` (it runs in a Linux container; on Windows the build made a Windows binary, and the test file's `linux` build tag left it empty); under Git Bash (MSYS) host paths go through `cygpath -m` and MSYS argument rewriting is off, so `docker.exe` and `go.exe` get Windows paths and container paths stay as written. No change on Linux ([commands/sandbox-session-e2e.md](commands/sandbox-session-e2e.md)).
+
+### Dependencies
+- None added or changed.
+
 ## 2026-11-12 - HistoryTest: Autopilot eval round 6 (six of ten)
 
 ### Added
