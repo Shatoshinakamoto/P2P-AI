@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "07d68a13ae1289fd4062523c062e557d3d73ce95da07b6ec1061410c456aaaed",
+   "size": 1673
+  },
+  "command.txt": {
+   "sha256": "0b69b2fadd576c1bbd051c7ab81736e507aba0d17439db7827f66cb0a84a578f",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "ff8940b43debd7c8488c30aa217cc61b93084eb1851e9a2c940b428b12af2c60",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "176f62b0b5bdc29ae19a693fcf8a1c4fcd3c7ef5167fb3943f18b6352fb79450",
+   "size": 1398
+  },
+  "results/summary.txt": {
+   "sha256": "1d94724dcb5a8afc286fda61bf00251199b91fafaf6847cda44f72b1fc7ba8bf",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e9633f82d78899640983e708b5c8da6c7ecb5d3f0235bd428539f035f2527ec8",
+  "run_id": "2026-11-12_091723Z_decentralized-web_9ec9820"
+ },
+ "run": {
+  "area": "decentralized-web",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "9ec9820bd90afc1b7b6fa3fe48f964746007de39",
+  "count_unit": "",
+  "date_utc": "2026-11-12T09:17:28Z",
+  "dirty": false,
+  "duration_s": 3.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_091728Z_decentralized-web_9ec9820",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add opt-in gateway and node discovery",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Phone check with sign-up and the Account page",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
