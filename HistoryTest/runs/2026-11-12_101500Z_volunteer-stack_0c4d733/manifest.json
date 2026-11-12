@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "792cc088fb06f761c110426957ca8d068bab5b1947e90bfd4e4690124e619f2d",
+   "size": 1756
+  },
+  "command.txt": {
+   "sha256": "ed179959a8ec8cdfa8be6efe7aef748d4bf22419feda68a37c821903f0a467ee",
+   "size": 147
+  },
+  "environment.md": {
+   "sha256": "8f929bfed3a431ad51258a15a498ead0a7876420da30ed6918f280c0a44f297a",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "72073a292a3ed43ca671e0848fb7b06d960c183fd88b56ff66a65fb41571d993",
+   "size": 3520
+  },
+  "results/summary.txt": {
+   "sha256": "d57385f43a3f15bf6f837742eaa583dbfaf377e4519d72fba2896e04f9bc0d12",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5841fb90c00f15cac5903b7ff9ac9d5250da05cade15829a2a7af4b1bb07f422",
+  "run_id": "2026-11-12_095633Z_sandbox-sessions_ba2cf02"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "0c4d7338b3da3a683b8439b0b9dabe87180825ba",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T10:15:00Z",
+  "dirty": false,
+  "duration_s": 4.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_101500Z_volunteer-stack_0c4d733",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 17,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Isolation probe and host-only Ollama guard unit tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

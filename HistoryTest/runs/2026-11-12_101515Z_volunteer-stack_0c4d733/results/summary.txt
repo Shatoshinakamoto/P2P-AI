@@ -1,0 +1,11 @@
+id: 2026-11-12_101515Z_volunteer-stack_0c4d733
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 2
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 89.2
+commit: 0c4d7338b3da3a683b8439b0b9dabe87180825ba
+machine: cloud

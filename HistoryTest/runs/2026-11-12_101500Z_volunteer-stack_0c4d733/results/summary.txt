@@ -1,0 +1,11 @@
+id: 2026-11-12_101500Z_volunteer-stack_0c4d733
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 17
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 4.7
+commit: 0c4d7338b3da3a683b8439b0b9dabe87180825ba
+machine: cloud

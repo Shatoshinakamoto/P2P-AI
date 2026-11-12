@@ -115,12 +115,23 @@ def main():
     check("an API key can be created with the admin key", s in (200, 201) and secret and kid, why(s, body))
     try:
         if secret:
-            t0 = time.monotonic()
-            s, body = api.call("POST", "/v1/chat/completions", secret, {
-                "model": a.model, "max_tokens": 16, "messages": [{"role": "user", "content": "Reply with: ready"}]})
-            ms = int((time.monotonic() - t0) * 1000)
+            # A node that has just attached can still be warming the model and refuse for capacity; the
+            # gateway then answers 503 no_capacity, which a client is meant to retry. Retry like a client
+            # would, for at most 60 s, and report the attempts, so a node that never serves still fails.
+            deadline, tries = time.monotonic() + 60, 0
+            while True:
+                tries += 1
+                t0 = time.monotonic()
+                s, body = api.call("POST", "/v1/chat/completions", secret, {
+                    "model": a.model, "max_tokens": 16, "messages": [{"role": "user", "content": "Reply with: ready"}]})
+                ms = int((time.monotonic() - t0) * 1000)
+                code = (body.get("error") or {}).get("code") if isinstance(body.get("error"), dict) else None
+                if s != 503 or code != "no_capacity" or time.monotonic() > deadline:
+                    break
+                time.sleep(2)
             text = ((body.get("choices") or [{}])[0].get("message") or {}).get("content", "")
-            check("a chat completion comes back through the node (%d ms)" % ms, s == 200 and isinstance(text, str) and text, why(s, body))
+            check("a chat completion comes back through the node (%d ms, attempt %d)" % (ms, tries),
+                  s == 200 and isinstance(text, str) and text, why(s, body))
     finally:
         if kid:
             s, body = api.call("DELETE", "/v1/admin/keys/" + kid, admin)
