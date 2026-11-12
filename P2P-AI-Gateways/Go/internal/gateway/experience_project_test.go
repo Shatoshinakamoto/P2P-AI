@@ -78,9 +78,16 @@ func TestExperienceProjectSwitchAPI(t *testing.T) {
 	if r = mustStatus(t, x.call("GET", url, x.owner, nil), 200, "get"); r.json["share_experience"] != false {
 		t.Fatalf("scope change undid the opt-out: %s", r.text)
 	}
-	// The stored form is inverted, so an old file without the field reads as on.
 	if !strings.Contains(r.text, `"share_experience":false`) {
 		t.Fatalf("view: %s", r.text)
+	}
+	// The stored form is inverted, so a project without stored flags (or an older file without the field) is on.
+	ms := x.gw.missions
+	ms.mu.Lock()
+	unknown, optedOut := ms.experienceOnLocked("prj_"+randHex(8)), ms.experienceOnLocked(x.pid)
+	ms.mu.Unlock()
+	if !unknown || optedOut {
+		t.Fatalf("experienceOnLocked: no flags = %v (want true), opted out = %v (want false)", unknown, optedOut)
 	}
 }
 
