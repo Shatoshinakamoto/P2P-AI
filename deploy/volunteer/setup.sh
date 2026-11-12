@@ -64,6 +64,7 @@ readonly here
 readonly name_re='^[A-Za-z0-9._-]{1,64}$'
 readonly https_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?$'
 readonly hex64_re='^[0-9a-f]{64}$'
+readonly pin_list_re='^[0-9a-f]{64}(,[0-9a-f]{64}){0,3}$'
 readonly models_re='^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}(,[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}){0,7}$'
 readonly gpus_re='^((nvidia|amd|intel|apple|other):[A-Za-z0-9 ._()+-]{1,64}:[0-9]{1,4}(\.[0-9]{1,2})?|none)$'
 # SECURITY: the token's 16-512 length is checked with ${#...} (token_ok), not with a {16,512} bound: POSIX only
@@ -126,7 +127,8 @@ Remote gateway (instead of the own gateway):
   --pubkey HEX | --pubkey-file FILE   the gateway's public node key (64 hex)
   --token-file FILE | --token-stdin   the enrollment token (never on the command line)
   --ca-file FILE       CA certificate for a gateway with a private CA
-  --pin HEX            SHA-256 pin of the gateway's leaf certificate
+  --pin HEX[,HEX...]   SHA-256 pin of the gateway's leaf certificate; up to four separated by
+                       commas (the current certificate plus backups for a rotation)
   --gateway-on-lan     the gateway has a private address (your LAN, a VPN, this host): let the gateway
                        relay connect to that one address (default: public addresses only)
 Other:
@@ -208,7 +210,8 @@ if [ "$mode" = remote ]; then
         pubkey="$(tr -d ' \r\n' < "$pubkey_file")"
     fi
     match "$pubkey" "$hex64_re" || die 2 "--pubkey: 64 lowercase hex characters"
-    [ -z "$pin" ] || match "$pin" "$hex64_re" || die 2 "--pin: 64 lowercase hex characters"
+    # SECURITY: one to four lowercase digests, comma-separated (backup pins); fail closed (CWE-20).
+    [ -z "$pin" ] || match "$pin" "$pin_list_re" || die 2 "--pin: 64 lowercase hex characters, or up to four separated by commas"
     [ -z "$ca_file" ] || [ -f "$ca_file" ] || die 2 "--ca-file: not a file"
     [ -n "$token_file" ] || [ "$token_stdin" = 1 ] || die 1 "a remote gateway needs --token-file or --token-stdin"
     # The gateway relay's one target: host:port of the gateway URL (port 443 when the URL names none).

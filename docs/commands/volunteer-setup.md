@@ -13,7 +13,7 @@ deploy/volunteer/setup.sh [--linux KIND] [--web MODE [--browser]] [--gpu KIND] [
                           [--windows [--windows-version V] [--windows-ram GB] [--windows-cpus N]
                            [--windows-disk GB] [--windows-prepare-minutes N]]
 deploy/volunteer/setup.sh --gateway-url URL --gateway-id ID (--pubkey HEX | --pubkey-file FILE)
-                          (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX] [--gateway-on-lan]
+                          (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX[,HEX...]] [--gateway-on-lan]
                           [options]
 ```
 
@@ -55,7 +55,7 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--pubkey` / `--pubkey-file` | hex / file | none | 64 lower-case hex | remote gateway's public command key | jobs signed by any other key are refused |
 | `--token-file` / `--token-stdin` | file / none | none | 16-512 printable characters | remote gateway's enrollment token; the length is checked with `${#token}`, not a regex bound, since Git Bash refuses bounds over 255 (fixed 2026-11-12, PC run rd20) | `--token` is refused: it would show in `ps` and history (CWE-214) |
 | `--ca-file` | file | none | PEM | CA of a remote gateway with a private CA | verification stays on |
-| `--pin` | hex | none | 64 lower-case hex | SHA-256 pin of the remote gateway's leaf certificate | |
+| `--pin` | hex list | none | 64 lower-case hex, or up to four separated by commas | SHA-256 pin of the remote gateway's leaf certificate; later entries are backups for a certificate rotation | a backup pin trusts that certificate's key too; remove retired pins |
 | `--gateway-on-lan` | none | off | remote mode only | the gateway has a private address (your LAN, a VPN such as 100.64/10, this host's Docker bridge): writes `P2P_RELAY_ALLOW_PRIVATE=1`, so the gateway relay may connect to that one address | without it a private address in `--gateway-url` stops setup (exit 2), and a name that resolves to one is refused by the relay; loopback and link-local are refused either way (CWE-918) |
 | `--no-start` | none | off | | write the files only | |
 | `--no-build` | none | off | | use images that exist (a release archive, or prebuilt test images) | |

@@ -32,7 +32,8 @@ pub struct TlsSettings {
     pub ca_file: PathBuf,
     pub client_cert_file: PathBuf,
     pub client_key_file: PathBuf,
-    /// Lowercase hex, colons removed (see `normalize_pin`); empty when not set.
+    /// One or more pins (current plus backups), each 64 lowercase hex characters without colons, joined by
+    /// commas (see `normalize_pin`); empty when not set.
     pub pin_sha256: String,
 }
 
@@ -59,28 +60,49 @@ impl TlsSettings {
     }
 }
 
-/// Normalises a pin ("AB:CD:..." or "abcd...") to 64 lowercase hex characters.
-/// Errors when the result is not a 32-byte SHA-256 digest. An empty pin stays empty (no pin).
+/// The current certificate's pin plus up to three backups (NODE-SPEC section 10).
+pub const MAX_PINS: usize = 4;
+
+/// Normalises `tls.pin_sha256`: one pin ("AB:CD:..." or "abcd...") or up to `MAX_PINS` separated by commas, to
+/// 64 lowercase hex characters each, joined by commas. A second pin is a backup, so the next gateway certificate
+/// can be pinned before the gateway switches to it. An empty value stays empty (no pin).
+///
+/// SECURITY: strict format and a bounded count; any bad entry (including an empty one) is an error, so a typo
+/// never turns into "no pin" (fail closed, CWE-295, CWE-20).
 pub fn normalize_pin(pin: &str) -> Result<String, String> {
-    let p: String = pin
-        .chars()
-        .filter(|c| *c != ':')
-        .map(|c| c.to_ascii_lowercase())
-        .collect();
-    if p.is_empty() {
-        return Ok(p);
+    if pin.trim().is_empty() {
+        return Ok(String::new());
     }
-    if p.len() != 64 || !p.bytes().all(|b| b.is_ascii_hexdigit()) {
-        return Err("tls.pin_sha256 must be a 32-byte SHA-256 hex digest".into());
+    let parts: Vec<&str> = pin.split(',').collect();
+    if parts.len() > MAX_PINS {
+        return Err(format!(
+            "tls.pin_sha256 holds at most {MAX_PINS} pins (comma-separated)"
+        ));
     }
-    Ok(p)
+    let mut out = Vec::with_capacity(parts.len());
+    for part in parts {
+        let p: String = part
+            .trim()
+            .chars()
+            .filter(|c| *c != ':')
+            .map(|c| c.to_ascii_lowercase())
+            .collect();
+        if p.len() != 64 || !p.bytes().all(|b| b.is_ascii_hexdigit()) {
+            return Err(
+                "tls.pin_sha256 must be a 32-byte SHA-256 hex digest, or several separated by commas"
+                    .into(),
+            );
+        }
+        out.push(p);
+    }
+    Ok(out.join(","))
 }
 
 /// Builds the rustls client configuration for the gateway connection.
 ///
 /// `ca_file` empty: the Mozilla roots from `webpki-roots` (what ureq uses by default). `client_cert_file` set: its
 /// certificates plus the key from `client_key_file`, or from the same file when the key file is empty (as the Go
-/// node does). `pin_sha256` set: the leaf must also match the pin.
+/// node does). `pin_sha256` set: the leaf must also match one of the pins.
 pub fn client_config(t: &TlsSettings) -> Result<Arc<rustls::ClientConfig>, String> {
     let provider = Arc::new(rustls::crypto::ring::default_provider());
     let mut roots = rustls::RootCertStore::empty();
@@ -104,13 +126,19 @@ pub fn client_config(t: &TlsSettings) -> Result<Arc<rustls::ClientConfig>, Strin
     let builder = if t.pin_sha256.is_empty() {
         builder.with_webpki_verifier(webpki)
     } else {
-        let pin =
-            hex::decode(&t.pin_sha256).map_err(|_| "tls.pin_sha256 is not hex".to_string())?;
+        // Normalise again so a TlsSettings built in code gets the same checks as one from node.json.
+        let pins = normalize_pin(&t.pin_sha256)?
+            .split(',')
+            .map(|p| hex::decode(p).map_err(|_| "tls.pin_sha256 is not hex".to_string()))
+            .collect::<Result<Vec<_>, _>>()?;
         // SECURITY: "dangerous" is rustls' name for any custom verifier. This one runs the full WebPKI check first
         // and only then compares the pin, so it is strictly stricter than the default (CWE-295).
         builder
             .dangerous()
-            .with_custom_certificate_verifier(Arc::new(PinnedVerifier { inner: webpki, pin }))
+            .with_custom_certificate_verifier(Arc::new(PinnedVerifier {
+                inner: webpki,
+                pins,
+            }))
     };
     let cfg = if t.client_cert_file.as_os_str().is_empty() {
         if !t.client_key_file.as_os_str().is_empty() {
@@ -153,11 +181,11 @@ fn ct_eq(a: &[u8], b: &[u8]) -> bool {
     a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
 }
 
-/// Server verifier = WebPKI chain + host-name check, then the leaf pin.
+/// Server verifier = WebPKI chain + host-name check, then the leaf pin (any of the current and backup pins).
 #[derive(Debug)]
 struct PinnedVerifier {
     inner: Arc<WebPkiServerVerifier>,
-    pin: Vec<u8>,
+    pins: Vec<Vec<u8>>,
 }
 
 impl ServerCertVerifier for PinnedVerifier {
@@ -178,7 +206,8 @@ impl ServerCertVerifier for PinnedVerifier {
             now,
         )?;
         let got = Sha256::digest(end_entity.as_ref());
-        if ct_eq(&got, &self.pin) {
+        // SECURITY: constant time per pin (CWE-208); the number of pins is not secret.
+        if self.pins.iter().any(|p| ct_eq(&got, p)) {
             Ok(ServerCertVerified::assertion())
         } else {
             Err(rustls::Error::General("certificate pin mismatch".into()))

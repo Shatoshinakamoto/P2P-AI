@@ -3,6 +3,7 @@ import { closeSync, openSync, readFileSync, readSync } from "node:fs";
 import path from "node:path";
 import { checkUrl, PolicyError } from "./netpolicy.js";
 import { validateDiscoveryConfig } from "./discovery.js";
+import { PinError, parsePins } from "./pins.js";
 import { MAX_MODEL_DISK_GB } from "./pull_quota.js";
 import { SelfTrainingError, mergeSelfTraining, selfTrainingDefaults, validateSelfTraining, type SelfTraining } from "./selftrain.js";
 
@@ -104,6 +105,8 @@ export function parse(text: string): Config {
   if (typeof cfg.serve_public_network !== "boolean") throw new ConfigError("serve_public_network must be true or false");
   const dErr = validateDiscoveryConfig(cfg); // SECURITY: strict discovery keys, 
   if (dErr) throw new ConfigError(dErr);
+  // SECURITY: a malformed pin or backup pin is a config error, never silently "no pin" (CWE-295).
+  try { parsePins(cfg.tls.pin_sha256); } catch (e) { throw new ConfigError(e instanceof PinError ? e.message : "tls.pin_sha256 invalid"); }
   if (typeof cfg.enroll_token_file !== "string") throw new ConfigError("enroll_token_file must be a string");
   if (typeof cfg.platform_file !== "string") throw new ConfigError("platform_file must be a string");
   // SECURITY: the runner's Unix socket. Empty (default) refuses every run_job (NIST CM-7). An absolute path of at most

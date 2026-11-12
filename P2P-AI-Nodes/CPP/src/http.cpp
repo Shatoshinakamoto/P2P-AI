@@ -16,6 +16,7 @@
 #include <fstream>
 #include <functional>
 #include <memory>
+#include <sstream>
 #include "p2p.hpp"
 #ifdef CPPHTTPLIB_OPENSSL_SUPPORT
 #include <openssl/crypto.h>
@@ -30,9 +31,11 @@ constexpr size_t MAX_RESPONSE = 64u << 20;
 // Returning NoDecisionMade hands over to httplib's built-in chain AND hostname/IP verification
 // (cpp-httplib >= 0.20 semantics), so the pin is enforced in addition to, never instead of,
 // normal verification (CWE-295, CWE-297). The digest comparison is constant time (CWE-208).
-httplib::SSLVerifierResponse check_pin(httplib::tls::session_t session, const std::vector<uint8_t>& pin) {
+// SECURITY: runs after httplib's chain and host-name checks and never accepts on its own (NoDecisionMade); the leaf
+// must match one of the pins, current or backup (CWE-295), compared in constant time per pin (CWE-208).
+httplib::SSLVerifierResponse check_pin(httplib::tls::session_t session, const std::vector<std::vector<uint8_t>>& pins) {
   using R = httplib::SSLVerifierResponse;
-  if (pin.empty()) return R::NoDecisionMade;
+  if (pins.empty()) return R::NoDecisionMade;
   httplib::tls::cert_t cert = httplib::tls::get_peer_cert(session);
   if (!cert) return R::CertificateRejected;
   std::vector<unsigned char> der;
@@ -41,10 +44,10 @@ httplib::SSLVerifierResponse check_pin(httplib::tls::session_t session, const st
   if (!have_der) return R::CertificateRejected;
   // Same pin definition as the Go/Python nodes: SHA-256 over the leaf certificate DER.
   std::vector<uint8_t> got;
-  if (!hex_decode(sha256_hex(std::vector<uint8_t>(der.begin(), der.end())), got) || got.size() != pin.size() ||
-      CRYPTO_memcmp(got.data(), pin.data(), pin.size()) != 0)
-    return R::CertificateRejected;
-  return R::NoDecisionMade;
+  if (!hex_decode(sha256_hex(std::vector<uint8_t>(der.begin(), der.end())), got)) return R::CertificateRejected;
+  for (const auto& pin : pins)
+    if (got.size() == pin.size() && CRYPTO_memcmp(got.data(), pin.data(), pin.size()) == 0) return R::NoDecisionMade;
+  return R::CertificateRejected;
 }
 
 bool readable(const std::string& f) {
@@ -96,12 +99,20 @@ std::unique_ptr<httplib::Client> make_client(const std::string& base, const TlsC
   }
   if (!c->is_valid()) throw std::runtime_error("TLS client setup failed (check client_cert_file/client_key_file)");
   if (!tls.ca_file.empty()) c->set_ca_cert_path(tls.ca_file);
-  std::vector<uint8_t> pin;
-  if (!tls.pin_sha256.empty() && !hex_decode(tls.pin_sha256, pin)) throw std::runtime_error("bad tls.pin_sha256");
+  // Normalised again so a TlsConfig built in code gets the same checks as one from node.json.
+  std::vector<std::vector<uint8_t>> pins;
+  {
+    std::stringstream list(normalize_pins(tls.pin_sha256));
+    for (std::string one; std::getline(list, one, ',');) {
+      std::vector<uint8_t> pin;
+      if (!hex_decode(one, pin)) throw std::runtime_error("bad tls.pin_sha256");
+      pins.push_back(pin);
+    }
+  }
   // SECURITY: chain and hostname/IP verification on; there is no option to turn them off (CWE-295/297).
   c->enable_server_certificate_verification(true);
   c->enable_server_hostname_verification(true);
-  c->set_session_verifier([pin](httplib::tls::session_t s) { return check_pin(s, pin); });
+  c->set_session_verifier([pins](httplib::tls::session_t s) { return check_pin(s, pins); });
   return c;
 #else
   (void)tls;

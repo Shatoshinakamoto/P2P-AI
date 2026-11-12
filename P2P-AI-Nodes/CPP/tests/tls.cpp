@@ -211,6 +211,24 @@ TEST(tls_pin) {
   CHECK(!ping(gw.url(), pin_only));
 }
 
+// NODE-SPEC 10: pin_sha256 may list the current certificate and backups; any listed pin passes, a list without the
+// leaf fails. Same cases as the Go node's TestBackupPins.
+TEST(tls_backup_pins) {
+  TlsGateway gw(pki().server);
+  TlsConfig t = with_ca(pki().ca);
+  const std::string other(64, '0'), other2(64, '1');
+  std::string upper = pki().server_pin;
+  for (auto& ch : upper) ch = (char)toupper((unsigned char)ch);
+  t.pin_sha256 = other + ", " + upper.substr(0, 2) + ":" + upper.substr(2);  // leaf is the backup, colon form
+  CHECK(ping(gw.url(), t));
+  t.pin_sha256 = pki().server_pin + "," + other;  // leaf is the current one
+  CHECK(ping(gw.url(), t));
+  t.pin_sha256 = other + "," + other2;  // leaf not listed
+  CHECK(!ping(gw.url(), t));
+  t.pin_sha256 = other + ",bad";  // a malformed backup refuses the client, never "no pin"
+  CHECK(!ping(gw.url(), t));
+}
+
 TEST(tls_client_certificate) {
   TlsGateway gw(pki().server, pki().ca);  // gateway requires a client cert from the test CA
   TlsConfig t = with_ca(pki().ca);

@@ -632,6 +632,11 @@ number) is a config error; unknown keys inside the block are ignored (vectors `s
 period is measured on a clock that a change of the wall clock does not move; the daily budget follows the local date.
 
 `tls{...}` configures the node-to-gateway HTTPS trust (CA, optional mTLS client identity and SHA-256 leaf certificate pin).
+`pin_sha256` is a string: empty (no pin), or one to four SHA-256 digests of the leaf certificate DER (64 hex characters,
+colons and upper case allowed) separated by commas, with spaces around the commas ignored. The leaf must match **one**
+of them; the pin is checked after the chain and host name, never instead. The second and later pins are backups, so an
+operator can publish the next certificate's pin before switching to it. A malformed entry (including an empty one, as
+in a trailing comma) or more than four pins is a config error, never "no pin" (since 2026-11-12, all five nodes).
 `ollama_tls{...}` is an optional independent trust policy for the node-to-provider-Ollama HTTPS connection; it must never reuse gateway credentials implicitly. TLS options on an HTTP URL are rejected. Certificate/key paths are resolved relative to the node config file. The Go reference node implements this independent provider trust policy first; the other language ports must add equivalent behavior and conformance tests before claiming parity.
 
 ### 10.1 `ollama_url` policy (SSRF defence, CWE-918; vectors `ollama_url`)
