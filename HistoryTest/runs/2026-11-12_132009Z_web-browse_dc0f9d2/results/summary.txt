@@ -1,0 +1,11 @@
+id: 2026-11-12_132009Z_web-browse_dc0f9d2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 6
+count_unit: packages
+exit_code: 0
+duration_s: 93.9
+commit: dc0f9d2775758b9619469a403ae2cca1ab75232f
+machine: cloud

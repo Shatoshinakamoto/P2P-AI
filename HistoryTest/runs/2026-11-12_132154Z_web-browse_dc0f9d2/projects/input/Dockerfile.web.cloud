@@ -1,0 +1,101 @@
+# Web runner image for a volunteer node's internet tools (docs/features/web-fetch.md,
+# docs/commands/p2pweb.md). Started by deploy/compose.egress.yml.
+#
+# The web runner fetches pages for models. It is attached only to the internal network of
+# deploy/compose.egress.yml, so its single way out is the egress proxy (deploy/Dockerfile.egress),
+# which refuses the volunteer's LAN, the host and cloud metadata addresses.
+#
+# Three final images from one build stage:
+#   (default)         the web runner: one static binary and a CA bundle on `scratch` (web_fetch)
+#   --target browser  the same runner plus a headless browser for web_browse (docs/features/web-browse.md):
+#                     Debian's chromium, Node.js and Playwright MCP, run with P2P_WEB_BROWSER=1
+#   --target probe    the test client that plays the gateway and checks the runner over its socket
+#
+# SECURITY: `scratch` has no shell, no package manager, no libc and no other program: nothing to
+# scan, nothing for an attacker to use after a bug in the page handling (CIS Docker 4.3, NIST CM-7
+# least functionality).
+
+# Build stage: the same pinned Go toolchain image as deploy/Dockerfile.node.go and
+# deploy/Dockerfile.egress (SLSA, NIST SP 800-161; update the digest only together with its tag
+# and a CVE check, docs/SECURITY-LOG.md).
+FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS build
+WORKDIR /src
+COPY P2P-AI-Nodes/Go/ ./
+# CGO off: static binaries. The module has no third-party dependency, so the build downloads nothing.
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb ./cmd/p2pweb \
+ && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb-probe ./cmd/p2pweb-probe \
+ # Folders the probe writes its throw-away test key pair to. A named volume mounted on them takes
+ # over their owner, so the probe needs no root to write there.
+ && mkdir -p /out/probe-root/keys /out/probe-root/probe \
+ && chmod 0755 /out/probe-root/keys && chmod 0700 /out/probe-root/probe
+
+# Test client (deploy/compose.egress.yml `web-keygen` and `web-check`). TEST ONLY.
+FROM scratch AS probe
+COPY --from=build /out/p2pweb-probe /p2pweb-probe
+COPY --from=build --chown=10006:10006 /out/probe-root/ /
+# SECURITY: a numeric non-root user; `scratch` has no account database (CIS Docker 4.1).
+USER 10006:10006
+ENTRYPOINT ["/p2pweb-probe"]
+
+# Playwright MCP for the browser image: @playwright/mcp 0.0.83 (Microsoft, Apache-2.0, released
+# 2026-09-28) and the playwright and playwright-core build it pins exactly. Those three are the whole
+# dependency tree (no other package, no install script; npm audit clean on 2026-11-12). They are
+# unpacked, not installed: no npm install runs, so no package script can run.
+# SECURITY: each tarball is checked against a SHA-256 written here (equal to the registry's file),
+# so a changed download fails the build (CWE-494, SLSA, NIST SP 800-161). Move the versions and the
+# hashes together, after an npm audit and a trivy scan (docs/files/image-vulnerability-review.md).
+FROM node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS pwmcp
+ARG PW_MCP=0.0.83
+ARG PW=1.64.0-alpha-1790635538000
+RUN --mount=type=secret,id=ca,target=/run/secrets/ca set -eu; export NODE_EXTRA_CA_CERTS=/run/secrets/ca npm_config_cafile=/run/secrets/ca; cd /tmp; \
+    npm pack "@playwright/mcp@${PW_MCP}" "playwright@${PW}" "playwright-core@${PW}" --silent >/dev/null; \
+    printf '%s  %s\n' \
+      f0014a13361b1ee2d8607a4e187868ab9a6e8ac637dbcd66e4af43f738d0c8cb "playwright-mcp-${PW_MCP}.tgz" \
+      436022a21e7a7c34436970fe04ab3fccae87a5045d3ed5af3f66c6e3ba377ee8 "playwright-${PW}.tgz" \
+      54ad1d38174d6ef56d1f165e52547ece8e6c24b865f2a072d9ebaacfbad1ca47 "playwright-core-${PW}.tgz" | sha256sum -c -; \
+    m=/opt/playwright-mcp/node_modules; mkdir -p "$m/@playwright/mcp" "$m/playwright" "$m/playwright-core"; \
+    tar -xzf "playwright-mcp-${PW_MCP}.tgz" -C "$m/@playwright/mcp" --strip-components=1; \
+    tar -xzf "playwright-${PW}.tgz" -C "$m/playwright" --strip-components=1; \
+    tar -xzf "playwright-core-${PW}.tgz" -C "$m/playwright-core" --strip-components=1; \
+    rm -f ./*.tgz; chmod -R a+rX,go-w /opt/playwright-mcp
+
+# The browser image (target browser): the web runner with Playwright MCP and Debian's chromium.
+# Run with P2P_WEB_BROWSER=1; every other setting is the same as the default image.
+FROM node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d AS browser
+# SECURITY: Debian packages come from the Debian archive snapshot of this date, so every build
+# installs the same versions; apt checks each .deb against the signed indexes (deploy/apt-install-pinned.sh,
+# docs/files/os-package-pinning.md; NIST CM-2, SLSA, CWE-494). Bump it at every release.
+ARG APT_SNAPSHOT=20261109T000000Z
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh chromium fonts-liberation
+# SECURITY: npm, npx, corepack and yarn are not needed at run time and npm's bundled packages
+# carry fixable HIGH findings (docs/files/image-vulnerability-review.md); they are removed, so a
+# browser job has no package manager to call (CIS Docker 4.3, NIST CM-7).
+RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
+COPY --from=pwmcp /opt/playwright-mcp /opt/playwright-mcp
+COPY --from=build /out/p2pweb /p2pweb
+# SECURITY: not root and not the UID of the node (10001), the sandbox (10002) or the proxy (10003):
+# the same UID as the default runner image. The group is the node's, so the node can connect to
+# the 0660 socket (CIS Docker 4.1, CWE-250).
+RUN groupadd --system --gid 10001 p2p \
+    && useradd --system --uid 10005 --gid 10001 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin p2pweb \
+    && node -e 'require("/opt/playwright-mcp/node_modules/playwright-core/package.json")' \
+    && node /opt/playwright-mcp/node_modules/@playwright/mcp/cli.js --version \
+    && /usr/lib/chromium/chromium --version
+ENV P2P_WEB_BROWSER=1
+USER 10005:10001
+ENTRYPOINT ["/p2pweb"]
+
+# The web runner.
+FROM scratch
+COPY --from=build /out/p2pweb /p2pweb
+# SECURITY: the certificate authorities the runner trusts for https, from the pinned build image
+# (it changes only when that digest is updated). Go reads this path by default; TLS verification
+# is never turned off (NIST SC-8, SC-13).
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+# SECURITY: not root (the binary also refuses to run as root), and not the UID of the node
+# (10001), the sandbox (10002) or the proxy (10003) (CIS Docker 4.1, CWE-250). The group is the
+# node's, so the node can connect to the socket the runner creates with mode 0660.
+USER 10005:10001
+ENTRYPOINT ["/p2pweb"]

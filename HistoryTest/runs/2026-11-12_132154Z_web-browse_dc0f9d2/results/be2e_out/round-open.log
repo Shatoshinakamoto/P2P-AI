@@ -1,0 +1,137 @@
+ Volume p2p-egress_web_sock Creating 
+ Volume p2p-egress_web_sock Creating 
+ Network p2p-egress_net-out Creating 
+ Volume p2p-egress_web_probe Creating 
+ Volume p2p-egress_web_probe Creating 
+ Volume p2p-egress_web_keys Creating 
+ Volume p2p-egress_web_keys Creating 
+ Network p2p-egress_net-internal Creating 
+ Network p2p-egress_net-out Creating 
+ Network p2p-egress_net-internal Creating 
+ Volume p2p-egress_web_sock Created 
+ Volume p2p-egress_web_sock Created 
+ Volume p2p-egress_web_probe Created 
+ Volume p2p-egress_web_probe Created 
+ Volume p2p-egress_web_keys Created 
+ Volume p2p-egress_web_keys Created 
+ Container p2p-egress-web-keygen-1 Creating 
+ Network p2p-egress_net-out Created 
+ Network p2p-egress_net-out Created 
+ Container p2p-egress-web-keygen-1 Created 
+ Network p2p-egress_net-internal Created 
+ Network p2p-egress_net-internal Created 
+ Container p2p-egress-egress-1 Creating 
+ Container p2p-egress-egress-1 Created 
+ Container p2p-egress-web-1 Creating 
+ Container p2p-egress-web-1 Created 
+ Container p2p-egress-web-check-1 Creating 
+ Container p2p-egress-web-check-1 Created 
+Attaching to egress-1, web-1, web-check-1
+ Container p2p-egress-web-keygen-1 Starting 
+ Container p2p-egress-egress-1 Starting 
+ Container p2p-egress-web-keygen-1 Started 
+egress-1  | 2026/11/12 13:22:11 p2pegress 0.1.0: listening on :3128, mode open, every public host, 0 blocked hosts
+ Container p2p-egress-egress-1 Started 
+ Container p2p-egress-egress-1 Waiting 
+ Container p2p-egress-web-keygen-1 Waiting 
+ Container p2p-egress-web-keygen-1 Exited 
+ Container p2p-egress-egress-1 Healthy 
+ Container p2p-egress-web-1 Starting 
+ Container p2p-egress-web-1 Started 
+ Container p2p-egress-web-1 Waiting 
+web-1     | 2026/11/12 13:22:15 p2pweb 0.2.0: serving on /run/p2p-web/web.sock, proxy egress:3128, network internal, tools web_fetch,web_browse
+ Container p2p-egress-web-1 Healthy 
+ Container p2p-egress-web-check-1 Starting 
+ Container p2p-egress-web-check-1 Started 
+web-check-1  | ok   runner reports that it has no route of its own             network=internal version=0.2.0
+egress-1     | 2026/11/12 13:22:20 egress kind=connect host=docs.python.org outcome=ok bytes_up=618 bytes_down=7870 ms=222
+web-1        | 2026/11/12 13:22:20 web: fetch wf_e3ae198f1e58d154 host=docs.python.org outcome=ok status=200 bytes=19632 ms=224
+web-check-1  | ok   an allowed page arrives as text with a title               status 200, 3485 bytes of text, title 27 bytes, 40 links
+web-check-1  | ok   its links are absolute http(s) addresses                   40 links
+egress-1     | 2026/11/12 13:22:20 egress kind=http host=docs.python.org outcome=status:301 bytes_up=0 bytes_down=0 ms=72
+egress-1     | 2026/11/12 13:22:21 egress kind=connect host=docs.python.org outcome=ok bytes_up=618 bytes_down=7870 ms=65
+web-1        | 2026/11/12 13:22:21 web: fetch wf_557eb0b92c9016f5 host=docs.python.org outcome=ok status=200 bytes=19632 ms=140
+web-check-1  | ok   a redirect on the same site is followed (http to https)    status 200, final address starts https://
+web-1        | 2026/11/12 13:22:21 web: fetch wf_05f5aae4791d1177 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: cloud metadata address           status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 13:22:21 web: fetch wf_51dcba0ce3888bba host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: router address                   status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 13:22:21 web: fetch wf_f3df3f5a13194c14 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: loopback address                 status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 13:22:21 web: fetch wf_e8fab86c662c2f41 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: IPv6 loopback                    status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 13:22:21 web: fetch wf_483c81b30389e729 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: IPv4 written as one number       status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 13:22:21 web: fetch wf_82feffd79cf0e605 host=- outcome=invalid_url reason=local_name ms=0
+web-check-1  | ok   refused before the proxy: localhost                        status 400, invalid_url/local_name
+web-1        | 2026/11/12 13:22:21 web: fetch wf_b16fd9cfc5c07157 host=- outcome=invalid_url reason=local_name ms=0
+web-check-1  | ok   refused before the proxy: a single-label name              status 400, invalid_url/local_name
+web-1        | 2026/11/12 13:22:21 web: fetch wf_d0a8c95071adef5b host=- outcome=invalid_url reason=local_name ms=0
+web-check-1  | ok   refused before the proxy: a .local name                    status 400, invalid_url/local_name
+web-1        | 2026/11/12 13:22:21 web: fetch wf_64d236d1e31a9680 host=- outcome=invalid_url reason=port ms=0
+web-check-1  | ok   refused before the proxy: another port                     status 400, invalid_url/port
+web-1        | 2026/11/12 13:22:21 web: fetch wf_ce223d48e0a13022 host=- outcome=invalid_url reason=port ms=0
+web-check-1  | ok   refused before the proxy: the proxy's own port             status 400, invalid_url/port
+web-1        | 2026/11/12 13:22:21 web: fetch wf_8300385aaa6a1e25 host=- outcome=invalid_url reason=scheme ms=0
+web-check-1  | ok   refused before the proxy: ftp                              status 400, invalid_url/scheme
+web-1        | 2026/11/12 13:22:21 web: fetch wf_e4ba20698a4cb7a6 host=- outcome=invalid_url reason=scheme ms=0
+web-check-1  | ok   refused before the proxy: a file address                   status 400, invalid_url/scheme
+web-1        | 2026/11/12 13:22:21 web: fetch wf_916bcc526d1094f3 host=- outcome=invalid_url reason=credentials ms=0
+web-check-1  | ok   refused before the proxy: credentials in the URL           status 400, invalid_url/credentials
+web-1        | 2026/11/12 13:22:21 web: fetch wf_88e67d95bb689cb1 host=- outcome=invalid_url reason=length ms=0
+web-check-1  | ok   refused before the proxy: a URL of 3000 bytes              status 400, invalid_url/length
+web-1        | 2026/11/12 13:22:21 web: fetch wf_a1cadf5c01f2436f host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   the same signed command is accepted once only              status 403, replay
+web-check-1  | ok   a command signed with another key is refused               status 403, unauthenticated
+web-check-1  | ok   a command of another gateway id is refused                 status 403, permission_denied
+web-check-1  | ok   a command changed after signing is refused                 status 403, unauthenticated
+web-check-1  | ok   a signed command of another type is refused                status 400, invalid_argument
+web-check-1  | ok   a request without a signed command is refused              status 400, invalid_argument
+web-check-1  | ok   the runner offers web_browse with Playwright MCP           engine playwright-mcp 0.0.83, 8 steps, 60 s
+egress-1     | 2026/11/12 13:22:21 egress kind=connect host=accounts.google.com outcome=ok bytes_up=2021 bytes_down=3224 ms=108
+egress-1     | 2026/11/12 13:22:21 egress kind=connect host=update.googleapis.com outcome=ok bytes_up=2055 bytes_down=3230 ms=115
+egress-1     | 2026/11/12 13:22:21 egress kind=http host=- outcome=refused:method_not_allowed bytes_up=0 bytes_down=0 ms=0
+egress-1     | 2026/11/12 13:22:21 egress kind=http host=example.com outcome=status:200 bytes_up=0 bytes_down=400 ms=59
+egress-1     | 2026/11/12 13:22:22 egress kind=http host=example.com outcome=status:200 bytes_up=0 bytes_down=1333 ms=59
+web-1        | 2026/11/12 13:22:22 web: browse wb_77980b30180b68c2 host=example.com steps=0 outcome=ok bytes=1560 ms=1352
+web-check-1  | ok   a page opens in the browser as a snapshot with references  status 200 , 1560 bytes of text, title 14 bytes
+egress-1     | 2026/11/12 13:22:22 egress kind=connect host=accounts.google.com outcome=ok bytes_up=2053 bytes_down=3224 ms=18
+egress-1     | 2026/11/12 13:22:22 egress kind=connect host=update.googleapis.com outcome=ok bytes_up=2055 bytes_down=3230 ms=22
+egress-1     | 2026/11/12 13:22:22 egress kind=http host=- outcome=refused:method_not_allowed bytes_up=0 bytes_down=0 ms=0
+egress-1     | 2026/11/12 13:22:23 egress kind=http host=example.com outcome=status:200 bytes_up=0 bytes_down=400 ms=63
+egress-1     | 2026/11/12 13:22:23 egress kind=http host=example.com outcome=status:200 bytes_up=0 bytes_down=1333 ms=43
+web-1        | 2026/11/12 13:22:23 web: browse wb_7e71bccf1ac2d6ef host=example.com steps=1 outcome=ok bytes=1560 ms=1415
+web-check-1  | ok   a click on its first link runs (and stops at another host) status 200, steps 1, left_site false, redirect_to 0 bytes
+egress-1     | 2026/11/12 13:22:24 egress kind=connect host=update.googleapis.com outcome=ok bytes_up=1991 bytes_down=3230 ms=11
+egress-1     | 2026/11/12 13:22:24 egress kind=connect host=accounts.google.com outcome=ok bytes_up=1957 bytes_down=3224 ms=15
+egress-1     | 2026/11/12 13:22:24 egress kind=http host=- outcome=refused:method_not_allowed bytes_up=0 bytes_down=0 ms=0
+egress-1     | 2026/11/12 13:22:24 egress kind=connect host=example.com outcome=ok bytes_up=1949 bytes_down=3215 ms=11
+egress-1     | 2026/11/12 13:22:24 egress kind=http host=connectivitycheck.gstatic.com outcome=status:204 bytes_up=0 bytes_down=0 ms=22
+web-1        | 2026/11/12 13:22:24 web: browse wb_86d59e375622cdb3 host=example.com steps=0 outcome=unreachable ms=1012
+web-check-1  | ok   an https page with an untrusted certificate is refused (TLS verification on) status 502, unreachable
+web-check-1  | ok   browser refuses before starting: a page script from the model status 400, invalid_argument
+web-check-1  | ok   browser refuses before starting: a file upload             status 400, invalid_argument
+web-check-1  | ok   browser refuses before starting: a selector instead of a reference status 400, invalid_argument
+web-check-1  | ok   browser refuses before starting: nine steps                status 400, invalid_argument
+web-1        | 2026/11/12 13:22:24 web: browse wb_eab4c7e026228b93 host=- steps=0 outcome=invalid_url ms=0
+web-check-1  | ok   browser refuses before starting: the cloud metadata address status 400, invalid_url
+web-1        | 2026/11/12 13:22:24 web: browse wb_3dfe45a9f1e87770 host=- steps=0 outcome=invalid_url ms=0
+web-check-1  | ok   browser refuses before starting: a .local name             status 400, invalid_url
+web-1        | 2026/11/12 13:22:24 web: browse wb_846f1f56fd28ef6e host=- steps=0 outcome=invalid_url ms=0
+web-check-1  | ok   browser refuses before starting: a file address            status 400, invalid_url
+web-check-1  | ok   a signed web_fetch is refused on the browser route         status 400, invalid_argument
+web-check-1  | ok   a signed web_browse is refused on the fetch route          status 400, invalid_argument
+web-1        | 2026/11/12 13:22:24 web: browse wb_f3672150e33a51d3 host=- steps=0 outcome=invalid_url ms=0
+web-check-1  | ok   the same signed browser command is accepted once only      status 403, replay
+web-check-1  | ok   the probe itself has no network (results came through the socket) direct dial failed: true
+web-check-1  | 39 checks, 0 failed
+[Kweb-check-1 exited with code 0
+ Compose Stopping Aborting on container exit...
+ Container p2p-egress-web-check-1 Stopping 
+ Container p2p-egress-web-check-1 Stopped 
+ Container p2p-egress-web-1 Stopping 
+ Container p2p-egress-web-1 Stopped 
+ Container p2p-egress-egress-1 Stopping 
+[Kweb-1 exited with code 0
+ Container p2p-egress-egress-1 Stopped 
+[Kegress-1 exited with code 0

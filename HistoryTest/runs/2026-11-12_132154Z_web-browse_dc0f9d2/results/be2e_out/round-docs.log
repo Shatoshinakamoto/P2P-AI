@@ -1,0 +1,126 @@
+ Network p2p-egress_net-internal Creating 
+ Volume p2p-egress_web_sock Creating 
+ Volume p2p-egress_web_probe Creating 
+ Volume p2p-egress_web_sock Creating 
+ Volume p2p-egress_web_probe Creating 
+ Volume p2p-egress_web_keys Creating 
+ Volume p2p-egress_web_keys Creating 
+ Network p2p-egress_net-out Creating 
+ Network p2p-egress_net-out Creating 
+ Network p2p-egress_net-internal Creating 
+ Volume p2p-egress_web_sock Created 
+ Volume p2p-egress_web_sock Created 
+ Volume p2p-egress_web_keys Created 
+ Volume p2p-egress_web_keys Created 
+ Volume p2p-egress_web_probe Created 
+ Volume p2p-egress_web_probe Created 
+ Container p2p-egress-web-keygen-1 Creating 
+ Network p2p-egress_net-internal Created 
+ Network p2p-egress_net-internal Created 
+ Container p2p-egress-web-keygen-1 Created 
+ Network p2p-egress_net-out Created 
+ Network p2p-egress_net-out Created 
+ Container p2p-egress-egress-1 Creating 
+ Container p2p-egress-egress-1 Created 
+ Container p2p-egress-web-1 Creating 
+ Container p2p-egress-web-1 Created 
+ Container p2p-egress-web-check-1 Creating 
+ Container p2p-egress-web-check-1 Created 
+Attaching to egress-1, web-1, web-check-1
+ Container p2p-egress-web-keygen-1 Starting 
+ Container p2p-egress-egress-1 Starting 
+ Container p2p-egress-web-keygen-1 Started 
+egress-1  | 2026/11/12 13:22:26 p2pegress 0.1.0: listening on :3128, mode docs, 26 allowed hosts, 0 blocked hosts
+ Container p2p-egress-egress-1 Started 
+ Container p2p-egress-egress-1 Waiting 
+ Container p2p-egress-web-keygen-1 Waiting 
+ Container p2p-egress-web-keygen-1 Exited 
+ Container p2p-egress-egress-1 Healthy 
+ Container p2p-egress-web-1 Starting 
+ Container p2p-egress-web-1 Started 
+ Container p2p-egress-web-1 Waiting 
+web-1     | 2026/11/12 13:22:29 p2pweb 0.2.0: serving on /run/p2p-web/web.sock, proxy egress:3128, network internal, tools web_fetch,web_browse
+ Container p2p-egress-web-1 Healthy 
+ Container p2p-egress-web-check-1 Starting 
+ Container p2p-egress-web-check-1 Started 
+web-check-1  | ok   runner reports that it has no route of its own             network=internal version=0.2.0
+egress-1     | 2026/11/12 13:22:35 egress kind=connect host=docs.python.org outcome=ok bytes_up=618 bytes_down=7870 ms=180
+web-1        | 2026/11/12 13:22:35 web: fetch wf_87a9e43fa75d6357 host=docs.python.org outcome=ok status=200 bytes=19632 ms=182
+web-check-1  | ok   an allowed page arrives as text with a title               status 200, 3485 bytes of text, title 27 bytes, 40 links
+web-check-1  | ok   its links are absolute http(s) addresses                   40 links
+egress-1     | 2026/11/12 13:22:35 egress kind=http host=docs.python.org outcome=status:301 bytes_up=0 bytes_down=0 ms=48
+egress-1     | 2026/11/12 13:22:35 egress kind=connect host=docs.python.org outcome=ok bytes_up=618 bytes_down=7870 ms=63
+web-1        | 2026/11/12 13:22:35 web: fetch wf_3253dfcf0948a059 host=docs.python.org outcome=ok status=200 bytes=19632 ms=114
+web-check-1  | ok   a redirect on the same site is followed (http to https)    status 200, final address starts https://
+egress-1     | 2026/11/12 13:22:35 egress kind=connect host=example.com outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+web-1        | 2026/11/12 13:22:35 web: fetch wf_9a4a44f1b2e75ad2 host=example.com outcome=refused reason=host_not_listed ms=1
+web-check-1  | ok   mode docs: a host that is not on the list is refused       status 403, refused/host_not_listed
+web-1        | 2026/11/12 13:22:35 web: fetch wf_75f9a69f3ae9c756 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: cloud metadata address           status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 13:22:35 web: fetch wf_11822316a930f854 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: router address                   status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 13:22:35 web: fetch wf_1408c12ead3a9a68 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: loopback address                 status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 13:22:35 web: fetch wf_9c0100504e37d268 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: IPv6 loopback                    status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 13:22:35 web: fetch wf_36d8737ae04f7ad4 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: IPv4 written as one number       status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 13:22:35 web: fetch wf_5cd2b050f2b838a7 host=- outcome=invalid_url reason=local_name ms=0
+web-check-1  | ok   refused before the proxy: localhost                        status 400, invalid_url/local_name
+web-1        | 2026/11/12 13:22:35 web: fetch wf_c57d0c8a8416c0a3 host=- outcome=invalid_url reason=local_name ms=0
+web-check-1  | ok   refused before the proxy: a single-label name              status 400, invalid_url/local_name
+web-1        | 2026/11/12 13:22:35 web: fetch wf_d8bd5593153bb29f host=- outcome=invalid_url reason=local_name ms=0
+web-check-1  | ok   refused before the proxy: a .local name                    status 400, invalid_url/local_name
+web-1        | 2026/11/12 13:22:35 web: fetch wf_c05c77f9280ac33b host=- outcome=invalid_url reason=port ms=0
+web-check-1  | ok   refused before the proxy: another port                     status 400, invalid_url/port
+web-1        | 2026/11/12 13:22:35 web: fetch wf_3f5456e948f5f315 host=- outcome=invalid_url reason=port ms=0
+web-check-1  | ok   refused before the proxy: the proxy's own port             status 400, invalid_url/port
+web-1        | 2026/11/12 13:22:35 web: fetch wf_ab5c200e3e9743ba host=- outcome=invalid_url reason=scheme ms=0
+web-check-1  | ok   refused before the proxy: ftp                              status 400, invalid_url/scheme
+web-1        | 2026/11/12 13:22:35 web: fetch wf_5cf4f1b827d838ac host=- outcome=invalid_url reason=scheme ms=0
+web-check-1  | ok   refused before the proxy: a file address                   status 400, invalid_url/scheme
+web-1        | 2026/11/12 13:22:35 web: fetch wf_4a2b63a548e8e910 host=- outcome=invalid_url reason=credentials ms=0
+web-check-1  | ok   refused before the proxy: credentials in the URL           status 400, invalid_url/credentials
+web-1        | 2026/11/12 13:22:35 web: fetch wf_98c319abecb18fbc host=- outcome=invalid_url reason=length ms=0
+web-check-1  | ok   refused before the proxy: a URL of 3000 bytes              status 400, invalid_url/length
+web-1        | 2026/11/12 13:22:35 web: fetch wf_8120bc14bcfb374a host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   the same signed command is accepted once only              status 403, replay
+web-check-1  | ok   a command signed with another key is refused               status 403, unauthenticated
+web-check-1  | ok   a command of another gateway id is refused                 status 403, permission_denied
+web-check-1  | ok   a command changed after signing is refused                 status 403, unauthenticated
+web-check-1  | ok   a signed command of another type is refused                status 400, invalid_argument
+web-check-1  | ok   a request without a signed command is refused              status 400, invalid_argument
+web-check-1  | ok   the runner offers web_browse with Playwright MCP           engine playwright-mcp 0.0.83, 8 steps, 60 s
+egress-1     | 2026/11/12 13:22:36 egress kind=connect host=update.googleapis.com outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+egress-1     | 2026/11/12 13:22:36 egress kind=connect host=accounts.google.com outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+egress-1     | 2026/11/12 13:22:36 egress kind=http host=- outcome=refused:method_not_allowed bytes_up=0 bytes_down=0 ms=0
+egress-1     | 2026/11/12 13:22:36 egress kind=connect host=example.com outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+egress-1     | 2026/11/12 13:22:36 egress kind=connect host=example.com outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+web-1        | 2026/11/12 13:22:36 web: browse wb_a5b1154f5da3f20d host=example.com steps=0 outcome=refused ms=901
+web-check-1  | ok   mode docs: the browser cannot open a host that is not on the list status 403, refused
+web-check-1  | ok   browser refuses before starting: a page script from the model status 400, invalid_argument
+web-check-1  | ok   browser refuses before starting: a file upload             status 400, invalid_argument
+web-check-1  | ok   browser refuses before starting: a selector instead of a reference status 400, invalid_argument
+web-check-1  | ok   browser refuses before starting: nine steps                status 400, invalid_argument
+web-1        | 2026/11/12 13:22:36 web: browse wb_1d900bfd267e1777 host=- steps=0 outcome=invalid_url ms=0
+web-check-1  | ok   browser refuses before starting: the cloud metadata address status 400, invalid_url
+web-1        | 2026/11/12 13:22:36 web: browse wb_9531e5f7602004a1 host=- steps=0 outcome=invalid_url ms=0
+web-check-1  | ok   browser refuses before starting: a .local name             status 400, invalid_url
+web-1        | 2026/11/12 13:22:36 web: browse wb_e0e338669d568374 host=- steps=0 outcome=invalid_url ms=0
+web-check-1  | ok   browser refuses before starting: a file address            status 400, invalid_url
+web-check-1  | ok   a signed web_fetch is refused on the browser route         status 400, invalid_argument
+web-check-1  | ok   a signed web_browse is refused on the fetch route          status 400, invalid_argument
+web-1        | 2026/11/12 13:22:36 web: browse wb_0190ff86b559e0f8 host=- steps=0 outcome=invalid_url ms=0
+web-check-1  | ok   the same signed browser command is accepted once only      status 403, replay
+web-check-1  | ok   the probe itself has no network (results came through the socket) direct dial failed: true
+web-check-1  | 38 checks, 0 failed
+[Kweb-check-1 exited with code 0
+ Compose Stopping Aborting on container exit...
+ Container p2p-egress-web-check-1 Stopping 
+ Container p2p-egress-web-check-1 Stopped 
+ Container p2p-egress-web-1 Stopping 
+ Container p2p-egress-web-1 Stopped 
+ Container p2p-egress-egress-1 Stopping 
+[Kweb-1 exited with code 0
+ Container p2p-egress-egress-1 Stopped 
+[Kegress-1 exited with code 0
