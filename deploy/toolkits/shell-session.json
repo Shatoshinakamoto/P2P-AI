@@ -1,0 +1,47 @@
+{
+  "registry_version": 1,
+  "name": "shell-session",
+  "version": "0.1.0",
+  "kind": "sandbox",
+  "status": "available",
+  "description": "Long-running processes in the sandbox runner next to the node that holds the project copy: start a program (a server, a REPL, a watcher; argv, never a shell string), read its output from an offset, write to its input, stop it, list the processes and close the session. One session per project and run, on a snapshot of the copy, no network; start and write need approval in agent runs. Off unless GATEWAY_SHELL_SESSIONS.",
+  "tools": [
+    {
+      "name": "process_start",
+      "access": "exec"
+    },
+    {
+      "name": "process_read",
+      "access": "read"
+    },
+    {
+      "name": "process_write",
+      "access": "exec"
+    },
+    {
+      "name": "process_stop",
+      "access": "read"
+    },
+    {
+      "name": "process_list",
+      "access": "read"
+    },
+    {
+      "name": "session_close",
+      "access": "read"
+    }
+  ],
+  "os": [
+    "linux"
+  ],
+  "images": [
+    "p2p-sandbox:dev",
+    "p2p-sandbox:dev-core-debian12",
+    "p2p-sandbox:dev-core-ubi9",
+    "p2p-sandbox:dev-core-ubuntu2604"
+  ],
+  "docs": "docs/features/shell-session-tools.md",
+  "owner": "thread: Prebundle dev MCP tools and context pooling",
+  "added": "2026-11-12",
+  "requested_by": "Pheonix, 2026-11-11 (Desktop Commander style tools to execute, read, write, test and debug in multi-OS environments, kept inside the volunteer's sandbox)"
+}

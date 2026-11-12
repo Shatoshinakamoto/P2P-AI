@@ -344,6 +344,9 @@ var sandboxToolErrors = map[string]int{"invalid_argument": 400, "permission_deni
 // runSandboxTool runs a checked call in the sandbox runner of the node holding the project's
 // ready copy.
 func runSandboxTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
+	if sessionToolNames[c.tool.Name] {
+		return runSessionTool(a, c) // the shell-session toolkit (shell_session_tools.go)
+	}
 	spec, known := sandboxTools[c.tool.Name]
 	if !known {
 		return nil, newErr(404, "no such workspace tool", "unknown_tool")
@@ -389,52 +392,13 @@ func runSandboxTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 		a.wsync.mu.Unlock()
 		return nil, e
 	}
-	// The same copy-state checks as runHostTool (node_workspace_tools.go).
-	switch {
-	case st != nil && st.State == "pending":
-		return fail(newErr(409, "a copy of this project is still running", "sync_in_progress"))
-	case st == nil || st.State != "ready":
-		return fail(newErr(409, "no copy of this project is on a node; start one with POST .../workspace/sync", "no_copy"))
-	case a.wsync.deltaRunningLocked(id):
-		return fail(newErr(409, "the copy's changes are being collected", "delta_in_progress"))
-	case a.wsync.tools[id]:
-		e := newErr(409, "another tool call on this project is running", "tool_in_progress")
-		e.retry = 1
+	if e := a.sandboxCopyLocked(id, st, offline); e != nil {
 		return fail(e)
-	case a.wsync.toolCalls >= maxConcurrentToolCalls:
-		e := newErr(503, "too many tool calls are running; retry shortly", "busy")
-		e.retry = 1
-		return fail(e)
-	case a.peerState(st.PeerID, st.session, offline) != "":
-		return fail(newErr(409, "the node that held the copy left or restarted; copy the project again", "copy_stale"))
 	}
 	a.mu.Lock()
-	p := a.peers[st.PeerID]
-	switch {
-	case p == nil || !a.approved(p.peerID):
+	p, e := a.sandboxPeerLocked(c, st, origin, false)
+	if e != nil {
 		a.mu.Unlock()
-		// SECURITY: a node whose approval was removed gets no more calls (AC-3).
-		return fail(newErr(409, "the node that holds the copy is not approved", "tools_unsupported"))
-	case p.node == nil || !p.node.Trust().Meets(c.need):
-		a.mu.Unlock()
-		// SECURITY: the same check as runHostTool, at every call: the step's argv and the copy's
-		// files are the caller's data, so they never reach a node below the caller's level, even
-		// if it held the copy before an admin lowered it. No fallback to another node; a new copy
-		// with a key at the level moves the project (trust.go, NIST AC-4).
-		e := errNoEligibleNode()
-		e.msg = "the node that holds the copy is below the required trust level; copy the project again"
-		return fail(e)
-	case p.sandbox == nil || !p.sandbox.Workspace:
-		a.mu.Unlock()
-		return fail(newErr(409, "the node that holds the copy has no sandbox runner that takes workspace snapshots", "tool_unavailable"))
-	case !peerServesOrigin(p.caps, origin):
-		a.mu.Unlock()
-		return fail(newErr(403, "the node that holds the copy does not run jobs for this key", "origin_denied"))
-	case p.runs > 0:
-		a.mu.Unlock()
-		// A runner takes one job at a time (a run, a probe or another project's tool call).
-		e := newErr(503, "the sandbox of the node that holds the copy is busy; retry shortly", "busy")
-		e.retry = 5
 		return fail(e)
 	}
 	// The deadline: the call's, within the runner's step and wall limits.
@@ -485,6 +449,70 @@ func runSandboxTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 		}
 	}
 	return sandboxToolView(res, jobID, name, &cp, c, a.g.Cfg.RunMaxResultBytes)
+}
+
+// sandboxCopyLocked runs the copy-state checks of a sandbox call on project id: a ready copy, no
+// sync, delta or other tool call running, room under the tool cap, and its node still the same
+// session. Caller holds a.wsync.mu. The same checks as runHostTool (node_workspace_tools.go).
+func (a *nodeAttach) sandboxCopyLocked(id string, st *projectSync, offline time.Duration) *apiErr {
+	switch {
+	case st != nil && st.State == "pending":
+		return newErr(409, "a copy of this project is still running", "sync_in_progress")
+	case st == nil || st.State != "ready":
+		return newErr(409, "no copy of this project is on a node; start one with POST .../workspace/sync", "no_copy")
+	case a.wsync.deltaRunningLocked(id):
+		return newErr(409, "the copy's changes are being collected", "delta_in_progress")
+	case a.wsync.tools[id]:
+		e := newErr(409, "another tool call on this project is running", "tool_in_progress")
+		e.retry = 1
+		return e
+	case a.wsync.toolCalls >= maxConcurrentToolCalls:
+		e := newErr(503, "too many tool calls are running; retry shortly", "busy")
+		e.retry = 1
+		return e
+	case a.peerState(st.PeerID, st.session, offline) != "":
+		return newErr(409, "the node that held the copy left or restarted; copy the project again", "copy_stale")
+	}
+	return nil
+}
+
+// sandboxPeerLocked returns the node holding the copy st when it may take c's sandbox work now:
+// approved, at the caller's trust level, with a runner that takes snapshots (and process sessions
+// when sessions is true), serving origin, and its runner free. Caller holds a.mu.
+func (a *nodeAttach) sandboxPeerLocked(c *toolCall, st *projectSync, origin string, sessions bool) (*attachedPeer, *apiErr) {
+	p := a.peers[st.PeerID]
+	switch {
+	case p == nil || !a.approved(p.peerID):
+		// SECURITY: a node whose approval was removed gets no more calls (AC-3).
+		return nil, newErr(409, "the node that holds the copy is not approved", "tools_unsupported")
+	case p.node == nil || !p.node.Trust().Meets(c.need):
+		// SECURITY: the same check as runHostTool, at every call: the step's argv and the copy's
+		// files are the caller's data, so they never reach a node below the caller's level, even
+		// if it held the copy before an admin lowered it. No fallback to another node; a new copy
+		// with a key at the level moves the project (trust.go, NIST AC-4).
+		e := errNoEligibleNode()
+		e.msg = "the node that holds the copy is below the required trust level; copy the project again"
+		return nil, e
+	case p.sandbox == nil || !p.sandbox.Workspace:
+		return nil, newErr(409, "the node that holds the copy has no sandbox runner that takes workspace snapshots", "tool_unavailable")
+	case sessions && !p.sandbox.Sessions:
+		return nil, newErr(409, "the node that holds the copy has no sandbox runner that keeps process sessions", "tool_unavailable")
+	case !peerServesOrigin(p.caps, origin):
+		return nil, newErr(403, "the node that holds the copy does not run jobs for this key", "origin_denied")
+	case p.runs > 0:
+		// A runner takes one job or session at a time (a run, a probe, another project's tool call or
+		// a process session, shell_session_tools.go).
+		msg := "the sandbox of the node that holds the copy is busy; retry shortly"
+		for _, s := range a.procSessions {
+			if s.peerID == p.peerID && s.projectID == c.pr.ID {
+				msg = "a process session holds the sandbox of the node that holds the copy; close it with session_close"
+			}
+		}
+		e := newErr(503, msg, "busy")
+		e.retry = 5
+		return nil, e
+	}
+	return p, nil
 }
 
 // toAnyList converts argv for a Map body.

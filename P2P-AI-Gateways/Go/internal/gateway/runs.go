@@ -116,7 +116,11 @@ type sandboxCaps struct {
 	MaxStepS          int
 	MaxWorkspaceFiles int
 	MaxWorkspaceBytes int64
-	Platform          *PlatformCaps
+	// Sessions is true when the runner and the node both keep process sessions ("sessions_v1",
+	// shell_session_tools.go) of at least a minute; MaxSessionS is the runner's longest session.
+	Sessions    bool
+	MaxSessionS int
+	Platform    *PlatformCaps
 }
 
 // listHas reports whether v is a list of strings that contains want.
@@ -167,6 +171,9 @@ func parseSandboxCaps(v any) (*sandboxCaps, error) {
 	s.MaxWorkspaceBytes = int64(clampNum(lim["max_workspace_bytes"], runMaxWorkspaceBytes))
 	s.Workspace = listHas(m["features"], "workspace_v1") && listHas(m["node_features"], "workspace_v1") &&
 		s.MaxWorkspaceFiles >= 1 && s.MaxWorkspaceBytes >= 1
+	// SECURITY: node data, clamped like the other limits; sessions need snapshots too (CWE-20).
+	s.MaxSessionS = int(clampNum(lim["max_session_s"], 3600))
+	s.Sessions = s.Workspace && listHas(m["features"], "sessions_v1") && listHas(m["node_features"], "sessions_v1") && s.MaxSessionS >= 60
 	if pv, has := m["platform"]; has && pv != nil {
 		p, err := ParsePlatform(pv)
 		if err != nil {

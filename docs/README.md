@@ -104,6 +104,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/peer-capabilities.md](features/peer-capabilities.md) | Go gateway + all nodes: capability record v1 (OS, toolchains), `GET /v1/peers/capabilities`, and `requirements` routing |
 | [features/sandbox-runner.md](features/sandbox-runner.md) | Go gateway `POST /v1/runs` + Go node + `p2psandbox`: run commands on a peer with no network, full execution evidence, archive in the artifact registry |
 | [features/sandbox-sessions.md](features/sandbox-sessions.md) | Process sessions in the sandbox runner (`session_open`, `session_op`, feature `sessions_v1`): start, read, write to and stop long-running processes, Go node forwarding; runner half of the `shell-session` toolkit |
+| [features/shell-session-tools.md](features/shell-session-tools.md) | Experimental `shell-session` toolkit of the Go gateway (`process_start`, `process_read`, `process_write`, `process_stop`, `process_list`, `session_close`): long-running processes for models in a node's sandbox runner, off unless `GATEWAY_SHELL_SESSIONS` |
 | [commands/federation-hub.md](commands/federation-hub.md) | `federation-hub`: the Go gateway as a federation hub; required settings, refused settings, exit codes |
 
 | [features/sandbox-workspace-tools.md](features/sandbox-workspace-tools.md) | `exec-sandbox` and `git` workspace tools: run commands, tests and read-only git on a project's node copy in its sandbox runner (editors, `GATEWAY_EXEC`) |
@@ -114,6 +115,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/probe-jobs.md](features/probe-jobs.md) | Go gateway: toolchain probe jobs check a runner's claimed toolchains before runs with requirements go to it (`GATEWAY_RUN_PROBE`) |
 | [commands/p2psandbox.md](commands/p2psandbox.md) | `p2psandbox`: the sandbox runner; every flag, variable, socket route and exit code |
 | [commands/sandbox-session-e2e.md](commands/sandbox-session-e2e.md) | `scripts/sandbox-session-e2e.sh`: end-to-end check of process sessions in a real, locked-down runner container (server and client over loopback, no network, REPL, nothing left after close, idle close) |
+| [commands/shell-session-stack-e2e.md](commands/shell-session-stack-e2e.md) | `scripts/shell_session_stack_e2e.py`: the `shell-session` tools on a real Go gateway, Go node and sandbox runner (server and client, no internet, REPL, hostile arguments, runner held and freed) |
 | [configuration/deploy-compose.md](configuration/deploy-compose.md) | `deploy/compose.yml`: the integration test stack (gateway, node, mock Ollama, optional sandbox); every variable and hardening key |
 | [features/content-security-policy.md](features/content-security-policy.md) | Web app: per-request nonce CSP (no `unsafe-inline` scripts) |
 | [features/mfa.md](features/mfa.md) | Web app: two-factor authentication (TOTP, recovery codes, admin policy) |

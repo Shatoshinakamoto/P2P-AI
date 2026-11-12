@@ -1,9 +1,10 @@
 # Process sessions in the sandbox runner (`shell-session`, runner half)
 
 Added 2026-11-12. Runner `p2psandbox` 0.4.0 (feature `sessions_v1`) and the Go node (node feature `sessions_v1`).
-Step 4 of [node-net-compose-desktop-design.md](node-net-compose-desktop-design.md). The gateway tools that use it
-(`process_start`, `process_read`, `process_write`, `process_stop`, `process_list` in a `shell-session` toolkit) come
-next; until then nothing sends these commands.
+Step 4 of [node-net-compose-desktop-design.md](node-net-compose-desktop-design.md). The Go gateway tools that use it
+(`process_start`, `process_read`, `process_write`, `process_stop`, `process_list`, `session_close` in the experimental
+`shell-session` toolkit, off unless `GATEWAY_SHELL_SESSIONS`) were added the same day:
+[shell-session-tools.md](shell-session-tools.md).
 
 ## 1. Overview
 
@@ -85,8 +86,8 @@ shared `parseStep`), `runner.go` (`resolveCommand`, `Cancel`), `cmd/p2psandbox/m
 | Error texts leak input | fixed messages that never echo argv or data; the node passes only known codes and texts up to 200 bytes | CWE-209, CWE-117 |
 | A volunteer cannot end work | `close` and `stop` are accepted in every node mode (also `DISABLED`); the operator can turn sessions off (`P2P_SANDBOX_MAX_SESSION_S=0`) | NIST CM-7, AC-6 |
 
-Output and argv are returned to the gateway as data; the gateway tools must mark them untrusted for the model (next
-step). Formal compliance needs an assessment; these are the controls applied.
+Output and argv are returned to the gateway as data; the gateway tools rebuild them from allow-listed fields and mark
+them untrusted for the model ([shell-session-tools.md](shell-session-tools.md)). Formal compliance needs an assessment; these are the controls applied.
 
 ## 4. How to use it
 
@@ -98,8 +99,8 @@ sessions with the defaults. To change or turn them off, set in `deploy/peer-node
 P2P_SANDBOX_MAX_SESSION_S=900
 ```
 
-and restart with `docker compose up -d`. Operators of a gateway: the gateway tools are the next step; until they
-land, no gateway sends these commands.
+and restart with `docker compose up -d`. Operators of a Go gateway turn the tools on with `GATEWAY_SHELL_SESSIONS=true`
+([shell-session-tools.md](shell-session-tools.md) section 4).
 
 Check a runner image end to end (Docker, Go and openssl; no root):
 
@@ -118,7 +119,8 @@ P2P-AI-Nodes/Go with Go 1.27.4 (see test evidence).
 
 ## 6. Limitations and known risks
 
-- **Gateway tools not yet built.** Nothing sends `session_open` until the `shell-session` toolkit lands.
+- **Go gateway only.** Only the Go gateway's `shell-session` toolkit sends `session_open`, and only with
+  `GATEWAY_SHELL_SESSIONS=true`.
 - **A session holds the runner.** While a session is open no `run_job` runs on that peer (it gets `429`); the idle
   limit (default 300 s) and `P2P_SANDBOX_MAX_SESSION_S` bound that. Gateways should prefer another peer for jobs.
 - **No terminal.** Processes get a pipe, not a TTY: programs that need one (full-screen editors, `top`) do not work;
@@ -151,4 +153,4 @@ P2P-AI-Nodes/Go with Go 1.27.4 (see test evidence).
 - `govulncheck` (Go 1.27.4), no vulnerabilities found: [2026-11-12_020329Z_sandbox-sessions_69e2112](../../HistoryTest/runs/2026-11-12_020329Z_sandbox-sessions_69e2112/RUN.md).
 - Real runner container (PID 1, no network, read-only, non-root), `scripts/sandbox-session-e2e.sh`, 6 of 6 checks:
   [2026-11-12_020331Z_sandbox-sessions_69e2112](../../HistoryTest/runs/2026-11-12_020331Z_sandbox-sessions_69e2112/RUN.md).
-- PC (Windows Docker Desktop) and the gateway tools: pending.
+- PC (Windows Docker Desktop): pending. Gateway tools: [shell-session-tools.md](shell-session-tools.md) section 8.

@@ -99,6 +99,9 @@ services:
       # read, editors build (NIST AC-3, SI-12; docs/features/context-pool.md).
       GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
       GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}
+      # Experimental shell-session toolkit (docs/features/shell-session-tools.md): long-running processes in
+      # a node's sandbox runner; also needs GATEWAY_WORKSPACE_TOOLS and GATEWAY_EXEC. Off by default.
+      GATEWAY_SHELL_SESSIONS: ${GATEWAY_SHELL_SESSIONS:-false}
       # Only attached nodes serve requests; the gateway never calls an Ollama itself.
       GATEWAY_P2P_ONLY: "true"
       # SECURITY: no HTTP-registered node may sit on a private address (SSRF guard, CWE-918).

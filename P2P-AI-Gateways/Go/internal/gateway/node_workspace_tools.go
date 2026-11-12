@@ -134,6 +134,9 @@ type toolCall struct {
 	tool    workspaceTool
 	args    Map
 	timeout time.Duration
+	// scope is what a process session belongs to (shell_session_tools.go): the agent run or mission
+	// that made the call; empty for direct calls (the key's own session). Set by execWorkspaceTool.
+	scope string
 }
 
 // toolRunner runs a checked call and returns the JSON answer for the client.
@@ -286,7 +289,8 @@ func nodeToolNames(p *attachedPeer) map[string]bool {
 	}
 	if p.sandbox != nil && p.sandbox.Workspace {
 		for name, t := range workspaceTools {
-			if t.Kind == toolKindSandbox {
+			// Process-session tools only on a runner and node that keep sessions (sessions_v1).
+			if t.Kind == toolKindSandbox && (!sessionToolNames[name] || p.sandbox.Sessions) {
 				out[name] = true
 			}
 		}
@@ -416,6 +420,11 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 	if t.Net && !g.netAllowed(k) {
 		return errNetNotAllowed()
 	}
+	// SECURITY: a toolkit this gateway has switched off (its gate, such as GATEWAY_SHELL_SESSIONS)
+	// is refused on a direct call too, not only left out of the list (NIST AC-3, CM-7).
+	if !g.toolOffered(t) {
+		return newErr(503, "this toolkit is not enabled on this gateway", "service_unavailable")
+	}
 	body, e := g.readBody(w, r)
 	if e != nil {
 		return e
@@ -449,6 +458,9 @@ func (g *Gateway) execWorkspaceTool(c *toolCall, via string) (Map, *apiErr) {
 	run := toolRunners[c.tool.Kind]
 	if run == nil {
 		return nil, newErr(501, "tools of this kind cannot run on this gateway yet", "not_implemented")
+	}
+	if c.scope == "" {
+		c.scope = via
 	}
 	if via != "" {
 		via = " for " + via

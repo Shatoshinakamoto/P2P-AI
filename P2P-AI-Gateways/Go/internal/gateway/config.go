@@ -216,6 +216,10 @@ type Config struct {
 	// OrchestrationTools (GATEWAY_ORCHESTRATION_TOOLS, default false; orchestration_tools.go) offers the experimental
 	// `orchestration` toolkit (the environments tool) to runs and MCP sessions.
 	OrchestrationTools bool
+	// ShellSessions (GATEWAY_SHELL_SESSIONS, default false; shell_session_tools.go) offers the shell-session
+	// toolkit: long-running processes in the sandbox runner of the node holding a project's copy. Needs
+	// WORKSPACE_TOOLS and an EXEC that covers the key; a session holds that node's runner while it is open.
+	ShellSessions bool
 	// ContextPoolSummaryModel (GATEWAY_CONTEXT_POOL_SUMMARY_MODEL) is the model that builds summaries when a
 	// build request names none.
 	ContextPoolSummaryModel string
@@ -636,6 +640,10 @@ func parseEnv(get func(string) string) (Config, error) {
 	switch strings.ToLower(g("ORCHESTRATION_TOOLS", "false")) {
 	case "1", "true", "yes", "on":
 		c.OrchestrationTools = true
+	}
+	switch strings.ToLower(g("SHELL_SESSIONS", "false")) {
+	case "1", "true", "yes", "on":
+		c.ShellSessions = true
 	}
 	switch strings.ToLower(g("AGENT_RUNS", "false")) {
 	case "1", "true", "yes", "on":
