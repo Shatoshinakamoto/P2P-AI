@@ -127,6 +127,27 @@ The Federation Hub site (federation-design.md section 9) groups members and read
   (ok + 1) / (ok + failed + 2) over its federated requests of the last 24 hours (0.5 for a new member; busy refusals
   and client cancels do not count).
 
+### 2.7 Project placement (slice 7f, 2026-11-12)
+
+The hub balances the site's projects over its members' pooled power (federation-design.md section 9.4):
+
+* A request to the hub may carry **`X-P2P-Project`**, the site's pseudonym of a project: exactly one value of 32
+  lowercase hex characters, otherwise the hub answers 400 `invalid_request`. Gateways without the hub ignore the
+  header. The hub keeps the pseudonyms it saw in the last 30 days in memory (at most 100 000, the least recently seen
+  dropped first); a restart forgets them.
+* **Placement** is weighted rendezvous hashing: a member's power is `max_concurrent x reliability`; each project gets
+  at least two members (a failover) and up to eight, until their power reaches the project's equal share of the pool.
+  Members below reliability 0.2, offline, not approved or without a routing entry at the request's trust level are
+  left out. The pure function is pinned by `decentralized/protocol/vectors/placement.json`, which the site's
+  TypeScript mirror checks too.
+* **Routing preference, not a filter**: the planner's candidates stay the same; only the order of the member entries
+  changes, so the project's placed members are tried first and every other member is the fallback (a busy placed
+  member never fails a request). The hub's own nodes keep the planner's order.
+* **`GET /v1/admin/federation/placement`** (admin, monitor) shows counts only, never a pseudonym: `{projects,
+  gateways_total, power_total, share, gateways_per_project, sampled, members: [{member_id, cluster, kind, gateways,
+  slots, reliability, eligible, power, projects}]}`. Above 2 000 000 score evaluations (projects x eligible members)
+  it counts an even sample of projects and scales the counts (`sampled: true`); such an answer is cached for 30 s.
+
 ### 2.5 Relaying experience records (optional, off by default)
 
 `GATEWAY_FEDERATION_HUB_EXPERIENCE=true` opens `POST /v1/member/experience` on the member listener
@@ -226,7 +247,7 @@ Admin routes (admin only unless the row says monitor; 404 when the hub is off):
 | `PATCH /v1/admin/federation/clusters/{name}` | body `{label}` → `{name, label}`; 404 unknown |
 | `DELETE /v1/admin/federation/clusters/{name}` | `{name, deleted: true}`; 409 while non-revoked members are in it |
 | `POST /v1/admin/federation/members/cluster` | body `{member_id, cluster}` (`""` = none) → `{member_id, cluster}`; 404 unknown member or cluster, 409 revoked |
-| `GET /v1/admin/federation/placement` (admin, monitor) | Slice 7f (federation-design.md 9.4); 404 until built |
+| `GET /v1/admin/federation/placement` (admin, monitor) | `{projects, gateways_total, power_total, share, gateways_per_project, sampled, members: [{member_id, cluster, kind, gateways, slots, reliability, eligible, power, projects}]}` (section 2.7); counts only |
 
 Member listener routes: `GET /health`, `GET /v1/member/identity` (public: hub id and key), and the member protocol
 `POST /v1/member/{hello,auth,heartbeat,command_result,leave}`.
@@ -254,6 +275,10 @@ third-party code; nothing to check against CVE databases beyond the Go toolchain
   `GATEWAY_NODE_QUARANTINE_SEC`.
 * **Request size**: a member refuses commands larger than its own `GATEWAY_MAX_BODY_BYTES` without an answer, so the
   hub's limit should not exceed the members'.
+* **Placement counts what callers send.** Any hub API key can send `X-P2P-Project` values; many made-up values make
+  the share smaller, so projects get the two-member minimum. That changes only the order members are tried in; the
+  set is bounded at 100 000 and pseudonyms expire after 30 days. Project cluster pins (federation-design.md 9.4) are
+  not taken from requests yet; the site's links (slice 7i) will carry them.
 * **Tested end to end in Compose**, not yet with a real model: `scripts/p2p.py docker-federation` runs a hub and two
   members with mock Ollamas ([../commands/p2p-docker-federation.md](../commands/p2p-docker-federation.md)). Hostile
   members are covered by the Go tests only.
@@ -267,6 +292,8 @@ third-party code; nothing to check against CVE databases beyond the Go toolchain
 | Start-up: `... holds an invalid member record` | The file was edited by hand. Restore it from a backup; records are never skipped |
 | Start-up: `... holds an invalid cluster record` or `... names a cluster that does not exist` | A hand edit broke a cluster name or removed a cluster a member still names. Restore the file |
 | A monitor key gets 403 | Expected on every route except GET on hub, members, clusters and placement |
+| 400 `X-P2P-Project must be one value of 32 lowercase hex characters` | Send the site's pseudonym (32 lowercase hex), once; a project UUID from the web app is not one |
+| Placement `projects` is 0 after a restart | Expected: the active-project set is kept in memory only and fills again as requests arrive |
 | 409 when deleting a cluster | Move its members out first (`POST /v1/admin/federation/members/cluster` with `"cluster": ""`) |
 | Member log `enrollment_refused` | Unknown or revoked token, a token bound to another member key, or a revoked member (hub log says which) |
 | Member is `pending` | Approve it: `POST /v1/admin/federation/members/approve` |

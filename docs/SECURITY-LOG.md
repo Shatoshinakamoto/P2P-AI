@@ -12,6 +12,16 @@
   parses 118 certificates with node's `tls`. HistoryTest run listed in the PR. The full https fetch is re-run on the
   PC (rd21), since the cloud's TLS-intercepting proxy prevents it.
 
+## 2026-11-12 — Federation Hub: project placement keeps project pseudonyms bounded and private
+- **Type:** hardening (new header and admin route, controlled)
+- **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-117, CWE-400, CWE-770; NIST AC-4, SC-5
+- **Severity:** not applicable (no CVE).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/federation_hub_place.go` (new), `federation_hub.go` (route and field), `server.go` (`infer`).
+- **What changed:** a hub reads `X-P2P-Project` on chat requests and reorders federation-member candidates so the project's placed members are tried first; `GET /v1/admin/federation/placement` shows counts per member.
+- **Why it is secure now:** the header must be one value of exactly 32 lowercase hex characters or the request is refused with a fixed message that does not echo it (CWE-20, CWE-117; ASVS V5.1.3). Pseudonyms live in memory only, at most 100 000 with a 30-day expiry and O(1) eviction of the least recently seen (CWE-770, data minimisation under NIST AC-4); no admin answer, log line or audit record contains one, which a test checks. Placement only reorders candidates and never removes one, so it cannot starve a project or bypass trust filtering, which happens before it (NIST SC-5, AC-4). The admin view caps its work at 2 000 000 score evaluations by sampling and caches an expensive answer for 30 s, so a polling monitor key cannot load the hub (CWE-400).
+- **Accepted risk:** any hub API key can send made-up project values, which lowers every project's share to the two-member minimum. That changes only the order members are tried in; the set's bound and expiry limit the memory.
+- **Verification:** HistoryTest run listed in the PR (`go test ./...` in `P2P-AI-Gateways/Go`, plus `-race` on the hub tests). Six code mutations (no reordering, header accepted, k_min ignored, wrong eviction end, trust level ignored, no sampling) each make a new test fail.
+
 ## 2026-11-12 — Federation Hub site: cluster changes with a separate, optional hub admin key
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Designed against CWE-269, CWE-306, CWE-20, CWE-522, CWE-602, CWE-209, CWE-79

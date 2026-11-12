@@ -40,6 +40,11 @@ const r = verifyAdvert(text, Math.floor(Date.now() / 1000));
 ```
 `vectors/vectors.json` holds a signed advertisement and a probe reply from a public test seed. Other languages must verify both and reproduce the canonical bytes.
 
+`vectors/placement.json` holds the Federation Hub placement vectors (federation-design.md section 9.4): the Go hub
+(`federation_hub_place.go`, `TestPlacementVectors`) and the site's TypeScript mirror must reproduce every order, score
+(within 1e-12 relative) and placed list. It was made from the spec by a separate Python implementation, not by `npm run vectors`; change it only
+with a spec change and update both implementations together.
+
 ## 5. Dependencies
 Dev only: `typescript` ^5.6 and `@types/node` ^22, locked with integrity hashes in `package-lock.json` (same set as the existing TypeScript gateway). `npm audit` on 2026-11-09 found 0 vulnerabilities (live lookup). No runtime dependencies.
 
