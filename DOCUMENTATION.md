@@ -5083,7 +5083,7 @@ Phases are in [platform-roadmap.md](docs/platform-roadmap.md) section 8:
 - [~] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first). Design: ADR-019 and ADR-020 (2026-11-09). Slice T1 done 2026-11-09: toolkit registry `deploy/toolkits/`, `mcp_toolkits` in the capability record, `GET /v1/toolkits`, the `gateway` tool kind ([files/mcp-toolkits.md](docs/files/mcp-toolkits.md)). T2 done 2026-11-09 (platform thread): `exec-sandbox` (`run_command`, `run_tests`) and read-only `git` (`git_status`, `git_diff`, `git_log`) as sandbox tools on a project's node copy ([features/sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md)), manifests `deploy/toolkits/exec-sandbox.json` and `git.json` set to available. Context pool slice 1 (lexical search, outline, chunks; [features/context-pool.md](docs/features/context-pool.md)) done 2026-11-09. Pool summaries (`context_summary`) done 2026-11-09. The `context.pool=auto` run option done 2026-11-09. T3 inline tool use in chat completions done 2026-11-09 ([features/agent-runs.md](docs/features/agent-runs.md)). Pool embeddings with hybrid search done 2026-11-09. Still to do: T4 `test-runner`, `lang-tools`, `git_commit`, and letting models call sandbox-kind tools (needs its own approval policy).
 - [~] Phase 6: peer-node and peer-gateway release packages and installers. Done: the peer-node setup scripts and public gateway Compose file (PR #54), signed release images and SBOMs (`scripts/release.py`), the Windows node installer (PR #65), and one signed, digest-pinned archive per product (`release.py products`, 2026-11-09, [features/release-products.md](docs/features/release-products.md)). Done since: `setup.sh`/`setup.ps1` read `RELEASE-IMAGES.env` and the peer-node archive lists the sandbox runner images (#336), the peer-gateway archive lists the web app images (#337), the Linux node package (2026-11-12). Open: the first macOS build and install on a real Mac (scripts written 2026-11-12).
 - [ ] Phase 7: gateway of gateways (opt-in, scoped role, not admin) and the private operator website. Design written 2026-11-09 ([features/federation-design.md](docs/features/federation-design.md)); the maintainer answered its four questions on 2026-11-12 (section 8; ADR-024): the decentralized web frontend becomes the Federation Hub, with nested hubs, clusters and project placement designed in section 9 and the whole network drawn in [features/network-map.md](docs/features/network-map.md). Slices 7a (the member client, [features/federation-member.md](docs/features/federation-member.md)) and 7b (the hub and the `federation-hub` command, [features/federation-hub.md](docs/features/federation-hub.md)) are built in the Go gateway. The Compose test 7c (a hub and two members, `scripts/p2p.py docker-federation`, [commands/p2p-docker-federation.md](docs/commands/p2p-docker-federation.md)) passes in the cloud with the Python and the Go node (2026-11-09). The hub admin pages (7d) are the Federation tab of the admin GUI ([features/gateway-admin-gui.md](docs/features/gateway-admin-gui.md), 2026-11-09). The tab passed a browser check against a real hub and member (2026-11-09, 19/19). Quota exhaustion and hub key rotation are covered by end-to-end Go tests with a real hub and member over TLS (`TestFederationHubQuotaExhaustion`, `TestFederationHubKeyRotation`, 2026-11-09), not by extra Compose phases. Open: the PC real-model run.
-- [ ] Federation Hub (ADR-024, [features/federation-design.md](docs/features/federation-design.md) section 9.6): 7e hub monitor role, clusters and extended member list (done 2026-11-12, `federation_hub_clusters.go`); 7f project placement (done 2026-11-12, `federation_hub_place.go`: pure function, shared vectors in `decentralized/protocol/vectors/placement.json`, `X-P2P-Project` routing preference, placement view); 7g nested hubs with the loop check (done 2026-11-12, `federation_nested.go`: hub plus member on one gateway, `gateways`/`depth`/`kind` in the record, `hub_path`, depth limit 3, and the `X-P2P-Project-Cluster` pin); 7j hub mode Compose stack (done 2026-11-12 in cloud Docker, `deploy/compose.hub-site.yml` and `scripts/p2p.py docker-hub-site`, 48/48 checks; a PC run with images built from the Dockerfiles and the discovery directory in the stack are still to do); 7h Federation Hub tab and 7i site-to-hub links (decentralized site thread).
+- [ ] Federation Hub (ADR-024, [features/federation-design.md](docs/features/federation-design.md) section 9.6): 7e hub monitor role, clusters and extended member list (done 2026-11-12, `federation_hub_clusters.go`); 7f project placement (done 2026-11-12, `federation_hub_place.go`: pure function, shared vectors in `decentralized/protocol/vectors/placement.json`, `X-P2P-Project` routing preference, placement view); 7g nested hubs with the loop check (done 2026-11-12, `federation_nested.go`: hub plus member on one gateway, `gateways`/`depth`/`kind` in the record, `hub_path`, depth limit 3, and the `X-P2P-Project-Cluster` pin); 7j hub mode Compose stack (done 2026-11-12 in cloud Docker, `deploy/compose.hub-site.yml` and `scripts/p2p.py docker-hub-site`, 55/55 checks with the discovery directory in the stack; a PC run with images built from the Dockerfiles is still to do); 7h Federation Hub tab and 7i site-to-hub links (decentralized site thread).
 - [x] Language plan: shared conformance suite (golden frames, signed plans, API fixtures) that every language must pass. Done 2026-11-08: node golden frames in `P2P-AI-Nodes/spec/vectors.json` (read by all five nodes' tests), the Go/C++ signed-plan vector, and the gateway API fixtures in `P2P-AI-Gateways/conformance/` (129 cases, including the routes PR #71 brought to TypeScript and Rust and, since 2026-11-09, `tiered` routing; Go, Python, TypeScript and Rust all pass; run by `scripts/test-all`). ([features/gateway-conformance.md](docs/features/gateway-conformance.md); language-roadmap.md)
 - [x] Latency stage 0: measure first-token time, tokens/s, per-hop latency and queue wait before tuning. (latency-roadmap.md; REQUIREMENTS R-016) Done 2026-11-09 in all four gateways (Go, Python, TypeScript, Rust, same names): dispatch wait, time to first token, node first chunk, node-reported load, prompt evaluation and tokens/s histograms on `/metrics`; `ttft_ms` in the Go access log ([features/gateway-metrics.md](docs/features/gateway-metrics.md)). Attached nodes forward Ollama's `load_duration`, `prompt_eval_duration` and `eval_duration` in their `completed` event since 2026-11-09 (NODE-SPEC 3.3, all five nodes; the Go gateway records them), so the node-reported histograms fill for attached nodes too. Baseline tool: `scripts/latency_baseline.py` and `docker-p2p --latency-baseline N` ([commands/latency-baseline.md](docs/commands/latency-baseline.md)). First baseline taken 2026-11-09 on the maintainer's PC (five node languages, `llama3.2:1b`) and targets set from it: [latency-roadmap.md](docs/latency-roadmap.md). Stage 0 is done; stage 1 starts with the poll wait of attached nodes, most of the 0.7 s time to first token.
 - [ ] Clients: CLI, SDKs (Go, then TypeScript and Python). (the placeholder `p2p-ai-model-network/cli` and `sdk` READMEs, removed 2026-11-12; commands.md)
@@ -12618,7 +12618,7 @@ to the node services, is drawn in [network-map.md](docs/features/network-map.md)
    ([network-map.md](docs/features/network-map.md), and a live one on the site drawn from the hub's data).
 
 **Hub mode** is the deployment that puts these together: the Go `federation-hub`, the decentralized gateway with the
-site, and (later) a discovery directory, in one Compose project (`deploy/compose.hub-site.yml`, slice 7j, tested by
+site, and a discovery directory, in one Compose project (`deploy/compose.hub-site.yml`, slice 7j, tested by
 [`scripts/p2p.py docker-hub-site`](docs/commands/p2p-docker-hub-site.md)). The hub keeps its
 own process, keys and listener (decision O1); the site reaches it only through the narrow links of section 9.2.
 
@@ -12767,7 +12767,7 @@ A member opened through open joining goes into the cluster named by `GATEWAY_FED
 | 7g (built 2026-11-12) | this thread | Nested hubs: hub plus member in one gateway, `gateways`/`depth`/`kind` in the record, `hub_path` and the loop check, depth limit | three-level Go test (root, child, grandchild member), a two-hub loop refused, depth 4 refused |
 | 7h | site thread | Federation Hub tab: live diagram from the monitor routes, cluster editing, placement table, "what if" view with the TypeScript mirror | site tests; checked against the vectors |
 | 7i | site thread | Site to hub links: `DGW_HUB_MONITOR_KEY_FILE`, `DGW_HUB_ADMIN_KEY_FILE`, pool requests with the project pseudonym | site tests with a real Go hub |
-| 7j (built 2026-11-12) | this thread | Hub mode: `deploy/compose.hub-site.yml` (hub, site, two members with nodes and the mock Ollama) and a smoke run, `scripts/p2p.py docker-hub-site` ([commands/p2p-docker-hub-site.md](docs/commands/p2p-docker-hub-site.md)). The discovery directory is not in the stack yet (no image). | cloud Docker 48/48 checks (2026-11-12); a PC run with images built from the Dockerfiles is next |
+| 7j (built 2026-11-12) | this thread | Hub mode: `deploy/compose.hub-site.yml` (hub, site, discovery directory, two members with nodes and the mock Ollama) and a smoke run, `scripts/p2p.py docker-hub-site` ([commands/p2p-docker-hub-site.md](docs/commands/p2p-docker-hub-site.md)). The site advertises itself in the directory. | cloud Docker 55/55 checks (2026-11-12); a PC run with images built from the Dockerfiles is next |
 
 #### 9.7 How it is secure
 
@@ -29205,7 +29205,7 @@ The per-run env file holds eight random secrets (32 bytes each from `secrets`): 
 | `SMOKE_MODEL`, `SMOKE_MODEL_B` | `mock-model:1b`, `mock-model-b:1b` | `[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}`, and the two must differ | Model A (member A's node) and model B (member B's node). |
 | `SMOKE_MOCK_A_URL`, `SMOKE_MOCK_B_URL` | `http://mock-ollama:11434`, `http://mock-ollama-b:11434` | `http://` with a host only | The two mocks' counters. |
 
-`deploy/fed_init.py` reads `FED_INIT_OUT` (default `/data`) and `FED_INIT_CA` (default `/pub`): absolute existing directories for the hub's key and certificate and for the CA certificate. The optional `FED_INIT_SITE_OUT` (set only by `deploy/compose.hub-site.yml`, [p2p-docker-hub-site.md](docs/commands/p2p-docker-hub-site.md)) adds the site's key and certificate for the name `site`.
+`deploy/fed_init.py` reads `FED_INIT_OUT` (default `/data`) and `FED_INIT_CA` (default `/pub`): absolute existing directories for the hub's key and certificate and for the CA certificate. The optional `FED_INIT_SITE_OUT` and `FED_INIT_DIRECTORY_OUT` (set only by `deploy/compose.hub-site.yml`, [p2p-docker-hub-site.md](docs/commands/p2p-docker-hub-site.md)) add the site's key and certificate for the name `site` and the directory's for `directory`.
 
 #### Exit codes
 * `0`: every phase passed. A failed cleanup does not change the exit code; it prints a warning and keeps the env file (see Troubleshooting).
@@ -29297,7 +29297,7 @@ docker compose -p p2p-ai-fed-<hex> -f deploy/compose.yml -f deploy/compose.feder
 ## Federation Hub site Docker test (`scripts/p2p.py docker-hub-site`)
 
 ### Purpose
-Checks **hub mode** end to end (platform roadmap slice 7j, [features/federation-design.md](docs/features/federation-design.md) section 9): the Go Federation Hub, two member gateways that each have a node and a provider Ollama, and the **Federation Hub site** (the decentralized gateway serving the decentralized web app, image `p2p-ai/site:dev` from `deploy/Dockerfile.site`) in one Compose project. The site reaches the hub only through the narrow links of federation-design 9.2.
+Checks **hub mode** end to end (platform roadmap slice 7j, [features/federation-design.md](docs/features/federation-design.md) section 9): the Go Federation Hub, two member gateways that each have a node and a provider Ollama, and the **Federation Hub site** (the decentralized gateway serving the decentralized web app, image `p2p-ai/site:dev` from `deploy/Dockerfile.site`) and the discovery directory (`p2p-ai/directory:dev` from `deploy/Dockerfile.directory`) in one Compose project. The site reaches the hub only through the narrow links of federation-design 9.2, and advertises itself in the directory.
 
 ```mermaid
 flowchart LR
@@ -29313,6 +29313,8 @@ flowchart LR
   A --> NA[node] --> MA[(mock-ollama)]
   B --> NB[node-b] --> MB[(mock-ollama-b)]
   SM -. "GET /mock/stats" .-> MA
+  S -- "signed advertisement, HTTPS" --> D["directory :8787<br/>(p2p-ai/directory:dev)"]
+  SM -- "HTTPS, verified for 'directory'" --> D
 ```
 
 It answers these questions:
@@ -29321,14 +29323,15 @@ It answers these questions:
 * Does a cluster made, and a member moved, through the site's web admin reach the hub?
 * Is a project chat sent through the site answered by the hub's pool (a member's Ollama), and does the hub count the project without ever showing which project sent it?
 * Can the monitor key only read?
+* Does the site publish a signed advertisement to the directory over verified HTTPS, and does the directory refuse a changed copy?
 
 The federation part is the same stack as [p2p-docker-federation.md](docs/commands/p2p-docker-federation.md) (its `pending` and `routed` phases run here too). The Ollamas are the test-only mock, so no model download is needed.
 
 Files:
-* `deploy/compose.hub-site.yml`, an overlay on `deploy/compose.yml` + `deploy/compose.federation.yml` that adds `site-setup`, `site` and `smoke-site` and gives `fed-init` the site's TLS volume ([configuration/compose-hub-site.md](docs/configuration/compose-hub-site.md));
+* `deploy/compose.hub-site.yml`, an overlay on `deploy/compose.yml` + `deploy/compose.federation.yml` that adds `site-setup`, `directory`, `site` and `smoke-site` and gives `fed-init` the site's and the directory's TLS volumes ([configuration/compose-hub-site.md](docs/configuration/compose-hub-site.md));
 * `deploy/smoke_hub_site.py`, the site checks (phases `site-setup` and `site`);
-* `deploy/fed_init.py` with `FED_INIT_SITE_OUT`, the site's certificate from the run's CA;
-* `deploy/Dockerfile.site`, the site image ([files/site-image.md](docs/files/site-image.md));
+* `deploy/fed_init.py` with `FED_INIT_SITE_OUT` and `FED_INIT_DIRECTORY_OUT`, the site's and the directory's certificates from the run's CA;
+* `deploy/Dockerfile.site`, the site image ([files/site-image.md](docs/files/site-image.md)); `deploy/Dockerfile.directory`, the directory image ([files/directory-image.md](docs/files/directory-image.md));
 * `scripts/p2p.py`, functions `docker_hub_site` and `_federation_run`.
 
 ### Synopsis
@@ -29347,7 +29350,7 @@ bash scripts/p2p.sh docker-hub-site [--node-lang LANG] [--no-build] [--keep] [--
 | Option | Type | Default | Allowed values | What it does and its security effect |
 |---|---|---|---|---|
 | `--node-lang` | string | `python` | `python`, `go`, `rust`, `typescript`, `cpp` | Node implementation of both members' nodes. Allow-listed because it becomes part of a Dockerfile path and an image tag (CWE-22, CWE-73). |
-| `--no-build` | flag | off | | Use the `p2p-ai/gateway:dev`, `p2p-ai/node:dev`, `p2p-ai/node:<lang>` and `p2p-ai/site:dev` images already on the host. The node image must contain `smoke_hub_site.py` and a `/site` directory owned by UID 10001 (`deploy/Dockerfile.node` since this test). The report records `build: false`. |
+| `--no-build` | flag | off | | Use the `p2p-ai/gateway:dev`, `p2p-ai/node:dev`, `p2p-ai/node:<lang>`, `p2p-ai/site:dev` and `p2p-ai/directory:dev` images already on the host. The node image must contain `smoke_hub_site.py` and `/site` and `/dirtls` directories owned by UID 10001 (`deploy/Dockerfile.node` since this test). The report records `build: false`. |
 | `--keep` | flag | off | | Leave the containers, volumes and the private env file in place. The runner prints the env file's path and the exact `down` command. |
 | `--report` | file path | none | a file in an existing directory, not a symbolic link | Write a JSON test report, secrets redacted ([p2p-test-report.md](docs/commands/p2p-test-report.md)). |
 | `--logs` | directory path | none | a directory, not a symbolic link | Save every container log to `DIR/<project>.log` before cleanup, secrets redacted, owner-only. |
@@ -29368,8 +29371,9 @@ The runner drops the same ambient variables as `docker-federation`, plus `SITE_A
 | `SMOKE_SITE` | `https://site:8080` (phase `site`) | `https://` with a host only | The site. |
 | `SMOKE_MODEL` | `mock-model:1b` | `[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}` | Member A's model, used for the project chat. |
 | `SMOKE_MOCK_A_URL` | `http://mock-ollama:11434` | `http://` with a host only | Member A's mock counters. |
+| `SMOKE_DIRECTORY` | `https://directory:8787` (phase `site`) | `https://` with a host only | The discovery directory. |
 
-`deploy/fed_init.py` also reads `FED_INIT_SITE_OUT` (optional, absolute existing directory): when set, it writes `site.key` (0600) and `site.crt` (SAN `DNS:site`, serverAuth, two days) from the same in-memory CA.
+`deploy/fed_init.py` also reads `FED_INIT_SITE_OUT` and `FED_INIT_DIRECTORY_OUT` (optional, absolute existing directories): when set, it writes `site.key` and `site.crt` (SAN `DNS:site`), and `directory.key` and `directory.crt` (SAN `DNS:directory`), keys 0600, serverAuth, two days, from the same in-memory CA.
 
 #### Exit codes
 * `0`: every phase passed.
@@ -29383,12 +29387,12 @@ One `PASS <check>` or `FAIL <check>` line per check and `N/M checks passed` per 
 ### What it does, in order
 1. **Per-run project and secrets** (`p2p-ai-hubsite-<12 hex>`, nine secrets in an owner-only env file).
 2. **`config --quiet`**, then **`build`** unless `--no-build`.
-3. **`run fed-init`**: the CA (key in memory only), the hub's certificate and the site's.
+3. **`run fed-init`**: the CA (key in memory only), the hub's, the site's and the directory's certificates.
 4. **`up hub`**, then **`run fed-setup`** as in `docker-federation`; the runner appends the hub key.
 5. **`run site-setup`** (7 checks): the hub admin creates a `monitor` key and a pool `user` key (`min_trust` trusted); the monitor key reads the members list and gets 403 on `POST /v1/admin/federation/tokens` and `POST /v1/admin/keys`; the four key files are written 0600.
-6. **`up --wait`**: the members, their nodes and mocks, and the site (its health check fetches `/` over HTTPS verified for `site`).
+6. **`up --wait`**: the members, their nodes and mocks, the directory (its health check fetches `/healthz` over HTTPS verified for `directory`) and then the site (`/` verified for `site`). The site signs an advertisement with its own discovery key and publishes it to the directory at start and every 60 s.
 7. **Phases `pending` and `routed`** of `deploy/smoke_federation.py` (25 checks): both members approved at `trusted` and routed.
-8. **`run smoke-site`** (16 checks): verified HTTPS to the site; the hub has two approved members; the site's `GET /v1/admin/hub` lists both with `kind` go, one gateway and depth 0, plus placement and clusters; `GET /v1/admin/hub/what-if?projects=4` answers; a cluster made and member A moved through the site are present at the hub, then A is moved back; the site admin creates a user key and a project, and the project's chat is answered with member A's mock counter going up; the hub's placement view counts one active project, and no hub admin answer holds a 32-hex value or the project id.
+8. **`run smoke-site`** (23 checks): verified HTTPS to the site; the hub has two approved members; the site's `GET /v1/admin/hub` lists both with `kind` go, one gateway and depth 0, plus placement and clusters; `GET /v1/admin/hub/what-if?projects=4` answers; a cluster made and member A moved through the site are present at the hub, then A is moved back; the site admin creates a user key and a project, and the project's chat is answered with member A's mock counter going up; the hub's placement view counts one active project, and no hub admin answer holds a 32-hex value or the project id. Then the directory: `/healthz` over verified HTTPS; the site's discovery identity (`GET /v1/admin/decentralized`); the directory lists the site's signed advertisement with `api` `https://site:8080/` and the probe URL; the site records a 200 from the directory; a copy with one field changed is 400; a non-JSON post is 415.
 9. **Cleanup** in a `finally` block: logs if `--logs`, `down --volumes --remove-orphans`, then the env file is deleted (kept, with the command printed, if `down` failed).
 
 ### Examples
@@ -29418,12 +29422,13 @@ docker compose -p p2p-ai-hubsite-<hex> -f deploy/compose.yml -f deploy/compose.f
 * **Validated inputs** (CWE-20, CWE-22): the phase, URLs, directories, keys and model names are checked before use; every Docker call is an argument list (CWE-78).
 
 ### Verification (2026-11-12)
-* Cloud Linux Docker, `--no-build`, Python nodes: site-setup 7/7, pending 12/12, routed 13/13, site 16/16 (48 checks). Cleanup left no containers, volumes or env file; the saved log holds no key value. The gateway, node and Python-node images were cloud approximations (the previous images with this checkout's binaries and scripts layered on top), and the site image was built from `deploy/Dockerfile.site`. A PC run with images built from the Dockerfiles is still to do.
-* Static: `compose-hardening-check.py -f deploy/compose.yml -f deploy/compose.federation.yml -f deploy/compose.hub-site.yml --profile test-fed --placeholders`: 182 passed, 0 failed.
+* Cloud Linux Docker, `--no-build`, Python nodes, with the directory: site-setup 7/7, pending 12/12, routed 13/13, site 23/23 (55 checks; HistoryTest `2026-11-12_153612Z_federation-hub-site_fa570cf`). The first run without the directory had 48 checks. Cleanup left no containers, volumes or env file; the saved log holds no key value. The gateway, node and Python-node images were cloud approximations (the previous images with this checkout's binaries and scripts layered on top), and the site and directory images were built from `deploy/Dockerfile.site` and `deploy/Dockerfile.directory`. A PC run with images built from the Dockerfiles is still to do.
+* Static: `compose-hardening-check.py -f deploy/compose.yml -f deploy/compose.federation.yml -f deploy/compose.hub-site.yml --profile test-fed --placeholders`: 196 passed, 0 failed.
 * `scripts/test_p2p_runner.py` (`DockerFederationTests`): the site steps' order, `SITE_ADMIN_KEY` in the env file and never on a command line, cleanup after a failing phase.
 
 ### Limitations
-* The decentralized discovery directory is not part of the stack yet (it has no image); the site runs with its default discovery settings.
+* The site advertises itself in the directory, but its admin **peer view** (`DGW_PEER_DIRECTORIES`) cannot read this directory: it refuses directories that resolve to private addresses (an SSRF control, CWE-918), and every address in a Compose network is private. A public deployment points both settings at the directory's public https URL.
+* The directory's certificate comes from the run's CA, which the site trusts through `NODE_EXTRA_CA_CERTS` (test only). A real directory has a publicly trusted certificate.
 * No browser is driven. The checks call the same JSON routes the web app's Federation Hub tab uses.
 * One Docker host, mock Ollamas, flat federation (no nested hub). Nested hubs are covered by the Go tests (`TestNestedHubsThreeLevels`).
 
@@ -29433,7 +29438,8 @@ docker compose -p p2p-ai-hubsite-<hex> -f deploy/compose.yml -f deploy/compose.f
 |---|---|
 | `up --wait` fails for `site` | Read `logs site`. A missing key file means `site-setup` did not run or failed; a TLS error means `fed-init` ran without `FED_INIT_SITE_OUT` (an old node image: rebuild without `--no-build`). |
 | `site-setup` fails with a permission error writing the key files | The node image has no `/data` owned by UID 10001, so the new `site_keys` volume is root-owned. Rebuild `p2p-ai/node:dev`. |
-| `fed-init` fails on `/site` | The node image predates this test (no `/site` directory). Rebuild `p2p-ai/node:dev`. |
+| `fed-init` fails on `/site` or `/dirtls` | The node image predates this test (no such directory). Rebuild `p2p-ai/node:dev`. |
+| `FAIL the directory lists the site's signed advertisement` | Read `GET /v1/admin/decentralized` on the site (`last_status` per directory) and `logs site`: status 0 means no TLS connection (the CA file in `NODE_EXTRA_CA_CERTS`), 400 an advert the directory refused. |
 | `FAIL the site's hub view lists both members` | The site cannot reach the hub: check `DGW_HUB_ADMIN_URL`, the CA file and the monitor key in `logs site`. |
 | `FAIL the project chat is answered through the hub's pool` | The site's pool path failed: `DGW_HUB_USER_KEY_FILE` or `DGW_HUB_PROJECT_SECRET_FILE` (it must be under `/data`), or no member serves the model at `trusted`. |
 | `FAIL no hub admin answer holds a project pseudonym or the project id` | The hub exposed a project pseudonym in an admin answer: a privacy defect, treat it as a bug. |
@@ -34190,12 +34196,12 @@ $C --profile test-fed down --volumes --remove-orphans
 ## `deploy/compose.hub-site.yml` (hub mode test overlay)
 
 ### What it is
-A test-only Compose overlay that adds the **Federation Hub site** (the decentralized gateway serving the decentralized web app, `deploy/Dockerfile.site`) to the federation test stack. It is used by [commands/p2p-docker-hub-site.md](docs/commands/p2p-docker-hub-site.md) (platform roadmap slice 7j). It is not a deployment file. A real site is configured as in [files/site-image.md](docs/files/site-image.md) and [features/decentralized-gateway.md](docs/features/decentralized-gateway.md), and a real hub as in [commands/federation-hub.md](docs/commands/federation-hub.md).
+A test-only Compose overlay that adds the **Federation Hub site** (the decentralized gateway serving the decentralized web app, `deploy/Dockerfile.site`) and the **discovery directory** (`deploy/Dockerfile.directory`) to the federation test stack. It is used by [commands/p2p-docker-hub-site.md](docs/commands/p2p-docker-hub-site.md) (platform roadmap slice 7j). It is not a deployment file. A real site is configured as in [files/site-image.md](docs/files/site-image.md) and [features/decentralized-gateway.md](docs/features/decentralized-gateway.md), and a real hub as in [commands/federation-hub.md](docs/commands/federation-hub.md).
 
 * **Location:** `deploy/compose.hub-site.yml`.
 * **Format:** Compose Specification YAML.
 * **Load order:** always last, after `deploy/compose.yml` and `deploy/compose.federation.yml` (`-f deploy/compose.yml -f deploy/compose.federation.yml -f deploy/compose.hub-site.yml`). Later files win.
-* **Profiles:** `site-setup` and `smoke-site` are in profile `test-fed`; `site` has no profile, so `up` starts it with the members.
+* **Profiles:** `site-setup` and `smoke-site` are in profile `test-fed`; `directory` and `site` have no profile, so `up` starts them with the members.
 * **Reload:** `docker compose ... up -d site` recreates the site. The runner builds a fresh project for every run.
 * **Secrets:** none in this file. `FED_HUB_ADMIN_KEY` and `SITE_ADMIN_KEY` come from the runner's per-run env file; the hub keys the site holds are made by the hub at run time and written owner-only into the `site_keys` volume; the pseudonym secret is created owner-only by the site on `site_data`.
 
@@ -34205,12 +34211,19 @@ A test-only Compose overlay that adds the **Federation Hub site** (the decentral
 |---|---|---|---|
 | `x-site-hardening` | `cap_drop: [ALL]`, `no-new-privileges`, `read_only`, tmpfs `/tmp`, `restart: "no"`, network `p2p` | yes | The same controls as `compose.yml`'s anchor, repeated because YAML anchors do not cross files (CIS Docker 5.x). |
 | `fed-init.environment.FED_INIT_SITE_OUT` | `/site` | yes | `fed_init.py` also writes the site's key (0600) and certificate (SAN `DNS:site`, serverAuth, two days) from the run's in-memory CA. The node image's `/site` belongs to UID 10001, so the new volume does too. |
-| `fed-init.volumes` | `site_tls:/site` (added) | yes | The site's TLS material, separate from the hub's (`hub_tls`). |
+| `fed-init.environment.FED_INIT_DIRECTORY_OUT` | `/dirtls` | yes | The directory's key (0600) and certificate (SAN `DNS:directory`), from the same CA. |
+| `fed-init.volumes` | `site_tls:/site`, `directory_tls:/dirtls` (added) | yes | The site's and the directory's TLS material, each on its own volume, separate from the hub's (`hub_tls`) (NIST AC-6). |
 | `site-setup.image`, `command` | `p2p-ai/node:dev`, `python smoke_hub_site.py` | yes | Phase `site-setup`: the hub admin creates the site's `monitor` key and pool `user` key (`min_trust` trusted) and writes four key files. |
 | `site-setup.environment.SMOKE_HUB`, `SMOKE_CA_FILE` | `https://hub:8080`, `/fedca/ca.pem` | yes | HTTPS only, verified with the run's CA (CWE-295). |
 | `site-setup.environment.FED_HUB_ADMIN_KEY`, `SITE_ADMIN_KEY` | `${...:?}` | yes | From the env file. A missing value stops `config`. |
 | `site-setup.environment.SMOKE_SITE_KEYS_DIR` | `/data` | yes | Mount point of `site_keys`; the image's `/data` belongs to UID 10001. |
 | `site-setup.volumes` | `fed_ca:/fedca:ro`, `site_keys:/data` | yes | The only writer of the site's key files. |
+| `directory.image`, `build` | `p2p-ai/directory:dev`, `deploy/Dockerfile.directory` | yes | The discovery directory ([files/directory-image.md](docs/files/directory-image.md)): non-root UID 10001, nothing writable, records in memory only. |
+| `directory.environment.DIRECTORY_LISTEN` | `0.0.0.0:8787` | yes | Inside the project network only; no host port. |
+| `directory.environment.DIRECTORY_TLS_CERT`, `DIRECTORY_TLS_KEY` | `/tls/directory.crt`, `/tls/directory.key` | yes | HTTPS with its own leaf (CWE-319); gateways accept only https directories. |
+| `directory.volumes` | `directory_tls:/tls:ro`, `fed_ca:/fedca:ro` | yes | Read-only key and CA; nothing else. |
+| `directory.mem_limit`, `memswap_limit`, `cpus`, `pids_limit` | `256m`, `256m`, `1`, `64` | yes | Resource limits (CWE-400). |
+| `directory.healthcheck` | `node -e` HTTPS GET of `/healthz` with the run's CA and `servername: 'directory'` | yes | Verifies the directory's own certificate. |
 | `site.image`, `build` | `p2p-ai/site:dev`, `deploy/Dockerfile.site` | yes | The site image (non-root UID 10001, pinned Node base). |
 | `site.environment.GATEWAY_LISTEN` | `0.0.0.0:8080` | yes | Inside the project network only; no host port is published. |
 | `site.environment.GATEWAY_ADMIN_KEY_FILE` | `/keys/site-admin.key` | yes | The site's own admin key from an owner-only file, never inline (CWE-798). |
@@ -34222,13 +34235,18 @@ A test-only Compose overlay that adds the **Federation Hub site** (the decentral
 | `site.environment.DGW_HUB_POOL` | `always` | yes | Every project chat goes to the hub's pool (the site has no nodes of its own here). |
 | `site.environment.DGW_HUB_USER_KEY_FILE` | `/keys/hub-user.key` | yes | The hub user key for pool requests. |
 | `site.environment.DGW_HUB_PROJECT_SECRET_FILE` | `/data/pool.secret` | yes | The HMAC secret of project pseudonyms, created owner-only at first start on `site_data`. |
+| `site.environment.DGW_DISCOVERY_ADVERTISE`, `DGW_DISCOVERY_DIRECTORIES` | `on`, `https://directory:8787` | yes | The site signs an advertisement and publishes it to the stack's directory. |
+| `site.environment.DGW_DISCOVERY_KEY_FILE` | `/data/discovery.key` | yes | The discovery signing key, created owner-only on first start on `site_data`, apart from every other key. |
+| `site.environment.DGW_DISCOVERY_PUBLIC_URL`, `DGW_DISCOVERY_INTERVAL_SEC` | `https://site:8080`, `60` | yes | The endpoints the advertisement names, and how often it is published (the minimum). |
+| `site.environment.NODE_EXTRA_CA_CERTS` | `/fedca/ca.pem` | test only | Node adds the run's CA to its trusted roots so TLS to the directory stays verified (CWE-295). A real directory has a public certificate; leave it out there. |
+| `site.depends_on` | `directory: service_healthy` | yes | The first advertisement goes out once the directory answers. |
 | `site.mem_limit`, `memswap_limit`, `cpus`, `pids_limit` | `512m`, `512m`, `2`, `256` | yes | Resource limits (CWE-400). |
 | `site.volumes` | `site_data:/data`, `site_keys:/keys:ro`, `site_tls:/tls:ro`, `fed_ca:/fedca:ro` | yes | State on its own volume; keys, TLS and CA read-only. |
 | `site.healthcheck` | `node -e` HTTPS GET of `/` with the run's CA and `servername: 'site'` | yes | The image has no curl or wget. The check verifies the site's own certificate. |
 | `smoke-site.command`, `environment.SMOKE_PHASE` | `python smoke_hub_site.py`, `site` | yes | The site checks; see the command page. |
-| `smoke-site.environment.SMOKE_SITE`, `SMOKE_MODEL`, `SMOKE_MOCK_A_URL` | `https://site:8080`, `${P2P_MODEL:-mock-model:1b}`, `http://mock-ollama:11434` | yes | The site, member A's model and member A's mock counters. |
+| `smoke-site.environment.SMOKE_SITE`, `SMOKE_DIRECTORY`, `SMOKE_MODEL`, `SMOKE_MOCK_A_URL` | `https://site:8080`, `https://directory:8787`, `${P2P_MODEL:-mock-model:1b}`, `http://mock-ollama:11434` | yes | The site, the directory, member A's model and member A's mock counters. |
 | `networks.p2p.ipam.config` | `subnet: 172.29.71.0/24` | yes | A fixed private subnet so `DGW_ADMIN_ALLOW` can name it. Change both together if it collides on a host. |
-| `volumes` | `site_tls`, `site_keys`, `site_data` | yes | Per-run volumes, removed by `down --volumes`. |
+| `volumes` | `site_tls`, `directory_tls`, `site_keys`, `site_data` | yes | Per-run volumes, removed by `down --volumes`. |
 
 ### Annotated example
 The file itself is the example; every value in it is a test placeholder or a path. To read the full merged configuration with fake secrets:
@@ -36231,7 +36249,7 @@ Dependabot #25 moved both images to `python:3.13-slim` on 2026-11-02. The same d
 
 - Gateways publish signed advertisements to the directory and read the list back.
 - It keeps records in memory only and needs no secrets.
-- Added 2026-11-12, so the hub-and-site Compose stack (`deploy/compose.hub-site.yml`, roadmap thread) can include discovery.
+- Added 2026-11-12 for the hub-and-site Compose stack: `deploy/compose.hub-site.yml` runs it with its own TLS leaf, and the site advertises itself in it ([configuration/compose-hub-site.md](docs/configuration/compose-hub-site.md), [commands/p2p-docker-hub-site.md](docs/commands/p2p-docker-hub-site.md)).
 
 ### Image layout and defaults
 

@@ -1,3 +1,16 @@
+## 2026-11-12 - Hub mode: the discovery directory in the Compose test (slice 7j, part 2)
+
+### Added
+- `deploy/compose.hub-site.yml`: the discovery directory (`p2p-ai/directory:dev`) with its own TLS leaf; the site
+  signs an advertisement and publishes it there every 60 s ([configuration/compose-hub-site.md](configuration/compose-hub-site.md)).
+- `deploy/smoke_hub_site.py`: seven directory checks (verified HTTPS, the site's signed advertisement and endpoints,
+  a changed copy refused, a non-JSON post refused); the site phase now has 23 checks
+  ([commands/p2p-docker-hub-site.md](commands/p2p-docker-hub-site.md)).
+- `deploy/fed_init.py`: optional `FED_INIT_DIRECTORY_OUT` for the directory's certificate (name `directory`).
+
+### Changed
+- `deploy/Dockerfile.node`: a `/dirtls` directory owned by UID 10001.
+
 ## 2026-11-12 - Sandbox runner: Landlock job confinement
 
 Platform roadmap phase 3 follow-up ("a separate UID per job, so a job cannot touch the runner").

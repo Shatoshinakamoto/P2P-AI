@@ -9,9 +9,11 @@ needs a certificate the two member gateways and the smoke can verify. This scrip
   <ca_dir>/ca.pem     the CA certificate the members and the smoke trust, mode 0644
   <site_dir>/site.key, site.crt  only when FED_INIT_SITE_OUT is set: the Federation Hub site's key (0600)
                       and certificate (SAN DNS:site), for deploy/compose.hub-site.yml
+  <dir_dir>/directory.key, directory.crt  only when FED_INIT_DIRECTORY_OUT is set: the discovery
+                      directory's key (0600) and certificate (SAN DNS:directory), same compose file
 
 Inputs: FED_INIT_OUT (default /data, the hub's TLS volume), FED_INIT_CA (default /pub, the shared CA
-volume) and the optional FED_INIT_SITE_OUT (the site's TLS volume); each must be an absolute existing directory. Output: the three files and one line "fed-init: ok".
+volume) and the optional FED_INIT_SITE_OUT and FED_INIT_DIRECTORY_OUT (the site's and the directory's TLS volumes); each must be an absolute existing directory. Output: the three files and one line "fed-init: ok".
 
 Security:
   - Only vetted primitives from the pinned `cryptography` package (node image lock, docs/files/
@@ -19,7 +21,7 @@ Security:
     (NIST SP 800-57, SP 800-131A, FIPS 186-5; CWE-327, CWE-338).
   - The CA's private key exists only in this process's memory and is never written, so nothing that
     runs later can issue another certificate the members would trust (NIST SC-12, SC-17).
-  - The CA is limited to path length 0 and each leaf to serverAuth for a single name ("hub", or "site"), valid
+  - The CA is limited to path length 0 and each leaf to serverAuth for a single name ("hub", "site" or "directory"), valid
     for two days, so a leaked test certificate is useless outside this run (CWE-295, CWE-298).
   - The key file is created owner-only with O_EXCL semantics (os.open 0600), never readable by others,
     and existing files are not overwritten: a re-run on an old volume fails closed instead of mixing
@@ -38,6 +40,7 @@ from cryptography.x509.oid import ExtendedKeyUsageOID, NameOID
 # The only name the certificate is valid for: the hub's service name on the private compose network.
 HUB_NAME = "hub"
 SITE_NAME = "site"
+DIRECTORY_NAME = "directory"
 VALID_FOR = datetime.timedelta(days=2)
 
 
@@ -118,6 +121,8 @@ def main() -> int:
     # Optional second leaf for the Federation Hub site (deploy/compose.hub-site.yml): its own volume, so the
     # site never sees the hub's key and the hub never sees the site's (NIST AC-6).
     site_dir = target_dir("FED_INIT_SITE_OUT", "/") if os.environ.get("FED_INIT_SITE_OUT", "").strip() else None
+    # And for the discovery directory, again on its own volume.
+    dir_dir = target_dir("FED_INIT_DIRECTORY_OUT", "/") if os.environ.get("FED_INIT_DIRECTORY_OUT", "").strip() else None
     try:
         hub_key_pem, hub_cert_pem = leaf(HUB_NAME)
         # SECURITY: owner-only private keys (CWE-732); the certificates are public.
@@ -127,6 +132,10 @@ def main() -> int:
             site_key_pem, site_cert_pem = leaf(SITE_NAME)
             write_new(os.path.join(site_dir, "site.key"), site_key_pem, 0o600)
             write_new(os.path.join(site_dir, "site.crt"), site_cert_pem, 0o644)
+        if dir_dir:
+            d_key_pem, d_cert_pem = leaf(DIRECTORY_NAME)
+            write_new(os.path.join(dir_dir, "directory.key"), d_key_pem, 0o600)
+            write_new(os.path.join(dir_dir, "directory.crt"), d_cert_pem, 0o644)
         write_new(os.path.join(ca_dir, "ca.pem"), ca_cert.public_bytes(serialization.Encoding.PEM), 0o644)
     except FileExistsError:
         print("fed-init: refusing to overwrite existing files (use a fresh project)", file=sys.stderr)

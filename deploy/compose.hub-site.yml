@@ -1,19 +1,22 @@
 # deploy/compose.hub-site.yml -- TEST-ONLY overlay on deploy/compose.yml + deploy/compose.federation.yml: the
 # federation test stack (a hub and two member gateways, each with a node and a mock Ollama) plus the Federation
-# Hub site (deploy/Dockerfile.site, the decentralized gateway serving the decentralized web app). Platform roadmap
+# Hub site (deploy/Dockerfile.site, the decentralized gateway serving the decentralized web app) and the discovery
+# directory (deploy/Dockerfile.directory) the site advertises itself in. Platform roadmap
 # slice 7j (docs/features/federation-design.md 9.6). Run it with scripts/p2p.py docker-hub-site
 # (docs/commands/p2p-docker-hub-site.md); the runner orders the steps:
 #
 #   1. fed-init        (profile test-fed) the run's CA, the hub's certificate and, here, the site's ("site")
+#                      and the directory's ("directory")
 #   2. hub             as in compose.federation.yml
 #   3. fed-setup       (profile test-fed) member tokens; prints the hub's command key for the runner
 #   4. site-setup      (profile test-fed) deploy/smoke_hub_site.py: the hub admin makes the site's monitor key
 #                      and pool user key; four owner-only key files go into site_keys
-#   5. gateway, gateway-b, nodes, mock Ollamas, site
+#   5. gateway, gateway-b, nodes, mock Ollamas, directory, site
 #   6. smoke-fed       the federation phases pending (approves both members) and routed
 #   7. smoke-site      (profile test-fed) deploy/smoke_hub_site.py phase site
 #
 #   browser-less smoke --HTTPS 8080--> site --HTTPS 8080 (monitor, admin, pool user keys)--> hub
+#                                              site --HTTPS 8787 (signed advertisement)--> directory
 #                                              hub <--HTTPS 8443-- gateway / gateway-b <-- nodes -- mock Ollamas
 #
 # Security:
@@ -43,8 +46,9 @@ services:
   # ---- step 1: the site's certificate as well -----------------------------------------------------------
   fed-init:
     environment:
-      FED_INIT_SITE_OUT: /site   # site_tls: the site's key (0600) and certificate
-    volumes: [site_tls:/site]
+      FED_INIT_SITE_OUT: /site           # site_tls: the site's key (0600) and certificate
+      FED_INIT_DIRECTORY_OUT: /dirtls    # directory_tls: the directory's key (0600) and certificate
+    volumes: [site_tls:/site, directory_tls:/dirtls]
 
   # ---- step 4: the site's hub keys -----------------------------------------------------------------------
   site-setup:
@@ -65,6 +69,30 @@ services:
     cpus: 1
     pids_limit: 32
     volumes: [fed_ca:/fedca:ro, site_keys:/data]
+
+  # ---- step 5: the discovery directory -------------------------------------------------------------------
+  directory:
+    <<: *hardening
+    image: p2p-ai/directory:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.directory }
+    environment:
+      # Settings: docs/files/directory-image.md and docs/features/decentralized-directory.md.
+      DIRECTORY_LISTEN: 0.0.0.0:8787
+      # SECURITY: HTTPS with its own leaf from the run's CA; gateways accept only https directories (CWE-319).
+      DIRECTORY_TLS_CERT: /tls/directory.crt
+      DIRECTORY_TLS_KEY: /tls/directory.key
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    # SECURITY: records live in memory only, so nothing is writable; the key is read-only on its own volume.
+    volumes: [directory_tls:/tls:ro, fed_ca:/fedca:ro]
+    healthcheck:
+      # node only; SECURITY: verifies the directory's certificate with the run's CA for the name 'directory'.
+      test: ["CMD", "node", "-e", "require('https').get({host:'127.0.0.1',port:8787,path:'/healthz',servername:'directory',ca:require('fs').readFileSync('/fedca/ca.pem')},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
 
   # ---- step 5: the Federation Hub site -------------------------------------------------------------------
   site:
@@ -91,11 +119,23 @@ services:
       DGW_HUB_USER_KEY_FILE: /keys/hub-user.key
       # SECURITY: the HMAC secret of project pseudonyms, created owner-only on the site's volume.
       DGW_HUB_PROJECT_SECRET_FILE: /data/pool.secret
+      # Discovery: the site signs an advertisement and publishes it to the stack's directory every minute.
+      DGW_DISCOVERY_ADVERTISE: "on"
+      DGW_DISCOVERY_DIRECTORIES: https://directory:8787
+      # SECURITY: the discovery signing key, created owner-only on first start, apart from every other key.
+      DGW_DISCOVERY_KEY_FILE: /data/discovery.key
+      DGW_DISCOVERY_PUBLIC_URL: https://site:8080
+      DGW_DISCOVERY_INTERVAL_SEC: "60"
+      # The directory's certificate comes from the run's CA; Node adds this file to its trusted roots, so TLS to
+      # the directory stays verified (CWE-295). TEST ONLY: a real directory has a public certificate.
+      NODE_EXTRA_CA_CERTS: /fedca/ca.pem
     mem_limit: 512m
     memswap_limit: 512m
     cpus: 2
     pids_limit: 256
     volumes: [site_data:/data, site_keys:/keys:ro, site_tls:/tls:ro, fed_ca:/fedca:ro]
+    depends_on:
+      directory: { condition: service_healthy }
     healthcheck:
       # node only (the image has no wget or curl); SECURITY: verifies the site's own certificate with the run's CA.
       test: ["CMD", "node", "-e", "require('https').get({host:'127.0.0.1',port:8080,path:'/',servername:'site',ca:require('fs').readFileSync('/fedca/ca.pem')},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
@@ -117,6 +157,7 @@ services:
       SMOKE_PHASE: site
       SMOKE_HUB: https://hub:8080
       SMOKE_SITE: https://site:8080
+      SMOKE_DIRECTORY: https://directory:8787
       SMOKE_CA_FILE: /fedca/ca.pem
       FED_HUB_ADMIN_KEY: ${FED_HUB_ADMIN_KEY:?run scripts/p2p.py docker-hub-site}
       SITE_ADMIN_KEY: ${SITE_ADMIN_KEY:?run scripts/p2p.py docker-hub-site}
@@ -132,5 +173,6 @@ networks:
 
 volumes:
   site_tls: {}
+  directory_tls: {}
   site_keys: {}
   site_data: {}
