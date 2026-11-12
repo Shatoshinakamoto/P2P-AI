@@ -131,12 +131,12 @@ guard must allow. Source: each node's Ollama client (for example `P2P-AI-Nodes/G
 | `GET` | `/api/ps` | Which models are loaded |
 | `GET` | `/api/version` | The Ollama version for the capability record |
 | `POST` | `/api/chat` | Run a chat job |
-| `POST` | `/api/embed` | Embedding vectors for a signed `embed` (Go, Python, TypeScript and Rust nodes, since 2026-11-12) |
+| `POST` | `/api/embed` | Embedding vectors for a signed `embed` (all five nodes, since 2026-11-12) |
 | `POST` | `/api/generate` | Run a generate job, and load or unload a model (empty prompt) |
 | `POST` | `/api/pull` | Download a model for a signed `load_model` (digest checked afterwards) |
 | `DELETE` | `/api/delete` | Remove an installed model, for example when a finished pull leaves the models above the disk quota |
 
-The Go, Python, TypeScript and Rust nodes call `/api/embed` (for `embed`, since 2026-11-12); the C++ node does not serve embeddings yet. The
+All five nodes call `/api/embed` (for `embed`, since 2026-11-12). The
 Ollama guard also allows `/api/embeddings` and `/api/show` for other clients of the host Ollama.
 
 The node's `ollama_url` must be local; remote addresses are refused unless `ollama_allow_remote` is set (NODE-SPEC

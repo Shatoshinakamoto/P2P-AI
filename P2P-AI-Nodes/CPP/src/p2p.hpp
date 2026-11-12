@@ -328,12 +328,35 @@ struct Running {
   std::string name, digest;
   int64_t vram_bytes = 0, size = 0;
 };
+// ---- embed command (NODE-SPEC 3.2 "Embeddings"; src/embed.cpp) ----
+constexpr const char* EMBED_FEATURE = "embed_v1";  // listed in capabilities "features"
+constexpr size_t EMBED_MAX_INPUTS = 256;
+constexpr size_t EMBED_MAX_INPUT_BYTES = size_t(8) << 20;
+constexpr size_t EMBED_MAX_DIMS = 65536;
+constexpr size_t EMBED_MAX_OUT_BYTES = size_t(32) << 20;  // inputs x dims x 4 bytes of float32
+constexpr int kEmbedTimeoutS = 120;                        // backend timeout of one embed request
+constexpr const char* EMBED_JOB_PREFIX = "embed:";         // executor job id of an embed (never sent anywhere)
+// A refused embed: code is the NODE-SPEC error code, what() is fixed text.
+struct EmbedError : std::runtime_error {
+  std::string code;
+  EmbedError(const char* c, const char* msg) : std::runtime_error(msg), code(c) {}
+};
+// Checks an embed body; returns the request id and the Ollama /api/embed fields (without the model name).
+// Throws EmbedError("invalid_argument"). SECURITY: allow-list of fields and bounds (CWE-20, CWE-400).
+std::pair<std::string, json> parse_embed(const json& body);
+// The common length of `want` vectors of 1-EMBED_MAX_DIMS finite numbers that fit a float32, or 0 (CWE-20).
+size_t check_embed_vectors(const json& vecs, size_t want);
+// The backend's /api/embed answer as the embed result object; throws EmbedError internal / resource_exhausted.
+json pack_embed(const json& answer, size_t want);
+
 class Ollama {
  public:
   // SECURITY: the provider-Ollama client always applies the NODE-SPEC 10.1 connect-time address policy (CWE-918).
   explicit Ollama(const std::string& base, bool allow_remote = false)
       : c_(base, 600, {}, AddrPolicy{true, allow_remote}), pc_(base, kPullIdleS, {}, AddrPolicy{true, allow_remote}),
-        ec_(base, kEvalIoS, {}, AddrPolicy{true, allow_remote}, kEvalConnectS) { check_ollama_url(base, allow_remote); }
+        ec_(base, kEvalIoS, {}, AddrPolicy{true, allow_remote}, kEvalConnectS),
+        // SECURITY: the same connect-time address policy (CWE-918); only the timeout differs.
+        mc_(base, kEmbedTimeoutS, {}, AddrPolicy{true, allow_remote}) { check_ollama_url(base, allow_remote); }
   std::vector<Tag> tags();
   std::vector<Running> ps();
   void load(const std::string& name) { keep(name, -1); }
@@ -350,10 +373,15 @@ class Ollama {
   // tokens at most, keep_alive -1 (the model was already loaded: an eval never changes what stays loaded). `ab` ends it.
   void generate(const std::string& name, const std::string& prompt, uint64_t num_predict, const std::function<bool(const json&)>& f,
                 StreamAbort* ab);
+  // POST /api/embed with the checked fields of parse_embed plus the node's model name (NODE-SPEC 3.2). The answer is
+  // read up to the client's 64 MiB bound and returned unchecked; the caller checks it (pack_embed, CWE-20).
+  json embed(const std::string& name, const json& req);
 
  private:
   void keep(const std::string& name, int ka);
-  HttpClient c_, pc_, ec_;  // pc_: pulls only, read timeout = idle limit (no whole-request timeout); ec_: idle evals only
+  HttpClient c_, pc_, ec_;
+  // mc_: embeds only, a 120 s timeout so one embed cannot hold an executor slot for long (CWE-400).
+  HttpClient mc_;  // pc_: pulls only, read timeout = idle limit (no whole-request timeout); ec_: idle evals only
 };
 
 // ---- model disk quota (NODE-SPEC 4.1; src/pull_quota.cpp) ----
@@ -442,6 +470,8 @@ class Executor {
   // Why the job was stopped ("cancelled" or "unavailable"), or "" while it may run.
   std::string stop_code(const std::string& id);
   size_t active_jobs();
+  // Frees the slot of a job that did not go through run() (an embed request, src/embed.cpp).
+  void release(const std::string& id);
   void count(const std::string& k);
   json counters();
   void run(const std::string& id, const std::string& model, json body);
@@ -675,6 +705,7 @@ class Node {
   void handle_envelope(const json& env);
   void handle_command(const json& cmd);
   void handle_run_job(const json& env, const std::string& cid, const json& body);
+  void handle_embed(const std::string& cid, const json& body, const std::string& name);
   void handle_cancel_run(const json& env, const std::string& cid);
   // eval_job (NODE-SPEC 3.2): validates in the spec's order and starts the worker on a thread in jobs_.
   void handle_eval(const std::string& cid, const json& body);

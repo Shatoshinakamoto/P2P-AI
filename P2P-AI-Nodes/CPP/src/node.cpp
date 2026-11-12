@@ -17,6 +17,7 @@ std::string op_name(const std::string& t) {
   if (t == "load_model") return "LOAD_MODEL";
   if (t == "unload_model") return "UNLOAD_MODEL";
   if (t == "run_inference") return "RUN_INFERENCE";
+  if (t == "embed") return "RUN_INFERENCE";  // NODE-SPEC 3.2: an embed is authorized exactly like a chat
   if (t == "cancel_job") return "CANCEL_JOB";
   if (t == "health_check") return "HEALTH_CHECK";
   return "";
@@ -148,6 +149,8 @@ json Node::capabilities() {
           {"devices", devices}, {"max_loaded_models", std::min(cfg.max_loaded_models, HARD_MAX_MODELS)}, {"serve_public_network", cfg.serve_public_network}, {"loaded", loaded_wire(loaded())},
           {"mode", cfg.mode}, {"recommended_models", recommended()}, {"models", model_names}, {"compression", json::array({"gzip"})}, {"version", VERSION}};
   if (!platform_.is_null()) caps["platform"] = platform_;  // routing hint; the gateway validates it
+  // NODE-SPEC 3.2: this node answers `embed`; a gateway sends it only to nodes listing the feature.
+  caps["features"] = json::array({EMBED_FEATURE});
   // The gateway sends idle work only to a node that reports enabled: true and lists the kind (ADR-023).
   caps["self_training"] = self_training_caps(cfg.self_training);
   json sb = sandbox_ ? sandbox_->info() : json();
@@ -494,6 +497,40 @@ void Node::handle_command(const json& cmd) {
     jobs_.emplace_back([ex, job, name, body] { ex->run(job, name, body); });
     result(cid, true, "", "");
   }
+  if (typ == "embed") {
+    auto it = std::find_if(ld.begin(), ld.end(), [&](const Running& m) { return m.digest == digest; });
+    if (it == ld.end()) return result(cid, false, "invalid_argument", "model not loaded");
+    handle_embed(cid, body, it->name);
+  }
+}
+
+// The embed command (NODE-SPEC 3.2); the policy has already passed it as RUN_INFERENCE. Checks the body, takes an
+// executor slot (so embeds count against max_concurrent_jobs and the rate limit) and answers on a job thread, which
+// always frees the slot. SECURITY: bounded input (parse_embed), a job slot (CWE-400), fixed messages (CWE-209).
+void Node::handle_embed(const std::string& cid, const json& body, const std::string& name) {
+  std::pair<std::string, json> pr;
+  try { pr = parse_embed(body); } catch (const EmbedError& e) { return result(cid, false, e.code, e.what()); }
+  std::string job = EMBED_JOB_PREFIX + pr.first;
+  // NODE-SPEC 11: no new work once shutdown has begun.
+  std::string code = stop_ ? "unavailable" : exec->admit(job);
+  if (!code.empty()) return result(cid, false, code, "busy");
+  json req = pr.second;
+  std::lock_guard<std::mutex> g(jobs_mu_);
+  jobs_.emplace_back([this, cid, job, name, req] {
+    std::string ecode, emsg;
+    json out;
+    try {
+      out = pack_embed(ollama->embed(name, req), req["input"].size());
+    } catch (const EmbedError& e) {
+      ecode = e.code; emsg = e.what();
+    } catch (...) {
+      // SECURITY: the backend's error text is never passed on (CWE-209).
+      ecode = "unavailable"; emsg = "backend unavailable";
+    }
+    exec->release(job);
+    if (ecode.empty()) result(cid, true, "", "", "embed", out);
+    else result(cid, false, ecode, emsg);
+  });
 }
 
 void Node::load_model(const std::string& cid, const json& model, const std::vector<Tag>& tags) {

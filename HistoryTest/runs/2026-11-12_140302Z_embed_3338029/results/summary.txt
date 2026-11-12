@@ -1,0 +1,11 @@
+id: 2026-11-12_140302Z_embed_3338029
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 5.2
+commit: 33380298c683fe1cb3354920e7aea6583375332c
+machine: cloud
