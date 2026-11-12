@@ -266,6 +266,12 @@ at most 4 hubs.
 child, the child's trust in its member, and that member's node level. A child can only lower what reaches its
 members; it can never raise it.
 
+**Built (slice 7g, 2026-11-12):** `P2P-AI-Gateways/Go/internal/gateway/federation_nested.go`. Two compatibility
+rules were added: a hub lists `nested_v1` under `features` in its hello answer and members send the three record
+fields only then (an older hub refuses unknown record fields); a hub sends `hub_path` only to members whose record
+carried them. A hub's `gateways` counts itself plus its members. The upstream user pseudonym is passed through the
+child's own HMAC, so one root user is one user at every level. The child's own dispatch repeats the loop check.
+
 ### 9.4 Project placement (a pure function)
 
 The hub balances projects over the pool. Placement is **advice plus a routing preference**: the hub tries a project's
@@ -302,7 +308,9 @@ with a margin of at least 1e-9 between neighbouring scores, so Go and TypeScript
 `decentralized/protocol/vectors/placement.json` (eight cases: this example with 4, 12 and 1 projects, a cluster pin,
 the k_max and k_min bounds and an empty pool; plus three `u` values). A vector file entry holds the members, `N`, the
 pin and, per project, the full order with scores and the placed members. In the hub, "effective trust" means the
-member has a routing entry at or above the request's level. The header is read only when the hub is on.
+member has a routing entry at or above the request's level. The header is read only when the hub is on. The cluster
+pin comes in `X-P2P-Project-Cluster` (one value, empty or a cluster name; slice 7g PR), because `X-P2P-Cluster`
+already is the tier routing switch.
 
 **Worked example.** Six members; `gw-e` is below the reliability floor and `gw-f` is offline, so `E` holds four:
 
@@ -353,7 +361,7 @@ A member opened through open joining goes into the cluster named by `GATEWAY_FED
 |---|---|---|---|
 | 7e (built 2026-11-12) | this thread | Hub: role `monitor` for keys, clusters (file, routes, open-joining cluster), extended members list (`kind`, `gateways`, `depth`, `reliability`, `cluster`) | Go tests: monitor key refused on every write route and on tokens, cluster name rules, file round trip, mutation checks |
 | 7f (built 2026-11-12) | this thread | Placement: pure function, `X-P2P-Project` (32 hex only), bounded active-project set, routing preference, `GET .../placement`; vectors in `decentralized/protocol/vectors/placement.json` for the TypeScript mirror | the vectors, the worked example above, a fallback test (placed members busy), privacy test (no pseudonym in any admin answer) |
-| 7g | this thread | Nested hubs: hub plus member in one gateway, `gateways`/`depth`/`kind` in the record, `hub_path` and the loop check, depth limit | three-level Go test (root, child, grandchild member), a two-hub loop refused, depth 4 refused |
+| 7g (built 2026-11-12) | this thread | Nested hubs: hub plus member in one gateway, `gateways`/`depth`/`kind` in the record, `hub_path` and the loop check, depth limit | three-level Go test (root, child, grandchild member), a two-hub loop refused, depth 4 refused |
 | 7h | site thread | Federation Hub tab: live diagram from the monitor routes, cluster editing, placement table, "what if" view with the TypeScript mirror | site tests; checked against the vectors |
 | 7i | site thread | Site to hub links: `DGW_HUB_MONITOR_KEY_FILE`, `DGW_HUB_ADMIN_KEY_FILE`, pool requests with the project pseudonym | site tests with a real Go hub |
 | 7j | both | Hub mode: `deploy/compose.hub-site.yml` (hub, site, directory, two members with nodes and the mock Ollama) and a smoke run; then a PC run | cloud Docker, then the PC |

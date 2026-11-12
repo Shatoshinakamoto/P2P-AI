@@ -14,7 +14,7 @@ import path from "node:path";
 import { defaultConfig } from "p2p-gateway/config";
 import { DecentralizedGateway } from "../src/dgateway.js";
 import { defaultDConfig, dConfigFromEnv, DConfigError } from "../src/config.js";
-import { HubClient, shapeHub, loadHubKey, clusterRequest } from "../src/hub_view.js";
+import { HubClient, shapeHub, loadHubKey, clusterRequest, shapePlacement, whatIf, type HubView } from "../src/hub_view.js";
 
 const ADMIN = "admin-key-0123456789abcdef";
 const STATUS = { enabled: true, hub_id: "hub-1", hub_public_key_hex: "ab".repeat(32), listen: "10.0.0.5:8443", members: { pending: 1, approved: 2, revoked: 0 }, connected: 2, tokens: 3 };
@@ -23,6 +23,22 @@ const MEMBERS = { members: [
     capacity: { models: [{ name: "qwen2.5:3b", digests: ["x"], nodes: { trusted: 2, public: 1, root: 9 } }], free_slots: 3, max_concurrent: 4, quota_remaining_tokens: 5 }, stats: { requests: 10, ok: 9, errors: 1 }, verification: "self_reported", extra: "drop me" },
   { member_id: "b".repeat(40), label: "x".repeat(500), status: "pending", trust: 7, connected: "yes" },
 ] };
+
+const PLACEMENT = { projects: 3, gateways_total: 2, power_total: 12, share: 4, gateways_per_project: 2, sampled: false, pseudonyms: ["x".repeat(32)],
+  members: [{ member_id: "a".repeat(40), cluster: "volunteers", kind: "go", gateways: 1, slots: 8, reliability: 1, eligible: true, power: 8, projects: 3 },
+    { member_id: "b".repeat(40), cluster: "", kind: "decentralized", gateways: 1, slots: 4, reliability: 1, eligible: true, power: 4, projects: 3 }, { member_id: "../x", slots: 99 }] };
+
+test("shapePlacement keeps counts and checked ids only; whatIf mirrors placement over the hub's own rows", () => {
+  const p = shapePlacement(PLACEMENT);
+  assert.equal(p.members.length, 2); assert.ok(!JSON.stringify(p).includes("xxxxxxxx"), "no pseudonyms");
+  assert.deepEqual([p.projects, p.share, p.sampled], [3, 4, false]);
+  const view: HubView = { ok: true, fetched_unix: 0, placement: { ...p, members: [...p.members, { ...p.members[0], member_id: "c".repeat(40), eligible: false }] }, members: [] };
+  const one = whatIf(view, 1); assert.deepEqual(one.members.map((m) => m.projects), [1, 1], "one project takes the whole pool"); assert.equal(one.power_total, 12);
+  const many = whatIf(view, 500);
+  assert.equal(many.members.reduce((t, m) => t + m.projects, 0), 1000, "two members each (failover minimum)");
+  assert.ok(!many.members.some((m) => m.member_id === "c".repeat(40)), "ineligible members get nothing");
+  assert.equal(many.gateways_per_project, 2);
+});
 
 test("shapeHub keeps only allow-listed fields and computes reliability", () => {
   const v = shapeHub(STATUS, MEMBERS, 1_800_000_000); const s = JSON.stringify(v);
@@ -38,11 +54,12 @@ test("shapeHub keeps only allow-listed fields and computes reliability", () => {
 });
 
 test("shapeHub: 7e fields (kind, cluster, hub reliability) and clusters, with bad names dropped", () => {
-  const v = shapeHub(STATUS, { members: [{ member_id: "a".repeat(40), kind: "decentralized", cluster: "volunteers", reliability: 0.75, gateways: 3, depth: 1, stats: { requests: 10, ok: 1 } }, { kind: "evil", cluster: "Bad Name", reliability: 7 }] }, 0,
+  const v = shapeHub(STATUS, { members: [{ member_id: "a".repeat(40), kind: "decentralized", cluster: "volunteers", reliability: 0.75, gateways: 3, depth: 1, stats: { requests: 10, ok: 1 } }, { kind: "evil", cluster: "Bad Name", reliability: 7 }, { kind: "hub", gateways: 4, depth: 1 }] }, 0,
     { clusters: [{ name: "volunteers", label: "Vol\u0007s", members: ["a".repeat(40), "not-an-id"], open: true, created_at: 5, secret: "x" }, { name: "../x", label: "drop" }] });
   const [a, b] = v.members!;
   assert.deepEqual([a.kind, a.cluster, a.reliability, a.gateways, a.depth], ["decentralized", "volunteers", 0.75, 3, 1]);
   assert.deepEqual([b.kind, b.cluster, b.reliability], ["unknown", "", null]);
+  assert.deepEqual([v.members![2].kind, v.members![2].gateways, v.members![2].depth], ["hub", 4, 1], "child hub (7g)");
   assert.deepEqual(v.clusters, [{ name: "volunteers", label: "Vols", members: ["a".repeat(40)], open: true, created_at: 5 }]);
 });
 
@@ -96,6 +113,7 @@ async function fakeHub(key: string, adminKey = "") {
       if (mode === "refuse" || auth !== "Bearer " + key) return send(403, {});
       if (mode === "redirect") { res.writeHead(302, { Location: "http://127.0.0.1:1/steal" }); res.end(); return; }
       if (mode === "big") return send(200, { members: [], pad: "x".repeat(3 << 20) });
+      if (req.url === "/v1/admin/federation/placement") return mode === "noclusters" ? send(404, {}) : send(200, PLACEMENT);
       if (req.url === "/v1/admin/federation/clusters") return mode === "noclusters" ? send(404, { error: { message: "not found" } }) : send(200, { clusters });
       send(200, req.url === "/v1/admin/federation/hub" ? STATUS : MEMBERS);
     });
@@ -109,7 +127,7 @@ test("client: sends the key, caches 15 s, refuses redirects and huge answers, fi
   let now = 1_800_000_000_000; const c = new HubClient({ url: hub.url, keyFile: k.f }, () => now);
   try {
     const v = await c.view(); assert.equal(v.ok, true); assert.equal(v.members!.length, 2); assert.ok(hub.seen.every((h) => h === "Bearer " + key));
-    assert.equal(v.clusters![0].name, "volunteers"); assert.equal(c.canEditClusters, false);
+    assert.equal(v.clusters![0].name, "volunteers"); assert.equal(v.placement!.members.length, 2); assert.equal(c.canEditClusters, false);
     const before = hub.hits(); await c.view(); assert.equal(hub.hits(), before, "cached");
     hub.set("noclusters"); now += 16_000; const old = await c.view(); assert.equal(old.ok, true); assert.equal(old.clusters, null, "older hub: no clusters");
     assert.deepEqual(await c.changeCluster({ action: "create", name: "eu", label: "" }), { ok: false, status: 403, error: "cluster changes need DGW_HUB_ADMIN_KEY_FILE" });
@@ -155,6 +173,10 @@ test("GET /v1/admin/hub: admin only, shaped members, configured:false when off",
     const off403 = await post(p1, ADMIN); assert.equal(off403.status, 403); assert.equal(((await off403.json()) as any).error.code, "cluster_editing_off");
     assert.equal((await post(p2, ADMIN)).status, 404, "no hub: not found");
     assert.equal(hub.writes.length, 0);
+    const wi = (q: string) => fetch(`http://127.0.0.1:${p1}/v1/admin/hub/what-if?projects=${q}`, { headers: { Authorization: "Bearer " + ADMIN } });
+    for (const bad of ["0", "2001", "1e3", "-1", "", "abc"]) assert.equal((await wi(bad)).status, 400, bad);
+    const w = await (await wi("10")).json() as any; assert.equal(w.projects, 10); assert.equal(w.members.length, 2); assert.match(w.note, /Advice only/);
+    assert.equal((await fetch(`http://127.0.0.1:${p1}/v1/admin/hub/what-if?projects=10`)).status, 401);
   } finally { await on.close(); await off.close(); await hub.close(); rmSync(k.dir, { recursive: true, force: true }); }
 });
 

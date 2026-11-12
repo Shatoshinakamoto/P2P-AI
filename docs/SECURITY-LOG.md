@@ -51,6 +51,53 @@
 - **Verification:** `TestSanitizeComposeIdempotent`; run `2026-11-12_145113Z_compose-broker_4fbdeb6` (gateway suite,
   race detector).
 
+## 2026-11-12 — Federation Hub site: pool requests with project pseudonyms
+- **Type:** hardening (new outbound path, privacy by design)
+- **CVE / CWE / advisory:** none. Designed against CWE-359, CWE-330, CWE-732, CWE-522, CWE-20, CWE-400, CWE-209, CWE-918
+- **Severity:** not applicable (no CVE).
+- **Affected:** `decentralized/gateway/src/hub_pool.ts` (new), `hub_view.ts`, `config.ts`, `dgateway.ts`.
+- **What changed:** with `DGW_HUB_POOL` on, project chats can be answered by the hub's pool.
+  - **Pseudonym:** the hub sees only an HMAC-SHA256 pseudonym of the project id, keyed by a 256-bit CSPRNG secret in an owner-only file that is created exclusively.
+  - **Key:** a separate hub user key is used for these chats.
+  - **Trust:** the required trust level is passed as `X-P2P-Trust`. Requests that need `private`, requests with tools, and chats without a project stay local.
+  - **Limits:** the local limits apply first (rate, cap, model allow-list, output cap, concurrency).
+  - **Answers:** they are size- and time-capped and rebuilt from allow-listed fields. Failures are fixed texts.
+- **Why it is secure now:**
+  - Data minimisation (CWE-359, NIST PT-2): no project id, name, owner or caller key reaches the hub.
+  - One key per purpose (NIST AC-6).
+  - No trust downgrade (NIST AC-4).
+  - Bounded input from a semi-trusted hub (CWE-20, CWE-400).
+- **Accepted risk:** a pooled chat carries the project's instructions and matched snippets to the member gateway that runs it. Mitigation: give the pool key a `min_trust` of `trusted` at the hub, and use `fallback` to keep chats local whenever a local node can serve.
+- **Verification:**
+  - Gateway unit tests (pseudonym, secret file, answer shaping, always/fallback/private/no-project, fixed errors, settings).
+  - `interop-go-hub.mjs` against the real Go hub. See the HistoryTest runs of this change.
+
+## 2026-11-12 — Federation Hub: nested hubs with a loop check and a depth limit
+- **Type:** hardening (new trust path, controlled)
+- **CVE / CWE / advisory:** none. Designed against CWE-835 (loops), CWE-400, CWE-20, CWE-807; NIST AC-4, SP 800-57
+- **Severity:** not applicable (no CVE).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/federation_nested.go` (new), `federation_hub.go` (config check, record parser, hello answer, dispatch), `federation_member.go` (fed_infer, connect, record), `federation_hub_place.go` (pin header), `server.go`, `api_models.go`.
+- **What changed:** a gateway may be a hub and a member at once, so requests can cross several hubs.
+- **Why it is secure now:** a request names the hubs it crossed (`hub_path`, 1-4 distinct validated ids). A hub refuses one that holds its own id or already crossed four hubs, at admission and again before dispatch, and a gateway never joins its own hub (CWE-835). A member whose self-reported depth is above 3 is not routed (CWE-400). The nested record fields are all-or-nothing and bounded (CWE-20); they are display and placement data and never raise trust. Effective trust stays the lowest along the chain, because each level plans with its own trust in its members (NIST AC-4, CWE-807). The upstream user pseudonym is re-keyed by each hub's own HMAC, so no level learns another's key ids. The member key and token files must differ from the hub's key and members files (SP 800-57 key separation). Compatibility is fail-safe: new fields go only to peers that announced them. The cluster pin header gets the same one-value, allow-list, no-echo check as `X-P2P-Project`.
+- **Verification:** HistoryTest runs listed in the PR (`go test ./...` in `P2P-AI-Gateways/Go`, `-race` on the hub tests). Nine code mutations (both loop checks, the depth limit, the hub_path append, the self-join check, the duplicate-id check, the hello feature, the pseudonym chain, the pin) each make a new test fail.
+
+## 2026-11-12 — Federation Hub site: placement view and bounded "what if"
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-400, CWE-359, CWE-79
+- **Severity:** not applicable (no CVE).
+- **Affected:** `decentralized/protocol/src/placement.ts`; `decentralized/gateway/src/hub_view.ts`, `dgateway.ts`; `decentralized/web/src/pages/HubPlacement.tsx`.
+- **What changed:**
+  - The hub's placement summary passes an allow-list: numbers and checked member ids only, so a project pseudonym can never reach the browser (CWE-359).
+  - The "what if" route takes only a whole number from 1 to 2000, which caps the work at 400k SHA-256 evaluations for 200 members, and is operator-gated (CWE-400, CWE-20).
+  - Labels render as text (CWE-79).
+- **Why it is secure now:**
+  - Read-only, server-side, bounded.
+  - The mirror is pure and uses node:crypto SHA-256 (NIST SP 800-131A).
+- **Verification:**
+  - Protocol vector tests.
+  - Gateway and web unit tests.
+  - `interop-go-hub.mjs` against the real Go hub; see the HistoryTest runs of this change.
+
 ## 2026-11-12 — browser image: CA bundle for web_fetch over https
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-295 is what the fix avoids (verification stays on, no bypass was added)
@@ -1752,7 +1799,6 @@
 - **Why it is secure now:** a member's monthly cap is shown to hold across the whole path (member refuses, hub stops routing, node not reached; NIST SC-5); a hub key rotation in the documented order never interrupts service, and a member that does not pin the new key rejects its commands and runs nothing (NIST SC-13, IA-3, CP-2).
 - **Verification (2026-11-09, cloud Linux container):** `go test -race ./internal/gateway -run TestFederation` pass; three mutations of the tests are caught.
 
-
 ## 2026-11-09 — Admin GUI Federation tab: the same controls as the admin routes, no new surface
 - **Type:** hardening (operator visibility for a security-relevant feature)
 - **CVE / CWE / advisory:** CWE-79 (DOM XSS, prevented), CWE-352 (CSRF, prevented), CWE-532 and CWE-200 (secret exposure, limited). No CVE.
@@ -1936,7 +1982,6 @@
 - **Dependencies & CVE status:** Go standard library only; no module or package added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
 - **Verification:** `go vet ./...` and `go test ./... -race -count=1` pass; the 6 new test functions were run with `-v` and none skipped.
 
-
 ## 2026-11-09 — Latency baseline tool keeps its secrets out of command lines and output
 - **Type:** hardening (new test tool)
 - **CVE / CWE / advisory:** CWE-532 (secrets in logs), CWE-319 (cleartext credentials), CWE-918 (arbitrary request target), CWE-400 (unbounded reads), CWE-20 (untrusted metrics text); none published
@@ -1956,7 +2001,6 @@
 - **Why it is secure now:** numbers from Ollama (at the node) and from the node (at the gateway) are both untrusted and range-checked before use (CWE-20, NIST SI-10). A dropped value is never turned into a false 0 sample. The metrics stay behind `GATEWAY_METRICS_TOKEN` (NIST AC-3), and no new label or client-visible field was added (CWE-200). Following these controls does not by itself make a deployment compliant.
 - **Accepted risk:** a node can still report false timings inside the allowed ranges. That skews only its own cluster's node-reported histograms and its own speed estimate, as for HTTP-registered nodes. The token count (`tokens`, clamped to 10^9) was already node-reported and can still inflate the estimate with wall-clock time; a cross-check against the streamed text is a TODO(security) for the scheduler.
 - **Verification:** the bounds and end-to-end tests in all five nodes and the Go gateway, and the mutation checks, listed in the CHANGELOG entry of the same date.
-
 
 ## 2026-11-09 — Peer-node sandbox runner: off by default, same isolation as the tested stack
 - **Type:** hardening (new opt-in feature for compute suppliers)

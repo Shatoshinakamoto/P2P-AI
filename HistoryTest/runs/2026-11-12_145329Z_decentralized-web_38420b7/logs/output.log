@@ -1,0 +1,13 @@
+
+ RUN  v5.1.0 /home/user/P2P-AI/decentralized/web
+
+
+ Test Files  8 passed (8)
+      Tests  44 passed (44)
+   Start at  14:53:29
+   Duration  2.51s (environment 56%, tests 28%, import 14%, transform 2%)
+
+Environment  jsdom was created 8 times · 3.32s total, 56% of tracked time
+             create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
+             learn more: https://vitest.dev/guide/improving-performance#test-environments
+

@@ -374,11 +374,27 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_143406Z_setup-script_7e13a3a,2026-11-12T14:34:06Z,setup-script,7e13a3a,,user PC (Windows),fail,1,2,,test_shell_regex_bounds.py under Git Bash (PC)
 2026-11-12_143408Z_gateway_34e1a9b,2026-11-12T14:34:08Z,gateway,34e1a9b,claude/project-thread-gz8gbn,cloud container,pass,24,0,0,gateway
 2026-11-12_143713Z_web-browse_35ed59e,2026-11-12T14:37:13Z,web-browse,35ed59e,claude/project-thread-zbymsc,cloud container,pass,7,0,2,"PC follow-ups: CA bundle in the browser image, Git Bash in the token test"
+2026-11-12_144231Z_decentralized-protocol_04e6e06,2026-11-12T14:42:31Z,decentralized-protocol,04e6e06,,cloud container,pass,10,0,0,Placement mirror against the shared vectors
+2026-11-12_144233Z_decentralized-gateway_04e6e06,2026-11-12T14:42:33Z,decentralized-gateway,04e6e06,,cloud container,pass,70,0,0,Placement view and what-if: gateway unit tests
+2026-11-12_144306Z_decentralized-web_04e6e06,2026-11-12T14:43:06Z,decentralized-web,04e6e06,,cloud container,pass,,,,Project placement card: web unit tests
+2026-11-12_144308Z_decentralized-interop_04e6e06,2026-11-12T14:43:08Z,decentralized-interop,04e6e06,,cloud container,pass,,,,Placement against a real Go federation hub
+2026-11-12_144316Z_decentralized-web_04e6e06,2026-11-12T14:43:16Z,decentralized-web,04e6e06,,cloud container,pass,,,,Phone check after project placement
+2026-11-12_145048Z_gateway_7e3788c,2026-11-12T14:50:48Z,gateway,7e3788c,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,gateway
 2026-11-12_145113Z_compose-broker_4fbdeb6,2026-11-12T14:51:13Z,compose-broker,4fbdeb6,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway suite with the compose policy change
+2026-11-12_145215Z_gateway_7e3788c,2026-11-12T14:52:15Z,gateway,7e3788c,claude/project-thread-gz8gbn,cloud container,pass,28,0,0,gateway
+2026-11-12_145255Z_decentralized-gateway_38420b7,2026-11-12T14:52:55Z,decentralized-gateway,38420b7,,cloud container,pass,76,0,0,Pool requests: gateway unit tests
+2026-11-12_145329Z_decentralized-web_38420b7,2026-11-12T14:53:29Z,decentralized-web,38420b7,,cloud container,pass,,,,Pool mode line: web unit tests
+2026-11-12_145332Z_decentralized-interop_38420b7,2026-11-12T14:53:32Z,decentralized-interop,38420b7,,cloud container,pass,,,,Pool request through a real Go federation hub
 2026-11-12_145354Z_compose-broker_4fbdeb6,2026-11-12T14:53:54Z,compose-broker,4fbdeb6,claude/project-thread-zbymsc,cloud container,pass,5,0,7,Go node module suite: broker unit tests and node forwarding
+2026-11-12_145355Z_decentralized-web_38420b7,2026-11-12T14:53:55Z,decentralized-web,38420b7,,cloud container,pass,,,,Phone check after pool requests
 2026-11-12_145444Z_compose-broker_4fbdeb6,2026-11-12T14:54:44Z,compose-broker,4fbdeb6,claude/project-thread-zbymsc,cloud container,pass,5,0,0,Compose broker against a real Docker engine
+2026-11-12_145501Z_decentralized-gateway_b198ad8,2026-11-12T14:55:01Z,decentralized-gateway,b198ad8,,cloud container,pass,76,0,0,Gateway unit tests after merging main (child hubs)
 2026-11-12_145515Z_compose-broker_4fbdeb6,2026-11-12T14:55:15Z,compose-broker,4fbdeb6,claude/project-thread-zbymsc,cloud container,pass,1,0,0,Compose broker image as a hardened container
 2026-11-12_145518Z_compose-broker_4fbdeb6,2026-11-12T14:55:18Z,compose-broker,4fbdeb6,claude/project-thread-zbymsc,cloud container,invalid,,,,"INVALID (Stopped at the first image build, before any check: inside docker build the Go module download for the gateway failed certificate verification behind the cloud's TLS-inspecting proxy (x509: c"
 2026-11-12_145521Z_compose-broker_4fbdeb6,2026-11-12T14:55:21Z,compose-broker,4fbdeb6,claude/project-thread-zbymsc,cloud container,pass,27,0,0,"Python checks: hardening check, node entrypoint, shell regex bounds"
+2026-11-12_145535Z_decentralized-web_b198ad8,2026-11-12T14:55:35Z,decentralized-web,b198ad8,,cloud container,pass,,,,Web unit tests after merging main (child hubs)
 2026-11-12_145625Z_compose-broker_4fbdeb6,2026-11-12T14:56:25Z,compose-broker,4fbdeb6,claude/project-thread-zbymsc,cloud container,invalid,11,1,0,"INVALID (The one FAIL is a fault of the scratch script, not of the change: it read State.Health of p2p-node, which has no healthcheck in deploy/volunteer/compose.yml (docker inspect: map has no entry"
+2026-11-12_145808Z_web-browse_2670af5,2026-11-12T14:58:08Z,web-browse,2670af5,,user PC (Windows),pass,38,0,,"Browser image with CA bundle, web_browse and web_fetch, egress mode open (PC Docker, re-run of rd21)"
+2026-11-12_145809Z_setup-script_2670af5,2026-11-12T14:58:09Z,setup-script,2670af5,,user PC (Windows),pass,3,0,,"test_shell_regex_bounds.py under Git Bash (PC, re-run of rd22)"
+2026-11-12_145809Z_web-browse_2670af5,2026-11-12T14:58:09Z,web-browse,2670af5,,user PC (Windows),pass,40,0,,"Browser image with CA bundle, web_browse and web_fetch, egress mode docs (PC Docker, re-run of rd21)"
 2026-11-12_145858Z_compose-broker_4fbdeb6,2026-11-12T14:58:58Z,compose-broker,4fbdeb6,claude/project-thread-zbymsc,cloud container,pass,13,0,0,Volunteer stack with the docker-tests overlay (second repeat)

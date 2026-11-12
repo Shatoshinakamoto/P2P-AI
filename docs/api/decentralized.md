@@ -98,6 +98,7 @@ session when `DGW_ADMIN_TOTP_FILE` is set.
 | `GET` | `/v1/admin/overview` | operator | Own nodes, other gateways with reputation, recommendations |
 | `POST` | `/v1/admin/overview/refresh` | operator | Re-read the directories now |
 | `GET` | `/v1/admin/hub` | operator | Federation hub view for the network map: `{configured:false}`, or hub totals, clusters and allow-listed members (needs `DGW_HUB_ADMIN_URL` and `DGW_HUB_MONITOR_KEY_FILE`) |
+| `GET` | `/v1/admin/hub/what-if?projects=N` | operator | How the hub's pool would split N (1-2000) projects, by the placement mirror; advice only |
 | `POST` | `/v1/admin/hub/clusters` | operator | Create a gateway cluster on the hub `{name, label?}` (needs `DGW_HUB_ADMIN_KEY_FILE`, else 403) |
 | `PATCH` | `/v1/admin/hub/clusters/{name}` | operator | Relabel a cluster `{label}` |
 | `DELETE` | `/v1/admin/hub/clusters/{name}` | operator | Delete an empty cluster (409 while it has members) |

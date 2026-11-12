@@ -1,6 +1,6 @@
 // File: decentralized/gateway/src/hub_view.ts
 // Purpose: the Federation Hub page's link to a federation hub (the original Go gateway's `cmd/federation-hub`): a read-only
-//   view of the hub's totals, its gateway clusters and every member gateway (trust, link state, kind, cluster, in-flight
+//   view of the hub's totals, its gateway clusters, its project placement summary and every member gateway (trust, link state, kind, cluster, in-flight
 //   work, models, nodes per trust level, reliability), and, when the operator allows it, the hub's four cluster changes.
 //   The web app draws the network map and the Clusters card from it. Settings: DGW_HUB_ADMIN_URL (the hub's admin API),
 //   DGW_HUB_MONITOR_KEY_FILE (a hub key with role `monitor`: GET on /v1/admin/federation/hub, /members, /clusters,
@@ -24,9 +24,11 @@
 import { readFileSync, statSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
+import { place, placeEligible, type PlaceMember } from "p2p-decentralized-protocol";
+import type { HubPoolConfig } from "./hub_pool.js";
 
-/** url: hub admin API; keyFile: monitor key; adminKeyFile: optional hub admin key (cluster changes); caFile: optional PEM. */
-export interface HubConfig { url: string; keyFile: string; adminKeyFile?: string; caFile?: string }
+/** url: hub API; keyFile: monitor key; adminKeyFile: optional hub admin key (cluster changes); caFile: optional PEM; pool: optional pool requests. */
+export interface HubConfig { url: string; keyFile: string; adminKeyFile?: string; caFile?: string; pool?: HubPoolConfig }
 export interface HubMember {
   member_id: string; label: string; status: string; trust: string; connected: boolean; last_seen: string; software: string;
   kind: string; cluster: string; gateways: number; depth: number;
@@ -34,12 +36,19 @@ export interface HubMember {
   requests: number; ok: number; errors: number; reliability: number | null;
 }
 export interface HubCluster { name: string; label: string; members: string[]; open: boolean; created_at: number }
+/** The hub's project placement summary (counts only; the hub never shows project pseudonyms). */
+export interface HubPlacement {
+  projects: number; gateways_total: number; power_total: number; share: number; gateways_per_project: number; sampled: boolean;
+  members: { member_id: string; cluster: string; kind: string; gateways: number; slots: number; reliability: number; eligible: boolean; power: number; projects: number }[];
+}
 export interface HubView {
   ok: boolean; error?: string; fetched_unix: number;
   hub?: { hub_id: string; members: { pending: number; approved: number; revoked: number }; connected: number };
   members?: HubMember[];
   /** null when the hub has no cluster API yet (an older hub answers 404). */
   clusters?: HubCluster[] | null;
+  /** null when the hub has no placement API yet (404). */
+  placement?: HubPlacement | null;
 }
 /** One of the four cluster changes the site may send with the admin key. */
 export type ClusterChange =
@@ -56,7 +65,7 @@ const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) && v >=
 const obj = (v: unknown): Record<string, unknown> => (v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {});
 const arr = (v: unknown, max: number): unknown[] => (Array.isArray(v) ? v.slice(0, max) : []);
 const TRUST = new Set(["private", "trusted", "public"]);
-const KINDS = new Set(["go", "decentralized", "unknown"]);
+const KINDS = new Set(["go", "decentralized", "hub", "unknown"]); // "hub": a child hub (nested hubs, slice 7g)
 
 /** Shapes one /clusters answer. Names that break the hub's own rule are dropped (CWE-20). */
 export function shapeClusters(v: unknown): HubCluster[] {
@@ -66,13 +75,28 @@ export function shapeClusters(v: unknown): HubCluster[] {
   }));
 }
 
+/** Shapes one /placement answer: allow-listed numbers and ids only (CWE-20). */
+export function shapePlacement(v: unknown): HubPlacement {
+  const p = obj(v);
+  return {
+    projects: num(p.projects), gateways_total: num(p.gateways_total), power_total: num(p.power_total), share: num(p.share),
+    gateways_per_project: num(p.gateways_per_project), sampled: p.sampled === true,
+    members: arr(p.members, 200).map(obj).filter((m) => typeof m.member_id === "string" && MEMBER_RE.test(m.member_id)).map((m) => {
+      const kind = str(m.kind, 16), cluster = str(m.cluster, 32);
+      return { member_id: m.member_id as string, cluster: CLUSTER_RE.test(cluster) ? cluster : "", kind: KINDS.has(kind) ? kind : "unknown",
+        gateways: num(m.gateways), slots: Math.min(64, num(m.slots)), reliability: Math.min(1, num(m.reliability)), eligible: m.eligible === true, power: num(m.power), projects: num(m.projects) };
+    }),
+  };
+}
+
 /** Shapes the hub's answers into the view. Pure, so it is unit tested. clusters: the /clusters answer, or null when absent. */
-export function shapeHub(status: unknown, members: unknown, nowUnix: number, clusters: unknown = null): HubView {
+export function shapeHub(status: unknown, members: unknown, nowUnix: number, clusters: unknown = null, placement: unknown = null): HubView {
   const s = obj(status); const c = obj(s.members);
   return {
     ok: true, fetched_unix: nowUnix,
     hub: { hub_id: str(s.hub_id, 64), members: { pending: num(c.pending), approved: num(c.approved), revoked: num(c.revoked) }, connected: num(s.connected) },
     clusters: clusters === null ? null : shapeClusters(clusters),
+    placement: placement === null ? null : shapePlacement(placement),
     members: arr(obj(members).members, 200).map((x) => {
       const m = obj(x); const cap = obj(m.capacity); const st = obj(m.stats);
       const requests = num(st.requests), ok = num(st.ok);
@@ -140,16 +164,16 @@ export class HubClient {
   /** True when DGW_HUB_ADMIN_KEY_FILE is set, so the web admin may change clusters. */
   get canEditClusters(): boolean { return this.adminKey !== undefined; }
 
-  private call(method: string, path: string, key: string, body?: unknown): Promise<unknown> {
+  private call(method: string, path: string, key: string, body?: unknown, extra: Record<string, string> = {}, timeoutMs = TIMEOUT_MS): Promise<unknown> {
     const u = new URL(this.cfg.url + path);
     const lib = u.protocol === "https:" ? https : http;
     const data = body === undefined ? undefined : Buffer.from(JSON.stringify(body));
     return new Promise((resolve, reject) => {
       // SECURITY: the key goes only to the configured origin; a redirect is an error (3xx is not followed by node:http), TLS is
       // always verified, optionally against the operator's CA file (CWE-295, CWE-522).
-      const headers: Record<string, string | number> = { Authorization: "Bearer " + key, Accept: "application/json" };
+      const headers: Record<string, string | number> = { ...extra, Authorization: "Bearer " + key, Accept: "application/json" };
       if (data) { headers["Content-Type"] = "application/json"; headers["Content-Length"] = data.length; }
-      const req = lib.request(u, { method, headers, timeout: TIMEOUT_MS, ...(this.ca ? { ca: this.ca } : {}) }, (res) => {
+      const req = lib.request(u, { method, headers, timeout: timeoutMs, ...(this.ca ? { ca: this.ca } : {}) }, (res) => {
         const st = res.statusCode ?? 0;
         if (st === 401 || st === 403) { res.resume(); reject(new Error("the hub refused the key")); return; }
         const chunks: Buffer[] = []; let n = 0;
@@ -174,17 +198,37 @@ export class HubClient {
     if (this.cache && now - this.cache.at < CACHE_MS) return this.cache.view;
     let view: HubView;
     try {
-      const [s, m, cl] = await Promise.all([
+      const absent = (e: unknown) => { if (e instanceof HubStatus && e.status === 404) return null; throw e; };
+      const [s, m, cl, pl] = await Promise.all([
         this.call("GET", "/v1/admin/federation/hub", this.key), this.call("GET", "/v1/admin/federation/members", this.key),
         // An older hub has no cluster API (404): the map then shows members without clusters.
-        this.call("GET", "/v1/admin/federation/clusters", this.key).catch((e) => { if (e instanceof HubStatus && e.status === 404) return null; throw e; }),
+        this.call("GET", "/v1/admin/federation/clusters", this.key).catch(absent),
+        this.call("GET", "/v1/admin/federation/placement", this.key).catch(absent),
       ]);
-      view = shapeHub(s, m, Math.floor(now / 1000), cl);
+      view = shapeHub(s, m, Math.floor(now / 1000), cl, pl);
     } catch (e) {
       view = { ok: false, error: fixedText(e, "the hub is unreachable or answered something unexpected"), fetched_unix: Math.floor(now / 1000) };
     }
     this.cache = { at: now, view };
     return view;
+  }
+
+  /**
+   * Sends one pool request (a project chat, already rewritten with the project's context) to the hub's
+   * POST /v1/chat/completions with the hub user key, X-P2P-Project and X-P2P-Trust, non-streaming.
+   * @returns the hub's JSON answer, or {status, error} with a fixed text (the hub's 400 text is passed on, cut). Never throws.
+   * Security: only these headers and the body go out, to the configured origin only (CWE-918); the answer is size-capped
+   *   (2 MiB) and time-capped (timeoutMs); the caller rebuilds the reply from allow-listed fields (CWE-20).
+   */
+  async poolChat(userKey: string, body: unknown, pseudonym: string, trust: string, timeoutMs: number): Promise<{ json: unknown } | { status: number; error: string }> {
+    try { return { json: await this.call("POST", "/v1/chat/completions", userKey, body, { "X-P2P-Project": pseudonym, "X-P2P-Trust": trust }, timeoutMs) }; }
+    catch (e) {
+      if (e instanceof HubStatus && e.status === 400) return { status: 400, error: e.hubMessage || "the hub refused the request" };
+      if (e instanceof HubStatus && e.status === 404) return { status: 404, error: "the hub's pool does not serve this model" };
+      if (e instanceof HubStatus && (e.status === 429 || e.status === 503)) return { status: 503, error: "the hub's pool has no free capacity right now" };
+      if (e instanceof Error && e.message === "the hub refused the key") return { status: 502, error: "the hub refused this gateway's pool key" };
+      return { status: 502, error: fixedText(e, "the hub is unreachable or answered something unexpected") };
+    }
   }
 
   /**
@@ -211,4 +255,27 @@ export class HubClient {
 /** Maps an error to one of the fixed texts (CWE-209). */
 function fixedText(e: unknown, fallback: string): string {
   return e instanceof Error && /^the hub( refused the key| answered \d{3}|'s answer is too large)$/.test(e.message) ? e.message : fallback;
+}
+
+/** Largest "what if" project count: 2000 projects x 200 members = 400k hashes, well under a second (CWE-400). */
+export const WHAT_IF_MAX = 2000;
+
+/**
+ * "What if" placement: how the pool would split N projects, using the TypeScript mirror of the hub's placement function
+ * (federation-design.md 9.4) over the members of the view. Advice only; the hub decides. Pure, unit tested.
+ * Members come from the hub's placement rows when present (the hub's own slots and reliability), else from the member list.
+ * @param n whole number 1..WHAT_IF_MAX (the caller checks it). Projects are named what-if-1..what-if-N.
+ */
+export function whatIf(view: HubView, n: number): { projects: number; power_total: number; share: number; gateways_per_project: number; members: { member_id: string; projects: number; power: number }[] } {
+  const rows: PlaceMember[] = view.placement
+    ? view.placement.members.map((m) => ({ member_id: m.member_id, slots: m.slots, reliability: m.reliability, online: m.eligible, approved: true, cluster: m.cluster }))
+    : (view.members ?? []).map((m) => ({ member_id: m.member_id, slots: Math.min(64, m.max_concurrent), reliability: m.reliability ?? 0.5, online: m.connected, approved: m.status === "approved", cluster: m.cluster }));
+  const gw = new Map((view.members ?? []).map((m) => [m.member_id, Math.max(1, m.gateways)]));
+  const e = placeEligible(rows);
+  let total = 0; for (const m of e) total += m.slots * m.reliability;
+  const counts = new Map<string, number>(); let gateways = 0;
+  for (let i = 1; i <= n; i++) for (const id of place("what-if-" + i, rows, n)) { counts.set(id, (counts.get(id) ?? 0) + 1); gateways += gw.get(id) ?? 1; }
+  const r4 = (x: number) => Math.round(x * 1e4) / 1e4;
+  return { projects: n, power_total: r4(total), share: r4(total / n), gateways_per_project: r4(gateways / n),
+    members: e.map((m) => ({ member_id: m.member_id, projects: counts.get(m.member_id) ?? 0, power: r4(m.slots * m.reliability) })).sort((a, b) => b.projects - a.projects || (a.member_id < b.member_id ? -1 : 1)) };
 }

@@ -24,6 +24,12 @@ export interface HubMember {
   /** 7e fields; absent on an older gateway. kind: go | decentralized | unknown. cluster: "" when in none. */
   kind?: string; cluster?: string; gateways?: number; depth?: number;
 }
+/** The hub's project placement summary (counts only, never project pseudonyms). */
+export interface HubPlacement {
+  projects: number; gateways_total: number; power_total: number; share: number; gateways_per_project: number; sampled: boolean;
+  members: { member_id: string; cluster: string; kind: string; gateways: number; slots: number; reliability: number; eligible: boolean; power: number; projects: number }[];
+}
+export interface WhatIf { projects: number; power_total: number; share: number; gateways_per_project: number; members: { member_id: string; projects: number; power: number }[]; note: string }
 /** A gateway cluster on the hub (a named group of members; it never changes trust). */
 export interface HubCluster { name: string; label: string; members: string[]; open: boolean; created_at: number }
 export interface HubInfo {
@@ -31,6 +37,10 @@ export interface HubInfo {
   hub?: { hub_id: string; members: { pending: number; approved: number; revoked: number }; connected: number }; members?: HubMember[];
   /** null: the hub has no cluster API yet. can_edit_clusters: the gateway holds DGW_HUB_ADMIN_KEY_FILE. */
   clusters?: HubCluster[] | null; can_edit_clusters?: boolean;
+  /** null: the hub has no placement API yet. */
+  placement?: HubPlacement | null;
+  /** DGW_HUB_POOL: whether project chats on this site go to the hub's pool. */
+  pool?: "off" | "fallback" | "always";
 }
 export interface Hit { path: string; start_line: number; end_line: number; score: number; snippet: string }
 
@@ -140,6 +150,8 @@ export class Api {
   deleteAccount = (id: string) => this.json<{ deleted: boolean }>("DELETE", "/v1/admin/accounts/" + encodeURIComponent(id));
   /** Federation hub members as this gateway reads them (server side, DGW_HUB_ADMIN_URL); {configured:false} when not set. */
   hub = () => this.json<HubInfo>("GET", "/v1/admin/hub");
+  /** How the hub's pool would split n projects (the gateway runs the placement mirror; advice only). */
+  whatIf = (n: number) => this.json<WhatIf>("GET", "/v1/admin/hub/what-if?projects=" + encodeURIComponent(String(n)));
   // Cluster changes: the gateway re-checks them and sends them to the hub with its admin key (the browser never holds a hub key).
   createCluster = (name: string, label: string) => this.json<{ changed: true }>("POST", "/v1/admin/hub/clusters", { name, label });
   relabelCluster = (name: string, label: string) => this.json<{ changed: true }>("PATCH", "/v1/admin/hub/clusters/" + encodeURIComponent(name), { label });

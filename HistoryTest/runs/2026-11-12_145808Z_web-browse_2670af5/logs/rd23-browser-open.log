@@ -1,0 +1,285 @@
+ Image p2p-ai/web-probe:dev Building 
+ Image p2p-ai/web-runner:browser-dev Building 
+ Image p2p-ai/web-probe:dev Building 
+ Image p2p-ai/egress:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.89kB done
+#1 DONE 0.0s
+
+#2 [web internal] load build definition from Dockerfile.web
+#2 DONE 0.0s
+
+#3 [egress internal] load build definition from Dockerfile.egress
+#3 transferring dockerfile: 2.29kB done
+#3 DONE 0.0s
+
+#2 [web-keygen internal] load build definition from Dockerfile.web
+#2 transferring dockerfile: 7.50kB 0.0s done
+#2 DONE 0.1s
+
+#4 [web internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#4 DONE 0.0s
+
+#5 [web internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#5 DONE 0.0s
+
+#6 [web internal] load .dockerignore
+#6 transferring context:
+#6 transferring context: 186B done
+#6 DONE 0.0s
+
+#7 [egress build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#7 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#7 DONE 0.0s
+
+#8 [web pwmcp 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#8 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.0s done
+#8 DONE 0.0s
+
+#9 [egress internal] load build context
+#9 transferring context: 1.43MB 0.3s done
+#9 DONE 0.3s
+
+#10 [web internal] load build context
+#10 transferring context: 1.44MB 0.3s done
+#10 DONE 0.3s
+
+#11 [egress build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress ./cmd/p2pegress  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress-probe ./cmd/p2pegress-probe
+#11 CACHED
+
+#12 [egress build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#12 CACHED
+
+#13 [web browser 3/7] RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
+#13 CACHED
+
+#14 [web build 2/4] WORKDIR /src
+#14 CACHED
+
+#15 [web build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#15 CACHED
+
+#16 [web build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb ./cmd/p2pweb  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb-probe ./cmd/p2pweb-probe  && mkdir -p /out/probe-root/keys /out/probe-root/probe  && chmod 0755 /out/probe-root/keys && chmod 0700 /out/probe-root/probe
+#16 CACHED
+
+#17 [web browser 4/7] COPY --from=pwmcp /opt/playwright-mcp /opt/playwright-mcp
+#17 CACHED
+
+#18 [web browser 2/7] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh chromium fonts-liberation
+#18 CACHED
+
+#19 [web pwmcp 2/2] RUN set -eu; cd /tmp;     npm pack "@playwright/mcp@0.0.83" "playwright@1.64.0-alpha-1790635538000" "playwright-core@1.64.0-alpha-1790635538000" --silent >/dev/null;     printf '%s  %s\n'       f0014a13361b1ee2d8607a4e187868ab9a6e8ac637dbcd66e4af43f738d0c8cb "playwright-mcp-0.0.83.tgz"       436022a21e7a7c34436970fe04ab3fccae87a5045d3ed5af3f66c6e3ba377ee8 "playwright-1.64.0-alpha-1790635538000.tgz"       54ad1d38174d6ef56d1f165e52547ece8e6c24b865f2a072d9ebaacfbad1ca47 "playwright-core-1.64.0-alpha-1790635538000.tgz" | sha256sum -c -;     m=/opt/playwright-mcp/node_modules; mkdir -p "$m/@playwright/mcp" "$m/playwright" "$m/playwright-core";     tar -xzf "playwright-mcp-0.0.83.tgz" -C "$m/@playwright/mcp" --strip-components=1;     tar -xzf "playwright-1.64.0-alpha-1790635538000.tgz" -C "$m/playwright" --strip-components=1;     tar -xzf "playwright-core-1.64.0-alpha-1790635538000.tgz" -C "$m/playwright-core" --strip-components=1;     rm -f ./*.tgz; chmod -R a+rX,go-w /opt/playwright-mcp
+#19 CACHED
+
+#20 [web build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb ./cmd/p2pweb  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb-probe ./cmd/p2pweb-probe  && mkdir -p /out/probe-root/keys /out/probe-root/probe  && chmod 0755 /out/probe-root/keys && chmod 0700 /out/probe-root/probe
+#20 CACHED
+
+#21 [egress stage-2 1/1] COPY --from=build /out/p2pegress /p2pegress
+#21 CACHED
+
+#22 [web-keygen probe 1/2] COPY --from=build /out/p2pweb-probe /p2pweb-probe
+#22 CACHED
+
+#23 [web browser 5/7] COPY --from=build /out/p2pweb /p2pweb
+#23 CACHED
+
+#24 [web-keygen probe 2/2] COPY --from=build --chown=10006:10006 /out/probe-root/ /
+#24 CACHED
+
+#25 [web-check] exporting to image
+#25 exporting layers done
+#25 exporting manifest sha256:a76f7b6d7307d6b49e2fdccf61ed226ae6c5c456bc4c0e659e96d9cf63eb5248 done
+#25 exporting config sha256:754683d181db3c83d7dfef11d11894f4001ac477d250d5205f44f9e07ad57486 done
+#25 exporting attestation manifest sha256:04a741ff9b8d98069c195195cf23760ee535a0362d7159fd141ceeb40bc17c30 0.1s done
+#25 exporting manifest list sha256:86c048d851bca5b43381bb3f5dec3cddceb8a86cf839e68e05673ce039d4042f 0.0s done
+#25 naming to docker.io/p2p-ai/web-probe:dev
+#25 naming to docker.io/p2p-ai/web-probe:dev done
+#25 unpacking to docker.io/p2p-ai/web-probe:dev 0.0s done
+#25 DONE 0.2s
+
+#26 [egress] exporting to image
+#26 exporting layers done
+#26 exporting manifest sha256:f99266e05e908fa3296718796497897e861a26979910ccdf9100e5169d2e605c 0.0s done
+#26 exporting config sha256:53fe605713a16f317e0edb1a3569fa37463b94b26253be83164a7cd19b84a4bc 0.0s done
+#26 exporting attestation manifest sha256:4cf29b4861085cdd0b5894db1b796f4d63e9d7b13aa872540fe40eec79aa15e2 0.1s done
+#26 exporting manifest list sha256:affcf9ac1a252864b6313e4e74883fd77c93b2d08f6dae6afcea1c808f604153 0.0s done
+#26 naming to docker.io/p2p-ai/egress:dev done
+#26 unpacking to docker.io/p2p-ai/egress:dev 0.0s done
+#26 DONE 0.2s
+
+#27 [web-keygen] exporting to image
+#27 exporting layers done
+#27 exporting manifest sha256:534535c3b1924c38fbe7b577aa2e594ea118b2e138793c06be4255f0d6b2d3b4 0.0s done
+#27 exporting config sha256:91d343dcd9c55dcebdf1b504aa6a4735d4fe9c587867c7bdc7966f8baf5cba5f 0.0s done
+#27 exporting attestation manifest sha256:e60928a9127f71da29841724af0cf36c5157d643d3402fbcc600e3d240dfb76c 0.1s done
+#27 exporting manifest list sha256:4cea9d2b96c87d5970a3100ad0eaf84f5cf3307bfdf93aaa539db8935f1b672f 0.0s done
+#27 naming to docker.io/p2p-ai/web-probe:dev done
+#27 unpacking to docker.io/p2p-ai/web-probe:dev done
+#27 DONE 0.2s
+
+#28 [web browser 6/7] COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+#28 DONE 0.2s
+
+#29 [web browser 7/7] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10005 --gid 10001 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin p2pweb     && node -e 'require("/opt/playwright-mcp/node_modules/playwright-core/package.json")'     && node /opt/playwright-mcp/node_modules/@playwright/mcp/cli.js --version     && /usr/lib/chromium/chromium --version
+#29 ...
+
+#30 [egress] resolving provenance for metadata file
+#30 DONE 0.1s
+
+#31 [web-check] resolving provenance for metadata file
+#31 DONE 0.0s
+
+#32 [web-keygen] resolving provenance for metadata file
+#32 DONE 0.0s
+
+#29 [web browser 7/7] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10005 --gid 10001 --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin p2pweb     && node -e 'require("/opt/playwright-mcp/node_modules/playwright-core/package.json")'     && node /opt/playwright-mcp/node_modules/@playwright/mcp/cli.js --version     && /usr/lib/chromium/chromium --version
+#29 0.435 useradd warning: p2pweb's uid 10005 is greater than SYS_UID_MAX 999
+#29 0.927 Version 0.0.83
+#29 1.142 Chromium 156.0.8078.79 
+#29 DONE 1.2s
+
+#33 [web] exporting to image
+#33 exporting layers 0.1s done
+#33 exporting manifest sha256:cceeb0d5cd1dd83dcf769104cb6d2bc1982a7921c5e5222cedbdf5e45c5846ce 0.0s done
+#33 exporting config sha256:31563300b168088ae5c60722de3fda2c5c7bfe0ad80a6a67ac86f76f7c6d22c1 0.0s done
+#33 exporting attestation manifest sha256:ae454dbb956793624e6117e2b2fe5ae17f65a53900d1a86f7d2e8251f412fbfa 0.0s done
+#33 exporting manifest list sha256:2c4ca42858ee9829b74e4d95f915565f5d121a39028b88303f32a0c5b1536d5a 0.0s done
+#33 naming to docker.io/p2p-ai/web-runner:browser-dev done
+#33 unpacking to docker.io/p2p-ai/web-runner:browser-dev 0.0s done
+#33 DONE 0.3s
+
+#34 [web] resolving provenance for metadata file
+#34 DONE 0.0s
+ Image p2p-ai/web-probe:dev Built 
+ Image p2p-ai/egress:dev Built 
+ Image p2p-ai/web-runner:browser-dev Built 
+ Image p2p-ai/web-probe:dev Built 
+ Network p2p-egress_net-out Creating 
+ Volume p2p-egress_web_keys Creating 
+ Volume p2p-egress_web_probe Creating 
+ Volume p2p-egress_web_probe Creating 
+ Volume p2p-egress_web_sock Creating 
+ Network p2p-egress_net-internal Creating 
+ Network p2p-egress_net-internal Creating 
+ Volume p2p-egress_web_sock Creating 
+ Volume p2p-egress_web_keys Creating 
+ Network p2p-egress_net-out Creating 
+ Volume p2p-egress_web_probe Created 
+ Volume p2p-egress_web_probe Created 
+ Volume p2p-egress_web_sock Created 
+ Volume p2p-egress_web_sock Created 
+ Volume p2p-egress_web_keys Created 
+ Volume p2p-egress_web_keys Created 
+ Container p2p-egress-web-keygen-1 Creating 
+ Network p2p-egress_net-out Created 
+ Network p2p-egress_net-out Created 
+ Network p2p-egress_net-internal Created 
+ Network p2p-egress_net-internal Created 
+ Container p2p-egress-egress-1 Creating 
+ Container p2p-egress-web-keygen-1 Created 
+ Container p2p-egress-egress-1 Created 
+ Container p2p-egress-web-1 Creating 
+ Container p2p-egress-web-1 Created 
+ Container p2p-egress-web-check-1 Creating 
+ Container p2p-egress-web-check-1 Created 
+Attaching to egress-1, web-1, web-check-1
+ Container p2p-egress-web-keygen-1 Starting 
+ Container p2p-egress-egress-1 Starting 
+ Container p2p-egress-web-keygen-1 Started 
+egress-1  | 2026/11/12 14:39:54 p2pegress 0.1.0: listening on :3128, mode open, every public host, 8 blocked hosts
+ Container p2p-egress-egress-1 Started 
+ Container p2p-egress-web-keygen-1 Waiting 
+ Container p2p-egress-egress-1 Waiting 
+ Container p2p-egress-web-keygen-1 Exited 
+ Container p2p-egress-egress-1 Healthy 
+ Container p2p-egress-web-1 Starting 
+ Container p2p-egress-web-1 Started 
+ Container p2p-egress-web-1 Waiting 
+web-1     | 2026/11/12 14:39:58 p2pweb 0.2.0: serving on /run/p2p-web/web.sock, proxy egress:3128, network internal, tools web_fetch,web_browse
+ Container p2p-egress-web-1 Healthy 
+ Container p2p-egress-web-check-1 Starting 
+web-check-1  | ok   runner reports that it has no route of its own             network=internal version=0.2.0
+ Container p2p-egress-web-check-1 Started 
+egress-1     | 2026/11/12 14:40:03 egress kind=connect host=docs.python.org outcome=ok bytes_up=618 bytes_down=9586 ms=183
+web-1        | 2026/11/12 14:40:03 web: fetch wf_a15e22d38c347b41 host=docs.python.org outcome=ok status=200 bytes=19632 ms=186
+web-check-1  | ok   an allowed page arrives as text with a title               status 200, 3485 bytes of text, title 27 bytes, 40 links
+web-check-1  | ok   its links are absolute http(s) addresses                   40 links
+egress-1     | 2026/11/12 14:40:04 egress kind=http host=docs.python.org outcome=status:301 bytes_up=0 bytes_down=0 ms=66
+web-1        | 2026/11/12 14:40:04 web: fetch wf_b2418dc4023e110d host=docs.python.org outcome=ok status=200 bytes=19632 ms=201
+egress-1     | 2026/11/12 14:40:04 egress kind=connect host=docs.python.org outcome=ok bytes_up=642 bytes_down=9513 ms=133
+web-check-1  | ok   a redirect on the same site is followed (http to https)    status 200, final address starts https://
+web-1        | 2026/11/12 14:40:04 web: fetch wf_55beeeaf7dc226b4 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: cloud metadata address           status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 14:40:04 web: fetch wf_cbcd233bd3a290d5 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: router address                   status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 14:40:04 web: fetch wf_282af6192fc5d8bd host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: loopback address                 status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 14:40:04 web: fetch wf_bbb34b733b002085 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: IPv6 loopback                    status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 14:40:04 web: fetch wf_144266338a2b4cb6 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   refused before the proxy: IPv4 written as one number       status 400, invalid_url/ip_literal
+web-1        | 2026/11/12 14:40:04 web: fetch wf_1365dd4c7c5c85b6 host=- outcome=invalid_url reason=local_name ms=0
+web-check-1  | ok   refused before the proxy: localhost                        status 400, invalid_url/local_name
+web-1        | 2026/11/12 14:40:04 web: fetch wf_73ec548992a939e7 host=- outcome=invalid_url reason=local_name ms=0
+web-check-1  | ok   refused before the proxy: a single-label name              status 400, invalid_url/local_name
+web-1        | 2026/11/12 14:40:04 web: fetch wf_d172af9216ae4aca host=- outcome=invalid_url reason=local_name ms=0
+web-check-1  | ok   refused before the proxy: a .local name                    status 400, invalid_url/local_name
+web-1        | 2026/11/12 14:40:04 web: fetch wf_3459f00de5b77d42 host=- outcome=invalid_url reason=port ms=0
+web-check-1  | ok   refused before the proxy: another port                     status 400, invalid_url/port
+web-1        | 2026/11/12 14:40:04 web: fetch wf_62ad400923123c07 host=- outcome=invalid_url reason=port ms=0
+web-check-1  | ok   refused before the proxy: the proxy's own port             status 400, invalid_url/port
+web-1        | 2026/11/12 14:40:04 web: fetch wf_384e9d2639cec8a7 host=- outcome=invalid_url reason=scheme ms=0
+web-check-1  | ok   refused before the proxy: ftp                              status 400, invalid_url/scheme
+web-1        | 2026/11/12 14:40:04 web: fetch wf_30f51704ad2b25b6 host=- outcome=invalid_url reason=scheme ms=0
+web-check-1  | ok   refused before the proxy: a file address                   status 400, invalid_url/scheme
+web-1        | 2026/11/12 14:40:04 web: fetch wf_b90f524204dd9d36 host=- outcome=invalid_url reason=credentials ms=0
+web-check-1  | ok   refused before the proxy: credentials in the URL           status 400, invalid_url/credentials
+web-1        | 2026/11/12 14:40:04 web: fetch wf_456908c696a473d5 host=- outcome=invalid_url reason=length ms=0
+web-check-1  | ok   refused before the proxy: a URL of 3000 bytes              status 400, invalid_url/length
+web-1        | 2026/11/12 14:40:04 web: fetch wf_02abe41b62a805a5 host=- outcome=invalid_url reason=ip_literal ms=0
+web-check-1  | ok   the same signed command is accepted once only              status 403, replay
+web-check-1  | ok   a command signed with another key is refused               status 403, unauthenticated
+web-check-1  | ok   a command of another gateway id is refused                 status 403, permission_denied
+web-check-1  | ok   a command changed after signing is refused                 status 403, unauthenticated
+web-check-1  | ok   a signed command of another type is refused                status 400, invalid_argument
+web-check-1  | ok   a request without a signed command is refused              status 400, invalid_argument
+web-check-1  | ok   the runner offers web_browse with Playwright MCP           engine playwright-mcp 0.0.83, 8 steps, 60 s
+egress-1     | 2026/11/12 14:40:04 egress kind=connect host=accounts.google.com outcome=refused:host_blocked bytes_up=0 bytes_down=0 ms=0
+egress-1     | 2026/11/12 14:40:04 egress kind=connect host=update.googleapis.com outcome=refused:host_blocked bytes_up=0 bytes_down=0 ms=0
+egress-1     | 2026/11/12 14:40:04 egress kind=http host=- outcome=refused:method_not_allowed bytes_up=0 bytes_down=0 ms=0
+egress-1     | 2026/11/12 14:40:05 egress kind=connect host=example.com outcome=ok bytes_up=2676 bytes_down=6948 ms=492
+web-1        | 2026/11/12 14:40:05 web: browse wb_1ea5de40e80ffb0b host=example.com steps=0 outcome=ok bytes=1560 ms=1492
+web-check-1  | ok   a page opens in the browser as a snapshot with references  status 200 , 1560 bytes of text, title 14 bytes
+egress-1     | 2026/11/12 14:40:06 egress kind=connect host=update.googleapis.com outcome=refused:host_blocked bytes_up=0 bytes_down=0 ms=0
+egress-1     | 2026/11/12 14:40:06 egress kind=http host=- outcome=refused:method_not_allowed bytes_up=0 bytes_down=0 ms=0
+egress-1     | 2026/11/12 14:40:06 egress kind=connect host=accounts.google.com outcome=refused:host_blocked bytes_up=0 bytes_down=0 ms=0
+egress-1     | 2026/11/12 14:40:06 egress kind=connect host=example.com outcome=ok bytes_up=2708 bytes_down=6948 ms=400
+web-1        | 2026/11/12 14:40:06 web: browse wb_51044e9b0621921b host=example.com steps=1 outcome=ok bytes=1560 ms=1175
+web-check-1  | ok   a click on its first link runs (and stops at another host) status 200, steps 1, left_site false, redirect_to 0 bytes
+web-check-1  | ok   browser refuses before starting: a page script from the model status 400, invalid_argument
+web-check-1  | ok   browser refuses before starting: a file upload             status 400, invalid_argument
+web-check-1  | ok   browser refuses before starting: a selector instead of a reference status 400, invalid_argument
+web-check-1  | ok   browser refuses before starting: nine steps                status 400, invalid_argument
+web-1        | 2026/11/12 14:40:06 web: browse wb_b6a4fc5edb48b6c2 host=- steps=0 outcome=invalid_url ms=0
+web-check-1  | ok   browser refuses before starting: the cloud metadata address status 400, invalid_url
+web-1        | 2026/11/12 14:40:06 web: browse wb_9a6255d19de29642 host=- steps=0 outcome=invalid_url ms=0
+web-check-1  | ok   browser refuses before starting: a .local name             status 400, invalid_url
+web-1        | 2026/11/12 14:40:06 web: browse wb_393550996cbdde81 host=- steps=0 outcome=invalid_url ms=0
+web-check-1  | ok   browser refuses before starting: a file address            status 400, invalid_url
+web-check-1  | ok   a signed web_fetch is refused on the browser route         status 400, invalid_argument
+web-check-1  | ok   a signed web_browse is refused on the fetch route          status 400, invalid_argument
+web-1        | 2026/11/12 14:40:06 web: browse wb_8ef8be8303c5af02 host=- steps=0 outcome=invalid_url ms=0
+web-check-1  | ok   the same signed browser command is accepted once only      status 403, replay
+web-check-1  | ok   the probe itself has no network (results came through the socket) direct dial failed: true
+web-check-1  | 38 checks, 0 failed
+[Kweb-check-1 exited with code 0
+ Compose Stopping Aborting on container exit...
+ Container p2p-egress-web-check-1 Stopping 
+ Container p2p-egress-web-check-1 Stopped 
+ Container p2p-egress-web-1 Stopping 
+ Container p2p-egress-web-1 Stopped 
+ Container p2p-egress-egress-1 Stopping 
+[Kweb-1 exited with code 0
+ Container p2p-egress-egress-1 Stopped 
+[Kegress-1 exited with code 0
+rc=0 

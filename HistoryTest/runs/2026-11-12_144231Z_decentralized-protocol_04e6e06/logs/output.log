@@ -1,0 +1,74 @@
+
+> p2p-decentralized-protocol@0.1.0 test
+> tsc -p . && node --test dist/tests/protocol.test.js dist/tests/placement.test.js
+
+TAP version 13
+# Subtest: placement vectors: u values
+ok 1 - placement vectors: u values
+  ---
+  duration_ms: 0.946341
+  type: 'test'
+  ...
+# Subtest: placement vectors: order, scores and placed members for every case
+ok 2 - placement vectors: order, scores and placed members for every case
+  ---
+  duration_ms: 3.662854
+  type: 'test'
+  ...
+# Subtest: placement: N below 1 counts as 1, an empty pool places nothing
+ok 3 - placement: N below 1 counts as 1, an empty pool places nothing
+  ---
+  duration_ms: 0.259303
+  type: 'test'
+  ...
+# Subtest: canonical JSON sorts keys, drops whitespace, refuses floats and duplicates
+ok 4 - canonical JSON sorts keys, drops whitespace, refuses floats and duplicates
+  ---
+  duration_ms: 1.19151
+  type: 'test'
+  ...
+# Subtest: a valid advertisement verifies
+ok 5 - a valid advertisement verifies
+  ---
+  duration_ms: 3.469518
+  type: 'test'
+  ...
+# Subtest: tampering, wrong id, wrong key, unknown field, bad enrollment and bad endpoints are refused
+ok 6 - tampering, wrong id, wrong key, unknown field, bad enrollment and bad endpoints are refused
+  ---
+  duration_ms: 7.551877
+  type: 'test'
+  ...
+# Subtest: expiry, future issue, lifetime over 24h and replayed seq
+ok 7 - expiry, future issue, lifetime over 24h and replayed seq
+  ---
+  duration_ms: 2.03614
+  type: 'test'
+  ...
+# Subtest: endpoint validation refuses SSRF targets, userinfo, fragments and non-https
+ok 8 - endpoint validation refuses SSRF targets, userinfo, fragments and non-https
+  ---
+  duration_ms: 0.324409
+  type: 'test'
+  ...
+# Subtest: probe: right key verifies; replay, wrong nonce, wrong key, bad nonce and old timestamp fail
+ok 9 - probe: right key verifies; replay, wrong nonce, wrong key, bad nonce and old timestamp fail
+  ---
+  duration_ms: 1.237047
+  type: 'test'
+  ...
+# Subtest: shared vectors verify (other languages must reproduce these bytes)
+ok 10 - shared vectors verify (other languages must reproduce these bytes)
+  ---
+  duration_ms: 1.23976
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 72.477263

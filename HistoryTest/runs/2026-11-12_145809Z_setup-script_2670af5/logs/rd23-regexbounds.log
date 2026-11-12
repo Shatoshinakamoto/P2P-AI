@@ -1,0 +1,10 @@
+test_characters (__main__.SetupTokenRule.test_characters) ... ok
+test_lengths (__main__.SetupTokenRule.test_lengths) ... ok
+test_no_bound_above_re_dup_max (__main__.ShellRegexBounds.test_no_bound_above_re_dup_max)
+No line that looks like a regex (``=~``, ``_re=``, ``grep -E``, ``match``) uses a bound over 255. ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.834s
+
+OK
+rc=0 

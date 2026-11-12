@@ -153,13 +153,29 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 14:58:58 | compose-broker | `4fbdeb6` | pass | [Volunteer stack with the docker-tests overlay (second repeat)](runs/2026-11-12_145858Z_compose-broker_4fbdeb6/RUN.md) |
+| 2026-11-12 14:58:09 | web-browse | `2670af5` | pass | [Browser image with CA bundle, web_browse and web_fetch, egress mode docs (PC Docker, re-run of rd21)](runs/2026-11-12_145809Z_web-browse_2670af5/RUN.md) |
+| 2026-11-12 14:58:09 | setup-script | `2670af5` | pass | [test_shell_regex_bounds.py under Git Bash (PC, re-run of rd22)](runs/2026-11-12_145809Z_setup-script_2670af5/RUN.md) |
+| 2026-11-12 14:58:08 | web-browse | `2670af5` | pass | [Browser image with CA bundle, web_browse and web_fetch, egress mode open (PC Docker, re-run of rd21)](runs/2026-11-12_145808Z_web-browse_2670af5/RUN.md) |
 | 2026-11-12 14:56:25 | compose-broker | `4fbdeb6` | invalid | [INVALID (The one FAIL is a fault of the scratch script, not of the change: it read State.Health of p2p-node, which has no healthcheck in deploy/volunteer/compose.yml (docker inspect: map has no entry](runs/2026-11-12_145625Z_compose-broker_4fbdeb6/RUN.md) |
+| 2026-11-12 14:55:35 | decentralized-web | `b198ad8` | pass | [Web unit tests after merging main (child hubs)](runs/2026-11-12_145535Z_decentralized-web_b198ad8/RUN.md) |
 | 2026-11-12 14:55:21 | compose-broker | `4fbdeb6` | pass | [Python checks: hardening check, node entrypoint, shell regex bounds](runs/2026-11-12_145521Z_compose-broker_4fbdeb6/RUN.md) |
 | 2026-11-12 14:55:18 | compose-broker | `4fbdeb6` | invalid | [INVALID (Stopped at the first image build, before any check: inside docker build the Go module download for the gateway failed certificate verification behind the cloud's TLS-inspecting proxy (x509: c](runs/2026-11-12_145518Z_compose-broker_4fbdeb6/RUN.md) |
 | 2026-11-12 14:55:15 | compose-broker | `4fbdeb6` | pass | [Compose broker image as a hardened container](runs/2026-11-12_145515Z_compose-broker_4fbdeb6/RUN.md) |
+| 2026-11-12 14:55:01 | decentralized-gateway | `b198ad8` | pass | [Gateway unit tests after merging main (child hubs)](runs/2026-11-12_145501Z_decentralized-gateway_b198ad8/RUN.md) |
 | 2026-11-12 14:54:44 | compose-broker | `4fbdeb6` | pass | [Compose broker against a real Docker engine](runs/2026-11-12_145444Z_compose-broker_4fbdeb6/RUN.md) |
+| 2026-11-12 14:53:55 | decentralized-web | `38420b7` | pass | [Phone check after pool requests](runs/2026-11-12_145355Z_decentralized-web_38420b7/RUN.md) |
 | 2026-11-12 14:53:54 | compose-broker | `4fbdeb6` | pass | [Go node module suite: broker unit tests and node forwarding](runs/2026-11-12_145354Z_compose-broker_4fbdeb6/RUN.md) |
+| 2026-11-12 14:53:32 | decentralized-interop | `38420b7` | pass | [Pool request through a real Go federation hub](runs/2026-11-12_145332Z_decentralized-interop_38420b7/RUN.md) |
+| 2026-11-12 14:53:29 | decentralized-web | `38420b7` | pass | [Pool mode line: web unit tests](runs/2026-11-12_145329Z_decentralized-web_38420b7/RUN.md) |
+| 2026-11-12 14:52:55 | decentralized-gateway | `38420b7` | pass | [Pool requests: gateway unit tests](runs/2026-11-12_145255Z_decentralized-gateway_38420b7/RUN.md) |
+| 2026-11-12 14:52:15 | gateway | `7e3788c` | pass | [gateway](runs/2026-11-12_145215Z_gateway_7e3788c/RUN.md) |
 | 2026-11-12 14:51:13 | compose-broker | `4fbdeb6` | pass | [Go gateway suite with the compose policy change](runs/2026-11-12_145113Z_compose-broker_4fbdeb6/RUN.md) |
+| 2026-11-12 14:50:48 | gateway | `7e3788c` | pass | [gateway](runs/2026-11-12_145048Z_gateway_7e3788c/RUN.md) |
+| 2026-11-12 14:43:16 | decentralized-web | `04e6e06` | pass | [Phone check after project placement](runs/2026-11-12_144316Z_decentralized-web_04e6e06/RUN.md) |
+| 2026-11-12 14:43:08 | decentralized-interop | `04e6e06` | pass | [Placement against a real Go federation hub](runs/2026-11-12_144308Z_decentralized-interop_04e6e06/RUN.md) |
+| 2026-11-12 14:43:06 | decentralized-web | `04e6e06` | pass | [Project placement card: web unit tests](runs/2026-11-12_144306Z_decentralized-web_04e6e06/RUN.md) |
+| 2026-11-12 14:42:33 | decentralized-gateway | `04e6e06` | pass | [Placement view and what-if: gateway unit tests](runs/2026-11-12_144233Z_decentralized-gateway_04e6e06/RUN.md) |
+| 2026-11-12 14:42:31 | decentralized-protocol | `04e6e06` | pass | [Placement mirror against the shared vectors](runs/2026-11-12_144231Z_decentralized-protocol_04e6e06/RUN.md) |
 | 2026-11-12 14:37:13 | web-browse | `35ed59e` | pass | [PC follow-ups: CA bundle in the browser image, Git Bash in the token test](runs/2026-11-12_143713Z_web-browse_35ed59e/RUN.md) |
 | 2026-11-12 14:34:08 | gateway | `34e1a9b` | pass | [gateway](runs/2026-11-12_143408Z_gateway_34e1a9b/RUN.md) |
 | 2026-11-12 14:34:06 | setup-script | `7e13a3a` | fail | [test_shell_regex_bounds.py under Git Bash (PC)](runs/2026-11-12_143406Z_setup-script_7e13a3a/RUN.md) |

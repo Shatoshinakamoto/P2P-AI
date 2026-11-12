@@ -1,0 +1,11 @@
+id: 2026-11-12_144231Z_decentralized-protocol_04e6e06
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 10
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 1.1
+commit: 04e6e06c61bc1b64a33a5c3ba3ef71ee4e52c7fb
+machine: cloud

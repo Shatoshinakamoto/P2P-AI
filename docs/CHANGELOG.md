@@ -28,6 +28,55 @@ volunteer's own engine behind a broker). Design part B, step 5.
 - Gateway `compose_policy.go`: the sanitizer keeps its own `security_opt: ["no-new-privileges:true"]`, so a second
   pass over a sanitized document is `safe` and unchanged (the broker's check).
 
+## 2026-11-12 - Federation Hub site: pool requests (slice 7i)
+
+### Added
+- `DGW_HUB_POOL` (`off` | `fallback` | `always`), `DGW_HUB_USER_KEY_FILE` and `DGW_HUB_PROJECT_SECRET_FILE` on the
+  decentralized gateway: project chats answered by the federation hub's pool as a hub user, with `X-P2P-Project`
+  (HMAC-SHA256 pseudonym of the project id) and `X-P2P-Trust`; answers marked `X-P2P-Route: hub-pool`
+  (`decentralized/gateway/src/hub_pool.ts`).
+- Admin > Project placement says whether project chats use the hub's pool.
+- Network map and hub view show child hubs (kind `hub`, with gateways and depth) from nested hubs (slice 7g).
+
+### Changed
+- `interop-go-hub.mjs` answers a site project chat through the real Go hub's pool and checks the hub counts its
+  pseudonym, never its id.
+
+## 2026-11-12 - Federation Hub: nested hubs (gateways of gateways, slice 7g) and the project cluster pin
+
+### Added
+- Go gateway (`federation_nested.go`): a gateway may be a Federation Hub and a member of another hub at once. Its
+  capacity record adds `gateways`, `depth` and `kind`, sent only to a hub whose hello answer lists `nested_v1`;
+  every `fed_infer` to a nested-aware member carries `hub_path`. A hub refuses work that crossed it or four hubs
+  (`federation_loop`), never joins itself, and does not route a member deeper than 3.
+- The hub's hello answer lists `features: ["nested_v1"]`.
+- `X-P2P-Project-Cluster` on a hub: the web admin's cluster pin for a project (one value, empty or a cluster name).
+- Tests: `TestNestedHubsThreeLevels` (root, child hub, grandchild over TLS: record facts, `hub_path` [root, child],
+  the answer, loops, self-join), `TestNestedHubDepthAndRecords`, `TestParseHubPath`, `TestHubPlacementPin`.
+
+### Changed
+- `GATEWAY_FEDERATION=on` together with `GATEWAY_FEDERATION_HUB=on` is now accepted (it was refused); the member key
+  and token files must differ from the hub key and members files.
+- The members list and placement view take `kind`, `gateways` and `depth` from a nested-aware member's record.
+
+### Fixed
+- `/v1/models` on a hub and a hub-member's capacity record now list models served only by federation members: the
+  catalog no longer applies the local memory check to member entries, matching routing (`api_models.go`).
+- Test helper: the raw member verifies commands with its own hub's id (it had `hub-1` fixed).
+
+## 2026-11-12 - Federation Hub site: project placement (slice 7h, part 2)
+
+### Added
+- `decentralized/protocol/src/placement.ts`: TypeScript mirror of the hub's placement function (federation-design.md
+  9.4), checked against every case of `decentralized/protocol/vectors/placement.json`.
+- Admin > **Project placement** in the decentralized web app: the hub's active projects per member gateway (slots,
+  reliability, power, projects), and a "what if" for another number of projects.
+- `GET /v1/admin/hub/what-if?projects=N` on the decentralized gateway (operator only, N 1-2000, advice only).
+
+### Changed
+- `GET /v1/admin/hub` also returns the hub's `placement` summary (counts only, never pseudonyms; `null` on an older hub).
+- `interop-go-hub.mjs` sends `X-P2P-Project` with its chat and checks the real hub's placement and the what-if view.
+
 ## 2026-11-12 - PC follow-ups: CA bundle in the browser image, Git Bash in the token test
 
 Reported by the PC test thread (runs rd21 and rd22).
@@ -1570,8 +1619,6 @@ Requested by Pheonix on 2026-11-11 (volunteer nodes that can read the public int
 ### Added
 - `deploy/autopilot_evals.py`: 5 small projects with failing tests (`calc`, `off_by_one`, `two_files`, `slugify`, `two_bugs`) to score Autopilot per model and engine version (after SWE-bench). `deploy/smoke_autopilot.py` picks one with `SMOKE_FIXTURE`, can skip Auto Improve with `SMOKE_SKIP_IMPROVE=1`, and writes `eval-result.json`. Copied into the node dev image; compose passes both variables. Docs: `docs/files/autopilot-evals.md`.
 
-
-
 ## 2026-11-11 - Admin page: attach a node card, model advice button
 
 ### Added
@@ -2380,7 +2427,6 @@ Requested by Pheonix on 2026-11-11 (volunteer nodes that can read the public int
 ### Verification
 - Cloud Linux container, 2026-11-09: `gofmt -l` clean, `go vet`, `go test -race ./internal/gateway -run TestFederation` pass. Three mutations (a cap of 1,500,000 instead of 15, the stale member pinned to the new key, only the old key pinned while both should be) each fail the tests.
 
-
 ## 2026-11-09 - Admin GUI: Federation tab for hubs and members (platform roadmap phase 7, slice 7d)
 
 ### Added
@@ -2601,7 +2647,6 @@ Requested by Pheonix on 2026-11-11 (volunteer nodes that can read the public int
 - [DECISIONS.md](DECISIONS.md) ADR-019: every MCP toolkit has one manifest in `deploy/toolkits/` (name, version, kind `host` | `sandbox` | `gateway`, tools with their access class, which images bundle it); the gateway's tool table must equal the registry; models reach tools only through the gateway-mediated loop (agent runs, later an inline form in chat completions for read tools), never through a node-local loop; `mcp_toolkits` list in the capability record; `GET /v1/toolkits`. Slices T1 to T4 with owners.
 - [DECISIONS.md](DECISIONS.md) ADR-020: a persistent, project-scoped context pool on the gateway (chunks keyed by file digest, lexical BM25 with optional dense retrieval, outline plus file, folder and project summary tiers built by bounded model calls at the caller's trust level), exposed as four read tools of the `gateway` kind and `/v1/projects/{id}/context` routes; derived data deleted with the project and with a key purge.
 
-
 ## 2026-11-09 - First latency baseline on real hardware, and a compose-smoke metrics fix
 
 ### Added
@@ -2660,7 +2705,6 @@ Requested by Pheonix on 2026-11-11 (volunteer nodes that can read the public int
 ### Verification
 - Local, 2026-11-09: `scripts/check-dockerfile-pins.py` 19 Dockerfiles, 0 violations, and its 12 unit tests pass; the TypeScript gateway and node test suites pass on Node 22.23.4, the version in the images; each new digest was read from the Docker Hub tags API for its tag (the three tags that were already current confirm the API returns the same index digests the Dockerfiles pin).
 - Not run yet, by decision: per-PR Docker runs on the maintainer's PC are paused to save usage (2026-11-09). This change is merged on the static and unit checks above and waits for the batched Docker pass after about 20 merges (`python3 scripts/p2p.py docker-p2p`, and the image harness: all 20 images built, apt settings restored, pip and npm absent, the five node stacks and the sandbox stack, the four gateways, trivy on 18 images). Its risk is a Dockerfile that builds differently on the new digests or on Debian 13 (the apt installer and the npm removal paths are the same as in the Python images that passed on 2026-11-09). The rescan results then go into [files/image-vulnerability-review.md](files/image-vulnerability-review.md), with a SECURITY-LOG entry.
-
 
 ## 2026-11-09 - Sandbox runner for peer nodes (platform roadmap phase 3 follow-up)
 
