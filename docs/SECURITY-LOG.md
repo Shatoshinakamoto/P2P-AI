@@ -6,6 +6,16 @@
 - **What changed:** a failing tests check whose module could not be imported or collected now ranks worst, so the rollback step restores the best saved tree instead of keeping the broken one. The markers are fixed substrings matched in bounded check output; untrusted output can only make a result rank worse.
 - **Why it is secure now:** fail safe on integrity of the project copy (NIST SI-7 spirit, CM-3: only approved earlier trees are restored); no new input path. This follows the project's standards; it is not a compliance claim.
 - **Verification:** `go test ./internal/gateway` (TestBrokenTestsRankWorst, TestRetryCountsUndoneTask); see the HistoryTest run linked in the changelog entry of the same date.
+
+## 2026-11-12 — `lookup_docs` (toolkit `offline-docs` 0.1.0): a fixed read-only program that never imports project code
+- **Type:** hardening (controls of a new sandbox read tool)
+- **CVE / CWE / advisory:** none. Designed against CWE-78, CWE-88 and CWE-94 (a name used as a command, a flag or code), CWE-427 (a project module shadowing a library one, such as `json.py`), CWE-22, CWE-400, CWE-770, CWE-20 and OWASP LLM01 (docstrings are untrusted text)
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** Go gateway `internal/gateway/docs_tools.go` (new), `node_workspace_sandbox.go` (reads the program's result line), `agent_examples.go`; `deploy/toolkits/offline-docs.json` (new)
+- **What changed:** a sandbox tool whose step is one fixed program per language, a constant of the gateway, with the language from an allow-list and the name (one pattern per language: dotted Python identifiers; Go package paths that cannot start with `-` or `/`, hold no `..` or `//`, and follow `--`) as separate arguments. Python runs with `-I`; the program removes the workspace from the import path and refuses a module found in the workspace before importing anything. `go doc` runs with `GOPROXY=off`, `GOTOOLCHAIN=local`, `GOFLAGS` cleared, at most 20 s. The gateway keeps only known fields of the program's `LOOKUP` line, each type-checked and bounded (6000 characters of text). Editor role and exec policy as for every sandbox tool; read class, so no approval per call.
+- **Why it is secure now:** least functionality (NIST CM-7), least privilege (AC-6), input validation (SI-10; ASVS V5.1), boundary protection by the sandbox runner without network (SC-7), bounded resource use (SC-5). This follows the project's standards; it is not a compliance claim.
+- **Verification:** see the changelog entry of the same date and [features/offline-docs.md](features/offline-docs.md) section 8.
+
 ## 2026-11-12 — `workspace_diff` (fs-workspace 1.4.0): a read tool over the snapshot store with verified content and bounded work
 - **Type:** hardening (controls of a new read tool)
 - **CVE / CWE / advisory:** none. Designed against CWE-22 (an id or path leaving the store or the workspace), CWE-59 and CWE-367 (links), CWE-354 / NIST SI-7 (showing content that is not what the snapshot held), CWE-400, CWE-407 and CWE-770 (slow diffs, huge answers), CWE-1333 (no regular expressions on content), CWE-209

@@ -37,6 +37,7 @@ var agentToolExamples = map[string]Map{
 	"git_blame":               {"path": "src/calc.py", "start_line": float64(1), "end_line": float64(40)},
 	"git_grep":                {"pattern": "def add"},
 	"diagnostics":             {"checker": "python", "path": "src"},
+	"lookup_docs":             {"language": "python", "name": "json.loads"},
 	"compose_check":           {"path": "docker-compose.yml"},
 	"workspace_snapshot":      {"label": "before-refactor"},
 	"workspace_restore":       {"snapshot_id": "0123456789abcdef"},
