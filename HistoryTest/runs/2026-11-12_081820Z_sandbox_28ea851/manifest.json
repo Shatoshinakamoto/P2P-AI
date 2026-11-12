@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b0ebc6a848c75132be9715b18932c1adad01c5fb42954b9ebce55f748d878b4e",
+   "size": 2075
+  },
+  "command.txt": {
+   "sha256": "694a034e6ca7706767dc25cc83bae00006f42de88f9679404b35559a620b1c19",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "455fab068886122681ba29b6379dd7e20a933c3498711c05d17381ca3e6aa2e3",
+   "size": 139
+  },
+  "logs/sbx/rd9-genenv0.log": {
+   "sha256": "4d593916b6d6e864f0c9e6923f83ed95069065701d6d4e26f2c3e2793cc73638",
+   "size": 36
+  },
+  "logs/sbx/rd9-sbx-python-node.log": {
+   "sha256": "770780c87925bf940b6c305e42fe04e50ffaf11318bffd2124933737a314524e",
+   "size": 162
+  },
+  "logs/sbx/rd9-sbx-python.log": {
+   "sha256": "6baaba5d2b2b09c9713177b230d01c0b3d6ef8d66a20411948807dbc28b066e4",
+   "size": 19218
+  },
+  "logs/sbx/rd9-sbx-rust-node.log": {
+   "sha256": "c7d15ddd67c4ee31a417afd73495cb8a182cba60f260f50217fc80e864860d07",
+   "size": 66
+  },
+  "logs/sbx/rd9-sbx-rust.log": {
+   "sha256": "26cefc46374553e8d2d33b98a1f6ae0bd1c7b2d5ecb7a40c9d41c3d47e90463d",
+   "size": 26968
+  },
+  "logs/sbx/rd9-sbx-typescript-node.log": {
+   "sha256": "cddb3c11b601363e42aac05f3c9e71f219635ed886247d90b10c6bff7fc350ae",
+   "size": 72
+  },
+  "logs/sbx/rd9-sbx-typescript.log": {
+   "sha256": "4d473be88663e4f2244182034057fe6ab34c334fef3ed8f3376f269fcda19782",
+   "size": 19432
+  },
+  "results/summary.txt": {
+   "sha256": "3a2eb2bdd03ede2faf4202c391f6e02b9f87f73d6d6c00fae2f0fd56618bdf94",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "598ca4b272eb7843cd028b2fd57847a533e240ddab89b4b7a56e2e4f5430900c",
+  "run_id": "2026-11-12_091728Z_decentralized-web_9ec9820"
+ },
+ "run": {
+  "area": "sandbox",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T09:51:46Z",
+  "commit": "28ea85157b3dca7be5e69382a9260a705c06dfe0",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:18:20Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_081820Z_sandbox_28ea851",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Sandbox smoke WITH run inputs for the python, typescript and rust nodes",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed."
+ },
+ "schema": 1
+}

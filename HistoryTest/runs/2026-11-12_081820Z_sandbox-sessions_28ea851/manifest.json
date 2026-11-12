@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4b9609f56157bba43b57b5cc0d2bab86ca852f37ba0040a01ec6410f27230776",
+   "size": 2033
+  },
+  "command.txt": {
+   "sha256": "694a034e6ca7706767dc25cc83bae00006f42de88f9679404b35559a620b1c19",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "d48b2d575fc760adf7bfb9cb15b43edc1ce8897c4e17b57d216303a37d1b6768",
+   "size": 148
+  },
+  "logs/ses/rd9-sessions-e2e.log": {
+   "sha256": "e9e58616ba2195183198a0a4843cdf156ffb301b2189c186a29f561d82fe8fc9",
+   "size": 126
+  },
+  "results/summary.txt": {
+   "sha256": "aa7f662d10254da246fdf8d9341ae0cdbe107e46bec09a7c36ae0b9389422deb",
+   "size": 375
+  }
+ },
+ "previous": {
+  "manifest_sha256": "598ca4b272eb7843cd028b2fd57847a533e240ddab89b4b7a56e2e4f5430900c",
+  "run_id": "2026-11-12_091728Z_decentralized-web_9ec9820"
+ },
+ "run": {
+  "area": "sandbox-sessions",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T09:51:46Z",
+  "commit": "28ea85157b3dca7be5e69382a9260a705c06dfe0",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:18:20Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_081820Z_sandbox-sessions_28ea851",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "sandbox-session-e2e.sh under Git Bash on Windows (K)",
+  "verdict": "fail",
+  "verdict_reason": "The script did not reach the runner; rd9 harness or script portability problem to fix and re-run."
+ },
+ "schema": 1
+}

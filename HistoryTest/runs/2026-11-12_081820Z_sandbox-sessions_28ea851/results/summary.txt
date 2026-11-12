@@ -1,0 +1,11 @@
+id: 2026-11-12_081820Z_sandbox-sessions_28ea851
+verdict: fail
+verdict_reason: The script did not reach the runner; rd9 harness or script portability problem to fix and re-run.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 28ea85157b3dca7be5e69382a9260a705c06dfe0
+machine: pc

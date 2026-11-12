@@ -1,0 +1,11 @@
+id: 2026-11-12_081803Z_security-scan_28ea851
+verdict: pass
+verdict_reason: Clean.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 28ea85157b3dca7be5e69382a9260a705c06dfe0
+machine: pc
