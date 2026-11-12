@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "671bbd7f6d98a1d5a13b57992e025d252c07fc8cc584e12648d8481dc3d94bed",
+   "size": 2849
+  },
+  "command.txt": {
+   "sha256": "29059ed6e5946cda70758ea1639268b7164d96f549c4088d134587137d6df766",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "c91e3d946956a88157480925a922ac8b3fa91c7fb6c71687b7efe9d85aba1ab6",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "b473f20b5d31ac26f3a8024aaa08c3ae76ea81b7f14b0e4d7c92a1a3298e536c",
+   "size": 5570
+  },
+  "projects/input/pwsh_checks.ps1": {
+   "sha256": "b7d54a1de833556ee6109cc4deb93f08ec8c08662329a98b234345ce04ae409e",
+   "size": 1809
+  },
+  "projects/input/scripts_same.py": {
+   "sha256": "9a01f89aaf2220d04cfcad0dd9eb80beeee585f9926c18033e6ba0e0dca3e0f7",
+   "size": 1562
+  },
+  "projects/input/winonly_checks.sh": {
+   "sha256": "9d5388d5d5aad171ac7138ae2a26aefbff74da02d40a9f487534ecd030e7204a",
+   "size": 6205
+  },
+  "results/summary.txt": {
+   "sha256": "9917c9ce63593a240d3b4a6411e11dbd3764c349d025b2d4632ff5312a2c1413",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "796afa0521f57dc4e3af76d4eec4d06531e19e33b6c960e7f15ba7ec5b281251",
+  "run_id": "2026-11-12_202602Z_gateway-windows-os-tools-docs_5da7e50"
+ },
+ "run": {
+  "area": "gateway-windows-only-tools",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "b92036c93d51b7bdd9b839d52482f9f9548cd2cc",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T20:35:01Z",
+  "dirty": true,
+  "duration_s": 281.3,
+  "exit_code": 1,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_203501Z_gateway-windows-only-tools_b92036c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "os-windows toolkit: services_status and event_log_tail (Windows VM release)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

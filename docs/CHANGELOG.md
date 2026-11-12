@@ -1,3 +1,32 @@
+## 2026-11-12 - Windows-only inspection tools: services and event log (toolkit os-windows 0.1.0)
+
+### Added
+- Go gateway, toolkit `os-windows` 0.1.0 (`P2P-AI-Gateways/Go/internal/gateway/os_windows_tools.go`), two read tools
+  for a project copy on the Windows VM's runner, one fixed Windows PowerShell script each: `services_status` (name,
+  status, start type and display name of each service, at most 300; optional literal `filter`) and `event_log_tail`
+  (the newest `count` 1-50, default 20, events of the `System` or `Application` `log`: UTC time, level, source, id,
+  first line of the message). The arguments pass allow-lists and travel in the job environment.
+- `windowsOnlyTool` (`node_workspace_sandbox.go`): a sandbox tool with a Windows build and no Linux one is refused on
+  a Linux copy at every call (409 `tool_unavailable`), shown as unavailable there, refused when an agent run names it,
+  and skipped by bundles with the new reason `windows_only`.
+- Node module, `TestGatewayOSToolScripts`: four more subtests run both scripts in a real confined job on Windows.
+
+### Changed
+- `deploy/toolkits/os-windows.json`: status `available`, version 0.1.0.
+- Docs: [features/volunteer-windows-vm.md](features/volunteer-windows-vm.md) (how it works item 6, security row,
+  limitations, troubleshooting, test evidence), [files/mcp-toolkits.md](files/mcp-toolkits.md),
+  [features/tool-bundles.md](features/tool-bundles.md) (`windows_only`),
+  [features/toolkit-orchestration.md](features/toolkit-orchestration.md),
+  [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md),
+  `P2P-AI-Gateways/docs/CHANGELOG.md`.
+
+### Tests
+- Cloud, on commit b92036c: `HistoryTest/runs/RUNOW` (RESULTOW): the gateway module with `-race`, vet for three
+  OSes, govulncheck, eleven mutations each caught by a named test, the seven Windows scripts identical in both
+  modules, PowerShell 7 parsing them and the event log script refusing bad settings. PC (rd41, Windows 11, medium
+  integrity): `HistoryTest/runs/2026-11-12_203803Z_sandbox-windows_b92036c` (pass: all ten script subtests, both event logs readable at low integrity, the whole
+  sandbox package).
+
 ## 2026-11-12 - OS inspection tools in the Windows VM (Windows VM release, part 3d)
 
 ### Added
