@@ -83,20 +83,20 @@ type SharedState struct {
 	prefix string
 }
 
-// NewSharedState connects to rawURL (redis:// or rediss://). prefix namespaces every key
-// so several deployments can share one Redis safely. The connection is verified with PING.
-func NewSharedState(rawURL, prefix string) (*SharedState, error) {
-	opt, err := redis.ParseURL(rawURL)
+// NewSharedState connects to rawURL (redis:// or rediss://) in the given mode ("single",
+// "sentinel" or "cluster"; "" means single). prefix namespaces every key so several
+// deployments can share one Redis safely. The connection is verified with PING.
+//
+// In cluster mode every key name starts with the hash tag "{prefix}", so all of this
+// deployment's keys live in one hash slot. The Lua scripts and MULTI pipelines touch several
+// keys at once, and Redis Cluster refuses that across slots (CROSSSLOT); one slot keeps them
+// atomic. Cluster mode therefore gives failover, not sharding.
+func NewSharedState(rawURL, mode, prefix string) (*SharedState, error) {
+	c, err := newRedisClient(rawURL, mode)
 	if err != nil {
-		// SECURITY: do not echo the URL; it may contain a password (CWE-532).
-		return nil, errors.New("GATEWAY_REDIS_URL is not a valid redis:// or rediss:// URL")
+		return nil, err
 	}
-	if opt.TLSConfig != nil {
-		// SECURITY: certificate verification stays on; TLS 1.2 minimum (NIST SP 800-52r2).
-		opt.TLSConfig.MinVersion = tls.VersionTLS12
-	}
-	opt.DialTimeout, opt.ReadTimeout, opt.WriteTimeout = 2*time.Second, sharedOpTimeout, sharedOpTimeout
-	s := &SharedState{c: redis.NewClient(opt), prefix: prefix}
+	s := &SharedState{c: c, prefix: clusterPrefix(mode, prefix)}
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
 	if err := s.c.Ping(ctx).Err(); err != nil {
@@ -104,6 +104,68 @@ func NewSharedState(rawURL, prefix string) (*SharedState, error) {
 		return nil, fmt.Errorf("cannot reach Redis: %v", sanitizeRedisErr(err))
 	}
 	return s, nil
+}
+
+// clusterPrefix is the key prefix for mode: "{prefix}" (a Redis Cluster hash tag) in cluster
+// mode, else prefix unchanged, so single-server deployments keep their existing key names.
+func clusterPrefix(mode, prefix string) string {
+	if mode == redisModeCluster {
+		return "{" + prefix + "}"
+	}
+	return prefix
+}
+
+// newRedisClient builds the go-redis client for rawURL in mode, without connecting.
+// SECURITY: the URL is never echoed (it may contain a password, CWE-532); TLS is 1.2 or
+// later with certificate checks forced on whatever the URL says (CWE-295, NIST SP 800-52r2);
+// every round trip has the sharedOpTimeout deadline (CWE-400).
+func newRedisClient(rawURL, mode string) (redis.UniversalClient, error) {
+	const dial = 2 * time.Second
+	switch mode {
+	case "", redisModeSingle:
+		opt, err := redis.ParseURL(rawURL)
+		if err != nil {
+			return nil, errors.New("GATEWAY_REDIS_URL is not a valid redis:// or rediss:// URL")
+		}
+		hardenRedisTLS(opt.TLSConfig, false)
+		opt.DialTimeout, opt.ReadTimeout, opt.WriteTimeout = dial, sharedOpTimeout, sharedOpTimeout
+		return redis.NewClient(opt), nil
+	case redisModeSentinel:
+		opt, err := redis.ParseFailoverURL(rawURL)
+		if err != nil || opt.MasterName == "" {
+			return nil, errors.New("GATEWAY_REDIS_URL is not a valid Sentinel URL (redis[s]://host:port?master_name=...&addr=...)")
+		}
+		hardenRedisTLS(opt.TLSConfig, true)
+		opt.DialTimeout, opt.ReadTimeout, opt.WriteTimeout = dial, sharedOpTimeout, sharedOpTimeout
+		return redis.NewFailoverClient(opt), nil
+	case redisModeCluster:
+		opt, err := redis.ParseClusterURL(rawURL)
+		if err != nil {
+			return nil, errors.New("GATEWAY_REDIS_URL is not a valid Redis Cluster URL (redis[s]://host:port?addr=...)")
+		}
+		hardenRedisTLS(opt.TLSConfig, true)
+		opt.DialTimeout, opt.ReadTimeout, opt.WriteTimeout = dial, sharedOpTimeout, sharedOpTimeout
+		return redis.NewClusterClient(opt), nil
+	}
+	return nil, errors.New("GATEWAY_REDIS_MODE must be single, sentinel or cluster")
+}
+
+// hardenRedisTLS sets the TLS floor on a parsed client config (nil = plaintext, already
+// limited to loopback or development by validateRedis).
+// SECURITY: InsecureSkipVerify is forced off even if the URL asked for skip_verify (CWE-295).
+// With several hosts (Sentinel, Cluster) the parser pins ServerName to the FIRST host, so
+// every other server would be checked against the wrong name; clearing it makes each
+// connection verify the certificate of the host it actually dials (crypto/tls takes the
+// name from the dial address).
+func hardenRedisTLS(cfg *tls.Config, manyHosts bool) {
+	if cfg == nil {
+		return
+	}
+	cfg.MinVersion = tls.VersionTLS12
+	cfg.InsecureSkipVerify = false
+	if manyHosts {
+		cfg.ServerName = ""
+	}
 }
 
 // newSharedStateFromClient is used by tests (miniredis) to skip URL parsing.

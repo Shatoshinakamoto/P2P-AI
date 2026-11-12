@@ -505,4 +505,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_182635Z_sandbox-windows_733ca15-2,2026-11-12T18:26:35Z,sandbox-windows,733ca15,441,user PC (Windows),fail,1,1,,"Sandbox runner, restricted-token run (not true medium)"
 2026-11-12_182635Z_sandbox-windows_81db6ec,2026-11-12T18:26:35Z,sandbox-windows,81db6ec,441,user PC (Windows),fail,4,2,,"Sandbox runner, elevated (High), four packages"
 2026-11-12_182635Z_sandbox-windows_81db6ec-2,2026-11-12T18:26:35Z,sandbox-windows,81db6ec,441,user PC (Windows),partial,3,1,,"Sandbox runner, true Medium integrity (S-1-16-8192)"
+2026-11-12_182937Z_redis-modes_0b79c4e,2026-11-12T18:29:37Z,redis-modes,0b79c4e,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,redis-modes
 2026-11-12_183033Z_sandbox-windows_310b9f0,2026-11-12T18:30:33Z,sandbox-windows,310b9f0,PR #441,cloud container,pass,1,0,0,Windows runner after merging main (go line 1.27.0)
+2026-11-12_183114Z_redis-modes_0b79c4e,2026-11-12T18:31:14Z,redis-modes,0b79c4e,claude/project-thread-gz8gbn,cloud container,pass,36,0,0,redis-modes
+2026-11-12_183129Z_redis-modes_0b79c4e,2026-11-12T18:31:29Z,redis-modes,0b79c4e,claude/project-thread-gz8gbn,cloud container,fail,1,8,0,redis-modes

@@ -1,0 +1,11 @@
+id: 2026-11-12_183114Z_redis-modes_0b79c4e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 36
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 7.8
+commit: 0b79c4ead9b32cd63291451cb4f76ccb0677c5a9
+machine: cloud

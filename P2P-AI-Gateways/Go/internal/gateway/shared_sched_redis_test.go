@@ -10,6 +10,8 @@
 //	P2P_TEST_REDIS_URL=redis://127.0.0.1:6391/0 go test -run RealRedis ./internal/gateway/
 //
 // Without it every test here is skipped, so `go test ./...` needs no Redis.
+// P2P_TEST_REDIS_MODE (single, sentinel or cluster; default single) runs the same tests
+// through Redis Sentinel or Redis Cluster; scripts/redis_modes_e2e.sh starts both locally.
 //
 // Security of the test itself: every key it writes is under a fresh random prefix
 // ("p2ptest<16 hex>"), and the cleanup deletes only keys under that prefix (SCAN with
@@ -22,6 +24,7 @@ import (
 	"os"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -37,7 +40,7 @@ func realRedis(t *testing.T) (*SharedState, string) {
 		t.Skip("P2P_TEST_REDIS_URL is not set (real Redis test)")
 	}
 	prefix := "p2ptest" + randHex(8)
-	s, err := NewSharedState(url, prefix)
+	s, err := NewSharedState(url, os.Getenv("P2P_TEST_REDIS_MODE"), prefix)
 	if err != nil {
 		t.Fatalf("real Redis: %v", err) // NewSharedState never echoes the URL
 	}
@@ -46,26 +49,56 @@ func realRedis(t *testing.T) (*SharedState, string) {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		// SECURITY: delete only this test's own keys (its random prefix), never FLUSHDB.
-		iter := s.c.Scan(ctx, 0, prefix+":*", 500).Iterator()
-		for iter.Next(ctx) {
-			_ = s.c.Del(ctx, iter.Val()).Err()
+		for _, k := range ownKeys(ctx, s) {
+			_ = s.c.Del(ctx, k).Err()
 		}
 		_ = s.Close()
 	})
 	return s, prefix
 }
 
+// ownKeys lists the keys under s's prefix (the hash-tagged one in cluster mode). A cluster
+// client's SCAN reaches one node only, so in cluster mode every master is scanned.
+func ownKeys(ctx context.Context, s *SharedState) []string {
+	var (
+		mu   sync.Mutex
+		keys []string
+	)
+	scan := func(ctx context.Context, c redis.Cmdable) error {
+		// "{" and "}" of the cluster hash tag are not glob characters in SCAN MATCH.
+		iter := c.Scan(ctx, 0, s.prefix+":*", 500).Iterator()
+		for iter.Next(ctx) {
+			mu.Lock()
+			keys = append(keys, iter.Val())
+			mu.Unlock()
+		}
+		return iter.Err()
+	}
+	if cc, isCluster := s.c.(*redis.ClusterClient); isCluster {
+		_ = cc.ForEachMaster(ctx, func(ctx context.Context, c *redis.Client) error { return scan(ctx, c) })
+	} else {
+		_ = scan(ctx, s.c)
+	}
+	return keys
+}
+
 // realRedisPair is sharedSchedPair on a real Redis: two replicas, each with its own client.
 func realRedisPair(t *testing.T) (*SharedState, *env, *env) {
+	t.Helper()
+	return realRedisPairWith(t, func(c *Config) {
+		c.ModelVRAMGB = map[string]float64{"m": 6, "m2": 6}
+		c.MetricsToken = metricsToken
+	})
+}
+
+// realRedisPairWith is realRedisPair with the gateway config changed by mod.
+func realRedisPairWith(t *testing.T, mod func(*Config)) (*SharedState, *env, *env) {
 	t.Helper()
 	s, prefix := realRedis(t)
 	url := os.Getenv("P2P_TEST_REDIS_URL")
 	mk := func() *env {
-		e := setup(t, func(c *Config) {
-			c.ModelVRAMGB = map[string]float64{"m": 6, "m2": 6}
-			c.MetricsToken = metricsToken
-		})
-		rs, err := NewSharedState(url, prefix)
+		e := setup(t, mod)
+		rs, err := NewSharedState(url, os.Getenv("P2P_TEST_REDIS_MODE"), prefix)
 		if err != nil {
 			t.Fatalf("real Redis: %v", err)
 		}
@@ -196,10 +229,9 @@ func TestRealRedisVRAMScript(t *testing.T) {
 	}
 
 	// Key names and members carry neither the node ID nor the model name (CWE-74).
-	iter := s.c.Scan(ctx, 0, s.prefix+":*", 500).Iterator()
-	for iter.Next(ctx) {
-		if strings.Contains(iter.Val(), id) {
-			t.Fatalf("node id in a key name: %s", iter.Val())
+	for _, k := range ownKeys(ctx, s) {
+		if strings.Contains(k, id) {
+			t.Fatalf("node id in a key name: %s", k)
 		}
 	}
 }
@@ -285,5 +317,62 @@ func TestRealRedisAdminStates(t *testing.T) {
 	_ = s.c.HSet(ctx, s.adminHash(), "overflow", "draining|1").Err()
 	if _, _, err := s.AdminStates(); err == nil {
 		t.Fatal("more than maxAdminStates states must not be loaded")
+	}
+}
+
+// The replica checks of shared_test.go, on a real Redis in the mode under test. In cluster
+// mode these prove the multi-key Lua scripts and MULTI pipelines stay inside one hash slot
+// (Redis Cluster answers CROSSSLOT otherwise); in sentinel mode they run on the elected master.
+
+func TestRealRedisKeysUsageAndQuota(t *testing.T) {
+	_, a, b := realRedisPairWith(t, nil)
+	checkSharedKeysUsageAndQuota(t, a, b)
+}
+
+func TestRealRedisRateLimit(t *testing.T) {
+	_, a, b := realRedisPairWith(t, sharedRateConfig)
+	checkSharedRateLimit(t, a, b)
+}
+
+func TestRealRedisRegistry(t *testing.T) {
+	s, a, b := realRedisPairWith(t, nil)
+	tok, tok2 := checkSharedRegistry(t, a, b)
+	// SECURITY: no node token in any key name (CWE-256); values are checked by the miniredis test.
+	for _, k := range ownKeys(context.Background(), s) {
+		if strings.Contains(k, tok) || strings.Contains(k, tok2) {
+			t.Fatal("node token used in a Redis key name")
+		}
+	}
+}
+
+func TestRealRedisJobStatus(t *testing.T) {
+	_, a, b := realRedisPairWith(t, nil)
+	checkSharedJobStatus(t, a, b)
+}
+
+func TestRealRedisConcurrency(t *testing.T) {
+	_, a, b := realRedisPairWith(t, sharedConcurrencyConfig)
+	checkSharedConcurrency(t, a, b)
+}
+
+// TestRealRedisModeKeyNames: in cluster mode every key carries the "{prefix}" hash tag, so
+// all of them map to one slot; in the other modes the names are unchanged.
+func TestRealRedisModeKeyNames(t *testing.T) {
+	s, prefix := realRedis(t)
+	if _, _, err := s.AllowRate("ip", "198.51.100.7", 1, 5); err != nil {
+		t.Fatal(err)
+	}
+	want := prefix + ":"
+	if os.Getenv("P2P_TEST_REDIS_MODE") == redisModeCluster {
+		want = "{" + prefix + "}:"
+	}
+	keys := ownKeys(context.Background(), s)
+	if len(keys) == 0 {
+		t.Fatal("no keys written")
+	}
+	for _, k := range keys {
+		if !strings.HasPrefix(k, want) {
+			t.Fatalf("key %q does not start with %q", k, want)
+		}
 	}
 }

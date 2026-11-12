@@ -321,6 +321,7 @@ var configSchema = []configSetting{
 	{"WORKSPACE_DIR", "storage", "string", "/data/workspaces", nil, nil, nil, "Agent workspace storage."},
 	{"REDIS_URL", "storage", "secret", "", nil, nil, nil, "Shared state for replicas; rediss:// off loopback. May hold a password."},
 	{"REDIS_PREFIX", "storage", "string", "p2pgw", nil, nil, nil, "Key namespace in Redis, 1-32 of [A-Za-z0-9_-]."},
+	{"REDIS_MODE", "storage", "enum", "single", nil, nil, []string{"single", "sentinel", "cluster"}, "How REDIS_URL is read: one server, Sentinels (?master_name=) or Cluster seeds (?addr=)."},
 	{"UPLOAD_DIR", "uploads", "string", "", nil, nil, nil, "Staging directory for resumable uploads. Empty = <ATTACHMENT_DIR>/staging (same filesystem)."},
 	{"UPLOAD_MAX_FILE_BYTES", "uploads", "integer", "1073741824", fp(1), fp(1 << 40), nil, "Largest file one upload session may produce (needs <= 10000 parts)."},
 	{"UPLOAD_PART_BYTES", "uploads", "integer", "8388608", fp(64 << 10), fp(64 << 20), nil, "Size of one upload part."},

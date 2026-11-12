@@ -1,3 +1,20 @@
+## 2026-11-12 - Go gateway: Redis Sentinel and Redis Cluster for shared replica state
+
+### Added
+- Go gateway: `GATEWAY_REDIS_MODE` (`single` default, `sentinel`, `cluster`) says how `GATEWAY_REDIS_URL` is read.
+  Sentinel takes the Sentinels' addresses and `?master_name=` and follows a failover; Cluster takes seed nodes.
+  More hosts go in repeated `?addr=host:port`. In cluster mode every key carries the `{<prefix>}` hash tag, so the
+  multi-key Lua scripts and MULTI pipelines stay in one slot. Single-server key names are unchanged. The setup wizard
+  schema and the root `docker-compose.yml` pass the new setting through
+  ([features/gateway-shared-state.md](features/gateway-shared-state.md#sentinel-and-cluster)).
+- `scripts/redis_modes_e2e.sh`: runs the gateway's real-Redis tests on throwaway local servers in all three modes,
+  including a forced Sentinel failover ([commands/redis-modes-e2e.md](commands/redis-modes-e2e.md)). The real-Redis
+  tests now also cover keys and quotas, the rate limit, the node registry, job status and concurrency leases, using
+  the same checks as the miniredis tests.
+
+### Security
+- The Redis URL can no longer turn off TLS certificate checks with `skip_verify` (refused at start-up, and forced
+  off in the client). See SECURITY-LOG.
 ## 2026-11-12 - Windows sandbox runner (Windows VM release, part 2a)
 
 ### Added
