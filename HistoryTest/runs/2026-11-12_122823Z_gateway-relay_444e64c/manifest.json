@@ -1,0 +1,71 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7508b7017a093d03e8970d5daeff901674cd1cbbc9cd8c70e219de937fff88a3",
+   "size": 2477
+  },
+  "command.txt": {
+   "sha256": "388c0d30845513512c89a339b592bfd6299c428a71a47a96594bef9438a96349",
+   "size": 259
+  },
+  "environment.md": {
+   "sha256": "0b0cfd0a9daa0401e8236c046cad633cf5e80fb0e91a04d5eb0891c024d02dc2",
+   "size": 202
+  },
+  "logs/output.log": {
+   "sha256": "a55e53425b6813de45bd0627feff3d2ddbc173837353c5c183f05f65fec09217",
+   "size": 2436
+  },
+  "projects/input/prebuild_cloud.sh": {
+   "sha256": "b304d27b7ad704eed9b53de2d0c812acf22067d9937503cb11b0b2b159ff28ca",
+   "size": 2245
+  },
+  "projects/input/run_relay_unit.sh": {
+   "sha256": "a0d8f3adfdf26d1c102217a07734e29a20265859625fee65c99291cada50e68e",
+   "size": 7774
+  },
+  "results/summary.txt": {
+   "sha256": "0ef4f75ebf5d3ee92af32267aa4a721f7a75e4478e84cacfc79417e8bd2377c1",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d2da9849593f4201faaae351bc7c0f02c17a2f09ffde6142ddd5bd589638424",
+  "run_id": "2026-11-12_122309Z_node-pickup_23f6fb6"
+ },
+ "run": {
+  "area": "gateway-relay",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "444e64cc84a79784993b94c04a4c366d4cf70b13",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T12:28:23Z",
+  "dirty": false,
+  "duration_s": 58.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_122823Z_gateway-relay_444e64c",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {
+   "projects/input/run_relay_unit.sh": {
+    "private-ip": 5,
+    "secret": 1
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway relay: Go node module, p2pegress --check, node entrypoint and setup.sh option checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
