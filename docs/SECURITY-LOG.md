@@ -1,3 +1,18 @@
+## 2026-11-12 — Python node: model metadata allow-listed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-200, CWE-209, CWE-400, CWE-770
+- **Severity:** not scored (new command)
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/model_info.py`, `node.py`, `ollama.py`, `httpx.py`
+- **What changed:** `model_info` has the Go node's controls. It uses the `run_inference` policy, checks the
+  request_id pattern, runs at most two at once on their own threads (never on the job pool), and refuses new ones
+  after shutdown began. The backend's `/api/show` is read with a 10 s idle limit and a 4 MiB bound (the new `limit`
+  of `Http.json`). Only the allow-list is sent, never the modelfile, template, parameters, license or tokenizer data.
+  Backend errors are not echoed.
+- **Why it is secure now:** the Python node cannot be used to pass host paths, markup or large data to clients through
+  `/api/show` (CWE-116, CWE-200, CWE-400). It answers only for models its policy would let a chat use (NIST AC-3).
+- **Verification:** HistoryTest `model-info` runs. The Python node's full unit suite passes (836, incl. the new
+  `test_model_info.py`), and `embed_e2e.py --node python` passes 10 of 10 with metadata.
+
 ## 2026-11-12 — Model metadata from contributor nodes: allow-listed on both sides
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-200, CWE-284, CWE-400, CWE-494, CWE-770

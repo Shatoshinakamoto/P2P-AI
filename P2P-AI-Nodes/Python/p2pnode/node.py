@@ -20,7 +20,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import crypto, embed, hardware, lifecycle, policy as pol, pull_quota, sandbox, selftrain, selftrain_eval
+from . import crypto, embed, hardware, lifecycle, model_info, policy as pol, pull_quota, sandbox, selftrain, selftrain_eval
 from .config import HARD_MAX_MODELS, VERSION, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import Http, HttpError
@@ -57,6 +57,8 @@ class Node:
         self._sandbox_check = 0.0
         self.executor = Executor(cfg, self.ollama, self.post_event)
         self.pool = ThreadPoolExecutor(max_workers=cfg["max_concurrent_jobs"])
+        # SECURITY: bounds concurrent model_info commands (NODE-SPEC 3.2 "Model metadata", CWE-770).
+        self.model_info_slots = threading.BoundedSemaphore(model_info.MAX_RUNNING)
         self.stop = threading.Event()
         self.model_lock = threading.Lock()
         # Verified load_model/unload_model commands waiting for the model worker; _model_busy is set while it runs.
@@ -179,8 +181,9 @@ class Node:
                 "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in loaded],
                 "mode": self.cfg["mode"], "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"],
                 "version": VERSION,
-                # Node-level features outside the sandbox (NODE-SPEC 3.2): embed_v1 = this node answers "embed".
-                "features": [embed.FEATURE],
+                # Node-level features outside the sandbox (NODE-SPEC 3.2): embed_v1 = this node answers "embed",
+                # model_info_v1 = it answers "model_info".
+                "features": [embed.FEATURE, model_info.FEATURE],
                 # The node's own opt-in to idle work; the gateway sends eval_job only to a node saying enabled with the kind.
                 "self_training": selftrain.caps(self.cfg)}
         if self.platform is not None:
@@ -449,10 +452,11 @@ class Node:
         cid = str(cmd.get("command_id", ""))
         ctype = cmd.get("type", "")
         body = cmd.get(ctype) if isinstance(cmd.get(ctype), dict) else {}
-        # SECURITY: embed is authorized exactly as run_inference (mode, origin, allow-list, loaded model, limits), so
-        # embedding is never a way around a rule that blocks a chat (NIST AC-3).
+        # SECURITY: embed and model_info are authorized exactly as run_inference (mode, origin, allow-list, loaded
+        # model, limits), so neither is a way around a rule that blocks a chat (NIST AC-3).
         op = {"load_model": "LOAD_MODEL", "unload_model": "UNLOAD_MODEL", "run_inference": "RUN_INFERENCE",
-              "embed": "RUN_INFERENCE", "cancel_job": "CANCEL_JOB", "health_check": "HEALTH_CHECK"}.get(ctype, "")
+              "embed": "RUN_INFERENCE", "model_info": "RUN_INFERENCE", "cancel_job": "CANCEL_JOB",
+              "health_check": "HEALTH_CHECK"}.get(ctype, "")
         digest = (body.get("model") or {}).get("digest", "") if ctype == "load_model" else \
             body.get("digest", "") if ctype == "unload_model" else body.get("model_digest", "")
         extra = []
@@ -513,6 +517,9 @@ class Node:
             elif ctype == "embed":
                 name = next((m["name"] for m in loaded if m["digest"] == digest), None)
                 self._embed(cid, body, name)
+            elif ctype == "model_info":
+                name = next((m["name"] for m in loaded if m["digest"] == digest), None)
+                self._model_info(cid, body, name)
         except Exception as e:
             log.exception("command failed")
             self._result(cid, False, "internal", "command failed")
@@ -538,6 +545,40 @@ class Node:
             self._result(cid, False, err, "busy")
             return
         self.pool.submit(self._embed_run, cid, job_id, name, req)
+
+    def _model_info(self, cid, body, name):
+        """Start a policy-checked model_info command (NODE-SPEC 3.2 "Model metadata") for the loaded model ``name``.
+
+        Security: request_id pattern; at most ``model_info.MAX_RUNNING`` at once and none after shutdown began
+        (CWE-770); it runs off the heartbeat loop.
+        """
+        if not name:
+            self._result(cid, False, "invalid_argument", "model not loaded")
+            return
+        if not model_info.valid_id(body):
+            self._result(cid, False, "invalid_argument", "bad request_id")
+            return
+        if self.stop.is_set():
+            self._result(cid, False, "unavailable", "shutting down")
+            return
+        if not self.model_info_slots.acquire(blocking=False):
+            self._result(cid, False, "resource_exhausted", "busy")
+            return
+        # Its own short-lived thread, not the job pool, so a metadata ask never waits behind long chats.
+        threading.Thread(target=self._model_info_run, args=(cid, name), daemon=True).start()
+
+    def _model_info_run(self, cid, name):
+        """Ask the backend for the metadata and send the reduced record; always frees the slot."""
+        try:
+            try:
+                answer = self.ollama.show(name)
+            except Exception:
+                # SECURITY: the backend's error is not echoed (CWE-209).
+                self._result(cid, False, "unavailable", "backend unavailable")
+                return
+            self._result(cid, True, model_info=model_info.reduce(answer))
+        finally:
+            self.model_info_slots.release()
 
     def _embed_run(self, cid, job_id, name, req):
         """Ask the backend for the vectors and send the result; always releases the job slot."""

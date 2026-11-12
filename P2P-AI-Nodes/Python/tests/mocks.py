@@ -91,6 +91,21 @@ class OllamaHandler(_H):
                     {"done": True, "eval_count": 1, **s.timings}])
             return self.ndjson([{"message": {"content": "hi "}, "done": False}, {"message": {"content": "there"}, "done": False},
                                 {"done": True, "eval_count": 2, **s.timings}])
+        if self.path == "/api/show":
+            # NODE-SPEC 3.2 "Model metadata": a llama-like record with parts the node must drop (modelfile, template,
+            # licence, tokenizer data, a path in details), unless the test set show_reply / show_status.
+            if s.show_status:
+                return self.reply({"error": "backend failure"}, s.show_status)
+            if s.show_reply is not None:
+                return self.reply(s.show_reply)
+            return self.reply({"modelfile": "FROM /home/user/.ollama/blobs/x", "template": "{{ .Prompt }}",
+                               "parameters": "stop x", "license": "text",
+                               "details": {"format": "gguf", "family": "llama", "families": ["llama"],
+                                           "parameter_size": "1.2B", "quantization_level": "Q8_0", "parent_model": "/tmp/x"},
+                               "model_info": {"general.architecture": "llama", "general.parameter_count": 1235814432,
+                                              "llama.context_length": 131072, "llama.embedding_length": 2048,
+                                              "tokenizer.ggml.tokens": ["a", "b"], "general.basename": "<b>x</b>"},
+                               "capabilities": ["completion", "tools", "admin"]})
         if self.path == "/api/embed":
             # NODE-SPEC 3.2 "Embeddings": vector i is [len(input_i), 0.5, -1] padded to dimensions, unless the test set
             # embed_reply / embed_status (an invalid or failing backend).
@@ -137,6 +152,8 @@ class MockOllama(_Srv):
         self.pull_size = 1000  # /api/tags size of a model a streamed pull installs
         self.embed_reply = None  # /api/embed answer to send instead of the default vectors
         self.embed_status = 0  # non-zero: /api/embed answers this HTTP status
+        self.show_reply = None  # /api/show answer to send instead of the default record
+        self.show_status = 0  # non-zero: /api/show answers this HTTP status
         self.timings = {}  # added to the final /api/generate and /api/chat chunks (Ollama's backend timings; NODE-SPEC 3.3)
         super().__init__(OllamaHandler)
 

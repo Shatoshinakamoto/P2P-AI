@@ -1,3 +1,10 @@
+## 2026-11-12 - Python node answers `model_info` (NODE-SPEC 3.2 "Model metadata")
+
+### Added
+- Python node: the `model_info` command and the feature `model_info_v1` (`p2pnode/model_info.py`), with the Go node's
+  allow-list, the `run_inference` policy, at most two at once and a 4 MiB / 10 s bound on the backend's `/api/show`.
+  `Http.json` takes an optional `limit`. `scripts/embed_e2e.py` expects metadata from the Python node too.
+
 ## 2026-11-12 - Model metadata from attached nodes (`/api/show`)
 
 ### Added

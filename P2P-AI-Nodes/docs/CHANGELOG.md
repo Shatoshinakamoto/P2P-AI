@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-12 - Python node answers `model_info` (NODE-SPEC 3.2 "Model metadata")
+
+### Added
+- Python: the `model_info` command and `features: ["embed_v1", "model_info_v1"]`. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
 ## 2026-11-12 - Go node answers `model_info` (NODE-SPEC 3.2 "Model metadata")
 
 ### Added

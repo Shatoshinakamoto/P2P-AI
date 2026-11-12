@@ -108,11 +108,15 @@ class Http:
         c.request(method, self.prefix + path, body=body, headers=h)
         return c, c.getresponse()
 
-    def json(self, method, path, obj=None, headers=None):
+    def json(self, method, path, obj=None, headers=None, limit=MAX_RESPONSE_BYTES):
+        """Send a JSON request and decode the JSON answer.
+
+        :param limit: the largest answer read, in bytes (default 64 MiB); a larger one is an error (CWE-400).
+        """
         c, r = self._send(method, path, obj, headers)
         try:
-            data = r.read(MAX_RESPONSE_BYTES + 1)
-            if len(data) > MAX_RESPONSE_BYTES:
+            data = r.read(limit + 1)
+            if len(data) > limit:
                 raise HttpError(502, b"response too large")
             if r.status >= 300:
                 raise HttpError(r.status, data[:512])
