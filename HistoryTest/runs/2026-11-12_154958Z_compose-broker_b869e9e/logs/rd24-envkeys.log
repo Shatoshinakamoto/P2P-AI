@@ -1,0 +1,3 @@
+COMPOSE_FILE=compose.yml:compose.mock-ollama.yml:compose.docker-tests.yml
+COMPOSE_PROFILES=gateway,linux,docker-tests
+P2P_DOCKER_SOCKET_GID=0

@@ -420,3 +420,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_154052Z_sandbox-confine_f77e541,2026-11-12T15:40:52Z,sandbox-confine,f77e541,claude/project-thread-gz8gbn,cloud container,pass,2,0,0,sandbox-confine
 2026-11-12_154119Z_sandbox-confine_f77e541,2026-11-12T15:41:19Z,sandbox-confine,f77e541,claude/project-thread-gz8gbn,cloud container,pass,5,0,0,sandbox-confine
 2026-11-12_154434Z_sandbox-root-compose_10be75c,2026-11-12T15:44:34Z,sandbox-root-compose,10be75c,claude/project-thread-gz8gbn,cloud container,pass,,,,sandbox-root-compose
+2026-11-12_154957Z_compose-broker_b869e9e,2026-11-12T15:49:57Z,compose-broker,b869e9e,,user PC (Windows),pass,5,0,,compose broker engine tests on Docker Desktop 29.9.2
+2026-11-12_154958Z_compose-broker_0aa31a1,2026-11-12T15:49:58Z,compose-broker,0aa31a1,,user PC (Windows),pass,35,0,,"volunteer stack hardening check with compose broker (PC, re-run of rd24)"
+2026-11-12_154958Z_compose-broker_b869e9e,2026-11-12T15:49:58Z,compose-broker,b869e9e,,user PC (Windows),invalid,,,,"volunteer stack with docker-tests profile, hardening check not run (PC)"
+2026-11-12_154958Z_hub-site_0aa31a1,2026-11-12T15:49:58Z,hub-site,0aa31a1,,user PC (Windows),pass,61,0,,"p2p.py docker-hub-site (PC Docker, main 0aa31a1)"
