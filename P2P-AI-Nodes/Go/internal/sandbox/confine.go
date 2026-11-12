@@ -56,6 +56,36 @@ func (r *Runner) jobCommand(ws, bin string, argv []string) *exec.Cmd {
 	return cmd
 }
 
+// maxShmEntries bounds the work clearShm does after one job (CWE-400); a job that filled /dev/shm
+// with more entries than this is bounded by the tmpfs size anyway, and the rest goes next time.
+const maxShmEntries = 10000
+
+// clearShm removes everything in ShmDir that belongs to the runner's UID, so no file a job wrote
+// there reaches the next job. It runs only after reap, when no job process is left, so nothing
+// can race it. Errors are ignored: the next job's cleanup tries again.
+//
+// SECURITY: closes the last cross-job channel that Landlock confinement leaves open (NIST SC-4,
+// CWE-212); os.RemoveAll removes a symlink itself and never follows it (CWE-59); entries of other
+// UIDs are left alone.
+func (r *Runner) clearShm() {
+	if r.ShmDir == "" {
+		return
+	}
+	d, err := os.Open(r.ShmDir)
+	if err != nil {
+		return
+	}
+	ents, _ := d.ReadDir(maxShmEntries)
+	_ = d.Close()
+	uid := os.Geteuid()
+	for _, e := range ents {
+		p := r.ShmDir + "/" + e.Name()
+		if fi, err := os.Lstat(p); err == nil && ownedBy(fi, uid) {
+			_ = os.RemoveAll(p)
+		}
+	}
+}
+
 // Confinement names the job confinement for the info record: "landlock" or "none".
 func (r *Runner) Confinement() string {
 	if r.ConfineExe != "" {

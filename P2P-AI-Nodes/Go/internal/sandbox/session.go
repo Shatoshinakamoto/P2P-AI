@@ -381,6 +381,7 @@ func (s *Session) close(reason string, runAfter bool) []ProcInfo {
 			<-p.done // bounded: the group is dead, and WaitDelay bounds the output copy
 		}
 		s.runner.reap() // with KillAll: anything that left its process group too
+		s.runner.clearShm()
 		_ = os.RemoveAll(s.ws)
 		s.final = make([]ProcInfo, 0, len(procs))
 		for _, p := range procs {

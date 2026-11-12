@@ -24,8 +24,8 @@ package sandbox
 //     write) is denied everywhere except the job workspace; reads and execution are unchanged.
 //   - CWE-693: the runner's socket directory is outside the workspace, so a job can no longer
 //     replace the socket (the runner's after-job check stays as a second line).
-//   - NIST SC-4: nothing a job writes survives outside its workspace, which is deleted after it,
-//     except in /dev/shm (see limitations in the feature page; TODO(security): clean it per job).
+//   - NIST SC-4: nothing a job writes survives outside its workspace, which is deleted after it;
+//     /dev/shm, the one other writable place, is emptied after every job (Runner.clearShm).
 //   - CWE-250: no_new_privs is set on the helper's thread before the ruleset (Landlock requires it).
 //   - Landlock ABI 6+ also scopes signals and abstract Unix sockets to the job's own domain, so a
 //     job cannot signal the runner or connect to an abstract socket outside it.

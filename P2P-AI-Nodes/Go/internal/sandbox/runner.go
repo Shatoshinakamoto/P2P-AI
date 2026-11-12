@@ -109,8 +109,12 @@ type Runner struct {
 	ConfineExe string
 	// ConfineABI is the kernel's Landlock ABI when ConfineExe is set (reported in info).
 	ConfineABI int
-	mu         sync.Mutex
-	busy       bool
+	// ShmDir, when set, is emptied after every job and session (clearShm): the one place outside
+	// its workspace a confined job may write (/dev/shm). cmd/p2psandbox sets it when it is PID 1,
+	// so every job process is gone by then.
+	ShmDir string
+	mu     sync.Mutex
+	busy   bool
 	// The running job, so a gateway-signed cancel_run can stop it (server.go). Guarded by mu.
 	curJob    string
 	curCancel context.CancelFunc
@@ -313,6 +317,7 @@ func (r *Runner) Run(ctx context.Context, job *Job) (*Evidence, error) {
 	// SECURITY: nothing the job started may outlive it (CWE-404): no background process can
 	// change the workspace while it is collected, or interfere with the next job.
 	r.reap()
+	r.clearShm()
 	if len(job.Collect) > 0 {
 		art, err := collect(ws, job.JobID, job.Collect, r.Limits)
 		if err != nil {

@@ -203,7 +203,8 @@ func TestSessionE2E(t *testing.T) {
 // TestConfineE2E checks Landlock job confinement (confine_linux.go) in the real container: the
 // runner reports it, and a job can no longer delete the runner's socket (the attack the runner's
 // after-job check used to be the only answer to), write /tmp or leave a file in the work root,
-// while work inside its own workspace still runs. The runner keeps serving afterwards.
+// while work inside its own workspace still runs. The runner keeps serving afterwards, and what a
+// job leaves in /dev/shm is gone before the next job.
 func TestConfineE2E(t *testing.T) {
 	c := newE2EClient(t)
 	res, err := c.http.Get("http://sandbox/v1/sandbox/info")
@@ -233,6 +234,14 @@ func TestConfineE2E(t *testing.T) {
 		t.Fatalf("runner after the confined job: %q", out)
 	}
 	t.Log("PASS the runner keeps serving after the attempt")
+	// /dev/shm is writable to a confined job (shared memory), and emptied after every job.
+	if out := c.jobOutput("run-e2e-shm-write", "sh", "-c", "echo x > /dev/shm/left && echo SHM-WRITTEN"); !strings.Contains(out, "SHM-WRITTEN") {
+		t.Fatalf("a job could not write /dev/shm: %q", out)
+	}
+	if out := c.jobOutput("run-e2e-shm-read", "sh", "-c", "ls -A /dev/shm | wc -l"); strings.TrimSpace(out) != "0" {
+		t.Fatalf("/dev/shm after the previous job: %q entries", strings.TrimSpace(out))
+	}
+	t.Log("PASS what a job leaves in /dev/shm is gone before the next job")
 }
 
 func anyStrings(v any) []string {
