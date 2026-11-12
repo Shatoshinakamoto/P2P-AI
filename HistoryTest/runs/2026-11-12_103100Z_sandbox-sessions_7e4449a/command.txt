@@ -1,0 +1,1 @@
+bash scripts/sandbox-session-e2e.sh

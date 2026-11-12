@@ -1,0 +1,8 @@
+error while interpolating services.gateway.environment.GATEWAY_ID: required variable P2P_GATEWAY_ID is missing a value: Set P2P_GATEWAY_ID in .env
+error while interpolating services.model-init.environment.OLLAMA_MODEL: required variable P2P_NODE_MODELS is missing a value: Set P2P_NODE_MODELS in .env
+error while interpolating services.p2p-node.environment.P2P_NODE_GATEWAY_ID: required variable P2P_GATEWAY_ID is missing a value: Set P2P_GATEWAY_ID in .env
+error while interpolating services.p2p-node.environment.P2P_NODE_GATEWAY_URL: required variable P2P_GATEWAY_NODE_URL is missing a value: Set P2P_GATEWAY_NODE_URL in .env
+error while interpolating services.p2p-node.environment.P2P_NODE_MODELS: required variable P2P_NODE_MODELS is missing a value: Set P2P_NODE_MODELS in .env
+error while interpolating services.p2p-node.environment.P2P_NODE_NAME: required variable P2P_NODE_NAME is missing a value: Set P2P_NODE_NAME in .env
+error while interpolating services.sandbox.environment.P2P_SANDBOX_GATEWAY_ID: required variable P2P_GATEWAY_ID is missing a value: Set P2P_GATEWAY_ID in .env
+error while interpolating services.web.environment.P2P_WEB_GATEWAY_ID: required variable P2P_GATEWAY_ID is missing a value: Set P2P_GATEWAY_ID in .env

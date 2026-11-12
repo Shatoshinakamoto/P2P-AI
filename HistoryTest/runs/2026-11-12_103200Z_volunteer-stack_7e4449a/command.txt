@@ -1,0 +1,1 @@
+bash deploy/volunteer/setup.sh --host-ollama --models llama3.2:1b --linux base --dev-tools

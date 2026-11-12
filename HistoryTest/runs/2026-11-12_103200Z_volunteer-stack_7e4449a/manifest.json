@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "462003e824e77ffa2b9b7a186f825c20192d9d83ff787aa3d8883a8023660945",
+   "size": 1990
+  },
+  "command.txt": {
+   "sha256": "eb2cbca787ef8c226886ef8488487325ad0cd2ef73cffdd62b3ff1f0cf85e2f1",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "385957e5c179b147788e349ddb5a47e5b94e04ef21d571b69062d2af33dc9eaa",
+   "size": 157
+  },
+  "logs/v2/rd11-pull.log": {
+   "sha256": "912d0c07da7bdb22cdae025b96da26d01523aaab7362edb28544e3949deb369d",
+   "size": 20
+  },
+  "logs/v2/rd11-teardown.log": {
+   "sha256": "60d08d64379ada8999e930adf433ef4cf1f1cd6884821769013536961d497938",
+   "size": 1249
+  },
+  "logs/v2/rd11-v2-check.log": {
+   "sha256": "a2b1a88f88c7b641ceebe24d65f7ded6ff44c8a326c37ffb4ca6694b37da87b4",
+   "size": 61
+  },
+  "logs/v2/rd11-v2-setup.log": {
+   "sha256": "1102a7f2f7647acf9dda09f1e57fcb6baad28013f8135c3784a84869217ca886",
+   "size": 72
+  },
+  "results/summary.txt": {
+   "sha256": "30b9d41cfbebc1aec05ff7212cc97613d7f319e7b026d8588a16dd57c44c79d6",
+   "size": 281
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dd17495759600f03bda27bf5cfec43c66bf011b0c560e62ff45e41e3e91b55ed",
+  "run_id": "2026-11-12_103130Z_volunteer-stack_7e4449a"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T10:58:49Z",
+  "commit": "7e4449a",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:32:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_103200Z_volunteer-stack_7e4449a",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "V2 volunteer stack with real model via host Ollama on Windows (round rd11)",
+  "verdict": "fail",
+  "verdict_reason": "blocked by the setup.sh Windows fault"
+ },
+ "schema": 1
+}

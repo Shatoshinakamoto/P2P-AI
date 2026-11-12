@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "033453275c57aec2f5c9d6c510963ac8bd156bb2af5c68d8728f05aea1327425",
+   "size": 1775
+  },
+  "command.txt": {
+   "sha256": "bf067948f5f952a380ce78e8122e3a3d0129d01ec9bb3517b2e6076aea8e9b47",
+   "size": 36
+  },
+  "environment.md": {
+   "sha256": "214d5d6dd318422fa8d066ab9621912f2628a633b85cd530c99087406c7b3763",
+   "size": 133
+  },
+  "logs/k/rd11-env.log": {
+   "sha256": "1e765765bb2c963fba002902d6bad88549bf31b75aac24a99e0596e9fcb7b510",
+   "size": 54
+  },
+  "logs/k/rd11-k.log": {
+   "sha256": "5f0826b0795928054a3c05ae0d2131e3bc981b503336d8406269fc2e491205cc",
+   "size": 1858
+  },
+  "logs/k/rd11-sha.txt": {
+   "sha256": "951c624eea37618b7b063b717c738fb93e20d9ee3987e3afcdb61e610e2e1d65",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "9160999372df00404868b2d99115e1103aeee2e4daaded1d8688473cc6264696",
+   "size": 240
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3a5087487100361666bb9b8885630d80aad741a2890cef165795a66d66b17798",
+  "run_id": "2026-11-12_101902Z_volunteer-stack_bc5f8b5"
+ },
+ "run": {
+  "area": "sandbox-sessions",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T10:58:49Z",
+  "commit": "7e4449a",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:31:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_103100Z_sandbox-sessions_7e4449a",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Sandbox session e2e under Git Bash on Windows (round rd11, after #373)",
+  "verdict": "pass",
+  "verdict_reason": "all checks passed"
+ },
+ "schema": 1
+}

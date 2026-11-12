@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7d184ca8a9e3c4c6759c547f06d79f5b92f92f32258a67ad15460dcfc04fea6e",
+   "size": 1676
+  },
+  "command.txt": {
+   "sha256": "c59db52ea3efe3f0279d0ead6217f8e139f5a95e8f226167816014b1244eff58",
+   "size": 33
+  },
+  "environment.md": {
+   "sha256": "4aac8c92da9e50d27240bff494952a07a2d7ccea302aae61ff869c5b003c65b5",
+   "size": 132
+  },
+  "logs/v3/rd11-v2-ps.log": {
+   "sha256": "bf0cc37b596531d306a3099010a60224865db7427d6a4e009c33ee861553ac3b",
+   "size": 1242
+  },
+  "logs/v3/rd11-v3-guard.log": {
+   "sha256": "bf0cc37b596531d306a3099010a60224865db7427d6a4e009c33ee861553ac3b",
+   "size": 1242
+  },
+  "results/summary.txt": {
+   "sha256": "d9272821c023ce7f5edc7abed5166a8cabbfda7eaf852f22d91a0beb893fb433",
+   "size": 273
+  }
+ },
+ "previous": {
+  "manifest_sha256": "103d6cfa108466c8deeac0b7dc290087441bbb9524698c2713eea2e531151007",
+  "run_id": "2026-11-12_103200Z_volunteer-stack_7e4449a"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T10:58:49Z",
+  "commit": "7e4449a",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:32:10Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_103210Z_volunteer-stack_7e4449a",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "V3 guard upstream check (round rd11, not reachable)",
+  "verdict": "invalid",
+  "verdict_reason": "no stack was up to inspect"
+ },
+ "schema": 1
+}
