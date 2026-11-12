@@ -123,8 +123,15 @@ envelope checks and evidence; how jobs are bounded is described in
 `P2P-AI-Nodes/Go/cmd/p2psandbox/main_windows.go`, `internal/sandbox/sys_windows.go`, `confine_windows.go`.
 
 ```
-p2psandbox.exe [--check] [--version]
+p2psandbox.exe [--check] [--version] [--env-file PATH]
 ```
+
+`--check` and `--version` work as on Linux. `--env-file PATH` (Windows only) reads the settings below from a file
+before anything else: one `P2P_SANDBOX_NAME=value` per line, blank lines and `#` comments allowed, at most 64
+settings, 16 KiB, 4096 bytes per value, printable text only; any other name, a repeated name or a malformed line
+exits 2 and names the line number, never its content. The file's values replace the environment's. The VM's
+scheduled task needs it, because a task can start a program but cannot set its environment; the VM's boot task
+writes `C:\p2p\config\runner.env`, which the runner account can read but not change.
 
 **Privileges:** a dedicated standard (non-administrator) Windows account. It refuses an elevated token and the service
 accounts SYSTEM, LOCAL SERVICE and NETWORK SERVICE (exit 2), because a job runs with the runner's account. It needs no
@@ -135,7 +142,10 @@ outbound connections blocked in the Domain, Private and Public profiles, and no 
 store or group policy except the DHCP client's (`CoreNet-DHCP-Out`), because a rule that lets a program out (a
 browser, a tool) lets a job that starts that program out too (`Get-NetFirewallProfile` and `Get-NetFirewallRule`, run
 from `%SystemRoot%` with a 30 s limit); the configuration below; the job helper run once end to end (a job object, a
-low-integrity start and a low-labelled folder under the work root).
+low-integrity start and a low-labelled folder under the work root). Then, before it serves, it ends what an earlier
+run left behind (with `P2P_SANDBOX_KILL_ALL=1` every other process of its account, then every `job-*`, `session-*`
+and `check-*` folder in the work root), and takes `PROCESS_TERMINATE` out of its own process's access list, so a job
+cannot end it (SYSTEM and Administrators still can).
 
 ### Environment variables (Windows)
 
@@ -153,6 +163,7 @@ low-integrity start and a low-labelled folder under the work root).
 | `P2P_SANDBOX_KILL_ALL` | no | `0`, `1` | `0` | **Only on a dedicated account.** `1`: after each job and session, end every other process of the runner's account and empty its low-integrity stores (`AppData\LocalLow`, `AppData\Local\Temp\Low`, `HKCU\Software\AppDataLow`), so nothing a job started outside its job object or left there reaches the next job. On a desktop account it would end the user's own programs. The VM's runner account sets `1` |
 | `P2P_SANDBOX_CONFINE` | no | `auto`, `require` | `auto` | Jobs always run in a job object at low integrity on Windows; `off` is refused (exit 2) |
 | `P2P_SANDBOX_ALLOW_NETWORK` | no | `0`, `1` | `0` | **Dangerous.** `1` lets the runner start when the firewall check fails. It then reports `network: "present"` and gateways send it no jobs. **INSECURE, DEV ONLY** |
+| `P2P_SANDBOX_LOG_FILE` | no | absolute drive-letter path ending in `.log` | empty (stderr) | Where the log and the start-up refusals go, appended; a file over 8 MiB is moved to `<name>.1` at start. A scheduled task has no console, so the VM sets `C:\p2p\log\runner.log`. Lines carry ids and codes, never job content |
 
 `P2P_SANDBOX_SOCKET`, `_IMAGE_TAG`, `_IMAGE_DIGEST`, `_MAX_OPEN_FILES`, `_MAX_FILE_BYTES` and `_REQUIRE_PID1` are Linux
 only and are ignored on Windows (the VM's disk size bounds what a job writes).

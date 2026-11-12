@@ -8,8 +8,9 @@ package sandbox
 // Security coverage:
 //   - the job helper's structures match the C layout the kernel checks (a wrong size would fail closed, not open);
 //   - a confined step runs at low integrity, writes inside its workspace but not outside it or in the work root,
-//     and cannot open the runner or the helper for memory access, handle duplication, thread creation or
-//     termination (CWE-284, NIST AC-6); the same step unconfined can write outside (so the test sees the control);
+//     and cannot open the runner or the helper for memory access, handle duplication or thread creation, nor end
+//     a runner protected as Harden protects it (CWE-284, NIST AC-6); the same step unconfined can write outside;
+//   - the start-up clean-up removes workspaces an earlier run left (CWE-668);
 //   - a grandchild a step leaves behind dies with the step (KILL_ON_JOB_CLOSE, CWE-404), while unconfined it lives;
 //   - the process and memory limits hold (CWE-400, CWE-770);
 //   - the helper fails closed on bad arguments; the start-up self check passes;
@@ -24,8 +25,10 @@ package sandbox
 // Dependencies: Go standard library only.
 
 import (
+	"bufio"
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -118,6 +121,13 @@ func probe(a []string) int {
 		fmt.Printf("started=%d\n", started)
 	case "sleep":
 		time.Sleep(30 * time.Second)
+	case "protected": // protect this process as the runner protects itself, then wait for stdin to close
+		if err := protectProcess(); err != nil {
+			fmt.Println("protected=error")
+			return 1
+		}
+		fmt.Println("protected=ready")
+		_, _ = io.Copy(io.Discard, os.Stdin)
 	case "alloc": // commit a[1] MB
 		n, _ := strconv.Atoi(a[1])
 		b := make([]byte, n<<20)
@@ -363,9 +373,71 @@ func TestConfinedStepCannotOpenTheRunnerOrTheHelper(t *testing.T) {
 				t.Errorf("a job can open the %s with %s: %q", who, pr.name, res[i].Stdout)
 			}
 		}
-		// Ending the runner is a denial of service, not a way into it (the VM's scheduled task restarts it), so it
-		// is recorded, not required: whether the integrity policy covers PROCESS_TERMINATE is checked on the PC.
-		t.Logf("%s: terminate %v", who, has(res[i], "terminate=ok"))
+		// The integrity policy does not cover PROCESS_TERMINATE (the PC run of 2026-11-12 found terminate true for
+		// both). The runner therefore takes it out of its own DACL (TestJobCannotEndAProtectedRunner); a job that
+		// ends its own helper only ends its own step.
+		t.Logf("%s (unprotected): terminate %v", who, has(res[i], "terminate=ok"))
+	}
+}
+
+// TestJobCannotEndAProtectedRunner: a job at low integrity may end an unprotected medium process (the test above
+// records it), so the runner takes PROCESS_TERMINATE out of its own DACL (protectProcess, called by Harden). A
+// child of the test, protected the same way, stands for the runner here.
+func TestJobCannotEndAProtectedRunner(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := exec.Command(exe, probeArg, "protected")
+	in, err := c.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := c.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	// Closing stdin ends the child: the test's own account cannot end it either once it is protected.
+	defer func() { _ = in.Close(); _ = c.Wait() }()
+	line, _ := bufio.NewReader(out).ReadString('\n')
+	if strings.TrimSpace(line) != "protected=ready" {
+		t.Fatalf("the protected child did not start: %q", line)
+	}
+	res := runProbe(t, winRunner(t, true), []string{"open", strconv.Itoa(c.Process.Pid)})
+	if !has(res[0], "query_limited=ok") {
+		t.Fatalf("the probe did not run as expected: %q %q", res[0].Stdout, res[0].Stderr)
+	}
+	if !has(res[0], "terminate=denied") {
+		t.Fatalf("a job can end a protected runner: %q", res[0].Stdout)
+	}
+	for _, pr := range processRights {
+		if !has(res[0], pr.name+"=denied") {
+			t.Errorf("a job can open a protected runner with %s", pr.name)
+		}
+	}
+}
+
+func TestCleanStartRemovesLeftoverWorkspaces(t *testing.T) {
+	r := winRunner(t, false)
+	for _, d := range []string{"job-1", "session-2", "check-3", "keep"} {
+		if err := os.MkdirAll(filepath.Join(r.WorkRoot, d, "sub"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(r.WorkRoot, d, "sub", "f.txt"), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.CleanStart()
+	for _, d := range []string{"job-1", "session-2", "check-3"} {
+		if _, err := os.Lstat(filepath.Join(r.WorkRoot, d)); err == nil {
+			t.Errorf("%s was left", d)
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(r.WorkRoot, "keep", "sub", "f.txt")); err != nil {
+		t.Error("CleanStart removed a folder that is not a workspace")
 	}
 }
 

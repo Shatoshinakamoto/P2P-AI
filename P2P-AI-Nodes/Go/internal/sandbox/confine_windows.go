@@ -78,6 +78,10 @@ const (
 	seFileObject             = 1             // SE_OBJECT_TYPE SE_FILE_OBJECT
 	labelSecurityInformation = 0x00000010    // LABEL_SECURITY_INFORMATION
 	sddlRevision1            = 1             // SDDL_REVISION_1
+	seKernelObject           = 6             // SE_OBJECT_TYPE SE_KERNEL_OBJECT
+	daclSecurityInformation  = 0x00000004    // DACL_SECURITY_INFORMATION
+	protectedDACLInformation = 0x80000000    // PROTECTED_DACL_SECURITY_INFORMATION
+	processAllButTerminate   = 0x001FFFFE    // PROCESS_ALL_ACCESS without PROCESS_TERMINATE
 	// lowLabelSDDL is a low mandatory label with the no-write-up policy, inherited by every file and folder created
 	// inside (OICI): what a low-integrity job may write.
 	lowLabelSDDL = "S:(ML;OICI;NW;;;LW)"
@@ -140,6 +144,8 @@ var (
 	procConvertSDDLToSD           = advapi32.NewProc("ConvertStringSecurityDescriptorToSecurityDescriptorW")
 	procGetSecurityDescriptorSacl = advapi32.NewProc("GetSecurityDescriptorSacl")
 	procSetNamedSecurityInfoW     = advapi32.NewProc("SetNamedSecurityInfoW")
+	procGetSecurityDescriptorDacl = advapi32.NewProc("GetSecurityDescriptorDacl")
+	procSetSecurityInfo           = advapi32.NewProc("SetSecurityInfo")
 )
 
 // confinementName is reported in the runner's info record.
@@ -223,31 +229,78 @@ func lowIntegrityToken() (syscall.Token, error) {
 // failure fails the job (fail closed). The rest of the work root stays at medium, so a job cannot reach another
 // workspace or the runner's files (CWE-284, NIST AC-6).
 func labelWorkspace(dir string) error {
-	sddl, err := syscall.UTF16PtrFromString(lowLabelSDDL)
-	if err != nil {
-		return err
-	}
-	var sd uintptr
-	if r, _, err := procConvertSDDLToSD.Call(uintptr(unsafe.Pointer(sddl)), sddlRevision1, uintptr(unsafe.Pointer(&sd)), 0); r == 0 {
-		return fmt.Errorf("ConvertStringSecurityDescriptorToSecurityDescriptor: %w", err)
-	}
-	defer syscall.LocalFree(syscall.Handle(sd))
-	var present, defaulted int32
-	var sacl uintptr
-	if r, _, err := procGetSecurityDescriptorSacl.Call(sd, uintptr(unsafe.Pointer(&present)), uintptr(unsafe.Pointer(&sacl)),
-		uintptr(unsafe.Pointer(&defaulted))); r == 0 || present == 0 || sacl == 0 {
-		return fmt.Errorf("GetSecurityDescriptorSacl: %w", err)
-	}
 	name, err := syscall.UTF16PtrFromString(dir)
 	if err != nil {
 		return err
 	}
-	// SetNamedSecurityInfo returns a Win32 error code, not a BOOL.
-	if rc, _, _ := procSetNamedSecurityInfoW.Call(uintptr(unsafe.Pointer(name)), seFileObject, labelSecurityInformation,
-		0, 0, 0, sacl); rc != 0 {
-		return fmt.Errorf("SetNamedSecurityInfo(label): %w", syscall.Errno(rc))
+	return withSecurityDescriptor(lowLabelSDDL, func(sd uintptr) error {
+		var present, defaulted int32
+		var sacl uintptr
+		if r, _, err := procGetSecurityDescriptorSacl.Call(sd, uintptr(unsafe.Pointer(&present)), uintptr(unsafe.Pointer(&sacl)),
+			uintptr(unsafe.Pointer(&defaulted))); r == 0 || present == 0 || sacl == 0 {
+			return fmt.Errorf("GetSecurityDescriptorSacl: %w", err)
+		}
+		// SetNamedSecurityInfo returns a Win32 error code, not a BOOL.
+		if rc, _, _ := procSetNamedSecurityInfoW.Call(uintptr(unsafe.Pointer(name)), seFileObject, labelSecurityInformation,
+			0, 0, 0, sacl); rc != 0 {
+			return fmt.Errorf("SetNamedSecurityInfo(label): %w", syscall.Errno(rc))
+		}
+		return nil
+	})
+}
+
+// protectProcess replaces this process's DACL so that its own account may do everything to it except end it, while
+// SYSTEM and Administrators keep full access (the VM's scheduled task stops and restarts the runner as SYSTEM).
+//
+// SECURITY: mandatory integrity control already keeps a low-integrity job from reading, writing, suspending or
+// injecting into the runner, but Windows lets a lower integrity level end a process (PROCESS_TERMINATE is not in the
+// process type's write mapping; the PC test found it, HistoryTest area sandbox-windows). A job that ends the runner
+// would leave its own processes running while a restarted runner takes the next job. Without PROCESS_TERMINATE in
+// the DACL, and with no WRITE_DAC for a low process (no write up), a job cannot end the runner (CWE-284, NIST SC-6).
+func protectProcess() error {
+	tok, err := syscall.OpenCurrentProcessToken()
+	if err != nil {
+		return fmt.Errorf("OpenProcessToken: %w", err)
 	}
-	return nil
+	u, err := tok.GetTokenUser()
+	if err != nil {
+		tok.Close()
+		return fmt.Errorf("GetTokenUser: %w", err)
+	}
+	sid, err := u.User.Sid.String()
+	tok.Close()
+	if err != nil {
+		return err
+	}
+	sddl := fmt.Sprintf("D:P(A;;0x%08X;;;%s)(A;;GA;;;SY)(A;;GA;;;BA)", processAllButTerminate, sid)
+	return withSecurityDescriptor(sddl, func(sd uintptr) error {
+		var present, defaulted int32
+		var dacl uintptr
+		if r, _, err := procGetSecurityDescriptorDacl.Call(sd, uintptr(unsafe.Pointer(&present)), uintptr(unsafe.Pointer(&dacl)),
+			uintptr(unsafe.Pointer(&defaulted))); r == 0 || present == 0 || dacl == 0 {
+			return fmt.Errorf("GetSecurityDescriptorDacl: %w", err)
+		}
+		cur, _ := syscall.GetCurrentProcess()
+		if rc, _, _ := procSetSecurityInfo.Call(uintptr(cur), seKernelObject, daclSecurityInformation|protectedDACLInformation,
+			0, 0, dacl, 0); rc != 0 {
+			return fmt.Errorf("SetSecurityInfo(process DACL): %w", syscall.Errno(rc))
+		}
+		return nil
+	})
+}
+
+// withSecurityDescriptor converts an SDDL string to a security descriptor, passes it to fn and frees it.
+func withSecurityDescriptor(sddl string, fn func(sd uintptr) error) error {
+	p, err := syscall.UTF16PtrFromString(sddl)
+	if err != nil {
+		return err
+	}
+	var sd uintptr
+	if r, _, err := procConvertSDDLToSD.Call(uintptr(unsafe.Pointer(p)), sddlRevision1, uintptr(unsafe.Pointer(&sd)), 0); r == 0 {
+		return fmt.Errorf("ConvertStringSecurityDescriptorToSecurityDescriptor: %w", err)
+	}
+	defer syscall.LocalFree(syscall.Handle(sd))
+	return fn(sd)
 }
 
 // ConfineExec is the helper mode: args are the process limit, the memory limit in MB (0 = none), the resolved

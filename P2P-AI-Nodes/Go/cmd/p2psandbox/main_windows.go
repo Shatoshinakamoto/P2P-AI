@@ -4,7 +4,7 @@
 // (docs/features/volunteer-windows-vm.md, docs/commands/p2psandbox.md section "Windows"). It serves gateway-signed
 // run_job commands, forwarded by the node, on a TCP port, and runs each job step in a Windows job object.
 //
-// Usage: p2psandbox.exe [--check] [--version]
+// Usage: p2psandbox.exe [--check] [--version] [--env-file PATH]
 //
 // Configuration is read from the environment (trust boundary: the operator, here the VM's install script):
 //
@@ -22,6 +22,10 @@
 //	P2P_SANDBOX_KILL_ALL              0 (default) | 1  -- after each job end every other process of this account;
 //	                                  only for a dedicated account (the VM's runner account), never a desktop user
 //	P2P_SANDBOX_ALLOW_NETWORK         0 (default) | 1  -- 1 is INSECURE, DEV ONLY (runs without the firewall check)
+//	P2P_SANDBOX_LOG_FILE              absolute path of a .log file for the log and start-up messages (default stderr)
+//
+// --env-file reads these settings from a file instead (envfile.go): the VM's scheduled task starts the runner with
+// no environment, and its boot task writes C:\p2p\config\runner.env (deploy/volunteer/windows/oem/p2p/config.ps1).
 //
 // Exit codes: 0 clean stop or --check ok, 1 runtime failure, 2 invalid configuration or an unsafe environment
 // (elevated or a service account, the firewall lets jobs out, the job helper does not work). 3 is Linux only.
@@ -81,6 +85,7 @@ func run() int {
 	fs := flag.NewFlagSet("p2psandbox", flag.ContinueOnError)
 	check := fs.Bool("check", false, "validate the configuration and environment, print info, exit")
 	ver := fs.Bool("version", false, "print the version")
+	envFile := fs.String("env-file", "", "absolute path of a file of P2P_SANDBOX_*=value settings (a scheduled task has no environment)")
 	if err := fs.Parse(os.Args[1:]); err != nil {
 		return 2
 	}
@@ -89,6 +94,16 @@ func run() int {
 		return 0
 	}
 	log.SetFlags(log.LstdFlags | log.LUTC)
+	if *envFile != "" {
+		if err := applyEnvFile(*envFile); err != nil {
+			fmt.Fprintln(os.Stderr, "p2psandbox:", err)
+			return 2
+		}
+	}
+	if err := openLogFile(os.Getenv("P2P_SANDBOX_LOG_FILE")); err != nil {
+		fmt.Fprintln(os.Stderr, "p2psandbox:", err)
+		return 2
+	}
 	srv, ln, code := setup(*check)
 	if code >= 0 {
 		return code
@@ -108,6 +123,39 @@ func run() int {
 		return 1
 	}
 	return 0
+}
+
+// maxLogBytes is the size at which the log file is moved aside to <name>.1 at start (one old file is kept).
+const maxLogBytes = 8 << 20
+
+// openLogFile sends the log and every start-up message to path (P2P_SANDBOX_LOG_FILE), appending; empty keeps
+// stderr. A scheduled task has no console, so without it a refusal would leave no trace (NIST AU-2, AU-9).
+//
+// SECURITY: an absolute drive-letter path only (CWE-22); created owner-only by the runner's account; bounded by
+// moving a file over 8 MiB aside at start (CWE-400). Log lines carry no secret and no job content (CWE-532).
+func openLogFile(path string) error {
+	if path == "" {
+		return nil
+	}
+	if !winPathRe.MatchString(path) || filepath.Ext(path) != ".log" {
+		return cfgError{"P2P_SANDBOX_LOG_FILE must be an absolute path ending in .log, such as C:\\p2p\\log\\runner.log"}
+	}
+	if fi, err := os.Lstat(path); err == nil {
+		if !fi.Mode().IsRegular() {
+			return cfgError{"P2P_SANDBOX_LOG_FILE must be a regular file"}
+		}
+		if fi.Size() > maxLogBytes {
+			_ = os.Rename(path, path+".1")
+		}
+	}
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o600)
+	if err != nil {
+		return cfgError{"P2P_SANDBOX_LOG_FILE cannot be opened"}
+	}
+	log.SetOutput(f)
+	// Start-up refusals are written to os.Stderr (setup's die); they go to the file too.
+	os.Stderr = f
+	return nil
 }
 
 // listenAddr validates P2P_SANDBOX_LISTEN.
@@ -251,6 +299,9 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		fmt.Println(string(out))
 		return nil, nil, 0
 	}
+	// SECURITY: before serving, end what a runner that stopped mid-job left: its job's processes (with KillAll) and
+	// its workspaces, so nothing of an earlier job can reach the next one (CWE-668). Not in --check mode.
+	runner.CleanStart()
 	if err := sandbox.Harden(sandbox.HardenOptions{MaxProcs: uint64(procs), MaxJobMemoryMB: uint64(memMB)}); err != nil {
 		return die(2, fmt.Errorf("hardening failed: %w", err))
 	}

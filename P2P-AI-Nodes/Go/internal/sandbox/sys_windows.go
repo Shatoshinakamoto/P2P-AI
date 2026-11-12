@@ -202,13 +202,40 @@ type HardenOptions struct {
 }
 
 // Harden turns off Windows error dialogs for the runner and every process it starts (the mode is inherited), so a
-// crashing job ends instead of waiting for a click on a desktop nobody sees (CWE-400). It fails closed.
+// crashing job ends instead of waiting for a click on a desktop nobody sees (CWE-400), and takes PROCESS_TERMINATE
+// out of the runner's own DACL (protectProcess). It fails closed.
 func Harden(o HardenOptions) error {
 	if o.MaxProcs < 1 {
 		return errors.New("MaxProcs must be at least 1")
 	}
 	procSetErrorMode.Call(uintptr(semFailCriticalErrors | semNoGPFaultErrorBox | semNoOpenFileErrorBox))
+	// SECURITY: a job may not end the runner (confine_windows.go protectProcess). Fails closed.
+	if err := protectProcess(); err != nil {
+		return fmt.Errorf("cannot protect the runner process: %w", err)
+	}
 	return nil
+}
+
+// CleanStart ends what an earlier run of the runner may have left behind, before the runner serves: with KillAll,
+// every other process of its account (a job's processes outlive a runner that stopped mid-job, since the job objects
+// belong to the helpers), and then every workspace left in the work root. Errors are ignored; what cannot be removed
+// now is tried again at the next start.
+//
+// SECURITY: a leftover low-integrity process could otherwise write into the next job's workspace, which is labelled
+// low too (CWE-668, NIST SC-4).
+func (r *Runner) CleanStart() {
+	r.reap()
+	d, err := os.Open(r.WorkRoot)
+	if err != nil {
+		return
+	}
+	names, _ := d.Readdirnames(maxLowEntries)
+	_ = d.Close()
+	for _, n := range names {
+		if strings.HasPrefix(n, "job-") || strings.HasPrefix(n, "session-") || strings.HasPrefix(n, "check-") {
+			_ = os.RemoveAll(filepath.Join(r.WorkRoot, n))
+		}
+	}
 }
 
 // firewallLineRe is a profile line of the firewall query below: profile name, Enabled, DefaultOutboundAction;

@@ -23879,6 +23879,12 @@ helper to read or write their memory, duplicate their handles (which would give 
 them or suspend them. Window messages from low to medium windows are blocked too (UI privilege isolation). This is the
 Windows counterpart of the Landlock guarantee above. Info reports `confinement: "job_object"`.
 
+One right is not covered: Windows lets a lower integrity level end a process (the PC test showed a job could end the
+runner). The runner therefore takes `PROCESS_TERMINATE` out of its own process's access list at start (SYSTEM and
+Administrators keep it, so the VM's task can still stop it), and before serving it ends what an earlier run left
+behind: with `P2P_SANDBOX_KILL_ALL=1` every other process of its account, then every leftover workspace. A job that
+ends its own helper only ends its own step.
+
 Tested: `internal/sandbox/sys_windows_test.go` and `cmd/p2psandbox/main_windows_test.go`, on Windows (Test evidence).
 
 ### 3. How it is secure
@@ -23918,6 +23924,7 @@ persist, and a dishonest peer that fakes results.
 |---|---|---|
 | The job reaches the network | Windows Firewall blocks outbound connections in every profile and has no outbound allow rule but the DHCP client's (a rule by program would let a job out by starting that program); the runner refuses to start otherwise; the VM sits on an internal Docker network | NIST SC-7, CWE-636 |
 | The job opens the runner or the helper (takes the job object's handle, lifts the limits, tampers with later jobs) | Jobs run at low integrity; mandatory integrity control denies memory, handle, thread and suspend access to medium processes | CWE-284, CWE-269, NIST AC-6, SC-39 |
+| The job ends the runner, so its own processes run on beside the next job | The runner's process access list has no `PROCESS_TERMINATE` for its account (a low process cannot change that list); a restarted runner first ends every other process of its account and removes leftover workspaces | CWE-284, CWE-668, NIST SC-6 |
 | The job writes outside its workspace or leaves files for a later job | Low integrity, and only the workspace is labelled low; the account's low-integrity stores are emptied after each job | CWE-732, CWE-212, NIST SC-4 |
 | The job leaves a process behind | Kill-on-close job object without breakaway; with KillAll, every other process of the account is ended after each job | CWE-404, CWE-668 |
 | Process bombs, memory floods, a crash dialog that holds a step open | Job object process and memory limits; step and job timeouts; `SetErrorMode` and die on unhandled exception | CWE-400, CWE-770 |
@@ -24036,9 +24043,9 @@ By hand, for any other set-up:
 - **Windows runner: tests on Windows only.** The cloud builds and vets it and compiles its tests; the tests themselves
   run on the PC (Test evidence). Do not ship the "with Windows" release before they pass there.
 - **Windows: jobs share the runner's account.** A standard account cannot start processes as another user without a
-  password or a service, so low integrity is what separates a job from the runner. Whether a low process may still
-  end (not change) a medium one is recorded by the PC test; at worst a job stops the runner, and the VM's scheduled
-  task starts it again.
+  password or a service, so low integrity is what separates a job from the runner, together with the runner's own
+  access list, which leaves out the right to end it (Windows lets a low process end a medium one; the PC test of
+  2026-11-12 showed it).
 - **Windows: other low-labelled folders.** Programs such as Internet Explorer create more low-labelled folders in a
   profile after an interactive logon; the runner empties only the three default stores. The VM's runner account never
   logs on interactively. A fresh VM disk per start (planned) removes the rest.
@@ -24095,6 +24102,8 @@ By hand, for any other set-up:
 | Windows runner exits 2 "Windows Firewall profile ... must be on with outbound connections blocked" | Run, as an administrator: `netsh advfirewall set allprofiles state on` and `netsh advfirewall set allprofiles firewallpolicy blockinbound,blockoutbound`, then add the runner's allow rules (the VM's install script does both) |
 | Windows runner exits 2 "Windows Firewall has N enabled outbound allow rule(s)" | A rule lets some program out, and a job could start it. On the runner's machine (the VM), as an administrator: `Get-NetFirewallRule -Direction Outbound -Action Allow -Enabled True \| Where-Object Name -ne 'CoreNet-DHCP-Out' \| Disable-NetFirewallRule`. On a desktop, use `P2P_SANDBOX_ALLOW_NETWORK=1` for tests only (no jobs are sent) |
 | Windows runner exits 2 "job helper self check failed" | The job object or the low-integrity start failed, or the work root does not let the runner account change permissions (`WRITE_OWNER`). Give the runner account full control of `P2P_SANDBOX_WORK_DIR` |
+| Windows runner exits 2 "--env-file line N ..." | Line N of the settings file is not `P2P_SANDBOX_NAME=value`, repeats a name, or holds a control character. The message never shows the line; open the file to fix it |
+| Windows runner leaves no message | It was started by a scheduled task, which has no console: set `P2P_SANDBOX_LOG_FILE` (the VM uses `C:\p2p\log\runner.log`) |
 | Windows step exits 126 | The job helper could not set up the job object or the low-integrity token; the command did not run. Check the runner's start-up self check |
 | Windows step cannot write a file it expects to | Jobs run at low integrity and may write only inside their workspace (and `TEMP`, `APPDATA`, `LOCALAPPDATA` there). Write to the workspace |
 
@@ -24112,6 +24121,8 @@ docker build -f deploy/Dockerfile.sandbox -t p2p-ai/sandbox:dev . && trivy image
   [HistoryTest/runs/2026-11-12_174029Z_sandbox-windows_68355e0](HistoryTest/runs/2026-11-12_174029Z_sandbox-windows_68355e0/RUN.md)
   (pass, 10 checks); with the outbound-rule check added to the firewall check, and its parser test also run on Linux:
   [HistoryTest/runs/2026-11-12_174744Z_sandbox-windows_5d1d0c1](HistoryTest/runs/2026-11-12_174744Z_sandbox-windows_5d1d0c1/RUN.md)
+  (pass, 11 checks); with the termination fix, the clean start and the settings and log files:
+  [HistoryTest/runs/2026-11-12_175530Z_sandbox-windows_6fadfb7](HistoryTest/runs/2026-11-12_175530Z_sandbox-windows_6fadfb7/RUN.md)
   (pass, 11 checks). Docs checks (bundle, API docs, links and anchors):
   [HistoryTest/runs/2026-11-12_173957Z_docs-sandbox-windows_68355e0](HistoryTest/runs/2026-11-12_173957Z_docs-sandbox-windows_68355e0/RUN.md)
   (pass). The Windows tests themselves run on the PC; their run will be listed here.
@@ -32485,8 +32496,15 @@ envelope checks and evidence; how jobs are bounded is described in
 `P2P-AI-Nodes/Go/cmd/p2psandbox/main_windows.go`, `internal/sandbox/sys_windows.go`, `confine_windows.go`.
 
 ```
-p2psandbox.exe [--check] [--version]
+p2psandbox.exe [--check] [--version] [--env-file PATH]
 ```
+
+`--check` and `--version` work as on Linux. `--env-file PATH` (Windows only) reads the settings below from a file
+before anything else: one `P2P_SANDBOX_NAME=value` per line, blank lines and `#` comments allowed, at most 64
+settings, 16 KiB, 4096 bytes per value, printable text only; any other name, a repeated name or a malformed line
+exits 2 and names the line number, never its content. The file's values replace the environment's. The VM's
+scheduled task needs it, because a task can start a program but cannot set its environment; the VM's boot task
+writes `C:\p2p\config\runner.env`, which the runner account can read but not change.
 
 **Privileges:** a dedicated standard (non-administrator) Windows account. It refuses an elevated token and the service
 accounts SYSTEM, LOCAL SERVICE and NETWORK SERVICE (exit 2), because a job runs with the runner's account. It needs no
@@ -32497,7 +32515,10 @@ outbound connections blocked in the Domain, Private and Public profiles, and no 
 store or group policy except the DHCP client's (`CoreNet-DHCP-Out`), because a rule that lets a program out (a
 browser, a tool) lets a job that starts that program out too (`Get-NetFirewallProfile` and `Get-NetFirewallRule`, run
 from `%SystemRoot%` with a 30 s limit); the configuration below; the job helper run once end to end (a job object, a
-low-integrity start and a low-labelled folder under the work root).
+low-integrity start and a low-labelled folder under the work root). Then, before it serves, it ends what an earlier
+run left behind (with `P2P_SANDBOX_KILL_ALL=1` every other process of its account, then every `job-*`, `session-*`
+and `check-*` folder in the work root), and takes `PROCESS_TERMINATE` out of its own process's access list, so a job
+cannot end it (SYSTEM and Administrators still can).
 
 #### Environment variables (Windows)
 
@@ -32515,6 +32536,7 @@ low-integrity start and a low-labelled folder under the work root).
 | `P2P_SANDBOX_KILL_ALL` | no | `0`, `1` | `0` | **Only on a dedicated account.** `1`: after each job and session, end every other process of the runner's account and empty its low-integrity stores (`AppData\LocalLow`, `AppData\Local\Temp\Low`, `HKCU\Software\AppDataLow`), so nothing a job started outside its job object or left there reaches the next job. On a desktop account it would end the user's own programs. The VM's runner account sets `1` |
 | `P2P_SANDBOX_CONFINE` | no | `auto`, `require` | `auto` | Jobs always run in a job object at low integrity on Windows; `off` is refused (exit 2) |
 | `P2P_SANDBOX_ALLOW_NETWORK` | no | `0`, `1` | `0` | **Dangerous.** `1` lets the runner start when the firewall check fails. It then reports `network: "present"` and gateways send it no jobs. **INSECURE, DEV ONLY** |
+| `P2P_SANDBOX_LOG_FILE` | no | absolute drive-letter path ending in `.log` | empty (stderr) | Where the log and the start-up refusals go, appended; a file over 8 MiB is moved to `<name>.1` at start. A scheduled task has no console, so the VM sets `C:\p2p\log\runner.log`. Lines carry ids and codes, never job content |
 
 `P2P_SANDBOX_SOCKET`, `_IMAGE_TAG`, `_IMAGE_DIGEST`, `_MAX_OPEN_FILES`, `_MAX_FILE_BYTES` and `_REQUIRE_PID1` are Linux
 only and are ignored on Windows (the VM's disk size bounds what a job writes).
