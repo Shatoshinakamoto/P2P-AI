@@ -997,6 +997,8 @@ type Registry struct {
 	catalog *ModelCatalog
 	// quarantines and unloads count scheduler events for /metrics (guarded by mu).
 	quarantines, unloads uint64
+	// busyRefusals counts jobs a node refused for capacity (Outcome.Busy), for /metrics (guarded by mu).
+	busyRefusals uint64
 	// sharedNoRoom counts requests a shared node could not take because the device is full
 	// across replicas; sharedUnavailable counts placements made on this replica's ledger alone
 	// because Redis could not answer; sharedWarnAt rate-limits the log line about the latter.

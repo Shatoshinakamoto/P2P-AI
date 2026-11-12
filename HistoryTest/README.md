@@ -164,8 +164,12 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 07:04:18 | node-python | `25816d4` | pass | [macOS arm64 wheels resolve for the pinned build set](runs/2026-11-12_070418Z_node-python_25816d4/RUN.md) |
 | 2026-11-12 07:04:14 | node-python | `25816d4` | pass | [macOS install.sh with stand-in macOS tools](runs/2026-11-12_070414Z_node-python_25816d4/RUN.md) |
 | 2026-11-12 07:04:13 | node-python | `25816d4` | pass | [Packaged manager entry: macOS Finder defaults](runs/2026-11-12_070413Z_node-python_25816d4/RUN.md) |
+| 2026-11-12 06:57:00 | load | `2a44779` | pass | [One-hour soak: two Python nodes, 1.5 req/s, resource sampling every 60 s](runs/2026-11-12_065700Z_load_2a44779/RUN.md) |
+| 2026-11-12 06:52:33 | load | `ef510fd` | pass | [Load test after the fix: two Python nodes, 8 clients, 120 s (sheds load cleanly)](runs/2026-11-12_065233Z_load_ef510fd/RUN.md) |
 | 2026-11-12 06:50:21 | sandbox | `1e01729` | pass | [Sandbox smoke for the typescript, rust and cpp nodes with SMOKE_SANDBOX_NO_INPUTS=1](runs/2026-11-12_065021Z_sandbox_1e01729/RUN.md) |
 | 2026-11-12 06:50:15 | peer-node | `1e01729` | invalid | [setup.ps1 argument checks and sandbox session e2e, first attempt (invalid)](runs/2026-11-12_065015Z_peer-node_1e01729/RUN.md) |
+| 2026-11-12 06:49:10 | load | `1e01729` | fail | [Load test before the fix: two Python nodes, 8 clients, 120 s (fails: nodes quarantined)](runs/2026-11-12_064910Z_load_1e01729/RUN.md) |
+| 2026-11-12 06:48:37 | gateway | `1e01729` | pass | [Go gateway unit tests with the busy-node fix](runs/2026-11-12_064837Z_gateway_1e01729/RUN.md) |
 | 2026-11-12 06:10:38 | gateway | `1e01729` | partial | [Windows Go tests, govulncheck and fs-workspace node tests (round rd8)](runs/2026-11-12_061038Z_gateway_1e01729/RUN.md) |
 | 2026-11-12 06:07:19 | node-python | `5001135` | pass | [pip-audit of the node package build requirements](runs/2026-11-12_060719Z_node-python_5001135/RUN.md) |
 | 2026-11-12 06:06:44 | node-python | `5001135` | pass | [Linux node package is reproducible](runs/2026-11-12_060644Z_node-python_5001135/RUN.md) |

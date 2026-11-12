@@ -1,0 +1,11 @@
+id: 2026-11-12_065233Z_load_ef510fd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 121.5
+commit: ef510fd988a6e0fa9adcb6acfc7c8dd991b8c986
+machine: pc

@@ -25,6 +25,17 @@
 - **Why it is secure now:** input validation (NIST SI-10), integrity of data received from another party (NIST SI-7), resource bounds (NIST SC-5). This follows the project's standards; it is not a compliance claim.
 - **Verification:** `npm test` in `P2P-AI-Nodes/TypeScript` (`test/sandbox.test.ts` 13 passed, whole suite 263 passed, 4 skipped).
 
+## 2026-11-12 — Gateway: a full node is no longer quarantined (availability under load)
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-400 / CWE-770 family (availability under resource pressure); the fault was a self-inflicted denial of service, not an exploitable flaw by itself.
+- **Severity:** not scored. Availability only. Any client able to send more requests than the nodes' own limits (60 jobs a minute per Python node by default) could make the gateway quarantine every node for a model for 30 s at a time, so the model answered 503 for everyone. No data was exposed and no limit was bypassed.
+- **Affected:** Go gateway `internal/gateway/server.go` (`callNonStream`, `callStream`), `node_attach.go`, `scheduler.go`, `core.go`; all versions with built-in node attachment up to main 1e01729e.
+- **What changed:** a capacity refusal (an attached node's `resource_exhausted`, a full command queue, or HTTP 429 from an HTTP node) is released as `Outcome.Busy`: the next node is tried, no failure is counted toward quarantine, and the node's health score drops a little so nodes with room are preferred. When every node is full the answer is `503 no_capacity` with `Retry-After: 1`. The busy mark is set only by the gateway on answers it builds from the node's error code (CWE-345). Quarantine for real failures (unreachable, other 5xx, broken stream) is unchanged.
+- **Why it is secure now:** overload degrades to the nodes' capacity and is signalled to clients for back-off instead of removing healthy nodes (NIST SP 800-53 SC-5, SI-17 kept for real faults). A node that always answers busy only sinks in the order; it gets no extra work.
+- **Dependency check:** no dependency added or changed.
+- **Verification:** before [2026-11-12_064910Z_load_1e01729](../HistoryTest/runs/2026-11-12_064910Z_load_1e01729/RUN.md) (error rate 0.90, repeated quarantines) and after [2026-11-12_065233Z_load_ef510fd](../HistoryTest/runs/2026-11-12_065233Z_load_ef510fd/RUN.md) (0 errors, 0 quarantines, 772 busy refusals failed over). Go unit tests pass: [2026-11-12_064837Z_gateway_1e01729](../HistoryTest/runs/2026-11-12_064837Z_gateway_1e01729/RUN.md) (run on the working tree before the commit; the fix commit is 739d9cb).
+- **Accepted risk:** federation members' `busy` answers still count toward quarantine (docs/features/federation-hub.md); the gateway does not yet know a node's own limits, so it still sends work a node will refuse.
+
 ## 2026-11-12 — Self-training: idle work stops at once on Windows too
 - **Type:** patch
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption: idle work outliving its deadline, preemption and shutdown).

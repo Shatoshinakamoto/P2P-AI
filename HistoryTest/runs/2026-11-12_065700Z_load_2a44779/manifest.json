@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fa7a7c2159ed831f055e610a1e74ac92a75009c78c0c10885279d1fb4c6c9b91",
+   "size": 2459
+  },
+  "command.txt": {
+   "sha256": "96a8a2b8853e39b0bed7dc309d4c3aea78c459f34f65332a1959a0ef957ce428",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "3df27c36cb4b38d227f2f22785d81ec75ed3001ae200283a35e75a197cf45f03",
+   "size": 174
+  },
+  "logs/load.log": {
+   "sha256": "eaff9b8fbb4c24855a4c05ff854e47e1c2d41080ffda2e6d17d240bb62710248",
+   "size": 1023
+  },
+  "logs/stack.log": {
+   "sha256": "6d856e71ae23e17c86331101de368c60fa7ed2a75573f4c03056be351d164d57",
+   "size": 1707812
+  },
+  "logs/up.log": {
+   "sha256": "829fd73103f44a2c8b976134492a98c686b28ff88aef5f361b57c14976a165c4",
+   "size": 11199
+  },
+  "results/metrics-end.txt": {
+   "sha256": "f2f38df7b13042c81332b0e83ba16056bbeeb40edb3d4d9e343295d0411c742c",
+   "size": 563
+  },
+  "results/report.json": {
+   "sha256": "ac9f89709124373774baba87dc34e324d0fac8daf27e8afb978c2c72153dfe7f",
+   "size": 4854
+  },
+  "results/stats.csv": {
+   "sha256": "9e5af989dbf7dcfb88bd1dcc6987d127ee3dac988638be365882298349f167b5",
+   "size": 21396
+  },
+  "results/summary.txt": {
+   "sha256": "63f81087d4be33c4c9eb80d5513d0308ada321323879b3ea604eeabab9a1ab34",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "844e57b30c9867b6f55c955a7f3e9f1b03ef1432065f7566daf674d9b6c4b002",
+  "run_id": "2026-11-12_065233Z_load_ef510fd"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/load-test",
+  "collected_utc": "2026-11-12T07:57:53Z",
+  "commit": "2a447797",
+  "count_unit": "",
+  "date_utc": "2026-11-12T06:57:00Z",
+  "dirty": false,
+  "duration_s": 3660.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_065700Z_load_2a44779",
+  "kind": "other",
+  "machine": "pc",
+  "passed": 5400,
+  "record": "imported",
+  "redactions": {
+   "logs/stack.log": {
+    "private-ip": 5406
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "PC scratch folder of this thread",
+  "title": "One-hour soak: two Python nodes, 1.5 req/s, resource sampling every 60 s",
+  "verdict": "pass",
+  "verdict_reason": "error rate 0 and p95 under 1.5 s in every window; no memory or process growth"
+ },
+ "schema": 1
+}
