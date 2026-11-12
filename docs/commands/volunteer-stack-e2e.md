@@ -1,0 +1,59 @@
+# `scripts/volunteer_stack_e2e.sh`
+
+End-to-end test of the all-in-one volunteer stack ([features/volunteer-all-in-one.md](../features/volunteer-all-in-one.md))
+with its own gateway and the test-only mock Ollama. Added 2026-11-12. For test machines only.
+
+## Synopsis
+
+```
+scripts/volunteer_stack_e2e.sh --replace [--no-build] [--keep] [--no-canary]
+```
+
+Needs bash, Docker with Compose 2.24+, and python3. A normal user that may use Docker; no root.
+
+## Options
+
+| Option | Default | What it does | Security note |
+|---|---|---|---|
+| `--replace` | required | allows the test to replace `deploy/volunteer/.env`, `secrets/`, `gateway/`, `tls/` and remove any `p2p-volunteer` containers, networks and volumes | **destroys a real setup**: never on a volunteer's machine |
+| `--no-build` | build | passes `--no-build` to setup (use images that exist) | |
+| `--keep` | remove | leaves the stack and its files for inspection | the generated secrets stay on disk |
+| `--no-canary` | canary on | skips the host canary | |
+| `-h`, `--help` | | prints the header | |
+
+No environment variables are read.
+
+## What it does
+
+1. Removes anything an earlier run left (by the Compose project label), then runs `setup.sh --force --mock-ollama
+   --models mock-model:1b --linux base --web docs --dev-tools`. Checks setup's own results (host-address check, three
+   probes), that the secrets, certificates and `.env` exist, that `secrets/` is 0700, that no CA key is in a mounted
+   folder and that `.env` holds no secret value.
+2. Runs [`volunteer_stack_check.py`](volunteer-stack-check.md) `--sandbox`: models, key, chat, code jobs.
+3. **Host canary** (Linux engines): creates a plain internal network, binds a listener to that bridge's host address
+   only (never all addresses), and shows a container there reaching it (the gap). Then runs the three probes with that
+   address and the default bridge's address as must-fail targets: the stack's networks must not reach them. Skipped
+   when this machine does not hold the bridge addresses (Docker Desktop).
+4. Tears down (`docker compose down -v` without `--profile`, which would replace `COMPOSE_PROFILES`) and checks that
+   no container or network of the project is left; deletes the generated secrets and certificates.
+
+## Output and exit codes
+
+`PASS`, `FAIL`, `INFO` and `SKIP` lines, the setup log indented with `  | `, and `RESULT: pass` or `RESULT: fail (N
+failed)`. Exit 0 pass, 1 a check failed, 2 usage or a missing tool. Run it under `scripts/history_test.py run`, which
+redacts private addresses in the archived log.
+
+## Examples
+
+```bash
+scripts/volunteer_stack_e2e.sh --replace                       # build and test
+scripts/volunteer_stack_e2e.sh --replace --no-build            # prebuilt images
+scripts/volunteer_stack_e2e.sh --replace --no-build --keep     # leave it running to inspect
+python3 scripts/history_test.py run --area volunteer-stack --kind e2e --machine cloud --title "..." \
+    --what "..." --how "..." --by "..." --branch-or-pr my-branch --cwd . --timeout 2400 \
+    -- bash scripts/volunteer_stack_e2e.sh --replace
+```
+
+In the cloud test container, image builds need the proxy CA; the archived runs use a prebuild script kept in the
+run's `projects/input/` that adds a BuildKit secret on one `RUN` line of two Dockerfiles and checks that this is the
+only difference.

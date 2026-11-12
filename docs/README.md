@@ -35,6 +35,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/release-process.md](features/release-process.md) | Manual test gates and the signed release procedure (while GitHub Actions minutes are used up) |
 | [release-variants.md](release-variants.md) | What ships and which choices are variants or opt-ins: node languages, sandbox OS (single and multi), Ollama and toolkit presets, gateway languages, web, presets, executables |
 | [features/gateway-presets.md](features/gateway-presets.md) | Opt-in env presets for the peer gateway (exec, workspace, context pool, agents, all-dev) and the language gateway images |
+| [features/volunteer-all-in-one.md](features/volunteer-all-in-one.md) | The all-in-one volunteer stack (`deploy/volunteer`, experimental): node, optional own gateway with local TLS, Ollama for the host's GPU or the host's Ollama, Linux sandbox, web tools, and isolation proven at every start; two releases planned (standard, with a Windows 11 VM that needs KVM) |
 | [features/everything-bundle.md](features/everything-bundle.md) | The single-host "everything" bundle: gateway, node, Ollama, web and ingress with a locally generated HTTPS certificate (`ingress gencert`, `deploy/everything`) |
 | [features/release-products.md](features/release-products.md) | The peer-node and peer-gateway release archives: product files from the release commit, images pinned by digest, signed with the release (platform roadmap phase 6) |
 | [features/compression.md](features/compression.md) | Compression design, and the gzip the gateways do today |
@@ -147,6 +148,10 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [files/toolchain-manifest.md](files/toolchain-manifest.md) | The signed toolchain manifest of the official sandbox images and its cosign bundle: format, who changes it, risks |
 | [features/probe-jobs.md](features/probe-jobs.md) | Go gateway: toolchain probe jobs check a runner's claimed toolchains before runs with requirements go to it (`GATEWAY_RUN_PROBE`) |
 | [commands/p2psandbox.md](commands/p2psandbox.md) | `p2psandbox`: the sandbox runner; every flag, variable, socket route and exit code |
+| [commands/volunteer-setup.md](commands/volunteer-setup.md) | `deploy/volunteer/setup.sh`: one-command setup of the all-in-one volunteer stack, every option and exit code |
+| [commands/isolation-probe.md](commands/isolation-probe.md) | `deploy/volunteer/isolation_probe.py`: proves from inside a container that its network reaches no LAN, router, host or metadata address |
+| [commands/volunteer-stack-check.md](commands/volunteer-stack-check.md) | `scripts/volunteer_stack_check.py`: API, chat and code-job checks of a running all-in-one stack over HTTPS |
+| [commands/volunteer-stack-e2e.md](commands/volunteer-stack-e2e.md) | `scripts/volunteer_stack_e2e.sh`: end-to-end test of the all-in-one stack with a host canary (test machines only) |
 | [commands/sandbox-session-e2e.md](commands/sandbox-session-e2e.md) | `scripts/sandbox-session-e2e.sh`: end-to-end check of process sessions in a real, locked-down runner container (server and client over loopback, no network, REPL, nothing left after close, idle close) |
 | [commands/shell-session-stack-e2e.md](commands/shell-session-stack-e2e.md) | `scripts/shell_session_stack_e2e.py`: the `shell-session` tools on a real Go gateway, Go node and sandbox runner (server and client, no internet, REPL, hostile arguments, runner held and freed) |
 | [configuration/deploy-compose.md](configuration/deploy-compose.md) | `deploy/compose.yml`: the integration test stack (gateway, node, mock Ollama, optional sandbox); every variable and hardening key |
@@ -178,6 +183,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/build-node-windows.md](commands/build-node-windows.md) | `packaging/windows/build.ps1`: build, test, sign and package the node installer; every parameter and output |
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |
 | [configuration/docker-compose.md](configuration/docker-compose.md) | Root `docker-compose.yml`: every service, variable and security setting |
+| [configuration/volunteer-compose.md](configuration/volunteer-compose.md) | `deploy/volunteer/compose.yml`, overlays and `.env`: profiles, networks, every setting and secret |
 | [configuration/peer-node-compose.md](configuration/peer-node-compose.md) | `deploy/peer-node/compose.yml`: a compute supplier's node + Ollama attached to a remote gateway |
 | [configuration/sharded-compose.md](configuration/sharded-compose.md) | `deploy/sharded/compose.yml` and `deploy/Dockerfile.stage`: the two-container sharded inference test harness |
 | [configuration/compose-multi.md](configuration/compose-multi.md) | `deploy/compose.multi.yml`: the two-node test overlay on `deploy/compose.yml`, every key and its security effect |

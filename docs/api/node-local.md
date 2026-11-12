@@ -149,7 +149,8 @@ An allow-listing proxy between a node container and an Ollama server running on 
 Docker cannot pass the GPU in). Opt-in with `setup.sh --host-ollama` or `setup.ps1 -HostOllama`. Guide:
 [host-ollama.md](../features/host-ollama.md). Source: `deploy/ollama_guard.py`.
 
-* **Address:** `GUARD_LISTEN`, default `0.0.0.0:11434` inside the private Compose network. Upstream `GUARD_UPSTREAM`.
+* **Address:** `GUARD_LISTEN`, default `0.0.0.0:11434` inside the private Compose network. Upstream `GUARD_UPSTREAM`,
+  which must name `host.docker.internal` while `GUARD_HOST_ONLY=1` (the default since 2026-11-12: the host only, never the LAN).
 
 | Method | Path | What it does |
 |---|---|---|

@@ -1,0 +1,30 @@
+# deploy/volunteer: the all-in-one volunteer stack (experimental)
+
+One folder and one command for a volunteer: a node, optionally its own volunteer gateway, Ollama for this machine's
+GPU (or the Ollama already installed here), a Linux sandbox for code jobs and web tools that reach public sites only.
+Every container sits on networks that cannot reach your LAN, your router or your machine, and setup proves it after
+every start. **Guide: [docs/features/volunteer-all-in-one.md](../../docs/features/volunteer-all-in-one.md).**
+
+```bash
+./setup.sh --models llama3.2:1b        # own gateway on https://127.0.0.1:8080
+./setup.sh --help                      # every option
+```
+
+| File | What it does |
+|---|---|
+| `setup.sh` | Detects the GPU and a host Ollama, writes `.env`, `secrets/`, `gateway/`, `tls/`, builds, starts, checks isolation ([every option](../../docs/commands/volunteer-setup.md)) |
+| `compose.yml` | Every service under a profile: `ollama`, `init`, `host-ollama`, `gateway`, `linux`, `web`, `probe` ([every setting](../../docs/configuration/volunteer-compose.md)) |
+| `compose.nvidia.yml`, `compose.amd.yml` | An NVIDIA GPU, or an AMD GPU with ROCm on Linux, for the bundled Ollama |
+| `compose.remote-gateway.yml` | The node works for a gateway on another machine |
+| `compose.mock-ollama.yml` | **Test only:** a mock Ollama instead of a model |
+| `isolation_probe.py` | The isolation check each probe service runs ([isolation-probe](../../docs/commands/isolation-probe.md)) |
+
+Written by setup and never committed: `.env` (no secrets), `secrets/` (0700), `gateway/`, `tls/`.
+
+**Security:** internal networks with no host address on their bridges (`inhibit_ipv4`); the sandbox has no network;
+the Ollama guard reaches only this machine's Ollama; web fetches go through the egress proxy to public addresses only;
+TLS between the node and the gateway with a local CA whose key is never mounted; non-root containers with all
+capabilities dropped and a read-only root; ports on 127.0.0.1 only.
+
+Two releases are planned: **standard** (this, any host) and **with Windows** (an optional Windows 11 VM in Docker,
+which needs KVM). The Windows release, Desktop Commander and Playwright MCP come in later steps.

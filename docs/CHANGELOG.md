@@ -1,3 +1,18 @@
+## 2026-11-12 - all-in-one volunteer stack, slice 1 (Linux); Ollama guard host-only
+
+### Added
+- `deploy/volunteer/` (experimental): one compose file with profiles (`ollama`, `init`, `host-ollama`, `gateway`, `linux`, `web`, `probe`), overlays for NVIDIA, AMD ROCm, a remote gateway and a test-only mock Ollama, and `setup.sh`, which detects the GPU and a host Ollama, writes `.env` and owner-only secrets, makes a local CA for its own gateway (TLS on 8080 and 8090), builds, starts and checks isolation. See [features/volunteer-all-in-one.md](features/volunteer-all-in-one.md), [commands/volunteer-setup.md](commands/volunteer-setup.md), [configuration/volunteer-compose.md](configuration/volunteer-compose.md).
+- `deploy/volunteer/isolation_probe.py` and the `probe-*` services: from each internal network, no default route, and metadata, public, router, LAN, `host.docker.internal` and bridge addresses unreachable ([commands/isolation-probe.md](commands/isolation-probe.md)).
+- `scripts/volunteer_stack_check.py` (API, chat and code jobs over HTTPS against the stack's CA) and `scripts/volunteer_stack_e2e.sh` (setup, checks, host canary, teardown) ([commands/volunteer-stack-check.md](commands/volunteer-stack-check.md), [commands/volunteer-stack-e2e.md](commands/volunteer-stack-e2e.md)).
+- Links from [dockers.md](../dockers.md) section 3, [deploy/README.md](../deploy/README.md) and [tutorial.md](../tutorial.md) part 4.
+
+### Changed
+- `ollama-guard`: new `GUARD_HOST_ONLY` (default `1`): the upstream must be `host.docker.internal`, never a LAN address. Set through `P2P_HOST_OLLAMA_HOST_ONLY` in the peer-node and root host-Ollama overlays; `0` restores the old LAN fallback ([features/host-ollama.md](features/host-ollama.md)).
+
+### Fixed (found by the new tests)
+- Internal Docker networks still gave the host an address on their bridge, so a container could reach a host service listening on all addresses. The volunteer stack's internal networks set `com.docker.network.bridge.inhibit_ipv4`, and setup fails closed when an internal network has a host address.
+- `setup.sh --force` on a running stack left containers with the old certificate and keys; it now stops the stack first.
+
 ## 2026-11-12 - one tutorial, one Docker guide, an API reference for every service, and one documentation file
 
 ### Added
