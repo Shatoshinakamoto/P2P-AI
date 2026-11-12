@@ -57,6 +57,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = "mock-model:1b"
@@ -93,12 +94,16 @@ def free_port() -> int:
         return s.getsockname()[1]
 
 
-def http(url: str, method: str = "GET", key: str = "", timeout: float = 5.0):
+def http(url: str, method: str = "GET", key: str = "", timeout: float = 5.0, body: dict | None = None):
     """Do one loopback HTTP request. Returns (status, parsed JSON or None). Never raises on HTTP errors.
 
-    SECURITY: url is always built by this script from 127.0.0.1 and a port it chose (no SSRF surface).
+    body, when given, is sent as JSON (scripts/pull_heartbeat_e2e.py). SECURITY: url is always built by this script
+    from 127.0.0.1 and a port it chose (no SSRF surface).
     """
-    req = urllib.request.Request(url, method=method, data=b"" if method == "POST" else None)
+    data = json.dumps(body).encode() if body is not None else (b"" if method == "POST" else None)
+    req = urllib.request.Request(url, method=method, data=data)
+    if body is not None:
+        req.add_header("Content-Type", "application/json")
     if key:
         req.add_header("Authorization", "Bearer " + key)
     try:
@@ -149,6 +154,93 @@ class Checks:
         self.skipped += 1
 
 
+def build(node: str, cpp_bin, work: Path):
+    """Build the gateway and the node for --node from this checkout into `work`.
+
+    Returns (gateway binary, node binary), or None after printing why the build failed (the caller exits 2). Shared
+    with scripts/pull_heartbeat_e2e.py. SECURITY: argument lists only (CWE-78); Rust builds --locked and the C++
+    build checks every dependency against its SHA-256 pin (SLSA, NIST SP 800-161).
+    """
+    args = SimpleNamespace(node=node, cpp_bin=cpp_bin)
+    # 1. Build the binaries from this checkout (the Python node needs no build; the TypeScript node is compiled
+    #    into the work folder with the compiler `npm ci` installed, so nothing is fetched and the checkout stays
+    #    clean).
+    ts_dir = ROOT / "P2P-AI-Nodes" / "TypeScript"
+    if args.node == "typescript":
+        tsc = ts_dir / "node_modules" / "typescript" / "bin" / "tsc"
+        if shutil.which("node") is None or not tsc.is_file():
+            print("--node typescript needs Node.js and `npm ci` run once in P2P-AI-Nodes/TypeScript", file=sys.stderr)
+            return None
+        r = subprocess.run(["node", str(tsc), "-p", str(ts_dir), "--outDir", str(work / "ts-node")],
+                           cwd=ts_dir, capture_output=True, text=True)
+        if r.returncode != 0:
+            print((r.stdout + r.stderr)[-2000:], file=sys.stderr)
+            return None
+        # The compiled files are ES modules; without this marker Node.js would load them as CommonJS.
+        (work / "ts-node" / "package.json").write_text('{"type": "module"}\n')
+    gw_bin, node_bin = work / ("gateway" + EXE), work / ("p2pnode" + EXE)
+    if args.node == "rust":
+        rs_dir = ROOT / "P2P-AI-Nodes" / "Rust"
+        if shutil.which("cargo") is None:
+            print("--node rust needs the Rust toolchain (cargo)", file=sys.stderr)
+            return None
+        # --locked: exactly the reviewed Cargo.lock versions (SLSA, NIST SP 800-161); no shell (CWE-78).
+        r = subprocess.run(["cargo", "build", "--locked", "--quiet", "--bin", "p2pnode"],
+                           cwd=rs_dir, capture_output=True, text=True)
+        if r.returncode != 0:
+            print((r.stdout + r.stderr)[-2000:], file=sys.stderr)
+            return None
+        shutil.copy2(rs_dir / "target" / "debug" / ("p2pnode" + EXE), node_bin)
+    if args.node == "cpp":
+        if args.cpp_bin is not None:
+            shutil.copy2(args.cpp_bin, node_bin)
+        else:
+            if shutil.which("cmake") is None:
+                print("--node cpp needs CMake and a C++17 compiler (or --cpp-bin)", file=sys.stderr)
+                return None
+            # The build tree lives in the work folder, so the checkout stays clean. FetchContent checks every
+            # dependency archive against its SHA-256 pin (SLSA, NIST SP 800-161); no shell (CWE-78).
+            cpp_dir, cpp_build = ROOT / "P2P-AI-Nodes" / "CPP", work / "cpp-build"
+            for argv in (["cmake", "-S", str(cpp_dir), "-B", str(cpp_build), "-DCMAKE_BUILD_TYPE=Release"],
+                         ["cmake", "--build", str(cpp_build), "--config", "Release", "--target", "p2pnode"]):
+                r = subprocess.run(argv, cwd=cpp_dir, capture_output=True, text=True)
+                if r.returncode != 0:
+                    print((r.stdout + r.stderr)[-2000:], file=sys.stderr)
+                    return None
+            exe = "p2pnode" + EXE
+            # Single-config generators put the binary at the top; Visual Studio puts it under Release\.
+            built = next((b for b in (cpp_build / exe, cpp_build / "Release" / exe) if b.is_file()), None)
+            if built is None:
+                print("the C++ build produced no p2pnode binary", file=sys.stderr)
+                return None
+            shutil.copy2(built, node_bin)
+    builds = [(gw_bin, ROOT / "P2P-AI-Gateways" / "Go", "./cmd/gateway")]
+    if args.node == "go":
+        builds.append((node_bin, ROOT / "P2P-AI-Nodes" / "Go", "./cmd/p2pnode"))
+    for out, cwd, pkg in builds:
+        r = subprocess.run(["go", "build", "-o", str(out), pkg], cwd=cwd, capture_output=True, text=True)
+        if r.returncode != 0:
+            print(r.stderr[-2000:], file=sys.stderr)
+            return None
+    return gw_bin, node_bin
+
+
+def node_command(node: str, node_bin: Path, work: Path, cfg_path: Path) -> tuple[list[str], dict]:
+    """The argv and the from-scratch environment that start the --node implementation with cfg_path."""
+    node_env = child_env(work, {})
+    if node in ("go", "rust", "cpp"):
+        if node != "go":
+            node_env["P2P_NODE_GPU_PROBE"] = "0"  # no vendor tool is started on the test machine
+        return [str(node_bin), "--config", str(cfg_path)], node_env
+    if node == "typescript":
+        node_env["P2P_NODE_GPU_PROBE"] = "0"
+        return ["node", str(work / "ts-node" / "src" / "cli.js"), "--config", str(cfg_path)], node_env
+    # The Python node runs from the checkout as a module; PYTHONPATH names only that folder.
+    node_env.update({"PYTHONPATH": str(ROOT / "P2P-AI-Nodes" / "Python"), "P2P_NODE_GPU_PROBE": "0",
+                     "PYTHONDONTWRITEBYTECODE": "1"})
+    return [sys.executable, "-m", "p2pnode", "--config", str(cfg_path)], node_env
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--node", choices=("go", "python", "typescript", "rust", "cpp"), default="go",
@@ -174,66 +266,11 @@ def main() -> int:
     logs = []
     c = Checks()
     try:
-        # 1. Build the binaries from this checkout (the Python node needs no build; the TypeScript node is compiled
-        #    into the work folder with the compiler `npm ci` installed, so nothing is fetched and the checkout stays
-        #    clean).
-        ts_dir = ROOT / "P2P-AI-Nodes" / "TypeScript"
-        if args.node == "typescript":
-            tsc = ts_dir / "node_modules" / "typescript" / "bin" / "tsc"
-            if shutil.which("node") is None or not tsc.is_file():
-                print("--node typescript needs Node.js and `npm ci` run once in P2P-AI-Nodes/TypeScript", file=sys.stderr)
-                return 2
-            r = subprocess.run(["node", str(tsc), "-p", str(ts_dir), "--outDir", str(work / "ts-node")],
-                               cwd=ts_dir, capture_output=True, text=True)
-            if r.returncode != 0:
-                print((r.stdout + r.stderr)[-2000:], file=sys.stderr)
-                return 2
-            # The compiled files are ES modules; without this marker Node.js would load them as CommonJS.
-            (work / "ts-node" / "package.json").write_text('{"type": "module"}\n')
-        gw_bin, node_bin = work / ("gateway" + EXE), work / ("p2pnode" + EXE)
-        if args.node == "rust":
-            rs_dir = ROOT / "P2P-AI-Nodes" / "Rust"
-            if shutil.which("cargo") is None:
-                print("--node rust needs the Rust toolchain (cargo)", file=sys.stderr)
-                return 2
-            # --locked: exactly the reviewed Cargo.lock versions (SLSA, NIST SP 800-161); no shell (CWE-78).
-            r = subprocess.run(["cargo", "build", "--locked", "--quiet", "--bin", "p2pnode"],
-                               cwd=rs_dir, capture_output=True, text=True)
-            if r.returncode != 0:
-                print((r.stdout + r.stderr)[-2000:], file=sys.stderr)
-                return 2
-            shutil.copy2(rs_dir / "target" / "debug" / ("p2pnode" + EXE), node_bin)
-        if args.node == "cpp":
-            if args.cpp_bin is not None:
-                shutil.copy2(args.cpp_bin, node_bin)
-            else:
-                if shutil.which("cmake") is None:
-                    print("--node cpp needs CMake and a C++17 compiler (or --cpp-bin)", file=sys.stderr)
-                    return 2
-                # The build tree lives in the work folder, so the checkout stays clean. FetchContent checks every
-                # dependency archive against its SHA-256 pin (SLSA, NIST SP 800-161); no shell (CWE-78).
-                cpp_dir, cpp_build = ROOT / "P2P-AI-Nodes" / "CPP", work / "cpp-build"
-                for argv in (["cmake", "-S", str(cpp_dir), "-B", str(cpp_build), "-DCMAKE_BUILD_TYPE=Release"],
-                             ["cmake", "--build", str(cpp_build), "--config", "Release", "--target", "p2pnode"]):
-                    r = subprocess.run(argv, cwd=cpp_dir, capture_output=True, text=True)
-                    if r.returncode != 0:
-                        print((r.stdout + r.stderr)[-2000:], file=sys.stderr)
-                        return 2
-                exe = "p2pnode" + EXE
-                # Single-config generators put the binary at the top; Visual Studio puts it under Release\.
-                built = next((b for b in (cpp_build / exe, cpp_build / "Release" / exe) if b.is_file()), None)
-                if built is None:
-                    print("the C++ build produced no p2pnode binary", file=sys.stderr)
-                    return 2
-                shutil.copy2(built, node_bin)
-        builds = [(gw_bin, ROOT / "P2P-AI-Gateways" / "Go", "./cmd/gateway")]
-        if args.node == "go":
-            builds.append((node_bin, ROOT / "P2P-AI-Nodes" / "Go", "./cmd/p2pnode"))
-        for out, cwd, pkg in builds:
-            r = subprocess.run(["go", "build", "-o", str(out), pkg], cwd=cwd, capture_output=True, text=True)
-            if r.returncode != 0:
-                print(r.stderr[-2000:], file=sys.stderr)
-                return 2
+        # 1. Build the binaries from this checkout (build() below).
+        built = build(args.node, args.cpp_bin, work)
+        if built is None:
+            return 2
+        gw_bin, node_bin = built
 
         # 2. Per-run secrets (never printed) and ports.
         admin, enroll, signing = (secrets.token_hex(24) for _ in range(3))
@@ -295,22 +332,7 @@ def main() -> int:
                                  "require_no_user_input": False}}
         (work / "node.json").write_text(json.dumps(cfg))
         (work / "node.json").chmod(0o600)
-        node_env = child_env(work, {})
-        if args.node == "go":
-            node_argv = [str(node_bin), "--config", str(work / "node.json")]
-        elif args.node in ("rust", "cpp"):
-            node_env["P2P_NODE_GPU_PROBE"] = "0"  # no vendor tool is started on the test machine
-            node_argv = [str(node_bin), "--config", str(work / "node.json")]
-        elif args.node == "typescript":
-            # The GPU probe is off so no vendor tool is started on the test machine.
-            node_env["P2P_NODE_GPU_PROBE"] = "0"
-            node_argv = ["node", str(work / "ts-node" / "src" / "cli.js"), "--config", str(work / "node.json")]
-        else:
-            # The Python node runs from the checkout as a module; PYTHONPATH names only that folder, and the GPU
-            # probe is off so no vendor tool is started on the test machine.
-            node_env.update({"PYTHONPATH": str(ROOT / "P2P-AI-Nodes" / "Python"), "P2P_NODE_GPU_PROBE": "0",
-                             "PYTHONDONTWRITEBYTECODE": "1"})
-            node_argv = [sys.executable, "-m", "p2pnode", "--config", str(work / "node.json")]
+        node_argv, node_env = node_command(args.node, node_bin, work, work / "node.json")
         node = start("node", node_argv, node_env, work)
         node_status = f"http://127.0.0.1:{st_port}/status"
 

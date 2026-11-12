@@ -1,3 +1,12 @@
+## 2026-11-12 - End-to-end check: a node stays routable during a model download
+
+### Added
+- `scripts/pull_heartbeat_e2e.py` ([commands/pull-heartbeat-e2e.md](commands/pull-heartbeat-e2e.md)): real Go gateway, a real node (`--node go|python|typescript|rust|cpp`), an admin `/api/pull` of a slow mock download, and `GET /v1/status` every second; the node must stay online the whole time. Go and Python pass; the old inline handling fails it.
+- `deploy/mock_ollama.py`: `MOCK_OLLAMA_SLOW_PULL_S` (0-900) streams `/api/pull` progress lines 0.5 s apart (test-only).
+
+### Changed
+- `scripts/selftrain_e2e.py`: the build and node start code moved into `build()` and `node_command()` (shared with the new script); `http()` takes an optional JSON body. Behaviour unchanged.
+
 ## 2026-11-12 - instant job pickup for attached nodes (Go gateway, Go node)
 
 ### Added
