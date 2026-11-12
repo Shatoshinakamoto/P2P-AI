@@ -329,6 +329,7 @@ Start body:
 | `messages` | list | yes | 1-256 objects with only `role` (`system`, `user`, `assistant`) and `content` (string); at least one `user`; at most 256 KiB; within `GATEWAY_CONTEXT_BUDGET_TOKENS` | |
 | `tools` | list of strings | no | up to 16 distinct tools of the toolkit: the read tools `list_files`, `stat_file`, `read_file`, `search_text`, `find_files`, `file_info`, `extract_text` (any member), and the write tools `write_file`, `make_directory`, `move_path`, `delete_path` (editor or owner; each call needs an approval) | none |
 | `bundle` | string | no | a bundle name from `GET /v1/agents/bundles` (`dev-core`, `dev-services`, `dev-multi-os`, `review`, `desktop-commander`): its tools this key may use in this project are added before `tools`, at most 16 together; the run view shows `bundle` with the skipped tools ([tool-bundles.md](tool-bundles.md)) | none |
+| `os` | string | no | `linux` or `windows` (added 2026-11-12): the operating system the run's work needs. The run starts only when the project's copy is on that system: `windows` needs a copy made with `POST /v1/projects/{id}/workspace/sync` `{"os": "windows"}` on a probe-confirmed Windows runner, `linux` a copy anywhere else; otherwise 409 `copy_os_mismatch` with the request that moves the copy. The run view shows `os` ([volunteer-windows-vm.md](volunteer-windows-vm.md)) | none |
 | `approval_timeout_s` | whole number | no | 10-3600; only with a tool that can wait for an approval (a write tool, `run_command`, `web_fetch`) | 600 |
 | `keep_artifacts` | boolean | no | `true` only with `write_file` in `tools` | `true` when `tools` has `write_file` |
 | `context` | object | no | exactly `{"pool": "auto"}`; needs the context pool on | none |
@@ -467,6 +468,7 @@ curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' "$G
 | The run stays `running` with `pending_approval` | A write call waits for a decision: `GET …/approvals`, then `POST …/approvals`. |
 | 403 `forbidden` on `…/approvals` | Only the key that started the run can see and decide its approvals (admins cannot). |
 | 409 `arguments_mismatch` | The digest is not the one of the pending call: read `GET …/approvals` again and send its `arguments_sha256`. |
+| 409 `copy_os_mismatch` when starting | The run names an `os` and the project's copy is on the other system: copy it with `POST /v1/projects/{id}/workspace/sync` and `{"os": "windows"}` (for `windows`) or no body (for `linux`), wait for `ready`, then start the run again |
 | 409 `approval_not_pending` | The approval was decided already, expired (`approval_timeout_s`), or the run finished. |
 | `tool.completed` has `artifact_skipped` | The written file was not kept; the table in [Artifacts](#artifacts) says why. `content_mismatch` points at the node (check its log and toolkit version). |
 | 403 `forbidden` on `…/artifacts` | Only the key that started the run lists its files (admins cannot). |

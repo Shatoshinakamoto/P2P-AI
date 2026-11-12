@@ -1,3 +1,19 @@
+## 2026-11-12 - Agent runs name the operating system they need
+
+### Added
+- Go gateway, `POST /v1/agents/runs` takes `"os"`: `"linux"` or `"windows"` (`agent_runs_api.go` `runOSFromBody`).
+  The run starts only when the project's copy is on that system; otherwise 409 `copy_os_mismatch` with the sync
+  request that moves the copy. Any other value is a 400. The run view shows `os`.
+
+### Changed
+- Docs: [features/agent-runs.md](features/agent-runs.md) (start body, troubleshooting),
+  [features/volunteer-windows-vm.md](features/volunteer-windows-vm.md) (how it works item 7, security row,
+  troubleshooting, test evidence), [api/gateway.md](api/gateway.md), `P2P-AI-Gateways/docs/CHANGELOG.md`.
+
+### Tests
+- Cloud: `HistoryTest/runs/2026-11-12_204802Z_gateway-agent-run-os_32d5f6b` (pass): the gateway module with `-race`, vet for three OSes, govulncheck, five
+  mutations each caught by a named test.
+
 ## 2026-11-12 - Windows-only inspection tools: services and event log (toolkit os-windows 0.1.0)
 
 ### Added

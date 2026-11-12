@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ac453c9107817bff1296f332dbadadf039c6f69bc4a3839114c7ec2661409d8d",
+   "size": 1817
+  },
+  "command.txt": {
+   "sha256": "e58851f8eef3f53095a747242b00f136392316ae3338ed2f1e4990a4c36decd4",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "dc2211eaa05743253d82f170739e5f5bac7bcd8620041b233f068710d4c85342",
+   "size": 214
+  },
+  "logs/output.log": {
+   "sha256": "1befa7c750a23bfb95f79b14319f8d8ab970878165350e02dd03688e5cc48d7b",
+   "size": 108
+  },
+  "projects/input/docs_checks.sh": {
+   "sha256": "ff886aca3fb201780a324a29b9e396eaa28b57c0bb0659a21b9af2d6e926142e",
+   "size": 691
+  },
+  "projects/input/links.py": {
+   "sha256": "8894dcb3571101aadae641763cefa665be4d2c5f5599c2041473d74a07b671cf",
+   "size": 1645
+  },
+  "results/summary.txt": {
+   "sha256": "3b1f6d81ccd346694d2e7da51ea9d6c0f257161579ef66fa4b9c6d6a7188f09c",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4feb841b2c845152bbe90d1cc9debac0703a1a9f5e1bc1b494420e58443d321e",
+  "run_id": "2026-11-12_204802Z_gateway-agent-run-os_32d5f6b"
+ },
+ "run": {
+  "area": "gateway-agent-run-os-docs",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "8b866b4f0329fe31dc3689caab4c22c0eba3848f",
+  "count_unit": "",
+  "date_utc": "2026-11-12T20:52:12Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_205212Z_gateway-agent-run-os-docs_8b866b4",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks for the agent run os field",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

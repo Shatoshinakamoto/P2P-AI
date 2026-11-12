@@ -151,8 +151,11 @@ func (g *Gateway) handleAgentRuns(w http.ResponseWriter, r *http.Request, ip str
 
 // createAgentRun serves POST /v1/agents/runs.
 //
-// Body: {project_id, model, messages, tools?, bundle?, max_steps?, timeout_s?, approval_timeout_s?,
+// Body: {project_id, model, messages, tools?, bundle?, os?, max_steps?, timeout_s?, approval_timeout_s?,
 // keep_artifacts?, temperature?, max_tokens?}.
+//
+// os ("linux" or "windows") names the operating system the run's work needs; the run starts only when the project's
+// copy is on that system (runOSFromBody).
 //
 // SECURITY: allow-list of fields and value ranges (CWE-20); project access checked before
 // anything is stored (CWE-639); write tools need the editor role (AC-3, AC-6).
@@ -182,7 +185,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	for key := range body {
 		switch key {
 		case "project_id", "model", "messages", "tools", "bundle", "max_steps", "max_tool_calls", "timeout_s", "approval_timeout_s", "keep_artifacts",
-			"temperature", "max_tokens", "context":
+			"temperature", "max_tokens", "context", "os":
 		default:
 			return nil, bad("unknown field " + safeField(key))
 		}
@@ -221,6 +224,10 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	// {"os": "windows"}), so only the sandbox tools that run the caller's argv can work there
 	// (windowsSandboxTool). Checked again at every call (sandboxPeerLocked).
 	onWindows := g.attach != nil && g.attach.copyOnWindows(pr.ID)
+	runOS, e := runOSFromBody(body, onWindows)
+	if e != nil {
+		return nil, e
+	}
 	if v, present := body["bundle"]; present {
 		name, _ := v.(string)
 		b, known := bundleByName(name)
@@ -341,6 +348,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	}
 	run.KeepArtifacts = keep
 	run.Bundle = bundle
+	run.OS = runOS
 	if err := g.startAgentRun(run, &agentInput{messages: msgs, options: opts, tools: tools, poolAuto: poolAuto, bundleNote: bundleNote}); err != nil {
 		switch {
 		case errors.Is(err, errAgentKeyLimit):
@@ -617,4 +625,34 @@ func (g *Gateway) agentRunTools(w http.ResponseWriter, run *agentRun) *apiErr {
 		return nil
 	})
 	return ok(w, Map{"object": "agent.run.tools", "run_id": run.ID, "policy": policy, "calls": calls})
+}
+
+// runOSLinux is the other value of an agent run's "os" field (syncOSWindows is the first).
+const runOSLinux = "linux"
+
+// runOSFromBody reads an agent run's optional "os" field: "linux" or "windows", the operating system the run's
+// prompt is about. onWindows says whether the project's copy is on a Windows runner (nodeAttach.copyOnWindows). It
+// returns the value ("" when absent), 400 for any other value, and 409 copy_os_mismatch when the copy is not on that
+// system, with the request that moves it. A run that names "windows" needs a ready Windows copy; "linux" needs the
+// copy to be anywhere but on a Windows runner.
+//
+// Security: allow-list of two values (CWE-20). The check uses the copy the gateway placed on a probe-confirmed runner
+// (node_workspace.go), not a node's own claim (CWE-345). It is made when the run starts; every tool call is still
+// checked against the copy's system (sandboxPeerLocked), so a copy that moves during the run never gets a tool that
+// its system cannot run (NIST AC-3, CM-7).
+func runOSFromBody(body Map, onWindows bool) (string, *apiErr) {
+	v, present := body["os"]
+	if !present {
+		return "", nil
+	}
+	s, _ := v.(string)
+	switch {
+	case s != runOSLinux && s != syncOSWindows:
+		return "", newErr(400, `os must be "linux" or "windows"`, "invalid_request")
+	case s == syncOSWindows && !onWindows:
+		return "", newErr(409, `this run asks for Windows and the project's copy is not on a Windows runner; copy it with POST /v1/projects/{id}/workspace/sync and {"os": "windows"}, then start the run`, "copy_os_mismatch")
+	case s == runOSLinux && onWindows:
+		return "", newErr(409, "this run asks for Linux and the project's copy is on a Windows runner; copy it again with POST /v1/projects/{id}/workspace/sync and no os, then start the run", "copy_os_mismatch")
+	}
+	return s, nil
 }

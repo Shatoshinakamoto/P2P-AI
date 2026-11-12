@@ -1,3 +1,17 @@
+## 2026-11-12 — Agent runs start only on a copy of the system they ask for
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345
+- **Severity:** not scored (new field, built with its control)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/agent_runs_api.go`, `agent_runs.go`
+- **What changed:** `POST /v1/agents/runs` takes `os` (`linux` or `windows`, nothing else). A run that names one
+  starts only when the project's copy is on that system, judged by the copy the gateway placed on a probe-confirmed
+  runner; otherwise 409 `copy_os_mismatch`.
+- **Why it is secure now:** allow-listed input (CWE-20); the decision rests on the gateway's own placement, not a
+  node's claim (CWE-345); commands written for one system are not run on the other (NIST CM-7). Every tool call is
+  still checked against the copy's system (AC-3).
+- **Verification:** cloud, `HistoryTest/runs/2026-11-12_204802Z_gateway-agent-run-os_32d5f6b` (pass): unit cases for every value, both systems, five
+  mutations each caught by a named test.
+
 ## 2026-11-12 — Windows-only tools (os-windows): never on Linux, arguments as data
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-78, CWE-400

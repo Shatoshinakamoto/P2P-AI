@@ -112,7 +112,9 @@ type agentRun struct {
 	Tools     []string `json:"tools"`
 	// Bundle is the tool bundle the run named (tool_bundles.go), with the tools it left out; nil without one.
 	Bundle *agentRunBundle `json:"bundle,omitempty"`
-	State  string          `json:"state"`
+	// OS is the operating system the run asked for ("linux" or "windows", runOSFromBody); "" when it named none.
+	OS    string `json:"os,omitempty"`
+	State string `json:"state"`
 	// Error is a fixed reason code when the run failed (never an error text).
 	Error    string `json:"error,omitempty"`
 	MaxSteps int    `json:"max_steps"`
@@ -207,6 +209,9 @@ func (r *agentRun) view(withResult bool) Map {
 	}
 	if r.Bundle != nil {
 		m["bundle"] = r.Bundle.view()
+	}
+	if r.OS != "" {
+		m["os"] = r.OS
 	}
 	if r.State == agentCompleted && withResult {
 		m["result"] = r.Result

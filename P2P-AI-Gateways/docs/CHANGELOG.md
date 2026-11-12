@@ -10,6 +10,8 @@
 - Go gateway: Windows builds of `os_info`, `packages_list`, `disk_usage`, `processes` and `toolchains` (toolkit
   `os-linux` 0.2.0): one fixed PowerShell script each on a Windows copy; the filter travels in the environment.
   (The Windows runner's job helper now passes that environment on: P2P-AI-Nodes `confine_windows.go`.)
+- Go gateway: `POST /v1/agents/runs` takes `"os"` (`linux` or `windows`); the run starts only on a copy of that
+  system, otherwise 409 `copy_os_mismatch`.
 - Go gateway: toolkit `os-windows` 0.1.0, `services_status` and `event_log_tail` (Windows copies only; elsewhere
   refused, hidden and skipped by bundles with `windows_only`).
 ### Changed
