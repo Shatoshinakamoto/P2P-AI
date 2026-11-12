@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6a2bdd7aba18544e35b5633327b27ff9a79850947c48462dd4009ca3dc5be69e",
+   "size": 2417
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e2baf776635a67d18954d424e2c951f6a5c4c2c8f0dae96d785ca73be0999334",
+   "size": 133
+  },
+  "logs/rd21-browser-docs.log": {
+   "sha256": "f94d17dc0fc054a32c547e3a661bcf8c4769c7a47767fde0e72e668e4056a451",
+   "size": 20494
+  },
+  "logs/rd21-down-docs.log": {
+   "sha256": "488237038493dafa473a99342afa210b440697382919513ca7a098fddb3da1a7",
+   "size": 1051
+  },
+  "logs/rd21-egress-docs.log": {
+   "sha256": "c5df89b2f888f6ada023801c4293076f656cc6dc6f36f4e512d643cb54d3df66",
+   "size": 2694
+  },
+  "logs/rd21-env.log": {
+   "sha256": "49807a3df540478622ef16c3e07342d95c0cc38d65efd350cf6317aa5533630c",
+   "size": 35
+  },
+  "logs/rd21-sha.txt": {
+   "sha256": "8f4243dedd34ea5e0c1871bee21f1d2e5795cdb9706247f05d3a2fb547fb5fb6",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "6657fa82cfb524c0cfdf2b7e6d9e1aea329d58dbc0169c48faa7ba1bebd6cc64",
+   "size": 272
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8fee338c429f78931d0436779811b3c8fe8ce8b44256268f541d905a22777551",
+  "run_id": "2026-11-12_143308Z_web-browse_b4273ad"
+ },
+ "run": {
+  "area": "web-browse",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T14:33:08Z",
+  "commit": "b4273ad",
+  "count_unit": "",
+  "date_utc": "2026-11-12T14:33:08Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_143308Z_web-browse_b4273ad-2",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 37,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd21-b4273ad",
+  "title": "Browser image web_browse and web_fetch checks, egress mode docs (PC Docker)",
+  "verdict": "partial",
+  "verdict_reason": "Browser checks pass; three web_fetch checks fail."
+ },
+ "schema": 1
+}

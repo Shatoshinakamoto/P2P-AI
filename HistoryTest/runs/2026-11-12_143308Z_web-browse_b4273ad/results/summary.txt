@@ -1,0 +1,11 @@
+id: 2026-11-12_143308Z_web-browse_b4273ad
+verdict: partial
+verdict_reason: Browser checks pass; three web_fetch checks fail.
+passed: 35
+failed: 3
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b4273ad
+machine: pc

@@ -361,3 +361,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_142741Z_decentralized-web_c180c95,2026-11-12T14:27:41Z,decentralized-web,c180c95,,cloud container,pass,,,,Hub clusters: web unit tests
 2026-11-12_142744Z_decentralized-interop_c180c95,2026-11-12T14:27:44Z,decentralized-interop,c180c95,,cloud container,pass,,,,Clusters against a real Go federation hub with a monitor key
 2026-11-12_142752Z_decentralized-web_c180c95,2026-11-12T14:27:52Z,decentralized-web,c180c95,,cloud container,pass,,,,Phone check after gateway clusters
+2026-11-12_143308Z_embed_b4273ad,2026-11-12T14:33:08Z,embed,b4273ad,,user PC (Windows),pass,9,0,,embed_e2e.py node go (PC)
+2026-11-12_143308Z_embed_b4273ad-2,2026-11-12T14:33:08Z,embed,b4273ad,,user PC (Windows),pass,9,0,,embed_e2e.py node python (PC)
+2026-11-12_143308Z_embed_b4273ad-3,2026-11-12T14:33:08Z,embed,b4273ad,,user PC (Windows),pass,9,0,,embed_e2e.py node typescript (PC)
+2026-11-12_143308Z_embed_b4273ad-4,2026-11-12T14:33:08Z,embed,b4273ad,,user PC (Windows),pass,9,0,,embed_e2e.py node rust (PC)
+2026-11-12_143308Z_embed_b4273ad-5,2026-11-12T14:33:08Z,embed,b4273ad,,user PC (Windows),pass,9,0,,embed_e2e.py node cpp (PC)
+2026-11-12_143308Z_web-browse_b4273ad,2026-11-12T14:33:08Z,web-browse,b4273ad,,user PC (Windows),partial,35,3,,"Browser image web_browse and web_fetch checks, egress mode open (PC Docker)"
+2026-11-12_143308Z_web-browse_b4273ad-2,2026-11-12T14:33:08Z,web-browse,b4273ad,,user PC (Windows),partial,37,3,,"Browser image web_browse and web_fetch checks, egress mode docs (PC Docker)"
+2026-11-12_143406Z_remote-gateway_7e13a3a,2026-11-12T14:34:06Z,remote-gateway,7e13a3a,,user PC (Windows),pass,19,0,,remote_gateway_e2e.py with setup.sh --gateway-on-lan (PC Docker)
+2026-11-12_143406Z_setup-script_7e13a3a,2026-11-12T14:34:06Z,setup-script,7e13a3a,,user PC (Windows),fail,1,2,,test_shell_regex_bounds.py under Git Bash (PC)

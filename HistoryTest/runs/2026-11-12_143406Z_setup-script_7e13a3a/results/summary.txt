@@ -1,0 +1,11 @@
+id: 2026-11-12_143406Z_setup-script_7e13a3a
+verdict: fail
+verdict_reason: Two checks could not run the shell on this PC.
+passed: 1
+failed: 2
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7e13a3a
+machine: pc

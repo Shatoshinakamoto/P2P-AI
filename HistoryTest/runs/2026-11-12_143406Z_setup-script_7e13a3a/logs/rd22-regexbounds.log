@@ -1,0 +1,36 @@
+test_characters (__main__.SetupTokenRule.test_characters) ... FAIL
+test_lengths (__main__.SetupTokenRule.test_lengths) ... FAIL
+test_no_bound_above_re_dup_max (__main__.ShellRegexBounds.test_no_bound_above_re_dup_max)
+No line that looks like a regex (``=~``, ``_re=``, ``grep -E``, ``match``) uses a bound over 255. ... ok
+
+======================================================================
+FAIL: test_characters (__main__.SetupTokenRule.test_characters)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\p2p-ai-ci\rd22\scripts\test_shell_regex_bounds.py", line 78, in test_characters
+    self.assertFalse(self.ok("a" * 10 + " " + "b" * 10))
+                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\p2p-ai-ci\rd22\scripts\test_shell_regex_bounds.py", line 68, in ok
+    self.assertEqual(r.stderr, "")
+AssertionError: '<3>WSL (1501851 - Relay) ERROR: CreatePro[66 chars]ry\n' != ''
+- <3>WSL (1501851 - Relay) ERROR: CreateProcessCommon:881: execvpe(/bin/bash) failed: No such file or directory
+
+
+======================================================================
+FAIL: test_lengths (__main__.SetupTokenRule.test_lengths)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\p2p-ai-ci\rd22\scripts\test_shell_regex_bounds.py", line 72, in test_lengths
+    self.assertFalse(self.ok("a" * 15))
+                     ^^^^^^^^^^^^^^^^^
+  File "D:\p2p-ai-ci\rd22\scripts\test_shell_regex_bounds.py", line 68, in ok
+    self.assertEqual(r.stderr, "")
+AssertionError: '<3>WSL (1501854 - Relay) ERROR: CreatePro[66 chars]ry\n' != ''
+- <3>WSL (1501854 - Relay) ERROR: CreateProcessCommon:881: execvpe(/bin/bash) failed: No such file or directory
+
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.342s
+
+FAILED (failures=2)
+rc=1 
