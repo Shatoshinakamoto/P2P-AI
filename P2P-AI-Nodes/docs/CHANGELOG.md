@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-12 - Go node lists only the installed models it serves
+
+### Fixed
+- Go: capabilities `models` lists only `allowed_models` (or the default catalog), as the other nodes (CWE-200). Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
 ## 2026-11-12 - Python, TypeScript, Rust and C++ nodes report only the models they serve
 
 ### Fixed

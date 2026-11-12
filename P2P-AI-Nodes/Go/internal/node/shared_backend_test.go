@@ -26,6 +26,12 @@ func TestSharedBackendOtherModelsAreInvisible(t *testing.T) {
 			t.Fatal("capabilities advertise the owner's own model")
 		}
 	}
+	// Installed models are listed only when the node may serve them (CWE-200).
+	for _, name := range n.Capabilities()["models"].([]string) {
+		if name != "llama3.2:1b" {
+			t.Fatalf("capabilities list an installed model the node may not serve: %s", name)
+		}
+	}
 	// auto_load is not blocked by the owner's model: the allowed model gets loaded.
 	cycle(t, n)
 	waitFor(t, func() bool { ol.mu.Lock(); defer ol.mu.Unlock(); return ol.Loaded["llama3.2:1b"] })
