@@ -14,6 +14,7 @@ node decentralized/run.mjs node-config [--lang L] [--node-port N] [--ollama URL]
 node decentralized/run.mjs directory [--port N]
 node decentralized/run.mjs check-nodes [python|go|typescript|rust|cpp ...]
 node decentralized/run.mjs check-hub <federation-hub binary>
+node decentralized/run.mjs check-web
 node decentralized/run.mjs help
 ```
 
@@ -29,6 +30,7 @@ node decentralized/run.mjs help
 | `node-config` | Writes `.dev/node.json` for an original node: gateway URL, the gateway id and public key derived from `.dev/node-attach.key`, the enrollment token file, the Ollama URL, `mode: PUBLIC`. Prints the command to start that language's node. Needs one `start` first. |
 | `directory` | Starts the discovery directory from `directory/dist`. |
 | `check-nodes` | Runs `gateway/scripts/interop-node.mjs` for each language: a throw-away gateway and stub Ollama, the real node from `P2P-AI-Nodes/<language>`, one chat through the gateway. Prints PASS, FAIL or "not built (skipped)". |
+| `check-web` | Runs `gateway/scripts/interop-p2p-web.mjs`: a throw-away decentralized gateway and stub Ollama, the original web app P2P-Web (`P2P-AI-Web/TypeScript`, built with `npx next build`) with this gateway as `GATEWAY_URL`, and Chromium at 390x844: sign in, gateway status, and the **Decentralized network** admin page. Fails if the gateway admin key reaches the browser. Needs Playwright's Chromium. |
 | `check-hub` | Runs `gateway/scripts/interop-go-hub.mjs` with the given Go `federation-hub` binary: token, join, approval and a hub user's request answered through this gateway. |
 
 ## Options
@@ -89,4 +91,5 @@ cd P2P-AI-Nodes/Go && go run ./cmd/p2pnode --config ../../decentralized/.dev/nod
 node decentralized/run.mjs start --port 8280 --node-port 8191
 node decentralized/run.mjs check-nodes rust cpp
 node decentralized/run.mjs check-hub P2P-AI-Gateways/Go/federation-hub
+(cd P2P-AI-Web/TypeScript && npm ci && npx next build) && node decentralized/run.mjs check-web
 ```

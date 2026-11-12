@@ -16,6 +16,8 @@
 //   check-nodes [langs...]        real original nodes attach and answer a chat (default: every node that is built)
 //   check-hub <federation-hub binary>
 //                                 the decentralized gateway joins a real Go federation hub and answers a hub user's request
+//   check-web                     the original web app P2P-Web (P2P-AI-Web/TypeScript) uses this gateway: status and the
+//                                 Decentralized network admin page at phone width (needs `npx next build` there first)
 //
 // Inputs: the command line only. Outputs: console text; generated dev secrets in decentralized/.dev/ (git-ignored).
 // Security controls:
@@ -161,8 +163,11 @@ function checkHub(args) {
   run(process.execPath, [path.join(here, "gateway", "scripts", "interop-go-hub.mjs"), path.resolve(args[0])], path.join(here, "gateway"));
 }
 
+/** check-web: runs gateway/scripts/interop-p2p-web.mjs (P2P-Web with this gateway as GATEWAY_URL). Exit code passes through. */
+function checkWeb() { run(process.execPath, [path.join(here, "gateway", "scripts", "interop-p2p-web.mjs")], path.join(here, "gateway")); }
+
 const [cmd, ...rest] = process.argv.slice(2);
-const table = { setup, test, start: () => start(rest), "node-config": () => nodeConfig(rest), directory: () => directory(rest), "check-nodes": () => checkNodes(rest), "check-hub": () => checkHub(rest) };
+const table = { setup, test, start: () => start(rest), "node-config": () => nodeConfig(rest), directory: () => directory(rest), "check-nodes": () => checkNodes(rest), "check-hub": () => checkHub(rest), "check-web": checkWeb };
 if (!cmd || cmd === "help" || cmd === "--help" || !table[cmd]) {
   // Help = the Usage block of this file's header (from "// Usage" up to the blank comment line before "// Inputs").
   const lines = readFileSync(fileURLToPath(import.meta.url), "utf8").split("\n");

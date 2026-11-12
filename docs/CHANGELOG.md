@@ -1,4 +1,11 @@
 <<<<<<< HEAD
+## 2026-11-12 - P2P-Web works with the decentralized gateway and shows its network
+
+### Added
+- P2P-Web admin page **Decentralized network** (`/app/admin/network`, API `GET /api/gateway/network`): own nodes, other gateways with latency and reputation, recommendations, attach-a-node settings and federation state, read from a decentralized gateway. See [features/p2p-web-decentralized-network.md](features/p2p-web-decentralized-network.md).
+- `node decentralized/run.mjs check-web` (`gateway/scripts/interop-p2p-web.mjs`): P2P-Web with the decentralized gateway as `GATEWAY_URL`, checked in Chromium at phone width.
+- Tutorial step 6b and a P2P-Web row in `decentralized/README.md`.
+
 ## 2026-11-12 - decentralized web app: P2P-Web pages ported
 
 ### Added

@@ -23,6 +23,7 @@ const adminNav = [
   { href: "/app/admin/peers", label: "Peers & models", icon: Server },
   { href: "/app/admin/users", label: "Users & caps", icon: Users },
   { href: "/app/admin/gateway", label: "Gateway", icon: Server },
+  { href: "/app/admin/network", label: "Decentralized network", icon: Server },
 ];
 
 export default function Shell({ children }: { children: React.ReactNode }) {

@@ -39,6 +39,7 @@ node decentralized/run.mjs start --ollama http://127.0.0.1:11434   # ...and use 
 node decentralized/run.mjs node-config --lang python               # config for an original node, prints how to run it
 node decentralized/run.mjs check-nodes    # prove the original nodes attach (every language that is built)
 node decentralized/run.mjs check-hub <federation-hub binary>       # prove it joins a real Go federation hub
+node decentralized/run.mjs check-web      # prove the original web app P2P-Web works with it
 node decentralized/run.mjs directory      # a local discovery directory on 127.0.0.1:8787
 node decentralized/run.mjs help
 ```
@@ -57,6 +58,7 @@ required off this machine.
 | Go gateway as federation hub (`P2P-AI-Gateways/Go`, `cmd/federation-hub`) | This gateway joins as a member (`DGW_FEDERATION=on`); hub users' requests are answered by this gateway's nodes. | `node decentralized/run.mjs check-hub <binary>` |
 | Go gateway advertising (`GATEWAY_DISCOVERY_ADVERTISE=on`) | Publishes to the same directories; its adverts are byte-identical to the shared vectors, which this directory accepts. | `go test ./internal/gateway -run TestDiscoveryMatchesSharedVectors` and the directory test "store accepts the advert the original Go gateway signs". |
 | Original TypeScript gateway (`P2P-AI-Gateways/TypeScript`) | It is the base library of this gateway (package `p2p-gateway`), so routing, keys, quotas and the OpenAI/Ollama APIs are the same. | `node decentralized/run.mjs test` |
+| Original web app P2P-Web (`P2P-AI-Web/TypeScript`) | Set its `GATEWAY_URL` to this gateway and `GATEWAY_ADMIN_KEY` to its admin key. Chat, keys and usage work as with the other gateways; the admin page **Decentralized network** shows this gateway's nodes, other gateways with reputation, recommendations, attach-a-node settings and federation. The decentralized web app has P2P-Web's keys, usage, audit, getting started, connect, join and about pages. | `node decentralized/run.mjs check-web` |
 | Python and Rust gateways | Not connected: they have no signed node port, discovery or federation (the Go gateway is the reference for those roles). They keep working on their own. | — |
 
 ## Where things are documented

@@ -1,3 +1,12 @@
+## 2026-11-12 — P2P-Web network page shapes gateway data through an allow-list
+- **Type:** hardening (feature with its controls)
+- **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-400, CWE-522, CWE-200, CWE-602, CWE-918, CWE-79
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `P2P-AI-Web/TypeScript/src/lib/network-view.ts`, `src/lib/gateway.ts`, `src/app/api/gateway/network/route.ts`, `src/app/app/admin/network/page.tsx`
+- **What changed:** the new admin route reads the decentralized gateway's overview and recommendations with the gateway admin key, server-side only, and passes only allow-listed, type-checked, length-limited fields to the browser. The route is admin-only (and needs MFA when `MFA_REQUIRE_ADMIN` is on). The gateway path is fixed in code. The test script passes a per-run throwaway admin key to P2P-Web through its environment because P2P-Web reads it only from there (accepted for tests; marked SECURITY-WARNING in the script).
+- **Why it is secure now:** least privilege and server-side authorization (NIST AC-3, AC-6), input validation (NIST SI-10, OWASP API3:2023), secrets kept server-side (ASVS V8). This follows the project's standards; it is not a compliance claim.
+- **Verification:** P2P-Web `npx vitest run` (121 passed, including the new network-view tests) and `node decentralized/run.mjs check-web` (10 checks passed); see the HistoryTest runs linked in the PR.
+
 ## 2026-11-12 — Decentralized web app: API key management shows a new secret once
 - **Type:** hardening (feature with its controls)
 - **CVE / CWE / advisory:** none. Designed against CWE-922, CWE-312, CWE-79, CWE-200, CWE-602
