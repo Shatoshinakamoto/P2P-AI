@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b7709e226297e49e880219c24e90f4827a3f2826b41d9ccd87d4328b64fe5477",
+   "size": 2520
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "8577a75b76b99374e5ebf2a8dd343138055efc030833e3ec40051d8e227a1d07",
+   "size": 136
+  },
+  "logs/rd41-b92036c/about.txt": {
+   "sha256": "4eace031af5fc43dcdf7756154b71743e1f0eb76a4238abcdf525cfa773564c5",
+   "size": 66
+  },
+  "logs/rd41-b92036c/rd41-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rd41-b92036c/rd41-env.log": {
+   "sha256": "8a7482001971a0707b9cb457418796cfa6dcb3cdfcc3ff560a2f1d87635285c4",
+   "size": 34
+  },
+  "logs/rd41-b92036c/rd41-nonelev-whoami.integrity.txt": {
+   "sha256": "fb66fc37f1265901a753f09961f7f7c32b78a01f1092d73564443d09991d7e73",
+   "size": 43
+  },
+  "logs/rd41-b92036c/rd41-osscripts.log": {
+   "sha256": "a79f42a1879690593d9e146c7b7fc103e16137aff67ef7a9bea6c94a4f7a3368",
+   "size": 2303
+  },
+  "logs/rd41-b92036c/rd41-sandbox.log": {
+   "sha256": "a1bb09541ed379c2df9ed429838455b5ef010801af3815f244e9bba82d62508f",
+   "size": 4008
+  },
+  "logs/rd41-b92036c/rd41-sha.txt": {
+   "sha256": "42dcc89f315c2063421a3caf5a68958137d77b412041749d2a5746d53370adb2",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "0629e5f2ab759cb899ccd6410fc122ce27dc5c8dfbd655721f95f94fe9c20c09",
+   "size": 278
+  }
+ },
+ "previous": {
+  "manifest_sha256": "796afa0521f57dc4e3af76d4eec4d06531e19e33b6c960e7f15ba7ec5b281251",
+  "run_id": "2026-11-12_202602Z_gateway-windows-os-tools-docs_5da7e50"
+ },
+ "run": {
+  "area": "sandbox-windows",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T20:38:03Z",
+  "commit": "b92036c",
+  "count_unit": "",
+  "date_utc": "2026-11-12T20:38:03Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_203803Z_sandbox-windows_b92036c",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 14,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd41-b92036c",
+  "title": "Gateway os-windows toolkit scripts incl. services and event log, medium integrity",
+  "verdict": "pass",
+  "verdict_reason": "All pass; the event logs are readable at low integrity."
+ },
+ "schema": 1
+}
