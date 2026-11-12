@@ -1,0 +1,11 @@
+id: 2026-11-12_163831Z_client-sdk_f1e022d
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 15.7
+commit: f1e022ddfd83474646574c1ffc8a4b318a19ea00
+machine: cloud

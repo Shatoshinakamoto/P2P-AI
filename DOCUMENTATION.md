@@ -28306,7 +28306,7 @@ it creates a user key, writes it to a 0600 file and drives the CLI:
 2. `chat` (arguments), `chat --stream` (prompt on stdin), `--json chat` (token usage), `embed` (the mock's vectors);
 3. `usage` (requests and the key's cap);
 4. `files upload`, `list`, `get` (the gateway's SHA-256 equals the local one), `download` (same bytes, a new 0600
-   file), a second `download` to the same file is refused, `delete` (then 404);
+   file; the mode is not checked on Windows, where NTFS has no POSIX mode bits), a second `download` to the same file is refused, `delete` (then 404);
 5. `projects create`, `list` (the key is owner), `get`, `delete`;
 6. failure paths: without the CA file the certificate is refused; a wrong key gets 401; `--key` does not exist; an id
    holding a path is refused before any request;
