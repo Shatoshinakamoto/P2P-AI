@@ -28306,7 +28306,7 @@ it creates a user key, writes it to a 0600 file and drives the CLI:
 2. `chat` (arguments), `chat --stream` (prompt on stdin), `--json chat` (token usage), `embed` (the mock's vectors);
 3. `usage` (requests and the key's cap);
 4. `files upload`, `list`, `get` (the gateway's SHA-256 equals the local one), `download` (same bytes, a new 0600
-   file), a second `download` to the same file is refused, `delete` (then 404);
+   file; the mode is not checked on Windows, where NTFS has no POSIX mode bits), a second `download` to the same file is refused, `delete` (then 404);
 5. `projects create`, `list` (the key is owner), `get`, `delete`;
 6. failure paths: without the CA file the certificate is refused; a wrong key gets 401; `--key` does not exist; an id
    holding a path is refused before any request;
@@ -36408,8 +36408,9 @@ Added 2026-11-12.
 | `deploy/volunteer/compose.remote-gateway.yml` | Compose YAML overlay | remote gateway: the `gateway-relay` service (the node's only way out, to the gateway's `host:port`), the `relay_internal` network, the node's `P2P_NODE_GATEWAY_PROXY`, and `probe-relay` |
 | `deploy/volunteer/compose.mock-ollama.yml` | Compose YAML overlay | **TEST-ONLY**: `ollama-mock` (the project's mock Ollama) instead of a model |
 | `deploy/volunteer/compose.docker-tests.yml` | Compose YAML overlay | the compose broker (`compose-broker`, profile `docker-tests`), its socket volume `compose_sock`, and the node's `P2P_NODE_COMPOSE_SOCKET` (added 2026-11-12; see "Docker tests overlay" below) |
+| `deploy/volunteer/compose.windows.yml` | Compose YAML overlay | the "with Windows" release: `windows-egress`, `windows-prepare` (profile `windows-prepare`), `windows` (profile `windows`), `probe-windows`, `probe-windows-prep`, the networks `win_internal`, `win_prep`, `win_out`, the volume `windows_storage` and the secret `windows_password` (added 2026-11-12; see "Windows VM overlay" below) |
 | `deploy/volunteer/.env` | `KEY=value` lines | written by `setup.sh`; no secret; gitignored |
-| `deploy/volunteer/secrets/` | one file per secret | `enroll_token`, `admin_key`, `signing_key`; folder 0700; gitignored |
+| `deploy/volunteer/secrets/` | one file per secret | `enroll_token`, `admin_key`, `signing_key`, and `windows_password` with `--windows`; folder 0700; gitignored |
 | `deploy/volunteer/gateway/` | public files | `ca.pem` (own gateway) or the remote gateway's `gateway_public_key_hex` and optional `ca.pem`; gitignored |
 | `deploy/volunteer/tls/` | PEM | `ca/` (local CA; the key is never mounted) and `server/` (mounted read-only into the gateway); gitignored |
 
@@ -36429,8 +36430,11 @@ over with new secrets. Run Compose commands without `--profile`: that flag repla
 | `gateway` | `gateway` | own-gateway mode (the default) |
 | `linux` | `sandbox` | `--linux` other than `off` (default `base`) |
 | `web` | `web`, `egress` | `--web docs` or `--web open` |
-| `probe` | `probe-backend`, `probe-gateway`, `probe-web`, `probe-relay` (remote overlay) | setup runs them after start |
+| `probe` | `probe-backend`, `probe-gateway`, `probe-web`, `probe-relay` (remote overlay), `probe-windows` (Windows VM overlay) | setup runs them after start |
 | `docker-tests` | `compose-broker` (Docker tests overlay) | `--docker-tests` (section "Docker tests overlay") |
+| `windows-prepare` | `windows-egress`, `windows-prepare` (Windows VM overlay) | setup runs them once, in the foreground, with `--profile windows-prepare`; never in `COMPOSE_PROFILES` |
+| `windows` | `windows` (Windows VM overlay) | `--windows` (section "Windows VM overlay") |
+| `probe-windows-prep` | `probe-windows-prep` (Windows VM overlay) | setup runs it before the prepare step |
 
 `p2p-node`, `ollama-mock` (overlay) and `gateway-relay` (remote overlay) have no profile and always run.
 
@@ -36447,6 +36451,9 @@ over with new secrets. Run Compose commands without `--profile`: that flag repla
 | `model_egress` | bridge | `model-init` | one-shot model download |
 | `host_access` | bridge | `ollama-guard` | `host.docker.internal` only (the guard refuses other upstreams) |
 | `web_out` | bridge | egress proxy | public addresses on ports 80 and 443 |
+| `win_internal` | internal, `inhibit_ipv4` (Windows VM overlay) | `windows`, `probe-windows` | the running VM: no route out; the node joins in the next slice |
+| `win_prep` | internal, `inhibit_ipv4` (Windows VM overlay) | `windows-prepare`, `windows-egress`, `probe-windows-prep` | the one-time download goes only to the Microsoft-only proxy |
+| `win_out` | bridge (Windows VM overlay) | `windows-egress` | Microsoft's public download hosts on port 443 |
 
 **Security:** `inhibit_ipv4` leaves an internal bridge without a host address, so containers on it reach each other
 and nothing else, not even services on the host (NIST SC-7). Never remove it; setup refuses a stack whose internal
@@ -36574,6 +36581,55 @@ and the socket volume read-only. The volume `compose_sock` is tmpfs, 1 MB, owned
 (accepted risk, [../SECURITY-LOG.md](docs/SECURITY-LOG.md) 2026-11-12 "compose broker"); `scripts/compose-hardening-check.py`
 allows that mount for this service only, and only with `network_mode: none`.
 
+#### Windows VM overlay (`compose.windows.yml`, `setup.sh --windows`)
+
+The "with Windows" release ([features/volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md)): an optional
+Windows 11 VM in a container (dockur/windows), which needs KVM. Off unless `COMPOSE_FILE` lists the overlay **and**
+`COMPOSE_PROFILES` holds `windows`. `setup.sh --windows` checks KVM first, writes the keys below and
+`secrets/windows_password`, runs the prepare step once and starts the VM. Added 2026-11-12, requested by Pheonix
+(two releases, the Windows one with a KVM check that stops with a clear message), thread "Prebundle dev MCP tools
+and context pooling".
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_WINDOWS_IMAGE` | image | `p2p-ai/windows-vm:dev` | an image name, best with `@sha256:` | no | the VM image (`deploy/Dockerfile.windows-vm`) | pin by digest in production (CIS Docker 4.2) |
+| `P2P_WINDOWS_VERSION` | string | `11` | `11` (Windows 11 Pro), `11e`, `11l` (Enterprise, LTSC evaluation), `2025` (Server 2025 evaluation) | no | what the prepare step downloads (dockur's `VERSION`) | all four come from Microsoft with a known SHA-256; the entry wrapper refuses anything else, including URLs (CWE-20) |
+| `P2P_WINDOWS_RAM_GB` | integer | `8` | 4-256 | no | VM memory (`RAM_SIZE`) | the container's memory limit follows it |
+| `P2P_WINDOWS_CPUS` | integer | `4` | 1-64 | no | VM cores (`CPU_CORES`) and the container's `cpus` limit | CWE-400 |
+| `P2P_WINDOWS_DISK_GB` | integer | `64` | 64-2048 | no | VM disk (`DISK_SIZE`), a growable image in the volume | Docker's disk must hold it plus the media |
+| `P2P_WINDOWS_MEM_LIMIT_GB` | integer | RAM + 2 | at least RAM + 1 | no | the container's `mem_limit` and `memswap_limit` (VM plus QEMU) | CIS Docker 5.10 |
+| `P2P_WINDOWS_USER` | string | `p2p` | a letter, then up to 19 of `A-Z a-z 0-9 _ -` | optional | the VM's admin account (`USERNAME`) | the wrapper refuses other characters |
+| `P2P_WINDOWS_DOWNLOAD_MB` | integer | `20480` | 1-102400 | optional | the Microsoft-only proxy's daily byte budget (`P2P_EGRESS_MAX_MB_PER_DAY`) | bounds the one-time download (CWE-400) |
+| `P2P_PROBE_WINDOWS_PASS` | `host:port` | `windows:8006` | `host:port` | no | what `probe-windows` must reach (dockur's progress page in the VM container) | proves the probe sits on a working network |
+
+Fixed in the overlay (not settings), with their security effect:
+
+- **Both VM services:** `devices: [/dev/kvm]` only (no tap device, no disk or USB passthrough); `cap_drop: [ALL]`
+  and `cap_add: [SETUID, SETGID]` (passt and dnsmasq change to unprivileged users; tested 2026-11-12); 
+  `no-new-privileges`; Docker's default seccomp and AppArmor/SELinux profiles; `read_only: false`
+  (SECURITY-WARNING: dockur writes into `/run`, `/var` and `/etc`; the VM, not the container, holds jobs); the
+  secret `windows_password`; the volume `windows_storage` at `/storage`; `pids_limit` 512; core dumps off;
+  `stop_grace_period` 2m (ACPI shutdown); no published port.
+- **dockur settings:** `NETWORK=passt` (user-mode networking: the guest's connections leave through the container's
+  own network, and only the listed ports are forwarded in), `DHCP=N`, `SAMBA=N` (no share between the container and
+  the VM), `VERIFY=Y` (SHA-256 of the downloaded media), `USER_PORTS` empty in this slice. The entry wrapper forces
+  these again, plus `DEBUG=N`, `LOG=Y` (install.bat's log in `C:\OEM\install.log`) and `PROTECT=Y` (HTTP basic
+  authentication with the VM's password on dockur's progress and console page, port 8006), and refuses
+  `ARGUMENTS`, `HOST_PORTS`, `COMMAND` and `PASS` ([files/windows-vm-oem.md](docs/files/windows-vm-oem.md)).
+- **`windows-prepare`:** `P2P_WINDOWS_MODE=prepare`, `https_proxy=http_proxy=http://windows-egress:3128`, network
+  `win_prep` only, `restart: "no"`.
+- **`windows`:** `P2P_WINDOWS_MODE=run`, no proxy, network `win_internal` only, `restart: unless-stopped`, healthcheck
+  "QEMU runs and is not shutting down".
+- **`windows-egress`:** the egress proxy in mode `docs` with `P2P_EGRESS_ALLOW_DEFAULTS=0` and
+  `P2P_EGRESS_ALLOW_HOSTS=.microsoft.com` (Microsoft's hosts only; dockur's third-party mirrors are refused),
+  `P2P_EGRESS_MAX_CONNS` 16, `P2P_EGRESS_MAX_CONN_S` 14400 (long tunnels for a slow line), `P2P_EGRESS_RATE_PER_MIN`
+  120; user 10003, no capabilities, read-only root, 128 MiB; private, loopback, link-local and metadata addresses
+  refused as for the web proxy ([commands/p2pegress.md](docs/commands/p2pegress.md)).
+
+Volume `windows_storage`: the VM's disk and the downloaded media, and `/storage/p2p-prepared`, the marker the entry
+wrapper writes after a clean prepare step. Remove it (`docker volume rm p2p-volunteer_windows_storage`, with the
+stack stopped) to start over.
+
 #### Own gateway
 
 | Key | Type | Default | Allowed | Required | Description | Security |
@@ -36617,7 +36673,8 @@ the relay's user `10006:10006`, no capabilities, read-only root, 64 MiB, no publ
 | `P2P_PROBE_MUST_FAIL` | list | this host's router and LAN address on ports 22, 80, 443, 445, if found | `host:port`, comma-separated, at most 64 | no | extra addresses that must stay unreachable |
 | `P2P_PROBE_BACKEND_PASS`, `P2P_PROBE_GATEWAY_PASS`, `P2P_PROBE_WEB_PASS` | list | the Ollama, `gateway:8090`, `egress:3128` | `host:port` | no | what each network must still reach |
 
-`probe-relay` (remote overlay) must reach `gateway-relay:3128`; that is fixed in the overlay.
+`probe-relay` (remote overlay) must reach `gateway-relay:3128`, and `probe-windows-prep` (Windows VM overlay)
+`windows-egress:3128`; those are fixed in the overlays. `probe-windows` reads `P2P_PROBE_WINDOWS_PASS` (above).
 
 See [isolation-probe](docs/commands/isolation-probe.md) for the fixed targets.
 
@@ -36628,8 +36685,10 @@ See [isolation-probe](docs/commands/isolation-probe.md) for the fixed targets.
 | `secrets/enroll_token` | setup (own gateway, 32 CSPRNG bytes) or the remote operator's token file | gateway and node |
 | `secrets/admin_key` | setup (own gateway) | gateway; the operator's admin key for the API |
 | `secrets/signing_key` | setup (own gateway) | gateway |
+| `secrets/windows_password` | setup with `--windows` (32 CSPRNG bytes, URL-safe base64) | the Windows VM's entry wrapper: the VM's admin password, set once at install, and the basic-auth password of dockur's page on port 8006 |
 
-Rotate them by running `setup.sh --force`, which stops the stack first.
+Rotate them by running `setup.sh --force`, which stops the stack first. `--force` keeps `secrets/windows_password`:
+the installed VM keeps the password it was installed with, so a new file would no longer match it.
 
 ### Annotated example `.env` (own gateway, placeholders)
 
@@ -43287,6 +43346,7 @@ between folders. New files go in the group below that fits them.
 | `Dockerfile.sandbox.dev-<toolkit>-<os>` | The sandbox runner with a toolkit (`core`, `data`, `systems`, `web`) on Debian 12, UBI 9 or Ubuntu 26.04 |
 | `Dockerfile.web` | The web runner for `web_fetch` |
 | `Dockerfile.compose-broker` | The compose broker `p2pcompose`: runs gateway-signed compose tests on the volunteer's engine; the only holder of the engine socket, no network ([guide](docs/features/compose-broker.md)) |
+| `Dockerfile.windows-vm` | The Windows VM of the "with Windows" release: dockur/windows pinned by digest, our entry wrapper and first-logon script ([guide](docs/features/volunteer-windows-vm.md)) |
 | `Dockerfile.egress` | The egress proxy |
 | `Dockerfile.ingress` | The ingress proxy |
 | `Dockerfile.ollama-guard` | The allow-listing proxy in front of a host Ollama |
@@ -44888,6 +44948,8 @@ every start. **Guide: [docs/features/volunteer-all-in-one.md](docs/features/volu
 | `compose.remote-gateway.yml` | The node works for a gateway on another machine, reaching it only through `gateway-relay` (a CONNECT relay to that gateway's `host:port` and nothing else) |
 | `compose.browser.yml` | A headless browser in the web runner for `web_browse` (Playwright MCP, Chromium; `setup.sh --web docs\|open --browser`, [guide](docs/features/web-browse.md)) |
 | `compose.docker-tests.yml` | Docker compose tests on this machine's engine behind the compose broker (profile `docker-tests`; the broker holds the engine socket and has no network; [guide](docs/features/compose-broker.md)) |
+| `compose.windows.yml` | The **with Windows** release: an optional Windows 11 VM (profiles `windows-prepare` once, then `windows`; needs KVM; `setup.sh --windows`; [guide](docs/features/volunteer-windows-vm.md)) |
+| `windows/` | The VM image's entry wrapper (`p2p-windows-entry.sh`) and first-logon script (`oem/install.bat`) |
 | `compose.mock-ollama.yml` | **Test only:** a mock Ollama instead of a model |
 | `isolation_probe.py` | The isolation check each probe service runs ([isolation-probe](docs/commands/isolation-probe.md)) |
 
@@ -44899,8 +44961,10 @@ through the gateway relay;
 TLS between the node and the gateway with a local CA whose key is never mounted; non-root containers with all
 capabilities dropped and a read-only root; ports on 127.0.0.1 only.
 
-Two releases are planned: **standard** (this, any host) and **with Windows** (an optional Windows 11 VM in Docker,
-which needs KVM). The Windows release and Playwright MCP come in later steps. Desktop Commander's tools are
+Two releases: **standard** (any host) and **with Windows** (`./setup.sh --windows`: an optional Windows 11 VM in Docker,
+which needs KVM; setup checks it first and stops with a clear message when it is missing). The Windows VM installs
+once through a Microsoft-only proxy and then runs on a network with no way out; its job runner comes in the next
+step. Desktop Commander's tools are
 offered in the Linux sandbox by the gateway bundle `desktop-commander` (docs/features/tool-bundles.md section 1.1).
 
 

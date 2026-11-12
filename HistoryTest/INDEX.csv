@@ -442,6 +442,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_163622Z_clients-go_4fb9508-2,2026-11-12T16:36:22Z,clients-go,4fb9508,,user PC (Windows),partial,24,1,,client_sdk_e2e.py (go client) on Windows
 2026-11-12_163622Z_compose-test_4fb9508,2026-11-12T16:36:22Z,compose-test,4fb9508,,user PC (Windows),pass,,,,volunteer_stack_e2e.sh --replace --docker-tests on Docker Desktop 29.9.2 (PC)
 2026-11-12_163759Z_windows-vm_8cc3b88,2026-11-12T16:37:59Z,windows-vm,8cc3b88,claude/project-thread-zbymsc,cloud container,pass,19,0,0,Windows VM frame: unit and static checks
+2026-11-12_163831Z_client-sdk_f1e022d,2026-11-12T16:38:31Z,client-sdk,f1e022d,claude/project-thread-gz8gbn,cloud container,pass,,,,client-sdk
 2026-11-12_163904Z_windows-vm_8cc3b88,2026-11-12T16:39:04Z,windows-vm,8cc3b88,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM entry wrapper: refusals and the prepared marker
 2026-11-12_163955Z_windows-vm_8cc3b88,2026-11-12T16:39:55Z,windows-vm,8cc3b88,claude/project-thread-zbymsc,cloud container,fail,0,1,0,setup.sh --windows stops without KVM
 2026-11-12_164010Z_windows-vm_8cc3b88,2026-11-12T16:40:10Z,windows-vm,8cc3b88,claude/project-thread-zbymsc,cloud container,pass,,,,"setup.sh --windows stops without KVM (re-run, harness fixed)"

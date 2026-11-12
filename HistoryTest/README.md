@@ -156,6 +156,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 16:40:10 | windows-vm | `8cc3b88` | pass | [setup.sh --windows stops without KVM (re-run, harness fixed)](runs/2026-11-12_164010Z_windows-vm_8cc3b88/RUN.md) |
 | 2026-11-12 16:39:55 | windows-vm | `8cc3b88` | fail | [setup.sh --windows stops without KVM](runs/2026-11-12_163955Z_windows-vm_8cc3b88/RUN.md) |
 | 2026-11-12 16:39:04 | windows-vm | `8cc3b88` | pass | [Windows VM entry wrapper: refusals and the prepared marker](runs/2026-11-12_163904Z_windows-vm_8cc3b88/RUN.md) |
+| 2026-11-12 16:38:31 | client-sdk | `f1e022d` | pass | [client-sdk](runs/2026-11-12_163831Z_client-sdk_f1e022d/RUN.md) |
 | 2026-11-12 16:37:59 | windows-vm | `8cc3b88` | pass | [Windows VM frame: unit and static checks](runs/2026-11-12_163759Z_windows-vm_8cc3b88/RUN.md) |
 | 2026-11-12 16:36:22 | compose-test | `4fb9508` | pass | [volunteer_stack_e2e.sh --replace --docker-tests on Docker Desktop 29.9.2 (PC)](runs/2026-11-12_163622Z_compose-test_4fb9508/RUN.md) |
 | 2026-11-12 16:36:22 | clients-go | `4fb9508` | partial | [client_sdk_e2e.py (go client) on Windows](runs/2026-11-12_163622Z_clients-go_4fb9508-2/RUN.md) |
