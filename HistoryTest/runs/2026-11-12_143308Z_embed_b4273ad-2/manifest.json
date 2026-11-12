@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e46d3d1d4af6d7a33482319c7691242184148a0d951d22436baaab76bd2b104d",
+   "size": 1447
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "026ac99057154ce23c2a6197e4c53ae110d904a0bcfc0f6771290831266b2de7",
+   "size": 128
+  },
+  "logs/rd21-embed-python.log": {
+   "sha256": "dbb71fea035aa2a9d6b0690b3aefd81b66dd11faf29ff8fd570a3a1bfbe4fe35",
+   "size": 517
+  },
+  "results/summary.txt": {
+   "sha256": "0e5a313e555549e72417c9895c980c2328def18f2fb35d5883b9f5d500ed7c51",
+   "size": 226
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dceedf551c49222ba271efd0cfdf86ad05026485b3fdb933191efc258f77cd0f",
+  "run_id": "2026-11-12_143308Z_web-browse_b4273ad-2"
+ },
+ "run": {
+  "area": "embed",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T14:33:08Z",
+  "commit": "b4273ad",
+  "count_unit": "",
+  "date_utc": "2026-11-12T14:33:08Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_143308Z_embed_b4273ad-2",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd21-b4273ad",
+  "title": "embed_e2e.py node python (PC)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
