@@ -1,0 +1,11 @@
+id: 2026-11-12_124238Z_scripts_3773a4f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 4.3
+commit: 3773a4fce9c20ca4011efea77eabc0d7331283bc
+machine: cloud

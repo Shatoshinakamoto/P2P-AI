@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python scripts/pull_heartbeat_e2e.py --node go --pull-seconds 15
