@@ -1,0 +1,31 @@
+=== RUN   TestGatewayProbeOSCommand
+--- PASS: TestGatewayProbeOSCommand (0.46s)
+=== RUN   TestGatewayOSToolScripts
+=== RUN   TestGatewayOSToolScripts/os_info
+    sys_windows_test.go:761: 227 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/disk_usage
+    sys_windows_test.go:761: 116 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/processes
+    sys_windows_test.go:761: 860 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/toolchains
+    sys_windows_test.go:761: 443 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/packages_list
+    sys_windows_test.go:761: 14743 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/packages_list_filtered
+    sys_windows_test.go:761: 0 bytes of output, stderr 0 bytes
+--- PASS: TestGatewayOSToolScripts (6.05s)
+    --- PASS: TestGatewayOSToolScripts/os_info (0.57s)
+    --- PASS: TestGatewayOSToolScripts/disk_usage (0.23s)
+    --- PASS: TestGatewayOSToolScripts/processes (0.44s)
+    --- PASS: TestGatewayOSToolScripts/toolchains (3.23s)
+    --- PASS: TestGatewayOSToolScripts/packages_list (0.79s)
+    --- PASS: TestGatewayOSToolScripts/packages_list_filtered (0.74s)
+=== RUN   TestJobEnvironmentIsTheRunners
+=== RUN   TestJobEnvironmentIsTheRunners/confined=true
+=== RUN   TestJobEnvironmentIsTheRunners/confined=false
+--- PASS: TestJobEnvironmentIsTheRunners (0.45s)
+    --- PASS: TestJobEnvironmentIsTheRunners/confined=true (0.25s)
+    --- PASS: TestJobEnvironmentIsTheRunners/confined=false (0.20s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	7.461s
+rc=0 

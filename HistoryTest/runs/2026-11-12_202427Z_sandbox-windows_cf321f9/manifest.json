@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "43cf4e238d73a81bf928c5d40efd6dc5af6cdefbfa558ca65de2675fe82d36a9",
+   "size": 2492
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2ba396d7f658c56f8a639b03606e1e6b71390f756bd76810a40b96bffd7472ab",
+   "size": 136
+  },
+  "logs/rd40-cf321f9/about.txt": {
+   "sha256": "302a70c2c9d9141b143174a21f07e98d8b3cbf048d36281a90080197f8c0f834",
+   "size": 61
+  },
+  "logs/rd40-cf321f9/rd40-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rd40-cf321f9/rd40-cmd.log": {
+   "sha256": "c9b24e2b485d41cbdc333b4ef2b0a616e831fd5998a32cf961d87342c3a7c289",
+   "size": 515
+  },
+  "logs/rd40-cf321f9/rd40-env.log": {
+   "sha256": "8a7482001971a0707b9cb457418796cfa6dcb3cdfcc3ff560a2f1d87635285c4",
+   "size": 34
+  },
+  "logs/rd40-cf321f9/rd40-nonelev-whoami.integrity.txt": {
+   "sha256": "fb66fc37f1265901a753f09961f7f7c32b78a01f1092d73564443d09991d7e73",
+   "size": 43
+  },
+  "logs/rd40-cf321f9/rd40-osscripts.log": {
+   "sha256": "442a53bc82d3921a755fcc3edc1eba769f7d77b786b4b811dc89fc4698ff0a1c",
+   "size": 1615
+  },
+  "logs/rd40-cf321f9/rd40-sandbox.log": {
+   "sha256": "bb6564bf4cb294d68d13e2263ae15b6ef505ac6603114a784f193f89c631d47e",
+   "size": 3240
+  },
+  "logs/rd40-cf321f9/rd40-sha.txt": {
+   "sha256": "bb5cadbcd77151c6ab32a4000012440132b2195976c25bb3d5b7d5d172d8c964",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "1db53be50da4493d70b97b4411c65a9a4e57347f6d188f50c2f7bd5d761b1b53",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b5b1906b3c00ff58e07cec37cc9b3e98ebfec2a9bbb92db0bef566e46acded2f",
+  "run_id": "2026-11-12_201603Z_sandbox-windows_dbb5fd4"
+ },
+ "run": {
+  "area": "sandbox-windows",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T20:24:27Z",
+  "commit": "cf321f9",
+  "count_unit": "",
+  "date_utc": "2026-11-12T20:24:27Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_202427Z_sandbox-windows_cf321f9",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 33,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd40-cf321f9",
+  "title": "Windows sandbox runner after the job-environment fix, medium integrity",
+  "verdict": "pass",
+  "verdict_reason": "All pass; no other test broke under the minimal environment."
+ },
+ "schema": 1
+}

@@ -1,0 +1,17 @@
+=== RUN   TestReadEnvFile
+--- PASS: TestReadEnvFile (0.01s)
+=== RUN   TestReadEnvFileRefuses
+--- PASS: TestReadEnvFileRefuses (0.07s)
+=== RUN   TestApplyEnvFile
+--- PASS: TestApplyEnvFile (0.01s)
+=== RUN   TestListenAddr
+--- PASS: TestListenAddr (0.00s)
+=== RUN   TestJobPath
+--- PASS: TestJobPath (0.00s)
+=== RUN   TestPlatformRecord
+--- PASS: TestPlatformRecord (0.00s)
+=== RUN   TestOpenLogFile
+--- PASS: TestOpenLogFile (0.01s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.621s
+rc=0 

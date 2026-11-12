@@ -1,0 +1,11 @@
+id: 2026-11-12_202427Z_sandbox-windows_cf321f9
+verdict: pass
+verdict_reason: All pass; no other test broke under the minimal environment.
+passed: 33
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: cf321f9
+machine: pc
