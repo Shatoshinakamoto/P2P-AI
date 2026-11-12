@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "36aa2b72401a707f271d6cb01809045d829254ccc200773e91edc81596bfd0dd",
+   "size": 1637
+  },
+  "command.txt": {
+   "sha256": "8eb30cac19dfc4aea799f4e0e06647e4cf01824be875bb3ff291a5ad23a76215",
+   "size": 226
+  },
+  "environment.md": {
+   "sha256": "d1c86e4d9f887b842868f745e8d76aa9b645195aa618a107555ecef5f8a5c6ae",
+   "size": 192
+  },
+  "logs/output.log": {
+   "sha256": "af0759bbdb936da3cfa08424cb2cbd534d02a8b36e45707efd3d2465dba7305c",
+   "size": 23
+  },
+  "results/summary.txt": {
+   "sha256": "8d837f774e34bd747bd332a25e95116f82d38f0b41d1d34cb4ac922304a348af",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "449541075a2b2cfa96671d6bfb92cb2f7e683ce1d865ee48af1f330373daacc0",
+  "run_id": "2026-11-12_022245Z_gateway_ddf22cc"
+ },
+ "run": {
+  "area": "web",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "ddf22cc8879650197d4baf55eebb8f5d0f3dc078",
+  "count_unit": "",
+  "date_utc": "2026-11-12T02:23:39Z",
+  "dirty": false,
+  "duration_s": 3.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_022339Z_web_ddf22cc",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web app: type check and lint after the share_experience checkbox",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
