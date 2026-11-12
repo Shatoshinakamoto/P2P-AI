@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ## 2026-11-12 - decentralized web app: P2P-Web pages ported
 
 ### Added
@@ -7,6 +8,15 @@
 
 ### Changed
 - The bottom tab bar sizes tabs by label so five tabs fit on a 320 px phone.
+=======
+## 2026-11-12 - Go node lists only the installed models it serves
+
+### Fixed
+- Go node (`internal/node/node.go`): capabilities `models` listed every installed model of a shared Ollama; it now lists only `allowed_models` (or the default catalog when empty), as the other four nodes do since #367. All five nodes now match ([`P2P-AI-Nodes/spec/NODE-SPEC.md`](../P2P-AI-Nodes/spec/NODE-SPEC.md) section 10).
+
+### Test evidence
+- Cloud: `TestSharedBackendOtherModelsAreInvisible` extended; `go test ./...` in `P2P-AI-Nodes/Go` passes. HistoryTest link in the PR.
+>>>>>>> origin/main
 
 ## 2026-11-12 - Python, TypeScript, Rust and C++ nodes report only the models they serve
 

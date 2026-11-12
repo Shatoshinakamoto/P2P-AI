@@ -6,6 +6,14 @@
 - **What changed:** the admin keys card shows a new key's secret once from React state only; it is never written to sessionStorage or localStorage and is gone on Done or reload. Revoking asks first, and the root admin key has no revoke button (the server refuses it anyway). Key names, audit paths and usage are rendered as text. The Connect an app page uses a placeholder and never the signed-in key. The server checks the admin role on every call.
 - **Why it is secure now:** secrets not stored client-side (ASVS V8.2, NIST SC-28), output encoding (ASVS V5.3), server-side authorization (NIST AC-3). This follows the project's standards; it is not a compliance claim.
 - **Verification:** `npm test` in `decentralized/web` (27 passed) and the phone check; see the HistoryTest runs linked in the PR.
+## 2026-11-12 — Go node no longer lists other installed models of a shared Ollama
+- **Type:** patch
+- **CVE / CWE / advisory:** none (project finding). CWE-200
+- **Severity:** not scored; low. The gateway learned the names of every model installed on a shared Ollama (not their content).
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/node.go` (capabilities `models`). Loaded models were already filtered by #364.
+- **What changed:** the installed-model list is filtered by `servableNames()` (`allowed_models`, or the default catalog when empty), as in the Python, TypeScript, Rust and C++ nodes (#367).
+- **Why it is secure now:** least disclosure (NIST AC-4): the gateway sees only models the operator offers. Not a compliance claim.
+- **Verification:** `go test ./internal/node/` (`TestSharedBackendOtherModelsAreInvisible` checks `models`).
 
 ## 2026-11-12 — Python, TypeScript, Rust and C++ nodes no longer disclose other models on a shared Ollama
 - **Type:** patch

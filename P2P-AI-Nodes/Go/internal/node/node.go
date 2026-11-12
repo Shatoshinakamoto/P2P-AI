@@ -240,8 +240,13 @@ func (n *Node) Capabilities() map[string]any {
 	recommended := n.Recommended()
 	tags, _ := n.Ol.Tags()
 	modelNames := make([]string, 0, len(tags))
+	// SECURITY: only installed models this node may serve are listed, so the owner's own models on a shared
+	// backend are not disclosed to the gateway (CWE-200), as for loaded() (NODE-SPEC section 10).
+	servable := n.servableNames()
 	for _, t := range tags {
-		modelNames = append(modelNames, t.Name)
+		if contains(servable, t.Name) {
+			modelNames = append(modelNames, t.Name)
+		}
 	}
 	for i, g := range n.HW.GPUs {
 		free := g.FreeGB
