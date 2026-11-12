@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+env P2P_NODE_GPU_PROBE=0 [REDACTED:hostname]/cppb2/p2pnode_tests

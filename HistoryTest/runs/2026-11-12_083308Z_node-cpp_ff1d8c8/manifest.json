@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "274437e4d2ede583ebfaa1013a143414873c414a7f74d73954d66ea1d5ccf528",
+   "size": 1483
+  },
+  "command.txt": {
+   "sha256": "1b03a35fb87e781c1559e747d6767203a585af9c3a4f57d7cbb0a3e445c386c8",
+   "size": 128
+  },
+  "environment.md": {
+   "sha256": "f8cc319ae64a7d31271ffb7334105c630496f994bc6b1b4409eded7dc1103b3b",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "a4b36c01c330f27d1c4d57ade21c1e55dfc24372ace623a05a3457931939aa3b",
+   "size": 7812
+  },
+  "results/summary.txt": {
+   "sha256": "79e0fc159d3aaaf808f9680b8cace3269955b38ce596391f8282cfafa4221735",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ba055d994e76d272b11ba8c92ab87f1aa016aced44fcd9014fcbed0c644b1a69",
+  "run_id": "2026-11-12_083256Z_node-rust_ff1d8c8"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "ff1d8c891af9564f1884e0c20c26829cbf438794",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:33:08Z",
+  "dirty": false,
+  "duration_s": 36.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_083308Z_node-cpp_ff1d8c8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Nodes report only served models (C++)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

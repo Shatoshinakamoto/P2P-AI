@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b0be61e7e7b60063816ca48a873f399632999447af6681404fc11ec5c62a79e2",
+   "size": 1478
+  },
+  "command.txt": {
+   "sha256": "c245494ac2a2757df6a29cb4dac8f2a9be0bc9d78efafec40fdca5a4c244ebf9",
+   "size": 119
+  },
+  "environment.md": {
+   "sha256": "c2847add43150b30675bec8e24fda09107d0e238b04547b7ff5788e842d452df",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "a415204978e495e26042cff7662f243d4210bcd14ad130c47a3e2bc2dd0762dc",
+   "size": 42318
+  },
+  "results/summary.txt": {
+   "sha256": "79190df9f08dcb9a8706fbd08384d6b9e00eafe34b60f5ddab89b730958ad6ba",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b57839332e0637b080d58ba87c426c82f0553e6d5dce92edc4632f814d0d1fa3",
+  "run_id": "2026-11-12_083059Z_node-python_ff1d8c8"
+ },
+ "run": {
+  "area": "node-typescript",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "ff1d8c891af9564f1884e0c20c26829cbf438794",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T08:32:43Z",
+  "dirty": false,
+  "duration_s": 12.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_083243Z_node-typescript_ff1d8c8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 268,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Nodes report only served models (TypeScript)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

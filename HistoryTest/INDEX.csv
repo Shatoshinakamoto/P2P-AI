@@ -214,3 +214,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_080546Z_node-typescript_1da970a,2026-11-12T08:05:46Z,node-typescript,1da970a,claude/project-thread-gz8gbn,cloud container,pass,267,0,0,TypeScript node run inputs by reference
 2026-11-12_081139Z_node-rust_7642d6c,2026-11-12T08:11:39Z,node-rust,7642d6c,claude/project-thread-gz8gbn,cloud container,pass,,,,Rust node run inputs by reference
 2026-11-12_082013Z_node-cpp_0fae602,2026-11-12T08:20:13Z,node-cpp,0fae602,claude/project-thread-gz8gbn,cloud container,pass,,,,C++ node run inputs by reference
+2026-11-12_083059Z_node-python_ff1d8c8,2026-11-12T08:30:59Z,node-python,ff1d8c8,claude/project-thread-gz8gbn,cloud container,pass,,,,Nodes report only served models (Python)
+2026-11-12_083243Z_node-typescript_ff1d8c8,2026-11-12T08:32:43Z,node-typescript,ff1d8c8,claude/project-thread-gz8gbn,cloud container,pass,268,0,0,Nodes report only served models (TypeScript)
+2026-11-12_083256Z_node-rust_ff1d8c8,2026-11-12T08:32:56Z,node-rust,ff1d8c8,claude/project-thread-gz8gbn,cloud container,pass,,,,Nodes report only served models (Rust)
+2026-11-12_083308Z_node-cpp_ff1d8c8,2026-11-12T08:33:08Z,node-cpp,ff1d8c8,claude/project-thread-gz8gbn,cloud container,pass,,,,Nodes report only served models (C++)

@@ -1,0 +1,11 @@
+id: 2026-11-12_083243Z_node-typescript_ff1d8c8
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 268
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 12.2
+commit: ff1d8c891af9564f1884e0c20c26829cbf438794
+machine: cloud
