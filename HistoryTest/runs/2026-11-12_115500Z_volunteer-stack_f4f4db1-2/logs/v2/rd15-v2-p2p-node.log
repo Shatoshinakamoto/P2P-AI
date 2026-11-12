@@ -1,0 +1,5 @@
+p2p-node-1  | node-native-entrypoint: starting go node volunteer-node
+p2p-node-1  | 2026/11/12 11:54:33 workspace tools: network isolation unavailable here; running the toolkit without it (network_isolation auto)
+p2p-node-1  | 2026/11/12 11:54:33 workspace tools: fs-workspace 1.4.0 ready (Node.js v22.23.4, 16 tools, read-only false, network isolated false)
+p2p-node-1  | 2026/11/12 11:54:38 workspace sync: prune removed 0 copy(ies), kept 0, skipped 0 busy
+p2p-node-1  | auto-loaded llama3.2:1b

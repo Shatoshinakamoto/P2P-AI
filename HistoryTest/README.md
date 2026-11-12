@@ -158,6 +158,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 12:04:15 | node-python | `48f6906` | pass | [node-python](runs/2026-11-12_120415Z_node-python_48f6906/RUN.md) |
 | 2026-11-12 12:04:05 | node-go | `48f6906` | pass | [node-go](runs/2026-11-12_120405Z_node-go_48f6906/RUN.md) |
 | 2026-11-12 12:03:37 | node-go | `48f6906` | pass | [node-go](runs/2026-11-12_120337Z_node-go_48f6906/RUN.md) |
+| 2026-11-12 11:55:10 | volunteer-stack | `f4f4db1` | pass | [V3 ollama-guard upstream is host-only (round rd15)](runs/2026-11-12_115510Z_volunteer-stack_f4f4db1/RUN.md) |
+| 2026-11-12 11:55:00 | volunteer-stack | `f4f4db1` | pass | [V2 volunteer stack with a real model via host Ollama on Windows (round rd15)](runs/2026-11-12_115500Z_volunteer-stack_f4f4db1-2/RUN.md) |
+| 2026-11-12 11:55:00 | volunteer-stack | `f4f4db1` | pass | [V1 volunteer stack mock e2e on Windows, Docker Desktop (round rd15)](runs/2026-11-12_115500Z_volunteer-stack_f4f4db1/RUN.md) |
 | 2026-11-12 11:41:00 | volunteer-stack | `c01553e` | fail | [V1 volunteer stack diagnostic with container logs on Windows (round rd14)](runs/2026-11-12_114100Z_volunteer-stack_c01553e/RUN.md) |
 | 2026-11-12 11:26:00 | volunteer-stack | `91d5aec` | pass | [V3 ollama-guard upstream is host-only on Windows (round rd13)](runs/2026-11-12_112600Z_volunteer-stack_91d5aec/RUN.md) |
 | 2026-11-12 11:21:11 | attach-integrity | `54f47aa` | pass | [Attached-node answer check, per-peer rate bucket, node event retry and last-token fixes: gateway, Go, Python and TypeScr](runs/2026-11-12_112111Z_attach-integrity_54f47aa/RUN.md) |

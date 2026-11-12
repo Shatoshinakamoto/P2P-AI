@@ -1,0 +1,9 @@
+PASS the node attached over the internal network and advertises the model
+PASS an API key can be created with the admin key
+PASS a chat completion comes back through the node (2687 ms, attempt 1)
+PASS the throwaway key is deleted
+PASS a code job runs in the Linux environment
+PASS the job runs as the sandbox user, not root
+PASS the job reaches no network (internet, metadata, host)
+7/7 checks passed
+rc=0 
