@@ -15,6 +15,10 @@ deploy/volunteer/setup.sh --gateway-url URL --gateway-id ID (--pubkey HEX | --pu
 
 **Privileges:** a normal user that may use Docker. Never `sudo`: the files it writes belong to the user, and
 the containers run as their own non-root users. Works in Git Bash on Windows (paths are converted with `cygpath`).
+**Windows note (2026-11-12):** NTFS has no POSIX modes, so under Git Bash the 0700 and 0644 modes below are tried and
+skipped when they cannot apply (before this, `mkdir -m` stopped setup). The folders then keep the NTFS permissions
+they inherit, so keep the checkout inside your own user profile, where other users cannot read it. On Linux and
+macOS a mode that cannot be set still stops setup.
 
 ## Options
 

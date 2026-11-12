@@ -1,0 +1,38 @@
+{
+ "A": {
+  "containers": 4,
+  "memory_mib": 50.4,
+  "names": [
+   "p2p-cmp-gw-gateway-1",
+   "p2p-peer-node-ollama-1",
+   "p2p-peer-node-p2p-node-1",
+   "p2p-peer-node-sandbox-1"
+  ],
+  "published_ports": 2,
+  "setup_s": 10.12
+ },
+ "B": {
+  "containers": 4,
+  "memory_mib": 50.5,
+  "names": [
+   "p2p-cmp-gw-gateway-1",
+   "p2p-volunteer-ollama-mock-1",
+   "p2p-volunteer-p2p-node-1",
+   "p2p-volunteer-sandbox-1"
+  ],
+  "published_ports": 2,
+  "setup_s": 7.74
+ },
+ "C": {
+  "containers": 4,
+  "memory_mib": 60.7,
+  "names": [
+   "p2p-volunteer-gateway-1",
+   "p2p-volunteer-ollama-mock-1",
+   "p2p-volunteer-p2p-node-1",
+   "p2p-volunteer-sandbox-1"
+  ],
+  "published_ports": 2,
+  "setup_s": 14.44
+ }
+}

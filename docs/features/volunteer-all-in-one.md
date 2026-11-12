@@ -152,12 +152,16 @@ for CVEs when it is added.
 ## 6. Limitations and known risks
 
 - **Linux only in this slice.** The Windows 11 VM release, Desktop Commander in each environment, Playwright MCP in
-  the web runner, the Docker test broker and the comparison runs are later slices.
+  the web runner and the Docker test broker are later slices. The comparison runs are in section 8.
 - **The gateway's own network is ordinary.** `gateway_public` must be a normal bridge to publish ports, so the
   gateway container could reach the LAN. It runs only project code, never jobs, never dials nodes
   (`GATEWAY_P2P_ONLY=true`, no node URLs). Accepted risk; a host firewall rule can restrict it further.
 - **Remote mode:** the node's `gateway_egress` network is ordinary too; the node's code is what limits it to the
-  gateway's address. The probes do not run on that network.
+  gateway's address. The setup probes do not run on that network. The comparison runs (section 8) do, and confirm
+  the gap: from `gateway_egress` the default route, the cloud metadata address, a public address and router-style
+  private addresses all answered, the same as for today's `deploy/peer-node`. TODO(security): send the remote node's
+  traffic through the egress proxy, which refuses private and link-local addresses, so that only the gateway's
+  address is reachable (planned next slice).
 - **Docker Desktop (Windows, macOS)** has no `DOCKER-USER` firewall chain, so the egress proxy's own checks are the
   only LAN control for web fetches. The probes still run.
 - **Older engines.** `inhibit_ipv4` is an old bridge option; on Docker Engine before 28 the inspected gateway address
@@ -192,3 +196,42 @@ for CVEs when it is added.
   plain internal network, none on the stack's networks), teardown.
 - Related: `HistoryTest/runs/2026-11-12_095537Z_ingress-gencert_ba2cf02` and `..._095624Z_ingress-gencert_ba2cf02`
   (the local CA fix this stack needed for Python clients).
+- `HistoryTest/runs/2026-11-12_105803Z_volunteer-compare_b1c09bc`: the comparison runs below, **pass** (every layout
+  measured).
+
+### Comparison with today's layout (2026-11-12)
+
+[`scripts/volunteer_compare.sh`](../commands/volunteer-compare.md) measured three layouts with the same code, in the
+cloud test container, with the mock Ollama (so the times are the gateway, node, TLS and scheduling plumbing, not a
+model): **A** today's `deploy/peer-node` with a separate `deploy/gateway`; **B** the all-in-one node in remote mode
+against that same gateway; **C** the all-in-one stack with its own gateway. 20 sequential chats, then 8 client
+threads (one key each) for 20 s, then 5 code jobs.
+
+| Measure | A: peer-node + gateway | B: all-in-one node + gateway | C: all-in-one stack |
+|---|---|---|---|
+| setup time (s, images prebuilt) | 10.1 | 7.7 | 14.4 |
+| sequential chat p50 / p95 (ms) | 5013 / 5019 | 5013 / 5024 | 5013 / 5033 |
+| concurrent good answers per second | 1.17 | 1.21 | 1.49 |
+| concurrent p50 / p95 (ms) | 5547 / 5558 | 5545 / 5575 | 5046 / 5057 |
+| concurrent failures | 6 empty answers, one 429 | 5 empty answers, two 429 | 1 empty answer, one 503 |
+| code job p50 (ms) | 5012 | 5008 | 5013 |
+| containers / memory in use (MiB) | 4 / 50.4 | 4 / 50.5 | 4 / 60.7 |
+| node networks isolated | `backend` yes, `gateway_egress` **no** | `backend`, `gw_internal` yes, `gateway_egress` **no** | `backend`, `gw_internal` yes |
+
+What this shows:
+
+- **Every job waits for the next heartbeat.** Nodes fetch work in their heartbeat answer every
+  `P2P_NODE_HEARTBEAT_S` (5 s), so one request at a time takes about 5 s in every layout; the layouts differ by
+  milliseconds. Instant pickup (the gateway holds the heartbeat open until work arrives) was chosen on 2026-11-12 and
+  is the next change; the comparison will be run again with it.
+- **Empty answers returned as success.** Under concurrent load, some chats came back `200` with no text
+  (`no_text_samples` in the reports: `finish_reason` `stop`, `content` null). Cause, confirmed by running B again with
+  a raised limit (no failures then): the gateway's per-IP limit (20/s, burst 40) also counted the node's own token
+  events, which share one address with the clients in A and B and are many per job in C; a refused token event was
+  lost and the gateway did not notice. Fixed next: the gateway checks every answer against the node's
+  `result_sha256` and token-event count and fails the job instead, and a node with a live session gets its own,
+  larger bucket.
+- **Isolation.** Only C keeps every node network isolated. A and B need an ordinary network to reach a separate
+  gateway, and from it the node could reach the LAN and the cloud metadata address (section 6).
+- **Footprint.** All three run four containers. C costs about 10 MiB more (its own gateway), and its setup takes
+  about 4 s longer, mostly the local CA and certificate.

@@ -1,0 +1,82 @@
+{
+ "attach_s": 0.0,
+ "concurrent": {
+  "duration_s": 20,
+  "errors": {
+   "200_no_text": 6,
+   "429": 1
+  },
+  "mean_ms": 5409.3,
+  "n": 26,
+  "ok_rps": 1.17,
+  "p50_ms": 5546.9,
+  "p95_ms": 5558.4,
+  "threads": 8
+ },
+ "errors": [],
+ "layout": "A",
+ "model": "mock-model:1b",
+ "no_text_samples": [
+  {
+   "choices": 1,
+   "content_len": null,
+   "content_type": "NoneType",
+   "finish_reason": "stop",
+   "keys": [
+    "choices",
+    "created",
+    "id",
+    "model",
+    "object",
+    "usage"
+   ],
+   "ms": 5534.6
+  },
+  {
+   "choices": 1,
+   "content_len": null,
+   "content_type": "NoneType",
+   "finish_reason": "stop",
+   "keys": [
+    "choices",
+    "created",
+    "id",
+    "model",
+    "object",
+    "usage"
+   ],
+   "ms": 5533.8
+  },
+  {
+   "choices": 1,
+   "content_len": null,
+   "content_type": "NoneType",
+   "finish_reason": "stop",
+   "keys": [
+    "choices",
+    "created",
+    "id",
+    "model",
+    "object",
+    "usage"
+   ],
+   "ms": 5061.0
+  }
+ ],
+ "ready_s": 0.01,
+ "runs": {
+  "errors": {},
+  "mean_ms": 4914.0,
+  "n": 5,
+  "p50_ms": 5011.9,
+  "p95_ms": 5018.0
+ },
+ "sequential": {
+  "errors": {},
+  "mean_ms": 5013.1,
+  "n": 20,
+  "p50_ms": 5012.6,
+  "p95_ms": 5019.1
+ },
+ "warmup_ok": 3
+}

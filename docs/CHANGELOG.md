@@ -1,3 +1,16 @@
+## 2026-11-12 - all-in-one volunteer stack, slice 2: comparison runs; setup on Windows folders
+
+### Added
+- `scripts/volunteer_compare.sh` and `scripts/volunteer_compare.py`: today's layout (`deploy/peer-node` with a separate `deploy/gateway`) against the all-in-one node in remote mode and the all-in-one stack with its own gateway, measured by the same code: setup time, readiness, sequential and concurrent chat latency, code jobs, containers, memory, published ports and an isolation probe on each node network ([commands/volunteer-compare.md](commands/volunteer-compare.md)). Results and findings in [features/volunteer-all-in-one.md](features/volunteer-all-in-one.md) section 8.
+
+### Fixed
+- `deploy/volunteer/setup.sh` stopped on Windows (Git Bash on NTFS) at `mkdir -m`, which cannot apply a POSIX mode there (PC run rd11). Modes are now tried and skipped on Windows only; on Linux and macOS a mode that cannot be set still stops setup. `volunteer_stack_e2e.sh` skips its 0700 check on Windows and says so.
+
+### Found (fixes follow)
+- Every job waits for the next node heartbeat (about 5 s each, in every layout).
+- Under concurrent load the gateway returned some chats as `200` with no text: the per-IP limit refused a node's token events and the loss went unnoticed.
+- In remote mode (today's peer node and the all-in-one node with a separate gateway) the node's network reaches the LAN and the cloud metadata address.
+
 ## 2026-11-12 - all-in-one volunteer stack, slice 1 (Linux); Ollama guard host-only
 
 ### Added

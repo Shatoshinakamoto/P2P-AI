@@ -278,3 +278,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_103130Z_volunteer-stack_7e4449a,2026-11-12T10:31:30Z,volunteer-stack,7e4449a,,user PC (Windows),fail,,,,V1 volunteer stack mock e2e on Windows (round rd11)
 2026-11-12_103200Z_volunteer-stack_7e4449a,2026-11-12T10:32:00Z,volunteer-stack,7e4449a,,user PC (Windows),fail,,,,V2 volunteer stack with real model via host Ollama on Windows (round rd11)
 2026-11-12_103210Z_volunteer-stack_7e4449a,2026-11-12T10:32:10Z,volunteer-stack,7e4449a,,user PC (Windows),invalid,,,,"V3 guard upstream check (round rd11, not reachable)"
+2026-11-12_105803Z_volunteer-compare_b1c09bc,2026-11-12T10:58:03Z,volunteer-compare,b1c09bc,claude/project-thread-zbymsc,cloud container,pass,,,,"Comparison runs: today's peer-node layout (A), all-in-one node with a separate gateway (B), all-in-one stack (C)"
+2026-11-12_110847Z_volunteer-stack_10a3c1a,2026-11-12T11:08:47Z,volunteer-stack,10a3c1a,claude/project-thread-zbymsc,cloud container,pass,,,,Volunteer setup on NTFS-like folders (unit) and the Linux stack end to end after the Git Bash fix

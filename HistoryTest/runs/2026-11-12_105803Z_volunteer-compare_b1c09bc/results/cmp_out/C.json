@@ -1,0 +1,52 @@
+{
+ "attach_s": 0.01,
+ "concurrent": {
+  "duration_s": 20,
+  "errors": {
+   "200_no_text": 1,
+   "503": 1
+  },
+  "mean_ms": 5027.0,
+  "n": 30,
+  "ok_rps": 1.49,
+  "p50_ms": 5045.7,
+  "p95_ms": 5057.3,
+  "threads": 8
+ },
+ "errors": [],
+ "layout": "C",
+ "model": "mock-model:1b",
+ "no_text_samples": [
+  {
+   "choices": 1,
+   "content_len": null,
+   "content_type": "NoneType",
+   "finish_reason": "stop",
+   "keys": [
+    "choices",
+    "created",
+    "id",
+    "model",
+    "object",
+    "usage"
+   ],
+   "ms": 5356.2
+  }
+ ],
+ "ready_s": 0.01,
+ "runs": {
+  "errors": {},
+  "mean_ms": 5013.7,
+  "n": 5,
+  "p50_ms": 5013.3,
+  "p95_ms": 5028.2
+ },
+ "sequential": {
+  "errors": {},
+  "mean_ms": 5014.2,
+  "n": 20,
+  "p50_ms": 5012.5,
+  "p95_ms": 5033.4
+ },
+ "warmup_ok": 3
+}
