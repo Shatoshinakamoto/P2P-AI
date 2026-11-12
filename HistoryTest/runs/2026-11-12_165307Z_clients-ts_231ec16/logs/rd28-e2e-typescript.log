@@ -1,0 +1,23 @@
+PASS: gateway: the node attached over TLS and serves the model
+PASS: gateway: a user key was created
+PASS: typescript driver ran (16 checks, exit 0)
+PASS: typescript: health over verified TLS ('{"nodes_online":1,"status":"ok"}')
+PASS: typescript: models lists the node's model ('')
+PASS: typescript: model(id) returns the catalog entry ('')
+PASS: typescript: chat: the node's answer and usage ('hi there')
+PASS: typescript: chatStream: chunks until [DONE] ('3 chunks: hi there')
+PASS: typescript: embeddings: one vector per input ('[[4,0.5,-1],[2,0.5,-1]]')
+PASS: typescript: usage: requests and the key's cap ('3 requests')
+PASS: typescript: uploadFile, then file(): the gateway's SHA-256 matches ('available')
+PASS: typescript: files lists the upload ('')
+PASS: typescript: downloadFile: the same bytes, checked against the ETag ('27 bytes')
+PASS: typescript: deleteFile, then 404 ('APIError: gateway answered 404 (not_found): attachment not found [request req-f74eac3eaeaef0a5]')
+PASS: typescript: createProject / projects / project / deleteProject ('true true true')
+PASS: typescript: raw: a route without a typed method ('')
+PASS: typescript: without the CA file the certificate is refused ('p2pai: GET /health: unable to verify the first certificate; if the root CA is installed locally, try running Node.js wit')
+PASS: typescript: a wrong key gets 401 ('APIError: gateway answered 401 (unauthenticated): invalid or missing API key [request req-7cb0168163e6a45b]')
+PASS: typescript: an id with a path is refused before any request ('')
+PASS: no key or token in any output or log 
+PASS: no prompt text in the gateway, node or mock logs 
+client-sdk-e2e (typescript client): 21 passed, 0 failed
+rc=0

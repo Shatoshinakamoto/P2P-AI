@@ -441,3 +441,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_163622Z_clients-go_4fb9508-2,2026-11-12T16:36:22Z,clients-go,4fb9508,,user PC (Windows),partial,24,1,,client_sdk_e2e.py (go client) on Windows
 2026-11-12_163622Z_compose-test_4fb9508,2026-11-12T16:36:22Z,compose-test,4fb9508,,user PC (Windows),pass,,,,volunteer_stack_e2e.sh --replace --docker-tests on Docker Desktop 29.9.2 (PC)
 2026-11-12_163831Z_client-sdk_f1e022d,2026-11-12T16:38:31Z,client-sdk,f1e022d,claude/project-thread-gz8gbn,cloud container,pass,,,,client-sdk
+2026-11-12_165306Z_clients-go_231ec16,2026-11-12T16:53:06Z,clients-go,231ec16,,user PC (Windows),pass,2,0,,"P2P-AI-Clients/Go go test ./... (PC, re-run)"
+2026-11-12_165306Z_clients-go_231ec16-2,2026-11-12T16:53:06Z,clients-go,231ec16,,user PC (Windows),pass,25,0,,"client_sdk_e2e.py --client go (PC, after #432)"
+2026-11-12_165306Z_clients-ts_231ec16,2026-11-12T16:53:06Z,clients-ts,231ec16,,user PC (Windows),pass,12,0,,P2P-AI-Clients/TypeScript npm ci and npm test (PC)
+2026-11-12_165307Z_clients-python_231ec16,2026-11-12T16:53:07Z,clients-python,231ec16,,user PC (Windows),pass,12,0,,P2P-AI-Clients/Python unittest discover (PC)
+2026-11-12_165307Z_clients-python_231ec16-2,2026-11-12T16:53:07Z,clients-python,231ec16,,user PC (Windows),pass,21,0,,client_sdk_e2e.py --client python (PC)
+2026-11-12_165307Z_clients-ts_231ec16,2026-11-12T16:53:07Z,clients-ts,231ec16,,user PC (Windows),pass,21,0,,client_sdk_e2e.py --client typescript (PC)

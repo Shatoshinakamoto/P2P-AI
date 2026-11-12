@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a1681cd03ef7d36333ed9118b10c03d84e71a4bbfbd346a8fb5a0bf5818ee4b0",
+   "size": 1523
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c88c3b37320cda3ddfe150b4d13436973e47cdc5779344ec4f06a5e3dd7cc626",
+   "size": 135
+  },
+  "logs/rd28-py-unit.log": {
+   "sha256": "11bf73af20db55148be7ba5bf364f46f2358065a35a8cd16bf6321800ae87144",
+   "size": 3802
+  },
+  "results/summary.txt": {
+   "sha256": "ecf7755df3451703fc32beab0a0077751bd73da5a7358ef03ada8d2b9cc4ada9",
+   "size": 234
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b0740f2c2b7ff8ea13a5dce2a8bb93f340e5cf68f987296d3edce9ea46e41f00",
+  "run_id": "2026-11-12_165307Z_clients-ts_231ec16"
+ },
+ "run": {
+  "area": "clients-python",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T16:53:07Z",
+  "commit": "231ec16",
+  "count_unit": "",
+  "date_utc": "2026-11-12T16:53:07Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_165307Z_clients-python_231ec16",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 12,
+  "record": "imported",
+  "redactions": {
+   "logs/rd28-py-unit.log": {
+    "username": 12
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd28-231ec16",
+  "title": "P2P-AI-Clients/Python unittest discover (PC)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
