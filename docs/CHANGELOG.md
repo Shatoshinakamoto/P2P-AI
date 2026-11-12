@@ -1,3 +1,8 @@
+## 2026-11-12 - instant job pickup for attached nodes (Go gateway, Go node)
+
+### Added
+- Instant pickup (NODE-SPEC section 3, chosen by Pheonix on 2026-11-12): the Go node sends `wait_ms` (its heartbeat interval, at most 10 s) with each heartbeat, and the Go gateway holds the heartbeat until a command is queued or the wait ends, then answers with `held: true`. A job now reaches the node in milliseconds instead of at its next heartbeat (up to 5 s with the default interval). The hold is capped at 10 s and a third of `GATEWAY_HEARTBEAT_TIMEOUT_SEC`, one per peer at a time, and ends when the node disconnects or the gateway stops. The node skips its sleep only after a real hold (never after an early, empty `held`), cuts a held heartbeat short at shutdown, and runs model housekeeping at most once per interval. Other nodes and gateways ignore the fields and keep polling ([api/node-port.md](api/node-port.md), [latency-roadmap.md](latency-roadmap.md)).
+
 ## 2026-11-12 - attached nodes: no cut-off answer returned as success; a node's own rate bucket
 
 ### Fixed

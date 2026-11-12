@@ -3,11 +3,13 @@ package node
 // Node orchestrator: registration, heartbeat/command loop, model manager, policy enforcement, status server.
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"net"
 	"net/http"
 	"os"
@@ -59,6 +61,8 @@ type Node struct {
 	srv          *http.Server
 	wg           sync.WaitGroup
 	drained      atomic.Bool // false after a shutdown that had to abandon jobs (NODE-SPEC 11)
+	// lastHousekeeping is when cycle last ran Reconcile and AutoLoad; only Run's goroutine uses it.
+	lastHousekeeping time.Time
 	// idle judges the node's own readings for idle-time self-training (selftrain.go); it never starts work.
 	idle idleTracker
 	// evalBusy is set while an idle eval_job runs (selftrain_eval.go); one at a time.
@@ -171,7 +175,12 @@ func (n *Node) Register() error {
 }
 
 func (n *Node) authed(path string, body any) (map[string]any, error) {
-	r, err := n.gw.JSON("POST", path, body, n.authHdr())
+	return n.authedCtx(context.Background(), path, body)
+}
+
+// authedCtx is authed with a context (the held heartbeat, see cycle).
+func (n *Node) authedCtx(ctx context.Context, path string, body any) (map[string]any, error) {
+	r, err := n.gw.JSONCtx(ctx, "POST", path, body, n.authHdr())
 	var he *HTTPError
 	if errors.As(err, &he) && he.Status == 401 {
 		n.mu.Lock()
@@ -708,19 +717,59 @@ func (n *Node) AutoLoad() {
 	}()
 }
 
-// Cycle performs one registration-if-needed + reconcile + heartbeat + command-processing round.
+// Cycle performs one registration-if-needed + reconcile + heartbeat + command-processing round. It does not ask
+// the gateway to hold the heartbeat (single-cycle mode and tests); Run does, through cycle.
 func (n *Node) Cycle() error {
+	_, _, err := n.cycle(0)
+	return err
+}
+
+// maxWaitMs caps the wait_ms a node asks for; the Go gateway caps it at the same value and at a third of its
+// heartbeat timeout.
+const maxWaitMs = 10000
+
+// waitMs is the hold Run asks the gateway for: the heartbeat interval, as whole milliseconds, at most maxWaitMs.
+func waitMs(intervalS float64) int {
+	return int(min(math.Round(intervalS*1000), maxWaitMs))
+}
+
+// cycle is one round. With wait > 0 the heartbeat carries wait_ms (instant pickup, NODE-SPEC 4, added
+// 2026-11-12): a gateway that supports it answers as soon as a command is queued, or after wait_ms, and says so
+// with held: true. Model housekeeping (Reconcile, AutoLoad) then runs at most once per heartbeat interval, as it
+// did when every cycle was one interval apart. It returns whether the gateway held the request and how many
+// commands came back.
+//
+// Security: the held request is cut short when shutdown begins (it has the stop context), so a gateway cannot
+// keep the node from stopping; the client's own 30 s timeout still applies (CWE-400).
+func (n *Node) cycle(wait int) (bool, int, error) {
 	if !n.Registered() {
 		if err := n.Register(); err != nil {
-			return err
+			return false, 0, err
 		}
 	}
-	n.Reconcile()
-	n.AutoLoad()
-	resp, err := n.authed("/v1/node/heartbeat", map[string]any{"status": n.workerStatus()})
-	if err != nil {
-		return err
+	if wait <= 0 || time.Since(n.lastHousekeeping) >= time.Duration(n.Cfg.HeartbeatIntervalS*float64(time.Second)) {
+		n.Reconcile()
+		n.AutoLoad()
+		n.lastHousekeeping = time.Now()
 	}
+	body := map[string]any{"status": n.workerStatus()}
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	if wait > 0 {
+		body["wait_ms"] = wait
+		go func() {
+			select {
+			case <-n.stop:
+				cancel()
+			case <-ctx.Done():
+			}
+		}()
+	}
+	resp, err := n.authedCtx(ctx, "/v1/node/heartbeat", body)
+	if err != nil {
+		return false, 0, err
+	}
+	held, _ := resp["held"].(bool)
 	n.refreshSandbox()
 	n.refreshWeb()
 	cmds, _ := resp["commands"].([]any)
@@ -740,7 +789,7 @@ func (n *Node) Cycle() error {
 		}
 		n.HandleEnvelope(&e)
 	}
-	return nil
+	return held, len(cmds), nil
 }
 
 // sleep waits s seconds; it returns false at once when shutdown begins.
@@ -764,10 +813,19 @@ func (n *Node) Run(once bool) int {
 		}
 	}
 	backoff := 1.0
+	wait := waitMs(n.Cfg.HeartbeatIntervalS)
+	if once {
+		wait = 0 // --once is one quick round: no hold
+	}
 	for !n.stopping() {
-		if err := n.Cycle(); err != nil {
+		start := time.Now()
+		held, got, err := n.cycle(wait)
+		if err != nil {
 			if once {
 				return 1
+			}
+			if n.stopping() {
+				break // shutdown cut a held heartbeat short: not a failure to back off from
 			}
 			// NODE-SPEC 11: jittered exponential backoff, 1 s doubling to 60 s.
 			if !n.sleep(jittered(backoff)) {
@@ -781,7 +839,14 @@ func (n *Node) Run(once bool) int {
 			n.wg.Wait()
 			return 0
 		}
-		if !n.sleep(n.Cfg.HeartbeatIntervalS) {
+		// The gateway held the heartbeat (it did the waiting), so the next one goes out at once. A gateway that
+		// claims a hold but answers early with no command is treated as not holding: the node sleeps the rest of
+		// the interval, so a faulty or hostile gateway cannot make it spin (CWE-400, CWE-835).
+		interval := time.Duration(n.Cfg.HeartbeatIntervalS * float64(time.Second))
+		if held && (got > 0 || time.Since(start) >= interval/2) {
+			continue
+		}
+		if !n.sleep((interval - min(time.Since(start), interval)).Seconds()) {
 			break
 		}
 	}

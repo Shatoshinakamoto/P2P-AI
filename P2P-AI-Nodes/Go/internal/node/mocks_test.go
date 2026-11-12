@@ -244,6 +244,10 @@ type MockGateway struct {
 	UploadPaths  map[string]string
 	UploadStatus []int
 	UploadTries  int
+	// Instant pickup (run_hold_test.go): when Hold is set, a heartbeat with wait_ms is answered with held: true
+	// after HoldDelay (the lock is released meanwhile), as a gateway that holds heartbeats does.
+	Hold      bool
+	HoldDelay time.Duration
 }
 
 func NewMockGateway() *MockGateway {
@@ -289,13 +293,28 @@ func NewMockGateway() *MockGateway {
 			writeJSON(w, map[string]any{})
 		case "/v1/node/heartbeat":
 			g.Heartbeats = append(g.Heartbeats, b)
+			_, asked := b["wait_ms"]
+			held := g.Hold && asked
+			if held && g.HoldDelay > 0 {
+				d := g.HoldDelay
+				g.mu.Unlock()
+				select {
+				case <-time.After(d):
+				case <-r.Context().Done():
+				}
+				g.mu.Lock()
+			}
 			q := make([]any, 0, len(g.Queue)+len(g.RawQueue))
 			for _, e := range g.Queue {
 				q = append(q, e)
 			}
 			q = append(q, g.RawQueue...)
 			g.Queue, g.RawQueue = nil, nil
-			writeJSON(w, map[string]any{"commands": q})
+			if held {
+				writeJSON(w, map[string]any{"commands": q, "held": true})
+			} else {
+				writeJSON(w, map[string]any{"commands": q})
+			}
 		case "/v1/node/events":
 			id := b["job_id"].(string)
 			ev := b["event"].(map[string]any)

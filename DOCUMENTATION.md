@@ -4653,6 +4653,10 @@ Regression bounds for this hardware class (a 1B model on the CPU, one attached n
 Improvement targets for stage 1, same hardware and command:
 * Client time to first token p50 ≤ 0.3 s and p95 ≤ 0.5 s, by taking the poll wait out of the attached-node path: hold the heartbeat open at the gateway until a command arrives or a short timeout passes (a long poll, within `GATEWAY_HEARTBEAT_TIMEOUT_SEC`), so a command reaches the node at once and without more traffic. That wait is most of today's 0.7 s, and `P2P_NODE_HEARTBEAT_S` cannot go below 1 s.
 * Node first chunk mean ≤ 0.15 s: the same item, measured at the gateway.
+* **Status (2026-11-12):** the long poll is built in the Go gateway and the Go node (NODE-SPEC section 3, "Instant
+  pickup"; `wait_ms` and `held`). The other four nodes and gateways keep polling and still work with it. The cloud
+  comparison runs ([commands/volunteer-compare.md](docs/commands/volunteer-compare.md)) measure it with the mock model; this
+  baseline is to be taken again on the PC with a real model.
 * Generation speed is bound by the hardware and gets no target. It is tracked for regressions once the streamed and non-streamed figures above are understood.
 
 A later baseline is taken with the same command and compared by the means. A run with another model or on other hardware is a baseline of its own, not a comparison. The suggested target from before the baseline (p50 first token under 1.5 s) is met already and is replaced by the bounds above.
@@ -7029,7 +7033,7 @@ sequenceDiagram
 | `POST` | `/v1/node/hello` | enroll token (unless open enrollment is on) | Step 1: the node sends `{protocol_version, identity:{peer_id, public_key_hex}, client_nonce_hex}`; the gateway answers `{gateway_id, server_nonce_hex}` |
 | `POST` | `/v1/node/auth` | proof of the node key | Step 2: `{peer_id, signature_hex}` over both nonces and the gateway id; answers `{session_token}` |
 | `POST` | `/v1/node/capabilities` | session token | Step 3: hardware, loaded models, mode, optional platform record and sandbox and web runner records |
-| `POST` | `/v1/node/heartbeat` | session token | Step 4: `{status}`; the answer carries the signed commands for this node |
+| `POST` | `/v1/node/heartbeat` | session token | Step 4: `{status, wait_ms?}`; the answer carries the signed commands for this node. With `wait_ms` the gateway holds the request until a command is queued or the wait ends (at most 10 s and a third of `GATEWAY_HEARTBEAT_TIMEOUT_SEC`) and adds `held: true` (instant pickup, NODE-SPEC section 3) |
 | `POST` | `/v1/node/events` | session token | Step 5: streaming events of a job (tokens, tool calls, progress, errors) |
 | `POST` | `/v1/node/command_result` | session token | Step 6: the result of one command |
 | `GET` | `/v1/node/files/{file_id}` | session token and `X-P2P-Grant` | Download one file the gateway granted to this node for this job (inputs, workspace copies) |
@@ -7057,6 +7061,10 @@ any envelope whose signature, gateway id, expiry or nonce is wrong.
   live session token is charged to that node's own bucket instead, ten times the per-IP rate and burst (200/s and 400
   with the defaults; added 2026-11-12), so clients and other nodes behind the same address cannot use up a node's
   allowance and its token events are not refused with 429 under load (NIST SC-5).
+* **Bounded holds.** A held heartbeat ends when a command is queued, when `wait_ms` passes, when the node disconnects
+  or when the gateway stops. A `wait_ms` that is not a positive whole number is ignored (CWE-20). There is at most one
+  held request per attached peer at a time in practice, and every request is still charged to the peer's bucket
+  (CWE-400, NIST SC-5).
 * **Complete answers.** A job's answer must match the `completed` event's `result_sha256` and, when the node sends it,
   `token_events` (NODE-SPEC 3.3). Otherwise a non-streamed answer is rebuilt from `result_gzip_b64` when possible, or the
   job fails as a node error; a stream ends with an error line, never a clean `done` (CWE-354, NIST SI-7; added
@@ -35687,12 +35695,22 @@ The seed is the node's signing secret, so every node handles the file the same w
 | 1 | `POST /v1/node/hello` `{protocol_version:1, identity:{peer_id, public_key_hex, key_algorithm:"ed25519"}, client_nonce_hex(32B)}` | `{gateway_id, server_nonce_hex(32B)}` |
 | 2 | `POST /v1/node/auth` `{peer_id, signature_hex}` | `{session_token}` |
 | 3 | `POST /v1/node/capabilities` `Capabilities` | `{}` |
-| 4 | `POST /v1/node/heartbeat` `{status: WorkerStatus}` | `{commands:[SignedEnvelope…]}` |
+| 4 | `POST /v1/node/heartbeat` `{status: WorkerStatus, wait_ms?}` | `{commands:[SignedEnvelope…], held?}` |
 | 5 | `POST /v1/node/events` `{job_id, event}` | `{}` |
 | 6 | `POST /v1/node/command_result` `{command_id, ok, error?:{code,message}, capabilities?}` | `{}` |
 
 Steps 3-6 send `Authorization: Bearer <session_token>`. HTTP 401 ⇒ node re-runs steps 1-3. Failures ⇒ exponential backoff
 (1 s → 60 s, with jitter; section 11), never crash. Heartbeat interval default 5 s; the heartbeat response is the command channel.
+
+**Instant pickup** (optional; added 2026-11-12; the Go node and the Go gateway). Without it a command waits for the node's
+next heartbeat, up to one interval. A node may send `wait_ms`, a whole number of milliseconds (the Go node sends its
+interval, at most 10000). A gateway that supports it answers at once when a command is waiting, and otherwise holds the
+request until one is queued or `wait_ms` has passed (the Go gateway also caps the hold at 10 s and at a third of its
+heartbeat timeout, so a held node never looks offline), and adds `held: true`. After a held answer the node sends its next
+heartbeat at once; housekeeping that ran on every heartbeat (Reconcile, section 5; auto_load) then runs at most once per
+interval. A node must still sleep out the interval when `held` comes back early with no command, so a faulty gateway
+cannot make it spin, and must cut a held request short when shutdown begins. Gateways that do not know `wait_ms` ignore
+it and answer at once without `held`; nodes that do not send it are never held. Both keep the old behaviour.
 
 **Auth signature** over `"P2PNODE-AUTH-V1" ‖ client_nonce ‖ server_nonce ‖ utf8(gateway_id)`.
 The node refuses to proceed if `gateway_id` ≠ configured `gateway_id`.
@@ -36033,7 +36051,8 @@ Budget: GPU present → `0.9 × max single-GPU VRAM GB`; else `0.5 × RAM GB` an
 Candidates: `size_gb ≤ budget`, sorted params desc then name asc. Primary = first. If cap ≥ 2: secondary = first remaining
 candidate with `size_gb ≤ budget − primary.size_gb` and `params_b ≤ 4` ("fast tier"). Cap = min(max_models, 2).
 Built-in catalog = `vectors.default_catalog`. Loading uses Ollama `keep_alive:-1` (`/api/generate`, empty prompt);
-unload `keep_alive:0`. Reconcile on every heartbeat: if `/api/ps` shows > cap models, unload the surplus.
+unload `keep_alive:0`. Reconcile on every heartbeat (at most once per interval with instant pickup, section 3): if `/api/ps`
+shows > cap models, unload the surplus.
 
 ### 6. Compression (vectors `compression`)
 Codec `gzip` (mandatory baseline, available in every language's stdlib/crate), base64 in JSON. Prompts/files ≥

@@ -39,12 +39,22 @@ The seed is the node's signing secret, so every node handles the file the same w
 | 1 | `POST /v1/node/hello` `{protocol_version:1, identity:{peer_id, public_key_hex, key_algorithm:"ed25519"}, client_nonce_hex(32B)}` | `{gateway_id, server_nonce_hex(32B)}` |
 | 2 | `POST /v1/node/auth` `{peer_id, signature_hex}` | `{session_token}` |
 | 3 | `POST /v1/node/capabilities` `Capabilities` | `{}` |
-| 4 | `POST /v1/node/heartbeat` `{status: WorkerStatus}` | `{commands:[SignedEnvelope…]}` |
+| 4 | `POST /v1/node/heartbeat` `{status: WorkerStatus, wait_ms?}` | `{commands:[SignedEnvelope…], held?}` |
 | 5 | `POST /v1/node/events` `{job_id, event}` | `{}` |
 | 6 | `POST /v1/node/command_result` `{command_id, ok, error?:{code,message}, capabilities?}` | `{}` |
 
 Steps 3-6 send `Authorization: Bearer <session_token>`. HTTP 401 ⇒ node re-runs steps 1-3. Failures ⇒ exponential backoff
 (1 s → 60 s, with jitter; section 11), never crash. Heartbeat interval default 5 s; the heartbeat response is the command channel.
+
+**Instant pickup** (optional; added 2026-11-12; the Go node and the Go gateway). Without it a command waits for the node's
+next heartbeat, up to one interval. A node may send `wait_ms`, a whole number of milliseconds (the Go node sends its
+interval, at most 10000). A gateway that supports it answers at once when a command is waiting, and otherwise holds the
+request until one is queued or `wait_ms` has passed (the Go gateway also caps the hold at 10 s and at a third of its
+heartbeat timeout, so a held node never looks offline), and adds `held: true`. After a held answer the node sends its next
+heartbeat at once; housekeeping that ran on every heartbeat (Reconcile, section 5; auto_load) then runs at most once per
+interval. A node must still sleep out the interval when `held` comes back early with no command, so a faulty gateway
+cannot make it spin, and must cut a held request short when shutdown begins. Gateways that do not know `wait_ms` ignore
+it and answer at once without `held`; nodes that do not send it are never held. Both keep the old behaviour.
 
 **Auth signature** over `"P2PNODE-AUTH-V1" ‖ client_nonce ‖ server_nonce ‖ utf8(gateway_id)`.
 The node refuses to proceed if `gateway_id` ≠ configured `gateway_id`.
@@ -385,7 +395,8 @@ Budget: GPU present → `0.9 × max single-GPU VRAM GB`; else `0.5 × RAM GB` an
 Candidates: `size_gb ≤ budget`, sorted params desc then name asc. Primary = first. If cap ≥ 2: secondary = first remaining
 candidate with `size_gb ≤ budget − primary.size_gb` and `params_b ≤ 4` ("fast tier"). Cap = min(max_models, 2).
 Built-in catalog = `vectors.default_catalog`. Loading uses Ollama `keep_alive:-1` (`/api/generate`, empty prompt);
-unload `keep_alive:0`. Reconcile on every heartbeat: if `/api/ps` shows > cap models, unload the surplus.
+unload `keep_alive:0`. Reconcile on every heartbeat (at most once per interval with instant pickup, section 3): if `/api/ps`
+shows > cap models, unload the surplus.
 
 ## 6. Compression (vectors `compression`)
 Codec `gzip` (mandatory baseline, available in every language's stdlib/crate), base64 in JSON. Prompts/files ≥
