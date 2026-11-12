@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "32261e6aed12dc3e7cf1e59a11c367e767db5d06bc4c4c6e63171bbcc938e798",
+   "size": 1607
+  },
+  "command.txt": {
+   "sha256": "a9003f3b467900e70cc1effb9e4cabb21c2895efd4ba6f2638d7268e13f83a76",
+   "size": 207
+  },
+  "environment.md": {
+   "sha256": "8bb32aba86d7a84e808702e90b281601b6281c952a9a7ba1021ddd0b6cea606c",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "3a7424f10d32b1a2bb593a51550f863538b916dc5201af92fc2887568fe21f15",
+   "size": 291
+  },
+  "results/summary.txt": {
+   "sha256": "ca5072032531d5e5651a2c89f3f83943970b8ae5e73f1f02142167deceeb88e3",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "26c0999214582c59dc0a9a623ac2302c8e57b2277c74a211a3c3ae12279811cf",
+  "run_id": "2026-11-12_214720Z_agent-run-os_f2a75ba"
+ },
+ "run": {
+  "area": "gateway-go",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "f2a75ba67a7efb9aab4942c498a9b2879f681ba8",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T21:47:39Z",
+  "dirty": false,
+  "duration_s": 95.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_214739Z_gateway-go_f2a75ba",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway: vet and full unit tests after the macOS baseline",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

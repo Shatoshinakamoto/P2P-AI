@@ -1,0 +1,11 @@
+id: 2026-11-12_214921Z_agent-run-os-docs_f2a75ba
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.6
+commit: f2a75ba67a7efb9aab4942c498a9b2879f681ba8
+machine: cloud

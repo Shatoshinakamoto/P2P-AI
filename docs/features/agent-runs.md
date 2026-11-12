@@ -592,6 +592,10 @@ CWE-20). The baseline adds no tool and no system: the run's tools, roles, approv
 are those of a `linux` run (NIST AC-3, CM-7). The note and the view are fixed text with no request data and no node
 name (CWE-200), and they exist so that the run reports honestly what was tested (OWASP LLM09).
 
+Test evidence: [targeted tests](../../HistoryTest/runs/2026-11-12_214720Z_agent-run-os_f2a75ba/RUN.md) (pass),
+[full Go gateway module](../../HistoryTest/runs/2026-11-12_214739Z_gateway-go_f2a75ba/RUN.md) (pass),
+[docs checks](../../HistoryTest/runs/2026-11-12_214921Z_agent-run-os-docs_f2a75ba/RUN.md) (pass).
+
 ## Examples and settings for small models
 
 For a model below 8 billion parameters, a run with tools also (`agent_examples.go`, event `run.small_model`):

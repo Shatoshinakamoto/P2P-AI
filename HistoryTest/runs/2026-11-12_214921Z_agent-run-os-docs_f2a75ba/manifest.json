@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "884686ce4fdf0d7dfd416640e897267f6d12fda048fec75abd7c5518daf7f869",
+   "size": 1703
+  },
+  "command.txt": {
+   "sha256": "5f9c3a168bc986578df6729a4bca151473c86b1fc69656b81c1ece2527c868ad",
+   "size": 159
+  },
+  "environment.md": {
+   "sha256": "01909ae5e6837d600a0e01c2d58f8cba3215c960e00a996f716d50509448ab43",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "22810fd9d40729a5a11fd047c8ee4d0e0c202dc07042e6ad91bb46c7fde15362",
+   "size": 560
+  },
+  "results/summary.txt": {
+   "sha256": "cd851f2c980a8ae0c8be341399f2974a33cc21c7eb7c69344049542ff5c65a93",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e4ccf760c3076f6d2cb77b3687108b2ff9a4c8d8e34cbcd6a1ebaa2999b52df7",
+  "run_id": "2026-11-12_214739Z_gateway-go_f2a75ba"
+ },
+ "run": {
+  "area": "agent-run-os-docs",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "f2a75ba67a7efb9aab4942c498a9b2879f681ba8",
+  "count_unit": "",
+  "date_utc": "2026-11-12T21:49:21Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_214921Z_agent-run-os-docs_f2a75ba",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "macOS baseline docs: bundle and API docs checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
