@@ -104,7 +104,7 @@ capability, inside the sandbox of each environment:
 | Run a command, tests, a Python program | `run_command`, `run_tests`, `run_python` | built |
 | Read, search, write, edit, patch files | `fs-workspace`, `edit` (`replace_in_file`, `apply_patch`) | built |
 | Inspect the system | `os-linux` built; `os-windows` planned (needs a Windows runner) | partly |
-| Start a long-running process, read output, send input, stop it | new `shell-session`: `process_start`, `process_read`, `process_write`, `process_stop`, `process_list` | runner and node built 2026-11-12 ([sandbox-sessions.md](sandbox-sessions.md)); gateway tools next |
+| Start a long-running process, read output, send input, stop it | new `shell-session`: `process_start`, `process_read`, `process_write`, `process_stop`, `process_list` | runner and node built 2026-11-12 ([sandbox-sessions.md](sandbox-sessions.md)); Go gateway tools built 2026-11-12, experimental ([shell-session-tools.md](shell-session-tools.md)) |
 | The same checks on every environment | `test_matrix` (plan item 10) | designed |
 
 - **Sessions** hold the sandbox runner for the run, like one long job (bounded: 3 processes running and 16 started per
@@ -144,7 +144,7 @@ Formal compliance needs an assessment; these are the controls the design applies
 | 1 | `compose_check`: allow-list sanitizer and findings (gateway tool, read only). **Built 2026-11-11** | cloud |
 | 2 | Egress proxy (Go, standard library) with tests for every refused address class and for rebinding. **Built 2026-11-11** | cloud, then PC |
 | 3 | `web_fetch` through the proxy; node and gateway switches; approval of new hosts. **Built 2026-11-11**: node half (web runner `p2pweb`, node `web_socket`) and gateway half (tool `web_fetch`, toolkit `web`, `GATEWAY_NET_TOOLS`, `GATEWAY_NET_ALLOWED_HOSTS`, approval of new hosts, Auto-approve stops once a run read a page; [web-fetch.md](web-fetch.md)). Main stack (`deploy/compose.yml`, real-stack check) and volunteer machines (`setup.sh --web`, 2026-11-12) built too | cloud, then PC |
-| 4 | `shell-session` in the sandbox runner. **Runner and node built 2026-11-12** (`session_open`, `session_op`, feature `sessions_v1`; [sandbox-sessions.md](sandbox-sessions.md)). Next: the gateway tools | cloud, then PC |
+| 4 | `shell-session` in the sandbox runner. **Runner and node built 2026-11-12** (`session_open`, `session_op`, feature `sessions_v1`; [sandbox-sessions.md](sandbox-sessions.md)). **Go gateway tools built 2026-11-12** (`shell-session` 0.1.0, off unless `GATEWAY_SHELL_SESSIONS`; [shell-session-tools.md](shell-session-tools.md)). Next: a real gateway, node and runner run, then the PC | cloud, then PC |
 | 5 | `compose_up_test` with the broker | PC only (needs Docker) |
 | 6 | `browser_*`, `web_search`, `docs_lookup` with Context7 | PC |
 | 7 | Bundles and kept notes; Windows runner | later |

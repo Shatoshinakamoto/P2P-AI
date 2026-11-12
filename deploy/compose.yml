@@ -141,6 +141,9 @@ services:
       # Context pool (imports, task markers), the task board and the experimental orchestration tools.
       GATEWAY_CONTEXT_POOL: ${GATEWAY_CONTEXT_POOL:-false}
       GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}
+      # Experimental shell-session toolkit (docs/features/shell-session-tools.md): long-running processes in
+      # a node's sandbox runner; also needs GATEWAY_WORKSPACE_TOOLS and GATEWAY_EXEC. Off by default.
+      GATEWAY_SHELL_SESSIONS: ${GATEWAY_SHELL_SESSIONS:-false}
     # Resource limits (CIS Docker 5.10, 5.11, 5.28; NIST SC-5); same values as docker-compose.yml.
     mem_limit: 512m
     memswap_limit: 512m

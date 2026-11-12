@@ -1,0 +1,28 @@
+PASS: a throw-away key
+PASS: a project with one committed file
+PASS: the project is copied to the node
+PASS: the six shell-session tools are listed and available
+PASS: hostile arguments are refused (NUL, empty argv, cwd outside, bad id, oversized data)
+PASS: process_start opens the session and starts a web server (result marked untrusted)
+PASS: process_read shows the server's output
+PASS: a second process reaches the server over loopback and gets the project's file
+PASS: a session process cannot reach the internet
+PASS: a REPL answers through process_write
+PASS: run_command is refused while the session holds the runner
+PASS: process_stop ends the server
+PASS: process_list shows the four processes
+PASS: session_close ends the session
+PASS: after the close there is no session
+PASS: after the close the runner takes a run_command again
+== runner log (last 20 lines)
+    2026/11/12 02:29:12 p2psandbox 0.4.0: serving on /run/p2p-sandbox/sandbox.sock
+    2026/11/12 02:29:12 sandbox: job probe-a983a5d011d43c05 succeeded in 3 ms (2 steps)
+    2026/11/12 02:29:15 sandbox: session ses-2aaa7cf6a60ba68d opened (wall 1800 s, idle 300 s)
+    2026/11/12 02:29:16 sandbox: session ses-2aaa7cf6a60ba68d started p1
+    2026/11/12 02:29:18 sandbox: session ses-2aaa7cf6a60ba68d started p2
+    2026/11/12 02:29:20 sandbox: session ses-2aaa7cf6a60ba68d started p3
+    2026/11/12 02:29:22 sandbox: session ses-2aaa7cf6a60ba68d started p4
+    2026/11/12 02:29:27 sandbox: session ses-2aaa7cf6a60ba68d closed (closed, 4 processes)
+    2026/11/12 02:29:28 sandbox: job tool-44803972dc78ff55 succeeded in 20 ms (1 steps)
+
+16/16 checks passed

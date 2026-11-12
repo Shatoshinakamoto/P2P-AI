@@ -1,0 +1,11 @@
+id: 2026-11-12_022906Z_shell-session_a43135a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.2
+commit: a43135abae228366c3f73ced965529ef5ce20661
+machine: cloud

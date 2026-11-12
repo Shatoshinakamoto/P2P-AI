@@ -1,3 +1,17 @@
+## 2026-11-12 - Gateway: experimental shell-session toolkit (long-running processes in the sandbox)
+
+Requested by Pheonix on 2026-11-11 (Desktop Commander-like developer tools for models, kept inside the volunteer's sandbox). Guide: [features/shell-session-tools.md](features/shell-session-tools.md).
+
+### Added
+- Go gateway toolkit `shell-session` 0.1.0, off unless `GATEWAY_SHELL_SESSIONS=true` (also needs `GATEWAY_WORKSPACE_TOOLS` and `GATEWAY_EXEC`): `process_start`, `process_read`, `process_write`, `process_stop`, `process_list`, `session_close`. One process session per project and agent run (or per key for direct calls) in the sandbox runner of the node that holds the copy, opened by the first `process_start`; closed by `session_close`, when the run ends, at the runner's idle limit or wall clock. In agent runs `process_start` and `process_write` need an approval per call; the other four are read class. Offered only where the node lists `sessions_v1` (Go node, runner 0.4.0). Manifest `deploy/toolkits/shell-session.json`; setting in the wizard schema and the three compose files.
+- `scripts/shell_session_stack_e2e.py`: the tools on a real gateway, Go node and runner container ([commands/shell-session-stack-e2e.md](commands/shell-session-stack-e2e.md)).
+- Example arguments for the four tools with required arguments (small models).
+
+### Changed
+- The direct tool route checks every toolkit's gate itself: a call of a tool whose toolkit is switched off on this gateway gets `503 service_unavailable` (before, each tool runner checked; no tool was exposed).
+- `node_workspace_sandbox.go`: the copy and node checks of the sandbox tools are shared with the session tools (`sandboxCopyLocked`, `sandboxPeerLocked`); a sandbox call refused because a session holds the runner names `session_close`.
+- [features/sandbox-sessions.md](features/sandbox-sessions.md) and the design page: the gateway half is built.
+
 ## 2026-11-12 - Per-project switch for experience records (`share_experience`, ADR-023 S3b)
 
 Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node); section 4.3 of the design promised project owners this switch. Guide: [features/network-self-training.md](features/network-self-training.md) section 4.3.

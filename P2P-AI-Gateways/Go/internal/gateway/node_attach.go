@@ -297,6 +297,9 @@ type nodeAttach struct {
 	probeSem chan struct{}
 	// wsync holds workspace copy grants and state (node_workspace.go).
 	wsync workspaceSyncState
+	// procSessions are the open process sessions by project and scope (shell_session_tools.go).
+	// Guarded by mu.
+	procSessions map[string]*procSession
 	// syncPoll is how often a running copy checks that its node is still online. It is
 	// copied from syncPollInterval once, here, so goroutines that outlive a test never read
 	// the package variable while the test restores it.

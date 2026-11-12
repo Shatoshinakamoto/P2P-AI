@@ -178,6 +178,8 @@ func (g *Gateway) startAgentRun(run *agentRun, in *agentInput) error {
 		defer g.agents.done()
 		defer cancel(nil)
 		defer stopTimer()
+		// SECURITY: the run's process sessions end with it, so none holds a runner afterwards (CWE-404).
+		defer g.attach.closeSessionsFor(c.ID, "run_ended")
 		g.execAgentRun(ctx, &c, in)
 	}()
 	return nil

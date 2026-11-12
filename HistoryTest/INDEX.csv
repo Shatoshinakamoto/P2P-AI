@@ -172,3 +172,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_022339Z_web_ddf22cc,2026-11-12T02:23:39Z,web,ddf22cc,,cloud container,pass,,,,Web app: type check and lint after the share_experience checkbox
 2026-11-12_022343Z_web_ddf22cc,2026-11-12T02:23:43Z,web,ddf22cc,,cloud container,pass,,,,Web app: unit tests after the share_experience checkbox
 2026-11-12_022412Z_gateway_ddf22cc,2026-11-12T02:24:12Z,gateway,ddf22cc,,cloud container,pass,4,0,1,Go gateway: all tests with the race detector after the share_experience switch
+2026-11-12_022738Z_shell-session_a43135a,2026-11-12T02:27:38Z,shell-session,a43135a,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway unit tests with the shell-session toolkit
+2026-11-12_022906Z_shell-session_a43135a,2026-11-12T02:29:06Z,shell-session,a43135a,claude/project-thread-zbymsc,cloud container,pass,,,,govulncheck of the Go gateway with the shell-session toolkit
+2026-11-12_022908Z_shell-session_a43135a,2026-11-12T02:29:08Z,shell-session,a43135a,claude/project-thread-zbymsc,cloud container,pass,,,,"shell-session tools on a real gateway, Go node and sandbox runner"
+2026-11-12_023112Z_shell-session_2125240,2026-11-12T02:31:12Z,shell-session,2125240,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway unit tests with the shell-session toolkit after merging main (#349)
