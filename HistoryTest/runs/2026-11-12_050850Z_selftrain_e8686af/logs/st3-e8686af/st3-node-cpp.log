@@ -1,0 +1,250 @@
+-- The C compiler identification is GNU 16.2.0
+-- The CXX compiler identification is GNU 16.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: C:/msys64/mingw64/bin/cc.exe - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/msys64/mingw64/bin/c++.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Using the multi-header code from D:/p2p-ai-ci/st3cpp/_deps/json-src/include/
+-- Looking for sys/types.h
+-- Looking for sys/types.h - found
+-- Looking for stdint.h
+-- Looking for stdint.h - found
+-- Looking for stddef.h
+-- Looking for stddef.h - found
+-- Check size of off64_t
+-- Check size of off64_t - done
+-- Looking for fseeko
+-- Looking for fseeko - found
+-- Looking for unistd.h
+-- Looking for unistd.h - found
+-- Renaming
+--     D:/p2p-ai-ci/st3cpp/_deps/zlib-src/zconf.h
+-- to 'zconf.h.included' because this file is included with zlib
+-- but CMake generates it automatically in the build directory.
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- p2pnode: TLS disabled; https gateway_url and tls.* are rejected at config load
+-- Configuring done (14.9s)
+-- Generating done (0.1s)
+-- Build files have been written to: D:/p2p-ai-ci/st3cpp
+[1/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/compress.c.obj
+[2/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzclose.c.obj
+[3/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/adler32.c.obj
+[4/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/uncompr.c.obj
+[5/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/zutil.c.obj
+[6/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzwrite.c.obj
+[7/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzlib.c.obj
+[8/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inftrees.c.obj
+[9/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzread.c.obj
+[10/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/crc32.c.obj
+[11/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inffast.c.obj
+[12/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/infback.c.obj
+[13/65] Generating zlib1rc.obj
+[14/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/trees.c.obj
+[15/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/deflate.c.obj
+[16/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inflate.c.obj
+[17/65] Linking C static library _deps\zlib-build\libzlibstatic.a
+[18/65] Building C object CMakeFiles/monocypher.dir/_deps/monocypher-src/src/optional/monocypher-ed25519.c.obj
+[19/65] Building C object CMakeFiles/monocypher.dir/_deps/monocypher-src/src/monocypher.c.obj
+[20/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/compression.cpp.obj
+[21/65] Linking C static library libmonocypher.a
+[22/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/lifecycle.cpp.obj
+[23/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/pull_quota.cpp.obj
+[24/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/compress.c.obj
+[25/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/adler32.c.obj
+[26/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/policy.cpp.obj
+[27/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzclose.c.obj
+[28/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/test_main.cpp.obj
+[29/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzlib.c.obj
+[30/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/crc32.c.obj
+[31/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzread.c.obj
+[32/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzwrite.c.obj
+[33/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/tool.cpp.obj
+[34/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/infback.c.obj
+[35/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/deflate.c.obj
+[36/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/inftrees.c.obj
+[37/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/uncompr.c.obj
+[38/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/inffast.c.obj
+[39/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/zutil.c.obj
+[40/65] Building CXX object CMakeFiles/p2pnode.dir/src/main.cpp.obj
+[41/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/inflate.c.obj
+[42/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/tool.cpp.obj
+[43/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/trees.c.obj
+[44/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/ollama.cpp.obj
+[45/65] Linking C shared library _deps\zlib-build\libzlib.dll
+[46/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/netpolicy.cpp.obj
+[47/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/selftrain_eval.cpp.obj
+[48/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/executor.cpp.obj
+[49/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/netpolicy.cpp.obj
+[50/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/config.cpp.obj
+[51/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/selftrain.cpp.obj
+[52/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/models.cpp.obj
+[53/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/crypto.cpp.obj
+[54/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/discovery.cpp.obj
+[55/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/selftrain.cpp.obj
+[56/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/unit.cpp.obj
+[57/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/tls.cpp.obj
+[58/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/http.cpp.obj
+[59/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/sandbox.cpp.obj
+[60/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/discovery.cpp.obj
+[61/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/node.cpp.obj
+[62/65] Linking CXX static library libp2pnode_lib.a
+[63/65] Linking CXX executable p2pnode.exe
+[64/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/integration.cpp.obj
+[65/65] Linking CXX executable p2pnode_tests.exe
+build-rc=0 
+auto-loaded llama3.2:3b
+auto-loaded llama3.2:3b
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+stopped
+shutdown: 1 job(s), an auto-load or an idle eval still waiting, abandoning them
+stopped
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+self-training: eval of "llama3.2:1b" started (2 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.212 s: completed
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.108 s: completed
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.230 s: aborted / preempted
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 2.155 s: aborted / idle_lost
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 3.878 s: completed
+self-training: eval of "llama3.2:1b" started (2 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.226 s: aborted / model_unloaded
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 4.097 s: unavailable / backend unavailable
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.106 s: unavailable / backend unavailable
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 9.944 s: completed
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 4.094 s: aborted / shutdown
+stopped
+self-training: eval of "llama3.2:1b" started (1 tasks)
+shutdown: 0 job(s), an auto-load or an idle eval still waiting, abandoning them
+stopped
+self-training: eval of "llama3.2:1b" ended after 2.012 s: aborted / shutdown
+[ OK ] tool_limits_match_the_other_nodes
+[ OK ] tool_missing_or_empty_reports_nothing
+[ OK ] tool_windows_success_returns_stdout
+[ OK ] tool_windows_slow_is_stopped_at_the_limit
+[ OK ] tool_windows_failure_reports_nothing
+[ OK ] self_training_defaults_match_vectors
+[ OK ] self_training_vector_sections_are_not_empty
+[ OK ] self_training_config_vectors
+[ OK ] self_training_config_details
+[ OK ] self_training_window_vectors
+[ OK ] self_training_blocker_vectors
+[ OK ] self_training_tracker_vectors
+[ OK ] self_training_calendar_and_clock
+[ OK ] self_training_eval_job_vectors
+[ OK ] self_training_eval_limits_match_vectors
+[ OK ] self_training_answer_vectors
+[ OK ] self_training_stop_and_probe_vectors
+[ OK ] self_training_power_supply_vectors
+[ OK ] self_training_host_readings_shape
+[ OK ] self_training_caps_and_gate
+[ OK ] discovery_shared_vector
+[ OK ] discovery_refusals
+[ OK ] discovery_url_rules
+[ OK ] discovery_config_rules
+[ OK ] discovery_hysteresis
+[ OK ] discovery_ranks_filters_and_probes
+[ OK ] discovery_auto_picks_fastest_open
+[ OK ] ollama_url_vectors
+[ OK ] ollama_address_vectors
+[ OK ] ollama_resolve_allowed
+[ OK ] tls_disabled_build_rejects_https
+[ OK ] register_and_capabilities
+[ OK ] gateway_identity_mismatch
+[ OK ] load_cap_and_unload
+[ OK ] allowlist_denied
+[ OK ] bad_envelopes_and_replay
+[ OK ] unknown_command_rejected
+[ OK ] inference_compressed_with_files
+[ OK ] completed_event_carries_backend_timings
+[ OK ] output_token_cap
+[ OK ] resource_admission_refuses_overcommit
+[ OK ] tool_calls_and_chat
+[ OK ] public_network_origin_refused_unless_opted_in
+[ OK ] public_network_origin_served_when_opted_in
+[ OK ] inference_policy_and_bomb
+[ OK ] concurrency_and_rate_limit
+[ OK ] reconcile_hard_cap
+[ OK ] auto_load_recovers_after_ollama_restart
+[ OK ] auto_load_off_by_default_never_pulls_needs_slot
+[ OK ] reregister_after_401
+[ OK ] run_once_exit_codes
+[ OK ] status_server_loopback_only
+[ OK ] status_server_full_status_and_gpu_list
+[ OK ] real_ollama_opt_in
+[ OK ] cancel_job_ends_running_job
+[ OK ] shutdown_ends_running_jobs_with_unavailable
+[ OK ] shutdown_abandons_jobs_stuck_in_ollama
+[ OK ] terminal_events_and_results_are_retried
+[ OK ] platform_file_in_capabilities
+[ OK ] pull_disk_quota
+[ OK ] pull_silent_checksum_phase_survives
+[ OK ] self_training_stream_abort_before_the_call_sends_nothing
+[ OK ] self_training_stream_abort_delivers_no_further_line
+[ OK ] self_training_disabled_node_reports_nothing_and_refuses_idle_work
+[ OK ] self_training_enabled_node_reports_caps_heartbeat_and_status
+[ OK ] self_training_public_network_gate_comes_first
+[ OK ] self_training_invalid_bodies_are_refused
+[ OK ] self_training_eval_job_preconditions_in_order
+[ OK ] self_training_backend_down_is_unavailable
+[ OK ] self_training_eval_job_runs_and_returns_the_answers
+[ OK ] self_training_answer_is_capped_without_splitting_a_character
+[ OK ] self_training_one_eval_at_a_time_and_real_work_preempts_it
+[ OK ] self_training_eval_stops_when_an_idle_condition_is_lost
+[ OK ] self_training_eval_does_not_stop_for_its_own_load
+[ OK ] self_training_eval_stops_when_its_model_is_unloaded
+[FAIL] self_training_per_task_deadline_ends_a_stalled_backend: D:/p2p-ai-ci/st3/P2P-AI-Nodes/CPP/tests/integration.cpp:1483 CHECK failed: std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(2500)
+[ OK ] self_training_backend_error_is_unavailable
+[ OK ] self_training_stops_reading_a_backend_that_ignores_the_token_cap
+[FAIL] self_training_running_eval_ends_on_shutdown_and_does_not_hold_it: D:/p2p-ai-ci/st3/P2P-AI-Nodes/CPP/tests/integration.cpp:1517 CHECK failed: std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(1500)
+[ OK ] self_training_shutdown_gives_up_on_an_eval_stuck_in_a_slow_probe
+[ OK ] peer_id_and_auth_vectors
+[ OK ] envelope_vector_and_failures
+[ OK ] envelope_cases
+[ OK ] policy_vectors
+[ OK ] catalog_and_select_vectors
+[ OK ] compression_vectors
+[ OK ] prepare_prompt_rules
+[ OK ] rate_limiter_refills
+[ OK ] config_validation
+[ OK ] parse_nvidia_smi_rows
+[ OK ] parse_rocm_smi_mocked_amd
+[ OK ] parse_wmi_and_vendor_neutral_helwarning: identity key file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2pnode-idkey-acl-up-13736\node.key was readable by other accounts; its ACL is now owner-only. If other users could read it, rotate the key (this changes the node's peer id).
+pers
+[ OK ] base64_and_sha256_basics
+[ OK ] enroll_token_file_rules
+[ OK ] cpu_util_windows_vectors
+[ OK ] windows_identity_key_file_owner_only_acl
+[ OK ] windows_identity_key_file_tightened_when_inherited_acl
+[ OK ] windows_identity_key_file_rejects_bad_files
+cpu_util_pct with all cores busy: 99.3
+[ OK ] windows_cpu_util_live
+[ OK ] max_tokens_vectors
+[ OK ] meminfo_vectors
+[ OK ] ram_status_live_and_mem_free
+[ OK ] config_max_ram_util_pct
+[ OK ] config_serve_public_network_is_strict
+[ OK ] config_max_output_tokens
+[ OK ] backend_timings_bounds
+[ OK ] backoff_vectors
+[ OK ] send_with_retry_is_bounded_and_final_on_4xx
+[ OK ] platform_file_vectors
+[ OK ] pull_quota_vectors
+[ OK ] pull_quota_sizes_and_config
+tests: 111 pass: 109 fail: 2
+rc=1 

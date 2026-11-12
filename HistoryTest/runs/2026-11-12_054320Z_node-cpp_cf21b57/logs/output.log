@@ -1,0 +1,166 @@
+ninja: no work to do.
+warning: identity key file /tmp/p2pnode-idkey-perm-13765/node.key was accessible by group or others; permissions set to 0600. If other users could read it, rotate the key (this changes the node's peer id).
+auto-loaded llama3.2:3b
+auto-loaded llama3.2:3b
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+stopped
+shutdown: 1 job(s), an auto-load or an idle eval still waiting, abandoning them
+stopped
+warning: allow_pull is on but max_model_disk_gb is 0: every model pull is refused until a quota is set
+self-training: eval of "llama3.2:1b" started (2 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.203 s: completed
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.101 s: completed
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.201 s: aborted / preempted
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 2.104 s: aborted / idle_lost
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 2.605 s: completed
+self-training: eval of "llama3.2:1b" started (2 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.203 s: aborted / model_unloaded
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.602 s: unavailable / backend unavailable
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.101 s: unavailable / backend unavailable
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.803 s: completed
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 0.201 s: aborted / shutdown
+stopped
+self-training: eval of "llama3.2:1b" started (1 tasks)
+shutdown: 0 job(s), an auto-load or an idle eval still waiting, abandoning them
+stopped
+self-training: eval of "llama3.2:1b" ended after 2.001 s: aborted / shutdown
+[ OK ] peer_id_and_auth_vectors
+[ OK ] envelope_vector_and_failures
+[ OK ] envelope_cases
+[ OK ] policy_vectors
+[ OK ] catalog_and_select_vectors
+[ OK ] compression_vectors
+[ OK ] prepare_prompt_rules
+[ OK ] rate_limiter_refills
+[ OK ] config_validation
+[ OK ] parse_nvidia_smi_rows
+[ OK ] parse_rocm_smi_mocked_amd
+[ OK ] parse_wmi_and_vendor_neutral_helpers
+[ OK ] base64_and_sha256_basics
+[ OK ] identity_key_file_created_0600_and_reloaded
+[ OK ] identity_key_file_tightened_when_group_readable
+[ OK ] identity_key_file_rejects_bad_files
+[ OK ] enroll_token_file_rules
+[ OK ] cpu_util_windows_vectors
+[ OK ] max_tokens_vectors
+[ OK ] meminfo_vectors
+[ OK ] ram_status_live_and_mem_free
+[ OK ] config_max_ram_util_pct
+[ OK ] config_serve_public_network_is_strict
+[ OK ] config_max_output_tokens
+[ OK ] backend_timings_bounds
+[ OK ] backoff_vectors
+[ OK ] send_with_retry_is_bounded_and_final_on_4xx
+[ OK ] platform_file_vectors
+[ OK ] pull_quota_vectors
+[ OK ] pull_quota_sizes_and_config
+[ OK ] register_and_capabilities
+[ OK ] gateway_identity_mismatch
+[ OK ] load_cap_and_unload
+[ OK ] allowlist_denied
+[ OK ] bad_envelopes_and_replay
+[ OK ] unknown_command_rejected
+[ OK ] inference_compressed_with_files
+[ OK ] completed_event_carries_backend_timings
+[ OK ] output_token_cap
+[ OK ] resource_admission_refuses_overcommit
+[ OK ] tool_calls_and_chat
+[ OK ] public_network_origin_refused_unless_opted_in
+[ OK ] public_network_origin_served_when_opted_in
+[ OK ] inference_policy_and_bomb
+[ OK ] concurrency_and_rate_limit
+[ OK ] reconcile_hard_cap
+[ OK ] auto_load_recovers_after_ollama_restart
+[ OK ] auto_load_off_by_default_never_pulls_needs_slot
+[ OK ] reregister_after_401
+[ OK ] run_once_exit_codes
+[ OK ] status_server_loopback_only
+[ OK ] status_server_full_status_and_gpu_list
+[ OK ] real_ollama_opt_in
+[ OK ] cancel_job_ends_running_job
+[ OK ] shutdown_ends_running_jobs_with_unavailable
+[ OK ] shutdown_abandons_jobs_stuck_in_ollama
+[ OK ] terminal_events_and_results_are_retried
+[ OK ] platform_file_in_capabilities
+[ OK ] pull_disk_quota
+[ OK ] pull_silent_checksum_phase_survives
+[ OK ] sandbox_capabilities_and_forwarding_unchanged
+[ OK ] sandbox_refusals
+[ OK ] sandbox_one_job_at_a_time
+[ OK ] sandbox_answers_bounded_and_codes_allow_listed
+[ OK ] sandbox_unreachable_runner
+[ OK ] sandbox_node_destroyed_while_job_runs
+[ OK ] sandbox_config_and_wall_timeout
+[ OK ] self_training_stream_abort_before_the_call_sends_nothing
+[ OK ] self_training_stream_abort_delivers_no_further_line
+[ OK ] self_training_stream_abort_is_seen_without_a_wake
+[ OK ] self_training_disabled_node_reports_nothing_and_refuses_idle_work
+[ OK ] self_training_enabled_node_reports_caps_heartbeat_and_status
+[ OK ] self_training_public_network_gate_comes_first
+[ OK ] self_training_invalid_bodies_are_refused
+[ OK ] self_training_eval_job_preconditions_in_order
+[ OK ] self_training_backend_down_is_unavailable
+[ OK ] self_training_eval_job_runs_and_returns_the_answers
+[ OK ] self_training_answer_is_capped_without_splitting_a_character
+[ OK ] self_training_one_eval_at_a_time_and_real_work_preempts_it
+[ OK ] self_training_eval_stops_when_an_idle_condition_is_lost
+[ OK ] self_training_eval_does_not_stop_for_its_own_load
+[ OK ] self_training_eval_stops_when_its_model_is_unloaded
+[ OK ] self_training_per_task_deadline_ends_a_stalled_backend
+[ OK ] self_training_backend_error_is_unavailable
+[ OK ] self_training_stops_reading_a_backend_that_ignores_the_token_cap
+[ OK ] self_training_running_eval_ends_on_shutdown_and_does_not_hold_it
+[ OK ] self_training_shutdown_gives_up_on_an_eval_stuck_in_a_slow_probe
+[ OK ] tls_https_trusted_ca
+[ OK ] tls_untrusted_ca_rejected
+[ OK ] tls_hostname_mismatch_rejected
+[ OK ] tls_pin
+[ OK ] tls_client_certificate
+[ OK ] tls_missing_file_fails_at_startup
+[ OK ] tls_config_rules
+[ OK ] ollama_url_vectors
+[ OK ] ollama_address_vectors
+[ OK ] ollama_resolve_allowed
+[ OK ] discovery_shared_vector
+[ OK ] discovery_refusals
+[ OK ] discovery_url_rules
+[ OK ] discovery_config_rules
+[ OK ] discovery_hysteresis
+[ OK ] discovery_ranks_filters_and_probes
+[ OK ] discovery_auto_picks_fastest_open
+[ OK ] self_training_defaults_match_vectors
+[ OK ] self_training_vector_sections_are_not_empty
+[ OK ] self_training_config_vectors
+[ OK ] self_training_config_details
+[ OK ] self_training_window_vectors
+[ OK ] self_training_blocker_vectors
+[ OK ] self_training_tracker_vectors
+[ OK ] self_training_calendar_and_clock
+[ OK ] self_training_eval_job_vectors
+[ OK ] self_training_eval_limits_match_vectors
+[ OK ] self_training_answer_vectors
+[ OK ] self_training_stop_and_probe_vectors
+[ OK ] self_training_power_supply_vectors
+[ OK ] self_training_host_readings_shape
+[ OK ] self_training_caps_and_gate
+[ OK ] tool_limits_match_the_other_nodes
+[ OK ] tool_missing_or_empty_reports_nothing
+[ OK ] tool_success_returns_stdout
+[ OK ] tool_failure_reports_nothing
+[ OK ] tool_argument_is_never_shell_parsed
+[ OK ] tool_slow_is_stopped_at_the_limit
+[ OK ] tool_slow_with_early_output_reports_nothing
+[ OK ] tool_output_is_bounded
+[ OK ] tool_grandchild_holding_the_pipe_does_not_block
+[ OK ] gpu_probe_reads_a_stand_in_nvidia_smi
+[ OK ] gpu_probe_does_not_hang_on_a_stuck_nvidia_smi
+tests: 130 pass: 130 fail: 0

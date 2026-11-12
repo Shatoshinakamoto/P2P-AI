@@ -1,0 +1,11 @@
+id: 2026-11-12_045648Z_selftrain_409c2c6
+verdict: partial
+verdict_reason: Two of five nodes passed fully; the other failures were the test machine in use, not the code under test (inferred, not proven).
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 663.0
+commit: 409c2c6
+machine: pc

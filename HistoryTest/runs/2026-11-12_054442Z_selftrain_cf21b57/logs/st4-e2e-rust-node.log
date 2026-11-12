@@ -1,0 +1,2 @@
+self-training: eval of "mock-model:1b" started (8 tasks)
+self-training: eval of "mock-model:1b" ended after 0.815 s: completed

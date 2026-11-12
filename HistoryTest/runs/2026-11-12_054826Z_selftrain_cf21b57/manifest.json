@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3618858648adb1b1222abf760e64cac480a569d3411067af735bd80a1c3241d3",
+   "size": 1616
+  },
+  "command.txt": {
+   "sha256": "1414cfe55889fd3e837d7f23dec057a44086e98a1f29359df096c5d53b3e499a",
+   "size": 191
+  },
+  "environment.md": {
+   "sha256": "2de4bd9158939c36a547f3545d8b97a9434403eca7acc646e85f406765b1f3f6",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "89e845c5bd4c402cb13d450d46b64ffb782fc412b1d1a0a939e7a95af1964fe2",
+   "size": 1108
+  },
+  "results/summary.txt": {
+   "sha256": "078203a0a66af1092ce6502de686c815b48c47bec32ea4ad065d33d9fc132955",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4bbb0b7319893f4f22a8e8506927efb6203b3cd726980389f0dddef6f8124682",
+  "run_id": "2026-11-12_054714Z_selftrain_cf21b57"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cf21b572a9a074a38b7c36bc9770cfb8c05e1e3d",
+  "count_unit": "",
+  "date_utc": "2026-11-12T05:48:26Z",
+  "dirty": false,
+  "duration_s": 71.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_054826Z_selftrain_cf21b57",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Self-training end to end (rust node) after the Windows stop fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

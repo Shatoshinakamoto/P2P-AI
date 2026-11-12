@@ -1,0 +1,148 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1c7d56da9baf1b5b23d298a654965c5b42dedefaad2ad0f7165af692d50b1828",
+   "size": 4300
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "cbceead98a347a001b5c7b54686fa44750476faa4b7aa3e0d8b3d05d48bd3e9e",
+   "size": 130
+  },
+  "logs/st1-a0f953a/about.txt": {
+   "sha256": "71a98d1a19953f700d2c0849ae6cd00749e48b9fad2a0ed447d11349b256a6a4",
+   "size": 248
+  },
+  "logs/st1-a0f953a/run-st1.cmd": {
+   "sha256": "8b66c4754464b46b3b45b7feb95ef1b36b617101076cbe3dff2a96d856826fe8",
+   "size": 5583
+  },
+  "logs/st1-a0f953a/st1-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st1-a0f953a/st1-done.txt": {
+   "sha256": "adde4f857c3cf0fa8bc509ed22d41cdb6a96e639528ce0ffb4aa134d694c8742",
+   "size": 35
+  },
+  "logs/st1-a0f953a/st1-e2e-cpp.log": {
+   "sha256": "954dabb8b664171d10488b7223427cd64a4bd9a5247127b2e5ff7e9375b94dea",
+   "size": 58
+  },
+  "logs/st1-a0f953a/st1-e2e-go.log": {
+   "sha256": "954dabb8b664171d10488b7223427cd64a4bd9a5247127b2e5ff7e9375b94dea",
+   "size": 58
+  },
+  "logs/st1-a0f953a/st1-e2e-python.log": {
+   "sha256": "954dabb8b664171d10488b7223427cd64a4bd9a5247127b2e5ff7e9375b94dea",
+   "size": 58
+  },
+  "logs/st1-a0f953a/st1-e2e-rust.log": {
+   "sha256": "954dabb8b664171d10488b7223427cd64a4bd9a5247127b2e5ff7e9375b94dea",
+   "size": 58
+  },
+  "logs/st1-a0f953a/st1-e2e-typescript.log": {
+   "sha256": "954dabb8b664171d10488b7223427cd64a4bd9a5247127b2e5ff7e9375b94dea",
+   "size": 58
+  },
+  "logs/st1-a0f953a/st1-env.log": {
+   "sha256": "cb59d9ff17ebf2031da555041788d1807ffd2f40fde9ac1a79e59d10854422df",
+   "size": 260
+  },
+  "logs/st1-a0f953a/st1-gw-go.log": {
+   "sha256": "6c824ef2b574f5ed42b3fd9188ccf18ac47de5a48f8036be33fdb285e3955e15",
+   "size": 78
+  },
+  "logs/st1-a0f953a/st1-hash.txt": {
+   "sha256": "ed51994c19d6addb9061102beda1eae7c75d7a0b809f86c6da2273f1197e830d",
+   "size": 168
+  },
+  "logs/st1-a0f953a/st1-node-cpp.log": {
+   "sha256": "96f08ee33591b75bd7ef58d8fb6cfd08d63aad2383d2dbf6d6f005ad08de7de9",
+   "size": 13330
+  },
+  "logs/st1-a0f953a/st1-node-go-st.log": {
+   "sha256": "0367b102dece0a4c7d75bca22665c736348698335a4fa19594a20b2b7ac330ed",
+   "size": 4397
+  },
+  "logs/st1-a0f953a/st1-node-go.log": {
+   "sha256": "38c6e1ce646c2838e1052523f2f32fe5f110e5cefc3708da70c9803ee6d7e11d",
+   "size": 630
+  },
+  "logs/st1-a0f953a/st1-node-python.log": {
+   "sha256": "8f2b0da5ebb8081dae5717d2f714a35359241b5df415ca8bbcb1d031830a91a9",
+   "size": 17203
+  },
+  "logs/st1-a0f953a/st1-node-rust.log": {
+   "sha256": "4572e4b866cf6e9c5d2788c7136b15af1cd2b313c2078e3bc69fb4c021305273",
+   "size": 8103
+  },
+  "logs/st1-a0f953a/st1-node-ts.log": {
+   "sha256": "accafbc466b571cdd1edbc48d28f110cc458eef45cd95966ef72b6f856c07756",
+   "size": 16604
+  },
+  "logs/st1-a0f953a/st1-sha.txt": {
+   "sha256": "73be7e4fd01e8ac2041af9b4a57f653e48900072ed88a0b358448ecf8466ea31",
+   "size": 41
+  },
+  "logs/st1-a0f953a/st1-start.txt": {
+   "sha256": "865ac38376adbf92af7e36d9e9e0b06090940b39e6e82205771e3cabf3ef702d",
+   "size": 51
+  },
+  "logs/st1-a0f953a/st1-venv.log": {
+   "sha256": "4b268c2b42bce3e52a05053f627753572083067a4f8d95eb05980b5df71618b1",
+   "size": 309
+  },
+  "results/summary.txt": {
+   "sha256": "b5637b4af88400246ff0f2cdf3017338bfb1fa268e8bb398eac796db9ad2acb6",
+   "size": 316
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1efd99e4d88d697c7e6bda460ce1bce7153f0791cd891dfd88d735b3979ed550",
+  "run_id": "2026-11-12_054938Z_selftrain_cf21b57"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T05:51:44Z",
+  "commit": "a0f953a",
+  "count_unit": "",
+  "date_utc": "2026-11-12T04:47:44Z",
+  "dirty": false,
+  "duration_s": 510.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_044744Z_selftrain_a0f953a",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/st1-a0f953a/st1-node-cpp.log": {
+    "username": 1
+   },
+   "logs/st1-a0f953a/st1-node-python.log": {
+    "username": 20
+   },
+   "logs/st1-a0f953a/st1-node-ts.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC batch st1: Windows unit tests of all five nodes and the Go gateway, and the old end to end",
+  "verdict": "fail",
+  "verdict_reason": "Real Windows faults in three nodes (fixed later); the end to end used the old script."
+ },
+ "schema": 1
+}

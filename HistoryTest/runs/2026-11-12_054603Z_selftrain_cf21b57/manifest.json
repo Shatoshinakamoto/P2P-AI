@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5083bb7502a39bbe345c96c57f3161bd9ab0d4efbf8e25cf172e4e3d84cf6512",
+   "size": 1622
+  },
+  "command.txt": {
+   "sha256": "a1ccea00ca095a4adee26e8052ff385ee6ef1bc857f050d236aed8ae01140cf0",
+   "size": 193
+  },
+  "environment.md": {
+   "sha256": "61f7454004966744ec55dad7d29212ba398141173f48e9fbb3d18006b53ad35e",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "3d5531c5ca2249fc000737b8ffa70c7d13a4658a96c02c9e77c986659fb10d5d",
+   "size": 1110
+  },
+  "results/summary.txt": {
+   "sha256": "849ffa48067e9460a18512525a4237f5fca9acb02b5ec6cf7772575ba8c38590",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2ed3f40dc07e3acfc9f2c28e69f2a173346decd96af8a451187a61839575109c",
+  "run_id": "2026-11-12_054444Z_selftrain_cf21b57"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cf21b572a9a074a38b7c36bc9770cfb8c05e1e3d",
+  "count_unit": "",
+  "date_utc": "2026-11-12T05:46:03Z",
+  "dirty": false,
+  "duration_s": 70.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_054603Z_selftrain_cf21b57",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Self-training end to end (python node) after the Windows stop fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

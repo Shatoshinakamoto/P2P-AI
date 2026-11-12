@@ -1,0 +1,106 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cf878f1f43bcaaa70cd42ae540cd5847798e7973e3e960191cd8345abf41fe5b",
+   "size": 2719
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "292ce803cb49f286f10015005cb37a31ada98008232584d488dd0277a2143b31",
+   "size": 130
+  },
+  "logs/about.txt": {
+   "sha256": "69796d8efa06d705c63bf1d200be5d2e278cdc08ae0c572bd43fb32c1853572d",
+   "size": 248
+  },
+  "logs/run-st4.cmd": {
+   "sha256": "426e514df4088f9066a0ce759f63591229eab227b392ae3e6bd11a2d323a82d5",
+   "size": 4628
+  },
+  "logs/st4-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/st4-done.txt": {
+   "sha256": "78fac9fb672c4278a0a23901da53e816ce7f4625088ef5cac3ea0481a121b21e",
+   "size": 35
+  },
+  "logs/st4-env.log": {
+   "sha256": "cb59d9ff17ebf2031da555041788d1807ffd2f40fde9ac1a79e59d10854422df",
+   "size": 260
+  },
+  "logs/st4-hash.txt": {
+   "sha256": "6ea1554a2931bcc5374cd479f41fb3da355045814cc8d27c0f807f1d6edcfcf5",
+   "size": 169
+  },
+  "logs/st4-node-cpp.log": {
+   "sha256": "1105ff389bd01238c257d8b29416808c4215b304accd8cbc57ff8dd0025e800f",
+   "size": 13469
+  },
+  "logs/st4-node-python.log": {
+   "sha256": "93d35dff3a6bdbb014ddb94e1c6dee1487cab1d3cd04d52fe3ea6df2c663cafc",
+   "size": 943
+  },
+  "logs/st4-node-rust.log": {
+   "sha256": "1750eb2ff1decb7488fa196200c21d2fc97378a40de5adfaccd83ee7398c7af7",
+   "size": 11159
+  },
+  "logs/st4-sha.txt": {
+   "sha256": "a53b84bd0100189a52b9dbb3c6dfeb57df3107049f7073392bb8d909eebc0d6a",
+   "size": 41
+  },
+  "logs/st4-start.txt": {
+   "sha256": "02f0b26ea3509026115a2334490c300fa9300b2d23e4c38fc75f9749648a84a2",
+   "size": 35
+  },
+  "logs/st4-venv.log": {
+   "sha256": "daa71dbb33c4dec2d25903be2d0efb47e9dcf480cc84c760b91ecae6a13d6e77",
+   "size": 152
+  },
+  "results/summary.txt": {
+   "sha256": "2331584456aec26d67d8934b58c13233b215e149f88b6c86e87cea0a904a2d11",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1efd99e4d88d697c7e6bda460ce1bce7153f0791cd891dfd88d735b3979ed550",
+  "run_id": "2026-11-12_054938Z_selftrain_cf21b57"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T05:51:59Z",
+  "commit": "cf21b57",
+  "count_unit": "",
+  "date_utc": "2026-11-12T05:40:01Z",
+  "dirty": false,
+  "duration_s": 400.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_054001Z_selftrain_cf21b57",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 1013,
+  "record": "imported",
+  "redactions": {
+   "logs/st4-node-cpp.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 20,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC batch st4: Python, Rust and C++ node tests on Windows after the Windows stop fix",
+  "verdict": "pass",
+  "verdict_reason": "Every test of the three nodes passed on Windows, including the ones that failed in st1 and st3."
+ },
+ "schema": 1
+}

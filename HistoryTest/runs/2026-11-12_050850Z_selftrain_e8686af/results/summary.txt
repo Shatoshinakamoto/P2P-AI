@@ -1,0 +1,11 @@
+id: 2026-11-12_050850Z_selftrain_e8686af
+verdict: partial
+verdict_reason: The tool time limit under test passed on Windows; the known self-training stop fault failed.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 171.0
+commit: e8686af
+machine: pc

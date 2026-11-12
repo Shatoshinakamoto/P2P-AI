@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b7c284caaf5294627f9e1bc00ba464e4cd9f775ffb87a277bff6b63453000589",
+   "size": 1610
+  },
+  "command.txt": {
+   "sha256": "5b031a27054e621781bd7c9cb0d68a803bfd133bd8cfadaa4a2fffe279932463",
+   "size": 283
+  },
+  "environment.md": {
+   "sha256": "3f4b1cfaca1d4abb93e8339f4d7940abf4a4ec366a6cef4edc382fa059a97b62",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "fd6a402d75f2bf3359169ac752bd96f948afcbddf5ffdad8d20a897ce20b3320",
+   "size": 7457
+  },
+  "results/summary.txt": {
+   "sha256": "0dff910b973739c38a8bf9d2db38d4e5050d0b7c3235e328258e7d754f69dc7f",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "922bdb2d145179fb75d5b208e972d0f1dc63bd8d919e119cb42526ef4274a012",
+  "run_id": "2026-11-12_054308Z_node-rust_cf21b57"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cf21b572a9a074a38b7c36bc9770cfb8c05e1e3d",
+  "count_unit": "",
+  "date_utc": "2026-11-12T05:43:20Z",
+  "dirty": false,
+  "duration_s": 37.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_054320Z_node-cpp_cf21b57",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node: all tests after the Windows stop fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5dd2f7998a2f0e9f16e4834cbfe69c959b86a7b9b63b5bd019d97d1f4b5b41f6",
+   "size": 2657
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "39d8d5405089ce89f71e11b45e61ca6f8dd05bf9d7fe1039685cf74d9f8219f9",
+   "size": 130
+  },
+  "logs/st3-e8686af/about.txt": {
+   "sha256": "ec0141585a257d392ce198532bc315f38491a84027c80137517cd86bb78a0528",
+   "size": 248
+  },
+  "logs/st3-e8686af/run-st3.cmd": {
+   "sha256": "65d4e45ac3b25fced911f1f19650ce52ef683f6fbe1b41a1517de9563ba3f466",
+   "size": 2743
+  },
+  "logs/st3-e8686af/st3-done.txt": {
+   "sha256": "90fa9593b414ea76dbe84b55f1de724ca272672966a7c1da92fbfade305dcb63",
+   "size": 35
+  },
+  "logs/st3-e8686af/st3-env.log": {
+   "sha256": "cb807fa8da785abe341f839b470cbd2e5dc244a91296888c5ed9d12a9c25652f",
+   "size": 201
+  },
+  "logs/st3-e8686af/st3-hash.txt": {
+   "sha256": "a984c144427296b229fab313f135081e95d34afc44485edb02e4c1eb381d6189",
+   "size": 168
+  },
+  "logs/st3-e8686af/st3-node-cpp.log": {
+   "sha256": "6924181b5ccc6c52e4cb12d91bbb9aac65e4d345ed7593668798ef11fb4c5560",
+   "size": 13707
+  },
+  "logs/st3-e8686af/st3-node-rust.log": {
+   "sha256": "dbe43019e346c044c7da0dd2eec90a66d6e67ec90f05c43c3e1cda03d1ab5670",
+   "size": 8102
+  },
+  "logs/st3-e8686af/st3-sha.txt": {
+   "sha256": "bedfffea865437e7b6dcb742a1c8e8f78ba60201beec96ecc36c03563593f342",
+   "size": 41
+  },
+  "logs/st3-e8686af/st3-start.txt": {
+   "sha256": "30d455f6364453f6359c95e6f466551a6890440ccee38a568c7c6151751b2b1c",
+   "size": 51
+  },
+  "results/summary.txt": {
+   "sha256": "08d4088b65f157b42637b64f648be4586cc3dacf6918080024281a875387011f",
+   "size": 326
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1efd99e4d88d697c7e6bda460ce1bce7153f0791cd891dfd88d735b3979ed550",
+  "run_id": "2026-11-12_054938Z_selftrain_cf21b57"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T05:51:44Z",
+  "commit": "e8686af",
+  "count_unit": "",
+  "date_utc": "2026-11-12T05:08:50Z",
+  "dirty": false,
+  "duration_s": 171.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_050850Z_selftrain_e8686af",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/st3-e8686af/st3-node-cpp.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC batch st3: Rust and C++ node tests on Windows with the hardware tool time limit",
+  "verdict": "partial",
+  "verdict_reason": "The tool time limit under test passed on Windows; the known self-training stop fault failed."
+ },
+ "schema": 1
+}

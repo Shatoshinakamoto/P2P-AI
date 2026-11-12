@@ -1,0 +1,259 @@
+............................................................s........... [  9%]
+....ssss................................................................ [ 18%]
+....s...........ss.............s....sssssssssss......................... [ 27%]
+........................................................................ [ 36%]
+........................................................................ [ 46%]
+...................................................F......F..F..FF...... [ 55%]
+........................................................................ [ 64%]
+........................................................................ [ 73%]
+........................................................................ [ 83%]
+........................................................................ [ 92%]
+............................................................             [100%]
+================================== FAILURES ===================================
+___________________ test_eval_job_runs_and_returns_answers ____________________
+
+ev = (<mocks.MockGateway object at 0x000001E7B859FCE0>, <mocks.MockOllama object at 0x000001E7B842FB90>, <p2pnode.node.Node object at 0x000001E7B84BA240>, {'battery': False})
+
+    def test_eval_job_runs_and_returns_answers(ev):
+        gw, ol, n, _ = ev
+        r = eval_result(gw, n, "e1", eval_body(max_tokens=64, tasks=(("arith_1", "What is 2+2?"), ("str_1", "Reverse abc"))))
+        assert r["ok"] is True and "error" not in r
+        e = r["eval"]
+        assert e["model_digest"] == D1 and e["outputs"] == [{"id": "arith_1", "text": "echo:What is 2+2?"},
+                                                             {"id": "str_1", "text": "echo:Reverse abc"}]
+        assert isinstance(e["duration_ms"], int) and e["duration_ms"] >= 0 and set(e) == {"model_digest", "outputs", "duration_ms"}
+        # What the backend was asked: the node's own model name, fixed sampling, a token cap, and keep_alive -1 so the
+        # eval does not change how long the model stays loaded.
+        reqs = eval_prompts(ol)
+        assert len(reqs) == 2
+        for b in reqs:
+            assert b["model"] == "llama3.2:1b" and b["keep_alive"] == -1 and b["stream"] is True
+            assert b["options"] == {"num_predict": 64, "temperature": 0.0, "seed": 42}
+            assert set(b) == {"model", "prompt", "stream", "keep_alive", "options"}  # no tools, no files, no format
+        # The time spent is booked against the daily budget, and the worker slot is free again.
+        assert wait_for(lambda: not n.evals.busy())
+>       assert n.idle.snapshot()[2] > 0
+E       assert 0.0 > 0
+
+tests\test_selftrain.py:430: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+2026-11-11 23:50:28,868 INFO p2pnode registered as b0ead999fe5a1483e3daf5ac456d153e8df7307b
+----------------------------- Captured log setup ------------------------------
+INFO     p2pnode:node.py:89 registered as b0ead999fe5a1483e3daf5ac456d153e8df7307b
+---------------------------- Captured stderr call -----------------------------
+2026-11-11 23:50:28,877 INFO p2pnode self-training: eval of 'llama3.2:1b' started (2 tasks)
+2026-11-11 23:50:28,882 INFO p2pnode self-training: eval of 'llama3.2:1b' ended after 0.000 s: completed
+------------------------------ Captured log call ------------------------------
+INFO     p2pnode:selftrain_eval.py:222 self-training: eval of 'llama3.2:1b' started (2 tasks)
+INFO     p2pnode:selftrain_eval.py:225 self-training: eval of 'llama3.2:1b' ended after 0.000 s: completed
+_________________________ test_eval_job_task_deadline _________________________
+
+ev = (<mocks.MockGateway object at 0x000001E7B84BBE60>, <mocks.MockOllama object at 0x000001E7B84BA090>, <p2pnode.node.Node object at 0x000001E7B84B8800>, {'battery': False})
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001E7B84B8650>
+
+    def test_eval_job_task_deadline(ev, monkeypatch):
+        gw, ol, n, _ = ev
+        monkeypatch.setattr(selftrain_eval, "EVAL_TASK_TIMEOUT_S", 0.2)
+        ol.hang = 3.0  # the backend accepts the request and never answers
+        started = time.monotonic()
+        r = eval_result(gw, n, "hang", eval_body(tasks=(("a1", "hello"),)))
+        assert r["ok"] is False and err(r) == ("unavailable", "backend unavailable")
+>       assert time.monotonic() - started < 2.5, "the deadline must not wait for the backend"
+E       AssertionError: the deadline must not wait for the backend
+E       assert (90121.64 - 90118.625) < 2.5
+E        +  where 90121.64 = <built-in function monotonic>()
+E        +    where <built-in function monotonic> = time.monotonic
+
+tests\test_selftrain.py:520: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+2026-11-11 23:50:39,184 INFO p2pnode registered as 4477af7e9bf05464f23e245f83fa5b13986199bf
+----------------------------- Captured log setup ------------------------------
+INFO     p2pnode:node.py:89 registered as 4477af7e9bf05464f23e245f83fa5b13986199bf
+---------------------------- Captured stderr call -----------------------------
+2026-11-11 23:50:39,193 INFO p2pnode self-training: eval of 'llama3.2:1b' started (1 tasks)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 61305)
+2026-11-11 23:50:42,196 INFO p2pnode self-training: eval of 'llama3.2:1b' ended after 3.000 s: unavailable / backend unavailable
+Traceback (most recent call last):
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "D:\p2p-ai-ci\st1\P2P-AI-Nodes\Python\tests\mocks.py", line 84, in do_POST
+    return self.ndjson([{"response": w + " ", "done": False} for w in words] + [{"response": "", "done": True, "eval_count": len(words), **s.timings}],
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\p2p-ai-ci\st1\P2P-AI-Nodes\Python\tests\mocks.py", line 51, in ndjson
+    self.wfile.write(json.dumps(o).encode() + b"\n")
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+------------------------------ Captured log call ------------------------------
+INFO     p2pnode:selftrain_eval.py:222 self-training: eval of 'llama3.2:1b' started (1 tasks)
+INFO     p2pnode:selftrain_eval.py:225 self-training: eval of 'llama3.2:1b' ended after 3.000 s: unavailable / backend unavailable
+_______________________ test_eval_job_ends_on_shutdown ________________________
+
+ev = (<mocks.MockGateway object at 0x000001E7B8550590>, <mocks.MockOllama object at 0x000001E7B84B8A10>, <p2pnode.node.Node object at 0x000001E7B84BB590>, {'battery': False})
+
+    def test_eval_job_ends_on_shutdown(ev):
+        gw, ol, n, _ = ev
+        ol.hang = 4.0
+        gw.send(cmd("sd", "eval_job", **eval_body(tasks=(("a1", "hello"),))))
+        n.cycle()
+        assert wait_for(lambda: n.evals.busy() and len(eval_prompts(ol)) > 0)
+        started = time.monotonic()
+        n.shutdown()
+        assert n._drain() is True
+>       assert not n.evals.busy() and time.monotonic() - started < 3, "the idle worker must not hold shutdown"
+E       AssertionError: the idle worker must not hold shutdown
+E       assert (not False and (90128.39 - 90124.406) < 3)
+E        +  where False = busy()
+E        +    where busy = <p2pnode.selftrain_eval.EvalWorker object at 0x000001E7B8610AA0>.busy
+E        +      where <p2pnode.selftrain_eval.EvalWorker object at 0x000001E7B8610AA0> = <p2pnode.node.Node object at 0x000001E7B84BB590>.evals
+E        +  and   90128.39 = <built-in function monotonic>()
+E        +    where <built-in function monotonic> = time.monotonic
+
+tests\test_selftrain.py:568: AssertionError
+---------------------------- Captured stderr setup ----------------------------
+2026-11-11 23:50:44,947 INFO p2pnode registered as 1cf5cb24769c912f6eb6ef2d78057f7af23e623b
+----------------------------- Captured log setup ------------------------------
+INFO     p2pnode:node.py:89 registered as 1cf5cb24769c912f6eb6ef2d78057f7af23e623b
+---------------------------- Captured stderr call -----------------------------
+2026-11-11 23:50:44,955 INFO p2pnode self-training: eval of 'llama3.2:1b' started (1 tasks)
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 50984)
+2026-11-11 23:50:48,958 INFO p2pnode self-training: eval of 'llama3.2:1b' ended after 4.000 s: aborted / shutdown
+Traceback (most recent call last):
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "D:\p2p-ai-ci\st1\P2P-AI-Nodes\Python\tests\mocks.py", line 84, in do_POST
+    return self.ndjson([{"response": w + " ", "done": False} for w in words] + [{"response": "", "done": True, "eval_count": len(words), **s.timings}],
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\p2p-ai-ci\st1\P2P-AI-Nodes\Python\tests\mocks.py", line 51, in ndjson
+    self.wfile.write(json.dumps(o).encode() + b"\n")
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+2026-11-11 23:50:48,960 INFO p2pnode stopped
+------------------------------ Captured log call ------------------------------
+INFO     p2pnode:selftrain_eval.py:222 self-training: eval of 'llama3.2:1b' started (1 tasks)
+INFO     p2pnode:selftrain_eval.py:225 self-training: eval of 'llama3.2:1b' ended after 4.000 s: aborted / shutdown
+INFO     p2pnode:node.py:574 stopped
+___________ test_abortable_stream_abort_while_the_backend_is_silent ___________
+
+env = (<mocks.MockGateway object at 0x000001E7B84B9D30>, <mocks.MockOllama object at 0x000001E7B8506120>, <p2pnode.node.Node object at 0x000001E7B8507950>)
+
+    def test_abortable_stream_abort_while_the_backend_is_silent(env):
+        _, ol, _ = env
+        ol.hang = 5.0
+        s = _stream(ol)
+        out, failed = [], []
+    
+        def read():
+            try:
+                out.extend(s)
+            except Exception as e:  # a connection error is as good as an early end
+                failed.append(e)
+    
+        t = threading.Thread(target=read, daemon=True)
+        t.start()
+        assert wait_for(lambda: len(ol.requests) == 1)
+        started = time.monotonic()
+        s.abort()
+        t.join(3)
+>       assert not t.is_alive() and time.monotonic() - started < 2, "abort must not wait for the backend"
+E       AssertionError: abort must not wait for the backend
+E       assert (not True)
+E        +  where True = is_alive()
+E        +    where is_alive = <Thread(Thread-1402 (read), started daemon 8092)>.is_alive
+
+tests\test_selftrain.py:615: AssertionError
+__________________ test_abortable_stream_abort_between_lines __________________
+
+env = (<mocks.MockGateway object at 0x000001E7B85053D0>, <mocks.MockOllama object at 0x000001E7B84B3C80>, <p2pnode.node.Node object at 0x000001E7B84B1A90>)
+
+    def test_abortable_stream_abort_between_lines(env):
+        _, ol, _ = env
+        ol.chunk_delay = 0.2
+        s = _stream(ol, "one two three four five six seven eight")
+        got = []
+>       for ln in s:
+
+tests\test_selftrain.py:624: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+p2pnode\httpx.py:184: in __iter__
+    line = r.readline(MAX_RESPONSE_BYTES)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\http\client.py:680: in readline
+    result = self.fp.readline(limit)
+             ^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <socket.SocketIO object at 0x000001E7B84B0640>
+b = <memory at 0x000001E7B82C2A40>
+
+    def readinto(self, b):
+        """Read up to len(b) bytes into the writable buffer *b* and return
+        the number of bytes read.  If the socket is non-blocking and no bytes
+        are available, None is returned.
+    
+        If *b* is non-empty, a 0 return value indicates that the connection
+        was shutdown at the other end.
+        """
+        self._checkClosed()
+        self._checkReadable()
+        if self._timeout_occurred:
+            raise OSError("cannot read from timed out object")
+        while True:
+            try:
+>               return self._sock.recv_into(b)
+                       ^^^^^^^^^^^^^^^^^^^^^^^
+E               ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+
+C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socket.py:707: ConnectionAbortedError
+-------------------------- Captured stderr teardown ---------------------------
+----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 58098)
+Traceback (most recent call last):
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 692, in process_request_thread
+    self.finish_request(request, client_address)
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 362, in finish_request
+    self.RequestHandlerClass(request, client_address, self)
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 761, in __init__
+    self.handle()
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 436, in handle
+    self.handle_one_request()
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\http\server.py", line 424, in handle_one_request
+    method()
+  File "D:\p2p-ai-ci\st1\P2P-AI-Nodes\Python\tests\mocks.py", line 84, in do_POST
+    return self.ndjson([{"response": w + " ", "done": False} for w in words] + [{"response": "", "done": True, "eval_count": len(words), **s.timings}],
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "D:\p2p-ai-ci\st1\P2P-AI-Nodes\Python\tests\mocks.py", line 51, in ndjson
+    self.wfile.write(json.dumps(o).encode() + b"\n")
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\socketserver.py", line 840, in write
+    self._sock.sendall(b)
+ConnectionAbortedError: [WinError 10053] An established connection was aborted by the software in your host machine
+----------------------------------------
+=========================== short test summary info ===========================
+FAILED tests/test_selftrain.py::test_eval_job_runs_and_returns_answers - asse...
+FAILED tests/test_selftrain.py::test_eval_job_task_deadline - AssertionError:...
+FAILED tests/test_selftrain.py::test_eval_job_ends_on_shutdown - AssertionErr...
+FAILED tests/test_selftrain.py::test_abortable_stream_abort_while_the_backend_is_silent
+FAILED tests/test_selftrain.py::test_abortable_stream_abort_between_lines - C...
+5 failed, 755 passed, 20 skipped in 119.67s (0:01:59)
+rc=1 

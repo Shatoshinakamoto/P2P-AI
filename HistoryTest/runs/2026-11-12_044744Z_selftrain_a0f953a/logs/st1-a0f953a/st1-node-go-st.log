@@ -1,0 +1,87 @@
+=== RUN   TestCPUUtilWindowsVectors
+--- PASS: TestCPUUtilWindowsVectors (0.00s)
+=== RUN   TestAdvertMatchesSharedVectors
+--- PASS: TestAdvertMatchesSharedVectors (0.00s)
+=== RUN   TestBackoffVectors
+--- PASS: TestBackoffVectors (0.00s)
+=== RUN   TestMeminfoVectors
+--- PASS: TestMeminfoVectors (0.00s)
+=== RUN   TestOllamaURLVectors
+--- PASS: TestOllamaURLVectors (0.00s)
+=== RUN   TestOllamaAddressVectors
+--- PASS: TestOllamaAddressVectors (0.00s)
+=== RUN   TestPullQuotaVectors
+--- PASS: TestPullQuotaVectors (0.00s)
+=== RUN   TestPullMovingLongerThanIdle
+--- PASS: TestPullMovingLongerThanIdle (0.57s)
+=== RUN   TestEvalJobRejectsInvalidBodies
+2026/11/11 23:48:22 self-training: eval of "llama3.2:1b" started (16 tasks)
+2026/11/11 23:48:22 self-training: eval of "llama3.2:1b" ended after 6ms: completed
+--- PASS: TestEvalJobRejectsInvalidBodies (0.04s)
+=== RUN   TestEvalJobPreconditions
+--- PASS: TestEvalJobPreconditions (0.01s)
+=== RUN   TestEvalJobRunsAndReturnsAnswers
+2026/11/11 23:48:22 self-training: eval of "llama3.2:1b" started (2 tasks)
+2026/11/11 23:48:22 self-training: eval of "llama3.2:1b" ended after 1ms: completed
+--- PASS: TestEvalJobRunsAndReturnsAnswers (0.03s)
+=== RUN   TestEvalJobAnswerIsCapped
+2026/11/11 23:48:23 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/11/11 23:48:23 self-training: eval of "llama3.2:1b" ended after 1ms: completed
+--- PASS: TestEvalJobAnswerIsCapped (0.03s)
+=== RUN   TestEvalJobOneAtATimeAndPreemptedByRealWork
+2026/11/11 23:48:23 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/11/11 23:48:23 self-training: eval of "llama3.2:1b" ended after 100ms: aborted / preempted
+--- PASS: TestEvalJobOneAtATimeAndPreemptedByRealWork (1.55s)
+=== RUN   TestEvalJobStopsWhenIdleConditionIsLost
+2026/11/11 23:48:24 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/11/11 23:48:25 self-training: eval of "llama3.2:1b" ended after 502ms: aborted / idle_lost
+--- PASS: TestEvalJobStopsWhenIdleConditionIsLost (0.52s)
+=== RUN   TestEvalJobStopsWhenModelIsUnloaded
+2026/11/11 23:48:25 self-training: eval of "llama3.2:1b" started (2 tasks)
+2026/11/11 23:48:25 self-training: eval of "llama3.2:1b" ended after 302ms: aborted / model_unloaded
+--- PASS: TestEvalJobStopsWhenModelIsUnloaded (0.32s)
+=== RUN   TestEvalJobTaskDeadline
+2026/11/11 23:48:25 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/11/11 23:48:25 self-training: eval of "llama3.2:1b" ended after 201ms: unavailable / backend unavailable
+--- PASS: TestEvalJobTaskDeadline (0.21s)
+=== RUN   TestEvalJobEndsOnShutdown
+2026/11/11 23:48:25 self-training: eval of "llama3.2:1b" started (1 tasks)
+2026/11/11 23:48:25 self-training: eval of "llama3.2:1b" ended after 101ms: aborted / shutdown
+--- PASS: TestEvalJobEndsOnShutdown (0.11s)
+=== RUN   TestSelfTrainingConfigDefaultsOff
+--- PASS: TestSelfTrainingConfigDefaultsOff (0.00s)
+=== RUN   TestSelfTrainingConfigRanges
+--- PASS: TestSelfTrainingConfigRanges (0.00s)
+=== RUN   TestIdleBlockersEachCondition
+--- PASS: TestIdleBlockersEachCondition (0.00s)
+=== RUN   TestIdleTrackerSettlesAndRollsTheDay
+--- PASS: TestIdleTrackerSettlesAndRollsTheDay (0.00s)
+=== RUN   TestSelfTrainingCapabilitiesHeartbeatAndRefusal
+--- PASS: TestSelfTrainingCapabilitiesHeartbeatAndRefusal (0.01s)
+=== RUN   TestSelfTrainingVectorsDefaultsAndConfig
+--- PASS: TestSelfTrainingVectorsDefaultsAndConfig (0.00s)
+=== RUN   TestSelfTrainingVectorsWindows
+--- PASS: TestSelfTrainingVectorsWindows (0.00s)
+=== RUN   TestSelfTrainingVectorsBlockers
+--- PASS: TestSelfTrainingVectorsBlockers (0.00s)
+=== RUN   TestSelfTrainingVectorsTracker
+--- PASS: TestSelfTrainingVectorsTracker (0.00s)
+=== RUN   TestSelfTrainingVectorsEvalJob
+--- PASS: TestSelfTrainingVectorsEvalJob (0.00s)
+=== RUN   TestSelfTrainingVectorsEvalAnswerStopAndProbe
+--- PASS: TestSelfTrainingVectorsEvalAnswerStopAndProbe (0.00s)
+=== RUN   TestPeerIDAndAuthVectors
+--- PASS: TestPeerIDAndAuthVectors (0.00s)
+=== RUN   TestPolicyVectors
+--- PASS: TestPolicyVectors (0.00s)
+=== RUN   TestCatalogAndSelectVectors
+--- PASS: TestCatalogAndSelectVectors (0.00s)
+=== RUN   TestCompressionVectors
+--- PASS: TestCompressionVectors (0.00s)
+=== RUN   TestMaxTokensVectors
+--- PASS: TestMaxTokensVectors (0.00s)
+=== RUN   TestPlatformFileVectors
+--- PASS: TestPlatformFileVectors (0.04s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	3.583s
+rc=0 

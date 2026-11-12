@@ -1,0 +1,210 @@
+   Compiling proc-macro2 v1.0.107
+   Compiling quote v1.0.47
+   Compiling unicode-ident v1.0.27
+   Compiling cfg-if v1.0.5
+   Compiling stable_deref_trait v1.2.1
+   Compiling find-msvc-tools v0.1.15
+   Compiling shlex v2.0.1
+   Compiling zeroize v1.9.1
+   Compiling version_check v0.9.5
+   Compiling utf_types v1.0.0
+   Compiling writeable v0.6.4
+   Compiling litemap v0.8.3
+   Compiling icu_properties_data v2.4.0
+   Compiling typenum v1.20.1
+   Compiling icu_normalizer_data v2.4.0
+   Compiling semver v1.0.28
+   Compiling untrusted v0.9.0
+   Compiling zerocopy v0.8.63
+   Compiling smallvec v1.16.4
+   Compiling serde_core v1.0.229
+   Compiling zmij v1.0.23
+   Compiling crc32fast v1.5.3
+   Compiling subtle v2.6.1
+   Compiling rustls v0.23.46
+   Compiling getrandom v0.2.17
+   Compiling percent-encoding v2.3.2
+   Compiling cpufeatures v0.2.17
+   Compiling rustls-pki-types v1.15.1
+   Compiling log v0.4.34
+   Compiling serde_json v1.0.154
+   Compiling adler2 v2.0.1
+   Compiling utf8_iter v1.1.0
+   Compiling rustc_version v0.4.1
+   Compiling serde v1.0.229
+   Compiling simd-adler32 v0.3.10
+   Compiling form_urlencoded v1.2.2
+   Compiling rand_core v0.6.4
+   Compiling generic-array v0.14.7
+   Compiling itoa v1.0.18
+   Compiling signature v2.2.0
+   Compiling memchr v2.8.3
+   Compiling once_cell v1.21.4
+   Compiling cc v1.10.0
+   Compiling webpki-roots v1.0.11
+   Compiling miniz_oxide v0.9.1
+   Compiling ed25519 v2.2.3
+   Compiling num-conv v0.2.2
+   Compiling deranged v0.5.9
+   Compiling curve25519-dalek v4.1.3
+   Compiling base64 v0.22.1
+   Compiling time-core v0.1.9
+   Compiling powerfmt v0.2.1
+   Compiling base64 v0.23.1
+   Compiling hex v0.4.3
+   Compiling ascii v1.1.0
+   Compiling httpdate v1.0.3
+   Compiling webpki-roots v0.26.11
+   Compiling chunked_transfer v1.5.0
+   Compiling pem v4.0.0
+   Compiling flate2 v1.1.10
+   Compiling ring v0.17.14
+   Compiling tiny_http v0.12.0
+   Compiling syn v3.0.9
+   Compiling syn v2.0.119
+   Compiling block-buffer v0.10.4
+   Compiling crypto-common v0.1.7
+   Compiling digest v0.10.7
+   Compiling time v0.3.55
+   Compiling sha2 v0.10.9
+   Compiling yasna v0.6.0
+   Compiling synstructure v0.14.0
+   Compiling zerofrom-derive v0.1.8
+   Compiling yoke-derive v0.8.4
+   Compiling zerovec-derive v0.11.7
+   Compiling displaydoc v0.2.7
+   Compiling curve25519-dalek-derive v0.1.1
+   Compiling ppv-lite86 v0.2.21
+   Compiling zerofrom v0.1.8
+   Compiling yoke v0.8.4
+   Compiling zerovec v0.11.9
+   Compiling zerotrie v0.2.5
+   Compiling rand_chacha v0.3.1
+   Compiling rustls-webpki v0.103.16
+   Compiling rcgen v0.14.10
+   Compiling rand v0.8.8
+   Compiling tinystr v0.8.5
+   Compiling potential_utf v0.1.6
+   Compiling ed25519-dalek v2.2.0
+   Compiling icu_collections v2.4.0
+   Compiling icu_locale_core v2.4.0
+   Compiling icu_provider v2.4.0
+   Compiling icu_normalizer v2.4.0
+   Compiling icu_properties v2.4.0
+   Compiling idna_adapter v1.2.2
+   Compiling idna v1.1.0
+   Compiling url v2.5.8
+   Compiling ureq v2.12.1
+   Compiling p2pnode v0.1.0 (D:\p2p-ai-ci\st3\P2P-AI-Nodes\Rust)
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 35.17s
+     Running unittests src\lib.rs (target\debug\deps\p2pnode-cee62164b82019d2.exe)
+
+running 2 tests
+test abortable::tests::a_read_that_never_wakes_still_ends_on_abort ... ok
+test abortable::tests::a_read_that_never_wakes_ends_at_the_idle_limit ... ok
+
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
+
+     Running unittests src\main.rs (target\debug\deps\p2pnode-b3cf390b17834fae.exe)
+
+running 0 tests
+
+test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests\discovery.rs (target\debug\deps\discovery-7b5f434b45837ae2.exe)
+
+running 11 tests
+test hysteresis ... ok
+test url_rules ... ok
+test config_rules ... ok
+test resolve_auto_rejects_non_auto_mode ... ok
+test switch_candidates_use_history ... ok
+test node_config_rejects_bad_discovery ... ok
+test auto_config_rules ... ok
+test shared_vector_verifies_and_canonical_form_reproduces_it ... ok
+test refusals ... ok
+test discover_ranks_filters_and_probes ... ok
+test reselect_auto_switches_only_when_worth_it ... ok
+
+test result: ok. 11 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.83s
+
+     Running tests\integration.rs (target\debug\deps\integration-28d2d41f2645264f.exe)
+
+running 50 tests
+test real_ollama_opt_in ... ok
+test http_client_never_follows_redirects ... ok
+test gateway_identity_mismatch ... ok
+test reconcile_hard_cap ... ok
+test allowlist_denied ... ok
+test concurrency_limit_and_cancel ... ok
+test register_and_capabilities ... ok
+test public_network_origin_refused_unless_opted_in ... ok
+test inference_compressed_with_files ... ok
+test bad_envelopes_and_replay ... ok
+test reregister_after_401 ... ok
+test auto_load_skipped_without_model_slots ... ok
+test auto_load_off_by_default_and_never_pulls ... ok
+test auto_load_recovers_after_ollama_restart ... ok
+test load_cap_and_unload ... ok
+test platform_file_in_capabilities ... ok
+test public_network_origin_served_when_opted_in ... ok
+test output_token_cap ... ok
+test self_training_public_network_gate_comes_before_the_idle_gate ... ok
+test self_training_enabled_node_reports_caps_heartbeat_and_status ... ok
+test serve_public_network_config_is_strict ... ok
+test resource_admission_refuses_overcommit ... ok
+test self_training_disabled_node_reports_nothing_and_refuses_idle_work ... ok
+test completed_event_carries_backend_timings ... ok
+test self_training_eval_job_preconditions_in_order ... ok
+test self_training_answer_is_capped_without_splitting_a_character ... ok
+test unknown_command_rejected ... ok
+test tool_calls_and_chat ... ok
+test status_server_full_status_and_gpu_list ... ok
+test self_training_stops_reading_a_backend_that_ignores_the_token_cap ... ok
+test cancel_job_ends_running_job ... ok
+test self_training_eval_job_runs_and_returns_the_answers ... ok
+test self_training_backend_error_is_unavailable ... ok
+test pull_disk_quota ... ok
+test self_training_invalid_eval_job_never_reaches_the_backend ... ok
+test shutdown_abandons_jobs_stuck_in_ollama ... ok
+test self_training_eval_stops_when_its_model_is_unloaded ... ok
+test inference_policy_and_bomb ... ok
+test self_training_eval_stops_when_an_idle_condition_is_lost ... ok
+test pull_idle_limit ... ok
+test self_training_one_eval_at_a_time_and_real_work_preempts_it ... ok
+test self_training_eval_does_not_stop_for_its_own_load ... ok
+test self_training_eval_job_at_the_limits_runs ... ok
+test run_once_exit_codes ... ok
+test self_training_shutdown_gives_up_on_an_eval_stuck_in_a_slow_probe ... ok
+test shutdown_ends_running_jobs_with_unavailable ... ok
+test terminal_events_and_results_are_retried ... ok
+test self_training_per_task_deadline_ends_a_stalled_backend ... FAILED
+test self_training_running_eval_ends_on_shutdown_and_does_not_hold_it ... FAILED
+test self_training_backend_down_is_unavailable ... ok
+
+failures:
+
+---- self_training_per_task_deadline_ends_a_stalled_backend stdout ----
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 3.002 s: unavailable / backend unavailable
+
+thread 'self_training_per_task_deadline_ends_a_stalled_backend' (2656) panicked at tests\integration.rs:2639:5:
+the deadline must not wait for the backend
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- self_training_running_eval_ends_on_shutdown_and_does_not_hold_it stdout ----
+self-training: eval of "llama3.2:1b" started (1 tasks)
+self-training: eval of "llama3.2:1b" ended after 4.004 s: aborted / shutdown
+
+thread 'self_training_running_eval_ends_on_shutdown_and_does_not_hold_it' (25320) panicked at tests\integration.rs:2699:5:
+the idle worker must not hold shutdown
+
+
+failures:
+    self_training_per_task_deadline_ends_a_stalled_backend
+    self_training_running_eval_ends_on_shutdown_and_does_not_hold_it
+
+test result: FAILED. 48 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 18.40s
+
+error: test failed, to rerun pass `--test integration`
+rc=101 

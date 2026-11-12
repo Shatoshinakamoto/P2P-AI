@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ce0cd5ba062354e5266e4ce3d000b7fea8b228a03cff2847699e2eb9b0263127",
+   "size": 1632
+  },
+  "command.txt": {
+   "sha256": "0a67856293582ec1df87b328b732eaaf1a28b178ec2c98a9e18c4c59c6140ad0",
+   "size": 352
+  },
+  "environment.md": {
+   "sha256": "ed51b98fd302dbad59bde914bd16a4041c7bbc7fd93ed99646d9e234e9794157",
+   "size": 193
+  },
+  "logs/output.log": {
+   "sha256": "d6a83779ad4a55b10bbce963ffd270464c78a01a4b71aae5403ca876f8aec084",
+   "size": 353
+  },
+  "results/summary.txt": {
+   "sha256": "480f1e1f6309e5e55e23f99442e23f1b161d07b76bda36aa6a150759aaaca9dc",
+   "size": 285
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d7a7b25be60e6efc692273e4c37148af9b21388902a63eadbae5ae5932816e3",
+  "run_id": "2026-11-12_054358Z_node-rust_cf21b57"
+ },
+ "run": {
+  "area": "node",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cf21b572a9a074a38b7c36bc9770cfb8c05e1e3d",
+  "count_unit": "",
+  "date_utc": "2026-11-12T05:43:59Z",
+  "dirty": false,
+  "duration_s": 45.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_054359Z_node_cf21b57",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows stop fix: deliberate faults (Python and C++)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -178,3 +178,19 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_023112Z_shell-session_2125240,2026-11-12T02:31:12Z,shell-session,2125240,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway unit tests with the shell-session toolkit after merging main (#349)
 2026-11-12_024144Z_tool-bundles_29debf4,2026-11-12T02:41:44Z,tool-bundles,29debf4,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway unit tests with tool bundles for agent runs
 2026-11-12_024314Z_tool-bundles_29debf4,2026-11-12T02:43:14Z,tool-bundles,29debf4,claude/project-thread-zbymsc,cloud container,pass,,,,govulncheck of the Go gateway with tool bundles
+2026-11-12_044744Z_selftrain_a0f953a,2026-11-12T04:47:44Z,selftrain,a0f953a,,user PC (Windows),fail,,,,"PC batch st1: Windows unit tests of all five nodes and the Go gateway, and the old end to end"
+2026-11-12_045648Z_selftrain_409c2c6,2026-11-12T04:56:48Z,selftrain,409c2c6,,user PC (Windows),partial,,,,PC batch st2: self-training end to end of all five nodes on Windows
+2026-11-12_050850Z_selftrain_e8686af,2026-11-12T05:08:50Z,selftrain,e8686af,,user PC (Windows),partial,,,,PC batch st3: Rust and C++ node tests on Windows with the hardware tool time limit
+2026-11-12_054001Z_selftrain_cf21b57,2026-11-12T05:40:01Z,selftrain,cf21b57,,user PC (Windows),pass,1013,0,20,"PC batch st4: Python, Rust and C++ node tests on Windows after the Windows stop fix"
+2026-11-12_054133Z_node-python_cf21b57,2026-11-12T05:41:33Z,node-python,cf21b57,,cloud container,pass,,,,Python node: all tests after the Windows stop fix
+2026-11-12_054308Z_node-rust_cf21b57,2026-11-12T05:43:08Z,node-rust,cf21b57,,cloud container,pass,,,,Rust node: all tests after the Windows stop fix
+2026-11-12_054320Z_node-cpp_cf21b57,2026-11-12T05:43:20Z,node-cpp,cf21b57,,cloud container,pass,,,,C++ node: all tests after the Windows stop fix
+2026-11-12_054358Z_node-cpp_cf21b57,2026-11-12T05:43:58Z,node-cpp,cf21b57,,cloud container,pass,,,,C++ node: Windows cross build after the Windows stop fix
+2026-11-12_054358Z_node-rust_cf21b57,2026-11-12T05:43:58Z,node-rust,cf21b57,,cloud container,pass,,,,Rust node: Windows type-check after the Windows stop fix
+2026-11-12_054359Z_node_cf21b57,2026-11-12T05:43:59Z,node,cf21b57,,cloud container,pass,,,,Windows stop fix: deliberate faults (Python and C++)
+2026-11-12_054442Z_selftrain_cf21b57,2026-11-12T05:44:42Z,selftrain,cf21b57,,user PC (Windows),pass,85,0,5,PC batch st4: self-training end to end of all five nodes on Windows after the fix
+2026-11-12_054444Z_selftrain_cf21b57,2026-11-12T05:44:44Z,selftrain,cf21b57,,cloud container,pass,,,,Self-training end to end (go node) after the Windows stop fix
+2026-11-12_054603Z_selftrain_cf21b57,2026-11-12T05:46:03Z,selftrain,cf21b57,,cloud container,pass,,,,Self-training end to end (python node) after the Windows stop fix
+2026-11-12_054714Z_selftrain_cf21b57,2026-11-12T05:47:14Z,selftrain,cf21b57,,cloud container,pass,,,,Self-training end to end (typescript node) after the Windows stop fix
+2026-11-12_054826Z_selftrain_cf21b57,2026-11-12T05:48:26Z,selftrain,cf21b57,,cloud container,pass,,,,Self-training end to end (rust node) after the Windows stop fix
+2026-11-12_054938Z_selftrain_cf21b57,2026-11-12T05:49:38Z,selftrain,cf21b57,,cloud container,pass,,,,Self-training end to end (cpp node) after the Windows stop fix

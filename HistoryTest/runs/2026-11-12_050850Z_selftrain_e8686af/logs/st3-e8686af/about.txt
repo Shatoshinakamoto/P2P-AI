@@ -1,0 +1,2 @@
+PC batch st3-e8686af (Windows, D:\p2p-ai-ci, no Docker), thread "Design idle-time network self-training".
+Raw logs as written by run-st3.cmd; staged from D:\p2p-ai-ci\logs on 2026-11-12. Recorded in HistoryTest with history_test.py add (redacted).
