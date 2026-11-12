@@ -1,0 +1,97 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.sandbox.dev-core-ubuntu2604
+#1 transferring dockerfile: 8.11kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#3 DONE 0.1s
+
+#4 [internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#4 DONE 0.1s
+
+#5 [internal] load metadata for docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#5 DONE 0.5s
+
+#6 [internal] load .dockerignore
+#6 transferring context: 186B done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 16.76kB 0.0s done
+#7 DONE 0.0s
+
+#8 [node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#8 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.1s done
+#8 DONE 0.1s
+
+#9 [stage-2  1/11] FROM docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#9 resolve docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c 0.1s done
+#9 DONE 0.1s
+
+#10 FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#10 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#10 DONE 0.1s
+
+#11 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#11 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#11 DONE 0.1s
+
+#12 [build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#12 CACHED
+
+#13 [build 2/4] WORKDIR /src
+#13 CACHED
+
+#14 [build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#14 CACHED
+
+#15 [stage-2  6/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#15 CACHED
+
+#16 [stage-2  5/11] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#16 CACHED
+
+#17 [stage-2  2/11] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     --mount=type=bind,from=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential python3 python3-pip ca-certificates
+#17 CACHED
+
+#18 [node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#18 CACHED
+
+#19 [stage-2  4/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#19 CACHED
+
+#20 [stage-2  3/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#20 CACHED
+
+#21 [stage-2  7/11] RUN python3 -m pip install --break-system-packages --ignore-installed --require-hashes --only-binary=:all: -r /tmp/requirements.txt     && rm /tmp/requirements.txt
+#21 CACHED
+
+#22 [stage-2  8/11] RUN dpkg --purge --force-depends python3-pip     && ln -s /usr/bin/python3 /usr/local/bin/python     && python3 -c "import pytest, sys; print(sys.version.split()[0], pytest.__version__)"     && ! python3 -m pip --version
+#22 CACHED
+
+#23 [stage-2  9/11] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#23 CACHED
+
+#24 [stage-2 10/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#24 DONE 0.1s
+
+#25 [stage-2 11/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#25 DONE 0.0s
+
+#26 exporting to image
+#26 exporting layers
+#26 exporting layers 0.3s done
+#26 exporting manifest sha256:a989fe3a75f30d6e94d44184bdf7e1393da53cf87c9107dc67ea6dfc106e2fd5 0.0s done
+#26 exporting config sha256:7a3259ae6669ed18eedfcc7bb216fdfe9fdcf07cf83f8f0d2f1d6bf5921a51ae 0.0s done
+#26 exporting attestation manifest sha256:0175ec42ed6fced62764748f95a96f3d5afb90d70906d7ea60060df7ead43614 0.0s done
+#26 exporting manifest list sha256:596d4e34a2be4d5b5b0d0aa458856f8d15dec6ef2e6f236d86a2faf0d4a83147 0.0s done
+#26 naming to docker.io/rd7/sandbox.dev-core-ubuntu2604:t done
+#26 unpacking to docker.io/rd7/sandbox.dev-core-ubuntu2604:t 0.1s done
+#26 DONE 0.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/on2vnpmofzh6ke2p4mccqjxkk
+rc=0 

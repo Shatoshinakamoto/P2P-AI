@@ -1,0 +1,120 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.sandbox.dev-systems-ubi9
+#1 transferring dockerfile: 8.96kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#3 DONE 0.1s
+
+#4 [internal] load metadata for docker.io/library/golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea
+#4 DONE 0.1s
+
+#5 [internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#5 DONE 0.1s
+
+#6 [internal] load metadata for docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0
+#6 DONE 0.1s
+
+#7 [internal] load .dockerignore
+#7 transferring context: 33B
+#7 transferring context: 186B done
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 8.70kB 0.0s done
+#8 DONE 0.0s
+
+#9 [stage-4  1/15] FROM docker.io/redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+#9 resolve docker.io/redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5 0.1s done
+#9 DONE 0.1s
+
+#10 [node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#10 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.1s done
+#10 DONE 0.1s
+
+#11 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#11 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#11 DONE 0.1s
+
+#12 [rusttool 1/2] FROM docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0
+#12 resolve docker.io/library/rust:1.88-bookworm@sha256:af306cfa71d987911a781c37b59d7d67d934f49684058f96cf72079c3626bfe0 0.1s done
+#12 DONE 0.1s
+
+#13 [gotool 1/1] FROM docker.io/library/golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea
+#13 resolve docker.io/library/golang:1.27.4-bookworm@sha256:4fa7c968ba93f1635670522dbb01a2c78150443e1385746924566079f36570ea 0.1s done
+#13 DONE 0.1s
+
+#14 [build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#14 CACHED
+
+#15 [build 2/4] WORKDIR /src
+#15 CACHED
+
+#16 [build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#16 CACHED
+
+#17 [stage-4 11/15] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#17 CACHED
+
+#18 [node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#18 CACHED
+
+#19 [stage-4 12/15] RUN python3 -m pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#19 CACHED
+
+#20 [stage-4  6/15] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#20 CACHED
+
+#21 [stage-4 10/15] RUN rustc --version && cargo --version && clang --version && cmake --version
+#21 CACHED
+
+#22 [stage-4  3/15] RUN ln -s /usr/bin/python3.12 /usr/local/bin/python3     && ln -s /usr/bin/pip3.12 /usr/local/bin/pip3     && ln -s /usr/bin/pip3.12 /usr/local/bin/pip     && python3 --version
+#22 CACHED
+
+#23 [stage-4  8/15] RUN ln -s ../go/bin/go /usr/local/bin/go && ln -s ../go/bin/gofmt /usr/local/bin/gofmt     && go version
+#23 CACHED
+
+#24 [stage-4  7/15] COPY --from=gotool /usr/local/go /usr/local/go
+#24 CACHED
+
+#25 [stage-4  5/15] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#25 CACHED
+
+#26 [stage-4  4/15] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#26 CACHED
+
+#27 [stage-4  2/15] RUN microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9         clang-21.1.8-2.el9 cmake-3.31.8-3.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf
+#27 CACHED
+
+#28 [stage-4  9/15] COPY --from=rusttool /out/ /usr/local/
+#28 CACHED
+
+#29 [rusttool 2/2] RUN set -eu; mkdir /out; n=$(ls /usr/local/rustup/toolchains | wc -l); [ "$n" = 1 ];     cp -a /usr/local/rustup/toolchains/*/. /out/; /out/bin/rustc --version; /out/bin/cargo --version
+#29 CACHED
+
+#30 [stage-4 13/15] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox /app     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#30 CACHED
+
+#31 [stage-4 14/15] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#31 DONE 0.1s
+
+#32 [stage-4 15/15] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#32 DONE 0.0s
+
+#33 exporting to image
+#33 exporting layers
+#33 exporting layers 0.3s done
+#33 exporting manifest sha256:1d87d90b51ea8ff61819cd07aad3c36a6d410dd9ba7697166ff39b438c2c6864 0.0s done
+#33 exporting config sha256:2b0f69434cd37a73c8d6fa71ae27567ec7abf4e24727b62a4ed765d1b50b2f6f 0.0s done
+#33 exporting attestation manifest sha256:038c1d3eeb074cdf84e44d31d8199c9a49874df8560e36373e27390082e3710c 0.0s done
+#33 exporting manifest list sha256:e685278f7245736551facc505a823561acac52ad2da5dd5888067364f1525b2a 0.0s done
+#33 naming to docker.io/rd7/sandbox.dev-systems-ubi9:t done
+#33 unpacking to docker.io/rd7/sandbox.dev-systems-ubi9:t 0.1s done
+#33 DONE 0.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/vmzorwlbn8ap0i533rgdw041o
+rc=0 

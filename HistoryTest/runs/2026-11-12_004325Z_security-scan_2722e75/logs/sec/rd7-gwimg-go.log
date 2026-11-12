@@ -1,0 +1,77 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.gateway.go
+#1 transferring dockerfile: 1.25kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#2 DONE 0.6s
+
+#3 [internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#3 DONE 1.3s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 186B 0.0s done
+#4 DONE 0.0s
+
+#5 [stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#5 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.0s done
+#5 CACHED
+
+#6 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#6 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#6 ...
+
+#7 [internal] load build context
+#7 transferring context: 3.40MB 0.1s done
+#7 DONE 0.2s
+
+#6 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#6 sha256:c050182f513fb753ca709ec66cab639c3c37a5356e5d597ca81bcddcf2aaee91 126B / 126B 0.1s done
+#6 sha256:1d88fd0fb393f123f061aada1719163fe157015d4f15ab0a77954f6b499de6de 244.47kB / 244.47kB 0.2s done
+#6 extracting sha256:1d88fd0fb393f123f061aada1719163fe157015d4f15ab0a77954f6b499de6de 0.1s done
+#6 DONE 0.5s
+
+#8 [stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#8 DONE 0.4s
+
+#6 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#6 extracting sha256:83d129a974dd319fef9f5f496bf3a04194c14ba0fbf95635c2d5577185dd0b2f
+#6 extracting sha256:83d129a974dd319fef9f5f496bf3a04194c14ba0fbf95635c2d5577185dd0b2f 3.9s done
+#6 DONE 4.4s
+
+#6 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#6 extracting sha256:c050182f513fb753ca709ec66cab639c3c37a5356e5d597ca81bcddcf2aaee91 0.0s done
+#6 extracting sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1 0.0s done
+#6 DONE 4.4s
+
+#9 [build 2/4] WORKDIR /src
+#9 DONE 0.9s
+
+#10 [build 3/4] COPY P2P-AI-Gateways/Go/ ./
+#10 DONE 0.1s
+
+#11 [build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#11 0.345 go: downloading github.com/redis/go-redis/v9 v9.23.0
+#11 0.346 go: downloading go.yaml.in/yaml/v3 v3.0.6
+#11 1.146 go: downloading github.com/cespare/xxhash/v2 v2.3.0
+#11 1.146 go: downloading go.uber.org/atomic v1.12.0
+#11 1.146 go: downloading golang.org/x/sys v0.48.0
+#11 DONE 13.9s
+
+#12 [stage-1 3/3] COPY --from=build /out/gateway /usr/local/bin/gateway
+#12 DONE 0.1s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 0.5s done
+#13 exporting manifest sha256:049be3e6767658885df7b6078a8502554c91833f45dbf5386e9a28f674833f3e 0.0s done
+#13 exporting config sha256:fdf69c99cbc1efa48d2ad18464ea92844d86df08b02670c799870a1b8b161df3 0.0s done
+#13 exporting attestation manifest sha256:7fbb952ba1239209a75d367bec1174ee2098d61bd0fbc6f43e8eeada55ba7046 0.0s done
+#13 exporting manifest list sha256:b5458e1c5c277ef1bacd09579d7d922bed63bafaa9a8f0f229a12694d36c233f 0.0s done
+#13 naming to docker.io/p2p-ai/gateway:go done
+#13 unpacking to docker.io/p2p-ai/gateway:go 0.1s done
+#13 DONE 0.7s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/zigykhef9ww0v00fktnv548n3
+rc=0 

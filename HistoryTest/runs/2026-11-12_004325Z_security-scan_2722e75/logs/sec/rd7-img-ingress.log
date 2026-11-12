@@ -1,0 +1,60 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.ingress
+#1 transferring dockerfile: 733B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 186B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 DONE 0.0s
+
+#6 [stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#6 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.0s done
+#6 DONE 0.0s
+
+#7 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#7 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#7 DONE 0.0s
+
+#8 [build 2/4] WORKDIR /src
+#8 CACHED
+
+#5 [internal] load build context
+#5 transferring context: 17.73kB 0.0s done
+#5 DONE 0.0s
+
+#9 [build 3/4] COPY deploy/ingress/main.go deploy/ingress/main_test.go deploy/ingress/gencert.go deploy/ingress/gencert_test.go ./
+#9 DONE 0.1s
+
+#10 [build 4/4] RUN GO111MODULE=off go test -count=1 main.go main_test.go gencert.go gencert_test.go && CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/ingress ./main.go ./gencert.go
+#10 6.259 ok  	command-line-arguments	0.012s
+#10 DONE 12.1s
+
+#11 [stage-1 2/3] RUN adduser -D -H -u 10002 ingress
+#11 CACHED
+
+#12 [stage-1 3/3] COPY --from=build /out/ingress /usr/local/bin/ingress
+#12 DONE 0.0s
+
+#13 exporting to image
+#13 exporting layers
+#13 exporting layers 0.3s done
+#13 exporting manifest sha256:f7b751dc864db3cfbf67a14b8f9c7ebeacbd978117fff1164679f5c081c648a6 0.0s done
+#13 exporting config sha256:424a98bf8b0eafb4a90193c1d9585d5c2349be3f4beb3b5e3cb9c9a90751c73d 0.0s done
+#13 exporting attestation manifest sha256:81be6d01758f9cbd01ff08025dcdbb851cd9737c09340429d5896b99fb218f35 0.0s done
+#13 exporting manifest list sha256:1f8f33e2df892e6b903b1bdc55c0ff2f3a3ff07513bcc1be1cae3c7073694772 0.0s done
+#13 naming to docker.io/rd7/ingress:t done
+#13 unpacking to docker.io/rd7/ingress:t 0.1s done
+#13 DONE 0.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/sdjljek623f8whh8rl8wnxyr5
+rc=0 

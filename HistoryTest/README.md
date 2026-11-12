@@ -175,10 +175,14 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 00:58:31 | gateway | `4b8493f` | pass | [govulncheck on the Go gateway (lookup_docs)](runs/2026-11-12_005831Z_gateway_4b8493f/RUN.md) |
 | 2026-11-12 00:56:39 | gateway | `4b8493f` | pass | [Go gateway: whole suite with race (lookup_docs)](runs/2026-11-12_005639Z_gateway_4b8493f/RUN.md) |
 | 2026-11-12 00:56:16 | offline-docs | `4b8493f` | pass | [lookup_docs tests by name (offline-docs 0.1.0)](runs/2026-11-12_005616Z_offline-docs_4b8493f/RUN.md) |
+| 2026-11-12 00:50:40 | toolkits | `2722e75` | pass | [Toolkits e2e (qwen2.5:3b) and edit/compose/snapshot extra checks after the diagnostics fix](runs/2026-11-12_005040Z_toolkits_2722e75/RUN.md) |
 | 2026-11-12 00:46:27 | autopilot | `0820222` | pass | [Go gateway tests: tests that cannot load rank worst, tasks_retried](runs/2026-11-12_004627Z_autopilot_0820222/RUN.md) |
+| 2026-11-12 00:45:13 | web-fetch | `2722e75` | pass | [Web fetch gateway tests and web-e2e on the main stack in docs and open mode](runs/2026-11-12_004513Z_web-fetch_2722e75/RUN.md) |
+| 2026-11-12 00:45:10 | gateway | `2722e75` | pass | [Windows Go vet and tests, gateway and node (round rd7)](runs/2026-11-12_004510Z_gateway_2722e75/RUN.md) |
 | 2026-11-12 00:44:42 | node-cpp | `a49cf8e` | fail | [C++ node self-training: deliberate faults, first run (8 of 26 not caught)](runs/2026-11-12_004442Z_node-cpp_a49cf8e/RUN.md) |
 | 2026-11-12 00:44:37 | gateway | `b5dec7a` | pass | [Go gateway: whole suite with race after merging main (workspace_diff + find_definition tip)](runs/2026-11-12_004437Z_gateway_b5dec7a/RUN.md) |
 | 2026-11-12 00:43:42 | security-scan | `acf0818` | pass | [govulncheck: Go gateway and Go node (workspace_diff)](runs/2026-11-12_004342Z_security-scan_acf0818/RUN.md) |
+| 2026-11-12 00:43:25 | security-scan | `2722e75` | pass | [Go 1.27.4 pin: Windows govulncheck, gateway images, image batch, trivy](runs/2026-11-12_004325Z_security-scan_2722e75/RUN.md) |
 | 2026-11-12 00:41:54 | gateway | `acf0818` | pass | [Go gateway: whole suite with race (workspace_diff)](runs/2026-11-12_004154Z_gateway_acf0818/RUN.md) |
 | 2026-11-12 00:41:16 | node-go | `acf0818` | pass | [Go node: whole suite (fs-workspace 1.4.0, workspace_diff)](runs/2026-11-12_004116Z_node-go_acf0818/RUN.md) |
 | 2026-11-12 00:41:04 | fs-workspace | `acf0818` | pass | [fs-workspace 1.4.0 toolkit tests (workspace_diff)](runs/2026-11-12_004104Z_fs-workspace_acf0818/RUN.md) |

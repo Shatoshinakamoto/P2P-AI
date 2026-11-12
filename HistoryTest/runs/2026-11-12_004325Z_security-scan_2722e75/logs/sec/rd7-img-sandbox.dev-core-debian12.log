@@ -1,0 +1,90 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.sandbox.dev-core-debian12
+#1 transferring dockerfile: 6.80kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#3 DONE 0.0s
+
+#4 [internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#4 DONE 0.4s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 186B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 10.94kB 0.0s done
+#6 DONE 0.0s
+
+#7 [node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#7 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.0s done
+#7 DONE 0.0s
+
+#8 [stage-2  1/11] FROM docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72
+#8 resolve docker.io/library/python:3.13-slim-bookworm@sha256:a5a7017efc5969e00ae2b91c8eb0631049a569652aa4ffc4501769049ae45c72 0.0s done
+#8 DONE 0.0s
+
+#9 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#9 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#9 DONE 0.1s
+
+#10 [build 2/4] WORKDIR /src
+#10 CACHED
+
+#11 [build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#11 CACHED
+
+#12 [build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#12 CACHED
+
+#13 [stage-2  2/11] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential
+#13 CACHED
+
+#14 [stage-2  4/11] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#14 CACHED
+
+#15 [stage-2  6/11] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#15 CACHED
+
+#16 [stage-2  5/11] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#16 CACHED
+
+#17 [stage-2  8/11] RUN python -m pip uninstall -y pip
+#17 CACHED
+
+#18 [node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#18 CACHED
+
+#19 [stage-2  3/11] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#19 CACHED
+
+#20 [stage-2  7/11] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#20 CACHED
+
+#21 [stage-2  9/11] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#21 CACHED
+
+#22 [stage-2 10/11] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#22 DONE 0.1s
+
+#23 [stage-2 11/11] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#23 DONE 0.1s
+
+#24 exporting to image
+#24 exporting layers
+#24 exporting layers 0.3s done
+#24 exporting manifest sha256:74f25246f50c3a89c80f00b6a266dacc2f895fc62424e1a204ce2187cee5c824 0.0s done
+#24 exporting config sha256:3984b80ad6694555ebbdcb83c479bc8f99dbdd1b99bbfd1cc7cb5c59c0b53936 0.0s done
+#24 exporting attestation manifest sha256:c11a636f3886dd5fc9ab2f0752e4581558dee359014e60b7bafa6b8ff035d737 0.0s done
+#24 exporting manifest list sha256:33f1398f6b807daba6edc77bf22363430ef68b0d783b0a8288c49b4a60b8e61c 0.0s done
+#24 naming to docker.io/rd7/sandbox.dev-core-debian12:t done
+#24 unpacking to docker.io/rd7/sandbox.dev-core-debian12:t 0.1s done
+#24 DONE 0.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/usiy4liqi01pttbo355d00cjg
+rc=0 
