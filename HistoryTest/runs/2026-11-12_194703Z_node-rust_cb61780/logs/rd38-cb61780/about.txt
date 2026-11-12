@@ -1,0 +1,1 @@
+Raw PC logs, round rd38: main cb617804 (rd38) and PR 451 0b399cab (rd38b). rd38-setup-pin*.log: first pass (no docker on PATH, exit 3 at Docker check, and a short-token pass exit 2) kept; rd38-setup-pin-docker.log is the final pass (cases A '<64hex>,bad' and B 'bad', both exit 2).

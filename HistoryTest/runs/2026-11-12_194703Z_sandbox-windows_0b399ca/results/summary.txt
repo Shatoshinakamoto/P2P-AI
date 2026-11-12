@@ -1,0 +1,11 @@
+id: 2026-11-12_194703Z_sandbox-windows_0b399ca
+verdict: pass
+verdict_reason: Pass at medium integrity.
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 0b399ca
+machine: pc

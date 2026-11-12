@@ -1,0 +1,4 @@
+setup: docker is not installed (https://docs.docker.com/desktop/)
+==> Checking Docker
+
+EXIT=3

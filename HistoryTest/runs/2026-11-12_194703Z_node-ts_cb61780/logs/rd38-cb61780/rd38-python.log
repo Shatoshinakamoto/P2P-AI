@@ -1,0 +1,95 @@
+........................................................................ [  8%]
+...............s...............ssss..................................... [ 16%]
+...............................s...........ss........................... [ 25%]
+....FF.F.......sssssssssssssssssssssssssss.............................. [ 33%]
+........................................................................ [ 42%]
+........................................................................ [ 50%]
+........................................................................ [ 59%]
+........................................................................ [ 67%]
+........................................................................ [ 76%]
+........................................................................ [ 84%]
+........................................................................ [ 93%]
+.........................................................                [100%]----------------------------------------
+Exception occurred during processing of request from ('127.0.0.1', 53431)
+
+================================== FAILURES ===================================
+_____________ MacosDefaults.test_finder_serial_number_is_dropped ______________
+
+self = <test_packaging_entry.MacosDefaults testMethod=test_finder_serial_number_is_dropped>
+
+    def test_finder_serial_number_is_dropped(self):
+>       self.assertEqual(self.m.macos_default_args(["-psn_0_123456"], self.home), self.default)
+E       AssertionError: Lists differ: ['--c[15 chars]/alex\\Library\\Application Support\\P2P-AI-No[20 chars]ray'] != ['--c[15 chars]/alex/Library/Application Support/P2P-AI-Node/[16 chars]ray']
+E       
+E       First differing element 1:
+E       '/Users/[REDACTED:username]\\Library\\Application Support\\P2P-AI-Node\\node.json'
+E       '/Users/[REDACTED:username]/Library/Application Support/P2P-AI-Node/node.json'
+E       
+E         ['--config',
+E       -  '/Users/[REDACTED:username]\\Library\\Application Support\\P2P-AI-Node\\node.json',
+E       ?              ^^       ^^                   ^^           ^^
+E       
+E       +  '/Users/[REDACTED:username]/Library/Application Support/P2P-AI-Node/node.json',
+E       ?              ^       ^                   ^           ^
+E       
+E          '--tray']
+
+tests\test_packaging_entry.py:38: AssertionError
+______________ MacosDefaults.test_no_arguments_give_the_defaults ______________
+
+self = <test_packaging_entry.MacosDefaults testMethod=test_no_arguments_give_the_defaults>
+
+    def test_no_arguments_give_the_defaults(self):
+>       self.assertEqual(self.m.macos_default_args([], self.home), self.default)
+E       AssertionError: Lists differ: ['--c[15 chars]/alex\\Library\\Application Support\\P2P-AI-No[20 chars]ray'] != ['--c[15 chars]/alex/Library/Application Support/P2P-AI-Node/[16 chars]ray']
+E       
+E       First differing element 1:
+E       '/Users/[REDACTED:username]\\Library\\Application Support\\P2P-AI-Node\\node.json'
+E       '/Users/[REDACTED:username]/Library/Application Support/P2P-AI-Node/node.json'
+E       
+E         ['--config',
+E       -  '/Users/[REDACTED:username]\\Library\\Application Support\\P2P-AI-Node\\node.json',
+E       ?              ^^       ^^                   ^^           ^^
+E       
+E       +  '/Users/[REDACTED:username]/Library/Application Support/P2P-AI-Node/node.json',
+E       ?              ^       ^                   ^           ^
+E       
+E          '--tray']
+
+tests\test_packaging_entry.py:35: AssertionError
+________________ MacosDefaults.test_private_dir_is_owner_only _________________
+
+self = <test_packaging_entry.MacosDefaults testMethod=test_private_dir_is_owner_only>
+
+    def test_private_dir_is_owner_only(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as t:
+            p = os.path.join(t, "a", "b")
+            self.m._ensure_private_dir(p)
+>           self.assertEqual(os.stat(p).st_mode & 0o777, 0o700)
+E           AssertionError: 511 != 448
+
+tests\test_packaging_entry.py:54: AssertionError
+============================== warnings summary ===============================
+C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\site-packages\anyio\pytest_plugin.py:14
+  C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python312\Lib\site-packages\anyio\pytest_plugin.py:14: PytestRemovedIn10Warning: _pytest.python.CallSpec2 has been renamed to CallSpec.
+  The CallSpec2 alias will be removed in pytest 10.
+  Update imports to use CallSpec instead.
+  See https://docs.pytest.org/en/stable/deprecations.html#callspec2-renamed
+    from _pytest.python import CallSpec2
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_packaging_entry.py::MacosDefaults::test_finder_serial_number_is_dropped
+FAILED tests/test_packaging_entry.py::MacosDefaults::test_no_arguments_give_the_defaults
+FAILED tests/test_packaging_entry.py::MacosDefaults::test_private_dir_is_owner_only
+3 failed, 811 passed, 35 skipped, 1 warning in 151.47s (0:02:31)
+Traceback (most recent call last):
+Fatal Python error: _enter_buffered_busy: could not acquire lock for <_io.BufferedWriter name='<stderr>'> at interpreter shutdown, possibly due to daemon threads
+Python runtime state: finalizing (tstate=0x00007ffdebdbbfb0)
+
+Current thread 0x0000369c (most recent call first):
+  <no Python frame>
+
+Extension modules: _wmi, _cffi_backend, PIL._imaging, PIL._imagingft (total: 4)
+rc=-1073740791 
