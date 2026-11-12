@@ -146,6 +146,20 @@ def main() -> int:
     srv = ThreadingHTTPServer((host, int(port_text)), ComposeOllamaHandler)
     srv.daemon_threads = True
     srv.owner = Mock(models)
+    # MOCK_OLLAMA_SLOW_PULL_S (0-900, default 0 = the one-shot answer) makes /api/pull stream one progress line every
+    # 0.5 s for that many seconds and then succeed, as a large download does (scripts/pull_heartbeat_e2e.py). The
+    # pulled model gets the mock's fixed pull digest ("e" * 64) and a 1 GB size. Test-only, nothing is downloaded.
+    slow_text = os.environ.get("MOCK_OLLAMA_SLOW_PULL_S", "0")
+    if not slow_text.isdigit() or int(slow_text) > 900:
+        print("MOCK_OLLAMA_SLOW_PULL_S must be 0-900", file=sys.stderr)
+        return 2
+    if int(slow_text) > 0:
+        lines = 2 * int(slow_text)
+        total = 10**9
+        srv.owner.pull_events = [{"status": "pulling manifest"}] + [
+            {"status": "pulling " + "a" * 12, "digest": "sha256:" + "a" * 64, "total": total, "completed": total * i // lines}
+            for i in range(lines)] + [{"status": "verifying sha256 digest"}, {"status": "success"}]
+        srv.owner.pull_delay, srv.owner.pull_size = 0.5, total
     srv.serve_forever()
     return 0
 

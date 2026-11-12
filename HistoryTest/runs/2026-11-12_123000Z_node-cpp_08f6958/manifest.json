@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "509dc4d4d0d30dbe2ad77f7ca80041cc2496a09d63ad3f2bc64c2b94f66c4a4a",
+   "size": 1657
+  },
+  "command.txt": {
+   "sha256": "494ae226930f15b800818bbd133e94bd6feb207fa260e9654d4c8375f1e5b6a4",
+   "size": 28
+  },
+  "environment.md": {
+   "sha256": "592b36d75273dcb79681adead124a0b965f81aee2f7d720f0e0d2b04755fce61",
+   "size": 108
+  },
+  "logs/cpp/rd16-cpp.log": {
+   "sha256": "7aa0387e8ea59f7a87272987f492d52ec770728b948b8ce77cb8be74331d3f2d",
+   "size": 6744
+  },
+  "logs/cpp/rd16-tools.log": {
+   "sha256": "a9c1f13a797d473a94ddc1d31bfa03695fbb73271c459c1bf4bb342e3348d59f",
+   "size": 174
+  },
+  "results/summary.txt": {
+   "sha256": "825b33d07301b688ee378a34cd588ddc404e6ef8cbe8536bec61d0c6651b2f81",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "67ce2665fad71074f95ce045e31130e07750cee3b0dda066d78f333a70919658",
+  "run_id": "2026-11-12_123000Z_node-rust_08f6958"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T12:39:50Z",
+  "commit": "08f6958",
+  "count_unit": "",
+  "date_utc": "2026-11-12T12:30:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_123000Z_node-cpp_08f6958",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {
+   "logs/cpp/rd16-tools.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "C++ node build and ctest with the model worker on Windows (round rd16)",
+  "verdict": "pass",
+  "verdict_reason": "build and tests passed"
+ },
+ "schema": 1
+}
