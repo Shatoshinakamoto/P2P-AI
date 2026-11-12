@@ -1,0 +1,11 @@
+id: 2026-11-12_184412Z_clients-go_3af3362-2
+verdict: pass
+verdict_reason: All pass, rc=0.
+passed: 25
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 3af3362
+machine: pc

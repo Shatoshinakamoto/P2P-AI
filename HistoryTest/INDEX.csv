@@ -523,3 +523,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_183505Z_windows-vm-image_b9a622e,2026-11-12T18:35:05Z,windows-vm-image,b9a622e,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM image: committed state of part 2b
 2026-11-12_183507Z_windows-vm-scripts_b9a622e,2026-11-12T18:35:07Z,windows-vm-scripts,b9a622e,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM runner scripts: committed state of part 2b
 2026-11-12_183910Z_windows-vm-scripts_5b525f2,2026-11-12T18:39:10Z,windows-vm-scripts,5b525f2,445,user PC (Windows),pass,4,0,,Windows VM OEM scripts config.ps1 / parse check on PowerShell 5.1
+2026-11-12_184412Z_clients-go_3af3362,2026-11-12T18:44:12Z,clients-go,3af3362,,user PC (Windows),pass,2,0,,Go client tests on Windows after go.mod move to go 1.27.0
+2026-11-12_184412Z_clients-go_3af3362-2,2026-11-12T18:44:12Z,clients-go,3af3362,,user PC (Windows),pass,25,0,,"Go client SDK e2e on Windows (TLS, 0600 check skipped on Windows)"
+2026-11-12_184412Z_node-go_3af3362,2026-11-12T18:44:12Z,node-go,3af3362,,user PC (Windows),pass,8,0,,Go node tests on Windows after go.mod move to go 1.27.0
