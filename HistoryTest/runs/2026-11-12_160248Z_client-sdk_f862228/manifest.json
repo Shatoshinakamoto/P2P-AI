@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aef1c2bb74d8c8d406694ca16933070b5f6bf122077d6d8b99318b0e9d29ae0c",
+   "size": 1345
+  },
+  "command.txt": {
+   "sha256": "ba36e144b165ab0791e182adfe3280e2993fb9cc5163430804e48bb44eb1c332",
+   "size": 111
+  },
+  "environment.md": {
+   "sha256": "51f5c2a508f2c37e7381015bfc8d9f45dd447e5b5926a98b5fa58d353c478d3b",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "f6119b7390417f5fce45cd2c438bbb037cd0e50e0a22a0a6d2a2d958d5d131f9",
+   "size": 1382
+  },
+  "results/summary.txt": {
+   "sha256": "b9651ea417fbe7ab564e9c23b2bf6a6d5bb66c24169887446100845e8f9124dc",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1a06e2ebd6c1129aa9e3e9d38a1a55523779f36b5717d6fff3e11129a6786f22",
+  "run_id": "2026-11-12_154434Z_sandbox-root-compose_10be75c"
+ },
+ "run": {
+  "area": "client-sdk",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "f8622283c4321272bca50aed801b721c80fcc1b8",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T16:02:48Z",
+  "dirty": false,
+  "duration_s": 1.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_160248Z_client-sdk_f862228",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 16,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "client-sdk",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
