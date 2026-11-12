@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2c2c59b482855ecc5c78da284af7f86f0c131a86e93fb6a0b9a5ff3b62473bea",
+   "size": 2811
+  },
+  "command.txt": {
+   "sha256": "e7ef0ea187c628c6bf5c77470a081e79d494c0c02d575f9dd70d8a8ce2c5f435",
+   "size": 337
+  },
+  "environment.md": {
+   "sha256": "da478d1535e34d9661ad444561c052e7ae1f836074f9776ec508c3d89f78d299",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "bbd0aebda90804a5579a439c1741d212366e4df50112bf733010126d07724e80",
+   "size": 13785
+  },
+  "projects/input/Dockerfile.web.cloud": {
+   "sha256": "4e57ae664a9c31b13408e48aa6c23669231fafba8c832c7c93b2c0c052e97172",
+   "size": 6949
+  },
+  "projects/input/cloud-ca.override.yml": {
+   "sha256": "8a6be395519901eacd7d94dd4db94e805cb355906f4f306a08261ef6bdad0823",
+   "size": 588
+  },
+  "projects/input/run_browser_e2e.sh": {
+   "sha256": "777701d25a29761c069e5f32371279d0f77bdb7d368131ff5962bb6304f565fb",
+   "size": 2791
+  },
+  "results/be2e_out/round-docs.log": {
+   "sha256": "311171eaaa6e471f50d19933b47b968fd28b7fc3a283becdadc7e16796dcf7ef",
+   "size": 10404
+  },
+  "results/be2e_out/round-open.log": {
+   "sha256": "2e891e37388c46745993bbd1550cf7ba5715bed6fc2c289e73ecbad09e41f8fe",
+   "size": 11761
+  },
+  "results/summary.txt": {
+   "sha256": "fab91a5a019a0f5ce9bb8bf00b781d9516e44cd5703fcb7cd3afaf7aecfaa994",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ec15d3f4d90e0d4bf6f49cc908f2bbd36ec1f3bde6c745519421964388085b90",
+  "run_id": "2026-11-12_132009Z_web-browse_dc0f9d2"
+ },
+ "run": {
+  "area": "web-browse",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "dc0f9d2775758b9619469a403ae2cca1ab75232f",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T13:21:54Z",
+  "dirty": false,
+  "duration_s": 42.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_132154Z_web-browse_dc0f9d2",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 77,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "web_browse end to end: the browser image behind the egress proxy (cloud Docker)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

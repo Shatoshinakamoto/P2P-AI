@@ -1,15 +1,17 @@
 # `p2pweb` and `p2pweb-probe`
 
 The web runner of a volunteer node's internet tools and its test client
-([features/web-fetch.md](../features/web-fetch.md)). Source: `P2P-AI-Nodes/Go/cmd/p2pweb/`,
-`P2P-AI-Nodes/Go/cmd/p2pweb-probe/`, `P2P-AI-Nodes/Go/internal/webrunner/`. Images: `deploy/Dockerfile.web`
-(default target and `--target probe`). Linux only (it runs in a container).
+([features/web-fetch.md](../features/web-fetch.md), [features/web-browse.md](../features/web-browse.md)). Source:
+`P2P-AI-Nodes/Go/cmd/p2pweb/`, `P2P-AI-Nodes/Go/cmd/p2pweb-probe/`, `P2P-AI-Nodes/Go/internal/webrunner/`. Images:
+`deploy/Dockerfile.web` (default target: fetch only, `--target browser`: with Playwright MCP and Chromium,
+`--target probe`). Linux only (it runs in a container).
 
 ## `p2pweb`
 
 **Purpose:** fetches one public web page for a model and returns it as plain text. It serves gateway-signed
 `web_fetch` commands, forwarded by the node, on a Unix socket, and sends every request through the egress proxy
-([p2pegress.md](p2pegress.md)).
+([p2pegress.md](p2pegress.md)). In the browser image (`P2P_WEB_BROWSER=1`) it also serves `web_browse`: one page in a
+new headless Chromium through Playwright MCP, up to 8 allow-listed steps, an accessibility snapshot back.
 
 **Synopsis:** `p2pweb [--check] [--healthcheck] [--version]`
 
@@ -40,6 +42,9 @@ There are no flags that weaken a control. The one setting that does is the envir
 | `P2P_WEB_TIMEOUT_S` | integer | `20` | 5-60 | Seconds for one fetch including its redirects. | CWE-400. |
 | `P2P_WEB_MAX_CONCURRENT` | integer | `4` | 1-16 | Fetches at the same time; more get `resource_exhausted`. | CWE-400. |
 | `P2P_WEB_ALLOW_DIRECT` | `0`/`1` | `0` | `0`, `1` | `1` lets the runner start although its container has a default route. **INSECURE, DEV ONLY.** | The runner then reports network `direct`, and the node neither offers nor uses it. Never set it on a volunteer's machine. |
+| `P2P_WEB_BROWSER` | `0`/`1` | `0` (`1` in the browser image) | `0`, `1` | `1` serves `web_browse` with Playwright MCP. Needs the browser image's fixed files (`/usr/local/bin/node`, `/opt/playwright-mcp/node_modules/@playwright/mcp/cli.js`, `/usr/lib/chromium/chromium`); without them the runner exits 2. | Off by default (NIST CM-7). Chromium runs with `--no-sandbox` (accepted risk); the container is the sandbox. |
+| `P2P_WEB_BROWSER_TIMEOUT_S` | integer | `60` | 20-120 | Seconds for one browser job: start of the browser, the page, the steps and the snapshot. | CWE-400; the child process group is killed at the deadline. |
+| `P2P_WEB_BROWSER_MAX_CONCURRENT` | integer | `1` | 1-4 | Browser jobs at the same time; more get `resource_exhausted`. Each is a whole Chromium (about 300 MB). | CWE-400. |
 
 No variable holds a secret. A value out of range is an error (exit 2), never clamped.
 
@@ -62,7 +67,15 @@ Standard error, one line at start and one per fetch:
 ```
 
 `host` is `-` when the URL was refused before any request. The line never holds a path, query, header or page text
-(CWE-532). `--check` prints the info record on standard output:
+(CWE-532). A browser job logs one line too, with the number of steps and the snapshot's size, never a step's text:
+
+```
+2026/11/12 13:23:41 p2pweb 0.2.0: serving on /run/p2p-web/web.sock, proxy egress:3128, network internal, tools web_fetch,web_browse
+2026/11/12 13:23:47 web: browse wb_4c1d9e0a7b3f2a61 host=example.com steps=1 outcome=ok bytes=412 ms=2210
+2026/11/12 13:23:52 web: browse wb_8e2f6a1c9d0b3e47 host=example.com steps=1 outcome=left_site bytes=0 ms=1984
+```
+
+`--check` prints the info record on standard output:
 
 ```json
 {
@@ -70,9 +83,13 @@ Standard error, one line at start and one per fetch:
              "max_text_bytes": 204800, "max_url_bytes": 2048, "timeout_s": 20},
   "network": "internal",
   "tools": ["web_fetch"],
-  "version": "0.1.0"
+  "version": "0.2.0"
 }
 ```
+
+In the browser image `tools` is `["web_fetch", "web_browse"]` and the record has a `browser` part:
+`{"engine": "playwright-mcp", "engine_version": "0.0.83", "max_steps": 8, "max_text_bytes": 204800, "timeout_s": 60,
+"max_concurrent": 1}`. The gateway sends a browser job only to a node whose record has it.
 
 ### Socket API
 
@@ -82,6 +99,7 @@ For the node only; nothing else can reach the socket.
 |---|---|---|
 | `GET /v1/web/info` | none | The info record above. |
 | `POST /v1/web/fetch` | `{"envelope": SignedEnvelope}` holding a `web_fetch` command | `200 {"ok": true, "result": {...}}`, or `{"ok": false, "error": {"code", "reason", "message"}}` with status 400 (bad request, bad URL), 403 (signature refused, or refused by the proxy), 429 (busy) or 502 (the page could not be fetched). |
+| `POST /v1/web/browse` | `{"envelope": SignedEnvelope}` holding a `web_browse` command (`request_id`, `url`, `steps`, `origin`); browser image only | `200 {"ok": true, "result": {"url", "status", "title", "text", "steps", "truncated", "left_site", "redirect_to"}}`, or an error as above (also `browser_unavailable`, status 502). A `web_fetch` envelope here, or a `web_browse` one on the fetch route, is `400 invalid_argument`. |
 
 Error codes and reasons: [features/web-fetch.md](../features/web-fetch.md), section 2 ("The web runner").
 
@@ -123,6 +141,8 @@ to the runner's socket and compares the answers with the rules. TEST ONLY: it is
 | `P2P_WEB_PROBE_ALLOWED_URL` | `https://docs.python.org/3/` | `check`: a page the proxy lets through. `-` skips the checks that need the internet. |
 | `P2P_WEB_PROBE_UNLISTED_URL` | `https://example.com/` | `check`: a public page mode `docs` must refuse. |
 | `P2P_WEB_PROBE_PRIVATE_URL` | empty | `check`: optional URL whose public name resolves to a private address; must be refused. |
+| `P2P_WEB_PROBE_BROWSE_URL` | empty | `check`, when the runner lists `web_browse`: a page the browser opens (the cloud run uses `http://example.com/`). `-` skips the browser checks that need the internet. |
+| `P2P_WEB_PROBE_BROWSE_UNTRUSTED_URL` | empty | `check`: optional https page whose certificate the runner must not trust (it must answer `unreachable`). |
 
 Checks (26 in each mode as `deploy/compose.egress.yml` runs them): the runner reports network `internal`; an
 allowed page arrives as text with a title; its links are absolute `http(s)` addresses; an `http` address on the
@@ -133,6 +153,14 @@ a single-label name, a `.local` name, two other ports, `ftp:`, `file:`, credenti
 bytes); a repeated command is refused (`replay`); a command signed with another key, for another gateway id, or
 changed after signing is refused; a signed command of another type is refused; an unsigned request is refused; and
 the probe itself has no network.
+
+With a browser runner (`deploy/compose.egress.browser.yml`) the probe adds: the info record offers `web_browse` with
+Playwright MCP; a page opens as a snapshot with references; a click on its first link runs (and stops at another
+host); an https page with an untrusted certificate is refused (with `P2P_WEB_PROBE_BROWSE_UNTRUSTED_URL`); mode `docs`
+refuses an unlisted host in the browser; seven refusals before the browser starts (a page script from the model, a file
+upload, a selector instead of a reference, nine steps, the metadata address, a `.local` name, a `file:` address); a
+signed `web_fetch` on the browser route and a `web_browse` on the fetch route are refused; and a browser command is
+accepted once only. The cloud run of 2026-11-12 passed 39 checks in mode open and 38 in mode docs.
 
 **Output:** `ok` or `FAIL`, the check, and what was seen (codes and lengths, never page text). **Exit codes:** 0 no
 check failed, 1 otherwise, 2 for a wrong call.
@@ -159,6 +187,16 @@ docker compose -f deploy/compose.egress.yml --profile web down -v
 P2P_EGRESS_MODE=open P2P_WEB_PROBE_PRIVATE_URL=https://192.168.1.1.nip.io/ \
   docker compose -f deploy/compose.egress.yml --profile web up --build \
   --abort-on-container-exit --exit-code-from web-check egress web web-check
+```
+
+With the browser overlay (`-f deploy/compose.egress.browser.yml` after the base file) the same commands build and test
+the browser image:
+
+```sh
+P2P_EGRESS_MODE=open P2P_WEB_PROBE_BROWSE_URL=http://example.com/ \
+  docker compose -f deploy/compose.egress.yml -f deploy/compose.egress.browser.yml --profile web \
+  up --build --abort-on-container-exit --exit-code-from web-check egress web web-check
+docker compose -f deploy/compose.egress.yml -f deploy/compose.egress.browser.yml --profile web down -v
 ```
 
 Never add `ports:` to the `web` service, never attach it to `net-out`, and never mount the Docker socket or a host

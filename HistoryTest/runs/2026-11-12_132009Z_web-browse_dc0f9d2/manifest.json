@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0f39cc18f6a7ab4f005e8ba910f59a6e4d81452435a32e7734b6bc466c60002a",
+   "size": 2171
+  },
+  "command.txt": {
+   "sha256": "2386d9ef215c8f9517d9bcfeb1a472ddb8924c00c1d0f019ae30ffc4749a94f6",
+   "size": 261
+  },
+  "environment.md": {
+   "sha256": "c3d468f85b76abf730e7caae9116d21d94538f1735c34520c0a2060d867b99e5",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "ca987612628ef1576e8431391dc4481bf6c43be5b5a976ae05eff42517a73033",
+   "size": 1813
+  },
+  "projects/input/run_browser_unit.sh": {
+   "sha256": "add04a0178cefe80d4e37927a8b1f17d716f6533c58ff9b284f5a985368ef242",
+   "size": 4367
+  },
+  "results/summary.txt": {
+   "sha256": "001bbd85a998b2c40bdbcd914ed1f686c18a41bbb8b17a10d53235b735e377ff",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d2502f2789bcf21c05fb303cd7b63cf1b5bc31eb13872379d8a97acd9612d44",
+  "run_id": "2026-11-12_125618Z_desktop-commander_ef683f8"
+ },
+ "run": {
+  "area": "web-browse",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "dc0f9d2775758b9619469a403ae2cca1ab75232f",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T13:20:09Z",
+  "dirty": false,
+  "duration_s": 93.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_132009Z_web-browse_dc0f9d2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "web_browse: Go node module tests, p2pweb settings, setup --browser, compose and pins",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

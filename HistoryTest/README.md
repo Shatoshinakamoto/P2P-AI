@@ -154,16 +154,22 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-12 14:03:02 | embed | `3338029` | pass | [embed](runs/2026-11-12_140302Z_embed_3338029/RUN.md) |
 | 2026-11-12 14:02:20 | node-cpp | `3338029` | pass | [node-cpp](runs/2026-11-12_140220Z_node-cpp_3338029/RUN.md) |
+| 2026-11-12 14:00:58 | web-browse-gateway | `7be8b95` | pass | [web_browse after merging main: gateway module, node web packages, helpers](runs/2026-11-12_140058Z_web-browse-gateway_7be8b95/RUN.md) |
 | 2026-11-12 13:50:06 | embed | `3aed535` | pass | [embed](runs/2026-11-12_135006Z_embed_3aed535/RUN.md) |
 | 2026-11-12 13:50:00 | node-go | `e3a3591` | pass | [Windows go test of the Go node (round rd19)](runs/2026-11-12_135000Z_node-go_e3a3591/RUN.md) |
 | 2026-11-12 13:50:00 | gateway | `e3a3591` | pass | [Windows go test of the Go gateway (round rd19)](runs/2026-11-12_135000Z_gateway_e3a3591/RUN.md) |
 | 2026-11-12 13:50:00 | embed | `e3a3591` | pass | [embed_e2e.py with the Go node on Windows (round rd19)](runs/2026-11-12_135000Z_embed_e3a3591/RUN.md) |
+| 2026-11-12 13:49:49 | web-browse-gateway | `9a5a314` | pass | [web_browse gateway tool: gateway module tests, node and runner tests, helpers](runs/2026-11-12_134949Z_web-browse-gateway_9a5a314/RUN.md) |
 | 2026-11-12 13:49:34 | node-rust | `3aed535` | pass | [node-rust](runs/2026-11-12_134934Z_node-rust_3aed535/RUN.md) |
 | 2026-11-12 13:45:26 | docs | `23f62d2` | pass | [docs](runs/2026-11-12_134526Z_docs_23f62d2/RUN.md) |
 | 2026-11-12 13:43:21 | embed | `23f62d2` | pass | [embed](runs/2026-11-12_134321Z_embed_23f62d2/RUN.md) |
 | 2026-11-12 13:43:08 | node-typescript | `23f62d2` | pass | [node-typescript](runs/2026-11-12_134308Z_node-typescript_23f62d2/RUN.md) |
 | 2026-11-12 13:36:16 | node-python | `599a867` | pass | [Python node suite with the embed command](runs/2026-11-12_133616Z_node-python_599a867/RUN.md) |
 | 2026-11-12 13:36:16 | embed | `599a867` | pass | [embed_e2e.py with the Python node](runs/2026-11-12_133616Z_embed_599a867/RUN.md) |
+| 2026-11-12 13:34:29 | remote-gateway | `3ee98e6` | pass | [Remote-mode volunteer stack against a gateway on a host LAN address (cloud, Linux Docker)](runs/2026-11-12_133429Z_remote-gateway_3ee98e6/RUN.md) |
+| 2026-11-12 13:23:28 | web-browse | `bbbf8ef` | pass | [web_browse end to end with the default block list for Chromium's own calls](runs/2026-11-12_132328Z_web-browse_bbbf8ef/RUN.md) |
+| 2026-11-12 13:21:54 | web-browse | `dc0f9d2` | pass | [web_browse end to end: the browser image behind the egress proxy (cloud Docker)](runs/2026-11-12_132154Z_web-browse_dc0f9d2/RUN.md) |
+| 2026-11-12 13:20:09 | web-browse | `dc0f9d2` | pass | [web_browse: Go node module tests, p2pweb settings, setup --browser, compose and pins](runs/2026-11-12_132009Z_web-browse_dc0f9d2/RUN.md) |
 | 2026-11-12 13:12:00 | pull-heartbeat | `756743c` | pass | [Pull heartbeat e2e, cpp node on Windows (round rd18)](runs/2026-11-12_131200Z_pull-heartbeat_756743c-5/RUN.md) |
 | 2026-11-12 13:12:00 | pull-heartbeat | `756743c` | pass | [Pull heartbeat e2e, rust node on Windows (round rd18)](runs/2026-11-12_131200Z_pull-heartbeat_756743c-4/RUN.md) |
 | 2026-11-12 13:12:00 | pull-heartbeat | `756743c` | pass | [Pull heartbeat e2e, typescript node on Windows (round rd18)](runs/2026-11-12_131200Z_pull-heartbeat_756743c-3/RUN.md) |

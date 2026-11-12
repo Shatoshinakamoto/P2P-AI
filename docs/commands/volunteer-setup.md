@@ -6,7 +6,7 @@ Added 2026-11-12. Experimental.
 ## Synopsis
 
 ```
-deploy/volunteer/setup.sh [--linux KIND] [--web MODE] [--gpu KIND] [--host-ollama] [--models LIST]
+deploy/volunteer/setup.sh [--linux KIND] [--web MODE [--browser]] [--gpu KIND] [--host-ollama] [--models LIST]
                           [--gpus CLAIM] [--name NAME] [--gateway-id ID] [--dev-tools] [--public-host NAME]
                           [--serve-nodes] [--no-start] [--no-build] [--no-probe] [--force] [--mock-ollama]
 deploy/volunteer/setup.sh --gateway-url URL --gateway-id ID (--pubkey HEX | --pubkey-file FILE)
@@ -31,6 +31,7 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 |---|---|---|---|---|---|
 | `--linux` | kind | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `off` | which Linux sandbox image runs (profile `linux`) | the sandbox has no network in every kind |
 | `--web` | mode | `off` | `off`, `docs`, `open` | web runner and egress proxy; `docs` = documentation sites only, `open` = any public site | `open` widens what jobs can read; never private addresses |
+| `--browser` | none | off | with `--web docs` or `--web open` | the web runner's browser image (Playwright MCP, Chromium) for `web_browse`: adds `compose.browser.yml` ([features/web-browse.md](../features/web-browse.md)); about 1.3 GB of image and 1 GB of memory | same networks and hardening as the web runner; Chromium's own sandbox is off, the container is the sandbox (accepted risk); without `--web` setup stops with exit 1 |
 | `--gpu` | kind | `auto` | `auto`, `nvidia`, `amd`, `none` | GPU for the bundled Ollama; `auto` uses `nvidia-smi`, then `/dev/kfd` (Linux), then a host Ollama | `amd` is Linux only (devices `/dev/kfd`, `/dev/dri`) |
 | `--host-ollama` | none | off | | use the Ollama installed on this host through `ollama-guard` (AMD on Windows, macOS) | the guard reaches `host.docker.internal` only |
 | `--models` | list | `llama3.2:1b` | up to 8 names, comma-separated | models to serve; downloaded once by `model-init` | the node never pulls a model a job names |
@@ -107,3 +108,6 @@ Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_E
 # Test machine: mock Ollama, all parts, prebuilt images
 ./setup.sh --force --no-build --mock-ollama --models mock-model:1b --linux base --web docs --dev-tools
 ```
+
+The remote mode with `--gateway-on-lan` is tested end to end, against a throw-away gateway on this host's LAN address,
+by [remote-gateway-e2e.md](remote-gateway-e2e.md) (`scripts/remote_gateway_e2e.py`, Linux and Windows).

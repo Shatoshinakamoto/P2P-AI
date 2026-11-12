@@ -53,6 +53,7 @@ var agentToolExamples = map[string]Map{
 	"task_add":                {"title": "Add a test for the parser"},
 	"task_update":             {"id": "t3", "status": "done"},
 	"web_fetch":               {"url": "https://docs.python.org/3/library/json.html"},
+	"web_browse":              {"url": "https://docs.python.org/3/search.html", "steps": []any{Map{"action": "click", "target": "e12"}}},
 	"process_start":           {"argv": []any{"python3", "-u", "-m", "http.server", "8000"}},
 	"process_read":            {"proc_id": "p1", "wait_ms": float64(3000)},
 	"process_write":           {"proc_id": "p1", "data": "print(1 + 1)\n"},

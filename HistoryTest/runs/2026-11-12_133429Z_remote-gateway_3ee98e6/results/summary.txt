@@ -1,0 +1,11 @@
+id: 2026-11-12_133429Z_remote-gateway_3ee98e6
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 24.3
+commit: 3ee98e6229016a363cd1faed0f461500115d0c8c
+machine: cloud

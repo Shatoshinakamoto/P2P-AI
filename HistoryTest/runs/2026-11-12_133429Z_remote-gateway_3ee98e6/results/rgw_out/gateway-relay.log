@@ -1,0 +1,12 @@
+gateway-relay-1  | 2026/11/12 13:34:33 p2pegress 0.1.0: listening on :3128, mode gateway, targets <lan-ip>:42037, private addresses true
+gateway-relay-1  | 2026/11/12 13:34:39 egress kind=relay target=<lan-ip>:42037 outcome=ok bytes_up=881 bytes_down=1220 ms=203
+gateway-relay-1  | 2026/11/12 13:34:39 egress kind=relay target=<lan-ip>:42037 outcome=ok bytes_up=5770 bytes_down=5059 ms=2323
+gateway-relay-1  | 2026/11/12 13:34:39 egress kind=relay target=<lan-ip>:42037 outcome=ok bytes_up=331 bytes_down=1220 ms=201
+gateway-relay-1  | 2026/11/12 13:34:41 egress kind=relay target=<lan-ip>:42037 outcome=ok bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/12 13:34:41 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/12 13:34:41 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/12 13:34:41 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/12 13:34:41 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/12 13:34:41 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/12 13:34:41 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+gateway-relay-1  | 2026/11/12 13:34:41 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0

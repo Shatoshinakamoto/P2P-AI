@@ -2,7 +2,7 @@
 
 package node
 
-// web_client_test.go -- web_fetch forwarding to a web runner (web_client.go).
+// web_client_test.go -- web_fetch and web_browse forwarding to a web runner (web_client.go).
 //
 // A fake runner listens on a Unix socket in a temp directory and records what the node sends.
 // The tests check that the node forwards the gateway's signed envelope unchanged, relays the
@@ -27,6 +27,8 @@ type fakeWeb struct {
 	envelopes []map[string]any
 	release   chan struct{} // when non-nil, fetch requests block until it is closed
 	answer    func(w http.ResponseWriter)
+	browser   bool     // info lists web_browse and /v1/web/browse answers
+	paths     []string // the route of each forwarded envelope
 }
 
 func (f *fakeWeb) got() []map[string]any {
@@ -63,13 +65,30 @@ func startWeb(t *testing.T, f *fakeWeb) (string, func()) {
 			if network == "" {
 				network = "internal"
 			}
-			writeJSON(w, map[string]any{"version": "0.1.0", "network": network, "tools": []string{"web_fetch"}})
+			tools := []string{"web_fetch"}
+			f.mu.Lock()
+			if f.browser {
+				tools = append(tools, "web_browse")
+			}
+			f.mu.Unlock()
+			writeJSON(w, map[string]any{"version": "0.2.0", "network": network, "tools": tools})
+		case "/v1/web/browse":
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			f.mu.Lock()
+			env, _ := body["envelope"].(map[string]any)
+			f.envelopes = append(f.envelopes, env)
+			f.paths = append(f.paths, r.URL.Path)
+			f.mu.Unlock()
+			writeJSON(w, map[string]any{"ok": true, "result": map[string]any{"url": "https://docs.example.org/", "title": "Docs",
+				"text": "- link \"Next\" [ref=e2]", "steps": []any{}, "truncated": false, "left_site": false}})
 		case "/v1/web/fetch":
 			var body map[string]any
 			_ = json.NewDecoder(r.Body).Decode(&body)
 			f.mu.Lock()
 			env, _ := body["envelope"].(map[string]any)
 			f.envelopes = append(f.envelopes, env)
+			f.paths = append(f.paths, r.URL.Path)
 			rel, ans := f.release, f.answer
 			f.mu.Unlock()
 			if rel != nil {
@@ -322,5 +341,61 @@ func TestWebSocketConfigValidationAndRecord(t *testing.T) {
 	cycle(t, n)
 	if hasNet() {
 		t.Fatal("the runner went away but the gateway still sees it")
+	}
+}
+
+func webBrowse(id, url string) map[string]any {
+	return cmd(id, "web_browse", map[string]any{"request_id": "wb_0123456789abcdef", "url": url,
+		"steps": []any{map[string]any{"action": "click", "target": "e2"}}})
+}
+
+// TestWebBrowseGoesOnlyToARunnerWithABrowser checks web_browse: refused without a runner,
+// refused by a runner whose info does not list it, and forwarded unchanged to /v1/web/browse
+// by one that does.
+func TestWebBrowseGoesOnlyToARunnerWithABrowser(t *testing.T) {
+	gw, _, n := setup(t)
+	// SECURITY: deny by default: no web_socket, no browser job (CM-7).
+	gw.mu.Lock()
+	gw.Queue = append(gw.Queue, gw.Envelope(webBrowse("wb0", "https://docs.example.org/"), EnvOpts{}))
+	gw.mu.Unlock()
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("wb0") != nil })
+	if r := gw.Result("wb0"); r["ok"] != false || errCode(r) != "permission_denied" {
+		t.Fatalf("without a runner: %v", r)
+	}
+
+	f := &fakeWeb{}
+	n.Cfg.WebSocket, _ = startWeb(t, f)
+	cycle(t, n)
+	gw.mu.Lock()
+	gw.Queue = append(gw.Queue, gw.Envelope(webBrowse("wb1", "https://docs.example.org/"), EnvOpts{}))
+	gw.mu.Unlock()
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("wb1") != nil })
+	// SECURITY: a fetch-only runner never gets a browser job (fail closed).
+	if r := gw.Result("wb1"); r["ok"] != false || errCode(r) != "unavailable" || errMsg(r) != "web runner has no browser" || len(f.got()) != 0 {
+		t.Fatalf("runner without a browser: %v, forwarded %d", r, len(f.got()))
+	}
+
+	f.mu.Lock()
+	f.browser = true
+	f.mu.Unlock()
+	env := gw.Envelope(webBrowse("wb2", "https://docs.example.org/"), EnvOpts{})
+	gw.mu.Lock()
+	gw.Queue = append(gw.Queue, env)
+	gw.mu.Unlock()
+	cycle(t, n)
+	waitFor(t, func() bool { return gw.Result("wb2") != nil })
+	r := gw.Result("wb2")
+	if r["ok"] != true || !strings.Contains(str(sub(r, "result"), "text"), "[ref=e2]") {
+		t.Fatalf("browse result = %v", r)
+	}
+	got := f.got()
+	f.mu.Lock()
+	paths := append([]string{}, f.paths...)
+	f.mu.Unlock()
+	if len(got) != 1 || str(got[0], "payload_b64") != env.PayloadB64 || str(got[0], "signature_hex") != env.SignatureHex ||
+		len(paths) != 1 || paths[0] != "/v1/web/browse" {
+		t.Fatalf("forwarded %v to %v", got, paths)
 	}
 }

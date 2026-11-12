@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b0f085628f6c44bde4677951f17bd7fa1bb26646ae59280a95ce1a79c313d3ff",
+   "size": 2012
+  },
+  "command.txt": {
+   "sha256": "d2c5691d40450c8afac9d385dba26559e0ee9cd1f943857eef79d32e8a4662a8",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "71ac6db2bef9a6b78617a4b08fad4977360e31eac981637ca0f71f7b197c7c71",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "f4de4b181db325c12a302481dfb1e66dd89501cf00775da6acfc050cc7b05f79",
+   "size": 1547
+  },
+  "projects/input/run_gw_unit.sh": {
+   "sha256": "ac3c8741d4da163c377656c3fe3056ae7ef40821c18931153258df357ff97342",
+   "size": 1369
+  },
+  "results/summary.txt": {
+   "sha256": "6935e98d6ecedd4a49560809f1202e5a2c3fbd6f4fe30339740af344a283ad3f",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8f0678cb52ef98665b91740079341987c3cb76edd07efc269edeefc0c422050f",
+  "run_id": "2026-11-12_133429Z_remote-gateway_3ee98e6"
+ },
+ "run": {
+  "area": "web-browse-gateway",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "9a5a3145864fd231113494fc59efcf5c90a1c930",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T13:49:49Z",
+  "dirty": false,
+  "duration_s": 134.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_134949Z_web-browse-gateway_9a5a314",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "web_browse gateway tool: gateway module tests, node and runner tests, helpers",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

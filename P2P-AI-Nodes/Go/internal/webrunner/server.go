@@ -2,13 +2,17 @@ package webrunner
 
 // server.go -- the web runner's HTTP API on a Unix socket shared with the node container.
 //
-//	GET  /v1/web/info   -> {version, network, tools, limits}
-//	POST /v1/web/fetch  {"envelope": SignedEnvelope of a web_fetch} -> {ok, result | error}
+//	GET  /v1/web/info    -> {version, network, tools, limits[, browser]}
+//	POST /v1/web/fetch   {"envelope": SignedEnvelope of a web_fetch} -> {ok, result | error}
+//	POST /v1/web/browse  {"envelope": SignedEnvelope of a web_browse} -> {ok, result | error}
+//	                     (only when the runner has a browser: image target "browser", browse.go)
 //
 // The signed command (the gateway builds and signs it; the node forwards it unchanged):
 //
 //	{"type": "web_fetch", "command_id": "...",
 //	 "web_fetch": {"request_id": "wf_<16-64 hex>", "url": "https://...", "links": false, "origin": "..."}}
+//	{"type": "web_browse", "command_id": "...",
+//	 "web_browse": {"request_id": "wb_<16-64 hex>", "url": "https://...", "steps": [...], "origin": "..."}}
 //
 // Inputs / trust boundaries:
 //   - Only the node container can reach the socket (a tmpfs volume shared by the two containers,
@@ -37,7 +41,8 @@ import (
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node"
 )
 
-// Tools are the tools this runner serves, listed in info.
+// Tools are the tools every runner serves, listed in info; a runner with a browser adds
+// "web_browse" (Server.tools).
 var Tools = []string{"web_fetch"}
 
 // requestIDRe is the shape of web_fetch.request_id; it only labels the log line.
@@ -58,6 +63,31 @@ type Server struct {
 	Now     func() time.Time
 	Logf    func(format string, args ...any)
 	sem     chan struct{}
+	// Browser serves web_browse when set (SetBrowser); nil = the route answers 404 and info
+	// does not list the tool.
+	Browser *Browser
+	bsem    chan struct{}
+}
+
+// SetBrowser lets the server run web_browse jobs with b, at most maxConcurrent (1 to 4) at a time.
+// SECURITY: each job is a whole Chromium; the bound keeps a busy gateway from exhausting the
+// volunteer's memory (CWE-400, CWE-770).
+func (s *Server) SetBrowser(b *Browser, maxConcurrent int) {
+	if maxConcurrent < 1 {
+		maxConcurrent = 1
+	}
+	if maxConcurrent > 4 {
+		maxConcurrent = 4
+	}
+	s.Browser, s.bsem = b, make(chan struct{}, maxConcurrent)
+}
+
+// tools lists the tools this server serves.
+func (s *Server) tools() []string {
+	if s.Browser != nil {
+		return append(append([]string{}, Tools...), "web_browse")
+	}
+	return append([]string{}, Tools...)
 }
 
 // NewServer returns a Server that runs at most maxConcurrent fetches at a time (1 to 16).
@@ -78,10 +108,16 @@ func (s *Server) Info() map[string]any {
 		network = "direct"
 	}
 	l := s.Fetcher.Limits
-	return map[string]any{"version": Version, "network": network, "tools": Tools,
+	info := map[string]any{"version": Version, "network": network, "tools": s.tools(),
 		"limits": map[string]any{"max_url_bytes": MaxURLBytes, "max_body_bytes": l.MaxBodyBytes,
 			"max_text_bytes": l.MaxTextBytes, "max_links": l.MaxLinks, "max_redirects": l.MaxRedirects,
 			"timeout_s": int(l.Timeout / time.Second), "max_concurrent": cap(s.sem)}}
+	if b := s.Browser; b != nil {
+		info["browser"] = map[string]any{"engine": "playwright-mcp", "engine_version": b.MCPVersion,
+			"max_steps": BrowseMaxSteps, "max_text_bytes": b.Limits.MaxTextBytes,
+			"timeout_s": int(b.Limits.Timeout / time.Second), "max_concurrent": cap(s.bsem)}
+	}
+	return info
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -105,6 +141,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, 200, s.Info())
 	case r.Method == http.MethodPost && r.URL.Path == "/v1/web/fetch":
 		s.fetch(w, r)
+	case r.Method == http.MethodPost && r.URL.Path == "/v1/web/browse" && s.Browser != nil:
+		s.browse(w, r)
 	default:
 		fail(w, 404, &Error{Code: "not_found", Message: "not found"})
 	}
@@ -116,35 +154,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 // verifier's replay cache allows each envelope once (CWE-294). The body is bounded before it is
 // decoded (CWE-770).
 func (s *Server) fetch(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBytes)
-	var req struct {
-		Envelope *node.Envelope `json:"envelope"`
-	}
-	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Envelope == nil {
-		fail(w, 400, &Error{Code: "invalid_argument", Message: "body must be {\"envelope\": SignedEnvelope}"})
+	now := s.clock()
+	body := s.verified(w, r, "web_fetch")
+	if body == nil {
 		return
 	}
-	now := time.Now
-	if s.Now != nil {
-		now = s.Now
-	}
-	cmd, err := s.Verifier.Verify(req.Envelope, now().Unix())
-	if err != nil {
-		code := "unauthenticated"
-		var ee *node.EnvelopeError
-		if errors.As(err, &ee) {
-			if c := map[string]string{"untrusted_gateway": "permission_denied", "expired": "expired", "replay": "replay"}[ee.Code]; c != "" {
-				code = c
-			}
-		}
-		fail(w, 403, &Error{Code: code, Message: "envelope refused"})
-		return
-	}
-	if t, _ := cmd["type"].(string); t != "web_fetch" {
-		fail(w, 400, &Error{Code: "invalid_argument", Message: "only web_fetch commands are accepted here"})
-		return
-	}
-	body, _ := cmd["web_fetch"].(map[string]any)
 	id, _ := body["request_id"].(string)
 	raw, isString := body["url"].(string)
 	if !requestIDRe.MatchString(id) || !isString {
@@ -181,6 +195,106 @@ func (s *Server) fetch(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.Logf("web: fetch %s host=%s outcome=ok status=%d bytes=%d ms=%d", id, host, res.Status, res.Bytes, ms)
+	writeJSON(w, 200, map[string]any{"ok": true, "result": res})
+}
+
+// clock returns the server's time source.
+func (s *Server) clock() func() time.Time {
+	if s.Now != nil {
+		return s.Now
+	}
+	return time.Now
+}
+
+// verified reads the request's envelope, verifies it and returns the body of a command of type
+// kind, or answers with an error and returns nil.
+//
+// SECURITY: the runner trusts only the gateway's signature, not the node (CWE-345), and the
+// verifier's replay cache allows each envelope once (CWE-294). The body is bounded before it is
+// decoded (CWE-770). A command of another type is refused, so a signed web_fetch cannot be
+// replayed as a browser job (CWE-345).
+func (s *Server) verified(w http.ResponseWriter, r *http.Request, kind string) map[string]any {
+	r.Body = http.MaxBytesReader(w, r.Body, maxRequestBytes)
+	var req struct {
+		Envelope *node.Envelope `json:"envelope"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil || req.Envelope == nil {
+		fail(w, 400, &Error{Code: "invalid_argument", Message: "body must be {\"envelope\": SignedEnvelope}"})
+		return nil
+	}
+	cmd, err := s.Verifier.Verify(req.Envelope, s.clock()().Unix())
+	if err != nil {
+		code := "unauthenticated"
+		var ee *node.EnvelopeError
+		if errors.As(err, &ee) {
+			if c := map[string]string{"untrusted_gateway": "permission_denied", "expired": "expired", "replay": "replay"}[ee.Code]; c != "" {
+				code = c
+			}
+		}
+		fail(w, 403, &Error{Code: code, Message: "envelope refused"})
+		return nil
+	}
+	if t, _ := cmd["type"].(string); t != kind {
+		fail(w, 400, &Error{Code: "invalid_argument", Message: "only " + kind + " commands are accepted here"})
+		return nil
+	}
+	body, _ := cmd[kind].(map[string]any)
+	if body == nil {
+		body = map[string]any{}
+	}
+	return body
+}
+
+// browse verifies the envelope, runs one browser job and answers with its result.
+func (s *Server) browse(w http.ResponseWriter, r *http.Request) {
+	now := s.clock()
+	body := s.verified(w, r, "web_browse")
+	if body == nil {
+		return
+	}
+	id, _ := body["request_id"].(string)
+	raw, isString := body["url"].(string)
+	if !browseIDRe.MatchString(id) || !isString {
+		fail(w, 400, &Error{Code: "invalid_argument", Message: "web_browse needs request_id and url"})
+		return
+	}
+	steps, serr := ParseSteps(body["steps"])
+	if serr != nil {
+		fail(w, 400, serr)
+		return
+	}
+	select {
+	case s.bsem <- struct{}{}:
+		defer func() { <-s.bsem }()
+	default:
+		fail(w, 429, &Error{Code: "resource_exhausted", Message: "browser busy"})
+		return
+	}
+	start := now()
+	res, berr := s.Browser.Browse(r.Context(), raw, steps)
+	ms := now().Sub(start).Milliseconds()
+	// SECURITY: host and step count only; never the path, the query or typed text (CWE-532).
+	host := "-"
+	if u, uerr := CheckURL(raw); uerr == nil {
+		host = u.Hostname()
+	}
+	if berr != nil {
+		s.Logf("web: browse %s host=%s steps=%d outcome=%s ms=%d", id, host, len(steps), berr.Code, ms)
+		status := 502
+		switch berr.Code {
+		case CodeInvalidURL, "invalid_argument":
+			status = 400
+		case CodeRefused:
+			status = 403
+		}
+		fail(w, status, berr)
+		return
+	}
+	outcome := "ok"
+	if res.LeftSite {
+		outcome = "left_site"
+	}
+	s.Logf("web: browse %s host=%s steps=%d outcome=%s bytes=%d ms=%d", id, host, len(steps), outcome, len(res.Text), ms)
 	writeJSON(w, 200, map[string]any{"ok": true, "result": res})
 }
 

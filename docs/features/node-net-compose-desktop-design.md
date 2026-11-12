@@ -53,6 +53,10 @@ flowchart LR
    | `docs_lookup {library, topic}` | Library documentation: Context7 when the operator opts in, else the offline index (plan item 13) | the query leaves the machine with Context7; said in the tool description |
    | `browser_open`, `browser_snapshot`, `browser_click`, `browser_type` | Playwright on chromium (the `dev-web` image has both); pages come back as an accessibility-tree text, not pixels | one page per job, 60 s, traffic only through the proxy |
 
+   Built on 2026-11-12 as one tool, `web_browse {url, steps}` ([web-browse.md](web-browse.md)): Playwright MCP and
+   Chromium in the web runner's browser image (not a sandbox image), up to 8 steps per job, a new browser each call;
+   calls that type or select wait for the owner in agent runs.
+
 5. **Three switches, all off by default.** The volunteer (`P2P_NODE_NET_TOOLS` with a mode: `docs` = a short
    allow-list of documentation and package sites, or `open` = public internet minus a block list; plus requests per
    minute and megabytes per day). The gateway operator (`GATEWAY_NET_TOOLS`, per key like `GATEWAY_EXEC`). The project
