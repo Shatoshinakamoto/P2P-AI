@@ -5,7 +5,9 @@ What they are: the recipe that turns the Node Manager and the Python node into t
 [features/node-windows-installer.md](../features/node-windows-installer.md). Since 2026-11-12 the Linux package build
 (`packaging/linux/build.sh`, [features/node-linux-package.md](../features/node-linux-package.md)) uses the same
 `requirements-build.txt`, `p2p-node.spec`, `entry_*.py`, `smoke_frozen.py` and `collect_notices.py`, so a change here
-changes both builds. Added 2026-11-08, requested in the
+changes all three builds (the macOS build, `packaging/macos/build.sh`, uses them too since 2026-11-12;
+[features/node-macos-package.md](../features/node-macos-package.md)). `entry_manager.py` gives the app started from
+Finder (no arguments) the per-user defaults `--config ~/Library/Application Support/P2P-AI-Node/node.json --tray`. Added 2026-11-08, requested in the
 project thread "Build the node tray app and installers" (GUI-PLAN phase 3, R-066).
 
 | File | Format | Read by | Purpose |
@@ -37,7 +39,9 @@ vulnerabilities. Python 3.11+ is required (older versions would need backports t
 | pystray | 0.19.5 | Tray icon | yes, as replaceable `.py` files | LGPL-3.0 |
 | pillow | 13.0.0 | Tray icon image | yes (unused codecs excluded) | MIT-CMU |
 | six | 1.17.0 | Needed by pystray | yes | MIT |
-| python-xlib | 0.33 (Linux only) | pystray on Linux; not used on Windows | no | LGPL-2.1+ |
+| python-xlib | 0.33 (Linux only) | pystray on Linux; not used on Windows | yes in the Linux package, as replaceable `.py` files | LGPL-2.1+ |
+| macholib | 1.16.4 (macOS only, added 2026-11-12) | Needed by PyInstaller on macOS | no | MIT |
+| pyobjc-core, pyobjc-framework-cocoa, pyobjc-framework-quartz | 13.0 (macOS only, added 2026-11-12) | pystray's menu-bar icon on macOS | yes in the macOS package | MIT |
 | pytest | 9.2.0 | Tests before packaging (8.4.2 had CVE-2025-71176, fixed in 9.0.3) | no | MIT |
 | iniconfig, pluggy, pygments, colorama | 2.3.1, 1.7.0, 2.21.0, 0.4.6 (colorama Windows only) | Needed by pytest | no | MIT, MIT, BSD-2-Clause, BSD-3-Clause |
 
@@ -51,7 +55,8 @@ vulnerabilities. Python 3.11+ is required (older versions would need backports t
 | `datas` | `index.html`, `app.js`, `app.css` only | Exactly the files the server's allow-list serves |
 | `excludes` | tkinter, unittest, pydoc, pytest, pip, setuptools, distutils, lib2to3, test, xmlrpc; Pillow codecs (AVIF, WebP), CMS, FreeType, math/morph, Qt/Tk, show/grab | Smaller bundle and attack surface; the tray only draws shapes and saves ICO/PNG |
 | `module_collection_mode` | `pystray` and `Xlib` as `py` | LGPL libraries stay replaceable source files |
-| `hiddenimports` | `pystray._win32` (Windows) | pystray picks its backend at run time |
+| `hiddenimports` | `pystray._win32` (Windows), `pystray._darwin` (macOS), `pystray._xorg` + `pystray._appindicator` (Linux) | pystray picks its backend at run time |
+| `BUNDLE` (macOS only, added 2026-11-12) | `P2P-AI-Node.app`, id `org.p2p-ai.node`, `LSUIElement` true, minimum macOS 11.0 | Menu-bar app without a Dock icon; both programs in `Contents/MacOS`, so the manager finds the node next to itself |
 | `version` | VSVersionInfo from `P2P_BUILD_VERSION` | "Details" tab shows the exact build |
 | `icon` | `P2P_BUILD_ICON` (drawn by build.ps1 from the tray icon code) | No binary image file in the repository |
 

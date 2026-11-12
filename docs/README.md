@@ -99,6 +99,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-manager.md](features/node-manager.md) | Node Manager: local dashboard and tray app for any node (status, start/stop, settings, enrollment token, log) |
 | [features/model-catalog.md](features/model-catalog.md) | Go gateway model catalog: identity by SHA-256 digest, allow-listed registry sources, signed auto-provisioning of attached nodes |
 | [features/gateway-scheduler.md](features/gateway-scheduler.md) | Go gateway scheduler: node states, per-GPU VRAM reservations, scored placement with explanations, drain/quarantine, idle-TTL unload |
+| [features/node-macos-package.md](features/node-macos-package.md) | macOS app of the Python node and Node Manager (Apple Silicon): build, optional Developer ID signing and notarisation, per-user `install.sh`; not yet built on a Mac |
 | [features/node-linux-package.md](features/node-linux-package.md) | Per-user Linux package of the Python node and Node Manager: reproducible tar.gz, `install.sh`, menu and sign-in entries, uninstall |
 | [features/node-windows-installer.md](features/node-windows-installer.md) | Windows installer for the Python node and Node Manager: what it installs, how it is built and signed, how to verify a download |
 | [features/node-approval.md](features/node-approval.md) | Go gateway: admin approval of attached nodes and the most hardware the gateway believes for each |
@@ -142,6 +143,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/p2p-docker-restart.md](commands/p2p-docker-restart.md) | `scripts/p2p.py docker-restart`: gateway and node restarts and key rotations, fail-closed refusal of an untrusted gateway key, no stale jobs |
 | [commands/runtime-fuzz-targets.md](commands/runtime-fuzz-targets.md) | `fuzz_<target>` and `fuzz_<target>_libfuzzer`: the C++ runtime's fuzz targets, every option, exit codes, examples |
 | [commands/p2pmanager.md](commands/p2pmanager.md) | `python -m p2pmanager`: node dashboard and tray app; every option, exit code and route |
+| [commands/build-node-macos.md](commands/build-node-macos.md) | `packaging/macos/build.sh`: build, sign, notarise and package the macOS app; every option and variable |
 | [commands/build-node-linux.md](commands/build-node-linux.md) | `packaging/linux/build.sh`: build, test and package the Linux node package; every option and output |
 | [commands/build-node-windows.md](commands/build-node-windows.md) | `packaging/windows/build.ps1`: build, test, sign and package the node installer; every parameter and output |
 | [commands/p2p-stage-worker.md](commands/p2p-stage-worker.md) | `p2p_stage_worker`: serve the tail stage of a sharded model over mTLS; every flag, exit code and log event |

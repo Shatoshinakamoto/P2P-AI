@@ -3,6 +3,21 @@
 ### Added
 - PC record [2026-11-12_005200Z_autopilot_19f7c12](../HistoryTest/runs/2026-11-12_005200Z_autopilot_19f7c12/RUN.md) (partial, 180 of 200 checks): six of ten tasks, same count as round 5 with a different set (inventory in, two_files out); no file left that does not parse; the model now calls `find_definition` and `workspace_diff`. Table in [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md) section 8.
 
+## 2026-11-12 - macOS app of the Python node and Node Manager (scripts; not yet built on a Mac)
+
+### Added
+- `P2P-AI-Nodes/Python/packaging/macos/build.sh`: builds `dist/<version>/macos/P2P-AI-Node-macos-arm64-<version>.zip` (with `P2P-AI-Node.app`) and `dist/<version>/sbom/node-macos-arm64.cdx.json` on an Apple Silicon Mac. Its steps are a hash-pinned venv, tests, PyInstaller, the frozen smoke test, optional Developer ID signing with the hardened runtime (`P2P_MACOS_SIGN_IDENTITY`) and notarisation (`P2P_MACOS_NOTARY_PROFILE`), notices, SBOM, manifest and links list. [commands/build-node-macos.md](commands/build-node-macos.md).
+- `packaging/macos/install.sh`: a per-user install to `~/Applications`, a data folder at `~/Library/Application Support/P2P-AI-Node` (0700), an optional LaunchAgent (`--autostart`), and `--uninstall` that keeps the data. It checks the package against its manifest and its links first. `packaging/macos/test_install.sh` tests it, with stand-ins for the macOS tools when run elsewhere. [features/node-macos-package.md](features/node-macos-package.md).
+- `requirements-build.txt`: macOS-only `macholib` 1.16.4 and `pyobjc-core`, `pyobjc-framework-cocoa`, `pyobjc-framework-quartz` 13.0, with SHA-256 hashes.
+
+### Changed
+- `p2p-node.spec`: the macOS menu-bar backend and an app bundle (`P2P-AI-Node.app`, no Dock icon). `entry_manager.py`: an app started from Finder without arguments uses the per-user defaults and creates the data folder with mode 0700 (new tests in `tests/test_packaging_entry.py`).
+- Docs: [files/windows-installer-files.md](files/windows-installer-files.md) (new entries, and python-xlib is shipped in the Linux package), [features/release-process.md](features/release-process.md), [platform-roadmap.md](platform-roadmap.md), [MASTER-TODO.md](MASTER-TODO.md).
+
+### Test evidence
+- Cloud, Linux: the hashes resolve for macOS arm64 (Python 3.12 and 3.13); `pip-audit` found nothing; `install.sh` passed its checks against a stand-in package (25/25); the Linux build with the changed recipe still passes (780 tests, smoke 9/9, install 25/25). HistoryTest links in the PR.
+- Not run: anything on a Mac (build, signing, notarisation, Gatekeeper, the menu-bar icon, the LaunchAgent). Intel Macs are not supported, because cryptography 50.0.2 has no Intel macOS wheel.
+
 ## 2026-11-12 - Self-training: a running eval stops at once on Windows (Python, Rust and C++ nodes)
 
 Found by the PC batches st1 to st3, the first Windows runs of ADR-023 slice S2b (requested by Pheonix on 2026-11-11). Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3g.
