@@ -279,4 +279,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_103200Z_volunteer-stack_7e4449a,2026-11-12T10:32:00Z,volunteer-stack,7e4449a,,user PC (Windows),fail,,,,V2 volunteer stack with real model via host Ollama on Windows (round rd11)
 2026-11-12_103210Z_volunteer-stack_7e4449a,2026-11-12T10:32:10Z,volunteer-stack,7e4449a,,user PC (Windows),invalid,,,,"V3 guard upstream check (round rd11, not reachable)"
 2026-11-12_105803Z_volunteer-compare_b1c09bc,2026-11-12T10:58:03Z,volunteer-compare,b1c09bc,claude/project-thread-zbymsc,cloud container,pass,,,,"Comparison runs: today's peer-node layout (A), all-in-one node with a separate gateway (B), all-in-one stack (C)"
+2026-11-12_110500Z_node-rust_218f53b,2026-11-12T11:05:00Z,node-rust,218f53b,,user PC (Windows),pass,140,0,,"cargo test of the Rust node on Windows (round rd12, MSYS2 mingw64)"
+2026-11-12_110700Z_node-cpp_218f53b,2026-11-12T11:07:00Z,node-cpp,218f53b,,user PC (Windows),pass,1,0,,"C++ node build and ctest on Windows (round rd12, MSYS2 mingw64)"
 2026-11-12_110847Z_volunteer-stack_10a3c1a,2026-11-12T11:08:47Z,volunteer-stack,10a3c1a,claude/project-thread-zbymsc,cloud container,pass,,,,Volunteer setup on NTFS-like folders (unit) and the Linux stack end to end after the Git Bash fix

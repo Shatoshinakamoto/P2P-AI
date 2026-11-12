@@ -1,0 +1,11 @@
+id: 2026-11-12_110500Z_node-rust_218f53b
+verdict: pass
+verdict_reason: all tests passed
+passed: 140
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 218f53b
+machine: pc

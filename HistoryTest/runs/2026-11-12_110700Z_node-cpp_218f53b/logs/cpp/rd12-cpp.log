@@ -1,0 +1,110 @@
+-- The C compiler identification is GNU 16.2.0
+-- The CXX compiler identification is GNU 16.2.0
+-- Detecting C compiler ABI info
+-- Detecting C compiler ABI info - done
+-- Check for working C compiler: C:/msys64/mingw64/bin/cc.exe - skipped
+-- Detecting C compile features
+-- Detecting C compile features - done
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: C:/msys64/mingw64/bin/c++.exe - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Using the multi-header code from D:/p2p-ai-ci/rd12/P2P-AI-Nodes/CPP/build/_deps/json-src/include/
+-- Looking for sys/types.h
+-- Looking for sys/types.h - found
+-- Looking for stdint.h
+-- Looking for stdint.h - found
+-- Looking for stddef.h
+-- Looking for stddef.h - found
+-- Check size of off64_t
+-- Check size of off64_t - done
+-- Looking for fseeko
+-- Looking for fseeko - found
+-- Looking for unistd.h
+-- Looking for unistd.h - found
+-- Renaming
+--     D:/p2p-ai-ci/rd12/P2P-AI-Nodes/CPP/build/_deps/zlib-src/zconf.h
+-- to 'zconf.h.included' because this file is included with zlib
+-- but CMake generates it automatically in the build directory.
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD
+-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success
+-- Found Threads: TRUE
+-- p2pnode: TLS disabled; https gateway_url and tls.* are rejected at config load
+-- Configuring done (10.8s)
+-- Generating done (0.0s)
+-- Build files have been written to: D:/p2p-ai-ci/rd12/P2P-AI-Nodes/CPP/build
+[1/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/compress.c.obj
+[2/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzclose.c.obj
+[3/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/uncompr.c.obj
+[4/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/adler32.c.obj
+[5/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/zutil.c.obj
+[6/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzlib.c.obj
+[7/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzwrite.c.obj
+[8/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inftrees.c.obj
+[9/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/gzread.c.obj
+[10/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/crc32.c.obj
+[11/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inffast.c.obj
+[12/65] Generating zlib1rc.obj
+[13/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/infback.c.obj
+[14/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/trees.c.obj
+[15/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/deflate.c.obj
+[16/65] Building C object _deps/zlib-build/CMakeFiles/zlibstatic.dir/inflate.c.obj
+[17/65] Linking C static library _deps\zlib-build\libzlibstatic.a
+[18/65] Building C object CMakeFiles/monocypher.dir/_deps/monocypher-src/src/optional/monocypher-ed25519.c.obj
+[19/65] Building C object CMakeFiles/monocypher.dir/_deps/monocypher-src/src/monocypher.c.obj
+[20/65] Linking C static library libmonocypher.a
+[21/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/compression.cpp.obj
+[22/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/lifecycle.cpp.obj
+[23/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/test_main.cpp.obj
+[24/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/pull_quota.cpp.obj
+[25/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/tool.cpp.obj
+[26/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/policy.cpp.obj
+[27/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/compress.c.obj
+[28/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/adler32.c.obj
+[29/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzclose.c.obj
+[30/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzlib.c.obj
+[31/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/crc32.c.obj
+[32/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzwrite.c.obj
+[33/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/gzread.c.obj
+[34/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/inftrees.c.obj
+[35/65] Building CXX object CMakeFiles/p2pnode.dir/src/main.cpp.obj
+[36/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/tool.cpp.obj
+[37/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/uncompr.c.obj
+[38/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/infback.c.obj
+[39/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/inffast.c.obj
+[40/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/zutil.c.obj
+[41/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/deflate.c.obj
+[42/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/netpolicy.cpp.obj
+[43/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/trees.c.obj
+[44/65] Building C object _deps/zlib-build/CMakeFiles/zlib.dir/inflate.c.obj
+[45/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/ollama.cpp.obj
+[46/65] Linking C shared library _deps\zlib-build\libzlib.dll
+[47/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/selftrain_eval.cpp.obj
+[48/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/netpolicy.cpp.obj
+[49/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/executor.cpp.obj
+[50/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/config.cpp.obj
+[51/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/selftrain.cpp.obj
+[52/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/models.cpp.obj
+[53/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/crypto.cpp.obj
+[54/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/discovery.cpp.obj
+[55/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/selftrain.cpp.obj
+[56/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/unit.cpp.obj
+[57/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/tls.cpp.obj
+[58/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/http.cpp.obj
+[59/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/discovery.cpp.obj
+[60/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/sandbox.cpp.obj
+[61/65] Building CXX object CMakeFiles/p2pnode_lib.dir/src/node.cpp.obj
+[62/65] Linking CXX static library libp2pnode_lib.a
+[63/65] Linking CXX executable p2pnode.exe
+[64/65] Building CXX object CMakeFiles/p2pnode_tests.dir/tests/integration.cpp.obj
+[65/65] Linking CXX executable p2pnode_tests.exe
+build-rc=0 
+Test project D:/p2p-ai-ci/rd12/P2P-AI-Nodes/CPP/build
+    Start 1: p2pnode_tests
+1/1 Test #1: p2pnode_tests ....................   Passed   59.46 sec
+
+100% tests passed out of 1
+
+Total Test time (real) =  59.62 sec
+rc=0 

@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "70015933cf7abb61384d3440fb2376d03929593c075555e9d46a8b917280241f",
+   "size": 1851
+  },
+  "command.txt": {
+   "sha256": "da9562a4efa204856aa338622e37a597368c686c82408e0cdbc4b27b5e01e575",
+   "size": 28
+  },
+  "environment.md": {
+   "sha256": "a02c8efed5e678691646e02009d287be8f3a6926a3f15a494b7b200533e00e9a",
+   "size": 108
+  },
+  "logs/cpp/rd12-cpp.log": {
+   "sha256": "6512c1f9f40e7306b74c32d1d37043a97e8c0a920ba44fd9090e097810ede6df",
+   "size": 6744
+  },
+  "logs/cpp/rd12-env.log": {
+   "sha256": "60566c1106d91efea21f231b5821c9cbd34fe4b19e7e63b9be0d885019cabf5c",
+   "size": 727
+  },
+  "logs/cpp/rd12-tools.log": {
+   "sha256": "a9c1f13a797d473a94ddc1d31bfa03695fbb73271c459c1bf4bb342e3348d59f",
+   "size": 174
+  },
+  "results/summary.txt": {
+   "sha256": "c21312eb5c6c85f15f85dd26ebf432ab085ce9b35a978153b7e1680304954773",
+   "size": 237
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4a4db695efc93e26b57e36cafb74c45494a9bcafb0498bc5f84c9ff972d35e82",
+  "run_id": "2026-11-12_110847Z_volunteer-stack_10a3c1a"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T11:23:19Z",
+  "commit": "218f53b",
+  "count_unit": "",
+  "date_utc": "2026-11-12T11:07:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_110700Z_node-cpp_218f53b",
+  "kind": "build",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {
+   "logs/cpp/rd12-tools.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "C++ node build and ctest on Windows (round rd12, MSYS2 mingw64)",
+  "verdict": "pass",
+  "verdict_reason": "build and tests passed"
+ },
+ "schema": 1
+}
