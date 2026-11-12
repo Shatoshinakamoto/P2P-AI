@@ -2472,6 +2472,18 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		mode = g.Cfg.RoutingMode
 	}
 	finals, pre := g.plan(c, mode, r.Header.Get("X-P2P-Cluster"), trust)
+	if g.hub != nil {
+		// SECURITY: on a Federation Hub, X-P2P-Project is validated before use (CWE-20); it only
+		// reorders federation members (federation_hub_place.go) and is never logged or forwarded.
+		// Other gateways ignore the header.
+		project, pe := hubProjectHeader(r)
+		if pe != nil {
+			return pe
+		}
+		if project != "" {
+			finals = g.hub.preferPlaced(project, trust, finals)
+		}
+	}
 	if len(finals) == 0 && trust != TrustPublic {
 		// SECURITY: fail closed, never fall back to a lower level (NIST SC-24, CWE-636). The
 		// planner is asked again without the filter only to choose the error code; that answer

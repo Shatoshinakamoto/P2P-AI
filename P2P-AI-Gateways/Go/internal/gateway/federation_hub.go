@@ -271,6 +271,8 @@ type fedHub struct {
 	sessions  map[string]*hubLink // session token digest -> link
 	links     map[string]*hubLink // member id -> link
 	stats     map[string]*hubStats
+	// projects is the active-project set of placement (federation_hub_place.go); own lock.
+	projects hubProjects
 }
 
 // validFederationHubConfig checks the GATEWAY_FEDERATION_HUB* settings without I/O (the admin
@@ -1751,6 +1753,8 @@ func (g *Gateway) hubAdmin(w http.ResponseWriter, r *http.Request, m, p, by stri
 		return ok(w, h.listTokens())
 	case m == "GET" && p == "/v1/admin/federation/clusters":
 		return ok(w, h.listClusters())
+	case m == "GET" && p == "/v1/admin/federation/placement":
+		return ok(w, h.placementView())
 	case m == "POST" && p == "/v1/admin/federation/clusters":
 		b, e := g.readBodyLimit(w, r, hubMaxSmallBody)
 		if e != nil {

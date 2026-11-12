@@ -1,0 +1,1224 @@
+{
+ "version": 1,
+ "tag": "p2p-place-v1",
+ "spec": "docs/features/federation-design.md section 9.4",
+ "note": "Placement test vectors for the Go hub (federation_hub_place.go) and the TypeScript mirror on the site. Scores are IEEE-754 doubles; neighbouring scores in every case differ by more than 1e-9. Compare order and placed exactly and scores within 1e-12 relative.",
+ "u": [
+  {
+   "project": "proj-1",
+   "member_id": "gw-a",
+   "u": 0.4365622110031046
+  },
+  {
+   "project": "proj-2",
+   "member_id": "gw-d",
+   "u": 0.01095776323186099
+  },
+  {
+   "project": "00000000000000000000000000000000",
+   "member_id": "eu-1",
+   "u": 0.2562002787442611
+  }
+ ],
+ "cases": [
+  {
+   "name": "worked example, 4 projects",
+   "members": [
+    {
+     "member_id": "gw-a",
+     "slots": 8,
+     "reliability": 1.0,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-b",
+     "slots": 4,
+     "reliability": 0.5,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-c",
+     "slots": 6,
+     "reliability": 1.0,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-d",
+     "slots": 2,
+     "reliability": 0.9,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-e",
+     "slots": 8,
+     "reliability": 0.1,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-f",
+     "slots": 8,
+     "reliability": 1.0,
+     "online": false,
+     "approved": true,
+     "cluster": ""
+    }
+   ],
+   "projects": 4,
+   "pin": "",
+   "placements": [
+    {
+     "project": "proj-1",
+     "order": [
+      {
+       "member_id": "gw-a",
+       "score": 0.10360304893924278
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.15913068423494967
+      },
+      {
+       "member_id": "gw-c",
+       "score": 0.2080699616518433
+      },
+      {
+       "member_id": "gw-d",
+       "score": 0.5446521341288588
+      }
+     ],
+     "placed": [
+      "gw-a",
+      "gw-b"
+     ]
+    },
+    {
+     "project": "proj-2",
+     "order": [
+      {
+       "member_id": "gw-b",
+       "score": 0.006786616028880367
+      },
+      {
+       "member_id": "gw-c",
+       "score": 0.014050588163402393
+      },
+      {
+       "member_id": "gw-a",
+       "score": 0.10056624974316686
+      },
+      {
+       "member_id": "gw-d",
+       "score": 2.5076150572081093
+      }
+     ],
+     "placed": [
+      "gw-b",
+      "gw-c"
+     ]
+    },
+    {
+     "project": "proj-3",
+     "order": [
+      {
+       "member_id": "gw-c",
+       "score": 0.013536696438672604
+      },
+      {
+       "member_id": "gw-a",
+       "score": 0.08323553518783329
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.37186726118049224
+      },
+      {
+       "member_id": "gw-d",
+       "score": 0.889062965092548
+      }
+     ],
+     "placed": [
+      "gw-c",
+      "gw-a"
+     ]
+    },
+    {
+     "project": "proj-4",
+     "order": [
+      {
+       "member_id": "gw-d",
+       "score": 0.06981316096001895
+      },
+      {
+       "member_id": "gw-a",
+       "score": 0.10133198620125455
+      },
+      {
+       "member_id": "gw-c",
+       "score": 0.12110733630387054
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.3278630785350221
+      }
+     ],
+     "placed": [
+      "gw-d",
+      "gw-a"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "worked example, 12 projects",
+   "members": [
+    {
+     "member_id": "gw-a",
+     "slots": 8,
+     "reliability": 1.0,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-b",
+     "slots": 4,
+     "reliability": 0.5,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-c",
+     "slots": 6,
+     "reliability": 1.0,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-d",
+     "slots": 2,
+     "reliability": 0.9,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-e",
+     "slots": 8,
+     "reliability": 0.1,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-f",
+     "slots": 8,
+     "reliability": 1.0,
+     "online": false,
+     "approved": true,
+     "cluster": ""
+    }
+   ],
+   "projects": 12,
+   "pin": "",
+   "placements": [
+    {
+     "project": "proj-1",
+     "order": [
+      {
+       "member_id": "gw-a",
+       "score": 0.10360304893924278
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.15913068423494967
+      },
+      {
+       "member_id": "gw-c",
+       "score": 0.2080699616518433
+      },
+      {
+       "member_id": "gw-d",
+       "score": 0.5446521341288588
+      }
+     ],
+     "placed": [
+      "gw-a",
+      "gw-b"
+     ]
+    },
+    {
+     "project": "proj-2",
+     "order": [
+      {
+       "member_id": "gw-b",
+       "score": 0.006786616028880367
+      },
+      {
+       "member_id": "gw-c",
+       "score": 0.014050588163402393
+      },
+      {
+       "member_id": "gw-a",
+       "score": 0.10056624974316686
+      },
+      {
+       "member_id": "gw-d",
+       "score": 2.5076150572081093
+      }
+     ],
+     "placed": [
+      "gw-b",
+      "gw-c"
+     ]
+    },
+    {
+     "project": "proj-3",
+     "order": [
+      {
+       "member_id": "gw-c",
+       "score": 0.013536696438672604
+      },
+      {
+       "member_id": "gw-a",
+       "score": 0.08323553518783329
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.37186726118049224
+      },
+      {
+       "member_id": "gw-d",
+       "score": 0.889062965092548
+      }
+     ],
+     "placed": [
+      "gw-c",
+      "gw-a"
+     ]
+    },
+    {
+     "project": "proj-4",
+     "order": [
+      {
+       "member_id": "gw-d",
+       "score": 0.06981316096001895
+      },
+      {
+       "member_id": "gw-a",
+       "score": 0.10133198620125455
+      },
+      {
+       "member_id": "gw-c",
+       "score": 0.12110733630387054
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.3278630785350221
+      }
+     ],
+     "placed": [
+      "gw-d",
+      "gw-a"
+     ]
+    },
+    {
+     "project": "proj-5",
+     "order": [
+      {
+       "member_id": "gw-a",
+       "score": 0.029154516712552835
+      },
+      {
+       "member_id": "gw-d",
+       "score": 0.24177755794369937
+      },
+      {
+       "member_id": "gw-c",
+       "score": 0.29943490556147295
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.34476438910698737
+      }
+     ],
+     "placed": [
+      "gw-a",
+      "gw-d"
+     ]
+    },
+    {
+     "project": "proj-6",
+     "order": [
+      {
+       "member_id": "gw-a",
+       "score": 0.03372802010599177
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.06584674710320164
+      },
+      {
+       "member_id": "gw-d",
+       "score": 0.4354454766771671
+      },
+      {
+       "member_id": "gw-c",
+       "score": 0.5642703528658438
+      }
+     ],
+     "placed": [
+      "gw-a",
+      "gw-b"
+     ]
+    },
+    {
+     "project": "proj-7",
+     "order": [
+      {
+       "member_id": "gw-a",
+       "score": 0.028209165716330854
+      },
+      {
+       "member_id": "gw-c",
+       "score": 0.05871484112803257
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.1035197345312624
+      },
+      {
+       "member_id": "gw-d",
+       "score": 1.1599222623327514
+      }
+     ],
+     "placed": [
+      "gw-a",
+      "gw-c"
+     ]
+    },
+    {
+     "project": "proj-8",
+     "order": [
+      {
+       "member_id": "gw-c",
+       "score": 0.04705343434955711
+      },
+      {
+       "member_id": "gw-a",
+       "score": 0.07078810211177126
+      },
+      {
+       "member_id": "gw-d",
+       "score": 0.18488585332963497
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.5393533558060817
+      }
+     ],
+     "placed": [
+      "gw-c",
+      "gw-a"
+     ]
+    },
+    {
+     "project": "proj-9",
+     "order": [
+      {
+       "member_id": "gw-c",
+       "score": 0.02703047374883084
+      },
+      {
+       "member_id": "gw-a",
+       "score": 0.07558239063166712
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.24100935571353183
+      },
+      {
+       "member_id": "gw-d",
+       "score": 0.28194442027033134
+      }
+     ],
+     "placed": [
+      "gw-c",
+      "gw-a"
+     ]
+    },
+    {
+     "project": "proj-10",
+     "order": [
+      {
+       "member_id": "gw-a",
+       "score": 0.07381169405917148
+      },
+      {
+       "member_id": "gw-c",
+       "score": 0.24585815567412606
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.7824109617533764
+      },
+      {
+       "member_id": "gw-d",
+       "score": 0.8475483361757905
+      }
+     ],
+     "placed": [
+      "gw-a",
+      "gw-c"
+     ]
+    },
+    {
+     "project": "proj-11",
+     "order": [
+      {
+       "member_id": "gw-a",
+       "score": 0.0381552866357424
+      },
+      {
+       "member_id": "gw-c",
+       "score": 0.0450508879480589
+      },
+      {
+       "member_id": "gw-d",
+       "score": 0.281850585188358
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.4717166649380559
+      }
+     ],
+     "placed": [
+      "gw-a",
+      "gw-c"
+     ]
+    },
+    {
+     "project": "proj-12",
+     "order": [
+      {
+       "member_id": "gw-d",
+       "score": 0.09443117190579318
+      },
+      {
+       "member_id": "gw-a",
+       "score": 0.10773984710492539
+      },
+      {
+       "member_id": "gw-c",
+       "score": 0.3319565597233984
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.9396612609257803
+      }
+     ],
+     "placed": [
+      "gw-d",
+      "gw-a"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "worked example, 1 project",
+   "members": [
+    {
+     "member_id": "gw-a",
+     "slots": 8,
+     "reliability": 1.0,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-b",
+     "slots": 4,
+     "reliability": 0.5,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-c",
+     "slots": 6,
+     "reliability": 1.0,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-d",
+     "slots": 2,
+     "reliability": 0.9,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-e",
+     "slots": 8,
+     "reliability": 0.1,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-f",
+     "slots": 8,
+     "reliability": 1.0,
+     "online": false,
+     "approved": true,
+     "cluster": ""
+    }
+   ],
+   "projects": 1,
+   "pin": "",
+   "placements": [
+    {
+     "project": "proj-1",
+     "order": [
+      {
+       "member_id": "gw-a",
+       "score": 0.10360304893924278
+      },
+      {
+       "member_id": "gw-b",
+       "score": 0.15913068423494967
+      },
+      {
+       "member_id": "gw-c",
+       "score": 0.2080699616518433
+      },
+      {
+       "member_id": "gw-d",
+       "score": 0.5446521341288588
+      }
+     ],
+     "placed": [
+      "gw-a",
+      "gw-b",
+      "gw-c",
+      "gw-d"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cluster pin eu (unapproved and zero-slot members left out)",
+   "members": [
+    {
+     "member_id": "eu-1",
+     "slots": 4,
+     "reliability": 0.9,
+     "online": true,
+     "approved": true,
+     "cluster": "eu"
+    },
+    {
+     "member_id": "eu-2",
+     "slots": 2,
+     "reliability": 0.6,
+     "online": true,
+     "approved": true,
+     "cluster": "eu"
+    },
+    {
+     "member_id": "us-1",
+     "slots": 16,
+     "reliability": 1.0,
+     "online": true,
+     "approved": true,
+     "cluster": "us"
+    },
+    {
+     "member_id": "us-2",
+     "slots": 8,
+     "reliability": 0.8,
+     "online": true,
+     "approved": true,
+     "cluster": "us"
+    },
+    {
+     "member_id": "x-1",
+     "slots": 4,
+     "reliability": 1.0,
+     "online": true,
+     "approved": false,
+     "cluster": "eu"
+    },
+    {
+     "member_id": "y-0",
+     "slots": 0,
+     "reliability": 1.0,
+     "online": true,
+     "approved": true,
+     "cluster": "eu"
+    }
+   ],
+   "projects": 3,
+   "pin": "eu",
+   "placements": [
+    {
+     "project": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+     "order": [
+      {
+       "member_id": "eu-1",
+       "score": 0.12010481948270264
+      },
+      {
+       "member_id": "eu-2",
+       "score": 1.1896170954358836
+      }
+     ],
+     "placed": [
+      "eu-1",
+      "eu-2"
+     ]
+    },
+    {
+     "project": "00000000000000000000000000000000",
+     "order": [
+      {
+       "member_id": "eu-1",
+       "score": 0.3782766115348114
+      },
+      {
+       "member_id": "eu-2",
+       "score": 0.9679754579803206
+      }
+     ],
+     "placed": [
+      "eu-1",
+      "eu-2"
+     ]
+    },
+    {
+     "project": "ffffffffffffffffffffffffffffffff",
+     "order": [
+      {
+       "member_id": "eu-2",
+       "score": 0.026501801868606494
+      },
+      {
+       "member_id": "eu-1",
+       "score": 0.31241252607930287
+      }
+     ],
+     "placed": [
+      "eu-2",
+      "eu-1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "no pin, same members",
+   "members": [
+    {
+     "member_id": "eu-1",
+     "slots": 4,
+     "reliability": 0.9,
+     "online": true,
+     "approved": true,
+     "cluster": "eu"
+    },
+    {
+     "member_id": "eu-2",
+     "slots": 2,
+     "reliability": 0.6,
+     "online": true,
+     "approved": true,
+     "cluster": "eu"
+    },
+    {
+     "member_id": "us-1",
+     "slots": 16,
+     "reliability": 1.0,
+     "online": true,
+     "approved": true,
+     "cluster": "us"
+    },
+    {
+     "member_id": "us-2",
+     "slots": 8,
+     "reliability": 0.8,
+     "online": true,
+     "approved": true,
+     "cluster": "us"
+    },
+    {
+     "member_id": "x-1",
+     "slots": 4,
+     "reliability": 1.0,
+     "online": true,
+     "approved": false,
+     "cluster": "eu"
+    },
+    {
+     "member_id": "y-0",
+     "slots": 0,
+     "reliability": 1.0,
+     "online": true,
+     "approved": true,
+     "cluster": "eu"
+    }
+   ],
+   "projects": 3,
+   "pin": "",
+   "placements": [
+    {
+     "project": "a1b2c3d4e5f60718293a4b5c6d7e8f90",
+     "order": [
+      {
+       "member_id": "us-1",
+       "score": 0.03309805282892134
+      },
+      {
+       "member_id": "us-2",
+       "score": 0.11771963649153672
+      },
+      {
+       "member_id": "eu-1",
+       "score": 0.12010481948270264
+      },
+      {
+       "member_id": "eu-2",
+       "score": 1.1896170954358836
+      }
+     ],
+     "placed": [
+      "us-1",
+      "us-2"
+     ]
+    },
+    {
+     "project": "00000000000000000000000000000000",
+     "order": [
+      {
+       "member_id": "us-2",
+       "score": 0.004786616389610266
+      },
+      {
+       "member_id": "us-1",
+       "score": 0.10831393274896112
+      },
+      {
+       "member_id": "eu-1",
+       "score": 0.3782766115348114
+      },
+      {
+       "member_id": "eu-2",
+       "score": 0.9679754579803206
+      }
+     ],
+     "placed": [
+      "us-2",
+      "us-1"
+     ]
+    },
+    {
+     "project": "ffffffffffffffffffffffffffffffff",
+     "order": [
+      {
+       "member_id": "eu-2",
+       "score": 0.026501801868606494
+      },
+      {
+       "member_id": "us-1",
+       "score": 0.08264802879964935
+      },
+      {
+       "member_id": "us-2",
+       "score": 0.15249587659354635
+      },
+      {
+       "member_id": "eu-1",
+       "score": 0.31241252607930287
+      }
+     ],
+     "placed": [
+      "eu-2",
+      "us-1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ten members, one project: k_max is 8",
+   "members": [
+    {
+     "member_id": "m-00",
+     "slots": 1,
+     "reliability": 0.3,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-01",
+     "slots": 2,
+     "reliability": 0.37,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-02",
+     "slots": 3,
+     "reliability": 0.44,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-03",
+     "slots": 4,
+     "reliability": 0.51,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-04",
+     "slots": 5,
+     "reliability": 0.5800000000000001,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-05",
+     "slots": 1,
+     "reliability": 0.65,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-06",
+     "slots": 2,
+     "reliability": 0.72,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-07",
+     "slots": 3,
+     "reliability": 0.79,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-08",
+     "slots": 4,
+     "reliability": 0.8600000000000001,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-09",
+     "slots": 5,
+     "reliability": 0.9300000000000002,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    }
+   ],
+   "projects": 1,
+   "pin": "",
+   "placements": [
+    {
+     "project": "0123456789abcdef0123456789abcdef",
+     "order": [
+      {
+       "member_id": "m-08",
+       "score": 0.07107128414829104
+      },
+      {
+       "member_id": "m-02",
+       "score": 0.14320600595980565
+      },
+      {
+       "member_id": "m-03",
+       "score": 0.15496727794343587
+      },
+      {
+       "member_id": "m-04",
+       "score": 0.28975979301216903
+      },
+      {
+       "member_id": "m-07",
+       "score": 0.3372871533460054
+      },
+      {
+       "member_id": "m-01",
+       "score": 0.5557963924541386
+      },
+      {
+       "member_id": "m-06",
+       "score": 0.6843687078952201
+      },
+      {
+       "member_id": "m-05",
+       "score": 0.7192657742129425
+      },
+      {
+       "member_id": "m-09",
+       "score": 0.8657074609210224
+      },
+      {
+       "member_id": "m-00",
+       "score": 2.896546158602233
+      }
+     ],
+     "placed": [
+      "m-08",
+      "m-02",
+      "m-03",
+      "m-04",
+      "m-07",
+      "m-01",
+      "m-06",
+      "m-05"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ten members, 1000 projects: k_min is 2",
+   "members": [
+    {
+     "member_id": "m-00",
+     "slots": 1,
+     "reliability": 0.3,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-01",
+     "slots": 2,
+     "reliability": 0.37,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-02",
+     "slots": 3,
+     "reliability": 0.44,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-03",
+     "slots": 4,
+     "reliability": 0.51,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-04",
+     "slots": 5,
+     "reliability": 0.5800000000000001,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-05",
+     "slots": 1,
+     "reliability": 0.65,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-06",
+     "slots": 2,
+     "reliability": 0.72,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-07",
+     "slots": 3,
+     "reliability": 0.79,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-08",
+     "slots": 4,
+     "reliability": 0.8600000000000001,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "m-09",
+     "slots": 5,
+     "reliability": 0.9300000000000002,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    }
+   ],
+   "projects": 1000,
+   "pin": "",
+   "placements": [
+    {
+     "project": "0123456789abcdef0123456789abcdef",
+     "order": [
+      {
+       "member_id": "m-08",
+       "score": 0.07107128414829104
+      },
+      {
+       "member_id": "m-02",
+       "score": 0.14320600595980565
+      },
+      {
+       "member_id": "m-03",
+       "score": 0.15496727794343587
+      },
+      {
+       "member_id": "m-04",
+       "score": 0.28975979301216903
+      },
+      {
+       "member_id": "m-07",
+       "score": 0.3372871533460054
+      },
+      {
+       "member_id": "m-01",
+       "score": 0.5557963924541386
+      },
+      {
+       "member_id": "m-06",
+       "score": 0.6843687078952201
+      },
+      {
+       "member_id": "m-05",
+       "score": 0.7192657742129425
+      },
+      {
+       "member_id": "m-09",
+       "score": 0.8657074609210224
+      },
+      {
+       "member_id": "m-00",
+       "score": 2.896546158602233
+      }
+     ],
+     "placed": [
+      "m-08",
+      "m-02"
+     ]
+    },
+    {
+     "project": "fedcba9876543210fedcba9876543210",
+     "order": [
+      {
+       "member_id": "m-08",
+       "score": 0.011158839746644004
+      },
+      {
+       "member_id": "m-04",
+       "score": 0.04850409310738503
+      },
+      {
+       "member_id": "m-09",
+       "score": 0.22650010085030306
+      },
+      {
+       "member_id": "m-07",
+       "score": 0.36724656340210626
+      },
+      {
+       "member_id": "m-03",
+       "score": 0.43454057525692
+      },
+      {
+       "member_id": "m-06",
+       "score": 0.8021225393375698
+      },
+      {
+       "member_id": "m-05",
+       "score": 0.8664794534435595
+      },
+      {
+       "member_id": "m-01",
+       "score": 2.391699613863317
+      },
+      {
+       "member_id": "m-02",
+       "score": 2.4244682346775766
+      },
+      {
+       "member_id": "m-00",
+       "score": 5.105689693527368
+      }
+     ],
+     "placed": [
+      "m-08",
+      "m-04"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nobody eligible",
+   "members": [
+    {
+     "member_id": "gw-a",
+     "slots": 8,
+     "reliability": 1.0,
+     "online": false,
+     "approved": true,
+     "cluster": ""
+    },
+    {
+     "member_id": "gw-b",
+     "slots": 4,
+     "reliability": 0.19,
+     "online": true,
+     "approved": true,
+     "cluster": ""
+    }
+   ],
+   "projects": 2,
+   "pin": "",
+   "placements": [
+    {
+     "project": "proj-1",
+     "order": [],
+     "placed": []
+    }
+   ]
+  }
+ ]
+}

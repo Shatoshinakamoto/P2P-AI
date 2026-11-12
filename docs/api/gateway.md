@@ -48,6 +48,9 @@ setting off, the route answers 404 or 503.
 
 Every inference route takes the optional header `X-P2P-Trust: private|trusted|public`, the lowest node trust level the
 request may use ([gateway-trust-levels.md](../features/gateway-trust-levels.md)). Answers carry `X-P2P-Job-Id`.
+On a Federation Hub the chat routes also take `X-P2P-Project`: the site's project pseudonym (32 lowercase hex, else
+400), which makes the hub try that project's placed members first
+([federation-hub.md](../features/federation-hub.md) section 2.7). Other gateways ignore it.
 
 ## Jobs and usage
 
@@ -230,7 +233,7 @@ also limit them to listed networks. Every change is written to the audit log.
 | `PATCH` | `/v1/admin/federation/clusters/{name}` | admin | Change a cluster's label `{label}` | `FEDERATION_HUB` |
 | `DELETE` | `/v1/admin/federation/clusters/{name}` | admin | Delete an empty cluster (409 while it has members) | `FEDERATION_HUB` |
 | `POST` | `/v1/admin/federation/members/cluster` | admin | Move a member `{member_id, cluster}`; `""` takes it out | `FEDERATION_HUB` |
-| `GET` | `/v1/admin/federation/placement` | admin, monitor | Project placement view (slice 7f; 404 until built) | `FEDERATION_HUB` |
+| `GET` | `/v1/admin/federation/placement` | admin, monitor | Project placement view: pool power, share per project and per-member counts (never pseudonyms) | `FEDERATION_HUB`; [federation-hub.md](../features/federation-hub.md) section 2.7 |
 | `POST` | `/v1/admin/experimental/disable` | admin | Kill switch: stop all missions | |
 | `POST` | `/v1/admin/experimental/enable` | admin | Turn missions back on | |
 | `POST` | `/v1/admin/self-training/pause` | admin | Stop sending idle-time evaluations (kept after restart) | `SELF_TRAINING` |

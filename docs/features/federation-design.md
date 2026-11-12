@@ -298,6 +298,12 @@ The number of gateways behind a project is the sum of `gateways` over its member
 over all projects as `gateways_per_project`. Implementations use IEEE-754 double precision; the test vectors are made
 with a margin of at least 1e-9 between neighbouring scores, so Go and TypeScript agree on every vector.
 
+**Built (slice 7f, 2026-11-12):** `P2P-AI-Gateways/Go/internal/gateway/federation_hub_place.go`, with the vectors in
+`decentralized/protocol/vectors/placement.json` (eight cases: this example with 4, 12 and 1 projects, a cluster pin,
+the k_max and k_min bounds and an empty pool; plus three `u` values). A vector file entry holds the members, `N`, the
+pin and, per project, the full order with scores and the placed members. In the hub, "effective trust" means the
+member has a routing entry at or above the request's level. The header is read only when the hub is on.
+
 **Worked example.** Six members; `gw-e` is below the reliability floor and `gw-f` is offline, so `E` holds four:
 
 | Member | slots | r | P | Eligible |
@@ -327,14 +333,14 @@ the failover member adding to the strong ones. With **1 project** the share is t
 A cluster is a named group of direct members, made by the hub admin (or the web admin through the site, section 9.2
 item 4). Clusters label and filter; they do not change trust.
 
-| Route (built 2026-11-12 except placement, slice 7f) | Role | What it does |
+| Route (built 2026-11-12) | Role | What it does |
 |---|---|---|
 | `GET /v1/admin/federation/clusters` | admin, monitor | `{clusters: [{name, label, members: [member_id], open}]}` |
 | `POST /v1/admin/federation/clusters` `{name, label}` | admin | Create; `name` matches `^[a-z0-9][a-z0-9-]{0,31}$`, at most 64 clusters |
 | `PATCH /v1/admin/federation/clusters/{name}` `{label}` | admin | Rename the label |
 | `DELETE /v1/admin/federation/clusters/{name}` | admin | Only when empty (409 otherwise) |
 | `POST /v1/admin/federation/members/cluster` `{member_id, cluster}` | admin | Move a member; `""` takes it out of any cluster |
-| `GET /v1/admin/federation/placement` | admin, monitor | `{projects, gateways_total, power_total, share, gateways_per_project, members: [{member_id, cluster, kind, gateways, slots, reliability, power, projects}]}`: counts per member, never pseudonyms |
+| `GET /v1/admin/federation/placement` | admin, monitor | `{projects, gateways_total, power_total, share, gateways_per_project, sampled, members: [{member_id, cluster, kind, gateways, slots, reliability, eligible, power, projects}]}`: counts per member, never pseudonyms |
 | `GET /v1/admin/federation/members` (extended) | admin, monitor | Adds `cluster`, `kind`, `gateways`, `depth`, `reliability` and, for a child hub, `children`: the counts its record reports (never its members' ids) |
 
 Clusters are saved in the hub's members file (`GATEWAY_FEDERATION_HUB_MEMBERS_FILE`, owner-only, written atomically).
@@ -346,7 +352,7 @@ A member opened through open joining goes into the cluster named by `GATEWAY_FED
 | Slice | Owner | Contents | Tests |
 |---|---|---|---|
 | 7e (built 2026-11-12) | this thread | Hub: role `monitor` for keys, clusters (file, routes, open-joining cluster), extended members list (`kind`, `gateways`, `depth`, `reliability`, `cluster`) | Go tests: monitor key refused on every write route and on tokens, cluster name rules, file round trip, mutation checks |
-| 7f | this thread | Placement: pure function, `X-P2P-Project` (32 hex only), bounded active-project set, routing preference, `GET .../placement`; vectors in `decentralized/protocol/vectors/placement.json` for the TypeScript mirror | the vectors, the worked example above, a fallback test (placed members busy), privacy test (no pseudonym in any admin answer) |
+| 7f (built 2026-11-12) | this thread | Placement: pure function, `X-P2P-Project` (32 hex only), bounded active-project set, routing preference, `GET .../placement`; vectors in `decentralized/protocol/vectors/placement.json` for the TypeScript mirror | the vectors, the worked example above, a fallback test (placed members busy), privacy test (no pseudonym in any admin answer) |
 | 7g | this thread | Nested hubs: hub plus member in one gateway, `gateways`/`depth`/`kind` in the record, `hub_path` and the loop check, depth limit | three-level Go test (root, child, grandchild member), a two-hub loop refused, depth 4 refused |
 | 7h | site thread | Federation Hub tab: live diagram from the monitor routes, cluster editing, placement table, "what if" view with the TypeScript mirror | site tests; checked against the vectors |
 | 7i | site thread | Site to hub links: `DGW_HUB_MONITOR_KEY_FILE`, `DGW_HUB_ADMIN_KEY_FILE`, pool requests with the project pseudonym | site tests with a real Go hub |
