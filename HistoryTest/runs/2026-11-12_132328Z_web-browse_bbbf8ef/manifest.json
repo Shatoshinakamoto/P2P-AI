@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8a93288a27ec0e94406918d6fa8b098257f71ebdc9b2965674b610d6b61a775a",
+   "size": 2312
+  },
+  "command.txt": {
+   "sha256": "e7ef0ea187c628c6bf5c77470a081e79d494c0c02d575f9dd70d8a8ce2c5f435",
+   "size": 337
+  },
+  "environment.md": {
+   "sha256": "cb12ac83303f9cbc3dff26246f6a39654f08513c4dcfca529ad0b514ca9eaa56",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "118ddf9c094f292fca4233c678fd057121344b5881c43cd1cf86cb79fafb00d5",
+   "size": 13823
+  },
+  "projects/input/Dockerfile.web.cloud": {
+   "sha256": "4e57ae664a9c31b13408e48aa6c23669231fafba8c832c7c93b2c0c052e97172",
+   "size": 6949
+  },
+  "projects/input/cloud-ca.override.yml": {
+   "sha256": "8a6be395519901eacd7d94dd4db94e805cb355906f4f306a08261ef6bdad0823",
+   "size": 588
+  },
+  "projects/input/run_browser_e2e.sh": {
+   "sha256": "777701d25a29761c069e5f32371279d0f77bdb7d368131ff5962bb6304f565fb",
+   "size": 2791
+  },
+  "results/be2e_out/round-docs.log": {
+   "sha256": "c4e63a203e42d4f0d8237185c688dac3c2cb4eeb7025c73cabedad0658c516f6",
+   "size": 10263
+  },
+  "results/be2e_out/round-open.log": {
+   "sha256": "f3067545af9f76fbfb68e31a7da21ab1b6a822f972fff0125518989f2d78ba05",
+   "size": 11833
+  },
+  "results/summary.txt": {
+   "sha256": "d75a796ac5de0ae98fc70051196336b77d85151b0bd698be7ccf2fe109c912ed",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0e8e5ebcecdff480b6b33ea90ee9cc9661ff37cb03c0b12a87ac951c13d354f6",
+  "run_id": "2026-11-12_132154Z_web-browse_dc0f9d2"
+ },
+ "run": {
+  "area": "web-browse",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "bbbf8efdeabf1e1e47694588346f8d8a1eb12f5e",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T13:23:28Z",
+  "dirty": false,
+  "duration_s": 27.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_132328Z_web-browse_bbbf8ef",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 77,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "web_browse end to end with the default block list for Chromium's own calls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
