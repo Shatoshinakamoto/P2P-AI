@@ -1,0 +1,1 @@
+Raw PC logs, round rd37, commit 5b525f27 (PR 445). Exit codes: rd37-rc.log (first run's rc capture was broken by cmd parsing; re-run via PowerShell).

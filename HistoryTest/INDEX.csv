@@ -509,3 +509,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_183033Z_sandbox-windows_310b9f0,2026-11-12T18:30:33Z,sandbox-windows,310b9f0,PR #441,cloud container,pass,1,0,0,Windows runner after merging main (go line 1.27.0)
 2026-11-12_183114Z_redis-modes_0b79c4e,2026-11-12T18:31:14Z,redis-modes,0b79c4e,claude/project-thread-gz8gbn,cloud container,pass,36,0,0,redis-modes
 2026-11-12_183129Z_redis-modes_0b79c4e,2026-11-12T18:31:29Z,redis-modes,0b79c4e,claude/project-thread-gz8gbn,cloud container,fail,1,8,0,redis-modes
+2026-11-12_183910Z_windows-vm-scripts_5b525f2,2026-11-12T18:39:10Z,windows-vm-scripts,5b525f2,445,user PC (Windows),pass,4,0,,Windows VM OEM scripts config.ps1 / parse check on PowerShell 5.1

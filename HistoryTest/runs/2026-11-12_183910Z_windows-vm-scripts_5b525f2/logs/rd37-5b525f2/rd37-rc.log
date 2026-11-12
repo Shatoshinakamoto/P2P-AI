@@ -1,0 +1,2 @@
+rc-ok=0 runner.env=True
+rc-bad=2 runner.env=False

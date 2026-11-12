@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0c3a1eddcc2a981462c844f313386ff99cbd64355ee95d8c2d23bcc6d5a493a5",
+   "size": 2400
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "47363690d34149461d7f1288c25193e5051945c6fad6e56cb349571def8e8c65",
+   "size": 139
+  },
+  "logs/rd37-5b525f2/about.txt": {
+   "sha256": "60cdc6edcdc37de884bcce8daec67ca2549ff6ef00bf2ed22965c5610d7925b3",
+   "size": 150
+  },
+  "logs/rd37-5b525f2/rd37-bad-env.log": {
+   "sha256": "46d93d76d452f5d1c2724e34fd82f74df7c915e7476cb5950f1f188850beae38",
+   "size": 16
+  },
+  "logs/rd37-5b525f2/rd37-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rd37-5b525f2/rd37-config-bad.log": {
+   "sha256": "b5582944eab55ca9cdbbb7f2627f9baabec3b0a0e3158c091e364712f75bc644",
+   "size": 72
+  },
+  "logs/rd37-5b525f2/rd37-config-ok.log": {
+   "sha256": "ee5ec0bbc0ec8d0aef8ecf2c498b824ef9287e123c882500bbfd7bdd4c0d1df1",
+   "size": 85
+  },
+  "logs/rd37-5b525f2/rd37-env.log": {
+   "sha256": "5b174f323af89ddcd1cb83cab8b32724f9059d8e3ce9e97bd1e7f20128d14fdf",
+   "size": 16
+  },
+  "logs/rd37-5b525f2/rd37-parse.log": {
+   "sha256": "42c18dbcf6fab1711ea9f901a703c77832f466127ac33e11960e26fc72a12bfd",
+   "size": 12
+  },
+  "logs/rd37-5b525f2/rd37-rc.log": {
+   "sha256": "debb4ecb63f0acd2c58eaa95270a48e67daeef98ab70898871bd1768ee304936",
+   "size": 52
+  },
+  "logs/rd37-5b525f2/rd37-runnerenv-lines.log": {
+   "sha256": "6fc5bd62dd1706e357d787f283d2e3a9ab31d29f701892f356c82863d2e2c7d1",
+   "size": 57
+  },
+  "logs/rd37-5b525f2/rd37-sha.txt": {
+   "sha256": "c336cd79493676efae90df5b80b8b5e9f59cc06c10b4be7f0797245e9122905a",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "5587c1c7397e69815e2b267e777b3610180754c25320f9f8e5a8743e21ecc703",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1e177ff9418f39d63cc4e50dc5a388da4b3d9ad8195f1d80f0cec3a5b5b1a784",
+  "run_id": "2026-11-12_183129Z_redis-modes_0b79c4e"
+ },
+ "run": {
+  "area": "windows-vm-scripts",
+  "branch_or_pr": "445",
+  "collected_utc": "2026-11-12T18:39:10Z",
+  "commit": "5b525f2",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:39:10Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_183910Z_windows-vm-scripts_5b525f2",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd37-5b525f2",
+  "title": "Windows VM OEM scripts config.ps1 / parse check on PowerShell 5.1",
+  "verdict": "pass",
+  "verdict_reason": "All four checks behaved as expected."
+ },
+ "schema": 1
+}
