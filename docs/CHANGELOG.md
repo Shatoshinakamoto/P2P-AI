@@ -1,3 +1,8 @@
+## 2026-11-12 - HistoryTest: Autopilot eval round 6 (six of ten)
+
+### Added
+- PC record [2026-11-12_005200Z_autopilot_19f7c12](../HistoryTest/runs/2026-11-12_005200Z_autopilot_19f7c12/RUN.md) (partial, 180 of 200 checks): six of ten tasks, same count as round 5 with a different set (inventory in, two_files out); no file left that does not parse; the model now calls `find_definition` and `workspace_diff`. Table in [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md) section 8.
+
 ## 2026-11-12 - Self-training: a running eval stops at once on Windows (Python, Rust and C++ nodes)
 
 Found by the PC batches st1 to st3, the first Windows runs of ADR-023 slice S2b (requested by Pheonix on 2026-11-11). Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3g.

@@ -1,0 +1,298 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c998ffdec7637c7b0d32cd8cfb0a2241a290ad1f1f35328310793ca28934e36b",
+   "size": 7905
+  },
+  "artifacts/config_merge-last-saved-file-of-failed-mission/config.py": {
+   "sha256": "3790cc4cd27c35d14ed467760aa1103391f7030b1dc6a84d3e806951ab6f3138",
+   "size": 470
+  },
+  "artifacts/config_merge-test-project-as-given/config.py": {
+   "sha256": "f2da99a32de0339e367a5988e0dad0f23d58879d0473f148ce1ddf043ba6c9f1",
+   "size": 241
+  },
+  "artifacts/config_merge-test-project-as-given/test_config.py": {
+   "sha256": "f04bee44e852078982c506a38d0326f0eea301ccfea0534304eb9d3068eccd90",
+   "size": 911
+  },
+  "artifacts/csv_line-last-saved-file-of-failed-mission/parse.py": {
+   "sha256": "63de6ccf70e7d7b301e58f9a8fbbd1ebb9014eebeea3f6519abc561db75e579d",
+   "size": 830
+  },
+  "artifacts/csv_line-test-project-as-given/parse.py": {
+   "sha256": "e1ebdf08689892d63bb1d61154693d4938f58a625d1a4f8a2a0a1e083ef28702",
+   "size": 263
+  },
+  "artifacts/csv_line-test-project-as-given/test_parse.py": {
+   "sha256": "719fb7d4f83984cc163ad2a09c695e02c6bf057caaff5a1c0405d92ff68504a4",
+   "size": 487
+  },
+  "artifacts/run-autopilot-evals6.cmd": {
+   "sha256": "6d546bdeb3d65512eee4672c30b305d4327602a90e70322a56ca9f5b89b480ce",
+   "size": 5822
+  },
+  "artifacts/slugify-last-saved-file-of-failed-mission/text.py": {
+   "sha256": "7ef0a624627e177390c5ed3e1a531eab7c44bb74dd554620f2810354a19e98fd",
+   "size": 63
+  },
+  "artifacts/slugify-test-project-as-given/test_text.py": {
+   "sha256": "154b7e39c7a672d22c27575b91098a196522c25f1e821664da7f6a3ec1ab51be",
+   "size": 426
+  },
+  "artifacts/slugify-test-project-as-given/text.py": {
+   "sha256": "ed128dccdd612c1cb644a9074a976ee411fac5f380ce779eac2b651bc4fa45d0",
+   "size": 130
+  },
+  "artifacts/two_files-last-saved-file-of-failed-mission/util.py": {
+   "sha256": "0c5e0d3500f4d98f76c26401f6278fc7531c29cdd0146e15a08cb267c9ea0a9b",
+   "size": 60
+  },
+  "artifacts/two_files-test-project-as-given/app.py": {
+   "sha256": "dc4b998b40e41fa495a9ca9a3890113827fdfd9ea8fe07cd9bd7e2e0e7bc35bb",
+   "size": 110
+  },
+  "artifacts/two_files-test-project-as-given/test_app.py": {
+   "sha256": "e8fd4f0a8e16c44aba483850ce63213d1e2ae0979ec4579083656fe6956faa2c",
+   "size": 265
+  },
+  "artifacts/two_files-test-project-as-given/util.py": {
+   "sha256": "6603a09be6ef31dd632dc9eb5c2b47754110ac8db93c24691661c6b5cbdf06ef",
+   "size": 58
+  },
+  "command.txt": {
+   "sha256": "1dbf96284343a165b0f61cab530dd0a05925ad699eea84ffe47fbbbe6987ef29",
+   "size": 134
+  },
+  "environment.md": {
+   "sha256": "8d4582173bd80adc2a901818fbaa5a0c9b3f3d3c30ee7315dea48666586bd325",
+   "size": 653
+  },
+  "logs/ev6-19f7c12/about.txt": {
+   "sha256": "bccee8ab543cc5ffe7e481c3359bd368312ff9ff56891dd4857f916b2cb147c0",
+   "size": 321
+  },
+  "logs/ev6-19f7c12/ap-env.log": {
+   "sha256": "581eac413e3cfd8946a15ec1d8ba12180673557e3c58533b379d2c110c073dc0",
+   "size": 35
+  },
+  "logs/ev6-19f7c12/ap-models.log": {
+   "sha256": "d30bdeeedbdd7d1f19abad33a7e9b5e9c854d2a0b11fe5a9fef2250c94dbe0fd",
+   "size": 40
+  },
+  "logs/ev6-19f7c12/chain7-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/ev6-19f7c12/ev6-calc.log": {
+   "sha256": "c7a76faf129038bf54ebb42f5b4b00accabaf69fcd6c66f1c915be594e1156c1",
+   "size": 37285
+  },
+  "logs/ev6-19f7c12/ev6-config_merge.log": {
+   "sha256": "4fa39839c89c6b68c3f8e100b734ebd3f42e0727082ea130400bd4c61c3aedf0",
+   "size": 129671
+  },
+  "logs/ev6-19f7c12/ev6-csv_line.log": {
+   "sha256": "298c3677f4e72efc102631238843083796967244e039127d6e942acd1f8cb9d8",
+   "size": 108339
+  },
+  "logs/ev6-19f7c12/ev6-intervals.log": {
+   "sha256": "4e0ab46b351d1151d119a10217bd678bf90ff399bb4f0de908e0a752c8c017fb",
+   "size": 38902
+  },
+  "logs/ev6-19f7c12/ev6-inventory.log": {
+   "sha256": "d37d9326bdfa7fec08d3e21fba93b2361e2d9511ed6ae2b47dce9e68635bb7d8",
+   "size": 147014
+  },
+  "logs/ev6-19f7c12/ev6-lru_cache.log": {
+   "sha256": "d6de12253d1483b1f461e7c520632954123c2f75a41fdf00681f8016ed003c79",
+   "size": 61475
+  },
+  "logs/ev6-19f7c12/ev6-off_by_one.log": {
+   "sha256": "babda436daa2a9c25db087e53a0099c8a2d6014f4ee90d715ce1f68896d47672",
+   "size": 84201
+  },
+  "logs/ev6-19f7c12/ev6-slugify.log": {
+   "sha256": "0298a52012e5240786570ef895dbc0e1508a5e913111973143de57e117b3a86f",
+   "size": 95405
+  },
+  "logs/ev6-19f7c12/ev6-stack.log": {
+   "sha256": "b945853d67d886e3fd46ba8f46b9fa665a01b5783df48f372097ace52c6de8b8",
+   "size": 854129
+  },
+  "logs/ev6-19f7c12/ev6-summary.txt": {
+   "sha256": "f9004cab5b1f2bc147ce89f010ba6586467cc3ed9df017a79cb2a13ab98de6da",
+   "size": 20592
+  },
+  "logs/ev6-19f7c12/ev6-two_bugs.log": {
+   "sha256": "42cb972a921d563d2f13f34232be33f1d32685eb4539ec3a1e22ca46cd99f2e7",
+   "size": 65492
+  },
+  "logs/ev6-19f7c12/ev6-two_files.log": {
+   "sha256": "9442b8cc6a9946c46c1903b332ec2fb9bbdac9b4c79e7779c7c27065d5779baf",
+   "size": 190717
+  },
+  "projects/diff.patch": {
+   "sha256": "699e092daaf2c5038ea08e43a6e76c1d93a4475c958e561a4ef94f0cb88e04eb",
+   "size": 3151
+  },
+  "projects/input/calc/calc.py": {
+   "sha256": "64bf492ddd630b8c9d396f7acad68242eedef97987f8173266ce958036fc8966",
+   "size": 66
+  },
+  "projects/input/calc/test_calc.py": {
+   "sha256": "cc5f5562da834938c8b0df5ec7d3ad581fff87a3bb1f74b09eb03de4910509ed",
+   "size": 198
+  },
+  "projects/input/intervals/ranges.py": {
+   "sha256": "545dc9c91207f6204935d7c22687977a5929d7c895a8f0303f7dbd44666039fe",
+   "size": 319
+  },
+  "projects/input/intervals/test_ranges.py": {
+   "sha256": "839d9c855f91f04a804232c8d672566e6c851b0bf84dab53f8ff51042135875f",
+   "size": 508
+  },
+  "projects/input/inventory/report.py": {
+   "sha256": "c9f23a0d1d2bdff3fcdcb5e703aea37d5f173f6fd196dd0ab3bacde062eb08a7",
+   "size": 180
+  },
+  "projects/input/inventory/store.py": {
+   "sha256": "0690c841229912f84237149d9ce2bccd3ad6ee3a1e7748a7e57354cd05a27a1b",
+   "size": 406
+  },
+  "projects/input/inventory/test_shop.py": {
+   "sha256": "7e7f98f2426e875a5293082f462bbcd573fb349cf8357f8a61376eaccd2f22b1",
+   "size": 639
+  },
+  "projects/input/lru_cache/cache.py": {
+   "sha256": "41406ff1f913d7bea4cd3b7ba0bc1eb99dc58770e61e91f350fbae8a15377efa",
+   "size": 414
+  },
+  "projects/input/lru_cache/test_cache.py": {
+   "sha256": "4eb8cf567e1d57455b8a7bf2977229998406755095274fc71bd676d9f378e6d7",
+   "size": 851
+  },
+  "projects/input/off_by_one/seq.py": {
+   "sha256": "5cb6cdcae8ac910952bff4df65fceffe78120df711f7869e177509c72879f7f2",
+   "size": 121
+  },
+  "projects/input/off_by_one/test_seq.py": {
+   "sha256": "c7a0452a6f29913c0216f22360676366796423d6c9cbcb99183d05ab9554afcc",
+   "size": 303
+  },
+  "projects/input/two_bugs/stats.py": {
+   "sha256": "7d22f4d3378c2f7c8806c8bd2d066d30b9462426d9de88ee36d43a299f02c164",
+   "size": 112
+  },
+  "projects/input/two_bugs/test_stats.py": {
+   "sha256": "c9f2eaf905d44b1bb84082040db9fbca82c9af18710651abd25b1c80ef8e1dc5",
+   "size": 314
+  },
+  "projects/output/calc/calc.py": {
+   "sha256": "2145e82994240726b3c37eefe9fd10e94abfe1207a8f817f1e8a151f7b821e0a",
+   "size": 68
+  },
+  "projects/output/calc/test_calc.py": {
+   "sha256": "cc5f5562da834938c8b0df5ec7d3ad581fff87a3bb1f74b09eb03de4910509ed",
+   "size": 198
+  },
+  "projects/output/intervals/ranges.py": {
+   "sha256": "32538315c4f80da94e2f6227a08dd0e721a4727cd085e306114b48f86ad7402b",
+   "size": 350
+  },
+  "projects/output/intervals/test_ranges.py": {
+   "sha256": "839d9c855f91f04a804232c8d672566e6c851b0bf84dab53f8ff51042135875f",
+   "size": 508
+  },
+  "projects/output/inventory/report.py": {
+   "sha256": "48d0a4f91df6cab10c921152342e9ee27e96da160de5219e560f7e191ad8fa45",
+   "size": 239
+  },
+  "projects/output/inventory/store.py": {
+   "sha256": "8b06d90c2a5d322acfe112857f075f1879dd7751047ff718953b437f722bcdad",
+   "size": 408
+  },
+  "projects/output/inventory/test_shop.py": {
+   "sha256": "7e7f98f2426e875a5293082f462bbcd573fb349cf8357f8a61376eaccd2f22b1",
+   "size": 639
+  },
+  "projects/output/lru_cache/cache.py": {
+   "sha256": "dca7858f857eaacc4178edce9b94a6b019808c48534d70b77fd057de7abc03af",
+   "size": 910
+  },
+  "projects/output/lru_cache/test_cache.py": {
+   "sha256": "4eb8cf567e1d57455b8a7bf2977229998406755095274fc71bd676d9f378e6d7",
+   "size": 851
+  },
+  "projects/output/off_by_one/seq.py": {
+   "sha256": "b50450d4153688e81af9ab3115d374cd81ac4cd0c90b8db8761e7bb4df4218c0",
+   "size": 151
+  },
+  "projects/output/off_by_one/test_seq.py": {
+   "sha256": "c7a0452a6f29913c0216f22360676366796423d6c9cbcb99183d05ab9554afcc",
+   "size": 303
+  },
+  "projects/output/two_bugs/stats.py": {
+   "sha256": "3f5b2168a96693226301a3b1c57c90e82abde5b8afee9fc2e3f07c04e0b33cab",
+   "size": 196
+  },
+  "projects/output/two_bugs/test_stats.py": {
+   "sha256": "c9f2eaf905d44b1bb84082040db9fbca82c9af18710651abd25b1c80ef8e1dc5",
+   "size": 314
+  },
+  "results/summary.txt": {
+   "sha256": "c0e2024fbc801111111d7413f09cae560d171f3e438d472d5ff85d93441ed842",
+   "size": 314
+  }
+ },
+ "previous": {
+  "manifest_sha256": "16bd378fd46b14fa05ad16e9719341726a1377f842d83c3a102400757064f429",
+  "run_id": "2026-11-12_060719Z_node-python_5001135"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T06:10:19Z",
+  "commit": "19f7c12",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:52:00Z",
+  "dirty": false,
+  "duration_s": 14040.0,
+  "exit_code": null,
+  "failed": 20,
+  "files_changed_in_project": 7,
+  "harness_commit": "",
+  "id": "2026-11-12_005200Z_autopilot_19f7c12",
+  "kind": "eval",
+  "machine": "pc",
+  "passed": 180,
+  "record": "imported",
+  "redactions": {
+   "artifacts/run-autopilot-evals6.cmd": {
+    "username": 2
+   },
+   "logs/ev6-19f7c12/about.txt": {
+    "hostname": 2
+   },
+   "logs/ev6-19f7c12/ev6-lru_cache.log": {
+    "secret": 1
+   },
+   "logs/ev6-19f7c12/ev6-stack.log": {
+    "private-ip": 2941
+   },
+   "projects/output/lru_cache/cache.py": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Design experimental autopilot and auto-improve; PC run launched by the Make P2P-AI production ready thread",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs on the test PC, handed over in /mnt/project-files/history-in/autopilot/ev6-19f7c12",
+  "title": "Autopilot eval round 6 on the PC: ten tasks with find_definition, workspace_diff and rollback of broken files, qwen2.5-c",
+  "verdict": "partial",
+  "verdict_reason": "Six of ten, same count as round 5; no broken files left and no false smoke failures. Single sample per task."
+ },
+ "schema": 1
+}

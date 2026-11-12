@@ -318,6 +318,7 @@ only; one Docker pass after the batch. Security scans: Semgrep/CodeQL on the sli
 | 3 | c59c66a | 2 of 5 hard tasks | [2026-11-11_110300Z_autopilot_c59c66a](../../HistoryTest/runs/2026-11-11_110300Z_autopilot_c59c66a/RUN.md) |
 | 4 | 8c8bc8b | 5 of 10 (write guard) | [2026-11-11_145500Z_autopilot_8c8bc8b](../../HistoryTest/runs/2026-11-11_145500Z_autopilot_8c8bc8b/RUN.md) |
 | 5 | c726091 | 6 of 10 (import reach; two_files passes) | [2026-11-11_192300Z_autopilot_c726091](../../HistoryTest/runs/2026-11-11_192300Z_autopilot_c726091/RUN.md) |
+| 6 | 19f7c12 | 6 of 10 (find_definition, broken files rolled back; inventory passes, two_files fails) | [2026-11-12_005200Z_autopilot_19f7c12](../../HistoryTest/runs/2026-11-12_005200Z_autopilot_19f7c12/RUN.md) |
 
 Cloud unit runs of the 2026-11-12 changes: [minute limit](../../HistoryTest/runs/2026-11-12_002038Z_autopilot_a583c3e/RUN.md), [find_definition hint](../../HistoryTest/runs/2026-11-12_002846Z_autopilot_a49744b/RUN.md), [broken tests rank worst](../../HistoryTest/runs/2026-11-12_004627Z_autopilot_0820222/RUN.md).
 

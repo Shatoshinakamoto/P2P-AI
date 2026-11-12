@@ -1,0 +1,11 @@
+id: 2026-11-12_005200Z_autopilot_19f7c12
+verdict: partial
+verdict_reason: Six of ten, same count as round 5; no broken files left and no false smoke failures. Single sample per task.
+passed: 180
+failed: 20
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 14040.0
+commit: 19f7c12
+machine: pc
