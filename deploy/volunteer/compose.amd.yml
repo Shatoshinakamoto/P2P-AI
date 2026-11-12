@@ -1,0 +1,20 @@
+# deploy/volunteer/compose.amd.yml -- overlay: give this host's AMD GPU to the bundled Ollama (ROCm, Linux only).
+#
+# Purpose: switch `ollama` to the ROCm build of the same Ollama version and pass the AMD device nodes in.
+# setup.sh lists it in COMPOSE_FILE on Linux when /dev/kfd exists, or with --gpu amd, and writes
+# P2P_RENDER_GID / P2P_VIDEO_GID. Docker Desktop on Windows and macOS cannot pass an AMD GPU into a container:
+# there setup uses the host's own Ollama through ollama-guard instead (profile host-ollama).
+#
+# Security: only the `ollama` container gets /dev/kfd and /dev/dri plus the render and video group ids, so
+# its non-root user may open them (CIS Docker 5.17: devices named, never the whole /dev, never --privileged).
+# It keeps every restriction of compose.yml. Image: the ROCm build of the same Ollama version, digest taken
+# from the registry on 2026-11-10 (same pin as deploy/peer-node/compose.amd.yml; update them together).
+services:
+  ollama:
+    image: ollama/ollama:0.40.13-rocm@sha256:9933c98078d794a290f010af7f93746a1f4b0bde11aceb650ef088d386bb2664
+    devices:
+      - /dev/kfd:/dev/kfd
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${P2P_RENDER_GID:?set P2P_RENDER_GID to the host render group id: getent group render | cut -d: -f3}"
+      - "${P2P_VIDEO_GID:-44}"

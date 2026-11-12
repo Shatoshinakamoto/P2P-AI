@@ -1,0 +1,531 @@
+# deploy/volunteer/compose.yml -- the all-in-one volunteer stack (EXPERIMENTAL, step 1 of the design
+# "All-in-one volunteer node"; guide: docs/features/volunteer-all-in-one.md).
+#
+# Purpose: one folder and one setup command for a volunteer. The same file runs either
+#   - a node attached to a REMOTE gateway (add compose.remote-gateway.yml), or
+#   - a node together with its OWN volunteer gateway (profile "gateway"), all on this machine.
+# Setup (deploy/volunteer/setup.sh, docs/commands/volunteer-setup.md) looks at the host (GPU, OS, a host
+# Ollama), writes .env with COMPOSE_PROFILES and COMPOSE_FILE, and afterwards a plain
+# `docker compose up -d` (run in this folder) starts the same set again.
+#
+# Profiles (all off unless COMPOSE_PROFILES names them; setup chooses):
+#   ollama       the bundled Ollama (CPU, or a GPU with compose.nvidia.yml / compose.amd.yml)
+#   host-ollama  ollama-guard: the node uses the Ollama installed on this host (AMD on Windows, macOS)
+#   init         model-init: one-shot model download into the bundled Ollama
+#   gateway      the volunteer gateway: API on 127.0.0.1:8080 (HTTPS), node port 8090 (HTTPS)
+#   linux        the Linux sandbox runner: code jobs in a container with no network at all
+#   web          web runner + egress proxy: public pages for gateway-signed web_fetch commands
+#   probe        isolation probes: one-shot checks that the internal networks reach nothing outside
+#
+# Networks (the layout is the main control, NIST SC-7, AC-4):
+#   backend         internal  node <-> Ollama or ollama-guard
+#   gw_internal     internal  node <-> its own gateway (profile gateway)
+#   gateway_public  bridge    the gateway only: needed to publish its loopback ports
+#   gateway_egress  bridge    the node only, and only with compose.remote-gateway.yml (remote gateway)
+#   model_egress    bridge    model-init only (one-shot download)
+#   host_access     bridge    ollama-guard only (to host.docker.internal; the guard refuses any other upstream)
+#   web_internal    internal  web runner <-> egress proxy
+#   web_out         bridge    egress proxy only (public addresses on ports 80 and 443, nothing private)
+# A container on an internal network has no route to the internet, the LAN or the host's other networks, and
+# (inhibit_ipv4) no host address on its own bridge either, so it cannot reach services on the host.
+# The sandbox has no network at all (network_mode: none).
+#
+# Trust boundaries: the gateway's signed jobs (verified by the node, the sandbox runner and the web runner
+# against the gateway's public key); the operator's .env, secrets/, gateway/ and tls/ (trusted
+# configuration written by setup); web pages and model output (untrusted data, never executed by the node).
+# Security controls (CIS Docker Benchmark section 5, NIST SP 800-53 AC-6, CM-7, SC-7, SC-8, SC-28):
+#   - Every container: non-root, all capabilities dropped, no privilege escalation, read-only root
+#     filesystem, memory and process limits (CIS Docker 5.3, 5.10, 5.11, 5.12, 5.25, 5.28).
+#   - No host folder of the volunteer is mounted, apart from this folder's own read-only gateway/ and
+#     tls/server/ files; the CA key in tls/ca/ is never mounted (NIST SC-12, CWE-522).
+#   - Secrets are Compose secrets read from files in secrets/ (owner-only folder), never environment
+#     values (CWE-526). The node sends its token only over HTTPS (P2P_NODE_REQUIRE_HTTPS=1, CWE-319).
+#   - Only the gateway publishes ports, and by default only on 127.0.0.1 (CIS Docker 5.13).
+#   - Third-party images are pinned by digest (SLSA, CIS Docker 4.2).
+# Every setting: docs/configuration/volunteer-compose.md. Dependencies: Docker Engine or Docker Desktop
+# with Compose v2.24 or newer (for `required: false` in depends_on).
+name: p2p-volunteer
+
+services:
+  # ---------------------------------------------------------------------------------------------
+  # Bundled Ollama (profile "ollama"). Same pinned image and settings as deploy/peer-node.
+  ollama:
+    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    profiles: [ollama]
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+      # Keep the served model loaded; the node also re-loads it after an Ollama restart.
+      OLLAMA_KEEP_ALIVE: "-1"
+      # SECURITY: no browser origins; only the node calls Ollama.
+      OLLAMA_ORIGINS: ""
+    volumes:
+      - ollama_data:/root/.ollama
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 15s
+    # SECURITY: no capabilities, no privilege gain, immutable root (CIS Docker 5.3, 5.12, 5.25).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    # SECURITY: memory and process caps (CIS Docker 5.10, 5.28; NIST SC-5). P2P_OLLAMA_MEM_GB must hold
+    # the model plus its context.
+    mem_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    memswap_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    pids_limit: 1024
+    restart: unless-stopped
+    # SECURITY: internal network only: no internet, no LAN, no host port (NIST SC-7).
+    networks: [backend]
+
+  # One-shot model download (profile "init"): `docker compose --profile init run --rm model-init`.
+  # The serving Ollama has no internet route, so this job starts its own loopback-only Ollama on the
+  # same volume, pulls over model_egress, stops it, then warms the models up on the serving Ollama.
+  model-init:
+    image: ollama/ollama:0.40.13@sha256:b2f0122c476bc9fe7ce679d8bb4bd555351e25e2554eefb156f61cb0a89cf429
+    profiles: [init]
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+      OLLAMA_MODEL: ${P2P_NODE_MODELS:?Set P2P_NODE_MODELS in .env}
+      WARMUP_TIMEOUT_S: ${P2P_WARMUP_TIMEOUT_S:-600}
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        OLLAMA_HOST=127.0.0.1:11434 ollama serve >/tmp/pull-server.log 2>&1 &
+        pid=$$!
+        i=0
+        until OLLAMA_HOST=127.0.0.1:11434 ollama list >/dev/null 2>&1; do
+          i=$$((i + 1)); if [ "$$i" -ge 30 ]; then cat /tmp/pull-server.log; exit 1; fi; sleep 1
+        done
+        for m in $$(printf '%s' "$${OLLAMA_MODEL}" | tr ',' ' '); do
+          OLLAMA_HOST=127.0.0.1:11434 ollama pull "$$m"
+        done
+        kill "$$pid"; wait "$$pid" || true
+        # Warm every model in the listed order (a node advertises loaded models only); never fatal.
+        for m in $$(printf '%s' "$${OLLAMA_MODEL}" | tr ',' ' '); do
+          timeout "$${WARMUP_TIMEOUT_S}" ollama run "$$m" "Reply with exactly: ready" </dev/null || echo "warm-up of $$m did not finish; it loads on first use"
+        done
+        echo "loaded models after warm-up:"; ollama ps || true
+    depends_on:
+      ollama:
+        condition: service_healthy
+    volumes:
+      - ollama_data:/root/.ollama
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    memswap_limit: ${P2P_OLLAMA_MEM_GB:-8}g
+    pids_limit: 1024
+    restart: "no"
+    # SECURITY: the only service with a download route, and it runs once, on request (NIST SC-7).
+    networks: [backend, model_egress]
+
+  # ---------------------------------------------------------------------------------------------
+  # Host Ollama through the guard (profile "host-ollama", docs/features/host-ollama.md): for AMD GPUs
+  # on Windows and for macOS, where Docker cannot pass the GPU into a container.
+  ollama-guard:
+    image: ${P2P_OLLAMA_GUARD_IMAGE:-p2p-ai/ollama-guard:dev}
+    build: { context: ../.., dockerfile: deploy/Dockerfile.ollama-guard }
+    profiles: [host-ollama]
+    environment:
+      GUARD_UPSTREAM: ${P2P_HOST_OLLAMA_URL:-http://host.docker.internal:11434}
+      # SECURITY: 1 (default) = the guard accepts only host.docker.internal as its upstream and refuses
+      # to start otherwise, so it reaches this host and never another machine on the LAN (NIST SC-7, AC-4).
+      GUARD_HOST_ONLY: ${P2P_HOST_OLLAMA_HOST_ONLY:-1}
+      GUARD_LISTEN: 0.0.0.0:11434
+      # The node serves only P2P_NODE_MODELS; the guard enforces the same list on the host.
+      GUARD_MODELS: ${P2P_NODE_MODELS:-}
+      # SECURITY: *-cloud models stay off unless the volunteer opts in (prompts would leave the machine).
+      GUARD_ALLOW_CLOUD: ${P2P_HOST_OLLAMA_ALLOW_CLOUD:-0}
+    # Linux hosts need the mapping; Docker Desktop provides the name itself.
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:11434/api/version', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    pids_limit: 64
+    restart: unless-stopped
+    # SECURITY: the only container on host_access; the node reaches it on backend only.
+    networks: [backend, host_access]
+
+  # ---------------------------------------------------------------------------------------------
+  # The volunteer gateway (profile "gateway"). The Go gateway with TLS on both listeners, using the
+  # certificate setup made from a local CA (tls/server). Its own node attaches over gw_internal.
+  gateway:
+    image: ${P2P_GATEWAY_IMAGE:-p2p-ai/gateway:go}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.gateway.go
+    profiles: [gateway]
+    environment:
+      GATEWAY_LISTEN: 0.0.0.0:8080
+      GATEWAY_NODE_LISTEN: 0.0.0.0:8090
+      GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
+      # SECURITY: secrets come from Compose secret files, never from the environment (CWE-526).
+      GATEWAY_ADMIN_KEY_FILE: /run/secrets/admin_key
+      GATEWAY_ENROLL_TOKEN_FILE: /run/secrets/enroll_token
+      GATEWAY_SIGNING_KEY_FILE: /run/secrets/signing_key
+      # SECURITY: TLS on both listeners (CWE-319, NIST SC-8); there is no insecure-HTTP switch here.
+      GATEWAY_TLS_CERT: /tls/tls.crt
+      GATEWAY_TLS_KEY: /tls/tls.key
+      # Ed25519 command-signing seed, created owner-only on first start; only the public half is shared.
+      GATEWAY_NODE_KEY_FILE: /data/gateway-node.key
+      GATEWAY_NODE_PUBKEY_FILE: /pub/gateway_public_key_hex
+      # Off by default: the node port is published on 127.0.0.1 only, so only this stack's node can
+      # attach. setup.sh --serve-nodes publishes it on all addresses and turns approval on.
+      GATEWAY_NODE_REQUIRE_APPROVAL: ${GATEWAY_NODE_REQUIRE_APPROVAL:-false}
+      # Set (to /data/node-approvals.json) only together with approval; the gateway refuses it otherwise.
+      GATEWAY_NODE_APPROVALS_FILE: ${GATEWAY_NODE_APPROVALS_FILE:-}
+      GATEWAY_NODE_TRUST: ${GATEWAY_NODE_TRUST:-trusted}
+      GATEWAY_DEFAULT_MIN_TRUST: ${GATEWAY_DEFAULT_MIN_TRUST:-trusted}
+      GATEWAY_NODE_ALLOWED_PEERS: ${GATEWAY_NODE_ALLOWED_PEERS:-}
+      # Developer features, all off unless setup.sh --dev-tools (docs/configuration/gateway-compose.md).
+      GATEWAY_WORKSPACE_SYNC: ${GATEWAY_WORKSPACE_SYNC:-false}
+      GATEWAY_WORKSPACE_TOOLS: ${GATEWAY_WORKSPACE_TOOLS:-false}
+      GATEWAY_AGENT_RUNS: ${GATEWAY_AGENT_RUNS:-false}
+      GATEWAY_EXEC: ${GATEWAY_EXEC:-off}
+      GATEWAY_NET_TOOLS: ${GATEWAY_NET_TOOLS:-off}
+      GATEWAY_NET_ALLOWED_HOSTS: ${GATEWAY_NET_ALLOWED_HOSTS:-}
+      GATEWAY_SHELL_SESSIONS: ${GATEWAY_SHELL_SESSIONS:-false}
+      GATEWAY_ORCHESTRATION_TOOLS: ${GATEWAY_ORCHESTRATION_TOOLS:-false}
+      # SECURITY: work goes only to attached nodes; no node is registered by URL (CWE-918).
+      GATEWAY_P2P_ONLY: "true"
+      GATEWAY_ALLOW_PRIVATE_NODES: "false"
+      GATEWAY_MAX_BODY_BYTES: "16777216"
+      GATEWAY_STATE_FILE: /data/gateway-state.json
+      GATEWAY_LOG_FORMAT: ${GATEWAY_LOG_FORMAT:-json}
+      GATEWAY_ACCESS_LOG: ${GATEWAY_ACCESS_LOG:-true}
+      GATEWAY_RUN_PROBE: ${GATEWAY_RUN_PROBE:-on}
+    secrets: [admin_key, enroll_token, signing_key]
+    ports:
+      # SECURITY: loopback only by default (CIS Docker 5.13). Other machines reach the API only when the
+      # volunteer sets GATEWAY_API_BIND, and the node port only with setup.sh --serve-nodes.
+      - "${GATEWAY_API_BIND:-127.0.0.1}:${GATEWAY_API_PORT:-8080}:8080"
+      - "${GATEWAY_NODE_BIND:-127.0.0.1}:${GATEWAY_NODE_PORT:-8090}:8090"
+    volumes:
+      - gateway_data:/data
+      - gateway_pub:/pub
+      # SECURITY: the server certificate and key only, read-only; the CA key (tls/ca) is never mounted.
+      - ./tls/server:/tls:ro
+    healthcheck:
+      # The gateway writes its public key before it listens, so healthy means the key is there.
+      test: ["CMD", "nc", "-z", "127.0.0.1", "8080"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 2
+    pids_limit: 256
+    restart: unless-stopped
+    networks:
+      gw_internal:
+        # The certificate names "gateway"; the node calls https://gateway:8090.
+        aliases: [gateway]
+      gateway_public: {}
+
+  # ---------------------------------------------------------------------------------------------
+  # The node. Always on. It reaches Ollama (or the guard) on backend, its own gateway on gw_internal,
+  # and a remote gateway only through gateway_egress, which compose.remote-gateway.yml adds.
+  p2p-node:
+    image: ${P2P_NODE_IMAGE:-p2p-ai/node:go}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.node.go
+    depends_on:
+      # Each is skipped when its profile is off (required: false).
+      gateway: { condition: service_healthy, required: false }
+      ollama: { condition: service_healthy, required: false }
+      ollama-guard: { condition: service_healthy, required: false }
+      sandbox: { condition: service_healthy, required: false }
+      web: { condition: service_healthy, required: false }
+    environment:
+      P2P_NODE_NAME: ${P2P_NODE_NAME:?Set P2P_NODE_NAME in .env}
+      # Own gateway: https://gateway:8090. Remote gateway: the https node address its operator gave.
+      P2P_NODE_GATEWAY_URL: ${P2P_GATEWAY_NODE_URL:?Set P2P_GATEWAY_NODE_URL in .env}
+      P2P_NODE_GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
+      # Own gateway: /keys/... (its public key volume). Remote gateway: /gateway/... (from the operator).
+      P2P_NODE_GATEWAY_PUBKEY_FILE: ${P2P_GATEWAY_PUBKEY_PATH:-/keys/gateway_public_key_hex}
+      # SECURITY: the token comes from the Compose secret below, never from .env (CWE-526).
+      P2P_NODE_ENROLL_TOKEN_FILE: /run/secrets/enroll_token
+      # SECURITY: refuse a plain http:// gateway URL (CWE-319), also for the gateway on this machine.
+      P2P_NODE_REQUIRE_HTTPS: "1"
+      # Own gateway: /gateway/ca.pem (the local CA's public certificate). Remote: the operator's CA, if any.
+      P2P_NODE_TLS_CA_FILE: ${P2P_NODE_TLS_CA_FILE:-}
+      P2P_NODE_TLS_PIN_SHA256: ${P2P_NODE_TLS_PIN_SHA256:-}
+      # http://ollama:11434 (bundled) or http://ollama-guard:11434 (host Ollama); setup writes it.
+      P2P_NODE_OLLAMA_URL: ${P2P_NODE_OLLAMA_URL:-http://ollama:11434}
+      P2P_NODE_MODELS: ${P2P_NODE_MODELS:?Set P2P_NODE_MODELS in .env}
+      P2P_NODE_MAX_CPU_UTIL_PCT: ${P2P_NODE_MAX_CPU_UTIL_PCT:-95}
+      P2P_NODE_MAX_RAM_UTIL_PCT: ${P2P_NODE_MAX_RAM_UTIL_PCT:-95}
+      P2P_NODE_HEARTBEAT_S: ${P2P_NODE_HEARTBEAT_S:-5}
+      # Hardware claims sent to the gateway (it caps them at what its operator approved, CWE-345).
+      P2P_NODE_CPU_CORES: ${P2P_NODE_CPU_CORES:-}
+      P2P_NODE_RAM_GB: ${P2P_NODE_RAM_GB:-${P2P_OLLAMA_MEM_GB:-8}}
+      P2P_NODE_GPUS: ${P2P_NODE_GPUS:-}
+      P2P_NODE_PLATFORM: ${P2P_NODE_PLATFORM:-auto}
+      # Set by setup with profile linux / web; empty = the node refuses run_job / web_fetch (NIST CM-7).
+      P2P_NODE_SANDBOX_SOCKET: ${P2P_NODE_SANDBOX_SOCKET:-}
+      P2P_NODE_WEB_SOCKET: ${P2P_NODE_WEB_SOCKET:-}
+      # Workspace tools on project copies the gateway sent (off when empty; setup.sh --dev-tools).
+      P2P_NODE_MCP_NODE_PATH: ${P2P_NODE_MCP_NODE_PATH:-}
+      P2P_NODE_MCP_READ_ONLY: ${P2P_NODE_MCP_READ_ONLY:-}
+    secrets: [enroll_token]
+    volumes:
+      # Public files only, read-only: a remote gateway's key and CA, or the local CA certificate.
+      - ./gateway:/gateway:ro
+      # The own gateway's public key (empty with a remote gateway), read-only.
+      - gateway_pub:/keys:ro
+      # The node's identity key, created owner-only on first start. Back it up.
+      - node_data:/data
+      # Socket folders of the sandbox and the web runner, read-only: the node connects, nothing more.
+      - sandbox_sock:/run/p2p-sandbox:ro
+      - web_sock:/run/p2p-web:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 256
+    restart: unless-stopped
+    # SECURITY: internal networks only by default; no route to the internet or the LAN (NIST SC-7).
+    networks: [backend, gw_internal]
+
+  # ---------------------------------------------------------------------------------------------
+  # Linux environment (profile "linux"): the sandbox runner, the same container settings as
+  # deploy/peer-node (docs/features/sandbox-runner.md). SANDBOX_TOOLKIT picks the image.
+  sandbox:
+    image: ${P2P_SANDBOX_IMAGE:-p2p-ai/sandbox:${SANDBOX_TOOLKIT:-dev}}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.sandbox${SANDBOX_TOOLKIT:+.}${SANDBOX_TOOLKIT:-}
+    profiles: [linux]
+    depends_on:
+      # Own gateway: its public key must exist before the runner reads it.
+      gateway: { condition: service_healthy, required: false }
+    # SECURITY: no network at all; the runner also refuses to start with any interface but loopback.
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # SECURITY: its own UID, not the node's (10001); the node's group so the node can use the socket.
+    user: "10002:10001"
+    # SECURITY: the runner is PID 1 so it can kill leftover job processes after each job.
+    init: false
+    pids_limit: 256
+    mem_limit: ${P2P_SANDBOX_MEM_GB:-1}g
+    memswap_limit: ${P2P_SANDBOX_MEM_GB:-1}g
+    cpus: ${P2P_SANDBOX_CPUS:-1}
+    ulimits: { core: 0 }
+    tmpfs:
+      - /work:rw,exec,nosuid,nodev,size=512m,uid=10002,gid=10001,mode=0700
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,uid=10002,gid=10001,mode=0700
+    environment:
+      P2P_SANDBOX_GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
+      # SECURITY: the runner verifies every job's Ed25519 signature with this public key (CWE-345).
+      P2P_SANDBOX_GATEWAY_PUBKEY_FILE: ${P2P_GATEWAY_PUBKEY_PATH:-/keys/gateway_public_key_hex}
+      P2P_SANDBOX_MAX_WALL_S: ${P2P_SANDBOX_MAX_WALL_S:-600}
+      P2P_SANDBOX_MAX_SESSION_S: ${P2P_SANDBOX_MAX_SESSION_S:-1800}
+      P2P_SANDBOX_IMAGE_DIGEST: ${P2P_SANDBOX_IMAGE_DIGEST:-}
+    volumes:
+      - ./gateway:/gateway:ro
+      - gateway_pub:/keys:ro
+      - sandbox_sock:/run/p2p-sandbox
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import socket; socket.socket(socket.AF_UNIX).connect('/run/p2p-sandbox/sandbox.sock')"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------------------------
+  # Web tools (profile "web"): egress proxy + web runner, the same settings as deploy/peer-node
+  # (docs/features/egress-proxy.md, docs/features/web-fetch.md).
+  egress:
+    image: ${P2P_EGRESS_IMAGE:-p2p-ai/egress:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.egress
+    profiles: [web]
+    # SECURITY: no `ports:`; only the web runner reaches it (NIST SC-7).
+    networks: [web_internal, web_out]
+    environment:
+      # docs (default) = documentation and package sites only; open = every public host. Private,
+      # loopback, link-local and metadata addresses are refused in both, after the proxy resolved the name.
+      P2P_EGRESS_MODE: ${P2P_EGRESS_MODE:-docs}
+      P2P_EGRESS_ALLOW_HOSTS: ${P2P_EGRESS_ALLOW_HOSTS:-}
+      P2P_EGRESS_BLOCK_HOSTS: ${P2P_EGRESS_BLOCK_HOSTS:-}
+      P2P_EGRESS_RATE_PER_MIN: ${P2P_EGRESS_RATE_PER_MIN:-60}
+      P2P_EGRESS_MAX_MB_PER_DAY: ${P2P_EGRESS_MAX_MB_PER_DAY:-500}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "10003:10003"
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 64
+    ulimits: { core: 0 }
+    healthcheck:
+      test: ["CMD", "/p2pegress", "--healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+    restart: unless-stopped
+
+  web:
+    image: ${P2P_WEB_RUNNER_IMAGE:-p2p-ai/web-runner:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.web
+    profiles: [web]
+    depends_on:
+      egress: { condition: service_healthy }
+      gateway: { condition: service_healthy, required: false }
+    # SECURITY: ONLY the internal network; the runner refuses to start with a default route.
+    networks: [web_internal]
+    environment:
+      P2P_WEB_GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
+      P2P_WEB_GATEWAY_PUBKEY_FILE: ${P2P_GATEWAY_PUBKEY_PATH:-/keys/gateway_public_key_hex}
+      P2P_WEB_PROXY: egress:3128
+      P2P_WEB_SOCKET: /run/p2p-web/web.sock
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "10005:10001"
+    mem_limit: 256m
+    memswap_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    ulimits: { core: 0 }
+    volumes:
+      - ./gateway:/gateway:ro
+      - gateway_pub:/keys:ro
+      - web_sock:/run/p2p-web
+    healthcheck:
+      test: ["CMD", "/p2pweb", "--healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------------------------
+  # Isolation probes (profile "probe"; setup.sh runs them after start, docs/commands/isolation-probe.md).
+  # Each sits where a real container sits and tries addresses that must stay unreachable (the LAN,
+  # the router, the host's ports, cloud metadata, the internet) and the ones it needs. Exit 0 = isolated.
+  # They reuse the guard's small Python image; the probe script is this folder's own file, read-only.
+  probe-backend:
+    image: ${P2P_OLLAMA_GUARD_IMAGE:-p2p-ai/ollama-guard:dev}
+    build: { context: ../.., dockerfile: deploy/Dockerfile.ollama-guard }
+    profiles: [probe]
+    entrypoint: ["python", "/probe/isolation_probe.py"]
+    environment:
+      PROBE_NAME: backend
+      PROBE_MUST_FAIL: ${P2P_PROBE_MUST_FAIL:-}
+      PROBE_MUST_PASS: ${P2P_PROBE_BACKEND_PASS:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./isolation_probe.py:/probe/isolation_probe.py:ro"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 64m
+    pids_limit: 32
+    restart: "no"
+    networks: [backend]
+  probe-gateway:
+    image: ${P2P_OLLAMA_GUARD_IMAGE:-p2p-ai/ollama-guard:dev}
+    build: { context: ../.., dockerfile: deploy/Dockerfile.ollama-guard }
+    profiles: [probe]
+    entrypoint: ["python", "/probe/isolation_probe.py"]
+    environment:
+      PROBE_NAME: gw_internal
+      PROBE_MUST_FAIL: ${P2P_PROBE_MUST_FAIL:-}
+      PROBE_MUST_PASS: ${P2P_PROBE_GATEWAY_PASS:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./isolation_probe.py:/probe/isolation_probe.py:ro"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 64m
+    pids_limit: 32
+    restart: "no"
+    networks: [gw_internal]
+  probe-web:
+    image: ${P2P_OLLAMA_GUARD_IMAGE:-p2p-ai/ollama-guard:dev}
+    build: { context: ../.., dockerfile: deploy/Dockerfile.ollama-guard }
+    profiles: [probe]
+    entrypoint: ["python", "/probe/isolation_probe.py"]
+    environment:
+      PROBE_NAME: web_internal
+      PROBE_MUST_FAIL: ${P2P_PROBE_MUST_FAIL:-}
+      PROBE_MUST_PASS: ${P2P_PROBE_WEB_PASS:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./isolation_probe.py:/probe/isolation_probe.py:ro"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 64m
+    pids_limit: 32
+    restart: "no"
+    networks: [web_internal]
+
+secrets:
+  # SECURITY: files in secrets/ (owner-only folder, out of version control). setup.sh writes them.
+  enroll_token:
+    file: ./secrets/enroll_token
+  admin_key:
+    file: ./secrets/admin_key
+  signing_key:
+    file: ./secrets/signing_key
+
+# SECURITY: an internal network alone still gives the HOST an address on its bridge (the x.y.z.1 gateway), and
+# a container can reach any host service listening on 0.0.0.0 through it, although there is no route out
+# (found in the cloud run of 2026-11-12, see docs/features/volunteer-all-in-one.md). inhibit_ipv4 leaves the
+# bridge without an IPv4 address, so containers on these networks reach each other and nothing else, not even
+# the host (NIST SC-7, AC-4). setup.sh checks after every start that no internal network has a host address.
+x-internal-net: &internal-net
+  internal: true
+  driver_opts:
+    com.docker.network.bridge.inhibit_ipv4: "true"
+
+networks:
+  backend: *internal-net
+  gw_internal: *internal-net
+  # The bridges below need a host address: port publishing (gateway_public) and outbound traffic go
+  # through it. Each holds one trusted container only (gateway, model-init, ollama-guard, egress proxy).
+  gateway_public: {}
+  model_egress: {}
+  host_access: {}
+  web_internal: *internal-net
+  web_out: {}
+
+volumes:
+  ollama_data:
+  node_data:
+  gateway_data:
+  gateway_pub:
+  # Socket folders on tmpfs, so a socket never touches disk; owned by the runner, searchable by the
+  # node's group (10001), nobody else (mode 0750).
+  sandbox_sock:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10002,gid=10001,mode=0750" }
+  web_sock:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10005,gid=10001,mode=0750" }

@@ -30,12 +30,14 @@ path), to exhaust it, or to reach other host ports.
 | Headers | Only `Content-Type` and `Accept` go upstream; client cookies, auth, forwarded-for are dropped; upstream status text and headers are not relayed | CWE-200 |
 | Limits | Rate (token bucket), concurrency, response size, timeout | CWE-770, NIST SC-5 |
 | Cloud models | `*-cloud` names are refused unless `P2P_HOST_OLLAMA_ALLOW_CLOUD=1` (prompts then leave the machine) | privacy |
+| Host only | The upstream must be `host.docker.internal` unless `P2P_HOST_OLLAMA_HOST_ONLY=0` (`GUARD_HOST_ONLY`), so the guard reaches this host and never another machine on the LAN; it refuses to start otherwise (added 2026-11-12) | NIST SC-7, AC-4; CWE-918 |
 | Container | Non-root, no capabilities, read-only root, memory and pid limits; the node stays on the internal network and only the guard joins `host_access` | CIS Docker 5.x |
 | Logs | Method, path and byte counts only; never prompts, responses or client strings | CWE-117, CWE-532 |
 
 ## 4. How to use it
 See [../tutorials/host-ollama-amd.md](../tutorials/host-ollama-amd.md). Settings (env of the guard): `GUARD_UPSTREAM` (from
-`P2P_HOST_OLLAMA_URL`, default `http://host.docker.internal:11434`), `GUARD_MODELS` (from `P2P_NODE_MODELS` in the peer node; `P2P_HOST_OLLAMA_MODELS`
+`P2P_HOST_OLLAMA_URL`, default `http://host.docker.internal:11434`), `GUARD_HOST_ONLY` (from `P2P_HOST_OLLAMA_HOST_ONLY`, default `1`: only
+`host.docker.internal` is accepted; `0` lets you name this PC's own LAN address on purpose), `GUARD_MODELS` (from `P2P_NODE_MODELS` in the peer node; `P2P_HOST_OLLAMA_MODELS`
 in the dev stack), `GUARD_ALLOW_CLOUD`, `GUARD_MAX_BODY` (8 MiB), `GUARD_MAX_RESPONSE` (64 MiB), `GUARD_RATE` (20/s), `GUARD_BURST` (40),
 `GUARD_MAX_CONCURRENT` (8), `GUARD_MAX_NUM_PREDICT` (8192), `GUARD_MAX_NUM_CTX` (131072), `GUARD_TIMEOUT_S` (600).
 

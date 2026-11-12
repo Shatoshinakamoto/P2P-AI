@@ -1,0 +1,35 @@
+# deploy/volunteer/compose.mock-ollama.yml -- TEST-ONLY overlay: a tiny mock Ollama instead of a real model.
+#
+# Purpose: lets the cloud end-to-end check (scripts/volunteer_stack_e2e.sh) and the comparison runs measure
+# the plumbing (gateway -> node -> backend) without a GPU or a model download. It runs deploy/mock_ollama.py
+# (the same mock the main stack uses) under the name `ollama-mock`, on the internal backend network, and
+# points the node at it. Never use it for a real volunteer: it answers with fixed text.
+#
+# Security: the same hardening as every service (non-root image, no capabilities, read-only root, limits),
+# internal network only, no port.
+services:
+  ollama-mock:
+    image: p2p-ai/node:dev
+    build: { context: ../.., dockerfile: deploy/Dockerfile.node }
+    command: ["python", "mock_ollama.py"]
+    environment:
+      MOCK_OLLAMA_MODELS: ${P2P_NODE_MODELS:-mock-model:1b}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:11434/api/version', timeout=3)"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 64
+    networks: [backend]
+  p2p-node:
+    depends_on:
+      ollama-mock: { condition: service_healthy }
+    environment:
+      P2P_NODE_OLLAMA_URL: http://ollama-mock:11434
