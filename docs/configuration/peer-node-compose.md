@@ -131,7 +131,7 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 
 | Key | Type | Default | Allowed values | Required | Description and security impact |
 |---|---|---|---|---|---|
-| `NODE_LANG` | string | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | no | Node implementation (`deploy/Dockerfile.node.<lang>`). All five behave the same on the wire. The Rust node does not support `P2P_NODE_TLS_CA_FILE` or the pin yet and refuses to start with them. |
+| `NODE_LANG` | string | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | no | Node implementation (`deploy/Dockerfile.node.<lang>`). All five behave the same on the wire. Every language, Rust included (since 2026-11-08), takes `P2P_NODE_TLS_CA_FILE` and the pin. |
 | `P2P_NODE_NAME` | string | none | `[A-Za-z0-9._-]{1,64}` | yes | Display name for the gateway operator. |
 | `P2P_GATEWAY_NODE_URL` | URL | none | `https://host[:port]` | yes | The gateway's node port. `http://` is refused. |
 | `P2P_GATEWAY_ID` | string | none | `[A-Za-z0-9._-]{1,64}` | yes | The gateway's `GATEWAY_ID`. Jobs for any other id are rejected. |

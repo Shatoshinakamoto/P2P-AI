@@ -1,3 +1,11 @@
+## 2026-11-12 - Installers: --ca-file and --pin with --lang rust
+
+### Fixed
+- `deploy/peer-node/setup.sh` and `setup.ps1` no longer refuse `--ca-file` / `--pin` (`-CaFile` / `-Pin`) with
+  `--lang rust`. The refusal dated from before the Rust node's own `tls{...}` support (2026-11-08). New
+  `RustNodeTakesTheTlsBlock` in `scripts/test_node_entrypoint.py`: the TLS block the entrypoint writes (CA file and two
+  pins) is loaded by the real Rust node (`--print-capabilities`), and a bad pin list or a missing CA file stops it.
+
 ## 2026-11-12 - Backup pins for the gateway certificate (all five nodes)
 
 ### Added

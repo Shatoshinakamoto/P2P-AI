@@ -33265,7 +33265,9 @@ printed (`==> Node image from RELEASE-IMAGES.env: ...`). Outside a release archi
 * **`the gateway's public key does not match`**: stop and ask the operator. Either you have an old key (the gateway's key changed) or you are not talking to the real gateway.
 * **`the gateway reports id 'X', not 'Y'`**: use the id the gateway reports, after checking it with the operator.
 * **`.env exists; rerun with --force`**: you already set up this folder. `--force` keeps the node identity.
-* **`the Rust node does not support --ca-file or --pin yet`**: use `--lang go` (default) or another language.
+* **`the Rust node does not support --ca-file or --pin yet`**: printed by installers from before 2026-11-12. The Rust
+  node has its own `tls{...}` support since 2026-11-08 ([node-gateway-tls.md](docs/features/node-gateway-tls.md)), so
+  current installers accept `--ca-file` and `--pin` with every `--lang`. Update the installer.
 * **`--image starts without building, so --sandbox then needs --sandbox-image too (or a release archive that lists that runner image)`**: the release you unpacked has no signed image for that `--sandbox` choice (it was not published), or you passed `--image` outside a release archive. Pass `--sandbox-image <ref>@sha256:...`, pick a runner the release lists (`README-RELEASE.txt`), or drop `--image` to build locally.
 * **Setup ends right after "Wrote ..." lines with exit 1 and no message (before 2026-11-12)**: a bug in `setup.sh` without `--amd` stopped it before `.env` was written. Update to a version from 2026-11-12 or later.
 * **`--web needs --lang go`**: only the Go node forwards `web_fetch`; use `--lang go` (the default).
@@ -33296,7 +33298,7 @@ scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG] [--sandbox] [-
 | `--no-build` | build | | Use the existing images `p2p-ai/gateway:go`, `p2p-ai/node:<lang>` and `p2p-ai/node:dev` instead of building them from `deploy/Dockerfile.*`. |
 | `--keep` | clean up | | Leave both Compose projects running and keep the temporary folder, for inspection. Its path is printed. |
 | `--multi-os` | off | | Instead of the smoke: runs `setup.sh --sandbox dev-core-debian12,dev-core-ubi9,dev-core-ubuntu2604` (implies `--sandbox`), checks that all six containers run, that each runner has only loopback, and that the gateway lists three attached nodes with three names and three different peer ids. With `--no-build` it needs `p2p-ai/sandbox:dev-core-<os>` too. |
-| `--lang` | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | Node image to test. The Rust node does not support the CA file and pin yet, so `rust` fails the setup step by design. |
+| `--lang` | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | Node image to test. Every language takes the CA file and pin. The installers refused them with `rust` until 2026-11-12; `--lang rust` has not been run through this script since then. |
 | `--sandbox` | off | | Also tests the peer's sandbox runner: the gateway gets `GATEWAY_EXEC=all` (test only), `setup.sh` runs with `--sandbox base --sandbox-image p2p-ai/sandbox:dev`, and the smoke runs its sandbox checks (`SMOKE_SANDBOX=1`) over https. Needs `--lang go`; builds `deploy/Dockerfile.sandbox` too, or with `--no-build` needs the image `p2p-ai/sandbox:dev`. |
 | `--web` | off | | Also tests the peer's web runner and egress proxy (since 2026-11-12): the gateway gets `GATEWAY_NET_TOOLS=admin`, `GATEWAY_WORKSPACE_SYNC=true` and `GATEWAY_WORKSPACE_TOOLS=true` (test only), `setup.sh` runs with `--web docs` (or the mode in `P2P_TLS_TEST_WEB_MODE`), the layout checks 17-23 run, and after the smoke the node is approved again and `deploy/smoke_web.py` runs over https. Needs `--lang go`; not with `--multi-os`. Builds `deploy/Dockerfile.web` and `Dockerfile.egress` too, or with `--no-build` needs the images `p2p-ai/web-runner:dev` and `p2p-ai/egress:dev`. The page checks need the internet; `SMOKE_WEB_ALLOWED_URL=-` skips them. |
 | `-h`, `--help` | | | Print the header and exit. |
@@ -36863,7 +36865,7 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 
 | Key | Type | Default | Allowed values | Required | Description and security impact |
 |---|---|---|---|---|---|
-| `NODE_LANG` | string | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | no | Node implementation (`deploy/Dockerfile.node.<lang>`). All five behave the same on the wire. The Rust node does not support `P2P_NODE_TLS_CA_FILE` or the pin yet and refuses to start with them. |
+| `NODE_LANG` | string | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | no | Node implementation (`deploy/Dockerfile.node.<lang>`). All five behave the same on the wire. Every language, Rust included (since 2026-11-08), takes `P2P_NODE_TLS_CA_FILE` and the pin. |
 | `P2P_NODE_NAME` | string | none | `[A-Za-z0-9._-]{1,64}` | yes | Display name for the gateway operator. |
 | `P2P_GATEWAY_NODE_URL` | URL | none | `https://host[:port]` | yes | The gateway's node port. `http://` is refused. |
 | `P2P_GATEWAY_ID` | string | none | `[A-Za-z0-9._-]{1,64}` | yes | The gateway's `GATEWAY_ID`. Jobs for any other id are rejected. |

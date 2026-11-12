@@ -230,5 +230,47 @@ class TlsPins(unittest.TestCase):
             self.assertIn("P2P_NODE_TLS_PIN_SHA256", err)
 
 
+
+RUST_NODE = next((p for p in (ROOT / "P2P-AI-Nodes" / "Rust" / "target" / d / "p2pnode" for d in ("release", "debug"))
+                  if p.is_file()), None)
+
+
+@unittest.skipUnless(RUST_NODE and shutil.which("openssl"), "needs a built Rust node (cargo build) and the openssl CLI")
+class RustNodeTakesTheTlsBlock(unittest.TestCase):
+    """The tls block the entrypoint writes is accepted by the Rust node itself (the installers allow --ca-file and --pin
+    with --lang rust since 2026-11-12). `p2pnode --print-capabilities` loads the config and builds the TLS client (it
+    reads the CA file) without contacting the gateway."""
+
+    def node(self, cfg: dict, tmp: Path) -> subprocess.CompletedProcess:
+        cfg = dict(cfg, identity_key_file=str(tmp / "id.key"), enroll_token_file=str(tmp / "token"))
+        (tmp / "token").write_text("t" * 32, encoding="utf-8")
+        (tmp / "node.json").write_text(json.dumps(cfg), encoding="utf-8")
+        return subprocess.run([str(RUST_NODE), "--config", str(tmp / "node.json"), "--print-capabilities"],
+                              capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL,
+                              env={"PATH": "/usr/bin:/bin"})
+
+    def test_ca_and_backup_pins(self):
+        with tempfile.TemporaryDirectory(prefix="entrypoint-rust-") as d:
+            tmp = Path(d)
+            # A throwaway self-signed CA; nothing is ever sent to it.
+            subprocess.run(["openssl", "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:P-256", "-nodes",
+                            "-keyout", str(tmp / "ca.key"), "-out", str(tmp / "ca.pem"), "-days", "1", "-subj", "/CN=t"],
+                           check=True, capture_output=True)
+            code, err, cfg = run_entrypoint({"P2P_NODE_GATEWAY_URL": "https://gateway.example:8443",
+                                             "P2P_NODE_TLS_CA_FILE": str(tmp / "ca.pem"),
+                                             "P2P_NODE_TLS_PIN_SHA256": "a" * 64 + "," + "b" * 64})
+            self.assertEqual(code, 0, err)
+            r = self.node(cfg, tmp)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn("compression", r.stdout)
+            # SECURITY: the node refuses what the entrypoint would refuse, and an unreadable CA (fail closed).
+            bad = dict(cfg, tls=dict(cfg["tls"], pin_sha256=cfg["tls"]["pin_sha256"] + ",bad"))
+            r = self.node(bad, tmp)
+            self.assertEqual(r.returncode, 2)
+            self.assertIn("pin_sha256", r.stderr)
+            r = self.node(dict(cfg, tls=dict(cfg["tls"], ca_file=str(tmp / "missing.pem"))), tmp)
+            self.assertNotEqual(r.returncode, 0)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

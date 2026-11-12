@@ -534,3 +534,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_185851Z_backup-pins_2c91c6b,2026-11-12T18:58:51Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,12,0,0,backup-pins
 2026-11-12_185902Z_backup-pins_2c91c6b,2026-11-12T18:59:02Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,fail,2,0,0,backup-pins
 2026-11-12_185927Z_backup-pins_2c91c6b,2026-11-12T18:59:27Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins
+2026-11-12_190727Z_rust-pin-setup_f48ee9a,2026-11-12T19:07:27Z,rust-pin-setup,f48ee9a,claude/project-thread-gz8gbn,cloud container,pass,13,0,0,rust-pin-setup
+2026-11-12_190730Z_rust-pin-setup_f48ee9a,2026-11-12T19:07:30Z,rust-pin-setup,f48ee9a,claude/project-thread-gz8gbn,cloud container,pass,,,,rust-pin-setup
