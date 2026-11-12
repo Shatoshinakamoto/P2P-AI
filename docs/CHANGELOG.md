@@ -1,3 +1,16 @@
+## 2026-11-12 - Federation Hub site: pool requests (slice 7i)
+
+### Added
+- `DGW_HUB_POOL` (`off` | `fallback` | `always`), `DGW_HUB_USER_KEY_FILE` and `DGW_HUB_PROJECT_SECRET_FILE` on the
+  decentralized gateway: project chats answered by the federation hub's pool as a hub user, with `X-P2P-Project`
+  (HMAC-SHA256 pseudonym of the project id) and `X-P2P-Trust`; answers marked `X-P2P-Route: hub-pool`
+  (`decentralized/gateway/src/hub_pool.ts`).
+- Admin > Project placement says whether project chats use the hub's pool.
+
+### Changed
+- `interop-go-hub.mjs` answers a site project chat through the real Go hub's pool and checks the hub counts its
+  pseudonym, never its id.
+
 ## 2026-11-12 - Federation Hub site: project placement (slice 7h, part 2)
 
 ### Added

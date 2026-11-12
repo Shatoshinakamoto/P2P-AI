@@ -1,3 +1,24 @@
+## 2026-11-12 — Federation Hub site: pool requests with project pseudonyms
+- **Type:** hardening (new outbound path, privacy by design)
+- **CVE / CWE / advisory:** none. Designed against CWE-359, CWE-330, CWE-732, CWE-522, CWE-20, CWE-400, CWE-209, CWE-918
+- **Severity:** not applicable (no CVE).
+- **Affected:** `decentralized/gateway/src/hub_pool.ts` (new), `hub_view.ts`, `config.ts`, `dgateway.ts`.
+- **What changed:** with `DGW_HUB_POOL` on, project chats can be answered by the hub's pool.
+  - **Pseudonym:** the hub sees only an HMAC-SHA256 pseudonym of the project id, keyed by a 256-bit CSPRNG secret in an owner-only file that is created exclusively.
+  - **Key:** a separate hub user key is used for these chats.
+  - **Trust:** the required trust level is passed as `X-P2P-Trust`. Requests that need `private`, requests with tools, and chats without a project stay local.
+  - **Limits:** the local limits apply first (rate, cap, model allow-list, output cap, concurrency).
+  - **Answers:** they are size- and time-capped and rebuilt from allow-listed fields. Failures are fixed texts.
+- **Why it is secure now:**
+  - Data minimisation (CWE-359, NIST PT-2): no project id, name, owner or caller key reaches the hub.
+  - One key per purpose (NIST AC-6).
+  - No trust downgrade (NIST AC-4).
+  - Bounded input from a semi-trusted hub (CWE-20, CWE-400).
+- **Accepted risk:** a pooled chat carries the project's instructions and matched snippets to the member gateway that runs it. Mitigation: give the pool key a `min_trust` of `trusted` at the hub, and use `fallback` to keep chats local whenever a local node can serve.
+- **Verification:**
+  - Gateway unit tests (pseudonym, secret file, answer shaping, always/fallback/private/no-project, fixed errors, settings).
+  - `interop-go-hub.mjs` against the real Go hub. See the HistoryTest runs of this change.
+
 ## 2026-11-12 — Federation Hub site: placement view and bounded "what if"
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-400, CWE-359, CWE-79

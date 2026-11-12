@@ -39,6 +39,8 @@ export interface HubInfo {
   clusters?: HubCluster[] | null; can_edit_clusters?: boolean;
   /** null: the hub has no placement API yet. */
   placement?: HubPlacement | null;
+  /** DGW_HUB_POOL: whether project chats on this site go to the hub's pool. */
+  pool?: "off" | "fallback" | "always";
 }
 export interface Hit { path: string; start_line: number; end_line: number; score: number; snippet: string }
 

@@ -59,9 +59,15 @@ try {
   const denied = await api("POST", "/v1/admin/federation/tokens", { label: "x" }, monitorKey);
   if (denied.status !== 403) throw new Error("monitor key was allowed to create a token: " + denied.status);
   console.log("OK: the hub's monitor key is refused for admin changes (403)");
+  const userKey = (await api("POST", "/v1/admin/keys", { name: "hub-user", role: "user", min_trust: "trusted" })).json;
+  const secret = userKey.key ?? userKey.api_key ?? userKey.secret;
+  // The site's pool key (DGW_HUB_USER_KEY_FILE): a second hub user key, so project chats reach the pool as a hub user.
+  const poolKey = (await api("POST", "/v1/admin/keys", { name: "site-pool", role: "user", min_trust: "trusted" })).json;
+  writeFileSync(path.join(dir, "hub-pool.key"), (poolKey.key ?? poolKey.api_key ?? poolKey.secret) + "\n", { mode: 0o600 });
   writeFileSync(path.join(dir, "hub-monitor.key"), monitorKey + "\n", { mode: 0o600 });
   writeFileSync(path.join(dir, "hub-admin.key"), ADMIN + "\n", { mode: 0o600 });
-  gw = new DecentralizedGateway(gcfg, { ...defaultDConfig(), hub: { url: `https://127.0.0.1:${apiPort}`, keyFile: path.join(dir, "hub-monitor.key"), adminKeyFile: path.join(dir, "hub-admin.key"), caFile: cert }, federation: { hubUrl: `https://127.0.0.1:${memberPort}`, tokenFile: path.join(dir, "token"), keyFile: path.join(dir, "member.key"),
+  gw = new DecentralizedGateway(gcfg, { ...defaultDConfig(), hub: { url: `https://127.0.0.1:${apiPort}`, keyFile: path.join(dir, "hub-monitor.key"), adminKeyFile: path.join(dir, "hub-admin.key"), caFile: cert,
+    pool: { mode: "always", userKeyFile: path.join(dir, "hub-pool.key"), secretFile: path.join(dir, "pool.secret") } }, projectsDir: path.join(dir, "projects"), federation: { hubUrl: `https://127.0.0.1:${memberPort}`, tokenFile: path.join(dir, "token"), keyFile: path.join(dir, "member.key"),
     hubKeys: [hubKey], caFile: cert, minNodeTrust: "trusted", maxConcurrent: 2, monthlyTokens: 100000, models: [] } });
   const gwPort = await gw.listen(0, "127.0.0.1");
   const member = await until(async () => (await api("GET", "/v1/admin/federation/members")).json?.data?.[0] ?? (await api("GET", "/v1/admin/federation/members")).json?.members?.[0]);
@@ -69,8 +75,6 @@ try {
   console.log("member joined, pending:", mid);
   const ap = await api("POST", "/v1/admin/federation/members/approve", { member_id: mid, trust: "trusted" });
   if (ap.status !== 200) throw new Error("approve failed " + ap.status);
-  const userKey = (await api("POST", "/v1/admin/keys", { name: "hub-user", role: "user", min_trust: "trusted" })).json;
-  const secret = userKey.key ?? userKey.api_key ?? userKey.secret;
   const answer = await until(async () => { const r = await api("POST", "/v1/chat/completions", { model: "m1", messages: [{ role: "user", content: "hello hub" }] }, secret, { "X-P2P-Project": "0123456789abcdef0123456789abcdef" }); return r.status === 200 ? r.json : null; }, 30000);
   const text = answer.choices[0].message.content;
   if (text !== "member says: hello hub") throw new Error("unexpected answer: " + text);
@@ -93,6 +97,18 @@ try {
   const c = after.clusters?.find((x) => x.name === "eu-west"), me = after.members.find((m) => m.member_id === mid);
   if (!after.can_edit_clusters || c?.label !== "Europe west" || !c.members.includes(mid) || me?.cluster !== "eu-west" || me.kind !== "decentralized") throw new Error("cluster not on the map: " + JSON.stringify({ c, cluster: me?.cluster, kind: me?.kind }));
   console.log(`OK: cluster eu-west created, relabelled and joined through the site; the hub refused to delete it while it has members (${(await del.json()).error.message}); this gateway shows as kind ${me.kind}`);
+  // Pool request: a project chat on the site goes to the hub's pool as a hub user with the project pseudonym; the hub
+  // routes it to a member (this gateway's member link) and the answer comes back marked hub-pool.
+  const siteUser = await (await site("POST", "/v1/admin/keys", { name: "site-user", min_trust: "trusted" })).json();
+  const asUser = (p, b) => fetch(`http://127.0.0.1:${gwPort}${p}`, { method: "POST", headers: { Authorization: "Bearer " + siteUser.key, "Content-Type": "application/json" }, body: JSON.stringify(b) });
+  const prj = await (await asUser("/v1/projects", { name: "Pool demo", instructions: "be brief" })).json();
+  const pr = await asUser("/v1/chat/completions", { project: prj.id, model: "m1", messages: [{ role: "user", content: "hello pool" }] });
+  const pj = await pr.json();
+  if (pr.status !== 200 || pr.headers.get("x-p2p-route") !== "hub-pool" || pj.choices?.[0]?.message?.content !== "member says: hello pool") throw new Error("pool request failed: " + pr.status + " " + JSON.stringify(pj).slice(0, 300));
+  console.log("OK: a project chat was answered by the hub's pool (X-P2P-Route hub-pool):", pj.choices[0].message.content);
+  const after2 = await until(async () => { const j = await (await site("GET", "/v1/admin/hub")).json(); return j.placement?.projects === 2 ? j : null; }, 20000);
+  if (JSON.stringify(after2).includes(prj.id)) throw new Error("project id reached the hub view");
+  console.log("OK: the hub now counts 2 projects (the pseudonym of the site's project, not its id)");
   // Placement: the hub counted the project pseudonym sent with the chat; the site shows it, and the what-if mirror agrees.
   const pl = after.placement, mine = pl?.members.find((m) => m.member_id === mid);
   if (!pl || pl.projects !== 1 || !mine?.eligible || mine.projects !== 1 || JSON.stringify(after).includes("0123456789abcdef0123456789abcdef")) throw new Error("placement not as expected: " + JSON.stringify(pl));

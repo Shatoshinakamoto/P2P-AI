@@ -29,6 +29,7 @@ export function HubPlacement({ api, hub }: { api: Api; hub: HubInfo }) {
   };
   return (
     <>
+      <p className="muted">{hub.pool === "always" ? "Project chats on this site go to the hub's pool (DGW_HUB_POOL=always)." : hub.pool === "fallback" ? "Project chats go to the hub's pool when no node of this gateway can serve the model (DGW_HUB_POOL=fallback)." : "Project chats stay on this gateway's own nodes (DGW_HUB_POOL=off)."}</p>
       {p == null ? <p className="muted">This hub does not report project placement yet (it needs a hub version with the placement API).</p> : <div className="card">
         <strong>{p.projects} active project{p.projects === 1 ? "" : "s"} over {p.gateways_total} gateway{p.gateways_total === 1 ? "" : "s"}</strong>
         <span className="muted">pool power {fmt(p.power_total)} · share per project {fmt(p.share)} · {fmt(p.gateways_per_project)} gateways per project{p.sampled ? " · estimated from a sample" : ""}</span>
