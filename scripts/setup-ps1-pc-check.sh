@@ -168,9 +168,14 @@ run_edition() { # run_edition EDITION -- the plan's steps 1 to 5 (and 6 to 9 wit
     done
     rc=0; sp "${base[@]}" -Sandbox "dev-core-debian12,dev-core-ubi9" -SandboxImage x/y:1 -NoStart || rc=$?
     { [ "$rc" = 1 ] || [ "$rc" = 2 ]; } && pass "$ps: -SandboxImage with several OSes refused ($rc)" || fail "$ps: -SandboxImage with several OSes (exit $rc)"
-    rc=0; sp "${base[@]}" -Lang rust -Sandbox dev-core-ubi9 -NoStart || rc=$?
-    { [ "$rc" = 1 ] || [ "$rc" = 2 ]; } && pass "$ps: -Lang rust with a CA file refused ($rc)" || fail "$ps: -Lang rust with -CaFile (exit $rc)"
     [ ! -e "$pnd/.env" ] && pass "$ps: no .env written by the refused runs" || fail "$ps: a refused run wrote .env"
+    # -Lang rust with -CaFile is accepted since #450 (every node language takes the CA file). Since 2026-11-12 it is the
+    # case that checks the direct layout: a node language without relay support gets compose.direct-gateway.yml and a
+    # warning (accepted risk). -NoStart writes .env only; the single node start below replaces it (-Force).
+    rc=0; sp "${base[@]}" -Lang rust -Sandbox dev-core-ubi9 -NoStart || rc=$?
+    check "$ps: -Lang rust with -CaFile accepted (exit)" "$rc" 0
+    grep -q '^COMPOSE_FILE=.*compose\.direct-gateway\.yml' "$pnd/.env" 2>/dev/null && grep -q 'cannot use the gateway relay' "$work/last-$ps.log" &&
+        pass "$ps: -Lang rust gets the direct layout and the warning" || fail "$ps: -Lang rust direct layout or warning missing"
 
     echo "== $ps: single node start (plan step 4 and 5)"
     rc=0; sp "${base[@]}" -Name "pc-$ps" -Models "$model" -HostOllama -Image p2p-ai/node:pc-check -Force || rc=$?
