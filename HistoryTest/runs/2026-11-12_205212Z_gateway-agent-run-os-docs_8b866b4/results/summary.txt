@@ -1,0 +1,11 @@
+id: 2026-11-12_205212Z_gateway-agent-run-os-docs_8b866b4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.5
+commit: 8b866b4f0329fe31dc3689caab4c22c0eba3848f
+machine: cloud
