@@ -33,7 +33,7 @@ that matter for a hub:
 | `GATEWAY_TLS_CERT`, `GATEWAY_TLS_KEY` | none (required) | Certificate for the API and the member listener. The member listener has no plaintext mode |
 | `GATEWAY_ID` | `gw-1` | The hub id members pin. Choose it once; changing it stops every member until its restart |
 | `GATEWAY_EXEC` | `off` | Must stay `off`: the command refuses `admin` or `all` (no code or tool execution on a hub in this version) |
-| `GATEWAY_FEDERATION` | `off` | Must stay `off`: a gateway is a member or a hub, never both |
+| `GATEWAY_FEDERATION` | `off` | `on` makes this hub also a member of a parent hub (nested hubs, [features/federation-hub.md](../features/federation-hub.md) section 2.8). Its key and token files must differ from the hub's files; it never joins its own hub |
 | `GATEWAY_REDIS_URL` | empty | Must stay empty: the hub runs as one replica |
 
 ## Exit codes

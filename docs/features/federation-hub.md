@@ -123,7 +123,7 @@ The Federation Hub site (federation-design.md section 9) groups members and read
   `GET` on exactly `/v1/admin/federation/hub`, `/members`, `/clusters` and `/placement`. Every other route, admin or
   user, answers 403, checked before any handler. The site keeps this key server-side (`DGW_HUB_MONITOR_KEY_FILE`).
 * **Extended members list**: every member also shows `cluster`, `kind` (`go`, `decentralized` or `unknown`, from its
-  software string), `gateways` (1) and `depth` (0) until nested hubs report their own (slice 7g), and `reliability` =
+  software string), `gateways` and `depth` (1 and 0 for a plain gateway, or what a child hub reports, section 2.8), and `reliability` =
   (ok + 1) / (ok + failed + 2) over its federated requests of the last 24 hours (0.5 for a new member; busy refusals
   and client cancels do not count).
 
@@ -147,6 +147,28 @@ The hub balances the site's projects over its members' pooled power (federation-
   gateways_total, power_total, share, gateways_per_project, sampled, members: [{member_id, cluster, kind, gateways,
   slots, reliability, eligible, power, projects}]}`. Above 2 000 000 score evaluations (projects x eligible members)
   it counts an even sample of projects and scales the counts (`sampled: true`); such an answer is cached for 30 s.
+
+* **Cluster pin**: a request may also carry `X-P2P-Project-Cluster` (one value, empty or a cluster name, else 400),
+  sent by the site when its web admin pinned the project to a cluster. Only that cluster's eligible members are
+  placed; a pin to a cluster without eligible members places nobody, so the planner's order stays. A pin never removes
+  a candidate. (`X-P2P-Cluster` is a different header: the tier routing switch.)
+
+### 2.8 Nested hubs (slice 7g, 2026-11-12)
+
+A Go gateway may run as a hub and as a member of another hub at once (`GATEWAY_FEDERATION_HUB=on` and
+`GATEWAY_FEDERATION=on`). Its member side reports its pool upward like any member: its capacity record counts its own
+members' routing entries at their effective trust, so trust is the lowest along the chain without a new rule.
+
+* **Record fields** `gateways`, `depth` and `kind` ([federation-member.md](federation-member.md) section 2.2) are sent
+  only to a hub whose hello answer lists `nested_v1`. The members list, the placement view and placement power use
+  them. A member whose `depth` is above 3 (`MaxFederationDepth`) gets no routing entry.
+* **`hub_path`** in every `fed_infer` to a nested-aware member: the hubs the request crossed, root first. A hub adds
+  its own id when it forwards. A gateway that is also a hub refuses a request whose `hub_path` holds its id or already
+  has 4 entries (`federation_loop`), and its dispatch checks the same before queueing, so a request crosses at most 4
+  hubs. A gateway never joins its own hub as a member.
+* **Users stay pseudonymous along the chain**: a child hub passes the upstream user pseudonym through its own HMAC, so
+  one root user is one user for per-user limits at every level, and no level learns another level's key ids.
+* Key separation: the member key and token files must differ from the hub key and members files (start-up refuses).
 
 ### 2.5 Relaying experience records (optional, off by default)
 
@@ -275,10 +297,13 @@ third-party code; nothing to check against CVE databases beyond the Go toolchain
   `GATEWAY_NODE_QUARANTINE_SEC`.
 * **Request size**: a member refuses commands larger than its own `GATEWAY_MAX_BODY_BYTES` without an answer, so the
   hub's limit should not exceed the members'.
+* **Nested facts are self-reported.** A child hub's `gateways` and `depth` are bounded and shown as self-reported;
+  placement power uses its `max_concurrent` and the reliability the parent measures, not its gateway count. Lower its
+  trust, move it to a cluster or revoke it if it misbehaves.
 * **Placement counts what callers send.** Any hub API key can send `X-P2P-Project` values; many made-up values make
   the share smaller, so projects get the two-member minimum. That changes only the order members are tried in; the
-  set is bounded at 100 000 and pseudonyms expire after 30 days. Project cluster pins (federation-design.md 9.4) are
-  not taken from requests yet; the site's links (slice 7i) will carry them.
+  set is bounded at 100 000 and pseudonyms expire after 30 days. The placement view counts projects without
+  their cluster pins (pins are not stored).
 * **Tested end to end in Compose**, not yet with a real model: `scripts/p2p.py docker-federation` runs a hub and two
   members with mock Ollamas ([../commands/p2p-docker-federation.md](../commands/p2p-docker-federation.md)). Hostile
   members are covered by the Go tests only.
@@ -294,6 +319,9 @@ third-party code; nothing to check against CVE databases beyond the Go toolchain
 | A monitor key gets 403 | Expected on every route except GET on hub, members, clusters and placement |
 | 400 `X-P2P-Project must be one value of 32 lowercase hex characters` | Send the site's pseudonym (32 lowercase hex), once; a project UUID from the web app is not one |
 | Placement `projects` is 0 after a restart | Expected: the active-project set is kept in memory only and fills again as requests arrive |
+| A child hub shows `entries` empty with `depth` 4 or more | The chain under it is too deep; flatten it (members of the grandchild join a higher hub) |
+| Requests fail and the member log shows `federation_loop` | Two hubs are members of each other, or the chain is deeper than four hubs; revoke one direction |
+| 400 `X-P2P-Project-Cluster must be one value: empty or a cluster name` | Send a cluster name (lowercase, digits, `-`, up to 32) or an empty value |
 | 409 when deleting a cluster | Move its members out first (`POST /v1/admin/federation/members/cluster` with `"cluster": ""`) |
 | Member log `enrollment_refused` | Unknown or revoked token, a token bound to another member key, or a revoked member (hub log says which) |
 | Member is `pending` | Approve it: `POST /v1/admin/federation/members/approve` |

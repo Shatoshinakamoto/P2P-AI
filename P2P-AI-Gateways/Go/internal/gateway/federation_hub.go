@@ -87,6 +87,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -189,6 +190,11 @@ type hubCapacity struct {
 	quota            int64
 	minNode          Trust
 	usageUnavailable bool
+	// Slice 7g (federation_nested.go): leaf gateways and depth under the member (1 and 0 for a
+	// plain gateway), its display kind, and whether the record carried them (nested-aware member).
+	gateways, depth int
+	kind            string
+	nested          bool
 }
 
 // hubWait is one command whose result the hub waits for.
@@ -279,7 +285,7 @@ type fedHub struct {
 // config wizard runs it on proposed settings).
 //
 // SECURITY: fail closed (CWE-636): no plaintext listener, distinct key files (NIST SP 800-57),
-// no hub and member on one gateway, and one replica only in this slice.
+// and one replica only. A hub may also be a member (nested hubs, federation_nested.go).
 func validFederationHubConfig(c *Config) error {
 	switch c.FederationHub {
 	case "off":
@@ -287,9 +293,6 @@ func validFederationHubConfig(c *Config) error {
 	case "on":
 	default:
 		return errors.New("GATEWAY_FEDERATION_HUB must be off or on")
-	}
-	if c.Federation == "on" {
-		return errors.New("a gateway is a federation member or a hub, not both (GATEWAY_FEDERATION and GATEWAY_FEDERATION_HUB)")
 	}
 	if c.FederationHubListen == "" {
 		return errors.New("GATEWAY_FEDERATION_HUB needs GATEWAY_FEDERATION_HUB_LISTEN (host:port of the member listener)")
@@ -314,7 +317,9 @@ func validFederationHubConfig(c *Config) error {
 	if kf == mf {
 		return errors.New("GATEWAY_FEDERATION_HUB_KEY_FILE and GATEWAY_FEDERATION_HUB_MEMBERS_FILE must differ")
 	}
-	for _, other := range []string{c.NodeKeyFile, c.PlanKeyFile, c.NodeApprovalsFile, c.FederationHubPubKeyFile} {
+	// A gateway may be a hub and a member at once (nested hubs, slice 7g): the member's key and
+	// token files must differ from the hub's files too (NIST SP 800-57 key separation).
+	for _, other := range []string{c.NodeKeyFile, c.PlanKeyFile, c.NodeApprovalsFile, c.FederationHubPubKeyFile, c.FederationKeyFile, c.FederationTokenFile} {
 		if other != "" && (filepath.Clean(other) == kf || filepath.Clean(other) == mf) {
 			return errors.New("GATEWAY_FEDERATION_HUB_KEY_FILE and GATEWAY_FEDERATION_HUB_MEMBERS_FILE must differ from the other key, approval and public key files")
 		}
@@ -606,7 +611,8 @@ func (h *fedHub) hello(w http.ResponseWriter, r *http.Request, ip string) *apiEr
 		return e
 	}
 	h.pending[mid] = &hubPending{cn: cn, sn: sn, pub: pub, tokenID: t.ID, software: sw, at: now}
-	send(w, 200, Map{"hub_id": h.hubID, "server_nonce_hex": hex.EncodeToString(sn)}, nil)
+	// features: this hub takes the nested record fields (slice 7g); older members ignore it.
+	send(w, 200, Map{"hub_id": h.hubID, "server_nonce_hex": hex.EncodeToString(sn), "features": []string{fedNestedFeature}}, nil)
 	return nil
 }
 
@@ -863,7 +869,8 @@ func parseHubCapacity(v any) (*hubCapacity, bool) {
 		return nil, false
 	}
 	allowed := map[string]bool{"version": true, "models": true, "free_slots": true, "max_concurrent": true,
-		"quota_remaining_tokens": true, "min_node_trust": true, "usage_unavailable": true}
+		"quota_remaining_tokens": true, "min_node_trust": true, "usage_unavailable": true,
+		"gateways": true, "depth": true, "kind": true} // the last three: slice 7g, optional
 	for k := range m {
 		if !allowed[k] {
 			return nil, false
@@ -883,7 +890,21 @@ func parseHubCapacity(v any) (*hubCapacity, bool) {
 	if !okV || ver != 1 || !okF || !okC || !okQ || !okT || !okL || len(list) > fedMaxModels {
 		return nil, false
 	}
-	c := &hubCapacity{free: int(free), maxConc: int(conc), quota: int64(quota), minNode: minNode}
+	c := &hubCapacity{free: int(free), maxConc: int(conc), quota: int64(quota), minNode: minNode, gateways: 1}
+	// SECURITY: the nested fields are self-reported and bounded (CWE-20); depth above
+	// MaxFederationDepth is kept for the admin view but never routed (hubEntries, CWE-835).
+	_, hasG := m["gateways"]
+	_, hasD := m["depth"]
+	_, hasK := m["kind"]
+	if hasG || hasD || hasK {
+		g, okG := whole(m["gateways"], hubMaxGateways)
+		d, okD := whole(m["depth"], 1e6)
+		k, _ := m["kind"].(string)
+		if !hasG || !hasD || !hasK || !okG || g < 1 || !okD || !slices.Contains(hubKinds, k) {
+			return nil, false
+		}
+		c.gateways, c.depth, c.kind, c.nested = int(g), int(d), k, true
+	}
 	if u, has := m["usage_unavailable"]; has {
 		ub, okU := u.(bool)
 		if !okU {
@@ -940,7 +961,8 @@ type hubEntrySpec struct {
 // is unreadable, gets no entries (fail closed).
 func hubEntries(memberTrust Trust, c *hubCapacity) map[Trust]hubEntrySpec {
 	out := map[Trust]hubEntrySpec{}
-	if c == nil || c.quota <= 0 || c.usageUnavailable || c.maxConc <= 0 {
+	// SECURITY: a member deeper than MaxFederationDepth is not routed (CWE-835, CWE-400).
+	if c == nil || c.quota <= 0 || c.usageUnavailable || c.maxConc <= 0 || c.depth > MaxFederationDepth {
 		return out
 	}
 	add := func(lvl Trust, cm hubCapModel) {
@@ -1205,9 +1227,22 @@ func (h *fedHub) dispatch(ctx context.Context, n *Node, body Map, j *job) (*http
 	if lvl == TrustPrivate {
 		return errResponse(503, "private requests are never federated"), nil // fail closed
 	}
+	// Slice 7g: a request that came down from a hub above carries the hubs it crossed and that
+	// hub's user pseudonym. SECURITY: refuse before queueing when forwarding would loop or pass
+	// four hubs (CWE-835).
+	chain := fedChainFrom(ctx)
+	if loops(chain.path, h.hubID) {
+		return errResponse(503, "request would loop between federation hubs"), nil
+	}
+	path := append(slices.Clone(chain.path), h.hubID)
+	user := h.pseudonym(j.Owner)
+	if chain.user != "" {
+		// One upstream user stays one user here (per-user slot limits), still pseudonymous.
+		user = h.pseudonym("fed\x00" + chain.user)
+	}
 	reqID := j.ID + "." + randHex(4)
 	infer := Map{"request_id": reqID, "model": model, "messages": msgs, "min_trust": lvl.String(), "stream": false,
-		"user": h.pseudonym(j.Owner)}
+		"user": user}
 	if len(opts) > 0 {
 		infer["options"] = opts
 	}
@@ -1225,6 +1260,9 @@ func (h *fedHub) dispatch(ctx context.Context, n *Node, body Map, j *job) (*http
 	if l.capacity == nil || l.inflight >= l.capacity.maxConc {
 		h.mu.Unlock()
 		return errResponse(503, "member busy"), nil
+	}
+	if l.capacity.nested {
+		infer["hub_path"] = path // only a nested-aware member takes the field
 	}
 	cid, wt, queued := h.enqueueLocked(l, "fed_infer", infer, true)
 	if !queued {

@@ -5065,7 +5065,7 @@ Phases are in [platform-roadmap.md](docs/platform-roadmap.md) section 8:
 - [~] Phase 5: pre-bundled MCP toolkits in the dev images (`fs-workspace`, `exec-sandbox` first). Design: ADR-019 and ADR-020 (2026-11-09). Slice T1 done 2026-11-09: toolkit registry `deploy/toolkits/`, `mcp_toolkits` in the capability record, `GET /v1/toolkits`, the `gateway` tool kind ([files/mcp-toolkits.md](docs/files/mcp-toolkits.md)). T2 done 2026-11-09 (platform thread): `exec-sandbox` (`run_command`, `run_tests`) and read-only `git` (`git_status`, `git_diff`, `git_log`) as sandbox tools on a project's node copy ([features/sandbox-workspace-tools.md](docs/features/sandbox-workspace-tools.md)), manifests `deploy/toolkits/exec-sandbox.json` and `git.json` set to available. Context pool slice 1 (lexical search, outline, chunks; [features/context-pool.md](docs/features/context-pool.md)) done 2026-11-09. Pool summaries (`context_summary`) done 2026-11-09. The `context.pool=auto` run option done 2026-11-09. T3 inline tool use in chat completions done 2026-11-09 ([features/agent-runs.md](docs/features/agent-runs.md)). Pool embeddings with hybrid search done 2026-11-09. Still to do: T4 `test-runner`, `lang-tools`, `git_commit`, and letting models call sandbox-kind tools (needs its own approval policy).
 - [~] Phase 6: peer-node and peer-gateway release packages and installers. Done: the peer-node setup scripts and public gateway Compose file (PR #54), signed release images and SBOMs (`scripts/release.py`), the Windows node installer (PR #65), and one signed, digest-pinned archive per product (`release.py products`, 2026-11-09, [features/release-products.md](docs/features/release-products.md)). Done since: `setup.sh`/`setup.ps1` read `RELEASE-IMAGES.env` and the peer-node archive lists the sandbox runner images (#336), the peer-gateway archive lists the web app images (#337), the Linux node package (2026-11-12). Open: the first macOS build and install on a real Mac (scripts written 2026-11-12).
 - [ ] Phase 7: gateway of gateways (opt-in, scoped role, not admin) and the private operator website. Design written 2026-11-09 ([features/federation-design.md](docs/features/federation-design.md)); the maintainer answered its four questions on 2026-11-12 (section 8; ADR-024): the decentralized web frontend becomes the Federation Hub, with nested hubs, clusters and project placement designed in section 9 and the whole network drawn in [features/network-map.md](docs/features/network-map.md). Slices 7a (the member client, [features/federation-member.md](docs/features/federation-member.md)) and 7b (the hub and the `federation-hub` command, [features/federation-hub.md](docs/features/federation-hub.md)) are built in the Go gateway. The Compose test 7c (a hub and two members, `scripts/p2p.py docker-federation`, [commands/p2p-docker-federation.md](docs/commands/p2p-docker-federation.md)) passes in the cloud with the Python and the Go node (2026-11-09). The hub admin pages (7d) are the Federation tab of the admin GUI ([features/gateway-admin-gui.md](docs/features/gateway-admin-gui.md), 2026-11-09). The tab passed a browser check against a real hub and member (2026-11-09, 19/19). Quota exhaustion and hub key rotation are covered by end-to-end Go tests with a real hub and member over TLS (`TestFederationHubQuotaExhaustion`, `TestFederationHubKeyRotation`, 2026-11-09), not by extra Compose phases. Open: the PC real-model run.
-- [ ] Federation Hub (ADR-024, [features/federation-design.md](docs/features/federation-design.md) section 9.6): 7e hub monitor role, clusters and extended member list (done 2026-11-12, `federation_hub_clusters.go`); 7f project placement (done 2026-11-12, `federation_hub_place.go`: pure function, shared vectors in `decentralized/protocol/vectors/placement.json`, `X-P2P-Project` routing preference, placement view); 7g nested hubs with the loop check; 7j hub mode Compose stack (this thread's slices); 7h Federation Hub tab and 7i site-to-hub links (decentralized site thread).
+- [ ] Federation Hub (ADR-024, [features/federation-design.md](docs/features/federation-design.md) section 9.6): 7e hub monitor role, clusters and extended member list (done 2026-11-12, `federation_hub_clusters.go`); 7f project placement (done 2026-11-12, `federation_hub_place.go`: pure function, shared vectors in `decentralized/protocol/vectors/placement.json`, `X-P2P-Project` routing preference, placement view); 7g nested hubs with the loop check (done 2026-11-12, `federation_nested.go`: hub plus member on one gateway, `gateways`/`depth`/`kind` in the record, `hub_path`, depth limit 3, and the `X-P2P-Project-Cluster` pin); 7j hub mode Compose stack (this thread's slices); 7h Federation Hub tab and 7i site-to-hub links (decentralized site thread).
 - [x] Language plan: shared conformance suite (golden frames, signed plans, API fixtures) that every language must pass. Done 2026-11-08: node golden frames in `P2P-AI-Nodes/spec/vectors.json` (read by all five nodes' tests), the Go/C++ signed-plan vector, and the gateway API fixtures in `P2P-AI-Gateways/conformance/` (129 cases, including the routes PR #71 brought to TypeScript and Rust and, since 2026-11-09, `tiered` routing; Go, Python, TypeScript and Rust all pass; run by `scripts/test-all`). ([features/gateway-conformance.md](docs/features/gateway-conformance.md); language-roadmap.md)
 - [x] Latency stage 0: measure first-token time, tokens/s, per-hop latency and queue wait before tuning. (latency-roadmap.md; REQUIREMENTS R-016) Done 2026-11-09 in all four gateways (Go, Python, TypeScript, Rust, same names): dispatch wait, time to first token, node first chunk, node-reported load, prompt evaluation and tokens/s histograms on `/metrics`; `ttft_ms` in the Go access log ([features/gateway-metrics.md](docs/features/gateway-metrics.md)). Attached nodes forward Ollama's `load_duration`, `prompt_eval_duration` and `eval_duration` in their `completed` event since 2026-11-09 (NODE-SPEC 3.3, all five nodes; the Go gateway records them), so the node-reported histograms fill for attached nodes too. Baseline tool: `scripts/latency_baseline.py` and `docker-p2p --latency-baseline N` ([commands/latency-baseline.md](docs/commands/latency-baseline.md)). First baseline taken 2026-11-09 on the maintainer's PC (five node languages, `llama3.2:1b`) and targets set from it: [latency-roadmap.md](docs/latency-roadmap.md). Stage 0 is done; stage 1 starts with the poll wait of attached nodes, most of the 0.7 s time to first token.
 - [ ] Clients: CLI, SDKs (Go, then TypeScript and Python). (the placeholder `p2p-ai-model-network/cli` and `sdk` READMEs, removed 2026-11-12; commands.md)
@@ -6619,8 +6619,9 @@ setting off, the route answers 404 or 503.
 Every inference route takes the optional header `X-P2P-Trust: private|trusted|public`, the lowest node trust level the
 request may use ([gateway-trust-levels.md](docs/features/gateway-trust-levels.md)). Answers carry `X-P2P-Job-Id`.
 On a Federation Hub the chat routes also take `X-P2P-Project`: the site's project pseudonym (32 lowercase hex, else
-400), which makes the hub try that project's placed members first
-([federation-hub.md](docs/features/federation-hub.md) section 2.7). Other gateways ignore it.
+400), which makes the hub try that project's placed members first, and optionally `X-P2P-Project-Cluster` (a cluster
+pin, empty or a cluster name) ([federation-hub.md](docs/features/federation-hub.md) section 2.7). Other gateways ignore
+both.
 
 ### Jobs and usage
 
@@ -12399,6 +12400,12 @@ at most 4 hubs.
 child, the child's trust in its member, and that member's node level. A child can only lower what reaches its
 members; it can never raise it.
 
+**Built (slice 7g, 2026-11-12):** `P2P-AI-Gateways/Go/internal/gateway/federation_nested.go`. Two compatibility
+rules were added: a hub lists `nested_v1` under `features` in its hello answer and members send the three record
+fields only then (an older hub refuses unknown record fields); a hub sends `hub_path` only to members whose record
+carried them. A hub's `gateways` counts itself plus its members. The upstream user pseudonym is passed through the
+child's own HMAC, so one root user is one user at every level. The child's own dispatch repeats the loop check.
+
 #### 9.4 Project placement (a pure function)
 
 The hub balances projects over the pool. Placement is **advice plus a routing preference**: the hub tries a project's
@@ -12435,7 +12442,9 @@ with a margin of at least 1e-9 between neighbouring scores, so Go and TypeScript
 `decentralized/protocol/vectors/placement.json` (eight cases: this example with 4, 12 and 1 projects, a cluster pin,
 the k_max and k_min bounds and an empty pool; plus three `u` values). A vector file entry holds the members, `N`, the
 pin and, per project, the full order with scores and the placed members. In the hub, "effective trust" means the
-member has a routing entry at or above the request's level. The header is read only when the hub is on.
+member has a routing entry at or above the request's level. The header is read only when the hub is on. The cluster
+pin comes in `X-P2P-Project-Cluster` (one value, empty or a cluster name; slice 7g PR), because `X-P2P-Cluster`
+already is the tier routing switch.
 
 **Worked example.** Six members; `gw-e` is below the reliability floor and `gw-f` is offline, so `E` holds four:
 
@@ -12486,7 +12495,7 @@ A member opened through open joining goes into the cluster named by `GATEWAY_FED
 |---|---|---|---|
 | 7e (built 2026-11-12) | this thread | Hub: role `monitor` for keys, clusters (file, routes, open-joining cluster), extended members list (`kind`, `gateways`, `depth`, `reliability`, `cluster`) | Go tests: monitor key refused on every write route and on tokens, cluster name rules, file round trip, mutation checks |
 | 7f (built 2026-11-12) | this thread | Placement: pure function, `X-P2P-Project` (32 hex only), bounded active-project set, routing preference, `GET .../placement`; vectors in `decentralized/protocol/vectors/placement.json` for the TypeScript mirror | the vectors, the worked example above, a fallback test (placed members busy), privacy test (no pseudonym in any admin answer) |
-| 7g | this thread | Nested hubs: hub plus member in one gateway, `gateways`/`depth`/`kind` in the record, `hub_path` and the loop check, depth limit | three-level Go test (root, child, grandchild member), a two-hub loop refused, depth 4 refused |
+| 7g (built 2026-11-12) | this thread | Nested hubs: hub plus member in one gateway, `gateways`/`depth`/`kind` in the record, `hub_path` and the loop check, depth limit | three-level Go test (root, child, grandchild member), a two-hub loop refused, depth 4 refused |
 | 7h | site thread | Federation Hub tab: live diagram from the monitor routes, cluster editing, placement table, "what if" view with the TypeScript mirror | site tests; checked against the vectors |
 | 7i | site thread | Site to hub links: `DGW_HUB_MONITOR_KEY_FILE`, `DGW_HUB_ADMIN_KEY_FILE`, pool requests with the project pseudonym | site tests with a real Go hub |
 | 7j | both | Hub mode: `deploy/compose.hub-site.yml` (hub, site, directory, two members with nodes and the mock Ollama) and a smoke run; then a PC run | cloud Docker, then the PC |
@@ -12641,7 +12650,7 @@ The Federation Hub site (federation-design.md section 9) groups members and read
   `GET` on exactly `/v1/admin/federation/hub`, `/members`, `/clusters` and `/placement`. Every other route, admin or
   user, answers 403, checked before any handler. The site keeps this key server-side (`DGW_HUB_MONITOR_KEY_FILE`).
 * **Extended members list**: every member also shows `cluster`, `kind` (`go`, `decentralized` or `unknown`, from its
-  software string), `gateways` (1) and `depth` (0) until nested hubs report their own (slice 7g), and `reliability` =
+  software string), `gateways` and `depth` (1 and 0 for a plain gateway, or what a child hub reports, section 2.8), and `reliability` =
   (ok + 1) / (ok + failed + 2) over its federated requests of the last 24 hours (0.5 for a new member; busy refusals
   and client cancels do not count).
 
@@ -12665,6 +12674,28 @@ The hub balances the site's projects over its members' pooled power (federation-
   gateways_total, power_total, share, gateways_per_project, sampled, members: [{member_id, cluster, kind, gateways,
   slots, reliability, eligible, power, projects}]}`. Above 2 000 000 score evaluations (projects x eligible members)
   it counts an even sample of projects and scales the counts (`sampled: true`); such an answer is cached for 30 s.
+
+* **Cluster pin**: a request may also carry `X-P2P-Project-Cluster` (one value, empty or a cluster name, else 400),
+  sent by the site when its web admin pinned the project to a cluster. Only that cluster's eligible members are
+  placed; a pin to a cluster without eligible members places nobody, so the planner's order stays. A pin never removes
+  a candidate. (`X-P2P-Cluster` is a different header: the tier routing switch.)
+
+#### 2.8 Nested hubs (slice 7g, 2026-11-12)
+
+A Go gateway may run as a hub and as a member of another hub at once (`GATEWAY_FEDERATION_HUB=on` and
+`GATEWAY_FEDERATION=on`). Its member side reports its pool upward like any member: its capacity record counts its own
+members' routing entries at their effective trust, so trust is the lowest along the chain without a new rule.
+
+* **Record fields** `gateways`, `depth` and `kind` ([federation-member.md](docs/features/federation-member.md) section 2.2) are sent
+  only to a hub whose hello answer lists `nested_v1`. The members list, the placement view and placement power use
+  them. A member whose `depth` is above 3 (`MaxFederationDepth`) gets no routing entry.
+* **`hub_path`** in every `fed_infer` to a nested-aware member: the hubs the request crossed, root first. A hub adds
+  its own id when it forwards. A gateway that is also a hub refuses a request whose `hub_path` holds its id or already
+  has 4 entries (`federation_loop`), and its dispatch checks the same before queueing, so a request crosses at most 4
+  hubs. A gateway never joins its own hub as a member.
+* **Users stay pseudonymous along the chain**: a child hub passes the upstream user pseudonym through its own HMAC, so
+  one root user is one user for per-user limits at every level, and no level learns another level's key ids.
+* Key separation: the member key and token files must differ from the hub key and members files (start-up refuses).
 
 #### 2.5 Relaying experience records (optional, off by default)
 
@@ -12793,10 +12824,13 @@ third-party code; nothing to check against CVE databases beyond the Go toolchain
   `GATEWAY_NODE_QUARANTINE_SEC`.
 * **Request size**: a member refuses commands larger than its own `GATEWAY_MAX_BODY_BYTES` without an answer, so the
   hub's limit should not exceed the members'.
+* **Nested facts are self-reported.** A child hub's `gateways` and `depth` are bounded and shown as self-reported;
+  placement power uses its `max_concurrent` and the reliability the parent measures, not its gateway count. Lower its
+  trust, move it to a cluster or revoke it if it misbehaves.
 * **Placement counts what callers send.** Any hub API key can send `X-P2P-Project` values; many made-up values make
   the share smaller, so projects get the two-member minimum. That changes only the order members are tried in; the
-  set is bounded at 100 000 and pseudonyms expire after 30 days. Project cluster pins (federation-design.md 9.4) are
-  not taken from requests yet; the site's links (slice 7i) will carry them.
+  set is bounded at 100 000 and pseudonyms expire after 30 days. The placement view counts projects without
+  their cluster pins (pins are not stored).
 * **Tested end to end in Compose**, not yet with a real model: `scripts/p2p.py docker-federation` runs a hub and two
   members with mock Ollamas ([../commands/p2p-docker-federation.md](docs/commands/p2p-docker-federation.md)). Hostile
   members are covered by the Go tests only.
@@ -12812,6 +12846,9 @@ third-party code; nothing to check against CVE databases beyond the Go toolchain
 | A monitor key gets 403 | Expected on every route except GET on hub, members, clusters and placement |
 | 400 `X-P2P-Project must be one value of 32 lowercase hex characters` | Send the site's pseudonym (32 lowercase hex), once; a project UUID from the web app is not one |
 | Placement `projects` is 0 after a restart | Expected: the active-project set is kept in memory only and fills again as requests arrive |
+| A child hub shows `entries` empty with `depth` 4 or more | The chain under it is too deep; flatten it (members of the grandchild join a higher hub) |
+| Requests fail and the member log shows `federation_loop` | Two hubs are members of each other, or the chain is deeper than four hubs; revoke one direction |
+| 400 `X-P2P-Project-Cluster must be one value: empty or a cluster name` | Send a cluster name (lowercase, digits, `-`, up to 32) or an empty value |
 | 409 when deleting a cluster | Move its members out first (`POST /v1/admin/federation/members/cluster` with `"cluster": ""`) |
 | Member log `enrollment_refused` | Unknown or revoked token, a token bound to another member key, or a revoked member (hub log says which) |
 | Member is `pending` | Approve it: `POST /v1/admin/federation/members/approve` |
@@ -12877,7 +12914,7 @@ a redirect. Answers larger than 64 KiB (16 MiB for a heartbeat) are refused.
 
 | Path | Auth | Member sends | Hub answers |
 |---|---|---|---|
-| `/v1/member/hello` | `Bearer <enrollment token>` | `{protocol_version: 1, identity: {member_id, public_key_hex, key_algorithm: "ed25519"}, client_nonce_hex, software}` | `{hub_id, server_nonce_hex}`; 401 or 403 when the token is refused |
+| `/v1/member/hello` | `Bearer <enrollment token>` | `{protocol_version: 1, identity: {member_id, public_key_hex, key_algorithm: "ed25519"}, client_nonce_hex, software}` | `{hub_id, server_nonce_hex, features?}`; 401 or 403 when the token is refused. `features` holds `nested_v1` on a hub that takes the nested record fields (section 2.2) |
 | `/v1/member/auth` | none | `{member_id, signature_hex}` | `{session_token}` (16-512 printable characters) |
 | `/v1/member/heartbeat` | `Bearer <session_token>` | `{capacity: {...}}` (section 2.2) | `{commands: [envelope, ...]}`, at most 32; 401 makes the member join again |
 | `/v1/member/command_result` | `Bearer <session_token>` | `{command_id, request_id?, status, result?, error?}` (section 2.4) | any 2xx |
@@ -12908,6 +12945,13 @@ so the hub is never offered a model the member would refuse. At most 256 models.
 federation slots left, the gateway's per-key limit and its global limit. When the usage store cannot be read,
 `quota_remaining_tokens` is 0 and `usage_unavailable` is true.
 
+**Nested fields (slice 7g, 2026-11-12).** When the hub's hello answer lists `nested_v1`, the record also carries
+`gateways`, `depth` and `kind` (all three or none): a plain gateway sends `1`, `0`, `"go"`; a gateway that is also a
+hub sends `"hub"`, `gateways` = itself plus the sum over its approved, routed members (at most 100 000) and `depth` =
+1 + its deepest such member (0 while it has none). A hub refuses a record with only some of them, `gateways` outside
+1-100 000, a negative or fractional `depth` or another `kind`, and does not route a member whose `depth` is above 3.
+An older hub never sees these fields.
+
 #### 2.3 Commands
 
 `fed_infer` body (unknown fields are refused):
@@ -12921,6 +12965,7 @@ federation slots left, the gateway's per-key limit and its global limit. When th
 | `min_trust` | yes | `trusted` or `public`; `private` is refused (`private_not_federated`) |
 | `stream` | no | `false` only in this slice (`true` answers `unsupported`) |
 | `user` | no | an opaque per-hub-user pseudonym, `[A-Za-z0-9._:-]{1,64}`; one user holds at most half of the federation slots |
+| `hub_path` | no | slice 7g: the ids of the hubs the request crossed, root first; 1-4 distinct hub ids. Sent only to a member whose record carried the nested fields. A member that is also a hub refuses the request (`federation_loop`) when the list holds its own hub id or already has 4 entries |
 
 `fed_cancel` body: exactly `{request_id}`. The answer says whether the request was running (`cancelled: true`).
 
@@ -13061,6 +13106,8 @@ code, so there is nothing new to check for CVEs; the Go toolchain is covered by 
 | `auth_refused` | The hub refused the signature, or the member is not approved yet |
 | `bad_hub_answer` | The hub answered with a redirect, an error status or a malformed body |
 | `hub_id_changed` | The hub URL now reaches a different hub; check the URL, then restart |
+| `federation_loop` | This gateway is also a hub and `GATEWAY_FEDERATION_URL` reaches its own hub (same hub id). Point it at the parent hub |
+| `command_refused` with code `federation_loop` | The request already crossed this hub or four hubs: two hubs are members of each other, or the chain is too deep. Revoke one direction |
 | `rejected` grows | Commands fail verification: wrong `GATEWAY_FEDERATION_HUB_KEYS` (a rotation not listed yet), clock skew over 30 s, or replays; the log has a `command_rejected` record with the code |
 | Requests answer `no_eligible_node` | No node at the effective level holds the model; lower `GATEWAY_FEDERATION_MIN_NODE_TRUST` only if public nodes may see federated prompts |
 | Requests answer `quota_exceeded` | `GATEWAY_FEDERATION_MONTHLY_TOKENS` is used up for this month |
@@ -16195,9 +16242,10 @@ can raise its own level ([gateway-trust-levels.md](docs/features/gateway-trust-l
 
 ### 5. Counting gateways in a nested network
 
-A child hub reports one capacity record upward, like any member. Planned additions to that record
-([federation-design.md](docs/features/federation-design.md) section 9.3): `gateways` (the leaf gateways under it), `depth` (hubs
-between it and its leaf gateways) and `hub_path` (hub ids, for the loop check). The root hub's total gateway count is
+A child hub reports one capacity record upward, like any member. Its record adds (slice 7g, built 2026-11-12,
+[federation-design.md](docs/features/federation-design.md) section 9.3): `gateways` (itself plus the leaf gateways under it),
+`depth` (hubs between it and its leaf gateways) and `kind` `hub`; each federated request carries `hub_path` (hub
+ids, for the loop check). The root hub's total gateway count is
 the sum of its direct members' `gateways` (a plain gateway counts 1). The placement function (section 9.4 of the
 design) uses that total.
 
@@ -27830,7 +27878,7 @@ that matter for a hub:
 | `GATEWAY_TLS_CERT`, `GATEWAY_TLS_KEY` | none (required) | Certificate for the API and the member listener. The member listener has no plaintext mode |
 | `GATEWAY_ID` | `gw-1` | The hub id members pin. Choose it once; changing it stops every member until its restart |
 | `GATEWAY_EXEC` | `off` | Must stay `off`: the command refuses `admin` or `all` (no code or tool execution on a hub in this version) |
-| `GATEWAY_FEDERATION` | `off` | Must stay `off`: a gateway is a member or a hub, never both |
+| `GATEWAY_FEDERATION` | `off` | `on` makes this hub also a member of a parent hub (nested hubs, [features/federation-hub.md](docs/features/federation-hub.md) section 2.8). Its key and token files must differ from the hub's files; it never joins its own hub |
 | `GATEWAY_REDIS_URL` | empty | Must stay empty: the hub runs as one replica |
 
 ### Exit codes

@@ -70,7 +70,7 @@ type placeMember struct {
 	Online   bool
 	Approved bool
 	Cluster  string
-	Gateways int // gateways behind the member (1 until nested hubs, slice 7g)
+	Gateways int // leaf gateways behind the member (1 for a plain gateway; a child hub reports its own)
 }
 
 // placeScored is an eligible member with its power and score for one project.
@@ -233,6 +233,22 @@ func hubProjectHeader(r *http.Request) (string, *apiErr) {
 	return vals[0], nil
 }
 
+// hubProjectClusterHeader reads X-P2P-Project-Cluster, the web admin's cluster pin of a project:
+// "" when absent or empty, the cluster name when valid. (X-P2P-Cluster is the tier routing switch.)
+//
+// SECURITY: exactly one value, empty or a cluster name, otherwise refused without echo (CWE-20,
+// CWE-117). A pin only narrows which members are placed first; it never removes a candidate.
+func hubProjectClusterHeader(r *http.Request) (string, *apiErr) {
+	vals := r.Header.Values("X-P2P-Project-Cluster")
+	if len(vals) == 0 {
+		return "", nil
+	}
+	if len(vals) != 1 || (vals[0] != "" && !hubClusterRe.MatchString(vals[0])) {
+		return "", newErr(400, "X-P2P-Project-Cluster must be one value: empty or a cluster name", "invalid_request")
+	}
+	return vals[0], nil
+}
+
 // placeMembersLocked is every approved member as placement sees it, with need the trust level
 // the request needs: a member counts only when the hub gave it an entry at or above that level.
 // Caller holds h.mu.
@@ -251,7 +267,7 @@ func (h *fedHub) placeMembersLocked(now time.Time, need Trust) []placeMember {
 			}
 			pm.Online = level && now.Sub(l.lastSeen) <= offline
 			if l.capacity != nil {
-				pm.Slots = l.capacity.maxConc
+				pm.Slots, pm.Gateways = l.capacity.maxConc, l.capacity.gateways
 			}
 		}
 		out = append(out, pm)
@@ -264,9 +280,10 @@ func (h *fedHub) placeMembersLocked(now time.Time, need Trust) []placeMember {
 // candidate keeps its position: the hub's own nodes are never moved and no candidate is removed,
 // so a busy or failed placed member falls back to the rest (NIST SC-5).
 //
-// Parameters: project is a validated pseudonym, need the request's trust level, cands the
-// planner's order. Returns a new slice; cands is not changed.
-func (h *fedHub) preferPlaced(project string, need Trust, cands []*Node) []*Node {
+// Parameters: project is a validated pseudonym, pin a validated cluster name or "", need the
+// request's trust level, cands the planner's order. Returns a new slice; cands is not changed.
+// A pin to a cluster with no eligible member places nobody, so the planner's order stays.
+func (h *fedHub) preferPlaced(project, pin string, need Trust, cands []*Node) []*Node {
 	now := h.now()
 	n := h.projects.touch(project, now)
 	var slots []int
@@ -281,7 +298,7 @@ func (h *fedHub) preferPlaced(project string, need Trust, cands []*Node) []*Node
 	h.mu.Lock()
 	members := h.placeMembersLocked(now, need)
 	h.mu.Unlock()
-	placed := place(project, "", members, n)
+	placed := place(project, pin, members, n)
 	rank := make(map[string]int, len(placed))
 	for i, id := range placed {
 		rank[id] = i
@@ -327,6 +344,9 @@ func (h *fedHub) placementView() Map {
 		kinds[m.ID] = "unknown"
 		if l := h.links[m.ID]; l != nil {
 			kinds[m.ID] = hubKind(l.software)
+			if l.capacity != nil && l.capacity.nested {
+				kinds[m.ID] = l.capacity.kind
+			}
 		}
 	}
 	h.mu.Unlock()

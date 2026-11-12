@@ -373,3 +373,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_143406Z_remote-gateway_7e13a3a,2026-11-12T14:34:06Z,remote-gateway,7e13a3a,,user PC (Windows),pass,19,0,,remote_gateway_e2e.py with setup.sh --gateway-on-lan (PC Docker)
 2026-11-12_143406Z_setup-script_7e13a3a,2026-11-12T14:34:06Z,setup-script,7e13a3a,,user PC (Windows),fail,1,2,,test_shell_regex_bounds.py under Git Bash (PC)
 2026-11-12_143408Z_gateway_34e1a9b,2026-11-12T14:34:08Z,gateway,34e1a9b,claude/project-thread-gz8gbn,cloud container,pass,24,0,0,gateway
+2026-11-12_145048Z_gateway_7e3788c,2026-11-12T14:50:48Z,gateway,7e3788c,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,gateway
+2026-11-12_145215Z_gateway_7e3788c,2026-11-12T14:52:15Z,gateway,7e3788c,claude/project-thread-gz8gbn,cloud container,pass,28,0,0,gateway

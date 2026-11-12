@@ -146,9 +146,10 @@ can raise its own level ([gateway-trust-levels.md](gateway-trust-levels.md)).
 
 ## 5. Counting gateways in a nested network
 
-A child hub reports one capacity record upward, like any member. Planned additions to that record
-([federation-design.md](federation-design.md) section 9.3): `gateways` (the leaf gateways under it), `depth` (hubs
-between it and its leaf gateways) and `hub_path` (hub ids, for the loop check). The root hub's total gateway count is
+A child hub reports one capacity record upward, like any member. Its record adds (slice 7g, built 2026-11-12,
+[federation-design.md](federation-design.md) section 9.3): `gateways` (itself plus the leaf gateways under it),
+`depth` (hubs between it and its leaf gateways) and `kind` `hub`; each federated request carries `hub_path` (hub
+ids, for the loop check). The root hub's total gateway count is
 the sum of its direct members' `gateways` (a plain gateway counts 1). The placement function (section 9.4 of the
 design) uses that total.
 

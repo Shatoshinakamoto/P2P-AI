@@ -428,6 +428,7 @@ type fedMember struct {
 	lastErr       string // a fixed code, never hub text
 	lastHeartbeat time.Time
 	lastCapacity  Map
+	hubNested     bool // the hub said it takes gateways, depth and kind in the record (slice 7g)
 	leftAt        time.Time
 	running       map[string]*fedJob
 	perUser       map[string]int
@@ -625,8 +626,9 @@ func (m *fedMember) connect(ctx context.Context) error {
 		return errFed("enrollment_refused")
 	}
 	var hello struct {
-		HubID       string `json:"hub_id"`
-		ServerNonce string `json:"server_nonce_hex"`
+		HubID       string   `json:"hub_id"`
+		ServerNonce string   `json:"server_nonce_hex"`
+		Features    []string `json:"features"`
 	}
 	sn, nerr := []byte(nil), error(nil)
 	if st == 200 && json.Unmarshal(data, &hello) == nil {
@@ -638,6 +640,10 @@ func (m *fedMember) connect(ctx context.Context) error {
 	m.mu.Lock()
 	known := m.hubID
 	m.mu.Unlock()
+	if m.g.hub != nil && hello.HubID == m.g.hub.hubID {
+		// SECURITY: a gateway never joins itself as a member (CWE-835).
+		return errFed(fedLoopCode)
+	}
 	if known != "" && known != hello.HubID {
 		// SECURITY: the hub id is part of every signed command; a different id on a reconnect is
 		// another service or a misconfiguration, so the link stops (fail closed) until a restart.
@@ -663,6 +669,7 @@ func (m *fedMember) connect(ctx context.Context) error {
 		return errFed("left")
 	}
 	m.hubID, m.session, m.state, m.lastErr = hello.HubID, auth.Token, "connected", ""
+	m.hubNested = slices.Contains(hello.Features, fedNestedFeature)
 	m.mu.Unlock()
 	m.audit("joined", "", "", Map{"hub_id": hello.HubID, "member_id": m.memberID})
 	return nil
@@ -780,10 +787,11 @@ type fedInferReq struct {
 	msgs            []Map
 	opts            Map
 	minTrust        Trust
+	hubPath         []string // slice 7g: the hubs the request crossed, root first (nil from an older hub)
 }
 
 // fedInferFields are the only fields a fed_infer body may carry.
-var fedInferFields = []string{"request_id", "model", "messages", "options", "stream", "min_trust", "user"}
+var fedInferFields = []string{"request_id", "model", "messages", "options", "stream", "min_trust", "user", "hub_path"}
 
 // parseFedInfer validates a fed_infer body. It returns the request or an error code and message
 // for the hub.
@@ -819,6 +827,10 @@ func parseFedInfer(v any, maxBytes int64) (*fedInferReq, string, string) {
 		if !fedIDRe.MatchString(r.user) {
 			return nil, "invalid_request", "user must be 1-64 of [A-Za-z0-9._:-]"
 		}
+	}
+	hp, hasPath := b["hub_path"]
+	if r.hubPath, ok = parseHubPath(hp, hasPath); !ok {
+		return nil, "invalid_request", "hub_path must be 1-4 distinct hub ids"
 	}
 	lvl, _ := b["min_trust"].(string)
 	switch lvl {
@@ -872,6 +884,12 @@ func (m *fedMember) startInfer(cid string, body any) {
 	req, code, msg := parseFedInfer(body, m.g.Cfg.MaxBodyBytes)
 	if code != "" {
 		m.refuse(cid, "", code, msg)
+		return
+	}
+	// SECURITY: a gateway that is also a hub refuses work that crossed it already or crossed
+	// four hubs, before admitting it (CWE-835, federation_nested.go).
+	if m.g.hub != nil && loops(req.hubPath, m.g.hub.hubID) {
+		m.refuse(cid, req.id, fedLoopCode, "the request would loop between federation hubs")
 		return
 	}
 	limit := m.g.Cfg.FederationMaxConcurrent
@@ -943,6 +961,9 @@ func (m *fedMember) runInfer(ctx context.Context, cid string, req *fedInferReq, 
 		finish(&m.counts.Failed, e.code, Map{"status": "error", "error": Map{"code": e.code, "message": e.msg}}, nil)
 		return
 	}
+	// Slice 7g: when this gateway is also a hub, its dispatch to its own members appends its id to
+	// the path and keeps the upstream user one pseudonymous user.
+	ctx = withFedChain(ctx, fedChain{path: req.hubPath, user: req.user})
 	res, jobID, p, k, e := m.g.completeOnce(ctx, m.key, need, req.model, req.msgs, nil, req.opts, false)
 	m.mu.Lock()
 	cancelled := j.cancelled
@@ -1093,6 +1114,17 @@ func (m *fedMember) capacity() Map {
 	m.g.mu.Unlock()
 	rec := Map{"version": 1, "models": models, "free_slots": max(free, 0), "max_concurrent": limit,
 		"min_node_trust": m.minNode.String()}
+	m.mu.Lock()
+	nested := m.hubNested
+	m.mu.Unlock()
+	if nested {
+		// Slice 7g: only to a hub that announced the fields; an older hub refuses unknown fields.
+		rec["gateways"], rec["depth"], rec["kind"] = 1, 0, "go"
+		if m.g.hub != nil {
+			g, d := m.g.hub.nestedFacts()
+			rec["gateways"], rec["depth"], rec["kind"] = g, d, "hub"
+		}
+	}
 	p, c, _, err := m.g.Keys.UsedChecked(fedKeyID)
 	if err != nil {
 		rec["quota_remaining_tokens"], rec["usage_unavailable"] = int64(0), true // fail closed
