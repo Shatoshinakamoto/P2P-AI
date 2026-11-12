@@ -288,6 +288,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_112111Z_attach-integrity_54f47aa,2026-11-12T11:21:11Z,attach-integrity,54f47aa,claude/project-thread-zbymsc,cloud container,pass,8,0,7,"Attached-node answer check, per-peer rate bucket, node event retry and last-token fixes: gateway, Go, Python and TypeScr"
 2026-11-12_112600Z_volunteer-stack_91d5aec,2026-11-12T11:26:00Z,volunteer-stack,91d5aec,,user PC (Windows),pass,,,,V3 ollama-guard upstream is host-only on Windows (round rd13)
 2026-11-12_114100Z_volunteer-stack_c01553e,2026-11-12T11:41:00Z,volunteer-stack,c01553e,,user PC (Windows),fail,,,,V1 volunteer stack diagnostic with container logs on Windows (round rd14)
+2026-11-12_115500Z_volunteer-stack_f4f4db1,2026-11-12T11:55:00Z,volunteer-stack,f4f4db1,385,user PC (Windows),pass,,,,"V1 volunteer stack mock e2e on Windows, Docker Desktop (round rd15)"
+2026-11-12_115500Z_volunteer-stack_f4f4db1-2,2026-11-12T11:55:00Z,volunteer-stack,f4f4db1,385,user PC (Windows),pass,7,0,,V2 volunteer stack with a real model via host Ollama on Windows (round rd15)
+2026-11-12_115510Z_volunteer-stack_f4f4db1,2026-11-12T11:55:10Z,volunteer-stack,f4f4db1,385,user PC (Windows),pass,,,,V3 ollama-guard upstream is host-only (round rd15)
 2026-11-12_120337Z_node-go_48f6906,2026-11-12T12:03:37Z,node-go,48f6906,claude/project-thread-gz8gbn,cloud container,pass,4,0,6,node-go
 2026-11-12_120405Z_node-go_48f6906,2026-11-12T12:04:05Z,node-go,48f6906,claude/project-thread-gz8gbn,cloud container,pass,1,0,0,node-go
 2026-11-12_120415Z_node-python_48f6906,2026-11-12T12:04:15Z,node-python,48f6906,claude/project-thread-gz8gbn,cloud container,pass,,,,node-python

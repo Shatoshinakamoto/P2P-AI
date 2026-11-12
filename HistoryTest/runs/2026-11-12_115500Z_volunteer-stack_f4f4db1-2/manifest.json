@@ -1,0 +1,93 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7e0f7a89d65455b40ec9b0a6a5f87a90814cddf8270cbf61cf37db383a356bff",
+   "size": 2245
+  },
+  "command.txt": {
+   "sha256": "eb2cbca787ef8c226886ef8488487325ad0cd2ef73cffdd62b3ff1f0cf85e2f1",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "c77f5a3c9c41925310e6ee2552289e2b3d4cf05eb13b6aaa98bdcae91e36669f",
+   "size": 159
+  },
+  "logs/v2/rd15-pull.log": {
+   "sha256": "912d0c07da7bdb22cdae025b96da26d01523aaab7362edb28544e3949deb369d",
+   "size": 20
+  },
+  "logs/v2/rd15-teardown.log": {
+   "sha256": "916f8ac504314d915575063ad510577255be172c4c3125f75abd75a90364393f",
+   "size": 1526
+  },
+  "logs/v2/rd15-v2-check.log": {
+   "sha256": "3541e71a2e9b80d7a8d87171da5bb11ec9444f7b5637a06ff54c104139c1e819",
+   "size": 416
+  },
+  "logs/v2/rd15-v2-gateway.log": {
+   "sha256": "e08384867389b3fc5a014854d057ebb7a0352498a482eb7fabb19a0d9121592d",
+   "size": 7558
+  },
+  "logs/v2/rd15-v2-p2p-node.log": {
+   "sha256": "a2f437e7fcb8cfb4d89f01906a7a253877470ec35d89dc1b7be8c330b04319ff",
+   "size": 497
+  },
+  "logs/v2/rd15-v2-ps.log": {
+   "sha256": "efc79dc48b8715ac8d4f937e73b5ade3f1e0eb5d571e12067af8cd448eff8062",
+   "size": 1017
+  },
+  "logs/v2/rd15-v2-sandbox.log": {
+   "sha256": "f55168ff2d8b1bbc8ec1d8f6e83a27e832bfc706edb2e65f4019d99ba0055d3b",
+   "size": 476
+  },
+  "logs/v2/rd15-v2-setup.log": {
+   "sha256": "43eae9ccef8ace780780f6097337b478ce86c1bbc2d1f7f461925e135fd81734",
+   "size": 18451
+  },
+  "results/summary.txt": {
+   "sha256": "d5b3c538e2b003e0206e9eace2063597fde8d0d70d9bcd68b752d71a682b4a61",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "60de641fd1f6b57c5416d59487694b89c5afb8e38d49824482cba968eb5a065a",
+  "run_id": "2026-11-12_121618Z_node-rust_4e12795"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "385",
+  "collected_utc": "2026-11-12T12:21:37Z",
+  "commit": "f4f4db18",
+  "count_unit": "",
+  "date_utc": "2026-11-12T11:55:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_115500Z_volunteer-stack_f4f4db1-2",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 7,
+  "record": "imported",
+  "redactions": {
+   "logs/v2/rd15-v2-gateway.log": {
+    "private-ip": 19
+   },
+   "logs/v2/rd15-v2-setup.log": {
+    "private-ip": 14
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "V2 volunteer stack with a real model via host Ollama on Windows (round rd15)",
+  "verdict": "pass",
+  "verdict_reason": "all checks passed with a real model"
+ },
+ "schema": 1
+}

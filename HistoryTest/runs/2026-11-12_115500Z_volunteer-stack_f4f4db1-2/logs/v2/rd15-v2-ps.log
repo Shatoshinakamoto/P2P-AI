@@ -1,0 +1,5 @@
+NAME                           IMAGE                                                                     COMMAND                  SERVICE        CREATED          STATUS                    PORTS
+p2p-volunteer-gateway-1        p2p-ai/gateway:go                                                         "/usr/local/bin/gate…"   gateway        43 seconds ago   Up 42 seconds (healthy)   127.0.0.1:8080->8080/tcp, 127.0.0.1:8090->8090/tcp
+p2p-volunteer-ollama-guard-1   sha256:b9ca3a22d85ae5809cddedfca19eac3728d6da05b45087497755ad3fb77be78e   "python ollama_guard…"   ollama-guard   43 seconds ago   Up 42 seconds (healthy)   11434/tcp
+p2p-volunteer-p2p-node-1       p2p-ai/node:go                                                            "/bin/sh /app/node-n…"   p2p-node       42 seconds ago   Up 31 seconds             
+p2p-volunteer-sandbox-1        p2p-ai/sandbox:dev                                                        "/usr/local/bin/p2ps…"   sandbox        43 seconds ago   Up 36 seconds (healthy)   
