@@ -18,7 +18,7 @@ test covers it and the test was run on a named machine (the NEXT_TODO truth rule
 - `main` is at 1e01729e (PR #353). It is not release ready: see [production-readiness.md](production-readiness.md) for the checklist and the known blockers.
 - GitHub Actions has been off since 2026-11-02 (minutes used up). Every test runs by hand, in a cloud container or on the maintainer's Windows PC, following [manual-test-procedure.md](manual-test-procedure.md). Every run is archived in [HistoryTest](../HistoryTest/README.md): 199 runs up to 2026-11-12 06:07 UTC, 43 of them on the PC.
 - Built since 2026-11-08 and tested mostly in the cloud container: the sandbox runner and dev-core, dev-systems, dev-data and dev-web images for Debian 12, UBI 9 and Ubuntu 26.04; workspaces, agent runs and the toolkits; experimental Autopilot and Auto Improve; idle-time self-training in all five nodes; federation and the experience store; web fetch through a volunteer's egress proxy; signed release archives; the Windows installer and a Linux package for the node.
-- Enterprise-release work on 2026-11-12 (branches waiting for their pull requests):
+- Enterprise-release work on 2026-11-12 (merged the same day as PRs #362, #363 and #364):
   - a load test and a one-hour soak on the PC ([commands/load-test.md](commands/load-test.md)). The first load run found that the Go gateway quarantined full nodes, so a loaded model answered 503 for 30 s at a time; it is fixed and the re-run passes;
   - SAST in CI (Bandit, gosec, Semgrep) with a reviewed baseline ([commands/sast-gate.md](commands/sast-gate.md)), with two fixes it found;
   - the `setup.ps1` start on Windows against a TLS gateway on the same PC ([testing/setup-ps1-pc-check-plan.md](testing/setup-ps1-pc-check-plan.md)).
