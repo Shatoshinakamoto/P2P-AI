@@ -1,0 +1,11 @@
+id: 2026-11-12_130339Z_docs_044e4da
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 8.8
+commit: 044e4dabb8dfeceae74d46ae532d178ef0c0c5ae
+machine: cloud

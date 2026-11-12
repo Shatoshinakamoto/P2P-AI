@@ -161,6 +161,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 13:08:59 | decentralized-interop | `e8ba45b` | pass | [Network map against a real Go federation hub](runs/2026-11-12_130859Z_decentralized-interop_e8ba45b/RUN.md) |
 | 2026-11-12 13:08:57 | decentralized-web | `e8ba45b` | pass | [Network map web unit tests](runs/2026-11-12_130857Z_decentralized-web_e8ba45b/RUN.md) |
 | 2026-11-12 13:08:24 | decentralized-gateway | `e8ba45b` | pass | [Hub view and GET /v1/admin/hub unit tests](runs/2026-11-12_130824Z_decentralized-gateway_e8ba45b/RUN.md) |
+| 2026-11-12 13:03:39 | docs | `044e4da` | pass | [docs](runs/2026-11-12_130339Z_docs_044e4da/RUN.md) |
 | 2026-11-12 12:56:18 | desktop-commander | `ef683f8` | pass | [Upstream Desktop Commander 0.3.1: npm supply-chain check](runs/2026-11-12_125618Z_desktop-commander_ef683f8/RUN.md) |
 | 2026-11-12 12:53:39 | tool-bundles | `ef683f8` | pass | [desktop-commander bundle: Go gateway vet and tests](runs/2026-11-12_125339Z_tool-bundles_ef683f8/RUN.md) |
 | 2026-11-12 12:50:00 | pull-heartbeat | `756743c` | invalid | [Pull heartbeat e2e first attempt on Windows (round rd17, setup error)](runs/2026-11-12_125000Z_pull-heartbeat_756743c/RUN.md) |
