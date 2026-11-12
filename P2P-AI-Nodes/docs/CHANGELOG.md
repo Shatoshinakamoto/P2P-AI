@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-11-12 - `workspace_diff` in the Go node's `fs-workspace` toolkit (1.4.0)
+
+### Added
+- `workspace_diff {snapshot_id?, path?, max_files?, diff?}` (read only): the files added, modified and deleted since a snapshot (the newest by default), with a unified diff of each text file. Line diffs in `toolkits/fs-workspace/diff.mjs` (Myers, bounded). Toolkit version 1.4.0, new pinned manifest digest; NODE-SPEC section 3.4 lists the tool.
+
+Full entry and test evidence: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
 ## 2026-11-12 - Idle-time self-training in the Rust node
 
 ### Added

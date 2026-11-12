@@ -153,6 +153,11 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 00:46:27 | autopilot | `0820222` | pass | [Go gateway tests: tests that cannot load rank worst, tasks_retried](runs/2026-11-12_004627Z_autopilot_0820222/RUN.md) |
+| 2026-11-12 00:44:37 | gateway | `b5dec7a` | pass | [Go gateway: whole suite with race after merging main (workspace_diff + find_definition tip)](runs/2026-11-12_004437Z_gateway_b5dec7a/RUN.md) |
+| 2026-11-12 00:43:42 | security-scan | `acf0818` | pass | [govulncheck: Go gateway and Go node (workspace_diff)](runs/2026-11-12_004342Z_security-scan_acf0818/RUN.md) |
+| 2026-11-12 00:41:54 | gateway | `acf0818` | pass | [Go gateway: whole suite with race (workspace_diff)](runs/2026-11-12_004154Z_gateway_acf0818/RUN.md) |
+| 2026-11-12 00:41:16 | node-go | `acf0818` | pass | [Go node: whole suite (fs-workspace 1.4.0, workspace_diff)](runs/2026-11-12_004116Z_node-go_acf0818/RUN.md) |
+| 2026-11-12 00:41:04 | fs-workspace | `acf0818` | pass | [fs-workspace 1.4.0 toolkit tests (workspace_diff)](runs/2026-11-12_004104Z_fs-workspace_acf0818/RUN.md) |
 | 2026-11-12 00:30:06 | release | `522c3de` | pass | [release.py peer-gateway archive with web app images](runs/2026-11-12_003006Z_release_522c3de/RUN.md) |
 | 2026-11-12 00:28:46 | autopilot | `a49744b` | pass | [Go gateway tests with the find_definition hint in work runs](runs/2026-11-12_002846Z_autopilot_a49744b/RUN.md) |
 | 2026-11-12 00:26:24 | release | `8b5b5d3` | pass | [release.py peer-node archive lists every sandbox image](runs/2026-11-12_002624Z_release_8b5b5d3/RUN.md) |

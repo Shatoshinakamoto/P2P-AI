@@ -1169,7 +1169,7 @@ func (g *Gateway) startWorkRun(m *mission, key *APIKey, need Trust, title, detai
 	base := []any{"list_files", "read_file", "search_text", "find_files", "write_file", "make_directory"}
 	// Each extra tool is added only if this gateway offers it, so one missing toolkit does not drop the others.
 	list := append([]any{}, base...)
-	for _, extra := range []any{"find_definition", "replace_in_file", "run_tests", "run_command", "git_status", "git_diff", "git_log", "diagnostics", "run_python"} {
+	for _, extra := range []any{"find_definition", "workspace_diff", "replace_in_file", "run_tests", "run_command", "git_status", "git_diff", "git_log", "diagnostics", "run_python"} {
 		if _, _, xe := g.parseRunTools(append(append([]any{}, list...), extra)); xe == nil {
 			list = append(list, extra)
 		}

@@ -134,4 +134,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_002624Z_release_8b5b5d3,2026-11-12T00:26:24Z,release,8b5b5d3,claude/project-thread-gz8gbn,cloud container,pass,29,0,0,release.py peer-node archive lists every sandbox image
 2026-11-12_002846Z_autopilot_a49744b,2026-11-12T00:28:46Z,autopilot,a49744b,,cloud container,pass,1,0,0,Go gateway tests with the find_definition hint in work runs
 2026-11-12_003006Z_release_522c3de,2026-11-12T00:30:06Z,release,522c3de,claude/project-thread-gz8gbn,cloud container,pass,30,0,0,release.py peer-gateway archive with web app images
+2026-11-12_004104Z_fs-workspace_acf0818,2026-11-12T00:41:04Z,fs-workspace,acf0818,claude/project-thread-zbymsc,cloud container,pass,59,0,0,fs-workspace 1.4.0 toolkit tests (workspace_diff)
+2026-11-12_004116Z_node-go_acf0818,2026-11-12T00:41:16Z,node-go,acf0818,claude/project-thread-zbymsc,cloud container,pass,4,0,6,"Go node: whole suite (fs-workspace 1.4.0, workspace_diff)"
+2026-11-12_004154Z_gateway_acf0818,2026-11-12T00:41:54Z,gateway,acf0818,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway: whole suite with race (workspace_diff)
+2026-11-12_004342Z_security-scan_acf0818,2026-11-12T00:43:42Z,security-scan,acf0818,claude/project-thread-zbymsc,cloud container,pass,,,,govulncheck: Go gateway and Go node (workspace_diff)
+2026-11-12_004437Z_gateway_b5dec7a,2026-11-12T00:44:37Z,gateway,b5dec7a,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway: whole suite with race after merging main (workspace_diff + find_definition tip)
 2026-11-12_004627Z_autopilot_0820222,2026-11-12T00:46:27Z,autopilot,0820222,,cloud container,pass,1,0,0,"Go gateway tests: tests that cannot load rank worst, tasks_retried"

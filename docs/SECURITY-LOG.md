@@ -6,6 +6,14 @@
 - **What changed:** a failing tests check whose module could not be imported or collected now ranks worst, so the rollback step restores the best saved tree instead of keeping the broken one. The markers are fixed substrings matched in bounded check output; untrusted output can only make a result rank worse.
 - **Why it is secure now:** fail safe on integrity of the project copy (NIST SI-7 spirit, CM-3: only approved earlier trees are restored); no new input path. This follows the project's standards; it is not a compliance claim.
 - **Verification:** `go test ./internal/gateway` (TestBrokenTestsRankWorst, TestRetryCountsUndoneTask); see the HistoryTest run linked in the changelog entry of the same date.
+## 2026-11-12 — `workspace_diff` (fs-workspace 1.4.0): a read tool over the snapshot store with verified content and bounded work
+- **Type:** hardening (controls of a new read tool)
+- **CVE / CWE / advisory:** none. Designed against CWE-22 (an id or path leaving the store or the workspace), CWE-59 and CWE-367 (links), CWE-354 / NIST SI-7 (showing content that is not what the snapshot held), CWE-400, CWE-407 and CWE-770 (slow diffs, huge answers), CWE-1333 (no regular expressions on content), CWE-209
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** Go node `internal/node/toolkits/fs-workspace/snapshots.mjs`, `diff.mjs` (new), `tools.mjs`, `toolkits.go` (version, embedded files, pinned manifest digest); Go gateway `node_workspace_tools.go`, `tool_registry.go`, `missions_autopilot.go`; `deploy/toolkits/fs-workspace.json`
+- **What changed:** a tool that compares a project copy with a snapshot and changes nothing (read class, so it also runs on read-only nodes, and only on project copies). Only an id that is a listed snapshot reaches a store path; the folder argument passes the node's and the toolkit's path checks. The manifest digest is checked, and each stored file is hashed against its manifest entry before its text is used; a mismatch is `failed_precondition`. The walk never follows a link. At most 200 files are listed; files over 256 KiB, with NUL bytes or not UTF-8 get no line diff; at most 1000 edits per file and a step budget of 20 million per call, past which the change is shown as one block; diff text at most 8 KiB per file and 24 KiB per call.
+- **Why it is secure now:** least privilege (read class, NIST AC-6), integrity checks before use (NIST SI-7), bounded resource use (NIST SC-5; CWE-400, CWE-770), input validation (NIST SI-10). The toolkit still runs under the Node.js permission model with no network. This follows the project's standards; it is not a compliance claim.
+- **Verification:** see the changelog entry of the same date and [features/workspace-snapshots.md](features/workspace-snapshots.md).
 
 ## 2026-11-12 — `find_definition` (toolkit `code-nav` 0.1.0): a read tool with checked names and node answers
 - **Type:** hardening (controls of a new read tool)
