@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "89ffc5a85cd7530a12b54012069899532cbc3dead4e47c0996b9e4397537c47f",
+   "size": 2361
+  },
+  "command.txt": {
+   "sha256": "058c2dfaf222ee84bebb920b3c4ce92ef95bb16676b8d7a0101651c17c49a2d8",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "7843f1d83e5cc61b711733428b1f90ff32bcbbf90c9dead6ff556ac1d58b8a7e",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "45e2bc5655c0745df36d922b3f6a949458854080659bde2dce9d6b751cbfd0b6",
+   "size": 2170
+  },
+  "projects/input/wrapper_cases.sh": {
+   "sha256": "9bf63a52c4b63385c8f0c1aa9b22eee65993be5942cf4d1757a3d46f84084960",
+   "size": 9645
+  },
+  "results/summary.txt": {
+   "sha256": "406d6ca392b6fdab4f6537513feae85280d40bd2e3ae2b23cb37c85b4dcfa4aa",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2d5c699cd98ae0a550e0370c2ccd7a03276b44ef7b5b83a37faa347059970fb3",
+  "run_id": "2026-11-12_165915Z_windows-vm_c3d03b0"
+ },
+ "run": {
+  "area": "windows-vm",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "4924f43c79183bf3e1c8723a1843b495267f4ac1",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T17:03:25Z",
+  "dirty": false,
+  "duration_s": 13.0,
+  "exit_code": 1,
+  "failed": 11,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_170325Z_windows-vm_4924f43",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM entry wrapper: refusals, deny-by-default environment, prepared marker",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

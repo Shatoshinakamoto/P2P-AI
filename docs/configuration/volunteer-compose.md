@@ -218,9 +218,11 @@ Fixed in the overlay (not settings), with their security effect:
 - **dockur settings:** `NETWORK=passt` (user-mode networking: the guest's connections leave through the container's
   own network, and only the listed ports are forwarded in), `DHCP=N`, `SAMBA=N` (no share between the container and
   the VM), `VERIFY=Y` (SHA-256 of the downloaded media), `USER_PORTS` empty in this slice. The entry wrapper forces
-  these again, plus `DEBUG=N`, `LOG=Y` (install.bat's log in `C:\OEM\install.log`) and `PROTECT=Y` (HTTP basic
-  authentication with the VM's password on dockur's progress and console page, port 8006), and refuses
-  `ARGUMENTS`, `HOST_PORTS`, `COMMAND` and `PASS` ([files/windows-vm-oem.md](../files/windows-vm-oem.md)).
+  these again, plus `DEBUG=N`, `LOG=Y` (install.bat's log in `C:\OEM\install.log`), `PROTECT=Y` (HTTP basic
+  authentication with the VM's password on dockur's progress page, port 8006) and `DISPLAY=disabled` (no VNC
+  server), refuses `ARGUMENTS`, `HOST_PORTS`, `COMMAND` and `PASS`, and gives dockur no other setting: a dockur
+  variable added to this file or the environment is dropped, not passed on (deny by default, 2026-11-12)
+  ([files/windows-vm-oem.md](../files/windows-vm-oem.md)).
 - **`windows-prepare`:** `P2P_WINDOWS_MODE=prepare`, `https_proxy=http_proxy=http://windows-egress:3128`, network
   `win_prep` only, `restart: "no"`.
 - **`windows`:** `P2P_WINDOWS_MODE=run`, no proxy, network `win_internal` only, `restart: unless-stopped`, healthcheck

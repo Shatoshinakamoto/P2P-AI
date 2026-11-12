@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5c4d2320f262637c26a8f52d4be2098d47cd0f73ecb695697cc63ff20b5956e8",
+   "size": 2269
+  },
+  "command.txt": {
+   "sha256": "54426fabb03609e99376b5d343001c5c4a25d9fba86b71026795473be437f6fb",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "c322c36fff65c5e37af9604d2cc880d96a20d72f9e5c308a6550b4f7cfe0619a",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "0ad78a31a968f518c5b3ba0bf5fac43e6a8bb6cc0e807c51bd30a373fb505e05",
+   "size": 753
+  },
+  "projects/input/ports_check.sh": {
+   "sha256": "9afb562e7636a325d6acf9d17bbf8d03dce1260c529a560ed4ade9099edbc9ae",
+   "size": 2983
+  },
+  "results/summary.txt": {
+   "sha256": "f025b29deb574faedb85b3327f567be3fbf7840971f196f16d9bf9c902f6aa57",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bcf5bc46002c82d8bcdc8266329a3cac197258a8fb3bf727677984b792249928",
+  "run_id": "2026-11-12_165904Z_windows-vm_c3d03b0"
+ },
+ "run": {
+  "area": "windows-vm",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "c3d03b0f204cc6a7fdaf5177f1610b412fe48f40",
+  "count_unit": "",
+  "date_utc": "2026-11-12T16:59:15Z",
+  "dirty": false,
+  "duration_s": 59.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_165915Z_windows-vm_c3d03b0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM container: which ports listen and which answer on win_internal (re-run)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

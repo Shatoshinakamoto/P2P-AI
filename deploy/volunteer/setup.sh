@@ -294,23 +294,26 @@ EOT
 fi
 
 # The "with Windows" release: KVM, checked where the VM will run (on Docker Desktop that is Docker's own VM, not
-# the Windows host). SECURITY: checked before anything is written, in a throw-away container of the VM image with
-# no network, no capabilities, no privilege gain and a read-only root; only /dev/kvm is passed in (NIST AC-6).
+# the Windows host). SECURITY: checked before anything is written, in a throw-away container with no network, no
+# capabilities, no privilege gain and a read-only root; only /dev/kvm is passed in (NIST AC-6). The check runs in
+# the stack's small probe image (p2p-ai/ollama-guard:dev, which setup needs anyway), so a machine without KVM stops
+# before the 1 GB Windows VM image is downloaded (PC run rd29, 2026-11-12). It runs as UID 0 like dockur does, so
+# the device's owner permissions are tested the way the VM will use them.
 windows_image="p2p-ai/windows-vm:dev"
-kvm_help="Turn on virtualization (Intel VT-x or AMD-V/SVM) in the firmware. Linux: load the kvm module (kvm_intel or kvm_amd) and let your user use /dev/kvm. Windows 11 with Docker Desktop: nested virtualization for WSL 2 must be on (it is by default on Windows 11; check 'nestedVirtualization' in %UserProfile%\\.wslconfig). Windows 10, macOS and Docker Desktop on Linux cannot give containers KVM: use the standard release there. See docs/features/volunteer-windows-vm.md"
+kvm_image="p2p-ai/ollama-guard:dev"
+kvm_help="Turn on virtualization (Intel VT-x or AMD-V/SVM) in the firmware. Linux: load the kvm module (kvm_intel or kvm_amd) and let your user use /dev/kvm. Windows 11 with Docker Desktop: Docker's WSL 2 engine must expose /dev/kvm (nested virtualization; make sure 'nestedVirtualization' is not false in %UserProfile%\\.wslconfig, then run 'wsl --shutdown' and restart Docker Desktop); not every Windows 11 machine does. Windows 10, macOS and Docker Desktop on Linux cannot give containers KVM: use the standard release or a Linux host with KVM. See docs/features/volunteer-windows-vm.md"
 if [ "$windows" = 1 ]; then
     engine_os="$(docker version --format '{{.Server.Os}}' 2>/dev/null || true)"
     [ "$engine_os" = linux ] || die 2 "--windows needs a Linux Docker engine (Docker Desktop in Linux containers mode counts)"
     if [ "$build" = 1 ]; then
-        echo "setup: building the Windows VM image (the first time this downloads dockur/windows, about 1 GB)"
-        docker build -q -t "$windows_image" -f "$(hostpath "$here/../Dockerfile.windows-vm")" "$(hostpath "$here/../..")" >/dev/null \
-            || die 4 "building the Windows VM image (p2p-ai/windows-vm:dev) failed"
+        docker build -q -t "$kvm_image" -f "$(hostpath "$here/../Dockerfile.ollama-guard")" "$(hostpath "$here/../..")" >/dev/null \
+            || die 4 "building the probe image (p2p-ai/ollama-guard:dev) for the KVM check failed"
     fi
-    docker image inspect "$windows_image" >/dev/null 2>&1 || die 3 "--windows: the image p2p-ai/windows-vm:dev is missing (build it, or leave out --no-build)"
+    docker image inspect "$kvm_image" >/dev/null 2>&1 || die 3 "--windows: the image p2p-ai/ollama-guard:dev is missing (build it, or leave out --no-build)"
     # The same three tests as dockur's own start: the device exists, it opens for writing, the CPU has VT-x/AMD-V.
     # The open runs in a child shell: a failed redirection on `:` would end the outer shell with no answer.
     kvm_state="$(docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only \
-        --device /dev/kvm --entrypoint /bin/sh "$windows_image" -c \
+        --user 0:0 --device /dev/kvm --entrypoint /bin/sh "$kvm_image" -c \
         'if [ ! -c /dev/kvm ]; then echo missing; elif ! sh -c ": > /dev/kvm" 2>/dev/null; then echo unwritable; elif ! grep -qwE "vmx|svm" /proc/cpuinfo; then echo nocpu; else echo ok; fi' \
         2>/dev/null || echo missing)"
     case "$kvm_state" in
@@ -319,6 +322,12 @@ if [ "$windows" = 1 ]; then
         nocpu) die 2 "--windows: the CPU does not show VT-x or AMD-V to Docker (off in the firmware?). $kvm_help" ;;
         *) die 2 "--windows needs KVM, and this Docker engine has none (/dev/kvm is missing). $kvm_help" ;;
     esac
+    if [ "$build" = 1 ]; then
+        echo "setup: building the Windows VM image (the first time this downloads dockur/windows, about 1 GB)"
+        docker build -q -t "$windows_image" -f "$(hostpath "$here/../Dockerfile.windows-vm")" "$(hostpath "$here/../..")" >/dev/null \
+            || die 4 "building the Windows VM image (p2p-ai/windows-vm:dev) failed"
+    fi
+    docker image inspect "$windows_image" >/dev/null 2>&1 || die 3 "--windows: the image p2p-ai/windows-vm:dev is missing (build it, or leave out --no-build)"
     # Memory: the VM's RAM plus 2 GB for QEMU, and 2 GB for the rest of the stack.
     mem_total="$(docker info --format '{{.MemTotal}}' 2>/dev/null || true)"
     case "$mem_total" in '' | *[!0-9]*) mem_total=0 ;; esac

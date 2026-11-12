@@ -456,9 +456,18 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_165307Z_clients-python_231ec16-2,2026-11-12T16:53:07Z,clients-python,231ec16,,user PC (Windows),pass,21,0,,client_sdk_e2e.py --client python (PC)
 2026-11-12_165307Z_clients-ts_231ec16,2026-11-12T16:53:07Z,clients-ts,231ec16,,user PC (Windows),pass,21,0,,client_sdk_e2e.py --client typescript (PC)
 2026-11-12_165419Z_windows-vm_4b4a6da,2026-11-12T16:54:19Z,windows-vm,4b4a6da,claude/project-thread-zbymsc,cloud container,pass,42,0,0,"Windows VM frame: docs bundle, API docs, checker tests, shell bounds"
+2026-11-12_165904Z_windows-vm_c3d03b0,2026-11-12T16:59:04Z,windows-vm,c3d03b0,claude/project-thread-zbymsc,cloud container,fail,0,1,0,Windows VM container: which ports listen and which answer on win_internal
+2026-11-12_165915Z_windows-vm_c3d03b0,2026-11-12T16:59:15Z,windows-vm,c3d03b0,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM container: which ports listen and which answer on win_internal (re-run)
 2026-11-12_170221Z_model-info_d93be23,2026-11-12T17:02:21Z,model-info,d93be23,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
 2026-11-12_170224Z_model-info_d93be23,2026-11-12T17:02:24Z,model-info,d93be23,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
 2026-11-12_170236Z_model-info_d93be23,2026-11-12T17:02:36Z,model-info,d93be23,claude/project-thread-gz8gbn,cloud container,pass,1,0,0,model-info
+2026-11-12_170325Z_windows-vm_4924f43,2026-11-12T17:03:25Z,windows-vm,4924f43,claude/project-thread-zbymsc,cloud container,fail,0,11,0,"Windows VM entry wrapper: refusals, deny-by-default environment, prepared marker"
 2026-11-12_170358Z_model-info_d93be23,2026-11-12T17:03:58Z,model-info,d93be23,claude/project-thread-gz8gbn,cloud container,pass,1,0,0,model-info
+2026-11-12_170359Z_windows-vm_87282cc,2026-11-12T17:03:59Z,windows-vm,87282cc,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows VM entry wrapper: refusals, deny-by-default environment, prepared marker (re-run)"
+2026-11-12_170445Z_windows-vm_87282cc,2026-11-12T17:04:45Z,windows-vm,87282cc,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows VM container ports after the fix: no VNC, no QEMU control ports"
+2026-11-12_170557Z_windows-vm_87282cc,2026-11-12T17:05:57Z,windows-vm,87282cc,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM overlay in Docker without KVM after the VNC fix
+2026-11-12_170707Z_windows-vm_c3d03b0,2026-11-12T17:07:07Z,windows-vm,c3d03b0,,user PC (Windows),partial,0,0,,setup.sh --windows --windows-version 11e: KVM check on Docker Desktop (PC)
 2026-11-12_170849Z_model-info_6837b86,2026-11-12T17:08:49Z,model-info,6837b86,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
 2026-11-12_170856Z_model-info_6837b86,2026-11-12T17:08:56Z,model-info,6837b86,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
+2026-11-12_170900Z_windows-vm_36cafcc,2026-11-12T17:09:00Z,windows-vm,36cafcc,claude/project-thread-zbymsc,cloud container,pass,,,,"setup.sh --windows stops without KVM, before the Windows VM image is needed"
+2026-11-12_171005Z_windows-vm_2e3c5a2,2026-11-12T17:10:05Z,windows-vm,2e3c5a2,claude/project-thread-zbymsc,cloud container,pass,42,0,0,"Windows VM hardening: docs bundle, API docs, checker tests, shell bounds"
