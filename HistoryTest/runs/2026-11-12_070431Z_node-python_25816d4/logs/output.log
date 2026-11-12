@@ -1,0 +1,219 @@
+
+==> Build environment
+Ignoring pefile: markers 'sys_platform == "win32"' don't match your environment
+Ignoring pywin32-ctypes: markers 'sys_platform == "win32"' don't match your environment
+Ignoring macholib: markers 'sys_platform == "darwin"' don't match your environment
+Ignoring pyobjc-core: markers 'sys_platform == "darwin"' don't match your environment
+Ignoring pyobjc-framework-cocoa: markers 'sys_platform == "darwin"' don't match your environment
+Ignoring pyobjc-framework-quartz: markers 'sys_platform == "darwin"' don't match your environment
+Ignoring colorama: markers 'sys_platform == "win32"' don't match your environment
+Collecting pyinstaller==6.22.3 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 13))
+  Using cached pyinstaller-6.22.3-py3-none-manylinux2014_x86_64.whl (764 kB)
+Collecting pyinstaller-hooks-contrib==2026.9 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 27))
+  Using cached pyinstaller_hooks_contrib-2026.9-py3-none-any.whl (462 kB)
+Collecting altgraph==0.17.5 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 31))
+  Using cached altgraph-0.17.5-py2.py3-none-any.whl (21 kB)
+Collecting packaging==26.3 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 43))
+  Using cached packaging-26.3-py3-none-any.whl (129 kB)
+Collecting setuptools==84.2.1 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 47))
+  Using cached setuptools-84.2.1-py3-none-any.whl (876 kB)
+Collecting cryptography==50.0.2 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 51))
+  Using cached cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl (4.8 MB)
+Collecting cffi==2.1.1 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 112))
+  Using cached cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+Collecting pycparser==3.12 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 214))
+  Using cached pycparser-3.12-py3-none-any.whl (62 kB)
+Collecting pystray==0.19.5 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 218))
+  Using cached pystray-0.19.5-py2.py3-none-any.whl (49 kB)
+Collecting pillow==13.0.0 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 221))
+  Using cached pillow-13.0.0-cp313-cp313-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl (7.1 MB)
+Collecting six==1.17.0 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 306))
+  Using cached six-1.17.0-py2.py3-none-any.whl (11 kB)
+Collecting python-xlib==0.33 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 310))
+  Using cached python_xlib-0.33-py2.py3-none-any.whl (182 kB)
+Collecting pytest==9.2.0 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 351))
+  Using cached pytest-9.2.0-py3-none-any.whl (411 kB)
+Collecting iniconfig==2.3.1 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 355))
+  Using cached iniconfig-2.3.1-py3-none-any.whl (7.6 kB)
+Collecting pluggy==1.7.0 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 359))
+  Using cached pluggy-1.7.0-py3-none-any.whl (27 kB)
+Collecting pygments==2.21.0 (from -r /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/linux/../windows/requirements-build.txt (line 363))
+  Using cached pygments-2.21.0-py3-none-any.whl (1.3 MB)
+Installing collected packages: altgraph, six, setuptools, pygments, pycparser, pluggy, pillow, packaging, iniconfig, python-xlib, pytest, pyinstaller-hooks-contrib, cffi, pystray, pyinstaller, cryptography
+
+Successfully installed altgraph-0.17.5 cffi-2.1.1 cryptography-50.0.2 iniconfig-2.3.1 packaging-26.3 pillow-13.0.0 pluggy-1.7.0 pycparser-3.12 pygments-2.21.0 pyinstaller-6.22.3 pyinstaller-hooks-contrib-2026.9 pystray-0.19.5 pytest-9.2.0 python-xlib-0.33 setuptools-84.2.1 six-1.17.0
+version v0.1.0-test, architecture amd64, output /home/[REDACTED:username]/repo/dist/v0.1.0-test
+
+==> Tests
+............................................................s........... [  9%]
+......s...sss........................................................... [ 18%]
+........................................................................ [ 27%]
+........................................................................ [ 36%]
+........................................................................ [ 45%]
+...............................................s........................ [ 54%]
+........................................................................ [ 64%]
+........................................................................ [ 73%]
+........................................................................ [ 82%]
+..........................................s............................. [ 91%]
+...................................................................      [100%]
+780 passed, 7 skipped in 94.26s (0:01:34)
+
+==> Freeze (PyInstaller)
+39 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.9
+39 INFO: Python: 3.13.18
+41 INFO: Platform: Linux-6.18.44-fc-v378-x86_64-with-glibc2.39
+41 INFO: Python environment: /home/[REDACTED:username]/repo/build/node-linux/venv
+42 INFO: Removing temporary files and cleaning cache in /home/[REDACTED:username]/.cache/pyinstaller
+43 INFO: Module search paths (PYTHONPATH):
+['/home/[REDACTED:username]/repo',
+ '/usr/local/lib/python313.zip',
+ '/usr/local/lib/python3.13',
+ '/usr/local/lib/python3.13/lib-dynload',
+ '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages',
+ '/home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/windows',
+ '/home/[REDACTED:username]/repo/P2P-AI-Nodes/Python']
+165 INFO: Appending 'datas' from .spec
+165 INFO: checking Analysis
+165 INFO: Building Analysis because Analysis-00.toc is non existent
+165 INFO: Looking for Python shared library...
+174 INFO: Using Python shared library: /usr/local/lib/libpython3.13.so.1.0
+174 INFO: Running Analysis Analysis-00.toc
+174 INFO: Target bytecode optimization level: 0
+174 INFO: Initializing module dependency graph...
+175 INFO: Initializing module graph hook caches...
+179 INFO: Analyzing modules for base_library.zip ...
+803 INFO: Processing standard module hook 'hook-encodings.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+1180 INFO: Processing standard module hook 'hook-math.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+2244 INFO: Processing standard module hook 'hook-pickle.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+2877 INFO: Processing standard module hook 'hook-heapq.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+3220 INFO: Caching module dependency graph...
+3245 INFO: Analyzing /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/windows/entry_manager.py
+3376 INFO: Processing standard module hook 'hook-webbrowser.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+3408 INFO: Processing standard module hook 'hook-sysconfig.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+3411 INFO: Processing standard module hook 'hook-_ctypes.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+3425 INFO: Processing standard module hook 'hook-PIL.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+3516 INFO: Processing standard module hook 'hook-PIL.Image.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+3705 INFO: Processing standard module hook 'hook-xml.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+3719 INFO: Processing standard module hook 'hook-xml.etree.cElementTree.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+3844 INFO: Processing standard module hook 'hook-PIL.ImageFilter.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+4012 INFO: Processing standard module hook 'hook-pystray.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+35 WARNING: Failed to collect submodules for 'pystray' because importing 'pystray' raised: Xlib.error.DisplayNameError: Bad display name ""
+4187 INFO: Processing pre-safe-import-module hook 'hook-six.moves.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks/pre_safe_import_module'
+4222 INFO: Processing pre-safe-import-module hook 'hook-gi.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks/pre_safe_import_module'
+4337 INFO: Processing standard module hook 'hook-Xlib.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+4763 INFO: Processing standard module hook 'hook-cryptography.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+5078 INFO: hook-cryptography: cryptography does not seem to be using dynamically linked OpenSSL.
+5216 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+5666 INFO: Processing standard module hook 'hook-platform.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+5713 INFO: Processing module hooks (post-graph stage)...
+6328 INFO: Processing standard module hook 'hook-PIL.SpiderImagePlugin.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+6368 INFO: Performing binary vs. data reclassification (14 entries)
+6371 INFO: Looking for ctypes DLLs
+6408 INFO: Analyzing run-time hooks ...
+6410 INFO: Including run-time hook 'pyi_rth_inspect.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks/rthooks'
+6412 INFO: Including run-time hook 'pyi_rth_cryptography_openssl.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/_pyinstaller_hooks_contrib/rthooks'
+6412 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks/rthooks'
+6413 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks/rthooks'
+6418 INFO: Creating base_library.zip...
+6431 INFO: Looking for dynamic libraries
+6531 INFO: Warnings written to /home/[REDACTED:username]/repo/build/node-linux/pyi/p2p-node/warn-p2p-node.txt
+6543 INFO: Graph cross-reference written to /home/[REDACTED:username]/repo/build/node-linux/pyi/p2p-node/xref-p2p-node.html
+6553 INFO: checking PYZ
+6553 INFO: Building PYZ because PYZ-00.toc is non existent
+6553 INFO: Building PYZ (ZlibArchive) /home/[REDACTED:username]/repo/build/node-linux/pyi/p2p-node/PYZ-00.pyz
+6813 INFO: Building PYZ (ZlibArchive) /home/[REDACTED:username]/repo/build/node-linux/pyi/p2p-node/PYZ-00.pyz completed successfully.
+6823 INFO: checking PKG
+6823 INFO: Building PKG because PKG-00.toc is non existent
+6823 INFO: Building PKG (CArchive) p2p-node-manager.pkg
+6832 INFO: Building PKG (CArchive) p2p-node-manager.pkg completed successfully.
+6833 INFO: Bootloader /home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/bootloader/Linux-64bit-intel/run
+6833 INFO: checking EXE
+6833 INFO: Building EXE because EXE-00.toc is non existent
+6833 INFO: Building EXE from EXE-00.toc
+6833 INFO: Copying bootloader EXE to /home/[REDACTED:username]/repo/build/node-linux/pyi/p2p-node/p2p-node-manager
+6833 INFO: Appending PKG archive to custom ELF section in EXE
+6839 INFO: Building EXE from EXE-00.toc completed successfully.
+6839 INFO: Module search paths (PYTHONPATH):
+['/home/[REDACTED:username]/repo',
+ '/usr/local/lib/python313.zip',
+ '/usr/local/lib/python3.13',
+ '/usr/local/lib/python3.13/lib-dynload',
+ '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages',
+ '/home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/windows',
+ '/home/[REDACTED:username]/repo/P2P-AI-Nodes/Python',
+ '/home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/windows',
+ '/home/[REDACTED:username]/repo/P2P-AI-Nodes/Python']
+6936 INFO: checking Analysis
+6936 INFO: Building Analysis because Analysis-01.toc is non existent
+6936 INFO: Looking for Python shared library...
+6944 INFO: Using Python shared library: /usr/local/lib/libpython3.13.so.1.0
+6944 INFO: Running Analysis Analysis-01.toc
+6944 INFO: Target bytecode optimization level: 0
+6944 INFO: Initializing module dependency graph...
+6944 INFO: Initializing module graph hook caches...
+6948 INFO: Analyzing modules for base_library.zip ...
+7578 INFO: Processing standard module hook 'hook-encodings.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+8049 INFO: Processing standard module hook 'hook-math.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+9028 INFO: Processing standard module hook 'hook-pickle.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+9681 INFO: Processing standard module hook 'hook-heapq.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+10032 INFO: Analyzing /home/[REDACTED:username]/repo/P2P-AI-Nodes/Python/packaging/windows/entry_node.py
+10083 INFO: Processing standard module hook 'hook-sysconfig.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+10086 INFO: Processing standard module hook 'hook-_ctypes.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+10172 INFO: Processing standard module hook 'hook-cryptography.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/_pyinstaller_hooks_contrib/stdhooks'
+10540 INFO: hook-cryptography: cryptography does not seem to be using dynamically linked OpenSSL.
+10688 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+11182 INFO: Processing standard module hook 'hook-platform.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks'
+11228 INFO: Processing module hooks (post-graph stage)...
+11251 INFO: Performing binary vs. data reclassification (11 entries)
+11255 INFO: Looking for ctypes DLLs
+11283 INFO: Analyzing run-time hooks ...
+11284 INFO: Including run-time hook 'pyi_rth_inspect.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks/rthooks'
+11286 INFO: Including run-time hook 'pyi_rth_cryptography_openssl.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/_pyinstaller_hooks_contrib/rthooks'
+11287 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks/rthooks'
+11288 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from '/home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/hooks/rthooks'
+11293 INFO: Creating base_library.zip...
+11336 INFO: Looking for dynamic libraries
+11376 INFO: Warnings written to /home/[REDACTED:username]/repo/build/node-linux/pyi/p2p-node/warn-p2p-node.txt
+11385 INFO: Graph cross-reference written to /home/[REDACTED:username]/repo/build/node-linux/pyi/p2p-node/xref-p2p-node.html
+11392 INFO: checking PYZ
+11392 INFO: Building PYZ because PYZ-01.toc is non existent
+11392 INFO: Building PYZ (ZlibArchive) /home/[REDACTED:username]/repo/build/node-linux/pyi/p2p-node/PYZ-01.pyz
+11562 INFO: Building PYZ (ZlibArchive) /home/[REDACTED:username]/repo/build/node-linux/pyi/p2p-node/PYZ-01.pyz completed successfully.
+11572 INFO: checking PKG
+11572 INFO: Building PKG because PKG-01.toc is non existent
+11572 INFO: Building PKG (CArchive) p2pnode.pkg
+11580 INFO: Building PKG (CArchive) p2pnode.pkg completed successfully.
+11580 INFO: Bootloader /home/[REDACTED:username]/repo/build/node-linux/venv/lib/python3.13/site-packages/PyInstaller/bootloader/Linux-64bit-intel/run
+11580 INFO: checking EXE
+11580 INFO: Building EXE because EXE-01.toc is non existent
+11580 INFO: Building EXE from EXE-01.toc
+11580 INFO: Copying bootloader EXE to /home/[REDACTED:username]/repo/build/node-linux/pyi/p2p-node/p2pnode
+11581 INFO: Appending PKG archive to custom ELF section in EXE
+11585 INFO: Building EXE from EXE-01.toc completed successfully.
+11586 INFO: checking COLLECT
+11586 INFO: Building COLLECT because COLLECT-00.toc is non existent
+11587 INFO: Building COLLECT COLLECT-00.toc
+11622 INFO: Building COLLECT COLLECT-00.toc completed successfully.
+11623 INFO: Build complete! The results are available in: /home/[REDACTED:username]/repo/build/node-linux/dist
+smoke: p2pnode-python 0.1.0
+
+==> Smoke test (frozen build)
+PASS manager started
+PASS sign-in link: HTTP 303
+PASS dashboard page: HTTP 200
+PASS dashboard script: HTTP 200, 12902 bytes
+PASS frozen node registered with the mock gateway: reachable=True
+PASS node is the sibling p2pnode program: p2pnode
+PASS node log reaches the manager: 2 lines
+PASS stop: HTTP 200
+PASS graceful stop request delivered: [manager] node exited with code 0
+ALL PASS
+
+==> Notices and SBOM
+notices: 7 packages; sbom: 10 components
+
+==> Package
+8af05c1e34b1737168a93c8871742cc28751034d67d2747b7b99c6e0b0feaa24  linux/P2P-AI-Node-linux-amd64-v0.1.0-test.tar.gz
+4d1e332b61b1fc79fd34725aaf9f5681e1537fd89f95282958e025ef3d73eeef  sbom/node-linux-amd64.cdx.json
+
+built /home/[REDACTED:username]/repo/dist/v0.1.0-test/linux/P2P-AI-Node-linux-amd64-v0.1.0-test.tar.gz

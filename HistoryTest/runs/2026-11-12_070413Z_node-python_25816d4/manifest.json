@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2b03455655e71e5d851e0413739eecd28c81e7b90fc1b26e3b8e53fb33621a25",
+   "size": 1503
+  },
+  "command.txt": {
+   "sha256": "d57d4ff1457ca00c371113fe23efa4136cfc8d3ae3f8d4824fd7fe2c091068f0",
+   "size": 179
+  },
+  "environment.md": {
+   "sha256": "859f5128a59ae6a102c3dab257020d0b780ee4e020d087df843e315d29e452be",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "0e96d7ca7406320840ee2e704cbada03e2fe4b6d6aea1d667b4f685b07e7e24d",
+   "size": 98
+  },
+  "results/summary.txt": {
+   "sha256": "fcfba717d41ea5c33dfbe74ea88f5350a885bdb6848bd2ae502577b5c07598d5",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "16bd378fd46b14fa05ad16e9719341726a1377f842d83c3a102400757064f429",
+  "run_id": "2026-11-12_060719Z_node-python_5001135"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "25816d4b195779b9d74c950cd1d519980de0b211",
+  "count_unit": "",
+  "date_utc": "2026-11-12T07:04:13Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_070413Z_node-python_25816d4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Packaged manager entry: macOS Finder defaults",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

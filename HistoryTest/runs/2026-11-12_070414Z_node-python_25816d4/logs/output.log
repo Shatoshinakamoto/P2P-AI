@@ -1,0 +1,26 @@
+PASS package at P2P-AI-Node-macos-arm64-v0.0.0-test
+PASS install
+PASS app installed
+PASS links kept
+PASS data folder 0700
+PASS LaunchAgent written
+PASS plist parses (plistlib)
+PASS LaunchAgent loaded
+PASS update
+PASS update without --autostart removes the LaunchAgent
+PASS update keeps data
+PASS launch opens the app
+PASS no leftovers
+PASS changed file refused
+PASS extra file refused
+PASS planted link refused
+PASS missing manifest refused
+PASS escaping link refused
+PASS absolute link refused
+PASS & in HOME refused
+PASS < in HOME refused
+PASS relative HOME refused
+PASS uninstall
+PASS app and LaunchAgent removed
+PASS uninstall keeps data and says where
+ALL PASS

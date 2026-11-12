@@ -1,0 +1,10 @@
+python 3.12 macOS arm64: 19 wheels, hashes ok
+macholib-1.16.4-py2.py3-none-any.whl
+pyobjc_core-13.0-cp312-cp312-macosx_10_13_universal2.whl
+pyobjc_framework_cocoa-13.0-cp312-cp312-macosx_10_13_universal2.whl
+pyobjc_framework_quartz-13.0-cp312-cp312-macosx_10_13_universal2.whl
+python 3.13 macOS arm64: 19 wheels, hashes ok
+macholib-1.16.4-py2.py3-none-any.whl
+pyobjc_core-13.0-cp313-cp313-macosx_10_13_universal2.whl
+pyobjc_framework_cocoa-13.0-cp313-cp313-macosx_10_13_universal2.whl
+pyobjc_framework_quartz-13.0-cp313-cp313-macosx_10_13_universal2.whl
