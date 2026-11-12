@@ -8,7 +8,10 @@ package gateway
 // for toolchains ("requirements") goes to a runner, the gateway checks the claim itself: it sends
 // the runner one small run_job of fixed commands ("python3 --version", "command -v pytest",
 // "uname -s -m", ...) and compares the output with the record. Only what the probe confirms is
-// used to match requirements.
+// used to match requirements. A runner whose record says windows (the Windows VM release,
+// docs/features/volunteer-windows-vm.md) has no uname and no sh: its OS step is a fixed Windows
+// PowerShell command (probeWindowsOS), and its tools step is left out (its tools stay
+// unconfirmed, deny by default).
 //
 // Flow: capabilities message with a sandbox record (node_attach.go) -> once the peer is routed
 // (syncNode), probeStartLocked marks it "pending" and starts probeRunner -> signed run_job with
@@ -93,6 +96,9 @@ var probeCommands = map[string]probeCommand{
 	"c++/g++":         {argv: []string{"g++", "--version"}},
 	"c/clang":         {argv: []string{"clang", "--version"}},
 	"java/":           {argv: []string{"java", "-version"}, line: `version "`},
+	// "@windows": the command on a runner whose record says windows. Windows has no python3
+	// command: the python.org installer and the Store package install python.exe.
+	"python/@windows": {argv: []string{"python", "--version"}},
 }
 
 // probeToolsScript prints "have NAME" for each of its arguments that is a command on the job's
@@ -108,11 +114,23 @@ const probeToolsScript = `for t do if command -v "$t" >/dev/null 2>&1; then echo
 	`else case "$t" in numpy|pandas|pyarrow) python3 -E -P -c 'import importlib.util as u, sys; ` +
 	`sys.exit(0 if u.find_spec(sys.argv[1]) else 1)' "$t" >/dev/null 2>&1 && echo "have $t";; esac; fi; done`
 
+// probeWindowsOS is the OS step for a runner whose record says windows: Windows has no uname, so
+// Windows PowerShell (in C:\Windows\System32\WindowsPowerShell\v1.0, on the Windows runner's
+// default job PATH, part of every Windows since 7) prints the platform and the OS architecture
+// from .NET, one per line: "Win32NT", then "X64" or "Arm64". No profile, no prompt, one fixed
+// argument without spaces, so it reaches PowerShell unchanged; nothing from the record is in it
+// (CWE-78). The Go node module runs this same argv in a confined job on Windows
+// (internal/sandbox/sys_windows_test.go TestGatewayProbeOSCommand), so the two stay in step.
+var probeWindowsOS = []string{"powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
+	"[Environment]::OSVersion.Platform;[Runtime.InteropServices.RuntimeInformation]::OSArchitecture"}
+
 var (
 	// The same pattern deploy/probe-platform.sh uses to read a version: the first dotted number.
 	probeVersionRe = regexp.MustCompile(`[0-9]{1,6}(\.[0-9]{1,6}){1,3}`)
 	probeHaveRe    = regexp.MustCompile(`^have ([a-z0-9][a-z0-9+._-]{0,31})$`)
 	probeUnameRe   = regexp.MustCompile(`^([A-Za-z0-9_-]{1,32}) ([A-Za-z0-9_-]{1,32})$`)
+	// One line of probeWindowsOS's output: a .NET enum name.
+	probeWinWordRe = regexp.MustCompile(`^[A-Za-z0-9]{1,32}$`)
 )
 
 // runProbe is the probe state of one attached peer. Guarded by nodeAttach.mu.
@@ -137,7 +155,8 @@ type probePlan struct {
 	chainLine []string
 	tools     []string // the tools asked about, sorted
 	toolsStep int      // -1 when no tools are asked about
-	unameStep int
+	unameStep int      // the OS step: uname, or probeWindowsOS when windows is set
+	windows   bool     // the claimed record says windows
 }
 
 // probeEnabled reports whether probe jobs run: runs must be on (GATEWAY_EXEC) and probing not
@@ -186,11 +205,12 @@ func (a *nodeAttach) probeStartLocked(p *attachedPeer) *runProbe {
 
 // buildProbePlan turns a claimed record into the probe's steps, within maxSteps.
 //
-// Order: uname first, then the tools check, then one version step per distinct command.
-// Toolchains with no fixed command (an operator's own record may name any language) and those
+// Order: the OS step first (uname, or probeWindowsOS for a windows record), then the tools check
+// (not on Windows, which has no sh), then one version step per distinct command. Toolchains with
+// no fixed command (an operator's own record may name any language), tools on Windows and what is
 // past the step limit stay unconfirmed (deny by default).
 func buildProbePlan(claimed *PlatformCaps, maxSteps, stepS int) *probePlan {
-	plan := &probePlan{toolsStep: -1, unameStep: -1}
+	plan := &probePlan{toolsStep: -1, unameStep: -1, windows: claimed.OS.Family == "windows"}
 	add := func(argv []string) int {
 		args := make([]any, len(argv))
 		for i, s := range argv {
@@ -199,7 +219,11 @@ func buildProbePlan(claimed *PlatformCaps, maxSteps, stepS int) *probePlan {
 		plan.steps = append(plan.steps, Map{"argv": args, "timeout_s": stepS})
 		return len(plan.steps) - 1
 	}
-	plan.unameStep = add([]string{"uname", "-s", "-m"})
+	if plan.windows {
+		plan.unameStep = add(probeWindowsOS)
+	} else {
+		plan.unameStep = add([]string{"uname", "-s", "-m"})
+	}
 	seen := map[string]bool{}
 	for _, tc := range claimed.Toolchains {
 		for _, t := range tc.Tools {
@@ -210,13 +234,19 @@ func buildProbePlan(claimed *PlatformCaps, maxSteps, stepS int) *probePlan {
 		}
 	}
 	sort.Strings(plan.tools)
-	if len(plan.tools) > 0 && len(plan.steps) < maxSteps {
+	// SECURITY: no tools step on Windows: there is no sh, so the claimed tools cannot be checked
+	// and stay unconfirmed (deny by default, CWE-345).
+	if len(plan.tools) > 0 && len(plan.steps) < maxSteps && !plan.windows {
 		plan.toolsStep = add(append([]string{"sh", "-c", probeToolsScript, "sh"}, plan.tools...))
 	}
 	byCmd := map[string]int{}
 	for _, tc := range claimed.Toolchains {
 		idx, line := -1, ""
-		if pc, known := probeCommands[tc.Language+"/"+tc.Runtime]; known {
+		key := tc.Language + "/" + tc.Runtime
+		if _, win := probeCommands[key+"@windows"]; win && plan.windows {
+			key += "@windows"
+		}
+		if pc, known := probeCommands[key]; known {
 			key := strings.Join(pc.argv, " ")
 			if i, dup := byCmd[key]; dup {
 				idx = i
@@ -268,6 +298,37 @@ func unameArch(m string) string {
 	return m
 }
 
+// windowsOSMatches reads probeWindowsOS's output: exactly two lines, "Win32NT" and a .NET
+// architecture name, which must match the claimed family (windows) and architecture.
+func windowsOSMatches(out string, claimed PlatformOS) bool {
+	var lines []string
+	for _, l := range strings.Split(out, "\n") {
+		if l = strings.TrimSpace(l); l != "" {
+			lines = append(lines, l)
+		}
+	}
+	if len(lines) != 2 || !probeWinWordRe.MatchString(lines[0]) || !probeWinWordRe.MatchString(lines[1]) {
+		return false
+	}
+	return strings.EqualFold(lines[0], "Win32NT") && claimed.Family == "windows" && windowsArch(lines[1]) == claimed.Arch
+}
+
+// windowsArch maps .NET's System.Runtime.InteropServices.Architecture names to the Go names the
+// runner's record uses (cmd/p2psandbox main_windows.go reports runtime.GOARCH).
+func windowsArch(a string) string {
+	switch strings.ToLower(a) {
+	case "x64":
+		return "amd64"
+	case "arm64":
+		return "arm64"
+	case "x86":
+		return "386"
+	case "arm":
+		return "arm"
+	}
+	return ""
+}
+
 // evaluateProbe compares a probe's re-validated step results (runStepResult maps) with the
 // claimed record and fills pr's result fields. It never trusts a step that failed to start,
 // timed out or exited non-zero.
@@ -289,11 +350,14 @@ func evaluateProbe(pr *runProbe, plan *probePlan, steps []any) {
 	v.MCPToolkits = append([]PlatformImage(nil), claimed.MCPToolkits...) // the confirmed view never shares the claimed slice
 	v.Verification = probeLevel
 	v.Toolchains = []Toolchain{}
-	// OS family and architecture: "uname -s -m". Distro and OS version are not probed; they stay
-	// as claimed when the family and architecture match, and are cleared with them otherwise.
+	// OS family and architecture: "uname -s -m" (Windows: probeWindowsOS). Distro and OS version
+	// are not probed; they stay as claimed when the family and architecture match, and are cleared
+	// with them otherwise.
 	if s, good := okStep(plan.unameStep); good {
 		out, _ := s["stdout"].(string)
-		if m := probeUnameRe.FindStringSubmatch(strings.TrimSpace(out)); m != nil &&
+		if plan.windows {
+			pr.osConfirmed = windowsOSMatches(out, claimed.OS)
+		} else if m := probeUnameRe.FindStringSubmatch(strings.TrimSpace(out)); m != nil &&
 			strings.ToLower(m[1]) == claimed.OS.Family && unameArch(m[2]) == claimed.OS.Arch {
 			pr.osConfirmed = true
 		}

@@ -1,0 +1,11 @@
+id: 2026-11-12_192601Z_gateway-windows-routing_cfa31a1
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 5
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 188.1
+commit: cfa31a13ba9bed192036d366b08add02e9eeb24c
+machine: cloud

@@ -3,6 +3,11 @@
 ## 2026-11-12
 ### Added
 - Go gateway: `GATEWAY_REDIS_MODE=single|sentinel|cluster` for the shared replica state; `scripts/redis_modes_e2e.sh`. See `docs/features/gateway-shared-state.md`.
+- Go gateway: the probe job checks a runner that claims Windows with a PowerShell step (`Win32NT` and the
+  architecture) instead of `uname`. See `docs/features/probe-jobs.md` in the repository root.
+### Changed
+- Go gateway: `POST /v1/runs` without an OS in `requirements` and project copies never go to a Windows runner; runs
+  that ask for `{"os": "windows"}` go only to a Windows runner whose probe passed.
 
 ### Fixed
 - Go gateway: `skip_verify` in `GATEWAY_REDIS_URL` is refused (TLS certificate checks stay on).

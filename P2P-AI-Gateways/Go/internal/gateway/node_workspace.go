@@ -335,7 +335,8 @@ func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
 		a.wsync.mu.Unlock()
 		return nil, 0, newErr(409, "the copy's changes are being collected", "delta_in_progress")
 	case prev != nil && prev.State == "ready" && prev.Manifest == digest && prev.Version == pr.Version &&
-		a.peerState(prev.PeerID, prev.session, offline) == "" && a.approved(prev.PeerID) && a.peerMeets(prev.PeerID, need):
+		a.peerState(prev.PeerID, prev.session, offline) == "" && a.approved(prev.PeerID) && a.peerMeets(prev.PeerID, need) &&
+		!a.peerRunsWindows(prev.PeerID):
 		c := *prev
 		a.wsync.mu.Unlock()
 		return syncView(id, &c), 200, nil // already there: nothing to send
@@ -357,6 +358,13 @@ func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
 		maxFiles, maxBytes, maxFile, can := workspaceLimits(p)
 		if !can || p.node == nil || now.Sub(p.lastSeen) > offline || !a.approved(p.peerID) ||
 			len(refs) > maxFiles || total > maxBytes || largestFile(refs) > maxFile {
+			continue
+		}
+		// A copy's sandbox tools (run_tests and the others, node_workspace_tools.go) run POSIX
+		// commands in the runner of the node that holds it, so copies never go to a node whose
+		// runner is Windows (the Windows VM release's second node takes runs that ask for
+		// Windows only, runs.go startRun).
+		if runnerFamily(p) == "windows" {
 			continue
 		}
 		if !p.node.Trust().Meets(need) {
@@ -674,4 +682,13 @@ func (a *nodeAttach) peerMeets(peerID string, need Trust) bool {
 	defer a.mu.Unlock()
 	p := a.peers[peerID]
 	return p != nil && p.node != nil && p.node.Trust().Meets(need)
+}
+
+// peerRunsWindows reports whether peerID's sandbox runner says Windows. A copy placed on such a node before its runner
+// answered (the Windows VM boots in about a minute) is not reused: the next copy start moves it to a Linux node, since
+// a copy's sandbox tools run POSIX commands. Takes a.mu (lock order: wsync.mu, then a.mu).
+func (a *nodeAttach) peerRunsWindows(peerID string) bool {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return runnerFamily(a.peers[peerID]) == "windows"
 }
