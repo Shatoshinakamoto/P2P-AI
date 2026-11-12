@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c5efff8425a7a47943bf8e5e69441895ce59552356918522728df0f74222b8f3",
+   "size": 1408
+  },
+  "command.txt": {
+   "sha256": "903ef2a2ae404a090ab62d0df0e2c7d0cb1d506ee84502df857cb757b8590af7",
+   "size": 355
+  },
+  "environment.md": {
+   "sha256": "633987b52e72374c4da30d24a8f24acf28d036d745b2fe4c0fbed71d9cf3a76c",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "6d74ae9b0ad7a5d3c0da1ed8a4971c44ed436f6796414f7b92185ee5ec3975fd",
+   "size": 9430
+  },
+  "results/summary.txt": {
+   "sha256": "e017755a94324a48760ba7edd0583b5ce434afa04b3690593c488c79ba9daa92",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb52f4fa3afc14b9ca36b3fa8b4d034736e4483dbf4ee8a7349458b728e2ee83",
+  "run_id": "2026-11-12_151616Z_federation-hub-site_b869e9e"
+ },
+ "run": {
+  "area": "federation-hub-site",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "b869e9eaa183d7e7018dfa7e9180f783495ee5f8",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T15:17:41Z",
+  "dirty": true,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_151741Z_federation-hub-site_b869e9e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 58,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "federation-hub-site",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

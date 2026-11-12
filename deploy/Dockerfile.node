@@ -10,9 +10,10 @@
 FROM python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_NO_CACHE_DIR=1 P2P_NODE_GPU_PROBE=0
 # /pub: the test-only rogue gateway writes its public key there (deploy/compose.negative.yml); /data: the
-# restart smoke keeps its state there (deploy/compose.restart.yml). A new named volume copies this owner,
-# so the non-root user can write it without any capability.
-RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+# restart smoke keeps its state there (deploy/compose.restart.yml); /site: fed-init writes the Federation Hub
+# site's TLS key there (deploy/compose.hub-site.yml). A new named volume copies this owner, so the non-root
+# user can write it without any capability.
+RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub /site && chown 10001:10001 /data /pub /site
 WORKDIR /app
 # SECURITY: install only the hash-pinned runtime lock; any changed file, unlisted dependency or
 # source build (setup.py execution) fails the build (CWE-494, CWE-1357). See deploy/requirements/.
@@ -22,6 +23,6 @@ COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
 # tests/mocks.py is reused (not duplicated) by deploy/mock_ollama.py
 COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
 COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py \
-     deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py ./
+     deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py ./
 USER 10001:10001
 CMD ["python", "smoke.py"]

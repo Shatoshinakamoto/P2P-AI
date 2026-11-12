@@ -1,3 +1,22 @@
+## 2026-11-12 — hub mode test: the site's hub access and project privacy
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; designed against CWE-295, CWE-319, CWE-798, CWE-532, CWE-732, CWE-59, CWE-20
+- **Severity:** not scored (no vulnerability; a test stack and what it asserts)
+- **Affected:** `deploy/compose.hub-site.yml`, `deploy/smoke_hub_site.py`, `deploy/fed_init.py`, `deploy/Dockerfile.node`,
+  `scripts/p2p.py` (`docker-hub-site`), `scripts/compose-hardening-check.py`
+- **What changed:** a hardened Compose test of the Federation Hub site with the Go hub. The site serves HTTPS with its
+  own leaf (one name, serverAuth, two days) from the run's in-memory CA and verifies the hub with it; it holds a
+  `monitor` key for reads and a `user` key for pool requests, written owner-only (`O_EXCL|O_NOFOLLOW`) by a setup step;
+  its operator routes are limited to the project subnet; no host port is published. The test asserts that the monitor
+  key gets 403 on write routes and that no hub admin answer holds a project pseudonym or the project id.
+- **Why it is secure now:** least privilege for the site's hub access (NIST AC-6), verified TLS on every link (NIST
+  SC-8, SC-17), per-run secrets never printed or on a command line (CWE-532, CWE-214), CIS Docker 5.x hardening on every
+  service (checked statically), project privacy at the hub asserted as a test (NIST AC-4). The hub admin key on the site
+  is a test convenience, documented as optional in production.
+- **Verification:** HistoryTest runs `2026-11-12_151616Z_federation-hub-site_b869e9e` (e2e, 48/48 checks in cloud
+  Docker) and `2026-11-12_151741Z_federation-hub-site_b869e9e` (runner and compose tests OK; hardening check 182 passed,
+  0 failed).
+
 ## 2026-11-12 — compose broker: the Docker engine socket for compose tests (accepted risk)
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none; CWE-250 and CIS Docker 5.31 (do not mount the Docker socket) are what the risk is about

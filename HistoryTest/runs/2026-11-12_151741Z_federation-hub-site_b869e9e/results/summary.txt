@@ -1,0 +1,11 @@
+id: 2026-11-12_151741Z_federation-hub-site_b869e9e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 58
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.3
+commit: b869e9eaa183d7e7018dfa7e9180f783495ee5f8
+machine: cloud

@@ -136,6 +136,7 @@ those attributes).
 | python scripts/p2p.py docker-negative [--node-lang L] | Forged commands to a real node, rogue-node attacks on the gateway, a stale node ([p2p-docker-negative.md](p2p-docker-negative.md)) |
 | python scripts/p2p.py docker-restart [--node-lang L] | Gateway and node restarts and key rotations ([p2p-docker-restart.md](p2p-docker-restart.md)) |
 | python scripts/p2p.py docker-federation [--node-lang L] | A federation hub and two member gateways: enrollment, approval, effective trust, routing by level, revocation, hub restart ([p2p-docker-federation.md](p2p-docker-federation.md)) |
+| python scripts/p2p.py docker-hub-site [--node-lang L] | Hub mode: the federation stack plus the Federation Hub site; the site's hub view, cluster changes, project chats through the hub's pool, no project pseudonym in the hub's admin answers ([p2p-docker-hub-site.md](p2p-docker-hub-site.md)) |
 | python scripts/p2p.py matrix | Host Ollama + Go gateway + Python/TypeScript/Go/Rust/C++ nodes |
 | python scripts/p2p.py matrix --gateways all | Full four-gateway × five-node host matrix |
 

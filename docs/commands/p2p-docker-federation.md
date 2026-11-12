@@ -72,7 +72,7 @@ The per-run env file holds eight random secrets (32 bytes each from `secrets`): 
 | `SMOKE_MODEL`, `SMOKE_MODEL_B` | `mock-model:1b`, `mock-model-b:1b` | `[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}`, and the two must differ | Model A (member A's node) and model B (member B's node). |
 | `SMOKE_MOCK_A_URL`, `SMOKE_MOCK_B_URL` | `http://mock-ollama:11434`, `http://mock-ollama-b:11434` | `http://` with a host only | The two mocks' counters. |
 
-`deploy/fed_init.py` reads `FED_INIT_OUT` (default `/data`) and `FED_INIT_CA` (default `/pub`): absolute existing directories for the hub's key and certificate and for the CA certificate.
+`deploy/fed_init.py` reads `FED_INIT_OUT` (default `/data`) and `FED_INIT_CA` (default `/pub`): absolute existing directories for the hub's key and certificate and for the CA certificate. The optional `FED_INIT_SITE_OUT` (set only by `deploy/compose.hub-site.yml`, [p2p-docker-hub-site.md](p2p-docker-hub-site.md)) adds the site's key and certificate for the name `site`.
 
 ### Exit codes
 * `0`: every phase passed. A failed cleanup does not change the exit code; it prints a warning and keeps the env file (see Troubleshooting).
