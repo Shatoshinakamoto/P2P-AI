@@ -1,3 +1,12 @@
+## 2026-11-12 — Go node no longer lists other installed models of a shared Ollama
+- **Type:** patch
+- **CVE / CWE / advisory:** none (project finding). CWE-200
+- **Severity:** not scored; low. The gateway learned the names of every model installed on a shared Ollama (not their content).
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/node.go` (capabilities `models`). Loaded models were already filtered by #364.
+- **What changed:** the installed-model list is filtered by `servableNames()` (`allowed_models`, or the default catalog when empty), as in the Python, TypeScript, Rust and C++ nodes (#367).
+- **Why it is secure now:** least disclosure (NIST AC-4): the gateway sees only models the operator offers. Not a compliance claim.
+- **Verification:** `go test ./internal/node/` (`TestSharedBackendOtherModelsAreInvisible` checks `models`).
+
 ## 2026-11-12 — Python, TypeScript, Rust and C++ nodes no longer disclose other models on a shared Ollama
 - **Type:** patch
 - **CVE / CWE / advisory:** none (project finding). CWE-200 (exposure of information to an unauthorized actor)

@@ -551,7 +551,7 @@ CLI (all languages): `--config <file>` (or env `P2P_NODE_CONFIG`), `--once` (reg
 `allowed_models` empty ⇒ every model in the built-in catalog is allowed (still digest-checked); non-empty ⇒ only those.
 The same set limits what the node sees of a shared Ollama: loaded models outside it are not advertised (capabilities
 `loaded`, heartbeat `status.loaded`), not counted against `max_loaded_models`, not unloaded and do not stop `auto_load`
-(CWE-200, NIST AC-3). The Python, TypeScript, Rust and C++ nodes also list only allowed installed models in `models`.
+(CWE-200, NIST AC-3). Capabilities `models` lists only allowed installed models.
 
 ## 11. Lifecycle: reconnect, retry, cancellation, shutdown (vectors `backoff`)
 Every node behaves the same way. SECURITY/availability: CWE-400, CWE-404, NIST SP 800-53 SC-5, SC-24 (fail in a known
