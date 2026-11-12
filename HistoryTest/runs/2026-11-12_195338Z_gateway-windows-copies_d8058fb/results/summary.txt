@@ -1,0 +1,11 @@
+id: 2026-11-12_195338Z_gateway-windows-copies_d8058fb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 9
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 278.1
+commit: d8058fbf184d72fd78992e6f3a29108db64fb8b3
+machine: cloud

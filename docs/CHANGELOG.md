@@ -1,3 +1,26 @@
+## 2026-11-12 - Desktop Commander's tools in the Windows VM (Windows VM release, part 3c)
+
+### Added
+- Go gateway, `POST /v1/projects/{id}/workspace/sync` takes an optional body `{"os": "windows"}`
+  (`node_workspace.go` `readSyncOptions`): the copy goes to a node whose sandbox runner the probe confirmed as
+  Windows, and only there; the view shows `"os": "windows"`. No other field or value is accepted (400), the body is
+  at most 1 KiB (413). A copy refreshed after a delta keeps its system.
+- On a Windows copy only `run_command` and the process tools run in the sandbox (`node_workspace_sandbox.go`
+  `windowsSandboxTool`); the other sandbox tools run Linux commands and are refused at every call (409
+  `tool_unavailable`), left out of the tool list, refused when an agent run names them, and left out of bundles with
+  the new skip reason `not_on_windows`. The `desktop-commander` bundle keeps all 16 tools there.
+
+### Changed
+- Docs: [features/volunteer-windows-vm.md](features/volunteer-windows-vm.md) (part 3c, how to use it, security row,
+  limitations, troubleshooting), [features/node-workspace-sync.md](features/node-workspace-sync.md),
+  [features/tool-bundles.md](features/tool-bundles.md), [api/gateway.md](api/gateway.md), `P2P-AI-Gateways/docs/CHANGELOG.md`.
+
+### Tests
+- Cloud, on main after PR #451: `HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb` (pass): the whole gateway module with `-race`, vet for
+  three OSes, govulncheck, fourteen mutations (3b and 3c rules), each caught by a named test. An earlier run on a local
+  commit, `..._194614Z_gateway-windows-routing_b596f44`, had one invalid mutation (the mutant did not build), see its
+  notes; the harness now counts a mutation only when a named test fails.
+
 ## 2026-11-12 - Windows work goes to the Windows node only (Windows VM release, part 3b)
 
 ### Added

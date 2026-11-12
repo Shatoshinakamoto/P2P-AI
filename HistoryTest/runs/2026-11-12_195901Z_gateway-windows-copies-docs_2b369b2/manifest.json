@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "351b68db657ed87cde02ef54777cf056afa60ac5229acfe4d4ea813a5bc2df35",
+   "size": 2056
+  },
+  "command.txt": {
+   "sha256": "2cddb1cfce01d79da9998170b9555694016b8280e7e03bb9cadf47dec7e1ca91",
+   "size": 172
+  },
+  "environment.md": {
+   "sha256": "b7ee6b03189d56bfdb24d9fff36d8cb838825a46ae81f700fef4865e649c9e7c",
+   "size": 216
+  },
+  "logs/output.log": {
+   "sha256": "7cfbb0e56ea4185ed3e784efd65f63409294757aca9a36c2fb0a88c3966beb28",
+   "size": 108
+  },
+  "projects/input/docs_checks.sh": {
+   "sha256": "9eb36073d68ffdeb084ef5ff2d8426e7a0adaf73bb272249d91aa5240578f693",
+   "size": 866
+  },
+  "projects/input/links.py": {
+   "sha256": "8894dcb3571101aadae641763cefa665be4d2c5f5599c2041473d74a07b671cf",
+   "size": 1645
+  },
+  "results/summary.txt": {
+   "sha256": "03b2e3a6adf6214305293de4288a4c5e57d55c06d5f920a2348ef7cc0d6ca08e",
+   "size": 307
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0c5ee123065c130112650b6b288d5ea7d432f9f735095eb56f4f3c7d8ce93f7",
+  "run_id": "2026-11-12_195338Z_gateway-windows-copies_d8058fb"
+ },
+ "run": {
+  "area": "gateway-windows-copies-docs",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "2b369b218e0de70b19299d6b5b42c76e2eced064",
+  "count_unit": "",
+  "date_utc": "2026-11-12T19:59:01Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_195901Z_gateway-windows-copies-docs_2b369b2",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs: Windows project copies and Desktop Commander in Windows (part 3c)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

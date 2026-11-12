@@ -1,0 +1,11 @@
+id: 2026-11-12_195901Z_gateway-windows-copies-docs_2b369b2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.5
+commit: 2b369b218e0de70b19299d6b5b42c76e2eced064
+machine: cloud

@@ -68,6 +68,7 @@ that, with overrides that clear the advisories, install scripts off and a lockfi
    | `net_not_allowed` | it reads the internet and `GATEWAY_NET_TOOLS` does not cover the key |
    | `needs_editor` | it writes or runs code and the key is only a viewer of the project |
    | `not_for_runs` | its kind has no run policy (none of the bundled tools today) |
+   | `not_on_windows` | the project's copy is on a Windows runner (`{"os": "windows"}`) and the tool runs Linux commands in the sandbox (every sandbox tool but `run_command` and the process tools) |
 
 3. The run gets the bundle's usable tools first, then the tools of `tools` that the bundle does not name; together at
    most 16. If no tool of the bundle is usable, the run is refused (`403 bundle_unavailable`).
@@ -140,7 +141,10 @@ lockfile made with `--ignore-scripts`; [run](../../HistoryTest/runs/2026-11-12_1
 - `desktop-commander` processes see the project as it was at the first `process_start` of the run (the session works on
   a snapshot of the copy). After changing files, the model must call `session_close` and start the process again; the
   bundle's note says so. The bundle has 16 tools, so a run cannot add more to it.
-- `desktop-commander` runs only in the Linux sandbox today; the same bundle covers Windows once a Windows runner exists.
+- `desktop-commander` runs in the Linux sandbox and, since 2026-11-12, in the Windows VM of the "with Windows" release:
+  copy the project with `{"os": "windows"}` ([node-workspace-sync.md](node-workspace-sync.md)); all 16 tools work there
+  (the file tools run on the node, `run_command` and the process tools in the VM). Other bundles lose their Linux-only
+  sandbox tools on a Windows copy (`not_on_windows`).
 - **Kept notes per environment** (what a run learned about an image, given to the next run there) are not built yet.
 - Windows and macOS environments do not exist yet (Linux runner only), so `dev-multi-os` covers the Linux images the
   network offers and tells the model to say so when only one exists.
@@ -165,4 +169,6 @@ lockfile made with `--ignore-scripts`; [run](../../HistoryTest/runs/2026-11-12_1
   commit `ef683f8`: [2026-11-12_125339Z_tool-bundles_ef683f8](../../HistoryTest/runs/2026-11-12_125339Z_tool-bundles_ef683f8/RUN.md) (pass).
 - Upstream Desktop Commander 0.3.1 supply-chain check (650 packages, 2 high and 4 moderate advisories):
   [2026-11-12_125618Z_desktop-commander_ef683f8](../../HistoryTest/runs/2026-11-12_125618Z_desktop-commander_ef683f8/RUN.md).
+- Bundles on a Windows copy (`not_on_windows`; `desktop-commander` keeps all 16 tools), cloud, on main:
+  [2026-11-12_195338Z_gateway-windows-copies_d8058fb](../../HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb/RUN.md) (pass).
 - A real-model agent run with a bundle (PC): pending.

@@ -240,4 +240,7 @@ request. Runs since then:
   (**fail**, a harness fault, see its notes) and
   [2026-11-12_192601Z_gateway-windows-routing_cfa31a1](../../HistoryTest/runs/2026-11-12_192601Z_gateway-windows-routing_cfa31a1/RUN.md)
   (**pass**, before the late-copy rule).
-- Not yet shown: `TestGatewayProbeOSCommand` on Windows (PC batch), and the probe against the real runner in the VM.
+- PC (rd38, Windows 11, medium integrity): `TestGatewayProbeOSCommand`
+  [2026-11-12_194703Z_sandbox-windows_0b399ca](../../HistoryTest/runs/2026-11-12_194703Z_sandbox-windows_0b399ca/RUN.md), **pass**:
+  the gateway's PowerShell step answers `Win32NT` and `X64` in a confined job.
+- Not yet shown: the probe against the real runner in the VM.

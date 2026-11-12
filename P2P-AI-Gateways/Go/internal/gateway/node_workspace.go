@@ -3,6 +3,7 @@
 // docs/features/files-workspaces-agents-mcp-design.md).
 //
 //	POST /v1/projects/{id}/workspace/sync   start (or confirm) a copy of the current version  (editor)
+//	                                        optional body {"os": "windows"}: on a Windows runner
 //	GET  /v1/projects/{id}/workspace/sync   state of the last copy (and of the last delta)    (viewer)
 //	GET  /v1/node/files/{file_id}           node listener: content of one granted file        (attached node)
 //
@@ -32,6 +33,10 @@
 //     one copy per project and a global cap on concurrent copies (CWE-770).
 //   - Trust levels (trust.go): a copy goes only to a node at or above the min_trust of the key
 //     that starts it; otherwise 503 no_eligible_node, never a lower-level node (NIST AC-4).
+//   - Operating system (Windows VM release, parts 3b and 3c): a copy goes to a node whose runner is
+//     Windows only when the caller asks for {"os": "windows"}, and then only to a runner whose
+//     probe confirmed Windows; a copy asked for without it never goes there. The body is an
+//     allow-list: no other field, no other value (CWE-20, NIST AC-4, CM-7).
 //   - Node error text is never shown to users; only codes from a fixed list are (CWE-209).
 //   - Starts, results and grant refusals are logged with ids and counts only (NIST AU-2,
 //     AU-3, CWE-532).
@@ -40,9 +45,11 @@
 package gateway
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"io"
 	"log"
 	"net/http"
@@ -110,6 +117,10 @@ type projectSync struct {
 	Reused      int
 	StartedAt   int64
 	FinishedAt  int64
+	// OS is the system the copy was asked for: "" (any node whose runner is not Windows, or no
+	// runner) or "windows" (a node whose runner the probe confirmed as Windows). A delta's refresh
+	// keeps it.
+	OS string
 	// session is the hash of the node session the copy was sent on (never shown). A node that
 	// authenticates again may have restarted with an empty workspace folder (a tmpfs, say),
 	// so a copy counts as present only while that session lasts.
@@ -221,7 +232,50 @@ func syncView(pid string, s *projectSync) Map {
 	if s.Error != "" {
 		m["error"] = s.Error
 	}
+	if s.OS != "" {
+		m["os"] = s.OS
+	}
 	return m
+}
+
+// syncOSWindows is the one value the "os" field of POST .../workspace/sync takes.
+const syncOSWindows = "windows"
+
+// maxSyncOptionsBytes bounds the optional body of POST .../workspace/sync ({"os": "windows"}).
+const maxSyncOptionsBytes = 1024
+
+// readSyncOptions reads the optional body of POST /v1/projects/{id}/workspace/sync and returns
+// the system asked for: "" (no body, {} or no "os") or "windows".
+//
+// Security: an allow-list (one field, one value); anything else is 400 before any node is
+// chosen; the body is bounded while it is read (CWE-20, CWE-770).
+func readSyncOptions(w http.ResponseWriter, r *http.Request) (string, *apiErr) {
+	if r.Body == nil {
+		return "", nil
+	}
+	b, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxSyncOptionsBytes))
+	if err != nil {
+		return "", newErr(413, "the body of a copy request is at most 1 KiB", "too_large")
+	}
+	if len(bytes.TrimSpace(b)) == 0 {
+		return "", nil
+	}
+	var m Map
+	if json.Unmarshal(b, &m) != nil || m == nil {
+		return "", newErr(400, "invalid JSON object body", "invalid_request")
+	}
+	for k := range m {
+		if k != "os" {
+			return "", newErr(400, "unknown field in a copy request; only \"os\" is allowed", "invalid_request")
+		}
+	}
+	switch m["os"] {
+	case nil:
+		return "", nil
+	case syncOSWindows:
+		return syncOSWindows, nil
+	}
+	return "", newErr(400, `"os" must be "windows"; leave it out for a copy on a node whose runner is not Windows`, "invalid_request")
 }
 
 // workspaceLimits reads the limits a peer advertises; ok is false when it cannot sync.
@@ -287,7 +341,11 @@ func (g *Gateway) handleWorkspaceSync(w http.ResponseWriter, r *http.Request, k 
 	if !roleAtLeast(role, roleEditor) {
 		return projectErr(errForbiddenRole)
 	}
-	view, status, e := a.startSync(pr, k.ID)
+	osWant, e := readSyncOptions(w, r)
+	if e != nil {
+		return e
+	}
+	view, status, e := a.startSync(pr, k.ID, osWant)
 	if e != nil {
 		return e
 	}
@@ -297,9 +355,11 @@ func (g *Gateway) handleWorkspaceSync(w http.ResponseWriter, r *http.Request, k 
 
 // startSync starts a copy of pr's current version on a node, or confirms the copy already
 // there. It returns the copy's view with 202 (started) or 200 (already there). The caller
-// has checked that keyID may edit pr. A delta that has just been committed calls it too, so
-// the node's copy moves to the new version (node_workspace_delta.go).
-func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
+// has checked that keyID may edit pr. osWant is "" (a node whose runner is not Windows) or
+// "windows" (a node whose runner the probe confirmed as Windows; readSyncOptions). A delta that
+// has just been committed calls it too, with the copy's own osWant, so the node's copy moves to
+// the new version (node_workspace_delta.go).
+func (a *nodeAttach) startSync(pr *Project, keyID, osWant string) (Map, int, *apiErr) {
 	id := pr.ID
 	offline := a.offlineAfter()
 	// SECURITY: a project's files are user data like a prompt, so they go only to a node at or
@@ -336,7 +396,7 @@ func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
 		return nil, 0, newErr(409, "the copy's changes are being collected", "delta_in_progress")
 	case prev != nil && prev.State == "ready" && prev.Manifest == digest && prev.Version == pr.Version &&
 		a.peerState(prev.PeerID, prev.session, offline) == "" && a.approved(prev.PeerID) && a.peerMeets(prev.PeerID, need) &&
-		!a.peerRunsWindows(prev.PeerID):
+		prev.OS == osWant && a.peerRunsWindows(prev.PeerID) == (osWant == syncOSWindows):
 		c := *prev
 		a.wsync.mu.Unlock()
 		return syncView(id, &c), 200, nil // already there: nothing to send
@@ -353,6 +413,8 @@ func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
 	a.mu.Lock()
 	var best *attachedPeer
 	lowerOnly := false // some peer could hold the copy, but only below the required level
+	probing := false   // a Windows copy: some Windows runner is still being probed
+	winReq := &Requirements{OS: syncOSWindows}
 	now := a.now()
 	for _, p := range a.peers {
 		maxFiles, maxBytes, maxFile, can := workspaceLimits(p)
@@ -360,12 +422,26 @@ func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
 			len(refs) > maxFiles || total > maxBytes || largestFile(refs) > maxFile {
 			continue
 		}
-		// A copy's sandbox tools (run_tests and the others, node_workspace_tools.go) run POSIX
-		// commands in the runner of the node that holds it, so copies never go to a node whose
-		// runner is Windows (the Windows VM release's second node takes runs that ask for
-		// Windows only, runs.go startRun).
-		if runnerFamily(p) == "windows" {
+		// Most of a copy's sandbox tools (run_tests, git_*, os_info and the others) run POSIX
+		// commands in the runner of the node that holds it, so a copy goes to a node whose runner
+		// is Windows only when the caller asked for Windows, and a Windows copy only there (the
+		// Windows VM release's second node; runs.go startRun applies the same rule to runs). On a
+		// Windows copy only the tools that take the program from the caller are offered
+		// (windowsSandboxTool).
+		win := runnerFamily(p) == syncOSWindows
+		if win != (osWant == syncOSWindows) {
 			continue
+		}
+		if win {
+			// SECURITY: only a runner that takes snapshots and whose probe confirmed Windows (the
+			// claim alone is the node's word) (CWE-345, NIST AC-4).
+			if !p.sandbox.Workspace {
+				continue
+			}
+			if plat, wait := a.routingPlatform(p, winReq); !winReq.Meets(plat) {
+				probing = probing || wait
+				continue
+			}
 		}
 		if !p.node.Trust().Meets(need) {
 			lowerOnly = true
@@ -382,9 +458,16 @@ func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
 	if best == nil {
 		a.mu.Unlock()
 		a.wsync.mu.Unlock()
-		if lowerOnly {
+		switch {
+		case lowerOnly:
 			// SECURITY: fail closed; never copy to a lower-level node (NIST SC-24, CWE-636).
 			return nil, 0, errNoEligibleNode()
+		case probing:
+			e := newErr(503, "the Windows sandbox runners are still being probed; retry shortly", "no_capacity")
+			e.retry = 5
+			return nil, 0, e
+		case osWant == syncOSWindows:
+			return nil, 0, newErr(503, "no attached node with a confirmed Windows sandbox runner can hold this workspace", "no_capacity")
 		}
 		return nil, 0, newErr(503, "no attached node can hold this workspace", "no_capacity")
 	}
@@ -414,7 +497,7 @@ func (a *nodeAttach) startSync(pr *Project, keyID string) (Map, int, *apiErr) {
 		return nil, 0, newErr(503, "the node is busy; retry shortly", "busy")
 	}
 	st := &projectSync{PeerID: peerID, session: sess, WorkspaceID: wsID, Version: pr.Version, Manifest: digest,
-		State: "pending", Files: len(refs), Bytes: total, StartedAt: time.Now().Unix(), base: base}
+		State: "pending", Files: len(refs), Bytes: total, StartedAt: time.Now().Unix(), base: base, OS: osWant}
 	a.wsync.projects[id] = st
 	a.wsync.pending++
 	c := *st
@@ -684,9 +767,20 @@ func (a *nodeAttach) peerMeets(peerID string, need Trust) bool {
 	return p != nil && p.node != nil && p.node.Trust().Meets(need)
 }
 
+// copyOnWindows reports whether project pid has a ready copy on a node whose runner says Windows.
+// Takes wsync.mu, then a.mu.
+func (a *nodeAttach) copyOnWindows(pid string) bool {
+	a.wsync.mu.Lock()
+	defer a.wsync.mu.Unlock()
+	a.wsync.initLocked()
+	st := a.wsync.projects[pid]
+	return st != nil && st.State == "ready" && a.peerRunsWindows(st.PeerID)
+}
+
 // peerRunsWindows reports whether peerID's sandbox runner says Windows. A copy placed on such a node before its runner
-// answered (the Windows VM boots in about a minute) is not reused: the next copy start moves it to a Linux node, since
-// a copy's sandbox tools run POSIX commands. Takes a.mu (lock order: wsync.mu, then a.mu).
+// answered (the Windows VM boots in about a minute) is not reused for a copy asked for without "os": the next copy
+// start moves it to a Linux node, since most of a copy's sandbox tools run POSIX commands. Takes a.mu (lock order:
+// wsync.mu, then a.mu).
 func (a *nodeAttach) peerRunsWindows(peerID string) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()

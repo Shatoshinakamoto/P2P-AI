@@ -117,7 +117,7 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 | `GET` | `/v1/projects/{id}/workspace/files` | viewer | Manifest entries, `?prefix=` | |
 | `GET` · `HEAD` | `/v1/projects/{id}/workspace/files/{path}` | viewer | Entry metadata; `?download=1` returns the content | |
 | `POST` | `/v1/projects/{id}/workspace/commit` | editor | Commit changes `{base_version, changes[]}`; each change adds a file id, copies a path or deletes | |
-| `POST` | `/v1/projects/{id}/workspace/sync` | editor | Copy the current version to an attached Go node | `WORKSPACE_SYNC`; [node-workspace-sync.md](../features/node-workspace-sync.md) |
+| `POST` | `/v1/projects/{id}/workspace/sync` | editor | Copy the current version to an attached Go node; optional body `{"os": "windows"}` puts it on a confirmed Windows sandbox runner (only then) | `WORKSPACE_SYNC`; [node-workspace-sync.md](../features/node-workspace-sync.md) |
 | `GET` | `/v1/projects/{id}/workspace/sync` | viewer | State of the last copy and delta | `WORKSPACE_SYNC` |
 | `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | Bring the node copy's changes back as the next version, when nothing conflicts | `WORKSPACE_SYNC` |
 | `GET` | `/v1/projects/{id}/workspace/tools` | viewer | The workspace tools of the node copy | `WORKSPACE_TOOLS`; [node-workspace-tools.md](../features/node-workspace-tools.md) |

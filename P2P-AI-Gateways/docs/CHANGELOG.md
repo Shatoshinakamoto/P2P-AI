@@ -5,6 +5,8 @@
 - Go gateway: `GATEWAY_REDIS_MODE=single|sentinel|cluster` for the shared replica state; `scripts/redis_modes_e2e.sh`. See `docs/features/gateway-shared-state.md`.
 - Go gateway: the probe job checks a runner that claims Windows with a PowerShell step (`Win32NT` and the
   architecture) instead of `uname`. See `docs/features/probe-jobs.md` in the repository root.
+- Go gateway: `POST /v1/projects/{id}/workspace/sync` takes `{"os": "windows"}` (a copy on a confirmed Windows
+  runner, where only `run_command` and the process tools run; bundles skip the rest with `not_on_windows`).
 ### Changed
 - Go gateway: `POST /v1/runs` without an OS in `requirements` and project copies never go to a Windows runner; runs
   that ask for `{"os": "windows"}` go only to a Windows runner whose probe passed.

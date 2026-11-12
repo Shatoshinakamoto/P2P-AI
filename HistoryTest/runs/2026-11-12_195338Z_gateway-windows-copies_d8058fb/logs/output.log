@@ -1,0 +1,67 @@
+go version go1.27.4 linux/amd64
+== gofmt -l (must list nothing)
+PASS
+== go vet linux
+PASS
+== go vet windows
+PASS
+== go vet darwin
+PASS
+== go test -race ./... (gateway module)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	1.077s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	1.902s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	106.431s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	1.691s
+PASS
+== new tests, verbose
+=== RUN   TestWindowsCopyOnRequest
+--- PASS: TestWindowsCopyOnRequest (0.13s)
+=== RUN   TestWindowsCopyNeedsConfirmedRunner
+--- PASS: TestWindowsCopyNeedsConfirmedRunner (0.06s)
+=== RUN   TestWindowsCopyStaysOnWindowsAfterDelta
+--- PASS: TestWindowsCopyStaysOnWindowsAfterDelta (0.10s)
+=== RUN   TestBuildProbePlanWindows
+--- PASS: TestBuildProbePlanWindows (0.00s)
+=== RUN   TestEvaluateProbeWindows
+--- PASS: TestEvaluateProbeWindows (0.00s)
+=== RUN   TestWindowsRunnerRouting
+--- PASS: TestWindowsRunnerRouting (0.15s)
+=== RUN   TestWindowsRunnerProbeMismatch
+--- PASS: TestWindowsRunnerProbeMismatch (0.04s)
+=== RUN   TestProjectCopiesAvoidWindowsRunners
+--- PASS: TestProjectCopiesAvoidWindowsRunners (0.05s)
+=== RUN   TestProjectCopyMovesOffLateWindowsRunner
+--- PASS: TestProjectCopyMovesOffLateWindowsRunner (0.07s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	1.734s
+PASS
+== govulncheck ./... (gateway module)
+No vulnerabilities found.
+PASS
+PASS mutation runs without an OS may use Windows: --- FAIL: TestWindowsRunnerRouting (0.04s) 
+PASS mutation copies without os may use Windows: --- FAIL: TestWindowsCopyOnRequest (0.04s) 
+PASS mutation any PowerShell answer confirms: --- FAIL: TestEvaluateProbeWindows (0.00s) --- FAIL: TestWindowsRunnerProbeMismatch (10.04s) 
+PASS mutation line allow-list dropped: --- FAIL: TestEvaluateProbeWindows (0.00s) 
+PASS mutation Windows gets the uname plan: --- FAIL: TestBuildProbePlanWindows (0.00s) 
+PASS mutation tools step sent to Windows: --- FAIL: TestBuildProbePlanWindows (0.00s) 
+PASS mutation a ready copy on a Windows node is reused: --- FAIL: TestProjectCopyMovesOffLateWindowsRunner (0.07s) 
+PASS mutation sync body allow-list dropped: --- FAIL: TestWindowsCopyOnRequest (0.04s) 
+PASS mutation Windows copy on an unconfirmed runner: --- FAIL: TestWindowsCopyNeedsConfirmedRunner (0.04s) 
+PASS mutation Linux-only tool runs on a Windows copy: --- FAIL: TestWindowsCopyOnRequest (0.11s) 
+PASS mutation Linux-only tool listed on a Windows copy: --- FAIL: TestWindowsCopyOnRequest (0.08s) 
+PASS mutation agent run takes a Linux-only tool on Windows: --- FAIL: TestWindowsCopyOnRequest (0.11s) 
+PASS mutation bundle keeps Linux-only tools on Windows: --- FAIL: TestWindowsCopyOnRequest (0.10s) 
+PASS mutation delta refresh forgets the copy's OS: --- FAIL: TestWindowsCopyStaysOnWindowsAfterDelta (5.10s) 
+== argv shared with the Windows runner test
+gateway: ['powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', '[Environment]::OSVersion.Platform;[Runtime.InteropServices.RuntimeInformation]::OSArchitecture']
+runner test: ['powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', '[Environment]::OSVersion.Platform;[Runtime.InteropServices.RuntimeInformation]::OSArchitecture']
+PASS: identical
+PASS
+== node gofmt -l internal/sandbox
+PASS
+== node go vet windows
+PASS
+== node test -c internal/sandbox for windows
+PASS
+RESULT: 0 failed

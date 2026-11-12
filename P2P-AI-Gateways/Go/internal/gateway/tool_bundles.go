@@ -121,11 +121,13 @@ func bundleByName(name string) (toolBundle, bool) {
 //
 // SECURITY: the same rules startRunFromBody applies to a tool named in "tools" (NIST AC-3, AC-6,
 // CM-7); a bundle only selects, it never grants.
-func (g *Gateway) bundleSkipReason(t workspaceTool, k *APIKey, role string) string {
+func (g *Gateway) bundleSkipReason(t workspaceTool, k *APIKey, role string, onWindows bool) string {
 	runsCode := t.Kind == toolKindSandbox || t.Exec
 	switch {
 	case !g.toolOffered(t):
 		return "off_on_gateway" // its toolkit is switched off here (for example GATEWAY_SHELL_SESSIONS)
+	case onWindows && t.Kind == toolKindSandbox && !windowsSandboxTool(t.Name):
+		return "not_on_windows" // the project's copy is on a Windows runner and the tool runs Linux commands
 	case !runToolKindOK(t.Kind):
 		return "not_for_runs"
 	case t.Net && !g.netAllowed(k):
@@ -139,14 +141,16 @@ func (g *Gateway) bundleSkipReason(t workspaceTool, k *APIKey, role string) stri
 }
 
 // bundleTools expands b for key k with project role role: the tool names it may use, in the
-// bundle's order, and the ones left out with their reason.
-func (g *Gateway) bundleTools(b toolBundle, k *APIKey, role string) ([]string, []Map) {
+// bundle's order, and the ones left out with their reason. onWindows is true when the project's
+// copy is on a Windows runner (nodeAttach.copyOnWindows): only the sandbox tools that run the
+// caller's argv stay (windowsSandboxTool).
+func (g *Gateway) bundleTools(b toolBundle, k *APIKey, role string, onWindows bool) ([]string, []Map) {
 	names, skipped := []string{}, []Map{}
 	for _, n := range b.Tools {
 		t, known := workspaceTools[n]
 		reason := "unknown"
 		if known {
-			reason = g.bundleSkipReason(t, k, role)
+			reason = g.bundleSkipReason(t, k, role, onWindows)
 		}
 		if reason == "" {
 			names = append(names, n)
@@ -191,7 +195,7 @@ func runToolsWithBundle(bundleNames []string, extra any) ([]any, *apiErr) {
 func (g *Gateway) listToolBundles(w http.ResponseWriter, k *APIKey) *apiErr {
 	data := make([]Map, 0, len(toolBundles))
 	for _, b := range toolBundles {
-		names, skipped := g.bundleTools(b, k, "")
+		names, skipped := g.bundleTools(b, k, "", false)
 		data = append(data, Map{"object": "agent.bundle", "name": b.Name, "version": b.Version, "title": b.Title,
 			"tools": append([]string{}, b.Tools...), "available": names, "skipped": skipped})
 	}

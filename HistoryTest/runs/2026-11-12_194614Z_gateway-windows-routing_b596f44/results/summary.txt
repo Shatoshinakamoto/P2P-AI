@@ -1,0 +1,11 @@
+id: 2026-11-12_194614Z_gateway-windows-routing_b596f44
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 9
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 305.0
+commit: b596f44fd6d3b39b8342ea3422a110cce1bfee1b
+machine: cloud

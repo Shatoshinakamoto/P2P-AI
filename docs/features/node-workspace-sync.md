@@ -146,7 +146,7 @@ sequenceDiagram
 
 | Method | Path | Role | Success | Errors |
 |---|---|---|---|---|
-| `POST` | `/v1/projects/{id}/workspace/sync` | editor | 202 copy started (`state: pending`); 200 when the current version is already on a live node (nothing is sent) | 403 viewer, 404 no access, 409 `sync_in_progress`, 413 `too_large` (over 10000 files), 503 `service_unavailable` (feature off), `no_capacity` (no eligible node), `busy` (16 copies running, or the node's command queue is full) |
+| `POST` | `/v1/projects/{id}/workspace/sync` | editor | 202 copy started (`state: pending`); 200 when the current version is already on a live node (nothing is sent). Optional body `{"os": "windows"}`: the copy goes to a node whose sandbox runner the probe confirmed as Windows, and the view shows `"os": "windows"`; without it the copy never goes to a Windows runner | 400 `invalid_request` (a body with another field or value), 403 viewer, 404 no access, 409 `sync_in_progress`, 413 `too_large` (over 10000 files, or a body over 1 KiB), 503 `service_unavailable` (feature off), `no_capacity` (no eligible node; for Windows: no confirmed Windows runner, or still being probed), `busy` (16 copies running, or the node's command queue is full) |
 | `GET` | `/v1/projects/{id}/workspace/sync` | viewer | 200 state of the last copy, with `delta` once a collection has run | 404 no access, 503 feature off |
 | `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | 202 collection started (`object: workspace.delta`, `state: pending`) | 403 viewer, 404 no access, 409 `no_copy` (no ready copy), `sync_in_progress`, `delta_in_progress`, `copy_stale` (the node left or restarted), `delta_unsupported` (the node does not advertise `delta_v1` or is no longer approved), 429 `quota_exceeded` (the owner's quota is used up), 503 `service_unavailable`, `busy` |
 
@@ -332,6 +332,17 @@ curl -sS -H "Authorization: Bearer $KEY" -X POST "$GW/v1/projects/$P/workspace/s
 
 After a new commit, the same `POST` copies the new version; unchanged files are reused (`files_reused`).
 
+Copy to the Windows VM of the all-in-one volunteer stack's "with Windows" release instead
+([volunteer-windows-vm.md](volunteer-windows-vm.md)). Only `run_command` and the process tools run there; the other
+sandbox tools run Linux commands and answer 409 `tool_unavailable` on a Windows copy. A later `POST` without the body
+moves the copy back to a node whose runner is not Windows.
+
+```bash
+curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+     -X POST "$GW/v1/projects/$P/workspace/sync" -d '{"os": "windows"}'
+# 202 {"object":"workspace.sync","state":"pending","os":"windows",…}
+```
+
 Bring the copy's changes back:
 
 ```bash
@@ -372,6 +383,9 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 ## 6. Limitations and known risks
 
 - **Go node only.** The Python, Rust, TypeScript and C++ nodes do not advertise `sync_v1`, so they are never chosen.
+- **Windows copies** (2026-11-12) need a runner whose probe confirmed Windows; on them only `run_command` and the
+  process tools of the sandbox run, while the node's own file tools work as on Linux. A copy refreshed after a delta
+  stays on Windows.
 - **Copies on nodes that stay attached.** A node that stays attached but stops being eligible (for example its
   approval is revoked) keeps its copy until the project moves to another node or it starts a new session. A node
   operator can delete `prj-*` folders and `.meta-*.json` files under `workspace_root` at any time; the gateway copies
@@ -422,3 +436,13 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 | `delta` `failed`, `too_large` or `quota_exceeded` | A file over the upload size limit, or the owner's quota | Delete files or raise `GATEWAY_UPLOAD_OWNER_QUOTA_BYTES` |
 | `delta` `failed`, `aborted` | A file changed while it was sent, or the copy was busy | Collect again once nothing writes to it |
 | `delta` `conflict` | Someone committed to the same paths since the copy | See "Bring the copy's changes back" above |
+
+## 8. Test evidence
+
+The copy and delta routes were built before the `HistoryTest/` archive began (2026-11-11); their evidence is in their pull
+requests. Runs since then:
+
+- Windows copies (`{"os": "windows"}`, 2026-11-12), cloud, on main:
+  [HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb](../../HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb/RUN.md), **pass**: the body's allow-list, placement only on a
+  confirmed Windows runner, a copy without it never there, the refresh after a delta stays on Windows, and a mutation
+  for each rule.
