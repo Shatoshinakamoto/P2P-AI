@@ -1,3 +1,18 @@
+## 2026-11-12 - Sandbox runner: Landlock job confinement
+
+Platform roadmap phase 3 follow-up ("a separate UID per job, so a job cannot touch the runner").
+
+### Added
+- Job confinement in `p2psandbox` (`internal/sandbox/confine.go`, `confine_linux.go`): every job step and session
+  process starts through the runner's Landlock helper mode, so it may write only beneath its own workspace (plus
+  existing files under `/dev` and `/dev/shm`). No capability is needed. `P2P_SANDBOX_CONFINE=auto|require|off`
+  (default `auto`); `GET /v1/sandbox/info` reports `confinement` and `landlock_abi`
+  ([features/sandbox-runner.md](features/sandbox-runner.md#job-confinement), [commands/p2psandbox.md](commands/p2psandbox.md)).
+- `TestConfineE2E` in `scripts/sandbox-session-e2e.sh` ([commands/sandbox-session-e2e.md](commands/sandbox-session-e2e.md)).
+
+### Fixed
+- `Harden` set `no_new_privs` on one thread of the runner only; it now sets it on every thread.
+
 ## 2026-11-12 - Hub mode: Federation Hub site Compose test (slice 7j)
 
 Platform roadmap slice 7j ([features/federation-design.md](features/federation-design.md) section 9.6).

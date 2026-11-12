@@ -23,6 +23,7 @@
 //	P2P_SANDBOX_MAX_PROCS            RLIMIT_NPROC for the sandbox UID, 16-65536 (default 256)
 //	P2P_SANDBOX_MAX_OPEN_FILES       RLIMIT_NOFILE, 64-65536 (default 1024)
 //	P2P_SANDBOX_MAX_FILE_BYTES       RLIMIT_FSIZE, 1048576-17179869184 (default 268435456)
+//	P2P_SANDBOX_CONFINE              auto (default) | require | off  -- Landlock per job (off is INSECURE)
 //	P2P_SANDBOX_ALLOW_NETWORK        0 (default) | 1  -- 1 is INSECURE, DEV ONLY
 //	P2P_SANDBOX_REQUIRE_PID1         1 (default) | 0  -- 0 only for tests outside a container
 //
@@ -146,7 +147,14 @@ func probePlatform(mode string) (map[string]any, error) {
 	return rec, nil
 }
 
-func main() { os.Exit(run()) }
+func main() {
+	// SECURITY: the confinement helper modes (argv[0] p2psandbox-confine or -confine-check) run
+	// before anything else: no flag parsing, no configuration (internal/sandbox/confine_linux.go).
+	if code, ok := sandbox.ConfineMain(); ok {
+		os.Exit(code)
+	}
+	os.Exit(run())
+}
 
 func run() int {
 	fs := flag.NewFlagSet("p2psandbox", flag.ContinueOnError)
@@ -280,6 +288,9 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		return die(2, cfgError{"P2P_SANDBOX_WORK_DIR: " + err.Error()})
 	}
 	runner.KillAll = os.Getpid() == 1
+	if err := setupConfinement(runner, work); err != nil {
+		return die(2, err)
+	}
 	plat, err := probePlatform(os.Getenv("P2P_SANDBOX_PLATFORM"))
 	if err != nil {
 		var ce cfgError
@@ -339,4 +350,42 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 		os.Exit(3)
 	}
 	return srv, ln, -1
+}
+
+// setupConfinement turns on Landlock job confinement (internal/sandbox/confine_linux.go) as
+// P2P_SANDBOX_CONFINE says: "auto" (default) confines when the kernel supports it and warns
+// otherwise, "require" refuses to start without it, "off" runs jobs unconfined. Before turning it
+// on, the helper is run once end to end in the work root, so a kernel or seccomp profile that
+// blocks Landlock is found at start-up rather than by every job failing with 126.
+//
+// SECURITY: deny-write-by-default for job processes outside their workspace (CWE-284, NIST AC-6);
+// "require" is the fail-closed choice for operators whose hosts all support Landlock.
+func setupConfinement(r *sandbox.Runner, work string) error {
+	mode := os.Getenv("P2P_SANDBOX_CONFINE")
+	switch mode {
+	case "", "auto", "require":
+	case "off":
+		// SECURITY-WARNING: jobs can change any file the runner's UID can, including its socket.
+		log.Printf("p2psandbox: WARNING: job confinement is off (P2P_SANDBOX_CONFINE=off)")
+		return nil
+	default:
+		return cfgError{"P2P_SANDBOX_CONFINE must be auto, require or off"}
+	}
+	abi := sandbox.LandlockABI()
+	exe, err := os.Executable()
+	if err == nil && abi >= 1 {
+		err = sandbox.ConfineCheck(exe, work)
+	} else if err == nil {
+		err = errors.New("the kernel has no Landlock (Linux 5.13+ with Landlock enabled)")
+	}
+	if err != nil {
+		if mode == "require" {
+			return fmt.Errorf("P2P_SANDBOX_CONFINE=require: %w", err)
+		}
+		log.Printf("p2psandbox: WARNING: jobs run unconfined: %v", err)
+		return nil
+	}
+	r.ConfineExe, r.ConfineABI = exe, abi
+	log.Printf("p2psandbox: jobs confined with Landlock ABI %d", abi)
+	return nil
 }

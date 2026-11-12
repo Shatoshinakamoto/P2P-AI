@@ -115,7 +115,7 @@ docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges:t
     --user 10002:10001 --tmpfs /tmp:rw,nosuid,nodev,size=16m,uid=10002,gid=10001,mode=0700 \
     -v "$vol:/run/p2p-sandbox" -v "$(hostpath "$work/session.e2e"):/e2e:ro" \
     -e P2P_SANDBOX_E2E_SOCKET=/run/p2p-sandbox/sandbox.sock -e P2P_SANDBOX_E2E_KEY="$seed" \
-    -e P2P_SANDBOX_E2E_GATEWAY_ID="$gid" --entrypoint /e2e "$image" -test.run TestSessionE2E -test.v -test.count=1 || rc=$?
+    -e P2P_SANDBOX_E2E_GATEWAY_ID="$gid" --entrypoint /e2e "$image" -test.run 'TestSessionE2E|TestConfineE2E' -test.v -test.count=1 || rc=$?
 echo "== runner log (last 30 lines)"
 docker logs --tail 30 "$name" 2>&1 | sed 's/^/    /'
 if [ "$rc" -eq 0 ]; then echo "RESULT: pass"; else echo "RESULT: fail (exit $rc)"; fi

@@ -205,6 +205,30 @@ says why (`quota`, `too_large`, `type`, `unavailable`).
 | 503 | No peer meets the request, all matching peers are busy, the runners that claim the requirements are still being probed, `GATEWAY_RUN_MAX_CONCURRENT` runs are in flight, or (code `no_eligible_node`) only peers below the caller's trust level match |
 | 504 | No answer within `wall_s` + 60 s |
 
+### Job confinement
+
+The runner starts every job step and session process through its own binary in a helper mode (argv[0]
+`p2psandbox-confine`): the helper sets `no_new_privs` on its thread, applies a
+[Landlock](https://docs.kernel.org/userspace-api/landlock.html) ruleset, and then execs the command. Landlock is a
+Linux security module that lets an unprivileged process restrict itself and everything it starts, so the runner needs
+no capability and no setuid helper. The ruleset handles every write right the kernel's Landlock ABI knows (write,
+truncate, create, remove, rename and link of files, directories, sockets, FIFOs, devices and symlinks) and grants them
+only beneath the job's workspace, plus writing existing files under `/dev` (such as `/dev/null`) and all of
+`/dev/shm`. Reading and executing stay allowed everywhere. With Landlock ABI 6 or newer (Linux 6.12+), the job also
+cannot signal processes outside its domain or connect to their abstract Unix sockets. The ruleset is inherited by every
+process the job starts and cannot be lifted.
+
+`P2P_SANDBOX_CONFINE` ([../commands/p2psandbox.md](../commands/p2psandbox.md)) chooses `auto` (default: confine when
+the kernel supports it, warn otherwise), `require` (refuse to start without it) or `off`. At start-up the runner runs the
+helper once, end to end, so a kernel or seccomp profile that blocks Landlock is found then, not by every job failing.
+The helper fails closed: if the ruleset cannot be applied, it exits 126 and the command never runs. `GET
+/v1/sandbox/info` reports `confinement` (`landlock` or `none`) and `landlock_abi`.
+
+Tested: `confine_test.go` (a confined step and a session process cannot create, change, remove, rename into or link
+to a directory outside the workspace, nor write the work root, while the same steps unconfined can; the whole runner
+suite also passes with every runner confined, `P2P_SANDBOX_TEST_CONFINE=1`), and `TestConfineE2E` in the real container
+([../commands/sandbox-session-e2e.md](../commands/sandbox-session-e2e.md)): a job cannot delete the runner's socket.
+
 ## 3. How it is secure
 
 **Threat model (STRIDE).** Assets: the peer operator's machine and other containers, the node's identity key, the
@@ -220,7 +244,8 @@ persist, and a dishonest peer that fakes results.
 | A node or a job stops someone else's job | `/v1/sandbox/cancel` accepts only a gateway-signed `cancel_run`, once (replay cache), and stops only the job id it names; the gateway only names its own job ids | CWE-284, CWE-345, CWE-294 |
 | Abandoned jobs keep a volunteer's machine busy | The gateway withdraws or cancels every run and probe it stops waiting for; the runner stops it at once | CWE-400, NIST SC-5 |
 | The job leaves a process behind to watch or tamper with the next job | Each step has its own process group, killed at its timeout; after the job the runner (PID 1) kills every other process and reaps them; it refuses to start when it is not PID 1 | CWE-668, CWE-404 |
-| The job replaces the runner's socket to intercept the node | After each job the runner checks the socket inode; if it changed it answers, then exits with code 3 so the container restarts clean | CWE-693 |
+| The job replaces the runner's socket to intercept the node | Landlock job confinement (below) denies every write outside the job's workspace, so the socket cannot be removed or replaced; as a second line, after each job the runner checks the socket inode, and if it changed it answers, then exits with code 3 so the container restarts clean | CWE-693, CWE-284 |
+| The job leaves files for a later job, or changes files the runner's UID owns | Landlock job confinement: a job may create, change, rename and remove files only beneath its own workspace (deleted after it); elsewhere it may only read and execute. `/tmp`, the work root and the socket directory are read-only to it | CWE-732, NIST AC-6, SC-4 |
 | The job reads the runner's memory (the current envelope) through `ptrace` or `/proc` | `PR_SET_DUMPABLE=0` on the runner; the job only has the runner's UID, not `CAP_SYS_PTRACE` | CWE-200 |
 | Shell injection through arguments | `argv` arrays only, started with `execve`; no shell parses them; a shell string is refused (400) at the gateway | CWE-78, CWE-88 |
 | Path traversal through file names, `cwd` or `collect` | Allow-listed path components, no `..`, no absolute paths or backslashes, `O_NOFOLLOW` writes, collection never follows symlinks and checks every component | CWE-22, CWE-59 |
@@ -322,8 +347,14 @@ By hand, for any other set-up:
 - **Evidence is self-reported.** A dishonest peer can fake output or an archive; the gateway can only check that the
   answer is well formed and consistent. Do not use a run's result for a security decision without checking it
   yourself. Signed runner images and attestations are planned with phase 4.
-- **Jobs share the runner's UID.** A job could replace the socket (the runner then stops, exit 3) or fill the
-  workspace tmpfs (bounded by its size). It cannot read the runner's memory (non-dumpable).
+- **Jobs share the runner's UID.** The runner has no capability to switch UIDs, so Landlock confinement (below) is what
+  keeps a job's writes inside its workspace. Without Landlock (a kernel older than 5.13 or with Landlock disabled, or
+  `P2P_SANDBOX_CONFINE=off`), a job could replace the socket (the runner then stops, exit 3) and leave files in `/tmp`
+  or the work root for a later job. Info reports `confinement: "none"` then, and `P2P_SANDBOX_CONFINE=require` refuses
+  to start instead. Either way a job can fill the workspace tmpfs (bounded by its size) and cannot read the runner's
+  memory (non-dumpable).
+- **`/dev/shm` stays writable** to confined jobs (POSIX shared memory and semaphores need it). A file left there
+  survives the job. `TODO(security)`: empty `/dev/shm` after each job.
 - **Docker's default seccomp profile allows `ptrace`** of processes of the same UID. The runner is non-dumpable, so it
   is not a target; jobs can trace their own processes.
 - **Workspaces on the Go node only; inputs by reference on every node.** The Python node (`p2pnode/sandbox.py`), the

@@ -1,3 +1,26 @@
+## 2026-11-12 — sandbox runner: Landlock job confinement
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-284, CWE-732, CWE-693, CWE-250
+- **Severity:** not scored (no CVE). Before this change, a job (hostile code by design) running as the runner's UID could
+  delete or replace the runner's socket (detected afterwards, the runner then stopped: denial of service) and leave
+  files in `/tmp` or the work root for a later job.
+- **Affected:** `P2P-AI-Nodes/Go/internal/sandbox` (`confine.go`, `confine_linux.go`, `runner.go`, `session.go`,
+  `server.go`, `sys_linux.go`), `cmd/p2psandbox`, every sandbox image built from them
+- **What changed:** each job command starts through the runner's helper mode, which sets `no_new_privs` on its thread and
+  applies a Landlock ruleset that allows writes only beneath the job's workspace (plus existing `/dev` files and
+  `/dev/shm`), then execs the command. On Landlock ABI 6+ signals and abstract Unix sockets are scoped to the job.
+  `P2P_SANDBOX_CONFINE` chooses `auto` (default), `require` or `off`; the runner checks the helper end to end at
+  start-up, and the helper exits 126 without running the command if it cannot confine it. Also fixed: `Harden` set
+  `PR_SET_NO_NEW_PRIVS` on a single thread; it now uses `AllThreadsSyscall`.
+- **Why it is secure now:** deny-write-by-default for job processes outside their own workspace (NIST AC-6, AC-3,
+  SC-4), without adding any capability to the runner (CIS Docker 5.3 kept: `cap_drop: ALL`, `no-new-privileges`).
+  Accepted residual risks: `/dev/shm` stays writable and is not emptied between jobs (`TODO(security)`); on a kernel
+  without Landlock, `auto` runs jobs unconfined with a warning and `confinement: "none"` in info.
+- **Verification:** HistoryTest runs `2026-11-12_152815Z_sandbox-confine_f4e91bb` (unit: the confinement tests, the
+  whole runner suite confined and unconfined, cross-builds; mutation checks fail the tests) and
+  `2026-11-12_152741Z_sandbox-confine_f4e91bb` (the real runner container: a job cannot delete the runner's socket,
+  write `/tmp` or the work root; Landlock ABI 7, Docker 29.9.2).
+
 ## 2026-11-12 — hub mode test: the site's hub access and project privacy
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; designed against CWE-295, CWE-319, CWE-798, CWE-532, CWE-732, CWE-59, CWE-20

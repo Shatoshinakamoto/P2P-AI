@@ -58,6 +58,7 @@ Checks (each prints `PASS ...`):
 | 4 | an interactive interpreter (`python3 -i`) answers through stdin |
 | 5 | after close only PID 1 and the next job's process remain (a `setsid` process was killed too), and the workspace is gone |
 | 6 | an idle session (`idle_s` 10) closes by itself and frees the runner for the next job |
+| 7 | (`TestConfineE2E`) info reports `confinement: landlock`; a job cannot delete the runner's socket, write `/tmp` or the work root, while work in its own workspace runs; the runner keeps serving. Fails on a host whose kernel has no Landlock |
 
 ## Security
 

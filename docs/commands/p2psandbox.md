@@ -18,7 +18,7 @@ root filesystem, Docker's default seccomp profile and cgroup limits, as `deploy/
 
 | Flag | Argument | Default | What it does |
 |---|---|---|---|
-| `--check` | none | off | Runs every start-up check (OS, UID, PID 1, network, configuration, platform probe), prints the info record (`version`, `network`, `limits`, `features`, `platform`) as JSON and exits 0, without opening the socket. Use it to see what the gateway will be told |
+| `--check` | none | off | Runs every start-up check (OS, UID, PID 1, network, configuration, job confinement, platform probe), prints the info record (`version`, `network`, `confinement`, `landlock_abi`, `limits`, `features`, `platform`) as JSON and exits 0, without opening the socket. Use it to see what the gateway will be told |
 | `--version` | none | off | Prints `p2psandbox <version>` and exits 0 |
 
 There are no other flags. Unknown flags exit 2.
@@ -44,6 +44,7 @@ There are no other flags. Unknown flags exit 2.
 | `P2P_SANDBOX_MAX_PROCS` | no | 16-65536 | 256 | `RLIMIT_NPROC` for the runner's UID (counted per UID per host) |
 | `P2P_SANDBOX_MAX_OPEN_FILES` | no | 64-65536 | 1024 | `RLIMIT_NOFILE` |
 | `P2P_SANDBOX_MAX_FILE_BYTES` | no | 1048576-17179869184 | 268435456 | `RLIMIT_FSIZE`: largest file a job may write |
+| `P2P_SANDBOX_CONFINE` | no | `auto`, `require`, `off` | `auto` | Landlock job confinement ([../features/sandbox-runner.md](../features/sandbox-runner.md#job-confinement)): jobs may write only inside their workspace. `auto` turns it on when the kernel supports it (Linux 5.13+ with Landlock enabled) and logs a warning otherwise; `require` refuses to start (exit 2) without it, the secure choice when every host supports it; `off` runs jobs unconfined (**not recommended**: a job can then replace the runner's socket or leave files for a later job). The runner checks the helper end to end at start-up |
 | `P2P_SANDBOX_ALLOW_NETWORK` | no | `0`, `1` | `0` | **Dangerous.** `1` lets the runner start when its namespace has a network interface. It then reports `network: "present"` and gateways send it no jobs. **INSECURE, DEV ONLY** |
 | `P2P_SANDBOX_REQUIRE_PID1` | no | `0`, `1` | `1` | `0` only for tests outside a container. Not PID 1 means leftover job processes cannot be killed after each job |
 
@@ -51,7 +52,7 @@ There are no other flags. Unknown flags exit 2.
 
 | Request | Answer |
 |---|---|
-| `GET /v1/sandbox/info` | `{version, network: "none"\|"present", limits: {max_wall_s, max_step_s, max_steps, max_output_bytes, max_files, max_files_bytes, max_artifact_bytes, max_artifact_files, max_workspace_files, max_workspace_bytes, max_session_s}, features: ["inputs_v1", "workspace_v1", "sessions_v1"], platform}` (`sessions_v1` only when `P2P_SANDBOX_MAX_SESSION_S` is above 0) |
+| `GET /v1/sandbox/info` | `{version, network: "none"\|"present", confinement: "landlock"\|"none", landlock_abi, limits: {max_wall_s, max_step_s, max_steps, max_output_bytes, max_files, max_files_bytes, max_artifact_bytes, max_artifact_files, max_workspace_files, max_workspace_bytes, max_session_s}, features: ["inputs_v1", "workspace_v1", "sessions_v1"], platform}` (`sessions_v1` only when `P2P_SANDBOX_MAX_SESSION_S` is above 0) |
 | `POST /v1/sandbox/run` `{"envelope": SignedEnvelope, "input_data"?: [base64, ...], "workspace_files"?: [{path, data}, ...]}` | `200 {ok: true, evidence, artifact_zip_b64?}` (`evidence.workspace: {workspace_id, files, bytes, manifest_sha256}` for a job with a snapshot); `400 invalid_argument` (the message names the field; also when `input_data` does not match the signed `inputs` in count, order, size or SHA-256, or is sent for a job without inputs; when `workspace_files` is missing for a signed `workspace`, sent without one, over its signed or configured bounds, or has a bad, repeated or colliding path); `403 unauthenticated\|permission_denied\|expired\|replay` (the envelope was refused); `429 resource_exhausted` (a job is running) |
 | `POST /v1/sandbox/cancel` `{"envelope": SignedEnvelope of a cancel_run}` | `200 {ok: true, cancelled: true}` (the job with that id was running and is being stopped; its own answer has `status: "cancelled"`) or `{ok: true, cancelled: false}` (no such job is running; the id is remembered for 2 minutes so the job does not start later); `400 invalid_argument` (not a `cancel_run`, or a bad `job_id`); `403` as for `/run`. Body at most 64 KiB |
 | `POST /v1/sandbox/session/open` `{"envelope": SignedEnvelope of a session_open, "input_data"?, "workspace_files"?}` | `200 {ok: true, session: {session_id, started_at, expires_in_s, idle_s, idle_left_s, procs, workspace, limits}}`; `400 invalid_argument` (as for `/run`, plus steps or collect in a session, or sessions off); `403` as for `/run`; `409 aborted` (a `cancel_run` for that id came first); `429 resource_exhausted` (a job or a session is running) |

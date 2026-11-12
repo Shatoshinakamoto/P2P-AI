@@ -408,3 +408,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_150811Z_compose-broker_0d0e342,2026-11-12T15:08:11Z,compose-broker,0d0e342,claude/project-thread-zbymsc,cloud container,pass,5,0,0,Broker engine tests with extra probe addresses (all engine tests)
 2026-11-12_151616Z_federation-hub-site_b869e9e,2026-11-12T15:16:16Z,federation-hub-site,b869e9e,claude/project-thread-gz8gbn,cloud container,pass,,,,federation-hub-site
 2026-11-12_151741Z_federation-hub-site_b869e9e,2026-11-12T15:17:41Z,federation-hub-site,b869e9e,claude/project-thread-gz8gbn,cloud container,pass,58,0,0,federation-hub-site
+2026-11-12_152741Z_sandbox-confine_f4e91bb,2026-11-12T15:27:41Z,sandbox-confine,f4e91bb,claude/project-thread-gz8gbn,cloud container,pass,2,0,0,sandbox-confine
+2026-11-12_152815Z_sandbox-confine_f4e91bb,2026-11-12T15:28:15Z,sandbox-confine,f4e91bb,claude/project-thread-gz8gbn,cloud container,pass,4,0,0,sandbox-confine
