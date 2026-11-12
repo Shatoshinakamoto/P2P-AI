@@ -10,8 +10,9 @@
 #   2. checks every setting the volunteer may change against an allow-list (CWE-20) and refuses the rest;
 #   3. forces the settings that keep the VM isolated, whatever the environment says (NIST SC-7, CM-7):
 #      user-mode networking (passt: no tap device, no NET_ADMIN, only the listed ports forwarded in), no
-#      DHCP, no Samba share, checksum verification of the downloaded media on, and a password on dockur's
-#      console page (port 8006);
+#      DHCP, no Samba share, checksum verification of the downloaded media on, no VNC server, and a password
+#      on dockur's status page (port 8006); then runs dockur with a fresh environment that holds only those
+#      values (`env -i`), so none of dockur's other settings can reach QEMU (deny by default);
 #   4. in run mode, refuses to start a VM that was never prepared (it would try to download Windows with no
 #      internet route and loop), and refuses proxy settings (the running VM has no way out at all);
 #   5. run mode: execs dockur's entry, so tini (PID 1) signals it directly and shutdown stays graceful;
@@ -25,7 +26,7 @@
 # Output: messages on stderr; exit 2 for a refused setting, 3 for a run without a prepared VM, 4 for a prepare
 # step that did not finish.
 # Security: no secret is ever printed (CWE-532); messages name the setting, never its value (CWE-117).
-# Dependencies: bash, coreutils (both in the base image).
+# Dependencies: bash, coreutils (`head`, `tr`, `env`; all in the base image).
 set -euo pipefail
 
 # die CODE MESSAGE: print one fixed message and stop. Never includes a setting's value.
@@ -91,10 +92,26 @@ case "${NETWORK:-passt}" in passt) ;; *) die 2 "NETWORK must stay passt (user-mo
 case "${SAMBA:-N}" in N | n) ;; *) die 2 "SAMBA must stay N (no share between the container and the VM)" ;; esac
 # SECURITY: forced values, whatever the environment held (defence in depth for the checks above). LOG=Y makes
 # dockur keep install.bat's output in C:\OEM\install.log inside the VM (NIST AU-2). PROTECT=Y puts HTTP basic
-# authentication (USERNAME and the secret password) on dockur's page on port 8006, which carries the VM's console
-# (noVNC): without it any container on the VM's network could drive the VM's screen and keyboard (CWE-306).
-export NETWORK=passt DHCP=N SAMBA=N VERIFY=Y DEBUG=N LOG=Y PROTECT=Y
-unset ARGUMENTS HOST_PORTS COMMAND PASS
+# authentication (USERNAME and the secret password) on dockur's status page on port 8006 (CWE-306).
+# DISPLAY=disabled: no VNC server at all. dockur's default display ("web") starts QEMU with `-vnc :0`, a raw VNC
+# server on every address of the container with no password, next to the protected page on 8006; any container on
+# the VM's network, and the guest itself through passt's gateway address, could drive the VM's screen and keyboard
+# (found 2026-11-12, HistoryTest run 2026-11-12_165915Z_windows-vm_c3d03b0; CWE-306, CWE-1188). The VM keeps its
+# display adapter; nothing in this stack uses the console.
+forced=(NETWORK=passt DHCP=N SAMBA=N VERIFY=Y DEBUG=N LOG=Y PROTECT=Y DISPLAY=disabled)
+
+# SECURITY: deny by default (NIST CM-7, CWE-20). dockur reads about a hundred settings from its environment, and
+# several of them reach QEMU's command line unquoted (MONITOR, QMP and SERIAL open control sockets, DISPLAY, VGA and
+# GPU pass options through). Refusing them one by one would miss the next one dockur adds, so dockur's entry runs
+# with a fresh environment that holds only the values checked or forced above (`env -i`). Anything else the
+# container was given never reaches dockur.
+clean_env=(
+  PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root
+  "VERSION=$VERSION" "RAM_SIZE=$RAM_SIZE" "CPU_CORES=$CPU_CORES" "DISK_SIZE=$DISK_SIZE"
+  "USERNAME=$USERNAME" "PASSWORD=$PASSWORD" "USER_PORTS=$USER_PORTS" "KVM=${KVM:-Y}"
+  "${forced[@]}"
+)
+unset PASSWORD
 
 # --- 5. Mode rules -----------------------------------------------------------------------------------------
 proxy_set=""
@@ -109,10 +126,14 @@ if [ "$mode" = run ]; then
 else
   # SECURITY: the first download goes through the stack's Microsoft-only egress proxy, never straight out.
   [[ "${https_proxy:-}" =~ ^http://windows-egress:3128/?$ ]] || die 2 "prepare mode needs https_proxy=http://windows-egress:3128 (the Microsoft-only egress proxy)"
+  # http_proxy, when given, must be the same proxy; both are passed on in their fixed form only.
+  [[ "${http_proxy:-http://windows-egress:3128}" =~ ^http://windows-egress:3128/?$ ]] || die 2 "prepare mode needs http_proxy unset or http://windows-egress:3128"
+  clean_env+=(https_proxy=http://windows-egress:3128 http_proxy=http://windows-egress:3128)
 fi
 
 if [ "$mode" = run ]; then
-  exec /run/entry.sh
+  # SECURITY: env -i replaces the environment (see clean_env); exec keeps tini's signals going straight to dockur.
+  exec env -i "${clean_env[@]}" /run/entry.sh
 fi
 
 # Prepare mode: download, install, and the VM's own shutdown at the end of install.bat.
@@ -121,7 +142,7 @@ interrupted=0 child=""
 # Forward a stop to dockur's entry, which shuts the VM down gracefully, and remember it (no marker then). Set
 # before the child starts, so a stop that arrives at once is not lost.
 trap 'interrupted=1; [ -z "$child" ] || kill -TERM "$child" 2>/dev/null || true' TERM INT
-/run/entry.sh &
+env -i "${clean_env[@]}" /run/entry.sh &
 child=$!
 rc=0
 wait "$child" || rc=$?
