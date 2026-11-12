@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1bb4b0debc1a487912a4107c914516af8aa6ce6b86831f7773f82eb483158324",
+   "size": 2051
+  },
+  "command.txt": {
+   "sha256": "d91d318e578b1cec8040b6b8fbba41033d6cbae222c282b2aab620d8a7070cf9",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "cb4ed2f1138773613dcd5ec69f321e303855e239fe76c15fd89be46607642b0a",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "4e0cb094d1ff7db49e80c154da345b740ca400fed1237fa56c4d7a718d5b4183",
+   "size": 7560
+  },
+  "projects/input/runos_checks.sh": {
+   "sha256": "98c4b0ddda91071427c12c6be3a048e325a5b7360e51e0ff94cbc26e2e5aabb8",
+   "size": 3353
+  },
+  "results/summary.txt": {
+   "sha256": "e033b826af507bcb2e6e68ad4649168a28d34bacaeac445827c8501585c973db",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "601523b99de901e20691248b901cd6c1637e2a3798120e9b12f84870509ac5ee",
+  "run_id": "2026-11-12_204456Z_gateway-windows-only-tools-docs_f3eea61"
+ },
+ "run": {
+  "area": "gateway-agent-run-os",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "32d5f6ba63495f88eef4aa51dc85d5a119ed5498",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T20:48:02Z",
+  "dirty": true,
+  "duration_s": 225.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_204802Z_gateway-agent-run-os_32d5f6b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 57,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Agent runs name the operating system they need",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

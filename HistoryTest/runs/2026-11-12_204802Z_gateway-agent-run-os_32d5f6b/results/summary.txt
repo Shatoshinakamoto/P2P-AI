@@ -1,0 +1,11 @@
+id: 2026-11-12_204802Z_gateway-agent-run-os_32d5f6b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 57
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 225.6
+commit: 32d5f6ba63495f88eef4aa51dc85d5a119ed5498
+machine: cloud

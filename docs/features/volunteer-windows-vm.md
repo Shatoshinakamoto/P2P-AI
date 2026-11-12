@@ -167,6 +167,11 @@ token). The runner checks every job's signature itself and runs each job in a jo
    at every call, shown as unavailable, refused when an agent run names them and skipped by bundles
    (`windows_only`). No built-in bundle holds them yet (`dev-multi-os` is at the 16-tool limit); name them in a
    run's `tools`.
+7. *Agent runs that name a system (2026-11-12).* `POST /v1/agents/runs` takes `"os": "windows"` or `"os": "linux"`.
+   A client that knows a prompt is about Windows sends `windows`, and the run starts only on a Windows copy; on any
+   other copy it is refused with 409 `copy_os_mismatch` and the sync request that moves the copy, so Windows
+   commands never run in Linux (and the reverse). The run view shows `os`; every tool call is still checked against
+   the copy's system.
 
 ## 3. How it is secure
 
@@ -189,6 +194,7 @@ download coming from an untrusted mirror.
 | One target for the bridge | every connection on the socket goes to `windows:7400`; the name must resolve to private addresses only (never public, loopback, link-local or metadata), the judged literal is dialled and checked again before `connect(2)`; connections per minute (120), at once (8) and idle time (3900 s) are limited (part 3a) | CWE-918, CWE-367, CWE-400; SC-7 |
 | Socket permissions | the socket is 0660 in a 0750 tmpfs folder owned by the bridge's UID 10008 and the node's group 10001; the node mounts it read-only; the bridge replaces only a stale socket and follows no link (part 3a) | CWE-732, CWE-59; AC-6 |
 | Windows work only where it is asked for | runs reach the Windows runner only when they ask for `"os": "windows"` and the runner's PowerShell check confirmed `Win32NT` and its architecture; the check's two lines are read with an allow-list (`[A-Za-z0-9]{1,32}`, exactly two lines); runs without an OS and project copies stay on Linux (part 3b). A Windows copy needs `{"os": "windows"}` (the body takes no other field or value) and a confirmed runner; on it only the tools that run the caller's argv run, checked at every call (part 3c) | CWE-20, CWE-345; AC-3, AC-4, CM-7 |
+| Runs on the system they ask for | an agent run's `os` is an allow-list of `linux` and `windows`; the run starts only on a copy of that system, judged by the copy the gateway placed on a probe-confirmed runner, not by a node's claim | CWE-20, CWE-345; AC-3, CM-7 |
 | Windows-only tools stay in Windows | `services_status` and `event_log_tail` have no Linux build and are refused on any other runner at every call, hidden there and skipped by bundles; their arguments pass allow-lists (the filter as above; `log` only `System` or `Application`, since the Security log needs administrator rights and holds sign-in data; `count` a whole number 1-50) and travel in the environment, and the script checks the log (without case, as Windows compares log names) and count once more before it reads anything; at most 300 services and 50 events of 200 message characters; read-only scripts (`Get-Service`, `Get-WinEvent`) | CWE-20, CWE-78, CWE-400; CM-7, AC-6 |
 | Fixed PowerShell for the OS tools | each OS tool's Windows build is a constant script after fixed options (`-NoLogo -NoProfile -NonInteractive -Command`), so no profile runs and nothing asks for input; the scripts hold no double quote and no backslash before a quote, so Go's Windows command line reaches PowerShell unchanged (unit test); they only read (`Get-ItemProperty`, `Get-Process`, `DriveInfo`, `Get-Command`). `packages_list`'s filter passes the same allow-list as on Linux (letters, digits, `. + _ : -`, 1-64) and travels as data in `P2P_TOOL_FILTER`, compared with `IndexOf` (no wildcard or pattern); output is capped at 200 processes and 300 programs, and the runner's limits (no network, low integrity, job object, timeout) apply (part 3d) | CWE-78, CWE-88, CWE-400; CM-7, SC-7 |
 | The Windows node is a normal node | the same hardening, gateway TLS checks and job-signature checks as `p2p-node`; no Ollama network, so it serves runs only; its hardware claim is the VM's, capped by the gateway at what its operator approved (part 3a) | SC-8, CWE-345, CM-7 |
@@ -352,6 +358,7 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
 | 503 `no attached node with a confirmed Windows sandbox runner can hold this workspace` on a copy with `{"os": "windows"}` | The Windows node is not attached or approved, its runner does not answer yet, or its probe failed (next row) |
 | 409 `tool_unavailable`, `this tool runs Linux commands and the copy is on a Windows runner` | Use `run_command`, the process tools or the OS tools (`os_info`, `packages_list`, `disk_usage`, `processes`, `toolchains`) on a Windows copy, or copy the project again without `{"os": "windows"}` |
 | `os_info` on a Windows copy says `ProductName: Windows 10 ...` on Windows 11 | Expected: Microsoft kept that registry value; the `Build` line (22000 or later) and the `Note` line say it is Windows 11 |
+| An agent run answers 409 `copy_os_mismatch` | The run's `os` is not the copy's system: `POST .../workspace/sync` with `{"os": "windows"}` (or no body for Linux), wait for `ready`, start the run again |
 | `services_status` or `event_log_tail` answers 409 `this tool runs Windows commands and the copy is not on a Windows runner` | Copy the project with `{"os": "windows"}` (they have no Linux build) |
 | `event_log_tail` prints `error: <exception type>` | The log could not be read by the job (at low integrity, or the runner's account may not read it); `error: bad log or count` means the script refused its settings, which the gateway checks first, so report it |
 | `packages_list` on Windows answers 400 `filter may only hold ...` | The filter takes letters, digits and `. + _ : -` only (1-64); it is matched as plain text, so leave out wildcards and spaces |
@@ -466,6 +473,9 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
   `services_status` (it lists `EventLog Running`), its filter with no output, and `event_log_tail` for System and
   Application with UTC lines and no `error:` line, so both logs are readable from a low-integrity job; the
   environment test and the whole sandbox package too.
+- Agent runs that name a system, cloud, on commit 32d5f6b: `HistoryTest/runs/2026-11-12_204802Z_gateway-agent-run-os_32d5f6b`, **pass**: `os` values
+  allow-listed, a `windows` run refused on a Linux copy and started on a Windows one, a `linux` run the reverse,
+  the view shows `os`; five mutations each caught by a named test.
 - Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
   `config.ps1` in Windows PowerShell 5.1 there, and a job through the bridge to the real runner. (The gateway's
   PowerShell check passed in a real Windows runner on the PC, rd38, above.)
