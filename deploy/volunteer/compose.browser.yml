@@ -23,6 +23,16 @@
 #     docs/SECURITY-LOG.md 2026-11-12).
 # Every setting: docs/configuration/volunteer-compose.md.
 services:
+  # Chromium calls Google services by itself (sign-in, component updates, connectivity checks) even with
+  # Playwright's switches that turn background networking off; the cloud test of 2026-11-12 saw
+  # accounts.google.com, update.googleapis.com and connectivitycheck.gstatic.com through the proxy. Mode docs
+  # refuses them anyway; this default block list refuses them in mode open too, so the volunteer's connection
+  # is not used for them (privacy; NIST CM-7). Setting P2P_EGRESS_BLOCK_HOSTS in .env replaces this list.
+  # Why each entry: docs/configuration/volunteer-compose.md, "Browser overlay".
+  egress:
+    environment:
+      P2P_EGRESS_BLOCK_HOSTS: ${P2P_EGRESS_BLOCK_HOSTS:-accounts.google.com,update.googleapis.com,clients2.google.com,.gvt1.com,connectivitycheck.gstatic.com,safebrowsing.googleapis.com,optimizationguide-pa.googleapis.com,content-autofill.googleapis.com}
+
   web:
     image: ${P2P_WEB_BROWSER_IMAGE:-p2p-ai/web-runner:browser-dev}
     build:

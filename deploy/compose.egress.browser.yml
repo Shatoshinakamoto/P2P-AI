@@ -15,6 +15,16 @@
 # /tmp for each job's temporary HOME (noexec, removed after the job). SECURITY-WARNING: Chromium's own sandbox is off
 # (--no-sandbox, see docs/features/web-browse.md section 3); the container is the sandbox.
 services:
+  # Chromium calls Google services by itself (sign-in, component updates, connectivity checks) even with
+  # Playwright's switches that turn background networking off; the cloud test of 2026-11-12 saw
+  # accounts.google.com, update.googleapis.com and connectivitycheck.gstatic.com through the proxy. Mode docs
+  # refuses them anyway; this default block list refuses them in mode open too, so the volunteer's connection
+  # is not used for them (privacy; NIST CM-7). Setting P2P_EGRESS_BLOCK_HOSTS in .env replaces this list.
+  # Why each entry: docs/configuration/volunteer-compose.md, "Browser overlay".
+  egress:
+    environment:
+      P2P_EGRESS_BLOCK_HOSTS: ${P2P_EGRESS_BLOCK_HOSTS:-accounts.google.com,update.googleapis.com,clients2.google.com,.gvt1.com,connectivitycheck.gstatic.com,safebrowsing.googleapis.com,optimizationguide-pa.googleapis.com,content-autofill.googleapis.com}
+
   web:
     image: p2p-ai/web-runner:browser-dev
     build: { context: .., dockerfile: deploy/Dockerfile.web, target: browser }
