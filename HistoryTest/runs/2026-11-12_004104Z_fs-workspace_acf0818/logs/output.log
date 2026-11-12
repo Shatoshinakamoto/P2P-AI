@@ -1,0 +1,364 @@
+TAP version 13
+# Subtest: line diffs are shortest edit scripts, and their hunks apply back to the new text
+ok 1 - line diffs are shortest edit scripts, and their hunks apply back to the new text
+  ---
+  duration_ms: 159.735459
+  type: 'test'
+  ...
+# Subtest: work is bounded: over the step budget the middle becomes one block, still exact
+ok 2 - work is bounded: over the step budget the middle becomes one block, still exact
+  ---
+  duration_ms: 47.048815
+  type: 'test'
+  ...
+# Subtest: changes since a snapshot: added, modified and deleted files with diffs that apply
+ok 3 - changes since a snapshot: added, modified and deleted files with diffs that apply
+  ---
+  duration_ms: 46.256415
+  type: 'test'
+  ...
+# Subtest: folder filter, files only, max_files, explicit and default snapshot
+ok 4 - folder filter, files only, max_files, explicit and default snapshot
+  ---
+  duration_ms: 1170.204859
+  type: 'test'
+  ...
+# Subtest: binary, large and non-UTF-8 files are listed without a diff; output is bounded
+ok 5 - binary, large and non-UTF-8 files are listed without a diff; output is bounded
+  ---
+  duration_ms: 26.560451
+  type: 'test'
+  ...
+# Subtest: hostile cases: no snapshot, unknown or malformed ids, bad paths, links, a tampered stored file, read-only
+ok 6 - hostile cases: no snapshot, unknown or malformed ids, bad paths, links, a tampered stored file, read-only
+  ---
+  duration_ms: 23.24483
+  type: 'test'
+  ...
+# Subtest: manifest 1.2.0: eleven tools, the three new ones read-only
+ok 7 - manifest 1.2.0: eleven tools, the three new ones read-only
+  ---
+  duration_ms: 12.118865
+  type: 'test'
+  ...
+# Subtest: zip: a good archive reads, stored and deflated
+ok 8 - zip: a good archive reads, stored and deflated
+  ---
+  duration_ms: 3.852553
+  type: 'test'
+  ...
+# Subtest: zip: hostile archives are refused with fixed codes
+ok 9 - zip: hostile archives are refused with fixed codes
+  ---
+  duration_ms: 16.767168
+  type: 'test'
+  ...
+# Subtest: detect: content decides, the name only picks among text formats
+ok 10 - detect: content decides, the name only picks among text formats
+  ---
+  duration_ms: 9.121218
+  type: 'test'
+  ...
+# Subtest: docx: paragraphs, tabs and breaks; tab stops, fallbacks, deleted text and field codes left out
+ok 11 - docx: paragraphs, tabs and breaks; tab stops, fallbacks, deleted text and field codes left out
+  ---
+  duration_ms: 14.280985
+  type: 'test'
+  ...
+# Subtest: xml: DTDs, unbalanced tags and deep nesting are refused; attributes parse
+ok 12 - xml: DTDs, unbalanced tags and deep nesting are refused; attributes parse
+  ---
+  duration_ms: 8.664581
+  type: 'test'
+  ...
+# Subtest: xlsx: sheets in workbook order, shared and inline strings, gaps kept, formulas and phonetics left out
+ok 13 - xlsx: sheets in workbook order, shared and inline strings, gaps kept, formulas and phonetics left out
+  ---
+  duration_ms: 3.235275
+  type: 'test'
+  ...
+# Subtest: docx: a table row is one line with tab-separated cells
+ok 14 - docx: a table row is one line with tab-separated cells
+  ---
+  duration_ms: 2.181021
+  type: 'test'
+  ...
+# Subtest: pptx: slides in presentation order
+ok 15 - pptx: slides in presentation order
+  ---
+  duration_ms: 3.004092
+  type: 'test'
+  ...
+# Subtest: OpenDocument: text, spreadsheet with repeated cells, and encrypted files
+ok 16 - OpenDocument: text, spreadsheet with repeated cells, and encrypted files
+  ---
+  duration_ms: 3.699878
+  type: 'test'
+  ...
+# Subtest: html: readable text only
+ok 17 - html: readable text only
+  ---
+  duration_ms: 9.580367
+  type: 'test'
+  ...
+# Subtest: extract_text tool: paging, hash, parts and explicit errors
+ok 18 - extract_text tool: paging, hash, parts and explicit errors
+  ---
+  duration_ms: 41.678566
+  type: 'test'
+  ...
+# Subtest: extract_text tool: a page lists only its own parts; labels are cleaned and cut
+ok 19 - extract_text tool: a page lists only its own parts; labels are cleaned and cut
+  ---
+  duration_ms: 14.891529
+  type: 'test'
+  ...
+# Subtest: file_info tool
+ok 20 - file_info tool
+  ---
+  duration_ms: 3.87089
+  type: 'test'
+  ...
+# Subtest: find_files tool and glob syntax
+ok 21 - find_files tool and glob syntax
+  ---
+  duration_ms: 8.139366
+  type: 'test'
+  ...
+# Subtest: search_text with include_documents finds text in documents, with part and offset
+ok 22 - search_text with include_documents finds text in documents, with part and offset
+  ---
+  duration_ms: 4.823424
+  type: 'test'
+  ...
+# Subtest: extract: the character cap cuts the text and marks it truncated
+ok 23 - extract: the character cap cuts the text and marks it truncated
+  ---
+  duration_ms: 1.594904
+  type: 'test'
+  ...
+# Subtest: extract_text tool: a page never ends on half of a surrogate pair
+ok 24 - extract_text tool: a page never ends on half of a surrogate pair
+  ---
+  duration_ms: 1.53518
+  type: 'test'
+  ...
+# Subtest: search_text: a cancellation during a document's parse ends the call, it is not a skipped document
+ok 25 - search_text: a cancellation during a document's parse ends the call, it is not a skipped document
+  ---
+  duration_ms: 259.029291
+  type: 'test'
+  ...
+# Subtest: search_text: at most 50 documents are opened per call; the rest are counted as skipped
+ok 26 - search_text: at most 50 documents are opened per call; the rest are counted as skipped
+  ---
+  duration_ms: 52.810931
+  type: 'test'
+  ...
+# Subtest: extract_text tool: parallel calls parse one document at a time
+ok 27 - extract_text tool: parallel calls parse one document at a time
+  ---
+  duration_ms: 289.832295
+  type: 'test'
+  ...
+# Subtest: PDF: text operators, escapes, kerning gaps and hex strings
+ok 28 - PDF: text operators, escapes, kerning gaps and hex strings
+  ---
+  duration_ms: 6.998855
+  type: 'test'
+  ...
+# Subtest: PDF: no text, encrypted, other filters, bombs and damage fail closed
+ok 29 - PDF: no text, encrypted, other filters, bombs and damage fail closed
+  ---
+  duration_ms: 19.503013
+  type: 'test'
+  ...
+# Subtest: fuzz: the seeds themselves extract
+ok 30 - fuzz: the seeds themselves extract
+  ---
+  duration_ms: 9.583756
+  type: 'test'
+  ...
+# Subtest: fuzz: XML-level damage fails only with documented codes
+ok 31 - fuzz: XML-level damage fails only with documented codes
+  ---
+  duration_ms: 662.628345
+  type: 'test'
+  ...
+# Subtest: fuzz: byte-level damage to the archives fails only with documented codes
+ok 32 - fuzz: byte-level damage to the archives fails only with documented codes
+  ---
+  duration_ms: 65.349042
+  type: 'test'
+  ...
+# Subtest: fuzz: damaged PDFs (content text and bytes) fail only with documented codes
+ok 33 - fuzz: damaged PDFs (content text and bytes) fail only with documented codes
+  ---
+  duration_ms: 119.858604
+  type: 'test'
+  ...
+# Subtest: fuzz: glob patterns match like the reference matcher
+ok 34 - fuzz: glob patterns match like the reference matcher
+  ---
+  duration_ms: 60.324372
+  type: 'test'
+  ...
+# Subtest: handshake, tools/list, calls and workspace metadata
+ok 35 - handshake, tools/list, calls and workspace metadata
+  ---
+  duration_ms: 75.090634
+  type: 'test'
+  ...
+# Subtest: older protocol versions get no structuredContent; unknown versions get the newest
+ok 36 - older protocol versions get no structuredContent; unknown versions get the newest
+  ---
+  duration_ms: 131.729686
+  type: 'test'
+  ...
+# Subtest: calls before initialize and batches are refused
+ok 37 - calls before initialize and batches are refused
+  ---
+  duration_ms: 56.613382
+  type: 'test'
+  ...
+# Subtest: read-only flag refuses changes
+ok 38 - read-only flag refuses changes
+  ---
+  duration_ms: 56.213825
+  type: 'test'
+  ...
+# Subtest: an oversized message line ends the process
+ok 39 - an oversized message line ends the process
+  ---
+  duration_ms: 74.165775
+  type: 'test'
+  ...
+# Subtest: a result over --max-output-bytes becomes an error
+ok 40 - a result over --max-output-bytes becomes an error
+  ---
+  duration_ms: 58.92338
+  type: 'test'
+  ...
+# Subtest: snapshots work under the permission model and live beside the workspace
+ok 41 - snapshots work under the permission model and live beside the workspace
+  ---
+  duration_ms: 78.531171
+  type: 'test'
+  ...
+# Subtest: a bad command line exits with code 2
+ok 42 - a bad command line exits with code 2
+  ---
+  duration_ms: 37.363616
+  type: 'test'
+  ...
+# Subtest: snapshot then restore brings back content, deletions and empty folders
+ok 43 - snapshot then restore brings back content, deletions and empty folders
+  ---
+  duration_ms: 43.887932
+  type: 'test'
+  ...
+# Subtest: links are not copied, and a restore removes them without following them
+ok 44 - links are not copied, and a restore removes them without following them
+  ---
+  duration_ms: 19.301576
+  type: 'test'
+  ...
+# Subtest: at most MAX_SNAPSHOTS: a further one is refused, drop makes room
+ok 45 - at most MAX_SNAPSHOTS: a further one is refused, drop makes room
+  ---
+  duration_ms: 43.591581
+  type: 'test'
+  ...
+# Subtest: a damaged or tampered snapshot is refused and the workspace stays as it is
+ok 46 - a damaged or tampered snapshot is refused and the workspace stays as it is
+  ---
+  duration_ms: 26.566214
+  type: 'test'
+  ...
+# Subtest: ids are a fixed pattern; read-only mode, limits and cancellation
+ok 47 - ids are a fixed pattern; read-only mode, limits and cancellation
+  ---
+  duration_ms: 11.819322
+  type: 'test'
+  ...
+# Subtest: manifest: sixteen tools, seven of them are refused in read-only mode
+ok 48 - manifest: sixteen tools, seven of them are refused in read-only mode
+  ---
+  duration_ms: 7.440552
+  type: 'test'
+  ...
+# Subtest: paths: canonical and portable only
+ok 49 - paths: canonical and portable only
+  ---
+  duration_ms: 3.07528
+  type: 'test'
+  ...
+# Subtest: arguments: schema allow-list
+ok 50 - arguments: schema allow-list
+  ---
+  duration_ms: 2.858702
+  type: 'test'
+  ...
+# Subtest: openSame: only the regular file lstat saw
+ok 51 - openSame: only the regular file lstat saw
+  ---
+  duration_ms: 3.362334
+  type: 'test'
+  ...
+# Subtest: list_files: sorted, recursive, links shown not followed, capped
+ok 52 - list_files: sorted, recursive, links shown not followed, capped
+  ---
+  duration_ms: 4.045264
+  type: 'test'
+  ...
+# Subtest: stat_file and read_file: digest, ranges, UTF-8 boundaries, binary
+ok 53 - stat_file and read_file: digest, ranges, UTF-8 boundaries, binary
+  ---
+  duration_ms: 9.319608
+  type: 'test'
+  ...
+# Subtest: search_text: literal, case option, skips binary and links, capped
+ok 54 - search_text: literal, case option, skips binary and links, capped
+  ---
+  duration_ms: 14.631101
+  type: 'test'
+  ...
+# Subtest: write_file: atomic create and replace, checks, no temp files left
+ok 55 - write_file: atomic create and replace, checks, no temp files left
+  ---
+  duration_ms: 9.41515
+  type: 'test'
+  ...
+# Subtest: write_file: file size, workspace size and file count limits
+ok 56 - write_file: file size, workspace size and file count limits
+  ---
+  duration_ms: 6.67761
+  type: 'test'
+  ...
+# Subtest: make_directory, move_path, delete_path
+ok 57 - make_directory, move_path, delete_path
+  ---
+  duration_ms: 13.880528
+  type: 'test'
+  ...
+# Subtest: read-only mode and cancellation
+ok 58 - read-only mode and cancellation
+  ---
+  duration_ms: 2.090865
+  type: 'test'
+  ...
+# Subtest: names are exact: other spellings never stand for an entry (case-insensitive file systems)
+ok 59 - names are exact: other spellings never stand for an entry (case-insensitive file systems)
+  ---
+  duration_ms: 5.458063
+  type: 'test'
+  ...
+1..59
+# tests 59
+# suites 0
+# pass 59
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1554.879348

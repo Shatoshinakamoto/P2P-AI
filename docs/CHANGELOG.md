@@ -1,3 +1,19 @@
+## 2026-11-12 - `workspace_diff`: what changed since a snapshot (`fs-workspace` 1.4.0)
+
+Requested by the Autopilot thread (a small model should see what it changed before it runs the tests or rolls back), item 4 of [features/tool-capability-plan.md](features/tool-capability-plan.md). Page: [features/workspace-snapshots.md](features/workspace-snapshots.md).
+
+### Added
+- Go node toolkit `fs-workspace` 1.4.0: the read tool `workspace_diff {snapshot_id?, path?, max_files?, diff?}`. It compares the project copy with a snapshot (the newest by default) and lists each `added`, `modified` and `deleted` file, with a unified diff for text files (`--- a/path`, `+++ b/path`, `@@` hunks, 3 lines of context), the format `apply_patch` reads. New module `toolkits/fs-workspace/diff.mjs`: shortest line diffs (Myers) with bounded work. New pinned manifest digest `e1c293fe...a5a3`.
+- Go gateway: `workspace_diff` in the tool table (host kind, read class, viewers may call it), registry version `fs-workspace` 1.4.0 (`deploy/toolkits/fs-workspace.json`).
+
+### Changed
+- Autopilot work runs are offered `workspace_diff` when the copy's node has it (after `find_definition`).
+- [features/node-workspace-tools.md](features/node-workspace-tools.md), [files/mcp-toolkits.md](files/mcp-toolkits.md), [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md), [features/tool-capability-plan.md](features/tool-capability-plan.md), `P2P-AI-Nodes/spec/NODE-SPEC.md`, [README.md](README.md).
+
+### Test evidence
+- Cloud, commit `acf0818`: the toolkit tests ([2026-11-12_004104Z_fs-workspace_acf0818](../HistoryTest/runs/2026-11-12_004104Z_fs-workspace_acf0818/RUN.md), pass, 59 tests), the Go node suite ([2026-11-12_004116Z_node-go_acf0818](../HistoryTest/runs/2026-11-12_004116Z_node-go_acf0818/RUN.md), pass), the Go gateway suite with the race detector ([2026-11-12_004154Z_gateway_acf0818](../HistoryTest/runs/2026-11-12_004154Z_gateway_acf0818/RUN.md), pass), `govulncheck` for both ([2026-11-12_004342Z_security-scan_acf0818](../HistoryTest/runs/2026-11-12_004342Z_security-scan_acf0818/RUN.md), no vulnerabilities found); the gateway suite again on the merge with main `2722e75` ([2026-11-12_004437Z_gateway_b5dec7a](../HistoryTest/runs/2026-11-12_004437Z_gateway_b5dec7a/RUN.md), pass).
+- Not run yet: a real stack and Windows (PC).
+
 ## 2026-11-12 - Autopilot: work runs are told to use `find_definition`
 
 ### Changed

@@ -75,7 +75,7 @@ func toolNeedsApproval(t workspaceTool) bool { return toolApproval(t) == "requir
 // toolkitVersions is the version of each toolkit in the table, as the registry manifest and
 // /v1/toolkits report it. The host toolkit's version is the one the Go node ships
 // (P2P-AI-Nodes/Go/internal/node/toolkits.go); gateway toolkits add theirs when they register.
-var toolkitVersions = map[string]string{"fs-workspace": "1.3.0"}
+var toolkitVersions = map[string]string{"fs-workspace": "1.4.0"}
 
 // gatewayToolHandler runs one gateway tool for a checked call. It returns the structured
 // result (shown to the caller as untrusted data), whether the tool ran but failed (then result
