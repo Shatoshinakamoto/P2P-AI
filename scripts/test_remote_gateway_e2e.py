@@ -43,6 +43,10 @@ class RedactTest(unittest.TestCase):
         self.assertIn("<redacted>", out)
         self.assertIn("<work>/tls", out)
 
+    def test_repo_path_redacted(self):
+        red = e2e.redactor("10.0.0.2", Path("/tmp/w"), [])
+        self.assertEqual(red(f"files written in {e2e.ROOT}/deploy/volunteer"), "files written in <repo>/deploy/volunteer")
+
 
 class PinTest(unittest.TestCase):
     def test_pin_is_sha256_of_first_certificate(self):

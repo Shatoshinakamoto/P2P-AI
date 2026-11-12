@@ -107,3 +107,6 @@ Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_E
 # Test machine: mock Ollama, all parts, prebuilt images
 ./setup.sh --force --no-build --mock-ollama --models mock-model:1b --linux base --web docs --dev-tools
 ```
+
+The remote mode with `--gateway-on-lan` is tested end to end, against a throw-away gateway on this host's LAN address,
+by [remote-gateway-e2e.md](remote-gateway-e2e.md) (`scripts/remote_gateway_e2e.py`, Linux and Windows).

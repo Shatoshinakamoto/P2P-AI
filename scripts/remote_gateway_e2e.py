@@ -30,7 +30,7 @@ Security notes: argument lists only, never a shell string (CWE-78); children get
 (selftrain_e2e.child_env, CWE-526) except the build tools and setup.sh, which need the caller's Go and Docker settings;
 TLS verification stays on against the test CA (CWE-295); saved logs are redacted (LAN address, home and work paths,
 any key) before they are written (CWE-532, CWE-200).
-Dependencies: Python 3.10+ standard library, the Go toolchain, Docker with Compose 2.24+, bash (Git Bash on Windows),
+Dependencies: Python 3.9+ standard library, the Go toolchain, Docker with Compose 2.24+, bash (Git Bash on Windows),
 and the helpers of scripts/selftrain_e2e.py.
 """
 from __future__ import annotations
@@ -134,12 +134,16 @@ def find_bash(given: str) -> str:
 def redactor(lan_ip: str, work: Path, words: list[str]):
     """Return a function that removes private details from log text before it is saved.
 
-    Replaced: the LAN address, the work folder, the home folder (both slash forms) and every key or token of the run.
+    Replaced: the LAN address, the work folder, the checkout and the home folder (Windows, slash and Git Bash forms)
+    and every key or token of the run.
     SECURITY: CWE-532, CWE-200; HistoryTest rule "no private IPs, usernames in paths or secrets".
     """
     pairs = [(w, "<redacted>") for w in words if w]
-    for p, name in ((work, "<work>"), (Path.home(), "~")):
+    for p, name in ((work, "<work>"), (ROOT, "<repo>"), (Path.home(), "~")):
         pairs += [(str(p), name), (p.as_posix(), name)]
+        # Git Bash prints C:\Users\x as /c/Users/x.
+        if len(p.drive) == 2 and p.drive[1] == ":":
+            pairs.append(("/" + p.drive[0].lower() + p.as_posix()[2:], name))
     pairs.append((lan_ip, "<lan-ip>"))
 
     def red(text: str) -> str:

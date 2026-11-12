@@ -1,3 +1,15 @@
+## 2026-11-12 - remote-mode end-to-end check against a gateway on the host's LAN address
+
+Asked for by the PC test thread (the remote-mode PC check of the gateway relay needs a gateway on the PC's own address).
+
+### Added
+- `scripts/remote_gateway_e2e.py` ([commands/remote-gateway-e2e.md](commands/remote-gateway-e2e.md)): a throw-away
+  native Go gateway (admin API on 127.0.0.1, node port on one private LAN address, test CA, approval on), `setup.sh`'s
+  refusals (private URL without `--gateway-on-lan`, loopback, plain http), `setup.sh --gateway-on-lan --mock-ollama`
+  with its probes, attach, approval, a chat, the relay's `kind=relay ... outcome=ok` line, a node restart, and a
+  CONNECT probe from `relay_internal` that only the gateway's node port passes. Works with Docker Desktop and Git Bash
+  on Windows as well as Linux. Unit tests: `scripts/test_remote_gateway_e2e.py`.
+
 ## 2026-11-12 - Desktop Commander's tools in the sandbox: bundle `desktop-commander`
 
 Requested by Pheonix on 2026-11-12 (Desktop Commander in each environment of the all-in-one volunteer stack).
