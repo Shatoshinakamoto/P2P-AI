@@ -1,0 +1,24 @@
+go version go1.27.4 linux/amd64
+== go vet ./...
+== GOOS=windows go vet ./...
+== go test ./internal/gateway/ -run TestToolBundle -v
+=== RUN   TestToolBundlesTable
+--- PASS: TestToolBundlesTable (0.00s)
+=== RUN   TestToolBundleRuns
+--- PASS: TestToolBundleRuns (0.08s)
+=== RUN   TestToolBundlesFollowGatewayPolicy
+--- PASS: TestToolBundlesFollowGatewayPolicy (0.05s)
+=== RUN   TestToolBundleProcessNote
+--- PASS: TestToolBundleProcessNote (0.05s)
+=== RUN   TestToolBundleDesktopCommander
+--- PASS: TestToolBundleDesktopCommander (0.06s)
+=== RUN   TestToolBundleDesktopCommanderSessionsOff
+--- PASS: TestToolBundleDesktopCommanderSessionsOff (0.05s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.322s
+== go test ./... -count=1
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.042s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.190s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	83.202s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.158s

@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "546370eb021e5939b98c518a8284d0185abd79c182525887a5934ecc4202f68b",
+   "size": 2597
+  },
+  "command.txt": {
+   "sha256": "f6e754e131fc6fa512e727dfabf36f47dce79891616a58aba465f3b89b122d97",
+   "size": 330
+  },
+  "environment.md": {
+   "sha256": "3f78bf8fa668b2ae352bdc953c1a6256c0d2b5d89a5fca18e0dcd1f4df4d3aa5",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "f9f708505ae55a5fe58c4bf3dd98dcfff6eefa4755de5445a0baa4dd482e8968",
+   "size": 1148
+  },
+  "projects/input/lock/package-lock.json": {
+   "sha256": "f2e918aeb0c5119fca7b07002fdd0d23ba201f06747e59735ca67677d6a41ea4",
+   "size": 316758
+  },
+  "projects/input/lock/package.json": {
+   "sha256": "b5e1daba6b03657c6737ec514ed64dce21a1d469127a734967f19bace433c051",
+   "size": 112
+  },
+  "projects/input/run_dc_audit.sh": {
+   "sha256": "4f8ee441a9573e152d847c454f3348d6d29ac25855ab047859de7a42d5ec8c19",
+   "size": 1961
+  },
+  "results/dca_out/lockfile_summary.txt": {
+   "sha256": "c1a10f46ac6a2bc6e4a3415e65feb0c70b8445eab29a40ba867ffe4a0a1aef77",
+   "size": 151
+  },
+  "results/dca_out/metadata.json": {
+   "sha256": "cc84debefcfc84e609bda5bcf2d8ef51c6e0be1fa8262839a0806ce733a44fbc",
+   "size": 164
+  },
+  "results/dca_out/npm_audit.json": {
+   "sha256": "bdbee62c38404f378f4752f55f93319b1073ddf9d168afb7d5161a69533762ec",
+   "size": 4246
+  },
+  "results/dca_out/npm_audit_summary.txt": {
+   "sha256": "d7e3b3a6b7212f8e2916069cc8bd2c0e761912ac063fc90a72f7ac0e52ae4b8d",
+   "size": 568
+  },
+  "results/dca_out/publish_times.json": {
+   "sha256": "1cb9e5e2f037f607e9881104d2e0508bc5552260ee51fa4702cc6f4dc6c36fc5",
+   "size": 75
+  },
+  "results/summary.txt": {
+   "sha256": "11c8fa35c57e7d2d9e6fbaa4ef00bf7ebda6a3de7144ea03d14c1a8bafb5f20d",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c8980f7b9aa788729f66675c655e3c4ef999efea34a6b5ae975116041d11a572",
+  "run_id": "2026-11-12_125339Z_tool-bundles_ef683f8"
+ },
+ "run": {
+  "area": "desktop-commander",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "ef683f85425dd8ba69681ce6363ec586bfd4b485",
+  "count_unit": "",
+  "date_utc": "2026-11-12T12:56:18Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_125618Z_desktop-commander_ef683f8",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "projects/input/lock/package-lock.json": {
+    "email": 4
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Upstream Desktop Commander 0.3.1: npm supply-chain check",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

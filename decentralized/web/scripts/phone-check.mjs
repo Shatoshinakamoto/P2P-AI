@@ -70,8 +70,10 @@ try {
   await page.getByLabel("Search files and memory").fill("deploy window"); await page.getByRole("button", { name: "Search" }).click();
   await page.locator("pre").first().waitFor(); check(true, "project: search shows a hit");
   await page.getByRole("button", { name: "Admin" }).click();
-  await page.getByText("Your nodes").waitFor(); await page.getByText("local-ollama", { exact: true }).waitFor();
+  await page.getByText("Your nodes").waitFor(); await page.getByText("local-ollama", { exact: true }).first().waitFor();
   await page.screenshot({ path: path.join(out, "4-admin.png"), fullPage: true }); await noHScroll("admin"); await targets("admin");
+  // Admin > Network map: the tree from the top of the network down to this gateway's node.
+  check(await page.locator("ul.netmap").getByText("This gateway").isVisible() && await page.locator("ul.netmap").getByText("local-ollama").isVisible(), "admin: network map shows this gateway and its node");
   // Admin > API keys: create one, the secret is shown once and never lands in browser storage (CWE-922), then revoke it.
   await page.getByLabel("Name", { exact: true }).fill("phone-key"); await page.getByRole("button", { name: "Create key" }).click();
   const secret = (await page.locator(".card[role=status] code").textContent()) ?? "";

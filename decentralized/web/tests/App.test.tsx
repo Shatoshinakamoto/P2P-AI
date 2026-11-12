@@ -54,7 +54,8 @@ describe("App", () => {
   it("shows the Admin tab and the own nodes for an admin key", async () => {
     const g = gateway({ admin: true }); render(<App fetcher={g.f} />); await signIn("admin-key-1234567890abc");
     fireEvent.click(await screen.findByRole("button", { name: "Admin" }));
-    await screen.findByText("gpu-box"); expect(screen.getByText(/Peer discovery is off/)).toBeTruthy();
+    expect(await screen.findAllByText("gpu-box")).toHaveLength(2); // in the network map and in Your nodes
+    expect(screen.getByText(/Peer discovery is off/)).toBeTruthy();
   });
   it("shows federation state for an admin, hides zero counts and keeps a hostile hub error as text", async () => {
     const fed = { enabled: true, state: "disconnected", member_id: "m1", hub_id: "abcdef0123456789abcdef", last_error: "<img src=x onerror=alert(1)>", running: 0, counts: { accepted: 3, failed: 0, results_not_sent: 1 } };

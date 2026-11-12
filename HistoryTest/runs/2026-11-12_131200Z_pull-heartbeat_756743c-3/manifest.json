@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2b2ed2770cfebe1eff2ec5951bfdfe6466f433d817e1d13da0069dbc6ee10e8b",
+   "size": 1975
+  },
+  "command.txt": {
+   "sha256": "a586bbfb1a50a6920b68511692036170d83dd3e803fec5a119f68d3aecd50eda",
+   "size": 73
+  },
+  "environment.md": {
+   "sha256": "d51cf059bb23860a2e3b8fbd51ecbdf5422a7f8e177fa5b4280074e77d2ab536",
+   "size": 116
+  },
+  "logs/typescript/rd18-env.log": {
+   "sha256": "acfdfefe27afd01677c46f136db49a7f62d27b7ddd985d122203ff7cf697647d",
+   "size": 344
+  },
+  "logs/typescript/rd18-npmci.log": {
+   "sha256": "725cd0a9aa9de8a496c58652e7825411eee27f3f20ea72d438ec14139565e533",
+   "size": 73
+  },
+  "logs/typescript/rd18-typescript.log": {
+   "sha256": "dbc93655d54f2cc7317e6859c9b98c3f4ad4ccbb4aa4b45e99e69130a5f4a11c",
+   "size": 438
+  },
+  "results/summary.txt": {
+   "sha256": "07538ed092c7fe372b812f5c83865174ba0c70fe928679a97c185d72cbc06db9",
+   "size": 240
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cd7914fea0340ac9c372bded4b4ae4b48bddfafa223820ba72f8dbaa19d13c66",
+  "run_id": "2026-11-12_131200Z_pull-heartbeat_756743c-2"
+ },
+ "run": {
+  "area": "pull-heartbeat",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T13:25:04Z",
+  "commit": "756743c",
+  "count_unit": "",
+  "date_utc": "2026-11-12T13:12:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_131200Z_pull-heartbeat_756743c-3",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Pull heartbeat e2e, typescript node on Windows (round rd18)",
+  "verdict": "pass",
+  "verdict_reason": "all checks passed"
+ },
+ "schema": 1
+}

@@ -1,0 +1,86 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "34bcb3f0272565ed5ac84c27082d2f5e4b8aae94735a6d4186c10cda31e351a6",
+   "size": 2052
+  },
+  "command.txt": {
+   "sha256": "71c6800dacf5aeaabd8d7fa1e93b1e3cf4403c58597e1f7d3f97028e6c112628",
+   "size": 13
+  },
+  "environment.md": {
+   "sha256": "720611cffc7da2adae8c41d37c9bb0abac8c0a3d6bdb46410cc5650585d81715",
+   "size": 114
+  },
+  "logs/r17/rd17-cpp.log": {
+   "sha256": "954dabb8b664171d10488b7223427cd64a4bd9a5247127b2e5ff7e9375b94dea",
+   "size": 58
+  },
+  "logs/r17/rd17-cppbuild.log": {
+   "sha256": "dddf81bd5726da0bb2bae48db62192eb1713534c28802517a1a44c7f30e2b966",
+   "size": 6522
+  },
+  "logs/r17/rd17-env.log": {
+   "sha256": "586b9229a5599b3ec04f833055aebb8e2f96337c97a11b92e0d7bd69d9805842",
+   "size": 345
+  },
+  "logs/r17/rd17-go.log": {
+   "sha256": "954dabb8b664171d10488b7223427cd64a4bd9a5247127b2e5ff7e9375b94dea",
+   "size": 58
+  },
+  "logs/r17/rd17-pip.log": {
+   "sha256": "74778ec38779c726466a2dd725035c0efc18f858c20b7911da4c76bafa7fa557",
+   "size": 55
+  },
+  "logs/r17/rd17-python.log": {
+   "sha256": "954dabb8b664171d10488b7223427cd64a4bd9a5247127b2e5ff7e9375b94dea",
+   "size": 58
+  },
+  "logs/r17/rd17-rust.log": {
+   "sha256": "954dabb8b664171d10488b7223427cd64a4bd9a5247127b2e5ff7e9375b94dea",
+   "size": 58
+  },
+  "logs/r17/rd17-typescript.log": {
+   "sha256": "2838e51cb73ec58e327f33bcb1f779c9c3a6c0d77101ed82b8cd09a1366e2789",
+   "size": 89
+  },
+  "results/summary.txt": {
+   "sha256": "7923d71c2f7cd3998e559d8a0c96b67e891223f583cea96779740f27cc387036",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5bcefe0451f8d96f88999aed2a8443badf884bb61964e5f089d801f7882537a2",
+  "run_id": "2026-11-12_131200Z_pull-heartbeat_756743c-5"
+ },
+ "run": {
+  "area": "pull-heartbeat",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T13:25:04Z",
+  "commit": "756743c",
+  "count_unit": "",
+  "date_utc": "2026-11-12T12:50:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_125000Z_pull-heartbeat_756743c",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Pull heartbeat e2e first attempt on Windows (round rd17, setup error)",
+  "verdict": "invalid",
+  "verdict_reason": "harness setup invalid"
+ },
+ "schema": 1
+}

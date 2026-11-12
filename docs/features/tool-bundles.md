@@ -1,6 +1,6 @@
 # Tool bundles for agent runs (`bundle`)
 
-Added 2026-11-12. Go gateway. Step 7 of [node-net-compose-desktop-design.md](node-net-compose-desktop-design.md)
+Added 2026-11-12 (`desktop-commander` later the same day). Go gateway. Step 7 of [node-net-compose-desktop-design.md](node-net-compose-desktop-design.md)
 (bundles; kept notes per environment come later).
 
 ## 1. Overview
@@ -15,7 +15,44 @@ model. A run names `"bundle": "dev-core"` instead of listing the tools.
 | `dev-core` | 0.1.0 | Edit, run and test code in the sandbox | `read_file`, `list_files`, `search_text`, `find_definition`, `write_file`, `replace_in_file`, `apply_patch`, `run_tests`, `run_python`, `run_command`, `diagnostics`, `lookup_docs`, `git_status`, `git_diff`, `workspace_snapshot`, `workspace_restore` |
 | `dev-services` | 0.1.0 | Run servers, REPLs and watch builds, and test them | `read_file`, `list_files`, `search_text`, `write_file`, `replace_in_file`, `run_command`, `run_tests`, `diagnostics`, `process_start`, `process_read`, `process_write`, `process_stop`, `process_list`, `session_close` |
 | `dev-multi-os` | 0.1.0 | Work in the operating-system environments the network offers | `environments`, `os_info`, `toolchains`, `packages_list`, `read_file`, `list_files`, `search_text`, `write_file`, `replace_in_file`, `run_command`, `run_tests`, `run_python`, `diagnostics`, `git_status`, `git_diff`, `suggest_tools` |
+| `desktop-commander` | 0.1.0 | Desktop Commander's terminal, process and file tools, in the sandbox (added 2026-11-12) | `read_file`, `list_files`, `stat_file`, `find_files`, `search_text`, `write_file`, `make_directory`, `move_path`, `replace_in_file`, `run_command`, `process_start`, `process_read`, `process_write`, `process_stop`, `process_list`, `session_close` |
 | `review` | 0.1.0 | Read and review a project without changing it | `read_file`, `list_files`, `find_files`, `search_text`, `find_definition`, `context_search`, `context_outline`, `workspace_diff`, `git_status`, `git_diff`, `git_log`, `git_show`, `git_blame`, `diagnostics`, `lookup_docs` |
+
+### 1.1 The `desktop-commander` bundle
+
+Requested by Pheonix on 2026-11-12 (Desktop Commander in each environment of the all-in-one volunteer stack). The
+[Desktop Commander](https://github.com/wonderwhy-er/DesktopCommanderMCP) MCP server (MIT) gives a model a terminal with
+long-running processes, file editing and search on the computer it runs on. This bundle gives a model the same
+capabilities from the network's own sandbox tools, so nothing runs on a volunteer's desktop and no third-party package
+is added. Its note tells the model which of our tools stands for each Desktop Commander tool, for models that were
+taught those names:
+
+| Desktop Commander tool | Tool in this bundle |
+|---|---|
+| `start_process` | `process_start` |
+| `read_process_output` | `process_read` |
+| `interact_with_process` | `process_write` |
+| `force_terminate`, `kill_process` | `process_stop` |
+| `list_sessions` | `process_list` (and `session_close` to end the session) |
+| `read_file`, `read_multiple_files` | `read_file` |
+| `write_file` | `write_file` |
+| `list_directory` | `list_files` |
+| `create_directory` | `make_directory` |
+| `move_file` | `move_path` |
+| `get_file_info` | `stat_file` |
+| `edit_block` | `replace_in_file` |
+| `start_search` | `find_files` (file names), `search_text` (file contents) |
+| one-shot command | `run_command` |
+
+The Desktop Commander names are text in the note, not tool names: a run that lists `start_process` gets
+`400 unknown_tool`. Desktop Commander's settings tools (`get_config`, `set_config_value`) and its host process list
+(`list_processes`) have no counterpart, on purpose: a run cannot change the sandbox's limits, and the sandbox shows
+only its own processes.
+
+The upstream server itself is not bundled in this slice. Version 0.3.1 (published 2026-10-22) resolves to 650 npm
+packages, three with install scripts (Desktop Commander, Puppeteer, fsevents), and `npm audit` reported 2 high and
+4 moderate advisories on 2026-11-12 (section 5). It can come later as an opt-in sandbox image, if Pheonix chooses
+that, with overrides that clear the advisories, install scripts off and a lockfile with integrity hashes.
 
 ## 2. How it works
 
@@ -66,19 +103,44 @@ curl -sS -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" "$G
 ```
 
 Settings that decide what a bundle can offer: `GATEWAY_WORKSPACE_TOOLS` and `GATEWAY_AGENT_RUNS` (needed for any
-run tool), `GATEWAY_EXEC` (sandbox tools), `GATEWAY_SHELL_SESSIONS` (`dev-services` process tools),
+run tool), `GATEWAY_EXEC` (sandbox tools), `GATEWAY_SHELL_SESSIONS` (`dev-services` and `desktop-commander`
+process tools),
 `GATEWAY_CONTEXT_POOL` (`review` context tools), `GATEWAY_NET_TOOLS` (internet tools).
+
+```bash
+# Desktop Commander's tools in the sandbox: start a server, test it, stop it (process tools need
+# GATEWAY_SHELL_SESSIONS=true and a GATEWAY_EXEC that covers the key; every process_start and
+# process_write waits for the owner's approval)
+curl -sS -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" "$GW/v1/agents/runs" -d '{
+  "project_id": "'"$PID"'", "model": "qwen2.5-coder:7b", "bundle": "desktop-commander",
+  "messages": [{"role": "user", "content": "Start app.py as a server and check that /health answers"}]}'
+```
 
 ## 5. Dependencies
 
 None added: Go standard library only. CVE check 2026-11-12: `govulncheck` on P2P-AI-Gateways/Go with Go 1.27.4
 (section 8).
 
+The upstream Desktop Commander server was checked and **not** added (2026-11-12, `npm audit --package-lock-only` on a
+lockfile made with `--ignore-scripts`; [run](../../HistoryTest/runs/2026-11-12_125618Z_desktop-commander_ef683f8/RUN.md)):
+
+| Package | Version | Licence | Result |
+|---|---|---|---|
+| `@wonderwhy-er/desktop-commander` | 0.3.1 (0.3.2 of 2026-11-10 is under two weeks old) | MIT | high, through `zod`, `glob` and `exceljs` |
+| `zod` | in the 0.3.1 tree | MIT | high, [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5) (memory exhaustion on oversized collections), fixed in 4.6.6 |
+| `glob` | in the 0.3.1 tree | ISC | moderate, [GHSA-3g3m-2fjr-6pw4](https://github.com/advisories/GHSA-3g3m-2fjr-6pw4) |
+| `minimatch` | in the 0.3.1 tree | ISC | moderate, [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249) |
+| `uuid` (through `exceljs`) | in the 0.3.1 tree | MIT | moderate, [GHSA-w5hq-g745-h8pq](https://github.com/advisories/GHSA-w5hq-g745-h8pq) |
+
 ## 6. Limitations and known risks
 
 - Go gateway only; agent runs only (not MCP sessions, not Autopilot missions, which pick their own tools, and not the
   inline tool use of chat completions).
 - The table is fixed in the gateway; operators cannot add bundles yet.
+- `desktop-commander` processes see the project as it was at the first `process_start` of the run (the session works on
+  a snapshot of the copy). After changing files, the model must call `session_close` and start the process again; the
+  bundle's note says so. The bundle has 16 tools, so a run cannot add more to it.
+- `desktop-commander` runs only in the Linux sandbox today; the same bundle covers Windows once a Windows runner exists.
 - **Kept notes per environment** (what a run learned about an image, given to the next run there) are not built yet.
 - Windows and macOS environments do not exist yet (Linux runner only), so `dev-multi-os` covers the Linux images the
   network offers and tells the model to say so when only one exists.
@@ -98,4 +160,9 @@ None added: Go standard library only. CVE check 2026-11-12: `govulncheck` on P2P
   commit `29debf4`: [2026-11-12_024144Z_tool-bundles_29debf4](../../HistoryTest/runs/2026-11-12_024144Z_tool-bundles_29debf4/RUN.md) (pass).
 - `govulncheck` (Go 1.27.4), no vulnerabilities found:
   [2026-11-12_024314Z_tool-bundles_29debf4](../../HistoryTest/runs/2026-11-12_024314Z_tool-bundles_29debf4/RUN.md).
+- `desktop-commander` bundle (`TestToolBundleDesktopCommander*`: editor gets 16 tools and the name map, viewer only
+  reads, sessions off leaves process tools out, Desktop Commander names refused), with the whole Go gateway module, cloud,
+  commit `ef683f8`: [2026-11-12_125339Z_tool-bundles_ef683f8](../../HistoryTest/runs/2026-11-12_125339Z_tool-bundles_ef683f8/RUN.md) (pass).
+- Upstream Desktop Commander 0.3.1 supply-chain check (650 packages, 2 high and 4 moderate advisories):
+  [2026-11-12_125618Z_desktop-commander_ef683f8](../../HistoryTest/runs/2026-11-12_125618Z_desktop-commander_ef683f8/RUN.md).
 - A real-model agent run with a bundle (PC): pending.

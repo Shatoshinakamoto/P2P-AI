@@ -1,7 +1,7 @@
 // File: decentralized/gateway/scripts/interop-go-hub.mjs
 // Purpose: end-to-end check of the TypeScript federation member against the REAL Go federation hub (not a fake): the hub
 //   issues a token, the member joins, the hub admin approves it, a hub user's chat request is routed to the member and answered by
-//   a mock Ollama node behind the member. Run: node scripts/interop-go-hub.mjs <path-to-federation-hub-binary>
+//   a mock Ollama node behind the member, and the member reads the hub's member list for its network map (DGW_HUB_ADMIN_URL). Run: node scripts/interop-go-hub.mjs <path-to-federation-hub-binary>
 // INSECURE - DEV ONLY: throw-away self-signed certificate and keys in a temp folder; all listeners on 127.0.0.1.
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
@@ -50,9 +50,11 @@ try {
   }); });
   await new Promise((r) => mock.listen(0, "127.0.0.1", r));
   const gcfg = defaultConfig(); gcfg.adminKey = "member-admin-key-0123456789"; gcfg.signingKey = "member-sign"; gcfg.ollamaUrl = `http://127.0.0.1:${mock.address().port}`;
-  gw = new DecentralizedGateway(gcfg, { ...defaultDConfig(), federation: { hubUrl: `https://127.0.0.1:${memberPort}`, tokenFile: path.join(dir, "token"), keyFile: path.join(dir, "member.key"),
+  // The member also reads the hub's member list for its network map (DGW_HUB_ADMIN_URL), with a hub key from an owner-only file.
+  writeFileSync(path.join(dir, "hub-admin.key"), ADMIN + "\n", { mode: 0o600 });
+  gw = new DecentralizedGateway(gcfg, { ...defaultDConfig(), hub: { url: `https://127.0.0.1:${apiPort}`, keyFile: path.join(dir, "hub-admin.key"), caFile: cert }, federation: { hubUrl: `https://127.0.0.1:${memberPort}`, tokenFile: path.join(dir, "token"), keyFile: path.join(dir, "member.key"),
     hubKeys: [hubKey], caFile: cert, minNodeTrust: "trusted", maxConcurrent: 2, monthlyTokens: 100000, models: [] } });
-  await gw.listen(0, "127.0.0.1");
+  const gwPort = await gw.listen(0, "127.0.0.1");
   const member = await until(async () => (await api("GET", "/v1/admin/federation/members")).json?.data?.[0] ?? (await api("GET", "/v1/admin/federation/members")).json?.members?.[0]);
   const mid = member.member_id ?? member.id;
   console.log("member joined, pending:", mid);
@@ -64,6 +66,13 @@ try {
   const text = answer.choices[0].message.content;
   if (text !== "member says: hello hub") throw new Error("unexpected answer: " + text);
   console.log("OK: hub user request was answered through the TypeScript member:", text);
+  // Network map data: the member reads the real hub's member list server-side and finds itself in it.
+  const mapView = await until(async () => {
+    const r = await fetch(`http://127.0.0.1:${gwPort}/v1/admin/hub`, { headers: { Authorization: "Bearer " + gcfg.adminKey } });
+    const j = await r.json(); return j.ok && j.members?.some((m) => m.member_id === j.self_member_id && m.connected) ? j : null;
+  }, 20000);
+  if (JSON.stringify(mapView).includes(ADMIN)) throw new Error("hub key leaked into the hub view");
+  console.log(`OK: network map sees hub ${mapView.hub.hub_id} with ${mapView.members.length} member(s), including this gateway (${mapView.members.find((m) => m.member_id === mapView.self_member_id).trust})`);
   ok = true;
 } catch (e) { console.error("FAILED:", e.message); console.error(hubErr.split("\n").slice(-15).join("\n")); }
 finally {

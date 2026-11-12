@@ -153,7 +153,7 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 | `GET` | `/v1/agents/runs/{id}/approvals` | the run's key | The write call waiting for a decision | |
 | `POST` | `/v1/agents/runs/{id}/approvals` | the run's key | Approve or reject it `{approval_id, decision, arguments_sha256}` | |
 | `GET` | `/v1/agents/runs/{id}/artifacts` | the run's key | Files the run kept | |
-| `GET` | `/v1/agents/bundles` | key | Named tool bundles (dev-core, dev-services, dev-multi-os, review) and why tools are skipped | [tool-bundles.md](../features/tool-bundles.md) |
+| `GET` | `/v1/agents/bundles` | key | Named tool bundles (dev-core, dev-services, dev-multi-os, review, desktop-commander) and why tools are skipped | [tool-bundles.md](../features/tool-bundles.md) |
 | `GET` | `/v1/toolkits` | key | Toolkits whose tools a model may call here: names, versions, access classes, argument schemas | [mcp-toolkits.md](../files/mcp-toolkits.md) |
 | `GET` | `/v1/toolkits/stats` | admin | Tool-call counters and timings since start | |
 | `POST` | `/v1/runs` | key (`EXEC=all`) or admin (`EXEC=admin`) | Run steps in one attached peer's sandbox runner and wait: `{steps, files?, inputs?, collect?, wall_s?}`; returns evidence and an artifact | `EXEC`; [sandbox-runner.md](../features/sandbox-runner.md) |

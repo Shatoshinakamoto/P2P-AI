@@ -1,0 +1,1 @@
+python scripts/pull_heartbeat_e2e.py --node python --pull-seconds 60
