@@ -8,8 +8,8 @@ gateway believes only those limits, and revokes the approval at the end), SMOKE_
 runs the sandbox runner with GATEWAY_EXEC=all: the smoke then runs jobs through POST /v1/runs and checks
 the evidence, the artifact and the isolation: no network, read-only root, not root, timeouts, no leftover
 processes, and inputs by reference: an uploaded file used by a run without being sent again),
-SMOKE_SANDBOX_NO_INPUTS ("1" with SMOKE_SANDBOX=1 when the node does not download inputs by reference, as the Python
-node: the inputs checks then expect a run with inputs to be refused with 503 instead of run),
+SMOKE_SANDBOX_NO_INPUTS ("1" with SMOKE_SANDBOX=1 when the node does not download inputs by reference, as the Rust
+and C++ nodes: the inputs checks then expect a run with inputs to be refused with 503 instead of run),
 SMOKE_SANDBOX_DEV_CORE ("1" with a dev-core sandbox image: also builds C and C++ with make, runs
 Node.js, pytest and git in a job, and checks that runs route by the runner's toolchains),
 SMOKE_SANDBOX_DEV_SYSTEMS ("1" with the dev-systems sandbox image, together with SMOKE_SANDBOX_DEV_CORE: also builds with

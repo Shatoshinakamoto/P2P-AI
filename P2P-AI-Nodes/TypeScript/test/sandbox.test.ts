@@ -2,7 +2,9 @@
 //
 // Security coverage: deny by default without sandbox_socket; DISABLED and the mode's origin rule refuse; a
 // public-network job needs serve_public_network while cancel_run does not; the signed envelope reaches the runner
-// unchanged; one job at a time; inputs by reference and workspace snapshots are refused (not advertised); oversized,
+// unchanged; one job at a time; workspace snapshots are refused (not advertised); inputs by reference (inputs_v1) are
+// checked before any download, fetched with the session token and grant, checked by size and SHA-256, retried on a
+// busy gateway and passed to the runner unchanged, while a changed or revoked input never reaches it; oversized,
 // non-JSON and unknown-code runner answers become fixed errors; an unreachable runner is "unavailable"; a bad
 // sandbox_socket is a config error.
 import test from "node:test";
@@ -12,7 +14,8 @@ import { mkdtempSync, rmSync } from "node:fs";
 import path from "node:path";
 import { parse, ConfigError } from "../src/config.js";
 import { Node } from "../src/node.js";
-import { setMaxRunResponse, wallTimeoutMs } from "../src/sandbox.js";
+import { createHash } from "node:crypto";
+import { setMaxRetryWaitMs, setMaxRunResponse, wallTimeoutMs } from "../src/sandbox.js";
 import { MockGateway, MockOllama, waitFor } from "./mocks.js";
 
 process.env.P2P_NODE_GPU_PROBE = "0";
@@ -59,10 +62,10 @@ async function env(fn: (gw: MockGateway, r: FakeRunner, make: (over?: any) => No
   }
 }
 
-test("capabilities carry the runner record with no node_features", { skip: !unix }, () => env(async (gw, r, make) => {
+test("capabilities carry the runner record and node_features inputs_v1", { skip: !unix }, () => env(async (gw, r, make) => {
   const n = make(); await n.cycle();
   assert.equal(gw.capabilities.sandbox.network, "none");
-  assert.deepEqual(gw.capabilities.sandbox.node_features, []);
+  assert.deepEqual(gw.capabilities.sandbox.node_features, ["inputs_v1"]);
 }));
 
 test("run_job forwards the signed envelope unchanged; cancel_run too", { skip: !unix }, () => env(async (gw, r, make) => {
@@ -76,7 +79,7 @@ test("run_job forwards the signed envelope unchanged; cancel_run too", { skip: !
   assert.deepEqual(gw.results.c1, { command_id: "c1", ok: true, result: { cancelled: true } });
 }));
 
-test("refusals: no socket, mode, origin, public network, inputs, workspace", { skip: !unix }, () => env(async (gw, r, make) => {
+test("refusals: no socket, mode, origin, public network, workspace", { skip: !unix }, () => env(async (gw, r, make) => {
   const off = make({ sandbox_socket: "" }); await off.cycle();
   assert.equal(gw.capabilities.sandbox, undefined);
   gw.send(cmd("a", "run_job", job())); gw.send(cmd("b", "cancel_run", { job_id: "j1" })); await off.cycle();
@@ -85,12 +88,10 @@ test("refusals: no socket, mode, origin, public network, inputs, workspace", { s
   const n = make({ mode: "ADMIN_ONLY" }); await n.cycle();
   gw.send(cmd("o", "run_job", job({ origin: "owner" })));
   gw.send(cmd("p", "run_job", job({ origin: "public_network" })));
-  gw.send(cmd("i", "run_job", job({ origin: "admin", inputs: [{ path: "a", sha256: "0".repeat(64), bytes: 1, file_id: "f" }], input_grant: "0".repeat(64) })));
   gw.send(cmd("w", "run_job", job({ origin: "admin", workspace: { project_id: "p" } })));
   await n.cycle();
   assert.equal(gw.results.o.error.message, "origin_denied");
   assert.equal(gw.results.p.error.message, "origin_denied");
-  assert.equal(gw.results.i.error.code, "failed_precondition");
   assert.equal(gw.results.w.error.code, "failed_precondition");
   assert.equal(r.seen.length, 0);
   gw.send(cmd("pc", "cancel_run", { job_id: "j1", origin: "public_network" })); await n.cycle(); await n.sandboxWork;
@@ -142,3 +143,101 @@ test("bad sandbox_socket values are config errors", () => {
   assert.equal(wallTimeoutMs({ wall_s: 60 }), 90_000);
   for (const bad of [undefined, 0, -1, 3601, true, "60"]) assert.equal(wallTimeoutMs({ wall_s: bad }), 3_630_000);
 });
+
+// ---- inputs by reference (inputs_v1) ----
+const GRANT = "a".repeat(64);
+const sha = (b: Buffer) => createHash("sha256").update(b).digest("hex");
+const fid = (i: number) => String(i).padStart(32, "0");
+/** One signed input entry for `data` served as file `i`. */
+const ref = (i: number, data: Buffer, over: any = {}) => ({ path: "in/f" + i, sha256: sha(data), bytes: data.length, file_id: fid(i), ...over });
+
+test("inputs are downloaded, checked and passed to the runner", { skip: !unix }, () => env(async (gw, r, make) => {
+  const a = Buffer.from("hello"), b = Buffer.alloc(0);
+  gw.files = { [fid(1)]: a, [fid(2)]: b }; gw.fileGrant = GRANT;
+  const n = make(); await n.cycle();
+  gw.send(cmd("r1", "run_job", job({ inputs: [ref(1, a), ref(2, b)], input_grant: GRANT }))); const sent = gw.queue[gw.queue.length - 1];
+  await n.cycle(); await n.sandboxWork;
+  assert.equal(gw.results.r1.ok, true, JSON.stringify(gw.results.r1));
+  assert.deepEqual(r.seen[0], ["/v1/sandbox/run", { envelope: sent, input_data: [a.toString("base64"), ""] }]);
+  assert.deepEqual(gw.fileRequests, [[fid(1), GRANT], [fid(2), GRANT]]);
+}));
+
+test("a changed or revoked input never reaches the runner", { skip: !unix }, () => env(async (gw, r, make) => {
+  const a = Buffer.from("hello");
+  gw.files = { [fid(1)]: a, [fid(3)]: Buffer.from("hello!") }; gw.fileGrant = GRANT;
+  const n = make(); await n.cycle();
+  const cases: [string, any][] = [
+    ["digest", job({ inputs: [ref(1, a, { sha256: "b".repeat(64) })], input_grant: GRANT })],
+    ["bigger", job({ inputs: [ref(3, a)], input_grant: GRANT })],
+    ["grant", job({ inputs: [ref(1, a)], input_grant: "c".repeat(64) })],
+    ["gone", job({ inputs: [ref(9, a)], input_grant: GRANT })]];
+  for (const [id, body] of cases) {
+    gw.send(cmd(id, "run_job", body)); await n.cycle(); await n.sandboxWork;
+    assert.deepEqual(gw.results[id].error, { code: "aborted", message: "a run input changed or is no longer granted" }, id);
+  }
+  gw.fileStatus = [500];
+  gw.send(cmd("e", "run_job", job({ inputs: [ref(1, a)], input_grant: GRANT }))); await n.cycle(); await n.sandboxWork;
+  assert.deepEqual(gw.results.e.error, { code: "unavailable", message: "run inputs could not be downloaded" });
+  assert.equal(r.seen.length, 0);
+}));
+
+test("a busy gateway is retried, then given up", { skip: !unix }, () => env(async (gw, r, make) => {
+  setMaxRetryWaitMs(30);
+  try {
+    const a = Buffer.from("x"); gw.files = { [fid(1)]: a }; gw.fileGrant = GRANT;
+    const n = make(); await n.cycle();
+    gw.fileStatus = [503, 429];
+    gw.send(cmd("ok", "run_job", job({ inputs: [ref(1, a)], input_grant: GRANT }))); await n.cycle(); await n.sandboxWork;
+    assert.equal(gw.results.ok.ok, true);
+    assert.equal(gw.fileRequests.length, 3);
+    gw.fileRequests = []; gw.fileStatus = [503, 503, 503, 503, 503, 503];
+    gw.send(cmd("busy", "run_job", job({ job_id: "j2", inputs: [ref(1, a)], input_grant: GRANT }))); await n.cycle(); await n.sandboxWork;
+    assert.deepEqual(gw.results.busy.error, { code: "unavailable", message: "run inputs could not be downloaded" });
+    assert.equal(gw.fileRequests.length, 5);
+    assert.equal(r.seen.length, 1);
+  } finally { setMaxRetryWaitMs(30_000); }
+}));
+
+test("bad input lists are refused before any download", { skip: !unix }, () => env(async (gw, r, make) => {
+  const one = { path: "a", sha256: "0".repeat(64), bytes: 1, file_id: fid(1) };
+  const cases: [any, string][] = [
+    [{ inputs: "x", input_grant: GRANT }, "inputs must be a list of at most 256"],
+    [{ inputs: Array(257).fill(one), input_grant: GRANT }, "inputs must be a list of at most 256"],
+    [{ inputs: [one] }, "input_grant is invalid"],
+    [{ inputs: [one], input_grant: "A".repeat(64) }, "input_grant is invalid"],
+    [{ inputs: [5], input_grant: GRANT }, "inputs[] must be objects"],
+    [{ inputs: [{ ...one, bytes: -1 }], input_grant: GRANT }, "inputs[].bytes is invalid"],
+    [{ inputs: [{ ...one, bytes: 1.5 }], input_grant: GRANT }, "inputs[].bytes is invalid"],
+    [{ inputs: [{ ...one, bytes: "1" }], input_grant: GRANT }, "inputs[].bytes is invalid"],
+    [{ inputs: [{ ...one, sha256: "0".repeat(63) }], input_grant: GRANT }, "inputs[] has an invalid sha256 or file_id"],
+    [{ inputs: [{ ...one, file_id: "../x" }], input_grant: GRANT }, "inputs[] has an invalid sha256 or file_id"],
+    [{ inputs: [{ ...one, bytes: 40 << 20 }, { ...one, bytes: 40 << 20 }], input_grant: GRANT }, "inputs are larger than this node accepts"]];
+  const n = make(); await n.cycle();
+  for (const [i, [extra, msg]] of cases.entries()) {
+    gw.send(cmd("b" + i, "run_job", job(extra))); await n.cycle();
+    assert.deepEqual(gw.results["b" + i]?.error, { code: "invalid_argument", message: msg }, String(i));
+  }
+  assert.equal(gw.fileRequests.length, 0);
+  assert.equal(r.seen.length, 0);
+}));
+
+test("no or empty inputs need no grant and send no input_data", { skip: !unix }, () => env(async (gw, r, make) => {
+  const n = make(); await n.cycle();
+  gw.send(cmd("e", "run_job", job({ inputs: [] }))); await n.cycle(); await n.sandboxWork;
+  gw.send(cmd("n", "run_job", job({ job_id: "j2", inputs: null }))); await n.cycle(); await n.sandboxWork;
+  assert.equal(gw.results.e.ok, true); assert.equal(gw.results.n.ok, true);
+  assert.equal(r.seen.length, 2);
+  for (const [, req] of r.seen) assert.equal("input_data" in req, false);
+}));
+
+test("an expired session makes the node register again", { skip: !unix }, () => env(async (gw, r, make) => {
+  const a = Buffer.from("x"); gw.files = { [fid(1)]: a }; gw.fileGrant = GRANT;
+  const n = make(); await n.cycle();
+  gw.fileStatus = [401];
+  gw.send(cmd("x", "run_job", job({ inputs: [ref(1, a)], input_grant: GRANT }))); await n.cycle(); await n.sandboxWork;
+  assert.deepEqual(gw.results.x.error, { code: "unavailable", message: "gateway session expired" });
+  assert.equal(n.registered, false);
+  await n.cycle();
+  assert.equal(n.registered, true);
+  assert.equal(r.seen.length, 0);
+}));
