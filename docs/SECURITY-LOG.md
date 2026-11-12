@@ -1,3 +1,25 @@
+## 2026-11-12 — Discovery directory: direct HTTPS and a hardened image
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Designed against CWE-319, CWE-494, CWE-250
+- **Severity:** not applicable (no CVE)
+- **Affected:**
+  - `decentralized/directory/src/server.ts` and `main.ts`
+  - `deploy/Dockerfile.directory` (new)
+  - `scripts/directory-image-smoke.sh` (new)
+- **What changed:**
+  - With `DIRECTORY_TLS_CERT` and `DIRECTORY_TLS_KEY` set, the directory serves HTTPS directly, with TLS 1.2 as the minimum. A missing or unreadable file stops start-up.
+  - New container image: base pinned by digest, base packages upgraded from the APT snapshot, no package manager, non-root user, no writable path.
+- **Why it is secure now:**
+  - Transport confidentiality and integrity without needing a separate proxy (NIST SC-8, SP 800-52r2).
+  - Least functionality and a pinned baseline (NIST CM-7, CM-2).
+  - The container runs non-root with a read-only root filesystem and all capabilities dropped (CIS Docker 4.1, 5.3, 5.12).
+- **Verification:**
+  - Directory unit tests, including HTTPS and a refused TLS 1.1 handshake.
+  - `docker build`.
+  - `scripts/directory-image-smoke.sh`: 7 of 7 passed.
+  - trivy: 0 fixable HIGH/CRITICAL findings.
+  - Evidence: HistoryTest runs of this change.
+
 ## 2026-11-12 — hub mode test: the site's hub access and project privacy
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; designed against CWE-295, CWE-319, CWE-798, CWE-532, CWE-732, CWE-59, CWE-20

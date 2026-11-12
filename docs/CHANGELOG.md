@@ -1,3 +1,11 @@
+## 2026-11-12 - Discovery directory image and direct HTTPS
+
+### Added
+- `deploy/Dockerfile.directory`: the discovery directory image. It uses the pinned Debian 13 Node base, runs as uid 10001,
+  needs no writable path, and has no package manager ([files/directory-image.md](files/directory-image.md)).
+- `DIRECTORY_TLS_CERT` and `DIRECTORY_TLS_KEY`: the directory can serve HTTPS itself (TLS 1.2 or newer).
+- `scripts/directory-image-smoke.sh`: a hardened smoke test of the image.
+
 ## 2026-11-12 - Hub mode: Federation Hub site Compose test (slice 7j)
 
 Platform roadmap slice 7j ([features/federation-design.md](features/federation-design.md) section 9.6).
