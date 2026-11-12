@@ -1,0 +1,94 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "40e5366a3ff263b339ae70c103d0cb0aff935a96a4c3ce977fccfbcc63ba5384",
+   "size": 2286
+  },
+  "command.txt": {
+   "sha256": "2df5032319e5f1a955cbbdc03d646a36b20a05ca7cb96339427c2cceaf925a35",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "87f6a83e562465312451f350a8229bd471322df87df420a9bfee64d4d2f83bf9",
+   "size": 139
+  },
+  "logs/gw/rd8-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/gw/rd8-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/gw/rd8-env.log": {
+   "sha256": "4310ed57b325e73c9e189ae500ab093d1d8f9d32f3120f1e39a5de76c5ac70ba",
+   "size": 58
+  },
+  "logs/gw/rd8-fsws-node.log": {
+   "sha256": "f49587dc57333f3b84efb39d9b66ef92d07015bc6a97a73d70035a2cafc716bb",
+   "size": 4714
+  },
+  "logs/gw/rd8-govuln-gw.log": {
+   "sha256": "8afcf4bc870bdea50f8d7c2448776d96790bccde2e6066d5ca28cd845666a195",
+   "size": 5813
+  },
+  "logs/gw/rd8-govuln-node.log": {
+   "sha256": "96012ee7082a03139decc0c6e283d5c38b8d90492bdedb50377e08279bfe77ca",
+   "size": 5808
+  },
+  "logs/gw/rd8-gw-go.log": {
+   "sha256": "a772d18740bcc6c6049d9e3655fcea2e9853d98d0df1d0d9a96b5336d3c09237",
+   "size": 373
+  },
+  "logs/gw/rd8-hash.txt": {
+   "sha256": "296ab4d1438b9c6490ce9b738faece879774c102fa879b8c3d59a8ff60f08d60",
+   "size": 160
+  },
+  "logs/gw/rd8-node-go.log": {
+   "sha256": "741acf5b683f8088fc9adb4285c836579487885462a3d1e4bf1e56b366fd5794",
+   "size": 630
+  },
+  "logs/gw/rd8-sha.txt": {
+   "sha256": "7141e7ef05db677c2da880d57028624333cd1b71ed463980cf8cbd8b4ddc3297",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "24ea56b122703b8e6d083a73a9b205f6ed1dbc04fc98191559d28d2ec4ad3b42",
+   "size": 337
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8a69c8e28f0e644a21b443e979cb2a7237dfa138c902b1971f1ef4d42eb474a",
+  "run_id": "2026-11-12_070636Z_node-python_25816d4"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T07:29:47Z",
+  "commit": "1e01729ecaa348b1d4e0450450f14a7a6eaf2315",
+  "count_unit": "",
+  "date_utc": "2026-11-12T06:10:38Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_061038Z_gateway_1e01729",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Windows Go tests, govulncheck and fs-workspace node tests (round rd8)",
+  "verdict": "partial",
+  "verdict_reason": "Tests pass; the scan finding is the known host toolchain version."
+ },
+ "schema": 1
+}

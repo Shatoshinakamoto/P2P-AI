@@ -1,0 +1,3 @@
+SHA256 hash of D:\p2p-ai-ci\rd8.bundle:
+989639b794f6c23f937a5f9225921b43587489e9c58059d231caddb1d8be882d
+CertUtil: -hashfile command completed successfully.

@@ -1,0 +1,11 @@
+id: 2026-11-12_061038Z_gateway_1e01729
+verdict: partial
+verdict_reason: Tests pass; the scan finding is the known host toolchain version.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1e01729ecaa348b1d4e0450450f14a7a6eaf2315
+machine: pc
