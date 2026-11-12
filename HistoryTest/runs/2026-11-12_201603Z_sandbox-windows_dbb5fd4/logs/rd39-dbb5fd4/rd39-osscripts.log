@@ -1,0 +1,14 @@
+=== RUN   TestGatewayProbeOSCommand
+--- PASS: TestGatewayProbeOSCommand (0.44s)
+=== RUN   TestGatewayOSToolScripts
+    sys_windows_test.go:776: os_info: 227 bytes of output, stderr 0 bytes
+    sys_windows_test.go:776: disk_usage: 116 bytes of output, stderr 0 bytes
+    sys_windows_test.go:776: processes: 859 bytes of output, stderr 0 bytes
+    sys_windows_test.go:776: toolchains: 700 bytes of output, stderr 0 bytes
+    sys_windows_test.go:776: packages_list: 14743 bytes of output, stderr 0 bytes
+    sys_windows_test.go:774: packages_list filtered: a filter that matches nothing printed ".NET for Android Templates (x64) 36.1.118.0\r\n.NET MAUI SDK (x64) 9.0.120.0\r\n.NET MAUI Templates (x64) 10
+--- FAIL: TestGatewayOSToolScripts (4.79s)
+FAIL
+FAIL	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	5.711s
+FAIL
+rc=1 

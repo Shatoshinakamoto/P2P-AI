@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1d4e5354ed86b184d16ea46aba1cd6341b07468d692c681ceb8fef8d72bf7952",
+   "size": 2720
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d2a8a3547b813e8e6707f64a784961fdf151a7da25898a11c6272663cdb9837b",
+   "size": 136
+  },
+  "logs/rd39-dbb5fd4/about.txt": {
+   "sha256": "dcba77509008331369da49067b98848f33fa275890abb7eb908d3290b952c864",
+   "size": 129
+  },
+  "logs/rd39-dbb5fd4/rd39-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rd39-dbb5fd4/rd39-env.log": {
+   "sha256": "8a7482001971a0707b9cb457418796cfa6dcb3cdfcc3ff560a2f1d87635285c4",
+   "size": 34
+  },
+  "logs/rd39-dbb5fd4/rd39-nonelev-whoami.integrity.txt": {
+   "sha256": "fb66fc37f1265901a753f09961f7f7c32b78a01f1092d73564443d09991d7e73",
+   "size": 43
+  },
+  "logs/rd39-dbb5fd4/rd39-osscripts.log": {
+   "sha256": "7fbdbc04d1a75efa3c0bddd322f073c18a8add0d729c3032705b88ac50aa8d1e",
+   "size": 835
+  },
+  "logs/rd39-dbb5fd4/rd39-sandbox.log": {
+   "sha256": "ad11cde5bf74d4bc2531e4a89489eb1306763632bc882e64d257526bf66bc8af",
+   "size": 2460
+  },
+  "logs/rd39-dbb5fd4/rd39-sha.txt": {
+   "sha256": "f887b6eefc959c4047cff42ec980a1ef323f285388a3fd85b3ab53b16d6032b6",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "801a13ed88c8506a66e87d615b49cc998589f542b69f07b8f3d84726316e6f32",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "18760f51b7819a2da4a7caf0d834ebc09c955ec0e554bdc3d5a6c6e2146eb8eb",
+  "run_id": "2026-11-12_195901Z_gateway-windows-copies-docs_2b369b2"
+ },
+ "run": {
+  "area": "sandbox-windows",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T20:16:03Z",
+  "commit": "dbb5fd4",
+  "count_unit": "",
+  "date_utc": "2026-11-12T20:16:03Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_201603Z_sandbox-windows_dbb5fd4",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd39-dbb5fd4",
+  "title": "Gateway Windows OS tool scripts in a confined job, medium integrity",
+  "verdict": "fail",
+  "verdict_reason": "One subtest fails: the package filter."
+ },
+ "schema": 1
+}
