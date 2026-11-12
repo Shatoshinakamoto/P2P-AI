@@ -16,7 +16,10 @@
   [features/tool-bundles.md](features/tool-bundles.md), [api/gateway.md](api/gateway.md), `P2P-AI-Gateways/docs/CHANGELOG.md`.
 
 ### Tests
-- Cloud: `HistoryTest/runs/RUN3C` (see the 3b entry below for the earlier runs of the same pull request).
+- Cloud, on main after PR #451: `HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb` (pass): the whole gateway module with `-race`, vet for
+  three OSes, govulncheck, fourteen mutations (3b and 3c rules), each caught by a named test. An earlier run on a local
+  commit, `..._194614Z_gateway-windows-routing_b596f44`, had one invalid mutation (the mutant did not build), see its
+  notes; the harness now counts a mutation only when a named test fails.
 
 ## 2026-11-12 - Windows work goes to the Windows node only (Windows VM release, part 3b)
 

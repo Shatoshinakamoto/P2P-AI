@@ -402,6 +402,13 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
   `HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124`, **pass**: the gateway's PowerShell check and its allow-list, runs
   without an OS and project copies kept off the Windows runner, runs with `"os": "windows"` sent only to a confirmed
   Windows runner; seven mutations each caught by a test ([probe-jobs.md](probe-jobs.md) section 8).
+- Part 3b, PC (rd38, Windows 11, medium integrity, PR #451 head 0b399cab):
+  `HistoryTest/runs/2026-11-12_194703Z_sandbox-windows_0b399ca`, **pass**: `TestGatewayProbeOSCommand` runs the
+  gateway's exact PowerShell step in a confined job and gets `Win32NT` and `X64`; the whole sandbox package passes.
+- Part 3c (Windows copies and Desktop Commander's tools), cloud, on main: `HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb`, **pass**: a copy
+  with `{"os": "windows"}` only on a confirmed Windows runner, hostile bodies refused, a copy without it never there,
+  Linux-only tools refused, hidden, refused by agent runs and skipped by bundles, a refreshed copy stays on Windows;
+  fourteen mutations (3b and 3c) each caught by a named test.
 - Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
   `config.ps1` in Windows PowerShell 5.1, a job through the bridge to the real runner, and the gateway's PowerShell
   check on Windows (`TestGatewayProbeOSCommand`, PC batch).

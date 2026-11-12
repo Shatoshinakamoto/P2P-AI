@@ -6718,7 +6718,7 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](do
 | `GET` | `/v1/projects/{id}/workspace/files` | viewer | Manifest entries, `?prefix=` | |
 | `GET` · `HEAD` | `/v1/projects/{id}/workspace/files/{path}` | viewer | Entry metadata; `?download=1` returns the content | |
 | `POST` | `/v1/projects/{id}/workspace/commit` | editor | Commit changes `{base_version, changes[]}`; each change adds a file id, copies a path or deletes | |
-| `POST` | `/v1/projects/{id}/workspace/sync` | editor | Copy the current version to an attached Go node | `WORKSPACE_SYNC`; [node-workspace-sync.md](docs/features/node-workspace-sync.md) |
+| `POST` | `/v1/projects/{id}/workspace/sync` | editor | Copy the current version to an attached Go node; optional body `{"os": "windows"}` puts it on a confirmed Windows sandbox runner (only then) | `WORKSPACE_SYNC`; [node-workspace-sync.md](docs/features/node-workspace-sync.md) |
 | `GET` | `/v1/projects/{id}/workspace/sync` | viewer | State of the last copy and delta | `WORKSPACE_SYNC` |
 | `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | Bring the node copy's changes back as the next version, when nothing conflicts | `WORKSPACE_SYNC` |
 | `GET` | `/v1/projects/{id}/workspace/tools` | viewer | The workspace tools of the node copy | `WORKSPACE_TOOLS`; [node-workspace-tools.md](docs/features/node-workspace-tools.md) |
@@ -20640,7 +20640,7 @@ sequenceDiagram
 
 | Method | Path | Role | Success | Errors |
 |---|---|---|---|---|
-| `POST` | `/v1/projects/{id}/workspace/sync` | editor | 202 copy started (`state: pending`); 200 when the current version is already on a live node (nothing is sent) | 403 viewer, 404 no access, 409 `sync_in_progress`, 413 `too_large` (over 10000 files), 503 `service_unavailable` (feature off), `no_capacity` (no eligible node), `busy` (16 copies running, or the node's command queue is full) |
+| `POST` | `/v1/projects/{id}/workspace/sync` | editor | 202 copy started (`state: pending`); 200 when the current version is already on a live node (nothing is sent). Optional body `{"os": "windows"}`: the copy goes to a node whose sandbox runner the probe confirmed as Windows, and the view shows `"os": "windows"`; without it the copy never goes to a Windows runner | 400 `invalid_request` (a body with another field or value), 403 viewer, 404 no access, 409 `sync_in_progress`, 413 `too_large` (over 10000 files, or a body over 1 KiB), 503 `service_unavailable` (feature off), `no_capacity` (no eligible node; for Windows: no confirmed Windows runner, or still being probed), `busy` (16 copies running, or the node's command queue is full) |
 | `GET` | `/v1/projects/{id}/workspace/sync` | viewer | 200 state of the last copy, with `delta` once a collection has run | 404 no access, 503 feature off |
 | `POST` | `/v1/projects/{id}/workspace/sync/delta` | editor | 202 collection started (`object: workspace.delta`, `state: pending`) | 403 viewer, 404 no access, 409 `no_copy` (no ready copy), `sync_in_progress`, `delta_in_progress`, `copy_stale` (the node left or restarted), `delta_unsupported` (the node does not advertise `delta_v1` or is no longer approved), 429 `quota_exceeded` (the owner's quota is used up), 503 `service_unavailable`, `busy` |
 
@@ -20826,6 +20826,17 @@ curl -sS -H "Authorization: Bearer $KEY" -X POST "$GW/v1/projects/$P/workspace/s
 
 After a new commit, the same `POST` copies the new version; unchanged files are reused (`files_reused`).
 
+Copy to the Windows VM of the all-in-one volunteer stack's "with Windows" release instead
+([volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md)). Only `run_command` and the process tools run there; the other
+sandbox tools run Linux commands and answer 409 `tool_unavailable` on a Windows copy. A later `POST` without the body
+moves the copy back to a node whose runner is not Windows.
+
+```bash
+curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+     -X POST "$GW/v1/projects/$P/workspace/sync" -d '{"os": "windows"}'
+# 202 {"object":"workspace.sync","state":"pending","os":"windows",…}
+```
+
 Bring the copy's changes back:
 
 ```bash
@@ -20866,6 +20877,9 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 ### 6. Limitations and known risks
 
 - **Go node only.** The Python, Rust, TypeScript and C++ nodes do not advertise `sync_v1`, so they are never chosen.
+- **Windows copies** (2026-11-12) need a runner whose probe confirmed Windows; on them only `run_command` and the
+  process tools of the sandbox run, while the node's own file tools work as on Linux. A copy refreshed after a delta
+  stays on Windows.
 - **Copies on nodes that stay attached.** A node that stays attached but stops being eligible (for example its
   approval is revoked) keeps its copy until the project moves to another node or it starts a new session. A node
   operator can delete `prj-*` folders and `.meta-*.json` files under `workspace_root` at any time; the gateway copies
@@ -20916,6 +20930,16 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 | `delta` `failed`, `too_large` or `quota_exceeded` | A file over the upload size limit, or the owner's quota | Delete files or raise `GATEWAY_UPLOAD_OWNER_QUOTA_BYTES` |
 | `delta` `failed`, `aborted` | A file changed while it was sent, or the copy was busy | Collect again once nothing writes to it |
 | `delta` `conflict` | Someone committed to the same paths since the copy | See "Bring the copy's changes back" above |
+
+### 8. Test evidence
+
+The copy and delta routes were built before the `HistoryTest/` archive began (2026-11-11); their evidence is in their pull
+requests. Runs since then:
+
+- Windows copies (`{"os": "windows"}`, 2026-11-12), cloud, on main:
+  [HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb](HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb/RUN.md), **pass**: the body's allow-list, placement only on a
+  confirmed Windows runner, a copy without it never there, the refresh after a delta stays on Windows, and a mutation
+  for each rule.
 
 
 <!-- source: docs/features/node-workspace-tools.md -->
@@ -22328,7 +22352,10 @@ request. Runs since then:
   (**fail**, a harness fault, see its notes) and
   [2026-11-12_192601Z_gateway-windows-routing_cfa31a1](HistoryTest/runs/2026-11-12_192601Z_gateway-windows-routing_cfa31a1/RUN.md)
   (**pass**, before the late-copy rule).
-- Not yet shown: `TestGatewayProbeOSCommand` on Windows (PC batch), and the probe against the real runner in the VM.
+- PC (rd38, Windows 11, medium integrity): `TestGatewayProbeOSCommand`
+  [2026-11-12_194703Z_sandbox-windows_0b399ca](HistoryTest/runs/2026-11-12_194703Z_sandbox-windows_0b399ca/RUN.md), **pass**:
+  the gateway's PowerShell step answers `Win32NT` and `X64` in a confined job.
+- Not yet shown: the probe against the real runner in the VM.
 
 
 <!-- source: docs/features/project-instructions.md -->
@@ -25376,6 +25403,7 @@ that, with overrides that clear the advisories, install scripts off and a lockfi
    | `net_not_allowed` | it reads the internet and `GATEWAY_NET_TOOLS` does not cover the key |
    | `needs_editor` | it writes or runs code and the key is only a viewer of the project |
    | `not_for_runs` | its kind has no run policy (none of the bundled tools today) |
+   | `not_on_windows` | the project's copy is on a Windows runner (`{"os": "windows"}`) and the tool runs Linux commands in the sandbox (every sandbox tool but `run_command` and the process tools) |
 
 3. The run gets the bundle's usable tools first, then the tools of `tools` that the bundle does not name; together at
    most 16. If no tool of the bundle is usable, the run is refused (`403 bundle_unavailable`).
@@ -25448,7 +25476,10 @@ lockfile made with `--ignore-scripts`; [run](HistoryTest/runs/2026-11-12_125618Z
 - `desktop-commander` processes see the project as it was at the first `process_start` of the run (the session works on
   a snapshot of the copy). After changing files, the model must call `session_close` and start the process again; the
   bundle's note says so. The bundle has 16 tools, so a run cannot add more to it.
-- `desktop-commander` runs only in the Linux sandbox today; the same bundle covers Windows once a Windows runner exists.
+- `desktop-commander` runs in the Linux sandbox and, since 2026-11-12, in the Windows VM of the "with Windows" release:
+  copy the project with `{"os": "windows"}` ([node-workspace-sync.md](docs/features/node-workspace-sync.md)); all 16 tools work there
+  (the file tools run on the node, `run_command` and the process tools in the VM). Other bundles lose their Linux-only
+  sandbox tools on a Windows copy (`not_on_windows`).
 - **Kept notes per environment** (what a run learned about an image, given to the next run there) are not built yet.
 - Windows and macOS environments do not exist yet (Linux runner only), so `dev-multi-os` covers the Linux images the
   network offers and tells the model to say so when only one exists.
@@ -25473,6 +25504,8 @@ lockfile made with `--ignore-scripts`; [run](HistoryTest/runs/2026-11-12_125618Z
   commit `ef683f8`: [2026-11-12_125339Z_tool-bundles_ef683f8](HistoryTest/runs/2026-11-12_125339Z_tool-bundles_ef683f8/RUN.md) (pass).
 - Upstream Desktop Commander 0.3.1 supply-chain check (650 packages, 2 high and 4 moderate advisories):
   [2026-11-12_125618Z_desktop-commander_ef683f8](HistoryTest/runs/2026-11-12_125618Z_desktop-commander_ef683f8/RUN.md).
+- Bundles on a Windows copy (`not_on_windows`; `desktop-commander` keeps all 16 tools), cloud, on main:
+  [2026-11-12_195338Z_gateway-windows-copies_d8058fb](HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb/RUN.md) (pass).
 - A real-model agent run with a bundle (PC): pending.
 
 
@@ -26672,7 +26705,7 @@ What this shows:
 
 ## Windows VM for the all-in-one volunteer stack (`setup.sh --windows`)
 
-Status: **experimental, parts 1, 2a, 2b, 3a and 3b of the "with Windows" release** (all added 2026-11-12). This part gives the volunteer
+Status: **experimental, parts 1, 2a, 2b, 3a, 3b and 3c of the "with Windows" release** (all added 2026-11-12). This part gives the volunteer
 stack an isolated Windows VM that installs itself once and then runs with no way out. The Windows runner (jobs in
 Windows, Desktop Commander's tools there, prompts for Windows routed to it) comes in the next part; until then the
 VM boots and waits. Part 2a, the runner program itself (`p2psandbox.exe`, jobs in a job object at low integrity), is
@@ -26684,8 +26717,9 @@ volunteer, `p2p-node-windows`, reaches the runner through `windows-bridge`, a sm
 socket only and carries each connection to the VM's port 7400, so no node ever joins the VM's network. The gateway
 then lists the Windows node with a Windows sandbox. Part 3b (2026-11-12) routes work to it: the gateway checks the
 Windows runner with a PowerShell step instead of `uname`, sends it only runs that ask for Windows
-(`requirements` `{"os": "windows"}`), and never puts project copies on it. Desktop Commander in Windows comes
-next. Pheonix decided on 2026-11-12 that there are two releases, standard and with Windows, and that
+(`requirements` `{"os": "windows"}`), and puts no project copy on it unless asked. Part 3c (2026-11-12) brings
+Desktop Commander's tools there: a project copied with `{"os": "windows"}` goes to the VM, where `run_command` and
+the process tools run and the Linux-only sandbox tools are refused. Pheonix decided on 2026-11-12 that there are two releases, standard and with Windows, and that
 setup checks for KVM and stops with a clear message when it is missing.
 Parent feature: [volunteer-all-in-one.md](docs/features/volunteer-all-in-one.md). Settings:
 [configuration/volunteer-compose.md](docs/configuration/volunteer-compose.md) section "Windows VM overlay". Files in
@@ -26804,10 +26838,18 @@ token). The runner checks every job's signature itself and runs each job in a jo
 2. *Runs.* A run whose `requirements` name `"os": "windows"` goes only to a Windows runner whose check passed. A run
    that names no OS (or only languages or toolkits) never goes to a Windows runner, because its steps are almost
    always POSIX commands; when only Windows runners match, the gateway answers 503 and says how to ask for Windows.
-3. *Project copies.* Copies of a workspace (`sync_v1`) are placed on Linux nodes only: their tools run POSIX
-   commands. The Windows node attaches before the VM has booted, so for about a minute its runner is unknown and a
-   copy could land there; once the runner reports Windows, that copy is not reused and the next copy start moves it
-   to a Linux node.
+3. *Project copies.* A copy of a workspace (`sync_v1`) asked for without an OS is placed on a node whose runner is
+   not Windows, because most sandbox tools run POSIX commands. The Windows node attaches before the VM has booted,
+   so for about a minute its runner is unknown and such a copy could land there; once the runner reports Windows,
+   that copy is not reused and the next copy start moves it.
+4. *Windows copies and Desktop Commander (part 3c).* `POST /v1/projects/{id}/workspace/sync` with
+   `{"os": "windows"}` places the copy on the Windows node, only once its probe confirmed Windows. On that copy the
+   node's file tools (`read_file`, `write_file`, `search_text` and the others) work as on Linux, since they run in
+   the node's container, and `run_command` and the process tools (`process_start` and the others) run in the VM.
+   Every other sandbox tool runs Linux commands and is refused there (409 `tool_unavailable`), left out of the tool
+   list, refused when an agent run names it, and left out of bundles (`not_on_windows`). So the `desktop-commander`
+   bundle works in Windows with all 16 tools. The agent run's environment line tells the model its commands run on
+   Windows. A copy refreshed after a delta stays on Windows.
 
 ### 3. How it is secure
 
@@ -26829,7 +26871,7 @@ download coming from an untrusted mirror.
 | No node on the VM's network | the Windows node reaches the runner through `windows-bridge`'s Unix socket; it never joins `win_internal`, and the bridge has no network listener, so the guest can connect to nothing but the VM container's own services and the bridge's (none); checked from `win_internal`: only the bridge's and the VM's names resolve, and no TCP port of the bridge answers (part 3a) | SC-7, AC-4 |
 | One target for the bridge | every connection on the socket goes to `windows:7400`; the name must resolve to private addresses only (never public, loopback, link-local or metadata), the judged literal is dialled and checked again before `connect(2)`; connections per minute (120), at once (8) and idle time (3900 s) are limited (part 3a) | CWE-918, CWE-367, CWE-400; SC-7 |
 | Socket permissions | the socket is 0660 in a 0750 tmpfs folder owned by the bridge's UID 10008 and the node's group 10001; the node mounts it read-only; the bridge replaces only a stale socket and follows no link (part 3a) | CWE-732, CWE-59; AC-6 |
-| Windows work only where it is asked for | runs reach the Windows runner only when they ask for `"os": "windows"` and the runner's PowerShell check confirmed `Win32NT` and its architecture; the check's two lines are read with an allow-list (`[A-Za-z0-9]{1,32}`, exactly two lines); runs without an OS and project copies stay on Linux (part 3b) | CWE-20, CWE-345; AC-4, CM-7 |
+| Windows work only where it is asked for | runs reach the Windows runner only when they ask for `"os": "windows"` and the runner's PowerShell check confirmed `Win32NT` and its architecture; the check's two lines are read with an allow-list (`[A-Za-z0-9]{1,32}`, exactly two lines); runs without an OS and project copies stay on Linux (part 3b). A Windows copy needs `{"os": "windows"}` (the body takes no other field or value) and a confirmed runner; on it only the tools that run the caller's argv run, checked at every call (part 3c) | CWE-20, CWE-345; AC-3, AC-4, CM-7 |
 | The Windows node is a normal node | the same hardening, gateway TLS checks and job-signature checks as `p2p-node`; no Ollama network, so it serves runs only; its hardware claim is the VM's, capped by the gateway at what its operator approved (part 3a) | SC-8, CWE-345, CM-7 |
 | Runner least privilege in the guest | `p2prunner` is a standard account (Users only, refused if it is an administrator) with a random password nobody knows; S4U task with a limited token; it can change only `C:\p2p\work` and `C:\p2p\log`; the SYSTEM boot script writes only to `C:\p2p\config`, which the account cannot change; the runner task stays disabled until each start's settings are checked (part 2b) | AC-6, AC-3, IA-5, CWE-250, CWE-732, CWE-59 |
 | Guest firewall both ways | inbound and outbound blocked in every profile, every outbound allow rule off but the DHCP client's, one inbound rule (TCP 7400, the runner's program, the VM's subnet); set at install and again at every start, and the runner refuses to start otherwise (part 2b) | SC-7, CM-7 |
@@ -26880,7 +26922,17 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
 ```
 
 To send a run to the Windows VM (an admin key with `GATEWAY_EXEC=admin`, the default with `--dev-tools`), name the
-OS in `requirements`. A run without it stays on Linux.
+OS in `requirements`. A run without it stays on Linux. To work on a project there with Desktop Commander's tools,
+copy it with `{"os": "windows"}` and start an agent run with the bundle
+([tool-bundles.md](docs/features/tool-bundles.md), [node-workspace-sync.md](docs/features/node-workspace-sync.md)):
+
+```bash
+curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" -H 'Content-Type: application/json' \
+     -X POST "https://127.0.0.1:8080/v1/projects/$P/workspace/sync" -d '{"os": "windows"}'
+curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" -H 'Content-Type: application/json' \
+     https://127.0.0.1:8080/v1/agents/runs -d '{"project_id": "'"$P"'", "model": "qwen2.5-coder:7b",
+       "bundle": "desktop-commander", "messages": [{"role": "user", "content": "Run the build with build.cmd"}]}'
+```
 
 ```bash
 curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" \
@@ -26902,11 +26954,12 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
 
 ### 6. Limitations and known risks
 
-- **Desktop Commander in Windows is not done yet.** Part 3b routes runs: only runs that ask for Windows go to the
-  Windows runner, and runs without an OS and project copies stay on Linux. Chat prompts that name `"os": "windows"`
-  still go to model nodes as before (the Windows node serves no models); Desktop Commander's tools in the VM come
-  next. The PowerShell check has been tested against the gateway's rules in the cloud; the command itself must still
-  run in a real Windows runner (section 8).
+- **Only some sandbox tools run in Windows.** On a Windows copy `run_command` and the process tools run in the VM
+  (Desktop Commander's bundle works with all 16 tools); `run_tests`, the `git_*` tools, `os_info` and the other
+  fixed-command tools run Linux commands and are refused there. A Windows twin of the `os-linux` toolkit is not
+  written yet. Chat prompts that name `"os": "windows"` still go to model nodes as before (the Windows node serves
+  no models). The PowerShell check has been tested against the gateway's rules in the cloud; the command itself
+  must still run in a real Windows runner (section 8).
 - **The runner's tools are not confirmed on Windows.** The probe confirms the OS, the architecture and Python's
   version, not the tool list (it needs `sh -c` in Linux). A Windows runner that claims tools is listed with
   `probe` `partial`; requirements that name tools are not met there.
@@ -26973,6 +27026,8 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
 | The gateway lists `<name>-windows-<id>` without a sandbox | The runner in the VM does not answer yet (Windows boots in about a minute; the node re-checks every 30 s). `docker compose logs windows-bridge`: `refused:connect_failed` means nothing listens on 7400 yet (see `C:\p2p\config\config.log` in the VM), `refused:resolve_failed` means the `windows` container is not running |
 | `windows-bridge` is unhealthy | Its socket is missing: `docker compose logs windows-bridge` names the setting or the folder problem ([commands/p2pegress.md](docs/commands/p2pegress.md), mode `socket`) |
 | A run answers 503 `the matching peers run Windows, which takes only runs that ask for it` | Add `"requirements": {"os": "windows"}` to send it to the VM, or start the standard stack's Linux sandbox for runs without an OS |
+| 503 `no attached node with a confirmed Windows sandbox runner can hold this workspace` on a copy with `{"os": "windows"}` | The Windows node is not attached or approved, its runner does not answer yet, or its probe failed (next row) |
+| 409 `tool_unavailable`, `this tool runs Linux commands and the copy is on a Windows runner` | Use `run_command` or the process tools on a Windows copy, or copy the project again without `{"os": "windows"}` |
 | The Windows node's sandbox shows `probe` `failed` | The runner's PowerShell answer was not `Win32NT` and its claimed architecture: `docker compose logs gateway` names the step; check that `powershell.exe` runs in the VM (`C:\p2p\logs`) |
 | `p2p-node-windows` does not appear at the gateway | It waits for approval (`--serve-nodes` or a remote gateway), or it cannot reach the gateway: `docker compose logs p2p-node-windows` |
 
@@ -27052,6 +27107,13 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
   `HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124`, **pass**: the gateway's PowerShell check and its allow-list, runs
   without an OS and project copies kept off the Windows runner, runs with `"os": "windows"` sent only to a confirmed
   Windows runner; seven mutations each caught by a test ([probe-jobs.md](docs/features/probe-jobs.md) section 8).
+- Part 3b, PC (rd38, Windows 11, medium integrity, PR #451 head 0b399cab):
+  `HistoryTest/runs/2026-11-12_194703Z_sandbox-windows_0b399ca`, **pass**: `TestGatewayProbeOSCommand` runs the
+  gateway's exact PowerShell step in a confined job and gets `Win32NT` and `X64`; the whole sandbox package passes.
+- Part 3c (Windows copies and Desktop Commander's tools), cloud, on main: `HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb`, **pass**: a copy
+  with `{"os": "windows"}` only on a confirmed Windows runner, hostile bodies refused, a copy without it never there,
+  Linux-only tools refused, hidden, refused by agent runs and skipped by bundles, a refreshed copy stays on Windows;
+  fourteen mutations (3b and 3c) each caught by a named test.
 - Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
   `config.ps1` in Windows PowerShell 5.1, a job through the bridge to the real runner, and the gateway's PowerShell
   check on Windows (`TestGatewayProbeOSCommand`, PC batch).
@@ -43118,6 +43180,8 @@ Only the CPU path executes operations through the stage-based `ComputeBackend`. 
 - Go gateway: `GATEWAY_REDIS_MODE=single|sentinel|cluster` for the shared replica state; `scripts/redis_modes_e2e.sh`. See `docs/features/gateway-shared-state.md`.
 - Go gateway: the probe job checks a runner that claims Windows with a PowerShell step (`Win32NT` and the
   architecture) instead of `uname`. See `docs/features/probe-jobs.md` in the repository root.
+- Go gateway: `POST /v1/projects/{id}/workspace/sync` takes `{"os": "windows"}` (a copy on a confirmed Windows
+  runner, where only `run_command` and the process tools run; bundles skip the rest with `not_on_windows`).
 #### Changed
 - Go gateway: `POST /v1/runs` without an OS in `requirements` and project copies never go to a Windows runner; runs
   that ask for `{"os": "windows"}` go only to a Windows runner whose probe passed.

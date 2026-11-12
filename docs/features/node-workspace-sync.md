@@ -436,3 +436,13 @@ session (vuln.go.dev is not reachable there) and was not performed for this chan
 | `delta` `failed`, `too_large` or `quota_exceeded` | A file over the upload size limit, or the owner's quota | Delete files or raise `GATEWAY_UPLOAD_OWNER_QUOTA_BYTES` |
 | `delta` `failed`, `aborted` | A file changed while it was sent, or the copy was busy | Collect again once nothing writes to it |
 | `delta` `conflict` | Someone committed to the same paths since the copy | See "Bring the copy's changes back" above |
+
+## 8. Test evidence
+
+The copy and delta routes were built before the `HistoryTest/` archive began (2026-11-11); their evidence is in their pull
+requests. Runs since then:
+
+- Windows copies (`{"os": "windows"}`, 2026-11-12), cloud, on main:
+  [HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb](../../HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb/RUN.md), **pass**: the body's allow-list, placement only on a
+  confirmed Windows runner, a copy without it never there, the refresh after a delta stays on Windows, and a mutation
+  for each rule.

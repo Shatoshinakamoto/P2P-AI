@@ -12,8 +12,8 @@
   copy there (CWE-345); bounded, allow-listed input (CWE-20, CWE-770); the check at every call keeps a hidden tool
   from running even when called directly (NIST AC-3). The VM's own isolation (no network, signed jobs, low integrity)
   is unchanged.
-- **Verification:** cloud, `HistoryTest/runs/RUN3C`: the gateway module with `-race`, the new tests and a mutation
-  for each rule.
+- **Verification:** cloud, `HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb` (pass): the gateway module with `-race`, govulncheck (no
+  vulnerabilities), the new tests, and a mutation for each rule, each caught by a named test.
 
 ## 2026-11-12 — Windows work only where it is asked for: probe and routing for Windows runners
 - **Type:** hardening

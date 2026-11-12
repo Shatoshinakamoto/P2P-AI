@@ -169,4 +169,6 @@ lockfile made with `--ignore-scripts`; [run](../../HistoryTest/runs/2026-11-12_1
   commit `ef683f8`: [2026-11-12_125339Z_tool-bundles_ef683f8](../../HistoryTest/runs/2026-11-12_125339Z_tool-bundles_ef683f8/RUN.md) (pass).
 - Upstream Desktop Commander 0.3.1 supply-chain check (650 packages, 2 high and 4 moderate advisories):
   [2026-11-12_125618Z_desktop-commander_ef683f8](../../HistoryTest/runs/2026-11-12_125618Z_desktop-commander_ef683f8/RUN.md).
+- Bundles on a Windows copy (`not_on_windows`; `desktop-commander` keeps all 16 tools), cloud, on main:
+  [2026-11-12_195338Z_gateway-windows-copies_d8058fb](../../HistoryTest/runs/2026-11-12_195338Z_gateway-windows-copies_d8058fb/RUN.md) (pass).
 - A real-model agent run with a bundle (PC): pending.
