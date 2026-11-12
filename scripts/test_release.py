@@ -196,7 +196,25 @@ class Products(unittest.TestCase):
             for want in ("deploy/gateway/compose.yml", "deploy/gateway/.env.example", "deploy/generate_env.py"):
                 self.assertIn(root + want, names)
             self.assertFalse(any("peer-node" in n for n in names))
-            self.assertIn(f"P2P_GATEWAY_IMAGE={ref}", tar.extractfile(root + "README-RELEASE.txt").read().decode())
+            readme = tar.extractfile(root + "README-RELEASE.txt").read().decode()
+            self.assertIn(f"P2P_GATEWAY_IMAGE={ref}", readme)
+            # Without signed web images the README must not offer the web profile.
+            self.assertNotIn("--profile web", readme)
+
+    def test_peer_gateway_archive_with_web_app(self):
+        refs = {n: f"ghcr.io/o/p2p-ai-{n}@{DIGEST}" for n in ("gateway", "web", "ingress")}
+        with tarfile.open(fileobj=io.BytesIO(self.build("peer-gateway", refs)), mode="r:gz") as tar:
+            root = "p2p-ai-peer-gateway-v1.2.3/"
+            env = tar.extractfile(root + "RELEASE-IMAGES.env").read().decode()
+            readme = tar.extractfile(root + "README-RELEASE.txt").read().decode()
+        for var, n in (("P2P_GATEWAY_IMAGE", "gateway"), ("P2P_WEB_IMAGE", "web"), ("P2P_INGRESS_IMAGE", "ingress")):
+            self.assertIn(f"{var}={refs[n]}", env)
+            self.assertIn(f"{var}={refs[n]}", readme)
+        self.assertIn("docker compose --profile web up -d --no-build", readme)
+        # The variables are the ones deploy/gateway/compose.yml reads.
+        compose = (Path(R.__file__).resolve().parent.parent / "deploy/gateway/compose.yml").read_text()
+        for var in ("P2P_GATEWAY_IMAGE", "P2P_WEB_IMAGE", "P2P_INGRESS_IMAGE"):
+            self.assertIn("${" + var + ":-", compose)
 
     def crafted(self, add):
         """Run build_product on a crafted `git archive` output (add(tar) writes its members)."""
@@ -257,7 +275,7 @@ class Products(unittest.TestCase):
             with tarfile.open(d / "products" / f"p2p-ai-{product}-v1.2.3.tar.gz", "r:gz") as tar:
                 text = tar.extractfile(f"p2p-ai-{product}-v1.2.3/RELEASE-IMAGES.env").read().decode()
             envs[product] = [line.split("=")[0] for line in text.splitlines() if not line.startswith("#")]
-        self.assertEqual(envs, {"peer-node": ["P2P_NODE_IMAGE_GO"], "peer-gateway": ["P2P_GATEWAY_IMAGE"],
+        self.assertEqual(envs, {"peer-node": ["P2P_NODE_IMAGE_GO"], "peer-gateway": ["P2P_GATEWAY_IMAGE", "P2P_WEB_IMAGE"],
                                 "everything": ["P2P_GATEWAY_IMAGE", "P2P_NODE_IMAGE", "P2P_WEB_IMAGE"]})
         with tarfile.open(d / "products" / "p2p-ai-everything-v1.2.3.tar.gz", "r:gz") as tar:
             names = tar.getnames()
