@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b07c47747f2aca37536aeacb70d8a84ea5d0f827bff4e2fe7364bfce7a5e8a49",
+   "size": 2008
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "411ea348be3c73a55c0936baab5e8c78915373b05c4cca00e891fa9fe2339db5",
+   "size": 137
+  },
+  "logs/rd26-docker-kernel.log": {
+   "sha256": "309504bfab961330b67e5d42e7d9394858a87f7ab228a82c2277de0a770c70cd",
+   "size": 34
+  },
+  "logs/rd26-env.log": {
+   "sha256": "49807a3df540478622ef16c3e07342d95c0cc38d65efd350cf6317aa5533630c",
+   "size": 35
+  },
+  "logs/rd26-sandbox.log": {
+   "sha256": "bf6029cea8f54e0f13bc464225b84bfddf460904254d2a1ae706b6d29c23d55b",
+   "size": 2704
+  },
+  "logs/rd26-sha.txt": {
+   "sha256": "9c9180b9f00c13d6c92b2182a9837ec293033f22f1c7b7cc5cf56033dfd8c1fb",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "527bc17d915daba2c7246ea641be54d6ac33fab6251d108d828420a65d1ad33f",
+   "size": 236
+  }
+ },
+ "previous": {
+  "manifest_sha256": "68eef045a3fc43393d98bd2e28ffb16e7c33a829fd1befc2b93e713f9d81878c",
+  "run_id": "2026-11-12_160250Z_client-sdk_f862228"
+ },
+ "run": {
+  "area": "sandbox-sessions",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T16:13:45Z",
+  "commit": "f7c62a2",
+  "count_unit": "",
+  "date_utc": "2026-11-12T16:13:45Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_161345Z_sandbox-sessions_f7c62a2",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 10,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd26-f7c62a2",
+  "title": "sandbox-session-e2e.sh with Landlock confinement on Docker Desktop (PC)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

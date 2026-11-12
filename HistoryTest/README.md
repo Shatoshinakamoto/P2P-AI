@@ -154,6 +154,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-12 16:16:55 | client-sdk-ts | `414f8ec` | pass | [client-sdk-ts](runs/2026-11-12_161655Z_client-sdk-ts_414f8ec/RUN.md) |
 | 2026-11-12 16:16:54 | client-sdk-ts | `414f8ec` | pass | [client-sdk-ts](runs/2026-11-12_161654Z_client-sdk-ts_414f8ec/RUN.md) |
+| 2026-11-12 16:13:45 | sandbox-sessions | `f7c62a2` | pass | [sandbox-session-e2e.sh with Landlock confinement on Docker Desktop (PC)](runs/2026-11-12_161345Z_sandbox-sessions_f7c62a2/RUN.md) |
+| 2026-11-12 16:13:45 | hub-site | `f7c62a2` | pass | [p2p.py docker-hub-site with discovery directory (PC Docker, main f7c62a2)](runs/2026-11-12_161345Z_hub-site_f7c62a2/RUN.md) |
 | 2026-11-12 16:02:50 | client-sdk | `f862228` | pass | [client-sdk](runs/2026-11-12_160250Z_client-sdk_f862228/RUN.md) |
 | 2026-11-12 16:02:48 | client-sdk | `f862228` | pass | [client-sdk](runs/2026-11-12_160248Z_client-sdk_f862228/RUN.md) |
 | 2026-11-12 15:58:02 | compose-test | `68c442f` | pass | [Python checks after the compose-test change, merged with main](runs/2026-11-12_155802Z_compose-test_68c442f/RUN.md) |
