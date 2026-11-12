@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4d3a883196c92615d4f596d5bc3bbdc0b33eb605e23e997aba0d3a6483898094",
+   "size": 2178
+  },
+  "command.txt": {
+   "sha256": "2df5032319e5f1a955cbbdc03d646a36b20a05ca7cb96339427c2cceaf925a35",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "fee111dd61e5e4bfa255d710964a42484a760c75c6da9843277913f8b6ce9bf2",
+   "size": 141
+  },
+  "logs/peer/rd8-sessions-e2e.log": {
+   "sha256": "df46a9c29e345a72bf6599f5a0b6db8ac1f8b664d9fc90f89758bdff861667cf",
+   "size": 117
+  },
+  "logs/peer/rd8-setup-nostart.log": {
+   "sha256": "a3aa6d2154ed5dde45433727955910f181dfe2f474e75a8cdf2cd32a331ccffb",
+   "size": 111
+  },
+  "logs/peer/rd8-setup-pyweb.log": {
+   "sha256": "a3aa6d2154ed5dde45433727955910f181dfe2f474e75a8cdf2cd32a331ccffb",
+   "size": 111
+  },
+  "logs/peer/rd8-setup-webbad.log": {
+   "sha256": "a3aa6d2154ed5dde45433727955910f181dfe2f474e75a8cdf2cd32a331ccffb",
+   "size": 111
+  },
+  "logs/peer/rd8-setup-webdocs.log": {
+   "sha256": "a3aa6d2154ed5dde45433727955910f181dfe2f474e75a8cdf2cd32a331ccffb",
+   "size": 111
+  },
+  "results/summary.txt": {
+   "sha256": "2c3d2e77978c7ebf4a2f6c229536ffd467b25aef70fb6180e78b35b1f6dffc0d",
+   "size": 305
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8a69c8e28f0e644a21b443e979cb2a7237dfa138c902b1971f1ef4d42eb474a",
+  "run_id": "2026-11-12_070636Z_node-python_25816d4"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T07:29:47Z",
+  "commit": "1e01729ecaa348b1d4e0450450f14a7a6eaf2315",
+  "count_unit": "",
+  "date_utc": "2026-11-12T06:50:15Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_065015Z_peer-node_1e01729",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "setup.ps1 argument checks and sandbox session e2e, first attempt (invalid)",
+  "verdict": "invalid",
+  "verdict_reason": "Wrong checks ran; to be re-run."
+ },
+ "schema": 1
+}

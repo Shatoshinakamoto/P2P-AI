@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7f36058b45a36b1011c69d251846ae2647920301255537adb111ce275e807564",
+   "size": 2259
+  },
+  "command.txt": {
+   "sha256": "2df5032319e5f1a955cbbdc03d646a36b20a05ca7cb96339427c2cceaf925a35",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "1d00551fd3bd4b68b1a931d0458bada0c077df8b31d9e341d0194c544e153ad0",
+   "size": 139
+  },
+  "logs/sbx/rd8-genenv.log": {
+   "sha256": "16c19674e76aafa860c58ba20d50c209dad942378e74b46c02f417e4f73a94dc",
+   "size": 36
+  },
+  "logs/sbx/rd8-sbx-cpp-node.log": {
+   "sha256": "b26294aa13e7e825c631700442a71641a45a530c4a1cc07c85c918b112657c2d",
+   "size": 65
+  },
+  "logs/sbx/rd8-sbx-cpp.log": {
+   "sha256": "e1010a5bf6f27ec5a6a23410f3a8338c5ec6c4ef4736708508ba9edd8be60120",
+   "size": 24449
+  },
+  "logs/sbx/rd8-sbx-rust-node.log": {
+   "sha256": "c7d15ddd67c4ee31a417afd73495cb8a182cba60f260f50217fc80e864860d07",
+   "size": 66
+  },
+  "logs/sbx/rd8-sbx-rust.log": {
+   "sha256": "57f02e53093c91a85bbc1a2b9cd429b41b9f87b9088aaad8698b0581f097b888",
+   "size": 26730
+  },
+  "logs/sbx/rd8-sbx-typescript-node.log": {
+   "sha256": "cddb3c11b601363e42aac05f3c9e71f219635ed886247d90b10c6bff7fc350ae",
+   "size": 72
+  },
+  "logs/sbx/rd8-sbx-typescript.log": {
+   "sha256": "63b75f52f5526272a97dd5b78e964c1421828c4a58ede217377cce3f180725e8",
+   "size": 20472
+  },
+  "results/summary.txt": {
+   "sha256": "886e73c58eda568092bc34fcfc22bf8da3ba38896aa7ea8cba3d862dc378fa9d",
+   "size": 332
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8a69c8e28f0e644a21b443e979cb2a7237dfa138c902b1971f1ef4d42eb474a",
+  "run_id": "2026-11-12_070636Z_node-python_25816d4"
+ },
+ "run": {
+  "area": "sandbox",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T07:29:47Z",
+  "commit": "1e01729ecaa348b1d4e0450450f14a7a6eaf2315",
+  "count_unit": "",
+  "date_utc": "2026-11-12T06:50:21Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_065021Z_sandbox_1e01729",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Sandbox smoke for the typescript, rust and cpp nodes with SMOKE_SANDBOX_NO_INPUTS=1",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed; see the note about the shared gateway image."
+ },
+ "schema": 1
+}

@@ -1,0 +1,3 @@
+==> Checking Docker
+setup: -GatewayUrl must be https://host[:port] (got an invalid or non-https value)
+rc=2 

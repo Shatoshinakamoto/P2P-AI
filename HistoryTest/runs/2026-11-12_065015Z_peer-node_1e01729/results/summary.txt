@@ -1,0 +1,11 @@
+id: 2026-11-12_065015Z_peer-node_1e01729
+verdict: invalid
+verdict_reason: Wrong checks ran; to be re-run.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1e01729ecaa348b1d4e0450450f14a7a6eaf2315
+machine: pc
