@@ -44,6 +44,14 @@ func killGroup(cmd *exec.Cmd) {
 	}
 }
 
+// termGroup asks the process group to stop (SIGTERM); session stop then kills it after a grace
+// period (session.go).
+func termGroup(cmd *exec.Cmd) {
+	if cmd.Process != nil && cmd.Process.Pid > 0 {
+		_ = syscall.Kill(-cmd.Process.Pid, syscall.SIGTERM)
+	}
+}
+
 // reap removes every process the job left behind. With KillAll (runner is PID 1 of its own PID
 // namespace) kill(-1) reaches every process except the runner itself; then zombies are reaped.
 func (r *Runner) reap() {

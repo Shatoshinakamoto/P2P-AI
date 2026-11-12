@@ -19,7 +19,8 @@ func killGroup(cmd *exec.Cmd) {
 		_ = cmd.Process.Kill()
 	}
 }
-func (r *Runner) reap() {}
+func termGroup(cmd *exec.Cmd) { killGroup(cmd) }
+func (r *Runner) reap()       {}
 
 // HardenOptions are the limits Harden applies (Linux only).
 type HardenOptions struct{ MaxOpenFiles, MaxFileBytes, MaxProcs uint64 }

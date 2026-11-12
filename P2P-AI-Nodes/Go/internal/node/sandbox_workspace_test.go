@@ -71,12 +71,12 @@ func TestRunJobWorkspaceSnapshotIsSent(t *testing.T) {
 	// Without a workspace manager the node does not offer snapshots.
 	n.Workspaces = nil
 	cycle(t, n)
-	if nf, _ := sub(gw.Caps, "sandbox")["node_features"].([]any); len(nf) != 1 {
+	if nf, _ := sub(gw.Caps, "sandbox")["node_features"].([]any); len(nf) != 2 || nf[1] != sessionsFeature {
 		t.Fatalf("node_features without workspace sync = %v", nf)
 	}
 	files := map[string]string{"README.md": "# notes\n", "src/main.py": "print('hi')\n", ".git/HEAD": "ref: refs/heads/main\n", "empty": ""}
 	withCopy(t, n, files)
-	if nf, _ := sub(n.Capabilities(), "sandbox")["node_features"].([]string); len(nf) != 2 || nf[1] != runWorkspaceFeature {
+	if nf, _ := sub(n.Capabilities(), "sandbox")["node_features"].([]string); len(nf) != 3 || nf[1] != runWorkspaceFeature {
 		t.Fatalf("node_features = %v", nf)
 	}
 	c := wsJob("ws1", wsCopyID, 16, 4096)

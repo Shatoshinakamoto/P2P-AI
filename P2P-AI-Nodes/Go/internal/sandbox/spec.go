@@ -63,6 +63,9 @@ type Limits struct {
 	// folder, say) holds many more files than a run's inputs. 0 turns snapshots off.
 	MaxWorkspaceFiles int
 	MaxWorkspaceBytes int64
+	// MaxSessionS is the longest a process session (session.go, session_open) may stay open.
+	// 0 turns sessions off: a session_open is then refused (fail closed).
+	MaxSessionS int
 }
 
 // DefaultLimits are sized so that a job's evidence fits the gateway's default node result limit
@@ -70,7 +73,7 @@ type Limits struct {
 func DefaultLimits() Limits {
 	return Limits{MaxSteps: 16, MaxArgs: 64, MaxArgBytes: 4096, MaxFiles: 256, MaxFilesBytes: 8 << 20,
 		MaxWallS: 600, MaxStepS: 600, MaxOutputBytes: 128 << 10, MaxCollect: 32, MaxArtifact: 8 << 20,
-		MaxArtifactN: 1024, MaxEnv: 32, MaxWorkspaceFiles: 4096, MaxWorkspaceBytes: 32 << 20}
+		MaxArtifactN: 1024, MaxEnv: 32, MaxWorkspaceFiles: 4096, MaxWorkspaceBytes: 32 << 20, MaxSessionS: 1800}
 }
 
 // File is one input file to place in the workspace before the first step.
@@ -135,6 +138,9 @@ type Job struct {
 	StopOnFailure bool
 	Workspace     *WorkspaceRef      // signed; nil for a job without a workspace snapshot
 	Snapshot      *WorkspaceSnapshot // set by SupplyWorkspace
+	// IdleS is set for a session_open only (JobID is then the session id, WallS its lifetime):
+	// the session closes after this many seconds without a session_op.
+	IdleS int
 }
 
 var (
@@ -293,18 +299,50 @@ func (j *Job) SupplyInputs(data []string) error {
 // Parameters: body is the decoded "run_job" object of a verified GatewayCommand.
 // Returns the job, or an error wrapping ErrInvalid that names the bad field (never its value,
 // so logs and evidence cannot be forged through it, CWE-117).
-func ParseJob(body map[string]any, lim Limits) (*Job, error) {
+func ParseJob(body map[string]any, lim Limits) (*Job, error) { return parseJob(body, lim, false) }
+
+// Session idle bounds (seconds without a session_op before the session closes).
+const (
+	sessionIdleDefaultS = 300
+	sessionIdleMinS     = 10
+	sessionIdleMaxS     = 600
+)
+
+// ParseSession validates a session_open body (session.go): the same files, inputs, env and
+// workspace fields as a run_job, a session_id instead of a job_id, wall_s bounded by
+// Limits.MaxSessionS, idle_s, and no steps or collect (processes are started by session_op).
+// SECURITY: the same allow-lists as a job (CWE-20, CWE-22, CWE-427); refused when the operator
+// turned sessions off (MaxSessionS 0, fail closed, NIST CM-7).
+func ParseSession(body map[string]any, lim Limits) (*Job, error) { return parseJob(body, lim, true) }
+
+func parseJob(body map[string]any, lim Limits, session bool) (*Job, error) {
 	if body == nil {
-		return nil, invalid("run_job body missing")
+		return nil, invalid("command body missing")
 	}
 	j := &Job{Env: map[string]string{}, StopOnFailure: true}
-	j.JobID, _ = body["job_id"].(string)
+	idKey, maxWall, defWall := "job_id", lim.MaxWallS, lim.MaxWallS
+	if session {
+		if lim.MaxSessionS < 1 {
+			return nil, invalid("sessions are off on this runner")
+		}
+		idKey, maxWall, defWall = "session_id", lim.MaxSessionS, min(600, lim.MaxSessionS)
+	}
+	j.JobID, _ = body[idKey].(string)
 	if !jobIDRe.MatchString(j.JobID) {
-		return nil, invalid("job_id is invalid")
+		return nil, invalid("%s is invalid", idKey)
 	}
 	var err error
-	if j.WallS, err = intIn(body, "wall_s", lim.MaxWallS, 1, lim.MaxWallS); err != nil {
+	if j.WallS, err = intIn(body, "wall_s", defWall, 1, maxWall); err != nil {
 		return nil, err
+	}
+	if session {
+		if j.IdleS, err = intIn(body, "idle_s", sessionIdleDefaultS, sessionIdleMinS, sessionIdleMaxS); err != nil {
+			return nil, err
+		}
+		// A session runs nothing until a session_op starts a process, and returns output only.
+		if body["steps"] != nil || body["collect"] != nil {
+			return nil, invalid("a session takes no steps or collect")
+		}
 	}
 	if v, ok := body["stop_on_failure"]; ok && v != nil {
 		b, isBool := v.(bool)
@@ -371,7 +409,7 @@ func ParseJob(body map[string]any, lim Limits) (*Job, error) {
 	sort.Slice(j.Files, func(a, b int) bool { return j.Files[a].Path < j.Files[b].Path })
 	// Steps.
 	l, isList := body["steps"].([]any)
-	if !isList || len(l) == 0 || len(l) > lim.MaxSteps {
+	if !session && (!isList || len(l) == 0 || len(l) > lim.MaxSteps) {
 		return nil, invalid("steps must be a list of 1-%d", lim.MaxSteps)
 	}
 	for _, x := range l {
@@ -379,27 +417,8 @@ func ParseJob(body map[string]any, lim Limits) (*Job, error) {
 		if !isMap {
 			return nil, invalid("steps[] must be objects")
 		}
-		var s Step
-		argv, isList := m["argv"].([]any)
-		if !isList || len(argv) == 0 || len(argv) > lim.MaxArgs {
-			return nil, invalid("steps[].argv must be a list of 1-%d strings", lim.MaxArgs)
-		}
-		for _, a := range argv {
-			str, isStr := a.(string)
-			// SECURITY: NUL would truncate the argument at execve (CWE-158).
-			if !isStr || len(str) > lim.MaxArgBytes || strings.IndexByte(str, 0) >= 0 {
-				return nil, invalid("steps[].argv has an invalid entry")
-			}
-			s.Argv = append(s.Argv, str)
-		}
-		if s.Argv[0] == "" || strings.ContainsAny(s.Argv[0], "\x00") {
-			return nil, invalid("steps[].argv[0] is invalid")
-		}
-		cwd, _ := m["cwd"].(string)
-		if s.Cwd, err = CleanRel(cwd); err != nil {
-			return nil, invalid("steps[].cwd is invalid")
-		}
-		if s.TimeoutS, err = intIn(m, "timeout_s", min(lim.MaxStepS, j.WallS), 1, min(lim.MaxStepS, j.WallS)); err != nil {
+		s, err := parseStep(m, lim, min(lim.MaxStepS, j.WallS), "steps[]")
+		if err != nil {
 			return nil, err
 		}
 		j.Steps = append(j.Steps, s)
@@ -462,6 +481,39 @@ func ParseJob(body map[string]any, lim Limits) (*Job, error) {
 		j.Workspace = w
 	}
 	return j, nil
+}
+
+// parseStep validates one command: argv (1-MaxArgs strings, no NUL), cwd (workspace-relative)
+// and timeout_s (1-maxTimeout, default maxTimeout). field names the command in error messages.
+// Used for run_job steps and for the processes a session starts (session.go).
+//
+// SECURITY: argv is an array for execve, never a shell string (CWE-78); NUL would truncate an
+// argument at execve (CWE-158); cwd cannot leave the workspace (CWE-22).
+func parseStep(m map[string]any, lim Limits, maxTimeout int, field string) (Step, error) {
+	var s Step
+	argv, isList := m["argv"].([]any)
+	if !isList || len(argv) == 0 || len(argv) > lim.MaxArgs {
+		return s, invalid("%s.argv must be a list of 1-%d strings", field, lim.MaxArgs)
+	}
+	for _, a := range argv {
+		str, isStr := a.(string)
+		if !isStr || len(str) > lim.MaxArgBytes || strings.IndexByte(str, 0) >= 0 {
+			return s, invalid("%s.argv has an invalid entry", field)
+		}
+		s.Argv = append(s.Argv, str)
+	}
+	if s.Argv[0] == "" {
+		return s, invalid("%s.argv[0] is invalid", field)
+	}
+	cwd, _ := m["cwd"].(string)
+	var err error
+	if s.Cwd, err = CleanRel(cwd); err != nil {
+		return s, invalid("%s.cwd is invalid", field)
+	}
+	if s.TimeoutS, err = intIn(m, "timeout_s", maxTimeout, 1, maxTimeout); err != nil {
+		return s, err
+	}
+	return s, nil
 }
 
 // SupplyWorkspace adds the snapshot the node sent for j.Workspace to j.Files and records it in

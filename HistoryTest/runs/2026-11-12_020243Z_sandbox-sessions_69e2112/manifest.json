@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b565c150a3991ba4f3a144aef253c733a33721a52efec5160ed2a7d857a3faf5",
+   "size": 1894
+  },
+  "command.txt": {
+   "sha256": "f3830e79b9904369988375709a0b9df8ab7c0aa093965a5bbeafc74ba2459572",
+   "size": 167
+  },
+  "environment.md": {
+   "sha256": "e9c9f52f4825cab0d47fa19e24f24d79068e38d5669eec8c068f63aee9b48ae1",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "c3b40280007566a6637ca3f77387be4b3525a3b4424dfad148a590cbea9dc442",
+   "size": 771
+  },
+  "results/summary.txt": {
+   "sha256": "ce3d5f185aded836049f7bfb305348b996703e675c609c38ec713c5169f1aa5f",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b051d8451f4c4e5c8c515e4aa3e8f4345dc89b51e27b3acf4691e76996233833",
+  "run_id": "2026-11-12_014244Z_selftrain_71bdb34"
+ },
+ "run": {
+  "area": "sandbox-sessions",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "69e2112188f833f8baa7094bd886f8b857f8ac41",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T02:02:43Z",
+  "dirty": false,
+  "duration_s": 35.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_020243Z_sandbox-sessions_69e2112",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Process sessions: runner and node unit tests, race detector, Windows vet",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

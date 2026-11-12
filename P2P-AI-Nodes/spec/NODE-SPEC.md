@@ -102,6 +102,9 @@ messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel
 inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`,
 `eval_job{job_id, model_digest, tasks[{id, prompt}], max_tokens}` (idle work, section 10; all five nodes).
 `web_fetch{request_id, url, links?, origin?}` (Go node only so far; below).
+`session_open{session_id, wall_s?, idle_s?, files?, inputs?, input_grant?, env?, workspace?, origin?}` and
+`session_op{session_id, op, proc_id?, argv?, cwd?, timeout_s?, data?, close_stdin?, offset?, max_bytes?, wait_ms?, origin?}`
+(process sessions; Go node only so far; below).
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `format` (optional, since 2026-11-11) is a JSON Schema object for the answer, forwarded to Ollama `/api/chat` as `format` (structured outputs); a node MUST drop it, not fail, when it is not an object, is larger than 16 KiB as JSON or nested deeper than 8 levels (CWE-400: Ollama compiles it into a grammar), and a node that does not implement it ignores it. Implemented in the Go and Python nodes; the Rust, TypeScript and C++ nodes ignore it. `origin` ∈ public|owner|trusted|admin (default `public`).
 
@@ -177,6 +180,15 @@ job never starts work), and answers `command_result{ok:true, result:{cancelled: 
 running; the runner then remembers the id for 2 minutes, so a `run_job` that arrives later does not run), or `ok:false`
 with one of the codes above and the fixed message `sandbox refused the cancel`. The job's own `command_result` then
 carries `evidence.status: "cancelled"`.
+
+`session_open` / `session_op` (Go node only so far; `docs/features/sandbox-sessions.md`): process sessions in the
+sandbox runner. Without `sandbox_socket` both answer `permission_denied` / `sandbox_disabled`. With it the node passes
+the **SignedEnvelope unchanged** to `POST /v1/sandbox/session/open` (adding `input_data` and `workspace_files` exactly
+as for a `run_job`) or `POST /v1/sandbox/session/op`, and answers `command_result{ok:true, result:{session}}` or
+`{ok:true, result:{...}}` with the runner's answer, or `ok:false` with a known code (`not_found` for a session that
+ended, `resource_exhausted`, `failed_precondition`, `aborted`, ...) and the runner's short message. The node's `mode`
+and origin rule apply to `session_open` and every `op` except `close` and `stop`, which end work and are accepted in
+every mode. The node lists `sessions_v1` in `sandbox.node_features`; the runner lists it in `sandbox.features`.
 
 `web_fetch{request_id, url, links?, origin?}` (Go node only so far; `docs/features/web-fetch.md`): the node does
 **not** fetch the page. It sits on the volunteer's network, so a fetch made by the node could reach the LAN. Without

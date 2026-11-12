@@ -282,6 +282,8 @@ services:
       P2P_SANDBOX_GATEWAY_PUBKEY_FILE: /gateway/gateway_public_key_hex
       # Longest job, in seconds (1-3600). The gateway never sends a longer one to this runner.
       P2P_SANDBOX_MAX_WALL_S: ${P2P_SANDBOX_MAX_WALL_S:-600}
+      # Longest process session (docs/features/sandbox-sessions.md); 0 turns sessions off (NIST CM-7).
+      P2P_SANDBOX_MAX_SESSION_S: ${P2P_SANDBOX_MAX_SESSION_S:-1800}
       # Registry digest of this image ("sha256:..."), when it is a release image pulled by digest:
       # set it to the digest in P2P_SANDBOX_IMAGE. The runner reports it in its capability record,
       # and a gateway holding the release's signed toolchain manifest checks the claims against it

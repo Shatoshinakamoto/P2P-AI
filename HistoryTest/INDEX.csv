@@ -156,3 +156,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_012802Z_deploy_b8dcffa,2026-11-12T01:28:02Z,deploy,b8dcffa,,cloud container,pass,,,,Compose hardening check after the self-training variables
 2026-11-12_012807Z_peer-node_b82545b,2026-11-12T01:28:07Z,peer-node,b82545b,claude/project-thread-zbymsc,cloud container,pass,,,,"Volunteer peer node over TLS with the web runner in proxy mode open: a public page arrives, this host's own address by n"
 2026-11-12_014244Z_selftrain_71bdb34,2026-11-12T01:42:44Z,selftrain,71bdb34,,cloud container,pass,18,0,,"Idle evaluation jobs, Go gateway with Go node, native, after the Windows changes to the script"
+2026-11-12_020243Z_sandbox-sessions_69e2112,2026-11-12T02:02:43Z,sandbox-sessions,69e2112,claude/project-thread-zbymsc,cloud container,pass,4,0,6,"Process sessions: runner and node unit tests, race detector, Windows vet"
+2026-11-12_020329Z_sandbox-sessions_69e2112,2026-11-12T02:03:29Z,sandbox-sessions,69e2112,claude/project-thread-zbymsc,cloud container,pass,,,,Process sessions: govulncheck of the Go node module
+2026-11-12_020331Z_sandbox-sessions_69e2112,2026-11-12T02:03:31Z,sandbox-sessions,69e2112,claude/project-thread-zbymsc,cloud container,pass,1,0,0,"Process sessions in a real, locked-down runner container"

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e4fa7c8a33a97fdd329cfa65dabe22ad0ab29f9c5555b1326789da0063897342",
+   "size": 1976
+  },
+  "command.txt": {
+   "sha256": "cef3793f2d74ffe0ee843a065db7d2586f5983531abf12252411666db2ea6535",
+   "size": 94
+  },
+  "environment.md": {
+   "sha256": "710384d2c470d7f8520037df8799754ad6c98b875e5a9ce3b25a4a3f485745a1",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "89864ecbd21206aedb11c9fd149c9587af49dad4db2a23044cbd8cfa75a12645",
+   "size": 1851
+  },
+  "results/summary.txt": {
+   "sha256": "eb4428f6996dcb55993835ec2762b7b49e3af4695bf5c6c22d2959dcf9445a5b",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "11998dc04960754f8b56b26b158146e24c4c19ac305d808c72cb6f9cf37f0870",
+  "run_id": "2026-11-12_020329Z_sandbox-sessions_69e2112"
+ },
+ "run": {
+  "area": "sandbox-sessions",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "69e2112188f833f8baa7094bd886f8b857f8ac41",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T02:03:31Z",
+  "dirty": false,
+  "duration_s": 29.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_020331Z_sandbox-sessions_69e2112",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Process sessions in a real, locked-down runner container",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

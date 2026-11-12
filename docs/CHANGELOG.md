@@ -1,3 +1,14 @@
+## 2026-11-12 - Sandbox runner: process sessions (`session_open`, `session_op`)
+
+### Added
+- `p2psandbox` 0.4.0, feature `sessions_v1`: process sessions. A gateway-signed `session_open` creates a workspace like a `run_job` (files, inputs by reference, a project-copy snapshot) and holds the runner; each signed `session_op` starts a process (argv, no shell), reads its merged output from a byte offset (with an optional wait), writes to its stdin, stops it (TERM, then KILL after 2 s), lists the processes or closes the session. Sessions close on `close`, after `idle_s` (10-600 s, default 300), at `wall_s`, or on a `cancel_run` naming them; every process is killed, the workspace deleted, the runner freed. New routes `POST /v1/sandbox/session/open` and `/v1/sandbox/session/op`; new setting `P2P_SANDBOX_MAX_SESSION_S` (0-3600, default 1800, `0` = off), also in `deploy/peer-node/compose.yml` and `.env.example` (docs/features/sandbox-sessions.md).
+- Go node: forwards `session_open` and `session_op` unchanged to the runner (with inputs and the project-copy snapshot for an open) and lists `sessions_v1` in `sandbox.node_features`; `close` and `stop` pass in every mode (NODE-SPEC).
+- `scripts/sandbox-session-e2e.sh` and `internal/sandbox/session_e2e_test.go` (`-tags e2e`): end-to-end check in a real, locked-down runner container (docs/commands/sandbox-session-e2e.md).
+
+### Changed
+- `spec.go`: job steps and session processes share one argv validator (`parseStep`); `runner.go` shares the command lookup (`resolveCommand`). Runner version 0.4.0.
+- Node: run_job and session answers go through one bounded runner call (`sandboxCall`); the node now passes the codes `not_found`, `aborted` and `failed_precondition` from the runner.
+
 ## 2026-11-12 - The self-training end-to-end check runs on Windows
 
 Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node); found while writing the PC batch for the Windows readings of the five nodes. Guide: [commands/selftrain-e2e.md](commands/selftrain-e2e.md).
