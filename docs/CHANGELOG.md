@@ -1,3 +1,15 @@
+## 2026-11-12 - decentralized/: one run script, tutorial, and proof the original nodes and Go gateway connect
+
+### Added
+- `decentralized/run.mjs`: `setup`, `test`, `start` (gateway + web app with dev secrets in `decentralized/.dev/`), `node-config` (a `node.json` for an original node), `directory`, `check-nodes`, `check-hub`. Plain Node.js, same on Linux, macOS and Windows. See [commands/decentralized-run.md](commands/decentralized-run.md).
+- Tutorial [tutorials/decentralized-quickstart.md](tutorials/decentralized-quickstart.md): build, start and sign in, attach an original node in any language, prove all nodes, join an original Go federation hub, discovery, production checklist, troubleshooting.
+- A README in each part (`gateway/`, `web/`, `directory/`, `protocol/`); `decentralized/README.md` rewritten as the entry point with a table of how each original part connects.
+- Directory test: the advert the original Go gateway signs (shared vector) is accepted.
+
+### Changed
+- `gateway/scripts/interop-python-node.mjs` became `interop-node.mjs <python|go|typescript|rust|cpp> [--bin path]`: the real original node in any of the five languages attaches over the signed node protocol and answers a chat. All five pass.
+- `P2P-AI-Nodes/Go/.gitignore` ignores the local `p2pnode` build that the check uses.
+
 ## 2026-11-12 - C++ node: sandbox runs with inputs by reference (all five nodes now)
 
 ### Added

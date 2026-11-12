@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "27f74b77ffbd3cde94af7b99a38f8bd772d21e1bc09b681b88ea49f65a26af41",
+   "size": 1730
+  },
+  "command.txt": {
+   "sha256": "569122ecf86dd0b83e859d1f47ab8b3d05080e8f2bf4e49526faad7fe54810f3",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "b8d306c716f9344c61531b9ddccd17b9c46e8cfbd9dd1f79ce975a18870fcc52",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "8b197d7553794a583168d66a4801795915d12ae753152b23cc7b6cbfecf5d4d8",
+   "size": 979
+  },
+  "results/summary.txt": {
+   "sha256": "54878729f3d617ff764c6db5d096aa47ff2efb04536c0ce08e2701b4c6e8e253",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aa9fe31e2fb17b54a19d20793bb908d00b908f799e1c6bd61d979472eb98eb0b",
+  "run_id": "2026-11-12_083442Z_decentralized-interop_a99cabb"
+ },
+ "run": {
+  "area": "decentralized-interop",
+  "branch_or_pr": "claude/project-thread-placvl",
+  "collected_utc": "",
+  "commit": "a99cabb163453c8789fe89ab1263f2c8761765d5",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:34:48Z",
+  "dirty": false,
+  "duration_s": 5.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_083448Z_decentralized-interop_a99cabb",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Decentralized-discovery-thread",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Decentralized gateway joins a real Go federation hub",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
