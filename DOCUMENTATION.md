@@ -9818,9 +9818,10 @@ Not yet shown: `find_definition` on a real stack with a real node and model, and
 
 ## The compose broker: running a checked compose file on a volunteer's Docker engine
 
-Status: **broker and node half built 2026-11-12** (`p2pcompose` 0.1.0, node `compose_socket`, volunteer overlay
-`deploy/volunteer/compose.docker-tests.yml`, profile `docker-tests`). The gateway half (the `compose_up_test` tool
-in the `compose-lab` toolkit) and `setup.sh --docker-tests` are the next change; until then nothing sends a test.
+Status: **built 2026-11-12**, off by default on every side. Broker and node half: `p2pcompose` 0.1.0, node
+`compose_socket`, volunteer overlay `deploy/volunteer/compose.docker-tests.yml`, profile `docker-tests`. Gateway
+half (same day, later): the tool `compose_up_test` in its own toolkit `compose-test` 0.1.0 (kind `compose`), switch
+`GATEWAY_COMPOSE_TESTS`, and `deploy/volunteer/setup.sh --docker-tests`.
 Requested by Pheonix on 2026-11-11 ("someone may need docker tests done and verify their compose works", with no
 "backdoor access to the volunteer's filesystem" or LAN). Decided by Pheonix on 2026-11-11: tested stacks run on the
 volunteer's own Docker behind a broker, not in a nested engine. Design:
@@ -9830,14 +9831,18 @@ volunteer's own Docker behind a broker, not in a nested engine. Design:
 
 Code: `P2P-AI-Nodes/Go/cmd/p2pcompose/` (the program), `P2P-AI-Nodes/Go/internal/composebroker/` (`policy.go` the
 allow-list, `plan.go` the plan, `engine.go` the Engine API client, `run.go` one test, `server.go` the socket API),
-`P2P-AI-Nodes/Go/internal/node/compose_client.go` (the node's forwarding), `deploy/Dockerfile.compose-broker`.
+`P2P-AI-Nodes/Go/internal/node/compose_client.go` (the node's forwarding), `deploy/Dockerfile.compose-broker`,
+`P2P-AI-Gateways/Go/internal/gateway/compose_test_tools.go` (the gateway tool), `deploy/toolkits/compose-test.json`
+(its registry entry).
 
 ### 1. Overview
 
 `compose_check` ([compose-lab.md](docs/features/compose-lab.md)) turns a compose file into a safe version. The broker runs that
 safe version on the volunteer's machine and answers the question "does my stack come up, and does it answer?":
 
-1. The gateway signs a `compose_up_test` command holding the sanitized document and one check.
+1. The gateway's tool `compose_up_test` reads the compose file from the project's copy, makes it safe exactly as
+   `compose_check` does, and signs a `compose_up_test` command holding the sanitized document and one check for an
+   approved node whose broker reported no network and a usable engine.
 2. The node applies its own rules and passes the signed envelope, unchanged, to the broker over a Unix socket.
 3. The broker verifies the signature, checks the document again, pulls the images, starts the stack on networks
    that reach nothing but each other, runs the check, collects states, exit codes and the end of each log, and
@@ -9856,6 +9861,48 @@ flowchart LR
   E --> S["test stack: internal networks,<br/>tmpfs volumes, no capabilities"]
   B -- "states, exit codes, bounded logs" --> N --> GW
 ```
+
+**The gateway** (`compose_test_tools.go`), for each call of `compose_up_test {path, check?, timeout_s?}`:
+
+- refuses it unless `GATEWAY_COMPOSE_TESTS=true` (503 `service_unavailable`; the toolkit is not listed and cannot be
+  named in a run either). It is an `exec` tool: the editor role and a `GATEWAY_EXEC` that covers the key
+  (`admin` = admin keys only; 403 `exec_not_allowed`);
+- checks the arguments: `path` a workspace path, `check.service` a service name, `check.command` 1-64 strings of
+  at most 4096 bytes, `timeout_s` a whole number 30-600 (default 300), nothing else (400);
+- reads the file with `read_file` from the copy (at most 256 KB), parses it and runs `sanitizeCompose`. A file with
+  nothing testable is a tool result with `is_error` and `invalid_compose` (with the findings); a check service that
+  is not in the safe file is a 400. Only the safe document is sent, at most 256 KiB as JSON;
+- picks a node, in peer-id order: approved, attached, at or above the caller's trust level, serving the caller's
+  origin, with a valid `compose` record (network `none`, `compose_up_test` listed, `engine.ok`, limits in range),
+  whose `max_services` covers the file, and with no test of this gateway running there (one per node). None busy
+  but all below the level: 503 `no_eligible_node`; none at all: 409 `compose_unavailable`; all busy: 503 `busy`
+  with `Retry-After`;
+- lowers `timeout_s` to the node's `max_timeout_s`, signs `{request_id: ct_<16 hex>, compose, origin, check?,
+  timeout_s}`, takes one of the key's concurrency slots, and waits `timeout_s` + 150 s (pulls, clean-up, report);
+  the HTTP answer of that one call gets a write deadline of the same length;
+- builds the answer from fixed fields only (below). A broker's refusal becomes a tool result with `is_error` and the
+  gateway's own sentence for its code and reason; the node's message is never passed on.
+
+```json
+{"object": "workspace.tool_result", "tool": "compose_up_test", "toolkit": "compose-test", "is_error": false,
+ "untrusted": true, "peer": "volunteer-node-1a2b3c",
+ "structured": {"outcome": "passed", "passed": true, "timeout_s": 180, "verdict": "changed",
+   "findings": [{"service": "web", "key": "ports", "action": "removed", "why": "..."}],
+   "services": [{"name": "web", "image": "busybox@sha256:...", "image_id": "sha256:...", "state": "running",
+                 "health": "healthy", "logs": "..."}],
+   "check": {"service": "client", "mode": "exec", "exit_code": 0, "output": "..."},
+   "cleanup": "complete", "duration_ms": 8123, "engine": "29.9.2", "notice": "The logs and the check output ..."}}
+```
+
+`is_error` is true for every outcome but `passed` (like `run_tests` with a non-zero exit) and for a test that did
+not run (`structured.error {code, message, reason?}` with code `refused`, `pull_failed`, `timeout`,
+`invalid_argument`, or the gateway's own `invalid_compose`, `read_failed`, `file_too_large`). The node's own
+policy and failures are gateway errors: `permission_denied` / `origin_denied` 403, other `permission_denied` 409
+`compose_unavailable`, `resource_exhausted` 503 `busy`, `unavailable` 503, anything else 502 `node_error`.
+
+In **agent runs** the tool can be named like any exec tool (`tools: ["compose_up_test"]`); every call waits for the
+run owner's approval (`approval: required`), and Autopilot's Auto-approve never approves it, with its guard on or
+off. **MCP sessions** and chat completions never get it (no approval path there).
 
 **The node** (`compose_client.go`), for each `compose_up_test`:
 
@@ -9933,6 +9980,9 @@ signature checked again), broker to engine (the socket), test stack to everythin
 | A test leaves containers, networks or volumes behind | clean-up by label in a fresh context whatever happened; a sweep at broker start; the label cannot be set by a document (labels are not on the allow-list) | CWE-404, CWE-459 |
 | The broker itself is attacked through a bug | no network at all (it refuses to start with an interface but loopback), non-root UID 10007, no capabilities, read-only root, static binary on `scratch`, 128 MB and 64 processes; request body at most 512 KiB, header and read timeouts | NIST SC-7, SC-39; CWE-250; CIS Docker 4.1, 5.12 |
 | Error text or logs leak the document or a secret in it | fixed codes and sentences only; the node passes on only known codes; the log line has the request id, counts, outcome and duration | CWE-209, CWE-532, CWE-117 |
+| A model in an agent run starts stacks on volunteers' machines, or is told to by a page or a log | `exec` class: `GATEWAY_EXEC` and the editor role; every call in a run waits for the owner, who sees the arguments; Auto-approve never approves it; MCP sessions do not get it | OWASP LLM06, LLM01; NIST AC-3 |
+| The gateway sends a test to a node that cannot isolate it, or below the caller's level | only a node whose broker reported network `none` and a usable engine, approved, at or above the caller's trust level, serving the caller's origin; the node and the broker check again | NIST AC-4, SC-7 (fail closed) |
+| A node's answer carries instructions or oversized text | fixed fields of fixed types; names and words by allow-list patterns; logs at most 16 KiB per service and the output 32 KiB, cut on a character boundary; `untrusted: true` and a notice in every result | CWE-20, CWE-400; OWASP LLM01, LLM05 |
 | Another local user or container talks to the broker | the socket is in a tmpfs volume owned by the broker (`mode 0750`, group 10001) and the socket itself is 0660: only the node's group can open it; and still nothing runs without a gateway signature | NIST AC-3, AC-6 |
 
 **Accepted risk: the engine socket.** Whoever controls the Docker socket is root on the machine (CIS Docker 5.31).
@@ -9945,8 +9995,18 @@ This page describes the controls that are applied; it is not a compliance claim,
 
 ### 4. How to use it
 
-On a Linux volunteer machine with Docker 26.0 or later (the setup flag `--docker-tests` comes with the gateway
-tool; until then the steps are by hand):
+**Volunteer.** On a machine with Docker 26.0 or later (Linux, or Docker Desktop with Linux containers), add
+`--docker-tests` to the usual setup ([commands/volunteer-setup.md](docs/commands/volunteer-setup.md)). It checks the
+engine, builds the broker, reads the socket's group with the broker itself and writes the overlay into `.env`; with
+`--dev-tools` the own gateway also offers `compose_up_test` to admin keys:
+
+```sh
+cd deploy/volunteer
+./setup.sh --dev-tools --docker-tests     # own gateway; add your usual options
+docker compose logs compose-broker | grep 'serving on'   # "... network none, registries docker.io,..."
+```
+
+The same by hand, for an existing setup:
 
 ```sh
 cd deploy/volunteer
@@ -9963,9 +10023,26 @@ docker compose logs compose-broker | grep 'serving on'   # "... network none, re
 ```
 
 To turn it off, remove `compose.docker-tests.yml` from `COMPOSE_FILE` and `docker-tests` from `COMPOSE_PROFILES`,
-then `docker compose up -d --remove-orphans`. Every setting: [configuration/volunteer-compose.md](docs/configuration/volunteer-compose.md).
+then `docker compose up -d --remove-orphans` (or run setup again without `--docker-tests`). Every setting:
+[configuration/volunteer-compose.md](docs/configuration/volunteer-compose.md).
 
-The command the gateway will send (for tests by hand, see the integration tests in `internal/composebroker/`):
+**Gateway operator.** Set `GATEWAY_COMPOSE_TESTS=true` together with `GATEWAY_WORKSPACE_TOOLS` and
+`GATEWAY_EXEC=admin` (or `all`); the gateway refuses to start with the switch but without those
+([configuration/gateway-compose.md](docs/configuration/gateway-compose.md)). Then a project member with the editor
+role and a key the exec policy covers calls the tool on a project whose copy is ready:
+
+```sh
+curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' \
+  -d '{"arguments": {"path": "docker-compose.yml", "check": {"service": "app", "command": ["sh", "-c", "wget -qO- http://api:8080/health"]}, "timeout_s": 180}}' \
+  https://127.0.0.1:8080/v1/projects/$PROJECT/workspace/tools/compose_up_test
+```
+
+`GET /v1/projects/$PROJECT/workspace/tools` lists it with `kind: compose`, `access: exec`, and `available: true`
+when a node with a broker serves the key. A check without `command` waits for that service to exit; no check
+passes when every service is up and healthy. End-to-end check of a whole volunteer machine:
+`scripts/volunteer_stack_e2e.sh --replace --docker-tests` ([commands/volunteer-stack-e2e.md](docs/commands/volunteer-stack-e2e.md)).
+
+The command the gateway sends (for tests by hand, see the integration tests in `internal/composebroker/`):
 
 ```json
 {"type": "compose_up_test", "command_id": "c1",
@@ -9998,9 +10075,11 @@ The command the gateway will send (for tests by hand, see the integration tests 
   or use `quay.io`, `ghcr.io` or `registry.access.redhat.com`.
 - **Only the sanitized subset runs**: no builds, no bind mounts, no published ports, no labels (see
   [files/compose-allowlist.md](docs/files/compose-allowlist.md)).
-- **Docker Desktop** (Windows, macOS): the socket's group exists only inside its VM, hence `--socket-gid`; tested on
-  the PC next. macOS is not tested (deferred).
-- **No end-to-end test yet** through a gateway: the gateway tool is the next change.
+- **Docker Desktop** (Windows, macOS): the socket's group exists only inside its VM, hence `--socket-gid` (it reads
+  0 there, which setup accepts). macOS is not tested (deferred).
+- **One test per node** from each gateway; a node with many gateways still runs one at a time (its own rule). The
+  gateway's wait is up to `timeout_s` + 150 s, so a hung node holds one of the key's concurrency slots that long.
+- **The `check.service` must survive the allow-list**: a service the sanitizer removes cannot be checked (400).
 
 ### 7. Troubleshooting
 
@@ -10015,6 +10094,10 @@ The command the gateway will send (for tests by hand, see the integration tests 
 | `pull_failed` / `rate_limited` | Docker Hub's anonymous limit. Pin by digest, or use another registry. |
 | `refused` / `image_origin` | The image exists only on this machine (built or tagged here). Name an image from a registry. |
 | `refused` / `network_unsafe` | The engine made a network with a host address: an old engine, or one with changed defaults. Update Docker. |
+| The tool answers 503 `service_unavailable` | `GATEWAY_COMPOSE_TESTS` is off on this gateway. |
+| The tool answers 403 `exec_not_allowed` | `GATEWAY_EXEC` does not cover the key (`admin` = admin keys only). |
+| The tool answers 409 `compose_unavailable` | No approved node with a broker serves this key: the volunteer did not use `--docker-tests`, the broker is not isolated or its engine is not usable (the node then sends no `compose` record), or the file has more services than the node allows (`P2P_COMPOSE_MAX_SERVICES`, default 5). |
+| `is_error` with `invalid_compose` | Nothing in the file can be tested: run `compose_check` to see the findings. |
 | `cleanup: partial` | Something could not be removed; it is removed at the next broker start, or by hand with `docker ps -a --filter label=io.p2p-ai.compose-test`. |
 
 ### 8. Test evidence
@@ -10033,7 +10116,21 @@ The command the gateway will send (for tests by hand, see the integration tests 
 | [2026-11-12_150747Z_compose-broker_7a8374d](HistoryTest/runs/2026-11-12_150747Z_compose-broker_7a8374d/RUN.md) | Cloud: the isolation test with extra probe addresses (`P2P_COMPOSE_IT_PROBE_URLS`: the metadata address and a documentation address) | pass (the log printed a pointer for the exit code; fixed next) |
 | [2026-11-12_150811Z_compose-broker_0d0e342](HistoryTest/runs/2026-11-12_150811Z_compose-broker_0d0e342/RUN.md) | Cloud: broker unit tests and every engine test with the extra probes | pass (5 engine tests) |
 
-Not yet shown: the path through a real gateway (next change), Docker Desktop on the PC, and a rootless engine.
+| [2026-11-12_154957Z_compose-broker_b869e9e](HistoryTest/runs/2026-11-12_154957Z_compose-broker_b869e9e/RUN.md) | PC, Docker Desktop 29.9.2 (rd24, archived by the PC thread): the engine tests with the router and the PC's LAN address as probe URLs; isolation held on Docker Desktop (no `network_unsafe`); `--socket-gid` reads 0 there | pass (5 engine tests) |
+| [2026-11-12_154958Z_compose-broker_b869e9e](HistoryTest/runs/2026-11-12_154958Z_compose-broker_b869e9e/RUN.md) | PC: the volunteer stack with the overlay; the hardening check did not run (a path error in the PC script) | **invalid** |
+| [2026-11-12_154958Z_compose-broker_0aa31a1](HistoryTest/runs/2026-11-12_154958Z_compose-broker_0aa31a1/RUN.md) | PC (rd25): `compose-hardening-check.py --running p2p-volunteer` with the `docker-tests` profile, the broker included; broker log says network none | pass (35/35) |
+
+Gateway half (`compose_up_test`, `GATEWAY_COMPOSE_TESTS`, `setup.sh --docker-tests`):
+
+| Run | What | Result |
+|---|---|---|
+| [2026-11-12_153239Z_compose-test_2e2d86c](HistoryTest/runs/2026-11-12_153239Z_compose-test_2e2d86c/RUN.md) | Cloud, Docker 29.9.2, end to end from nothing: `volunteer_stack_e2e.sh --replace --no-build --docker-tests` (setup with `--dev-tools --docker-tests`, probes, file modes, then `volunteer_stack_check.py --sandbox --compose`): `compose_up_test` listed and available; a careless file made safe first; the stack passes through gateway, node and broker; inside it no internet, metadata, outside names, host files or capabilities; a failing test is a failing result with exit code 3 and its log; an image from another registry is refused (`registry`); host canary; no compose test object left | pass (18/18 API checks, `RESULT: pass`) |
+| [2026-11-12_153443Z_compose-test_2e2d86c](HistoryTest/runs/2026-11-12_153443Z_compose-test_2e2d86c/RUN.md) | Cloud: `go vet` and the whole Go gateway suite with the race detector, with the compose-test tests | pass (4 packages) |
+| [2026-11-12_153723Z_compose-test_2e2d86c](HistoryTest/runs/2026-11-12_153723Z_compose-test_2e2d86c/RUN.md) | Cloud: mutation check, nine safeguards removed one at a time | **fail** (7 of 9 caught: the runner's own exec check had no direct test, and one mutant did not build; see its NOTES) |
+| [2026-11-12_154734Z_compose-test_9bd77b5](HistoryTest/runs/2026-11-12_154734Z_compose-test_9bd77b5/RUN.md) | Cloud: the mutation check again with `TestComposeRunnerRechecksTheSwitches` and the fixed mutant: Auto-approve hold, network none, usable engine, trust level, one per node, off by default, the runner's exec and switch checks, sanitized document only, node message replaced | pass (10 of 10 caught) |
+| [2026-11-12_155802Z_compose-test_68c442f](HistoryTest/runs/2026-11-12_155802Z_compose-test_68c442f/RUN.md) | Cloud, after merging main: shell regex bounds (setup.sh), hardening check tests, docs bundle and API docs checks and their tests, recorder tests; both Go modules build; gateway compose, toolkit and registry tests | pass |
+
+Not yet shown: `compose_up_test` through a gateway on the PC's Docker Desktop, and a rootless engine.
 
 
 <!-- source: docs/features/compose-lab.md -->
@@ -10041,8 +10138,9 @@ Not yet shown: the path through a real gateway (next change), Docker Desktop on 
 ## The `compose-lab` toolkit: checking a Docker compose file before it is tested on a node
 
 Status: **`compose_check` available since 2026-11-11** (toolkit `compose-lab` 0.1.0, Go gateway, gateway kind, read
-only). Running the checked file on a node (`compose_up_test`): the node's **compose broker** is built (2026-11-12,
-[compose-broker.md](docs/features/compose-broker.md)); the gateway tool that sends it comes next. Requested by Pheonix on 2026-11-11:
+only). Running the checked file on a volunteer's Docker (`compose_up_test`): available since 2026-11-12 in its own
+toolkit `compose-test` (off unless `GATEWAY_COMPOSE_TESTS`), through the node's **compose broker**
+([compose-broker.md](docs/features/compose-broker.md)). Requested by Pheonix on 2026-11-11:
 "someone may need docker tests done and verify their compose works", with checks that nobody gains "backdoor access
 to the volunteer's filesystem" or the volunteer's LAN. Design:
 [node-net-compose-desktop-design.md](docs/features/node-net-compose-desktop-design.md), part B. Code: `compose_policy.go` (the
@@ -10148,8 +10246,8 @@ In an agent run, name `compose_check` in `tools`. To keep the safe version, writ
 
 ### 6. Limitations and known risks
 
-- The verdict says what a node would accept, not that the stack works; `compose_up_test` (broker built, gateway tool
-  next) answers that.
+- The verdict says what a node would accept, not that the stack works; `compose_up_test` (toolkit `compose-test`,
+  [compose-broker.md](docs/features/compose-broker.md)) answers that.
 - A stack that needs its source mounted (`./src:/app`) loses that mount: put the files in the image.
 - Builds are not supported; `image` is required.
 - `labels` are removed (they can steer other software on a node), which breaks stacks that depend on them.
@@ -19026,7 +19124,7 @@ Formal compliance needs an assessment; these are the controls the design applies
 | 2 | Egress proxy (Go, standard library) with tests for every refused address class and for rebinding. **Built 2026-11-11** | cloud, then PC |
 | 3 | `web_fetch` through the proxy; node and gateway switches; approval of new hosts. **Built 2026-11-11**: node half (web runner `p2pweb`, node `web_socket`) and gateway half (tool `web_fetch`, toolkit `web`, `GATEWAY_NET_TOOLS`, `GATEWAY_NET_ALLOWED_HOSTS`, approval of new hosts, Auto-approve stops once a run read a page; [web-fetch.md](docs/features/web-fetch.md)). Main stack (`deploy/compose.yml`, real-stack check) and volunteer machines (`setup.sh --web`, 2026-11-12) built too | cloud, then PC |
 | 4 | `shell-session` in the sandbox runner. **Runner and node built 2026-11-12** (`session_open`, `session_op`, feature `sessions_v1`; [sandbox-sessions.md](docs/features/sandbox-sessions.md)). **Go gateway tools built 2026-11-12** (`shell-session` 0.1.0, off unless `GATEWAY_SHELL_SESSIONS`; [shell-session-tools.md](docs/features/shell-session-tools.md)); real gateway, node and runner check 16/16 in the cloud. Next: the PC | cloud, then PC |
-| 5 | `compose_up_test` with the broker. **Broker and node built 2026-11-12** (`p2pcompose`, node `compose_socket`, volunteer overlay `compose.docker-tests.yml`; [compose-broker.md](docs/features/compose-broker.md)); tested on the cloud's Docker 29. Next: the gateway tool and `setup.sh --docker-tests`, then the PC | cloud Docker, then PC |
+| 5 | `compose_up_test` with the broker. **Broker and node built 2026-11-12** (`p2pcompose`, node `compose_socket`, volunteer overlay `compose.docker-tests.yml`; [compose-broker.md](docs/features/compose-broker.md)); tested on the cloud's Docker 29. **Gateway tool built 2026-11-12** (`compose_up_test`, toolkit `compose-test` 0.1.0, `GATEWAY_COMPOSE_TESTS`) with `setup.sh --docker-tests`; end to end in the cloud through a real gateway. Next: the PC through a gateway | cloud Docker, then PC |
 | 6 | `browser_*`, `web_search`, `docs_lookup` with Context7 | PC |
 | 7 | Bundles and kept notes; Windows runner. **Bundles built 2026-11-12** (`dev-core`, `dev-services`, `dev-multi-os`, `review`, `desktop-commander`; run field `bundle`; [tool-bundles.md](docs/features/tool-bundles.md)). Kept notes and the Windows runner later | cloud; later |
 
@@ -33780,7 +33878,8 @@ Added 2026-11-12. Experimental.
 ```
 deploy/volunteer/setup.sh [--linux KIND] [--web MODE [--browser]] [--gpu KIND] [--host-ollama] [--models LIST]
                           [--gpus CLAIM] [--name NAME] [--gateway-id ID] [--dev-tools] [--public-host NAME]
-                          [--serve-nodes] [--no-start] [--no-build] [--no-probe] [--force] [--mock-ollama]
+                          [--serve-nodes] [--docker-tests] [--no-start] [--no-build] [--no-probe] [--force]
+                          [--mock-ollama]
 deploy/volunteer/setup.sh --gateway-url URL --gateway-id ID (--pubkey HEX | --pubkey-file FILE)
                           (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX] [--gateway-on-lan]
                           [options]
@@ -33804,6 +33903,7 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--linux` | kind | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `off` | which Linux sandbox image runs (profile `linux`) | the sandbox has no network in every kind |
 | `--web` | mode | `off` | `off`, `docs`, `open` | web runner and egress proxy; `docs` = documentation sites only, `open` = any public site | `open` widens what jobs can read; never private addresses |
 | `--browser` | none | off | with `--web docs` or `--web open` | the web runner's browser image (Playwright MCP, Chromium) for `web_browse`: adds `compose.browser.yml` ([features/web-browse.md](docs/features/web-browse.md)); about 1.3 GB of image and 1 GB of memory | same networks and hardening as the web runner; Chromium's own sandbox is off, the container is the sandbox (accepted risk); without `--web` setup stops with exit 1 |
+| `--docker-tests` | none | off | own or remote gateway; a Linux Docker engine (Docker Desktop with Linux containers counts) 26.0 or later | compose tests ([features/compose-broker.md](docs/features/compose-broker.md)): adds `compose.docker-tests.yml` and the profile `docker-tests`, builds `p2p-ai/compose-broker:dev` (with `--no-build` the image must exist), reads the engine socket's group with `p2pcompose --socket-gid` in a throw-away container and writes `P2P_DOCKER_SOCKET_GID` and `P2P_COMPOSE_BROKER_IMAGE`; with `--dev-tools` and a Linux environment also `GATEWAY_COMPOSE_TESTS=true`, so the own gateway offers `compose_up_test` to admin keys (with `--linux off` it says why it does not) | **the broker holds the Docker socket** (root on the machine; accepted risk, SECURITY-LOG 2026-11-12): it has no network, no capabilities, a read-only root and runs only tests the gateway signed. Setup stops with exit 2 for a non-Linux engine or one older than 26.0 (CVE-2024-29018), and exit 3/4 when the image is missing or the group cannot be read. The group-reading container has no network, no capabilities, a read-only root, and the socket mounted read-only |
 | `--gpu` | kind | `auto` | `auto`, `nvidia`, `amd`, `none` | GPU for the bundled Ollama; `auto` uses `nvidia-smi`, then `/dev/kfd` (Linux), then a host Ollama | `amd` is Linux only (devices `/dev/kfd`, `/dev/dri`) |
 | `--host-ollama` | none | off | | use the Ollama installed on this host through `ollama-guard` (AMD on Windows, macOS) | the guard reaches `host.docker.internal` only |
 | `--models` | list | `llama3.2:1b` | up to 8 names, comma-separated | models to serve; downloaded once by `model-init` | the node never pulls a model a job names |
@@ -33903,7 +34003,7 @@ Functional checks of a running all-in-one volunteer stack with its own gateway
 ### Synopsis
 
 ```
-python3 scripts/volunteer_stack_check.py --model NAME [--dir DIR] [--gateway URL] [--sandbox] [--wait S]
+python3 scripts/volunteer_stack_check.py --model NAME [--dir DIR] [--gateway URL] [--sandbox] [--compose] [--wait S]
 ```
 
 No privileges; it reads two files in the stack's folder and talks to 127.0.0.1 only.
@@ -33916,6 +34016,7 @@ No privileges; it reads two files in the stack's folder and talks to 127.0.0.1 o
 | `--dir` | path | `deploy/volunteer` next to the script | a folder with `tls/ca/ca.pem` and `secrets/admin_key` | the stack's folder |
 | `--gateway` | URL | `https://127.0.0.1:8080` | `https` on `127.0.0.1` or `localhost`, no path | the gateway API |
 | `--sandbox` | flag | off | | also run code jobs (needs `--linux` and `--dev-tools` at setup) |
+| `--compose` | flag | off | | also run `compose_up_test` through the gateway (needs `--docker-tests` and `--dev-tools` at setup; added 2026-11-12) |
 | `--wait` | integer | `120` | 1-900 | seconds to wait for the node to advertise the model |
 
 ### Checks
@@ -33926,13 +34027,24 @@ No privileges; it reads two files in the stack's folder and talks to 127.0.0.1 o
    `DELETE /v1/admin/keys/<id>` removes the key in a `finally` block (NIST AC-2).
 3. With `--sandbox`, `POST /v1/runs`: `python3 -c "print(6 * 7)"` prints 42; `id -u` prints 10002 (not root); a
    socket probe to `1.1.1.1:443`, `169.254.169.254:80` and `host.docker.internal:22` prints `blocked` three times.
+4. With `--compose`: a throw-away **admin-role** key (`GATEWAY_EXEC=admin` lets only admin keys run exec tools) owns a
+   throw-away project with three fixed compose files, copied to the node. `compose_up_test` is listed, available and
+   allowed. A careless file (a published port, `privileged`, host networking, a mount of `/` and of the Docker socket)
+   comes back `verdict: changed` with those settings removed, and its stack (busybox pinned by digest: an httpd with a
+   healthcheck and a client) passes on this machine's Docker with `cleanup: complete`. The client's check, run inside
+   the stack, finds the web service by name and finds no way to `1.1.1.1`, `169.254.169.254` or an outside name, no
+   host files or socket, and no capabilities with no-new-privileges set; it exits non-zero if anything outside
+   answered. A test service that exits 3 is a failing result (`is_error`, outcome `failed`, its exit code and log);
+   an image from a registry the volunteer does not allow is refused by the broker (`refused` / `registry`). The
+   project and the key are deleted at the end (the key in a `finally` block).
 
 ### Security
 
 The admin key is read into memory only, never printed or logged (CWE-532). Only `https` on a loopback host is
 accepted, because the admin key is sent there (CWE-319, CWE-918). Certificate and host-name checks stay on, against the
 stack's own CA, with Python's default (strict) verification (CWE-295). Answers are read with a 1 MiB cap (CWE-400),
-and a failure shows only the HTTP status or the transport error's class name (CWE-209).
+and a failure shows only the HTTP status or the transport error's class name (CWE-209). With `--compose` the
+containers' output is searched for fixed marker lines and never printed (OWASP LLM01, CWE-532).
 
 ### Output and exit codes
 
@@ -33944,6 +34056,7 @@ option or a missing file.
 ```bash
 python3 scripts/volunteer_stack_check.py --model llama3.2:1b
 python3 scripts/volunteer_stack_check.py --model qwen2.5-coder:7b --sandbox --wait 600
+python3 scripts/volunteer_stack_check.py --model llama3.2:1b --sandbox --compose   # setup.sh --dev-tools --docker-tests
 python3 scripts/volunteer_stack_check.py --dir /path/to/deploy/volunteer --gateway https://localhost:9443 --model mock-model:1b
 ```
 
@@ -33958,7 +34071,7 @@ with its own gateway and the test-only mock Ollama. Added 2026-11-12. For test m
 ### Synopsis
 
 ```
-scripts/volunteer_stack_e2e.sh --replace [--no-build] [--keep] [--no-canary]
+scripts/volunteer_stack_e2e.sh --replace [--no-build] [--keep] [--no-canary] [--docker-tests]
 ```
 
 Needs bash, Docker with Compose 2.24+, and python3. A normal user that may use Docker; no root.
@@ -33971,6 +34084,7 @@ Needs bash, Docker with Compose 2.24+, and python3. A normal user that may use D
 | `--no-build` | build | passes `--no-build` to setup (use images that exist) | |
 | `--keep` | remove | leaves the stack and its files for inspection | the generated secrets stay on disk |
 | `--no-canary` | canary on | skips the host canary | |
+| `--docker-tests` | off | adds `--docker-tests` to setup and `--compose` to the API checks, and checks at teardown that no container, network or volume with the broker's test label `io.p2p-ai.compose-test` is left (added 2026-11-12) | needs Docker Engine 26.0+; the broker holds the engine socket while the test runs |
 | `-h`, `--help` | | prints the header | |
 
 No environment variables are read.
@@ -33984,7 +34098,8 @@ No environment variables are read.
    container running as the gateway's user (UID 10001) can read `tls/server/tls.key` and `tls.crt` but not
    `tls/ca/ca.key` (the modes as Docker sees them, so this check also runs on Windows), and that `.env` holds no
    secret value.
-2. Runs [`volunteer_stack_check.py`](docs/commands/volunteer-stack-check.md) `--sandbox`: models, key, chat, code jobs.
+2. Runs [`volunteer_stack_check.py`](docs/commands/volunteer-stack-check.md) `--sandbox`: models, key, chat, code jobs; with
+   `--docker-tests` also `--compose` (compose tests through the gateway).
 3. **Host canary** (Linux engines): creates a plain internal network, binds a listener to that bridge's host address
    only (never all addresses), and shows a container there reaching it (the gap). Then runs the three probes with that
    address and the default bridge's address as must-fail targets: the stack's networks must not reach them. Skipped
@@ -34004,6 +34119,7 @@ redacts private addresses in the archived log.
 scripts/volunteer_stack_e2e.sh --replace                       # build and test
 scripts/volunteer_stack_e2e.sh --replace --no-build            # prebuilt images
 scripts/volunteer_stack_e2e.sh --replace --no-build --keep     # leave it running to inspect
+scripts/volunteer_stack_e2e.sh --replace --docker-tests        # also the compose broker and compose_up_test
 python3 scripts/history_test.py run --area volunteer-stack --kind e2e --machine cloud --title "..." \
     --what "..." --how "..." --by "..." --branch-or-pr my-branch --cwd . --timeout 2400 \
     -- bash scripts/volunteer_stack_e2e.sh --replace
@@ -34518,6 +34634,7 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile test run -
 | `P2P_NODE_SANDBOX_SOCKET` | absolute path | empty | no | node | Empty: the node refuses `run_job`. With the `sandbox` profile (any `NODE_LANG`): `/run/p2p-sandbox/sandbox.sock` |
 | `P2P_NODE_WEB_SOCKET` | absolute path | empty | no | node | Empty: the node answers every `web_fetch` with `net_tools_disabled` and advertises no `net` record. With the `web` profile and `NODE_LANG=go` (the only node that forwards `web_fetch`; the entrypoint refuses it for the others): `/run/p2p-web/web.sock` ([features/web-fetch.md](docs/features/web-fetch.md)) |
 | `GATEWAY_NET_TOOLS` | `off`, `admin`, `all` | `off` | no | gateway, web-e2e | Who may use `web_fetch` and `web_browse` ([configuration/gateway-compose.md](docs/configuration/gateway-compose.md)). Secure value: `off`, or `admin` to try it. Needs `GATEWAY_WORKSPACE_SYNC` and `GATEWAY_WORKSPACE_TOOLS` |
+| `GATEWAY_COMPOSE_TESTS` | `true`, `false` | `false` | no | gateway | Offers `compose_up_test` on volunteers' compose brokers ([configuration/gateway-compose.md](docs/configuration/gateway-compose.md), [features/compose-broker.md](docs/features/compose-broker.md)). Needs `GATEWAY_WORKSPACE_TOOLS` and `GATEWAY_EXEC`. Secure value: `false` |
 | `GATEWAY_NET_ALLOWED_HOSTS`, `GATEWAY_NET_MAX_TEXT_BYTES` | list, integer | empty, `65536` | no | gateway | Hosts an agent run may fetch from without asking its owner, and the most page text per call. Keep the list empty or short: every entry is a host a model can send data to in an address without a person seeing it |
 | `P2P_EGRESS_MODE` | `docs`, `open` | `docs` | no | egress, web-e2e | The egress proxy's mode ([features/egress-proxy.md](docs/features/egress-proxy.md)): `docs` lets only the built-in documentation and package sites plus `P2P_EGRESS_ALLOW_HOSTS` through; `open` every public host but `P2P_EGRESS_BLOCK_HOSTS`. Private, loopback, link-local and metadata addresses are refused in both. Secure value: `docs` |
 | `P2P_EGRESS_ALLOW_HOSTS`, `P2P_EGRESS_BLOCK_HOSTS`, `P2P_EGRESS_RATE_PER_MIN`, `P2P_EGRESS_MAX_MB_PER_DAY` | lists, integers | empty, empty, `60`, `500` | no | egress | The volunteer's own list additions and limits ([configuration/compose-egress.md](docs/configuration/compose-egress.md)) |
@@ -35106,6 +35223,7 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_AGENT_WRITE_GUARD` | boolean | `true` | `true`, `false` | no | Write guard ([features/edit-toolkit.md](docs/features/edit-toolkit.md), "The write guard"): for `write_file` calls of agent runs, line breaks that arrived as the two characters backslash and n are written as real line breaks when the file type proves it, a Python or Go file whose new text cannot parse is answered to the model instead of written (`text_breaks_syntax`), and the result carries the lint gate's findings. The Python rules also apply to `replace_in_file` and `apply_patch` whatever this setting says. **Security:** the guard acts before the approval prompt is built, so the owner approves the text that is written; it adds no permission and echoes no file text (OWASP LLM06, LLM01; NIST AC-3, CM-7). Recommended: `true`. |
 | `GATEWAY_NET_TOOLS` | string | `off` | `off`, `admin`, `all` | no | Internet tools for models ([features/web-fetch.md](docs/features/web-fetch.md), [features/web-browse.md](docs/features/web-browse.md)): `web_fetch`, which returns one public web page as text, and `web_browse` (2026-11-12), which opens one page in a node's headless browser, runs up to 8 allow-listed steps and returns its accessibility snapshot; only nodes whose web runner is the browser image get it. `off`: the `web` toolkit is not listed, cannot be named in an agent run and is refused when called. `admin`: admin keys only. `all`: every key. Needs `GATEWAY_NODE_LISTEN` and `GATEWAY_WORKSPACE_TOOLS` (the gateway refuses to start otherwise). The gateway never fetches a page itself: the command goes to an approved node at the caller's trust level whose web runner sits behind the volunteer's egress proxy. **Security:** leave `off` unless models need the internet (NIST CM-7, AC-3). A page's text is untrusted data that can carry instructions for a model (OWASP LLM01), and an address can carry data out of a run, so in agent runs the first request to a host that is not in `GATEWAY_NET_ALLOWED_HOSTS` waits for the run owner's approval, every `web_browse` call that types text or chooses an option waits too, and Autopilot's Auto-approve approves nothing for a run that read a page. The tool is never offered in MCP sessions or in chat completions (no approval path there). |
 | `GATEWAY_NET_ALLOWED_HOSTS` | list | empty | at most 256 entries, comma-separated; each a public host name (`docs.python.org`) or a domain with a leading dot (`.python.org`, which covers `python.org` and every subdomain) | no | Hosts an agent run may fetch from without asking its owner. Empty means every host is asked for once per run. A wildcard for everything does not exist, and IP addresses, single-label names and local names (`.local`, `.lan`, `.internal`, ...) are refused at start. **Security:** every entry is a place a model can send up to 2 KB of data to in an address without a person seeing it (CWE-200, OWASP LLM02). List only documentation sites you would let a run read unattended; prefer exact names over domains. The list does not widen what a volunteer's egress proxy allows: that proxy still decides (NIST AC-4, SC-7). |
+| `GATEWAY_COMPOSE_TESTS` | boolean | `false` | `true`, `false` (also `1`, `yes`, `on`; anything else is off) | no | Offers the `compose-test` toolkit ([features/compose-broker.md](docs/features/compose-broker.md), added 2026-11-12): `compose_up_test` reads a compose file of the project, makes it safe exactly as `compose_check` does, and sends it signed to an approved node whose compose broker reported network `none` and a usable engine; the broker starts the stack on the volunteer's own Docker with no network, runs one check and removes everything. Off: the toolkit is not listed, cannot be named in a run and is refused (503). Needs `GATEWAY_NODE_LISTEN`, `GATEWAY_WORKSPACE_TOOLS` and `GATEWAY_EXEC` `admin` or `all` (the gateway refuses to start otherwise). **Security:** an `exec` tool, so `GATEWAY_EXEC` decides which keys may call it and the editor role is needed; every call in an agent run waits for the run owner's approval and Autopilot's Auto-approve never approves it; MCP sessions do not get it. The node and its broker check the signed file again, so the switch only lets the gateway ask (NIST CM-7, AC-3, AC-4). Secure value `false` unless members must test compose stacks. |
 | `GATEWAY_NET_MAX_TEXT_BYTES` | integer | `65536` | 4096 to 1048576 | no | Most page text one `web_fetch` call returns; a larger `max_chars` is lowered to it and the result says `truncated`. In agent runs a page is cut to at most 16000 bytes even when this is larger, so that it fits the run's tool-result limit. **Security:** bounds what one call can put into a model's context and into an answer (CWE-400, CWE-770). |
 | `GATEWAY_EXPERIENCE` | boolean | `false` | `true`, `false` | no | EXPERIMENTAL experience store ([features/network-self-training.md](docs/features/network-self-training.md) section 2.1, ADR-023 slice S1): the gateway keeps records of what worked in Autopilot runs (tool sequences as recipes or antipatterns, pass/fail counts per task type, model and environment) and facts an admin writes, at `/v1/experimental/experience`. Records hold tool names, fixed task types, the environment label and the model name, never titles, paths, arguments, prompts or results. Nothing reads them into prompts yet. Security: off by default; the store file is owner-only and a damaged file stops start-up (CWE-636); facts are admin-only, cleaned, capped at 400 bytes and refused when they look like a credential (CWE-20, CWE-200). |
 | `GATEWAY_EXPERIENCE_MAX_RECORDS` | integer | `5000` | 100 to 100000 | no | Most experience records kept; over the cap the lowest-evidence, oldest records drop first; records not seen for 90 days expire (CWE-770). |
@@ -35613,7 +35731,7 @@ over with new secrets. Run Compose commands without `--profile`: that flag repla
 | `linux` | `sandbox` | `--linux` other than `off` (default `base`) |
 | `web` | `web`, `egress` | `--web docs` or `--web open` |
 | `probe` | `probe-backend`, `probe-gateway`, `probe-web`, `probe-relay` (remote overlay) | setup runs them after start |
-| `docker-tests` | `compose-broker` (Docker tests overlay) | by hand for now (section "Docker tests overlay"); `setup.sh --docker-tests` with the gateway tool |
+| `docker-tests` | `compose-broker` (Docker tests overlay) | `--docker-tests` (section "Docker tests overlay") |
 
 `p2p-node`, `ollama-mock` (overlay) and `gateway-relay` (remote overlay) have no profile and always run.
 
@@ -35727,13 +35845,14 @@ whatever the list says.
 
 Lets the node run Docker compose tests on this machine's engine behind the compose broker
 ([features/compose-broker.md](docs/features/compose-broker.md)). Off unless `COMPOSE_FILE` lists the overlay **and**
-`COMPOSE_PROFILES` holds `docker-tests`. Until `setup.sh --docker-tests` exists (it comes with the gateway tool), add
-both by hand and set `P2P_DOCKER_SOCKET_GID` (steps in the feature page, section 4). Added 2026-11-12 by the thread
-"Prebundle dev MCP tools and context pooling".
+`COMPOSE_PROFILES` holds `docker-tests`. `setup.sh --docker-tests` writes both, `P2P_DOCKER_SOCKET_GID` (read by
+`p2pcompose --socket-gid`; 0 on Docker Desktop) and `P2P_COMPOSE_BROKER_IMAGE`, after checking for a Linux engine
+26.0 or later; with `--dev-tools` it also sets `GATEWAY_COMPOSE_TESTS=true` for the own gateway. The steps by hand are
+in the feature page, section 4. Added 2026-11-12 by the thread "Prebundle dev MCP tools and context pooling".
 
 | Key | Type | Default | Allowed | Required | Description | Security |
 |---|---|---|---|---|---|---|
-| `P2P_DOCKER_SOCKET_GID` | integer | none | the numeric group of the engine socket, from `p2pcompose --socket-gid` | **yes** with the overlay (Compose stops with a message without it) | added to the broker's groups so it can open the socket | that group is root-equivalent; only the broker gets it (CIS Docker 5.31) |
+| `P2P_DOCKER_SOCKET_GID` | integer | none (setup writes it) | the numeric group of the engine socket, from `p2pcompose --socket-gid` | **yes** with the overlay (Compose stops with a message without it) | added to the broker's groups so it can open the socket | that group is root-equivalent; only the broker gets it (CIS Docker 5.31). On Docker Desktop it is 0 (root's group inside Docker's VM), still only for the broker, which has no network, no capabilities and a read-only root |
 | `P2P_DOCKER_SOCKET` | path | `/var/run/docker.sock` | the engine's Unix socket on the host | no | mounted into the broker only | point it at a **rootless** engine's socket for less risk |
 | `P2P_COMPOSE_BROKER_IMAGE` | image | `p2p-ai/compose-broker:dev` | an image name, best with `@sha256:` | no | the broker image (`deploy/Dockerfile.compose-broker`) | pin by digest in production (CIS Docker 4.2) |
 | `P2P_COMPOSE_REGISTRIES` | list | `docker.io,ghcr.io,quay.io,registry.access.redhat.com` | 1-16 DNS names, no address, port or `localhost` | no | registries test images may come from | fewer is safer; see [files/compose-allowlist.md](docs/files/compose-allowlist.md) |
@@ -35769,6 +35888,7 @@ allows that mount for this service only, and only with `network_mode: none`.
 | `GATEWAY_WORKSPACE_SYNC`, `GATEWAY_WORKSPACE_TOOLS`, `GATEWAY_AGENT_RUNS` | bool | `false` (`true` with `--dev-tools`) | `true`, `false` | no | developer features | off by default (NIST CM-7) |
 | `GATEWAY_EXEC` | string | `off` (`admin` with `--dev-tools` and `linux`) | `off`, `admin` | no | who may run code jobs | never `all` on a volunteer machine |
 | `GATEWAY_NET_TOOLS` | string | `off` (`admin` with `--dev-tools` and `web`) | `off`, `admin` | no | who may use `web_fetch` | admin keys only |
+| `GATEWAY_COMPOSE_TESTS` | bool | `false` (`true` with `--dev-tools`, `--docker-tests` and `linux`) | `true`, `false` | no | offers `compose_up_test` on this node's broker ([features/compose-broker.md](docs/features/compose-broker.md)) | an exec tool: admin keys only here (`GATEWAY_EXEC=admin`), every call in an agent run waits for the owner |
 | `GATEWAY_NET_ALLOWED_HOSTS`, `GATEWAY_SHELL_SESSIONS`, `GATEWAY_ORCHESTRATION_TOOLS`, `GATEWAY_RUN_PROBE` (`on`), `GATEWAY_LOG_FORMAT` (`json`), `GATEWAY_ACCESS_LOG` (`true`) | various | as shown | see [gateway-compose.md](docs/configuration/gateway-compose.md) | optional | same meaning as for the peer gateway | logging stays on (NIST AU-2) |
 
 Fixed in `compose.yml` (not settable): TLS files `/tls/tls.crt` and `/tls/tls.key`; the three `*_FILE` secrets;
@@ -35858,7 +35978,9 @@ Docker tests overlay, the lines that differ or are added:
 ```
 COMPOSE_FILE=compose.yml:compose.nvidia.yml:compose.docker-tests.yml
 COMPOSE_PROFILES=gateway,ollama,linux,web,docker-tests
-P2P_DOCKER_SOCKET_GID=998                     # from p2pcompose --socket-gid (example value)
+P2P_DOCKER_SOCKET_GID=998                     # from p2pcompose --socket-gid (example value; 0 on Docker Desktop)
+P2P_COMPOSE_BROKER_IMAGE=p2p-ai/compose-broker:dev
+GATEWAY_COMPOSE_TESTS=true                    # own gateway with --dev-tools only
 P2P_COMPOSE_REGISTRIES=quay.io,registry.access.redhat.com   # optional: fewer registries
 P2P_COMPOSE_MEMORY_BUDGET_MB=2048             # optional: smaller tests
 ```
@@ -36966,7 +37088,7 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 | `registry_version` | integer | yes | `1` | Format version of this file |
 | `name` | string | yes | `[a-z0-9][a-z0-9._-]{0,31}` | Toolkit name; the same name is used in `mcp_toolkits` of a node's capability record and in `requirements.mcp_toolkit` |
 | `version` | string | yes | `N[.N[.N[.N]]]` | Toolkit version; for `available` toolkits it must equal the compiled version |
-| `kind` | string | yes | `host`, `sandbox`, `gateway`, `net` | Where the tools run: `host` is the node's MCP host process, `sandbox` is a signed `run_job` on the node's sandbox runner, `gateway` runs inside the gateway process, `net` is a signed command for a node's web runner, which reaches the public internet only through the node's egress proxy |
+| `kind` | string | yes | `host`, `sandbox`, `gateway`, `net`, `compose` | Where the tools run: `host` is the node's MCP host process, `sandbox` is a signed `run_job` on the node's sandbox runner, `gateway` runs inside the gateway process, `net` is a signed command for a node's web runner, which reaches the public internet only through the node's egress proxy, `compose` (2026-11-12) is a signed `compose_up_test` for a node's compose broker, which starts the stack on the volunteer's own Docker with no network ([features/compose-broker.md](docs/features/compose-broker.md)) |
 | `status` | string | yes | `available`, `planned` | `available` toolkits must exist in the gateway's table; `planned` ones are design records only |
 | `description` | string | yes | one sentence | What the toolkit is for |
 | `tools` | list | yes | objects `{name, access}` | Every tool; `access` is `read`, `write`, `exec` or `net` (`net` exactly for the tools of a `net` toolkit) |
@@ -36984,7 +37106,7 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 |---|---|---|
 | `read` | Reads project data, no side effects | any project member; usable in runs and the remote MCP endpoint |
 | `write` | Changes project files | editor or owner; every call in an agent run needs an approval |
-| `exec` | Runs code chosen by the caller on a node (`run_command`, `run_tests`) | available (slice T2, sandbox kind): off unless `GATEWAY_EXEC`, editor role, signed `run_job`, sandbox runner; approval `required`. Agent runs may call them with a per-call approval (not `git`'s fixed read tools); MCP sessions may not (`modelToolKinds` is host and gateway only) |
+| `exec` | Runs code chosen by the caller on a node (`run_command`, `run_tests`, `compose_up_test`) | available (slice T2, sandbox kind; compose kind 2026-11-12): off unless `GATEWAY_EXEC` (and for the compose kind `GATEWAY_COMPOSE_TESTS`), editor role, signed `run_job` for a sandbox runner or signed `compose_up_test` for a compose broker; approval `required`. Agent runs may call them with a per-call approval (not `git`'s fixed read tools); MCP sessions may not (`modelToolKinds` is host and gateway only). Only sandbox and compose toolkits may hold exec tools, and a compose toolkit holds nothing else (registry test). Autopilot's Auto-approve never approves a compose test |
 | `net` | Reads the public internet through a node's web runner (`web_fetch`, `web_browse`); changes nothing in the project | off unless `GATEWAY_NET_TOOLS` (`admin` or `all`) covers the key; any project member; routed only to an approved node at the caller's trust level with a confined web runner (`web_browse`: one whose record reports a browser). Approval `new_host`: in agent runs the first request to a host that is not in `GATEWAY_NET_ALLOWED_HOSTS` waits for the run's owner, later requests to that host in the same run do not. `web_browse` has `new_host_or_input`: also every call that types text or chooses an option waits. Not in MCP sessions and not in chat completions (no approval path); Autopilot's Auto-approve never approves an internet tool call |
 
 ### Entries
@@ -36997,7 +37119,8 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 | `git` | sandbox | available | `git_status`, `git_diff`, `git_log` read tools in the dev images (slice T2); built 2026-11-09. Version 0.2.0 (2026-11-11) adds `git_show`, `git_blame`, `git_grep` (fixed-text). They run under the exec policy but only one fixed read-only program, so the class is `read` | Pheonix | 2026-11-09 |
 | `task-board` | gateway | available | `task_list` read; `task_add`, `task_update` write (editor role, approval per call in runs); built 2026-11-10 | Pheonix | 2026-11-10 |
 | `edit` | gateway | available | `replace_in_file` write (exact search and replace on the node copy, pinned to the read SHA-256; editor role, approval per call in runs; available where the node offers read_file and write_file); built 2026-11-10 for Autopilot with small models; version 0.2.0 (2026-11-11) refuses Go and JSON edits that break the syntax (`edit_breaks_syntax`) and answers with numbered `context` lines; version 0.3.0 (2026-11-11) adds `apply_patch` write (a unified diff over several files, checked whole before any write, `dry_run` without approval; also needs delete_path) and the lint gate ([features/edit-toolkit.md](docs/features/edit-toolkit.md)); version 0.3.1 (2026-11-11) also refuses edits that give a Python file an indentation or stray-backslash problem it did not have (the write guard for `write_file` in agent runs is gateway behaviour, not a tool of this toolkit) | Pheonix | 2026-11-10 |
-| `compose-lab` | gateway | available (0.1.0, 2026-11-11) | `compose_check` read: checks a Docker compose file against an allow-list and returns findings and a safe version ([features/compose-lab.md](docs/features/compose-lab.md), [compose-allowlist.md](docs/files/compose-allowlist.md)); starts nothing; `compose_up_test` planned | Pheonix | 2026-11-11 |
+| `compose-lab` | gateway | available (0.1.0, 2026-11-11) | `compose_check` read: checks a Docker compose file against an allow-list and returns findings and a safe version ([features/compose-lab.md](docs/features/compose-lab.md), [compose-allowlist.md](docs/files/compose-allowlist.md)); starts nothing; running the safe file is the `compose-test` toolkit | Pheonix | 2026-11-11 |
+| `compose-test` | compose | available (0.1.0, 2026-11-12; off unless `GATEWAY_COMPOSE_TESTS`) | `compose_up_test` exec: the project's compose file, made safe exactly as `compose_check` does, is signed and run on a volunteer node's own Docker behind its compose broker (`p2pcompose`: no network for the broker or the stack, fixed hardening, everything removed afterwards); one check decides pass or fail; states, exit codes and log tails come back as untrusted data. Approval `required` per call in runs, never auto-approved, not in MCP. Only nodes whose broker reports network `none` and a usable engine get a test ([features/compose-broker.md](docs/features/compose-broker.md)) | Pheonix (tested compose stacks on the volunteer's own Docker behind a broker, isolated from the LAN) | 2026-11-12 |
 | `code-nav` | gateway | available (0.1.0, 2026-11-12) | `find_definition` read: the file, line and kind of each definition of a name, from the node copy's current files (one `search_text` call, then fixed line patterns per file type); no index needed. For small models that edit the wrong file ([features/code-nav.md](docs/features/code-nav.md)) | Autopilot thread; Pheonix | 2026-11-12 |
 | `offline-docs` | sandbox | available (0.1.0, 2026-11-12) | `lookup_docs` read: signature and help text of a Python name (pydoc; standard library, builtins, packages of the image; never project modules) or a Go package or symbol (`go doc`, offline). Fixed program, class `read` ([features/offline-docs.md](docs/features/offline-docs.md)) | Autopilot thread; Pheonix | 2026-11-12 |
 | `shell-session` | sandbox | experimental (0.1.0, 2026-11-12; off unless `GATEWAY_SHELL_SESSIONS`) | `process_start` and `process_write` exec (approval per call in runs); `process_read`, `process_stop`, `process_list`, `session_close` read class. Long-running processes (a web server and its client, a REPL, a watch build) in one sandbox session per project and run, inside the node's sandbox runner (no network, no host files, nothing left behind); Go node with runner 0.4.0 only ([features/shell-session-tools.md](docs/features/shell-session-tools.md), [features/sandbox-sessions.md](docs/features/sandbox-sessions.md)) | Pheonix | 2026-11-12 |
@@ -38578,7 +38701,9 @@ and output are text the test's containers wrote and MUST be treated as untrusted
 `invalid_argument`, `permission_denied`, `unauthenticated`, `expired`, `replay`, `resource_exhausted`, `internal`,
 `unavailable`, `refused`, `timeout`, `pull_failed` (any other code of the broker becomes `internal`), the broker's
 message when it is at most 200 bytes (else a fixed one), and `error_reason` (`[a-z_]{1,40}`). The node logs nothing
-of the document.
+of the document. The Go gateway sends it from the tool `compose_up_test` (toolkit `compose-test`, `GATEWAY_COMPOSE_TESTS`,
+since 2026-11-12) only to nodes whose capabilities carry a valid `compose` record, one test per node at a time, with
+`timeout_s` no higher than the record's `limits.max_timeout_s`, and never passes the node's message on.
 
 #### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
@@ -43931,6 +44056,7 @@ Format and every entry: [mcp-toolkits](docs/files/mcp-toolkits.md). Real-run che
 |---|---|
 | `code-nav.json` | Code navigation for small models, such as `find_definition` |
 | `compose-lab.json` | Safety checks on a project's Compose files (`compose_check`) |
+| `compose-test.json` | Run a safe Compose file on a volunteer's Docker behind its compose broker (`compose_up_test`) |
 | `context-pool.json` | Search the chunks of a project's context pool on the gateway |
 | `edit.json` | Edits for agent runs, such as `replace_in_file` |
 | `exec-sandbox.json` | Run one command (an argument list, never a shell string), a short program or the tests, in the sandbox |

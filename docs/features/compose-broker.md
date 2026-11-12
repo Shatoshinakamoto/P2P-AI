@@ -298,7 +298,18 @@ The command the gateway sends (for tests by hand, see the integration tests in `
 | [2026-11-12_150747Z_compose-broker_7a8374d](../../HistoryTest/runs/2026-11-12_150747Z_compose-broker_7a8374d/RUN.md) | Cloud: the isolation test with extra probe addresses (`P2P_COMPOSE_IT_PROBE_URLS`: the metadata address and a documentation address) | pass (the log printed a pointer for the exit code; fixed next) |
 | [2026-11-12_150811Z_compose-broker_0d0e342](../../HistoryTest/runs/2026-11-12_150811Z_compose-broker_0d0e342/RUN.md) | Cloud: broker unit tests and every engine test with the extra probes | pass (5 engine tests) |
 
-Gateway half (tool, setting, routing, answers, approvals): see the runs added below this table's end in the
-change that built it.
+| [2026-11-12_154957Z_compose-broker_b869e9e](../../HistoryTest/runs/2026-11-12_154957Z_compose-broker_b869e9e/RUN.md) | PC, Docker Desktop 29.9.2 (rd24, archived by the PC thread): the engine tests with the router and the PC's LAN address as probe URLs; isolation held on Docker Desktop (no `network_unsafe`); `--socket-gid` reads 0 there | pass (5 engine tests) |
+| [2026-11-12_154958Z_compose-broker_b869e9e](../../HistoryTest/runs/2026-11-12_154958Z_compose-broker_b869e9e/RUN.md) | PC: the volunteer stack with the overlay; the hardening check did not run (a path error in the PC script) | **invalid** |
+| [2026-11-12_154958Z_compose-broker_0aa31a1](../../HistoryTest/runs/2026-11-12_154958Z_compose-broker_0aa31a1/RUN.md) | PC (rd25): `compose-hardening-check.py --running p2p-volunteer` with the `docker-tests` profile, the broker included; broker log says network none | pass (35/35) |
 
-Not yet shown: Docker Desktop on the PC through a gateway, and a rootless engine.
+Gateway half (`compose_up_test`, `GATEWAY_COMPOSE_TESTS`, `setup.sh --docker-tests`):
+
+| Run | What | Result |
+|---|---|---|
+| [2026-11-12_153239Z_compose-test_2e2d86c](../../HistoryTest/runs/2026-11-12_153239Z_compose-test_2e2d86c/RUN.md) | Cloud, Docker 29.9.2, end to end from nothing: `volunteer_stack_e2e.sh --replace --no-build --docker-tests` (setup with `--dev-tools --docker-tests`, probes, file modes, then `volunteer_stack_check.py --sandbox --compose`): `compose_up_test` listed and available; a careless file made safe first; the stack passes through gateway, node and broker; inside it no internet, metadata, outside names, host files or capabilities; a failing test is a failing result with exit code 3 and its log; an image from another registry is refused (`registry`); host canary; no compose test object left | pass (18/18 API checks, `RESULT: pass`) |
+| [2026-11-12_153443Z_compose-test_2e2d86c](../../HistoryTest/runs/2026-11-12_153443Z_compose-test_2e2d86c/RUN.md) | Cloud: `go vet` and the whole Go gateway suite with the race detector, with the compose-test tests | pass (4 packages) |
+| [2026-11-12_153723Z_compose-test_2e2d86c](../../HistoryTest/runs/2026-11-12_153723Z_compose-test_2e2d86c/RUN.md) | Cloud: mutation check, nine safeguards removed one at a time | **fail** (7 of 9 caught: the runner's own exec check had no direct test, and one mutant did not build; see its NOTES) |
+| [2026-11-12_154734Z_compose-test_9bd77b5](../../HistoryTest/runs/2026-11-12_154734Z_compose-test_9bd77b5/RUN.md) | Cloud: the mutation check again with `TestComposeRunnerRechecksTheSwitches` and the fixed mutant: Auto-approve hold, network none, usable engine, trust level, one per node, off by default, the runner's exec and switch checks, sanitized document only, node message replaced | pass (10 of 10 caught) |
+| [2026-11-12_155802Z_compose-test_68c442f](../../HistoryTest/runs/2026-11-12_155802Z_compose-test_68c442f/RUN.md) | Cloud, after merging main: shell regex bounds (setup.sh), hardening check tests, docs bundle and API docs checks and their tests, recorder tests; both Go modules build; gateway compose, toolkit and registry tests | pass |
+
+Not yet shown: `compose_up_test` through a gateway on the PC's Docker Desktop, and a rootless engine.
