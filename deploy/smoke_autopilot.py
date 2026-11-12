@@ -47,6 +47,10 @@ REQUIRE_REAL = os.environ.get("SMOKE_REQUIRE_REAL", "1").strip().lower() in ("1"
 AUTO_APPROVE = os.environ.get("SMOKE_AUTO_APPROVE", "0").strip().lower() in ("1", "true")
 AP_TIMEOUT = int(os.environ.get("SMOKE_AP_TIMEOUT_S", "1800"))
 IMPROVE_TIMEOUT = int(os.environ.get("SMOKE_IMPROVE_TIMEOUT_S", "900"))
+# The mission's own minute limit, set a few minutes below the harness wait so the gateway stops the mission
+# itself with the reason "max_minutes" (the run is then recorded with a clear end) instead of the harness giving up
+# on a mission that is still running. Left out when it would not fit the gateway's default 12-hour cap.
+AP_MINUTES = max(1, AP_TIMEOUT // 60 - 5)
 OUT = os.environ.get("SMOKE_OUT_DIR", "/tmp/autopilot-e2e")
 results = []
 saved = []
@@ -212,6 +216,7 @@ def run(uk):
     # ---- Autopilot
     s, raw = call("POST", "/v1/missions", uk, {"project_id": pid, "kind": "autopilot", "goal": goal, "model": MODEL,
                                                 "acceptance": acc, "max_cycles": 6,
+                                                **({"max_minutes": AP_MINUTES} if AP_MINUTES <= 720 else {}),
                                                 # EXPERIMENTAL Auto-approve (no web UI in the test stack); the gateway needs
                                                 # GATEWAY_AUTOPILOT_AUTO_APPROVE=true. The harness approvals below stay as a fallback.
                                                 **({"auto_approve": True} if AUTO_APPROVE else {})})

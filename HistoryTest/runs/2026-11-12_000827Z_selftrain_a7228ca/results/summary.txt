@@ -1,0 +1,11 @@
+id: 2026-11-12_000827Z_selftrain_a7228ca
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 91.0
+commit: a7228cac6a15e873d317a3389f397e629cd453b1
+machine: cloud
