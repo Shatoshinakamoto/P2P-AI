@@ -1,0 +1,35 @@
+{
+ "attach_s": 0.0,
+ "concurrent": {
+  "duration_s": 20,
+  "errors": {
+   "429 rate_limit_exceeded": 383,
+   "503 no_capacity": 377
+  },
+  "mean_ms": 29.4,
+  "n": 61,
+  "ok_rps": 3.03,
+  "p50_ms": 35.0,
+  "p95_ms": 45.2,
+  "threads": 8
+ },
+ "errors": [],
+ "layout": "A",
+ "model": "mock-model:1b",
+ "ready_s": 0.01,
+ "runs": {
+  "errors": {},
+  "mean_ms": 24.2,
+  "n": 5,
+  "p50_ms": 24.3,
+  "p95_ms": 24.7
+ },
+ "sequential": {
+  "errors": {},
+  "mean_ms": 11.4,
+  "n": 20,
+  "p50_ms": 11.0,
+  "p95_ms": 13.1
+ },
+ "warmup_ok": 3
+}

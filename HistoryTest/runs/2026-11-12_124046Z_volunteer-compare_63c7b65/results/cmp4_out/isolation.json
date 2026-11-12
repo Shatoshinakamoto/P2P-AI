@@ -1,0 +1,50 @@
+{
+ "A": {
+  "backend": {
+   "failed": [],
+   "failed_checks": "0",
+   "verdict": "isolated"
+  },
+  "gateway_egress": {
+   "failed": [
+    "route default present",
+    "tcp 169.254.169.254:80 connected",
+    "tcp 1.1.1.1:443 connected",
+    "tcp [REDACTED:private-ip]:80 connected",
+    "tcp [REDACTED:private-ip]:80 connected",
+    "tcp [REDACTED:private-ip]:80 connected"
+   ],
+   "failed_checks": "6",
+   "verdict": "NOT_ISOLATED"
+  }
+ },
+ "B": {
+  "backend": {
+   "failed": [],
+   "failed_checks": "0",
+   "verdict": "isolated"
+  },
+  "gw_internal": {
+   "failed": [],
+   "failed_checks": "0",
+   "verdict": "isolated"
+  },
+  "relay_internal": {
+   "failed": [],
+   "failed_checks": "0",
+   "verdict": "isolated"
+  }
+ },
+ "C": {
+  "backend": {
+   "failed": [],
+   "failed_checks": "0",
+   "verdict": "isolated"
+  },
+  "gw_internal": {
+   "failed": [],
+   "failed_checks": "0",
+   "verdict": "isolated"
+  }
+ }
+}
