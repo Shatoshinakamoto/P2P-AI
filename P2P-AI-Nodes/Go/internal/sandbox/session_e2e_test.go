@@ -200,6 +200,41 @@ func TestSessionE2E(t *testing.T) {
 	}
 }
 
+// TestConfineE2E checks Landlock job confinement (confine_linux.go) in the real container: the
+// runner reports it, and a job can no longer delete the runner's socket (the attack the runner's
+// after-job check used to be the only answer to), write /tmp or leave a file in the work root,
+// while work inside its own workspace still runs. The runner keeps serving afterwards.
+func TestConfineE2E(t *testing.T) {
+	c := newE2EClient(t)
+	res, err := c.http.Get("http://sandbox/v1/sandbox/info")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var info map[string]any
+	_ = json.NewDecoder(res.Body).Decode(&info)
+	res.Body.Close()
+	if info["confinement"] != "landlock" {
+		t.Fatalf("the runner does not confine jobs (kernel without Landlock?): %v", info["confinement"])
+	}
+	t.Logf("PASS the runner confines jobs with Landlock ABI %v", info["landlock_abi"])
+	out := c.jobOutput("run-e2e-confine", "sh", "-c",
+		"rm -f /run/p2p-sandbox/sandbox.sock && echo SOCK-GONE; echo x > /tmp/x && echo TMP-WRITTEN; "+
+			"echo x > ../left && echo ROOT-WRITTEN; mkdir -p b && echo ok > b/f && cat b/f")
+	for _, bad := range []string{"SOCK-GONE", "TMP-WRITTEN", "ROOT-WRITTEN"} {
+		if strings.Contains(out, bad) {
+			t.Fatalf("a confined job did %s: %q", bad, out)
+		}
+	}
+	if !strings.Contains(out, "ok") {
+		t.Fatalf("work inside the workspace failed: %q", out)
+	}
+	t.Log("PASS a job cannot delete the runner's socket, write /tmp or the work root, and still works in its workspace")
+	if out := c.jobOutput("run-e2e-confine-after", "echo", "alive"); strings.TrimSpace(out) != "alive" {
+		t.Fatalf("runner after the confined job: %q", out)
+	}
+	t.Log("PASS the runner keeps serving after the attempt")
+}
+
 func anyStrings(v any) []string {
 	out := []string{}
 	l, _ := v.([]any)

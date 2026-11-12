@@ -1,0 +1,22 @@
+=== RUN   TestConfinedJobWritesOnlyItsWorkspace
+--- PASS: TestConfinedJobWritesOnlyItsWorkspace (0.05s)
+=== RUN   TestConfinedJobCannotTouchTheWorkRoot
+--- PASS: TestConfinedJobCannotTouchTheWorkRoot (0.02s)
+=== RUN   TestConfinedSessionProcess
+2026/11/12 15:28:17 sandbox: session ses-confine opened (wall 600 s, idle 300 s)
+2026/11/12 15:28:17 sandbox: session ses-confine started p1
+2026/11/12 15:28:17 sandbox: session ses-confine started p2
+2026/11/12 15:28:17 sandbox: session ses-confine closed (closed, 2 processes)
+--- PASS: TestConfinedSessionProcess (0.05s)
+=== RUN   TestConfineHelperFailsClosed
+p2psandbox: confinement helper: bad arguments
+p2psandbox: confinement helper: bad arguments
+p2psandbox: confinement helper: bad arguments
+p2psandbox: confinement helper: bad arguments
+--- PASS: TestConfineHelperFailsClosed (0.01s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	0.138s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	12.416s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	30.108s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	12.639s

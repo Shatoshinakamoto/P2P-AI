@@ -93,7 +93,15 @@ func Harden(o HardenOptions) error {
 	if err := set(rlimitNproc, o.MaxProcs); err != nil {
 		return fmt.Errorf("RLIMIT_NPROC: %w", err)
 	}
-	if _, _, e := syscall.RawSyscall(syscall.SYS_PRCTL, prSetNoNewPrivs, 1, 0); e != 0 {
+	// SECURITY: no_new_privs is a per-thread flag, and os/exec forks from whichever thread runs
+	// the goroutine, so it is set on every thread of the runner (CWE-250). AllThreadsSyscall is
+	// unavailable in a cgo build (ENOTSUP); the release build is CGO_ENABLED=0, and the container's
+	// no-new-privileges and the confinement helper set it too.
+	if _, _, e := syscall.AllThreadsSyscall(syscall.SYS_PRCTL, prSetNoNewPrivs, 1, 0); e == syscall.ENOTSUP {
+		if _, _, e := syscall.RawSyscall(syscall.SYS_PRCTL, prSetNoNewPrivs, 1, 0); e != 0 {
+			return fmt.Errorf("PR_SET_NO_NEW_PRIVS: %w", e)
+		}
+	} else if e != 0 {
 		return fmt.Errorf("PR_SET_NO_NEW_PRIVS: %w", e)
 	}
 	if _, _, e := syscall.RawSyscall(syscall.SYS_PRCTL, prSetDumpable, 0, 0); e != 0 {

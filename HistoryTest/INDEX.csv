@@ -413,3 +413,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_152345Z_decentralized-directory-image_c5cf47e,2026-11-12T15:23:45Z,decentralized-directory-image,c5cf47e,,cloud container,pass,,,,Hardened smoke test of the directory image
 2026-11-12_152346Z_decentralized-directory-image_c5cf47e,2026-11-12T15:23:46Z,decentralized-directory-image,c5cf47e,,cloud container,pass,,,,trivy scan of the directory image
 2026-11-12_152347Z_decentralized-directory-image_c5cf47e,2026-11-12T15:23:47Z,decentralized-directory-image,c5cf47e,,cloud container,pass,,,,Dockerfile pin check incl. Dockerfile.directory
+2026-11-12_152741Z_sandbox-confine_f4e91bb,2026-11-12T15:27:41Z,sandbox-confine,f4e91bb,claude/project-thread-gz8gbn,cloud container,pass,2,0,0,sandbox-confine
+2026-11-12_152815Z_sandbox-confine_f4e91bb,2026-11-12T15:28:15Z,sandbox-confine,f4e91bb,claude/project-thread-gz8gbn,cloud container,pass,4,0,0,sandbox-confine
