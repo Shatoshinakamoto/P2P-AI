@@ -144,10 +144,10 @@ Formal compliance needs an assessment; these are the controls the design applies
 | 1 | `compose_check`: allow-list sanitizer and findings (gateway tool, read only). **Built 2026-11-11** | cloud |
 | 2 | Egress proxy (Go, standard library) with tests for every refused address class and for rebinding. **Built 2026-11-11** | cloud, then PC |
 | 3 | `web_fetch` through the proxy; node and gateway switches; approval of new hosts. **Built 2026-11-11**: node half (web runner `p2pweb`, node `web_socket`) and gateway half (tool `web_fetch`, toolkit `web`, `GATEWAY_NET_TOOLS`, `GATEWAY_NET_ALLOWED_HOSTS`, approval of new hosts, Auto-approve stops once a run read a page; [web-fetch.md](web-fetch.md)). Main stack (`deploy/compose.yml`, real-stack check) and volunteer machines (`setup.sh --web`, 2026-11-12) built too | cloud, then PC |
-| 4 | `shell-session` in the sandbox runner. **Runner and node built 2026-11-12** (`session_open`, `session_op`, feature `sessions_v1`; [sandbox-sessions.md](sandbox-sessions.md)). **Go gateway tools built 2026-11-12** (`shell-session` 0.1.0, off unless `GATEWAY_SHELL_SESSIONS`; [shell-session-tools.md](shell-session-tools.md)). Next: a real gateway, node and runner run, then the PC | cloud, then PC |
+| 4 | `shell-session` in the sandbox runner. **Runner and node built 2026-11-12** (`session_open`, `session_op`, feature `sessions_v1`; [sandbox-sessions.md](sandbox-sessions.md)). **Go gateway tools built 2026-11-12** (`shell-session` 0.1.0, off unless `GATEWAY_SHELL_SESSIONS`; [shell-session-tools.md](shell-session-tools.md)); real gateway, node and runner check 16/16 in the cloud. Next: the PC | cloud, then PC |
 | 5 | `compose_up_test` with the broker | PC only (needs Docker) |
 | 6 | `browser_*`, `web_search`, `docs_lookup` with Context7 | PC |
-| 7 | Bundles and kept notes; Windows runner | later |
+| 7 | Bundles and kept notes; Windows runner. **Bundles built 2026-11-12** (`dev-core`, `dev-services`, `dev-multi-os`, `review`; run field `bundle`; [tool-bundles.md](tool-bundles.md)). Kept notes and the Windows runner later | cloud; later |
 
 ## 5. Dependencies
 

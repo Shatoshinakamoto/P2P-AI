@@ -110,7 +110,9 @@ type agentRun struct {
 	ProjectID string   `json:"project_id"`
 	Model     string   `json:"model"`
 	Tools     []string `json:"tools"`
-	State     string   `json:"state"`
+	// Bundle is the tool bundle the run named (tool_bundles.go), with the tools it left out; nil without one.
+	Bundle *agentRunBundle `json:"bundle,omitempty"`
+	State  string          `json:"state"`
 	// Error is a fixed reason code when the run failed (never an error text).
 	Error    string `json:"error,omitempty"`
 	MaxSteps int    `json:"max_steps"`
@@ -158,6 +160,39 @@ func (r *agentRun) terminal() bool {
 
 // view is the API form of a run; withResult adds the final answer of a completed run (lists
 // leave it out to stay small).
+// agentRunBundle records the bundle a run named: its name, version and the tools it left out.
+type agentRunBundle struct {
+	Name    string             `json:"name"`
+	Version string             `json:"version"`
+	Skipped []agentSkippedTool `json:"skipped,omitempty"`
+}
+
+// agentSkippedTool is a bundle tool a run did not get, with the fixed reason code.
+type agentSkippedTool struct {
+	Tool   string `json:"tool"`
+	Reason string `json:"reason"`
+}
+
+// skippedTools converts bundleTools' skipped list for the stored run.
+func skippedTools(l []Map) []agentSkippedTool {
+	out := make([]agentSkippedTool, 0, len(l))
+	for _, m := range l {
+		t, _ := m["tool"].(string)
+		r, _ := m["reason"].(string)
+		out = append(out, agentSkippedTool{Tool: t, Reason: r})
+	}
+	return out
+}
+
+// view is the bundle as the run view shows it (a copy, so callers cannot change the stored run).
+func (b *agentRunBundle) view() Map {
+	sk := make([]Map, 0, len(b.Skipped))
+	for _, s := range b.Skipped {
+		sk = append(sk, Map{"tool": s.Tool, "reason": s.Reason})
+	}
+	return Map{"name": b.Name, "version": b.Version, "skipped": sk}
+}
+
 func (r *agentRun) view(withResult bool) Map {
 	m := Map{"object": "agent.run", "id": r.ID, "project_id": r.ProjectID, "model": r.Model,
 		"tools": append([]string{}, r.Tools...), "state": r.State, "max_steps": r.MaxSteps, "max_tool_calls": r.MaxToolCalls, "timeout_s": r.TimeoutS,
@@ -169,6 +204,9 @@ func (r *agentRun) view(withResult bool) Map {
 	}
 	if r.Trust != "" {
 		m["trust"] = r.Trust // the level, never which node served the run (CWE-200)
+	}
+	if r.Bundle != nil {
+		m["bundle"] = r.Bundle.view()
 	}
 	if r.State == agentCompleted && withResult {
 		m["result"] = r.Result

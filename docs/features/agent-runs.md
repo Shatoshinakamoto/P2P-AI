@@ -308,6 +308,7 @@ GATEWAY_NODE_LISTEN=0.0.0.0:8090 GATEWAY_WORKSPACE_SYNC=true GATEWAY_WORKSPACE_T
 |---|---|---|---|
 | `POST` | `/v1/agents/runs` | see below | 202 `agent.run` |
 | `GET` | `/v1/agents/runs` | `limit` (1-200, default 50) | the key's own runs, newest first, without `result` |
+| `GET` | `/v1/agents/bundles` | | `{"object": "list", "data": [...]}`: each tool bundle (`agent.bundle`: `name`, `version`, `title`, `tools`, `available` for this key on this gateway, `skipped` with reasons; [tool-bundles.md](tool-bundles.md)) |
 | `GET` | `/v1/agents/runs/{id}` | | `agent.run` with `result` when completed |
 | `GET` | `/v1/agents/runs/{id}/events` | `Last-Event-ID` header or `after` (0-1024) | `text/event-stream`: `id: <sequence>`, `event: <type>`, `data: <event JSON>`; `: keep-alive` every 15 s; ends when the run has finished and every event was sent, or after 30 min (reconnect with `Last-Event-ID`) |
 | `POST` | `/v1/agents/runs/{id}/cancel` | | 202 `agent.run` (usually already `cancelled`); 409 `run_finished` |
@@ -324,6 +325,7 @@ Start body:
 | `model` | string | yes | a model name the key may use | |
 | `messages` | list | yes | 1-256 objects with only `role` (`system`, `user`, `assistant`) and `content` (string); at least one `user`; at most 256 KiB; within `GATEWAY_CONTEXT_BUDGET_TOKENS` | |
 | `tools` | list of strings | no | up to 16 distinct tools of the toolkit: the read tools `list_files`, `stat_file`, `read_file`, `search_text`, `find_files`, `file_info`, `extract_text` (any member), and the write tools `write_file`, `make_directory`, `move_path`, `delete_path` (editor or owner; each call needs an approval) | none |
+| `bundle` | string | no | a bundle name from `GET /v1/agents/bundles` (`dev-core`, `dev-services`, `dev-multi-os`, `review`): its tools this key may use in this project are added before `tools`, at most 16 together; the run view shows `bundle` with the skipped tools ([tool-bundles.md](tool-bundles.md)) | none |
 | `approval_timeout_s` | whole number | no | 10-3600; only with a tool that can wait for an approval (a write tool, `run_command`, `web_fetch`) | 600 |
 | `keep_artifacts` | boolean | no | `true` only with `write_file` in `tools` | `true` when `tools` has `write_file` |
 | `context` | object | no | exactly `{"pool": "auto"}`; needs the context pool on | none |

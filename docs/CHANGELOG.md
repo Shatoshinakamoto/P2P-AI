@@ -1,3 +1,17 @@
+## 2026-11-12 - Agent runs: tool bundles (`bundle`)
+
+Requested by Pheonix on 2026-11-11 (bundled toolkits with retained context, so small models can develop and test across environments). Guide: [features/tool-bundles.md](features/tool-bundles.md).
+
+### Added
+- Go gateway: a run may name `"bundle"` (`dev-core`, `dev-services`, `dev-multi-os`, `review`) instead of listing tools. The gateway adds the bundle's tools this key may use in this project, then the run's `tools`, at most 16 together; skipped tools are listed in the run view (`bundle.skipped`, reasons `off_on_gateway`, `exec_not_allowed`, `net_not_allowed`, `needs_editor`). Each bundle adds a short usage note to the run's system note. New route `GET /v1/agents/bundles`.
+- Runs with `process_start` get a short note on long-running programs (read with `next_offset` and `wait_ms`, call `session_close` when done).
+
+### Changed
+- [features/agent-runs.md](features/agent-runs.md): the `bundle` field and the bundles route; the design page: step 4 checked on a real stack, step 7 bundles built.
+
+### Dependencies
+- None added or changed.
+
 ## 2026-11-12 - Gateway: experimental shell-session toolkit (long-running processes in the sandbox)
 
 Requested by Pheonix on 2026-11-11 (Desktop Commander-like developer tools for models, kept inside the volunteer's sandbox). Guide: [features/shell-session-tools.md](features/shell-session-tools.md).

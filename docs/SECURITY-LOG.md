@@ -1,3 +1,12 @@
+## 2026-11-12 — Agent run tool bundles never widen a key's access
+- **Type:** hardening (controls of a new gateway feature)
+- **CVE / CWE / advisory:** none. Designed against CWE-862 and CWE-269 (a named set of tools granting more than the key may use), CWE-20 and CWE-117 (crafted bundle names)
+- **Severity:** not scored (new feature; no vulnerability fixed)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/` (`tool_bundles.go` new, `agent_runs_api.go`, `agent_runs.go`, `agent_runs_exec.go`, `server.go`, `metrics.go`)
+- **What changed:** a run may name a bundle from a fixed table. Each bundled tool passes the toolkit gate, the run-kind rule, `GATEWAY_EXEC`, `GATEWAY_NET_TOOLS` and the editor role before it is added, and then the same checks as any run tool; tools the key cannot use are left out and reported with a fixed reason code; a bundle with no usable tool is refused. Names are allow-listed (`[a-z0-9-]{1,32}`). Bundle notes are fixed gateway text.
+- **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6, CM-7; OWASP LLM06); input validation (CWE-20); audit content (AU-3: the run records what was left out). Not a compliance claim.
+- **Verification:** see docs/features/tool-bundles.md section 8 (gateway unit tests with the race detector, `govulncheck`). No new dependency.
+
 ## 2026-11-12 — Gateway shell-session toolkit: long-running processes only in the sandbox, off by default
 - **Type:** hardening (controls of a new experimental gateway capability)
 - **CVE / CWE / advisory:** none. Designed against CWE-862 and CWE-284 (running code without the operator's switch or the owner's approval), CWE-404 and CWE-613 (sessions and processes outliving their run), CWE-639 (one run reaching another run's processes), CWE-20, CWE-78 and CWE-22 (hostile arguments), CWE-345 and CWE-209 (lying or chatty node answers), CWE-400 and CWE-770 (volunteers' runners held without bound), CWE-532 (programs or data in logs), OWASP LLM01 (output steering the model)
