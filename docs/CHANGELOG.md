@@ -1,4 +1,10 @@
-<<<<<<< HEAD
+## 2026-11-12 - local CA certificates pass strict verifiers; session test works with a Windows openssl
+
+### Fixed
+- `ingress gencert` (`deploy/ingress/gencert.go`): the server certificate had no Authority Key Identifier, because it was signed with the CA template instead of the parsed CA certificate. Python 3.13+ (strict verification by default) and `openssl verify -x509_strict` refused it with "Missing Authority Key Identifier". The leaf now carries it, and `gencert_test.go` checks it equals the CA's Subject Key Identifier. Certificates made earlier keep working for Go, curl and browsers; delete the TLS folder and rerun setup to replace them. See [features/everything-bundle.md](features/everything-bundle.md).
+- `scripts/sandbox-session-e2e.sh` under Git Bash: key generation failed on the PC (round rd9, item K) when a Windows `openssl` was first on `PATH`, because it cannot open `/tmp/...` paths. openssl paths now go through `cygpath -m`, the DER forms are written to files instead of piped, genpkey errors are shown, and the script stops if either key half is not 32 bytes. See [commands/sandbox-session-e2e.md](commands/sandbox-session-e2e.md).
+- `docs/CHANGELOG.md`: removed merge-conflict markers that were committed at the top of this file; both sides are kept.
+
 ## 2026-11-12 - decentralized gateway and web app: email and password accounts
 
 ### Added
@@ -23,7 +29,7 @@
 
 ### Changed
 - The bottom tab bar sizes tabs by label so five tabs fit on a 320 px phone.
-=======
+
 ## 2026-11-12 - Go node lists only the installed models it serves
 
 ### Fixed
@@ -31,7 +37,6 @@
 
 ### Test evidence
 - Cloud: `TestSharedBackendOtherModelsAreInvisible` extended; `go test ./...` in `P2P-AI-Nodes/Go` passes. HistoryTest link in the PR.
->>>>>>> origin/main
 
 ## 2026-11-12 - Python, TypeScript, Rust and C++ nodes report only the models they serve
 

@@ -1,3 +1,12 @@
+## 2026-11-12 — Local CA server certificates carry the Authority Key Identifier
+- **Type:** patch
+- **CVE / CWE / advisory:** none. Related weakness class: CWE-295 (a certificate that strict clients refuse invites turning verification off)
+- **Severity:** not applicable (no vulnerability in the certificate itself; an interoperability defect with a security side effect)
+- **Affected:** `deploy/ingress/gencert.go` (`ingress gencert`, used by `deploy/everything` setup and `deploy/volunteer/setup.sh`), every certificate it made before this date
+- **What changed:** the leaf is now signed with the parsed CA certificate, so Go copies the CA's Subject Key Identifier into the leaf's Authority Key Identifier, as RFC 5280 4.2.1.1 requires. The unit test checks the two match. Separately, `scripts/sandbox-session-e2e.sh` now fails closed when its throw-away key does not convert to exactly 32-byte halves (CWE-20).
+- **Why it is secure now:** strict verifiers (Python 3.13+ default context, OpenSSL X509_STRICT) accept the certificate with verification on, so no client needs a weaker setting (NIST SC-8, SC-17; ASVS V9). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `deploy/Dockerfile.ingress` build (runs the ingress unit tests), `openssl verify -x509_strict` on a fresh certificate, and `scripts/sandbox-session-e2e.sh` on Linux; see the HistoryTest runs linked in the PR.
+
 ## 2026-11-12 — Decentralized gateway accounts: password storage, sessions and two-step sign-in
 - **Type:** hardening (feature with its controls)
 - **CVE / CWE / advisory:** none. Designed against CWE-916, CWE-759, CWE-307, CWE-204, CWE-208, CWE-613, CWE-294, CWE-269, CWE-287, CWE-400, CWE-532, CWE-732, CWE-922

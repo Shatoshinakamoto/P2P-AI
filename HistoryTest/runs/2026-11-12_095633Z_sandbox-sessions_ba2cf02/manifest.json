@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c51891b06b4ec02d1cfe2d71b3cc88d23c3d75a3119957d0f6f3410f27091233",
+   "size": 1718
+  },
+  "command.txt": {
+   "sha256": "8e93246df57f5950ab4790b363f1003edbab767a5be322346754cfbea9c6783c",
+   "size": 135
+  },
+  "environment.md": {
+   "sha256": "deb8b9186de3efc346b716325e77d7b6947edaf6b42e46623501f9529ed3fc59",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "287439d35c0ea18d349045e12234408aa2eda6c98032c0d39b09e7794f87dfae",
+   "size": 1820
+  },
+  "results/summary.txt": {
+   "sha256": "2274eac42cfd2eb886e0299f72fc5b96cebbd2dbd83e472b2be5f3299625a69c",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0dc7d8c2fd22cf16735838b26363a833b51e2c66072ef05ed9805dfbd94a964f",
+  "run_id": "2026-11-12_095624Z_ingress-gencert_ba2cf02"
+ },
+ "run": {
+  "area": "sandbox-sessions",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "ba2cf023656651dff3f905671b0ad42788de8653",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T09:56:33Z",
+  "dirty": false,
+  "duration_s": 15.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_095633Z_sandbox-sessions_ba2cf02",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sandbox-session-e2e.sh after the openssl path fix (Linux)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
