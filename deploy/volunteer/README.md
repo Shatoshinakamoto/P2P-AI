@@ -33,6 +33,7 @@ capabilities dropped and a read-only root; ports on 127.0.0.1 only.
 
 Two releases: **standard** (any host) and **with Windows** (`./setup.sh --windows`: an optional Windows 11 VM in Docker,
 which needs KVM; setup checks it first and stops with a clear message when it is missing). The Windows VM installs
-once through a Microsoft-only proxy and then runs on a network with no way out; its job runner comes in the next
-step. Desktop Commander's tools are
-offered in the Linux sandbox by the gateway bundle `desktop-commander` (docs/features/tool-bundles.md section 1.1).
+once through a Microsoft-only proxy and then runs on a network with no way out; a second node reaches its job
+runner through a socket-only bridge, and work that asks for `"os": "windows"` runs there. Desktop Commander's tools
+are offered in the Linux sandbox by the gateway bundle `desktop-commander` (docs/features/tool-bundles.md section 1.1),
+and in the Windows VM on a project copied with `{"os": "windows"}`.

@@ -24,7 +24,9 @@
   troubleshooting, test evidence), [files/mcp-toolkits.md](files/mcp-toolkits.md),
   [features/tool-bundles.md](features/tool-bundles.md), [features/toolkit-orchestration.md](features/toolkit-orchestration.md),
   [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md),
-  [features/tool-capability-plan.md](features/tool-capability-plan.md), `P2P-AI-Gateways/docs/CHANGELOG.md`.
+  [features/tool-capability-plan.md](features/tool-capability-plan.md), `P2P-AI-Gateways/docs/CHANGELOG.md`;
+  [features/volunteer-all-in-one.md](features/volunteer-all-in-one.md) and `deploy/volunteer/README.md` no longer say
+  the Windows runner is still to come.
 
 ### Fixed
 - Windows sandbox runner, job helper (`P2P-AI-Nodes/Go/internal/sandbox/confine_windows.go` `ConfineExec`): a

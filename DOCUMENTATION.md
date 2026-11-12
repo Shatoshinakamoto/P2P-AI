@@ -26362,8 +26362,9 @@ operator. CVE status: `govulncheck ./...` result recorded in [../SECURITY-LOG.md
 ## All-in-one volunteer stack (`deploy/volunteer/`)
 
 Status: **experimental, slice 1 of the design** (added 2026-11-12). Linux environments, plus the frame of the
-Windows 11 VM release since 2026-11-12 (`setup.sh --windows`, [volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md);
-the Windows runner comes next); Desktop Commander's tools come from the gateway bundle `desktop-commander`, the
+Windows 11 VM release since 2026-11-12 (`setup.sh --windows`, [volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md):
+the VM's runner, its node, Windows-only routing, Windows project copies with Desktop Commander's tools and the OS
+inspection tools); Desktop Commander's tools come from the gateway bundle `desktop-commander`, the
 Playwright container is the web runner's browser image (`setup.sh --browser`, [web-browse.md](docs/features/web-browse.md)), the
 secured Docker control for compose tests is the compose broker overlay (`compose.docker-tests.yml`, 2026-11-12,
 [compose-broker.md](docs/features/compose-broker.md)), and the comparison runs are in section 8 (see section 6).
@@ -26393,7 +26394,8 @@ or a `dev-core` toolkit image); the web runner with its egress proxy (public pag
 - **With Windows:** the same stack plus an optional Windows 11 VM in a container (`setup.sh --windows`). It needs
   KVM: a Linux host with KVM, or Windows 11 with nested virtualization in Docker Desktop. Setup checks for KVM and
   stops with a clear message when it is missing. Part 1 (2026-11-12) installs the VM once through a
-  Microsoft-only proxy and then runs it with no way out; jobs in Windows come with the runner in part 2. See
+  Microsoft-only proxy and then runs it with no way out; a second node reaches the VM's job runner through a
+  socket-only bridge, and work that asks for `"os": "windows"` runs there (parts 2 and 3). See
   [volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md); this page describes the standard stack.
 
 There is no macOS environment. A test that asks for macOS runs in Linux as a labelled baseline, because macOS VMs are
@@ -26531,14 +26533,15 @@ scan was possible that day, so its CVE status and the scan command are in
 
 ### 6. Limitations and known risks
 
-- **Linux jobs only in this slice.** The Windows 11 VM's frame exists since 2026-11-12 (`setup.sh --windows`,
-  [volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md)); jobs run in it once the Windows runner is added. The Docker test broker exists since
-  2026-11-12 as the overlay `compose.docker-tests.yml` ([compose-broker.md](docs/features/compose-broker.md)); its gateway tool and
-  `setup.sh --docker-tests` come next. Playwright MCP
+- **Windows jobs only with the "with Windows" release.** The standard stack runs Linux jobs only. With
+  `setup.sh --windows` the Windows 11 VM runs jobs, Windows project copies, Desktop Commander's tools and the OS
+  inspection tools ([volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md) section 6 lists what it does not do yet; it
+  has not yet run in a real VM on a KVM host). The Docker test broker is the overlay `compose.docker-tests.yml`
+  with the gateway tool `compose_up_test` and `setup.sh --docker-tests` ([compose-broker.md](docs/features/compose-broker.md)). Playwright MCP
   runs in the web runner's browser image since 2026-11-12 (`setup.sh --web docs|open --browser`,
   [web-browse.md](docs/features/web-browse.md)); Chromium's own sandbox is off there, and the container is the sandbox. Desktop Commander's tools are offered in the Linux sandbox through the gateway bundle
-  `desktop-commander` (2026-11-12, [tool-bundles.md](docs/features/tool-bundles.md) section 1.1); the Windows environment gets the
-  same bundle when it exists. The comparison runs are in section 8.
+  `desktop-commander` (2026-11-12, [tool-bundles.md](docs/features/tool-bundles.md) section 1.1), and in the Windows VM on a
+  project copied with `{"os": "windows"}` (all 16 tools). The comparison runs are in section 8.
 - **The gateway's own network is ordinary.** `gateway_public` must be a normal bridge to publish ports, so the
   gateway container could reach the LAN. It runs only project code, never jobs, never dials nodes
   (`GATEWAY_P2P_ONLY=true`, no node URLs). Accepted risk; a host firewall rule can restrict it further.
@@ -46436,9 +46439,10 @@ capabilities dropped and a read-only root; ports on 127.0.0.1 only.
 
 Two releases: **standard** (any host) and **with Windows** (`./setup.sh --windows`: an optional Windows 11 VM in Docker,
 which needs KVM; setup checks it first and stops with a clear message when it is missing). The Windows VM installs
-once through a Microsoft-only proxy and then runs on a network with no way out; its job runner comes in the next
-step. Desktop Commander's tools are
-offered in the Linux sandbox by the gateway bundle `desktop-commander` (docs/features/tool-bundles.md section 1.1).
+once through a Microsoft-only proxy and then runs on a network with no way out; a second node reaches its job
+runner through a socket-only bridge, and work that asks for `"os": "windows"` runs there. Desktop Commander's tools
+are offered in the Linux sandbox by the gateway bundle `desktop-commander` (docs/features/tool-bundles.md section 1.1),
+and in the Windows VM on a project copied with `{"os": "windows"}`.
 
 
 <!-- source: NEXT_TODO.md -->
