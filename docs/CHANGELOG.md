@@ -11,6 +11,24 @@
 - Cloud, commit `f4ebe73`: images built from an empty cache ([2026-11-12_000014Z_web-fetch_f4ebe73](../HistoryTest/runs/2026-11-12_000014Z_web-fetch_f4ebe73/RUN.md), pass); the whole chain in proxy mode `docs` ([2026-11-12_000146Z_web-fetch_f4ebe73](../HistoryTest/runs/2026-11-12_000146Z_web-fetch_f4ebe73/RUN.md), pass, 22 of 22) and mode `open` with a name that resolves to a private address ([2026-11-12_000233Z_web-fetch_f4ebe73](../HistoryTest/runs/2026-11-12_000233Z_web-fetch_f4ebe73/RUN.md), pass, 22 of 22); the compose hardening check ([2026-11-12_000314Z_security-scan_f4ebe73](../HistoryTest/runs/2026-11-12_000314Z_security-scan_f4ebe73/RUN.md), pass, 112 of 112).
 - Not run yet: the same on the PC (Windows, Docker Desktop, unmodified Dockerfiles, no CA override) and the agent-run part with a real model.
 
+## 2026-11-12 - Peer-node archive: signed sandbox runner images; setup reads RELEASE-IMAGES.env
+
+### Added
+- `scripts/release.py`: the peer-node archive's `RELEASE-IMAGES.env` lists every published sandbox runner image (`P2P_SANDBOX_IMAGE_BASE`, `P2P_SANDBOX_IMAGE_DEV_CORE_DEBIAN12`, ... one line per preset), pinned to its digest; the archive README lists them all and says that setup picks them up.
+- `deploy/peer-node/setup.sh` and `setup.ps1`: inside a release archive (`../../RELEASE-IMAGES.env`), `--image`, `--sandbox-image` and the image of every extra runner OS come from that file when not given. Only `name@sha256:<64 hex>` values are taken; anything else is ignored. Explicit options win.
+- Extra runner OS: `.env` gets `P2P_SANDBOX_IMAGE_DIGEST_<OS>`; `compose.os.<os>.yml` passes it to its own runner, so each runner reports its own image digest instead of the main runner's.
+
+### Changed
+- `--sandbox` works with every `--lang` (all five nodes forward `run_job` since #327); the "needs the Go node" refusal is gone.
+- Docs: [commands/peer-node-setup.md](commands/peer-node-setup.md) (new section "Release archive images"), [configuration/peer-node-compose.md](configuration/peer-node-compose.md), [features/release-products.md](features/release-products.md), [features/toolchain-manifests.md](features/toolchain-manifests.md), [platform-roadmap.md](platform-roadmap.md) phases 3, 4 and 6.
+
+### Fixed
+- `setup.sh` exited with status 1, silently and before writing `.env`, on every run without `--amd` since 2026-11-10 (#226): a `$( [ ... ] && printf ...)` inside an assignment under `set -e`. Its tests had been skipping instead of failing; they now assert.
+
+### Test evidence
+- Cloud: `scripts/test_setup_images.py` (10 tests, including six new release-file cases) and `scripts/test_release.py` (29 tests); HistoryTest links in the PR.
+- Not run yet: `setup.ps1` on Windows PowerShell 5.1 (no PowerShell in the cloud).
+
 ## 2026-11-11 - Web fetch, gateway side: the `web_fetch` tool for clients and agent runs (EXPERIMENTAL, off by default)
 
 Step 3, gateway half, of [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md); requested by Pheonix (volunteer nodes that can read the web, public internet only, kept apart from the volunteer's LAN). Page: [features/web-fetch.md](features/web-fetch.md).

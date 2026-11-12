@@ -146,8 +146,10 @@ class Products(unittest.TestCase):
 
     def test_peer_node_archive(self):
         ref = f"ghcr.io/o/p2p-ai-node-go@{DIGEST}"
-        data = self.build("peer-node", {"node-go": ref})
-        self.assertEqual(data, self.build("peer-node", {"node-go": ref}), "same commit, different bytes")
+        sbx = f"ghcr.io/o/p2p-ai-sandbox-dev-core-ubi9@{DIGEST}"
+        data = self.build("peer-node", {"node-go": ref, "sandbox-dev-core-ubi9": sbx})
+        self.assertEqual(data, self.build("peer-node", {"node-go": ref, "sandbox-dev-core-ubi9": sbx}),
+                         "same commit, different bytes")
         self.assertEqual(int.from_bytes(data[4:8], "little"), 1_700_000_000)   # gzip header time
         with tarfile.open(fileobj=io.BytesIO(data), mode="r:gz") as tar:
             members = tar.getmembers()
@@ -165,9 +167,26 @@ class Products(unittest.TestCase):
             self.assertEqual(tar.getmember(root + "deploy/peer-node/setup.sh").mode, 0o755)
             env = tar.extractfile(root + "RELEASE-IMAGES.env").read().decode()
             self.assertIn(f"P2P_NODE_IMAGE_GO={ref}\n", env)
+            # The variable deploy/peer-node/setup.sh reads for --sandbox dev-core-ubi9.
+            self.assertIn(f"P2P_SANDBOX_IMAGE_DEV_CORE_UBI9={sbx}\n", env)
             readme = tar.extractfile(root + "README-RELEASE.txt").read().decode()
-            self.assertIn(f"--lang go --image {ref}", readme)
+            self.assertIn("./setup.sh --lang <go>", readme)
+            self.assertIn("--sandbox <runner>", readme)
+            self.assertIn("dev-core-ubi9", readme)
+            self.assertIn(f"node-go: {ref}", readme)
             self.assertNotIn("python", env.lower())   # only the published images are listed
+
+    def test_peer_node_lists_every_sandbox_image_with_the_setup_script_names(self):
+        names = R.PRODUCTS["peer-node"]["images"]
+        for image in R.MANIFEST_IMAGES:
+            self.assertIn(image, names)
+        self.assertEqual(names["sandbox"], "P2P_SANDBOX_IMAGE_BASE")
+        self.assertEqual(names["sandbox-dev-systems-ubuntu2604"], "P2P_SANDBOX_IMAGE_DEV_SYSTEMS_UBUNTU2604")
+        # Every --sandbox choice of setup.sh has its variable, so a release can serve all of them.
+        setup = (Path(R.__file__).resolve().parent.parent / "deploy/peer-node/setup.sh").read_text()
+        choices = setup.split('case "$o" in base | ', 1)[1].split(")", 1)[0].split(" | ")
+        for c in ["base", *choices]:
+            self.assertIn("P2P_SANDBOX_IMAGE_" + c.upper().replace("-", "_"), names.values(), c)
 
     def test_peer_gateway_archive(self):
         ref = f"ghcr.io/o/p2p-ai-gateway@{DIGEST}"

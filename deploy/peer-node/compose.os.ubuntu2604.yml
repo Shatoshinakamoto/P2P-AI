@@ -51,6 +51,11 @@ services:
     image: ${P2P_SANDBOX_IMAGE_UBUNTU2604:-p2p-ai/sandbox:dev-core-ubuntu2604}
     build:
       dockerfile: deploy/Dockerfile.sandbox.dev-core-ubuntu2604
+    environment:
+      # This runner's own registry digest (setup.sh writes it from a release archive's RELEASE-IMAGES.env).
+      # SECURITY: overrides the primary runner's P2P_SANDBOX_IMAGE_DIGEST inherited through `extends`, so
+      # this runner never reports another image's digest to a gateway checking the signed manifest.
+      P2P_SANDBOX_IMAGE_DIGEST: ${P2P_SANDBOX_IMAGE_DIGEST_UBUNTU2604:-}
     volumes:
       - sandbox_sock_ubuntu2604:/run/p2p-sandbox
 

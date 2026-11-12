@@ -8,8 +8,9 @@
     its public key and an enrollment token) into a running peer node: it checks Docker, validates
     every value, writes deploy/peer-node/.env, gateway\ and secrets\, cross-checks the key against
     the live gateway, downloads the model once and starts p2p-node + ollama with
-    deploy/peer-node/compose.yml. With -Sandbox it also starts the optional sandbox runner (Go node
-    only; docs/features/sandbox-runner.md). Every option is described in
+    deploy/peer-node/compose.yml. With -Sandbox it also starts the optional sandbox runner
+    (docs/features/sandbox-runner.md). Run from a release archive, it takes the signed images listed
+    in the archive's RELEASE-IMAGES.env by itself. Every option is described in
     docs/commands/peer-node-setup.md.
 
     Inputs and trust boundaries:
@@ -17,6 +18,8 @@
         rules as deploy/node-native-entrypoint.sh (CWE-20, OWASP ASVS V5.1).
       - The gateway's GET /v1/node/identity answer over https: untrusted network data, only
         compared with the key the operator gave (CWE-345).
+      - RELEASE-IMAGES.env of a release archive (two folders up): read as text, never run; a value
+        is used only when it is an allow-listed image reference pinned by digest (CWE-20, CWE-78).
     Outputs: .env (no secret), gateway\gateway_public_key_hex, gateway\ca.pem (optional),
       secrets\enroll_token, then the running Compose project.
 
@@ -57,7 +60,8 @@
 .PARAMETER Lang
     Node implementation: go (default), rust, cpp, typescript or python.
 .PARAMETER Image
-    Use this node image instead of building one (pin it by digest).
+    Use this node image instead of building one (pin it by digest). In a release archive the
+    default is the signed image from RELEASE-IMAGES.env.
 .PARAMETER CaFile
     CA bundle (PEM) when the gateway certificate comes from a private CA.
 .PARAMETER Pin
@@ -74,14 +78,16 @@
     Do not build images: use the p2p-ai/* images already on this host (implied by -Image).
 .PARAMETER Preset
     A bundle of options: minimal (node + Ollama), dev (+ sandbox on Debian 12), dev-debian12, dev-ubi9, dev-ubuntu2604
-    (+ sandbox on that OS), dev-all (a node + sandbox pair on each of the three OSes, one shared Ollama), gpu (+ NVIDIA). An explicit -Sandbox or -Nvidia wins over the preset. dev-* needs the Go node.
+    (+ sandbox on that OS), dev-all (a node + sandbox pair on each of the three OSes, one shared Ollama), gpu (+ NVIDIA). An explicit -Sandbox or -Nvidia wins over the preset.
 .PARAMETER Sandbox
-    Also run the sandbox runner, so the gateway can run signed jobs here (Go node only): base,
+    Also run the sandbox runner, so the gateway can run signed jobs here (any -Lang; only the Go
+    node takes runs with inputs or workspace tools): base,
     dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, dev-systems-debian12, dev-data-debian12, dev-web-debian12, dev-systems-ubuntu2604, dev-systems-ubi9, dev-data-ubuntu2604 or dev-data-ubi9. A comma-separated list runs one node + runner pair per OS,
     each its own node (own identity, name "<name>-<os>") that the gateway operator approves separately.
     Off by default: without it the node refuses every job.
 .PARAMETER SandboxImage
-    Use this runner image instead of building one (pin it by digest). Needs -Sandbox.
+    Use this runner image instead of building one (pin it by digest). Needs -Sandbox. In a release
+    archive the default is the signed one from RELEASE-IMAGES.env.
 .PARAMETER ComposeFile
     Extra Compose override file names in this folder, added after compose.yml.
 .PARAMETER CpuCores
@@ -235,7 +241,7 @@ if ($Image -ne "") {
     if ($Image -cnotmatch '\A[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?\z') { Stop-Setup 2 "-Image is not a valid image reference" }
     if ($Image -notlike "*@sha256:*") { Write-Warn "-Image is not pinned by digest; a re-pushed tag could change what runs." }
 }
-# The sandbox runner (docs/features/sandbox-runner.md): a fixed list of images, Go node only.
+# The sandbox runner (docs/features/sandbox-runner.md): a fixed list of images, any node language.
 # Presets (docs/commands/peer-node-setup.md): sugar over existing options, allow-listed (CWE-20). An
 # explicit -Sandbox or -Nvidia always wins.
 switch -CaseSensitive ($Preset) {
@@ -271,13 +277,50 @@ if ($Sandbox -ne "") {
         if ($SandboxImage -ne "") { Stop-Setup 1 "-SandboxImage is for a single OS; several OSes use p2p-ai/sandbox:<os>" }
     }
 }
-if ($Sandbox -ne "" -and $Lang -ne "go") { Stop-Setup 2 "-Sandbox needs the Go node (-Lang go); the other node languages cannot forward jobs yet" }
 if ($SandboxImage -ne "") {
     if ($Sandbox -eq "") { Stop-Setup 1 "-SandboxImage needs -Sandbox" }
     if ($SandboxImage -cnotmatch '\A[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?\z') { Stop-Setup 2 "-SandboxImage is not a valid image reference" }
     if ($SandboxImage -notlike "*@sha256:*") { Write-Warn "-SandboxImage is not pinned by digest; a re-pushed tag could change what runs." }
 }
-if ($Image -ne "" -and $Sandbox -ne "" -and $SandboxImage -eq "" -and $ExtraOs.Count -eq 0) { Stop-Setup 1 "-Image starts without building, so -Sandbox then needs -SandboxImage too" }
+
+# Release archive (docs/features/release-products.md): RELEASE-IMAGES.env at the archive's top lists the
+# signed images by registry digest. When it is there, the node image for -Lang and the runner images for
+# -Sandbox come from it, unless -Image / -SandboxImage name one (the operator wins).
+# SECURITY: the file is read as text, never run (CWE-78); a value is used only when it matches the image
+# allow-list and is pinned by digest, so a tag that can be re-pushed is never taken from it (CWE-20,
+# CWE-494). Anything else is ignored and the usual default (build, or local image) applies.
+$releaseEnv = Join-Path (Split-Path (Split-Path $here -Parent) -Parent) "RELEASE-IMAGES.env"
+$relSandboxExtra = @()  # @{Os="DEBIAN12"; Ref="..."} for the extra OSes of a -Sandbox list
+function ConvertTo-ReleaseName([string]$Value) { return $Value.ToUpperInvariant().Replace("-", "_") }
+# The pinned reference RELEASE-IMAGES.env gives $Key, or "".
+function Get-ReleaseImage([string]$Key) {
+    foreach ($line in Get-Content -LiteralPath $releaseEnv) {
+        if ($line.StartsWith("$Key=", [StringComparison]::Ordinal)) {
+            $val = $line.Substring($Key.Length + 1)
+            if ($val -cmatch '\A[a-z0-9][a-z0-9._/:-]{0,199}@sha256:[0-9a-f]{64}\z') { return $val }
+            return ""
+        }
+    }
+    return ""
+}
+if (Test-Path -LiteralPath $releaseEnv -PathType Leaf) {
+    if ($Image -eq "") {
+        $Image = Get-ReleaseImage "P2P_NODE_IMAGE_$(ConvertTo-ReleaseName $Lang)"
+        if ($Image -ne "") { Write-Step "Node image from RELEASE-IMAGES.env: $Image" }
+    }
+    if ($Sandbox -ne "" -and $SandboxImage -eq "") {
+        $SandboxImage = Get-ReleaseImage "P2P_SANDBOX_IMAGE_$(ConvertTo-ReleaseName $Sandbox)"
+        if ($SandboxImage -ne "") { Write-Step "Runner image from RELEASE-IMAGES.env: $SandboxImage" }
+    }
+    foreach ($o in $ExtraOs) {
+        $ref = Get-ReleaseImage "P2P_SANDBOX_IMAGE_DEV_CORE_$(ConvertTo-ReleaseName $o)"
+        if ($ref -ne "") {
+            $relSandboxExtra += @{ Os = (ConvertTo-ReleaseName $o); Ref = $ref }
+            Write-Step "Runner image for $o from RELEASE-IMAGES.env: $ref"
+        }
+    }
+}
+if ($Image -ne "" -and $Sandbox -ne "" -and $SandboxImage -eq "" -and $ExtraOs.Count -eq 0) { Stop-Setup 1 "-Image starts without building, so -Sandbox then needs -SandboxImage too (or a release archive that lists that runner image)" }
 if ($Pin -ne "") {
     $Pin = ($Pin -replace ':', '').ToLowerInvariant()
     if ($Pin -cnotmatch $Hex64Re) { Stop-Setup 2 "-Pin must be 64 hex characters (SHA-256 of the leaf certificate)" }
@@ -448,6 +491,12 @@ if ($ExtraOs.Count -gt 0) {
     $envName = "$Name-$PrimarySuffix"
     $sandboxEnv += "# One more node + runner pair per extra OS (compose.os.<os>.yml): own identity, own name."
     foreach ($o in $ExtraOs) { $sandboxEnv += "P2P_NODE_NAME_$($o.ToUpperInvariant())=$Name-$o" }
+    # Signed runner images of the extra OSes, with their digests (compose.os.<os>.yml reads both).
+    # SECURITY: Get-ReleaseImage only returned allow-listed, digest-pinned references (CWE-93).
+    foreach ($e in $relSandboxExtra) {
+        $sandboxEnv += "P2P_SANDBOX_IMAGE_$($e.Os)=$($e.Ref)"
+        $sandboxEnv += "P2P_SANDBOX_IMAGE_DIGEST_$($e.Os)=sha256:$($e.Ref.Substring($e.Ref.IndexOf('@sha256:') + 8))"
+    }
 }
 $stamp = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
 # Values are allow-listed above (no quote, no newline). P2P_NODE_GPUS may hold spaces, so it is

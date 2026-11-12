@@ -103,8 +103,8 @@ runner's record is `self_reported` and a minimum of `probed` or `manifest` match
 **The digest.** An image cannot know its own registry digest. The operator sets it (peer-node Compose:
 `P2P_SANDBOX_IMAGE_DIGEST`, next to `P2P_SANDBOX_IMAGE=<ref>@sha256:...`). The runner passes it to
 `deploy/probe-platform.sh` as `P2P_NODE_IMAGE_DIGEST` only when it is exactly `sha256:` and 64 lower-case hex, and the
-script writes it as `image.digest`. Reading the digest from the product files automatically is a follow-up (the
-setup scripts reading `RELEASE-IMAGES.env`).
+script writes it as `image.digest`. In a release archive the peer-node setup scripts take the runner image and its
+digest from `RELEASE-IMAGES.env` by themselves (since 2026-11-12), for the primary runner and each extra OS.
 
 ## 3. How it is secure
 

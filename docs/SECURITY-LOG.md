@@ -7,6 +7,15 @@
 - **Why it is secure now:** boundary protection and least functionality (NIST SC-7, CM-7, AC-6; CIS Docker 5.3, 5.10, 5.11, 5.12, 5.25, 5.28). `scripts/compose-hardening-check.py` passes for every service of the profiles `web`, `webtest`, `sandbox` and `test`.
 - **Verification:** see the changelog entry of the same date and [features/web-fetch.md](features/web-fetch.md) section 8.
 
+## 2026-11-12 — Peer-node setup takes only digest-pinned release images; each extra runner reports its own digest
+- **Type:** hardening and patch (fail-silent setup bug)
+- **CVE / CWE / advisory:** none. CWE-494 (code from an unpinned image), CWE-20 and CWE-78 (values from a file reaching `.env` and Compose), CWE-345 (a runner reporting another image's digest), CWE-755 (setup failing silently)
+- **Severity:** not applicable (no published vulnerability)
+- **Affected:** `deploy/peer-node/setup.sh`, `setup.ps1`, `compose.os.{debian12,ubi9,ubuntu2604}.yml`, `scripts/release.py`
+- **What changed:** setup reads `RELEASE-IMAGES.env` only from the fixed place in the archive, never sources it, takes the first line of each name and accepts only `name@sha256:<64 hex>` (tags, spaces, `$`, quotes and newlines are ignored). Explicit options still win and are validated as before. Each extra runner OS gets its own `P2P_SANDBOX_IMAGE_DIGEST_<OS>`, so its capability record names its own image. `setup.sh` no longer exits without writing `.env` when `--amd` is not given.
+- **Why it is secure now:** software and image integrity by digest pinning (NIST SI-7, SR-4; SLSA), input validation by allow-list (NIST SI-10), accurate component reporting (NIST CM-8). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `python3 -I scripts/test_setup_images.py` (unpinned and hostile values ignored, explicit options win, extra-OS digests) and `python3 -I scripts/test_release.py`; `setup.ps1` untested until the next PC run.
+
 ## 2026-11-11 — Web fetch, gateway side: deny by default, approval of new hosts, Auto-approve stops after web content
 - **Type:** hardening (new feature with its controls) and accepted risk
 - **CVE / CWE / advisory:** none. Weaknesses designed against: CWE-918 (SSRF, defence in depth; the egress proxy is the main control), CWE-200 and OWASP LLM02 (data out in an address), OWASP LLM01 and LLM06 (instructions in a page steering a run), CWE-862 (no approval path), CWE-20, CWE-117, CWE-209, CWE-532, CWE-400, CWE-770
