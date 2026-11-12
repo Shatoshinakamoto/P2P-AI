@@ -1,0 +1,12 @@
+
+[notice] A new release of pip is available: 23.2.1 -> 26.3
+[notice] To update, run: D:\p2p-ai-ci\st1venv\Scripts\python.exe -m pip install --upgrade pip
+cffi==2.1.1
+colorama==0.4.6
+cryptography==50.0.2
+iniconfig==2.3.1
+packaging==26.3
+pluggy==1.7.0
+pycparser==3.12
+Pygments==2.21.0
+pytest==9.2.0

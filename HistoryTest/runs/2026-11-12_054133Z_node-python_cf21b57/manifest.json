@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "236731381ead7a229e027fff9cd559dc10edf731125325410ed8aca4c67de9a4",
+   "size": 1645
+  },
+  "command.txt": {
+   "sha256": "3ef1275d62f0e9ec5f312db1bce15f02cda84b351b54806e031da8125df72f15",
+   "size": 191
+  },
+  "environment.md": {
+   "sha256": "81da809ba04638d1b41931a8cd065ce2b37c5b81b2514e558c7f91ed8729f484",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "1e88a2d614221bff929d8cfe71e202722b9ffac0a95bc51e22ae5fae66687711",
+   "size": 922
+  },
+  "results/summary.txt": {
+   "sha256": "98c5644102e146c646c6024a6a18c4d3bb4ee70a91249d7d3696e45e9edceb77",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d8145efb0d29af5706986b391ca1a252be446380b41c5b7ec7bf91b2a623ea84",
+  "run_id": "2026-11-12_024314Z_tool-bundles_29debf4"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cf21b572a9a074a38b7c36bc9770cfb8c05e1e3d",
+  "count_unit": "",
+  "date_utc": "2026-11-12T05:41:33Z",
+  "dirty": false,
+  "duration_s": 94.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_054133Z_node-python_cf21b57",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node: all tests after the Windows stop fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

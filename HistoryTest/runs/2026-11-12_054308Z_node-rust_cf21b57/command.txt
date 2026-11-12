@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Rust`, as an argument list (no shell)
+bash -c set -o pipefail; cargo test --locked --offline 2>&1 | tee "$0"; rc=$?; awk "/^test result:/ {p+=\$4; f+=\$6} END {print p \" passed, \" f \" failed\"}" "$0"; exit $rc /tmp/claude-0/-home-user/76017f7b-78c9-5e30-8cff-36a603d8e819/scratchpad/wstmut/rust.log

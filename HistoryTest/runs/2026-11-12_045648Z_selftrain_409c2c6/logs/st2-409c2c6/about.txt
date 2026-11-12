@@ -1,0 +1,2 @@
+PC batch st2-409c2c6 (Windows, D:\p2p-ai-ci, no Docker), thread "Design idle-time network self-training".
+Raw logs as written by run-st2.cmd; staged from D:\p2p-ai-ci\logs on 2026-11-12. Recorded in HistoryTest with history_test.py add (redacted).

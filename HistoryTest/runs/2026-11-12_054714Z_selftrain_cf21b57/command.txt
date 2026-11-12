@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+/tmp/claude-0/-home-user/76017f7b-78c9-5e30-8cff-36a603d8e819/scratchpad/pyvenv/bin/python scripts/selftrain_e2e.py --node typescript

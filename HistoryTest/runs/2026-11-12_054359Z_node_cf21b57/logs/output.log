@@ -1,0 +1,6 @@
+PASS: fault caught: python: no 100 ms steps (the client timeout again)
+PASS: fault caught: python: the reader ignores the abort flag
+PASS: fault caught: python: no idle limit on a silent server
+PASS: fault caught: c++: the stream does not get the read interrupt
+PASS: fault caught: c++: the eval stream keeps the plain httplib client
+5 passed, 0 failed

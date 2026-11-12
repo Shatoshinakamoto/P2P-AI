@@ -25,7 +25,10 @@ fn a_missing_tool_reports_nothing() {
 #[cfg(unix)]
 #[test]
 fn a_tool_that_succeeds_returns_its_output() {
-    assert_eq!(run_tool("sh", &["-c", "echo 'GPU A, 8192, 4096, 7, 40'"]), "GPU A, 8192, 4096, 7, 40\n");
+    assert_eq!(
+        run_tool("sh", &["-c", "echo 'GPU A, 8192, 4096, 7, 40'"]),
+        "GPU A, 8192, 4096, 7, 40\n"
+    );
 }
 
 #[cfg(unix)]
@@ -38,7 +41,10 @@ fn a_failing_tool_reports_nothing() {
 #[test]
 fn a_slow_tool_is_stopped_at_the_limit() {
     let t0 = Instant::now();
-    assert_eq!(run_tool_within("sleep", &["30"], Duration::from_millis(300)), "");
+    assert_eq!(
+        run_tool_within("sleep", &["30"], Duration::from_millis(300)),
+        ""
+    );
     let took = t0.elapsed();
     assert!(took < Duration::from_secs(3), "took {took:?}");
 }
@@ -47,7 +53,14 @@ fn a_slow_tool_is_stopped_at_the_limit() {
 #[test]
 fn a_slow_tool_with_output_still_reports_nothing() {
     // Output written before the limit is not trusted: the run did not finish.
-    assert_eq!(run_tool_within("sh", &["-c", "echo early; exec sleep 30"], Duration::from_millis(300)), "");
+    assert_eq!(
+        run_tool_within(
+            "sh",
+            &["-c", "echo early; exec sleep 30"],
+            Duration::from_millis(300)
+        ),
+        ""
+    );
 }
 
 #[cfg(unix)]
@@ -77,7 +90,14 @@ fn windows_a_tool_that_succeeds_returns_its_output() {
 #[test]
 fn windows_a_slow_tool_is_stopped_at_the_limit() {
     let t0 = Instant::now();
-    assert_eq!(run_tool_within("ping", &["-n", "30", "127.0.0.1"], Duration::from_millis(300)), "");
+    assert_eq!(
+        run_tool_within(
+            "ping",
+            &["-n", "30", "127.0.0.1"],
+            Duration::from_millis(300)
+        ),
+        ""
+    );
     let took = t0.elapsed();
     assert!(took < Duration::from_secs(3), "took {took:?}");
 }

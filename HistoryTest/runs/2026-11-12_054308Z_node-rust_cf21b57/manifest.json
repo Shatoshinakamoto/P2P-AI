@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0d84e60fcb965e5891861719d0904b22cd19fbf22fafce4f08fa60d3f9b16da",
+   "size": 1570
+  },
+  "command.txt": {
+   "sha256": "7edaa54d4f8aa2e8d3328f94af2af1042265a672a0d33bbb8104e2bead643f7a",
+   "size": 343
+  },
+  "environment.md": {
+   "sha256": "e3f2aa5d7f48c03331c0ede7ade35384292de1b5a7a255e3739c86bde6031639",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "c6f741f5e21247a2ca827e9b836173d3c3292fe37210a7e5bce86d6bb4d9e1b2",
+   "size": 8924
+  },
+  "results/summary.txt": {
+   "sha256": "1acbc27aca025845f2d5d03478f6319c0ad0ff502633285754eb655a6b086df0",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "54546c8a6ca5908ea547863e28297c2d498ba23c82646f0a4efce45534b14ac8",
+  "run_id": "2026-11-12_054133Z_node-python_cf21b57"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cf21b572a9a074a38b7c36bc9770cfb8c05e1e3d",
+  "count_unit": "",
+  "date_utc": "2026-11-12T05:43:08Z",
+  "dirty": false,
+  "duration_s": 12.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_054308Z_node-rust_cf21b57",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node: all tests after the Windows stop fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,21 @@
+PASS: gateway: self-training is on, the score store is empty, only trusted nodes are measured
+PASS: gateway: the score view needs a key
+PASS: node: opted in, not idle yet right after start (settling)
+PASS: gateway: no eval is sent while the node is still settling
+PASS: the eval was not sent before the settling period ended
+PASS: score row: the loaded model's digest and name, trust level trusted
+PASS: score row: 1 run, 8 tasks graded, 0 passed (the mock echoes the prompt)
+PASS: score row: all four task categories counted
+PASS: gateway counters: 1 sent, 1 completed, none in flight
+PASS: backend: exactly 8 generations were run
+PASS: node: the eval's time is booked against max_minutes_per_day
+PASS: score file: counts only (no prompt, no answer, no node name)
+SKIP: score file: owner-only mode (Windows guards files with ACLs, not POSIX mode bits)
+PASS: gateway: the same model is not measured again inside the interval
+PASS: admin: pause is accepted and shown
+PASS: admin: resume without the admin key is refused
+PASS: admin: resume is accepted and shown
+PASS: gateway and node are still running at the end
+work folder kept: C:\Users\[REDACTED:username]\AppData\Local\Temp\selftrain-e2e-yc44yu2k
+selftrain-e2e (rust node): 17 passed, 0 failed, 1 skipped
+rc=0 

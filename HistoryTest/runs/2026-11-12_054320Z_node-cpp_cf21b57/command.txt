@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cmake --build /tmp/claude-0/-home-user/76017f7b-78c9-5e30-8cff-36a603d8e819/scratchpad/cppb -j4 && P2P_NODE_GPU_PROBE=0 /tmp/claude-0/-home-user/76017f7b-78c9-5e30-8cff-36a603d8e819/scratchpad/cppb/p2pnode_tests
