@@ -1,5 +1,7 @@
 # P2P-AI-Distributed (sharded inference)
 
+> Part of [P2P-AI](../README.md). **Try it:** [tutorial part 11.3](../tutorial.md#113-run-the-sharded-runtimes-tests) · **Docker:** [sharded test](../dockers.md#12-test-layouts) · **Wire format:** [protocol-v0.1](CPP/protocol/protocol-v0.1.md) (no HTTP API)
+
 Splits one model across several machines: a head node runs the first layers of a pinned GGUF file and a stage worker
 runs the rest, with activations sent node to node over mutually authenticated TLS 1.3. The gateway only signs the
 execution plan ([docs/features/gateway-plan-signing.md](../docs/features/gateway-plan-signing.md)); it never carries

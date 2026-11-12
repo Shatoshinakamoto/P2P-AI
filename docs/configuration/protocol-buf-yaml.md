@@ -1,10 +1,11 @@
-# `p2p-ai-model-network/protocol/buf.yaml`
+# `protocol/control/buf.yaml`
 
 Configuration of the buf CLI for the control-plane schema. Added 2026-11-08.
 
 ## Location, format and loading
 
-- Path: `p2p-ai-model-network/protocol/buf.yaml`, YAML, buf configuration `version: v2`.
+- Path: `protocol/control/buf.yaml` (was `p2p-ai-model-network/protocol/buf.yaml` until 2026-11-12), YAML, buf
+  configuration `version: v2`.
 - Read by every `buf` command run in that folder (`npm run build`, `lint`, `breaking`, see
   [../commands/proto-lint.md](../commands/proto-lint.md)). No reload: each run reads it again.
 

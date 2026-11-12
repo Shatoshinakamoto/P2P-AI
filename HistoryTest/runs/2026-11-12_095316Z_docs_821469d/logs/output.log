@@ -1,0 +1,17 @@
+PASS npm ci (pinned buf)
+PASS buf build + buf lint at protocol/control
+PASS buf breaking vs main's copy at the old path: no change
+PASS peer agent parses
+PASS peer agent: no args -> exit 2
+PASS peer agent: plain HTTP to a remote host refused (exit 2)
+path /api/gateway/heartbeat auth_form_ok True fields ['cpuCores', 'cpuName', 'load', 'loadedModels', 'os', 'ramGb']
+PASS peer agent: heartbeat received with bearer token and expected fields
+PASS peer agent printed 'heartbeat ok'
+PASS agent did not print the token
+files that still name an old path (each must be a dated 'moved from' note or protected web source): .github/workflows/ci-cd.yml P2P-AI-Distributed/CPP/protocol/protocol-v0.1.md P2P-AI-Web/TypeScript/src/lib/db.ts deploy/postgres/README.md docs/DECISIONS.md docs/MASTER-TODO.md docs/commands/peer-agent.md docs/commands/proto-lint.md docs/configuration/protocol-buf-yaml.md protocol/README.md scripts/lint-all.sh scripts/peer-agent.mjs 
+PASS old folder removed
+PASS FINAL_SUMMARY.md removed
+PASS integration_out.txt removed
+PASS setup-p2p-network.sh removed
+PASS test_integration.py removed
+passed: 14 failed: 0

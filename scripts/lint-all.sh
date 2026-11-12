@@ -27,7 +27,7 @@ fi
 # Control-plane schema: buf build + buf lint with the CLI version pinned in its package-lock.json.
 # SECURITY: npm ci installs exactly the locked, integrity-checked packages; --ignore-scripts skips package
 # install scripts, which buf does not need (supply chain, NIST SP 800-161, SLSA).
-proto="p2p-ai-model-network/protocol"
+proto="protocol/control"  # moved from p2p-ai-model-network/protocol on 2026-11-12
 if [[ -f "$proto/package.json" ]]; then
   echo "==> Protocol lint: $proto"
   (cd "$proto" && npm ci --ignore-scripts --no-audit --no-fund && npm run lint)

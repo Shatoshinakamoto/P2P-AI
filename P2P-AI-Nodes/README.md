@@ -1,5 +1,7 @@
 # P2P-AI-Nodes (Project A)
 
+> Part of [P2P-AI](../README.md). **Use it:** [lend your computer](../tutorial.md#4-lend-your-computer-to-a-network) · **Docker:** [peer node](../dockers.md#4-lend-your-computer-the-peer-node) · **API:** [node port](../docs/api/node-port.md), [node-local services](../docs/api/node-local.md) · **Develop:** [per-language guide](../docs/tutorials/language-dev-guide.md)
+
 The software contributors run to supply CPU/GPU power. A node runs local **Ollama** models, registers with a gateway, receives **signed commands**, enforces a local **resource policy**, and streams results back. The same node spec is implemented in five languages.
 
 Contract: [`spec/NODE-SPEC.md`](spec/NODE-SPEC.md). Conformance vectors: [`spec/vectors.json`](spec/vectors.json) (regenerate with `python spec/gen_vectors.py`). Every implementation is tested against the same vectors plus a mock gateway and mock Ollama.

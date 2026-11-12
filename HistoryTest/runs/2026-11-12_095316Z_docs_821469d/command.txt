@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash /tmp/claude-0/-home-user/d487c5ba-5b39-5449-b58a-27e627f4df2a/scratchpad/checks/moved_parts_check.sh /home/user/P2P-AI 88cca906e20bc78c312325f0794ef91850118547

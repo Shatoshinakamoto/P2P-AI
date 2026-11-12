@@ -196,7 +196,8 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: p2p-ai-model-network/protocol
+        # Moved from p2p-ai-model-network/protocol on 2026-11-12 (the legacy folder was removed).
+        working-directory: protocol/control
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -409,8 +410,17 @@ jobs:
             [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$tokens, [ref]$errors) | Out-Null
             if ($errors.Count -gt 0) { $errors | ForEach-Object { Write-Error $_.Message } }
           }
-      - name: Check integration harness syntax
-        run: python3 -c "compile(open('test_integration.py', encoding='utf-8').read(), 'test_integration.py', 'exec')"
+      # Every HTTP route the source serves must be named in the developer API reference (docs/api/).
+      # Lexical scan, files read as text and never executed (docs/commands/check-api-docs.md). Added 2026-11-12;
+      # it replaced the syntax check of the root test_integration.py harness, removed the same day.
+      - name: Check developer API docs cover every route
+        run: |
+          python3 -I scripts/test_check_api_docs.py
+          python3 -I scripts/check_api_docs.py
+      # The generator of DOCUMENTATION.md (docs/commands/build-docs-bundle.md). Only its unit tests run here: the
+      # generated file is rebuilt by docs work, not required to be current on every pull request.
+      - name: Test the documentation bundle generator
+        run: python3 -I scripts/test_build_docs_bundle.py
       - name: Check Python script syntax
         # Parses only (no import, no execution), so scripts/compose-smoke.py and the others fail
         # here on a syntax error instead of minutes later in an integration job.

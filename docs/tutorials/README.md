@@ -1,22 +1,24 @@
 # Tutorials: index
 
-Step-by-step guides, written 2026-11-09 at the maintainer's request (Pheonix). Pick the one that matches what you want
-to do. Every command was taken from the scripts and Compose files in this repository; when a guide and the script
-disagree, the script wins and the guide is a bug (please open an issue).
+**Start with the two guides at the repository root.** [tutorial.md](../../tutorial.md) is the setup and usage tutorial,
+from a first run to a first code change. [dockers.md](../../dockers.md) covers every Docker setup. The pages below are the
+longer guides those two link to. They were written 2026-11-09 at the maintainer's request (Pheonix). Every command was
+taken from the scripts and Compose files in this repository; when a guide and the script disagree, the script wins and
+the guide is a bug (please open an issue).
 
 | I want to... | Guide |
 |---|---|
 | Set up a machine so I can compile, test and change the code (contributors) | [contributor-setup.md](contributor-setup.md) |
 | Build, run and test one project in one language (Go, Python, Rust, TypeScript, C++, web) in the development space | [language-dev-guide.md](language-dev-guide.md) |
-| Run every Docker layout: dev stack, real Ollama, peer node, peer gateway, everything bundle, sandboxes, federation, test suites | [docker-environments.md](docker-environments.md) |
+| Run every Docker layout: dev stack, real Ollama, peer node, peer gateway, everything bundle, sandboxes, federation, test suites | [dockers.md](../../dockers.md) (moved from `docker-environments.md`) |
 | Run a real Ollama in Docker on an NVIDIA or AMD GPU (and avoid clashing with an Ollama outside Docker) | [gpu-ollama.md](gpu-ollama.md) |
 | Use the Ollama installed on my Windows PC (AMD GPU) from Docker, with a security proxy | [host-ollama-amd.md](host-ollama-amd.md) |
 | Run the decentralized gateway and its web app, attach an original node, join a Go hub, use discovery | [decentralized-quickstart.md](decentralized-quickstart.md) |
 | Download a signed release, check it, and run it as a service (end users) | [run-signed-release.md](run-signed-release.md) |
 | Produce a signed release (maintainers) | [../features/release-process.md](../features/release-process.md) |
 
-Older tutorials stay where they are: [../tutorials-quickstart.md](../tutorials-quickstart.md) (first run in 10 minutes),
-[../tutorials.md](../tutorials.md) (adapters, C++ channel, tiers). Terms: [../glossary.md](../glossary.md).
+The older beginner and developer tutorials (`docs/tutorials-quickstart.md`, `docs/tutorials.md`,
+`docs/BEGINNERS_GUIDE.md`) moved into [tutorial.md](../../tutorial.md) on 2026-11-12. Terms: [../glossary.md](../glossary.md).
 
 ## Which path am I on?
 
@@ -26,7 +28,7 @@ flowchart TD
   A -->|a server to run a network| C[Peer gateway: run-signed-release.md section 6]
   A -->|one machine, want to try everything| D[Everything bundle: run-signed-release.md section 7]
   A -->|I want to change the code| E[contributor-setup.md, then language-dev-guide.md]
-  A -->|I want to test the Docker layouts| F[docker-environments.md]
+  A -->|I want to test the Docker layouts| F[dockers.md at the repository root]
 ```
 
 ## Security notes that apply to every guide
