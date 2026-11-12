@@ -2,8 +2,9 @@
 
 Status: **experimental, slice 1 of the design** (added 2026-11-12). Linux environments only. The Windows 11 VM
 release comes in a later slice; Desktop Commander's tools come from the gateway bundle `desktop-commander`, the
-Playwright container is the web runner's browser image (`setup.sh --browser`, [web-browse.md](web-browse.md)), and the
-comparison runs are in section 8 (see section 6).
+Playwright container is the web runner's browser image (`setup.sh --browser`, [web-browse.md](web-browse.md)), the
+secured Docker control for compose tests is the compose broker overlay (`compose.docker-tests.yml`, 2026-11-12,
+[compose-broker.md](compose-broker.md)), and the comparison runs are in section 8 (see section 6).
 Design document: [All-in-one volunteer node design](https://claude.ai/artifact/JoCsuDQn8qKTzkHgxUB7vb).
 
 ## 1. Overview
@@ -165,7 +166,9 @@ digest and checked for CVEs when it is added. Desktop Commander (MIT) was checke
 
 ## 6. Limitations and known risks
 
-- **Linux only in this slice.** The Windows 11 VM release and the Docker test broker are later slices. Playwright MCP
+- **Linux only in this slice.** The Windows 11 VM release is a later slice. The Docker test broker exists since
+  2026-11-12 as the overlay `compose.docker-tests.yml` ([compose-broker.md](compose-broker.md)); its gateway tool and
+  `setup.sh --docker-tests` come next. Playwright MCP
   runs in the web runner's browser image since 2026-11-12 (`setup.sh --web docs|open --browser`,
   [web-browse.md](web-browse.md)); Chromium's own sandbox is off there, and the container is the sandbox. Desktop Commander's tools are offered in the Linux sandbox through the gateway bundle
   `desktop-commander` (2026-11-12, [tool-bundles.md](tool-bundles.md) section 1.1); the Windows environment gets the

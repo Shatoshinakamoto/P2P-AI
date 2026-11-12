@@ -72,6 +72,15 @@ READ_WRITE_ALLOWLIST: dict[str, str] = {
     "p2p-runtime-tests": "test binary writes scratch files next to itself",
 }
 
+# SECURITY: services that may mount the Docker engine's socket, and why (CIS Docker 5.31 says none should). The
+# socket is root on the host, so each entry is an accepted risk with a SECURITY-LOG entry, and the check below also
+# requires the service to have no network at all (network_mode: none), so nothing can reach it but its Unix socket.
+DOCKER_SOCKET_ALLOWLIST: dict[str, str] = {
+    # Added 2026-11-12, requested by Pheonix (compose tests on the volunteer's own engine behind a broker):
+    # docs/features/compose-broker.md, docs/SECURITY-LOG.md "compose broker".
+    "compose-broker": "the compose broker is the only holder of the engine socket; no network, signed jobs only",
+}
+
 # SECURITY: security_opt values that switch a kernel protection off (CIS Docker 5.1, 5.2, 5.21).
 FORBIDDEN_SECURITY_OPTS = (
     re.compile(r"^seccomp[=:]unconfined$"),
@@ -84,6 +93,7 @@ FORBIDDEN_SECURITY_OPTS = (
 PROJECT_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,62}$")
 PROFILE_RE = re.compile(r"^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$")
 FILE_RE = re.compile(r"^[A-Za-z0-9_./\\:-]{1,512}$")
+IMAGE_RE = re.compile(r"^[a-z0-9][a-z0-9._/:@-]{0,199}$")
 
 # Variables the Compose files require (`${VAR:?...}`). With --placeholders, any of them that is
 # unset gets this obviously fake value so `docker compose config` can interpolate. The values are
@@ -95,6 +105,8 @@ PLACEHOLDER_VARS = (
     "SHARD_ADMIN_KEY",
     # deploy/compose.federation.yml: the hub's and member B's per-run secrets (scripts/p2p.py docker-federation).
     "FED_HUB_ADMIN_KEY", "FED_HUB_SIGNING_KEY", "FED_B_ADMIN_KEY", "FED_B_ENROLL_TOKEN", "FED_B_SIGNING_KEY",
+    # deploy/volunteer/compose.docker-tests.yml: the engine socket's group (setup.sh reads it; not a secret).
+    "P2P_DOCKER_SOCKET_GID",
 )
 PLACEHOLDER_URLS = {"P2P_GATEWAY_NODE_URL": "https://gateway.invalid:8090"}
 PLACEHOLDER_VALUE = "placeholder-not-a-secret"
@@ -185,7 +197,13 @@ def check_service(name: str, svc: dict[str, Any], report: Report, allow_public_p
     for key in ("network_mode", "pid", "ipc", "uts"):
         report.check(str(svc.get(key) or "") != "host", name, f"no host {key}")
     sock = [v for v in svc.get("volumes") or [] if "docker.sock" in str(v.get("source", ""))]
-    report.check(not sock, name, "no docker.sock mount")
+    if sock and name in DOCKER_SOCKET_ALLOWLIST:
+        # SECURITY: the allow-listed holder must have no network (NIST SC-7), so the socket's power is reachable
+        # only through the broker's own Unix socket and its signature check.
+        print(f"SKIP {name}: docker.sock mount (allow-listed: {DOCKER_SOCKET_ALLOWLIST[name]})")
+        report.check(str(svc.get("network_mode") or "") == "none", name, "docker.sock holder has network_mode: none")
+    else:
+        report.check(not sock, name, "no docker.sock mount")
 
     if name in READ_WRITE_ALLOWLIST:
         print(f"SKIP {name}: read_only (allow-listed: {READ_WRITE_ALLOWLIST[name]})")
@@ -240,7 +258,36 @@ def parse_proc_status(text: str) -> dict[str, str]:
     return out
 
 
-def running_check(project: str, report: Report) -> None:
+def proc_status(cid: str, pid: int, helper_image: str) -> dict[str, str]:
+    """Return /proc/1/status of container cid, read the first way that works.
+
+    1. `docker exec cid cat /proc/1/status` (images with cat).
+    2. /proc/PID/status on this machine, for images without any program (`scratch`: the egress proxy, the web
+       runner, the compose broker) when the engine runs here (Linux).
+    3. With --helper-image, a throw-away container of that image in cid's PID namespace runs cat (Docker Desktop,
+       where the engine's processes are in a VM): no network, no capabilities, read-only.
+    Raises RuntimeError when none works.
+    Security: fixed argument lists (CWE-78); the helper gets no network and no privilege (CIS Docker 5.x).
+    """
+    try:
+        return parse_proc_status(run(["docker", "exec", cid, "cat", "/proc/1/status"], timeout=30))
+    except RuntimeError as first:
+        host = f"/proc/{pid}/status"
+        if pid > 0 and os.path.isfile(host):
+            try:
+                with open(host, encoding="utf-8", errors="replace") as fh:
+                    return parse_proc_status(fh.read(65536))
+            except OSError:
+                pass
+        if helper_image:
+            return parse_proc_status(run(["docker", "run", "--rm", "--pid", f"container:{cid}", "--network", "none",
+                                          "--cap-drop", "ALL", "--read-only", "--security-opt",
+                                          "no-new-privileges:true", "--entrypoint", "cat", helper_image,
+                                          "/proc/1/status"], timeout=60))
+        raise RuntimeError(f"{first}; the image has no cat: run on the engine's machine or pass --helper-image") from None
+
+
+def running_check(project: str, report: Report, helper_image: str = "") -> None:
     """Inspect the running containers of a Compose project and the kernel state inside each.
 
     Security:
@@ -265,7 +312,7 @@ def running_check(project: str, report: Report) -> None:
         report.check(int(host.get("Memory") or 0) > 0, name, "running: memory limit")
         report.check(int(host.get("PidsLimit") or 0) > 0, name, "running: pids limit")
         try:
-            status = parse_proc_status(run(["docker", "exec", cid, "cat", "/proc/1/status"], timeout=30))
+            status = proc_status(cid, int(info.get("State", {}).get("Pid") or 0), helper_image)
         except RuntimeError as exc:
             report.check(False, name, "running: read /proc/1/status", str(exc))
             continue
@@ -287,6 +334,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="fill unset required variables with fake values (static mode only)")
     ap.add_argument("--allow-public-ports", action="store_true",
                     help="accept published ports on all interfaces (production behind a firewall)")
+    ap.add_argument("--helper-image", default="",
+                    help="running mode: an image with cat, to read /proc/1/status of containers without one")
     args = ap.parse_args(argv)
 
     # SECURITY: validate everything handed to docker (CWE-88).
@@ -301,11 +350,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.running and not PROJECT_RE.fullmatch(args.running):
         print("error: invalid project name", file=sys.stderr)
         return 2
+    if args.helper_image and not IMAGE_RE.fullmatch(args.helper_image):
+        print("error: invalid helper image name", file=sys.stderr)
+        return 2
 
     report = Report()
     try:
         if args.running:
-            running_check(args.running, report)
+            running_check(args.running, report, args.helper_image)
         else:
             static_check(args.file or ["docker-compose.yml"], args.profile, args.env_file, report,
                          args.allow_public_ports, args.placeholders)

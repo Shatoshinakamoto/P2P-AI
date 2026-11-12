@@ -177,5 +177,31 @@ class SelfTrainingSwitch(unittest.TestCase):
         self.assertEqual(list(cfg)[-1], "status_listen")
 
 
+
+class ComposeSocket(unittest.TestCase):
+    """P2P_NODE_COMPOSE_SOCKET (docs/features/compose-broker.md): Go node only, an absolute plain path, off by default."""
+
+    def test_go_node_gets_compose_socket(self):
+        code, err, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_COMPOSE_SOCKET": "/run/p2p-compose/compose.sock",
+                                         "P2P_NODE_WEB_SOCKET": "/run/p2p-web/web.sock"})
+        self.assertIsNotNone(cfg, err)
+        self.assertEqual(cfg["compose_socket"], "/run/p2p-compose/compose.sock")
+        self.assertEqual(list(cfg)[-1], "status_listen")
+
+    def test_off_by_default_and_refused_elsewhere(self):
+        code, err, cfg = run_entrypoint({"P2P_NODE_LANG": "go", "P2P_NODE_COMPOSE_SOCKET": ""})
+        self.assertIsNotNone(cfg, err)
+        self.assertNotIn("compose_socket", cfg)
+        # SECURITY: fail closed for a node language that does not forward compose_up_test, and for a path that is
+        # not a plain absolute one (CWE-20, CWE-22).
+        for extra in ({"P2P_NODE_COMPOSE_SOCKET": "/run/p2p-compose/compose.sock"},
+                      {"P2P_NODE_LANG": "go", "P2P_NODE_COMPOSE_SOCKET": "relative.sock"},
+                      {"P2P_NODE_LANG": "go", "P2P_NODE_COMPOSE_SOCKET": "/run/x;rm -rf /"}):
+            code, err, cfg = run_entrypoint(extra)
+            self.assertNotEqual(code, 0, extra)
+            self.assertIsNone(cfg, extra)
+            self.assertIn("P2P_NODE_COMPOSE_SOCKET", err)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

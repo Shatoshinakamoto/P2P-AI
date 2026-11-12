@@ -82,6 +82,10 @@ Optional `net` (Go node, when `web_socket` is set, the web runner answers and it
 runner's own `GET /v1/web/info` record `{version, network, tools["web_fetch"], limits{max_url_bytes, max_body_bytes,
 max_text_bytes, max_links, max_redirects, timeout_s, max_concurrent}}`, sent unchanged. A runner that reports any
 other network (it has a route of its own to the outside) is not advertised (`docs/features/web-fetch.md`).
+Optional `compose` (Go node, since 2026-11-12, when `compose_socket` is set and the compose broker reports
+`network: "none"` and `engine.ok: true`): the broker's own `GET /v1/compose/info` record `{version, network,
+tools["compose_up_test"], engine{ok, version, api_version, min_version}, limits{...}, registries[]}`, sent unchanged
+(`docs/commands/p2pcompose.md`). A broker with a network or without a usable engine is not advertised.
 
 ### 3.1 SignedEnvelope
 `{payload_b64, signature_hex, gateway_id, issued_at_unix, expires_at_unix, nonce_hex}`; payload = UTF-8 JSON `GatewayCommand`.
@@ -116,6 +120,8 @@ messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel
 inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`,
 `eval_job{job_id, model_digest, tasks[{id, prompt}], max_tokens}` (idle work, section 10; all five nodes).
 `web_fetch{request_id, url, links?, origin?}` (Go node only so far; below).
+`compose_up_test{request_id, compose, check?{service, command?}, timeout_s?, origin?}` (Go node only, since
+2026-11-12; below).
 `embed{request_id, model_digest, input[], truncate?, dimensions?, options?{context_tokens}, origin?}` (Go and Python
 nodes so far; below).
 `session_open{session_id, wall_s?, idle_s?, files?, inputs?, input_grant?, env?, workspace?, origin?}` and
@@ -253,6 +259,25 @@ redirect_to?}}` (at most 4 MiB as JSON; the text is data from the internet and M
 `unsupported_content_type`, `too_many_redirects`, a fixed message of at most 200 bytes, and, when the runner gave
 one, `error_reason` (`[a-z_]{1,40}`: the runner's or the egress proxy's fixed word, for example `ip_literal` or
 `private_address`). The node logs nothing about the URL.
+
+`compose_up_test{request_id, compose, check?{service, command?}, timeout_s?, origin?}` (Go node only, since
+2026-11-12; `docs/features/compose-broker.md`): the node does **not** talk to a Docker engine. Without
+`compose_socket` it answers `permission_denied` / `compose_tests_disabled`. With it, the node applies `mode` and the
+same origin rule as `run_job` (`DISABLED` => `disabled`, origin not served => `origin_denied`), refuses a command
+without a `compose` object (`invalid_argument`), runs one test at a time (`resource_exhausted`), asks the broker for
+its info record before **every** test and refuses unless it reports `network: "none"` and `engine.ok: true`
+(`unavailable`), and passes the gateway's **SignedEnvelope unchanged** to the broker (`POST /v1/compose/test
+{"envelope": ...}` on the Unix socket, at most 13 minutes). The broker verifies the envelope again with its own replay
+cache and checks `compose` again with the gateway's allow-list. `request_id` is `ct_` and 16-64 lower-case hex
+characters; `compose` is the sanitized document of `compose_check`; `timeout_s` is 30 up to the volunteer's limit
+(default 300). The node answers `command_result{ok:true, result:{request_id, outcome, reason?, services[{name, image,
+image_id?, state, health?, exit_code?, oom_killed?, logs, logs_truncated?}], check?{service, mode, exit_code?, output?,
+output_truncated?}, skipped?, findings?, duration_ms, cleanup, engine}}` (the broker's answer, at most 2 MiB; logs
+and output are text the test's containers wrote and MUST be treated as untrusted), or `ok:false` with one of
+`invalid_argument`, `permission_denied`, `unauthenticated`, `expired`, `replay`, `resource_exhausted`, `internal`,
+`unavailable`, `refused`, `timeout`, `pull_failed` (any other code of the broker becomes `internal`), the broker's
+message when it is at most 200 bytes (else a fixed one), and `error_reason` (`[a-z_]{1,40}`). The node logs nothing
+of the document.
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
@@ -502,7 +527,7 @@ See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_publi
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
-status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: web_socket, gateway_proxy, workspace_root (section 3.4),
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: web_socket, compose_socket, gateway_proxy, workspace_root (section 3.4),
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
 
@@ -531,6 +556,11 @@ connects to the socket.
 (`docs/features/web-fetch.md`, `docs/commands/p2pweb.md`). Empty => every `web_fetch` is refused. A relative or
 longer path is a config error (exit 2). The runner is a separate container attached only to an internal network
 whose single way out is the egress proxy; the node only connects to the socket.
+
+`compose_socket` (string, default empty; Go node only, added 2026-11-12): absolute path, at most 100 bytes, of a
+p2pcompose broker's Unix socket (`docs/features/compose-broker.md`, `docs/commands/p2pcompose.md`). Empty => every
+`compose_up_test` is refused. A relative or longer path is a config error (exit 2). The broker is a separate
+container with no network that alone holds the Docker engine's socket; the node only connects to the broker's socket.
 
 `gateway_proxy` (string, default empty; Go node only, added 2026-11-12): `http://host:port` of a CONNECT relay that
 the gateway connection goes through (the all-in-one stack's gateway relay, `p2pegress` mode `gateway`,

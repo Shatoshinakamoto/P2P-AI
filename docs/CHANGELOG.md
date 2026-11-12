@@ -1,3 +1,33 @@
+## 2026-11-12 - Compose broker: Docker compose tests on the volunteer's engine (node half)
+
+Requested by Pheonix (2026-11-11, compose tests on volunteer nodes without access to their files or LAN; decided: the
+volunteer's own engine behind a broker). Design part B, step 5.
+
+### Added
+- `p2pcompose` (`P2P-AI-Nodes/Go/cmd/p2pcompose/`, `internal/composebroker/`): the compose broker. It verifies the
+  gateway's Ed25519 envelope itself, checks the document again with the gateway's allow-list (`policy.go`, a copy kept
+  equal by `TestPolicyMatchesGateway`), builds every Engine API object itself, pulls images anonymously from the
+  volunteer's registries and runs them by image ID, makes internal networks without a host address (checked after
+  creation) and tmpfs volumes, starts services in `depends_on` order, runs one check (exec, exit code or "all up"),
+  reports states, exit codes and bounded logs, and removes everything by label; a sweep at start. Limits for
+  services, memory, CPU, disk, images, volumes and time. Flags `--check`, `--healthcheck`, `--socket-gid`,
+  `--version` ([commands/p2pcompose.md](commands/p2pcompose.md)).
+- `deploy/Dockerfile.compose-broker`: static binary on `scratch`, user 10007.
+- Go node: `compose_socket` (`P2P_NODE_COMPOSE_SOCKET` in the image entrypoint) and command `compose_up_test`,
+  forwarded unchanged to the broker after the node's mode and origin rules, one at a time, only to a broker that
+  reports network `none` and a usable engine; capabilities record `compose` (NODE-SPEC sections 3, 3.2, 10).
+- `deploy/volunteer/compose.docker-tests.yml` (profile `docker-tests`): the broker with no network, a read-only root,
+  no capabilities, its socket on a tmpfs volume only the node's group can open, and the engine socket.
+- `scripts/compose-hardening-check.py`: `DOCKER_SOCKET_ALLOWLIST` (`compose-broker` may mount the socket, only with
+  `network_mode: none`), `--helper-image` and a host `/proc` fallback for `scratch` images in running mode.
+- Docs: [features/compose-broker.md](features/compose-broker.md), [commands/p2pcompose.md](commands/p2pcompose.md),
+  "Docker tests overlay" in [configuration/volunteer-compose.md](configuration/volunteer-compose.md), registries in
+  [files/compose-allowlist.md](files/compose-allowlist.md).
+
+### Changed
+- Gateway `compose_policy.go`: the sanitizer keeps its own `security_opt: ["no-new-privileges:true"]`, so a second
+  pass over a sanitized document is `safe` and unchanged (the broker's check).
+
 ## 2026-11-12 - Federation Hub site image
 
 ### Added
@@ -1597,8 +1627,6 @@ Requested by Pheonix on 2026-11-11 (volunteer nodes that can read the public int
 ### Added
 - `deploy/autopilot_evals.py`: 5 small projects with failing tests (`calc`, `off_by_one`, `two_files`, `slugify`, `two_bugs`) to score Autopilot per model and engine version (after SWE-bench). `deploy/smoke_autopilot.py` picks one with `SMOKE_FIXTURE`, can skip Auto Improve with `SMOKE_SKIP_IMPROVE=1`, and writes `eval-result.json`. Copied into the node dev image; compose passes both variables. Docs: `docs/files/autopilot-evals.md`.
 
-
-
 ## 2026-11-11 - Admin page: attach a node card, model advice button
 
 ### Added
@@ -2407,7 +2435,6 @@ Requested by Pheonix on 2026-11-11 (volunteer nodes that can read the public int
 ### Verification
 - Cloud Linux container, 2026-11-09: `gofmt -l` clean, `go vet`, `go test -race ./internal/gateway -run TestFederation` pass. Three mutations (a cap of 1,500,000 instead of 15, the stale member pinned to the new key, only the old key pinned while both should be) each fail the tests.
 
-
 ## 2026-11-09 - Admin GUI: Federation tab for hubs and members (platform roadmap phase 7, slice 7d)
 
 ### Added
@@ -2628,7 +2655,6 @@ Requested by Pheonix on 2026-11-11 (volunteer nodes that can read the public int
 - [DECISIONS.md](DECISIONS.md) ADR-019: every MCP toolkit has one manifest in `deploy/toolkits/` (name, version, kind `host` | `sandbox` | `gateway`, tools with their access class, which images bundle it); the gateway's tool table must equal the registry; models reach tools only through the gateway-mediated loop (agent runs, later an inline form in chat completions for read tools), never through a node-local loop; `mcp_toolkits` list in the capability record; `GET /v1/toolkits`. Slices T1 to T4 with owners.
 - [DECISIONS.md](DECISIONS.md) ADR-020: a persistent, project-scoped context pool on the gateway (chunks keyed by file digest, lexical BM25 with optional dense retrieval, outline plus file, folder and project summary tiers built by bounded model calls at the caller's trust level), exposed as four read tools of the `gateway` kind and `/v1/projects/{id}/context` routes; derived data deleted with the project and with a key purge.
 
-
 ## 2026-11-09 - First latency baseline on real hardware, and a compose-smoke metrics fix
 
 ### Added
@@ -2687,7 +2713,6 @@ Requested by Pheonix on 2026-11-11 (volunteer nodes that can read the public int
 ### Verification
 - Local, 2026-11-09: `scripts/check-dockerfile-pins.py` 19 Dockerfiles, 0 violations, and its 12 unit tests pass; the TypeScript gateway and node test suites pass on Node 22.23.4, the version in the images; each new digest was read from the Docker Hub tags API for its tag (the three tags that were already current confirm the API returns the same index digests the Dockerfiles pin).
 - Not run yet, by decision: per-PR Docker runs on the maintainer's PC are paused to save usage (2026-11-09). This change is merged on the static and unit checks above and waits for the batched Docker pass after about 20 merges (`python3 scripts/p2p.py docker-p2p`, and the image harness: all 20 images built, apt settings restored, pip and npm absent, the five node stacks and the sandbox stack, the four gateways, trivy on 18 images). Its risk is a Dockerfile that builds differently on the new digests or on Debian 13 (the apt installer and the npm removal paths are the same as in the Python images that passed on 2026-11-09). The rescan results then go into [files/image-vulnerability-review.md](files/image-vulnerability-review.md), with a SECURITY-LOG entry.
-
 
 ## 2026-11-09 - Sandbox runner for peer nodes (platform roadmap phase 3 follow-up)
 

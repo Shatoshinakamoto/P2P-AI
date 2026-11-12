@@ -77,6 +77,15 @@ class ServiceChecks(unittest.TestCase):
                "volumes": [{"type": "bind", "source": "/var/run/docker.sock", "target": "/s"}]}
         self.assertEqual(len(failures(svc)), 3)
 
+    def test_docker_socket_only_for_the_isolated_broker(self):
+        # SECURITY: CIS Docker 5.31. Only the allow-listed compose broker may hold the engine socket, and only
+        # with no network at all; any other service, or the broker with a network, fails.
+        sock = [{"type": "bind", "source": "/var/run/docker.sock", "target": "/var/run/docker.sock"}]
+        self.assertEqual(failures({**GOOD, "network_mode": "none", "volumes": sock}, name="compose-broker"), [])
+        self.assertEqual(len(failures({**GOOD, "volumes": sock}, name="compose-broker")), 1)
+        self.assertEqual(len(failures({**GOOD, "network_mode": "bridge", "volumes": sock}, name="compose-broker")), 1)
+        self.assertEqual(len(failures({**GOOD, "network_mode": "none", "volumes": sock}, name="p2p-node")), 1)
+
     def test_public_port_fails_unless_allowed(self):
         svc = {**GOOD, "ports": [{"host_ip": "", "target": 8080, "published": "8080"}]}
         self.assertEqual(len(failures(svc)), 1)

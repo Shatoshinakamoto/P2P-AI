@@ -1,0 +1,11 @@
+id: 2026-11-12_150622Z_compose-broker_f15c1ac
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 3
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 0.6
+commit: f15c1acd64baaec133ef417eafb20069bf483e89
+machine: cloud

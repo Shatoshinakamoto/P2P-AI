@@ -1,3 +1,56 @@
+## 2026-11-12 — compose broker: the Docker engine socket for compose tests (accepted risk)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-250 and CIS Docker 5.31 (do not mount the Docker socket) are what the risk is about
+- **Severity:** not scored (no CVE). Impact if the broker were taken over: root on the volunteer's machine.
+- **Affected:** `deploy/volunteer/compose.docker-tests.yml` (service `compose-broker`, opt-in profile `docker-tests`),
+  `P2P-AI-Nodes/Go/cmd/p2pcompose/`, `internal/composebroker/`
+- **What changed:** the compose broker mounts the volunteer's engine socket so that gateway-signed compose tests can
+  run on the volunteer's own engine (Pheonix's decision of 2026-11-11). Nothing else in the stack gets the socket, and
+  no test container ever does.
+- **Why it is accepted, and the controls:** something must ask the engine to start a test; the design keeps that to
+  one small program that is off by default (NIST CM-7), has no network at all and refuses to start with an
+  interface (NIST SC-7), runs as UID 10007 without capabilities, with a read-only root and memory and process limits
+  (CIS Docker 4.1, 5.3, 5.12), is reachable only through a Unix socket that only the node's group can open (NIST
+  AC-3), runs only commands the gateway signed (its own Ed25519 check and replay cache; CWE-345, CWE-294), checks every
+  document again with the gateway's allow-list and builds the containers itself with fixed hardening (CWE-284). The
+  hardening check allows the socket only for this service and only with `network_mode: none`. A `:ro` mount would
+  not help (API calls still work). Lower risk: point `P2P_DOCKER_SOCKET` at a rootless engine.
+- **Verification:** HistoryTest runs `2026-11-12_145354Z_compose-broker_4fbdeb6` (unit), `..._145515Z_...` (the
+  broker container), `..._145858Z_...` (the volunteer stack: network none, socket access only for the node's UID,
+  hardening checks 56/0 and 35/0).
+
+## 2026-11-12 — compose broker: isolation of compose test stacks
+- **Type:** hardening
+- **CVE / CWE / advisory:** CVE-2024-29018 (GHSA-mq39-4gv4-mvpx, Moby: DNS out of internal networks; checked on OSV
+  2026-11-12) is why engines older than 26.0 run no test. Designed against CWE-22, CWE-250, CWE-284, CWE-400,
+  CWE-404, CWE-494, CWE-522, CWE-532, CWE-770, CWE-918
+- **Severity:** CVE-2024-29018: CVSS 3.1 5.9 (`AV:N/AC:H/PR:N/UI:N/S:U/C:H/I:N/A:N`, from the advisory); fixed in
+  23.0.11, 25.0.5 and 26.0.0. EPSS and KEV not checked in this change.
+- **Affected:** `P2P-AI-Nodes/Go/internal/composebroker/` (new), `internal/node/compose_client.go` (new)
+- **What changed:** test stacks run on internal networks with `inhibit_ipv4` and no IPv6, inspected after creation
+  (a host address stops the test); every volume and mount is a sized tmpfs, including the image's own `VOLUME` paths;
+  containers get `CapDrop ALL`, `no-new-privileges`, no port, device, host namespace, DNS or bind, memory equal to
+  swap, CPU and process limits, `OomScoreAdj` 500 and capped logs; images come anonymously from allow-listed
+  registries (DNS names only), must carry a digest of the named repository and run by image ID; a disk watchdog,
+  image and time budgets; clean-up by label in a fresh context and a sweep at start; fixed error codes only through
+  the node.
+- **Why it is secure now:** a stranger's compose file reaches the engine only as the fields the broker maps, on
+  networks that reach nothing but each other (NIST SC-7, AC-6; CIS Docker 5.3-5.31), and leaves nothing behind
+  (CWE-459). This is the controls applied, not a compliance claim.
+- **Verification:** `2026-11-12_145444Z_compose-broker_4fbdeb6` (real Docker 29.9.2: host addresses, a public address
+  and DNS unreachable from a test container; CapEff 0, NoNewPrivs 1; outcomes; sweep; nothing left).
+
+## 2026-11-12 — compose allow-list: idempotent sanitizer
+- **Type:** hardening
+- **CVE / CWE / advisory:** none
+- **Severity:** not applicable
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/compose_policy.go`
+- **What changed:** `security_opt` keeps the exact value the sanitizer itself writes (`["no-new-privileges:true"]`);
+  every other value is still removed. A second pass now gives `safe` and the same document.
+- **Why it is secure now:** the kept value is a hardening, and nothing else of `security_opt` passes (CWE-284).
+- **Verification:** `TestSanitizeComposeIdempotent`; run `2026-11-12_145113Z_compose-broker_4fbdeb6` (gateway suite,
+  race detector).
+
 ## 2026-11-12 — Federation Hub site image: hardened build and zlib1g upgrade
 - **Type:** hardening, CVE remediation (in a new image)
 - **CVE / CWE / advisory:** CVE-2026-76844 and CVE-2026-85091 (zlib1g, HIGH, fixed in Debian 13 `1:1.3.dfsg+really1.3.1-1+deb13u1`). Designed against CWE-494, CWE-250, CWE-798
@@ -1770,7 +1823,6 @@
 - **Why it is secure now:** a member's monthly cap is shown to hold across the whole path (member refuses, hub stops routing, node not reached; NIST SC-5); a hub key rotation in the documented order never interrupts service, and a member that does not pin the new key rejects its commands and runs nothing (NIST SC-13, IA-3, CP-2).
 - **Verification (2026-11-09, cloud Linux container):** `go test -race ./internal/gateway -run TestFederation` pass; three mutations of the tests are caught.
 
-
 ## 2026-11-09 — Admin GUI Federation tab: the same controls as the admin routes, no new surface
 - **Type:** hardening (operator visibility for a security-relevant feature)
 - **CVE / CWE / advisory:** CWE-79 (DOM XSS, prevented), CWE-352 (CSRF, prevented), CWE-532 and CWE-200 (secret exposure, limited). No CVE.
@@ -1954,7 +2006,6 @@
 - **Dependencies & CVE status:** Go standard library only; no module or package added. `govulncheck` was not reachable from the cloud session; run it in `P2P-AI-Gateways/Go`.
 - **Verification:** `go vet ./...` and `go test ./... -race -count=1` pass; the 6 new test functions were run with `-v` and none skipped.
 
-
 ## 2026-11-09 — Latency baseline tool keeps its secrets out of command lines and output
 - **Type:** hardening (new test tool)
 - **CVE / CWE / advisory:** CWE-532 (secrets in logs), CWE-319 (cleartext credentials), CWE-918 (arbitrary request target), CWE-400 (unbounded reads), CWE-20 (untrusted metrics text); none published
@@ -1974,7 +2025,6 @@
 - **Why it is secure now:** numbers from Ollama (at the node) and from the node (at the gateway) are both untrusted and range-checked before use (CWE-20, NIST SI-10). A dropped value is never turned into a false 0 sample. The metrics stay behind `GATEWAY_METRICS_TOKEN` (NIST AC-3), and no new label or client-visible field was added (CWE-200). Following these controls does not by itself make a deployment compliant.
 - **Accepted risk:** a node can still report false timings inside the allowed ranges. That skews only its own cluster's node-reported histograms and its own speed estimate, as for HTTP-registered nodes. The token count (`tokens`, clamped to 10^9) was already node-reported and can still inflate the estimate with wall-clock time; a cross-check against the streamed text is a TODO(security) for the scheduler.
 - **Verification:** the bounds and end-to-end tests in all five nodes and the Go gateway, and the mutation checks, listed in the CHANGELOG entry of the same date.
-
 
 ## 2026-11-09 — Peer-node sandbox runner: off by default, same isolation as the tested stack
 - **Type:** hardening (new opt-in feature for compute suppliers)

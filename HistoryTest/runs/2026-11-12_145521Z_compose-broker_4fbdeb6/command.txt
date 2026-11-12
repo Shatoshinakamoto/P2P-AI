@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c for f in test_compose_hardening_check test_node_entrypoint test_shell_regex_bounds; do python3 scripts/$f.py || exit 1; done

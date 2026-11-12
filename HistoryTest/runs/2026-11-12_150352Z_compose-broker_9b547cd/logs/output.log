@@ -1,0 +1,51 @@
+=== RUN   TestSanitizeComposeBackdoors
+--- PASS: TestSanitizeComposeBackdoors (0.00s)
+=== RUN   TestSanitizeComposeSafeFile
+--- PASS: TestSanitizeComposeSafeFile (0.00s)
+=== RUN   TestSanitizeComposeRefused
+--- PASS: TestSanitizeComposeRefused (0.00s)
+=== RUN   TestParseComposeText
+--- PASS: TestParseComposeText (0.00s)
+=== RUN   TestSanitizeComposeIdempotent
+--- PASS: TestSanitizeComposeIdempotent (0.00s)
+=== RUN   TestComposeCheckRoute
+2026/11/12 15:03:55 node attach: peer b07e7d21385b2a2ffcb92898079b91dc550d9785 authenticated from 127.0.0.1
+2026/11/12 15:03:55 node attach: peer b07e7d21385b2a2ffcb92898079b91dc550d9785 routed as docker-live-node-b07e7d (cluster edge)
+2026/11/12 15:03:55 workspace sync: keep-list of 0 copy(ies) sent to peer b07e7d21385b2a2ffcb92898079b91dc550d9785
+2026/11/12 15:03:55 INFO request request_id=req-21e906a2b6044fd8 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/12 15:03:55 INFO request request_id=req-581601eee3f028da method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/12 15:03:55 projects: key k7e7d71e7f1 created project 51f8d0ef0d3a2d29236ed231f67289f0
+2026/11/12 15:03:55 INFO request request_id=req-9fc1a73006bbd37b method=POST route=projects path=/v1/projects status=201 duration_ms=1 client_ip=127.0.0.1 key_id=k7e7d71e7f1
+2026/11/12 15:03:55 projects: key k7e7d71e7f1 set member kada241ad4a of project 51f8d0ef0d3a2d29236ed231f67289f0 to viewer
+2026/11/12 15:03:55 INFO request request_id=req-b3714eb88c43cdcc method=PATCH route=projects path=/v1/projects/51f8d0ef0d3a2d29236ed231f67289f0 status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k7e7d71e7f1
+2026/11/12 15:03:55 INFO request request_id=req-c78c6b0c2a79af14 method=POST route=files path=/v1/files status=201 duration_ms=0 client_ip=127.0.0.1 key_id=k7e7d71e7f1
+2026/11/12 15:03:55 projects: key k7e7d71e7f1 committed 1 change(s) to project 51f8d0ef0d3a2d29236ed231f67289f0 (version 1)
+2026/11/12 15:03:55 INFO request request_id=req-eb5f61294a45f86a method=POST route=projects path=/v1/projects/51f8d0ef0d3a2d29236ed231f67289f0/workspace/commit status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k7e7d71e7f1
+2026/11/12 15:03:55 workspace sync: key k7e7d71e7f1 started copy of project 51f8d0ef0d3a2d29236ed231f67289f0 version 1 (1 file(s), 6 byte(s)) on peer b07e7d21385b2a2ffcb92898079b91dc550d9785
+2026/11/12 15:03:55 INFO request request_id=req-4c141c33bd4e5619 method=POST route=projects path=/v1/projects/51f8d0ef0d3a2d29236ed231f67289f0/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=k7e7d71e7f1
+2026/11/12 15:03:55 INFO request request_id=req-cc880123aa8d14c0 method=GET route=projects path=/v1/projects/51f8d0ef0d3a2d29236ed231f67289f0/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k7e7d71e7f1
+2026/11/12 15:03:55 workspace sync: project 51f8d0ef0d3a2d29236ed231f67289f0 version 1 ready on peer b07e7d21385b2a2ffcb92898079b91dc550d9785 (1 fetched, 0 reused)
+2026/11/12 15:03:55 INFO request request_id=req-54d28b32cec527e2 method=GET route=projects path=/v1/projects/51f8d0ef0d3a2d29236ed231f67289f0/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k7e7d71e7f1
+2026/11/12 15:03:55 workspace tools: key kada241ad4a ran read_file on project 51f8d0ef0d3a2d29236ed231f67289f0 for compose_check: ok in 2 ms
+2026/11/12 15:03:55 workspace tools: key kada241ad4a ran compose_check on project 51f8d0ef0d3a2d29236ed231f67289f0: ok in 3 ms
+2026/11/12 15:03:55 INFO request request_id=req-ba451dc0a6bd3e7d method=POST route=projects path=/v1/projects/51f8d0ef0d3a2d29236ed231f67289f0/workspace/tools/compose_check status=200 duration_ms=3 client_ip=127.0.0.1 key_id=kada241ad4a
+2026/11/12 15:03:55 workspace tools: key k7e7d71e7f1 ran read_file on project 51f8d0ef0d3a2d29236ed231f67289f0 for compose_check: ok in 10 ms
+2026/11/12 15:03:55 workspace tools: key k7e7d71e7f1 ran compose_check on project 51f8d0ef0d3a2d29236ed231f67289f0: ok in 10 ms
+2026/11/12 15:03:55 INFO request request_id=req-e55a6625b6dcd09f method=POST route=projects path=/v1/projects/51f8d0ef0d3a2d29236ed231f67289f0/workspace/tools/compose_check status=200 duration_ms=11 client_ip=127.0.0.1 key_id=k7e7d71e7f1
+2026/11/12 15:03:55 workspace tools: key k7e7d71e7f1 ran read_file on project 51f8d0ef0d3a2d29236ed231f67289f0 for compose_check: ok in 11 ms
+2026/11/12 15:03:55 workspace tools: key k7e7d71e7f1 ran compose_check on project 51f8d0ef0d3a2d29236ed231f67289f0: ok in 11 ms
+2026/11/12 15:03:55 INFO request request_id=req-d5ecac4a2b389b5d method=POST route=projects path=/v1/projects/51f8d0ef0d3a2d29236ed231f67289f0/workspace/tools/compose_check status=200 duration_ms=11 client_ip=127.0.0.1 key_id=k7e7d71e7f1
+2026/11/12 15:03:55 workspace tools: key k7e7d71e7f1 ran read_file on project 51f8d0ef0d3a2d29236ed231f67289f0 for compose_check: failing result (exit -1) in 11 ms
+2026/11/12 15:03:55 workspace tools: key k7e7d71e7f1 ran compose_check on project 51f8d0ef0d3a2d29236ed231f67289f0: failing result (exit -1) in 11 ms
+2026/11/12 15:03:55 INFO request request_id=req-e0e4133ad6664d04 method=POST route=projects path=/v1/projects/51f8d0ef0d3a2d29236ed231f67289f0/workspace/tools/compose_check status=200 duration_ms=11 client_ip=127.0.0.1 key_id=k7e7d71e7f1
+2026/11/12 15:03:55 workspace tools: key k7e7d71e7f1 ran read_file on project 51f8d0ef0d3a2d29236ed231f67289f0 for compose_check: ok in 11 ms
+2026/11/12 15:03:55 workspace tools: key k7e7d71e7f1 ran compose_check on project 51f8d0ef0d3a2d29236ed231f67289f0: failing result (exit -1) in 11 ms
+2026/11/12 15:03:55 INFO request request_id=req-9014cc4fc88725a4 method=POST route=projects path=/v1/projects/51f8d0ef0d3a2d29236ed231f67289f0/workspace/tools/compose_check status=200 duration_ms=11 client_ip=127.0.0.1 key_id=k7e7d71e7f1
+2026/11/12 15:03:55 WARN request request_id=req-a42a2600c5d14023 method=POST route=projects path=/v1/projects/51f8d0ef0d3a2d29236ed231f67289f0/workspace/tools/compose_check status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k7e7d71e7f1 error_code=invalid_request
+--- PASS: TestComposeCheckRoute (0.09s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.125s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.047s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	30.648s
+DOCUMENTATION.md is up to date
+total: 378 routes, 0 missing

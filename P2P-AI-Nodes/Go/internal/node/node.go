@@ -49,12 +49,17 @@ type Node struct {
 	sandboxCheck atomic.Int64
 	// webBusy counts the web_fetch commands being forwarded to the web runner (web_client.go);
 	// webUp and webCheck are for the runner's record in capabilities, like sandboxUp and sandboxCheck.
-	webBusy    atomic.Int32
-	webUp      atomic.Bool
-	webCheck   atomic.Int64
-	mu         sync.Mutex // guards token/registered
-	registered bool
-	modelMu    sync.Mutex
+	webBusy  atomic.Int32
+	webUp    atomic.Bool
+	webCheck atomic.Int64
+	// composeBusy is set while a compose_up_test is forwarded to the compose broker (compose_client.go, one at a
+	// time); composeUp and composeCheck are for the broker's record in capabilities, like webUp and webCheck.
+	composeBusy  atomic.Bool
+	composeUp    atomic.Bool
+	composeCheck atomic.Int64
+	mu           sync.Mutex // guards token/registered
+	registered   bool
+	modelMu      sync.Mutex
 	// modelQ holds verified load_model/unload_model commands waiting for the model worker (modelwork.go);
 	// modelBusy is true while that worker runs. Both are guarded by modelQMu.
 	modelQMu  sync.Mutex
@@ -315,6 +320,13 @@ func (n *Node) Capabilities() map[string]any {
 		caps["net"] = web
 	}
 	n.webUp.Store(web != nil)
+	// The compose broker's record (compose_client.go): present only while the broker answers, has no network and
+	// has an engine that can run tests. The gateway routes compose_up_test by it.
+	comp := n.composeInfo()
+	if comp != nil {
+		caps["compose"] = comp
+	}
+	n.composeUp.Store(comp != nil)
 	return caps
 }
 
@@ -450,6 +462,10 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 	case "web_fetch", "web_browse":
 		// Forwarded with the original signed envelope so the web runner can verify it itself.
 		n.handleWebFetch(e, cmd)
+		return
+	case "compose_up_test":
+		// Forwarded unchanged to the compose broker, which verifies it and alone holds the engine (compose_client.go).
+		n.handleComposeTest(e, cmd)
 		return
 	case "load_model", "unload_model":
 		// A pull or a large load can take minutes: run it on the model worker so heartbeats go on (modelwork.go).
@@ -812,6 +828,7 @@ func (n *Node) cycle(wait int) (bool, int, error) {
 	held, _ := resp["held"].(bool)
 	n.refreshSandbox()
 	n.refreshWeb()
+	n.refreshCompose()
 	cmds, _ := resp["commands"].([]any)
 	if len(cmds) > 32 {
 		cmds = cmds[:32]

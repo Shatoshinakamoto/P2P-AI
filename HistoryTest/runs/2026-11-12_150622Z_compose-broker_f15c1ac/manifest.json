@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9f2693a9f0d3d4e92a8b27823e02261d4f6899c07fa8d7253ec86729743ea2b6",
+   "size": 1782
+  },
+  "command.txt": {
+   "sha256": "b42941e9cd63e96a936458f410b320ea7534c836e295abb17978222bb9806d26",
+   "size": 213
+  },
+  "environment.md": {
+   "sha256": "3e4b625ea6467b3cef49b0f6888f6b6afaf9865a3c7da017b08e8a3364c94760",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "a850cda75997952d0bee830d7243d0b6e8b8d8e67cc5c5d6a7edac2b4f0f5c52",
+   "size": 161
+  },
+  "results/summary.txt": {
+   "sha256": "f201027148173a7020edfd70797c0a058026514205a992e0f825ecb15520af38",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ec4b57c998b1973ecab4ab32050e67ee50fca80694af02af0f58778929e9422b",
+  "run_id": "2026-11-12_150440Z_decentralized-site-image_036af52-2"
+ },
+ "run": {
+  "area": "compose-broker",
+  "branch_or_pr": "PR #416",
+  "collected_utc": "",
+  "commit": "f15c1acd64baaec133ef417eafb20069bf483e89",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T15:06:22Z",
+  "dirty": false,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_150622Z_compose-broker_f15c1ac",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Post-merge check 2: shell regex bounds and docs after main's site-image script",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

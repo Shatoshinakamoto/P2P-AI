@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c cd P2P-AI-Gateways/Go && go build ./... && go test -count=1 -v ./internal/gateway/ -run "Compose|Sanitize" && cd ../../P2P-AI-Nodes/Go && go build ./... && go test -count=1 ./internal/composebroker/ ./internal/node/ && cd ../.. && python3 -I scripts/build_docs_bundle.py --check && python3 -I scripts/check_api_docs.py | tail -1
