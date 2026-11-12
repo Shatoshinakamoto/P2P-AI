@@ -6,7 +6,7 @@
 
 - Gateways publish signed advertisements to the directory and read the list back.
 - It keeps records in memory only and needs no secrets.
-- Added 2026-11-12, so the hub-and-site Compose stack (`deploy/compose.hub-site.yml`, roadmap thread) can include discovery.
+- Added 2026-11-12 for the hub-and-site Compose stack: `deploy/compose.hub-site.yml` runs it with its own TLS leaf, and the site advertises itself in it ([configuration/compose-hub-site.md](../configuration/compose-hub-site.md), [commands/p2p-docker-hub-site.md](../commands/p2p-docker-hub-site.md)).
 
 ## Image layout and defaults
 

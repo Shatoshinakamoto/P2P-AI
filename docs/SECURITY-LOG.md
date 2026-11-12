@@ -1,3 +1,19 @@
+## 2026-11-12 — hub mode test: the discovery directory over verified TLS
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-295, CWE-319, CWE-347, CWE-732
+- **Severity:** not scored (a test stack and what it asserts)
+- **Affected:** `deploy/compose.hub-site.yml`, `deploy/smoke_hub_site.py`, `deploy/fed_init.py`, `deploy/Dockerfile.node`
+- **What changed:** the directory runs hardened (read-only, no capabilities, non-root, nothing writable, limits) with
+  its own leaf certificate on its own volume; the site publishes a signed advertisement over verified TLS (the run's CA
+  through `NODE_EXTRA_CA_CERTS`, test only). The test asserts that the directory refuses a changed copy of a signed
+  advertisement and non-JSON input.
+- **Why it is secure now:** key separation per service (NIST AC-6), verified TLS on every link (NIST SC-8), signature
+  checks on stored adverts (CWE-347). The site's peer view still refuses private directory addresses (CWE-918), so it
+  does not read this in-network directory; that is the intended control, documented as a test limitation.
+- **Verification:** HistoryTest runs `2026-11-12_153612Z_federation-hub-site_fa570cf` (e2e, 55/55 checks) and
+  `2026-11-12_153728Z_federation-hub-site_fa570cf` (fed_init leafs verified, keys 0600, rerun refused; hardening
+  check 196 passed, 0 failed).
+
 ## 2026-11-12 — sandbox runner: Landlock job confinement
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-284, CWE-732, CWE-693, CWE-250

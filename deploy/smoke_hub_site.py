@@ -15,11 +15,13 @@ scripts/p2p.py docker-hub-site (docs/commands/p2p-docker-hub-site.md) starts the
               kind, gateways and depth and the hub's placement summary; a cluster made and a member moved
               through the site reach the hub; a project chat through the site's pool path is answered by
               member A's Ollama; the hub then counts one active project and no admin answer of the hub
-              holds a 32-hex project pseudonym or the site's project id.
+              holds a 32-hex project pseudonym or the site's project id. Then the discovery directory: it
+              answers over verified HTTPS, lists the site's signed advertisement with its https endpoints, and
+              refuses a changed copy and a non-JSON post.
 
 Env: SMOKE_PHASE; SMOKE_HUB (https URL of the hub API), SMOKE_CA_FILE, FED_HUB_ADMIN_KEY, SITE_ADMIN_KEY;
 site-setup only: SMOKE_SITE_KEYS_DIR; site only: SMOKE_SITE (https URL of the site), SMOKE_MODEL,
-SMOKE_MOCK_A_URL.
+SMOKE_MOCK_A_URL, SMOKE_DIRECTORY (https URL of the directory).
 
 Security:
   - TLS to the hub and the site is always verified against the run's CA with hostname checking, TLS 1.2
@@ -91,6 +93,7 @@ if PHASE == "site":
     if not MODEL_RE.fullmatch(MODEL):
         fail_input("SMOKE_MODEL must be a model name")
     MOCK_A = url_env("SMOKE_MOCK_A_URL", ("http",))
+    DIRECTORY = url_env("SMOKE_DIRECTORY", ("https",))
 
 
 def check(name, ok, detail=""):
@@ -199,6 +202,43 @@ def generations():
     return int((g or {}).get(MODEL, 0)) if isinstance(g, dict) else 0
 
 
+def directory_checks():
+    """The discovery directory: verified HTTPS, the site's signed advertisement in its list, forgeries refused.
+
+    Security (as a test): the directory stores only adverts whose signature verifies (CWE-347), so a copy with one
+    field changed is refused; it takes JSON only (415 otherwise).
+    """
+    s, _ = request(DIRECTORY, "GET", "/healthz", timeout=10)
+    check("the directory answers over HTTPS verified for the name 'directory'", s == 200, s)
+    s, raw = site("GET", "/v1/admin/decentralized")
+    disc = js(raw)
+    gid = str(disc.get("gateway_id") or "")
+    check("the site has a discovery identity", s == 200 and disc.get("enabled") is True and gid, (s, list(disc)[:6]))
+
+    def listed():
+        st, body = request(DIRECTORY, "GET", "/v1/adverts", timeout=10)
+        for text in (js(body).get("adverts") or []) if st == 200 else []:
+            a = js(text) if isinstance(text, str) else {}
+            if a.get("gateway_id") == gid:
+                return text
+        return None
+    text = wait_for(listed, WAIT_S) if gid else None
+    adv = js(text or "")
+    check("the directory lists the site's signed advertisement", bool(text) and adv.get("sig"), gid)
+    check("the advertisement names the site's https endpoints",
+          (adv.get("endpoints") or {}).get("api") == SITE + "/" and (adv.get("endpoints") or {}).get("probe") == SITE + "/v1/probe",
+          adv.get("endpoints"))
+    st = js(site("GET", "/v1/admin/decentralized")[1])
+    check("the site records a 200 from the directory",
+          any(d.get("last_status") == 200 for d in (st.get("directories") or []) if isinstance(d, dict)), st.get("directories"))
+    if adv:
+        forged = dict(adv, contact="forged@example.invalid", seq=int(adv.get("seq") or 0) + 1)
+        s, _ = request(DIRECTORY, "POST", "/v1/adverts", body=forged, timeout=10)
+        check("a changed copy of the advertisement is refused (400)", s == 400, s)
+    s, _ = request(DIRECTORY, "POST", "/v1/adverts", body={"x": 1}, headers={"Content-Type": "text/plain"}, timeout=10)
+    check("a non-JSON post is refused (415)", s == 415, s)
+
+
 def phase_site():
     up = wait_for(lambda: site("GET", "/", None)[0] == 200, 60)
     check("the site answers over HTTPS verified for the name 'site'", up)
@@ -264,6 +304,7 @@ def phase_site():
         if PSEUDONYM_RE.search(body) or pid.encode() in body:
             leaks.append(path)
     check("no hub admin answer holds a project pseudonym or the project id", not leaks, leaks)
+    directory_checks()
 
 
 def main() -> int:

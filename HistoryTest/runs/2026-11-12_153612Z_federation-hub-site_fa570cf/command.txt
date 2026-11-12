@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+python3 scripts/p2p.py docker-hub-site --no-build --logs [REDACTED:hostname]/hslogs4

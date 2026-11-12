@@ -216,7 +216,7 @@ to the node services, is drawn in [network-map.md](network-map.md).
    ([network-map.md](network-map.md), and a live one on the site drawn from the hub's data).
 
 **Hub mode** is the deployment that puts these together: the Go `federation-hub`, the decentralized gateway with the
-site, and (later) a discovery directory, in one Compose project (`deploy/compose.hub-site.yml`, slice 7j, tested by
+site, and a discovery directory, in one Compose project (`deploy/compose.hub-site.yml`, slice 7j, tested by
 [`scripts/p2p.py docker-hub-site`](../commands/p2p-docker-hub-site.md)). The hub keeps its
 own process, keys and listener (decision O1); the site reaches it only through the narrow links of section 9.2.
 
@@ -365,7 +365,7 @@ A member opened through open joining goes into the cluster named by `GATEWAY_FED
 | 7g (built 2026-11-12) | this thread | Nested hubs: hub plus member in one gateway, `gateways`/`depth`/`kind` in the record, `hub_path` and the loop check, depth limit | three-level Go test (root, child, grandchild member), a two-hub loop refused, depth 4 refused |
 | 7h | site thread | Federation Hub tab: live diagram from the monitor routes, cluster editing, placement table, "what if" view with the TypeScript mirror | site tests; checked against the vectors |
 | 7i | site thread | Site to hub links: `DGW_HUB_MONITOR_KEY_FILE`, `DGW_HUB_ADMIN_KEY_FILE`, pool requests with the project pseudonym | site tests with a real Go hub |
-| 7j (built 2026-11-12) | this thread | Hub mode: `deploy/compose.hub-site.yml` (hub, site, two members with nodes and the mock Ollama) and a smoke run, `scripts/p2p.py docker-hub-site` ([commands/p2p-docker-hub-site.md](../commands/p2p-docker-hub-site.md)). The discovery directory is not in the stack yet (no image). | cloud Docker 48/48 checks (2026-11-12); a PC run with images built from the Dockerfiles is next |
+| 7j (built 2026-11-12) | this thread | Hub mode: `deploy/compose.hub-site.yml` (hub, site, discovery directory, two members with nodes and the mock Ollama) and a smoke run, `scripts/p2p.py docker-hub-site` ([commands/p2p-docker-hub-site.md](../commands/p2p-docker-hub-site.md)). The site advertises itself in the directory. | cloud Docker 55/55 checks (2026-11-12); a PC run with images built from the Dockerfiles is next |
 
 ### 9.7 How it is secure
 
