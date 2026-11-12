@@ -1,0 +1,11 @@
+id: 2026-11-12_150352Z_compose-broker_9b547cd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 36.4
+commit: 9b547cd1857adea058e236901c95b0d9426086ce
+machine: cloud
