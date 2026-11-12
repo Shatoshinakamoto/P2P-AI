@@ -4,6 +4,7 @@
 //   per-source token bucket (NIST SC-5), content-type check, no cookies, no CORS, no outbound requests (CWE-918),
 //   generic errors with a machine code only, the advertisement text is never logged (CWE-532), nosniff header.
 import { createServer, IncomingMessage, Server, ServerResponse } from "node:http";
+import { createServer as createTlsServer } from "node:https";
 import { createHash } from "node:crypto";
 import { Store } from "./store.js";
 
@@ -31,11 +32,15 @@ function send(res: ServerResponse, code: number, body: unknown, extra: Record<st
   res.end(text);
 }
 
-/** Builds the server. @param opts.now clock (seconds) for tests; @param opts.trustProxy use X-Forwarded-For only behind a proxy you run. */
-export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () => number; trustProxy?: boolean } = {}): Server {
+/**
+ * Builds the server. @param opts.now clock (seconds) for tests; @param opts.trustProxy use X-Forwarded-For only behind a proxy
+ * you run; @param opts.tls PEM certificate and key to serve HTTPS directly (TLS 1.2 minimum, NIST SC-8), else plain HTTP for a
+ * TLS-terminating reverse proxy.
+ */
+export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () => number; trustProxy?: boolean; tls?: { cert: Buffer; key: Buffer } } = {}): Server {
   const now = opts.now ?? (() => Math.floor(Date.now() / 1000));
   const lim = new Limiter(opts.ratePerMin ?? 60);
-  return createServer((req: IncomingMessage, res: ServerResponse) => {
+  const handler = (req: IncomingMessage, res: ServerResponse) => {
     const src = (opts.trustProxy ? String(req.headers["x-forwarded-for"] ?? "").split(",")[0].trim() : "") || req.socket.remoteAddress || "?";
     if (!lim.allow(src, Date.now())) return send(res, 429, { error: "rate_limited" }, { "retry-after": "60" });
     const path = (req.url ?? "").split("?")[0];
@@ -66,5 +71,7 @@ export function makeServer(store: Store, opts: { ratePerMin?: number; now?: () =
       return;
     }
     return send(res, 404, { error: "not_found" });
-  });
+  };
+  // SECURITY: TLS 1.2 is the floor (NIST SP 800-52r2); node's default cipher list, no client certificates.
+  return opts.tls ? createTlsServer({ cert: opts.tls.cert, key: opts.tls.key, minVersion: "TLSv1.2" }, handler) : createServer(handler);
 }

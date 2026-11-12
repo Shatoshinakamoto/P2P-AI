@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 ## 2026-11-12 - Sandbox runner: Landlock job confinement
 
 Platform roadmap phase 3 follow-up ("a separate UID per job, so a job cannot touch the runner").
@@ -12,6 +13,15 @@ Platform roadmap phase 3 follow-up ("a separate UID per job, so a job cannot tou
 
 ### Fixed
 - `Harden` set `no_new_privs` on one thread of the runner only; it now sets it on every thread.
+=======
+## 2026-11-12 - Discovery directory image and direct HTTPS
+
+### Added
+- `deploy/Dockerfile.directory`: the discovery directory image. It uses the pinned Debian 13 Node base, runs as uid 10001,
+  needs no writable path, and has no package manager ([files/directory-image.md](files/directory-image.md)).
+- `DIRECTORY_TLS_CERT` and `DIRECTORY_TLS_KEY`: the directory can serve HTTPS itself (TLS 1.2 or newer).
+- `scripts/directory-image-smoke.sh`: a hardened smoke test of the image.
+>>>>>>> origin/main
 
 ## 2026-11-12 - Hub mode: Federation Hub site Compose test (slice 7j)
 

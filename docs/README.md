@@ -52,6 +52,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [configuration/compose-load.md](configuration/compose-load.md) | `deploy/compose.load.yml`: the load-test overlay (loopback port, test-only raised limits) |
 | [commands/site-image-smoke.md](commands/site-image-smoke.md) | `scripts/site-image-smoke.sh`: hardened smoke test of the Federation Hub site image |
 | [commands/sast-gate.md](commands/sast-gate.md) | `scripts/sast_gate.py`: the SAST gate of the CI job `sast` (Bandit, gosec, Semgrep); new high-severity findings fail unless the reviewed baseline accepts them |
+| [files/directory-image.md](files/directory-image.md) | `deploy/Dockerfile.directory`: the discovery directory image, its settings and an example Compose service |
+| [commands/directory-image-smoke.md](commands/directory-image-smoke.md) | `scripts/directory-image-smoke.sh`: hardened smoke test of the directory image |
 | [files/site-image.md](files/site-image.md) | `deploy/Dockerfile.site`: the Federation Hub site image, its defaults, the settings a Compose service sets, and an example service |
 | [files/sast-baseline.md](files/sast-baseline.md) | `.sast-baseline.json`: every reviewed and accepted high-severity SAST finding, with its reason |
 | [commands/setup-ps1-pc-check.md](commands/setup-ps1-pc-check.md) | `scripts/setup-ps1-pc-check.sh`: the Windows `setup.ps1` check against a TLS gateway on the same PC (PowerShell 5.1 and 7, single node and three OSes) |
