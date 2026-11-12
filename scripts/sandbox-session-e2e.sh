@@ -63,9 +63,22 @@ cleanup() {
 trap cleanup EXIT
 
 # SECURITY: a throw-away key pair for this run only; the runner trusts its public half.
-openssl genpkey -algorithm ed25519 -out "$work/key.pem" 2>/dev/null
-seed="$(openssl pkey -in "$work/key.pem" -outform DER | tail -c 32 | od -An -tx1 | tr -d ' \n')"
-pub="$(openssl pkey -in "$work/key.pem" -pubout -outform DER | tail -c 32 | od -An -tx1 | tr -d ' \n')"
+# openssl may be a Windows program under Git Bash (one installed on PATH before Git's own), which cannot
+# open /tmp/... paths, so its paths go through hostpath like Docker's and Go's (an MSYS openssl accepts
+# C:/... paths too). The DER forms are written to files rather than piped, so no console layer can
+# rewrite binary bytes. The key never leaves the private mktemp folder and is deleted on exit.
+openssl genpkey -algorithm ed25519 -out "$(hostpath "$work/key.pem")" ||
+    { echo "openssl could not make an Ed25519 key (OpenSSL 1.1.1 or newer is needed)" >&2; exit 2; }
+openssl pkey -in "$(hostpath "$work/key.pem")" -outform DER -out "$(hostpath "$work/key.der")"
+openssl pkey -in "$(hostpath "$work/key.pem")" -pubout -outform DER -out "$(hostpath "$work/pub.der")"
+seed="$(tail -c 32 "$work/key.der" | od -An -tx1 | tr -d ' \n')"
+pub="$(tail -c 32 "$work/pub.der" | od -An -tx1 | tr -d ' \n')"
+# SECURITY: fail closed if either half is not exactly 32 bytes (64 hex digits), rather than starting a
+# runner with a broken trust key (CWE-20).
+case "$seed$pub" in
+    *[!0-9a-f]*) echo "key conversion produced unexpected output" >&2; exit 1 ;;
+esac
+[ "${#seed}" -eq 64 ] && [ "${#pub}" -eq 64 ] || { echo "key conversion produced the wrong length" >&2; exit 1; }
 mkdir -m 0755 "$work/gateway"
 printf '%s\n' "$pub" > "$work/gateway/gateway_public_key_hex"
 chmod 0644 "$work/gateway/gateway_public_key_hex"

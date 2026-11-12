@@ -116,6 +116,15 @@ func generateLocalCA(dir, names string, days int, now time.Time) error {
 	if err != nil {
 		return err
 	}
+	// The leaf is signed with the parsed CA certificate, not the template: only the parsed certificate
+	// carries the Subject Key Identifier that Go generated, and Go copies it into the leaf's Authority Key
+	// Identifier. SECURITY: RFC 5280 4.2.1.1 requires that extension in every certificate a CA issues, and
+	// strict verifiers (OpenSSL X509_STRICT, the Python 3.13+ default context) refuse a leaf without it, which
+	// would push operators toward turning verification off (CWE-295).
+	caCert, err := x509.ParseCertificate(caDER)
+	if err != nil {
+		return err
+	}
 	leafKey, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
 	if err != nil {
 		return err
@@ -139,7 +148,7 @@ func generateLocalCA(dir, names string, days int, now time.Time) error {
 		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 		BasicConstraintsValid: true,
 	}
-	leafDER, err := x509.CreateCertificate(rand.Reader, leafTmpl, caTmpl, &leafKey.PublicKey, caKey)
+	leafDER, err := x509.CreateCertificate(rand.Reader, leafTmpl, caCert, &leafKey.PublicKey, caKey)
 	if err != nil {
 		return err
 	}

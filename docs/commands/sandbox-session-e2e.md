@@ -16,7 +16,9 @@ Needs Docker (Linux Docker Engine or Docker Desktop with Linux containers), Go (
 `"C:\Program Files\Git\bin\bash.exe" scripts/sandbox-session-e2e.sh`, with Docker Desktop in Linux-container mode.
 `bash` on the Windows `PATH` is often the WSL launcher (`C:\Windows\System32\bash.exe`), which fails without a WSL
 distribution. Under Git Bash the script turns off MSYS path rewriting (`MSYS_NO_PATHCONV=1`), converts host paths with
-`cygpath -m` for `docker.exe` and `go.exe`, and builds the client with `GOOS=linux` (it runs in a Linux container).
+`cygpath -m` for `docker.exe`, `go.exe` and `openssl` (added 2026-11-12: a Windows `openssl` on `PATH` cannot open
+`/tmp/...` paths, which broke key generation on the PC in round rd9), and builds the client with `GOOS=linux` (it runs
+in a Linux container).
 
 ## Options
 
