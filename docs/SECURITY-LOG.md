@@ -1,3 +1,14 @@
+## 2026-11-12 — Go node: models on a shared host Ollama stay private to their owner
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-200 (exposure of the owner's model list to the gateway), CWE-284 (the node acting on models it does not own).
+- **Severity:** not scored. Only with `-HostOllama` / `--host-ollama`: the gateway learned the names and digests of every model the PC owner had loaded for themselves, could route requests for them (the job policy still refused them), and the node could unload the owner's models to stay under `max_loaded_models`. No prompt or file was exposed.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/node.go` (`loaded`, used by capabilities, heartbeat status, auto_load, Reconcile and idle evals), up to main 1e01729e. The Python, TypeScript, Rust and C++ nodes have the same behaviour (not fixed yet).
+- **What changed:** `loaded()` keeps only models in `allowed_models`, or in the built-in catalog when that list is empty, for every caller.
+- **Why it is secure now:** the node reports and manages only what the operator allowed (least functionality, NIST CM-7; AC-3). `TestSharedBackendOtherModelsAreInvisible`.
+- **Dependency check:** none changed.
+- **Verification:** [2026-11-12_084500Z_peer-node_03f85a6](../HistoryTest/runs/2026-11-12_084500Z_peer-node_03f85a6/RUN.md) (65/65 on the PC), [2026-11-12_081657Z_node-go_03f85a6](../HistoryTest/runs/2026-11-12_081657Z_node-go_03f85a6/RUN.md) (Go node unit tests on Windows). Found in [2026-11-12_074500Z_peer-node_1e01729](../HistoryTest/runs/2026-11-12_074500Z_peer-node_1e01729/RUN.md).
+- **Accepted risk:** until the other four nodes get the same filter, docs/features/host-ollama.md tells owners to keep only the served model loaded or use the Go node.
+
 ## 2026-11-12 — Self-training: idle work stops at once on Windows too
 - **Type:** patch
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption: idle work outliving its deadline, preemption and shutdown).

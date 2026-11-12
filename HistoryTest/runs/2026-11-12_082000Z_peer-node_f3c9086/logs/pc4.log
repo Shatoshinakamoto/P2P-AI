@@ -1,0 +1,94 @@
+== starting the gateway (project p2p-pc-gw, API 127.0.0.1:18081, node port 18090)
+== building the node image p2p-ai/node:pc-check
+PASS node port speaks TLSv1.3 with the test certificate
+PASS TLS 1.1 refused
+PASS plain http on the node port does not serve the API (400)
+== powershell: refusals (plan step 1 to 3)
+PASS powershell: http gateway URL refused (exit)
+PASS powershell: wrong public key refused against the live gateway (exit)
+PASS powershell: refusal names the key mismatch
+PASS powershell: wrong certificate pin refused (exit)
+PASS powershell: refusal names the pin mismatch
+PASS powershell: token on the command line refused (exit)
+PASS powershell: -Sandbox dev-core-ubi9,dev-core-ubi9 refused (2)
+PASS powershell: -Sandbox dev-core-debian12,base refused (2)
+PASS powershell: -Sandbox dev-core-debian12,evil refused (2)
+PASS powershell: -SandboxImage with several OSes refused (1)
+PASS powershell: -Lang rust with a CA file refused (2)
+PASS powershell: no .env written by the refused runs
+== powershell: single node start (plan step 4 and 5)
+PASS powershell: setup.ps1 single node (exit)
+PASS powershell: p2p-node running
+PASS powershell: ollama-guard running (host Ollama)
+PASS powershell: no published ports on the node host
+PASS powershell: token not in .env
+PASS powershell: secrets folder ACL has one rule
+PASS powershell: gateway lists pc-powershell-<6 hex> as attached
+PASS powershell: chat before approval refused (status)
+PASS powershell: approve the node (status)
+PASS powershell: chat after approval answered by the host Ollama (status)
+PASS powershell: answer is not empty
+PASS powershell: revoke the approval (status)
+PASS powershell: chat after revoke refused (status)
+== powershell: three OSes (plan step 6 to 9)
+FAIL powershell: setup.ps1 -Preset dev-all (exit) (got '5', want '0')
+==> Checking Docker
+setup: warning: -Image is not pinned by digest; a re-pushed tag could change what runs.
+setup: warning: -Nvidia/-HostOllama without -Gpus: the gateway will see this node as CPU-only.
+==> Checking the gateway at https://host.docker.internal:18090
+==> Gateway key and id match
+==> Wrote C:\Users\[REDACTED:username]\AppData\Local\Temp\tmp.HpBVI2O5j5\node-powershell\deploy\peer-node\.env, gateway\ and secrets\enroll_token (secrets\ is owner-only)
+==> Host Ollama mode: pull the models on this PC yourself (ollama pull llama3.2:1b); nothing is downloaded here.
+==> Starting p2p-node, ollama and the sandbox runner (2 more node + runner pairs, one shared ollama) (no build)
+service "p2p-node-ubuntu2604" depends on undefined service "ollama": invalid compose project
+setup: docker compose up failed (see the output above)
+service "p2p-node-ubuntu2604" depends on undefined service "ollama": invalid compose project
+FAIL powershell: running services: 0
+service "p2p-node-ubuntu2604" depends on undefined service "ollama": invalid compose project
+FAIL powershell: three attached nodes with distinct peer ids (got '0 ', want '3 pcm-powershell-debian12 pcm-powershell-ubi9 pcm-powershell-ubuntu2604')
+== pwsh: refusals (plan step 1 to 3)
+PASS pwsh: http gateway URL refused (exit)
+PASS pwsh: wrong public key refused against the live gateway (exit)
+PASS pwsh: refusal names the key mismatch
+PASS pwsh: wrong certificate pin refused (exit)
+PASS pwsh: refusal names the pin mismatch
+PASS pwsh: token on the command line refused (exit)
+PASS pwsh: -Sandbox dev-core-ubi9,dev-core-ubi9 refused (2)
+PASS pwsh: -Sandbox dev-core-debian12,base refused (2)
+PASS pwsh: -Sandbox dev-core-debian12,evil refused (2)
+PASS pwsh: -SandboxImage with several OSes refused (1)
+PASS pwsh: -Lang rust with a CA file refused (2)
+PASS pwsh: no .env written by the refused runs
+== pwsh: single node start (plan step 4 and 5)
+PASS pwsh: setup.ps1 single node (exit)
+PASS pwsh: p2p-node running
+PASS pwsh: ollama-guard running (host Ollama)
+PASS pwsh: no published ports on the node host
+PASS pwsh: token not in .env
+PASS pwsh: secrets folder ACL has one rule
+PASS pwsh: gateway lists pc-pwsh-<6 hex> as attached
+PASS pwsh: chat before approval refused (status)
+PASS pwsh: approve the node (status)
+PASS pwsh: chat after approval answered by the host Ollama (status)
+PASS pwsh: answer is not empty
+PASS pwsh: revoke the approval (status)
+PASS pwsh: chat after revoke refused (status)
+== pwsh: three OSes (plan step 6 to 9)
+FAIL pwsh: setup.ps1 -Preset dev-all (exit) (got '5', want '0')
+==> Checking Docker
+setup: warning: -Image is not pinned by digest; a re-pushed tag could change what runs.
+setup: warning: -Nvidia/-HostOllama without -Gpus: the gateway will see this node as CPU-only.
+==> Checking the gateway at https://host.docker.internal:18090
+==> Gateway key and id match
+==> Wrote C:\Users\[REDACTED:username]\AppData\Local\Temp\tmp.HpBVI2O5j5\node-pwsh\deploy\peer-node\.env, gateway\ and secrets\enroll_token (secrets\ is owner-only)
+==> Host Ollama mode: pull the models on this PC yourself (ollama pull llama3.2:1b); nothing is downloaded here.
+==> Starting p2p-node, ollama and the sandbox runner (2 more node + runner pairs, one shared ollama) (no build)
+service "p2p-node-ubi9" depends on undefined service "ollama": invalid compose project
+setup: docker compose up failed (see the output above)
+service "p2p-node-ubi9" depends on undefined service "ollama": invalid compose project
+FAIL pwsh: running services: 0
+service "p2p-node-ubuntu2604" depends on undefined service "ollama": invalid compose project
+FAIL pwsh: three attached nodes with distinct peer ids (got '0 ', want '3 pcm-pwsh-debian12 pcm-pwsh-ubi9 pcm-pwsh-ubuntu2604')
+leaf certificate pin used for the wrong-pin case differs from the real one: 04fdc7e3...
+RESULT: 53 passed, 6 failed
+kept: /tmp/tmp.HpBVI2O5j5 (gateway project p2p-pc-gw)

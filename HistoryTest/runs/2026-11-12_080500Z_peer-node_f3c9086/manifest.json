@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "aacf496a442a44461ca17f8aa452bd8ef14ca2003dafd383770c3985d30b9682",
+   "size": 1891
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e5072e2c116e94012be97bd2c38798b4fa3a0993828090f66b307f063db9c731",
+   "size": 281
+  },
+  "logs/pc2.log": {
+   "sha256": "8345f8677f3c217a3a233bc9de51459237befb14f9cb203501a5079f6f9964a3",
+   "size": 2944
+  },
+  "results/summary.txt": {
+   "sha256": "35334a04f21e2a3706cc8f93bc0fd9956b40adc7812ae43dfaac5f0f1ff63332",
+   "size": 271
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e21fc68fcac8d64b2c11ed87252740871328a15dfc3486d0fce5a3f68a2fbbf6",
+  "run_id": "2026-11-12_084500Z_peer-node_03f85a6"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "local/setup-ps1-pc-check",
+  "collected_utc": "2026-11-12T08:16:48Z",
+  "commit": "f3c90869",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:05:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_080500Z_peer-node_f3c9086",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/pc2.log": {
+    "username": 3
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "PC scratch folder of this thread",
+  "title": "setup.ps1 PC check after the Go node fix: chat checks hit a harness CRLF fault",
+  "verdict": "fail",
+  "verdict_reason": "harness fault in the chat checks"
+ },
+ "schema": 1
+}

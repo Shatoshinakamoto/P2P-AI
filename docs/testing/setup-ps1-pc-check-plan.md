@@ -1,6 +1,6 @@
 # Check plan: `setup.ps1` on the Windows PC (single node and multi-OS)
 
-* **Status:** plan, not run (2026-11-10). Written so the PC Docker pass is one sitting. Cloud checks cannot run PowerShell, so this is the only check of `setup.ps1`'s start path and of its multi-OS list.
+* **Status:** run 2026-11-12 on the maintainer's PC with `scripts/setup-ps1-pc-check.sh` ([commands/setup-ps1-pc-check.md](../commands/setup-ps1-pc-check.md)): **65 of 65 passed** in Windows PowerShell 5.1 and PowerShell 7, steps 1 to 10, with the gateway as a second Compose project on the same PC ([run](../../HistoryTest/runs/2026-11-12_084500Z_peer-node_03f85a6/RUN.md)). Two faults found on the way were fixed first (see the command page). Written 2026-11-10 as a plan, not run. Written so the PC Docker pass is one sitting. Cloud checks cannot run PowerShell, so this is the only check of `setup.ps1`'s start path and of its multi-OS list.
 * **Sources:** `docs/MASTER-TODO.md` section 1 (full Windows start, multi-OS), [commands/peer-node-setup.md](../commands/peer-node-setup.md), [two-host-tls-test-plan.md](two-host-tls-test-plan.md) stage 2.
 
 ## Goal

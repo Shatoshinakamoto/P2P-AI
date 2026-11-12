@@ -1,0 +1,11 @@
+id: 2026-11-12_075900Z_peer-node_1e01729
+verdict: fail
+verdict_reason: four checks failed; one product fault found
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 1e01729e
+machine: pc

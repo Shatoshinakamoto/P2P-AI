@@ -1,0 +1,75 @@
+== starting the gateway (project p2p-pc-gw, API 127.0.0.1:18081, node port 18090)
+== building the node image p2p-ai/node:pc-check
+PASS node port speaks TLSv1.3 with the test certificate
+PASS TLS 1.1 refused
+PASS plain http on the node port does not serve the API (400)
+== powershell: refusals (plan step 1 to 3)
+PASS powershell: http gateway URL refused (exit)
+PASS powershell: wrong public key refused against the live gateway (exit)
+PASS powershell: refusal names the key mismatch
+PASS powershell: wrong certificate pin refused (exit)
+PASS powershell: refusal names the pin mismatch
+PASS powershell: token on the command line refused (exit)
+PASS powershell: -Sandbox dev-core-ubi9,dev-core-ubi9 refused (2)
+PASS powershell: -Sandbox dev-core-debian12,base refused (2)
+PASS powershell: -Sandbox dev-core-debian12,evil refused (2)
+PASS powershell: -SandboxImage with several OSes refused (1)
+PASS powershell: -Lang rust with a CA file refused (2)
+PASS powershell: no .env written by the refused runs
+== powershell: single node start (plan step 4 and 5)
+PASS powershell: setup.ps1 single node (exit)
+PASS powershell: p2p-node running
+PASS powershell: ollama-guard running (host Ollama)
+PASS powershell: no published ports on the node host
+PASS powershell: token not in .env
+PASS powershell: secrets folder ACL has one rule
+PASS powershell: gateway lists pc-powershell-<6 hex> as attached
+PASS powershell: chat before approval refused (status)
+PASS powershell: approve the node (status)
+PASS powershell: chat after approval answered by the host Ollama (status)
+PASS powershell: answer is not empty
+PASS powershell: revoke the approval (status)
+PASS powershell: chat after revoke refused (status)
+== powershell: three OSes (plan step 6 to 9)
+PASS powershell: setup.ps1 -Preset dev-all (exit)
+PASS powershell: 7 services running (3 node + runner pairs and ollama-guard)
+PASS powershell: sandbox has only loopback
+PASS powershell: sandbox-ubi9 has only loopback
+PASS powershell: sandbox-ubuntu2604 has only loopback
+PASS powershell: three attached nodes with distinct peer ids
+== pwsh: refusals (plan step 1 to 3)
+PASS pwsh: http gateway URL refused (exit)
+PASS pwsh: wrong public key refused against the live gateway (exit)
+PASS pwsh: refusal names the key mismatch
+PASS pwsh: wrong certificate pin refused (exit)
+PASS pwsh: refusal names the pin mismatch
+PASS pwsh: token on the command line refused (exit)
+PASS pwsh: -Sandbox dev-core-ubi9,dev-core-ubi9 refused (2)
+PASS pwsh: -Sandbox dev-core-debian12,base refused (2)
+PASS pwsh: -Sandbox dev-core-debian12,evil refused (2)
+PASS pwsh: -SandboxImage with several OSes refused (1)
+PASS pwsh: -Lang rust with a CA file refused (2)
+PASS pwsh: no .env written by the refused runs
+== pwsh: single node start (plan step 4 and 5)
+PASS pwsh: setup.ps1 single node (exit)
+PASS pwsh: p2p-node running
+PASS pwsh: ollama-guard running (host Ollama)
+PASS pwsh: no published ports on the node host
+PASS pwsh: token not in .env
+PASS pwsh: secrets folder ACL has one rule
+PASS pwsh: gateway lists pc-pwsh-<6 hex> as attached
+PASS pwsh: chat before approval refused (status)
+PASS pwsh: approve the node (status)
+PASS pwsh: chat after approval answered by the host Ollama (status)
+PASS pwsh: answer is not empty
+PASS pwsh: revoke the approval (status)
+PASS pwsh: chat after revoke refused (status)
+== pwsh: three OSes (plan step 6 to 9)
+PASS pwsh: setup.ps1 -Preset dev-all (exit)
+PASS pwsh: 7 services running (3 node + runner pairs and ollama-guard)
+PASS pwsh: sandbox has only loopback
+PASS pwsh: sandbox-ubi9 has only loopback
+PASS pwsh: sandbox-ubuntu2604 has only loopback
+PASS pwsh: three attached nodes with distinct peer ids
+leaf certificate pin used for the wrong-pin case differs from the real one: 196306e4...
+RESULT: 65 passed, 0 failed
