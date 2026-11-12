@@ -151,3 +151,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_012743Z_deploy_b8dcffa,2026-11-12T01:27:43Z,deploy,b8dcffa,,cloud container,pass,8,0,0,Node entrypoint: self-training switch tests
 2026-11-12_012745Z_deploy_b8dcffa,2026-11-12T01:27:45Z,deploy,b8dcffa,,cloud container,pass,,,,Node entrypoint self-training switch: deliberate faults
 2026-11-12_012802Z_deploy_b8dcffa,2026-11-12T01:28:02Z,deploy,b8dcffa,,cloud container,pass,,,,Compose hardening check after the self-training variables
+2026-11-12_014244Z_selftrain_71bdb34,2026-11-12T01:42:44Z,selftrain,71bdb34,,cloud container,pass,18,0,,"Idle evaluation jobs, Go gateway with Go node, native, after the Windows changes to the script"

@@ -12,7 +12,7 @@ Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each ot
 - None added or changed.
 
 ### Test evidence
-- Cloud (Linux), the Go node end to end with the changed script: see the pull request's HistoryTest run. The Windows run is in the PC batch.
+- Cloud (Linux), commit `71bdb34`: the Go node end to end with the changed script, 18 of 18 ([2026-11-12_014244Z_selftrain_71bdb34](../HistoryTest/runs/2026-11-12_014244Z_selftrain_71bdb34/RUN.md), pass). The Windows run is in the PC batch.
 
 ## 2026-11-12 - Node containers can opt in to idle-time self-training (`P2P_NODE_SELF_TRAINING`)
 

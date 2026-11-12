@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e52faf46b48cf1d75b4320e8b9a9ecb67ab2b86fdfbff3e957c91ee0f91787cc",
+   "size": 1831
+  },
+  "command.txt": {
+   "sha256": "01f9a093a32f31e64643e6ac1bcd4ca0ea818e086c7011ddf1340349dc27f457",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "9d60457653592759dd9fb052f322af2112278300d5e66cce16e72efa61168cf4",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "8f9eb8d35ae3025575cd5fdce2c76faa1207e46bd0417a178c10ceedd45bf6e7",
+   "size": 1106
+  },
+  "results/summary.txt": {
+   "sha256": "2866486a7ba9f7d1151eb0236fc9916f0c3a5f8ab38d396e51ac68372353767a",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4e47f01d4c0c30e1374e741c11ad5e4acd786b8eabcb3168c9593cacb0cea404",
+  "run_id": "2026-11-12_012802Z_deploy_b8dcffa"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "71bdb34ed22434611c9bc6eb12b572fdbbc68a77",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:42:44Z",
+  "dirty": false,
+  "duration_s": 71.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_014244Z_selftrain_71bdb34",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 18,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Idle evaluation jobs, Go gateway with Go node, native, after the Windows changes to the script",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
