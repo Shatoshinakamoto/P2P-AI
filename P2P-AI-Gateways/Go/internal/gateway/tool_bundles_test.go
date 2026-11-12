@@ -134,7 +134,8 @@ func TestToolBundlesFollowGatewayPolicy(t *testing.T) {
 	f, _ := newToolNode(t, ae, toolCaps(false))
 	owner, _, pid := copiedProject(t, ae)
 	list := mustStatus(t, ae.call("GET", "/v1/agents/bundles", owner, nil), 200, "bundles").json["data"].([]any)
-	if len(list) != len(toolBundles) || list[0].(map[string]any)["name"] != "dev-core" {
+	// Sorted by name: desktop-commander comes before dev-core.
+	if len(list) != len(toolBundles) || list[0].(map[string]any)["name"] != "desktop-commander" {
 		t.Fatalf("bundles: %v", list)
 	}
 	for _, x := range list {
@@ -185,5 +186,66 @@ func TestToolBundleProcessNote(t *testing.T) {
 	if !strings.Contains(note, "process_start starts a program") || !strings.Contains(note, "Bundle dev-services:") ||
 		!strings.Contains(note, "session_close") {
 		t.Fatalf("system note: %q", note)
+	}
+}
+
+// TestToolBundleDesktopCommander checks the Desktop Commander bundle: with shell sessions and
+// GATEWAY_EXEC on, an editor gets all 16 tools and the name map; a viewer gets the read tools only;
+// Desktop Commander's own names are not tool names.
+func TestToolBundleDesktopCommander(t *testing.T) {
+	ae := agentEnv(t, func(c *Config) { c.Exec, c.ShellSessions = "all", true })
+	f, _ := newToolNode(t, ae, toolCaps(false))
+	owner, viewer, pid := copiedProject(t, ae)
+	run, note := bundleRun(t, ae, f, owner, pid, Map{"bundle": "desktop-commander"})
+	if len(run["tools"].([]any)) != 16 || len(skippedOf(run)) != 0 {
+		t.Fatalf("desktop-commander run: %v", run)
+	}
+	for _, want := range []string{"Bundle desktop-commander:", "start_process is process_start",
+		"edit_block is replace_in_file", "not on anyone's desktop", "process_start starts a program"} {
+		if !strings.Contains(note, want) {
+			t.Fatalf("system note lacks %q: %q", want, note)
+		}
+	}
+
+	// SECURITY: a viewer gets reading and searching only; nothing that writes, runs code or starts processes.
+	run, _ = bundleRun(t, ae, f, viewer, pid, Map{"bundle": "desktop-commander"})
+	got := []string{}
+	for _, x := range run["tools"].([]any) {
+		got = append(got, x.(string))
+	}
+	if strings.Join(got, ",") != "read_file,list_files,stat_file,find_files,search_text" {
+		t.Fatalf("viewer tools: %v", got)
+	}
+	sk := skippedOf(run)
+	for _, n := range []string{"write_file", "make_directory", "move_path", "replace_in_file", "run_command",
+		"process_start", "process_write", "session_close"} {
+		if sk[n] != "needs_editor" {
+			t.Fatalf("viewer skip of %s: %v", n, sk)
+		}
+	}
+
+	// SECURITY: the names in the note are text for the model, not aliases (CWE-20).
+	b := runBody(pid)
+	b["tools"] = []string{"start_process"}
+	if r := ae.call("POST", "/v1/agents/runs", owner, b); r.status != 400 || errCode(r) != "unknown_tool" {
+		t.Fatalf("Desktop Commander name as a tool: %d %s", r.status, r.text)
+	}
+}
+
+// TestToolBundleDesktopCommanderSessionsOff checks that without GATEWAY_SHELL_SESSIONS and
+// GATEWAY_EXEC the bundle keeps the file tools and leaves every process tool out.
+func TestToolBundleDesktopCommanderSessionsOff(t *testing.T) {
+	ae := agentEnv(t, nil)
+	f, _ := newToolNode(t, ae, toolCaps(false))
+	owner, _, pid := copiedProject(t, ae)
+	run, _ := bundleRun(t, ae, f, owner, pid, Map{"bundle": "desktop-commander"})
+	sk := skippedOf(run)
+	for _, n := range []string{"process_start", "process_read", "process_write", "process_stop", "process_list", "session_close"} {
+		if sk[n] != "off_on_gateway" {
+			t.Fatalf("skip of %s with sessions off: %v", n, sk)
+		}
+	}
+	if sk["run_command"] != "exec_not_allowed" || len(run["tools"].([]any)) != 9 {
+		t.Fatalf("sessions off: tools %v skipped %v", run["tools"], sk)
 	}
 }

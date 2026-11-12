@@ -1,0 +1,6 @@
+desktop-commander 0.3.1
+packages 650
+install scripts 3
+  node_modules/@wonderwhy-er/desktop-commander
+  node_modules/fsevents
+  node_modules/puppeteer

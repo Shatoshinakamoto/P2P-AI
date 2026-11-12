@@ -5,6 +5,23 @@
 - `GET /v1/admin/hub` on the decentralized gateway with settings `DGW_HUB_ADMIN_URL`, `DGW_HUB_MONITOR_KEY_FILE`, `DGW_HUB_CA_FILE`: reads the Go federation hub's member list server-side and passes only allow-listed fields.
 - `check-hub` (`interop-go-hub.mjs`) now also proves the member reads the real Go hub's member list and finds itself in it.
 
+## 2026-11-12 - Desktop Commander's tools in the sandbox: bundle `desktop-commander`
+
+Requested by Pheonix on 2026-11-12 (Desktop Commander in each environment of the all-in-one volunteer stack).
+
+### Added
+- Tool bundle `desktop-commander` 0.1.0 for agent runs ([features/tool-bundles.md](features/tool-bundles.md) section
+  1.1): the 16 sandbox and workspace tools that cover Desktop Commander's terminal, process, file and search tools
+  (`process_start` ... `session_close`, `read_file`, `write_file`, `replace_in_file`, `find_files`, `search_text` and
+  more), with a note mapping Desktop Commander's tool names to ours. Same gates and approvals as any run tool; the
+  Desktop Commander names are not accepted as tool names. Listed by `GET /v1/agents/bundles`.
+
+### Changed
+- Docs: the upstream Desktop Commander server (0.3.1, MIT) was checked and is not bundled yet (650 npm packages,
+  2 high and 4 moderate advisories); [features/volunteer-all-in-one.md](features/volunteer-all-in-one.md),
+  [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md) section C and
+  [features/tool-capability-plan.md](features/tool-capability-plan.md) say where Desktop Commander's tools come from.
+
 ## 2026-11-12 - gateway relay: the all-in-one stack's remote-mode node has no route to the LAN
 
 ### Added
@@ -188,6 +205,7 @@
 
 ### Test evidence
 - Cloud: one new test per node (shared Ollama with an extra model, empty and set `allowed_models`); whole suites pass (Python 798, TypeScript 264, Rust all, C++ 137). HistoryTest links in the PR.
+
 ## 2026-11-12 - decentralized/: one run script, tutorial, and proof the original nodes and Go gateway connect
 
 ### Added
