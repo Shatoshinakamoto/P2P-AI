@@ -187,12 +187,40 @@ func (n *Node) postEvent(jobID string, ev map[string]any) {
 	_ = n.send("/v1/node/events", map[string]any{"job_id": jobID, "event": ev}, isTerminal(ev))
 }
 
+// loaded returns the backend's loaded models that this node may serve: allowed_models, or the built-in
+// catalog when that list is empty (NODE-SPEC section 10).
+//
+// SECURITY: with a shared backend (the host Ollama behind ollama-guard, docs/features/host-ollama.md) the
+// backend also holds models the PC owner loaded for themselves. Before 2026-11-12 every one of them was
+// advertised to the gateway, which then routed requests for them that the job policy refused; the owner's
+// model list leaked to the gateway (CWE-200); auto_load never loaded the configured model because "something"
+// was loaded; and Reconcile could unload the owner's own models to stay under max_loaded_models. Found by the
+// PC setup.ps1 check (scripts/setup-ps1-pc-check.sh). Only allowed models are seen now, by every caller.
 func (n *Node) loaded() []Running {
 	l, err := n.Ol.Ps()
 	if err != nil {
 		return nil
 	}
-	return l
+	names := n.servableNames()
+	out := l[:0:0]
+	for _, m := range l {
+		if contains(names, m.Name) {
+			out = append(out, m)
+		}
+	}
+	return out
+}
+
+// servableNames is allowed_models, or every model name of the built-in catalog when it is empty.
+func (n *Node) servableNames() []string {
+	if len(n.Cfg.AllowedModels) > 0 {
+		return n.Cfg.AllowedModels
+	}
+	names := make([]string, 0, len(DefaultCatalog))
+	for _, m := range DefaultCatalog {
+		names = append(names, m.Name)
+	}
+	return names
 }
 
 func loadedWire(l []Running) []map[string]any {
@@ -290,12 +318,7 @@ func (n *Node) workerStatus() map[string]any {
 }
 
 func (n *Node) policy(extra []string) (Policy, []Tag) {
-	names := n.Cfg.AllowedModels
-	if len(names) == 0 {
-		for _, m := range DefaultCatalog {
-			names = append(names, m.Name)
-		}
-	}
+	names := n.servableNames()
 	tags, _ := n.Ol.Tags()
 	digests := append([]string{}, extra...)
 	for _, t := range tags {
