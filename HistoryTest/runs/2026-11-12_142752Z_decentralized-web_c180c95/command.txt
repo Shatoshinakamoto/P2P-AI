@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+node decentralized/web/scripts/phone-check.mjs /tmp/claude-0/-home-user/cdce7b94-c393-5add-bac5-b3730b529b23/scratchpad/phone-7h
