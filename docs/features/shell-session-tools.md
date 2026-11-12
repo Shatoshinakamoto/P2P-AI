@@ -156,6 +156,8 @@ None added: Go standard library only. CVE check 2026-11-12: `govulncheck` on P2P
 - Whole Go gateway module (`go vet`, `GOOS=windows go vet`, `go test ./... -race`, incl. `TestShellSession*` with
   hostile arguments, a lying node, the off switch, timers and limits), cloud, commit `a43135a`:
   [2026-11-12_022738Z_shell-session_a43135a](../../HistoryTest/runs/2026-11-12_022738Z_shell-session_a43135a/RUN.md) (pass).
+- The same suite again after merging main with #349, commit `2125240`:
+  [2026-11-12_023112Z_shell-session_2125240](../../HistoryTest/runs/2026-11-12_023112Z_shell-session_2125240/RUN.md) (pass).
 - `govulncheck` (Go 1.27.4), no vulnerabilities found:
   [2026-11-12_022906Z_shell-session_a43135a](../../HistoryTest/runs/2026-11-12_022906Z_shell-session_a43135a/RUN.md).
 - Real gateway, Go node and runner container, `scripts/shell_session_stack_e2e.py`, 16 of 16 checks:
