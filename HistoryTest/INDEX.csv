@@ -200,8 +200,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_060644Z_node-python_5001135,2026-11-12T06:06:44Z,node-python,5001135,claude/project-thread-gz8gbn,cloud container,pass,,,,Linux node package is reproducible
 2026-11-12_060719Z_node-python_5001135,2026-11-12T06:07:19Z,node-python,5001135,claude/project-thread-gz8gbn,cloud container,pass,,,,pip-audit of the node package build requirements
 2026-11-12_061038Z_gateway_1e01729,2026-11-12T06:10:38Z,gateway,1e01729,,user PC (Windows),partial,,,,"Windows Go tests, govulncheck and fs-workspace node tests (round rd8)"
+2026-11-12_064837Z_gateway_1e01729,2026-11-12T06:48:37Z,gateway,1e01729,local/load-test,user PC (Windows),pass,4,0,1,Go gateway unit tests with the busy-node fix
+2026-11-12_064910Z_load_1e01729,2026-11-12T06:49:10Z,load,1e01729,local/load-test,user PC (Windows),fail,,,,"Load test before the fix: two Python nodes, 8 clients, 120 s (fails: nodes quarantined)"
 2026-11-12_065015Z_peer-node_1e01729,2026-11-12T06:50:15Z,peer-node,1e01729,,user PC (Windows),invalid,,,,"setup.ps1 argument checks and sandbox session e2e, first attempt (invalid)"
 2026-11-12_065021Z_sandbox_1e01729,2026-11-12T06:50:21Z,sandbox,1e01729,,user PC (Windows),pass,,,,"Sandbox smoke for the typescript, rust and cpp nodes with SMOKE_SANDBOX_NO_INPUTS=1"
+2026-11-12_065233Z_load_ef510fd,2026-11-12T06:52:33Z,load,ef510fd,local/load-test,user PC (Windows),pass,,,,"Load test after the fix: two Python nodes, 8 clients, 120 s (sheds load cleanly)"
+2026-11-12_065700Z_load_2a44779,2026-11-12T06:57:00Z,load,2a44779,local/load-test,user PC (Windows),pass,5400,0,,"One-hour soak: two Python nodes, 1.5 req/s, resource sampling every 60 s"
 2026-11-12_070413Z_node-python_25816d4,2026-11-12T07:04:13Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,Packaged manager entry: macOS Finder defaults
 2026-11-12_070414Z_node-python_25816d4,2026-11-12T07:04:14Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,macOS install.sh with stand-in macOS tools
 2026-11-12_070418Z_node-python_25816d4,2026-11-12T07:04:18Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,macOS arm64 wheels resolve for the pinned build set
@@ -214,3 +218,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_080546Z_node-typescript_1da970a,2026-11-12T08:05:46Z,node-typescript,1da970a,claude/project-thread-gz8gbn,cloud container,pass,267,0,0,TypeScript node run inputs by reference
 2026-11-12_081139Z_node-rust_7642d6c,2026-11-12T08:11:39Z,node-rust,7642d6c,claude/project-thread-gz8gbn,cloud container,pass,,,,Rust node run inputs by reference
 2026-11-12_082013Z_node-cpp_0fae602,2026-11-12T08:20:13Z,node-cpp,0fae602,claude/project-thread-gz8gbn,cloud container,pass,,,,C++ node run inputs by reference
+2026-11-12_082253Z_gateway_3f55dd9,2026-11-12T08:22:53Z,gateway,3f55dd9,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway unit tests for the load-test branch (full-node failover fix) on current main
