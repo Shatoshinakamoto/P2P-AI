@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8d7f9902496254a94a16cef08dccd89b34890e6f86c12754d46f08ca8616d366",
+   "size": 1662
+  },
+  "command.txt": {
+   "sha256": "f61874524afea5aa472bc9c339a55deb775af6f81b490f1550358383a239431b",
+   "size": 225
+  },
+  "environment.md": {
+   "sha256": "1f5a850574642b29e78e0c4b5445cd1e327d307ac985329ef8959d123f22116b",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "90b5a4e78ed784d7c9df639dd73efcdb3156598783622f626264bbf9eaba3657",
+   "size": 72
+  },
+  "results/summary.txt": {
+   "sha256": "342a74d5f80600c199ab1b8b49a8b18c9869f2a0a7b2a206c5085b910c520e0d",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "04077f3d83a1a55e4281150e20263e241bb00cc1be5ee435375e2dbbebc85959",
+  "run_id": "2026-11-12_003006Z_release_522c3de"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "08202220aca7ef8d86d3a8cf7bb5c238d7f72049",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T00:46:27Z",
+  "dirty": false,
+  "duration_s": 76.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_004627Z_autopilot_0820222",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design experimental autopilot and auto-improve",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway tests: tests that cannot load rank worst, tasks_retried",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

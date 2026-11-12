@@ -504,11 +504,39 @@ func failScore(rs []checkResult) int {
 			continue
 		}
 		n += 1000
-		if r.Tests != nil && r.Tests.Failed > 0 {
-			n += min(r.Tests.Failed, 999)
+		switch {
+		case testsDidNotLoad(r):
+			// A test module that cannot even be imported (a syntax error, a broken import) is the worst state of a
+			// check: before, it counted as one failing test and could score better than the honest failures it
+			// replaced, so rollback kept a broken file (eval round 5: inventory, config_merge).
+			n += 999
+		case r.Tests != nil && r.Tests.Failed > 0:
+			n += min(r.Tests.Failed, 998)
 		}
 	}
 	return n
+}
+
+// loadErrorMarkers are fixed strings that unittest and pytest print when a test module could not be imported or
+// collected. They are matched in the check's own output (untrusted text, read only to rank the result).
+var loadErrorMarkers = []string{"unittest.loader._FailedTest", "Failed to import test module", "ERROR collecting ",
+	"errors during collection", "\nSyntaxError: ", "\nIndentationError: ", "\nTabError: "}
+
+// testsDidNotLoad reports whether a failed "tests" check failed because its tests could not be loaded at all.
+//
+// Security: the output is untrusted, so this only ever makes a result rank worse (never passed, never better), and
+// it is a plain substring test on bounded text (no regex on model output, CWE-1333).
+func testsDidNotLoad(r checkResult) bool {
+	if r.Passed {
+		return false
+	}
+	out := "\n" + r.Stdout + "\n" + r.Stderr
+	for _, mk := range loadErrorMarkers {
+		if strings.Contains(out, mk) {
+			return true
+		}
+	}
+	return false
 }
 
 const planSystem = `You plan the next steps of a software project so that its acceptance checks pass.

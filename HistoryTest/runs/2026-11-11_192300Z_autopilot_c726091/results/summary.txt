@@ -1,0 +1,11 @@
+id: 2026-11-11_192300Z_autopilot_c726091
+verdict: partial
+verdict_reason: Six of ten tasks, one more than round 4; two faults found and fixed. Single sample per task.
+passed: 177
+failed: 23
+skipped: 0
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 17280.0
+commit: c726091
+machine: pc

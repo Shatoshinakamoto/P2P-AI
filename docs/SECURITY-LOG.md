@@ -1,3 +1,11 @@
+## 2026-11-12 — Autopilot rollback no longer keeps a project whose tests cannot load
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-754 (improper check for unusual conditions)
+- **Severity:** not scored (experimental feature, off by default)
+- **Affected:** Go gateway `internal/gateway/missions_autopilot.go` (`failScore`, new `testsDidNotLoad`), `missions_best_of_n.go`, `missions.go`, `missions_api.go`; `deploy/smoke_autopilot.py`
+- **What changed:** a failing tests check whose module could not be imported or collected now ranks worst, so the rollback step restores the best saved tree instead of keeping the broken one. The markers are fixed substrings matched in bounded check output; untrusted output can only make a result rank worse.
+- **Why it is secure now:** fail safe on integrity of the project copy (NIST SI-7 spirit, CM-3: only approved earlier trees are restored); no new input path. This follows the project's standards; it is not a compliance claim.
+- **Verification:** `go test ./internal/gateway` (TestBrokenTestsRankWorst, TestRetryCountsUndoneTask); see the HistoryTest run linked in the changelog entry of the same date.
 ## 2026-11-12 — `workspace_diff` (fs-workspace 1.4.0): a read tool over the snapshot store with verified content and bounded work
 - **Type:** hardening (controls of a new read tool)
 - **CVE / CWE / advisory:** none. Designed against CWE-22 (an id or path leaving the store or the workspace), CWE-59 and CWE-367 (links), CWE-354 / NIST SI-7 (showing content that is not what the snapshot held), CWE-400, CWE-407 and CWE-770 (slow diffs, huge answers), CWE-1333 (no regular expressions on content), CWE-209
