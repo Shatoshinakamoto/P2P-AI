@@ -2,8 +2,9 @@
 """Native end-to-end check of idle evaluation jobs (ADR-023 slices S2c and S2b; docs/commands/selftrain-e2e.md).
 
 Purpose: the Go gateway half (selftrain.go) and the node half (Go: selftrain_eval.go, Python: selftrain_eval.py,
-TypeScript: selftrain_eval.ts, Rust: selftrain_eval.rs) are unit-tested against stand-ins of each other. This script
-runs the real gateway against a real node (--node go, the default, --node python, --node typescript or --node rust), as
+TypeScript: selftrain_eval.ts, Rust: selftrain_eval.rs, C++: selftrain_eval.cpp) are unit-tested against stand-ins of
+each other. This script runs the real gateway against a real node (--node go, the default, --node python,
+--node typescript, --node rust or --node cpp), as
 plain processes on loopback (no Docker), with the test-only mock Ollama as the model backend, and checks the whole
 path:
 
@@ -13,11 +14,12 @@ path:
 The mock Ollama echoes the prompt, so the expected score is 0 (or, by rare coincidence of the random numbers,
 1 or 2) of 8. The check is about the wiring and the counts, not about model quality.
 
-Inputs: none besides the checkout; --node, --timeout, --idle-after and --keep (see the docs page).
+Inputs: none besides the checkout; --node, --cpp-bin, --timeout, --idle-after and --keep (see the docs page).
 Outputs: PASS/FAIL lines and a summary on stdout; exit 0 when every check passed, 1 otherwise, 2 on a setup error.
 Trust boundaries: everything listens on 127.0.0.1 with ephemeral ports. Keys and tokens are generated per run
 with a CSPRNG, live in a 0700 temp folder and are never printed (CWE-532). No network access is needed beyond
-`go build` resolving modules and `cargo build --locked` fetching the locked crates when they are not cached yet.
+`go build` resolving modules, `cargo build --locked` fetching the locked crates and CMake fetching the C++ node's
+four pinned, SHA-256-checked dependencies when they are not cached yet.
 
 Security notes:
   - SECURITY: subprocesses get argument lists, never a shell string (CWE-78).
@@ -29,7 +31,9 @@ dependency (`cryptography`, see P2P-AI-Nodes/Python/requirements.txt). --node ty
 and the node's two development packages already installed (`npm ci` in P2P-AI-Nodes/TypeScript); this script never
 downloads anything, and it compiles into the work folder, not into the checkout. --node rust needs the Rust toolchain;
 it builds with `cargo build --locked` into the node's own (git-ignored) target folder and copies the binary into the
-work folder.
+work folder. --node cpp needs CMake and a C++17 compiler; it configures and builds the node in the work folder (CMake
+checks each downloaded dependency against its SHA-256 pin in CMakeLists.txt), or, with --cpp-bin, runs a p2pnode
+binary the caller already built from this checkout (for machines that build the dependencies offline).
 """
 from __future__ import annotations
 
@@ -112,8 +116,10 @@ class Checks:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--node", choices=("go", "python", "typescript", "rust"), default="go",
+    ap.add_argument("--node", choices=("go", "python", "typescript", "rust", "cpp"), default="go",
                     help="which node implementation runs against the Go gateway (default go)")
+    ap.add_argument("--cpp-bin", type=Path, default=None,
+                    help="with --node cpp: an already built p2pnode binary to run instead of building one")
     ap.add_argument("--timeout", type=int, default=180, help="seconds to wait for the first score (30-900, default 180)")
     ap.add_argument("--idle-after", type=int, default=60, help="the node's self_training.idle_after_s (60-600, default 60)")
     ap.add_argument("--keep", action="store_true", help="keep the work folder (logs, config, score file) and print its path")
@@ -123,6 +129,9 @@ def main() -> int:
         return 2
     if shutil.which("go") is None:
         print("the Go toolchain is required", file=sys.stderr)
+        return 2
+    if args.cpp_bin is not None and (args.node != "cpp" or not args.cpp_bin.is_file()):
+        print("--cpp-bin needs --node cpp and an existing file", file=sys.stderr)
         return 2
 
     work = Path(tempfile.mkdtemp(prefix="selftrain-e2e-"))  # SECURITY: 0700, unique
@@ -160,6 +169,29 @@ def main() -> int:
                 return 2
             exe = "p2pnode.exe" if os.name == "nt" else "p2pnode"
             shutil.copy2(rs_dir / "target" / "debug" / exe, node_bin)
+        if args.node == "cpp":
+            if args.cpp_bin is not None:
+                shutil.copy2(args.cpp_bin, node_bin)
+            else:
+                if shutil.which("cmake") is None:
+                    print("--node cpp needs CMake and a C++17 compiler (or --cpp-bin)", file=sys.stderr)
+                    return 2
+                # The build tree lives in the work folder, so the checkout stays clean. FetchContent checks every
+                # dependency archive against its SHA-256 pin (SLSA, NIST SP 800-161); no shell (CWE-78).
+                cpp_dir, cpp_build = ROOT / "P2P-AI-Nodes" / "CPP", work / "cpp-build"
+                for argv in (["cmake", "-S", str(cpp_dir), "-B", str(cpp_build), "-DCMAKE_BUILD_TYPE=Release"],
+                             ["cmake", "--build", str(cpp_build), "--config", "Release", "--target", "p2pnode"]):
+                    r = subprocess.run(argv, cwd=cpp_dir, capture_output=True, text=True)
+                    if r.returncode != 0:
+                        print((r.stdout + r.stderr)[-2000:], file=sys.stderr)
+                        return 2
+                exe = "p2pnode.exe" if os.name == "nt" else "p2pnode"
+                # Single-config generators put the binary at the top; Visual Studio puts it under Release\.
+                built = next((b for b in (cpp_build / exe, cpp_build / "Release" / exe) if b.is_file()), None)
+                if built is None:
+                    print("the C++ build produced no p2pnode binary", file=sys.stderr)
+                    return 2
+                shutil.copy2(built, node_bin)
         builds = [(gw_bin, ROOT / "P2P-AI-Gateways" / "Go", "./cmd/gateway")]
         if args.node == "go":
             builds.append((node_bin, ROOT / "P2P-AI-Nodes" / "Go", "./cmd/p2pnode"))
@@ -228,7 +260,7 @@ def main() -> int:
         node_env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work)}
         if args.node == "go":
             node_argv = [str(node_bin), "--config", str(work / "node.json")]
-        elif args.node == "rust":
+        elif args.node in ("rust", "cpp"):
             node_env["P2P_NODE_GPU_PROBE"] = "0"  # no vendor tool is started on the test machine
             node_argv = [str(node_bin), "--config", str(work / "node.json")]
         elif args.node == "typescript":

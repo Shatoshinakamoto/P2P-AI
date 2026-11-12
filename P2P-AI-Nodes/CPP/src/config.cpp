@@ -64,6 +64,9 @@ Config parse_config(const std::string& text) {
       if (ch != ':') pin.push_back((char)tolower((unsigned char)ch));
     c.tls.pin_sha256 = pin;
   }
+  // Idle-time self-training (NODE-SPEC section 10): checked whether or not it is enabled, so turning it on later never
+  // meets a surprise; a bad block stops the node at start-up (fail closed).
+  c.self_training = parse_self_training(get(v, "self_training"));
   c.node_name = S(v, "node_name", "");
   c.gateway_url = S(v, "gateway_url", "");
   c.gateway_id = S(v, "gateway_id", "");

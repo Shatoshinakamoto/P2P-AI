@@ -1,24 +1,28 @@
 # scripts/selftrain_e2e.py
 
 Native end-to-end check of idle evaluation jobs
-([../features/network-self-training.md](../features/network-self-training.md) sections 2.3a to 2.3d, ADR-023 slices
-S2c and S2b). It builds the Go gateway and, by default, the Go node from the checkout (`--node python`, `--node typescript` or
-`--node rust` runs that node instead), starts them with the test-only mock Ollama as plain processes on loopback, and checks the whole path: the node opts in and reports idle, the gateway sends one signed
+([../features/network-self-training.md](../features/network-self-training.md) sections 2.3a to 2.3e, ADR-023 slices
+S2c and S2b). It builds the Go gateway and, by default, the Go node from the checkout (`--node python`, `--node typescript`,
+`--node rust` or `--node cpp` runs that node instead), starts them with the test-only mock Ollama as plain processes on loopback, and checks the whole path: the node opts in and reports idle, the gateway sends one signed
 `eval_job`, the node runs eight generations, the gateway grades them and stores one score row, and the admin pause
 switch works. Added 2026-11-11; `--node` added the same day. Needs Python 3.9+ (standard library only) and the Go
 toolchain; `--node python` also needs the Python node's one dependency, `cryptography`
 (`P2P-AI-Nodes/Python/requirements.txt`), in the interpreter that runs the script; `--node typescript` (added
 2026-11-11) needs Node.js 20 or newer and `npm ci` run once in `P2P-AI-Nodes/TypeScript`; `--node rust` (added 2026-11-11)
-needs the Rust toolchain (`cargo`). The script itself downloads nothing; `cargo build --locked` fetches the locked
-crates once if they are not cached yet, as `go build` does with modules. No root, no Docker.
+needs the Rust toolchain (`cargo`); `--node cpp` (added 2026-11-12) needs CMake 3.16+ and a C++17 compiler, or an
+already built node binary given with `--cpp-bin`. The script itself downloads nothing; `cargo build --locked` fetches
+the locked crates once if they are not cached yet, as `go build` does with modules, and the C++ build fetches the
+node's four pinned dependencies, each checked against its SHA-256 pin in `P2P-AI-Nodes/CPP/CMakeLists.txt`. No root,
+no Docker.
 
 ```
-python3 scripts/selftrain_e2e.py [--node go|python|typescript|rust] [--timeout S] [--idle-after S] [--keep]
+python3 scripts/selftrain_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-bin FILE] [--timeout S] [--idle-after S] [--keep]
 ```
 
 | Flag | Default | Allowed | What it does | Security |
 |---|---|---|---|---|
-| `--node` | `go` | `go`, `python`, `typescript`, `rust` | Which node implementation runs against the Go gateway. `go` builds `P2P-AI-Nodes/Go`; `python` runs `python -m p2pnode` from `P2P-AI-Nodes/Python` with the interpreter that runs the script, with the GPU probe off (`P2P_NODE_GPU_PROBE=0`); `typescript` compiles `P2P-AI-Nodes/TypeScript` into the work folder with the compiler that `npm ci` installed (`node_modules/typescript/bin/tsc`, never `npx`, so nothing is fetched and the checkout stays clean) and runs it with `node`, GPU probe off; `rust` builds `P2P-AI-Nodes/Rust` with `cargo build --locked --bin p2pnode` (the exact `Cargo.lock` versions) into the node's own git-ignored `target/` folder, copies the binary into the work folder and runs it, GPU probe off. | none: the same checks, the same loopback-only set-up |
+| `--node` | `go` | `go`, `python`, `typescript`, `rust`, `cpp` | Which node implementation runs against the Go gateway. `go` builds `P2P-AI-Nodes/Go`; `python` runs `python -m p2pnode` from `P2P-AI-Nodes/Python` with the interpreter that runs the script, with the GPU probe off (`P2P_NODE_GPU_PROBE=0`); `typescript` compiles `P2P-AI-Nodes/TypeScript` into the work folder with the compiler that `npm ci` installed (`node_modules/typescript/bin/tsc`, never `npx`, so nothing is fetched and the checkout stays clean) and runs it with `node`, GPU probe off; `rust` builds `P2P-AI-Nodes/Rust` with `cargo build --locked --bin p2pnode` (the exact `Cargo.lock` versions) into the node's own git-ignored `target/` folder, copies the binary into the work folder and runs it, GPU probe off; `cpp` configures `P2P-AI-Nodes/CPP` with CMake in the work folder (`-DCMAKE_BUILD_TYPE=Release`, the checkout stays clean), builds the `p2pnode` target, copies the binary and runs it, GPU probe off. | none: the same checks, the same loopback-only set-up |
+| `--cpp-bin` | none | a file | With `--node cpp` only: run this already built `p2pnode` binary (copied into the work folder) instead of building one. For machines that build the C++ dependencies offline (see `P2P-AI-Nodes/CPP/README.md`). Any other use exits 2. | The script runs the file you name: give it a binary you built from this checkout, never one from elsewhere. |
 | `--timeout` | 180 | 30-900 | Seconds to wait for the first score after the node started. | none |
 | `--idle-after` | 60 | 60-600 | The node's `self_training.idle_after_s`: how long it must be quiet before it reports idle. 60 is the lowest value a node accepts. | none |
 | `--keep` | off | | Keep the work folder (logs, node file, score file) and print its path. | The folder holds throw-away key files of the run (the enrollment token, the node's and the gateway's own keys). They are valid for that run only; delete the folder when done. |
@@ -28,10 +32,11 @@ Environment variables read: `PATH` only. The gateway, the node and the mock get 
 so nothing from your shell (keys, proxy settings) reaches them.
 
 Exit codes: `0` every check passed, `1` at least one check failed, `2` setup error (bad flag, no Go toolchain, a
-build failed, a process did not start; `--node rust` without `cargo`).
+build failed, a process did not start; `--node rust` without `cargo`, `--node cpp` without `cmake`, `--cpp-bin` without
+`--node cpp` or naming no file).
 
 Output: one `PASS: ...` or `FAIL: ...` line per check, then `selftrain-e2e (go node): N passed, M failed` (or
-`(python node)`, `(typescript node)`, `(rust node)`).
+`(python node)`, `(typescript node)`, `(rust node)`, `(cpp node)`).
 
 ## What it checks
 
@@ -87,6 +92,12 @@ python3 scripts/selftrain_e2e.py --node typescript
 # The Rust node (needs cargo; the first build takes a minute or two)
 python3 scripts/selftrain_e2e.py --node rust
 
+# The C++ node (needs cmake and a C++17 compiler; the first build takes a few minutes)
+python3 scripts/selftrain_e2e.py --node cpp
+
+# The C++ node from a build you made yourself (for example with the dependencies built offline)
+python3 scripts/selftrain_e2e.py --node cpp --cpp-bin P2P-AI-Nodes/CPP/build/p2pnode
+
 # Record the run in the test archive (commit the code under test first)
 python3 scripts/history_test.py run --area selftrain --kind e2e --title "Idle evaluation jobs, Go gateway with Go node, native" \
   --what "..." --how "..." --by "Design idle-time network self-training" -- python3 scripts/selftrain_e2e.py
@@ -103,6 +114,8 @@ python3 scripts/history_test.py run --area selftrain --kind e2e --title "Idle ev
 | exit 2, `--node typescript needs Node.js and npm ci ...` | `node` is not on `PATH`, or the TypeScript compiler is not installed in the checkout | install Node.js 20 or newer, then `npm ci` in `P2P-AI-Nodes/TypeScript` |
 | exit 2, `--node rust needs the Rust toolchain (cargo)` | `cargo` is not on `PATH` | install Rust (rustup), then run again |
 | exit 2 after a cargo error with `--node rust` | the node does not compile, or `Cargo.lock` does not match `Cargo.toml` (`--locked`) | run `cargo build --locked` in `P2P-AI-Nodes/Rust` and fix what it reports; never drop `--locked` |
+| exit 2, `--node cpp needs CMake and a C++17 compiler (or --cpp-bin)` | `cmake` is not on `PATH` | install CMake 3.16+ and a compiler, or build the node yourself and pass `--cpp-bin` |
+| exit 2 after a CMake error with `--node cpp` | a dependency download failed or did not match its SHA-256 pin, or the node does not compile | read the printed error; for a download that is blocked, build offline as `P2P-AI-Nodes/CPP/README.md` describes and pass `--cpp-bin`; never remove a pin |
 | `FAIL: backend: exactly 8 generations were run` | another process used the same mock (should not happen: ports are per run) | run again |
 
 ## Test evidence

@@ -49,6 +49,11 @@ struct MockOllama : Srv {
   std::atomic<int> pull_silence_ms{0}, pulls{0}, deletes{0};
   // Added to the final /api/generate chunk (Ollama's backend timings; NODE-SPEC 3.3 tests). Guarded by mu.
   json timings = json::object();
+  // Idle-eval knobs: gen_status answers every /api/generate with a prompt with this HTTP status (0 = normal); endless
+  // streams response lines until the node hangs up (a backend that ignores num_predict), counting the bytes it sent.
+  std::atomic<int> gen_status{0};
+  std::atomic<bool> endless{false}, endless_ended{false};
+  std::atomic<size_t> endless_sent{0};
   MockOllama() {
     s.Post("/api/pull", [this](const httplib::Request&, httplib::Response& r) {
       pulls++;
@@ -103,6 +108,21 @@ struct MockOllama : Srv {
         return;
       }
       { std::lock_guard<std::mutex> g(mu); gens.push_back(b); }
+      if (gen_status) { r.status = gen_status; r.set_content("{\"error\":\"boom\"}", "application/json"); return; }
+      if (endless) {
+        r.set_chunked_content_provider("application/x-ndjson", [this](size_t, httplib::DataSink& sink) {
+          std::string l = json{{"response", "word "}, {"done", false}}.dump() + "\n";
+          for (int i = 0; i < 200000; i++) {
+            if (!sink.is_writable() || !sink.write(l.data(), l.size())) { endless_ended = true; return false; }
+            endless_sent += l.size();
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
+          }
+          endless_ended = true;
+          sink.done();
+          return true;
+        });
+        return;
+      }
       std::string out, w;
       std::vector<std::string> words;
       std::stringstream ss("echo:" + prompt);
@@ -154,6 +174,7 @@ struct MockGateway : Srv {
   std::string gid = "gw-1";
   std::mutex mu;
   std::vector<json> queue, events, results, caps;
+  json last_status;  // the status object of the last heartbeat (guarded by mu)
   std::string token = "tok-1";
   std::vector<uint8_t> node_pub;
   std::atomic<int> hellos{0}, heartbeats{0};
@@ -188,8 +209,9 @@ struct MockGateway : Srv {
       });
     };
     guarded("/v1/node/capabilities", [this](const json& b) { caps.push_back(b); return json::object(); });
-    guarded("/v1/node/heartbeat", [this](const json&) {
+    guarded("/v1/node/heartbeat", [this](const json& b) {
       heartbeats++;
+      last_status = b.contains("status") ? b["status"] : json();
       json c = json::array();
       for (auto& e : queue) c.push_back(e);
       queue.clear();
@@ -244,6 +266,8 @@ struct MockGateway : Srv {
     std::lock_guard<std::mutex> g(mu);
     fail_terminal = terminal; fail_results = res; fail_status = status;
   }
+  json heartbeat_status() { std::lock_guard<std::mutex> g(mu); return last_status; }
+  json last_caps() { std::lock_guard<std::mutex> g(mu); return caps.empty() ? json() : caps.back(); }
   int terminal_count(const std::string& job) { std::lock_guard<std::mutex> g(mu); return terminal_attempts[job]; }
   int result_count(const std::string& id) { std::lock_guard<std::mutex> g(mu); return result_attempts[id]; }
   std::vector<json> job_events(const std::string& job) {
@@ -1156,3 +1180,371 @@ TEST(sandbox_config_and_wall_timeout) {
   for (const json& bad : {json(), json(0), json(-1), json(3601), json(true), json("60")}) CHECK_EQ(wall_timeout_s({{"wall_s", bad}}), 3630.0);
 }
 #endif
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Idle-time self-training (ADR-023 slice S2b; NODE-SPEC 3.2 and 10): the node's gate, idle report and eval_job worker
+// against the mock gateway and mock Ollama. The pure parts are in tests/selftrain.cpp.
+// SECURITY: these pin the fail-closed behaviour: nothing runs unless the operator opted in and the node itself is
+// idle_ready, an eval never loads a model, and real work always wins (CWE-400, CWE-636, NIST AC-3).
+// ---------------------------------------------------------------------------------------------------------------------
+namespace {
+json eval_cmd(const std::string& id, const std::string& digest, uint64_t max_tokens, const std::vector<std::pair<std::string, std::string>>& tasks) {
+  json t = json::array();
+  for (auto& x : tasks) t.push_back({{"id", x.first}, {"prompt", x.second}});
+  return {{"command_id", id}, {"type", "eval_job"}, {"eval_job", {{"job_id", "ej1"}, {"model_digest", digest}, {"max_tokens", max_tokens}, {"tasks", t}}}};
+}
+json basic_eval(const std::string& id) { return eval_cmd(id, D1, 32, {{"a1", "What is 2+2?"}}); }
+std::string err_msg(const json& r) { return r.contains("error") ? st(r["error"], "message") : ""; }
+std::pair<std::string, std::string> err_of(const json& r) { return {error_code(r), err_msg(r)}; }
+using SP = std::pair<std::string, std::string>;
+// The idle-eval generations the mock received (prompts other than the run_inference ones the tests send).
+std::vector<json> eval_gens(MockOllama& o) {
+  std::vector<json> out;
+  for (auto& b : o.generate_bodies())
+    if (b.contains("options") && b["options"].contains("seed")) out.push_back(b);
+  return out;
+}
+// Host readings the tests control: unplugged or not, and the CPU reading while an eval runs.
+struct Host {
+  std::atomic<bool> battery{false}, busy_cpu_while_eval{false};
+};
+// A node opted in for eval jobs with llama3.2:1b loaded and every host reading idle; no settling period.
+struct StNode {
+  MockGateway g;
+  MockOllama o;
+  std::shared_ptr<Host> host = std::make_shared<Host>();
+  std::unique_ptr<Node> n;
+  explicit StNode(const std::function<void(Config&)>& tweak = nullptr) {
+    Config c = make_cfg(g, o);
+    c.self_training.enabled = true;
+    c.self_training.idle_after_s = 0;  // no settling period (the config parser's minimum is 60 s)
+    c.self_training.allow_gpu_with_loaded_models = true;  // the mock host reports no GPU figure
+    if (tweak) tweak(c);
+    n.reset(new Node(c));
+    auto h = host;
+    n->probe_hook = [h](IdleProbe& p) {
+      p.cpu_util_pct = p.idle_work_busy && h->busy_cpu_while_eval ? 100 : 0;
+      p.ram_util_pct = 0;
+      p.temp_c = 0;
+      p.user_input_known = false;
+      p.on_battery = h->battery ? BATTERY_YES : BATTERY_NO;
+    };
+    o.set_loaded({{"llama3.2:1b", D1, 1000, 2000}});
+    n->cycle();
+  }
+  // Sends one command and waits for its command_result.
+  json send(const json& cmd, double wait_s = 10) {
+    g.push(cmd);
+    n->cycle();
+    std::string id = cmd["command_id"];
+    CHECK(wait_until([&] { return !g.result(id).empty(); }, wait_s));
+    return g.result(id);
+  }
+  // Starts an eval whose answer takes seconds and waits until the backend is working on it.
+  void slow_eval(const std::string& id, const std::vector<std::pair<std::string, std::string>>& tasks) {
+    o.chunk_delay_ms = 50;
+    g.push(eval_cmd(id, D1, 64, tasks));
+    n->cycle();
+    CHECK(wait_until([&] { return n->eval_busy() && !eval_gens(o).empty(); }));
+  }
+};
+}  // namespace
+
+// The stoppable stream under the eval worker (StreamAbort, src/http.cpp), against a plain local server that answers
+// with 50 JSON lines in one write.
+namespace {
+struct LineServer {
+  httplib::Server s;
+  std::atomic<int> requests{0};
+  int port = 0;
+  std::thread th;
+  LineServer() {
+    s.Post("/s", [this](const httplib::Request&, httplib::Response& r) {
+      requests++;
+      std::string body;
+      for (int i = 0; i < 50; i++) body += "{\"n\":" + std::to_string(i) + "}\n";
+      r.set_content(body, "application/x-ndjson");
+    });
+    port = s.bind_to_any_port("127.0.0.1");
+    th = std::thread([this] { s.listen_after_bind(); });
+    s.wait_until_ready();
+  }
+  ~LineServer() { s.stop(); th.join(); }
+  std::string url() const { return "http://127.0.0.1:" + std::to_string(port); }
+};
+// Runs one stream and returns whether it ended as aborted.
+bool stream_aborted(HttpClient& c, StreamAbort& ab, const std::function<bool(const json&)>& f) {
+  try {
+    c.stream("/s", json::object(), f, &ab);
+  } catch (const HttpErr& e) {
+    return std::string(e.what()) == "aborted";
+  }
+  return false;
+}
+}  // namespace
+
+TEST(self_training_stream_abort_before_the_call_sends_nothing) {
+  LineServer srv;
+  HttpClient c(srv.url(), 10);
+  StreamAbort ab;
+  ab.abort();
+  int lines = 0;
+  CHECK(stream_aborted(c, ab, [&](const json&) { lines++; return true; }));
+  CHECK_EQ(lines, 0);
+  CHECK_EQ(srv.requests.load(), 0);  // SECURITY: an eval stopped before its request never reaches the backend
+  // The same request without a stop goes through, so the server is not the reason.
+  StreamAbort fresh;
+  CHECK(!stream_aborted(c, fresh, [&](const json&) { lines++; return true; }));
+  CHECK_EQ(lines, 50);
+}
+
+TEST(self_training_stream_abort_delivers_no_further_line) {
+  LineServer srv;
+  HttpClient c(srv.url(), 10);
+  StreamAbort ab;
+  int lines = 0;
+  // The first line stops the stream; the other 49 arrived in the same read and must not reach the callback.
+  CHECK(stream_aborted(c, ab, [&](const json&) { lines++; ab.abort(); return true; }));
+  CHECK_EQ(lines, 1);
+  CHECK(ab.aborted());
+}
+
+TEST(self_training_disabled_node_reports_nothing_and_refuses_idle_work) {
+  MockGateway g; MockOllama o;
+  o.set_loaded({{"llama3.2:1b", D1, 1000, 2000}});
+  Node n(make_cfg(g, o));
+  n.cycle();
+  CHECK_EQ(json(g.last_caps()["self_training"]), (json{{"enabled", false}}));
+  json hb = g.heartbeat_status();
+  CHECK(hb.is_object() && !hb.contains("idle_ready") && !hb.contains("idle_blocked_by"));
+  for (const char* t : {"eval_job", "train_job"}) {
+    std::string id = std::string("d-") + t;
+    g.push({{"command_id", id}, {"type", t}, {t, json::object()}});
+    n.cycle();
+    CHECK(wait_until([&] { return !g.result(id).empty(); }));
+    CHECK(err_of(g.result(id)) == SP("permission_denied", "self_training_disabled"));
+  }
+  CHECK(eval_gens(o).empty());
+  CHECK_EQ(json(n.status()["self_training"]["enabled"]), false);
+}
+
+TEST(self_training_enabled_node_reports_caps_heartbeat_and_status) {
+  StNode t;
+  CHECK_EQ(json(t.g.last_caps()["self_training"]), (json{{"enabled", true}, {"kinds", {"eval"}}, {"windows", json::array()}, {"max_minutes_per_day", 180},
+                                                   {"max_gpu_util_pct", 10}, {"preempt_s", 10}}));
+  json hb = t.g.heartbeat_status();
+  CHECK_EQ(hb["idle_ready"], true);
+  CHECK_EQ(hb["idle_blocked_by"], json::array());
+  t.host->battery = true;
+  t.n->cycle();
+  hb = t.g.heartbeat_status();
+  CHECK_EQ(hb["idle_ready"], false);
+  CHECK_EQ(hb["idle_blocked_by"], json::array({"on_battery"}));
+  json s = t.n->status()["self_training"];
+  CHECK_EQ(s, (json{{"enabled", true}, {"idle_ready", false}, {"idle_blocked_by", {"on_battery"}}, {"minutes_used_today", 0.0}}));
+  // train_job is refused by the gate: only eval is listed.
+  json r = t.send({{"command_id", "tj"}, {"type", "train_job"}, {"train_job", json::object()}});
+  CHECK(err_of(r) == SP("permission_denied", "self_training_disabled"));
+}
+
+TEST(self_training_public_network_gate_comes_first) {
+  StNode t;
+  json c = basic_eval("pn");
+  c["eval_job"]["origin"] = "public_network";
+  CHECK(err_of(t.send(c)) == SP("permission_denied", "origin_denied"));
+  CHECK(eval_gens(t.o).empty());
+}
+
+TEST(self_training_invalid_bodies_are_refused) {
+  StNode t;
+  std::vector<json> bad = {eval_cmd("b1", "XYZ", 32, {{"a1", "x"}}), eval_cmd("b2", D1, 0, {{"a1", "x"}}), eval_cmd("b3", D1, 257, {{"a1", "x"}}),
+                           eval_cmd("b4", D1, 32, {}), eval_cmd("b5", D1, 32, {{"A1", "x"}}), eval_cmd("b6", D1, 32, {{"a1", ""}}),
+                           eval_cmd("b7", D1, 32, {{"a1", "x"}, {"a1", "y"}}), eval_cmd("b8", D1, 32, {{"a1", std::string(1001, 'x')}})};
+  std::vector<std::pair<std::string, std::string>> many;
+  for (int i = 0; i < 17; i++) many.push_back({"t" + std::to_string(i), "x"});
+  bad.push_back(eval_cmd("b9", D1, 32, many));
+  json not_obj = {{"command_id", "b10"}, {"type", "eval_job"}, {"eval_job", "x"}};
+  bad.push_back(not_obj);
+  for (auto& c : bad) CHECK(err_of(t.send(c)) == SP("invalid_argument", "invalid eval_job"));
+  CHECK(eval_gens(t.o).empty());
+}
+
+TEST(self_training_eval_job_preconditions_in_order) {
+  {
+    StNode t([](Config& c) { c.mode = "DISABLED"; });
+    CHECK(err_of(t.send(basic_eval("p1"))) == SP("permission_denied", "disabled"));
+  }
+  StNode t([](Config& c) { c.allowed_models = {"llama3.2:3b"}; });
+  CHECK(err_of(t.send(eval_cmd("p2", std::string(64, 'f'), 8, {{"a1", "x"}}))) == SP("not_found", "model not found"));
+  CHECK(err_of(t.send(basic_eval("p3"))) == SP("permission_denied", "model_not_allowed"));
+  // llama3.2:3b is allowed but not loaded: an eval never loads a model.
+  CHECK(err_of(t.send(eval_cmd("p4", D2, 8, {{"a1", "x"}}))) == SP("failed_precondition", "model_not_loaded"));
+  CHECK_EQ(t.o.loaded_count(), 1u);
+  t.o.set_loaded({{"llama3.2:3b", D2, 1000, 2000}});
+  t.host->battery = true;
+  CHECK(err_of(t.send(eval_cmd("p5", D2, 8, {{"a1", "x"}}))) == SP("resource_exhausted", "not_idle"));
+  CHECK(eval_gens(t.o).empty());
+}
+
+TEST(self_training_backend_down_is_unavailable) {
+  StNode t;
+  t.o.s.stop();  // Ollama gone: the tag list cannot be read
+  if (t.o.th.joinable()) t.o.th.join();
+  CHECK(err_of(t.send(basic_eval("bd"))) == SP("unavailable", "backend unavailable"));
+}
+
+TEST(self_training_eval_job_runs_and_returns_the_answers) {
+  StNode t;
+  json r = t.send(eval_cmd("ok", D1, 16, {{"a1", "What is 2+2?"}, {"b2", "Name a colour."}}));
+  CHECK(is_ok(r));
+  json e = r["eval"];
+  CHECK_EQ(e["model_digest"], D1);
+  CHECK_EQ(e["outputs"], json::array({json{{"id", "a1"}, {"text", "echo:What is 2+2?"}}, json{{"id", "b2"}, {"text", "echo:Name a colour."}}}));
+  CHECK(e["duration_ms"].is_number_integer());
+  auto gens = eval_gens(t.o);
+  CHECK_EQ(gens.size(), 2u);
+  // Temperature 0 and a fixed seed (repeatable for grading), the token cap, and the loaded model kept as it was.
+  CHECK_EQ(gens[0]["options"], (json{{"num_predict", 16}, {"temperature", 0}, {"seed", 42}}));
+  CHECK_EQ(gens[0]["keep_alive"], -1);
+  CHECK_EQ(gens[0]["model"], "llama3.2:1b");
+  CHECK(wait_until([&] { return !t.n->eval_busy(); }));
+  // The time spent is booked against the daily budget.
+  CHECK(t.n->idle().minutes() > 0);
+}
+
+TEST(self_training_answer_is_capped_without_splitting_a_character) {
+  StNode t;
+  std::string words;
+  for (int i = 0; i < 300; i++) words += i ? " \xc3\xa9" : "\xc3\xa9";
+  json r = t.send(eval_cmd("cap", D1, 256, {{"a1", words}}));
+  CHECK(is_ok(r));
+  std::string text = r["eval"]["outputs"][0]["text"];
+  CHECK(text.size() <= EVAL_MAX_ANSWER_BYTES && text.size() >= EVAL_MAX_ANSWER_BYTES - 3);
+  CHECK_EQ(text.rfind("echo:", 0), 0u);
+  CHECK(!json::parse(json(text).dump(), nullptr, false).is_discarded());  // still well-formed text
+}
+
+TEST(self_training_one_eval_at_a_time_and_real_work_preempts_it) {
+  StNode t;
+  t.slow_eval("e1", {{"a1", many_words()}});
+  // A second eval while one runs is refused, not queued.
+  CHECK(err_of(t.send(basic_eval("e2"))) == SP("resource_exhausted", "busy"));
+  // The heartbeat says why the node is not idle: its own idle job.
+  t.n->cycle();
+  json hb = t.g.heartbeat_status();
+  CHECK_EQ(hb["idle_ready"], false);
+  CHECK_EQ(hb["idle_blocked_by"], json::array({"idle_work"}));
+  // Real work arrives: the eval yields at once and the inference job runs. Its answer takes about 1.5 s
+  // (30 words, 50 ms each), longer than the node's 100 ms check, so the check sees it running.
+  std::string real;
+  for (int i = 0; i < 30; i++) real += i ? " w" : "w";
+  auto t0 = std::chrono::steady_clock::now();
+  t.g.push(run_cmd("r", "job1", D1, {{"prompt", real}}));
+  t.n->cycle();
+  CHECK(wait_until([&] { return !t.g.result("e1").empty(); }));
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(1500));
+  CHECK(err_of(t.g.result("e1")) == SP("aborted", "preempted"));
+  CHECK(wait_until([&] { return has_type(t.g.job_events("job1"), "completed"); }, 20));
+}
+
+TEST(self_training_eval_stops_when_an_idle_condition_is_lost) {
+  StNode t;
+  t.slow_eval("il", {{"a1", many_words()}});
+  t.host->battery = true;
+  CHECK(wait_until([&] { return !t.g.result("il").empty(); }, 4));
+  CHECK(err_of(t.g.result("il")) == SP("aborted", "idle_lost"));
+}
+
+TEST(self_training_eval_does_not_stop_for_its_own_load) {
+  StNode t;
+  t.host->busy_cpu_while_eval = true;
+  t.o.chunk_delay_ms = 10;
+  std::string w;
+  for (int i = 0; i < 250; i++) w += i ? " w" : "w";  // about 2.5 s: at least one full probe sees the CPU busy
+  json r = t.send(eval_cmd("own", D1, 64, {{"a1", w}}));
+  CHECK(is_ok(r));
+}
+
+TEST(self_training_eval_stops_when_its_model_is_unloaded) {
+  StNode t;
+  t.slow_eval("ul", {{"a1", "one two three"}, {"b2", "four"}});
+  t.o.set_loaded({});
+  CHECK(wait_until([&] { return !t.g.result("ul").empty(); }));
+  CHECK(err_of(t.g.result("ul")) == SP("aborted", "model_unloaded"));
+  CHECK_EQ(eval_gens(t.o).size(), 1u);  // the second prompt never went out: it would have loaded the model
+}
+
+TEST(self_training_per_task_deadline_ends_a_stalled_backend) {
+  StNode t;
+  t.n->eval_task_timeout_s = 0.5;
+  t.o.hang_ms = 4000;
+  auto t0 = std::chrono::steady_clock::now();
+  json r = t.send(basic_eval("dl"));
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(2500));
+  CHECK(err_of(r) == SP("unavailable", "backend unavailable"));
+}
+
+TEST(self_training_backend_error_is_unavailable) {
+  StNode t;
+  t.o.gen_status = 500;
+  CHECK(err_of(t.send(basic_eval("be"))) == SP("unavailable", "backend unavailable"));
+  CHECK(wait_until([&] { return !t.n->eval_busy(); }));
+}
+
+TEST(self_training_stops_reading_a_backend_that_ignores_the_token_cap) {
+  StNode t;
+  t.o.endless = true;
+  json r = t.send(basic_eval("en"));
+  CHECK(is_ok(r));
+  // 80 x "word ": the answer is trimmed before the cut, not after it.
+  CHECK_EQ(r["eval"]["outputs"][0]["text"].get<std::string>().size(), EVAL_MAX_ANSWER_BYTES);
+  CHECK(wait_until([&] { return t.o.endless_ended.load(); }));
+  CHECK(t.o.endless_sent < 64 * 1024);  // the node hung up long before the backend would have stopped
+}
+
+TEST(self_training_running_eval_ends_on_shutdown_and_does_not_hold_it) {
+  StNode t;
+  t.o.hang_ms = 4000;
+  t.g.push(eval_cmd("sd", D1, 8, {{"a1", "hello"}}));
+  t.n->cycle();
+  CHECK(wait_until([&] { return t.n->eval_busy() && !eval_gens(t.o).empty(); }));
+  auto t0 = std::chrono::steady_clock::now();
+  t.n->stop();
+  CHECK_EQ(t.n->run(false), 0);  // the loop ends at once and drain() runs
+  CHECK(t.n->drained());
+  CHECK(!t.n->eval_busy());
+  // Seen on the 100 ms poll, not on the next full probe (2 s with the default preempt_s).
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(1500));
+  CHECK(err_of(t.g.result("sd")) == SP("aborted", "shutdown"));
+}
+
+TEST(self_training_shutdown_gives_up_on_an_eval_stuck_in_a_slow_probe) {
+  // A GPU vendor tool that hangs inside the eval's own idle probe: shutdown waits only its grace period for the eval,
+  // as it does for jobs stuck in Ollama, instead of blocking until the tool returns (CWE-400).
+  StNode t;
+  t.n->set_shutdown_grace(0.3);
+  auto caller = std::this_thread::get_id();
+  auto stuck = std::make_shared<std::atomic<bool>>(false);
+  t.n->probe_hook = [caller, stuck](IdleProbe& p) {
+    p.cpu_util_pct = 0;
+    p.ram_util_pct = 0;
+    p.temp_c = 0;
+    p.user_input_known = false;
+    p.on_battery = BATTERY_NO;
+    // The admission check runs on the test thread; the probe before the first prompt runs on the eval's own.
+    if (std::this_thread::get_id() != caller) {
+      *stuck = true;
+      std::this_thread::sleep_for(std::chrono::seconds(2));
+    }
+  };
+  t.g.push(basic_eval("sp"));
+  t.n->cycle();
+  CHECK(wait_until([&] { return stuck->load(); }));
+  auto t0 = std::chrono::steady_clock::now();
+  t.n->stop();
+  CHECK_EQ(t.n->run(false), 0);
+  CHECK(!t.n->drained());  // the stuck eval is reported as abandoned
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(1500));
+  // Once the probe returns the eval sees the stop flag and frees its slot (~Node also joins it).
+  CHECK(wait_until([&] { return !t.n->eval_busy(); }, 5));
+}

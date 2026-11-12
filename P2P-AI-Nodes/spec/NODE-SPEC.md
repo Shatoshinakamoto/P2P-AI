@@ -100,7 +100,7 @@ file operation for a command):
 messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel_job{job_id}`, `health_check{}`,
 `run_job{job_id, wall_s, steps[{argv[], cwd?, timeout_s?}], files?[{name, gzip_b64, sha256}],
 inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`,
-`eval_job{job_id, model_digest, tasks[{id, prompt}], max_tokens}` (idle work, section 10; Go, Python, TypeScript and Rust nodes).
+`eval_job{job_id, model_digest, tasks[{id, prompt}], max_tokens}` (idle work, section 10; all five nodes).
 `web_fetch{request_id, url, links?, origin?}` (Go node only so far; below).
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `format` (optional, since 2026-11-11) is a JSON Schema object for the answer, forwarded to Ollama `/api/chat` as `format` (structured outputs); a node MUST drop it, not fail, when it is not an object, is larger than 16 KiB as JSON or nested deeper than 8 levels (CWE-400: Ollama compiles it into a grammar), and a node that does not implement it ignores it. Implemented in the Go and Python nodes; the Rust, TypeScript and C++ nodes ignore it. `origin` ∈ public|owner|trusted|admin (default `public`).
@@ -145,7 +145,7 @@ repeats and no path that is also a folder of another one (against `files` and `i
 `evidence.workspace: {workspace_id, files, bytes, manifest_sha256}` (the workspace-sync manifest digest of what it
 received). Snapshot content cannot be checked against a signed hash (the node holds the copy); it is self-reported.
 
-`eval_job` (Go, Python, TypeScript and Rust nodes; idle-time self-training, ADR-023; vectors `self_training`): a few short prompts for one model the node has
+`eval_job` (all five nodes; idle-time self-training, ADR-023; vectors `self_training`): a few short prompts for one model the node has
 loaded, answered at temperature 0 and graded by the gateway. A node MUST refuse it with `permission_denied` /
 `self_training_disabled` before any other check unless `self_training.enabled` is true and `kinds` lists `eval`
 (section 10). It then MUST check, in this order: the body (`model_digest` 64 lower-case hex; 1 to 16 `tasks`, each
@@ -478,9 +478,8 @@ sends public-network work only to a node that reported `true`; a node that repor
 `discovery_denylist` (gateway ids), `discovery_allow_regions`, `discovery_require_terms` (bool) and `discovery_probes`
 (1-10, default 5): see section 3.5. `"auto"` is a config error until it exists.
 
-`self_training` (object, default `{"enabled": false}`; **Go, Python, TypeScript and Rust nodes**, ADR-023 slices S2a and S2b; vectors
-`self_training`; `docs/features/network-self-training.md` section 4.1; the C++ node does not
-implement it yet and reports no `self_training` in capabilities, so a gateway sends it no idle work): the operator's opt-in to idle-time self-training with its caps. Keys: `enabled` (bool, default false),
+`self_training` (object, default `{"enabled": false}`; **all five nodes**, ADR-023 slices S2a and S2b; vectors
+`self_training`; `docs/features/network-self-training.md` section 4.1): the operator's opt-in to idle-time self-training with its caps. Keys: `enabled` (bool, default false),
 `kinds` (list of `"eval"` and/or `"train"`, default `["eval"]`; empty with enabled=true is a config error), `idle_after_s`
 (60-86400, default 600), `windows` (0-8 local-time ranges `"HH:MM-HH:MM"`, each part exactly two ASCII digits, no sign
 or space; a range may wrap midnight, the start is inside and the end is not, start = end refused; empty = always), `max_minutes_per_day` (1-1440, default 180), `max_disk_gb` (0-`max_model_disk_gb` cap, default 20),

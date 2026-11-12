@@ -1,6 +1,6 @@
 # Design: idle-time network self-training (opt-in)
 
-* **Status:** proposal (2026-11-11). **Built so far (2026-11-11): S1 experience store on the Go gateway (`GATEWAY_EXPERIENCE`, section 2.1a) and S2a in the Go node: the `self_training` config block, the idle detector with `idle_ready` / `idle_blocked_by` in the heartbeat and `/status`, the capabilities summary and the refusal gate for `eval_job` / `train_job`; S2c idle evaluation jobs between the Go node and the Go gateway (`GATEWAY_SELF_TRAINING`, section 2.3a): short questions with known answers, graded by the gateway, pass counts stored per model and environment; S3 sharing of experience records between Go gateways through a federation hub (`GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `GATEWAY_FEDERATION_HUB_EXPERIENCE`, section 2.1b): three opt-ins, a closed record shape, foreign records kept apart; S2b for the Python node (section 2.3b): the same `self_training` block, idle detector, refusal gate and `eval_job` worker as the Go node, with 238 shared test cases that both nodes run; S2b for the TypeScript node (section 2.3c) and the Rust node (section 2.3d), held to the same cases. No model is trained and nothing reads records into prompts.** Everything else is design. Everything it describes is **off by default**, opt-in per node,
+* **Status:** proposal (2026-11-11). **Built so far (2026-11-11): S1 experience store on the Go gateway (`GATEWAY_EXPERIENCE`, section 2.1a) and S2a in the Go node: the `self_training` config block, the idle detector with `idle_ready` / `idle_blocked_by` in the heartbeat and `/status`, the capabilities summary and the refusal gate for `eval_job` / `train_job`; S2c idle evaluation jobs between the Go node and the Go gateway (`GATEWAY_SELF_TRAINING`, section 2.3a): short questions with known answers, graded by the gateway, pass counts stored per model and environment; S3 sharing of experience records between Go gateways through a federation hub (`GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `GATEWAY_FEDERATION_HUB_EXPERIENCE`, section 2.1b): three opt-ins, a closed record shape, foreign records kept apart; S2b for the Python node (section 2.3b): the same `self_training` block, idle detector, refusal gate and `eval_job` worker as the Go node, with 238 shared test cases that both nodes run; S2b for the TypeScript node (section 2.3c), the Rust node (section 2.3d) and the C++ node (section 2.3e, 2026-11-12), held to the same cases: every node can now opt in. No model is trained and nothing reads records into prompts.** Everything else is design. Everything it describes is **off by default**, opt-in per node,
   per gateway and per project, fails closed, and has hard caps. Decision record: [ADR-023](../DECISIONS.md).
 * **Source:** maintainer request 2026-11-11: when nodes are idle, let the models of the decentralized network "train off one
   another" in the background, so they learn each other's strategies and routes for particular languages and operating
@@ -290,8 +290,7 @@ are at least `idle_after_s` apart.
 `refused`, `aborted`, `invalid`, `timeouts`) and the score rows, newest first. `POST /v1/admin/self-training/pause`
 and `.../resume` (admin, in the audit trail): a persisted switch; while paused nothing is sent.
 
-**Not built yet:** scores do not influence routing (S4, Autopilot thread); the C++ node (S2b; the Python,
-TypeScript and Rust nodes are done, sections 2.3b to 2.3d); the task set is a small fixed-shape scorecard, not yet the tool-call
+**Not built yet:** scores do not influence routing (S4, Autopilot thread); the task set is a small fixed-shape scorecard, not yet the tool-call
 scorecard or the canary set.
 
 ### 2.3b What S2b built so far (Python node and shared test cases, 2026-11-11)
@@ -309,7 +308,7 @@ The Python node (`P2P-AI-Nodes/Python`, `python -m p2pnode`) now does what the G
 | ending a running backend request at once | request context | `p2pnode/httpx.py` `AbortableStream` (shuts the socket down) |
 | TypeScript node | built, see section 2.3c | |
 | Rust node | built, see section 2.3d | |
-| C++ node | not built: it reports no `self_training`, so the gateway sends it no idle work | |
+| C++ node | built, see section 2.3e | |
 
 **One set of test cases for every node.** `P2P-AI-Nodes/spec/vectors.json` has a new section `self_training`
 (written by `spec/gen_vectors.py`) with 238 cases: 52 config blocks that must be accepted or refused, 15 time-window
@@ -318,7 +317,7 @@ period and the daily budget, 42 `eval_job` bodies, 13 answers before and after t
 reason a running eval stops, 7 probe intervals, 17 Linux power-supply directories, the defaults and the limits. The
 Go node and the Python node both run them (`selftrain_vectors_test.go`, `tests/test_selftrain.py`), the TypeScript
 node does since section 2.3c (`test/selftrain.test.ts`), the Rust node since section 2.3d (`tests/selftrain.rs`), and
-the C++ node will. Writing them found two faults in the Go node, fixed in the same change:
+the C++ node since section 2.3e (`tests/selftrain.cpp`). Writing them found two faults in the Go node, fixed in the same change:
 
 * a time window such as `"+1:00-02:00"` was accepted as 01:00 (the number parser allows a sign); now each part must
   be exactly two ASCII digits;
@@ -344,7 +343,7 @@ only a loaded model, never a load; one eval at a time; answers capped and never 
 **End to end.** `scripts/selftrain_e2e.py --node python` runs the real Go gateway against the real Python node
 ([../commands/selftrain-e2e.md](../commands/selftrain-e2e.md)).
 
-**Not built yet:** the C++ node; a switch for the block in the container entrypoint
+**Not built yet:** a switch for the block in the container entrypoint
 (`deploy/node-native-entrypoint.sh` writes no `self_training` block, so a node in Docker cannot opt in yet, whatever
 its language); a field for it in the Node Manager settings page (edit `node.json` by hand).
 
@@ -438,6 +437,51 @@ type-checked for Windows in the cloud but have not run on Windows yet. No new de
 `serde_json` and `rustls`, which the crate already had.
 
 **End to end.** `scripts/selftrain_e2e.py --node rust` runs the real Go gateway against the real Rust node
+([../commands/selftrain-e2e.md](../commands/selftrain-e2e.md)).
+
+### 2.3e What S2b built last (C++ node, 2026-11-12)
+
+The C++ node (`P2P-AI-Nodes/CPP`) now has the same `self_training` block, idle detector, refusal gate and
+`eval_job` worker, and runs the same 238 shared cases. With it, all five nodes can opt in.
+
+| Part | C++ node |
+|---|---|
+| `self_training` block, ranges, defaults | `src/selftrain.cpp` (`parse_self_training`), called from `src/config.cpp` |
+| idle detector, `idle_ready`, `idle_blocked_by`, daily minutes | `src/selftrain.cpp` (`idle_blockers`, `IdleTracker`) |
+| power source and user input | `src/selftrain.cpp` (`linux_on_battery`; on Windows `GetSystemPowerStatus` and `GetLastInputInfo`) |
+| local time for windows and the daily budget | `src/selftrain.cpp` (`local_clock`: `localtime_r` on Unix, `GetLocalTime` on Windows, UTC if neither answers) |
+| capabilities summary, refusal gate | `src/node.cpp`, `src/selftrain.cpp` (`self_training_caps`, `idle_work_allowed`) |
+| `eval_job` worker | `src/selftrain_eval.cpp` (`Node::handle_eval`, `eval_run`, `eval_one`) |
+| ending a running backend request at once | `src/http.cpp` (`StreamAbort`, on top of the node's HTTP library) |
+
+**How it differs from the other nodes, and why.**
+
+* *Stopping a request with the existing HTTP library.* The node already uses cpp-httplib, whose `Client::stop()` may
+  be called from another thread and shuts the request's socket down, so a read that waits for the next token returns
+  at once. Every Ollama request has its own client (the address policy of NODE-SPEC 10.1 makes one per request), so
+  stopping one never touches another. Before the request is in flight `stop()` only drops an idle connection, so a
+  stop flag is also checked before the request is sent and on every chunk, and the watcher repeats the stop every
+  100 ms until the request has returned. The eval request has a 5 s connect limit of its own (the node's other
+  Ollama calls keep theirs), so an unreachable backend cannot hold the slot past the 120 s deadline for long.
+* *Two watchers per prompt,* as in the Rust node: one thread looks for shutdown, real work and the 120 s deadline
+  every 100 ms; the full idle probe (which may start a GPU vendor tool) runs on a thread of its own every
+  `preempt_s` ÷ 2 seconds (0.5 to 2 s), so a slow vendor tool never delays the cheap checks.
+* *Shutdown.* The drain waits for a running eval as it does for jobs and an auto-load; an eval that does not end in
+  time (for example one stuck in a GPU vendor tool) is abandoned with the rest (`std::_Exit`, NODE-SPEC 11 step 3).
+* *Text.* The JSON library refuses invalid UTF-8 and unpaired surrogates, and the worker checks prompts again, so
+  such a prompt is refused as invalid; answers are cut at a character boundary.
+* *Power source and user input by platform:* the same as the Rust node. Linux: `/sys/class/power_supply` (a
+  peripheral's battery is ignored), user input unknown. Windows: `GetSystemPowerStatus` and `GetLastInputInfo`
+  (fixed system calls, no program is run; the node now links `user32`). macOS: both unknown, so with the default
+  `never_on_battery: true` the node is never idle there (fail closed).
+
+**Security of the port:** the same controls as section 2.3b. Verified by 31 tests (14 in `tests/selftrain.cpp`, 17
+node tests in `tests/integration.cpp`; the whole suite is 115 tests) and by DELIBERATE_FAULTS deliberate faults put
+into the code one at a time (section 12). The Windows code paths (power, user input, local time) are compiled for
+Windows in the cloud with MinGW-w64 without a warning but have not run on Windows yet. No new dependency: the four
+pinned libraries (nlohmann/json, zlib, cpp-httplib, Monocypher) are unchanged.
+
+**End to end.** `scripts/selftrain_e2e.py --node cpp` runs the real Go gateway against the real C++ node
 ([../commands/selftrain-e2e.md](../commands/selftrain-e2e.md)).
 
 ### 2.4 Local adapter training (level B, needs go-ahead)
@@ -597,8 +641,7 @@ refused by default because there is no way to prove they describe real work.
 
 Every key is optional except `enabled`; a missing key takes the default above; a value outside its range, or of the wrong
 type (`"true"` for `true`), is a config error (exit 2), as for every other node setting. `kinds: ["eval","train"]`
-additionally needs a trainer image on the node. The Go, Python, TypeScript and Rust nodes read the block; the C++ node ignores it for
-now. A node started by the container entrypoint cannot opt in yet (section 2.3b).
+additionally needs a trainer image on the node. All five nodes (Go, Python, TypeScript, Rust and C++) read the block. A node started by the container entrypoint cannot opt in yet (section 2.3b).
 
 ### 4.2 Gateway (`compose.yml`)
 
@@ -660,7 +703,7 @@ with ROCm; the Windows host Ollama serves the result. No dependency is added by 
 | node never reports `idle_ready` | `windows` exclude the current time, battery unknown, GPU util not reported and a model is loaded | check `GET /status` on the node for `idle_blocked_by` |
 | `eval_job` refused with `permission_denied` | `self_training.enabled` false or kind not in `kinds` | opt in on the node |
 | no score ever appears, counter `sent` stays 0 | the gateway has `GATEWAY_SELF_TRAINING` off or is paused; the node is not routed, did not list `eval`, is below `GATEWAY_SELF_TRAINING_SCORE_TRUST`, has no model loaded, or never reports `idle_ready` | `GET /v1/experimental/self-training` (`paused`, `score_trust`), then the node's `/status` (`idle_blocked_by`) |
-| node shows `battery_unknown` forever | the node cannot read the power source: a container without `/sys/class/power_supply`, macOS, or the TypeScript node on Windows (it reads the power source on Linux only) | on a machine that has no battery, set `never_on_battery: false`; on a Windows laptop use the Go, Python or Rust node |
+| node shows `battery_unknown` forever | the node cannot read the power source: a container without `/sys/class/power_supply`, macOS, or the TypeScript node on Windows (it reads the power source on Linux only) | on a machine that has no battery, set `never_on_battery: false`; on a Windows laptop use the Go, Python, Rust or C++ node |
 | a desktop showed `on_battery` although it has no battery | a wireless mouse or keyboard lists its own battery in `/sys/class/power_supply`; node versions before 2026-11-11 counted it | update the node (Go or Python); peripheral batteries are ignored now |
 | the node refuses to start with `self_training.windows: ... is not HH:MM` | a window is not two times of exactly two digits each, such as `9:00-17:00` or `+1:00-02:00` | write `09:00-17:00` |
 | node shows `gpu_unknown_model_loaded` forever | the host reports no GPU figure (CPU-only node, missing vendor tool) and a model is loaded, so the node cannot tell whether someone is using it | set `allow_gpu_with_loaded_models: true` on a node where nothing else uses the model |
@@ -704,7 +747,7 @@ shortlist (73% to 90% on the scorecard for `qwen2.5:3b`) is of the size that ada
 |---|---|---|---|
 | S0 | this design + ADR-023 | this thread | yes (this PR) |
 | S1 | **Experience records, local** (built 2026-11-11 on the Go gateway, section 2.1a: extraction of `recipe`, `route`, `antipattern`, admin `fact`, capped store, API; vectors in `decentralized/protocol` and the prompt examples are S1b) | this thread, with the toolkit thread's `project-memory` (item 7) and the Autopilot thread's reflection note (item 8) so there is one store, not three | **yes**: data only, no weights, no new node code |
-| S2 | **Idle detection + `self_training` config + idle evaluation jobs** (S2a Go node idle detection, config, capabilities and refusal gate: built 2026-11-11; S2c `eval_job` worker in the Go node and the Go gateway's coordinator and score store: built 2026-11-11, section 2.3a; S2b: shared vectors and the Python node built 2026-11-11, section 2.3b; TypeScript node built 2026-11-11, section 2.3c; Rust node built 2026-11-12, section 2.3d; C++ node: next): node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
+| S2 | **Idle detection + `self_training` config + idle evaluation jobs** (S2a Go node idle detection, config, capabilities and refusal gate: built 2026-11-11; S2c `eval_job` worker in the Go node and the Go gateway's coordinator and score store: built 2026-11-11, section 2.3a; S2b: shared vectors and the Python node built 2026-11-11, section 2.3b; TypeScript node built 2026-11-11, section 2.3c; Rust node built 2026-11-12, section 2.3d; C++ node built 2026-11-12, section 2.3e): node `self_training` block, `idle_ready` in heartbeat, `eval_job` command (scorecard and canaries at temperature 0), preemption, capabilities report; gateway stores scores per digest and environment | nodes: Go first, then the other four with shared vectors; gateway: this thread | **yes**: bounded, measurable, useful on its own; Windows battery and user-input checks need a PC run |
 | S3 | **Sharing records between gateways** (built 2026-11-11 on the Go gateway, section 2.1b: member call `POST /v1/member/experience`, hub relay, signed `fed_experience` command, separate foreign store, `GATEWAY_EXPERIENCE_SHARE`, `GATEWAY_EXPERIENCE_ACCEPT_TRUST`, `GATEWAY_FEDERATION_HUB_EXPERIENCE`; not built: the `offers_experience` advert flag, the per-project `share_experience` switch, the other three gateways) | this thread | **yes**, built; accepting `public` records is the receiver's own choice (default `none`) |
 | S4 | **Router policy from records**: escalation and first-choice model per task type and environment from `route` records and idle-eval scores | Autopilot thread (owns escalation, item 9) | **yes** once S1/S2 produce data |
 | S5 | **Local adapters**: trainer sidecar image with `cpu`, `cuda`, `rocm` (later `mlx`) backends (section 2.4.1), `train_job`, dataset builder with `allow_training_data`, eval gate on a second node, adapter dossier, catalog entry via `prepare_model`, rollback | this thread, images thread for the trainer image | **stays design** (maintainer 2026-11-11: safe parts only for now); the backend requirements are recorded in 2.4.1 for when it is asked for |

@@ -86,18 +86,19 @@ bool tls_supported() {
 
 struct HttpClient::Impl {
   std::string base;
-  int timeout;
+  int timeout, connect_timeout;
   TlsConfig tls;
   AddrPolicy policy;
   OllamaUrl url;                     // parsed base, only when policy.enabled
   std::unique_ptr<httplib::Client> c;  // shared client when no address policy applies
-  Impl(const std::string& b, int t, const TlsConfig& tl, AddrPolicy p) : base(b), timeout(t), tls(tl), policy(p) {
+  Impl(const std::string& b, int t, const TlsConfig& tl, AddrPolicy p, int ct)
+      : base(b), timeout(t), connect_timeout(ct > 0 ? ct : t), tls(tl), policy(p) {
     if (policy.enabled) url = parse_ollama_url(base);
     else c = configured();
   }
   std::unique_ptr<httplib::Client> configured() const {
     auto x = make_client(base, tls);
-    x->set_connection_timeout(timeout, 0);
+    x->set_connection_timeout(connect_timeout, 0);
     x->set_read_timeout(timeout, 0);
     x->set_write_timeout(timeout, 0);
     x->set_keep_alive(false);
@@ -122,8 +123,8 @@ struct HttpClient::Impl {
   }
 };
 
-HttpClient::HttpClient(const std::string& base, int t, const TlsConfig& tls, AddrPolicy policy)
-    : impl_(new Impl(base, t, tls, policy)) {}
+HttpClient::HttpClient(const std::string& base, int t, const TlsConfig& tls, AddrPolicy policy, int connect_timeout_s)
+    : impl_(new Impl(base, t, tls, policy, connect_timeout_s)) {}
 HttpClient::~HttpClient() = default;
 
 static std::string err_text(httplib::Error e) { return httplib::to_string(e); }
@@ -146,7 +147,20 @@ json HttpClient::call(const std::string& method, const std::string& path, const 
   return j;
 }
 
-void HttpClient::stream(const std::string& path, const json& body, const std::function<bool(const json&)>& f) {
+void StreamAbort::abort() {
+  std::lock_guard<std::mutex> g(mu_);
+  aborted_ = true;
+  // httplib's Client::stop() is its documented way to end a request from another thread: it shuts the socket down,
+  // so a blocked read returns at once. Before the request is in flight it only drops an idle connection; the flag,
+  // checked before the request is sent and on every chunk, and the caller's repeated abort() cover that window.
+  if (stop_) stop_();
+}
+bool StreamAbort::aborted() const {
+  std::lock_guard<std::mutex> g(mu_);
+  return aborted_;
+}
+
+void HttpClient::stream(const std::string& path, const json& body, const std::function<bool(const json&)>& f, StreamAbort* ab) {
   httplib::Request req;
   req.method = "POST";
   req.path = path;
@@ -167,6 +181,9 @@ void HttpClient::stream(const std::string& path, const json& body, const std::fu
       std::string line = buf.substr(0, p);
       buf.erase(0, p + 1);
       if (line.find_first_not_of(" \t\r") == std::string::npos) continue;
+      // After abort() no further line reaches f, not even the rest of a chunk already read; returning false ends
+      // the request, which is reported as aborted below.
+      if (ab && ab->aborted()) return false;
       json j = json::parse(line, nullptr, false);
       if (j.is_discarded()) { bad = true; return false; }
       if (!f(j)) { stopped = true; return false; }
@@ -174,7 +191,21 @@ void HttpClient::stream(const std::string& path, const json& body, const std::fu
     return true;
   };
   std::unique_ptr<httplib::Client> local;
-  auto r = impl_->acquire(local)->send(req);
+  httplib::Client* cl = impl_->acquire(local);
+  if (ab) {
+    // Registers this request's client with the abort handle. With an address policy (every Ollama client) the client
+    // is this request's own, so stopping it touches no other request.
+    std::lock_guard<std::mutex> g(ab->mu_);
+    if (ab->aborted_) throw HttpErr(0, "aborted");
+    ab->stop_ = [cl] { cl->stop(); };
+  }
+  auto r = cl->send(req);
+  if (ab) {
+    // Unregistered before `local` (the client) is destroyed, so a late abort() never calls a dead client.
+    std::lock_guard<std::mutex> g(ab->mu_);
+    ab->stop_ = nullptr;
+    if (ab->aborted_) throw HttpErr(0, "aborted");
+  }
   if (stopped) return;
   if (bad) throw HttpErr(0, "bad stream");
   if (!r) throw HttpErr(0, err_text(r.error()));
