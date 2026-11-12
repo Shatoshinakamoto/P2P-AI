@@ -1,0 +1,1 @@
+python3 rs_mutate.py P2P-AI-Nodes/Rust (first version: cargo test --quiet --test selftrain --test integration --test unit, without --lib)

@@ -1,0 +1,41 @@
+caught (0 failing: ): gate removed
+caught (0 failing: ): not_idle removed
+caught (0 failing: ): loaded check removed
+caught (0 failing: ): abort is a no-op
+caught (0 failing: ): full probe never taken
+caught (0 failing: ): own load ends the eval
+caught (0 failing: ): budget not charged
+caught (0 failing: ): unknown battery allowed
+caught (0 failing: ): allowed_models ignored
+caught (0 failing: ): heartbeat reports idle when disabled
+caught (0 failing: ): mid-run unload not checked
+caught (0 failing: ): deadline never fires
+caught (0 failing: ): real work not seen on the poll
+caught (0 failing: ): shutdown not seen on the poll
+caught (0 failing: ): answer not capped
+caught (0 failing: ): reads a backend forever
+caught (0 failing: ): window sign accepted
+caught (0 failing: ): peripheral battery counted
+caught (0 failing: ): DISABLED mode ignored
+NOT CAUGHT: drain does not wait for the eval
+caught (0 failing: ): second eval admitted while busy
+NOT CAUGHT: poll ignores abort
+caught (0 failing: ): enabled with no kind accepted
+caught (0 failing: ): chunk terminator not checked
+mutations: 24, not caught or skipped: 2
+ M P2P-AI-Nodes/Rust/src/config.rs
+ M P2P-AI-Nodes/Rust/src/lib.rs
+ M P2P-AI-Nodes/Rust/src/node.rs
+ M P2P-AI-Nodes/Rust/src/ollama.rs
+ M P2P-AI-Nodes/Rust/tests/integration.rs
+ M P2P-AI-Nodes/spec/NODE-SPEC.md
+ M docs/README.md
+ M docs/commands/selftrain-e2e.md
+ M docs/features/network-self-training.md
+ M scripts/selftrain_e2e.py
+?? P2P-AI-Nodes/Rust/src/abortable.rs
+?? P2P-AI-Nodes/Rust/src/selftrain.rs
+?? P2P-AI-Nodes/Rust/src/selftrain_eval.rs
+?? P2P-AI-Nodes/Rust/tests/selftrain.rs
+
+[exited with code 0]

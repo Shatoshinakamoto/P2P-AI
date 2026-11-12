@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fb0d3d5fc0c665a6bfdbefe5228696a979ef0e142cf32ec6a31d9ad8d0eb9299",
+   "size": 1951
+  },
+  "command.txt": {
+   "sha256": "ae116a30879c436bb35dc79202584c9ff7fbc2930ba25a2a73c050b63e3b7b87",
+   "size": 186
+  },
+  "environment.md": {
+   "sha256": "3581e19428c8929c6d96118c4c3b4680623b37b2d3ae2c2672ea4ec7025ae1ab",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "172d558c659eacd7a20ea3f37c9fefec4288aedcbfa707dc2e4daa8a96aed78a",
+   "size": 249
+  },
+  "results/summary.txt": {
+   "sha256": "664ed07badf99015557d05ced2856e885efa3aeddea9b8db6860731c31fd4b1e",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "56fb030478bcd0f0a90da1543a9b730527082a99df4115a4e71259fb700832d2",
+  "run_id": "2026-11-12_001119Z_node-rust_a7228ca"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "a7228cac6a15e873d317a3389f397e629cd453b1",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:12:00Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_001200Z_node-rust_a7228ca",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "cargo audit of the Rust node's Cargo.lock (RustSec advisory database)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "819dcbb42d794183678575eac036a2a4a43c9707680707c35c4abef87b7b824c",
+   "size": 2189
+  },
+  "artifacts/windows_check.sh": {
+   "sha256": "2dd5fe0027d8e58d40a14be9923604ef2574d470612c56c3cbc8a6f89ed1d3d9",
+   "size": 655
+  },
+  "command.txt": {
+   "sha256": "c8b1cc6a9cfe2a0f00fb29b828baa38cdf81b2a7b6964c330b8ae0ef7e1b2e2d",
+   "size": 268
+  },
+  "environment.md": {
+   "sha256": "b5c2a7f30dde101b6df6fd56ed38076f5ecf5376f423c3cf7a2ae8f122a3665b",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "425427ffeb9c67d669bb6ed872d2c2d37fa47ea32eabd23e1f6ad4a45a5f8cf3",
+   "size": 3758
+  },
+  "results/summary.txt": {
+   "sha256": "eca4f32610302b1c26c0f124f4818b79f39f55160951bcf434f0c1a28018e49a",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5f75b063ed11e6f97c811956719bf8fe0c03c46ca2aa232797cfb52aaf3d3460",
+  "run_id": "2026-11-12_001044Z_node-rust_a7228ca"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "a7228cac6a15e873d317a3389f397e629cd453b1",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:11:19Z",
+  "dirty": false,
+  "duration_s": 11.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_001119Z_node-rust_a7228ca",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node type check and clippy for Windows (code and tests), incl. the self-training Windows calls",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

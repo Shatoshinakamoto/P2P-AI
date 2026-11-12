@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-11-12 - Idle-time self-training in the Rust node
+
+### Added
+- Rust node: the `self_training` block, the idle detector (`idle_ready`, `idle_blocked_by`), the capabilities summary, the refusal gate for `eval_job` / `train_job` and the `eval_job` worker, as in the Go, Python and TypeScript nodes (`src/selftrain.rs`, `src/selftrain_eval.rs`; NODE-SPEC 3.2 and 10). Off by default. Runs the 238 shared `self_training` cases (`tests/selftrain.rs`).
+- `src/abortable.rs`: a small HTTP/1.1 client for the one streamed eval request, which another thread can stop at once (socket shutdown plus a 100 ms look at the stop flag); `Ollama::generate_stream` uses it.
+- Power source on Linux (`/sys/class/power_supply`) and Windows (`GetSystemPowerStatus`), last user input on Windows (`GetLastInputInfo`), local time from the operating system (`localtime_r`, `GetLocalTime`).
+
+### Changed
+- `Node::drain` also waits, within the shutdown grace, for a background model load or a running idle eval to end.
+
+### Limits
+- On macOS the power source is unknown, so with the default `never_on_battery: true` the Rust node is never idle there. The Windows calls are type-checked for Windows but have not run on Windows yet.
+
+Full entry and test evidence: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
 ## 2026-11-11 - Idle-time self-training in the TypeScript node
 
 ### Added
