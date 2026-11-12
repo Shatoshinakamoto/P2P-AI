@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4b3d62eb5e30e69f16f021b60299fcc7efb4b52bce6c3a488b32a935718d026f",
+   "size": 1456
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "6b08d0c339d506ff025d484497afa053a6f700738cfb9adf9320427d3168cec1",
+   "size": 131
+  },
+  "logs/rd28-e2e-typescript.log": {
+   "sha256": "841756323ca1dbc994694f9097fe3d91f1df846eee6032f1fb4d8d91ffb86418",
+   "size": 1725
+  },
+  "results/summary.txt": {
+   "sha256": "34023bd3cc764c2020a0fbfd56ea36bfcfe081585e1c733cec07a2c9ad98bb5c",
+   "size": 230
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ee13305d3ca65fe637127c35e44f4e7972fe5ce125f39c708d43cfc3d4e8323d",
+  "run_id": "2026-11-12_165306Z_clients-ts_231ec16"
+ },
+ "run": {
+  "area": "clients-ts",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T16:53:07Z",
+  "commit": "231ec16",
+  "count_unit": "",
+  "date_utc": "2026-11-12T16:53:07Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_165307Z_clients-ts_231ec16",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 21,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd28-231ec16",
+  "title": "client_sdk_e2e.py --client typescript (PC)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

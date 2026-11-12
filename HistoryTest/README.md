@@ -153,6 +153,12 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 16:54:19 | windows-vm | `4b4a6da` | pass | [Windows VM frame: docs bundle, API docs, checker tests, shell bounds](runs/2026-11-12_165419Z_windows-vm_4b4a6da/RUN.md) |
+| 2026-11-12 16:53:07 | clients-ts | `231ec16` | pass | [client_sdk_e2e.py --client typescript (PC)](runs/2026-11-12_165307Z_clients-ts_231ec16/RUN.md) |
+| 2026-11-12 16:53:07 | clients-python | `231ec16` | pass | [client_sdk_e2e.py --client python (PC)](runs/2026-11-12_165307Z_clients-python_231ec16-2/RUN.md) |
+| 2026-11-12 16:53:07 | clients-python | `231ec16` | pass | [P2P-AI-Clients/Python unittest discover (PC)](runs/2026-11-12_165307Z_clients-python_231ec16/RUN.md) |
+| 2026-11-12 16:53:06 | clients-ts | `231ec16` | pass | [P2P-AI-Clients/TypeScript npm ci and npm test (PC)](runs/2026-11-12_165306Z_clients-ts_231ec16/RUN.md) |
+| 2026-11-12 16:53:06 | clients-go | `231ec16` | pass | [client_sdk_e2e.py --client go (PC, after #432)](runs/2026-11-12_165306Z_clients-go_231ec16-2/RUN.md) |
+| 2026-11-12 16:53:06 | clients-go | `231ec16` | pass | [P2P-AI-Clients/Go go test ./... (PC, re-run)](runs/2026-11-12_165306Z_clients-go_231ec16/RUN.md) |
 | 2026-11-12 16:47:17 | windows-vm | `eacefb5` | pass | [Windows VM overlay in Docker without KVM: Microsoft-only download, isolated run, console password](runs/2026-11-12_164717Z_windows-vm_eacefb5/RUN.md) |
 | 2026-11-12 16:46:25 | windows-vm | `eacefb5` | pass | [Windows VM entry wrapper: refusals, console password and the prepared marker](runs/2026-11-12_164625Z_windows-vm_eacefb5/RUN.md) |
 | 2026-11-12 16:40:37 | windows-vm | `8cc3b88` | pass | [Windows VM overlay in Docker without KVM: Microsoft-only download, isolated run](runs/2026-11-12_164037Z_windows-vm_8cc3b88/RUN.md) |
