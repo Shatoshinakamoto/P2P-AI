@@ -24,6 +24,9 @@
 #   P2P_NODE_TLS_PIN_SHA256       optional SHA-256 of the gateway's leaf certificate (64 hex)
 #   P2P_NODE_REQUIRE_HTTPS        optional; "1" refuses a gateway URL that is not https://
 #                                 (set by the production peer-node Compose file)
+#   P2P_NODE_GATEWAY_PROXY        optional, Go node only: http://host:port of the gateway relay the
+#                                 gateway connection tunnels through (p2pegress mode gateway, the
+#                                 all-in-one stack's remote mode). Needs an https gateway URL.
 #   P2P_NODE_OLLAMA_URL           the provider's own Ollama, http(s)://host[:port] (required)
 #   P2P_NODE_MODELS               comma-separated allowed model tags (required)
 #   P2P_NODE_MAX_CPU_UTIL_PCT     optional CPU overload threshold, 1-100
@@ -176,6 +179,23 @@ else
 fi
 # SECURITY: the node process does not inherit the token through its environment.
 unset P2P_NODE_ENROLL_TOKEN
+
+# ---- Gateway relay (docs/features/egress-proxy.md, gateway mode). In the all-in-one stack's remote mode
+# the node has no route out of the stack; it reaches the gateway as a CONNECT tunnel through the relay,
+# which allows only the configured gateway address. SECURITY: http://host:port only, so no credential or
+# path can ride along (CWE-522); an https gateway is required so the relay sees TLS bytes and never the
+# token (CWE-319); refused for node languages that have no gateway_proxy setting instead of being
+# silently ignored, which would leave the node unable to reach its gateway (fail closed).
+proxy_line=""
+if [ -n "${P2P_NODE_GATEWAY_PROXY:-}" ]; then
+    [ "$lang" = "go" ] || die "P2P_NODE_GATEWAY_PROXY is supported by the Go node only (P2P_NODE_LANG=go)"
+    check P2P_NODE_GATEWAY_PROXY "$P2P_NODE_GATEWAY_PROXY" 'http://[A-Za-z0-9.-]{1,253}:[0-9]{1,5}'
+    case "$gateway_url" in
+        https://*) ;;
+        *) die "P2P_NODE_GATEWAY_PROXY needs an https:// P2P_NODE_GATEWAY_URL" ;;
+    esac
+    proxy_line="  \"gateway_proxy\": \"$P2P_NODE_GATEWAY_PROXY\","
+fi
 
 tls_line=""
 if [ -n "${P2P_NODE_TLS_CA_FILE:-}${P2P_NODE_TLS_PIN_SHA256:-}" ]; then
@@ -445,6 +465,7 @@ umask 077
     if [ -n "$cpu_line" ]; then printf '%s\n' "$cpu_line"; fi
     if [ -n "$ram_line" ]; then printf '%s\n' "$ram_line"; fi
     if [ -n "$tls_line" ]; then printf '%s\n' "$tls_line"; fi
+    if [ -n "$proxy_line" ]; then printf '%s\n' "$proxy_line"; fi
     if [ -n "$hw_line" ]; then printf '%s\n' "$hw_line"; fi
     if [ -n "$platform_line" ]; then printf '%s\n' "$platform_line"; fi
     if [ -n "$sandbox_line" ]; then printf '%s\n' "$sandbox_line"; fi

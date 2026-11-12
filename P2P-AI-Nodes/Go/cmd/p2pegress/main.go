@@ -20,6 +20,17 @@
 //	P2P_EGRESS_MAX_CONNS       requests and tunnels at the same time, 1-256 (default 32)
 //	P2P_EGRESS_MAX_CONN_S      seconds one request or tunnel may live, 5-900 (default 120)
 //
+// Mode gateway (added 2026-11-12) runs the gateway relay instead (internal/egress/relay.go): CONNECT tunnels
+// to the node's gateway and nothing else, for the all-in-one stack's remote mode. It reads:
+//
+//	P2P_EGRESS_GATEWAY_TARGETS        host:port of the gateway's node port, 1-8 entries (required)
+//	P2P_EGRESS_GATEWAY_ALLOW_PRIVATE  1 lets a target be on a private address (a gateway on the LAN or on
+//	                                  this host's Docker bridge); default 0 (public addresses only)
+//	P2P_EGRESS_RATE_PER_MIN           new tunnels per minute, 1-6000 (default 120 in this mode)
+//	P2P_EGRESS_MAX_CONNS              tunnels at the same time, 1-256 (default 16 in this mode)
+//	P2P_EGRESS_IDLE_S                 seconds a tunnel may stay silent before it is closed, 30-3600 (default 300)
+//	P2P_EGRESS_LISTEN                 as above
+//
 // Exit codes: 0 clean stop, --check ok or --healthcheck ok; 1 runtime failure or an unhealthy
 // proxy; 2 invalid configuration or running as root.
 //
@@ -62,12 +73,54 @@ func envInt(name string, def, lo, hi int) (int, error) {
 	return n, nil
 }
 
+// listenAddr reads P2P_EGRESS_LISTEN (default :3128).
+func listenAddr() (string, error) {
+	listen := strings.TrimSpace(os.Getenv("P2P_EGRESS_LISTEN"))
+	if listen == "" {
+		listen = ":3128"
+	}
+	if _, port, err := net.SplitHostPort(listen); err != nil || port == "" {
+		return "", errors.New("P2P_EGRESS_LISTEN must be host:port or :port")
+	}
+	return listen, nil
+}
+
+// loadRelayConfig builds the gateway relay's configuration (mode gateway) from the environment.
+// SECURITY: every setting fails closed (NIST CM-6); the private-address switch takes only 0 or 1.
+func loadRelayConfig() (egress.RelayConfig, string, error) {
+	var cfg egress.RelayConfig
+	var err error
+	if cfg.Targets, err = egress.ParseRelayTargets(os.Getenv("P2P_EGRESS_GATEWAY_TARGETS")); err != nil {
+		return cfg, "", fmt.Errorf("P2P_EGRESS_GATEWAY_TARGETS: %w", err)
+	}
+	switch strings.TrimSpace(os.Getenv("P2P_EGRESS_GATEWAY_ALLOW_PRIVATE")) {
+	case "", "0":
+	case "1":
+		cfg.AllowPrivate = true
+	default:
+		return cfg, "", errors.New("P2P_EGRESS_GATEWAY_ALLOW_PRIVATE must be 0 or 1")
+	}
+	if cfg.RatePerMinute, err = envInt("P2P_EGRESS_RATE_PER_MIN", 120, 1, 6000); err != nil {
+		return cfg, "", err
+	}
+	if cfg.MaxConns, err = envInt("P2P_EGRESS_MAX_CONNS", 16, 1, 256); err != nil {
+		return cfg, "", err
+	}
+	idle, err := envInt("P2P_EGRESS_IDLE_S", 300, 30, 3600)
+	if err != nil {
+		return cfg, "", err
+	}
+	cfg.IdleTimeout = time.Duration(idle) * time.Second
+	listen, err := listenAddr()
+	return cfg, listen, err
+}
+
 // loadConfig builds the proxy configuration and the listen address from the environment.
 func loadConfig() (egress.Config, string, error) {
 	var cfg egress.Config
 	mode := egress.Mode(strings.TrimSpace(os.Getenv("P2P_EGRESS_MODE")))
 	if mode != egress.ModeDocs && mode != egress.ModeOpen {
-		return cfg, "", errors.New("P2P_EGRESS_MODE must be docs or open")
+		return cfg, "", errors.New("P2P_EGRESS_MODE must be docs, open or gateway")
 	}
 	cfg.Policy.Mode = mode
 	allowText := os.Getenv("P2P_EGRESS_ALLOW_HOSTS")
@@ -101,14 +154,8 @@ func loadConfig() (egress.Config, string, error) {
 		return cfg, "", err
 	}
 	cfg.MaxConnTime = time.Duration(secs) * time.Second
-	listen := strings.TrimSpace(os.Getenv("P2P_EGRESS_LISTEN"))
-	if listen == "" {
-		listen = ":3128"
-	}
-	if _, port, err := net.SplitHostPort(listen); err != nil || port == "" {
-		return cfg, "", errors.New("P2P_EGRESS_LISTEN must be host:port or :port")
-	}
-	return cfg, listen, nil
+	listen, err := listenAddr()
+	return cfg, listen, err
 }
 
 // healthcheck asks the running proxy for /healthz on the loopback address. The image has no shell
@@ -137,7 +184,18 @@ func main() {
 		fmt.Println("p2pegress " + version)
 		return
 	}
-	cfg, listen, err := loadConfig()
+	gatewayMode := egress.Mode(strings.TrimSpace(os.Getenv("P2P_EGRESS_MODE"))) == egress.ModeGateway
+	var (
+		cfg    egress.Config
+		relay  egress.RelayConfig
+		listen string
+		err    error
+	)
+	if gatewayMode {
+		relay, listen, err = loadRelayConfig()
+	} else {
+		cfg, listen, err = loadConfig()
+	}
 	if err != nil {
 		log.Printf("p2pegress: configuration: %v", err)
 		os.Exit(2)
@@ -154,19 +212,29 @@ func main() {
 		log.Printf("p2pegress: refusing to run as root")
 		os.Exit(2)
 	}
-	proxy, err := egress.New(cfg)
+	var handler http.Handler
+	if gatewayMode {
+		handler, err = egress.NewRelay(relay)
+	} else {
+		handler, err = egress.New(cfg)
+	}
 	if err != nil {
 		log.Printf("p2pegress: configuration: %v", err)
 		os.Exit(2)
 	}
 	if *check {
-		fmt.Printf("p2pegress: configuration ok (mode %s, %d allowed, %d blocked)\n",
-			cfg.Policy.Mode, cfg.Policy.Allow.Len(), cfg.Policy.Block.Len())
+		if gatewayMode {
+			fmt.Printf("p2pegress: configuration ok (mode gateway, %d targets, private addresses %v)\n",
+				len(relay.Targets), relay.AllowPrivate)
+		} else {
+			fmt.Printf("p2pegress: configuration ok (mode %s, %d allowed, %d blocked)\n",
+				cfg.Policy.Mode, cfg.Policy.Allow.Len(), cfg.Policy.Block.Len())
+		}
 		return
 	}
 	srv := &http.Server{
 		Addr:    listen,
-		Handler: proxy,
+		Handler: handler,
 		// SECURITY: bounded request headers and slow-client timeouts (CWE-400, slowloris).
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       60 * time.Second,
@@ -180,12 +248,22 @@ func main() {
 		defer cancel()
 		_ = srv.Shutdown(ctx)
 	}()
-	allowed := "every public host"
-	if cfg.Policy.Mode == egress.ModeDocs {
-		allowed = strconv.Itoa(cfg.Policy.Allow.Len()) + " allowed hosts"
+	if gatewayMode {
+		names := make([]string, 0, len(relay.Targets))
+		for _, t := range relay.Targets {
+			names = append(names, t.String())
+		}
+		// The targets are the volunteer's own validated settings, so they may be logged (CWE-117).
+		log.Printf("p2pegress %s: listening on %s, mode gateway, targets %s, private addresses %v",
+			version, listen, strings.Join(names, ","), relay.AllowPrivate)
+	} else {
+		allowed := "every public host"
+		if cfg.Policy.Mode == egress.ModeDocs {
+			allowed = strconv.Itoa(cfg.Policy.Allow.Len()) + " allowed hosts"
+		}
+		log.Printf("p2pegress %s: listening on %s, mode %s, %s, %d blocked hosts",
+			version, listen, cfg.Policy.Mode, allowed, cfg.Policy.Block.Len())
 	}
-	log.Printf("p2pegress %s: listening on %s, mode %s, %s, %d blocked hosts",
-		version, listen, cfg.Policy.Mode, allowed, cfg.Policy.Block.Len())
 	if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Printf("p2pegress: %v", err)
 		os.Exit(1)

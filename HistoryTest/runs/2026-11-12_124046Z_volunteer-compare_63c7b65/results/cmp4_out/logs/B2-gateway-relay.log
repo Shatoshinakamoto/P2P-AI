@@ -1,0 +1,14 @@
+2026-11-12T12:41:46.124608403Z 2026/11/12 12:41:46 p2pegress 0.1.0: listening on :3128, mode gateway, targets [REDACTED:private-ip]:18090, private addresses true
+2026-11-12T12:41:58.893685675Z 2026/11/12 12:41:58 egress kind=relay target=[REDACTED:private-ip]:18090 outcome=ok bytes_up=355 bytes_down=807 ms=1
+2026-11-12T12:41:58.925467511Z 2026/11/12 12:41:58 egress kind=relay target=[REDACTED:private-ip]:18090 outcome=ok bytes_up=355 bytes_down=806 ms=2
+2026-11-12T12:41:58.985942051Z 2026/11/12 12:41:58 egress kind=relay target=[REDACTED:private-ip]:18090 outcome=ok bytes_up=355 bytes_down=808 ms=3
+2026-11-12T12:41:58.985956866Z 2026/11/12 12:41:58 egress kind=relay target=[REDACTED:private-ip]:18090 outcome=ok bytes_up=355 bytes_down=807 ms=3
+2026-11-12T12:41:59.057541169Z 2026/11/12 12:41:59 egress kind=relay target=[REDACTED:private-ip]:18090 outcome=ok bytes_up=355 bytes_down=808 ms=2
+2026-11-12T12:41:59.062204334Z 2026/11/12 12:41:59 egress kind=relay target=[REDACTED:private-ip]:18090 outcome=ok bytes_up=355 bytes_down=806 ms=2
+2026-11-12T12:41:59.070247550Z 2026/11/12 12:41:59 egress kind=relay target=[REDACTED:private-ip]:18090 outcome=ok bytes_up=69423 bytes_down=69346 ms=7410
+2026-11-12T12:42:23.720386956Z 2026/11/12 12:42:23 egress kind=relay target=[REDACTED:private-ip]:18090 outcome=ok bytes_up=0 bytes_down=0 ms=0
+2026-11-12T12:42:23.720871134Z 2026/11/12 12:42:23 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+2026-11-12T12:42:23.721837067Z 2026/11/12 12:42:23 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+2026-11-12T12:42:23.722850817Z 2026/11/12 12:42:23 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+2026-11-12T12:42:23.723707256Z 2026/11/12 12:42:23 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
+2026-11-12T12:42:23.725022417Z 2026/11/12 12:42:23 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0

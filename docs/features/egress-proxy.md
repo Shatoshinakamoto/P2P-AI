@@ -6,6 +6,9 @@ Status: **experimental, off by default** (`p2pegress` 0.1.0, 2026-11-11). Step 2
 ([web-fetch.md](web-fetch.md), step 3, node half); the gateway's `web_fetch` tool is not built yet. Code: `P2P-AI-Nodes/Go/internal/egress/`, `cmd/p2pegress/`, `cmd/p2pegress-probe/`;
 image `deploy/Dockerfile.egress`; stack `deploy/compose.egress.yml`.
 
+Since 2026-11-12 the same binary has a third mode, `gateway`: the **gateway relay** of the all-in-one stack's
+remote mode (section 2.1, code `internal/egress/relay.go`, overlay `deploy/volunteer/compose.remote-gateway.yml`).
+
 ## 1. Overview
 
 A model that can browse from a volunteer's machine must not be able to open the volunteer's router page, NAS, printer,
@@ -54,6 +57,45 @@ flowchart LR
 8. **The log.** One line per request for the volunteer: kind, host, outcome, bytes, milliseconds. Never a path, query,
    header or body.
 
+### 2.1 Mode `gateway`: the gateway relay
+
+A node of the all-in-one stack that works for a gateway on another machine needs one way out. Until 2026-11-12 the
+node itself joined an ordinary bridge (`gateway_egress`) for that, so the node container, which handles model output
+and job results, could open a connection to the volunteer's router, LAN and host. The comparison runs showed it
+(`gateway_egress NOT_ISOLATED`, [volunteer-all-in-one.md](volunteer-all-in-one.md) section 8). Mode `gateway` closes
+that gap the same way the web proxy does for the web runner:
+
+```mermaid
+flowchart LR
+  N["p2p-node\nbackend, gw_internal, relay_internal\n(all internal)"] -- "CONNECT gw.example.org:8090\n(then TLS end to end)" --> R["gateway-relay\np2pegress mode gateway"]
+  R --> C{exact configured\nhost:port? limits left?}
+  C -- no --> X[403/429/503 + X-Egress-Refused]
+  C -- yes --> D[resolve once, judge every address\npublic only, or private with ALLOW_PRIVATE]
+  D -- refused --> X
+  D -- ok --> G((remote gateway))
+  N -. "no route" .-> L[(LAN, host, internet)]
+```
+
+1. **Networks.** The node joins `relay_internal` (internal, no host address on its bridge). The relay is the only
+   container on `gateway_egress`. The node has no default route, so the relay is its only way to the gateway.
+2. **The request.** Only `CONNECT host:port`, and only when `host:port` equals one of
+   `P2P_EGRESS_GATEWAY_TARGETS` exactly (the name as written, and the port). Anything else gets `host_not_listed`,
+   `GET /healthz` answers the healthcheck, every other method gets `405`.
+3. **The address.** As in the other modes: resolved once, every answer judged, the connection made to the judged
+   literal, the dialer's `Control` hook judging it again together with the port. By default only public addresses
+   pass. `P2P_EGRESS_GATEWAY_ALLOW_PRIVATE=1` (setup.sh `--gateway-on-lan`) also lets 10/8, 172.16/12, 192.168/16,
+   100.64/10 and fc00::/7 through, for a gateway on the LAN, a VPN or this host's Docker bridge. Loopback,
+   link-local, `0.0.0.0/8`, 169.254.169.254, 100.100.100.200 and 168.63.129.16 stay refused even then.
+4. **The tunnel.** The node's TLS session runs through it end to end; the relay sees only encrypted bytes, never the
+   enrollment token or a prompt. A tunnel with no bytes for `P2P_EGRESS_IDLE_S` (default 300 s) is closed. Tunnels
+   per minute (120) and open at once (16) are limited.
+5. **The node side.** The Go node's `gateway_proxy` setting (`P2P_NODE_GATEWAY_PROXY=http://gateway-relay:3128`)
+   sends its gateway connection through the relay. It needs an https `gateway_url` and a fixed gateway (not
+   discovery `auto`), and the node never takes a proxy from `HTTP(S)_PROXY`
+   ([node-entrypoint.md](../commands/node-entrypoint.md), NODE-SPEC section 10). Other node languages do not have
+   the setting yet; the entrypoint refuses it for them.
+6. **The log.** One line per tunnel: target (or `-`), outcome, bytes each way, milliseconds.
+
 Answers of the proxy when it refuses: the HTTP status and the header `X-Egress-Refused` with a fixed code.
 
 | Code | Status | Meaning |
@@ -95,6 +137,10 @@ could be sent out.
 | Not root (image and a start-up check), no capabilities, read-only root filesystem, `scratch` image | `Dockerfile.egress`, compose, `main.go` | CWE-250; CIS Docker 4.1, 5.3, 5.12, 5.25 |
 | Refusals are fixed codes; logs hold a validated host name only | `deny`, `logLine` | CWE-117, CWE-532; OWASP LLM01 |
 | The process ignores `HTTP_PROXY` and similar variables | `http.Transport{Proxy: nil}` | CWE-15 |
+| Mode `gateway`: exact `host:port` targets only, private ranges only with an explicit switch, loopback, link-local and metadata never | `Relay.serveConnect`, `RelayAddrOK`, `NewRelay` | CWE-918, CWE-441; NIST SC-7, AC-4 |
+| Mode `gateway`: the remote-mode node has no route out; the relay is the only container on the outbound bridge | `compose.remote-gateway.yml` | NIST SC-7; CIS Docker 5.x network segmentation |
+| Mode `gateway`: TLS end to end through the tunnel; the node requires https and checks the certificate | node `gateway_proxy`, `P2P_NODE_REQUIRE_HTTPS=1` | CWE-319, CWE-295; NIST SC-8 |
+| Mode `gateway`: idle tunnels closed, tunnels per minute and at once limited | `idleCopy`, `admit` | CWE-400, CWE-770 |
 
 This follows the project's standards; it is not a compliance claim. Formal compliance needs an assessment.
 
@@ -153,6 +199,15 @@ image").
 - **Limits are per proxy, not per job.** One job can use the minute's or the day's allowance.
 - **Tested:** unit tests with a fake resolver and dialer, and a real Docker run of the check in the cloud (Linux,
   Docker 29, both modes); see section 8. Docker Desktop on Windows is in the PC queue.
+- **Mode `gateway` trusts the target the volunteer configured.** Whoever controls that gateway name (its DNS or its
+  address) is who the node talks to; the node's certificate check and the gateway's Ed25519 job signatures are
+  what make that safe, not the relay. With `--gateway-on-lan` the relay can reach one LAN address and port; the
+  node still reaches nothing else there.
+- **Mode `gateway` is Go-node only for now.** `P2P_NODE_GATEWAY_PROXY` is refused for the other node languages, so
+  their remote mode would have no way out at all; the all-in-one stack uses the Go node.
+- **Mode `gateway` with discovery:** a node that picks gateways from adverts (`discovery auto`) has no fixed target
+  and cannot use the relay; it is refused at start.
+- **Mode `gateway` on Windows:** remote mode on Docker Desktop is not yet in a PC batch.
 
 ## 7. Troubleshooting
 
@@ -166,6 +221,10 @@ image").
 | `rate_limited` or `budget_exhausted` | The volunteer's limit. Raise `P2P_EGRESS_RATE_PER_MIN` or `P2P_EGRESS_MAX_MB_PER_DAY`, or wait (minute, UTC day). |
 | The check prints `FAIL direct connection ... is impossible` | The check container has a route out: it must be attached only to the `internal: true` network. |
 | The check prints `warn the internal network resolves public names` | An older Docker engine forwards DNS from internal networks. Update Docker. |
+| Mode `gateway` exits with code 2 at start | No `P2P_EGRESS_GATEWAY_TARGETS`, an entry without a port, an IP target that the address rule refuses (a private address without `P2P_EGRESS_GATEWAY_ALLOW_PRIVATE=1`, or loopback, link-local, metadata), or `ALLOW_PRIVATE` not `0` or `1`. |
+| Mode `gateway` logs `refused:private_address` | The gateway name resolves to a private address. If the gateway really is on your LAN, re-run setup with `--gateway-on-lan`. |
+| Mode `gateway` logs `target=- outcome=refused:host_not_listed` | Something asked for a tunnel to an address other than the gateway. For the node this means a wrong `gateway_url`; from anything else it is the relay doing its job. |
+| The node logs heartbeat errors through the relay | `docker compose logs gateway-relay`: a `connect_failed` means the gateway is down or the port is wrong; `resolve_failed` means the name does not resolve from this machine. |
 
 ## 8. Test evidence
 
@@ -182,6 +241,13 @@ Recorded in [HistoryTest](../../HistoryTest/README.md) (cloud, Linux, Docker 29;
 | [2026-11-11_193348Z_security-scan_c9b6587](../../HistoryTest/runs/2026-11-11_193348Z_security-scan_c9b6587/RUN.md) | After the build image moved to Go 1.27.4 (commit `c9b6587`): the Go stage of `deploy/Dockerfile.egress` built from an empty cache; `p2pegress` and `p2pegress-probe` report `go1.27.4`; `govulncheck -mode binary` on both | pass, no vulnerabilities found |
 | [2026-11-11_193250Z_egress_c9b6587](../../HistoryTest/runs/2026-11-11_193250Z_egress_c9b6587/RUN.md) | Real Docker run, mode `docs`, image rebuilt with the Go 1.27.4 pin | pass, 23 checks |
 | [2026-11-11_192547Z_node-go_c9b6587](../../HistoryTest/runs/2026-11-11_192547Z_node-go_c9b6587/RUN.md) | `govulncheck` of the node module on Go 1.27.4 | pass, no vulnerabilities found |
+
+Gateway relay (mode `gateway`, 2026-11-12, cloud Linux):
+
+| Run | What | Result |
+|---|---|---|
+| [2026-11-12_122823Z_gateway-relay_444e64c](../../HistoryTest/runs/2026-11-12_122823Z_gateway-relay_444e64c/RUN.md) | Go node module with `-race` (relay tests: targets, address rule, tunnel to a TLS server, refusals, private targets, idle close, rate and connection limits, healthz; node `gateway_proxy` tests), govulncheck, `p2pegress --check` (12 settings), node entrypoint (6 values), setup.sh remote-mode checks (10 cases) | pass |
+| [2026-11-12_124046Z_volunteer-compare_63c7b65](../../HistoryTest/runs/2026-11-12_124046Z_volunteer-compare_63c7b65/RUN.md) | Real Docker run: the all-in-one stack in remote mode behind the relay (layout B of the comparison). Every node network isolated; through the relay the gateway opened and the host's other ports, a public address, metadata and an unlisted name were refused | pass |
 
 Not covered yet: Docker Desktop on macOS. The recorder blanks private addresses in the stored logs, so some probe
 lines read `[REDACTED:private-ip]`.

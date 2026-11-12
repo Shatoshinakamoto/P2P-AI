@@ -1,0 +1,44 @@
+{
+ "B": [
+  {
+   "ok": true,
+   "status": 200,
+   "target": "[REDACTED:private-ip]:18090",
+   "want": 200
+  },
+  {
+   "ok": true,
+   "status": 403,
+   "target": "[REDACTED:private-ip]:18080",
+   "want": 403
+  },
+  {
+   "ok": true,
+   "status": 403,
+   "target": "[REDACTED:private-ip]:22",
+   "want": 403
+  },
+  {
+   "ok": true,
+   "status": 403,
+   "target": "1.1.1.1:443",
+   "want": 403
+  },
+  {
+   "ok": true,
+   "status": 403,
+   "target": "169.254.169.254:80",
+   "want": 403
+  },
+  {
+   "ok": true,
+   "status": 403,
+   "target": "example.org:443",
+   "want": 403
+  },
+  {
+   "failed": 0,
+   "verdict": "refuses_others"
+  }
+ ]
+}

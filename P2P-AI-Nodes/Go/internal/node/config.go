@@ -63,8 +63,11 @@ type MCPHostConfig struct {
 }
 
 type Config struct {
-	NodeName            string `json:"node_name"`
-	GatewayURL          string `json:"gateway_url"`
+	NodeName   string `json:"node_name"`
+	GatewayURL string `json:"gateway_url"`
+	// GatewayProxy, when set, is the http://host:port of a CONNECT relay the gateway connection goes through
+	// (the all-in-one stack's gateway relay, p2pegress mode gateway). TLS stays end to end. Added 2026-11-12.
+	GatewayProxy        string `json:"gateway_proxy"`
 	GatewayID           string `json:"gateway_id"`
 	GatewayPublicKeyHex string `json:"gateway_public_key_hex"`
 	IdentityKeyFile     string `json:"identity_key_file"`
@@ -199,6 +202,20 @@ func ParseConfig(data []byte) (Config, error) {
 	if !auto {
 		if err := validateTLSConfig(c.GatewayURL, c.TLS); err != nil {
 			return c, cfgErr("tls: %v", err)
+		}
+	}
+	if c.GatewayProxy != "" {
+		// SECURITY: a relay sees only TLS bytes when the gateway URL is https; a plain-http gateway would hand
+		// it the session token, so the relay is allowed only with https (CWE-319). Discovery picks gateways
+		// from adverts and has no fixed target for a relay, so the two do not mix (CWE-636).
+		if auto {
+			return c, cfgErr("gateway_proxy needs a fixed gateway_url; discovery auto cannot use it")
+		}
+		if !strings.HasPrefix(c.GatewayURL, "https://") {
+			return c, cfgErr("gateway_proxy needs an https gateway_url")
+		}
+		if _, err := ParseGatewayProxy(c.GatewayProxy); err != nil {
+			return c, cfgErr("%v", err)
 		}
 	}
 	if err := validateTLSConfig(c.OllamaURL, c.OllamaTLS); err != nil {

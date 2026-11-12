@@ -1,0 +1,165 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0404d23a28d87cd8ba6f084e7cf8179de7904f9391f249e1d89b20019aca69ed",
+   "size": 3356
+  },
+  "command.txt": {
+   "sha256": "bcfd52048e0c07a699b234210689f8fe473623a092aae778683c8f142b43cfbf",
+   "size": 359
+  },
+  "environment.md": {
+   "sha256": "9adf4dd47b05181e79b86214412a695ec92485a9ab42954f71ba4d2908c230b6",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "cf132f8f67841db393a4379623ca461c886b40f94e67b8070562e98e0cc23ffb",
+   "size": 6083
+  },
+  "projects/input/prebuild_cloud.sh": {
+   "sha256": "b304d27b7ad704eed9b53de2d0c812acf22067d9937503cb11b0b2b159ff28ca",
+   "size": 2245
+  },
+  "projects/input/run_relay_unit.sh": {
+   "sha256": "a0d8f3adfdf26d1c102217a07734e29a20265859625fee65c99291cada50e68e",
+   "size": 7774
+  },
+  "results/cmp4_out/A.json": {
+   "sha256": "da4dcbca0b08c9dbcc18a8aa60afe6e04f5b3b549b472e920bdffd00a55001c2",
+   "size": 530
+  },
+  "results/cmp4_out/B.json": {
+   "sha256": "41f1031909b71f3d06526ec48b40796d0bfcf68e7431ff5027884c8823334775",
+   "size": 530
+  },
+  "results/cmp4_out/C.json": {
+   "sha256": "411adadecb60e0563a1c52c58131e50ab8e32eab50519adb691925076e691057",
+   "size": 531
+  },
+  "results/cmp4_out/compare.md": {
+   "sha256": "760e62afcaae0ad93c372f05bda0ddc924dc7501f419054520df4e978b9dcb8f",
+   "size": 2191
+  },
+  "results/cmp4_out/isolation.json": {
+   "sha256": "f2ec492d9c9e326e6841e3be613316a606ddedc5db21e8fb289d5ddb60cd5fe0",
+   "size": 913
+  },
+  "results/cmp4_out/logs/A1-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/cmp4_out/logs/A1-p2p-node.log": {
+   "sha256": "f7c2de5e783c55e5dab2713b67f1cfa525ba55955dba716a372a71429494786a",
+   "size": 200
+  },
+  "results/cmp4_out/logs/A1-sandbox.log": {
+   "sha256": "1c63077f86bbb2dd070fc62097f543e53405bce3ef86f125badb46b5009aefa1",
+   "size": 795
+  },
+  "results/cmp4_out/logs/B2-gateway-relay.log": {
+   "sha256": "8fd83e74b805f89b69af82c8ed6b28a231e49f64ecacb620153af8a75495a0b9",
+   "size": 2044
+  },
+  "results/cmp4_out/logs/B2-ollama-mock.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/cmp4_out/logs/B2-p2p-node.log": {
+   "sha256": "9f73bdda76fbfec525b1d2ef4dc643825385b80cffea871fe7f08c4bdc4b3f6c",
+   "size": 200
+  },
+  "results/cmp4_out/logs/B2-sandbox.log": {
+   "sha256": "898894364ed4721f3665bf1dc2d2d435c73d6f0c0ee6140b61b2917dc8ddaaa3",
+   "size": 795
+  },
+  "results/cmp4_out/logs/C3-gateway.log": {
+   "sha256": "113d679b5febdecad7c2d840835dfe131227ebf311404c4423a24f600c5f4671",
+   "size": 324397
+  },
+  "results/cmp4_out/logs/C3-ollama-mock.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/cmp4_out/logs/C3-p2p-node.log": {
+   "sha256": "643e60cb4a58df42460f8da17ec1b9ac0ec32655bb93ee55c047fc1ddefcca3c",
+   "size": 523
+  },
+  "results/cmp4_out/logs/C3-sandbox.log": {
+   "sha256": "d5a90ea21838daa5655752f45ffb01dd15347dc691254615ea09bca889062338",
+   "size": 795
+  },
+  "results/cmp4_out/logs/shared-gateway-gateway.log": {
+   "sha256": "dc2c17e952c1bd78047ae6f61bd90702bff8b3271a3d6d5220df99deb10a4fa5",
+   "size": 655761
+  },
+  "results/cmp4_out/relay.json": {
+   "sha256": "0ca1eb68b6224328168da231877424acd124f9fe289e75442696ee576ead8a63",
+   "size": 635
+  },
+  "results/cmp4_out/resources.json": {
+   "sha256": "d20c5862c56b720d7eed6d7de29addfbb08f8928976718cb4794e94ee2dfeed1",
+   "size": 740
+  },
+  "results/summary.txt": {
+   "sha256": "a658d0e02d8980681e1306bc8ebf7352ea41b6e33dc08cee2abf36e616b9235b",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5d2537466241b5c4bc26c87c1fda3ca2572e76c85305a42997db60683c8a4c7b",
+  "run_id": "2026-11-12_124019Z_volunteer-compare_78481ae"
+ },
+ "run": {
+  "area": "volunteer-compare",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "63c7b653522fb3a1e1ff54b29d5b1b5d8cce8f01",
+  "count_unit": "",
+  "date_utc": "2026-11-12T12:40:46Z",
+  "dirty": false,
+  "duration_s": 165.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_124046Z_volunteer-compare_63c7b65",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 3
+   },
+   "projects/input/run_relay_unit.sh": {
+    "private-ip": 5,
+    "secret": 1
+   },
+   "results/cmp4_out/isolation.json": {
+    "private-ip": 3
+   },
+   "results/cmp4_out/logs/B2-gateway-relay.log": {
+    "private-ip": 9
+   },
+   "results/cmp4_out/logs/C3-gateway.log": {
+    "private-ip": 861
+   },
+   "results/cmp4_out/logs/shared-gateway-gateway.log": {
+    "private-ip": 1740
+   },
+   "results/cmp4_out/relay.json": {
+    "private-ip": 3
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Comparison with the gateway relay, images rebuilt first, harness that explains no_capacity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

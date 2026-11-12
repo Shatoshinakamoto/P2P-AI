@@ -1,0 +1,11 @@
+id: 2026-11-12_122823Z_gateway-relay_444e64c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 6
+count_unit: packages
+exit_code: 0
+duration_s: 58.1
+commit: 444e64cc84a79784993b94c04a4c366d4cf70b13
+machine: cloud

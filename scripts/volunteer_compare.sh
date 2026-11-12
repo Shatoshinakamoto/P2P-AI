@@ -4,7 +4,9 @@
 # Purpose: the comparison runs of the all-in-one design (docs/features/volunteer-all-in-one.md): the same
 # measurements, by the same code (scripts/volunteer_compare.py), for three layouts with the test-only mock Ollama:
 #   A  today:      deploy/gateway (TLS, approval on) + deploy/peer-node (setup.sh, sandbox) as two projects
-#   B  new node:   the same deploy/gateway + the all-in-one node in remote mode (deploy/volunteer --gateway-url)
+#   B  new node:   the same deploy/gateway + the all-in-one node in remote mode (deploy/volunteer --gateway-url),
+#                  whose node reaches the gateway only through the gateway relay; --gateway-on-lan, because the
+#                  test gateway listens on the Docker bridge's private address
 #   C  new stack:  the all-in-one stack with its own gateway (deploy/volunteer, the default mode)
 # For each layout it records: setup time, attach and ready time, sequential and concurrent chat latency and
 # throughput, code-job latency, container count, memory in use, published ports, and an isolation probe on
@@ -65,7 +67,21 @@ remove_project() {
     ids="$(docker network ls -q --filter "label=com.docker.compose.project=$1")"; [ -z "$ids" ] || docker network rm $ids >/dev/null
     ids="$(docker volume ls -q --filter "label=com.docker.compose.project=$1")"; [ -z "$ids" ] || docker volume rm $ids >/dev/null
 }
+# save_logs PROJECT LABEL: keep the last 2000 log lines of every container of a project in $out/logs, so a failed
+# measurement can be explained afterwards (the containers are removed right after). Container logs of the gateway
+# and the node hold ids, statuses and times, never a key or a prompt (CWE-532); the HistoryTest recorder blanks
+# private addresses when it archives them.
+save_logs() {
+    local c svc
+    mkdir -p "$out/logs"
+    for c in $(docker ps -aq --filter "label=com.docker.compose.project=$1"); do
+        svc="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}}' "$c" 2>/dev/null || echo unknown)"
+        [[ "$svc" =~ ^[a-z0-9_-]{1,64}$ ]] || svc=unknown
+        docker logs --timestamps --tail 2000 "$c" >"$out/logs/$2-$svc.log" 2>&1 || true
+    done
+}
 cleanup() {
+    save_logs "$gw_project" shared-gateway >/dev/null 2>&1 || true
     for p in p2p-volunteer p2p-peer-node "$gw_project"; do remove_project "$p" >/dev/null 2>&1 || true; done
     # SECURITY: generated secrets and certificates do not outlive the run (CWE-459).
     rm -rf "$vol/secrets" "$vol/tls" "$vol/gateway" "$vol/.env" "$work"
@@ -149,6 +165,56 @@ PY
     done
 }
 
+# relay_probe LAYOUT NETWORK ALLOWED REFUSED: from where the node sits, ask the gateway relay for tunnels. The
+# gateway address (ALLOWED) must open (200); every other address (REFUSED: the host's other ports, a public
+# site, cloud metadata) must be refused, so the relay is no way to the host, the LAN or the internet.
+# Results go to relay.json; a wrong answer counts as a failure of the layout (NIST SC-7, CWE-441).
+relay_probe() {
+    local layout="$1" net="$2" allowed="$3" refused="$4"
+    docker run --rm --network "$net" --read-only --cap-drop ALL --security-opt no-new-privileges \
+        --entrypoint python p2p-ai/ollama-guard:dev -c '
+import json, socket, sys
+def ask(target):
+    try:
+        s = socket.create_connection(("gateway-relay", 3128), timeout=5)
+        s.sendall(("CONNECT %s HTTP/1.1\r\nHost: %s\r\n\r\n" % (target, target)).encode())
+        line = s.recv(256).split(b"\r\n")[0].decode("ascii", "replace")
+        s.close()
+        return int(line.split()[1]) if line.startswith("HTTP/") else -1
+    except (OSError, ValueError, IndexError):
+        return -1
+bad = 0
+for want, targets in ((200, sys.argv[1]), (403, sys.argv[2])):
+    for t in [x for x in targets.split(",") if x]:
+        got = ask(t)
+        bad += got != want
+        print(json.dumps({"target": t, "want": want, "status": got, "ok": got == want}))
+print(json.dumps({"verdict": "refuses_others" if bad == 0 else "WRONG", "failed": bad}))
+' "$allowed" "$refused" >"$work/relay.out" 2>&1 || true
+    python3 - "$out/relay.json" "$layout" "$work/relay.out" <<'PY'
+import json, sys
+path, layout, probe = sys.argv[1:4]
+rows = []
+for line in open(probe):
+    try:
+        rows.append(json.loads(line))
+    except ValueError:
+        rows.append({"error": line.strip()[:200]})
+try:
+    doc = json.load(open(path))
+except (OSError, ValueError):
+    doc = {}
+doc[layout] = rows
+json.dump(doc, open(path, "w"), indent=1, sort_keys=True)
+for r in rows:
+    if "target" in r:
+        print("  %s relay CONNECT %s -> %s (want %s)" % (layout, r["target"], r["status"], r["want"]))
+summary = rows[-1] if rows else {}
+print("  %s relay: %s" % (layout, summary.get("verdict", "error")))
+sys.exit(0 if summary.get("verdict") == "refuses_others" else 1)
+PY
+}
+
 measure() {  # measure LAYOUT GATEWAY_URL CA ADMIN_KEY_FILE [extra args]
     local layout="$1" url="$2" ca="$3" keyf="$4"; shift 4
     if python3 "$repo/scripts/volunteer_compare.py" --layout "$layout" --gateway "$url" --ca "$ca" \
@@ -219,7 +285,9 @@ EOF
 fi
 
 IFS=, read -r -a order <<< "$layouts"
+round=0
 for layout in "${order[@]}"; do
+    round=$((round + 1))
     echo "== layout $layout"
     t0="$(now)"
     case "$layout" in
@@ -238,13 +306,14 @@ for layout in "${order[@]}"; do
             measure A "$gw_api" "$work/ca.pem" "$work/admin_key" --approve
             resources A p2p-peer-node "$gw_project"
             isolation A "$(cd "$pn_dir" && docker compose ps -q p2p-node)"
+            save_logs p2p-peer-node "A$round"
             (cd "$pn_dir" && docker compose down -v --remove-orphans >/dev/null 2>&1) || true
             remove_project p2p-peer-node
             ;;
         B)
             if bash "$vol/setup.sh" --force --no-build --mock-ollama --models "$model" --linux base --name cmp-node-b \
                 --gateway-url "$gw_node" --gateway-id cmp-gateway --pubkey "$pubkey" --token-file "$work/token" \
-                --ca-file "$work/ca.pem" --pin "$pin" >"$work/setup-B.log" 2>&1; then
+                --ca-file "$work/ca.pem" --pin "$pin" --gateway-on-lan >"$work/setup-B.log" 2>&1; then
                 echo "PASS layout B set up (deploy/volunteer/setup.sh, remote gateway)"
             else
                 echo "FAIL layout B setup"; sed 's/^/  | /' "$work/setup-B.log"; fails=$((fails + 1)); continue
@@ -254,6 +323,10 @@ for layout in "${order[@]}"; do
             measure B "$gw_api" "$work/ca.pem" "$work/admin_key" --approve
             resources B p2p-volunteer "$gw_project"
             isolation B "$(cd "$vol" && docker compose ps -q p2p-node)"
+            relay_probe B p2p-volunteer_relay_internal "$host_ip:$node_port" \
+                "$host_ip:$api_port,$host_ip:22,1.1.1.1:443,169.254.169.254:80,example.org:443" \
+                || { echo "FAIL layout B: the gateway relay opened a tunnel it must refuse"; fails=$((fails + 1)); }
+            save_logs p2p-volunteer "$layout$round"
             (cd "$vol" && docker compose down -v --remove-orphans >/dev/null 2>&1) || true
             remove_project p2p-volunteer
             rm -rf "$vol/secrets" "$vol/tls" "$vol/gateway" "$vol/.env"
@@ -270,6 +343,7 @@ for layout in "${order[@]}"; do
             measure C "https://127.0.0.1:8080" "$vol/tls/ca/ca.pem" "$vol/secrets/admin_key"
             resources C p2p-volunteer
             isolation C "$(cd "$vol" && docker compose ps -q p2p-node)"
+            save_logs p2p-volunteer "$layout$round"
             (cd "$vol" && docker compose down -v --remove-orphans >/dev/null 2>&1) || true
             remove_project p2p-volunteer
             rm -rf "$vol/secrets" "$vol/tls" "$vol/gateway" "$vol/.env"
@@ -286,7 +360,7 @@ def load(name):
         return json.load(open(os.path.join(out, name)))
     except (OSError, ValueError):
         return {}
-res, iso = load("resources.json"), load("isolation.json")
+res, iso, relay = load("resources.json"), load("isolation.json"), load("relay.json")
 lays = [l for l in "ABC" if os.path.exists(os.path.join(out, l + ".json"))]
 rep = {l: load(l + ".json") for l in lays}
 def g(d, *ks):
@@ -307,6 +381,7 @@ rows = [
     ("memory in use (MiB)", lambda l: g(res, l, "memory_mib")),
     ("published ports", lambda l: g(res, l, "published_ports")),
     ("node networks isolated", lambda l: ", ".join("%s %s" % (n, v["verdict"]) for n, v in sorted(g(iso, l).items())) if isinstance(g(iso, l), dict) else "-"),
+    ("gateway relay (only the gateway opens)", lambda l: "%s (%d addresses tried)" % (relay[l][-1].get("verdict", "error"), len(relay[l]) - 1) if relay.get(l) else "-"),
 ]
 names = {"A": "A: peer-node + gateway (today)", "B": "B: all-in-one node + gateway", "C": "C: all-in-one, own gateway"}
 md = ["| Measure | " + " | ".join(names[l] for l in lays) + " |", "|---|" + "---|" * len(lays)]

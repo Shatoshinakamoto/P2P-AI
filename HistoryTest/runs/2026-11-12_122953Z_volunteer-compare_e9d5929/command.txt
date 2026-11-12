@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c bash /tmp/claude-0/-home-user/4c63adef-992b-5906-8990-c40bb4a46ce9/scratchpad/relay_in/prebuild_cloud.sh /root/.ccr/ca-bundle.crt && bash scripts/volunteer_compare.sh --replace --out /tmp/claude-0/-home-user/4c63adef-992b-5906-8990-c40bb4a46ce9/scratchpad/cmp_relay_out --seq 20 --duration 20

@@ -26,7 +26,10 @@
 #     from a file or stdin, never from an option.
 #   - The own gateway runs TLS on both ports with a certificate from a fresh local CA; the node checks it
 #     against that CA (CWE-295, CWE-319, NIST SC-8). The CA key stays in tls/ca and is never mounted.
-#   - Remote gateways must be https:// (CWE-319).
+#   - Remote gateways must be https:// (CWE-319). In remote mode the node stays on internal networks; its only
+#     way out is the gateway relay, which tunnels to the gateway's host:port and nothing else. A gateway on a
+#     private address (the LAN, this host) needs --gateway-on-lan, which opens private ranges for that one
+#     target; loopback, link-local and cloud metadata stay closed (NIST SC-7, CWE-918).
 #   - Ports are published on 127.0.0.1 only unless --serve-nodes (node port) is given (CIS Docker 5.13).
 #   - Every optional part is off unless chosen or detected (NIST CM-7). The probes must pass after start;
 #     a failed probe stops the stack and the script exits 5 (NIST SC-7, fail closed).
@@ -55,7 +58,7 @@ readonly host_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" host_ollama=0 linux="base" web="off" dev_tools=0
-serve_nodes=0 public_host="" gpus="" mock=0 start=1 build=1 probe=1 force=0
+serve_nodes=0 public_host="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0
 
 die() { local code="$1"; shift; echo "setup: $*" >&2; exit "$code"; }
 match() { [[ "$1" =~ $2 ]]; }
@@ -89,6 +92,8 @@ Remote gateway (instead of the own gateway):
   --token-file FILE | --token-stdin   the enrollment token (never on the command line)
   --ca-file FILE       CA certificate for a gateway with a private CA
   --pin HEX            SHA-256 pin of the gateway's leaf certificate
+  --gateway-on-lan     the gateway has a private address (your LAN, a VPN, this host): let the gateway
+                       relay connect to that one address (default: public addresses only)
 Other:
   --no-start           write the files only
   --no-build           use images that already exist (a release archive)
@@ -122,6 +127,7 @@ while [ $# -gt 0 ]; do
         --token|--enroll-token) die 1 "$1 is not accepted: the token would show in ps and shell history (use --token-file or --token-stdin)" ;;
         --ca-file) need "$@"; ca_file="$2"; shift 2 ;;
         --pin) need "$@"; pin="$2"; shift 2 ;;
+        --gateway-on-lan) gateway_on_lan=1; shift ;;
         --no-start) start=0; shift ;;
         --no-build) build=0; shift ;;
         --no-probe) probe=0; shift ;;
@@ -153,8 +159,22 @@ if [ "$mode" = remote ]; then
     [ -z "$pin" ] || match "$pin" "$hex64_re" || die 2 "--pin: 64 lowercase hex characters"
     [ -z "$ca_file" ] || [ -f "$ca_file" ] || die 2 "--ca-file: not a file"
     [ -n "$token_file" ] || [ "$token_stdin" = 1 ] || die 1 "a remote gateway needs --token-file or --token-stdin"
+    # The gateway relay's one target: host:port of the gateway URL (port 443 when the URL names none).
+    relay_host="${gateway_url#https://}"; relay_host="${relay_host%/}"
+    case "$relay_host" in *:*) relay_target="$relay_host" ;; *) relay_target="$relay_host:443" ;; esac
+    relay_name="${relay_target%:*}" relay_port="${relay_target##*:}"
+    [ "$relay_port" -ge 1 ] && [ "$relay_port" -le 65535 ] || die 2 "--gateway-url: the port must be 1-65535"
+    # SECURITY: fail early with a clear message instead of a relay that refuses to start. Loopback and
+    # link-local are never reachable through the relay (CWE-918); a private address needs the explicit switch.
+    if match "$relay_name" '^(127\.|169\.254\.|0\.)' || [ "$relay_name" = localhost ]; then
+        die 2 "--gateway-url: a loopback or link-local gateway cannot be reached from the stack; use the host's own address with --gateway-on-lan"
+    fi
+    if [ "$gateway_on_lan" = 0 ] && match "$relay_name" '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)'; then
+        die 2 "--gateway-url has a private address; add --gateway-on-lan if the gateway really is on your LAN or this host"
+    fi
 else
-    [ -z "$pubkey$pubkey_file$token_file$ca_file$pin" ] && [ "$token_stdin" = 0 ] || die 1 "--pubkey, --token-*, --ca-file and --pin need --gateway-url"
+    [ -z "$pubkey$pubkey_file$token_file$ca_file$pin" ] && [ "$token_stdin" = 0 ] && [ "$gateway_on_lan" = 0 ] \
+        || die 1 "--pubkey, --token-*, --ca-file, --pin and --gateway-on-lan need --gateway-url"
 fi
 
 # ---- 2. Tools and host facts --------------------------------------------------------------------
@@ -281,6 +301,12 @@ fi
 web_socket="" web_pass=""
 if [ "$web" != off ]; then add_profile web; web_socket="/run/p2p-web/web.sock"; web_pass="egress:3128"; fi
 gw_pass=""; [ "$mode" = local ] && gw_pass="gateway:8090"
+relay_lines=""
+if [ "$mode" = remote ]; then
+    relay_lines="# Gateway relay (remote mode): the node's one way out, to this gateway address only.
+P2P_RELAY_TARGETS=$relay_target
+P2P_RELAY_ALLOW_PRIVATE=$gateway_on_lan"
+fi
 
 # Addresses the probes must NOT reach: this host's default router and its own LAN address. Best effort;
 # the probes also try fixed private, metadata and public addresses (deploy/volunteer/isolation_probe.py).
@@ -339,6 +365,7 @@ P2P_NODE_WEB_SOCKET=$web_socket
 P2P_EGRESS_MODE=${web/off/docs}
 P2P_NODE_MCP_NODE_PATH=$mcp_path
 $gw_tools
+$relay_lines
 # Isolation probes (profile probe): addresses that must stay unreachable, and what each place needs.
 P2P_PROBE_MUST_FAIL=$lan_targets
 P2P_PROBE_BACKEND_PASS=$backend_pass
@@ -424,7 +451,8 @@ echo "setup: internal networks have no host address"
 if [ "$probe" = 1 ]; then
     if [ "$build" = 1 ]; then dc --profile probe build probe-backend >/dev/null || die 4 "building the probe image failed"; fi
     failed=0
-    for p in probe-backend ${gw_pass:+probe-gateway} ${web_pass:+probe-web}; do
+    relay_probe=""; [ "$mode" = remote ] && relay_probe="probe-relay"
+    for p in probe-backend ${gw_pass:+probe-gateway} ${web_pass:+probe-web} $relay_probe; do
         if dc --profile probe run --rm "$p"; then echo "setup: $p: isolated"; else echo "setup: $p: NOT isolated" >&2; failed=1; fi
     done
     if [ "$failed" = 1 ]; then

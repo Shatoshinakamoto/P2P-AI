@@ -6,7 +6,7 @@ today's layout against the new one, measured by the same code. Added 2026-11-12.
 | Layout | What runs | Gateway |
 |---|---|---|
 | **A** (today) | `deploy/peer-node` through its `setup.sh` (Go node, mock Ollama via `compose.tls-test.yml`, base sandbox) | a separate `deploy/gateway` (TLS, node approval on) |
-| **B** (new node) | `deploy/volunteer/setup.sh --gateway-url ...` (all-in-one node in remote mode, mock Ollama, base sandbox) | the same separate gateway |
+| **B** (new node) | `deploy/volunteer/setup.sh --gateway-url ... --gateway-on-lan` (all-in-one node in remote mode behind the gateway relay, mock Ollama, base sandbox; `--gateway-on-lan` because the test gateway is on the bridge's private address) | the same separate gateway |
 | **C** (new stack) | `deploy/volunteer/setup.sh` (own gateway, mock Ollama, base sandbox, `--dev-tools`) | its own |
 
 ## Synopsis
@@ -20,7 +20,7 @@ python3 scripts/volunteer_compare.py --layout A|B|C --gateway https://HOST:PORT 
 
 Needs Linux Docker Engine (A and B publish the test gateway on the default bridge's address, which Docker Desktop
 does not route), Compose 2.24+, python3, openssl, and the images already built: `p2p-ai/gateway:go`, `p2p-ai/node:go`,
-`p2p-ai/node:dev`, `p2p-ai/sandbox:dev`, `p2p-ai/ollama-guard:dev`, `p2p-ai/ingress:dev` (`volunteer_stack_e2e.sh`
+`p2p-ai/node:dev`, `p2p-ai/sandbox:dev`, `p2p-ai/ollama-guard:dev`, `p2p-ai/ingress:dev`, `p2p-ai/egress:dev` (B's gateway relay) (`volunteer_stack_e2e.sh`
 without `--no-build`, or the prebuild script in a HistoryTest run's `projects/input`). No root.
 
 ## Options of `volunteer_compare.sh`
@@ -28,7 +28,7 @@ without `--no-build`, or the prebuild script in a HistoryTest run's `projects/in
 | Option | Default | What it does | Security note |
 |---|---|---|---|
 | `--replace` | required | removes the `p2p-volunteer`, `p2p-peer-node` and `p2p-cmp-gw` projects and `deploy/volunteer`'s generated files | **destroys a real setup** |
-| `--out DIR` | a new temporary folder | where `A.json`, `B.json`, `C.json`, `resources.json`, `isolation.json`, `compare.md` go | reports hold no secret |
+| `--out DIR` | a new temporary folder | where `A.json`, `B.json`, `C.json`, `resources.json`, `isolation.json`, `relay.json`, `compare.md` and `logs/` go | reports and logs hold no secret; logs can hold private addresses, which the HistoryTest recorder blanks |
 | `--layouts` | `A,B,C` | which layouts, in order | |
 | `--seq N` | `20` | sequential chats per layout (0-999) | |
 | `--duration S` | `20` | seconds of concurrent chats (0-999; the Python script caps at 600) | |
@@ -59,6 +59,18 @@ concurrent chats (successful requests per second, p50, p95, error labels such as
 `503 no_capacity` or `200_no_text`); code-job
 latency; containers, memory in use and published ports of the layout's projects (`docker stats`, `docker inspect`); and
 an isolation probe ([isolation-probe](isolation-probe.md)) on every network the node container joins.
+
+For layout B it also asks the gateway relay for tunnels from `relay_internal`, where the node sits: `CONNECT` to the
+gateway's node address must answer 200, and `CONNECT` to the host's API port and SSH port, `1.1.1.1:443`,
+`169.254.169.254:80` and an unlisted name must answer 403. `relay.json` keeps each answer; one wrong answer fails
+the layout, and `compare.md` gets the row "gateway relay (only the gateway opens)".
+
+To explain a failed measurement afterwards, `volunteer_compare.sh` keeps the last 2000 log lines of every container
+of each layout in `logs/<layout><round>-<service>.log` (for example `logs/A1-p2p-node.log`) and the shared gateway's
+in `logs/shared-gateway-gateway.log`, and `volunteer_compare.py` asks the gateway's scheduler
+(`POST /v1/admin/scheduler/explain`, a dry run) why it skipped the node when a warm-up or sequential chat is refused
+with `no_capacity`. Up to three trimmed answers go to the report as `no_capacity_explained` (names, states, numbers
+and the gateway's fixed reason strings, each cut to 120 characters; never a key).
 
 `isolation.json` keeps each network's verdict, the number of failed checks and their names (check, target, how it
 failed), so a wanted way out (the public internet that a remote node needs to reach its gateway) can be told from an
@@ -112,5 +124,10 @@ python3 scripts/history_test.py run --area volunteer-compare --kind e2e --machin
 - `HistoryTest/runs/2026-11-12_113228Z_volunteer-compare_47942a3`: with instant pickup; layout A's chats failed (cause
   not found, see its notes), B and C about 9 ms a chat.
 - `HistoryTest/runs/2026-11-12_113930Z_volunteer-compare_47942a3`: layout A alone, with gateway and node logs: passed.
+- The relay probe of layout B and the B node's networks after the gateway relay (2026-11-12): see
+  [features/volunteer-all-in-one.md](../features/volunteer-all-in-one.md) section 8.
+- `HistoryTest/runs/2026-11-12_123558Z_volunteer-compare_d722c95`: layout A three times in a row with container logs,
+  every round clean (layout A's refusals did not come back; read its notes).
 - Unit tests of the harness: `python3 -I scripts/test_volunteer_compare.py` (error labels, the code filter, the paced
-  loop against a fake gateway with a per-key limit).
+  loop against a fake gateway with a per-key limit, the scheduler explanation);
+  `HistoryTest/runs/2026-11-12_124019Z_volunteer-compare_78481ae`: 9 tests, pass.

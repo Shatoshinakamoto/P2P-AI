@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "665e760c277fcb8f4817eac53add51304b2bdfc526fe46970fea03fad31e498b",
+   "size": 1891
+  },
+  "command.txt": {
+   "sha256": "5e5faafc867cb33f32dd05cc74a3ef7a198ba96c5ee7dc3c9b013ec1359ab20f",
+   "size": 108
+  },
+  "environment.md": {
+   "sha256": "afd78b08f02a509c533f694e295d31837f1d6098567f6f3e6392f5125ae1ad80",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "757810a90140bc62dd01f615212cc76fba6a674a924eefc5a26bb2a7eb8c4923",
+   "size": 107
+  },
+  "results/summary.txt": {
+   "sha256": "0e93cc2d8f698b861c5bb4cad93f2ce31b32ee160073449ec3d0c63e34493d7e",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4c807288998b1900fc078c022703f3688e48d082d868c9312059d3d4b05e2610",
+  "run_id": "2026-11-12_123558Z_volunteer-compare_d722c95"
+ },
+ "run": {
+  "area": "volunteer-compare",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "78481aec83896c3e71c856e6f4be1670740ffbf6",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T12:40:19Z",
+  "dirty": false,
+  "duration_s": 5.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_124019Z_volunteer-compare_78481ae",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 9,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Comparison harness unit tests with the scheduler explanation",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

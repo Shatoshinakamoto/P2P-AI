@@ -1,0 +1,47 @@
+== 1. Go node module: vet (linux, windows), tests with -race, govulncheck
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	1.425s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	36.358s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	13.678s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	4.309s
+No vulnerabilities found.
+== 2. p2pegress --check, mode gateway (as nobody)
+PASS public gateway name (exit 0)
+PASS two targets, port 443 (exit 0)
+PASS private IP target without the switch (exit 2)
+PASS private IP target with ALLOW_PRIVATE=1 (exit 0)
+PASS loopback target even with ALLOW_PRIVATE=1 (exit 2)
+PASS metadata target even with ALLOW_PRIVATE=1 (exit 2)
+PASS no targets (exit 2)
+PASS target without a port (exit 2)
+PASS ALLOW_PRIVATE=yes (exit 2)
+PASS idle timeout out of range (exit 2)
+PASS docs mode unchanged (exit 0)
+PASS refuses root (exit 2)
+== 3. node entrypoint: P2P_NODE_GATEWAY_PROXY
+PASS proxy refused for the python node (exit 2)
+PASS proxy refused with a plain-http gateway (exit 2)
+PASS proxy with a password refused (exit 2)
+PASS proxy without a port refused (exit 2)
+PASS https proxy refused (exit 2)
+PASS the python refusal names the reason
+== 4. volunteer setup.sh: remote-mode relay checks (stop before Docker)
+PASS loopback gateway refused (exit 2)
+PASS localhost gateway refused (exit 2)
+PASS link-local gateway refused (exit 2)
+PASS private gateway without --gateway-on-lan refused (exit 2)
+PASS CGNAT gateway without --gateway-on-lan refused (exit 2)
+PASS --gateway-on-lan without --gateway-url refused (exit 1)
+PASS private gateway with --gateway-on-lan (exit 0)
+PASS .env: relay target, private switch on, overlay listed
+PASS public gateway name without a port (exit 0)
+PASS .env: port 443 added, private switch off
+PASS own-gateway mode writes no relay lines (exit 0)
+PASS own-gateway .env has no relay lines
+PASS --help lists --gateway-on-lan
+RESULT: pass

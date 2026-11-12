@@ -1,0 +1,11 @@
+id: 2026-11-12_124046Z_volunteer-compare_63c7b65
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 165.0
+commit: 63c7b653522fb3a1e1ff54b29d5b1b5d8cce8f01
+machine: cloud

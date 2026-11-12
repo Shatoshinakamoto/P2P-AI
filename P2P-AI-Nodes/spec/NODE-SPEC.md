@@ -483,7 +483,7 @@ See `node.example.json`. Keys: node_name, gateway_url, gateway_id, gateway_publi
 mode, max_loaded_models, allowed_models, allow_pull, max_model_disk_gb (section 4.1), max_context_tokens, max_gpu_util_pct, max_cpu_util_pct, max_temp_c,
 max_ram_util_pct, heartbeat_interval_s, rate_limit_per_min, max_concurrent_jobs, compress_min_bytes, compress_results,
 max_decompressed_bytes, max_prompt_bytes, max_output_tokens, ollama_allow_remote, tls{ca_file,client_cert_file,client_key_file,pin_sha256},
-status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: web_socket, workspace_root (section 3.4),
+status_listen, hardware{cpu_cores,ram_gb,gpus[{vendor,model,vram_gb}]}, platform_file. All nodes: sandbox_socket. Go node only: web_socket, gateway_proxy, workspace_root (section 3.4),
 mcp_host{enabled,node_path,read_only,call_timeout_s,max_concurrent,max_output_bytes,network_isolation} (section 3.4,
 `workspace_tool`; guide `docs/features/node-workspace-tools.md`).
 
@@ -512,6 +512,14 @@ connects to the socket.
 (`docs/features/web-fetch.md`, `docs/commands/p2pweb.md`). Empty => every `web_fetch` is refused. A relative or
 longer path is a config error (exit 2). The runner is a separate container attached only to an internal network
 whose single way out is the egress proxy; the node only connects to the socket.
+
+`gateway_proxy` (string, default empty; Go node only, added 2026-11-12): `http://host:port` of a CONNECT relay that
+the gateway connection goes through (the all-in-one stack's gateway relay, `p2pegress` mode `gateway`,
+`docs/features/egress-proxy.md` section 2.1). Only the scheme `http`, a host and a port 1-65535 are allowed: no user
+name or password, path, query or fragment. It needs an `https://` `gateway_url` (the relay then sees only TLS bytes,
+never the token) and a fixed gateway, so it is a config error together with `discovery` `"auto"`, with an http
+`gateway_url`, or in any other shape (exit 2). The node never takes a proxy from `HTTP_PROXY`, `HTTPS_PROXY` or
+similar variables, with or without this key. Empty => a direct connection.
 
 `auto_load` (bool, default `false`; implemented by all five nodes, each with tests): on each cycle, when Ollama reports
 no loaded model, load the first `allowed_models` entry that is already installed (or the first installed recommended

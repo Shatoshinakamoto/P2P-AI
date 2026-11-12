@@ -15,14 +15,15 @@ every start. **Guide: [docs/features/volunteer-all-in-one.md](../../docs/feature
 | `setup.sh` | Detects the GPU and a host Ollama, writes `.env`, `secrets/`, `gateway/`, `tls/`, builds, starts, checks isolation ([every option](../../docs/commands/volunteer-setup.md)) |
 | `compose.yml` | Every service under a profile: `ollama`, `init`, `host-ollama`, `gateway`, `linux`, `web`, `probe` ([every setting](../../docs/configuration/volunteer-compose.md)) |
 | `compose.nvidia.yml`, `compose.amd.yml` | An NVIDIA GPU, or an AMD GPU with ROCm on Linux, for the bundled Ollama |
-| `compose.remote-gateway.yml` | The node works for a gateway on another machine |
+| `compose.remote-gateway.yml` | The node works for a gateway on another machine, reaching it only through `gateway-relay` (a CONNECT relay to that gateway's `host:port` and nothing else) |
 | `compose.mock-ollama.yml` | **Test only:** a mock Ollama instead of a model |
 | `isolation_probe.py` | The isolation check each probe service runs ([isolation-probe](../../docs/commands/isolation-probe.md)) |
 
 Written by setup and never committed: `.env` (no secrets), `secrets/` (0700), `gateway/`, `tls/`.
 
 **Security:** internal networks with no host address on their bridges (`inhibit_ipv4`); the sandbox has no network;
-the Ollama guard reaches only this machine's Ollama; web fetches go through the egress proxy to public addresses only;
+the Ollama guard reaches only this machine's Ollama; web fetches go through the egress proxy to public addresses only; in remote mode the node reaches its gateway only
+through the gateway relay;
 TLS between the node and the gateway with a local CA whose key is never mounted; non-root containers with all
 capabilities dropped and a read-only root; ports on 127.0.0.1 only.
 

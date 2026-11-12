@@ -1,0 +1,121 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e30b58c5bd8af220201692496fec0e093eb75b42dcd143dc9477042dcec63a07",
+   "size": 2886
+  },
+  "command.txt": {
+   "sha256": "a8be94beceac5bd8eeddecab4fa04ace01e1fd0e88b007a3a72648e3d9876b98",
+   "size": 234
+  },
+  "environment.md": {
+   "sha256": "614763d2aa8a91d9c78ad0af57b8f275c2e31ee8b59f315533e74b319d852982",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "e36269b4fab133776a9c61ee6918fddec752b01668085cdf9775626ffedde0d8",
+   "size": 3389
+  },
+  "results/cmpA_out/A.json": {
+   "sha256": "f12caccdf45b17326ad70931d6c05f2feb5f4f742e5df5920b72ebcf538727ae",
+   "size": 530
+  },
+  "results/cmpA_out/compare.md": {
+   "sha256": "970772435174726c3ab697174493aaa6dcd1bf7b3ada993d1975131e8d085fb9",
+   "size": 1679
+  },
+  "results/cmpA_out/isolation.json": {
+   "sha256": "a187067d119a9e0c96c73616fc60fd7e3e3fbcd0377d90e78c8a6c75c4f36467",
+   "size": 441
+  },
+  "results/cmpA_out/logs/A1-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/cmpA_out/logs/A1-p2p-node.log": {
+   "sha256": "da2ed572c7eb26639a89fa02c515d7ab42392b630be47fcb7ea81672f09a5d03",
+   "size": 200
+  },
+  "results/cmpA_out/logs/A1-sandbox.log": {
+   "sha256": "3d7ee7282aa4c38f1e70c226e51ec5bcb3eba664e8b887b64c1ec97e0325b417",
+   "size": 795
+  },
+  "results/cmpA_out/logs/A2-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/cmpA_out/logs/A2-p2p-node.log": {
+   "sha256": "92146db907b592eee2044227d30903dd177984161fe0f1749d27bd3171ae440c",
+   "size": 200
+  },
+  "results/cmpA_out/logs/A2-sandbox.log": {
+   "sha256": "4fa65f85fae3da1e5f42e8f8dacf9dd6d3113234f10475c4dda0d813af699fd2",
+   "size": 795
+  },
+  "results/cmpA_out/logs/A3-ollama.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/cmpA_out/logs/A3-p2p-node.log": {
+   "sha256": "75f15aeeef826e92f3019f466fc0b474454e5807592939d7a804cec78aa6fb39",
+   "size": 200
+  },
+  "results/cmpA_out/logs/A3-sandbox.log": {
+   "sha256": "c913f113f8f9948a835a575b4edc3fff7a03b95c85def1ffc31d0646e509a459",
+   "size": 795
+  },
+  "results/cmpA_out/logs/shared-gateway-gateway.log": {
+   "sha256": "9d5ead3f1b9efbbd7913efc118ec0b954dcbb9d39e241b8e3dc359b6e368fcb0",
+   "size": 541882
+  },
+  "results/cmpA_out/resources.json": {
+   "sha256": "b10d3fd2001a50d5cc5b4cd2683f15a0d87ed81e737d08e9f48bf24052c74bbe",
+   "size": 232
+  },
+  "results/summary.txt": {
+   "sha256": "a2454eba4e37749430eee24c597fcf8a64b013787d9d2e4f5bf8885b51dfdba4",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ed36ce3e55946dd692701defe3e556f1e577b5b5b9de875f639251c8471ee9a3",
+  "run_id": "2026-11-12_122953Z_volunteer-compare_e9d5929"
+ },
+ "run": {
+  "area": "volunteer-compare",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "d722c951098439f54de1fd69cae48e158ac7c99b",
+  "count_unit": "",
+  "date_utc": "2026-11-12T12:35:58Z",
+  "dirty": false,
+  "duration_s": 128.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_123558Z_volunteer-compare_d722c95",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "results/cmpA_out/isolation.json": {
+    "private-ip": 3
+   },
+   "results/cmpA_out/logs/shared-gateway-gateway.log": {
+    "private-ip": 1428
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Layout A three times in a row, with container logs, to find why its chats are refused with 503 no_capacity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
