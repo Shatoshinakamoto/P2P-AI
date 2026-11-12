@@ -23,7 +23,8 @@ package sandbox
 //     the gateway reads (Windows VM release, part 3b);
 //   - the gateway's Windows builds of the os-linux tools (os_windows_tools.go: os_info, disk_usage, processes,
 //     toolchains, packages_list) run in a confined job and print what the tools promise; packages_list's filter
-//     travels in the environment, not in the script (CWE-78; part 3d);
+//     travels in the environment, not in the script (CWE-78; part 3d); so do the os-windows tools' (services_status,
+//     event_log_tail: the event log is readable from a confined job and the lines carry a UTC time);
 //   - a step, confined or not, sees exactly the runner's environment and none of the account's own (CWE-526, CWE-427).
 //
 // The KillAll test ends every process of the account running it, so it runs only when P2P_SANDBOX_TEST_KILLALL=1,
@@ -697,8 +698,8 @@ func TestGatewayProbeOSCommand(t *testing.T) {
 	}
 }
 
-// The gateway's Windows builds of the os-linux tools (os_info, disk_usage, processes, toolchains, packages_list),
-// copied verbatim from P2P-AI-Gateways/Go/internal/gateway/os_windows_tools.go (the two modules share no code; a cloud
+// The gateway's Windows builds of the os-linux tools (os_info, disk_usage, processes, toolchains, packages_list) and
+// the os-windows tools (services_status, event_log_tail), copied verbatim from P2P-AI-Gateways/Go/internal/gateway/os_windows_tools.go (the two modules share no code; a cloud
 // check compares the copies with the originals).
 const (
 	windowsOSInfoScript = `$k = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'; ` +
@@ -722,6 +723,22 @@ const (
 		`Get-ItemProperty -Path $keys -ErrorAction SilentlyContinue | ` +
 		`Where-Object { $_.DisplayName -and (-not $f -or $_.DisplayName.IndexOf($f, [StringComparison]::OrdinalIgnoreCase) -ge 0) } | ` +
 		`Sort-Object DisplayName -Unique | Select-Object -First 300 | ForEach-Object { $_.DisplayName + ' ' + $_.DisplayVersion }`
+	// services_status: the filter matches the service name or its display name as plain text. A property the job
+	// may not read (low integrity) is shown as unknown instead of ending the script.
+	windowsServicesScript = `$f = $env:P2P_TOOL_FILTER; ` +
+		`Get-Service -ErrorAction SilentlyContinue | ` +
+		`Where-Object { -not $f -or $_.Name.IndexOf($f, [StringComparison]::OrdinalIgnoreCase) -ge 0 -or ` +
+		`([string]$_.DisplayName).IndexOf($f, [StringComparison]::OrdinalIgnoreCase) -ge 0 } | ` +
+		`Sort-Object Name | Select-Object -First 300 | ForEach-Object { ` +
+		`$t = try { [string]$_.StartType } catch { 'unknown' }; '{0} {1} {2} {3}' -f $_.Name, $_.Status, $t, $_.DisplayName }`
+	// event_log_tail: the log and count come from the environment; the gateway allowed only the logs and counts above.
+	// The script checks them once more and prints an error line instead of a stack trace when the log cannot be read.
+	windowsEventLogScript = `$l = $env:P2P_TOOL_LOG; $n = 0; ` +
+		`if (@('System', 'Application') -notcontains $l -or -not [int]::TryParse($env:P2P_TOOL_COUNT, [ref]$n) -or $n -lt 1 -or $n -gt 50) { 'error: bad log or count'; exit 2 }; ` +
+		`try { Get-WinEvent -LogName $l -MaxEvents $n -ErrorAction Stop | ForEach-Object { ` +
+		`$m = [string]$_.Message; if ($m) { $m = ($m -split '\r?\n')[0] }; if ($m.Length -gt 200) { $m = $m.Substring(0, 200) }; ` +
+		`'{0} {1} {2} {3} {4}' -f $_.TimeCreated.ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ', [Globalization.CultureInfo]::InvariantCulture), $_.LevelDisplayName, $_.ProviderName, $_.Id, $m } } ` +
+		`catch { 'error: ' + $_.Exception.GetType().Name }`
 )
 
 // TestGatewayOSToolScripts runs each Windows script the gateway sends for the os-linux tools as a confined job step (low
@@ -743,6 +760,11 @@ func TestGatewayOSToolScripts(t *testing.T) {
 		{"toolchains", windowsToolchainsScript, nil, []string{"python: ", "go: ", "git: ", "java: "}},
 		{"packages_list", windowsProgramsScript, nil, nil},
 		{"packages_list_filtered", windowsProgramsScript, map[string]any{"P2P_TOOL_FILTER": "zz-no-such-program-zz"}, nil},
+		// os-windows: the event log service is always running; a filter that matches nothing prints nothing.
+		{"services_status", windowsServicesScript, nil, []string{"EventLog Running "}},
+		{"services_status_filtered", windowsServicesScript, map[string]any{"P2P_TOOL_FILTER": "zz-no-such-service-zz"}, nil},
+		{"event_log_tail_system", windowsEventLogScript, map[string]any{"P2P_TOOL_LOG": "System", "P2P_TOOL_COUNT": "5"}, nil},
+		{"event_log_tail_application", windowsEventLogScript, map[string]any{"P2P_TOOL_LOG": "Application", "P2P_TOOL_COUNT": "3"}, nil},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -755,8 +777,21 @@ func TestGatewayOSToolScripts(t *testing.T) {
 					t.Fatalf("stdout %q lacks %q (stderr %q)", st.Stdout, w, st.Stderr)
 				}
 			}
-			if c.env != nil && strings.TrimSpace(st.Stdout) != "" {
+			if strings.HasSuffix(c.name, "_filtered") && strings.TrimSpace(st.Stdout) != "" {
 				t.Fatalf("a filter that matches nothing printed %q", st.Stdout)
+			}
+			if strings.HasPrefix(c.name, "event_log_tail") {
+				// At most the asked-for count of events, each "<UTC time> <level> <source> <id> <message>", and no
+				// "error:" line (the log could not be read at low integrity, or the script refused its settings).
+				lines := strings.Split(strings.TrimSpace(st.Stdout), "\n")
+				if strings.Contains(st.Stdout, "error:") || st.Stdout == "" || len(lines) > 5 {
+					t.Fatalf("event log output %q (stderr %q)", st.Stdout, st.Stderr)
+				}
+				for _, l := range lines {
+					if len(l) < 21 || !strings.HasPrefix(l, "20") || l[10] != 'T' || l[19] != 'Z' {
+						t.Fatalf("event line %q does not start with a UTC time", l)
+					}
+				}
 			}
 			t.Logf("%d bytes of output, stderr %d bytes", len(st.Stdout), len(st.Stderr))
 		})

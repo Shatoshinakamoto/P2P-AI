@@ -103,8 +103,10 @@ func sandboxStepFits(st sandboxStep) bool {
 // sandboxToolSpec describes a sandbox tool beyond its table entry: the arguments it accepts and
 // how it builds its step from them (already checked against PathArgs by parseToolRequest).
 type sandboxToolSpec struct {
-	tool  workspaceTool
-	args  map[string]bool // every argument the tool accepts
+	tool workspaceTool
+	args map[string]bool // every argument the tool accepts
+	// build builds the step for a Linux runner. Nil: a Windows-only tool (os-windows: buildWindows set,
+	// windowsOnlyTool), which never runs on a Linux copy.
 	build func(args Map) (sandboxStep, *apiErr)
 	// buildWindows, when set, builds the step for a Windows runner (os_windows_tools.go: fixed PowerShell
 	// scripts); the tool then runs on a Windows copy too (windowsSandboxTool). Nil: Linux runners only,
@@ -366,17 +368,24 @@ func runSandboxTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 			return nil, badToolArg("unknown argument " + safeField(k))
 		}
 	}
-	step, e := spec.build(c.args)
-	if e != nil {
-		return nil, e
+	// The Linux and Windows builds (os_windows_tools.go) are made from the same checked arguments before any
+	// lock; the Windows one is used when the copy's runner turns out to be Windows (below). A Windows-only tool
+	// has no Linux build: sandboxPeerLocked refuses it on any other runner.
+	var step, winStep sandboxStep
+	var e *apiErr
+	if spec.build != nil {
+		if step, e = spec.build(c.args); e != nil {
+			return nil, e
+		}
 	}
-	// The Windows build (os_windows_tools.go) is made from the same checked arguments before any lock, and
-	// used when the copy's runner turns out to be Windows (below).
-	winStep := step
+	winStep = step
 	if spec.buildWindows != nil {
 		if winStep, e = spec.buildWindows(c.args); e != nil {
 			return nil, e
 		}
+	}
+	if spec.build == nil {
+		step = winStep
 	}
 	if !sandboxStepFits(step) || !sandboxStepFits(winStep) {
 		// A bug in this gateway's tool, not in the request: say so instead of sending a step the runner will
@@ -502,6 +511,15 @@ func windowsSandboxTool(name string) bool {
 	return name == "run_command" || sessionToolNames[name] || sandboxTools[name].buildWindows != nil
 }
 
+// windowsOnlyTool reports whether the sandbox tool name runs only on a Windows runner: it has a Windows build and no
+// Linux one (the os-windows toolkit: services_status, event_log_tail). On a Linux copy it is refused at every call
+// (sandboxPeerLocked), left out of the tool list (nodeToolNames), refused when an agent run names it and skipped by
+// bundles (windows_only).
+func windowsOnlyTool(name string) bool {
+	s, known := sandboxTools[name]
+	return known && s.build == nil && s.buildWindows != nil
+}
+
 // sandboxPeerLocked returns the node holding the copy st when it may take c's sandbox work now:
 // approved, at the caller's trust level, with a runner that takes snapshots (and process sessions
 // when sessions is true), serving origin, and its runner free. Caller holds a.mu.
@@ -526,6 +544,9 @@ func (a *nodeAttach) sandboxPeerLocked(c *toolCall, st *projectSync, origin stri
 		// sent there; the others would run POSIX commands that Windows does not have. Checked at
 		// every call, not only when the tools are offered (NIST AC-3, CM-7).
 		return nil, newErr(409, "this tool runs Linux commands and the copy is on a Windows runner; use run_command or the process tools", "tool_unavailable")
+	case runnerFamily(p) != syncOSWindows && windowsOnlyTool(c.tool.Name):
+		// SECURITY: a Windows-only tool has no Linux build; it never reaches another runner (NIST CM-7).
+		return nil, newErr(409, `this tool runs Windows commands and the copy is not on a Windows runner; copy the project with {"os": "windows"}`, "tool_unavailable")
 	case sessions && !p.sandbox.Sessions:
 		return nil, newErr(409, "the node that holds the copy has no sandbox runner that keeps process sessions", "tool_unavailable")
 	case !peerServesOrigin(p.caps, origin):

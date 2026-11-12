@@ -128,6 +128,8 @@ func (g *Gateway) bundleSkipReason(t workspaceTool, k *APIKey, role string, onWi
 		return "off_on_gateway" // its toolkit is switched off here (for example GATEWAY_SHELL_SESSIONS)
 	case onWindows && t.Kind == toolKindSandbox && !windowsSandboxTool(t.Name):
 		return "not_on_windows" // the project's copy is on a Windows runner and the tool runs Linux commands
+	case !onWindows && windowsOnlyTool(t.Name):
+		return "windows_only" // the tool runs Windows commands and the project's copy is not on a Windows runner
 	case !runToolKindOK(t.Kind):
 		return "not_for_runs"
 	case t.Net && !g.netAllowed(k):

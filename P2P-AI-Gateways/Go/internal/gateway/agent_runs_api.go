@@ -275,6 +275,9 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 			if onWindows && t.Kind == toolKindSandbox && !windowsSandboxTool(t.Name) {
 				return nil, newErr(409, safeField(t.Name)+" runs Linux commands and the project's copy is on a Windows runner; use run_command or the process tools", "tool_unavailable")
 			}
+			if !onWindows && windowsOnlyTool(t.Name) {
+				return nil, newErr(409, safeField(t.Name)+` runs Windows commands and the project's copy is not on a Windows runner; copy the project with {"os": "windows"}`, "tool_unavailable")
+			}
 			if !roleAtLeast(role, roleEditor) {
 				return nil, projectErr(errForbiddenRole)
 			}

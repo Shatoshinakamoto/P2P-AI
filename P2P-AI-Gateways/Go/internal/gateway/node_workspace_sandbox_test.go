@@ -134,6 +134,13 @@ func TestSandboxToolsEndToEnd(t *testing.T) {
 			if e["kind"] != toolKindSandbox {
 				continue
 			}
+			// The os-windows tools run only on a Windows copy; this one is on Linux.
+			if name, _ := e["name"].(string); windowsOnlyTool(name) {
+				if e["available"] != false {
+					t.Fatalf("%s is offered on a Linux copy: %v", name, e)
+				}
+				continue
+			}
 			if e["available"] != true || e["access"] != "exec" || e["allowed"] != (who == owner) {
 				t.Fatalf("sandbox entry for %s: %v", map[bool]string{true: "owner", false: "viewer"}[who == owner], e)
 			}
