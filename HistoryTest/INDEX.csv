@@ -117,3 +117,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_000146Z_web-fetch_f4ebe73,2026-11-12T00:01:46Z,web-fetch,f4ebe73,claude/project-thread-zbymsc,cloud container,pass,,,,"Real stack, proxy mode docs: web_fetch through gateway, Go node, web runner and egress proxy"
 2026-11-12_000233Z_web-fetch_f4ebe73,2026-11-12T00:02:33Z,web-fetch,f4ebe73,claude/project-thread-zbymsc,cloud container,pass,,,,"Real stack, proxy mode open: web_fetch through the whole chain, a public name that resolves to a private address"
 2026-11-12_000314Z_security-scan_f4ebe73,2026-11-12T00:03:14Z,security-scan,f4ebe73,claude/project-thread-zbymsc,cloud container,pass,,,,"Compose hardening check of the main stack with the web, webtest, sandbox and test profiles"
+2026-11-12_002622Z_release_8b5b5d3,2026-11-12T00:26:22Z,release,8b5b5d3,claude/project-thread-gz8gbn,cloud container,pass,10,0,0,Peer-node setup reads RELEASE-IMAGES.env
+2026-11-12_002624Z_release_8b5b5d3,2026-11-12T00:26:24Z,release,8b5b5d3,claude/project-thread-gz8gbn,cloud container,pass,29,0,0,release.py peer-node archive lists every sandbox image
