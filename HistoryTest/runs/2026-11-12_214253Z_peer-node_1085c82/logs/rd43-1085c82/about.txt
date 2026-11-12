@@ -1,0 +1,1 @@
+Raw PC logs, round rd43, PR 460 commit 1085c822: scripts/setup-ps1-pc-check.sh --multi-os (bash -x trace), rerun after the stale rust/-CaFile expectation was fixed. Same harness as rd42.
