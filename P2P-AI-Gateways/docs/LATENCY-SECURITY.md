@@ -22,4 +22,5 @@
 | Security headers, CSP on admin page | ASVS V14 |
 
 ## Roadmap
-Ed25519-signed execution plans, gRPC/mTLS per `control.proto`, native TLS for Rust, server header-read timeouts in Rust.
+Ed25519-signed execution plans, gRPC/mTLS per `control.proto`. (Native TLS for Rust: done 2026-11-01. Header-read and
+TLS handshake timeouts in Rust: done 2026-11-12, see `TLS.md`.)

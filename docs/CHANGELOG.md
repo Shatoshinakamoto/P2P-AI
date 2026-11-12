@@ -1,3 +1,11 @@
+## 2026-11-12 - Rust gateway: header-read and TLS handshake timeouts
+
+### Fixed
+- Rust gateway: a client that never finishes its request headers is disconnected after 10 s, on the plain and the
+  TLS listener. A TLS handshake must finish within 10 s. Both listeners now run on axum-server, and `hyper-util` is a
+  direct dependency (same locked version) for the timer ([P2P-AI-Gateways/docs/TLS.md](../P2P-AI-Gateways/docs/TLS.md)).
+  MASTER-TODO "Rust gateway native TLS and header-read timeouts" is done.
+
 ## 2026-11-12 - TypeScript, Rust and C++ nodes answer `model_info`
 
 ### Added

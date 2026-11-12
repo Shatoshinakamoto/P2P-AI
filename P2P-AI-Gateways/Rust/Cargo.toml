@@ -8,6 +8,9 @@ license = "Apache-2.0"
 [dependencies]
 axum = { version = "0.7", default-features = false, features = ["http1", "tokio", "json"] }
 axum-server = { version = "=0.8.0", features = ["tls-rustls"] }
+# hyper-util: already in the build through axum and axum-server (same locked version); used directly only for
+# TokioTimer, which hyper needs before it enforces the HTTP/1 header-read timeout (src/server.rs, CWE-400).
+hyper-util = { version = "0.1", features = ["tokio", "server-auto"] }
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "signal", "time", "sync"] }
 reqwest = { version = "0.12", default-features = false, features = ["json", "stream", "default-tls"] }
 serde = { version = "1", features = ["derive"] }

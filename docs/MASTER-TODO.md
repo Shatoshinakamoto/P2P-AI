@@ -108,7 +108,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [x] Nodes keep heartbeating while a `load_model` pull runs: `load_model`/`unload_model` run on a background model worker (queue of 8, in order, stopped at shutdown) in all five nodes (2026-11-12, PRs #386 #387 #388 and the C++ one; NODE-SPEC 3.2 "Model commands"). Windows: Go, Rust (145 passed) and C++ tests passed on the PC (rd16, #391). End-to-end: `scripts/pull_heartbeat_e2e.py` ([commands/pull-heartbeat-e2e.md](commands/pull-heartbeat-e2e.md)); Go and Python pass in the cloud, the other three nodes on the PC next. (features/gateway-api-routes.md section 6)
 - [x] Prometheus metrics in the Python, TypeScript and Rust gateways, same metric names and labels as Go: `GET /metrics` behind `GATEWAY_METRICS_TOKEN` in all four; unit and e2e tests in each language (2026-11-08). (features/gateway-metrics.md)
 - [ ] Redis Sentinel and Cluster URLs. (features/gateway-shared-state.md)
-- [ ] Rust gateway native TLS and header-read timeouts. (P2P-AI-Gateways/docs/SECURITY-LOG.md, LATENCY-SECURITY.md)
+- [x] Rust gateway native TLS and header-read timeouts. (P2P-AI-Gateways/docs/SECURITY-LOG.md, LATENCY-SECURITY.md) Native TLS 2026-11-01; 10 s header-read and TLS handshake timeouts on both listeners 2026-11-12 (P2P-AI-Gateways/docs/TLS.md).
 - [ ] Python gateway streams lower-tier progress like the others. (REQUIREMENTS R-015)
 - [ ] ETA accuracy check; quality check of tier output against the original prompt. (REQUIREMENTS R-012, R-015)
 - [ ] Per-peer compression negotiation; zstd and lz4 outside the C++ runtime; adaptive compression. (REQUIREMENTS R-042; features/compression.md)

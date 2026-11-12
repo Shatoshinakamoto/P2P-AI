@@ -902,6 +902,7 @@ dependencies = [
  "futures-util",
  "hex",
  "hmac",
+ "hyper-util",
  "rand",
  "regex",
  "reqwest",

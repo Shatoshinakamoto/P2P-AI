@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-11-12
+### Fixed
+- Rust gateway: 10 s header-read and TLS handshake timeouts on both listeners (`src/server.rs`); see `TLS.md`.
+
 ## 2026-11-08
 ### Added
 - Go gateway: admin GUI with cluster map, live jobs, node approvals and a config wizard with presets; `GET /v1/admin/jobs`, `GET /v1/admin/config/schema`, `POST /v1/admin/config/validate`. See `docs/features/gateway-admin-gui.md` in the repository root.

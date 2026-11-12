@@ -1,3 +1,16 @@
+## 2026-11-12 — Rust gateway: slow-header and slow-handshake timeouts
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-400
+- **Severity:** not scored (a remote client could hold connections open without limit)
+- **Affected:** `P2P-AI-Gateways/Rust/src/server.rs`, `Cargo.toml`
+- **What changed:** both listeners now enforce a 10 s header-read timeout (hyper with a timer) and a 10 s TLS
+  handshake timeout. Before, hyper's header timeout was never enforced because no timer was set. Full entry:
+  `P2P-AI-Gateways/docs/SECURITY-LOG.md`.
+- **Why it is secure now:** slow-header and slow-handshake clients are disconnected, as in the Go and TypeScript
+  gateways (CWE-400, NIST SC-5).
+- **Verification:** HistoryTest `rust-gateway-timeouts`: `cargo test` passes all suites, including the two new
+  tests. A mutation check fails as expected.
+
 ## 2026-11-12 — TypeScript, Rust and C++ nodes: model metadata allow-listed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-200, CWE-209, CWE-400, CWE-770
