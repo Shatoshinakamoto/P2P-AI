@@ -15,8 +15,8 @@
   (deny by default, NIST AC-4, CM-7); the runner's answer is untrusted input read with an allow-list (CWE-20,
   CWE-345, SI-10); the Linux steps are never sent where they would be meaningless. The runner still checks the
   gateway's signature on every command.
-- **Verification:** cloud, `HistoryTest/runs/RERUN` (pass): every gateway test with `-race`, vet for three OSes,
-  govulncheck (no vulnerabilities), six mutations each caught by a test, the probe's argv equals the one the Windows
+- **Verification:** cloud, `HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124` (pass): every gateway test with `-race`, vet for three
+  OSes, govulncheck (no vulnerabilities), seven mutations each caught by a test, the probe's argv equals the one the Windows
   runner test runs, the node module's Windows test builds. Still to run: `TestGatewayProbeOSCommand` on Windows
   (PC); a real VM (no KVM on the test PC).
 

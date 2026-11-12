@@ -544,3 +544,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_190730Z_rust-pin-setup_f48ee9a,2026-11-12T19:07:30Z,rust-pin-setup,f48ee9a,claude/project-thread-gz8gbn,cloud container,pass,,,,rust-pin-setup
 2026-11-12_192120Z_gateway-windows-routing_cfa31a1,2026-11-12T19:21:20Z,gateway-windows-routing,cfa31a1,claude/project-thread-zbymsc,cloud container,fail,5,0,0,Gateway: Windows probe step and OS routing (part 3b)
 2026-11-12_192601Z_gateway-windows-routing_cfa31a1,2026-11-12T19:26:01Z,gateway-windows-routing,cfa31a1,claude/project-thread-zbymsc,cloud container,pass,5,0,0,"Gateway: Windows probe step and OS routing (part 3b), re-run"
+2026-11-12_193051Z_gateway-windows-routing_fdf9124,2026-11-12T19:30:51Z,gateway-windows-routing,fdf9124,claude/project-thread-zbymsc,cloud container,pass,6,0,0,"Gateway: Windows probe step and OS routing (part 3b), merged with main"
+2026-11-12_193521Z_gateway-windows-routing-docs_fdf9124,2026-11-12T19:35:21Z,gateway-windows-routing-docs,fdf9124,claude/project-thread-zbymsc,cloud container,pass,,,,Docs: Windows probe and OS routing (part 3b)

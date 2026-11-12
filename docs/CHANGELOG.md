@@ -22,10 +22,12 @@
   [api/gateway.md](api/gateway.md) (`POST /v1/runs` takes `requirements`), `P2P-AI-Gateways/docs/CHANGELOG.md`.
 
 ### Tests
-- Cloud: `HistoryTest/runs/RERUN` (pass): gateway module with `-race`, vet for linux, windows and darwin,
-  govulncheck, six mutations (each removed rule makes its test fail), the probe argv equals the Windows test's, and
-  the node module builds the Windows test. First run `..._192120Z_gateway-windows-routing_cfa31a1`: fail, one
-  harness fault (a dash shell quirk), see its notes.
+- Cloud, on the tree merged with main: `HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124` (pass): gateway module with `-race`, vet
+  for linux, windows and darwin, govulncheck (no vulnerabilities), seven mutations (each removed rule makes its test
+  fail), the probe argv equals the Windows test's, and the node module builds the Windows test. Earlier runs:
+  `..._192120Z_gateway-windows-routing_cfa31a1` (fail, one harness fault, a dash shell quirk, see its notes) and
+  `..._192601Z_gateway-windows-routing_cfa31a1` (pass, before the late-copy rule).
+- Still to run: `TestGatewayProbeOSCommand` on Windows (PC batch).
 
 ## 2026-11-12 - Installers: --ca-file and --pin with --lang rust
 

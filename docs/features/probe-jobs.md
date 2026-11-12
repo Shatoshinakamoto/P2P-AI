@@ -191,7 +191,8 @@ probing.
 ## 5. Dependencies
 
 None added: Go standard library only. `go.mod` and `go.sum` are unchanged. A live `govulncheck` run was not possible in
-the cloud container (vuln.go.dev is blocked there); run it on a machine with access (see Verify).
+the cloud container (vuln.go.dev is blocked there); run it on a machine with access (see Verify). Part 3b (2026-11-12)
+adds no dependency either; govulncheck did run in the cloud that day: no vulnerabilities (section 8).
 
 ## 6. Limitations and known risks
 
@@ -225,3 +226,18 @@ the cloud container (vuln.go.dev is blocked there); run it on a machine with acc
 | A Windows runner's `probe.state` is `failed` with reason `mismatch` | Its PowerShell step did not print `Win32NT` and the record's architecture: compare the record's `arch` with the machine (an Arm64 PC with an amd64 runner build may report `Arm64`), and check that `powershell.exe` is on the runner's job `PATH` (`P2P_SANDBOX_PATH`) |
 | The listing has no `sandbox` field | The key may not start runs (`GATEWAY_EXEC=off`, or `admin` with a user key) |
 | `probe.state` is `off` | `GATEWAY_RUN_PROBE=off` is set |
+
+## 8. Test evidence
+
+The probe itself (2026-11-08) was tested before the `HistoryTest/` archive began (2026-11-11); its evidence is in its pull
+request. Runs since then:
+
+- Windows runners (part 3b of the Windows VM release, 2026-11-12), cloud, on the tree merged with main:
+  [HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124](../../HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124/RUN.md), **pass**: the whole gateway module with `-race`, vet for
+  linux, windows and darwin, govulncheck, seven mutations (each removed rule makes its test fail), the probe's
+  PowerShell argv equals the one `TestGatewayProbeOSCommand` runs, and the node module builds that Windows test.
+  Earlier: [2026-11-12_192120Z_gateway-windows-routing_cfa31a1](../../HistoryTest/runs/2026-11-12_192120Z_gateway-windows-routing_cfa31a1/RUN.md)
+  (**fail**, a harness fault, see its notes) and
+  [2026-11-12_192601Z_gateway-windows-routing_cfa31a1](../../HistoryTest/runs/2026-11-12_192601Z_gateway-windows-routing_cfa31a1/RUN.md)
+  (**pass**, before the late-copy rule).
+- Not yet shown: `TestGatewayProbeOSCommand` on Windows (PC batch), and the probe against the real runner in the VM.

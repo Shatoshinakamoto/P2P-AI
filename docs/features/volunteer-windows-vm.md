@@ -376,5 +376,10 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
     only the bridge's and the VM's names resolve and no bridge port in 1-65535 answers, and when the stand-in stops
     the gateway drops the sandbox within 16 s. Again on the merged tree with rebuilt images:
     `..._190449Z_windows-bridge-stack_3b170d2`, 18 checks, **pass**.
+- Part 3b (Windows work to the Windows node only), cloud, on the tree merged with main:
+  `HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124`, **pass**: the gateway's PowerShell check and its allow-list, runs
+  without an OS and project copies kept off the Windows runner, runs with `"os": "windows"` sent only to a confirmed
+  Windows runner; seven mutations each caught by a test ([probe-jobs.md](probe-jobs.md) section 8).
 - Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
-  `config.ps1` in Windows PowerShell 5.1, and a job through the bridge to the real runner.
+  `config.ps1` in Windows PowerShell 5.1, a job through the bridge to the real runner, and the gateway's PowerShell
+  check on Windows (`TestGatewayProbeOSCommand`, PC batch).
