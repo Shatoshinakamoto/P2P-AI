@@ -1,3 +1,8 @@
+## 2026-11-12 - Autopilot: work runs are told to use `find_definition`
+
+### Changed
+- Go gateway: a work run that is offered `find_definition` gets a fixed hint in its task, before the copied DATA: look up where the failing function or class is defined, read that file and fix it there (round 4: the 7B model never opened `util.py` in `two_files`). Test `TestToolTip`. See [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md).
+
 ## 2026-11-12 - `find_definition` for small models (toolkit `code-nav` 0.1.0)
 
 Requested by the Autopilot thread (the 7B model fixed the wrong file in the `two_files` eval) as part of Pheonix's request to make small Ollama models more tool capable. Page: [features/code-nav.md](features/code-nav.md).
