@@ -73,10 +73,10 @@ func runIT(t *testing.T, r *Runner, id string, js string, check *Check, timeout 
 		t.Fatalf("cleanup %s, left: %v", res.Cleanup, left)
 	}
 	for _, s := range res.Services {
-		t.Logf("service %s state=%s health=%s exit=%v logs=%q", s.Name, s.State, s.Health, s.ExitCode, s.Logs)
+		t.Logf("service %s state=%s health=%s exit=%s logs=%q", s.Name, s.State, s.Health, codeStr(s.ExitCode), s.Logs)
 	}
 	if res.Check != nil {
-		t.Logf("check mode=%s exit=%v output=%q", res.Check.Mode, res.Check.ExitCode, res.Check.Output)
+		t.Logf("check mode=%s exit=%s output=%q", res.Check.Mode, codeStr(res.Check.ExitCode), res.Check.Output)
 	}
 	t.Logf("outcome=%s reason=%q ms=%d engine=%s", res.Outcome, res.Reason, res.DurationMS, res.Engine)
 	return res
@@ -84,6 +84,14 @@ func runIT(t *testing.T, r *Runner, id string, js string, check *Check, timeout 
 
 // hostAddrs returns this machine's IPv4 addresses that are not loopback (its LAN-like address and the Docker
 // bridge), the ones a test container must not reach.
+// codeStr prints an optional exit code for the test log ("-" when there is none).
+func codeStr(c *int) string {
+	if c == nil {
+		return "-"
+	}
+	return strconv.Itoa(*c)
+}
+
 func hostAddrs(t *testing.T) []string {
 	ifs, err := net.InterfaceAddrs()
 	if err != nil {
