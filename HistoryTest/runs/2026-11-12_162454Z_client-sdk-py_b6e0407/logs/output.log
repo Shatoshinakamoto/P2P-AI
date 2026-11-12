@@ -1,0 +1,17 @@
+test_chat_typed_fields_win (test_client.ChatTest.test_chat_typed_fields_win) ... ok
+test_stream (test_client.ChatTest.test_stream) ... ok
+test_checks (test_client.ConstructorTest.test_checks) ... ok
+test_download (test_client.FilesTest.test_download) ... ok
+test_projects_runs_and_more (test_client.FilesTest.test_projects_runs_and_more) ... ok
+test_upload (test_client.FilesTest.test_upload) ... ok
+test_ids_checked_before_sending (test_client.IdsTest.test_ids_checked_before_sending) ... ok
+test_tls (test_client.TLSTest.test_tls) ... ok
+test_api_errors (test_client.TransportTest.test_api_errors) ... ok
+test_headers_and_base_path (test_client.TransportTest.test_headers_and_base_path) ... ok
+test_redirect_not_followed (test_client.TransportTest.test_redirect_not_followed) ... ok
+test_response_cap_and_bad_json (test_client.TransportTest.test_response_cap_and_bad_json) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 9.609s
+
+OK
