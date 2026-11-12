@@ -154,6 +154,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-12 11:08:47 | volunteer-stack | `10a3c1a` | pass | [Volunteer setup on NTFS-like folders (unit) and the Linux stack end to end after the Git Bash fix](runs/2026-11-12_110847Z_volunteer-stack_10a3c1a/RUN.md) |
 | 2026-11-12 10:58:03 | volunteer-compare | `b1c09bc` | pass | [Comparison runs: today's peer-node layout (A), all-in-one node with a separate gateway (B), all-in-one stack (C)](runs/2026-11-12_105803Z_volunteer-compare_b1c09bc/RUN.md) |
+| 2026-11-12 10:32:10 | volunteer-stack | `7e4449a` | invalid | [V3 guard upstream check (round rd11, not reachable)](runs/2026-11-12_103210Z_volunteer-stack_7e4449a/RUN.md) |
+| 2026-11-12 10:32:00 | volunteer-stack | `7e4449a` | fail | [V2 volunteer stack with real model via host Ollama on Windows (round rd11)](runs/2026-11-12_103200Z_volunteer-stack_7e4449a/RUN.md) |
+| 2026-11-12 10:31:30 | volunteer-stack | `7e4449a` | fail | [V1 volunteer stack mock e2e on Windows (round rd11)](runs/2026-11-12_103130Z_volunteer-stack_7e4449a/RUN.md) |
+| 2026-11-12 10:31:00 | sandbox-sessions | `7e4449a` | pass | [Sandbox session e2e under Git Bash on Windows (round rd11, after #373)](runs/2026-11-12_103100Z_sandbox-sessions_7e4449a/RUN.md) |
 | 2026-11-12 10:19:02 | volunteer-stack | `bc5f8b5` | pass | [All-in-one volunteer stack end to end, rerun after the chat retry fix](runs/2026-11-12_101902Z_volunteer-stack_bc5f8b5/RUN.md) |
 | 2026-11-12 10:16:00 | docs | `eeee46d` | pass | [DOCUMENTATION.md is up to date with docs/ at this commit](runs/2026-11-12_101600Z_docs_eeee46d/RUN.md) |
 | 2026-11-12 10:15:31 | docs | `be4dff7` | pass | [Relative link and anchor check of the new and changed docs and DOCUMENTATION.md](runs/2026-11-12_101531Z_docs_be4dff7/RUN.md) |

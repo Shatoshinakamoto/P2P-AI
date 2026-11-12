@@ -1,0 +1,11 @@
+id: 2026-11-12_103200Z_volunteer-stack_7e4449a
+verdict: fail
+verdict_reason: blocked by the setup.sh Windows fault
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7e4449a
+machine: pc

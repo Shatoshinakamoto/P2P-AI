@@ -274,5 +274,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_101531Z_docs_be4dff7,2026-11-12T10:15:31Z,docs,be4dff7,claude/project-thread-rlz1bm,cloud container,pass,,,,Relative link and anchor check of the new and changed docs and DOCUMENTATION.md
 2026-11-12_101600Z_docs_eeee46d,2026-11-12T10:16:00Z,docs,eeee46d,claude/project-thread-rlz1bm,cloud container,pass,,,,DOCUMENTATION.md is up to date with docs/ at this commit
 2026-11-12_101902Z_volunteer-stack_bc5f8b5,2026-11-12T10:19:02Z,volunteer-stack,bc5f8b5,claude/project-thread-zbymsc,cloud container,pass,,,,"All-in-one volunteer stack end to end, rerun after the chat retry fix"
+2026-11-12_103100Z_sandbox-sessions_7e4449a,2026-11-12T10:31:00Z,sandbox-sessions,7e4449a,,user PC (Windows),pass,6,0,,"Sandbox session e2e under Git Bash on Windows (round rd11, after #373)"
+2026-11-12_103130Z_volunteer-stack_7e4449a,2026-11-12T10:31:30Z,volunteer-stack,7e4449a,,user PC (Windows),fail,,,,V1 volunteer stack mock e2e on Windows (round rd11)
+2026-11-12_103200Z_volunteer-stack_7e4449a,2026-11-12T10:32:00Z,volunteer-stack,7e4449a,,user PC (Windows),fail,,,,V2 volunteer stack with real model via host Ollama on Windows (round rd11)
+2026-11-12_103210Z_volunteer-stack_7e4449a,2026-11-12T10:32:10Z,volunteer-stack,7e4449a,,user PC (Windows),invalid,,,,"V3 guard upstream check (round rd11, not reachable)"
 2026-11-12_105803Z_volunteer-compare_b1c09bc,2026-11-12T10:58:03Z,volunteer-compare,b1c09bc,claude/project-thread-zbymsc,cloud container,pass,,,,"Comparison runs: today's peer-node layout (A), all-in-one node with a separate gateway (B), all-in-one stack (C)"
 2026-11-12_110847Z_volunteer-stack_10a3c1a,2026-11-12T11:08:47Z,volunteer-stack,10a3c1a,claude/project-thread-zbymsc,cloud container,pass,,,,Volunteer setup on NTFS-like folders (unit) and the Linux stack end to end after the Git Bash fix

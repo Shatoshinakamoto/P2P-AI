@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "70de89978f686e35abe39e6d5a21e08cd99c2c47f2b77d471d0591f70df67de5",
+   "size": 2111
+  },
+  "command.txt": {
+   "sha256": "9f2b7891e76576d30dc70dc2b6f3d77513d507bf2094448edc5f0a36ba254871",
+   "size": 46
+  },
+  "environment.md": {
+   "sha256": "783d1b8c7b8ec6485147deeb8d24f46681cadf87ceb70ceb3242f14bcbc5be45",
+   "size": 132
+  },
+  "logs/v1/rd11-env.log": {
+   "sha256": "1e765765bb2c963fba002902d6bad88549bf31b75aac24a99e0596e9fcb7b510",
+   "size": 54
+  },
+  "logs/v1/rd11-v1.log": {
+   "sha256": "056f5bdcf2132b6290a2470e5bff13b04aee48038a00f96efcbf7ee273330c5e",
+   "size": 1285
+  },
+  "results/summary.txt": {
+   "sha256": "1a50639c4c7ddfbd78dca51ae6057ecf356f8e6cc859e741948e2175b8f8c215",
+   "size": 327
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4ed5249bb240c09904da65afd4c3f16734bed2b72ba7a2eb907ab90ff9ef34e5",
+  "run_id": "2026-11-12_103100Z_sandbox-sessions_7e4449a"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T10:58:49Z",
+  "commit": "7e4449a",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:31:30Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_103130Z_volunteer-stack_7e4449a",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "V1 volunteer stack mock e2e on Windows (round rd11)",
+  "verdict": "fail",
+  "verdict_reason": "setup failed before the stack started; the Windows mkdir -m fault is a real finding"
+ },
+ "schema": 1
+}
