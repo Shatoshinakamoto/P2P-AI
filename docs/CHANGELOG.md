@@ -1,3 +1,45 @@
+## 2026-11-12 - Python client library
+
+### Added
+- `P2P-AI-Clients/Python`: the Python client `p2pai` (standard library only, Python 3.9+): models, chat (whole and as
+  an iterator of stream chunks), embeddings, usage, jobs, files, projects, sandbox runs and `raw`, with the same
+  transport rules as the Go and TypeScript libraries ([features/client-sdk-python.md](features/client-sdk-python.md)).
+- `scripts/client_sdk_e2e.py --client python` (`tests/e2e_driver.py`) ([commands/client-sdk-e2e.md](commands/client-sdk-e2e.md)).
+
+### Changed
+- `scripts/test-all.sh` / `.ps1`: a "Clients Python" step; `ci-cd.yml`: the package in the Python matrix and in the
+  Bandit scan. MASTER-TODO "Clients: CLI, SDKs" is done.
+
+## 2026-11-12 - TypeScript client library
+
+### Added
+- `P2P-AI-Clients/TypeScript`: the TypeScript client `p2pai-client` for Node.js 20+, with no runtime dependencies
+  (models, chat whole and as an async iterator of stream chunks, embeddings, usage, jobs, files, projects, sandbox runs,
+  `raw`), the same transport rules as the Go library ([features/client-sdk-typescript.md](features/client-sdk-typescript.md)).
+- `scripts/client_sdk_e2e.py --client typescript`: the same end-to-end calls through the TypeScript library
+  (`test/e2e_driver.ts`) ([commands/client-sdk-e2e.md](commands/client-sdk-e2e.md)).
+
+### Changed
+- `scripts/test-all.sh` / `.ps1`: a "Clients TS" step; `ci-cd.yml`: the package in the TypeScript matrix and the
+  `npm audit` loop.
+
+## 2026-11-12 - Go client library and the p2pai CLI
+
+### Added
+- `P2P-AI-Clients/Go`: the Go client library `p2pai` (standard library only) for chat (whole and streamed over SSE),
+  models, embeddings, usage, job progress, files, projects and sandbox runs, plus `Raw` for other `/v1` routes
+  ([features/client-sdk-go.md](features/client-sdk-go.md)).
+- `p2pai`, the command-line client built on it: `health`, `models`, `chat`, `embed`, `usage`, `job`, `files`,
+  `projects`, `run`, `version`; the key comes from a file or `P2P_AI_KEY`, never from a flag
+  ([commands/p2pai.md](commands/p2pai.md)).
+- `scripts/client_sdk_e2e.py`: the CLI against a real Go gateway and Go node over TLS with a CA made per run
+  ([commands/client-sdk-e2e.md](commands/client-sdk-e2e.md)).
+- `P2P-AI-Clients/README.md`, and the folder in the README map and the documentation bundle.
+
+### Changed
+- `scripts/test-all.sh` / `.ps1`: a "Clients Go" step; `ci-cd.yml`: the module in the Go matrix, govulncheck and
+  gosec (with the SAST gate).
+
 ## 2026-11-12 - Compose tests from the gateway: `compose_up_test` and `setup.sh --docker-tests`
 
 Requested by Pheonix (2026-11-11 and 2026-11-12: Docker compose tests on volunteer machines, secured and isolated,

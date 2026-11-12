@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "400764a1a4f36c9c152fd57b6626118cd3f08399d424684b0f3b428bee7d6af0",
+   "size": 1432
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c0a32bde5c65d9962a98e1c71ea3a0b117eb15e8eca944136a3330f8066e13be",
+   "size": 131
+  },
+  "logs/rd27-clientsgo.log": {
+   "sha256": "97ccddd336fef7f0e4e112680069151c219320f0f3ca7d7401e553e64c5917b3",
+   "size": 137
+  },
+  "results/summary.txt": {
+   "sha256": "e5f10d11df0eb44bd008d6e920d8245ed3feb19e60f979bde7064f2c810d8000",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7489c8f3daaac6dc1948db086025571c25039949a9c7bed41a47b5c84f7c136b",
+  "run_id": "2026-11-12_163622Z_compose-test_4fb9508"
+ },
+ "run": {
+  "area": "clients-go",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T16:36:22Z",
+  "commit": "4fb9508",
+  "count_unit": "",
+  "date_utc": "2026-11-12T16:36:22Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_163622Z_clients-go_4fb9508",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd27-4fb9508",
+  "title": "P2P-AI-Clients/Go go test ./... (PC)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

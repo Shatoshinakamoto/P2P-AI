@@ -1,0 +1,3 @@
+# Built CLI binaries (go build -o p2pai ./cmd/p2pai); never commit binaries.
+/p2pai
+/p2pai.exe

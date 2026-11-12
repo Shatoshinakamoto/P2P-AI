@@ -1,3 +1,63 @@
+## 2026-11-12 — Python client library: secure transport defaults
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-319, CWE-295, CWE-601, CWE-113, CWE-22, CWE-93, CWE-400, CWE-345, CWE-502,
+  CWE-532, CWE-117
+- **Severity:** not scored (new client code; no change to any server)
+- **Affected:** new `P2P-AI-Clients/Python` (`p2pai` 0.1.0), `scripts/client_sdk_e2e.py` (`--client python`)
+- **What changed:** a Python client with the Go library's rules: https except loopback (DEV ONLY opt-out),
+  `ssl.create_default_context` with TLS 1.2 minimum and an optional CA file, `http.client` (never follows redirects)
+  instead of `urllib.request` (which does), key and id checks before any request, a random multipart boundary and a
+  checked file name, caps on answers, error bodies, SSE lines and downloads, a SHA-256 ETag check on downloads,
+  `json.loads` only, control characters removed from error texts, and the key kept out of `repr` and errors.
+- **Why it is secure now:** Python programs get the transport rules of NIST SC-8 / SC-13 and SP 800-52r2 by default,
+  the key cannot leak through a redirect, a URL, an error or a printed client (NIST IA-5, CWE-522), and hostile answers
+  are bounded (CWE-400).
+- **Verification:** HistoryTest runs `client-sdk-py` unit (12 of 12; mutation checks: TLS minimum lowered, unverified
+  context, http off loopback, no response cap, no digest check, `extra` winning, no id check, no SSE line cap and 3xx
+  accepted each fail a test) and e2e (`client_sdk_e2e.py --client python`, 21 of 21 against a real gateway and node
+  over TLS). No runtime dependencies, so no pip-audit findings are possible for the package itself.
+
+## 2026-11-12 — TypeScript client library: secure transport defaults
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-319, CWE-295, CWE-601, CWE-113, CWE-22, CWE-93, CWE-400, CWE-345, CWE-532,
+  CWE-117
+- **Severity:** not scored (new client code; no change to any server)
+- **Affected:** new `P2P-AI-Clients/TypeScript` (`p2pai-client` 0.1.0), `scripts/client_sdk_e2e.py` (`--client`)
+- **What changed:** a TypeScript client with the Go library's rules: https except loopback (DEV ONLY opt-out), a
+  fixed `rejectUnauthorized: true` and TLS 1.2 minimum on its own `https.Agent` with an optional CA file, no redirects
+  (node:https never follows), key and id checks before any request, a random multipart boundary and a checked file
+  name, caps on answers, error bodies, SSE lines and downloads, a SHA-256 ETag check on downloads, control characters
+  removed from error texts, and the key kept in a private field that neither `toString` nor `util.inspect` shows.
+- **Why it is secure now:** TypeScript programs get the transport rules of NIST SC-8 / SC-13 and SP 800-52r2 by
+  default, the key cannot leak through a redirect, a URL, an error or a log of the client object (NIST IA-5,
+  CWE-522), and hostile answers are bounded (CWE-400).
+- **Verification:** HistoryTest runs `client-sdk-ts` unit (12 of 12; mutation checks: no certificate verification,
+  http off loopback, no response cap, no digest check, `extra` overriding typed fields, no id check, no SSE line cap
+  and 3xx accepted each fail a test; lowering `minVersion` does not, since Node's OpenSSL refuses TLS 1.1 itself) and
+  e2e (`client_sdk_e2e.py --client typescript`, 21 of 21 against a real gateway and node over TLS). `npm audit`:
+  0 vulnerabilities (dev dependencies typescript 5.9.3 and @types/node 22.20.5, pinned exactly).
+
+## 2026-11-12 — Go client library and p2pai CLI: secure transport defaults
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-319, CWE-295, CWE-601, CWE-113, CWE-22, CWE-400, CWE-345, CWE-214, CWE-150,
+  CWE-59, CWE-532
+- **Severity:** not scored (new client code; no change to any server)
+- **Affected:** new `P2P-AI-Clients/Go` (`p2pai` library 0.1.0, `cmd/p2pai`), `scripts/client_sdk_e2e.py`
+- **What changed:** the first client SDK. It requires https except to a loopback gateway (plain http elsewhere only
+  with a DEV ONLY option), verifies certificates with no way to turn that off (optional private CA file), uses TLS 1.2
+  or newer, never follows a redirect, checks the key and every id before a request, caps every answer, SSE line and
+  download, checks a download's SHA-256 against the gateway's ETag, and removes control characters from error texts.
+  The CLI takes the key only from a file or the environment (no `--key` flag), warns about a key file others can read,
+  strips terminal escape sequences from model output, and writes downloads to new 0600 files with `O_EXCL`.
+- **Why it is secure now:** clients get the transport rules of NIST SC-8 / SC-13 and SP 800-52r2 by default, the key
+  cannot leak through a redirect, a URL, an error or the process list (NIST IA-5, CWE-522), and hostile answers are
+  bounded (CWE-400) and cannot drive the terminal (CWE-150).
+- **Verification:** HistoryTest runs `client-sdk` unit (library and CLI tests with `-race`; mutation checks: following
+  redirects, allowing TLS 1.0, http off loopback, no response cap, no digest check, no `O_EXCL`, no output sanitizing,
+  `Extra` overriding typed fields and skipping the id check each fail a test) and e2e (`client_sdk_e2e.py`, 25 of 25:
+  verified TLS to a real gateway and node, the CA's absence refused, no key in any output or log). `govulncheck` could
+  not reach vuln.go.dev from the cloud session (403); the module has no third-party dependencies and CI runs it.
+
 ## 2026-11-12 — compose tests from the gateway: who may start a stack, and where
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-209, CWE-400, CWE-770; OWASP LLM01, LLM05, LLM06

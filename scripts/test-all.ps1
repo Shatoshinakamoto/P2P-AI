@@ -29,6 +29,10 @@ Step "NodeBridge"     "P2P-AI-Gateways\NodeBridge" { python -m pytest -q }
 # Deterministic node tests: do not probe the host GPU (NVIDIA/AMD/WMI); mocked nvidia-smi/rocm-smi/WMI output is tested.
 $env:P2P_NODE_GPU_PROBE = "0"
 Step "Node Go"        "P2P-AI-Nodes\Go"        { go test ./... }
+# Go client library and the p2pai CLI (docs/features/client-sdk-go.md); fake gateways on 127.0.0.1 only.
+Step "Clients Go"     "P2P-AI-Clients\Go"      { go vet ./...; if ($LASTEXITCODE -eq 0) { go test ./... } }
+Step "Clients TS"     "P2P-AI-Clients\TypeScript" { npm ci; if ($LASTEXITCODE -eq 0) { npm test } }
+Step "Clients Python" "P2P-AI-Clients\Python"  { python -m unittest discover -s tests }
 Step "Node Rust"      "P2P-AI-Nodes\Rust"      { cargo test }
 Step "Node Python"    "P2P-AI-Nodes\Python"    { python -m pytest -q }
 Step "Node TS"        "P2P-AI-Nodes\TypeScript" { npm ci; if ($LASTEXITCODE -eq 0) { npm test } }

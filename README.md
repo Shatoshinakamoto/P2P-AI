@@ -65,6 +65,7 @@ in front of your own Ollama ([tutorial.md part 5](tutorial.md#5-run-a-gateway-wi
 |---|---|---|---|
 | `P2P-AI-Gateways/` | The gateways: accounts and keys, scheduling, tiers, the Ollama and OpenAI APIs, the node port, federation. Go is the reference. | Go, Python, Rust, TypeScript, plus the legacy NodeBridge adapter and a conformance suite | [README](P2P-AI-Gateways/README.md) |
 | `P2P-AI-Nodes/` | The nodes that lend compute, and the node specification every language follows | C++, Go, Python, Rust, TypeScript | [README](P2P-AI-Nodes/README.md) |
+| `P2P-AI-Clients/` | Client libraries and the `p2pai` command-line client for the gateway API | Go, TypeScript, Python | [README](P2P-AI-Clients/README.md) |
 | `P2P-AI-Web/` | The chat and admin website | TypeScript, Next.js | [README](P2P-AI-Web/README.md) |
 | `decentralized/` | The decentralized gateway, its phone web app, and the discovery directory | TypeScript | [README](decentralized/README.md) |
 | `P2P-AI-Distributed/` | The sharded runtime: one model split across machines, with signed plans and mTLS | C++20 | [README](P2P-AI-Distributed/README.md) |

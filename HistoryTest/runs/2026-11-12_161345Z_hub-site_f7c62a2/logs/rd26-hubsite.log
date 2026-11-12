@@ -1,0 +1,768 @@
+Isolated Federation Hub site Docker project: p2p-ai-hubsite-5745c9299c4b (node language: python)
+
+$ docker compose -p p2p-ai-hubsite-5745c9299c4b -f D:\p2p-ai-ci\rd26\deploy\compose.yml -f D:\p2p-ai-ci\rd26\deploy\compose.federation.yml -f D:\p2p-ai-ci\rd26\deploy\compose.hub-site.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-hubsite-5745c9299c4b-bzp3zwb1.env --profile test-fed config --quiet
+
+$ docker compose -p p2p-ai-hubsite-5745c9299c4b -f D:\p2p-ai-ci\rd26\deploy\compose.yml -f D:\p2p-ai-ci\rd26\deploy\compose.federation.yml -f D:\p2p-ai-ci\rd26\deploy\compose.hub-site.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-hubsite-5745c9299c4b-bzp3zwb1.env --profile test-fed build
+ Image p2p-ai/node:python Building 
+ Image p2p-ai/directory:dev Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/node:python Building 
+ Image p2p-ai/gateway:dev Building 
+ Image p2p-ai/site:dev Building 
+ Image p2p-ai/node:dev Building 
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 4.11kB done
+#1 DONE 0.0s
+
+#2 [mock-ollama internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.52kB 0.0s done
+#2 DONE 0.0s
+
+#3 [node-b internal] load build definition from Dockerfile.node.python
+#3 transferring dockerfile: 2.92kB done
+#3 DONE 0.1s
+
+#4 [directory internal] load build definition from Dockerfile.directory
+#4 transferring dockerfile: 3.42kB 0.0s done
+#4 DONE 0.1s
+
+#5 [mock-ollama internal] load .dockerignore
+#5 transferring context: 186B done
+#5 transferring context: 186B done
+#5 DONE 0.0s
+
+#6 [gateway-b internal] load build definition from Dockerfile.gateway
+#6 transferring dockerfile: 2.05kB done
+#6 DONE 0.1s
+
+#7 [site internal] load build definition from Dockerfile.site
+#7 transferring dockerfile: 5.50kB 0.0s done
+#7 DONE 0.1s
+
+#8 [node-b internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#8 DONE 0.1s
+
+#9 [gateway internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#9 DONE 0.0s
+
+#10 [mock-ollama-b 1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#10 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#10 CACHED
+
+#11 [node-b internal] load build context
+#11 transferring context: 302.05kB 0.0s done
+#11 transferring context: 302.05kB 0.0s done
+#11 DONE 0.1s
+
+#12 [node stage-0 5/9] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#12 CACHED
+
+#13 [node stage-0 8/9] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#13 CACHED
+
+#14 [node stage-0 3/9] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data
+#14 CACHED
+
+#15 [node stage-0 4/9] WORKDIR /app
+#15 CACHED
+
+#16 [node stage-0 7/9] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#16 CACHED
+
+#17 [node stage-0 2/9] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#17 CACHED
+
+#18 [node stage-0 6/9] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt     && python -m pip uninstall -y pip
+#18 CACHED
+
+#19 [mock-ollama internal] load build context
+#19 transferring context: 512.00kB 0.1s done
+#19 DONE 0.2s
+
+#20 [node stage-0 9/9] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#20 CACHED
+
+#21 [node] exporting to image
+#21 exporting layers done
+#21 exporting manifest sha256:3ffbf4051ddc37db07c318cf97a10ad4f631362102d130403912ba49f4595370 0.0s done
+#21 exporting config sha256:4972e522b013c73017b5290bc7731b7dd03102fdf25049864dfeecfd44896e8d
+#21 exporting config sha256:4972e522b013c73017b5290bc7731b7dd03102fdf25049864dfeecfd44896e8d 0.0s done
+#21 exporting attestation manifest sha256:bb36087294ea8d056d32338624e9dd8a707beea6228810b1948688f16eba5321 0.0s done
+#21 exporting manifest list sha256:c8cc2866ca07322764cc21e2e9b8d930fc6cbedc6b6adc2b115a28b516433f24
+#21 exporting manifest list sha256:c8cc2866ca07322764cc21e2e9b8d930fc6cbedc6b6adc2b115a28b516433f24 0.0s done
+#21 naming to docker.io/p2p-ai/node:python done
+#21 unpacking to docker.io/p2p-ai/node:python done
+#21 DONE 0.2s
+
+#22 [node-b] exporting to image
+#22 exporting layers done
+#22 exporting manifest sha256:a7ded36feb8ab95491eab3ab5286cd70859e9472484b83014d218db393903d34 0.0s done
+#22 exporting config sha256:70a7de660eda6fd5d42da1972bdb1969d2858ace0280ab2ed5827b702e304f6f 0.0s done
+#22 exporting attestation manifest sha256:c94bc7a82caaa416bb5bdeeb887f5aa017dea5a47594a1f50bf47a31c1ff62b8 0.0s done
+#22 exporting manifest list sha256:ab40fedc04873a93dd4c4ca8de13250bec434695f37ff069ff55e7e9850acf3f 0.0s done
+#22 naming to docker.io/p2p-ai/node:python done
+#22 unpacking to docker.io/p2p-ai/node:python done
+#22 DONE 0.2s
+
+#23 [mock-ollama 2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub /site /dirtls && chown 10001:10001 /data /pub /site /dirtls
+#23 0.279 useradd warning: p2p's uid 10001 is greater than SYS_UID_MAX 999
+#23 DONE 0.4s
+
+#5 [gateway-b internal] load .dockerignore
+#5 transferring context: 186B done
+#5 DONE 0.0s
+
+#24 [directory internal] load metadata for docker.io/library/node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6
+#24 DONE 0.5s
+
+#25 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#25 DONE 0.5s
+
+#26 [directory internal] load build context
+#26 DONE 0.0s
+
+#27 [site internal] load build context
+#27 DONE 0.0s
+
+#28 [hub internal] load build context
+#28 DONE 0.0s
+
+#29 [hub build 1/5] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#29 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#29 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#29 DONE 0.1s
+
+#30 [mock-ollama-b 3/8] WORKDIR /app
+#30 DONE 0.1s
+
+#31 [site build 1/8] FROM docker.io/library/node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6
+#31 resolve docker.io/library/node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6 0.1s done
+#31 DONE 0.1s
+
+#32 [site build 2/8] WORKDIR /src
+#32 CACHED
+
+#33 [hub stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#33 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#33 DONE 0.1s
+
+#28 [hub internal] load build context
+#28 ...
+
+#34 [mock-ollama-b 4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#34 DONE 0.1s
+
+#26 [directory internal] load build context
+#26 transferring context: 53.67kB 0.1s done
+#26 DONE 0.2s
+
+#35 [directory stage-1 2/5] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#35 CACHED
+
+#28 [hub internal] load build context
+#28 ...
+
+#36 [node-b] resolving provenance for metadata file
+#36 DONE 0.0s
+
+#37 [node] resolving provenance for metadata file
+#37 DONE 0.0s
+
+#38 [directory build 3/8] COPY decentralized/directory/package*.json decentralized/directory/
+#38 DONE 0.1s
+
+#28 [hub internal] load build context
+#28 ...
+
+#35 [site stage-1 2/5] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#35 CACHED
+
+#27 [site internal] load build context
+#27 transferring context: 1.06MB 0.2s done
+#27 DONE 0.3s
+
+#39 [site build  3/13] COPY P2P-AI-Gateways/TypeScript/package*.json P2P-AI-Gateways/TypeScript/
+#39 CACHED
+
+#40 [site stage-1 3/5] RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* &&     useradd --system --uid 10001 --no-create-home p2p && mkdir -p /data && chown 10001:10001 /data && chmod 700 /data
+#40 CACHED
+
+#41 [site build 13/13] RUN mkdir -p /out/P2P-AI-Gateways/TypeScript /out/decentralized/protocol /out/decentralized/gateway/node_modules /out/decentralized/web &&     cp -r P2P-AI-Gateways/TypeScript/dist P2P-AI-Gateways/TypeScript/package.json /out/P2P-AI-Gateways/TypeScript/ &&     cp -r decentralized/protocol/dist decentralized/protocol/package.json /out/decentralized/protocol/ &&     cp -r decentralized/gateway/dist decentralized/gateway/package.json /out/decentralized/gateway/ &&     cp -r decentralized/web/dist /out/decentralized/web/ &&     ln -s ../../protocol /out/decentralized/gateway/node_modules/p2p-decentralized-protocol &&     ln -s ../../../P2P-AI-Gateways/TypeScript /out/decentralized/gateway/node_modules/p2p-gateway
+#41 CACHED
+
+#42 [site build  5/13] COPY decentralized/gateway/package*.json decentralized/gateway/
+#42 CACHED
+
+#43 [site stage-1 4/5] COPY --from=build /out /app
+#43 CACHED
+
+#44 [site stage-1 2/5] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#44 CACHED
+
+#45 [site build  6/13] COPY decentralized/web/package*.json decentralized/web/
+#45 CACHED
+
+#46 [site build  8/13] COPY P2P-AI-Gateways/TypeScript/ P2P-AI-Gateways/TypeScript/
+#46 CACHED
+
+#47 [site build 12/13] RUN cd P2P-AI-Gateways/TypeScript && npm run build && cd /src/decentralized/protocol && npm run build &&     cd /src/decentralized/gateway && npm run build && cd /src/decentralized/web && npm run build
+#47 CACHED
+
+#48 [site build 10/13] COPY decentralized/gateway/ decentralized/gateway/
+#48 CACHED
+
+#49 [site build 11/13] COPY decentralized/web/ decentralized/web/
+#49 CACHED
+
+#50 [site build  9/13] COPY decentralized/protocol/ decentralized/protocol/
+#50 CACHED
+
+#51 [site build  4/13] COPY decentralized/protocol/package*.json decentralized/protocol/
+#51 CACHED
+
+#52 [site build  7/13] RUN --mount=type=secret,id=build_ca,required=false     sh -c 'if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca npm_config_cafile=/run/secrets/build_ca; fi;       for d in P2P-AI-Gateways/TypeScript decentralized/protocol decentralized/gateway decentralized/web; do (cd "$d" && npm ci --no-audit --no-fund) || exit 1; done'
+#52 CACHED
+
+#53 [site stage-1 5/5] WORKDIR /app/decentralized/gateway
+#53 CACHED
+
+#28 [hub internal] load build context
+#28 ...
+
+#54 [site] exporting to image
+#54 exporting layers done
+#54 exporting manifest sha256:8994de314867d855b0c1944df4cf7c22e479789fc3a8ab909e70e396cbb5b52e 0.0s done
+#54 exporting config sha256:0e55e5e2026e17944b1b354b2a10c3d1295603b12855b5bc51f5e70389b73616 0.0s done
+#54 exporting attestation manifest sha256:7d110ff2085b8ad1232abc07ab6227d8585f4b38799c20b723e45fe6d08af1bc 0.0s done
+#54 exporting manifest list sha256:0dc8e322639b2001789619033e26fec643587827d21f8184b0d66abe53a1a0dc 0.0s done
+#54 naming to docker.io/p2p-ai/site:dev done
+#54 unpacking to docker.io/p2p-ai/site:dev done
+#54 DONE 0.2s
+
+#28 [hub internal] load build context
+#28 transferring context: 3.70MB 0.7s done
+#28 DONE 0.8s
+
+#55 [site] resolving provenance for metadata file
+#55 DONE 0.0s
+
+#56 [gateway build 2/5] WORKDIR /src
+#56 CACHED
+
+#57 [gateway build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#57 CACHED
+
+#58 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#58 CACHED
+
+#59 [gateway build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#59 CACHED
+
+#60 [gateway build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#60 CACHED
+
+#61 [gateway stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#61 CACHED
+
+#62 [mock-ollama 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#62 ...
+
+#57 [hub build 3/5] COPY P2P-AI-Gateways/Go/ ./
+#57 CACHED
+
+#58 [hub stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#58 CACHED
+
+#59 [hub build 4/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#59 CACHED
+
+#60 [hub build 5/5] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/federation-hub ./cmd/federation-hub
+#60 CACHED
+
+#56 [hub build 2/5] WORKDIR /src
+#56 CACHED
+
+#61 [hub stage-1 3/3] COPY --from=build /out/gateway /out/federation-hub /usr/local/bin/
+#61 CACHED
+
+#63 [gateway] exporting to image
+#63 exporting layers done
+#63 exporting manifest sha256:279e8432409480797189abc95c2c71928c0396e28badace041e9383d64a11ab4 0.0s done
+#63 exporting config sha256:1c238ae13be7a367f8d60491a537fdf0ff87ade36044b6a03539359a817e36fa 0.0s done
+#63 exporting attestation manifest sha256:1b28495b1f4c289454163d500087ef3cad65dc3cb14ac49e447645b9639c1c86 0.1s done
+#63 exporting manifest list sha256:2130a8d5d14138922175d5baee983ba309b09c62cb0759171d73c03951da40d2 0.0s done
+#63 naming to docker.io/p2p-ai/gateway:dev
+#63 naming to docker.io/p2p-ai/gateway:dev 0.0s done
+#63 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#63 DONE 0.3s
+
+#64 [gateway-b] exporting to image
+#64 exporting layers done
+#64 exporting manifest sha256:2aae945d9da36e8e3f73f01c1204f917e025d561d8ea444b4403cc97724f0652 0.0s done
+#64 exporting config sha256:5dc79380b2cfd317c2e913c4c1e3e2e2b9411e7f5b52ff234cadd62c37c56c7f 0.0s done
+#64 exporting attestation manifest sha256:e53bbddc765694e8950c8140bab8e1a8d3a399a039660481cdc48b5804474744 0.1s done
+#64 exporting manifest list sha256:8a75363ab5eed91d1bc616dca0bcf64b921deed2b1a27bfd3ac301dff5185838 0.0s done
+#64 naming to docker.io/p2p-ai/gateway:dev 0.0s done
+#64 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#64 DONE 0.3s
+
+#65 [hub] exporting to image
+#65 exporting layers done
+#65 exporting manifest sha256:1a2a8c1c169f4b755977b1d249d47582bd63f78f0b2323492802177a36810902 0.0s done
+#65 exporting config sha256:ccc329410a6215b4fcc24285a39d61f67c82fd4b1224c087692506fad33e74ba 0.0s done
+#65 exporting attestation manifest sha256:0383ef5972798fa0b183a47225961c272ac0f01f3931bb038cc1441ecd969196 0.0s done
+#65 exporting manifest list sha256:b65828ac0d14ff60042fb4a55c0dfaf137217f3495e59906eb5e02ea793e4c63 0.1s done
+#65 naming to docker.io/p2p-ai/gateway:dev done
+#65 unpacking to docker.io/p2p-ai/gateway:dev 0.0s done
+#65 DONE 0.3s
+
+#66 [gateway] resolving provenance for metadata file
+#66 DONE 0.1s
+
+#67 [directory stage-1 3/5] RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* &&     useradd --system --uid 10001 --no-create-home p2p
+#67 1.124 useradd warning: p2p's uid 10001 is greater than SYS_UID_MAX 999
+#67 DONE 1.2s
+
+#68 [gateway-b] resolving provenance for metadata file
+#68 DONE 0.0s
+
+#69 [hub] resolving provenance for metadata file
+#69 DONE 0.0s
+
+#70 [directory build 4/8] RUN --mount=type=secret,id=build_ca,required=false     sh -c 'if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca npm_config_cafile=/run/secrets/build_ca; fi;       cd decentralized/directory && npm ci --no-audit --no-fund'
+#70 1.799 
+#70 1.799 added 3 packages in 1s
+#70 1.800 npm notice
+#70 1.800 npm notice New major version of npm available! 10.9.9 -> 12.2.2
+#70 1.800 npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.2
+#70 1.800 npm notice To update run: npm install -g npm@12.2.2
+#70 1.800 npm notice
+#70 DONE 1.9s
+
+#71 [directory build 5/8] COPY decentralized/protocol/package.json decentralized/protocol/
+#71 DONE 0.1s
+
+#62 [mock-ollama 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#62 ...
+
+#72 [directory build 6/8] COPY decentralized/protocol/src/ decentralized/protocol/src/
+#72 DONE 0.0s
+
+#73 [directory build 7/8] COPY decentralized/directory/ decentralized/directory/
+#73 DONE 0.1s
+
+#74 [directory build 8/8] RUN cd decentralized/directory && npm run build &&     mkdir -p /out/dist/directory /out/dist/protocol && cp -r dist/directory/src /out/dist/directory/ && cp -r dist/protocol/src /out/dist/protocol/ && printf '{"type":"module"}\n' > /out/package.json
+#74 0.284 
+#74 0.284 > p2p-decentralized-directory@0.1.0 build
+#74 0.284 > tsc -p .
+#74 0.284 
+#74 DONE 1.3s
+
+#62 [mock-ollama 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#62 2.384 Collecting cffi==2.1.1 (from -r /tmp/requirements.txt (line 15))
+#62 2.550   Downloading cffi-2.1.1-cp313-cp313-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+#62 2.875 Collecting cryptography==50.0.2 (from -r /tmp/requirements.txt (line 117))
+#62 2.920   Downloading cryptography-50.0.2-cp311-abi3-manylinux_2_34_x86_64.whl (4.8 MB)
+#62 3.135      ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.8/4.8 MB 24.6 MB/s  0:00:00
+#62 3.181 Collecting pycparser==3.12 (from -r /tmp/requirements.txt (line 178))
+#62 3.220   Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+#62 3.286 Installing collected packages: pycparser, cffi, cryptography
+#62 3.537 
+#62 3.538 Successfully installed cffi-2.1.1 cryptography-50.0.2 pycparser-3.12
+#62 3.539 WARNING: Running pip as the 'root' user can result in broken permissions and conflicting behaviour with the system package manager, possibly rendering your system unusable. It is recommended to use a virtual environment instead: https://pip.pypa.io/warnings/venv. Use the --root-user-action option if you know what you are doing and want to suppress this warning.
+#62 3.540 
+#62 3.540 [notice] A new release of pip is available: 26.2.2 -> 26.3
+#62 3.540 [notice] To update, run: pip install --upgrade pip
+#62 DONE 3.6s
+
+#75 [mock-ollama 6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#75 DONE 0.0s
+
+#76 [mock-ollama 7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#76 DONE 0.1s
+
+#77 [directory stage-1 4/5] COPY --from=build /out /app
+#77 DONE 0.1s
+
+#78 [directory stage-1 5/5] WORKDIR /app
+#78 DONE 0.1s
+
+#79 [directory] exporting to image
+#79 ...
+
+#80 [mock-ollama 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py ./
+#80 DONE 0.1s
+
+#81 [mock-ollama-b] exporting to image
+#81 ...
+
+#79 [directory] exporting to image
+#79 exporting layers 0.5s done
+#79 exporting manifest sha256:a1d920402ee4f24433c431a224bd56560543f06527d80da3bc043561da5f8e7e 0.0s done
+#79 exporting config sha256:12a1677e386bfd5fbd99e660cb8931c558e3562c8eba301739bffc077defdfd5 0.0s done
+#79 exporting attestation manifest sha256:3c53bdaee1d683aafe3b4a14f6eb592c84b3f55ec6e3ee246e70b3847447b451 0.0s done
+#79 exporting manifest list sha256:d21b495ecfeed4f81612cb9fde1dc4f5b2e808a3d14eef7f9b7ce11718b438c4 0.0s done
+#79 naming to docker.io/p2p-ai/directory:dev done
+#79 unpacking to docker.io/p2p-ai/directory:dev 0.1s done
+#79 DONE 0.7s
+
+#81 [mock-ollama-b] exporting to image
+#81 exporting layers 0.7s done
+#81 exporting manifest sha256:48037829e696e87ecfc739459e3e4542b891482f818d985b738908d110285a42 0.0s done
+#81 exporting config sha256:e5633553402a216fce9f8c8984afe2accd5c735e2eeb0d0b360e7f7e8f27cd0c 0.0s done
+#81 exporting attestation manifest sha256:3d640180cfb69e993958d5e17144edcbe21cba11f490a34e09af9b6d68fd0bfc 0.1s done
+#81 exporting manifest list sha256:cea58c415f66829400e95db67189384ed8f848b0a61f78f0dd7af37d827ec450 0.0s done
+#81 naming to docker.io/p2p-ai/node:dev
+#81 ...
+
+#82 [directory] resolving provenance for metadata file
+#82 DONE 0.0s
+
+#81 [mock-ollama-b] exporting to image
+#81 naming to docker.io/p2p-ai/node:dev 0.0s done
+#81 unpacking to docker.io/p2p-ai/node:dev
+#81 unpacking to docker.io/p2p-ai/node:dev 0.3s done
+#81 DONE 1.2s
+
+#83 [mock-ollama] exporting to image
+#83 exporting layers 0.7s done
+#83 exporting manifest sha256:4ae6771c38520dcb2fdbf03aef706918679670336b669ea6a9515529807ef359 0.0s done
+#83 exporting config sha256:624b93d4cfb6ab4b8716bbb114c0bde58f920bf55e46256d8ad8ff0ed4b1bf47 0.0s done
+#83 exporting attestation manifest sha256:5fb147503804884bfce0b5c894777f98458a34ee5e1b7991d379cf2e6de25114 0.0s done
+#83 exporting manifest list sha256:9d5ebbcd79ee1d339515e3f09541cd2a82988948d94ea1cbb108026458c2d35b 0.0s done
+#83 naming to docker.io/p2p-ai/node:dev done
+#83 unpacking to docker.io/p2p-ai/node:dev 0.3s done
+#83 DONE 1.3s
+
+#84 [mock-ollama-b] resolving provenance for metadata file
+#84 DONE 0.1s
+
+#85 [mock-ollama] resolving provenance for metadata file
+#85 DONE 0.0s
+ Image p2p-ai/directory:dev Built 
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/node:python Built 
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/gateway:dev Built 
+ Image p2p-ai/node:python Built 
+ Image p2p-ai/site:dev Built 
+ Image p2p-ai/node:dev Built 
+ Image p2p-ai/gateway:dev Built 
+
+$ docker compose -p p2p-ai-hubsite-5745c9299c4b -f D:\p2p-ai-ci\rd26\deploy\compose.yml -f D:\p2p-ai-ci\rd26\deploy\compose.federation.yml -f D:\p2p-ai-ci\rd26\deploy\compose.hub-site.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-hubsite-5745c9299c4b-bzp3zwb1.env --profile test-fed run --rm --no-deps fed-init
+ Volume p2p-ai-hubsite-5745c9299c4b_site_tls Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_tls Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_directory_tls Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_directory_tls Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_hub_tls Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_ca Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_ca Creating 
+ Network p2p-ai-hubsite-5745c9299c4b_p2p Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_hub_tls Creating 
+ Network p2p-ai-hubsite-5745c9299c4b_p2p Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_tls Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_tls Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_ca Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_ca Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_directory_tls Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_directory_tls Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_hub_tls Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_hub_tls Created 
+ Network p2p-ai-hubsite-5745c9299c4b_p2p Created 
+ Network p2p-ai-hubsite-5745c9299c4b_p2p Created 
+ Container p2p-ai-hubsite-5745c9299c4b-fed-init-run-8820936d83e0 Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-fed-init-run-8820936d83e0 Created 
+fed-init: ok
+
+$ docker compose -p p2p-ai-hubsite-5745c9299c4b -f D:\p2p-ai-ci\rd26\deploy\compose.yml -f D:\p2p-ai-ci\rd26\deploy\compose.federation.yml -f D:\p2p-ai-ci\rd26\deploy\compose.hub-site.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-hubsite-5745c9299c4b-bzp3zwb1.env up --no-build --no-deps -d hub
+ Volume p2p-ai-hubsite-5745c9299c4b_hub_data Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_hub_data Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_hub_data Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_hub_data Created 
+ Container p2p-ai-hubsite-5745c9299c4b-hub-1 Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-hub-1 Created 
+ Container p2p-ai-hubsite-5745c9299c4b-hub-1 Starting 
+ Container p2p-ai-hubsite-5745c9299c4b-hub-1 Started 
+
+$ docker compose -p p2p-ai-hubsite-5745c9299c4b -f D:\p2p-ai-ci\rd26\deploy\compose.yml -f D:\p2p-ai-ci\rd26\deploy\compose.federation.yml -f D:\p2p-ai-ci\rd26\deploy\compose.hub-site.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-hubsite-5745c9299c4b-bzp3zwb1.env --profile test-fed run --rm --no-deps fed-setup
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_token_b Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_token_b Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_token_a Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_token_a Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_token_b Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_token_b Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_token_a Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_token_a Created 
+ Container p2p-ai-hubsite-5745c9299c4b-fed-setup-run-1d09b1ae8bda Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-fed-setup-run-1d09b1ae8bda Created 
+PASS hub admin answers over HTTPS verified with the run's CA
+PASS hub id and a 64-hex command key
+PASS no members and no tokens yet
+PASS hub admin route without a key is 401
+PASS hub admin route with a wrong key is 401
+PASS plain HTTP to the hub API gets no hub answer
+PASS plain HTTP to the hub member listener gets no hub answer
+PASS member listener identity matches the admin view (hub id and key)
+PASS member hello with an unknown token is refused (401)
+PASS token for member-a issued once (201, p2pfed_ format)
+PASS token for member-b issued once (201, p2pfed_ format)
+PASS token listing shows both, never the token itself
+PASS member tokens written owner-only (0600), one per member volume
+FED_HUB_KEY=[REDACTED:secret]
+13/13 checks passed
+
+$ docker compose -p p2p-ai-hubsite-5745c9299c4b -f D:\p2p-ai-ci\rd26\deploy\compose.yml -f D:\p2p-ai-ci\rd26\deploy\compose.federation.yml -f D:\p2p-ai-ci\rd26\deploy\compose.hub-site.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-hubsite-5745c9299c4b-bzp3zwb1.env --profile test-fed run --rm --no-deps site-setup
+ Volume p2p-ai-hubsite-5745c9299c4b_site_keys Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_keys Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_keys Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_keys Created 
+ Container p2p-ai-hubsite-5745c9299c4b-site-setup-run-48c7d0ce2857 Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-site-setup-run-48c7d0ce2857 Created 
+PASS hub admin answers over verified HTTPS
+PASS hub admin creates a monitor key
+PASS hub admin creates a pool user key (min_trust trusted)
+PASS the monitor key reads the members list
+PASS the monitor key cannot create an enrollment token (403)
+PASS the monitor key cannot create an API key (403)
+PASS four owner-only key files for the site
+7/7 checks passed
+
+$ docker compose -p p2p-ai-hubsite-5745c9299c4b -f D:\p2p-ai-ci\rd26\deploy\compose.yml -f D:\p2p-ai-ci\rd26\deploy\compose.federation.yml -f D:\p2p-ai-ci\rd26\deploy\compose.hub-site.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-hubsite-5745c9299c4b-bzp3zwb1.env up --no-build --wait --wait-timeout 180 -d
+ Container p2p-ai-hubsite-5745c9299c4b-hub-1 Running 
+ Volume p2p-ai-hubsite-5745c9299c4b_node_data Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_pub Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-b-1 Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_b_pub Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_b_pub Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_sandbox_sock Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_sandbox_sock Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-directory-1 Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_data Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_data Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_node_b_data Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_node_b_data Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_data Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_data Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_b_data Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_b_data Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_web_sock Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_web_sock Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_pub Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_node_data Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-1 Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_sandbox_sock Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_sandbox_sock Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_b_pub Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_b_pub Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_pub Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_pub Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_data Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_data Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_node_data Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_node_data Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_b_data Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_b_data Created 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-b-1 Creating 
+ Volume p2p-ai-hubsite-5745c9299c4b_web_sock Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_web_sock Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_node_b_data Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_node_b_data Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_data Created 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_data Created 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-1 Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-b-1 Created 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-1 Created 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-b-1 Created 
+ Container p2p-ai-hubsite-5745c9299c4b-node-b-1 Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-directory-1 Created 
+ Container p2p-ai-hubsite-5745c9299c4b-site-1 Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-1 Created 
+ Container p2p-ai-hubsite-5745c9299c4b-node-1 Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-node-b-1 Created 
+ Container p2p-ai-hubsite-5745c9299c4b-site-1 Created 
+ Container p2p-ai-hubsite-5745c9299c4b-node-1 Created 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-1 Starting 
+ Container p2p-ai-hubsite-5745c9299c4b-directory-1 Starting 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-1 Starting 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-b-1 Starting 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-b-1 Starting 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-1 Started 
+ Container p2p-ai-hubsite-5745c9299c4b-directory-1 Started 
+ Container p2p-ai-hubsite-5745c9299c4b-directory-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-1 Started 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-b-1 Started 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-b-1 Started 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-b-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-b-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-1 Healthy 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-1 Healthy 
+ Container p2p-ai-hubsite-5745c9299c4b-node-1 Starting 
+ Container p2p-ai-hubsite-5745c9299c4b-node-1 Started 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-b-1 Healthy 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-b-1 Healthy 
+ Container p2p-ai-hubsite-5745c9299c4b-node-b-1 Starting 
+ Container p2p-ai-hubsite-5745c9299c4b-node-b-1 Started 
+ Container p2p-ai-hubsite-5745c9299c4b-directory-1 Healthy 
+ Container p2p-ai-hubsite-5745c9299c4b-site-1 Starting 
+ Container p2p-ai-hubsite-5745c9299c4b-site-1 Started 
+ Container p2p-ai-hubsite-5745c9299c4b-directory-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-b-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-node-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-hub-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-site-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-b-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-node-b-1 Waiting 
+ Container p2p-ai-hubsite-5745c9299c4b-directory-1 Healthy 
+ Container p2p-ai-hubsite-5745c9299c4b-node-b-1 Healthy 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-b-1 Healthy 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-1 Healthy 
+ Container p2p-ai-hubsite-5745c9299c4b-node-1 Healthy 
+ Container p2p-ai-hubsite-5745c9299c4b-hub-1 Healthy 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-1 Healthy 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-b-1 Healthy 
+ Container p2p-ai-hubsite-5745c9299c4b-site-1 Healthy 
+
+$ docker compose -p p2p-ai-hubsite-5745c9299c4b -f D:\p2p-ai-ci\rd26\deploy\compose.yml -f D:\p2p-ai-ci\rd26\deploy\compose.federation.yml -f D:\p2p-ai-ci\rd26\deploy\compose.hub-site.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-hubsite-5745c9299c4b-bzp3zwb1.env --profile test-fed run --rm --no-deps -e SMOKE_PHASE=pending smoke-fed
+ Container p2p-ai-hubsite-5745c9299c4b-smoke-fed-run-4909b0bacf50 Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-smoke-fed-run-4909b0bacf50 Created 
+PASS both members have a 40-hex member id, and they differ
+PASS the hub lists both members as connected and pending
+PASS each member joined with its own token
+PASS pending members have no routing entries
+PASS member A and B report state connected
+PASS hub admin creates a user key
+PASS model A through the hub is refused while members are pending (503), no member Ollama used
+PASS user key revoked
+PASS admin approves a member at level trusted
+PASS admin approves a member at level trusted
+PASS approving an unknown member id is 404
+PASS approving at level private is refused (400)
+12/12 checks passed
+
+$ docker compose -p p2p-ai-hubsite-5745c9299c4b -f D:\p2p-ai-ci\rd26\deploy\compose.yml -f D:\p2p-ai-ci\rd26\deploy\compose.federation.yml -f D:\p2p-ai-ci\rd26\deploy\compose.hub-site.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-hubsite-5745c9299c4b-bzp3zwb1.env --profile test-fed run --rm --no-deps -e SMOKE_PHASE=routed smoke-fed
+ Container p2p-ai-hubsite-5745c9299c4b-smoke-fed-run-d71d7bf6e617 Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-smoke-fed-run-d71d7bf6e617 Created 
+PASS A has one trusted entry, B one public entry (B's nodes are public), nothing else
+PASS the hub records B's approval as trusted while its entry is public (effective trust)
+PASS capacity is labelled self_reported
+PASS hub admin creates a user key
+PASS model A at level trusted: 3 answers, every one from member A's Ollama
+PASS model A streamed through the hub ends with [DONE]
+PASS model B at level public: 3 answers, every one from member B's Ollama
+PASS model B at level trusted is refused (503) and never reaches member B
+PASS a request with tools is not sent to any member (plain chat only)
+PASS an unknown model is not served
+PASS user key revoked
+PASS member A counts the requests it completed
+PASS member B counts the requests it completed
+13/13 checks passed
+
+$ docker compose -p p2p-ai-hubsite-5745c9299c4b -f D:\p2p-ai-ci\rd26\deploy\compose.yml -f D:\p2p-ai-ci\rd26\deploy\compose.federation.yml -f D:\p2p-ai-ci\rd26\deploy\compose.hub-site.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-hubsite-5745c9299c4b-bzp3zwb1.env --profile test-fed run --rm --no-deps smoke-site
+ Container p2p-ai-hubsite-5745c9299c4b-smoke-site-run-1cd3905543f9 Creating 
+ Container p2p-ai-hubsite-5745c9299c4b-smoke-site-run-1cd3905543f9 Created 
+PASS the site answers over HTTPS verified for the name 'site'
+PASS the hub has two approved members
+PASS the site's hub view lists both members
+PASS each member shows kind go, one gateway, depth 0
+PASS the view carries the hub's placement summary and its clusters
+PASS the site's what-if view answers
+PASS a cluster made through the site
+PASS a member moved through the site
+PASS the hub has the cluster with the moved member
+PASS the member moved back out
+PASS the site admin creates a user key
+PASS the user creates a project
+PASS the project chat is answered through the hub's pool
+PASS member A's Ollama served it
+PASS the hub counts one active project
+PASS no hub admin answer holds a project pseudonym or the project id
+PASS the directory answers over HTTPS verified for the name 'directory'
+PASS the site has a discovery identity
+PASS the directory lists the site's signed advertisement
+PASS the advertisement names the site's https endpoints
+PASS the site records a 200 from the directory
+PASS a changed copy of the advertisement is refused (400)
+PASS a non-JSON post is refused (415)
+23/23 checks passed
+Container logs saved: D:\p2p-ai-ci\results\hubsite26\p2p-ai-hubsite-5745c9299c4b.log
+
+$ docker compose -p p2p-ai-hubsite-5745c9299c4b -f D:\p2p-ai-ci\rd26\deploy\compose.yml -f D:\p2p-ai-ci\rd26\deploy\compose.federation.yml -f D:\p2p-ai-ci\rd26\deploy\compose.hub-site.yml --env-file C:\Users\[REDACTED:username]\AppData\Local\Temp\p2p-ai-hubsite-5745c9299c4b-bzp3zwb1.env --profile test-fed down --volumes --remove-orphans
+ Container p2p-ai-hubsite-5745c9299c4b-node-b-1 Stopping 
+ Container p2p-ai-hubsite-5745c9299c4b-node-1 Stopping 
+ Container p2p-ai-hubsite-5745c9299c4b-hub-1 Stopping 
+ Container p2p-ai-hubsite-5745c9299c4b-site-1 Stopping 
+ Container p2p-ai-hubsite-5745c9299c4b-site-1 Stopped 
+ Container p2p-ai-hubsite-5745c9299c4b-site-1 Removing 
+ Container p2p-ai-hubsite-5745c9299c4b-site-1 Removed 
+ Container p2p-ai-hubsite-5745c9299c4b-directory-1 Stopping 
+ Container p2p-ai-hubsite-5745c9299c4b-hub-1 Stopped 
+ Container p2p-ai-hubsite-5745c9299c4b-hub-1 Removing 
+ Container p2p-ai-hubsite-5745c9299c4b-hub-1 Removed 
+ Container p2p-ai-hubsite-5745c9299c4b-node-b-1 Stopped 
+ Container p2p-ai-hubsite-5745c9299c4b-node-b-1 Removing 
+ Container p2p-ai-hubsite-5745c9299c4b-node-b-1 Removed 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-b-1 Stopping 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-b-1 Stopping 
+ Container p2p-ai-hubsite-5745c9299c4b-node-1 Stopped 
+ Container p2p-ai-hubsite-5745c9299c4b-node-1 Removing 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-b-1 Stopped 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-b-1 Removing 
+ Container p2p-ai-hubsite-5745c9299c4b-node-1 Removed 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-1 Stopping 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-1 Stopping 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-b-1 Removed 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-1 Stopped 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-1 Removing 
+ Container p2p-ai-hubsite-5745c9299c4b-gateway-1 Removed 
+ Container p2p-ai-hubsite-5745c9299c4b-directory-1 Stopped 
+ Container p2p-ai-hubsite-5745c9299c4b-directory-1 Removing 
+ Container p2p-ai-hubsite-5745c9299c4b-directory-1 Removed 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-b-1 Stopped 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-b-1 Removing 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-b-1 Removed 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-1 Stopped 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-1 Removing 
+ Container p2p-ai-hubsite-5745c9299c4b-mock-ollama-1 Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_node_data Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_ca Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_hub_data Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_directory_tls Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_hub_tls Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_web_sock Removing 
+ Network p2p-ai-hubsite-5745c9299c4b_p2p Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_node_data Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_b_data Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_tls Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_token_b Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_keys Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_sandbox_sock Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_token_a Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_ca Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_hub_tls Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_hub_data Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_web_sock Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_b_pub Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_data Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_pub Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_data Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_node_b_data Removing 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_b_data Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_tls Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_token_b Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_keys Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_directory_tls Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_fed_token_a Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_sandbox_sock Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_pub Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_node_b_data Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_data Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_site_data Removed 
+ Volume p2p-ai-hubsite-5745c9299c4b_gateway_b_pub Removed 
+ Network p2p-ai-hubsite-5745c9299c4b_p2p Removed 
+rc=0

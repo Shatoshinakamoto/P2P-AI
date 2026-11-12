@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "892a76326b4cee5708f7f3c15a4d40d8d33ed38b7f692da952ad10a60f29184e",
+   "size": 1921
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "f59a5d75966ff32843cfdc7f512afe62a5968f596ddd5ceae098eab1f2078185",
+   "size": 133
+  },
+  "logs/rd27-clientsdk.log": {
+   "sha256": "4986483b2505dfac4f97a09b32dcdb7afbdd595d50710f6c38d84571ace639d9",
+   "size": 1342
+  },
+  "results/summary.txt": {
+   "sha256": "00a9558b900cd4f686c74c2b162277421924f170ac64450c007380399ad96112",
+   "size": 268
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7489c8f3daaac6dc1948db086025571c25039949a9c7bed41a47b5c84f7c136b",
+  "run_id": "2026-11-12_163622Z_compose-test_4fb9508"
+ },
+ "run": {
+  "area": "clients-go",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T16:36:22Z",
+  "commit": "4fb9508",
+  "count_unit": "",
+  "date_utc": "2026-11-12T16:36:22Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_163622Z_clients-go_4fb9508-2",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 24,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd27-4fb9508",
+  "title": "client_sdk_e2e.py (go client) on Windows",
+  "verdict": "partial",
+  "verdict_reason": "One of 25 checks fails for a platform reason."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-12_161345Z_hub-site_f7c62a2
+verdict: pass
+verdict_reason: not recorded
+passed: 68
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f7c62a2
+machine: pc

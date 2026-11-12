@@ -1,0 +1,22 @@
+PASS: gateway: the node attached over TLS and serves the model
+PASS: gateway: a user key was created
+PASS: python driver ran (16 checks, exit 0)
+PASS: python: health over verified TLS ("{'nodes_online': 1, 'status': 'ok'}")
+PASS: python: models lists the node's model ('')
+PASS: python: model(id) returns the catalog entry ('')
+PASS: python: chat: the node's answer and usage ('hi there')
+PASS: python: chat_stream: chunks until [DONE] ('3 chunks')
+PASS: python: embeddings: one vector per input ('[[4, 0.5, -1], [2, 0.5, -1]]')
+PASS: python: usage: requests and the key's cap ('3')
+PASS: python: upload_file (stream), then file(): the gateway's SHA-256 matches ('available')
+PASS: python: files lists the upload ('')
+PASS: python: download_file: the same bytes, checked against the ETag ('32 bytes')
+PASS: python: delete_file, then 404 ('gateway answered 404 (not_found): attachment not found [request req-d76136617c99f865]')
+PASS: python: create_project / projects / project / delete_project ('True True True')
+PASS: python: raw: a route without a typed method ('')
+PASS: python: without the CA file the certificate is refused ('p2pai: GET /health: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: unable to get local issuer certificate (')
+PASS: python: a wrong key gets 401 ('gateway answered 401 (unauthenticated): invalid or missing API key [request req-fa2eda2d3fc6e6ee]')
+PASS: python: an id with a path is refused before any request ('')
+PASS: no key or token in any output or log 
+PASS: no prompt text in the gateway, node or mock logs 
+client-sdk-e2e (python client): 21 passed, 0 failed
