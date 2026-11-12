@@ -1980,6 +1980,21 @@ type cancelCloser struct {
 
 func (c *cancelCloser) Close() error { err := c.ReadCloser.Close(); c.cancel(); return err }
 
+// nodeBusy reports whether a node's answer is a capacity refusal: the attached-node path marks
+// one with nodeBusyHeader, and an HTTP node answers 429. Such an answer is released with
+// Outcome{Busy: true}: the next node is tried and no fault is counted.
+func nodeBusy(resp *http.Response) bool {
+	return resp.StatusCode == http.StatusTooManyRequests || resp.Header.Get(nodeBusyHeader) == "1"
+}
+
+// errAllBusy is the answer when every node that was asked refused for capacity: 503 with a
+// short Retry-After, so clients back off instead of seeing a node failure (NIST SC-5).
+func errAllBusy() *apiErr {
+	e := newErr(503, "every node for this model is busy; retry shortly", "no_capacity")
+	e.retry = 1
+	return e
+}
+
 func failErr(nodes []*Node, last string) *apiErr {
 	if len(nodes) > 0 {
 		return newErr(502, last, "upstream_error")
@@ -2086,7 +2101,7 @@ func (g *Gateway) observeNodeStats(n *Node, m Map) {
 }
 
 func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j *job) (Map, *apiErr) {
-	last, tried := "no capacity", 0
+	last, tried, busy := "no capacity", 0, 0
 	for _, n := range nodes {
 		// SECURITY: reserve before sending, so concurrent requests cannot over-allocate the
 		// node's memory (CWE-770); a node that filled up since planning is skipped.
@@ -2103,6 +2118,13 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 			}
 			g.Reg.Release(l, Outcome{Fault: true})
 			last = "node unreachable"
+			continue
+		}
+		if nodeBusy(resp) {
+			io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+			resp.Body.Close()
+			g.Reg.Release(l, Outcome{Busy: true})
+			busy++
 			continue
 		}
 		if resp.StatusCode >= 500 {
@@ -2134,12 +2156,15 @@ func (g *Gateway) callNonStream(ctx context.Context, nodes []*Node, body Map, j 
 	if tried == 0 {
 		return nil, failErr(nil, last)
 	}
+	if busy == tried {
+		return nil, errAllBusy()
+	}
 	return nil, failErr(nodes, last)
 }
 
 // callStream fails over only until the first chunk has been emitted.
 func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *job, emit func(Map) error) *apiErr {
-	last, tried := "no capacity", 0
+	last, tried, busy := "no capacity", 0, 0
 	for _, n := range nodes {
 		l := g.acquire(n, body) // SECURITY: reservation first (CWE-770), see callNonStream
 		if l == nil {
@@ -2155,6 +2180,13 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 			}
 			g.Reg.Release(l, Outcome{Fault: true})
 			last = "node unreachable"
+			continue
+		}
+		if nodeBusy(resp) {
+			io.Copy(io.Discard, io.LimitReader(resp.Body, 64<<10))
+			resp.Body.Close()
+			g.Reg.Release(l, Outcome{Busy: true})
+			busy++
 			continue
 		}
 		if resp.StatusCode >= 400 {
@@ -2217,6 +2249,9 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 	}
 	if tried == 0 {
 		return failErr(nil, last)
+	}
+	if busy == tried {
+		return errAllBusy()
 	}
 	return failErr(nodes, last)
 }

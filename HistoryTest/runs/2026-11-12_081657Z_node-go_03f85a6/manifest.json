@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8c1d1bb3961ae09a4b039523fbb94fd47c3c4b87b5599e81f03d47b8005744ee",
+   "size": 1521
+  },
+  "command.txt": {
+   "sha256": "4ef35e4381c0a87902c04331c6d60605fec7544c5e84431a8add35f690470f12",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "80b9d6f3e7019d4a7d713f6ef8ce9879f5f086bfbd1a1635614e65e0ef174b00",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "2f17e1fc29bc330038d3da9a73d89cf0cb51c12a8e727cac562d97e1351e664d",
+   "size": 623
+  },
+  "results/summary.txt": {
+   "sha256": "c67270a5fae7fb41ae68738bdb959c8940b72f99a3fb8ccb2fc4a049bbe2c5ee",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e21fc68fcac8d64b2c11ed87252740871328a15dfc3486d0fce5a3f68a2fbbf6",
+  "run_id": "2026-11-12_084500Z_peer-node_03f85a6"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "local/setup-ps1-pc-check",
+  "collected_utc": "",
+  "commit": "03f85a600134dbb6e7238df92a75610b8c185e65",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T08:16:57Z",
+  "dirty": false,
+  "duration_s": 28.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_081657Z_node-go_03f85a6",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 3,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node unit tests with the shared-backend model filter",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

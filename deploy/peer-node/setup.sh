@@ -471,7 +471,11 @@ compose_files="compose.yml"
 [ "$nvidia" -eq 1 ] && compose_files="$compose_files:compose.gpu.yml"
 [ "$amd" -eq 1 ] && compose_files="$compose_files:compose.amd.yml"
 [ "$host_ollama" -eq 1 ] && compose_files="$compose_files:compose.host-ollama.yml"
-for o in "${extra_os[@]}"; do compose_files="$compose_files:compose.os.$o.yml"; done
+for o in "${extra_os[@]}"; do
+    compose_files="$compose_files:compose.os.$o.yml"
+    # The extra pair must wait for ollama-guard, not the bundled ollama that compose.host-ollama.yml turns off.
+    [ "$host_ollama" -eq 1 ] && compose_files="$compose_files:compose.host-ollama.os.$o.yml"
+done
 for f in "${extra_compose[@]}"; do compose_files="$compose_files:$f"; done
 # The sandbox runner: on only with --sandbox (deny by default, NIST CM-7).
 sandbox_env="# Sandbox runner off (setup.sh --sandbox turns it on).

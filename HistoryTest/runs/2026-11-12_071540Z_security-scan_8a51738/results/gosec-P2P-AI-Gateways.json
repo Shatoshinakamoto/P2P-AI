@@ -1,0 +1,2771 @@
+{
+	"Golang errors": {},
+	"Issues": [
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "295",
+				"url": "https://cwe.mitre.org/data/definitions/295.html"
+			},
+			"rule_id": "G123",
+			"details": "tls.Config uses VerifyPeerCertificate while session resumption may remain enabled and VerifyConnection is not set; resumed sessions can bypass custom certificate checks",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\federation_member.go",
+			"code": "554: \t\twant, _ := hex.DecodeString(pin) // validated in validFederationConfig\n555: \t\tcfg.VerifyPeerCertificate = func(raw [][]byte, _ [][]*x509.Certificate) error {\n556: \t\t\tif len(raw) == 0 {\n",
+			"line": "555",
+			"column": "7",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion uint64 -\u003e int64",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\federation_member.go",
+			"code": "1164: \t\t\tr, _ := randUint64() // plan_sign.go; jitter only, so a random-source error just means none\n1165: \t\t\tjitter := time.Duration(r % uint64(backoff/2+1))\n1166: \t\t\twait, backoff = backoff+jitter, min(backoff*2, fedMaxBackoff)\n",
+			"line": "1165",
+			"column": "27",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int8 -\u003e byte",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\contextpool\\vectors.go",
+			"code": "77: \tfor i, x := range v {\n78: \t\tbuf[4+i] = byte(int8(math.Round(x / norm / peak * 127)))\n79: \t}\n",
+			"line": "78",
+			"column": "18",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int64 -\u003e uint64",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\runs.go",
+			"code": "988: \t\te := want[zf.Name]\n989: \t\tif e == nil || e.seen || !zf.Mode().IsRegular() || zf.UncompressedSize64 != uint64(e.size) {\n990: \t\t\treturn nil, false\n",
+			"line": "989",
+			"column": "85",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int64 -\u003e uint64",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\plan_sign.go",
+			"code": "137: \t_ = binary.Write(\u0026b, binary.BigEndian, uint64(p.IssuedAt))\n138: \t_ = binary.Write(\u0026b, binary.BigEndian, uint64(p.ExpiresAt))\n139: \tb.Write(p.Nonce[:])\n",
+			"line": "138",
+			"column": "47",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int64 -\u003e uint64",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\plan_sign.go",
+			"code": "136: \tputStr(\u0026b, p.GatewayID)\n137: \t_ = binary.Write(\u0026b, binary.BigEndian, uint64(p.IssuedAt))\n138: \t_ = binary.Write(\u0026b, binary.BigEndian, uint64(p.ExpiresAt))\n",
+			"line": "137",
+			"column": "47",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int64 -\u003e uint64",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\federation_member.go",
+			"code": "322: \t// SECURITY: the envelope is not authenticated yet, so the difference must not wrap (CWE-190).\n323: \tif e.ExpiresAtUnix \u003c= e.IssuedAtUnix || uint64(e.ExpiresAtUnix)-uint64(e.IssuedAtUnix) \u003e fedMaxTTL {\n324: \t\treturn nil, \"ttl_too_long\"\n",
+			"line": "323",
+			"column": "48",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int64 -\u003e uint64",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\federation_member.go",
+			"code": "322: \t// SECURITY: the envelope is not authenticated yet, so the difference must not wrap (CWE-190).\n323: \tif e.ExpiresAtUnix \u003c= e.IssuedAtUnix || uint64(e.ExpiresAtUnix)-uint64(e.IssuedAtUnix) \u003e fedMaxTTL {\n324: \t\treturn nil, \"ttl_too_long\"\n",
+			"line": "323",
+			"column": "72",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int -\u003e uint32",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\uploads\\clamd.go",
+			"code": "102: \t\tif n \u003e 0 {\n103: \t\t\tbinary.BigEndian.PutUint32(hdr[:], uint32(n))\n104: \t\t\tif _, err := w.Write(hdr[:]); err != nil {\n",
+			"line": "103",
+			"column": "45",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int -\u003e uint32",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\plan_sign.go",
+			"code": "156: \tout = append(out, c...)\n157: \tout = binary.BigEndian.AppendUint32(out, uint32(len(p.Signature)))\n158: \treturn append(out, p.Signature...)\n",
+			"line": "157",
+			"column": "49",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int -\u003e uint32",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\plan_sign.go",
+			"code": "139: \tb.Write(p.Nonce[:])\n140: \t_ = binary.Write(\u0026b, binary.BigEndian, uint32(len(p.Stages)))\n141: \tfor _, s := range p.Stages {\n",
+			"line": "140",
+			"column": "47",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int -\u003e uint32",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\plan_sign.go",
+			"code": "118: func putStr(b *bytes.Buffer, s string) {\n119: \t_ = binary.Write(b, binary.BigEndian, uint32(len(s)))\n120: \tb.WriteString(s)\n",
+			"line": "119",
+			"column": "46",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int -\u003e uint16",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_attach.go",
+			"code": "118: \t_ = binary.Write(\u0026b, binary.BigEndian, expires)\n119: \t_ = binary.Write(\u0026b, binary.BigEndian, uint16(len(nonce)))\n120: \tb.Write(nonce)\n",
+			"line": "119",
+			"column": "47",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int -\u003e uint16",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_attach.go",
+			"code": "114: \tb.Write(tag)\n115: \t_ = binary.Write(\u0026b, binary.BigEndian, uint16(len(gid)))\n116: \tb.WriteString(gid)\n",
+			"line": "115",
+			"column": "47",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int -\u003e uint16",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\contextpool\\index.go",
+			"code": "64: \tfor t, n := range c.TF {\n65: \t\tix.post[t] = append(ix.post[t], posting{doc: id, tf: uint16(min(n, math.MaxUint16))})\n66: \t}\n",
+			"line": "65",
+			"column": "62",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion int -\u003e int32",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\contextpool\\index.go",
+			"code": "60: func (ix *Index) Add(path, sha string, c Chunk) {\n61: \tid := int32(len(ix.docs))\n62: \tix.docs = append(ix.docs, DocRef{Path: path, SHA: sha, N: c.N, Start: c.Start, End: c.End, Off: c.Off, Len: c.Len, Terms: c.Terms})\n",
+			"line": "61",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "MEDIUM",
+			"cwe": {
+				"id": "190",
+				"url": "https://cwe.mitre.org/data/definitions/190.html"
+			},
+			"rule_id": "G115",
+			"details": "integer overflow conversion byte -\u003e int8",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\contextpool\\vectors.go",
+			"code": "96: \tfor i := range out {\n97: \t\tout[i] = float32(int8(buf[4+i])) / 127 * scale\n98: \t\tnorm += float64(out[i]) * float64(out[i])\n",
+			"line": "97",
+			"column": "24",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "918",
+				"url": "https://cwe.mitre.org/data/definitions/918.html"
+			},
+			"rule_id": "G704",
+			"details": "SSRF via taint analysis: (*net/http.Client).Do",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "1966: \t}\n1967: \tresp, err := g.client.Do(req)\n1968: \tif err != nil {\n",
+			"line": "1967",
+			"column": "26",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "LOW",
+			"cwe": {
+				"id": "798",
+				"url": "https://cwe.mitre.org/data/definitions/798.html"
+			},
+			"rule_id": "G101",
+			"details": "Potential hardcoded credentials",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\compose_policy.go",
+			"code": "77: // composeWhy gives the fixed reason for the keys people most often write. Any other key gets composeWhyDefault.\n78: var composeWhy = map[string]string{\n79: \t\"privileged\":          \"gives the container full control of the node\",\n80: \t\"cap_add\":             \"raises the container's privileges on the node\",\n81: \t\"devices\":             \"gives the container a device of the node\",\n82: \t\"device_cgroup_rules\": \"gives the container devices of the node\",\n83: \t\"security_opt\":        \"can switch off the node's container confinement; no-new-privileges is always set instead\",\n84: \t\"sysctls\":             \"changes kernel settings of the node\",\n85: \t\"runtime\":             \"chooses another container runtime on the node\",\n86: \t\"gpus\":                \"gives the container a device of the node\",\n87: \t\"pid\":                 \"shares a namespace of the node\",\n88: \t\"ipc\":                 \"shares a namespace of the node\",\n89: \t\"uts\":                 \"shares a namespace of the node\",\n90: \t\"userns_mode\":         \"shares a namespace of the node\",\n91: \t\"cgroup\":              \"shares a namespace of the node\",\n92: \t\"cgroup_parent\":       \"places the container outside its limits\",\n93: \t\"ports\":               \"would publish a port on the node and its network; services reach each other by name, use expose\",\n94: \t\"extra_hosts\":         \"can point a name at the node or its network\",\n95: \t\"dns\":                 \"can use a name server of the node's network\",\n96: \t\"dns_search\":          \"can use a name server of the node's network\",\n97: \t\"dns_opt\":             \"can use a name server of the node's network\",\n98: \t\"links\":               \"can attach to containers outside this file\",\n99: \t\"external_links\":      \"attaches to containers outside this file\",\n100: \t\"mac_address\":         \"is not needed on an isolated test network\",\n101: \t\"env_file\":            \"reads a file of the node\",\n102: \t\"secrets\":             \"reads a file of the node\",\n103: \t\"configs\":             \"reads a file of the node\",\n104: \t\"extends\":             \"reads another file of the node\",\n105: \t\"volumes_from\":        \"takes the volumes of another container\",\n106: \t\"build\":               \"building an image runs arbitrary code in the node's engine; not supported yet, use an image\",\n107: \t\"container_name\":      \"a fixed name can collide with the node's own containers\",\n108: \t\"logging\":             \"can send logs to another machine\",\n109: \t\"labels\":              \"labels can steer other software on the node\",\n110: \t\"deploy\":              \"limits are set by the test runner\",\n111: \t\"ulimits\":             \"limits are set by the test runner\",\n112: \t\"include\":             \"reads another file of the node\",\n113: \t\"name\":                \"the project name is set by the test runner\",\n114: }\n115: \n",
+			"line": "78-114",
+			"column": "18",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G703",
+			"details": "Path traversal via taint analysis: os.Rename",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\core.go",
+			"code": "649: \tif err == nil {\n650: \t\terr = os.Rename(tmp, path)\n651: \t}\n",
+			"line": "650",
+			"column": "18",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G703",
+			"details": "Path traversal via taint analysis: os.Rename",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments.go",
+			"code": "231: \treturn s.store(meta, size, sha, func(dst string) error {\n232: \t\tif err := os.Rename(src, dst); err == nil {\n233: \t\t\treturn nil\n",
+			"line": "232",
+			"column": "22",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G703",
+			"details": "Path traversal via taint analysis: os.RemoveAll",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects.go",
+			"code": "374: \t}\n375: \t_ = os.RemoveAll(filepath.Join(s.dir, id+\".snapshots\"))\n376: \tdelete(s.projects, id)\n",
+			"line": "375",
+			"column": "18",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G703",
+			"details": "Path traversal via taint analysis: os.Remove",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects.go",
+			"code": "371: \t}\n372: \tif err := os.Remove(filepath.Join(s.dir, id+\".json\")); err != nil \u0026\u0026 !os.IsNotExist(err) {\n373: \t\treturn nil, err\n",
+			"line": "372",
+			"column": "21",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G703",
+			"details": "Path traversal via taint analysis: os.Remove",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\core.go",
+			"code": "652: \tif err != nil {\n653: \t\t_ = os.Remove(tmp)\n654: \t}\n",
+			"line": "653",
+			"column": "16",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G703",
+			"details": "Path traversal via taint analysis: os.Remove",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments.go",
+			"code": "598: \t}\n599: \tif err := os.Remove(filepath.Join(s.root, id)); err != nil \u0026\u0026 !os.IsNotExist(err) {\n600: \t\treturn err\n",
+			"line": "599",
+			"column": "21",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G703",
+			"details": "Path traversal via taint analysis: os.Remove",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments.go",
+			"code": "250: \t\t}\n251: \t\treturn os.Remove(src)\n252: \t})\n",
+			"line": "251",
+			"column": "19",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G703",
+			"details": "Path traversal via taint analysis: os.Open",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace.go",
+			"code": "648: \t}\n649: \tf, err := os.Open(path)\n650: \tif err != nil {\n",
+			"line": "649",
+			"column": "19",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G703",
+			"details": "Path traversal via taint analysis: os.Open",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\context_pool.go",
+			"code": "498: func readUpTo(path string, max int64) ([]byte, error) {\n499: \tf, err := os.Open(path)\n500: \tif err != nil {\n",
+			"line": "499",
+			"column": "19",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G703",
+			"details": "Path traversal via taint analysis: os.Open",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments_api.go",
+			"code": "211: \t}\n212: \tf, err := os.Open(path)\n213: \tif err != nil {\n",
+			"line": "212",
+			"column": "19",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G703",
+			"details": "Path traversal via taint analysis: os.Open",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments.go",
+			"code": "234: \t\t}\n235: \t\tin, err := os.Open(src)\n236: \t\tif err != nil {\n",
+			"line": "235",
+			"column": "21",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G703",
+			"details": "Path traversal via taint analysis: os.Open",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\artifacts_api.go",
+			"code": "412: \t\t}\n413: \t\tsrc, err := os.Open(paths[i])\n414: \t\tif err != nil {\n",
+			"line": "413",
+			"column": "22",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "HIGH",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G703",
+			"details": "Path traversal via taint analysis: os.MkdirAll",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects.go",
+			"code": "502: func (s *ProjectStore) writeSnapshot(projectID, snapshotID string, files map[string]*WorkspaceEntry) error {\n503: \tif err := os.MkdirAll(filepath.Join(s.dir, projectID+\".snapshots\"), 0o700); err != nil {\n504: \t\treturn err\n",
+			"line": "503",
+			"column": "23",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "400",
+				"url": "https://cwe.mitre.org/data/definitions/400.html"
+			},
+			"rule_id": "G120",
+			"details": "Unbounded form parsing in HTTP handlers can cause memory exhaustion: (*net/http.Request).ParseMultipartForm",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments_api.go",
+			"code": "94: \t// to temporary files owned by Go's multipart package and are not retained.\n95: \tif err := r.ParseMultipartForm(1 \u003c\u003c 20); err != nil {\n96: \t\treturn newErr(400, \"invalid multipart upload\", \"invalid_request\")\n",
+			"line": "95",
+			"column": "32",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\uploads\\policy.go",
+			"code": "219: \t}\n220: \tf, err := os.Open(name)\n221: \tif err != nil {\n",
+			"line": "220",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\uploads\\manager.go",
+			"code": "648: \tout := filepath.Join(m.root, s.ID+\".assemble\")\n649: \tf, err := os.OpenFile(out, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)\n650: \tif err != nil {\n",
+			"line": "649",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\toolchain_manifest.go",
+			"code": "121: func readBoundedFile(path string, max int, strictPerms bool) ([]byte, error) {\n122: \tf, err := os.Open(path)\n123: \tif err != nil {\n",
+			"line": "122",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2498: \t\t\t}\n2499: \t\t\tdata, err := os.ReadFile(path)\n2500: \t\t\tif err != nil {\n",
+			"line": "2499",
+			"column": "17",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects.go",
+			"code": "190: \t\t}\n191: \t\tdata, err := os.ReadFile(filepath.Join(dir, name))\n192: \t\tif err != nil {\n",
+			"line": "191",
+			"column": "16",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace.go",
+			"code": "648: \t}\n649: \tf, err := os.Open(path)\n650: \tif err != nil {\n",
+			"line": "649",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_attach.go",
+			"code": "194: \t// SECURITY: O_EXCL never follows or overwrites an existing file (CWE-59, CWE-362).\n195: \tf, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)\n196: \tif err != nil {\n",
+			"line": "195",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_attach.go",
+			"code": "163: func loadOrCreateSeedKey(path, label string) (ed25519.PrivateKey, error) {\n164: \tif f, err := os.Open(path); err == nil {\n165: \t\tdefer f.Close()\n",
+			"line": "164",
+			"column": "15",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_approval.go",
+			"code": "122: \t}\n123: \tf, err := os.Open(path)\n124: \tif errors.Is(err, os.ErrNotExist) {\n",
+			"line": "123",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\models_catalog.go",
+			"code": "131: \t}\n132: \tf, err := os.Open(path)\n133: \tif err != nil {\n",
+			"line": "132",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\federation_member.go",
+			"code": "506: func readSecretFile(path, label string) (string, error) {\n507: \tf, err := os.Open(path)\n508: \tif err != nil {\n",
+			"line": "507",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\context_pool.go",
+			"code": "498: func readUpTo(path string, max int64) ([]byte, error) {\n499: \tf, err := os.Open(path)\n500: \tif err != nil {\n",
+			"line": "499",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\config.go",
+			"code": "500: \t\t}\n501: \t\tb, err := os.ReadFile(path)\n502: \t\tif err != nil {\n",
+			"line": "501",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments_api.go",
+			"code": "211: \t}\n212: \tf, err := os.Open(path)\n213: \tif err != nil {\n",
+			"line": "212",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments.go",
+			"code": "419: \t}\n420: \treturn os.Open(filepath.Join(s.root, id))\n421: }\n",
+			"line": "420",
+			"column": "9",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments.go",
+			"code": "354: \t\tdefer in.Close()\n355: \t\tout, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)\n356: \t\tif err != nil {\n",
+			"line": "355",
+			"column": "15",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments.go",
+			"code": "349: \t\t}\n350: \t\tin, err := os.Open(src)\n351: \t\tif err != nil {\n",
+			"line": "350",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments.go",
+			"code": "239: \t\tdefer in.Close()\n240: \t\tout, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)\n241: \t\tif err != nil {\n",
+			"line": "240",
+			"column": "15",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments.go",
+			"code": "234: \t\t}\n235: \t\tin, err := os.Open(src)\n236: \t\tif err != nil {\n",
+			"line": "235",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\artifacts_api.go",
+			"code": "219: func readHead(name string) ([]byte, error) {\n220: \tf, err := os.Open(name)\n221: \tif err != nil {\n",
+			"line": "220",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\agent_runs.go",
+			"code": "374: func readCapped(path string, max int) ([]byte, error) {\n375: \tf, err := os.Open(path)\n376: \tif err != nil {\n",
+			"line": "375",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\admin_observe.go",
+			"code": "344: \t}\n345: \tb, err := os.ReadFile(path)\n346: \tvar f adminHistoryFile\n",
+			"line": "345",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "22",
+				"url": "https://cwe.mitre.org/data/definitions/22.html"
+			},
+			"rule_id": "G304",
+			"details": "Potential file inclusion via variable",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\contextpool\\store.go",
+			"code": "167: func readCapped(path string, max int64) ([]byte, error) {\n168: \tf, err := os.Open(path)\n169: \tif err != nil {\n",
+			"line": "168",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null,
+			"autofix": "Consider using os.Root to scope file access under a fixed root (Go \u003e=1.24). Prefer root.Open/root.Stat over os.Open/os.Stat to prevent directory traversal."
+		},
+		{
+			"severity": "MEDIUM",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "276",
+				"url": "https://cwe.mitre.org/data/definitions/276.html"
+			},
+			"rule_id": "G302",
+			"details": "Expect file permissions to be 0600 or less",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_attach.go",
+			"code": "223: \tif werr == nil {\n224: \t\twerr = os.Chmod(name, 0o644)\n225: \t}\n",
+			"line": "224",
+			"column": "10",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\uploads_api.go",
+			"code": "393: \t\t\t// the file name or content (CWE-532).\n394: \t\t\tlog.Printf(\"uploads: session %s rejected at completion (%s: %q)\", id, uploadErr(err).code, err.Error())\n395: \t\t}\n",
+			"line": "394",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\trust.go",
+			"code": "185: \t}\n186: \tlog.Printf(\"gateway: node trust changed: node_id=%s name=%q from=%s to=%s by=%s\", id, name, from, t, adminID)\n187: \tsend(w, 200, Map{\"id\": id, \"name\": name, \"trust\": t.String()}, nil)\n",
+			"line": "186",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\shared_leases.go",
+			"code": "143: \t\t\t// Not fatal: the lease expires on its own after leaseTTL.\n144: \t\t\tlog.Printf(\"gateway: concurrency lease release failed (%s); it expires after %s\", sanitizeRedisErr(err), leaseTTL)\n145: \t\t}\n",
+			"line": "144",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\shared.go",
+			"code": "335: \t\t// SECURITY: degrade to the local limiter, never to \"unlimited\" (fail safe, NIST SC-5).\n336: \t\tlog.Printf(\"gateway: shared rate limit unavailable (%s), using local limiter\", sanitizeRedisErr(err))\n337: \t\treturn l.local.Allow(key, rate, burst)\n",
+			"line": "336",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2261: func sharedUnavailable(err error) *apiErr {\n2262: \tlog.Printf(\"gateway: shared state unavailable (%s)\", sanitizeRedisErr(err))\n2263: \te := newErr(503, \"shared state unavailable\", \"shared_state_unavailable\")\n",
+			"line": "2262",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "1053: \t\t// NIST AU-2: operator state changes are security-relevant events. The name passed nameRe.\n1054: \t\tlog.Printf(\"gateway: admin set node %s to %s\", name, state)\n1055: \t\treturn ok(w, Map{\"node\": name, \"state\": state})\n",
+			"line": "1054",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\scheduler.go",
+			"code": "674: \t\t\t\tr.sharedWarnAt = t\n675: \t\t\t\tlog.Printf(\"gateway: shared memory reservations unavailable (%s); using this replica's ledger only\", sanitizeRedisErr(err))\n676: \t\t\t}\n",
+			"line": "675",
+			"column": "15",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects_api.go",
+			"code": "782: \t\tif err != nil {\n783: \t\t\tlog.Printf(\"projects: workspace record %s of project %s is missing\", files[p].FileID, pr.ID)\n784: \t\t\treturn newErr(500, \"workspace file missing\", \"internal\")\n",
+			"line": "783",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects_api.go",
+			"code": "720: \tg.collectWorkspaceGarbage(updated, released)\n721: \tlog.Printf(\"projects: key %s deleted snapshot %s of project %s\", k.ID, sid, id)\n722: \treturn ok(w, Map{\"id\": sid, \"object\": \"snapshot.deleted\", \"deleted\": true})\n",
+			"line": "721",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects_api.go",
+			"code": "717: \tif err := os.Remove(g.projects.snapshotPath(id, sid)); err != nil \u0026\u0026 !os.IsNotExist(err) {\n718: \t\tlog.Printf(\"projects: could not remove snapshot file %s of project %s: %v\", sid, id, err)\n719: \t}\n",
+			"line": "718",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects_api.go",
+			"code": "696: \t\tif ae != nil {\n697: \t\t\tlog.Printf(\"projects: deleting unreadable snapshot %s of project %s; its files stay until the project is deleted\", sid, p.ID)\n698: \t\t}\n",
+			"line": "697",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects_api.go",
+			"code": "670: \tg.collectWorkspaceGarbage(updated, removed)\n671: \tlog.Printf(\"projects: key %s restored snapshot %s of project %s (version %d)\", k.ID, sid, id, updated.Version)\n672: \treturn ok(w, Map{\"object\": \"workspace\", \"project_id\": id, \"version\": updated.Version,\n",
+			"line": "671",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects_api.go",
+			"code": "616: \t\tif !validWorkspacePath(p) || e == nil || !fileIDRe.MatchString(e.FileID) {\n617: \t\t\tlog.Printf(\"projects: snapshot %s of project %s failed validation\", sid, pr.ID)\n618: \t\t\treturn nil, newErr(500, \"snapshot is damaged\", \"internal\")\n",
+			"line": "617",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects_api.go",
+			"code": "597: \t}\n598: \tlog.Printf(\"projects: key %s created snapshot %s of project %s (version %d)\", k.ID, sid, id, meta.Version)\n599: \tsend(w, 201, snapshotResponse(meta), nil)\n",
+			"line": "598",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects_api.go",
+			"code": "529: \tg.collectWorkspaceGarbage(updated, removed)\n530: \tlog.Printf(\"projects: key %s committed %d change(s) to project %s (version %d)\", k.ID, len(changes), id, updated.Version)\n531: \treturn ok(w, Map{\"object\": \"workspace\", \"project_id\": id, \"version\": updated.Version,\n",
+			"line": "530",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects_api.go",
+			"code": "324: \t}\n325: \tlog.Printf(\"projects: key %s deleted project %s (%d record(s))\", k.ID, id, n)\n326: \tg.forgetProjectSync(id)      // and the node's copy, if one was made\n",
+			"line": "325",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects_api.go",
+			"code": "322: \tif failed \u003e 0 {\n323: \t\tlog.Printf(\"projects: %d record(s) of deleted project %s could not be removed; an operator purge retries them\", failed, id)\n324: \t}\n",
+			"line": "323",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects_api.go",
+			"code": "307: \t\t}\n308: \t\tlog.Printf(\"projects: key %s set member %s of project %s to %s\", k.ID, kid, id, role)\n309: \t}\n",
+			"line": "308",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\projects_api.go",
+			"code": "235: \t}\n236: \tlog.Printf(\"projects: key %s created project %s\", k.ID, pr.ID)\n237: \tsend(w, 201, projectResponse(pr, roleOwner), nil)\n",
+			"line": "236",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace_delta.go",
+			"code": "498: \tdefault:\n499: \t\tlog.Printf(\"workspace sync: collecting changes of project %s from peer %s failed: %s\", pid, cp.PeerID, reason)\n500: \t}\n",
+			"line": "499",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace_delta.go",
+			"code": "496: \tcase unchanged:\n497: \t\tlog.Printf(\"workspace sync: no changes in the copy of project %s on peer %s\", pid, cp.PeerID)\n498: \tdefault:\n",
+			"line": "497",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace_delta.go",
+			"code": "493: \t\tif _, _, e := a.startSync(updated, keyID); e != nil {\n494: \t\t\tlog.Printf(\"workspace sync: refreshing the copy of project %s after the commit failed: %s\", pid, e.code)\n495: \t\t}\n",
+			"line": "494",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace_delta.go",
+			"code": "488: \tcase committed:\n489: \t\tlog.Printf(\"workspace sync: key %s committed %d change(s) from peer %s to project %s (version %d, merged %t)\",\n490: \t\t\tkeyID, len(out.changes)+len(out.deleted), cp.PeerID, pid, updated.Version, merged)\n",
+			"line": "489",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace_delta.go",
+			"code": "486: \tcase !current:\n487: \t\tlog.Printf(\"workspace sync: collection from project %s ended after the project was deleted\", pid)\n488: \tcase committed:\n",
+			"line": "487",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace_delta.go",
+			"code": "336: \t\t// SECURITY: fixed reason and extension only, quoted, never the path (CWE-117, CWE-532).\n337: \t\tlog.Printf(\"workspace sync: peer %s: a delta file was refused: %q\", p.peerID, err.Error())\n338: \t\trelease(\"file_type_not_allowed\")\n",
+			"line": "337",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace_delta.go",
+			"code": "219: \ta.wsync.mu.Unlock()\n220: \tlog.Printf(\"workspace sync: key %s started collecting changes of project %s version %d from peer %s\",\n221: \t\tk.ID, id, cp.Version, cp.PeerID)\n",
+			"line": "220",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace.go",
+			"code": "664: \t\t// The node sees a short body and fails the copy; nothing else to do here.\n665: \t\tlog.Printf(\"workspace sync: sending file %s to peer %s stopped early\", fid, p.peerID)\n666: \t}\n",
+			"line": "665",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace.go",
+			"code": "638: \tif !allowed {\n639: \t\tlog.Printf(\"workspace sync: refused file %s to peer %s (no matching grant)\", fid, p.peerID)\n640: \t\treturn newErr(403, \"file not granted\", \"forbidden\")\n",
+			"line": "639",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace.go",
+			"code": "522: \tst.State, st.Error = \"failed\", reason\n523: \tlog.Printf(\"workspace sync: copy of project %s to peer %s failed: %s\", pid, peerID, reason)\n524: }\n",
+			"line": "523",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace.go",
+			"code": "518: \t\tst.Fetched, st.Reused = int(clampNum(res[\"fetched\"], maxSyncFiles)), int(clampNum(res[\"reused\"], maxSyncFiles))\n519: \t\tlog.Printf(\"workspace sync: project %s version %d ready on peer %s (%d fetched, %d reused)\", pid, st.Version, peerID, st.Fetched, st.Reused)\n520: \t\treturn\n",
+			"line": "519",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace.go",
+			"code": "413: \ta.wsync.mu.Unlock()\n414: \tlog.Printf(\"workspace sync: key %s started copy of project %s version %d (%d file(s), %d byte(s)) on peer %s\",\n415: \t\tkeyID, id, pr.Version, len(refs), total, peerID)\n",
+			"line": "414",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_attach.go",
+			"code": "619: \tif _, _, ok := a.enqueueLocked(p, \"unload_model\", Map{\"digest\": digest}, false); ok {\n620: \t\tlog.Printf(\"node attach: unloading idle model %s from peer %s\", safeModelName(name), peerID)\n621: \t}\n",
+			"line": "620",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_attach.go",
+			"code": "521: \ta.g.fails.Success(ip)\n522: \tlog.Printf(\"node attach: peer %s authenticated from %s\", pid, ip)\n523: \tsend(w, 200, Map{\"session_token\": token}, nil)\n",
+			"line": "522",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_attach.go",
+			"code": "500: \t\ta.g.fails.Failure(ip)\n501: \t\tlog.Printf(\"node attach: bad auth signature for peer %s from %s\", pid, ip)\n502: \t\treturn newErr(401, \"bad signature\", \"unauthenticated\")\n",
+			"line": "501",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_attach.go",
+			"code": "429: \tif a.allowed != nil \u0026\u0026 !a.allowed[pid] {\n430: \t\tlog.Printf(\"node attach: peer %s is not in GATEWAY_NODE_ALLOWED_PEERS\", pid)\n431: \t\treturn newErr(403, \"peer not allowed\", \"permission_denied\") // SECURITY: CWE-284\n",
+			"line": "430",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_attach.go",
+			"code": "408: \t\t\ta.g.fails.Failure(ip)\n409: \t\t\tlog.Printf(\"node attach: hello refused (bad enrollment token) from %s\", ip)\n410: \t\t\treturn newErr(401, \"invalid enrollment token\", \"unauthenticated\")\n",
+			"line": "409",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_approval.go",
+			"code": "441: \t\tif err := a.g.Reg.Remove(n.ID); err != nil {\n442: \t\t\tlog.Printf(\"node approval: removing peer %s from routing failed: %v\", peerID, err)\n443: \t\t}\n",
+			"line": "442",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_approval.go",
+			"code": "426: \t}\n427: \tlog.Printf(\"node approval: peer %s revoked by key %s\", pid, adminID)\n428: \ta.unroute(pid)\n",
+			"line": "427",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_approval.go",
+			"code": "420: \tif err != nil {\n421: \t\tlog.Printf(\"node approval: removing approval for peer %s failed: %v\", pid, err)\n422: \t\treturn nil, newErr(503, \"approval could not be removed\", \"unavailable\")\n",
+			"line": "421",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_approval.go",
+			"code": "405: \t\tif err := a.syncNode(p, true); err != nil {\n406: \t\t\tlog.Printf(\"node approval: routing peer %s failed: %v\", pid, err)\n407: \t\t}\n",
+			"line": "406",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_approval.go",
+			"code": "398: \t// SECURITY: audit record (NIST AU-2): who approved which node with which limits.\n399: \tlog.Printf(\"node approval: peer %s approved by key %s (max_vram_gb=%g max_ram_gb=%g max_cpu_cores=%d trust=%s)\",\n400: \t\tpid, adminID, rec.MaxVRAMGB, rec.MaxRAMGB, rec.MaxCPUCores, a.trustFor(rec))\n",
+			"line": "399",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_approval.go",
+			"code": "394: \tif err := a.approvals.put(rec); err != nil {\n395: \t\tlog.Printf(\"node approval: storing approval for peer %s failed: %v\", pid, err)\n396: \t\treturn nil, newErr(503, \"approval could not be stored\", \"unavailable\")\n",
+			"line": "395",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\missions_api.go",
+			"code": "545: \ts.saveLocked()\n546: \tlog.Printf(\"missions: key %s %s %s\", k.ID, strings.TrimPrefix(sub, \"/\"), m.ID)\n547: \treturn ok(w, m.view())\n",
+			"line": "546",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\missions_api.go",
+			"code": "452: \ts.saveLocked()\n453: \tlog.Printf(\"missions: key %s started %s (%s) on project %s\", k.ID, m.ID, m.Kind, pid)\n454: \tsend(w, 202, m.view(), nil)\n",
+			"line": "453",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\missions_api.go",
+			"code": "243: \t\ts.mu.Unlock()\n244: \t\tlog.Printf(\"missions: key %s set experimental flags of project %s (auto_improve=%v autopilot=%v scope=%s)\", k.ID, pid, fl.AutoImprove, fl.Autopilot, fl.Scope)\n245: \t\treturn ok(w, flagsView(pid, fl))\n",
+			"line": "244",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\missions_api.go",
+			"code": "158: \ts.mu.Unlock()\n159: \tlog.Printf(\"missions: admin %s set disabled=%v (%d mission(s) stopped)\", k.ID, disable, n)\n160: \treturn ok(w, Map{\"object\": \"experimental\", \"disabled\": disable, \"stopped\": n})\n",
+			"line": "159",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\mcp_endpoint.go",
+			"code": "457: \t}\n458: \tlog.Printf(\"mcp: key %s opened %s on project %s (%s access, protocol %s)\", k.ID, s.ID, projectID, access, version)\n459: \tresult := Map{\n",
+			"line": "458",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\mcp_endpoint.go",
+			"code": "365: \t\tg.mcp.remove(s.ID)\n366: \t\tlog.Printf(\"mcp: ended %s of key %s: no longer a member of project %s\", s.ID, k.ID, projectID)\n367: \t\treturn rpcFail(w, 404, msg.ID, rpcInvalidRequest, \"no such MCP session (expired or ended); send initialize again\")\n",
+			"line": "366",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\mcp_endpoint.go",
+			"code": "292: \t\tg.mcp.remove(s.ID)\n293: \t\tlog.Printf(\"mcp: key %s closed %s on project %s\", k.ID, s.ID, projectID)\n294: \t\tw.WriteHeader(http.StatusNoContent)\n",
+			"line": "293",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\federation_hub.go",
+			"code": "526: \t\th.g.fails.Failure(ip)\n527: \t\tlog.Printf(\"federation hub: hello refused (unknown or revoked enrollment token) from %s\", ip)\n528: \t\treturn newErr(401, \"invalid enrollment token\", \"unauthenticated\")\n",
+			"line": "527",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\core.go",
+			"code": "438: \tif err != nil {\n439: \t\tlog.Printf(\"gateway: shared key lookup failed (%s)\", sanitizeRedisErr(err))\n440: \t\treturn nil\n",
+			"line": "439",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\core.go",
+			"code": "393: \t\tif err != nil {\n394: \t\t\tlog.Printf(\"gateway: shared key delete failed (%s)\", sanitizeRedisErr(err))\n395: \t\t\treturn false\n",
+			"line": "394",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\core.go",
+			"code": "300: \tif err != nil {\n301: \t\tlog.Printf(\"gateway: shared key lookup failed (%s)\", sanitizeRedisErr(err))\n302: \t\treturn nil\n",
+			"line": "301",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\context_pool.go",
+			"code": "472: \t} else {\n473: \t\tlog.Printf(\"context pool: build of project %s for key %s ended %s (%s)\", pr.ID, keyID, state, b.ErrCode)\n474: \t}\n",
+			"line": "473",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\context_pool.go",
+			"code": "469: \tif err == nil {\n470: \t\tlog.Printf(\"context pool: key %s built project %s (version %d): %d file(s) indexed, %d skipped, %d chunk(s) in %d ms\",\n471: \t\t\tkeyID, pr.ID, pr.Version, ixf.Totals.Indexed, ixf.Totals.Skipped, ixf.Totals.Chunks, time.Since(start).Milliseconds())\n",
+			"line": "470",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\context_pool.go",
+			"code": "244: \tg.forgetProjectContext(pr.ID)\n245: \tlog.Printf(\"context pool: key %s deleted the pool of project %s\", k.ID, pr.ID)\n246: \treturn ok(w, Map{\"object\": \"context.pool.deleted\", \"project_id\": pr.ID, \"deleted\": true})\n",
+			"line": "245",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\context_pool.go",
+			"code": "138: \tif err := contextpool.RemoveProject(filepath.Join(g.Cfg.WorkspaceDir, poolDirName), pid); err != nil {\n139: \t\tlog.Printf(\"context pool: the data of deleted project %s could not be removed; an operator purge retries it\", pid)\n140: \t}\n",
+			"line": "139",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\artifacts_api.go",
+			"code": "354: \t} else {\n355: \t\tlog.Printf(\"exports: key %s exported %d file(s) as artifact %s\", k.ID, len(recs), rec.ID)\n356: \t}\n",
+			"line": "355",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\artifacts_api.go",
+			"code": "352: \tif projectID != \"\" {\n353: \t\tlog.Printf(\"exports: key %s exported %d file(s) of project %s as artifact %s\", k.ID, len(recs), projectID, rec.ID)\n354: \t} else {\n",
+			"line": "353",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\api_pull.go",
+			"code": "343: \t\t\tif !readable || !removed {\n344: \t\t\t\tlog.Printf(\"pull: SECURITY: model %s could not be verified or deleted from the local Ollama (%s); it is not routed, check and remove it by hand\", model, code)\n345: \t\t\t}\n",
+			"line": "344",
+			"column": "15",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\api_pull.go",
+			"code": "227: \tfor _, res := range results {\n228: \t\tlog.Printf(\"pull: model %s on %s ok=%t error=%s\", model, res.Target, res.OK, res.Error)\n229: \t\tif res.OK {\n",
+			"line": "228",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\api_pull.go",
+			"code": "196: \tdefer g.pulling.Store(false)\n197: \tlog.Printf(\"pull: admin key %s requested model %s on %d node(s), local=%t\", k.ID, model, len(peers), local)\n198: \n",
+			"line": "197",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\agent_runs_approvals.go",
+			"code": "317: \t// SECURITY: an audit record of every decision, without the arguments (NIST AU-2, AU-3).\n318: \tlog.Printf(\"agent runs: key %s %s call %d (%s) of %s\", k.ID, decision, a.Call, a.Tool, run.ID)\n319: \tview := approvalView(run.ID, a)\n",
+			"line": "318",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\admin_data_api.go",
+			"code": "196: \t}\n197: \tlog.Printf(\"admin: transferred project %s from key %s to key %s\", id, prev, to)\n198: \tresp := projectResponse(pr, roleOwner)\n",
+			"line": "197",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\admin_data_api.go",
+			"code": "130: \tif perr != nil {\n131: \t\tlog.Printf(\"admin: project store error during purge of key %s: %v\", owner, perr)\n132: \t}\n",
+			"line": "131",
+			"column": "13",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\admin_data_api.go",
+			"code": "127: \tfiles, bytes, failed := g.AttachmentStore.DeleteOwners(func(o string) bool { return doomed[o] })\n128: \tlog.Printf(\"admin: purged data of key %s: %d file record(s), %d byte(s), %d upload session(s), %d project(s), %d membership(s); %d busy session(s), %d record(s) not removed\",\n129: \t\towner, files, bytes, aborted, len(projects), memberships, busy, failed)\n",
+			"line": "128",
+			"column": "12",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "117",
+				"url": "https://cwe.mitre.org/data/definitions/117.html"
+			},
+			"rule_id": "G706",
+			"details": "Log injection via taint analysis: log.Printf",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\admin_data_api.go",
+			"code": "114: \t\tif aborted, busy, err = g.uploads.mgr.PurgeOwner(owner); err != nil {\n115: \t\t\tlog.Printf(\"admin: upload index save failed during purge of key %s: %v\", owner, err)\n116: \t\t\treturn newErr(500, \"purge failed; retry\", \"internal\")\n",
+			"line": "115",
+			"column": "14",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\uploads\\manager.go",
+			"code": "698: \tif err := f.Sync(); err != nil {\n699: \t\tf.Close()\n700: \t\treturn \"\", fmt.Errorf(\"syncing assembly: %w\", err)\n",
+			"line": "699",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\uploads\\manager.go",
+			"code": "694: \t\t}\n695: \t\tpf.Close()\n696: \t\ttotal += copied\n",
+			"line": "695",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\uploads\\manager.go",
+			"code": "690: \t\t\t\tpf.Close()\n691: \t\t\t\tf.Close()\n692: \t\t\t\treturn \"\", fmt.Errorf(\"reading part: %w\", rerr)\n",
+			"line": "691",
+			"column": "5",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\uploads\\manager.go",
+			"code": "689: \t\t\tif rerr != nil {\n690: \t\t\t\tpf.Close()\n691: \t\t\t\tf.Close()\n",
+			"line": "690",
+			"column": "5",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\uploads\\manager.go",
+			"code": "679: \t\t\t\t\tpf.Close()\n680: \t\t\t\t\tf.Close()\n681: \t\t\t\t\treturn \"\", fmt.Errorf(\"writing assembly: %w\", werr)\n",
+			"line": "680",
+			"column": "6",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\uploads\\manager.go",
+			"code": "678: \t\t\t\tif _, werr := f.Write(chunk[:k]); werr != nil {\n679: \t\t\t\t\tpf.Close()\n680: \t\t\t\t\tf.Close()\n",
+			"line": "679",
+			"column": "6",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\uploads\\manager.go",
+			"code": "659: \t\tif err != nil {\n660: \t\t\tf.Close()\n661: \t\t\treturn \"\", fmt.Errorf(\"opening part: %w\", err)\n",
+			"line": "660",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2813: \tb, _ := json.Marshal(last)\n2814: \ts.write(string(b) + \"\\n\")\n2815: \treturn p, k\n",
+			"line": "2814",
+			"column": "2",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2798: \t\t}\n2799: \t\ts.write(\"data: [DONE]\\n\\n\")\n2800: \t\treturn p, k\n",
+			"line": "2799",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2796: \t\t\t\t\"usage\": Map{\"prompt_tokens\": p, \"completion_tokens\": k, \"total_tokens\": p + k}})\n2797: \t\t\ts.write(\"data: \" + string(b) + \"\\n\\n\")\n2798: \t\t}\n",
+			"line": "2797",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2792: \t\t}\n2793: \t\ts.write(s.oai(Map{}, fr))\n2794: \t\tif s.c.IncludeUsage {\n",
+			"line": "2793",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2789: \t\tif len(s.calls) \u003e 0 {\n2790: \t\t\ts.write(s.oai(Map{\"tool_calls\": toOpenAICalls(s.calls)}, nil))\n2791: \t\t\tfr = \"tool_calls\"\n",
+			"line": "2790",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2780: \t\t}\n2781: \t\ts.write(\"data: [DONE]\\n\\n\")\n2782: \t\treturn p, k\n",
+			"line": "2781",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2778: \t\t\t\t\"usage\": Map{\"prompt_tokens\": p, \"completion_tokens\": k, \"total_tokens\": p + k}})\n2779: \t\t\ts.write(\"data: \" + string(b) + \"\\n\\n\")\n2780: \t\t}\n",
+			"line": "2779",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2774: \tif s.c.API == \"completions\" {\n2775: \t\ts.write(s.cmplChunk(\"\", finishReason(s.final)))\n2776: \t\tif s.c.IncludeUsage {\n",
+			"line": "2775",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2761: \tb, _ := json.Marshal(Map{\"error\": e.msg})\n2762: \ts.write(string(b) + \"\\n\")\n2763: }\n",
+			"line": "2762",
+			"column": "2",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2757: \t\tb, _ := json.Marshal(Map{\"error\": Map{\"message\": e.msg, \"type\": e.code}})\n2758: \t\ts.write(\"data: \" + string(b) + \"\\n\\n\")\n2759: \t\treturn\n",
+			"line": "2758",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2691: \t} else if s.c.API == \"completions\" {\n2692: \t\ts.write(s.status())\n2693: \t}\n",
+			"line": "2692",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2689: \t\ts.write(s.status())\n2690: \t\ts.write(s.oai(Map{\"role\": \"assistant\", \"content\": \"\"}, nil))\n2691: \t} else if s.c.API == \"completions\" {\n",
+			"line": "2690",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2688: \tif s.c.API == \"openai\" {\n2689: \t\ts.write(s.status())\n2690: \t\ts.write(s.oai(Map{\"role\": \"assistant\", \"content\": \"\"}, nil))\n",
+			"line": "2689",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2201: \t\t}\n2202: \t\tresp.Body.Close()\n2203: \t\tif serr == nil {\n",
+			"line": "2202",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2161: \t\t\tio.Copy(io.Discard, resp.Body)\n2162: \t\t\tresp.Body.Close()\n2163: \t\t\tif resp.StatusCode \u003e= 500 {\n",
+			"line": "2162",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2160: \t\tif resp.StatusCode \u003e= 400 {\n2161: \t\t\tio.Copy(io.Discard, resp.Body)\n2162: \t\t\tresp.Body.Close()\n",
+			"line": "2161",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2122: \t\terr = json.NewDecoder(io.LimitReader(resp.Body, 64\u003c\u003c20)).Decode(\u0026out)\n2123: \t\tresp.Body.Close()\n2124: \t\tif err != nil {\n",
+			"line": "2123",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2116: \t\t\tio.Copy(io.Discard, resp.Body)\n2117: \t\t\tresp.Body.Close()\n2118: \t\t\tg.Reg.Release(l, Outcome{})\n",
+			"line": "2117",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2115: \t\tif resp.StatusCode \u003e= 400 {\n2116: \t\t\tio.Copy(io.Discard, resp.Body)\n2117: \t\t\tresp.Body.Close()\n",
+			"line": "2116",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2109: \t\t\tio.Copy(io.Discard, resp.Body)\n2110: \t\t\tresp.Body.Close()\n2111: \t\t\tg.Reg.Release(l, Outcome{Fault: true})\n",
+			"line": "2110",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "2108: \t\tif resp.StatusCode \u003e= 500 {\n2109: \t\t\tio.Copy(io.Discard, resp.Body)\n2110: \t\t\tresp.Body.Close()\n",
+			"line": "2109",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "655: \tw.WriteHeader(status)\n656: \tw.Write(data)\n657: }\n",
+			"line": "656",
+			"column": "2",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\server.go",
+			"code": "628: \t\t\t}\n629: \t\t\tresp.Body.Close()\n630: \t\t}\n",
+			"line": "629",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\node_workspace.go",
+			"code": "203: \tfor _, r := range refs {\n204: \t\tio.WriteString(h, r.Path+\"\\n\"+r.SHA256+\"\\n\"+strconv.FormatInt(r.Bytes, 10)+\"\\n\")\n205: \t}\n",
+			"line": "204",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\missions_autopilot.go",
+			"code": "102: \t\tvar f float64\n103: \t\tfmt.Sscanf(m[1], \"%g\", \u0026f)\n104: \t\treturn f\n",
+			"line": "103",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\discovery_advertise.go",
+			"code": "400: \t\t\t_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, discoveryMaxAnswer)) // the answer body is never used\n401: \t\t\tresp.Body.Close()\n402: \t\t}\n",
+			"line": "401",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\core.go",
+			"code": "766: \tzw.Write(data)\n767: \tzw.Close()\n768: \tif buf.Len() \u003c len(data) {\n",
+			"line": "767",
+			"column": "2",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\core.go",
+			"code": "765: \tzw, _ := gzip.NewWriterLevel(\u0026buf, 5)\n766: \tzw.Write(data)\n767: \tzw.Close()\n",
+			"line": "766",
+			"column": "2",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments.go",
+			"code": "359: \t\tif _, err := io.Copy(out, in); err != nil {\n360: \t\t\tout.Close()\n361: \t\t\treturn err\n",
+			"line": "360",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\attachments.go",
+			"code": "244: \t\tif _, err := io.Copy(out, in); err != nil {\n245: \t\t\tout.Close()\n246: \t\t\treturn err\n",
+			"line": "245",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\artifacts_api.go",
+			"code": "444: \tif err := f.Close(); err != nil {\n445: \t\tos.Remove(tmpName)\n446: \t\treturn \"\", 0, \"\", err\n",
+			"line": "445",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\artifacts_api.go",
+			"code": "418: \t\tn, err := io.Copy(io.MultiWriter(ew, eh), io.LimitReader(src, rec.Size+1))\n419: \t\tsrc.Close()\n420: \t\tif err != nil {\n",
+			"line": "419",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\artifacts_api.go",
+			"code": "381: \t\tf.Close()\n382: \t\tos.Remove(tmpName)\n383: \t\treturn \"\", 0, \"\", err\n",
+			"line": "382",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\artifacts_api.go",
+			"code": "380: \tfail := func(err error) (string, int64, string, error) {\n381: \t\tf.Close()\n382: \t\tos.Remove(tmpName)\n",
+			"line": "381",
+			"column": "3",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\api_pull.go",
+			"code": "332: \t\t\t\tremoved = dresp.StatusCode == http.StatusOK\n333: \t\t\t\tdresp.Body.Close()\n334: \t\t\t}\n",
+			"line": "333",
+			"column": "5",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\api_pull.go",
+			"code": "307: \t\t\tderr := json.NewDecoder(io.LimitReader(resp.Body, 4\u003c\u003c20)).Decode(\u0026tags)\n308: \t\t\tresp.Body.Close()\n309: \t\t\treadable = derr == nil \u0026\u0026 resp.StatusCode == http.StatusOK\n",
+			"line": "308",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\gateway\\api_pull.go",
+			"code": "295: \tderr := json.NewDecoder(io.LimitReader(resp.Body, 1\u003c\u003c20)).Decode(\u0026st)\n296: \tresp.Body.Close()\n297: \tif resp.StatusCode != 200 || derr != nil || st.Status != \"success\" {\n",
+			"line": "296",
+			"column": "2",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\contextpool\\store.go",
+			"code": "289: \t\t\tif !shaRe.MatchString(sha) {\n290: \t\t\t\tos.Remove(filepath.Join(d, \"files\", name)) // a leftover temporary file\n291: \t\t\t}\n",
+			"line": "290",
+			"column": "5",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\contextpool\\store.go",
+			"code": "150: \t\t\ttmp.Close()\n151: \t\t\tos.Remove(tmp.Name())\n152: \t\t}\n",
+			"line": "151",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		},
+		{
+			"severity": "LOW",
+			"confidence": "HIGH",
+			"cwe": {
+				"id": "703",
+				"url": "https://cwe.mitre.org/data/definitions/703.html"
+			},
+			"rule_id": "G104",
+			"details": "Errors unhandled",
+			"file": "D:\\p2p-ai-ci\\ent-sast\\P2P-AI-Gateways\\Go\\internal\\contextpool\\store.go",
+			"code": "149: \t\tif !ok {\n150: \t\t\ttmp.Close()\n151: \t\t\tos.Remove(tmp.Name())\n",
+			"line": "150",
+			"column": "4",
+			"nosec": false,
+			"suppressions": null
+		}
+	],
+	"Stats": {
+		"files": 116,
+		"lines": 49586,
+		"nosec": 0,
+		"found": 171
+	},
+	"GosecVersion": "dev"
+}

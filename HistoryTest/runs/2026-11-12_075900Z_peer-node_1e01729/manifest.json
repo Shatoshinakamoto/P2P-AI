@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "4144478c3d2973141e705ce8b16f9c6c2ed8ce6930a85b6cee80a356e119109a",
+   "size": 2324
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "0ada690acaee524b0843ae3be435900e1c60a67837813393c9e0d3cbc57f87bf",
+   "size": 332
+  },
+  "logs/pc2.log": {
+   "sha256": "8345f8677f3c217a3a233bc9de51459237befb14f9cb203501a5079f6f9964a3",
+   "size": 2944
+  },
+  "results/summary.txt": {
+   "sha256": "22b4bc89f69e9788e410e704c88f66b3b618458b10109092677836f99a0ac648",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "16bd378fd46b14fa05ad16e9719341726a1377f842d83c3a102400757064f429",
+  "run_id": "2026-11-12_060719Z_node-python_5001135"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "local/setup-ps1-pc-check",
+  "collected_utc": "2026-11-12T08:16:25Z",
+  "commit": "1e01729e",
+  "count_unit": "",
+  "date_utc": "2026-11-12T07:59:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_075900Z_peer-node_1e01729",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/pc2.log": {
+    "username": 3
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "PC scratch folder of this thread",
+  "title": "setup.ps1 on Windows against a TLS gateway, first full run: node advertises the host's own models",
+  "verdict": "fail",
+  "verdict_reason": "four checks failed; one product fault found"
+ },
+ "schema": 1
+}

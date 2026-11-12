@@ -1,0 +1,11 @@
+id: 2026-11-12_080500Z_peer-node_f3c9086
+verdict: fail
+verdict_reason: harness fault in the chat checks
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: f3c90869
+machine: pc

@@ -43,6 +43,8 @@ in the dev stack), `GUARD_ALLOW_CLOUD`, `GUARD_MAX_BODY` (8 MiB), `GUARD_MAX_RES
 Python 3.13 slim base (digest-pinned, same as the test image), standard library only. The host needs Ollama installed (any recent version).
 
 ## 6. Limitations and known risks
+* **Your own models stay yours** (Go node, 2026-11-12). The host Ollama is shared with whatever you run yourself. The Go node now sees only the models in `P2P_NODE_MODELS`: it advertises only those to the gateway, `auto_load` loads your configured model even when you have another one loaded, and it never unloads your own models to stay under `max_loaded_models`. Before, every model you had loaded was advertised (a model list sent to the gateway, CWE-200). The Python, TypeScript, Rust and C++ nodes still advertise every loaded model: with them, keep only the served model loaded on the host, or use the Go node (the default of the setup scripts).
+* Several OSes (`-Preset dev-all`, `--sandbox` lists) work with the host Ollama since 2026-11-12 (`compose.host-ollama.os.<os>.yml`); all pairs share the one host Ollama.
 * Other containers on the same Docker network can also reach `host.docker.internal` unless Docker is configured otherwise; only the node is pointed at the guard.
 * The host Ollama sees every prompt (that is its job). Anything that can reach the guard can run inference on your GPU within the limits above.
 * The GPU is a claim (`P2P_NODE_GPUS`); the node cannot see the host's hardware.

@@ -77,11 +77,21 @@ If no candidate could be reserved the client gets `503 no_capacity` with `Retry-
 | State | Meaning | Gets new work |
 |---|---|---|
 | `offline` | no heartbeat within `GATEWAY_HEARTBEAT_TIMEOUT_SEC` | no |
-| `quarantined` | 3 failures in a row (a success or a heartbeat resets the count), for `GATEWAY_NODE_QUARANTINE_SEC`; or set by an admin until cleared | no |
+| `quarantined` | 3 failures in a row (a success or a heartbeat resets the count; a capacity refusal neither resets nor adds to it), for `GATEWAY_NODE_QUARANTINE_SEC`; or set by an admin until cleared | no |
 | `draining` | set by an admin; running requests finish | no |
 | `provisioning` | a model load is in progress on the node (automatic provisioning, or an admin `POST /api/pull` to that peer); it still serves its loaded models | yes |
 | `busy` | requests in flight | yes, until `GATEWAY_NODE_MAX_INFLIGHT` |
 | `ready` | online, idle | yes |
+
+**A full node is not a failing node** (2026-11-12, found by the load test,
+[commands/load-test.md](../commands/load-test.md)). When a node refuses a job because it is full (an attached node
+answers `resource_exhausted` for its own concurrency or rate limit, its command queue at the gateway is full, or an
+HTTP node answers 429), the gateway releases the reservation as *busy*: it tries the next candidate, counts no failure
+toward quarantine, and raises the node's failure rate a little so the scoring prefers nodes with room. When every node
+that was asked is full, the client gets `503 no_capacity` with `Retry-After: 1`. Before, each refusal was a failure, so
+two nodes at their limit were both quarantined and the model answered 503 for 30 s at a time. The count of busy
+refusals is `p2p_gateway_scheduler_busy_refusals_total` ([gateway-metrics.md](gateway-metrics.md)). Federation members
+are unchanged: their `busy` answers still count toward quarantine ([federation-hub.md](federation-hub.md)).
 
 A heartbeat does **not** lift an automatic quarantine early (before, a heartbeat reset the failure
 count, so a node that answered heartbeats but failed every request kept getting work). Admin

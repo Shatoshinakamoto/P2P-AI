@@ -1,0 +1,50 @@
+== starting the gateway (project p2p-pc-gw, API 127.0.0.1:18081, node port 18090)
+== building the node image p2p-ai/node:pc-check
+PASS node port speaks TLSv1.3 with the test certificate
+PASS TLS 1.1 refused
+PASS plain http on the node port does not serve the API (400)
+== powershell: refusals (plan step 1 to 3)
+PASS powershell: http gateway URL refused (exit)
+PASS powershell: wrong public key refused against the live gateway (exit)
+PASS powershell: refusal names the key mismatch
+PASS powershell: wrong certificate pin refused (exit)
+PASS powershell: refusal names the pin mismatch
+PASS powershell: token on the command line refused (exit)
+PASS powershell: -Sandbox dev-core-ubi9,dev-core-ubi9 refused (2)
+PASS powershell: -Sandbox dev-core-debian12,base refused (2)
+PASS powershell: -Sandbox dev-core-debian12,evil refused (2)
+PASS powershell: -SandboxImage with several OSes refused (1)
+PASS powershell: -Lang rust with a CA file refused (2)
+PASS powershell: no .env written by the refused runs
+== powershell: single node start (plan step 4 and 5)
+PASS powershell: setup.ps1 single node (exit)
+PASS powershell: p2p-node running
+PASS powershell: ollama-guard running (host Ollama)
+PASS powershell: no published ports on the node host
+PASS powershell: token not in .env
+PASS powershell: secrets folder ACL has one rule
+PASS powershell: gateway lists pc-powershell-<6 hex> as attached
+FAIL powershell: chat before approval refused (status) (got '400', want '503')
+PASS powershell: approve the node (status)
+FAIL powershell: chat after approval answered by the host Ollama (status) (got '400', want '200')
+Traceback (most recent call last):
+  File "<string>", line 1, in <module>
+    import json,sys; t=json.load(open(sys.argv[1]))["choices"][0]["message"]["content"]; sys.exit(0 if t.strip() else 1)
+                       ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\json\__init__.py", line 298, in load
+    return loads(fp.read(),
+        cls=cls, object_hook=object_hook,
+        parse_float=parse_float, parse_int=parse_int,
+        parse_constant=parse_constant, object_pairs_hook=object_pairs_hook, **kw)
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\json\__init__.py", line 352, in loads
+    return _default_decoder.decode(s)
+           ~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "C:\Users\[REDACTED:username]\AppData\Local\Programs\Python\Python314\Lib\json\decoder.py", line 348, in decode
+    raise JSONDecodeError("Extra data", s, end)
+json.decoder.JSONDecodeError: Extra data: line 1 column 5 (char 4)
+FAIL powershell: empty answer
+PASS powershell: revoke the approval (status)
+FAIL powershell: chat after revoke refused (status) (got '400', want '503')
+leaf certificate pin used for the wrong-pin case differs from the real one: ac40d843...
+RESULT: 24 passed, 4 failed
+kept: /tmp/tmp.camkTPRsww (gateway project p2p-pc-gw)

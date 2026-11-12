@@ -50,6 +50,21 @@ Found in PC round rd8: item K never started, because `bash` on the PC's path is 
 ### Fixed
 - `scripts/sandbox-session-e2e.sh`: the e2e client is built with `GOOS=linux` (it runs in a Linux container; on Windows the build made a Windows binary, and the test file's `linux` build tag left it empty); under Git Bash (MSYS) host paths go through `cygpath -m` and MSYS argument rewriting is off, so `docker.exe` and `go.exe` get Windows paths and container paths stay as written. No change on Linux ([commands/sandbox-session-e2e.md](commands/sandbox-session-e2e.md)).
 
+## 2026-11-12 - `setup.ps1` checked end to end on Windows against a TLS gateway; two fixes
+
+Requested by Pheonix on 2026-11-12 (enterprise-release outline: Windows and real-stack checks). Guide: [commands/setup-ps1-pc-check.md](commands/setup-ps1-pc-check.md).
+
+### Added
+- `scripts/setup-ps1-pc-check.sh`: runs [testing/setup-ps1-pc-check-plan.md](testing/setup-ps1-pc-check-plan.md) on a Windows PC, with `deploy/gateway/compose.yml` (TLS from a throwaway CA, approval on) as the gateway host and `setup.ps1` in a fresh clone as the node host, in PowerShell 5.1 and 7.
+- `deploy/peer-node/compose.host-ollama.os.{debian12,ubi9,ubuntu2604}.yml`, added by both setup scripts with the host Ollama and several OSes.
+
+### Fixed
+- Go node: on a shared backend (the host Ollama) it advertised every loaded model, also the PC owner's own; `auto_load` then never loaded the configured model, and `Reconcile` could unload the owner's models. It now sees only `allowed_models` (or the catalog when empty).
+- `setup.ps1 -HostOllama` / `setup.sh --host-ollama` with a multi-OS sandbox list: Compose refused the project ("depends on undefined service ollama").
+
+### Tests
+- Go `TestSharedBackendOtherModelsAreInvisible` (fails without the fix). PC runs: [65 of 65](../HistoryTest/runs/2026-11-12_084500Z_peer-node_03f85a6/RUN.md) after the fixes; the runs that found the faults: [host models advertised](../HistoryTest/runs/2026-11-12_074500Z_peer-node_1e01729/RUN.md), [multi-OS refused](../HistoryTest/runs/2026-11-12_082000Z_peer-node_f3c9086/RUN.md); [Go node unit tests](../HistoryTest/runs/2026-11-12_081657Z_node-go_03f85a6/RUN.md).
+
 ### Dependencies
 - None added or changed.
 
@@ -84,6 +99,56 @@ Found in PC round rd8: item K never started, because `bash` on the PC's path is 
 ### Test evidence
 - Cloud, Linux: the hashes resolve for macOS arm64 (Python 3.12 and 3.13); `pip-audit` found nothing; `install.sh` passed its checks against a stand-in package (25/25); the Linux build with the changed recipe still passes (780 tests, smoke 9/9, install 25/25). HistoryTest links in the PR.
 - Not run: anything on a Mac (build, signing, notarisation, Gatekeeper, the menu-bar icon, the LaunchAgent). Intel Macs are not supported, because cryptography 50.0.2 has no Intel macOS wheel.
+
+## 2026-11-12 - Load and soak tests; full nodes fail over instead of being quarantined
+
+Requested by Pheonix on 2026-11-12 (enterprise-release outline: "no load or soak test"). Guide: [commands/load-test.md](commands/load-test.md).
+
+### Added
+- `scripts/load_test.py`: concurrent chat clients against a test gateway; throughput, status mix and latency (p50, p95, p99) per time window; thresholds `--max-error-rate`, `--max-p95-ms`, `--min-ok-rps`; JSON report.
+- `scripts/load-soak.sh`: starts the two-node test stack with fresh secrets, samples `docker stats` while the load runs, keeps the scheduler counters, stops the stack.
+- `deploy/compose.load.yml`: test overlay; the gateway on loopback 18080 and, in capacity mode, raised limits ([configuration/compose-load.md](configuration/compose-load.md)).
+- Go gateway metric `p2p_gateway_scheduler_busy_refusals_total`.
+
+### Fixed
+- Go gateway: a node that refuses a job because it is full (`resource_exhausted`, a full command queue, HTTP 429) is no longer counted as failing. The next node is tried, and when every node is full the answer is `503 no_capacity` with `Retry-After: 1`. Before, three refusals in a row quarantined the node for 30 s; under load both test nodes were quarantined again and again, and 90 % of requests failed ([features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3).
+
+### Tests
+- Go: `TestSchedulerBusyIsNotAFault`, `TestNodeAttachBusyNodeNotQuarantined`, `TestNodeAttachBusyNodeFailsOver` (the two attach tests fail without the fix).
+- PC runs: [before](../HistoryTest/runs/2026-11-12_064910Z_load_1e01729/RUN.md) (fail, error rate 0.90) and [after](../HistoryTest/runs/2026-11-12_065233Z_load_ef510fd/RUN.md) (pass, 0 errors, 0 quarantines); one-hour [soak](../HistoryTest/runs/2026-11-12_065700Z_load_2a44779/RUN.md) (pass, 5,400/5,400, no drift, no memory growth); Go unit tests [2026-11-12_064837Z_gateway_1e01729](../HistoryTest/runs/2026-11-12_064837Z_gateway_1e01729/RUN.md).
+
+### Dependencies
+- None added. Python standard library only.
+
+## 2026-11-12 - SAST in CI (Bandit, gosec, Semgrep) with a reviewed baseline; two fixes
+
+Requested by Pheonix on 2026-11-12 (enterprise-release outline: "SAST in the pipeline"). Guide: [commands/sast-gate.md](commands/sast-gate.md).
+
+### Added
+- CI job `sast`: Bandit 1.9.4, gosec v2.30.0 and Semgrep 1.184.0 (`p/default`); reports of every severity uploaded as `sast-reports`.
+- `scripts/sast_gate.py` and `scripts/test_sast_gate.py`: a high-severity finding not in `.sast-baseline.json` fails the job.
+- `.sast-baseline.json`: 58 reviewed high-severity findings with their reasons ([files/sast-baseline.md](files/sast-baseline.md)).
+
+### Fixed
+- Go node: workspace search read files through symlinks, so a link in a workspace could make a search look into a file outside it (gosec G122, CWE-59). It reads regular files only now.
+- Gateway conformance runner: npm ran through `cmd.exe` on Windows (`shell=True`, Bandit B602). It is resolved with `shutil.which` and run without a shell.
+
+### Tests
+- Go `TestWorkspaceSearchSkipsSymlinks` (fails without the fix); 7 gate self-tests. PC runs: [scan](../HistoryTest/runs/2026-11-12_071540Z_security-scan_8a51738/RUN.md), [gate tests](../HistoryTest/runs/2026-11-12_071542Z_security-scan_8a51738/RUN.md), [Go node unit tests](../HistoryTest/runs/2026-11-12_071559Z_node-go_8a51738/RUN.md).
+
+### Dependencies
+- CI-only scanners, exact versions: bandit 1.9.4, gosec v2.30.0, semgrep 1.184.0 (latest stable on 2026-11-12 except semgrep, one release back). No runtime dependency added. Live CVE lookup of the three scanners: not done from the PC; run `pip-audit` on a venv with bandit and semgrep before the job is relied on.
+
+## 2026-11-12 - Production readiness and the Master-TODO status refreshed
+
+Requested by Pheonix on 2026-11-12 (enterprise-release outline: the status pages a buyer reads first were out of date).
+
+### Changed
+- [production-readiness.md](production-readiness.md): reviewed against main 1e01729e. CI is marked off since 2026-11-02; blockers fixed since then are removed (MFA, Argon2id, per-user web keys, metrics and structured logs in all four gateways, Rust node TLS options); the load test, soak, SAST and the Windows setup check are added; the known blockers list the secret rotation, the missing multi-machine and Linux-host runs, and formal compliance.
+- [MASTER-TODO.md](MASTER-TODO.md): "Where we are" rewritten for 2026-11-12; the load and soak item is partly done.
+
+### Dependencies
+- None.
 
 ## 2026-11-12 - Self-training: a running eval stops at once on Windows (Python, Rust and C++ nodes)
 
