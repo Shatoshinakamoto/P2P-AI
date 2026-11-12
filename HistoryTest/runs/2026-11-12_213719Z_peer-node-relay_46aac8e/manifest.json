@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "806659abd9fe84c8789569b0416417a22b434a4486c89bcd61535c0343cf945e",
+   "size": 1660
+  },
+  "command.txt": {
+   "sha256": "700b119abdf8a611d226f2428f8a4ba7905558fafb5f1f2c817cadef7f762df9",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "9837e4f0f02c87450d3dab3563a01ac43c544dcbc04c36d9479fbaf1fb282fdb",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "1619da5f49908337d43b82422fa758df7bb54a5987a26bffc6b49ba477bab1af",
+   "size": 1517
+  },
+  "results/summary.txt": {
+   "sha256": "4b2b9a5774dd9837ca21a948eafcf06681a5509fdb4c3245987f6e8facd80926",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c62d593177c02b8bf6478da3cea3759ab931be318178c8f01fe29e465312ccac",
+  "run_id": "2026-11-12_213642Z_peer-node-relay_46aac8e"
+ },
+ "run": {
+  "area": "peer-node-relay",
+  "branch_or_pr": "PR #460",
+  "collected_utc": "",
+  "commit": "46aac8e351c841ba679bed538da3374408fa798d",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T21:37:19Z",
+  "dirty": false,
+  "duration_s": 16.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_213719Z_peer-node-relay_46aac8e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC check fix rerun with Docker up (all 12 relay tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

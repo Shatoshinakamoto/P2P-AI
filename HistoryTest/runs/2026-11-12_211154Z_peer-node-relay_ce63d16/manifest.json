@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "366042cbaddfd646746870e4715ce2734ecee85e1066a4829aa479767859e010",
+   "size": 2900
+  },
+  "command.txt": {
+   "sha256": "a708aefaa9528421d5d60577b59e473adfac85ce20cc048fb3663a4ace779338",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "4d9b1cc8035a88cfc196b506db848517fe40a95393af1ca26f01cf156aa113ca",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "d0bd07a7d86d32b5161e2e83e5f09e15b97996721b9f0d03fd47bbefcb39db33",
+   "size": 1504
+  },
+  "projects/input/test_peer_node_relay.py": {
+   "sha256": "998c06487dbb0cdafef7f0b026ca73e78db215f8304253d0bea829f564f0a502",
+   "size": 17825
+  },
+  "results/summary.txt": {
+   "sha256": "8a1e66dc63e80c20a3bd252abbb48f9f8b23b1fa4767d166df6e4f5a25376430",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a55b4ef970861df1402f66d2e52f2b0b715686f7e591f1d10d567d26e063ef1d",
+  "run_id": "2026-11-12_205212Z_gateway-agent-run-os-docs_8b866b4"
+ },
+ "run": {
+  "area": "peer-node-relay",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "ce63d16db784fc2d92e7f8f475bb916d2e4da94d",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T21:11:54Z",
+  "dirty": false,
+  "duration_s": 7.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_211154Z_peer-node-relay_ce63d16",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 12,
+  "record": "captured",
+  "redactions": {
+   "projects/input/test_peer_node_relay.py": {
+    "private-ip": 8
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Peer node gateway relay: setup.sh, setup.ps1 address rules and the rendered Compose layout",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

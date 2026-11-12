@@ -153,7 +153,13 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 21:42:53 | peer-node | `1085c82` | pass | [setup.ps1 PC check against a TLS gateway with the gateway relay: 79 of 79](runs/2026-11-12_214253Z_peer-node_1085c82/RUN.md) |
+| 2026-11-12 21:37:19 | peer-node-relay | `46aac8e` | pass | [PC check fix rerun with Docker up (all 12 relay tests)](runs/2026-11-12_213719Z_peer-node-relay_46aac8e/RUN.md) |
+| 2026-11-12 21:36:42 | peer-node-relay | `46aac8e` | pass | [PC check fix: -Lang rust with -CaFile accepted (direct layout)](runs/2026-11-12_213642Z_peer-node-relay_46aac8e/RUN.md) |
 | 2026-11-12 21:32:51 | peer-node | `7b393c2` | partial | [setup.ps1 PC check against a TLS gateway with the gateway relay: 73 of 77](runs/2026-11-12_213251Z_peer-node_7b393c2/RUN.md) |
+| 2026-11-12 21:16:14 | peer-node-relay-docs | `ce34ff2` | pass | [Docs checks after the peer node gateway relay docs](runs/2026-11-12_211614Z_peer-node-relay-docs_ce34ff2/RUN.md) |
+| 2026-11-12 21:15:55 | compose-hardening | `ce63d16` | pass | [Compose hardening check of deploy/peer-node with the new gateway relay (all profiles)](runs/2026-11-12_211555Z_compose-hardening_ce63d16/RUN.md) |
+| 2026-11-12 21:12:19 | peer-node | `ce63d16` | pass | [Peer node over TLS through its new gateway relay, with the sandbox and web runners](runs/2026-11-12_211219Z_peer-node_ce63d16/RUN.md) |
+| 2026-11-12 21:11:54 | peer-node-relay | `ce63d16` | pass | [Peer node gateway relay: setup.sh, setup.ps1 address rules and the rendered Compose layout](runs/2026-11-12_211154Z_peer-node-relay_ce63d16/RUN.md) |
 | 2026-11-12 20:52:12 | gateway-agent-run-os-docs | `8b866b4` | pass | [Docs checks for the agent run os field](runs/2026-11-12_205212Z_gateway-agent-run-os-docs_8b866b4/RUN.md) |
 | 2026-11-12 20:48:02 | gateway-agent-run-os | `32d5f6b` | pass | [Agent runs name the operating system they need](runs/2026-11-12_204802Z_gateway-agent-run-os_32d5f6b/RUN.md) |
 | 2026-11-12 20:44:56 | gateway-windows-only-tools-docs | `f3eea61` | pass | [Docs checks for the os-windows toolkit, on the tree merged with main](runs/2026-11-12_204456Z_gateway-windows-only-tools-docs_f3eea61/RUN.md) |

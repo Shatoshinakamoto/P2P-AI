@@ -17,6 +17,16 @@
 # the operator's files and .env (trusted configuration); the model download (one-shot job).
 # Security controls:
 #   - The node calls out to the gateway; no port is published on this host (CIS Docker 5.13).
+#   - The node is on internal networks only. Its one way out is the gateway relay (p2pegress in mode
+#     gateway, docs/features/egress-proxy.md): the only container on the outbound bridge gateway_egress,
+#     which opens a CONNECT tunnel to the gateway's host:port (P2P_RELAY_TARGETS) and nothing else, and
+#     refuses private, loopback, link-local and metadata addresses unless P2P_RELAY_ALLOW_PRIVATE=1 opens
+#     the private ranges for a gateway on the LAN (NIST SC-7, AC-4; CWE-918, CWE-441). Before 2026-11-12
+#     the node itself joined gateway_egress and could reach this host's LAN (layout comparison, layout A).
+#     Only the Go node can use the relay; the other languages need compose.direct-gateway.yml, an
+#     accepted risk that setup.sh adds and warns about (docs/configuration/peer-node-compose.md).
+#   - Internal networks get no host address on their bridge (inhibit_ipv4), so a container on them
+#     cannot reach a service of this host through the bridge either (NIST SC-7).
 #   - The enrollment token is a Compose secret read from a file, never an environment value
 #     (CWE-526), and the node sends it only to the https gateway URL (P2P_NODE_REQUIRE_HTTPS=1,
 #     CWE-319). Every job is Ed25519-signed by the gateway and checked against its public key.
@@ -144,10 +154,18 @@ services:
       web:
         condition: service_healthy
         required: false
+      # The node's one way out (see gateway-relay below).
+      gateway-relay:
+        condition: service_healthy
     environment:
       P2P_NODE_NAME: ${P2P_NODE_NAME:?Set P2P_NODE_NAME in .env}
       # The gateway's node address, for example https://gateway.example.org:8090.
       P2P_NODE_GATEWAY_URL: ${P2P_GATEWAY_NODE_URL:?Set P2P_GATEWAY_NODE_URL in .env}
+      # SECURITY: the gateway connection goes as a CONNECT tunnel through the relay (Go node setting
+      # gateway_proxy). TLS runs end to end: the relay sees only encrypted bytes, never the token, and
+      # the node still checks the certificate and pin (CWE-295). compose.direct-gateway.yml clears it
+      # for the other node languages, which cannot use a relay.
+      P2P_NODE_GATEWAY_PROXY: http://gateway-relay:3128
       P2P_NODE_GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
       P2P_NODE_GATEWAY_PUBKEY_FILE: /gateway/gateway_public_key_hex
       # SECURITY: the token comes from the Compose secret below, never from .env.
@@ -234,8 +252,50 @@ services:
     memswap_limit: 512m
     pids_limit: 256
     restart: unless-stopped
-    # backend: this host's Ollama only. gateway_egress: outbound to the remote gateway.
-    networks: [backend, gateway_egress]
+    # backend: this host's Ollama only. relay_internal: the gateway relay only.
+    # SECURITY: internal networks only; the relay is the node's one way out (NIST SC-7).
+    networks: [backend, relay_internal]
+
+  # The gateway relay: the node's one way out (p2pegress in mode gateway, docs/features/egress-proxy.md,
+  # docs/commands/p2pegress.md). The same container settings as deploy/volunteer/compose.remote-gateway.yml.
+  gateway-relay:
+    image: ${P2P_EGRESS_IMAGE:-p2p-ai/egress:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.egress
+    # SECURITY: the relay is the only container on gateway_egress; the node reaches it on relay_internal.
+    # No `ports:`: nothing outside this host can use it.
+    networks: [relay_internal, gateway_egress]
+    environment:
+      P2P_EGRESS_MODE: gateway
+      # host:port of the gateway's node address; setup.sh derives it from --gateway-url.
+      P2P_EGRESS_GATEWAY_TARGETS: ${P2P_RELAY_TARGETS:?Set P2P_RELAY_TARGETS in .env (setup.sh writes it)}
+      # 0 (default) = public addresses only; 1 = a gateway on the LAN or this host (setup.sh --gateway-on-lan).
+      # Loopback, link-local and cloud metadata stay closed even with 1.
+      P2P_EGRESS_GATEWAY_ALLOW_PRIVATE: ${P2P_RELAY_ALLOW_PRIVATE:-0}
+      P2P_EGRESS_RATE_PER_MIN: ${P2P_RELAY_RATE_PER_MIN:-120}
+      P2P_EGRESS_MAX_CONNS: ${P2P_RELAY_MAX_CONNS:-16}
+      P2P_EGRESS_IDLE_S: ${P2P_RELAY_IDLE_S:-300}
+    # SECURITY: no capabilities, no privilege gain, immutable root filesystem, not root, Docker's default
+    # seccomp profile (CIS Docker 5.3, 5.12, 5.21, 5.25; NIST AC-6). Its own UID, not the node's (10001),
+    # the sandbox runner's (10002), the web proxy's (10003) or the web runner's (10005).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "10006:10006"
+    # SECURITY: resource limits for a small relay (CIS Docker 5.10, 5.11, 5.28; CWE-770).
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.5
+    pids_limit: 64
+    ulimits: { core: 0 }
+    healthcheck:
+      # The image has no shell and no curl: the binary asks its own /healthz.
+      test: ["CMD", "/p2pegress", "--healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+    restart: unless-stopped
 
   # Optional sandbox runner: `COMPOSE_PROFILES=sandbox` and
   # `P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock` in .env (setup.sh --sandbox does it).
@@ -410,17 +470,28 @@ secrets:
     file: ./secrets/enroll_token
 
 networks:
-  # Node <-> Ollama. Internal: no route to the host network or the internet.
+  # Node <-> Ollama. Internal: no route to the host network or the internet. SECURITY: no host address on
+  # its bridge either (inhibit_ipv4), so a container here cannot reach a service of this host (NIST SC-7).
   backend:
     internal: true
-  # Outbound to the remote gateway. Only the node joins it.
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  # Node <-> gateway relay. SECURITY: internal and no host address on its bridge, like backend.
+  relay_internal:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  # Outbound to the remote gateway. SECURITY: only the gateway relay joins it (and, with
+  # compose.direct-gateway.yml, a node language that cannot use the relay).
   gateway_egress: {}
   # Outbound for the one-shot model download only.
   egress: {}
   # Profile web: the web runner and the egress proxy. SECURITY: `internal: true` removes the route
-  # to the outside and to this host's other networks.
+  # to the outside and to this host's other networks; no host address on its bridge (inhibit_ipv4).
   web_internal:
     internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
   # Profile web: outbound for the egress proxy only.
   web_out: {}
 

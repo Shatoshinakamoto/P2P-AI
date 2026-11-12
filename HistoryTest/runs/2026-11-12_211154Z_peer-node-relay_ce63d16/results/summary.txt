@@ -1,0 +1,11 @@
+id: 2026-11-12_211154Z_peer-node-relay_ce63d16
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 7.2
+commit: ce63d16db784fc2d92e7f8f475bb916d2e4da94d
+machine: cloud

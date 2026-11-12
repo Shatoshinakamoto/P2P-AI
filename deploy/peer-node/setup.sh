@@ -32,6 +32,11 @@
 #     it: secrets/ is 0700 (CWE-732). The file itself is 0644 because Compose bind-mounts it into
 #     the node container, whose user (UID 10001) is not the host owner; a 0600 file would be
 #     unreadable there on Linux. The directory, not the file mode, is the host-side control.
+#   - The node container has no way out of its own: its gateway connection goes through the gateway
+#     relay, which tunnels to the gateway's host:port and nothing else and refuses private addresses
+#     unless --gateway-on-lan opens them for that one target; loopback and link-local never (NIST SC-7,
+#     CWE-918). Only the Go node can use the relay: --lang other than go adds compose.direct-gateway.yml
+#     (the node then reaches the gateway, and this host's LAN, directly) and says so (accepted risk).
 #   - Only https:// gateway URLs are accepted (CWE-319); curl verifies the certificate against
 #     the system store or the given CA, TLS 1.2 minimum (CWE-295, NIST SP 800-52r2). There is no
 #     option to switch verification off.
@@ -70,6 +75,7 @@ readonly token_re='^[!-~]+$'
 gateway_url="" gateway_id="" pubkey="" pubkey_file="" token_file="" token_stdin=0
 node_name="" models="llama3.2:1b" lang="go" ca_file="" pin="" gpus="" cpu_cores="" ram_gb=""
 image="" no_build=0 nvidia=0 amd=0 host_ollama=0 start=1 check_gateway=1 force=0 assume_yes=0 extra_compose=()
+gateway_on_lan=0
 sandbox="" sandbox_image="" preset="" extra_os=() web=""
 
 usage() {
@@ -94,6 +100,8 @@ Optional:
   --lang LANG           Node implementation: go (default), rust, cpp, typescript, python
   --image REF           Use this node image instead of building one (pin it by digest). In a
                         release archive the default is the signed image from RELEASE-IMAGES.env
+  --gateway-on-lan      The gateway has a private address (your LAN, a VPN, this host): let the
+                        gateway relay connect to that one address (default: public addresses only)
   --ca-file PATH        CA bundle (PEM) when the gateway certificate comes from a private CA
   --pin HEX[,HEX...]    SHA-256 of the gateway's leaf certificate (64 hex), checked as well; up to
                         four separated by commas (the current certificate plus backups for a rotation)
@@ -151,6 +159,7 @@ while [ "$#" -gt 0 ]; do
     case "$1" in
         --gateway-url) need_arg "$@"; gateway_url="$2"; shift 2 ;;
         --gateway-id) need_arg "$@"; gateway_id="$2"; shift 2 ;;
+        --gateway-on-lan) gateway_on_lan=1; shift ;;
         --pubkey) need_arg "$@"; pubkey="$2"; shift 2 ;;
         --pubkey-file) need_arg "$@"; pubkey_file="$2"; shift 2 ;;
         --token-file) need_arg "$@"; token_file="$2"; shift 2 ;;
@@ -228,6 +237,20 @@ fi
 [ -n "$gateway_url" ] || gateway_url="$(ask 'Gateway node address (https://host:port): ')" || true
 gateway_url="${gateway_url%/}"
 match "$gateway_url" "$https_re" || die 2 "--gateway-url must be https://host[:port] (got an invalid or non-https value)"
+# The gateway relay's one target: host:port of the gateway URL (port 443 when the URL names none). The
+# same rules as deploy/volunteer/setup.sh (keep them in step).
+relay_target="${gateway_url#https://}"
+case "$relay_target" in *:*) ;; *) relay_target="$relay_target:443" ;; esac
+relay_name="${relay_target%:*}" relay_port="${relay_target##*:}"
+[ "$relay_port" -ge 1 ] && [ "$relay_port" -le 65535 ] || die 2 "--gateway-url: the port must be 1-65535"
+# SECURITY: fail early with a clear message instead of a relay that refuses to start. Loopback and
+# link-local are never reachable through the relay (CWE-918); a private address needs the explicit switch.
+if match "$relay_name" '^(127\.|169\.254\.|0\.)' || [ "$relay_name" = localhost ]; then
+    die 2 "--gateway-url: a loopback or link-local gateway cannot be reached from a container; use this host's own address with --gateway-on-lan"
+fi
+if [ "$gateway_on_lan" = 0 ] && match "$relay_name" '^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)'; then
+    die 2 "--gateway-url has a private address; add --gateway-on-lan if the gateway really is on your LAN or this host"
+fi
 [ -n "$gateway_id" ] || gateway_id="$(ask 'Gateway id: ')" || true
 match "$gateway_id" "$name_re" || die 2 "--gateway-id is missing or invalid ([A-Za-z0-9._-], max 64)"
 
@@ -310,6 +333,7 @@ fi
 # (CWE-20, CWE-494). Anything else is ignored and the usual default (build, or local image) applies.
 release_env="$here/../../RELEASE-IMAGES.env"
 rel_sandbox_extra=()  # "<OS>=<pinned reference>" for the extra OSes of a --sandbox list
+egress_image=""       # the gateway relay's image (and the web proxy's); empty = p2p-ai/egress:dev
 # upper NAME -- the RELEASE-IMAGES.env spelling of a language, toolkit or OS (dev-core-ubi9 -> DEV_CORE_UBI9).
 upper() { printf '%s' "$1" | tr 'a-z-' 'A-Z_'; }
 # rel_get NAME -- the pinned reference RELEASE-IMAGES.env gives NAME, or nothing. Always returns 0 (set -e).
@@ -328,6 +352,9 @@ if [ -f "$release_env" ]; then
         sandbox_image="$(rel_get "P2P_SANDBOX_IMAGE_$(upper "$sandbox")")"
         [ -z "$sandbox_image" ] || info "Runner image from RELEASE-IMAGES.env: $sandbox_image"
     fi
+    # The gateway relay (and the web runner's egress proxy) run the signed egress image when the release has one.
+    egress_image="$(rel_get P2P_EGRESS_IMAGE)"
+    [ -z "$egress_image" ] || info "Relay image from RELEASE-IMAGES.env: $egress_image"
     for o in "${extra_os[@]}"; do
         ref="$(rel_get "P2P_SANDBOX_IMAGE_DEV_CORE_$(upper "$o")")"
         if [ -n "$ref" ]; then
@@ -343,8 +370,15 @@ fi
 # images yet, so they must already be on this host. Checked before anything is written, so the start
 # never looks for an image of that name in a registry instead (CWE-494).
 if [ -n "$web" ] && [ "$start" -eq 1 ] && { [ -n "$image" ] || [ "$no_build" -eq 1 ]; }; then
-    docker image inspect p2p-ai/web-runner:dev p2p-ai/egress:dev >/dev/null 2>&1 ||
-        die 1 "--web without a build needs the images p2p-ai/web-runner:dev and p2p-ai/egress:dev on this host (build them first: cd $here && docker compose --profile web build web egress)"
+    docker image inspect p2p-ai/web-runner:dev "${egress_image:-p2p-ai/egress:dev}" >/dev/null 2>&1 ||
+        die 1 "--web without a build needs the images p2p-ai/web-runner:dev and ${egress_image:-p2p-ai/egress:dev} on this host (build them first: cd $here && docker compose --profile web build web egress)"
+fi
+# The gateway relay runs on every peer node. Without a build and without a signed relay image from the release,
+# its local image must already be here, so the start never looks for an image of that name in a registry
+# (CWE-494). Checked before anything is written.
+if [ "$start" -eq 1 ] && [ -z "$egress_image" ] && { [ -n "$image" ] || [ "$no_build" -eq 1 ]; }; then
+    docker image inspect p2p-ai/egress:dev >/dev/null 2>&1 ||
+        die 1 "without a build the gateway relay needs the image p2p-ai/egress:dev on this host (build it first: cd $here && docker compose build gateway-relay)"
 fi
 
 if [ -n "$pin" ]; then
@@ -480,6 +514,14 @@ for o in "${extra_os[@]}"; do
     # The extra pair must wait for ollama-guard, not the bundled ollama that compose.host-ollama.yml turns off.
     [ "$host_ollama" -eq 1 ] && compose_files="$compose_files:compose.host-ollama.os.$o.yml"
 done
+# SECURITY-WARNING: only the Go node can use the gateway relay. The other languages get the direct layout
+# (compose.direct-gateway.yml): their node container joins gateway_egress and can reach this host's LAN.
+# Accepted risk, said out loud here (docs/configuration/peer-node-compose.md).
+if [ "$lang" != "go" ]; then
+    compose_files="$compose_files:compose.direct-gateway.yml"
+    for o in "${extra_os[@]}"; do compose_files="$compose_files:compose.direct-gateway.os.$o.yml"; done
+    printf 'setup: warning: the %s node cannot use the gateway relay: it connects to the gateway directly, so its container can also reach this host'"'"'s LAN. Use --lang go (the default) to keep it isolated.\n' "$lang" >&2
+fi
 for f in "${extra_compose[@]}"; do compose_files="$compose_files:$f"; done
 # The sandbox runner: on only with --sandbox (deny by default, NIST CM-7).
 sandbox_env="# Sandbox runner off (setup.sh --sandbox turns it on).
@@ -553,6 +595,10 @@ P2P_NODE_NAME=$env_node_name
 P2P_GATEWAY_NODE_URL=$gateway_url
 P2P_GATEWAY_ID=$gateway_id
 P2P_NODE_MODELS=$models
+# Gateway relay: the node's one way out, to this gateway address only (1 = a private address is allowed).
+P2P_RELAY_TARGETS=$relay_target
+P2P_RELAY_ALLOW_PRIVATE=$gateway_on_lan
+$(if [ -n "$egress_image" ]; then printf 'P2P_EGRESS_IMAGE=%s' "$egress_image"; else printf '# P2P_EGRESS_IMAGE= (relay image; empty: p2p-ai/egress:dev)'; fi)
 $ca_env
 P2P_NODE_TLS_PIN_SHA256=$pin
 P2P_NODE_CPU_CORES=$cpu_cores
@@ -581,8 +627,8 @@ if [ "$host_ollama" -eq 1 ]; then
 else
     docker compose --profile init run --rm model-init || die 5 "model download failed (see the output above)"
 fi
-services="p2p-node and ollama"
-[ -n "$sandbox" ] && services="p2p-node, ollama and the sandbox runner"
+services="p2p-node, the gateway relay and ollama"
+[ -n "$sandbox" ] && services="p2p-node, the gateway relay, ollama and the sandbox runner"
 [ -n "$web" ] && services="$services, the web runner and its egress proxy"
 [ "${#extra_os[@]}" -gt 0 ] && services="$services (${#extra_os[@]} more node + runner pairs, one shared ollama)"
 if [ -n "$image" ] || [ "$no_build" -eq 1 ]; then
@@ -600,6 +646,9 @@ for _ in $(seq 1 30); do
     sleep 2
 done
 [ "${state:-}" = "running" ] || { docker compose logs --tail 40 p2p-node >&2 || true; die 5 "p2p-node is not running (log above)"; }
+# compose up waited for the relay to be healthy (p2p-node depends on it); a stopped relay refused its settings.
+st="$(docker compose ps --format '{{.Service}} {{.State}}' 2>/dev/null | awk '$1=="gateway-relay"{print $2}')"
+[ "$st" = "running" ] || { docker compose logs --tail 40 gateway-relay >&2 || true; die 5 "the gateway relay is not running (log above)"; }
 if [ -n "$sandbox" ]; then
     # compose up waited for the runner to be healthy (p2p-node depends on it), so a stopped runner
     # here means it refused to start (for example: it found a network interface).
@@ -623,9 +672,11 @@ for o in "${extra_os[@]}"; do
     done
 done
 
+via=" directly (no gateway relay for the $lang node)"
+if [ "$lang" = go ]; then via=" through the gateway relay"; fi
 cat <<EOF
 
-Peer node "$env_node_name" is running and connecting to $gateway_url.
+Peer node "$env_node_name" is running and connecting to $gateway_url$via.
   Logs:   cd $here && docker compose logs -f p2p-node
   Stop:   cd $here && docker compose down          (keeps models and the node identity)
 Tell the gateway operator your node name. If their gateway requires approval, your node

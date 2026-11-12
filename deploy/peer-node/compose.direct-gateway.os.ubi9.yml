@@ -1,0 +1,11 @@
+# deploy/peer-node/compose.direct-gateway.os.ubi9.yml -- the ubi9 node of compose.os.ubi9.yml without the gateway relay.
+#
+# Purpose: compose.os.ubi9.yml's p2p-node-ubi9 copies compose.yml's p2p-node through `extends`, which reads
+# compose.yml alone, so compose.direct-gateway.yml does not reach it. This file gives that node the same
+# change for node languages other than Go. setup.sh / setup.ps1 add it after compose.direct-gateway.yml.
+# SECURITY-WARNING (accepted risk): the same as compose.direct-gateway.yml; this node can reach this host's LAN.
+services:
+  p2p-node-ubi9:
+    environment:
+      P2P_NODE_GATEWAY_PROXY: ""
+    networks: [gateway_egress]

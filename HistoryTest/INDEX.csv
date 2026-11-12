@@ -568,5 +568,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_204456Z_gateway-windows-only-tools-docs_f3eea61,2026-11-12T20:44:56Z,gateway-windows-only-tools-docs,f3eea61,claude/project-thread-zbymsc,cloud container,pass,,,,"Docs checks for the os-windows toolkit, on the tree merged with main"
 2026-11-12_204802Z_gateway-agent-run-os_32d5f6b,2026-11-12T20:48:02Z,gateway-agent-run-os,32d5f6b,claude/project-thread-zbymsc,cloud container,pass,57,0,0,Agent runs name the operating system they need
 2026-11-12_205212Z_gateway-agent-run-os-docs_8b866b4,2026-11-12T20:52:12Z,gateway-agent-run-os-docs,8b866b4,claude/project-thread-zbymsc,cloud container,pass,,,,Docs checks for the agent run os field
+2026-11-12_211154Z_peer-node-relay_ce63d16,2026-11-12T21:11:54Z,peer-node-relay,ce63d16,claude/project-thread-zbymsc,cloud container,pass,12,0,0,"Peer node gateway relay: setup.sh, setup.ps1 address rules and the rendered Compose layout"
+2026-11-12_211219Z_peer-node_ce63d16,2026-11-12T21:12:19Z,peer-node,ce63d16,claude/project-thread-zbymsc,cloud container,pass,,,,"Peer node over TLS through its new gateway relay, with the sandbox and web runners"
+2026-11-12_211555Z_compose-hardening_ce63d16,2026-11-12T21:15:55Z,compose-hardening,ce63d16,claude/project-thread-zbymsc,cloud container,pass,,,,Compose hardening check of deploy/peer-node with the new gateway relay (all profiles)
+2026-11-12_211614Z_peer-node-relay-docs_ce34ff2,2026-11-12T21:16:14Z,peer-node-relay-docs,ce34ff2,claude/project-thread-zbymsc,cloud container,pass,11,0,0,Docs checks after the peer node gateway relay docs
 2026-11-12_213251Z_peer-node_7b393c2,2026-11-12T21:32:51Z,peer-node,7b393c2,PR #460,user PC (Windows),partial,73,4,,setup.ps1 PC check against a TLS gateway with the gateway relay: 73 of 77
+2026-11-12_213642Z_peer-node-relay_46aac8e,2026-11-12T21:36:42Z,peer-node-relay,46aac8e,PR #460,cloud container,pass,10,0,2,PC check fix: -Lang rust with -CaFile accepted (direct layout)
+2026-11-12_213719Z_peer-node-relay_46aac8e,2026-11-12T21:37:19Z,peer-node-relay,46aac8e,PR #460,cloud container,pass,12,0,0,PC check fix rerun with Docker up (all 12 relay tests)
 2026-11-12_214253Z_peer-node_1085c82,2026-11-12T21:42:53Z,peer-node,1085c82,PR #460,user PC (Windows),pass,79,0,,setup.ps1 PC check against a TLS gateway with the gateway relay: 79 of 79

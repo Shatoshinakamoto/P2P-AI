@@ -12671,6 +12671,8 @@ image `deploy/Dockerfile.egress`; stack `deploy/compose.egress.yml`.
 
 Since 2026-11-12 the same binary has a third mode, `gateway`: the **gateway relay** of the all-in-one stack's
 remote mode (section 2.1, code `internal/egress/relay.go`, overlay `deploy/volunteer/compose.remote-gateway.yml`).
+Later the same day the separate peer node got the same relay as its one way out (`deploy/peer-node/compose.yml`
+service `gateway-relay`, [configuration/peer-node-compose.md](docs/configuration/peer-node-compose.md)).
 
 Since 2026-11-12 (Windows VM release, part 3a) it has a fourth mode, `socket`: the **socket bridge** between the
 Windows node and the Windows runner in the VM (section 2.2, code `internal/egress/bridge.go`,
@@ -23298,7 +23300,7 @@ flowchart LR
 
    | File | Contents |
    |---|---|
-   | `RELEASE-IMAGES.env` | `P2P_NODE_IMAGE_GO=<registry>/p2p-ai-node-go@sha256:...`, one line per published node image, and `P2P_SANDBOX_IMAGE_<RUNNER>=...` per published sandbox runner image (`P2P_SANDBOX_IMAGE_BASE`, `P2P_SANDBOX_IMAGE_DEV_CORE_DEBIAN12`, ...; since 2026-11-12) (peer node), or `P2P_GATEWAY_IMAGE=...` plus, when published, `P2P_WEB_IMAGE=...` and `P2P_INGRESS_IMAGE=...` for the optional web app (peer gateway, since 2026-11-12). The peer node's `setup.sh` / `setup.ps1` read it by themselves ([../commands/peer-node-setup.md](docs/commands/peer-node-setup.md#release-archive-images)) |
+   | `RELEASE-IMAGES.env` | `P2P_NODE_IMAGE_GO=<registry>/p2p-ai-node-go@sha256:...`, one line per published node image, and `P2P_SANDBOX_IMAGE_<RUNNER>=...` per published sandbox runner image (`P2P_SANDBOX_IMAGE_BASE`, `P2P_SANDBOX_IMAGE_DEV_CORE_DEBIAN12`, ...; since 2026-11-12), and `P2P_EGRESS_IMAGE=...` for the gateway relay every peer node runs (release image `egress`, `deploy/Dockerfile.egress`; since the evening of 2026-11-12) (peer node), or `P2P_GATEWAY_IMAGE=...` plus, when published, `P2P_WEB_IMAGE=...` and `P2P_INGRESS_IMAGE=...` for the optional web app (peer gateway, since 2026-11-12). The peer node's `setup.sh` / `setup.ps1` read it by themselves ([../commands/peer-node-setup.md](docs/commands/peer-node-setup.md#release-archive-images)) |
    | `README-RELEASE.txt` | how to verify the release and the images, then the start command (for nodes `setup.sh --lang <language>`, which takes the images from `RELEASE-IMAGES.env`, the `--sandbox` runners this release has, and every image reference; the `.env` line and `docker compose up -d --no-build` for the gateway) |
 
 5. It writes a reproducible `tar.gz`: entries sorted by name, owner `0:0` with no user or group names, mode `0755` for
@@ -26554,7 +26556,12 @@ scan was possible that day, so its CVE status and the scan command are in
   it opens a tunnel to the gateway's `host:port` and nothing else (section 8 has the before and after). What stays:
   the relay container itself is on an ordinary bridge and could reach the LAN if its code had a fault; it runs only
   the project's small `scratch` binary, as non-root with no capabilities. With `--gateway-on-lan` it can reach that
-  one LAN address and port. `deploy/peer-node` (layout A) still puts its node on an ordinary bridge.
+  one LAN address and port. `deploy/peer-node` (layout A) got the same relay later that day: its Go node joins only
+  `backend` and `relay_internal`, and the relay is the only container on `gateway_egress`
+  ([configuration/peer-node-compose.md](docs/configuration/peer-node-compose.md); TLS attach test with the relay probe:
+  `HistoryTest/runs/2026-11-12_211219Z_peer-node_ce63d16`). The other node languages cannot use a relay and keep the
+  old layout through `compose.direct-gateway.yml` (accepted risk, warned at setup). The comparison table in section 8
+  was measured before that change; `volunteer_compare.sh` now runs the relay probe for layout A too.
 - **Docker Desktop (Windows, macOS)** has no `DOCKER-USER` firewall chain, so the egress proxy's own checks are the
   only LAN control for web fetches. The probes still run.
 - **Older engines.** `inhibit_ipv4` is an old bridge option; on Docker Engine before 28 the inspected gateway address
@@ -29307,7 +29314,7 @@ uses `sudo` and never changes a container.
 | `-f`, `--file` | path | `docker-compose.yml` | `[A-Za-z0-9_./\:-]`, up to 512 characters, not starting with `-` | Compose file. Repeat it for overlays, in the same order as for `docker compose`. |
 | `--profile` | name | none | `[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}` | Include the services of this profile. Repeat it to check every profile. |
 | `--env-file` | path | Compose default (`.env` next to the first file) | same as `-f` | Env file for interpolation. |
-| `--placeholders` | none | off | | Gives the variables the Compose files require (`GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `GATEWAY_ID`, `P2P_NODE_NAME`, `P2P_GATEWAY_ID`, `P2P_NODE_MODELS`, `P2P_GATEWAY_NODE_URL`, `P2P_DOCKER_SOCKET_GID` for the volunteer Docker tests overlay, and `SHARD_ADMIN_KEY` for the sharded test) the fake value `placeholder-not-a-secret` (or `https://gateway.invalid:8090`) when they are unset. Use it to check a file without real secrets. Variables that are already set are left alone. Static mode only. |
+| `--placeholders` | none | off | | Gives the variables the Compose files require (`GATEWAY_ADMIN_KEY`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_SIGNING_KEY`, `GATEWAY_ID`, `P2P_NODE_NAME`, `P2P_GATEWAY_ID`, `P2P_NODE_MODELS`, `P2P_GATEWAY_NODE_URL`, `P2P_RELAY_TARGETS` for the peer node's gateway relay (since 2026-11-12), `P2P_DOCKER_SOCKET_GID` for the volunteer Docker tests overlay, and `SHARD_ADMIN_KEY` for the sharded test) the fake value `placeholder-not-a-secret` (or `https://gateway.invalid:8090`, and `gateway.invalid:8090` for the relay target) when they are unset. Use it to check a file without real secrets. Variables that are already set are left alone. Static mode only. |
 | `--allow-public-ports` | none | off | | Accept published ports on all interfaces. **Security:** only for a host where a firewall or load balancer controls access; every file in this repository binds loopback only. |
 | `--running` | Compose project name | none | `[a-z0-9][a-z0-9_-]{0,62}` | Check the running containers of this project instead of a file. |
 | `--helper-image` | image name | none | `[a-z0-9][a-z0-9._/:@-]{0,199}` | Running mode only. For a container whose image has no `cat` (the `scratch` images: egress proxy, web runner, compose broker) when the engine's processes are not on this machine (Docker Desktop), read `/proc/1/status` with a throw-away container of this image in that container's PID namespace (`--pid container:ID`, no network, no capabilities, read-only, `no-new-privileges`). Pin it by digest. Added 2026-11-12. |
@@ -32655,7 +32662,8 @@ The egress proxy of a volunteer node's internet tools and its test client
 
 **Purpose:** an HTTP proxy that lets the web runner reach the public internet on ports 80 and 443 and refuses the
 volunteer's LAN, the host, other containers and cloud metadata addresses. In mode `gateway` (added 2026-11-12) it
-is instead the **gateway relay** of the all-in-one stack's remote mode: a CONNECT-only relay that lets the node
+is instead the **gateway relay** of the all-in-one stack's remote mode and of the separate peer node
+(`deploy/peer-node/compose.yml` service `gateway-relay`, since the evening of 2026-11-12): a CONNECT-only relay that lets the node
 reach its remote gateway's `host:port` and nothing else ([features/egress-proxy.md](docs/features/egress-proxy.md)
 section 2.1). In mode `socket` (added 2026-11-12, Windows VM release part 3a) it is the **socket bridge**: it
 listens on a Unix socket only and carries every connection to one private `host:port`, the Windows runner in the VM
@@ -33466,7 +33474,9 @@ What a run does, in order:
 4. Reads the token from a file, standard input or a hidden prompt.
 5. Fetches `GET /v1/node/identity` from the gateway over verified https and checks that the gateway id and public key match what the operator gave. With `--pin` it also checks that the certificate's SHA-256 is one of the pins.
 6. Writes `.env` (no secret), `gateway/gateway_public_key_hex`, `gateway/ca.pem` (optional) and `secrets/enroll_token`.
-7. Downloads the models once (`model-init`), starts the two containers (plus the sandbox runner with `--sandbox`, and the web runner and its egress proxy with `--web`), and waits for `p2p-node` to run.
+7. Downloads the models once (`model-init`), starts the containers (`ollama`, `p2p-node` and, since 2026-11-12, the gateway relay `gateway-relay`, plus the sandbox runner with `--sandbox`, and the web runner and its egress proxy with `--web`), and waits for `p2p-node` and the relay to run.
+
+Since 2026-11-12 the node reaches its gateway only through the gateway relay (the node is on internal networks only, [peer-node-compose.md](docs/configuration/peer-node-compose.md)). Step 3 therefore also derives the relay's one target from `--gateway-url` (`host:port`, port 443 when the URL names none) and refuses a gateway address the relay could never reach: loopback or link-local always, a private address (your LAN, a VPN, this machine) unless `--gateway-on-lan` is given.
 
 `setup.sh` is for Linux and macOS (bash). `setup.ps1` is the Windows version for Docker Desktop (Windows PowerShell 5.1 or PowerShell 7). Both take the same options and behave the same way.
 
@@ -33494,6 +33504,7 @@ Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker
 |---|---|---|---|---|---|
 | `--gateway-url` | `-GatewayUrl` | URL | asked | `https://host[:port]` | The gateway's node address. `http://` is refused (exit 2). |
 | `--gateway-id` | `-GatewayId` | text | asked | `[A-Za-z0-9._-]{1,64}` | The gateway's `GATEWAY_ID`. Must match what the gateway reports. |
+| `--gateway-on-lan` | `-GatewayOnLan` | flag | off | | Since 2026-11-12. The gateway has a private address (10/8, 172.16/12, 192.168/16, 100.64/10: your LAN, a VPN, this machine, or `host.docker.internal` on Docker Desktop). Writes `P2P_RELAY_ALLOW_PRIVATE=1`, so the relay may connect to that one target there. Without it a private address literal is refused (exit 2). Loopback (`127.*`, `localhost`), `0.*` and link-local (`169.254.*`) are refused even with it. |
 | `--pubkey` | `-PubKey` | hex | asked | 64 hex (any case, spaces ignored) | The gateway's public node key. |
 | `--pubkey-file` | `-PubKeyFile` | path | none | readable file | Reads the key from a file instead. |
 | `--token-file` | `-TokenFile` | path | none | readable file | File holding the enrollment token (16-512 printable characters, no spaces). |
@@ -33501,8 +33512,8 @@ Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker
 | `--token` | `-Token` | | | | **Refused** (exit 1). A token on the command line shows up in process lists and shell history (CWE-214). |
 | `--name` | `-Name` | text | host name | `[A-Za-z0-9._-]{1,64}` | Node name the operator sees (`<name>-<6 hex of the peer id>`). |
 | `--models` | `-Models` | list | `llama3.2:1b` | comma-separated Ollama tags | Models this node serves; `model-init` downloads them. |
-| `--lang` | `-Lang` | name | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | Node implementation (`deploy/Dockerfile.node.<lang>`). |
-| `--image` | `-Image` | image | build locally | `name[:tag][@sha256:<64 hex>]` | Use a published node image instead of building. Warns when it is not pinned by digest. |
+| `--lang` | `-Lang` | name | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | Node implementation (`deploy/Dockerfile.node.<lang>`). Only the Go node can use the gateway relay; another language adds `compose.direct-gateway.yml` (and `compose.direct-gateway.os.<os>.yml` with several OSes) to `COMPOSE_FILE` and prints a warning: that node container connects to the gateway directly and can reach this machine's LAN (accepted risk). |
+| `--image` | `-Image` | image | build locally | `name[:tag][@sha256:<64 hex>]` | Use a published node image instead of building. Warns when it is not pinned by digest. Nothing is built then, so the relay image must come from a release archive (`P2P_EGRESS_IMAGE`) or be on this host as `p2p-ai/egress:dev` (exit 1 otherwise, before anything is written). |
 | `--ca-file` | `-CaFile` | path | system trust store | PEM bundle | CA for a gateway certificate from a private CA. Copied to `gateway/ca.pem`. |
 | `--pin` | `-Pin` | hex list | none | 64 hex (colons allowed), or up to four separated by commas | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. Later entries are backups, so the next certificate can be pinned before the gateway switches ([backup pins](docs/features/node-gateway-tls.md#backup-pins-and-certificate-rotation)). |
 | `--gpus` | `-Gpus` | list | detected (usually none in a container) | `none` or `vendor:model:vram_gb[,...]` | GPUs reported to the gateway, for example `nvidia:RTX 4090:24`. |
@@ -33513,7 +33524,7 @@ Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker
 | `--sandbox` | `-Sandbox` | name or list | off | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, or several separated by commas (`base` only first, each once) | Also runs the sandbox runner, so a gateway with `GATEWAY_EXEC` on can run signed code jobs here ([sandbox-runner.md](docs/features/sandbox-runner.md)). Writes `COMPOSE_PROFILES=sandbox`, `P2P_NODE_SANDBOX_SOCKET`, `SANDBOX_TOOLKIT` and `P2P_SANDBOX_IMAGE`. Any `--lang` (since 2026-11-12; all five nodes forward `run_job`); only the Go node also takes runs with inputs by reference or workspace tools, so a gateway sends the others neither. `base` has `sh`, coreutils and Python; `dev-core-*` add git, gcc/g++/make, Python with pytest and Node.js. **A list runs one node + runner pair per OS** (multi-OS, below): the first entry is the primary pair, every other entry adds `compose.os.<os>.yml`. |
 | `--sandbox-image` | `-SandboxImage` | image | build locally | `name[:tag][@sha256:<64 hex>]` | Use a published runner image. Needs `--sandbox`; required when `--image` is given with a single OS (nothing is built then), unless a release archive lists the runner image. Not allowed with several OSes. Warns when it is not pinned by digest. When it is pinned by digest, the script also writes `P2P_SANDBOX_IMAGE_DIGEST=sha256:<digest>` to `.env`, so the runner reports the digest for the signed toolchain manifest check (docs/features/toolchain-manifests.md). |
 | `--web` | `-Web` | mode | off | `docs`, `open` | Also runs the web runner and its egress proxy (profile `web`), so a gateway with `GATEWAY_NET_TOOLS` on can read public pages through this machine with `web_fetch` ([web-fetch.md](docs/features/web-fetch.md)). Since 2026-11-12. `docs`: documentation and package sites only (the built-in list), the safer choice; `open`: every public host. Private and LAN addresses are refused in both. Writes `web` into `COMPOSE_PROFILES`, `P2P_NODE_WEB_SOCKET`, `P2P_EGRESS_MODE`, the two host lists (empty) and your limits (`P2P_EGRESS_RATE_PER_MIN=60`, `P2P_EGRESS_MAX_MB_PER_DAY=500`). Go node only (exit 2 for another `--lang`); with several OSes only the first node gets it. With `--image` or `--no-build` the images `p2p-ai/web-runner:dev` and `p2p-ai/egress:dev` must already be on this host (exit 1 otherwise, before anything is written), because release archives do not list them yet. |
-| `--no-build` | `-NoBuild` | flag | off | | Do not build images; use the `p2p-ai/*` images already on this host (a registry pull or a release archive). Implied by `--image`. With several OSes the runner images `p2p-ai/sandbox:dev-core-<os>` must be present. |
+| `--no-build` | `-NoBuild` | flag | off | | Do not build images; use the `p2p-ai/*` images already on this host (a registry pull or a release archive). Implied by `--image`. With several OSes the runner images `p2p-ai/sandbox:dev-core-<os>` must be present, and the relay image `p2p-ai/egress:dev` unless a release archive lists it. |
 | `--cpu-cores` | `-CpuCores` | integer | detected | 1-4096 | CPU cores reported to the gateway. |
 | `--ram-gb` | `-RamGb` | number | detected | above 0, 2 decimals | RAM in GiB reported to the gateway. |
 | `--compose-file` | `-ComposeFile` | file name | none | `*.yml` in `deploy/peer-node/`, no path | Extra Compose override, added to `COMPOSE_FILE` (repeatable). Used by the TLS attach test. |
@@ -33532,6 +33543,8 @@ Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker
 * `--sandbox` lets the gateway run code on this machine, inside the runner container only: no network, its own non-root user, read-only root, no capabilities, memory, CPU and process limits, and only jobs the gateway signed. Leave it off unless you want to offer that. Without it the node refuses every code job.
 * `--web` lets the gateway's users read public web pages through your internet connection. The runner has no folder of this machine and no way out but the egress proxy, and the proxy connects only to public addresses, so your LAN, your router and this machine stay out of reach; nothing is published on a port. Your limits per minute and per day apply to everything. `open` lets a model read any public site; keep `docs` unless you want that. A machine that has a public address of its own: in mode `open` its services on that address are reachable like any public host, so keep `docs` there or block that name.
 * Several OSes mean several runners on one machine: each keeps every limit of the single runner (no network, own UID, read-only root, no capabilities, limits), and each pair is its own node with its own identity, so the gateway operator approves each OS separately. Ask for only the OSes you want to offer.
+* `--gateway-on-lan` lets the relay connect to a private address, for the one gateway target only; every other host and port stays refused. Use it only when the gateway really is on your LAN, a VPN or this machine. Loopback, link-local and cloud metadata are never opened.
+* `--lang` other than `go` gives up the relay: that node container sits on an ordinary bridge and can reach your LAN, router and this machine. The script says so every time. Prefer the Go node (the default).
 * There is **no option to switch TLS verification off**.
 
 ### Several operating systems in one call (multi-OS)
@@ -33570,11 +33583,23 @@ None are read for settings. `LC_ALL=C` is set inside `setup.sh` so the allow-lis
 | 2 | Invalid value |
 | 3 | Host check failed: Docker or Compose missing, daemon not reachable, TLS check not available |
 | 4 | Gateway check failed: unreachable, certificate not trusted or wrong host name, key, id or pin mismatch |
-| 5 | `docker compose` failed, or `p2p-node`, the sandbox runner, `egress` or `web` did not start (its last 40 log lines are printed) |
+| 5 | `docker compose` failed, or `p2p-node`, the gateway relay, the sandbox runner, `egress` or `web` did not start (its last 40 log lines are printed) |
 
 Progress lines start with `==>`; errors and warnings start with `setup:` on standard error. The token is never printed.
 
 ### Examples
+
+A gateway on your own LAN (or on this machine), so the relay may connect to its private address:
+
+```bash
+deploy/peer-node/setup.sh --gateway-url https://192.168.1.20:8090 --gateway-id lab-gw \
+    --pubkey 3f1c...9a2e --token-file ~/Downloads/enroll_token --ca-file ~/gw/ca.pem --gateway-on-lan
+```
+
+```powershell
+.\deploy\peer-node\setup.ps1 -GatewayUrl https://host.docker.internal:8090 -GatewayId lab-gw `
+    -PubKey 3f1c...9a2e -TokenFile $HOME\Downloads\enroll_token -CaFile $HOME\gw\ca.pem -GatewayOnLan
+```
 
 Basic, a gateway with a public (Let's Encrypt or similar) certificate:
 
@@ -33651,6 +33676,8 @@ After the first run, day-to-day commands are plain Compose: `cd deploy/peer-node
 | Override file pointing outside the folder | Plain file names only | CWE-22 |
 | Half-written files | Temporary file plus rename | CWE-367 |
 | Running more than needed | Normal user; Compose file keeps every container non-root, without capabilities, read-only | NIST AC-6, CIS Docker 5.x |
+| The node container reaches the LAN, the router or the host | The relay target is derived from `--gateway-url` only; loopback and link-local are refused, a private address needs `--gateway-on-lan`; the Go node gets no network but `backend` and `relay_internal`; another `--lang` is warned about every run | NIST SC-7, CWE-918, CWE-441 |
+| A start without a build pulls a relay image by name from a registry | The relay image comes from a digest-pinned release line or must be on this host; checked before anything is written | CWE-494, SLSA |
 
 TLS 1.2 is the minimum for the check: `curl --tlsv1.2` in `setup.sh`, `SslProtocols.Tls12` (plus 1.3 on PowerShell 7) in `setup.ps1`. Following these controls does not by itself make a deployment compliant with any standard.
 
@@ -33666,6 +33693,8 @@ TLS 1.2 is the minimum for the check: `curl --tlsv1.2` in `setup.sh`, `SslProtoc
 
 * Multi-OS (2026-11-10, cloud Linux container, Docker Engine 29.9.2): `setup.sh` option checks (`--preset dev-all` writes the three pairs, the shared names and `COMPOSE_FILE`; a repeated OS, `base` after the first entry, an unknown OS, `--sandbox-image` with a list and `--lang rust` all exit 1 or 2); `docker compose config` lists `ollama` plus three node and three runner services; `scripts/compose-hardening-check.py` 140 passed, 0 failed over the overrides; `scripts/peer-node-tls-test.sh --multi-os`: all six containers run, each runner has only loopback, and the TLS gateway lists three nodes with three different peer ids. That run used stand-in runner and mock Ollama images, because the images could not be built in that container (no route to the Debian snapshot archive), so it shows the wiring, not the toolchains in each OS image. `setup.ps1` multi-OS is the same logic but was not run (no PowerShell there).
 
+* **Gateway relay (2026-11-12, cloud Linux container, Docker 29.9.2, Compose v5.6.1):** `scripts/test_peer_node_relay.py`, 12 tests: the rendered Compose layout for the Go node (only `backend` and `relay_internal`; the relay alone on `gateway_egress`, no port, internal networks without a host address), the relay target (443 by default), private addresses only with `--gateway-on-lan`, loopback, `localhost`, link-local, `0.0.0.0` and ports 0 and 70000 refused even with it, the direct layout and warning for `--lang python` with an extra OS, host-Ollama and extra pairs keeping the relay dependency, the release relay image (pinned taken, tag ignored), the missing local relay image stopping a `--no-build` start before anything is written, and `setup.ps1`'s address rules in PowerShell 7.4 (pinned Microsoft image, stub docker, no network) ([run](HistoryTest/runs/2026-11-12_211154Z_peer-node-relay_ce63d16/RUN.md)). `scripts/peer-node-tls-test.sh --sandbox --web` then ran the node behind the relay against a TLS gateway: the private address refused without the switch, the relay running and alone on `gateway_egress`, the node on internal networks only, both internal bridges without a host address, the relay tunnelling to the gateway's node port and refusing the API port, port 22, `1.1.1.1:443`, cloud metadata and `example.org`, no direct connection out of `relay_internal`, then smoke 49 checks and the web smoke 21 checks over https ([run](HistoryTest/runs/2026-11-12_211219Z_peer-node_ce63d16/RUN.md)). Not run yet: `setup.ps1` with the relay on Docker Desktop (queued for the PC: `scripts/setup-ps1-pc-check.sh` now passes `-GatewayOnLan` and checks the relay), the direct layout with a running non-Go node, and multi-OS behind the relay (both covered by the rendered-config tests only).
+
 * `--web` (2026-11-12, cloud Linux container, Docker 29, Compose v5.6.1): `scripts/test_setup_images.py` checks the `.env` lines (one `COMPOSE_PROFILES` line for `sandbox,web`, everything commented out without `--web`, `--web all`, `--web DOCS`, `--web docs;id`, `--lang python --web docs` and `--lang rust --web open` exit 2 without writing `.env`); `scripts/peer-node-tls-test.sh --sandbox --web` and `--web` with proxy mode `open` ran `setup.sh --web` against a TLS gateway: both containers run, the runner is only on `web_internal`, the proxy publishes no port, the node joins neither web network, a documentation page arrived over https through the volunteer's proxy, and in mode `open` a public name for this host's own Docker bridge address was refused. HistoryTest runs `2026-11-12_012419Z_peer-node_b82545b`, `2026-11-12_012444Z_peer-node_b82545b`, `2026-11-12_012807Z_peer-node_b82545b`. `setup.ps1 -Web` was not run (no PowerShell in that container); it is queued for the test PC.
 
 ### Release archive images
@@ -33678,6 +33707,7 @@ archive's `RELEASE-IMAGES.env` (two folders up) by themselves ([../features/rele
 | `--image` | `P2P_NODE_IMAGE_<LANG>` for `--lang` (e.g. `P2P_NODE_IMAGE_PYTHON`) |
 | `--sandbox-image` | `P2P_SANDBOX_IMAGE_<RUNNER>` for the first `--sandbox` entry (`base` -> `P2P_SANDBOX_IMAGE_BASE`, `dev-core-ubi9` -> `P2P_SANDBOX_IMAGE_DEV_CORE_UBI9`), and `P2P_SANDBOX_IMAGE_DIGEST` from its digest |
 | (extra OSes of a `--sandbox` list) | `P2P_SANDBOX_IMAGE_DEV_CORE_<OS>`, written to `.env` as `P2P_SANDBOX_IMAGE_<OS>` and `P2P_SANDBOX_IMAGE_DIGEST_<OS>` |
+| (the gateway relay, always) | `P2P_EGRESS_IMAGE`, written to `.env` as is (since 2026-11-12; the web profile's egress proxy uses the same image) |
 
 An explicit option always wins. A value is used only when it is an image reference pinned by digest
 (`name@sha256:<64 hex>`); a tag, anything with other characters or a missing line is ignored, and the usual default
@@ -33698,6 +33728,11 @@ printed (`==> Node image from RELEASE-IMAGES.env: ...`). Outside a release archi
 * **`--web needs --lang go`**: only the Go node forwards `web_fetch`; use `--lang go` (the default).
 * **`--web without a build needs the images p2p-ai/web-runner:dev and p2p-ai/egress:dev`**: build them first (`cd deploy/peer-node && docker compose --profile web build web egress`), or run without `--image` / `--no-build` so they are built.
 * **Exit 5 and `web (web runner) is not running`**: `docker compose logs web`; "default route" means it was attached to a network that is not internal (keep the shipped Compose file), "PUBKEY_FILE is missing" means `gateway/gateway_public_key_hex` is missing.
+* **`--gateway-url has a private address; add --gateway-on-lan`**: the gateway is on your LAN, a VPN or this machine; add `--gateway-on-lan` (`-GatewayOnLan`). A public gateway never needs it.
+* **`a loopback or link-local gateway cannot be reached from a container`**: `127.0.0.1` or `localhost` in a container is the container itself. Use this machine's LAN address, or `host.docker.internal` on Docker Desktop, with `--gateway-on-lan`.
+* **`without a build the gateway relay needs the image p2p-ai/egress:dev`**: `cd deploy/peer-node && docker compose build gateway-relay`, or run without `--image` / `--no-build`, or use a release archive.
+* **`warning: the <lang> node cannot use the gateway relay`**: expected for `--lang` other than `go`; see the security note above. Use `--lang go` to keep the node isolated.
+* **Exit 5 and `the gateway relay is not running`**: `docker compose logs gateway-relay`; a target it cannot parse stops it at start.
 * **Exit 5 and `model download failed`**: the machine cannot reach the Ollama registry, or the model name is wrong.
 * **Windows: `cannot prepare the TLS check`**: the PowerShell runtime could not compile the small TLS helper. Update to .NET Framework 4.7.1+ or use PowerShell 7, or as a last resort pass `-NoGatewayCheck`.
 
@@ -33711,6 +33746,8 @@ printed (`==> Node image from RELEASE-IMAGES.env: ...`). Outside a release archi
 Tests the production layout end to end: the public gateway ([`deploy/gateway/compose.yml`](docs/configuration/gateway-compose.md), TLS on both ports, node approval on) and a peer node set up by the one-command installer ([`deploy/peer-node/setup.sh`](docs/commands/peer-node-setup.md)). The two run as separate Compose projects that share nothing. The node reaches the gateway only through the gateway's published port on the host's Docker bridge address, the way a node on another machine reaches a remote gateway, and verifies the certificate against a test CA and a pin. Then [`deploy/smoke.py`](docs/commands/compose-smoke.md) runs against the gateway API over https.
 
 It is stage 1 of the [two-host TLS test plan](docs/testing/two-host-tls-test-plan.md). It does not replace the run on two real machines.
+
+Since 2026-11-12 the node reaches the gateway only through the peer node's **gateway relay** ([peer-node-compose.md](docs/configuration/peer-node-compose.md)). The bridge address is private, so the script passes `setup.sh --gateway-on-lan`, and it checks the relay layout (checks R1-R7 below). Every run builds `deploy/Dockerfile.egress` (the relay image), or with `--no-build` needs `p2p-ai/egress:dev`.
 
 ### Synopsis
 
@@ -33750,9 +33787,10 @@ Ports `18080` (API) and `18090` (node port) are published on the bridge address 
 | 2 | The node port refuses plain http |
 | 3 | A client without the test CA is refused (certificate verification works) |
 | 4 | The gateway published its public key (read out of band with `docker compose exec`, the way an operator hands it over) |
-| 5-8 | `setup.sh` refuses an `http://` URL (exit 2), a public key the gateway does not have (exit 4), a wrong certificate pin (exit 4) and the token as an argument (exit 1) |
+| 5-8 | `setup.sh` refuses an `http://` URL (exit 2), a public key the gateway does not have (exit 4), a wrong certificate pin (exit 4) and the token as an argument (exit 1); since 2026-11-12 also the gateway's private address without `--gateway-on-lan` (exit 2) |
 | 9 | `setup.sh` sets up and starts the node with the CA file and the correct pin (exit 0) |
 | 10-12 | `secrets/` is 0700, the token is not in `.env`, `p2p-node` is running |
+| R1-R7 | Since 2026-11-12, the gateway relay: `gateway-relay` is running; it is attached to `relay_internal` and `gateway_egress` only; the Go node (and with `--multi-os` every node) to `backend` and `relay_internal` only (another `--lang`: on `gateway_egress`, the direct layout); `backend` and `relay_internal` are internal with `inhibit_ipv4`; the relay publishes no port; from `relay_internal` a `CONNECT` to the gateway's node port gets `200` and to the gateway API port, port 22 of the host, `1.1.1.1:443`, `169.254.169.254:80` and `example.org:443` gets `403`, and no direct TCP connection to any of them works |
 | 13 | `deploy/smoke.py` over https with approval on: the new node gets no work (503), the admin approves it with limits, routing uses the limits, a chat completes gateway → node → (mock) Ollama, keys are rejected and revoked correctly, revoking the approval removes the node from routing (16 checks) |
 | 14 | With a wrong token in `secrets/enroll_token`, the gateway logs `hello refused (bad enrollment token)` |
 | 17-23 | With `--web`: `egress` and `web` are running; the runner is attached to `web_internal` only, the proxy to `web_internal` and `web_out`, the node to neither; `web_internal` is an internal network; neither publishes a port |
@@ -33791,6 +33829,8 @@ P2P_TLS_TEST_WEB_MODE=open scripts/peer-node-tls-test.sh --web   # mode open, pl
 | 2026-11-10 | Linux, Docker Engine 29.9.2 (cloud test container) | `--no-build --multi-os`: Go gateway and Go node binaries built from this branch onto the pinned `alpine:3.24` base; the three runners and the mock Ollama are stand-ins (the real images could not be built: no route to the Debian snapshot archive or PyPI) | **ALL PASS**: setup checks, all six multi-OS containers running, three runners with only loopback, three attached nodes with three names and peer ids, wrong token refused |
 
 | 2026-11-12 | Linux, Docker 29, Compose v5.6.1 (cloud test container) | `--no-build --sandbox --web` and `--no-build --web` with `P2P_TLS_TEST_WEB_MODE=open`, commit `b82545b`; images built in that container from the repository's Dockerfiles (sources of main `8dc7f3c`, unchanged by that branch); the gateway and the tools image with a test-only build secret holding the container's TLS authority for module and package downloads, and `P2P_TLS_TEST_WEB_CA` for the runner | **ALL PASS** both: setup and layout checks, smoke 49/49 (with sandbox) and 36/36, `smoke_web.py` 21/21 in each mode; mode `open` refused `172.17.0.1.nip.io` as `private_address`. HistoryTest runs [2026-11-12_012444Z_peer-node_b82545b](HistoryTest/runs/2026-11-12_012444Z_peer-node_b82545b/RUN.md), [2026-11-12_012807Z_peer-node_b82545b](HistoryTest/runs/2026-11-12_012807Z_peer-node_b82545b/RUN.md) |
+
+| 2026-11-12 | Linux, Docker 29.9.2, Compose v5.6.1 (cloud test container) | `--no-build --sandbox --web`, commit `ce63d16` (the gateway relay); gateway, Go node, egress, web runner and sandbox images built in that container from that commit's Dockerfiles (gateway modules vendored on the host); the mock-Ollama/tools image a test-only stand-in with the commit's files over the earlier hash-pinned pip layer (pip cannot run behind that container's proxy); `P2P_TLS_TEST_WEB_CA` for the runner | **ALL PASS**: 34 harness checks with R1-R7 (the relay tunnelled to the node port only, six refusals, no direct way out), smoke 49 checks, `smoke_web.py` 21 checks through the node behind the relay. HistoryTest run [2026-11-12_211219Z_peer-node_ce63d16](HistoryTest/runs/2026-11-12_211219Z_peer-node_ce63d16/RUN.md) |
 
 A run with the images built by the Dockerfiles (`scripts/peer-node-tls-test.sh` without `--no-build`) on a Linux machine with normal network access is pending: the maintainer runs it manually (decided 2026-11-08) and adds a row to this table.
 
@@ -34210,7 +34250,7 @@ Docker/Podman). No `sudo`. `publish` needs a registry token with push rights.
 | Option | Subcommands | Argument | Default | Allowed values | Description |
 |---|---|---|---|---|---|
 | `--version` | all but keygen | version | required | `vMAJOR.MINOR.PATCH` or `vMAJOR.MINOR.PATCH-rc.N` (numbers up to 4 digits, no leading zeros) | Release version. `build`, `package` and `publish` require `HEAD` to carry this git tag. |
-| `--images` | build, package, scan, publish | comma list | all | `gateway`, `gateway-python`, `gateway-rust`, `gateway-typescript`, `node-python`, `node-go`, `node-rust`, `node-typescript`, `node-cpp`, `web`, `ingress`, `sandbox`, `sandbox-dev-core-debian12`, `sandbox-dev-core-ubi9`, `sandbox-dev-core-ubuntu2604` | Subset of the release images. |
+| `--images` | build, package, scan, publish | comma list | all | `gateway`, `gateway-python`, `gateway-rust`, `gateway-typescript`, `node-python`, `node-go`, `node-rust`, `node-typescript`, `node-cpp`, `web`, `ingress`, `egress` (the peer node's gateway relay and the web egress proxy, since 2026-11-12), `sandbox`, `sandbox-dev-core-debian12`, `sandbox-dev-core-ubi9`, `sandbox-dev-core-ubuntu2604` | Subset of the release images. |
 | `--prefix` | build, package, publish, manifest | image name prefix | `p2p-ai` | lowercase registry/repository path, for example `ghcr.io/shatoshinakamoto/p2p-ai` | Images are tagged `<prefix>-<image>:<version>`. `publish` needs one that names a registry. Use the same prefix for build, package and publish. |
 | `--allow-dirty` | build, package, publish, manifest, products | none | off | | **TEST RUNS ONLY.** Allows uncommitted changes and a missing tag, and prints a warning. Never publish a release built with it: it cannot be traced to a reviewed commit. |
 | `--targets` | binaries | comma list | all six | `linux/amd64`, `linux/arm64`, `windows/amd64`, `windows/arm64`, `darwin/amd64`, `darwin/arm64` | Which OS/architecture archives to build. Anything else is refused before the build starts. |
@@ -35011,15 +35051,22 @@ flowchart LR
 1. Makes a P-256 test CA and a gateway certificate (SAN `host.docker.internal`, `localhost`, `127.0.0.1`), fresh secrets
    and an enrollment token in a 0700 temp folder.
 2. Builds the gateway as `p2p-ai/gateway:pc-check` and the Go node as `p2p-ai/node:pc-check`, so shared tags that other
-   batches use are not changed, and starts the gateway.
+   batches use are not changed, and starts the gateway. Since 2026-11-12 it also builds the gateway relay image as
+   `p2p-ai/egress:dev` (the tag `setup.ps1 -Image` needs; this one does re-tag a shared image, so keep to the PC rule of
+   one Docker run at a time).
 3. Checks the node port: TLS 1.2 or 1.3 with the test certificate, TLS 1.1 refused, plain http not served.
 4. For each PowerShell edition, in its own clone:
    * refusals: `http://` URL (exit 2), wrong key (exit 4, message names the mismatch), wrong pin (exit 4, names the pin),
-     a token on the command line (exit 1), five bad sandbox combinations (exit 1 or 2), and no `.env` written;
-   * single node with `-HostOllama -CaFile`: exit 0, `p2p-node` and `ollama-guard` running, no published ports, token
-     not in `.env`, the `secrets` folder ACL has one rule, the gateway lists `pc-<edition>-<6 hex>`;
+     a token on the command line (exit 1), a private gateway address without `-GatewayOnLan` and `127.0.0.1` even with
+     it (exit 2, since 2026-11-12), four bad sandbox combinations (exit 1 or 2), and no `.env` written; then
+     `-Lang rust -CaFile -NoStart` is accepted (since #450) and gets `compose.direct-gateway.yml` and the relay warning;
+   * single node with `-HostOllama -CaFile -GatewayOnLan` (`host.docker.internal` is a private address): exit 0,
+     `p2p-node`, `ollama-guard` and `gateway-relay` running, the node on `backend` and `relay_internal` only, the relay
+     on `relay_internal` and `gateway_egress`, `.env` naming the relay target and `P2P_RELAY_ALLOW_PRIVATE=1`, no
+     published ports, token not in `.env`, the `secrets` folder ACL has one rule, the gateway lists
+     `pc-<edition>-<6 hex>` (so the node attached through the relay);
    * chat: 503 before approval, 200 with a non-empty answer from the host's model after approval, 503 after revoking;
-   * with `--multi-os`: `-Preset dev-all` starts 7 services, every runner has only `lo`, and the gateway lists three
+   * with `--multi-os`: `-Preset dev-all` starts 8 services (with the relay), every runner has only `lo`, and the gateway lists three
      nodes with three peer ids named `-debian12`, `-ubi9`, `-ubuntu2604`.
 5. Stops both projects and deletes the temp folder (unless `--keep`).
 
@@ -35067,6 +35114,7 @@ bash scripts/setup-ps1-pc-check.sh --editions pwsh --model qwen2.5:3b --keep
 
 | Date | Run | Result |
 |---|---|---|
+| 2026-11-12 | [2026-11-12_213251Z_peer-node_7b393c2](HistoryTest/runs/2026-11-12_213251Z_peer-node_7b393c2/RUN.md) | partial, 73 of 77, PowerShell 5.1 and 7, `--multi-os`, PR #460: every gateway relay check passed; the 4 failures were the script's stale expectation that `-Lang rust` with `-CaFile` is refused (accepted since #450), fixed in the script |
 | 2026-11-12 | [2026-11-12_084500Z_peer-node_03f85a6](HistoryTest/runs/2026-11-12_084500Z_peer-node_03f85a6/RUN.md) | **65 of 65**, PowerShell 5.1 and 7, `--multi-os`, host Ollama with `llama3.2:1b` |
 | 2026-11-12 | [2026-11-12_082000Z_peer-node_f3c9086](HistoryTest/runs/2026-11-12_082000Z_peer-node_f3c9086/RUN.md) | 53 of 59: `-HostOllama` with `-Preset dev-all` refused by Compose (fixed: `compose.host-ollama.os.<os>.yml`) |
 | 2026-11-12 | [2026-11-12_074500Z_peer-node_1e01729](HistoryTest/runs/2026-11-12_074500Z_peer-node_1e01729/RUN.md) | on main: the Go node advertised the PC owner's own model on the host Ollama (fixed in the Go node) |
@@ -35610,7 +35658,9 @@ concurrent chats (successful requests per second, p50, p95, error labels such as
 latency; containers, memory in use and published ports of the layout's projects (`docker stats`, `docker inspect`); and
 an isolation probe ([isolation-probe](docs/commands/isolation-probe.md)) on every network the node container joins.
 
-For layout B it also asks the gateway relay for tunnels from `relay_internal`, where the node sits: `CONNECT` to the
+For layouts B and A (A since 2026-11-12, when the separate peer node got the same gateway relay; its setup then passes
+`--gateway-on-lan`, and the relay network is `p2p-peer-node_relay_internal`) it also asks the gateway relay for tunnels
+from `relay_internal`, where the node sits: `CONNECT` to the
 gateway's node address must answer 200, and `CONNECT` to the host's API port and SSH port, `1.1.1.1:443`,
 `169.254.169.254:80` and an unlisted name must answer 403. `relay.json` keeps each answer; one wrong answer fails
 the layout, and `compare.md` gets the row "gateway relay (only the gateway opens)".
@@ -37163,10 +37213,11 @@ What a **compute supplier** runs: one P2P node and its own Ollama, attached to a
 
 ### Overview
 
-A peer node offers its machine's CPU or GPU to a P2P-AI network. It needs only two long-running containers:
+A peer node offers its machine's CPU or GPU to a P2P-AI network. It needs three long-running containers:
 
 * `ollama`: runs the models on this machine.
 * `p2p-node`: connects out to the gateway, receives signed jobs, runs them on the local Ollama and streams the answers back.
+* `gateway-relay` (since 2026-11-12): the node's one way out. The node joins internal networks only (`backend`, `relay_internal`); the relay ([p2pegress](docs/commands/p2pegress.md) in mode `gateway`) is the only container on the outbound bridge `gateway_egress` and opens a tunnel to the gateway's `host:port` (`P2P_RELAY_TARGETS`) and nothing else. Before, the node itself joined `gateway_egress`, so the node container, which handles model output and job results, could reach this machine's LAN, its router and the host (the layout comparison found it, [features/volunteer-all-in-one.md](docs/features/volunteer-all-in-one.md)). TLS runs end to end through the relay: it sees only encrypted bytes and never the token. Only the Go node can use the relay; the other languages get `compose.direct-gateway.yml` (see Limitations).
 
 Optionally several more (multi-OS): one node + runner pair per operating system, sharing this one Ollama, from the override files `compose.os.<os>.yml` (`setup.sh --sandbox dev-core-debian12,dev-core-ubi9,...`, [commands/peer-node-setup.md](docs/commands/peer-node-setup.md#several-operating-systems-in-one-call-multi-os)).
 
@@ -37181,6 +37232,14 @@ flowchart LR
   W -- CONNECT host:443 --> E[egress proxy, web_internal + web_out]
   E -- public addresses only, ports 80 and 443 --> I((internet))
   E -. refused: 10/8, 172.16/12, 192.168/16, 100.64/10, loopback, link-local, metadata .-> L[this machine and its LAN]
+```
+
+```mermaid
+flowchart LR
+  N[p2p-node: backend + relay_internal] -- CONNECT gateway host:port --> R[gateway-relay: relay_internal + gateway_egress]
+  R -- TLS end to end, that one target only --> G((remote gateway :8090))
+  R -. refused: every other host and port; private addresses unless P2P_RELAY_ALLOW_PRIVATE=1; loopback, link-local, metadata always .-> L[this machine and its LAN]
+  N -- backend, internal --> O[ollama]
 ```
 
 The node always calls the gateway; the gateway never calls the node. So the node's machine needs **no open port and no port forwarding**, and the gateway never sees this machine's Ollama.
@@ -37220,6 +37279,10 @@ sequenceDiagram
 | Token or prompts read on the network | The node refuses a non-`https://` gateway URL (`P2P_NODE_REQUIRE_HTTPS=1`); certificates are verified, optionally pinned | CWE-319, CWE-295 |
 | Token leaked through the environment | The token is a Compose secret file, not an environment value | CWE-526 |
 | Ollama reached from outside | Ollama has no host port and sits on an internal network only the node joins | NIST SC-7 |
+| The node container reaches this machine's LAN, router or host | The Go node joins only internal networks (`backend`, `relay_internal`). The gateway relay is the only container on `gateway_egress`; it accepts `CONNECT` to the exact `P2P_RELAY_TARGETS` only, resolves the name itself, checks every address right before it connects and refuses private ranges (unless `P2P_RELAY_ALLOW_PRIVATE=1` for a gateway on the LAN), loopback, link-local and cloud metadata. `setup.sh` refuses a loopback or link-local gateway URL, and a private one without `--gateway-on-lan`, before it writes anything | NIST SC-7, AC-4; CWE-918, CWE-441 |
+| A container reaches a service of this host through an internal bridge | `backend`, `relay_internal` and `web_internal` are `internal: true` with no host address on their bridge (`com.docker.network.bridge.inhibit_ipv4`), like every internal network of the all-in-one stack | NIST SC-7 |
+| The relay itself is misused | No `ports:`, its own UID 10006, read-only root, `cap_drop: ALL`, `no-new-privileges`, `mem_limit: 64m`, `pids_limit: 64`, `cpus: 0.5`; limits on new tunnels per minute, open tunnels and idle time (`P2P_RELAY_*`) | CIS Docker 5.3, 5.10, 5.12, 5.13, 5.25, 5.28; CWE-770 |
+| A start without a build fetches a relay image by name from a registry | With `--image` / `--no-build` and no signed `P2P_EGRESS_IMAGE` from a release archive, `setup.sh` checks that `p2p-ai/egress:dev` is on this host before it writes anything | CWE-494, SLSA |
 | Model or tool downloaded by a job | The node never pulls models (`allow_pull` false) and serves only `P2P_NODE_MODELS`; jobs are typed inference only | NIST CM-7 |
 | Container breakout impact | Non-root, all capabilities dropped, no privilege escalation, read-only root filesystem | CIS Docker 5.3, 5.12, 5.25 |
 | A code job reaches this machine's network or files (sandbox on) | The `sandbox` container has no network at all (`network_mode: none`, and the runner refuses to start with any interface but loopback), runs as UID 10002 (not the node's 10001), mounts only the gateway's public key and its socket, has a read-only root, `cap_drop: ALL`, `no-new-privileges`, `pids_limit`, memory and CPU limits, and runs only jobs whose gateway signature it verified itself | NIST SC-7, CM-7, CWE-668, CWE-345; CIS Docker 5.10-5.12, 5.28 |
@@ -37239,7 +37302,7 @@ container keeps Docker's default seccomp profile (no `seccomp=unconfined`, CIS D
 with `python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/peer-node/compose.yml
 --profile init --profile sandbox --profile web` ([commands/compose-hardening-check.md](docs/commands/compose-hardening-check.md)).
 `egress` has `mem_limit: 128m`, `pids_limit: 64`, `cpus: 1`; `web` has `mem_limit: 256m`, `pids_limit: 64`,
-`cpus: 1`.
+`cpus: 1`; `gateway-relay` has `mem_limit: 64m`, `pids_limit: 64`, `cpus: 0.5`.
 
 ### How to use it
 
@@ -37284,6 +37347,8 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `deploy/peer-node/compose.amd.yml` | no | Optional override: ROCm Ollama with `/dev/kfd` and `/dev/dri` (`setup.sh --amd`, Linux only; needs `P2P_RENDER_GID`, optional `P2P_VIDEO_GID`). Quit any Ollama running outside Docker first. |
 | `deploy/peer-node/compose.gpu.yml` | no | Optional override that gives Ollama the NVIDIA GPU (`setup.sh --nvidia`, or `COMPOSE_FILE=compose.yml:compose.gpu.yml`). |
 | `deploy/peer-node/compose.os.debian12.yml`, `compose.os.ubi9.yml`, `compose.os.ubuntu2604.yml` | no | Optional overrides: one more node (`p2p-node-<os>`, own identity volume `node_data_<os>`, own name `P2P_NODE_NAME_<OS>`) and its own no-network runner (`sandbox-<os>`, own socket volume) on that OS, copying every setting of `p2p-node` and `sandbox` (Compose `extends`). `setup.sh` lists the ones it needs in `COMPOSE_FILE`; each exists for the case where that OS is *not* the primary pair. Need `COMPOSE_PROFILES=sandbox`. |
+| `deploy/peer-node/compose.direct-gateway.yml` | no | Override for `NODE_LANG` other than `go` (since 2026-11-12): clears `P2P_NODE_GATEWAY_PROXY` (the other nodes have no relay setting and their entrypoint refuses it) and adds `gateway_egress` to `p2p-node`, the layout before the relay. **Accepted risk**: that node container can reach this machine's LAN. `setup.sh` / `setup.ps1` add it with a warning for `--lang` other than `go`. The relay still runs, unused. |
+| `deploy/peer-node/compose.direct-gateway.os.debian12.yml`, `compose.direct-gateway.os.ubi9.yml`, `compose.direct-gateway.os.ubuntu2604.yml` | no | The same change for the extra node of `compose.os.<os>.yml`, which copies `compose.yml`'s `p2p-node` through `extends` and so does not see `compose.direct-gateway.yml`. Added after it by the setup scripts. |
 | `deploy/peer-node/compose.tls-test.yml` | no | **Test only**: swaps Ollama for the mock, used by `scripts/peer-node-tls-test.sh`. Never use it for a real node. |
 
 ### Configuration keys (`.env`)
@@ -37294,6 +37359,9 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `P2P_NODE_NAME` | string | none | `[A-Za-z0-9._-]{1,64}` | yes | Display name for the gateway operator. |
 | `P2P_GATEWAY_NODE_URL` | URL | none | `https://host[:port]` | yes | The gateway's node port. `http://` is refused. |
 | `P2P_GATEWAY_ID` | string | none | `[A-Za-z0-9._-]{1,64}` | yes | The gateway's `GATEWAY_ID`. Jobs for any other id are rejected. |
+| `P2P_RELAY_TARGETS` | `host:port` | none | the host and port of `P2P_GATEWAY_NODE_URL` (443 when the URL names none); up to 8, comma-separated | yes | The gateway relay's only target(s) (since 2026-11-12). `setup.sh` writes it from `--gateway-url`. Security: every other host and port is refused (`403`), so the relay is no general way out. |
+| `P2P_RELAY_ALLOW_PRIVATE` | `0`/`1` | `0` | `0`, `1` | no | `1` lets the relay connect to a private address (10/8, 172.16/12, 192.168/16, 100.64/10) for its targets: a gateway on your LAN, a VPN or this machine (`host.docker.internal` on Docker Desktop). `setup.sh --gateway-on-lan` / `setup.ps1 -GatewayOnLan` write `1`. Loopback, link-local and cloud metadata stay refused even then. Keep `0` for a gateway on the internet. |
+| `P2P_RELAY_RATE_PER_MIN`, `P2P_RELAY_MAX_CONNS`, `P2P_RELAY_IDLE_S` | integers | `120`, `16`, `300` | see [commands/p2pegress.md](docs/commands/p2pegress.md) (mode gateway) | no | New tunnels per minute, open tunnels at once, seconds a silent tunnel stays open (CWE-770). The node holds one long-lived connection, so the defaults are generous. |
 | `P2P_NODE_MODELS` | list | none | comma-separated Ollama tags | yes | Models this node serves and `model-init` downloads. |
 | `P2P_NODE_TLS_CA_FILE` | path | empty | `/gateway/<file>` | no | CA bundle for a private-CA gateway certificate. Without it the system trust store is used. |
 | `P2P_NODE_TLS_PIN_SHA256` | hex list | empty | 64 lowercase hex, or up to four separated by commas (no spaces) | no | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. List the next certificate's pin after the current one so a rotation needs no node change ([backup pins](docs/features/node-gateway-tls.md#backup-pins-and-certificate-rotation)). |
@@ -37311,7 +37379,7 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `P2P_NODE_SELF_TRAINING_IDLE_AFTER_S`, `_MAX_MINUTES_PER_DAY`, `_WINDOWS`, `_NEVER_ON_BATTERY`, `_ALLOW_GPU_WITH_LOADED_MODELS` | see [commands/node-entrypoint.md](docs/commands/node-entrypoint.md) | empty (node defaults) | as there | no | Caps of idle work; each needs `P2P_NODE_SELF_TRAINING=1` (exit 2 otherwise). With the GPU in the Ollama container the node is never idle while a model is loaded unless `P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS=1`. |
 | `P2P_NODE_IMAGE` | image | `p2p-ai/node:<NODE_LANG>` | image reference | no | Use a published image instead of building; pin it by digest. |
 | `P2P_WARMUP_TIMEOUT_S` | seconds | `600` | 1 and up | no | Time limit, per model, of the warm-up calls at the end of `model-init` (and `ollama-pull` in the dev stack). Every pulled model is warmed in the listed order, because a node only advertises loaded models; if they do not all fit in memory Ollama unloads the oldest, so list the model you need most last. The warm-up is optional: when one times out the job still succeeds, the model is downloaded and loads on first use. |
-| `COMPOSE_FILE`, `COMPOSE_PATH_SEPARATOR` | Compose | `compose.yml` | file names in this folder, `:`-separated | no | Read by Compose itself. `setup.sh` writes `compose.yml`, plus `compose.gpu.yml` with `--nvidia`. Every file listed changes what runs, so list only files you reviewed. |
+| `COMPOSE_FILE`, `COMPOSE_PATH_SEPARATOR` | Compose | `compose.yml` | file names in this folder, `:`-separated | no | Read by Compose itself. `setup.sh` writes `compose.yml`, plus `compose.gpu.yml` with `--nvidia`, and `compose.direct-gateway.yml` (and `compose.direct-gateway.os.<os>.yml`) for a node language other than `go`. Every file listed changes what runs, so list only files you reviewed. |
 | `COMPOSE_PROFILES` | Compose | empty | `sandbox`, `web`, `sandbox,web` | no | Read by Compose itself. `sandbox` adds the sandbox runner container, `web` the web runner and its egress proxy. Leave it empty unless you want this machine to run code jobs or fetch pages. `setup.sh` writes one line for both. |
 | `P2P_NODE_NAME_DEBIAN12`, `P2P_NODE_NAME_UBI9`, `P2P_NODE_NAME_UBUNTU2604` | string | `<P2P_NODE_NAME>-<os>` | `[A-Za-z0-9._-]{1,64}` | no | Name of the extra node of that OS (multi-OS only). Each is a separate node for the gateway operator. |
 | `P2P_SANDBOX_IMAGE_DEBIAN12`, `P2P_SANDBOX_IMAGE_UBI9`, `P2P_SANDBOX_IMAGE_UBUNTU2604` | image | `p2p-ai/sandbox:dev-core-<os>` | image reference | no | Prebuilt runner image of an extra pair instead of building it; pin it by digest. `setup.sh` writes it from a release archive's `RELEASE-IMAGES.env`. |
@@ -37330,13 +37398,15 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `P2P_EGRESS_BLOCK_HOSTS` | host list | empty | as above | no | Refused in both modes; wins over the allow-list. A typo stops the proxy at start, never a silently missing block. |
 | `P2P_EGRESS_RATE_PER_MIN` | integer | `60` | see [commands/p2pegress.md](docs/commands/p2pegress.md) | no | Your limit: connections per minute through the proxy (CWE-400). |
 | `P2P_EGRESS_MAX_MB_PER_DAY` | integer | `500` | see [commands/p2pegress.md](docs/commands/p2pegress.md) | no | Your limit: megabytes per day through the proxy. |
-| `P2P_WEB_RUNNER_IMAGE`, `P2P_EGRESS_IMAGE` | image | `p2p-ai/web-runner:dev`, `p2p-ai/egress:dev` | image reference | no | Prebuilt images instead of building them here; pin them by digest. Release archives do not list them yet, so `setup.sh --web` with `--image` or `--no-build` checks that the two local images exist before it writes anything. |
+| `P2P_WEB_RUNNER_IMAGE`, `P2P_EGRESS_IMAGE` | image | `p2p-ai/web-runner:dev`, `p2p-ai/egress:dev` | image reference | no | Prebuilt images instead of building them here; pin them by digest. `P2P_EGRESS_IMAGE` is also the gateway relay's image: release archives list it (since 2026-11-12) and `setup.sh` copies the digest-pinned value to `.env`; without it, `--image` or `--no-build` needs `p2p-ai/egress:dev` on this host (checked before anything is written). Release archives do not list the web runner yet, so `setup.sh --web` with `--image` or `--no-build` checks that image too. |
 
 Fixed for the `sandbox` container (not settable from `.env`, see [deploy-compose.md](docs/configuration/deploy-compose.md) for what each does): `network_mode: none`, `user: 10002:10001`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges`, `init: false` (the runner is PID 1), `pids_limit: 256`, core dumps off, tmpfs `/work` (512 MiB, `exec,nosuid,nodev`) and `/tmp` (16 MiB, `noexec`), `restart: unless-stopped` (exit 3, a replaced socket, restarts it clean), `P2P_SANDBOX_GATEWAY_ID=$P2P_GATEWAY_ID` and the gateway key from `./gateway`.
 
 Fixed for `egress` and `web` (not settable from `.env`): networks (`web_internal` for both, `web_out` for `egress` only), no `ports:`, `user: 10003:10003` (proxy) and `10005:10001` (runner, the node's group so the node can connect to the socket), `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges`, core dumps off, `P2P_WEB_GATEWAY_ID=$P2P_GATEWAY_ID`, the gateway key from `./gateway`, `P2P_WEB_PROXY=egress:3128` and the socket volume `web_sock` (tmpfs, 1 MiB, owner 10005, group 10001, mode 0750; read-only in `p2p-node`). The runner's own settings: [commands/p2pweb.md](docs/commands/p2pweb.md); the proxy's: [commands/p2pegress.md](docs/commands/p2pegress.md).
 
-Fixed in the Compose file (not settable): `P2P_NODE_REQUIRE_HTTPS=1`, `P2P_NODE_ENROLL_TOKEN_FILE=/run/secrets/enroll_token`, `P2P_NODE_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex`, `P2P_NODE_OLLAMA_URL=http://ollama:11434`. The entrypoint and every value check are described in [commands/node-entrypoint.md](docs/commands/node-entrypoint.md).
+Fixed for `gateway-relay` (not settable from `.env`): `P2P_EGRESS_MODE=gateway`, networks `relay_internal` and `gateway_egress`, no `ports:`, `user: 10006:10006`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges`, core dumps off, the healthcheck `/p2pegress --healthcheck`. `p2p-node` waits for it to be healthy.
+
+Fixed in the Compose file (not settable): `P2P_NODE_REQUIRE_HTTPS=1`, `P2P_NODE_ENROLL_TOKEN_FILE=/run/secrets/enroll_token`, `P2P_NODE_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex`, `P2P_NODE_OLLAMA_URL=http://ollama:11434`, `P2P_NODE_GATEWAY_PROXY=http://gateway-relay:3128` (empty with `compose.direct-gateway.yml`). The entrypoint and every value check are described in [commands/node-entrypoint.md](docs/commands/node-entrypoint.md).
 
 ### What the gateway operator must set
 
@@ -37357,6 +37427,7 @@ On the gateway (see [docker-compose.md](docs/configuration/docker-compose.md) an
 | `ollama/ollama` | 0.40.13, pinned by digest | Model runtime | Scanned by trivy in CI when CI runs; not re-checked live on 2026-11-07 |
 | Node images | built from this repository | See [build-matrix.md](docs/build-matrix.md) | Same |
 | Web runner and egress proxy images (profile `web`) | built from `deploy/Dockerfile.web` and `deploy/Dockerfile.egress` (`golang:1.27.4-alpine` pinned by digest, `scratch` final images) | Fetch pages, keep them off the LAN | `govulncheck` clean on Go 1.27.4 (2026-11-11, [features/web-fetch.md](docs/features/web-fetch.md) section 5) |
+| Gateway relay image (always) | the same `deploy/Dockerfile.egress` image, `p2pegress` in mode `gateway`; standard library only | The node's one way out | Same as above; no new dependency (2026-11-12) |
 
 ### Limitations and known risks
 
@@ -37366,6 +37437,9 @@ On the gateway (see [docker-compose.md](docs/configuration/docker-compose.md) an
 * An attached node is held by one gateway replica. Several gateway replicas behind one address are not supported for nodes yet.
 * The sandbox profile here uses the same container settings as `deploy/compose.yml`, which the cloud and PC Docker tests run; this file's own sandbox profile passed `scripts/peer-node-tls-test.sh --sandbox` on one host (2026-11-08: a TLS gateway in another Compose project, smoke 38/38 with approval on), not yet across two machines. Sandbox jobs need the Go node.
 * The web profile (2026-11-12) passed `scripts/peer-node-tls-test.sh --web` on one Linux host in the cloud container, in both proxy modes (HistoryTest runs `2026-11-12_012444Z_peer-node_b82545b`, `2026-11-12_012807Z_peer-node_b82545b`); Docker Desktop on Windows (`setup.ps1 -Web`) is not run yet. With several OSes only the first node gets the web runner. In mode `open`, a service of this machine that listens on the machine's own **public** address is reachable through the proxy like any public host: keep mode `docs` on such a machine, or list that name in `P2P_EGRESS_BLOCK_HOSTS`.
+* **Only the Go node uses the gateway relay.** The Rust, C++, TypeScript and Python nodes have no relay setting, so `setup.sh` gives them `compose.direct-gateway.yml` and warns: their node container is on `gateway_egress` as before and can open connections to this machine's LAN, router and host (accepted risk, [SECURITY-LOG.md](docs/SECURITY-LOG.md) 2026-11-12). The node still talks only to its https gateway, verifies the certificate and every signed job, and runs non-root with no capabilities. Use the Go node (the default) for the isolated layout.
+* The relay resolves the gateway's name itself and checks the address it gets: a gateway **name** that resolves to a private address needs `--gateway-on-lan` too, which `setup.sh` cannot see in advance (it checks only address literals). The node log then shows the tunnel refused; `docker compose logs gateway-relay` names the reason.
+* The relay runs on every peer node (64 MiB). With `compose.direct-gateway.yml` it runs unused.
 * Not yet run against a gateway on another machine over a real network. The same files pass the one-host TLS test, where the node reaches a TLS gateway only through a published port ([commands/peer-node-tls-test.md](docs/commands/peer-node-tls-test.md), 2026-11-08); the two-machine run is planned in [testing/two-host-tls-test-plan.md](docs/testing/two-host-tls-test-plan.md).
 
 ### Troubleshooting
@@ -37382,6 +37456,11 @@ On the gateway (see [docker-compose.md](docs/configuration/docker-compose.md) an
 * **`--web without a build needs the images ...`**: build them first, `docker compose --profile web build web egress`, or run setup without `--image` / `--no-build`.
 * **`P2P_NODE_WEB_SOCKET is supported by the Go node only`**: set `NODE_LANG=go` (`setup.sh --lang go`).
 * **Every page comes back `refused` / `host_not_listed`**: mode `docs` and the host is not on the list; add it to `P2P_EGRESS_ALLOW_HOSTS` or choose mode `open`. More in [features/web-fetch.md](docs/features/web-fetch.md#7-troubleshooting).
+* **`--gateway-url has a private address; add --gateway-on-lan`**: the gateway is on your LAN, a VPN or this machine; add `--gateway-on-lan` (`-GatewayOnLan`). **`a loopback or link-local gateway cannot be reached`**: `127.0.0.1` inside a container is the container itself; use the machine's LAN address or `host.docker.internal` with `--gateway-on-lan`.
+* **Node log `proxy ... 403` or `gateway relay refused`, gateway never sees the node**: the relay refused the tunnel. `docker compose logs gateway-relay` says why: a target that is not `P2P_RELAY_TARGETS` (rerun setup with the right `--gateway-url`), or `private_address` (the gateway name resolves to a private address: `--gateway-on-lan`).
+* **`the gateway relay is not running`** (setup): `docker compose logs gateway-relay`; a bad `P2P_RELAY_TARGETS` stops it at start (fail closed).
+* **`without a build the gateway relay needs the image p2p-ai/egress:dev`**: build it, `docker compose build gateway-relay`, or run setup without `--image` / `--no-build`, or use a release archive (it lists the signed relay image).
+* **`P2P_NODE_GATEWAY_PROXY is supported by the Go node only`**: a node language other than `go` without `compose.direct-gateway.yml` in `COMPOSE_FILE`; rerun `setup.sh --lang <language>` (it adds the file) or add it by hand.
 * **`P2P_NODE_GPUS is invalid`**: use `vendor:model:vram_gb` with one of the five vendors, for example `nvidia:RTX 4090:24`; separate several with commas, no spaces around them.
 
 
@@ -46336,14 +46415,17 @@ opens no port. **Step-by-step guide: [dockers.md section 4](dockers.md#4-lend-yo
 | File | What it does |
 |---|---|
 | `setup.sh`, `setup.ps1` | Write `.env`, store the token owner-only, download the models, start the node ([every option](docs/commands/peer-node-setup.md)) |
-| `compose.yml` | The node, Ollama, a one-shot model download, and the optional sandbox (`sandbox`) and web tools (`web`) ([every setting](docs/configuration/peer-node-compose.md)) |
+| `compose.yml` | The node, Ollama, the gateway relay (the node's one way out), a one-shot model download, and the optional sandbox (`sandbox`) and web tools (`web`) ([every setting](docs/configuration/peer-node-compose.md)) |
+| `compose.direct-gateway.yml`, `compose.direct-gateway.os.<os>.yml` | For node languages other than Go, which cannot use the relay: the node connects directly (accepted risk; `setup.sh` adds them and warns) |
 | `.env.example` | Every setting with a safe placeholder; copy to `.env` (mode 0600) |
 | `compose.gpu.yml`, `compose.amd.yml` | Give Ollama an NVIDIA or AMD GPU ([GPUs](dockers.md#9-gpus-nvidia-amd-and-the-ollama-on-your-pc)) |
 | `compose.host-ollama.yml` | Use the Ollama installed on this machine, through the Ollama guard |
 | `compose.os.<os>.yml`, `compose.host-ollama.os.<os>.yml` | Run the sandbox on Debian 12, UBI 9 or Ubuntu 26.04 |
 | `compose.tls-test.yml` | Test only: attach to a TLS gateway on the same host ([peer-node-tls-test](docs/commands/peer-node-tls-test.md)) |
 
-**Security:** Ollama is on an internal network with no way out and no host port; the node runs as UID 10001 with all
+**Security:** Ollama is on an internal network with no way out and no host port; the node is on internal networks
+only and reaches its gateway through the gateway relay, which connects to the gateway's `host:port` and nothing else
+(a gateway on your LAN or this machine needs `--gateway-on-lan`); the node runs as UID 10001 with all
 capabilities dropped and a read-only root; the enrollment token is a Compose secret file, never an environment value
 in `.env`; the node checks the gateway's key and every job's signature.
 

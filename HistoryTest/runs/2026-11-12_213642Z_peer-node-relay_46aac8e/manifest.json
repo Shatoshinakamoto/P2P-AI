@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bf06fdefa94f4ae1ca34bb9d5c32f0a44e4451ddc0caa82d6032c93db20b5ef3",
+   "size": 1888
+  },
+  "command.txt": {
+   "sha256": "700b119abdf8a611d226f2428f8a4ba7905558fafb5f1f2c817cadef7f762df9",
+   "size": 180
+  },
+  "environment.md": {
+   "sha256": "ed82a09f00b44967fa0f5d54ef4ce61a4add4319382af03c2ade164c4327fdac",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "91c42dae566833d8f342562f2f8bb8e96196d01e9c8bbf40ceffde256fbfbf7e",
+   "size": 1876
+  },
+  "results/summary.txt": {
+   "sha256": "ace8bbf6f91ea18d2fa3f7c4aaf3405d995a5cdbf8ce73fc0113c8f8f8373db9",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aa79d24fd8a572836f10bcc472070d7e180f0e88aae735a52e734bdb788f96b3",
+  "run_id": "2026-11-12_213251Z_peer-node_7b393c2"
+ },
+ "run": {
+  "area": "peer-node-relay",
+  "branch_or_pr": "PR #460",
+  "collected_utc": "",
+  "commit": "46aac8e351c841ba679bed538da3374408fa798d",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T21:36:42Z",
+  "dirty": false,
+  "duration_s": 2.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_213642Z_peer-node-relay_46aac8e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC check fix: -Lang rust with -CaFile accepted (direct layout)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

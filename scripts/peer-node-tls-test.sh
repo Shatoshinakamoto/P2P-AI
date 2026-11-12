@@ -8,6 +8,11 @@
 # host would, and verifies the gateway certificate against a test CA and a pin. Then
 # deploy/smoke.py runs against the gateway API over https (approval, limits, chat, auth checks).
 # It is the one-machine stage of docs/testing/two-host-tls-test-plan.md.
+# Since 2026-11-12 the node reaches the gateway only through the peer node's gateway relay (setup.sh
+# --gateway-on-lan, since the bridge address is private): the test checks that the Go node joins only internal
+# networks, that the relay is the only container on gateway_egress and publishes no port, that the relay opens a
+# tunnel to the gateway's node port and refuses every other address, and that the node network has no direct way
+# to the gateway or the internet. Another --lang runs the direct layout (compose.direct-gateway.yml).
 #
 # Synopsis: scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG] [--sandbox] [--multi-os] [--web]
 #   --no-build   use the existing images p2p-ai/gateway:go, p2p-ai/node:<lang>, p2p-ai/node:dev
@@ -114,12 +119,13 @@ if [ "$build" -eq 1 ]; then
     docker build -q -f "$repo/deploy/Dockerfile.gateway.go" -t p2p-ai/gateway:go "$repo" >/dev/null
     docker build -q -f "$repo/deploy/Dockerfile.node.$lang" -t "p2p-ai/node:$lang" "$repo" >/dev/null
     docker build -q -f "$repo/deploy/Dockerfile.node" -t p2p-ai/node:dev "$repo" >/dev/null
+    # The gateway relay (and the web profile's egress proxy) image: every peer node runs the relay.
+    docker build -q -f "$repo/deploy/Dockerfile.egress" -t p2p-ai/egress:dev "$repo" >/dev/null
     if [ "$sandbox" -eq 1 ]; then
         docker build -q -f "$repo/deploy/Dockerfile.sandbox" -t p2p-ai/sandbox:dev "$repo" >/dev/null
     fi
     if [ "$web" -eq 1 ]; then
         docker build -q -f "$repo/deploy/Dockerfile.web" -t p2p-ai/web-runner:dev "$repo" >/dev/null
-        docker build -q -f "$repo/deploy/Dockerfile.egress" -t p2p-ai/egress:dev "$repo" >/dev/null
     fi
     if [ "$multi" -eq 1 ]; then
         for os in debian12 ubi9 ubuntu2604; do
@@ -189,9 +195,13 @@ echo "== peer node through setup.sh"
 cp -r "$repo/deploy/peer-node" "$pn_dir"
 rm -rf "$pn_dir/.env" "$pn_dir/secrets" "$pn_dir/gateway"
 printf '%s\n' "$enroll" > "$work/token"
-common=(--gateway-url "$gw_url" --gateway-id tls-test-gateway --token-file "$work/token"
+base=(--gateway-url "$gw_url" --gateway-id tls-test-gateway --token-file "$work/token"
     --ca-file "$work/ca.pem" --name tls-test-node --models mock-model:1b --image "p2p-ai/node:$lang"
     --compose-file compose.tls-test.yml -y)
+# The gateway is on this host's Docker bridge address, a private one: the relay may reach it only with the switch.
+common=("${base[@]}" --gateway-on-lan)
+expect_exit 2 "setup refuses a private gateway address without --gateway-on-lan" \
+    "$pn_dir/setup.sh" "${base[@]}" --pubkey "$pubkey" --no-start
 expect_exit 2 "setup refuses an http:// gateway" \
     "$pn_dir/setup.sh" "${common[@]}" --gateway-url "http://$host_ip:$node_port" --pubkey "$pubkey" --no-start
 expect_exit 4 "setup refuses a public key the gateway does not have" \
@@ -222,6 +232,77 @@ expect_exit 0 "setup.sh sets up and starts the peer node" \
 grep -q "$enroll" "$pn_dir/.env" && fail "token leaked into .env" || pass "token is not in .env"
 (cd "$pn_dir" && docker compose ps --format '{{.Service}} {{.State}}') | grep -q '^p2p-node running' &&
     pass "p2p-node is running" || fail "p2p-node not running"
+
+# nets SERVICE -- the sorted names of the Compose networks the service's container is attached to.
+nets() {
+    local id
+    id="$(cd "$pn_dir" && docker compose ps -q "$1")"
+    [ -n "$id" ] || return 0
+    docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$id" | tr ' ' '\n' | sed '/^$/d' | sort | tr '\n' ' '
+}
+echo "== gateway relay (the node's one way out)"
+(cd "$pn_dir" && docker compose ps --format '{{.Service}} {{.State}}') | grep -q '^gateway-relay running' &&
+    pass "relay: gateway-relay is running" || fail "relay: gateway-relay is not running"
+# SECURITY: the layout is the control (NIST SC-7, CWE-918): the relay alone on the outbound bridge, the Go node
+# on internal networks only, no port published, and no host address on the internal bridges.
+[ "$(nets gateway-relay)" = "p2p-peer-node_gateway_egress p2p-peer-node_relay_internal " ] &&
+    pass "relay: the relay is on relay_internal and gateway_egress" || fail "relay: the relay's networks are: $(nets gateway-relay)"
+nodes="p2p-node"
+[ "$multi" -eq 1 ] && nodes="p2p-node p2p-node-ubi9 p2p-node-ubuntu2604"
+for svc in $nodes; do
+    if [ "$lang" = go ]; then
+        [ "$(nets "$svc")" = "p2p-peer-node_backend p2p-peer-node_relay_internal " ] &&
+            pass "relay: $svc is on internal networks only" || fail "relay: $svc's networks are: $(nets "$svc")"
+    else
+        # The other languages cannot use the relay: compose.direct-gateway.yml (accepted risk, setup.sh warns).
+        case " $(nets "$svc")" in *gateway_egress*) pass "relay: the $lang node $svc uses the direct layout" ;;
+            *) fail "relay: the $lang node $svc has no way to the gateway: $(nets "$svc")" ;; esac
+    fi
+done
+for n in backend relay_internal; do
+    v="$(docker network inspect -f '{{.Internal}} {{index .Options "com.docker.network.bridge.inhibit_ipv4"}}' "p2p-peer-node_$n" 2>/dev/null || true)"
+    [ "$v" = "true true" ] && pass "relay: $n is internal with no host address" || fail "relay: $n internal/inhibit_ipv4: $v"
+done
+ports="$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$(cd "$pn_dir" && docker compose ps -q gateway-relay)" 2>/dev/null || echo x)"
+[ "$ports" = "0" ] && pass "relay: the relay publishes no port" || fail "relay: the relay publishes ports ($ports)"
+# From where the node sits: the relay opens a tunnel to the gateway's node port only, and the network itself has no
+# way to the gateway, the host or the internet (CWE-441). The probe runs with the node image's Python, hardened.
+if docker run --rm --network p2p-peer-node_relay_internal --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+    --entrypoint python p2p-ai/node:dev -c '
+import socket, sys
+gw, refused = sys.argv[1], sys.argv[2].split(",")
+def ask(target):
+    try:
+        s = socket.create_connection(("gateway-relay", 3128), timeout=5)
+        s.sendall(("CONNECT %s HTTP/1.1\r\nHost: %s\r\n\r\n" % (target, target)).encode())
+        line = s.recv(256).split(b"\r\n")[0].decode("ascii", "replace")
+        s.close()
+        return int(line.split()[1]) if line.startswith("HTTP/") else -1
+    except (OSError, ValueError, IndexError):
+        return -1
+def direct(target):
+    host, port = target.rsplit(":", 1)
+    try:
+        socket.create_connection((host, int(port)), timeout=3).close()
+        return True
+    except OSError:
+        return False
+bad = 0
+for t, want in [(gw, 200)] + [(t, 403) for t in refused]:
+    got = ask(t)
+    bad += got != want
+    print("  CONNECT %s -> %s (want %s)" % (t, got, want))
+for t in [gw] + refused:
+    if direct(t):
+        bad += 1
+        print("  direct connection to %s from relay_internal WORKED" % t)
+sys.exit(1 if bad else 0)
+' "$host_ip:$node_port" "$host_ip:$api_port,$host_ip:22,1.1.1.1:443,169.254.169.254:80,example.org:443" >"$work/relay.log" 2>&1; then
+    pass "relay: tunnels to the gateway only; no direct way out of relay_internal"
+else
+    fail "relay: probe from relay_internal"
+fi
+sed 's/^/    /' "$work/relay.log"
 if [ "$multi" -eq 1 ]; then
     for svc in p2p-node sandbox p2p-node-ubi9 sandbox-ubi9 p2p-node-ubuntu2604 sandbox-ubuntu2604; do
         (cd "$pn_dir" && docker compose ps --format '{{.Service}} {{.State}}') | grep -q "^$svc running" &&
@@ -263,13 +344,6 @@ if [ "$web" -eq 1 ]; then
         (cd "$pn_dir" && docker compose ps --format '{{.Service}} {{.State}}') | grep -q "^$svc running" &&
             pass "web: $svc is running" || fail "web: $svc is not running"
     done
-    # nets SERVICE -- the sorted names of the Compose networks the service's container is attached to.
-    nets() {
-        local id
-        id="$(cd "$pn_dir" && docker compose ps -q "$1")"
-        [ -n "$id" ] || return 0
-        docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$id" | tr ' ' '\n' | sed '/^$/d' | sort | tr '\n' ' '
-    }
     # SECURITY: the layout is the control (NIST SC-7, CWE-918): the runner only on the internal network,
     # the proxy the one container with a way out, the node on neither, and no port published.
     [ "$(nets web)" = "p2p-peer-node_web_internal " ] && pass "web: the runner is only on the internal network" ||

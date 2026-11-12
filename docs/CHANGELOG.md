@@ -1,3 +1,40 @@
+## 2026-11-12 - Peer node: the gateway relay is the node's one way out
+
+### Security
+- `deploy/peer-node/compose.yml`: the node container no longer joins `gateway_egress`, the ordinary bridge from which
+  it could reach the volunteer's LAN, router and host (layout comparison, layout A). The Go node joins `backend` and
+  the new internal `relay_internal` only; the new service `gateway-relay` (`p2pegress` in mode `gateway`, UID 10006,
+  no port, read-only, no capabilities) is the only container on `gateway_egress` and tunnels to the gateway's
+  `host:port` (`P2P_RELAY_TARGETS`) and nothing else. `backend`, `relay_internal` and `web_internal` get no host
+  address on their bridges (`inhibit_ipv4`). `P2P_NODE_GATEWAY_PROXY=http://gateway-relay:3128`.
+
+### Added
+- `setup.sh --gateway-on-lan` / `setup.ps1 -GatewayOnLan`: a gateway on a private address (LAN, VPN, this machine,
+  `host.docker.internal`); writes `P2P_RELAY_ALLOW_PRIVATE=1`. Both scripts derive `P2P_RELAY_TARGETS` from the
+  gateway URL (port 443 by default) and refuse loopback, `localhost`, `0.*` and link-local always, a private address
+  literal without the switch, and a port outside 1-65535 (exit 2, before anything is written).
+- `compose.direct-gateway.yml` and `compose.direct-gateway.os.<os>.yml`: the old direct layout for the Rust, C++,
+  TypeScript and Python nodes, which have no relay setting; the setup scripts add them with a warning (accepted risk).
+- Release image `egress` (`scripts/release.py`), listed in the peer-node archive as `P2P_EGRESS_IMAGE`; the setup
+  scripts copy a digest-pinned value to `.env`. Without it, a start with `--image` / `--no-build` needs
+  `p2p-ai/egress:dev` on the host (exit 1 before anything is written; never a registry pull by name).
+- `scripts/test_peer_node_relay.py` (12 tests, including `setup.ps1` in PowerShell 7.4 in the pinned container).
+
+### Changed
+- `compose.host-ollama.yml` and `compose.host-ollama.os.<os>.yml` list the relay in their `depends_on: !override`
+  (and `compose.host-ollama.yml` the web runner, which it used to drop).
+- `scripts/peer-node-tls-test.sh` always builds the relay image, passes `--gateway-on-lan`, and checks the relay
+  layout and its tunnels (R1-R7); `scripts/setup-ps1-pc-check.sh` passes `-GatewayOnLan`, builds `p2p-ai/egress:dev`
+  and checks the relay and the refusals; `scripts/volunteer_compare.sh` layout A passes `--gateway-on-lan` and gets
+  the relay probe; `scripts/compose-hardening-check.py --placeholders` sets `P2P_RELAY_TARGETS`.
+- Docs: [configuration/peer-node-compose.md](configuration/peer-node-compose.md),
+  [commands/peer-node-setup.md](commands/peer-node-setup.md), [commands/peer-node-tls-test.md](commands/peer-node-tls-test.md),
+  [commands/setup-ps1-pc-check.md](commands/setup-ps1-pc-check.md), [commands/volunteer-compare.md](commands/volunteer-compare.md),
+  [commands/compose-hardening-check.md](commands/compose-hardening-check.md), [commands/p2pegress.md](commands/p2pegress.md),
+  [commands/release.md](commands/release.md), [features/egress-proxy.md](features/egress-proxy.md),
+  [features/release-products.md](features/release-products.md), [features/volunteer-all-in-one.md](features/volunteer-all-in-one.md),
+  `deploy/peer-node/README.md`, `deploy/peer-node/.env.example`.
+
 ## 2026-11-12 - Agent runs name the operating system they need
 
 ### Added

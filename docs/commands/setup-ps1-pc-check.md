@@ -39,15 +39,22 @@ flowchart LR
 1. Makes a P-256 test CA and a gateway certificate (SAN `host.docker.internal`, `localhost`, `127.0.0.1`), fresh secrets
    and an enrollment token in a 0700 temp folder.
 2. Builds the gateway as `p2p-ai/gateway:pc-check` and the Go node as `p2p-ai/node:pc-check`, so shared tags that other
-   batches use are not changed, and starts the gateway.
+   batches use are not changed, and starts the gateway. Since 2026-11-12 it also builds the gateway relay image as
+   `p2p-ai/egress:dev` (the tag `setup.ps1 -Image` needs; this one does re-tag a shared image, so keep to the PC rule of
+   one Docker run at a time).
 3. Checks the node port: TLS 1.2 or 1.3 with the test certificate, TLS 1.1 refused, plain http not served.
 4. For each PowerShell edition, in its own clone:
    * refusals: `http://` URL (exit 2), wrong key (exit 4, message names the mismatch), wrong pin (exit 4, names the pin),
-     a token on the command line (exit 1), five bad sandbox combinations (exit 1 or 2), and no `.env` written;
-   * single node with `-HostOllama -CaFile`: exit 0, `p2p-node` and `ollama-guard` running, no published ports, token
-     not in `.env`, the `secrets` folder ACL has one rule, the gateway lists `pc-<edition>-<6 hex>`;
+     a token on the command line (exit 1), a private gateway address without `-GatewayOnLan` and `127.0.0.1` even with
+     it (exit 2, since 2026-11-12), four bad sandbox combinations (exit 1 or 2), and no `.env` written; then
+     `-Lang rust -CaFile -NoStart` is accepted (since #450) and gets `compose.direct-gateway.yml` and the relay warning;
+   * single node with `-HostOllama -CaFile -GatewayOnLan` (`host.docker.internal` is a private address): exit 0,
+     `p2p-node`, `ollama-guard` and `gateway-relay` running, the node on `backend` and `relay_internal` only, the relay
+     on `relay_internal` and `gateway_egress`, `.env` naming the relay target and `P2P_RELAY_ALLOW_PRIVATE=1`, no
+     published ports, token not in `.env`, the `secrets` folder ACL has one rule, the gateway lists
+     `pc-<edition>-<6 hex>` (so the node attached through the relay);
    * chat: 503 before approval, 200 with a non-empty answer from the host's model after approval, 503 after revoking;
-   * with `--multi-os`: `-Preset dev-all` starts 7 services, every runner has only `lo`, and the gateway lists three
+   * with `--multi-os`: `-Preset dev-all` starts 8 services (with the relay), every runner has only `lo`, and the gateway lists three
      nodes with three peer ids named `-debian12`, `-ubi9`, `-ubuntu2604`.
 5. Stops both projects and deletes the temp folder (unless `--keep`).
 
@@ -95,6 +102,7 @@ bash scripts/setup-ps1-pc-check.sh --editions pwsh --model qwen2.5:3b --keep
 
 | Date | Run | Result |
 |---|---|---|
+| 2026-11-12 | [2026-11-12_213251Z_peer-node_7b393c2](../../HistoryTest/runs/2026-11-12_213251Z_peer-node_7b393c2/RUN.md) | partial, 73 of 77, PowerShell 5.1 and 7, `--multi-os`, PR #460: every gateway relay check passed; the 4 failures were the script's stale expectation that `-Lang rust` with `-CaFile` is refused (accepted since #450), fixed in the script |
 | 2026-11-12 | [2026-11-12_084500Z_peer-node_03f85a6](../../HistoryTest/runs/2026-11-12_084500Z_peer-node_03f85a6/RUN.md) | **65 of 65**, PowerShell 5.1 and 7, `--multi-os`, host Ollama with `llama3.2:1b` |
 | 2026-11-12 | [2026-11-12_082000Z_peer-node_f3c9086](../../HistoryTest/runs/2026-11-12_082000Z_peer-node_f3c9086/RUN.md) | 53 of 59: `-HostOllama` with `-Preset dev-all` refused by Compose (fixed: `compose.host-ollama.os.<os>.yml`) |
 | 2026-11-12 | [2026-11-12_074500Z_peer-node_1e01729](../../HistoryTest/runs/2026-11-12_074500Z_peer-node_1e01729/RUN.md) | on main: the Go node advertised the PC owner's own model on the host Ollama (fixed in the Go node) |

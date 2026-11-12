@@ -1,0 +1,21 @@
+# deploy/peer-node/compose.direct-gateway.yml -- override for node languages that cannot use the gateway relay.
+#
+# Purpose: compose.yml keeps the node on internal networks and sends its gateway connection through the gateway
+# relay (P2P_NODE_GATEWAY_PROXY, a Go node setting). The Rust, C++, TypeScript and Python nodes have no relay
+# setting, and the entrypoint refuses P2P_NODE_GATEWAY_PROXY for them, so this file gives such a node the old
+# layout: the proxy setting cleared and the node on gateway_egress itself. setup.sh / setup.ps1 add it (with a
+# warning) when --lang / -Lang is not go; with several OSes they add compose.direct-gateway.os.<os>.yml too.
+# Load order: after compose.yml (and after compose.os.<os>.yml when there are several OSes).
+#
+# SECURITY-WARNING (accepted risk, docs/SECURITY-LOG.md 2026-11-12): gateway_egress is an ordinary bridge, so
+# the node container, which handles model output and job results, can open connections to this host's LAN, the
+# router and the host. The node still calls only its https gateway URL, checks the certificate (and pin) and
+# every job's Ed25519 signature (CWE-295, CWE-345), and runs non-root with no capabilities and a read-only root.
+# Use the Go node (the default) for the isolated layout (NIST SC-7, CWE-918).
+services:
+  p2p-node:
+    environment:
+      # The relay setting is Go only; empty means "connect directly".
+      P2P_NODE_GATEWAY_PROXY: ""
+    # Added to compose.yml's [backend, relay_internal] (Compose merges the lists).
+    networks: [gateway_egress]

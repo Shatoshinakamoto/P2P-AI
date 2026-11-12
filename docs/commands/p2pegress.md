@@ -8,7 +8,8 @@ The egress proxy of a volunteer node's internet tools and its test client
 
 **Purpose:** an HTTP proxy that lets the web runner reach the public internet on ports 80 and 443 and refuses the
 volunteer's LAN, the host, other containers and cloud metadata addresses. In mode `gateway` (added 2026-11-12) it
-is instead the **gateway relay** of the all-in-one stack's remote mode: a CONNECT-only relay that lets the node
+is instead the **gateway relay** of the all-in-one stack's remote mode and of the separate peer node
+(`deploy/peer-node/compose.yml` service `gateway-relay`, since the evening of 2026-11-12): a CONNECT-only relay that lets the node
 reach its remote gateway's `host:port` and nothing else ([features/egress-proxy.md](../features/egress-proxy.md)
 section 2.1). In mode `socket` (added 2026-11-12, Windows VM release part 3a) it is the **socket bridge**: it
 listens on a Unix socket only and carries every connection to one private `host:port`, the Windows runner in the VM

@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c bash -n scripts/setup-ps1-pc-check.sh && echo 'bash -n: ok' && python3 -I scripts/test_peer_node_relay.py -v

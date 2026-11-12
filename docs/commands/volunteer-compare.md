@@ -60,7 +60,9 @@ concurrent chats (successful requests per second, p50, p95, error labels such as
 latency; containers, memory in use and published ports of the layout's projects (`docker stats`, `docker inspect`); and
 an isolation probe ([isolation-probe](isolation-probe.md)) on every network the node container joins.
 
-For layout B it also asks the gateway relay for tunnels from `relay_internal`, where the node sits: `CONNECT` to the
+For layouts B and A (A since 2026-11-12, when the separate peer node got the same gateway relay; its setup then passes
+`--gateway-on-lan`, and the relay network is `p2p-peer-node_relay_internal`) it also asks the gateway relay for tunnels
+from `relay_internal`, where the node sits: `CONNECT` to the
 gateway's node address must answer 200, and `CONNECT` to the host's API port and SSH port, `1.1.1.1:443`,
 `169.254.169.254:80` and an unlisted name must answer 403. `relay.json` keeps each answer; one wrong answer fails
 the layout, and `compare.md` gets the row "gateway relay (only the gateway opens)".

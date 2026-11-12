@@ -30,6 +30,12 @@
         written only to secrets\enroll_token. It is never printed.
       - secrets\ gets an ACL with inheritance removed and full control for the current user only
         (CWE-732). Docker Desktop reads it as that user.
+      - The node container has no way out of its own: its gateway connection goes through the
+        gateway relay, which tunnels to the gateway's host:port and nothing else and refuses private
+        addresses unless -GatewayOnLan opens them for that one target; loopback and link-local never
+        (NIST SC-7, CWE-918). Only the Go node can use the relay: -Lang other than go adds
+        compose.direct-gateway.yml (the node then reaches the gateway, and this PC's LAN, directly)
+        and says so (accepted risk).
       - Only https:// gateway URLs are accepted (CWE-319). The certificate is verified against the
         Windows trust store, or the given CA, including the host name; TLS 1.2 minimum
         (CWE-295, NIST SP 800-52r2). There is no switch to turn verification off.
@@ -43,6 +49,9 @@
     The gateway's node address, https://host[:port]. http:// is refused.
 .PARAMETER GatewayId
     The gateway's id, [A-Za-z0-9._-], max 64 characters.
+.PARAMETER GatewayOnLan
+    The gateway has a private address (your LAN, a VPN, this PC, host.docker.internal): let the
+    gateway relay connect to that one address. Default: public addresses only.
 .PARAMETER PubKey
     The gateway's public node key, 64 hex characters. Or use -PubKeyFile.
 .PARAMETER PubKeyFile
@@ -122,6 +131,7 @@
 param(
     [string]$GatewayUrl = "",
     [string]$GatewayId = "",
+    [switch]$GatewayOnLan,
     [string]$PubKey = "",
     [string]$PubKeyFile = "",
     [string]$TokenFile = "",
@@ -226,6 +236,21 @@ if (-not $NoStart) {
 if ($GatewayUrl -eq "") { $GatewayUrl = Read-Answer "Gateway node address (https://host:port)" }
 $GatewayUrl = $GatewayUrl.TrimEnd("/")
 if ($GatewayUrl -cnotmatch $HttpsRe) { Stop-Setup 2 "-GatewayUrl must be https://host[:port] (got an invalid or non-https value)" }
+# The gateway relay's one target: host:port of the gateway URL (port 443 when the URL names none). The
+# same rules as setup.sh and deploy/volunteer/setup.sh (keep them in step).
+$relayTarget = $GatewayUrl.Substring("https://".Length)
+if (-not $relayTarget.Contains(":")) { $relayTarget = "${relayTarget}:443" }
+$relayName = $relayTarget.Substring(0, $relayTarget.LastIndexOf(":"))
+$relayPort = [int]$relayTarget.Substring($relayTarget.LastIndexOf(":") + 1)
+if ($relayPort -lt 1 -or $relayPort -gt 65535) { Stop-Setup 2 "-GatewayUrl: the port must be 1-65535" }
+# SECURITY: fail early with a clear message instead of a relay that refuses to start. Loopback and
+# link-local are never reachable through the relay (CWE-918); a private address needs the explicit switch.
+if ($relayName -cmatch '\A(127\.|169\.254\.|0\.)' -or $relayName -eq "localhost") {
+    Stop-Setup 2 "-GatewayUrl: a loopback or link-local gateway cannot be reached from a container; use host.docker.internal or this PC's own address with -GatewayOnLan"
+}
+if (-not $GatewayOnLan -and $relayName -cmatch '\A(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.|100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.)') {
+    Stop-Setup 2 "-GatewayUrl has a private address; add -GatewayOnLan if the gateway really is on your LAN or this PC"
+}
 if ($GatewayId -eq "") { $GatewayId = Read-Answer "Gateway id" }
 if ($GatewayId -cnotmatch $NameRe) { Stop-Setup 2 "-GatewayId is missing or invalid ([A-Za-z0-9._-], max 64)" }
 
@@ -306,6 +331,7 @@ if ($SandboxImage -ne "") {
 # CWE-494). Anything else is ignored and the usual default (build, or local image) applies.
 $releaseEnv = Join-Path (Split-Path (Split-Path $here -Parent) -Parent) "RELEASE-IMAGES.env"
 $relSandboxExtra = @()  # @{Os="DEBIAN12"; Ref="..."} for the extra OSes of a -Sandbox list
+$egressImage = ""       # the gateway relay's image (and the web proxy's); empty = p2p-ai/egress:dev
 function ConvertTo-ReleaseName([string]$Value) { return $Value.ToUpperInvariant().Replace("-", "_") }
 # The pinned reference RELEASE-IMAGES.env gives $Key, or "".
 function Get-ReleaseImage([string]$Key) {
@@ -327,6 +353,9 @@ if (Test-Path -LiteralPath $releaseEnv -PathType Leaf) {
         $SandboxImage = Get-ReleaseImage "P2P_SANDBOX_IMAGE_$(ConvertTo-ReleaseName $Sandbox)"
         if ($SandboxImage -ne "") { Write-Step "Runner image from RELEASE-IMAGES.env: $SandboxImage" }
     }
+    # The gateway relay (and the web runner's egress proxy) run the signed egress image when the release has one.
+    $egressImage = Get-ReleaseImage "P2P_EGRESS_IMAGE"
+    if ($egressImage -ne "") { Write-Step "Relay image from RELEASE-IMAGES.env: $egressImage" }
     foreach ($o in $ExtraOs) {
         $ref = Get-ReleaseImage "P2P_SANDBOX_IMAGE_DEV_CORE_$(ConvertTo-ReleaseName $o)"
         if ($ref -ne "") {
@@ -339,9 +368,17 @@ if ($Image -ne "" -and $Sandbox -ne "" -and $SandboxImage -eq "" -and $ExtraOs.C
 # -Web without a build (-Image or -NoBuild): release archives do not list the web runner and proxy images
 # yet, so they must already be on this PC. Checked before anything is written, so the start never looks
 # for an image of that name in a registry instead (CWE-494).
+$egressRef = if ($egressImage -ne "") { $egressImage } else { "p2p-ai/egress:dev" }
 if ($Web -ne "" -and -not $NoStart -and ($Image -ne "" -or $NoBuild)) {
-    & docker image inspect p2p-ai/web-runner:dev p2p-ai/egress:dev *> $null
-    if ($LASTEXITCODE -ne 0) { Stop-Setup 1 "-Web without a build needs the images p2p-ai/web-runner:dev and p2p-ai/egress:dev on this PC (build them first: cd $here; docker compose --profile web build web egress)" }
+    & docker image inspect p2p-ai/web-runner:dev $egressRef *> $null
+    if ($LASTEXITCODE -ne 0) { Stop-Setup 1 "-Web without a build needs the images p2p-ai/web-runner:dev and $egressRef on this PC (build them first: cd $here; docker compose --profile web build web egress)" }
+}
+# The gateway relay runs on every peer node. Without a build and without a signed relay image from the release,
+# its local image must already be here, so the start never looks for an image of that name in a registry
+# (CWE-494). Checked before anything is written.
+if (-not $NoStart -and $egressImage -eq "" -and ($Image -ne "" -or $NoBuild)) {
+    & docker image inspect p2p-ai/egress:dev *> $null
+    if ($LASTEXITCODE -ne 0) { Stop-Setup 1 "without a build the gateway relay needs the image p2p-ai/egress:dev on this PC (build it first: cd $here; docker compose build gateway-relay)" }
 }
 if ($Pin -ne "") {
     $Pin = ($Pin -replace '[: ]', '').ToLowerInvariant()
@@ -497,6 +534,14 @@ foreach ($o in $ExtraOs) {
     # The extra pair must wait for ollama-guard, not the bundled ollama that compose.host-ollama.yml turns off.
     if ($HostOllama) { $files += "compose.host-ollama.os.$o.yml" }
 }
+# SECURITY-WARNING: only the Go node can use the gateway relay. The other languages get the direct layout
+# (compose.direct-gateway.yml): their node container joins gateway_egress and can reach this PC's LAN.
+# Accepted risk, said out loud here (docs/configuration/peer-node-compose.md).
+if ($Lang -ne "go") {
+    $files += "compose.direct-gateway.yml"
+    foreach ($o in $ExtraOs) { $files += "compose.direct-gateway.os.$o.yml" }
+    Write-Warn "the $Lang node cannot use the gateway relay: it connects to the gateway directly, so its container can also reach this PC's LAN. Use -Lang go (the default) to keep it isolated."
+}
 $files += $ComposeFile
 $imageRef = if ($Image -ne "") { $Image } else { "p2p-ai/node:$Lang" }
 # The sandbox runner: on only with -Sandbox (deny by default, NIST CM-7).
@@ -554,6 +599,10 @@ $envBody = @(
     "P2P_GATEWAY_NODE_URL=$GatewayUrl",
     "P2P_GATEWAY_ID=$GatewayId",
     "P2P_NODE_MODELS=$Models",
+    "# Gateway relay: the node's one way out, to this gateway address only (1 = a private address is allowed).",
+    "P2P_RELAY_TARGETS=$relayTarget",
+    "P2P_RELAY_ALLOW_PRIVATE=$(if ($GatewayOnLan) { '1' } else { '0' })",
+    $(if ($egressImage -ne "") { "P2P_EGRESS_IMAGE=$egressImage" } else { "# P2P_EGRESS_IMAGE= (relay image; empty: p2p-ai/egress:dev)" }),
     $caEnv,
     "P2P_NODE_TLS_PIN_SHA256=$Pin",
     "P2P_NODE_CPU_CORES=$CpuCores",
@@ -579,7 +628,7 @@ try {
         & docker compose --profile init run --rm model-init
         if ($LASTEXITCODE -ne 0) { Stop-Setup 5 "model download failed (see the output above)" }
     }
-    $services = if ($Sandbox -ne "") { "p2p-node, ollama and the sandbox runner" } else { "p2p-node and ollama" }
+    $services = if ($Sandbox -ne "") { "p2p-node, the gateway relay, ollama and the sandbox runner" } else { "p2p-node, the gateway relay and ollama" }
     if ($Web -ne "") { $services += ", the web runner and its egress proxy" }
     if ($ExtraOs.Count -gt 0) { $services += " ($($ExtraOs.Count) more node + runner pairs, one shared ollama)" }
     if ($Image -ne "" -or $NoBuild) {
@@ -601,6 +650,12 @@ try {
     if ($state -ne "running") {
         & docker compose logs --tail 40 p2p-node
         Stop-Setup 5 "p2p-node is not running (log above)"
+    }
+    # compose up waited for the relay to be healthy (p2p-node depends on it); a stopped relay refused its settings.
+    $line = & docker compose ps --format "{{.Service}} {{.State}}" 2>$null | Where-Object { $_ -like "gateway-relay *" }
+    if (-not $line -or ($line -split ' ')[1] -ne "running") {
+        & docker compose logs --tail 40 gateway-relay
+        Stop-Setup 5 "the gateway relay is not running (log above)"
     }
     if ($Sandbox -ne "") {
         # compose up waited for the runner to be healthy (p2p-node depends on it), so a stopped
@@ -634,7 +689,8 @@ try {
 } finally { Pop-Location }
 
 Write-Host ""
-Write-Host "Peer node `"$envName`" is running and connecting to $GatewayUrl."
+$via = if ($Lang -eq "go") { " through the gateway relay" } else { " directly (no gateway relay for the $Lang node)" }
+Write-Host "Peer node `"$envName`" is running and connecting to $GatewayUrl$via."
 Write-Host "  Logs:   cd $here; docker compose logs -f p2p-node"
 Write-Host "  Stop:   cd $here; docker compose down          (keeps models and the node identity)"
 Write-Host "Tell the gateway operator your node name. If their gateway requires approval, your node"
