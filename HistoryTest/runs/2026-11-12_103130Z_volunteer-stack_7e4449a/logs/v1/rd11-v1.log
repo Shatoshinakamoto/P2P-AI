@@ -1,0 +1,32 @@
+== versions
+docker engine 29.9.2
+compose 5.6.1
+Python 3.12.0
+commit 7e4449a7
+== 1. setup (own gateway, mock Ollama, Linux base sandbox, web docs, dev tools)
+FAIL setup.sh exited 1
+  | mkdir: cannot change permissions of 'gateway': Permission denied
+FAIL probe-backend did not report isolated
+FAIL probe-gateway did not report isolated
+FAIL probe-web did not report isolated
+FAIL the internal-network check did not pass
+FAIL setup did not write secrets/admin_key
+FAIL setup did not write secrets/enroll_token
+FAIL setup did not write secrets/signing_key
+FAIL setup did not write tls/ca/ca.pem
+FAIL setup did not write gateway/ca.pem
+FAIL setup did not write .env
+FAIL secrets/ is mode 755, not 700
+PASS the CA key is not in a mounted folder
+grep: /d/p2p-ai-ci/rd11/deploy/volunteer/.env: No such file or directory
+PASS .env holds no secret value (secrets are files)
+== 2. API checks through the gateway (HTTPS on 127.0.0.1, verified against the stack's CA)
+setup files missing or bad option: FileNotFoundError
+FAIL volunteer_stack_check.py reported a failure
+== 3. host canary
+SKIP host canary: this machine does not hold the Docker bridge addresses (Docker Desktop or a remote engine)
+== 4. teardown
+PASS no container or network of the stack is left
+
+RESULT: fail (13 failed)
+rc=1 

@@ -1,0 +1,2 @@
+mkdir: cannot change permissions of 'gateway': Permission denied
+rc=1 
