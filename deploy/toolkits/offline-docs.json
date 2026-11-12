@@ -1,0 +1,26 @@
+{
+  "registry_version": 1,
+  "name": "offline-docs",
+  "version": "0.1.0",
+  "kind": "sandbox",
+  "status": "available",
+  "description": "Reference documentation without the internet: `lookup_docs` returns the signature and help text of a Python name (standard library, builtins, packages installed in the image; pydoc, never importing project code) or a Go package or symbol (`go doc`, standard library and the project's own packages, offline). Read only.",
+  "tools": [
+    {
+      "name": "lookup_docs",
+      "access": "read"
+    }
+  ],
+  "os": [
+    "linux"
+  ],
+  "images": [
+    "dev-core-debian12",
+    "dev-core-ubuntu2604",
+    "dev-core-ubi9"
+  ],
+  "docs": "docs/features/offline-docs.md",
+  "owner": "thread: Prebundle dev MCP tools and context pooling",
+  "added": "2026-11-12",
+  "requested_by": "Autopilot thread (offline lookup_docs, 2026-11-11); Pheonix, 2026-11-11 (make small Ollama models more tool capable)"
+}

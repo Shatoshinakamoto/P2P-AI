@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ea00cff559692550e401a939a0b0f7c7b228cf35c88bdaefcd28ed7f1477c3a5",
+   "size": 2040
+  },
+  "command.txt": {
+   "sha256": "89423f69989801959b970682a62309001898a9f25eff6b6d66547f48c0ee0227",
+   "size": 298
+  },
+  "environment.md": {
+   "sha256": "c20d85605b5d2809260111678bfcae85d2598c966873d53cffb83d710c892dae",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "3a2aa9bcb07ae69370d6630a99151759e40b80f912c2db7f875c22d873facff6",
+   "size": 5655
+  },
+  "results/summary.txt": {
+   "sha256": "4180637d55f25dd0082e5cc8f999276d915c10af08ab381f396fc352a797a0c0",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "715c140883b6f6ce1a7217e8e8d5c72d52e7c97df277b025da0382da3fb3fd95",
+  "run_id": "2026-11-12_004627Z_autopilot_0820222"
+ },
+ "run": {
+  "area": "offline-docs",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "4b8493f6f2185e188797511b2af116514eaa5d09",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T00:56:16Z",
+  "dirty": false,
+  "duration_s": 8.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_005616Z_offline-docs_4b8493f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "lookup_docs tests by name (offline-docs 0.1.0)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

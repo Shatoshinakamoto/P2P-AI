@@ -7,6 +7,22 @@
 ### Test evidence
 - Cloud, commit `0820222`: [2026-11-12_004627Z_autopilot_0820222](../HistoryTest/runs/2026-11-12_004627Z_autopilot_0820222/RUN.md) (pass).
 - PC eval round 5 that found both faults, commit `c726091`: [2026-11-11_192300Z_autopilot_c726091](../HistoryTest/runs/2026-11-11_192300Z_autopilot_c726091/RUN.md) (partial, six of ten tasks, 177 of 200 checks).
+
+## 2026-11-12 - `lookup_docs`: library documentation offline (toolkit `offline-docs` 0.1.0)
+
+Requested by the Autopilot thread ("offline `lookup_docs`"), item 13 of [features/tool-capability-plan.md](features/tool-capability-plan.md). Page: [features/offline-docs.md](features/offline-docs.md).
+
+### Added
+- Go gateway: sandbox toolkit `offline-docs` 0.1.0 with the read tool `lookup_docs {language, name, cwd?, offset?}` (fixed program, class `read`, editor role and exec policy like `diagnostics`; manifest `deploy/toolkits/offline-docs.json`). Python: `pydoc` text and the signature of a name from the standard library, the builtins or a package installed in the image, never importing project code. Go: `go doc` for the standard library and the project's own packages, offline. The answer is `structured.docs` (`found`, `kind`, `signature`, `source`, `text` of at most 6000 characters, paging with `offset`, `error`).
+- Example arguments of `lookup_docs` for small models (`agent_examples.go`).
+
+### Changed
+- [files/mcp-toolkits.md](files/mcp-toolkits.md), [features/tool-capability-plan.md](features/tool-capability-plan.md), [README.md](README.md): the new toolkit.
+
+### Test evidence
+- Cloud, commit `4b8493f`, Go 1.27.4: the new tests by name ([2026-11-12_005616Z_offline-docs_4b8493f](../HistoryTest/runs/2026-11-12_005616Z_offline-docs_4b8493f/RUN.md), pass, 7 tests, the programs run with the real `python3` and `go`); the whole Go gateway suite with the race detector ([2026-11-12_005639Z_gateway_4b8493f](../HistoryTest/runs/2026-11-12_005639Z_gateway_4b8493f/RUN.md), pass); `govulncheck` ([2026-11-12_005831Z_gateway_4b8493f](../HistoryTest/runs/2026-11-12_005831Z_gateway_4b8493f/RUN.md), no vulnerabilities found).
+- Not run yet: the real sandbox images on a node, and the PC.
+
 ## 2026-11-12 - `workspace_diff`: what changed since a snapshot (`fs-workspace` 1.4.0)
 
 Requested by the Autopilot thread (a small model should see what it changed before it runs the tests or rolls back), item 4 of [features/tool-capability-plan.md](features/tool-capability-plan.md). Page: [features/workspace-snapshots.md](features/workspace-snapshots.md).

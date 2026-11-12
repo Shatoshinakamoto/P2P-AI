@@ -172,7 +172,7 @@ Titles and arXiv ids were confirmed by search on 2026-11-11; the papers were not
 | 10 | Test matrix across operating systems (below) | design | toolkit thread |
 | 11 | `sec-scan` toolkit (secret scan, dependency audit, static analysis with offline rules); `ruff`, `eslint` and `shellcheck` for `diagnostics` | planned (image changes, licences to check) | toolkit thread with the images thread |
 | 12 | Scorecard as an admission gate: a model below a threshold is not given write or exec tools unless the operator overrides | planned | toolkit thread |
-| 13 | Offline `lookup_docs` for the languages in the image | planned | toolkit thread |
+| 13 | Offline `lookup_docs` for the languages in the image | built 2026-11-12 for Python and Go (offline-docs 0.1.0, [offline-docs.md](offline-docs.md)); other languages need an offline reference in the images | toolkit thread |
 
 ### Testing on more than one operating system (item 10)
 
