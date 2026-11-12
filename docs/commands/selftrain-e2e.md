@@ -28,15 +28,20 @@ python3 scripts/selftrain_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-b
 | `--keep` | off | | Keep the work folder (logs, node file, score file) and print its path. | The folder holds throw-away key files of the run (the enrollment token, the node's and the gateway's own keys). They are valid for that run only; delete the folder when done. |
 | `-h`, `--help` | | | Usage. | none |
 
-Environment variables read: `PATH` only. The gateway, the node and the mock get an environment built from scratch,
-so nothing from your shell (keys, proxy settings) reaches them.
+Environment variables read: `PATH`, and on Windows also `SYSTEMROOT`. The gateway, the node and the mock get an
+environment built from scratch, so nothing from your shell (keys, proxy settings) reaches them. On Windows (added
+2026-11-12) that environment also carries `SYSTEMROOT`, because Winsock loads its providers from that folder and every
+socket call fails without it (`WinError 10106`), and `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `TEMP` and `TMP` pointed
+into the work folder, as `HOME` is everywhere, so no process writes into your real profile.
 
 Exit codes: `0` every check passed, `1` at least one check failed, `2` setup error (bad flag, no Go toolchain, a
 build failed, a process did not start; `--node rust` without `cargo`, `--node cpp` without `cmake`, `--cpp-bin` without
 `--node cpp` or naming no file).
 
 Output: one `PASS: ...` or `FAIL: ...` line per check, then `selftrain-e2e (go node): N passed, M failed` (or
-`(python node)`, `(typescript node)`, `(rust node)`, `(cpp node)`).
+`(python node)`, `(typescript node)`, `(rust node)`, `(cpp node)`). A check that does not apply on the platform prints
+`SKIP: ...` and the summary ends with `, K skipped`; today that is only the score file's mode check on Windows, where
+files are guarded by ACLs, not POSIX mode bits. A skipped check is never counted as passed.
 
 ## What it checks
 
@@ -48,7 +53,7 @@ Output: one `PASS: ...` or `FAIL: ...` line per check, then `selftrain-e2e (go n
 | score row | the loaded model's digest and name, trust level `trusted`, 1 run, 8 tasks, 0 to 2 passed, all four categories |
 | counters | 1 sent, 1 completed, none in flight; the mock served exactly 8 generations |
 | node | the eval's time is booked against `max_minutes_per_day` |
-| score file | no prompt, no answer, no node name; mode 0600 |
+| score file | no prompt, no answer, no node name; mode 0600 (SKIP on Windows) |
 | interval | no second eval a few seconds later |
 | admin switch | pause shown; resume without the admin key refused (401 or 403); resume shown |
 | end | both processes still running |
@@ -103,6 +108,14 @@ python3 scripts/history_test.py run --area selftrain --kind e2e --title "Idle ev
   --what "..." --how "..." --by "Design idle-time network self-training" -- python3 scripts/selftrain_e2e.py
 ```
 
+## Windows
+
+The script runs on Windows with the same flags (added 2026-11-12 for the PC batch). Use `python` from a venv that has
+`cryptography` for `--node python`. The binaries it builds get the `.exe` suffix. The node reports idle only after
+`--idle-after` seconds without keyboard or mouse input on that PC (that is the rule under test), so a run while someone
+types ends without a score. With `--node cpp` on a PC with MinGW, build once with CMake and Ninja and pass the binary
+with `--cpp-bin`.
+
 ## Troubleshooting
 
 | Symptom | Cause | Fix |
@@ -116,6 +129,8 @@ python3 scripts/history_test.py run --area selftrain --kind e2e --title "Idle ev
 | exit 2 after a cargo error with `--node rust` | the node does not compile, or `Cargo.lock` does not match `Cargo.toml` (`--locked`) | run `cargo build --locked` in `P2P-AI-Nodes/Rust` and fix what it reports; never drop `--locked` |
 | exit 2, `--node cpp needs CMake and a C++17 compiler (or --cpp-bin)` | `cmake` is not on `PATH` | install CMake 3.16+ and a compiler, or build the node yourself and pass `--cpp-bin` |
 | exit 2 after a CMake error with `--node cpp` | a dependency download failed or did not match its SHA-256 pin, or the node does not compile | read the printed error; for a download that is blocked, build offline as `P2P-AI-Nodes/CPP/README.md` describes and pass `--cpp-bin`; never remove a pin |
+| on Windows: exit 2, `the gateway did not start` or the mock never answers, `WinError 10106` in a log | an older copy of this script that did not pass `SYSTEMROOT` to the children | use the current script |
+| on Windows: `FAIL: gateway: a score row appears ...` | someone used the keyboard or mouse during the run, so the node never reported idle | run again while the PC is not in use |
 | `FAIL: backend: exactly 8 generations were run` | another process used the same mock (should not happen: ports are per run) | run again |
 
 ## Test evidence
