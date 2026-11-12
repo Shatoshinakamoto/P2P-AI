@@ -431,3 +431,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_155802Z_compose-test_68c442f,2026-11-12T15:58:02Z,compose-test,68c442f,claude/project-thread-zbymsc,cloud container,pass,60,0,0,"Python checks after the compose-test change, merged with main"
 2026-11-12_160248Z_client-sdk_f862228,2026-11-12T16:02:48Z,client-sdk,f862228,claude/project-thread-gz8gbn,cloud container,pass,16,0,0,client-sdk
 2026-11-12_160250Z_client-sdk_f862228,2026-11-12T16:02:50Z,client-sdk,f862228,claude/project-thread-gz8gbn,cloud container,pass,,,,client-sdk
+2026-11-12_161345Z_hub-site_f7c62a2,2026-11-12T16:13:45Z,hub-site,f7c62a2,,user PC (Windows),pass,68,0,,"p2p.py docker-hub-site with discovery directory (PC Docker, main f7c62a2)"
+2026-11-12_161345Z_sandbox-sessions_f7c62a2,2026-11-12T16:13:45Z,sandbox-sessions,f7c62a2,,user PC (Windows),pass,10,0,,sandbox-session-e2e.sh with Landlock confinement on Docker Desktop (PC)
