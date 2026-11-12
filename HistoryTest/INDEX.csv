@@ -370,3 +370,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_143308Z_web-browse_b4273ad-2,2026-11-12T14:33:08Z,web-browse,b4273ad,,user PC (Windows),partial,37,3,,"Browser image web_browse and web_fetch checks, egress mode docs (PC Docker)"
 2026-11-12_143406Z_remote-gateway_7e13a3a,2026-11-12T14:34:06Z,remote-gateway,7e13a3a,,user PC (Windows),pass,19,0,,remote_gateway_e2e.py with setup.sh --gateway-on-lan (PC Docker)
 2026-11-12_143406Z_setup-script_7e13a3a,2026-11-12T14:34:06Z,setup-script,7e13a3a,,user PC (Windows),fail,1,2,,test_shell_regex_bounds.py under Git Bash (PC)
+2026-11-12_143713Z_web-browse_35ed59e,2026-11-12T14:37:13Z,web-browse,35ed59e,claude/project-thread-zbymsc,cloud container,pass,7,0,2,"PC follow-ups: CA bundle in the browser image, Git Bash in the token test"

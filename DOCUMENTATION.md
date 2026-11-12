@@ -25586,6 +25586,7 @@ p2p-ai/web-runner:browser-dev`.
 | Tool result `refused` with reason `host_blocked` | The host is on `P2P_EGRESS_BLOCK_HOSTS`. |
 | Tool result `unreachable` for every https page | A TLS-intercepting proxy or firewall in front of the volunteer; Chromium does not trust it (correct). |
 | `left_site: true` | A step led to another host; call again with `redirect_to` (in a run that host needs its own approval). |
+| In the browser image, `web_fetch` gives `unreachable` for every https page while `web_browse` works | Images built before 2026-11-12 14:40Z had no CA bundle for `p2pweb` (Chromium has its own store). Rebuild the browser image (`setup.sh --browser`, or `docker compose build web`). Found by PC run rd21. |
 
 ### 8. Test evidence
 
@@ -33033,6 +33034,9 @@ by [remote-gateway-e2e.md](docs/commands/remote-gateway-e2e.md) (`scripts/remote
 **Portability test.** `python3 -I scripts/test_shell_regex_bounds.py` (standard library, no Docker) fails when any
 shell script in `deploy/` or `scripts/` uses a regex repeat bound over 255 (Git Bash and musl refuse those), and runs
 `setup.sh`'s `token_ok` with tokens of 15, 16, 512 and 513 characters and with spaces, tabs and non-ASCII characters.
+It runs bash from `P2P_TEST_BASH` when set, else Git Bash (`%ProgramFiles%\Git\bin\bash.exe`) on Windows, else
+`bash` on `PATH`; it never uses `C:\Windows\System32\bash.exe`, the WSL launcher. Without a usable bash the token
+tests are skipped and the bound check still runs.
 
 
 <!-- source: docs/commands/volunteer-stack-check.md -->

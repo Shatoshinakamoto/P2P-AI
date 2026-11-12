@@ -75,6 +75,11 @@ RUN rm -rf /usr/local/lib/node_modules /usr/local/bin/npm /usr/local/bin/npx /us
       /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-*
 COPY --from=pwmcp /opt/playwright-mcp /opt/playwright-mcp
 COPY --from=build /out/p2pweb /p2pweb
+# SECURITY: the certificate authorities p2pweb trusts for web_fetch over https, the same file as in the default
+# runner image (from the pinned build image). The slim base has none, so before this every https web_fetch in the
+# browser image failed certificate verification and ended as "unreachable" (PC run rd21, 2026-11-12). Chromium
+# keeps its own root store and was not affected. TLS verification is never turned off (NIST SC-8, SC-13).
+COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
 # SECURITY: not root and not the UID of the node (10001), the sandbox (10002) or the proxy (10003):
 # the same UID as the default runner image. The group is the node's, so the node can connect to
 # the 0660 socket (CIS Docker 4.1, CWE-250).

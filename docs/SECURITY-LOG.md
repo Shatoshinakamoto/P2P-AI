@@ -1,3 +1,17 @@
+## 2026-11-12 — browser image: CA bundle for web_fetch over https
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-295 is what the fix avoids (verification stays on, no bypass was added)
+- **Severity:** none (failed closed: https fetches were refused, nothing unverified was accepted)
+- **Affected:** `deploy/Dockerfile.web` target `browser` (images built 2026-11-12 before this change)
+- **What changed:** the browser image copies `/etc/ssl/certs/ca-certificates.crt` from the pinned Go build image
+  (digest `sha256:0a5f7fe7...`), the same file and source as the default runner image, so `p2pweb` can verify https
+  servers. Before, Go found no roots in the slim Debian base and refused every certificate.
+- **Why it is secure now:** server certificates are verified against the same pinned root set as in the default
+  image (NIST SC-8, SC-13; ASVS V9.2.1); the roots change only with that digest.
+- **Verification:** the current image has no bundle; a stand-in image (current browser image plus the new COPY layer)
+  parses 118 certificates with node's `tls`. HistoryTest run listed in the PR. The full https fetch is re-run on the
+  PC (rd21), since the cloud's TLS-intercepting proxy prevents it.
+
 ## 2026-11-12 — Federation Hub site: cluster changes with a separate, optional hub admin key
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Designed against CWE-269, CWE-306, CWE-20, CWE-522, CWE-602, CWE-209, CWE-79

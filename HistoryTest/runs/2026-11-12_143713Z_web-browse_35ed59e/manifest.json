@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "459477ec3b3263c92aa0d49a9c9f0942ae07f35ca11b296e8081625ca2639d47",
+   "size": 2024
+  },
+  "command.txt": {
+   "sha256": "1f8171119120630a9f6d8a86c2f95a068f0162d5009703b243a6ce12473f99c5",
+   "size": 156
+  },
+  "environment.md": {
+   "sha256": "e8c5e3d5c84a22f5d2b97140f09ccce3b0a8c2b7e9800fa585cc2464022ef352",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "444403cd7f141be07f95fe8816fad3e55ee0e3e7c68880fe4d14b742bae781e7",
+   "size": 960
+  },
+  "results/summary.txt": {
+   "sha256": "7655646c4a8bc7afcedc69b32868d3042a8c004af43fac5e72174e80f2167aeb",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6fb328c35516e1d54a7b876cb3bb1af3f7ab5639dced9ec6a9c671094266302d",
+  "run_id": "2026-11-12_143406Z_setup-script_7e13a3a"
+ },
+ "run": {
+  "area": "web-browse",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "35ed59e22a2a59c3b618b901104446831e5ee191",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T14:37:13Z",
+  "dirty": true,
+  "duration_s": 0.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_143713Z_web-browse_35ed59e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 2,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC follow-ups: CA bundle in the browser image, Git Bash in the token test",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

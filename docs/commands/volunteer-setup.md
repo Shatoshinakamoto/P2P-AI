@@ -115,3 +115,6 @@ by [remote-gateway-e2e.md](remote-gateway-e2e.md) (`scripts/remote_gateway_e2e.p
 **Portability test.** `python3 -I scripts/test_shell_regex_bounds.py` (standard library, no Docker) fails when any
 shell script in `deploy/` or `scripts/` uses a regex repeat bound over 255 (Git Bash and musl refuse those), and runs
 `setup.sh`'s `token_ok` with tokens of 15, 16, 512 and 513 characters and with spaces, tabs and non-ASCII characters.
+It runs bash from `P2P_TEST_BASH` when set, else Git Bash (`%ProgramFiles%\Git\bin\bash.exe`) on Windows, else
+`bash` on `PATH`; it never uses `C:\Windows\System32\bash.exe`, the WSL launcher. Without a usable bash the token
+tests are skipped and the bound check still runs.
