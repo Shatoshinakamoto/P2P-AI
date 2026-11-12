@@ -1,0 +1,11 @@
+id: 2026-11-12_182635Z_sandbox-windows_68355e0
+verdict: pass
+verdict_reason: Pass, but not true medium.
+passed: 2
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 68355e0
+machine: pc

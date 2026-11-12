@@ -1,0 +1,98 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9a0de8316ad69d85acfdbd7384db042ba2d9ef2d547f2a0d05a16eb0486bf1b7",
+   "size": 2264
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d1899808e411f00db8a49c885d28716531c17caab9dd733ce5c497d25fe0756c",
+   "size": 138
+  },
+  "logs/rd34-81db6ec/about.txt": {
+   "sha256": "6fc60bfd69dd2b7f88269733ce420ea0d8040f0d1b04b56a533577eb052d5f7d",
+   "size": 130
+  },
+  "logs/rd34-81db6ec/rd34-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/rd34-81db6ec/rd34-elevated-whoami.integrity.txt": {
+   "sha256": "9801ca600e168f982608cba133f4db718a0f8d3c4a526aeeedbcf9a730301747",
+   "size": 76
+  },
+  "logs/rd34-81db6ec/rd34-env.log": {
+   "sha256": "041dc59c0606e85fff7f98ad5a3ae248523273940fb8f2483755ddc179e1b638",
+   "size": 39
+  },
+  "logs/rd34-81db6ec/rd34-hash.txt": {
+   "sha256": "1468130f28a02fbc67a54f51ce50700b0953d4ac6bfe201801d237a841e57cac",
+   "size": 161
+  },
+  "logs/rd34-81db6ec/rd34-nonelev-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/rd34-81db6ec/rd34-nonelev-whoami.integrity.txt": {
+   "sha256": "a6086329ed4ad46d26d20871f4a0a2cad1b75832e356f4acdcd44ee72ca0c0bf",
+   "size": 75
+  },
+  "logs/rd34-81db6ec/rd34-sandbox-windows-elevated.log": {
+   "sha256": "2a1078e45d4a00d29a25ffdf5a247d1899f81236eaf6b71bb305edd96c13157a",
+   "size": 9456
+  },
+  "logs/rd34-81db6ec/rd34-sandbox-windows-nonelev.log": {
+   "sha256": "e4193ed01c58d71150e819a06fb91858754d135c593a4ef248907149b576e79c",
+   "size": 9171
+  },
+  "logs/rd34-81db6ec/rd34-sha.txt": {
+   "sha256": "a8285bfbd5e61854dedba3c92efd205e91277ad845d5a1767e8aca77e4017b11",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "8ed9b6022343e4caf197a475297ac9f353eb9b5e06f3f8a12b65bd9a291417a9",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "af82a40fe98adbb24a9c4e60f16aed73b51934ebf2d14ce709b8ab4b22143443",
+  "run_id": "2026-11-12_182635Z_sandbox-windows_81db6ec"
+ },
+ "run": {
+  "area": "sandbox-windows",
+  "branch_or_pr": "441",
+  "collected_utc": "2026-11-12T18:26:35Z",
+  "commit": "81db6ec",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:26:35Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_182635Z_sandbox-windows_81db6ec-2",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {
+   "logs/rd34-81db6ec/rd34-sandbox-windows-elevated.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sandbox runner, true Medium integrity (S-1-16-8192)",
+  "verdict": "partial",
+  "verdict_reason": "Only the log-file test fails."
+ },
+ "schema": 1
+}

@@ -481,3 +481,17 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_181442Z_go-godebug_68355e0,2026-11-12T18:14:42Z,go-godebug,68355e0,claude/project-thread-gz8gbn,cloud container,pass,6,0,6,go-godebug
 2026-11-12_181517Z_go-godebug_68355e0,2026-11-12T18:15:17Z,go-godebug,68355e0,claude/project-thread-gz8gbn,cloud container,pass,2,0,0,go-godebug
 2026-11-12_181529Z_go-godebug_68355e0,2026-11-12T18:15:29Z,go-godebug,68355e0,claude/project-thread-gz8gbn,cloud container,pass,,,,go-godebug
+2026-11-12_182634Z_embed_2c1e501,2026-11-12T18:26:34Z,embed,2c1e501,,user PC (Windows),pass,50,0,,"Embedding client libraries (go, python, typescript, rust, cpp) on Windows"
+2026-11-12_182634Z_node-cpp_2c1e501,2026-11-12T18:26:34Z,node-cpp,2c1e501,,user PC (Windows),pass,1,0,,C++ node CMake/Ninja build and ctest on Windows
+2026-11-12_182634Z_node-go_2c1e501,2026-11-12T18:26:34Z,node-go,2c1e501,,user PC (Windows),fail,0,2,,Go node tests (go test ./...) on Windows
+2026-11-12_182634Z_node-go_68355e0,2026-11-12T18:26:34Z,node-go,68355e0,,user PC (Windows),partial,0,1,,"Go node tests after the CRLF fix, plus Go gateway tests"
+2026-11-12_182634Z_node-rust_2c1e501,2026-11-12T18:26:34Z,node-rust,2c1e501,,user PC (Windows),pass,1,0,,Rust node build and cargo tests on Windows
+2026-11-12_182634Z_node-ts_2c1e501,2026-11-12T18:26:34Z,node-ts,2c1e501,,user PC (Windows),pass,290,0,,TypeScript node tests on Windows
+2026-11-12_182634Z_sandbox-windows_5d1d0c1,2026-11-12T18:26:34Z,sandbox-windows,5d1d0c1,441,user PC (Windows),pass,2,0,,"Sandbox runner (PR 441), elevated, sandbox and p2psandbox"
+2026-11-12_182635Z_sandbox-windows_310b9f0,2026-11-12T18:26:35Z,sandbox-windows,310b9f0,441,user PC (Windows),pass,4,0,,"Sandbox runner, elevated (High), four packages on 310b9f0c"
+2026-11-12_182635Z_sandbox-windows_310b9f0-2,2026-11-12T18:26:35Z,sandbox-windows,310b9f0,441,user PC (Windows),pass,4,0,,"Sandbox runner, true Medium integrity (S-1-16-8192) on 310b9f0c"
+2026-11-12_182635Z_sandbox-windows_68355e0,2026-11-12T18:26:35Z,sandbox-windows,68355e0,441,user PC (Windows),pass,2,0,,"Sandbox runner, restricted-token run"
+2026-11-12_182635Z_sandbox-windows_733ca15,2026-11-12T18:26:35Z,sandbox-windows,733ca15,441,user PC (Windows),fail,0,2,,"Sandbox runner, elevated (High)"
+2026-11-12_182635Z_sandbox-windows_733ca15-2,2026-11-12T18:26:35Z,sandbox-windows,733ca15,441,user PC (Windows),fail,1,1,,"Sandbox runner, restricted-token run (not true medium)"
+2026-11-12_182635Z_sandbox-windows_81db6ec,2026-11-12T18:26:35Z,sandbox-windows,81db6ec,441,user PC (Windows),fail,4,2,,"Sandbox runner, elevated (High), four packages"
+2026-11-12_182635Z_sandbox-windows_81db6ec-2,2026-11-12T18:26:35Z,sandbox-windows,81db6ec,441,user PC (Windows),partial,3,1,,"Sandbox runner, true Medium integrity (S-1-16-8192)"

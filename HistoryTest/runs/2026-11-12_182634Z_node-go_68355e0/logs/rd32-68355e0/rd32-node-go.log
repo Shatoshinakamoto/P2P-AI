@@ -1,0 +1,15 @@
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	0.622s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	1.625s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	1.948s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	31.420s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	[no test files]
+--- FAIL: TestBrowseCommandLine (0.00s)
+    browse_test.go:397: NewBrowser: <nil> browser paths must be absolute and at most 200 bytes
+2026/11/12 12:52:23 http: TLS handshake error from 127.0.0.1:63643: remote error: tls: bad certificate
+FAIL
+FAIL	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	4.971s
+FAIL
+rc=1 

@@ -1,0 +1,2 @@
+Integrity level (sanitized; account names and SIDs removed):
+  S-1-16-12288

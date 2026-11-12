@@ -1,0 +1,11 @@
+id: 2026-11-12_182635Z_sandbox-windows_81db6ec-2
+verdict: partial
+verdict_reason: Only the log-file test fails.
+passed: 3
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 81db6ec
+machine: pc

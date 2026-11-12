@@ -1,0 +1,11 @@
+id: 2026-11-12_182635Z_sandbox-windows_310b9f0
+verdict: pass
+verdict_reason: Pass with expected skips.
+passed: 4
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 310b9f0
+machine: pc
