@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "440eade71f31b1a7e773f51285cbf559b49d3aa48551f92d8dc885bb6e74c675",
+   "size": 1567
+  },
+  "command.txt": {
+   "sha256": "e84e2b598297c18f2e7c2eab8c93465582db6c53e18dbd4c8038661db6b035b7",
+   "size": 23
+  },
+  "environment.md": {
+   "sha256": "848a0c373142df11bdbc1461098d6d1be0fb87676538328cf24f4464b43290ad",
+   "size": 107
+  },
+  "logs/nodego/rd16-env.log": {
+   "sha256": "60566c1106d91efea21f231b5821c9cbd34fe4b19e7e63b9be0d885019cabf5c",
+   "size": 727
+  },
+  "logs/nodego/rd16-node-go.log": {
+   "sha256": "c762f5b46c7a056623ab6c2ced908318601a00fcf86bc932b9bdb6786eba535b",
+   "size": 630
+  },
+  "results/summary.txt": {
+   "sha256": "429883cc18eafac56901539d81b7fd202cc7cd6e34d00d3bc3f47ff6c5de6ec3",
+   "size": 242
+  }
+ },
+ "previous": {
+  "manifest_sha256": "c9b51d75eae3e77cfd515f9782929fa4d98ef8cedb60b767803dc37a3dd1cce4",
+  "run_id": "2026-11-12_123000Z_gateway_08f6958"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T12:39:50Z",
+  "commit": "08f6958",
+  "count_unit": "",
+  "date_utc": "2026-11-12T12:30:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_123000Z_node-go_08f6958",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Windows go test of the Go node with the model worker (round rd16)",
+  "verdict": "pass",
+  "verdict_reason": "all ok"
+ },
+ "schema": 1
+}
