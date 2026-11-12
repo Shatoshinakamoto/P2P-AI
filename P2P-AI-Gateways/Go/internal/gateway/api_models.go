@@ -141,9 +141,11 @@ type catalogModel struct {
 	Providers int      // online, healthy nodes that would be picked for it
 	Clusters  []string // their clusters, sorted
 	Digests   []string // content digests reported by attached nodes, sorted (may be empty)
-	// HTTPNodes counts providers reachable over HTTP (static Ollama or registered nodes):
-	// only those can take embeddings (api_embeddings.go).
+	// HTTPNodes counts providers reachable over HTTP (static Ollama or registered nodes).
 	HTTPNodes int
+	// EmbedNodes counts providers that can take embeddings (api_embeddings.go embedCapable): the
+	// HTTP nodes plus attached nodes that list "embed_v1".
+	EmbedNodes int
 }
 
 // loadedDigests copies the model -> digest map of each attached peer.
@@ -178,9 +180,9 @@ func (g *Gateway) catalog(k *APIKey) []catalogModel {
 // (Requirements.Meets), so the filter can only hide models, never add any (NIST AC-3).
 func (g *Gateway) catalogFor(k *APIKey, req *Requirements) []catalogModel {
 	type agg struct {
-		providers, http int
-		clusters        map[string]bool
-		peers           []string
+		providers, http, embeds int
+		clusters                map[string]bool
+		peers                   []string
 	}
 	byID := map[string]*agg{}
 	need := TrustPublic
@@ -220,8 +222,12 @@ func (g *Gateway) catalogFor(k *APIKey, req *Requirements) []catalogModel {
 			a.clusters[n.Cluster] = true
 			if n.Attached {
 				a.peers = append(a.peers, n.attachPeer)
+				if n.Embeds {
+					a.embeds++
+				}
 			} else if n.Cluster != "distributed" && n.fedMember == "" {
 				a.http++
+				a.embeds++
 			}
 		}
 	}
@@ -235,7 +241,7 @@ func (g *Gateway) catalogFor(k *APIKey, req *Requirements) []catalogModel {
 		if k != nil && !k.MayUse(id) {
 			continue
 		}
-		c := catalogModel{ID: id, Providers: a.providers, HTTPNodes: a.http, Clusters: []string{}, Digests: []string{}}
+		c := catalogModel{ID: id, Providers: a.providers, HTTPNodes: a.http, EmbedNodes: a.embeds, Clusters: []string{}, Digests: []string{}}
 		for cl := range a.clusters {
 			c.Clusters = append(c.Clusters, cl)
 		}
@@ -267,7 +273,7 @@ func (g *Gateway) catalogEntry(k *APIKey, model string) (catalogModel, bool) {
 // openAIModel is one OpenAI model object with the namespaced p2p extension.
 func (g *Gateway) openAIModel(c catalogModel) Map {
 	return Map{"id": c.ID, "object": "model", "created": g.started.Unix(), "owned_by": "p2p-network",
-		"p2p": Map{"providers": c.Providers, "clusters": c.Clusters, "digests": c.Digests, "embeddings": c.HTTPNodes > 0}}
+		"p2p": Map{"providers": c.Providers, "clusters": c.Clusters, "digests": c.Digests, "embeddings": c.EmbedNodes > 0}}
 }
 
 // sendCacheable sends a JSON body with an ETag and answers 304 when the client already has it.

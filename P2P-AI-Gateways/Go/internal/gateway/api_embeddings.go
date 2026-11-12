@@ -13,10 +13,10 @@ package gateway
 // failure. The vectors are checked (count, equal length, finite numbers) and returned in the
 // caller's format. Prompt tokens are metered on the key.
 //
-// Which nodes: only nodes reached over HTTP (the gateway's local Ollama and registered HTTP
-// nodes). Attached NODE-SPEC nodes have no embedding command (NODE-SPEC section 3.2 is a
-// closed set), so a model that only attached nodes serve answers 503 with a clear message.
-// Adding an embed command to NODE-SPEC and the five nodes is tracked in docs/MASTER-TODO.md.
+// Which nodes: nodes reached over HTTP (the gateway's local Ollama and registered HTTP nodes)
+// and attached NODE-SPEC nodes whose capabilities list "embed_v1" (the signed `embed` command,
+// node_embed.go). Federation members serve chat only. A model that only attached nodes without
+// the feature serve answers 503 with a clear message.
 //
 // Inputs / trust boundaries:
 //   - Client body: untrusted, capped by GATEWAY_MAX_BODY_BYTES, validated here.
@@ -226,7 +226,17 @@ func (g *Gateway) callEmbed(ctx context.Context, nodes []*Node, body Map, want i
 			return nil, 0, newErr(499, "client closed request", "client_closed")
 		}
 		g.Reg.AddInflight(n, 1)
-		vecs, pt, status, err := g.embedOnce(ctx, n, raw, want)
+		var vecs [][]float64
+		var pt, status int
+		var err error
+		if n.Attached {
+			// In-process: the signed embed command to a node on this replica's listener (node_embed.go).
+			// SECURITY: never over HTTP (an attached node's Endpoint is not a URL).
+			infoOf(ctx).update(func(x *reqInfo) { x.node, x.tier, x.nodeAttempts = n.Name, n.Cluster, x.nodeAttempts+1 })
+			vecs, pt, status, err = g.attach.embedOnAttached(ctx, n, body, want)
+		} else {
+			vecs, pt, status, err = g.embedOnce(ctx, n, raw, want)
+		}
 		g.Reg.AddInflight(n, -1)
 		switch {
 		case err == nil:
@@ -235,6 +245,8 @@ func (g *Gateway) callEmbed(ctx context.Context, nodes []*Node, body Map, want i
 			return nil, 0, newErr(499, "client closed request", "client_closed")
 		case status == 404 || status == 405 || status == 501:
 			last = "node does not offer embeddings" // not a failure: try the next node
+		case status == 429:
+			last = "node busy" // an attached node at its job limit: not a failure, try the next node
 		case status >= 400 && status < 500:
 			return nil, 0, newErr(502, fmt.Sprintf("upstream rejected request (%d)", status), "upstream_error")
 		default:
@@ -318,9 +330,9 @@ func validVectors(v [][]float64, want int) bool {
 	return true
 }
 
-// embedNodes picks the nodes that may embed with model at trust level trust: HTTP nodes only
-// (attached nodes and federation members serve chat only). It is shared by the embeddings route
-// and the context pool's dense retrieval (context_pool_embed.go).
+// embedNodes picks the nodes that may embed with model at trust level trust: HTTP nodes and
+// attached nodes that list "embed_v1" (federation members serve chat only). It is shared by the
+// embeddings route and the context pool's dense retrieval (context_pool_embed.go).
 //
 // SECURITY: fail closed (NIST SC-24, CWE-636): a node below the level is never used, and the
 // unfiltered list only chooses the error code.
@@ -329,7 +341,7 @@ func (g *Gateway) embedNodes(model string, trust Trust) ([]*Node, *apiErr) {
 	attachedOnly := false
 	need := ModelVRAMGB(model, g.Cfg.ModelVRAMGB)
 	for _, n := range g.Reg.Candidates(model, need, trust) {
-		if n.Attached || n.fedMember != "" { // attached nodes and federation members: chat only
+		if !g.embedCapable(n) {
 			attachedOnly = true
 			continue
 		}
@@ -337,7 +349,7 @@ func (g *Gateway) embedNodes(model string, trust Trust) ([]*Node, *apiErr) {
 	}
 	if len(nodes) == 0 && trust != TrustPublic {
 		for _, n := range g.Reg.Candidates(model, need, TrustPublic) {
-			if !n.Attached && n.fedMember == "" {
+			if g.embedCapable(n) {
 				return nil, errNoEligibleNode()
 			}
 		}
@@ -352,4 +364,16 @@ func (g *Gateway) embedNodes(model string, trust Trust) ([]*Node, *apiErr) {
 		return nil, e
 	}
 	return nodes, nil
+}
+
+// embedCapable reports whether n can take embeddings: an HTTP node, or an attached node that lists
+// "embed_v1" while node attachment is on. Federation members serve chat only.
+func (g *Gateway) embedCapable(n *Node) bool {
+	if n.fedMember != "" {
+		return false
+	}
+	if n.Attached {
+		return n.Embeds && g.attach != nil
+	}
+	return true
 }

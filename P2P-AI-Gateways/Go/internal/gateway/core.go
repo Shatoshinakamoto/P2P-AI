@@ -923,6 +923,9 @@ type Node struct {
 	// serve_public_network, strict boolean, default false). It only ever restricts: a node cannot
 	// widen its level by claiming it (ADR-021, design 4.1).
 	ServesPublic bool
+	// Embeds marks an attached node whose capabilities list the feature "embed_v1": it answers the
+	// signed `embed` command (node_embed.go). Strict list of strings; anything else means false (CWE-20).
+	Embeds bool
 	// Attached marks a node connected to this replica's node attachment listener
 	// (node_attach.go). Such nodes are replica-local (never written to Redis) and are called
 	// in-process through attachPeer instead of over HTTP at Endpoint.

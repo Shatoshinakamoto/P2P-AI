@@ -23,7 +23,8 @@ import (
 
 const gb = float64(1 << 30)
 
-var opNames = map[string]string{"load_model": "LOAD_MODEL", "unload_model": "UNLOAD_MODEL", "run_inference": "RUN_INFERENCE",
+// embed is authorised exactly as run_inference (NODE-SPEC 3.2 "Embeddings"): it is inference on a loaded model.
+var opNames = map[string]string{"load_model": "LOAD_MODEL", "unload_model": "UNLOAD_MODEL", "run_inference": "RUN_INFERENCE", "embed": "RUN_INFERENCE",
 	"cancel_job": "CANCEL_JOB", "health_check": "HEALTH_CHECK"}
 
 type Node struct {
@@ -285,7 +286,9 @@ func (n *Node) Capabilities() map[string]any {
 	caps := map[string]any{"peer_id": n.Ident.PeerID, "node_name": n.Cfg.NodeName, "cpu_cores": n.HW.CPUCores, "system_ram_bytes": int64(n.HW.RAMGB * gb),
 		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "serve_public_network": n.Cfg.ServePublicNetwork, "loaded": loadedWire(n.loaded()), "mode": n.Cfg.Mode,
 		"recommended_models": recommended, "models": modelNames, "compression": []string{"gzip"}, "version": Version,
-		"workspace": n.workspaceCaps(), "self_training": n.selfTrainingCaps()}
+		"workspace": n.workspaceCaps(), "self_training": n.selfTrainingCaps(),
+		// Node-side commands beyond the base set; the gateway sends `embed` only to a node that lists embed_v1.
+		"features": []string{embedFeature}}
 	if n.platform != nil {
 		// Routing hint only; the gateway validates every field (NODE-SPEC section 10).
 		caps["platform"] = n.platform
@@ -543,6 +546,18 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 			}
 		}
 		n.result(cid, true, "", "", nil)
+	case "embed":
+		name := ""
+		for _, m := range loaded {
+			if m.Digest == digest {
+				name = m.Name
+			}
+		}
+		if name == "" {
+			n.result(cid, false, "invalid_argument", "model not loaded", nil)
+			return
+		}
+		n.handleEmbed(cid, body, name)
 	case "run_inference":
 		jobID := str(body, "job_id")
 		name := ""

@@ -323,6 +323,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_125339Z_tool-bundles_ef683f8,2026-11-12T12:53:39Z,tool-bundles,ef683f8,claude/project-thread-zbymsc,cloud container,pass,6,0,0,desktop-commander bundle: Go gateway vet and tests
 2026-11-12_125618Z_desktop-commander_ef683f8,2026-11-12T12:56:18Z,desktop-commander,ef683f8,claude/project-thread-zbymsc,cloud container,pass,,,,Upstream Desktop Commander 0.3.1: npm supply-chain check
 2026-11-12_130339Z_docs_044e4da,2026-11-12T13:03:39Z,docs,044e4da,claude/project-thread-gz8gbn,cloud container,pass,4,0,0,docs
+2026-11-12_130624Z_node-go_27debe7,2026-11-12T13:06:24Z,node-go,27debe7,claude/project-thread-gz8gbn,cloud container,pass,4,0,6,node-go
+2026-11-12_130655Z_gateway_27debe7,2026-11-12T13:06:55Z,gateway,27debe7,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,gateway
+2026-11-12_130815Z_embed_27debe7,2026-11-12T13:08:15Z,embed,27debe7,claude/project-thread-gz8gbn,cloud container,pass,,,,embed
 2026-11-12_130824Z_decentralized-gateway_e8ba45b,2026-11-12T13:08:24Z,decentralized-gateway,e8ba45b,,cloud container,pass,65,0,0,Hub view and GET /v1/admin/hub unit tests
 2026-11-12_130857Z_decentralized-web_e8ba45b,2026-11-12T13:08:57Z,decentralized-web,e8ba45b,,cloud container,pass,,,,Network map web unit tests
 2026-11-12_130859Z_decentralized-interop_e8ba45b,2026-11-12T13:08:59Z,decentralized-interop,e8ba45b,,cloud container,pass,,,,Network map against a real Go federation hub

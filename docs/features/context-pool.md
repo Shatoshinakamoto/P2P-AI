@@ -69,7 +69,7 @@ Summaries are stored in `summaries.json` next to the index and deleted with the 
 
 `POST …/context/build` with `{"embeddings": true, "embed_model": "<model>"}` (or `GATEWAY_CONTEXT_POOL_EMBED_MODEL`) first indexes, then embeds
 every chunk that has no vector yet (at most 5,000 per build, 16 per request, 3,000 bytes of a chunk, at most 20,000 vectors per project),
-through the gateway's embeddings path: HTTP nodes only (the gateway's local Ollama and registered HTTP nodes), at or above the building
+through the gateway's embeddings path: HTTP nodes (the gateway's local Ollama and registered HTTP nodes) and attached nodes that list `embed_v1` (the Go node since 2026-11-12), at or above the building
 key's trust level, billed to that key. The pool stores only quantized vectors (8 bits per dimension, `vectors.json`), never chunk text.
 A search then embeds the query with the same model and fuses the cosine ranking with BM25 by reciprocal rank fusion; `retrieval` in the
 answer is `hybrid`. It stays `lexical` when there are no vectors, when the stored level is not met by the caller's required level, when
@@ -156,8 +156,8 @@ OWASP ASVS V4, V5, V12; OWASP API Security API1, API4; OWASP LLM01, LLM06; CWE-2
 ## 6. Limitations and known risks
 
 - **Summaries are model output.** They can be wrong or carry injected text; they are marked untrusted and name their model, level and time. They cost model calls, billed to the editor who builds them.
-- **Lexical unless embedded.** BM25 finds words, not meaning; build with embeddings for hybrid search. Attached nodes cannot serve
-  embeddings until NODE-SPEC has an embed command, so an HTTP node or the gateway's local Ollama must serve the embedding model.
+- **Lexical unless embedded.** BM25 finds words, not meaning; build with embeddings for hybrid search. Attached nodes serve
+  embeddings only when they list `embed_v1` (the Go node since 2026-11-12); otherwise an HTTP node or the gateway's local Ollama must serve the embedding model.
   Embeddings are model-made and approximate; vectors only change ranking, and every hit is still checked against the file's digest.
 - **Text files only.** Office documents and PDFs are not parsed on the gateway; use `extract_text` on a node copy.
 - **Limits.** Files over 1 MiB, binary files and projects over the caps are indexed in part; `skipped_reasons` in the state
