@@ -1,0 +1,11 @@
+id: 2026-11-12_134949Z_web-browse-gateway_9a5a314
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 134.9
+commit: 9a5a3145864fd231113494fc59efcf5c90a1c930
+machine: cloud

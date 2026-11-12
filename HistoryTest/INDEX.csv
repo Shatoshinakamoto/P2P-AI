@@ -325,3 +325,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_132154Z_web-browse_dc0f9d2,2026-11-12T13:21:54Z,web-browse,dc0f9d2,claude/project-thread-zbymsc,cloud container,pass,77,0,0,web_browse end to end: the browser image behind the egress proxy (cloud Docker)
 2026-11-12_132328Z_web-browse_bbbf8ef,2026-11-12T13:23:28Z,web-browse,bbbf8ef,claude/project-thread-zbymsc,cloud container,pass,77,0,0,web_browse end to end with the default block list for Chromium's own calls
 2026-11-12_133429Z_remote-gateway_3ee98e6,2026-11-12T13:34:29Z,remote-gateway,3ee98e6,claude/project-thread-zbymsc,cloud container,pass,,,,"Remote-mode volunteer stack against a gateway on a host LAN address (cloud, Linux Docker)"
+2026-11-12_134949Z_web-browse-gateway_9a5a314,2026-11-12T13:49:49Z,web-browse-gateway,9a5a314,claude/project-thread-zbymsc,cloud container,pass,6,0,0,"web_browse gateway tool: gateway module tests, node and runner tests, helpers"
