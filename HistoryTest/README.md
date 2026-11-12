@@ -155,11 +155,15 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 11:49:33 | volunteer-stack | `75e6cd4` | pass | [Volunteer setup: TLS file modes set in a container; Linux end to end](runs/2026-11-12_114933Z_volunteer-stack_75e6cd4/RUN.md) |
 | 2026-11-12 11:44:40 | volunteer-compare | `01a5ee9` | pass | [Layout comparison with instant pickup, repeat with error codes](runs/2026-11-12_114440Z_volunteer-compare_01a5ee9/RUN.md) |
 | 2026-11-12 11:44:34 | volunteer-compare | `01a5ee9` | pass | [Comparison harness unit tests (error codes, paced sequential chats)](runs/2026-11-12_114434Z_volunteer-compare_01a5ee9/RUN.md) |
+| 2026-11-12 11:41:00 | volunteer-stack | `c01553e` | fail | [V1 volunteer stack diagnostic with container logs on Windows (round rd14)](runs/2026-11-12_114100Z_volunteer-stack_c01553e/RUN.md) |
 | 2026-11-12 11:39:30 | volunteer-compare | `47942a3` | pass | [Layout A alone, to look into its failed chats in run 113228Z](runs/2026-11-12_113930Z_volunteer-compare_47942a3/RUN.md) |
 | 2026-11-12 11:32:28 | volunteer-compare | `47942a3` | pass | [Comparison runs after instant pickup and the answer check: A peer-node + gateway, B all-in-one node + gateway, C all-in-](runs/2026-11-12_113228Z_volunteer-compare_47942a3/RUN.md) |
 | 2026-11-12 11:29:20 | node-pickup | `47942a3` | pass | [Instant job pickup: Go gateway and Go node suites](runs/2026-11-12_112920Z_node-pickup_47942a3/RUN.md) |
+| 2026-11-12 11:26:00 | volunteer-stack | `91d5aec` | pass | [V3 ollama-guard upstream is host-only on Windows (round rd13)](runs/2026-11-12_112600Z_volunteer-stack_91d5aec/RUN.md) |
 | 2026-11-12 11:21:11 | attach-integrity | `54f47aa` | pass | [Attached-node answer check, per-peer rate bucket, node event retry and last-token fixes: gateway, Go, Python and TypeScr](runs/2026-11-12_112111Z_attach-integrity_54f47aa/RUN.md) |
 | 2026-11-12 11:16:56 | attach-integrity | `68f4b66` | fail | [Attached-node answer check, per-peer rate bucket, node event retry and last-token fixes: gateway, Go, Python and TypeScr](runs/2026-11-12_111656Z_attach-integrity_68f4b66/RUN.md) |
+| 2026-11-12 11:16:00 | volunteer-stack | `91d5aec` | fail | [V2 volunteer stack with real model via host Ollama on Windows (round rd13)](runs/2026-11-12_111600Z_volunteer-stack_91d5aec/RUN.md) |
+| 2026-11-12 11:13:00 | volunteer-stack | `91d5aec` | fail | [V1 volunteer stack mock e2e on Windows after the mkdir fix (round rd13)](runs/2026-11-12_111300Z_volunteer-stack_91d5aec/RUN.md) |
 | 2026-11-12 11:08:47 | volunteer-stack | `10a3c1a` | pass | [Volunteer setup on NTFS-like folders (unit) and the Linux stack end to end after the Git Bash fix](runs/2026-11-12_110847Z_volunteer-stack_10a3c1a/RUN.md) |
 | 2026-11-12 11:07:00 | node-cpp | `218f53b` | pass | [C++ node build and ctest on Windows (round rd12, MSYS2 mingw64)](runs/2026-11-12_110700Z_node-cpp_218f53b/RUN.md) |
 | 2026-11-12 11:05:00 | node-rust | `218f53b` | pass | [cargo test of the Rust node on Windows (round rd12, MSYS2 mingw64)](runs/2026-11-12_110500Z_node-rust_218f53b/RUN.md) |

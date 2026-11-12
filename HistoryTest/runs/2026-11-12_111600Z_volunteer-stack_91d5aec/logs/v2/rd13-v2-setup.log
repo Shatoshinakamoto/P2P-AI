@@ -1,0 +1,268 @@
+2026/11/12 11:16:07 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+setup: mode local; Ollama host; profiles gateway,host-ollama,linux; files written in /d/p2p-ai-ci/rd13/deploy/volunteer
+ Image p2p-ai/sandbox:dev Building 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/ollama-guard:dev Building 
+ Image p2p-ai/gateway:go Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.84kB done
+#1 DONE 0.0s
+
+#2 [sandbox internal] load build definition from Dockerfile.sandbox
+#2 transferring dockerfile: 4.39kB done
+#2 DONE 0.0s
+
+#3 [p2p-node internal] load build definition from Dockerfile.node.go
+#3 transferring dockerfile: 3.27kB done
+#3 DONE 0.0s
+
+#4 [gateway internal] load build definition from Dockerfile.gateway.go
+#4 transferring dockerfile: 1.25kB done
+#4 DONE 0.0s
+
+#5 [ollama-guard internal] load build definition from Dockerfile.ollama-guard
+#5 transferring dockerfile: 901B 0.0s done
+#5 DONE 0.0s
+
+#6 [gateway internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#6 DONE 0.1s
+
+#7 [sandbox internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#7 DONE 0.1s
+
+#8 [p2p-node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#8 DONE 0.1s
+
+#9 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#9 DONE 0.1s
+
+#10 [ollama-guard internal] load .dockerignore
+#10 transferring context: 186B done
+#10 DONE 0.0s
+
+#11 [p2p-node internal] load build context
+#11 transferring context: 35.26kB 0.0s done
+#11 DONE 0.0s
+
+#12 [ollama-guard internal] load build context
+#12 transferring context: 16.77kB 0.0s done
+#12 DONE 0.1s
+
+#13 [gateway build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#13 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#13 DONE 0.1s
+
+#14 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#14 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#14 DONE 0.1s
+
+#15 [ollama-guard stage-1 1/6] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#15 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.1s done
+#15 DONE 0.1s
+
+#16 [ollama-guard 2/4] RUN useradd --system --uid 10003 --no-create-home guard
+#16 CACHED
+
+#17 [p2p-node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#17 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+#17 DONE 0.1s
+
+#18 [ollama-guard 3/4] WORKDIR /app
+#18 CACHED
+
+#19 [p2p-node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#19 CACHED
+
+#20 [p2p-node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#20 CACHED
+
+#21 [p2p-node build 2/4] WORKDIR /src
+#21 CACHED
+
+#22 [p2p-node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#22 CACHED
+
+#23 [p2p-node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#23 CACHED
+
+#24 [p2p-node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#24 CACHED
+
+#25 [sandbox internal] load build context
+#25 transferring context: 1.30MB 0.1s done
+#25 DONE 0.1s
+
+#26 [p2p-node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#26 CACHED
+
+#27 [ollama-guard 4/4] COPY deploy/ollama_guard.py ./
+#27 DONE 0.1s
+
+#28 [sandbox stage-1 3/6] RUN python -m pip uninstall -y pip
+#28 CACHED
+
+#29 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#29 CACHED
+
+#30 [sandbox stage-1 4/6] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#30 CACHED
+
+#31 [sandbox stage-1 2/6] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+#31 CACHED
+
+#32 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#32 CACHED
+
+#33 [sandbox stage-1 5/6] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#33 CACHED
+
+#34 [gateway internal] load build context
+#34 transferring context: 17.91kB 0.0s done
+#34 DONE 0.0s
+
+#35 [sandbox stage-1 6/6] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#35 CACHED
+
+#36 [gateway build 3/4] COPY P2P-AI-Gateways/Go/ ./
+#36 CACHED
+
+#21 [gateway build 2/4] WORKDIR /src
+#21 CACHED
+
+#37 [gateway build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+#37 CACHED
+
+#38 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+#38 CACHED
+
+#39 [gateway stage-1 3/3] COPY --from=build /out/gateway /usr/local/bin/gateway
+#39 CACHED
+
+#40 [gateway] exporting to image
+#40 exporting layers done
+#40 exporting manifest sha256:5fc78a4db06e4f2b7f197fbf12b5cc3c7d57f4d1b7e820772471b702fee9c0e5 0.0s done
+#40 exporting config sha256:9f859920c938d5ff7725fa1e99cf07af81a4b0e67bd15e1920426ad2670245e7 0.0s done
+#40 exporting attestation manifest sha256:5ab786304202c5d1ee9f2a8af551ba9fb7d14b168cf9f6b503be1ffd2559a10c 0.1s done
+#40 exporting manifest list sha256:7261edc7f06728a28c90ba8cffc70837cd70c8c743bd78cc2e9a1c50edc5e298
+#40 exporting manifest list sha256:7261edc7f06728a28c90ba8cffc70837cd70c8c743bd78cc2e9a1c50edc5e298 0.0s done
+#40 naming to docker.io/p2p-ai/gateway:go done
+#40 unpacking to docker.io/p2p-ai/gateway:go 0.0s done
+#40 DONE 0.3s
+
+#41 [p2p-node] exporting to image
+#41 exporting layers done
+#41 exporting manifest sha256:b7d497f11ef8301c00fc3ad910892d4e705ffab434442dbe774eb8539ac52e73 done
+#41 exporting config sha256:36a95e37c84d8a803740949f87620dec7669bfd4b077cfdb57946d45b10dc637 done
+#41 exporting attestation manifest sha256:8196ac33400d2c7816e4e1c4af086fe55e881c50e0f81dcd4ecc9dc2db389e05 0.1s done
+#41 exporting manifest list sha256:df3d8d13dd025bda864df238c74fbb5b41501d30596fda91e59e06b011526715 0.1s done
+#41 naming to docker.io/p2p-ai/node:go 0.0s done
+#41 unpacking to docker.io/p2p-ai/node:go 0.0s done
+#41 DONE 0.3s
+
+#42 [sandbox] exporting to image
+#42 exporting layers done
+#42 exporting manifest sha256:1002cdf067f2fd41ed67d62de6f62952f754b22baf89652cabd97d9f34e8fd51 done
+#42 exporting config sha256:509066a4b9290500024900fbc41c1118c94c9d1b67e905f5a9ddc41e5554ef4b 0.0s done
+#42 exporting attestation manifest sha256:314b7e06fe715a77631d98c651c9bc4362dab5901688106ea72ed43311d07b45 0.1s done
+#42 exporting manifest list sha256:ebb67e81c2c6be1781c5c5db5690f94db171c3c89d5fc88a28410ff3f528245c 0.0s done
+#42 naming to docker.io/p2p-ai/sandbox:dev 0.0s done
+#42 unpacking to docker.io/p2p-ai/sandbox:dev 0.0s done
+#42 DONE 0.3s
+
+#43 [ollama-guard] exporting to image
+#43 exporting layers 0.4s done
+#43 exporting manifest sha256:56ef96ca9694130d7012053c14515222c01cf01d5b362828a3d62298af5c566c 0.0s done
+#43 exporting config sha256:33547069af8e4ad552f8b02318348dd26f3f4985c636a0e38d211bb35150ca56 0.0s done
+#43 exporting attestation manifest sha256:ccc2907c437932332ca687aee528ab4faa680a32c3939d8b1f1daf295d4d1211 0.0s done
+#43 exporting manifest list sha256:2c8e3792128656dd98b376163988e6a5d7102bd732b51b58a7fe533cd5d0d3a7
+#43 exporting manifest list sha256:2c8e3792128656dd98b376163988e6a5d7102bd732b51b58a7fe533cd5d0d3a7 0.0s done
+#43 naming to docker.io/p2p-ai/ollama-guard:dev done
+#43 unpacking to docker.io/p2p-ai/ollama-guard:dev 0.0s done
+#43 DONE 0.6s
+
+#44 [gateway] resolving provenance for metadata file
+#44 DONE 0.1s
+
+#45 [p2p-node] resolving provenance for metadata file
+#45 DONE 0.1s
+
+#46 [sandbox] resolving provenance for metadata file
+#46 DONE 0.1s
+
+#47 [ollama-guard] resolving provenance for metadata file
+#47 DONE 0.0s
+ Image p2p-ai/gateway:go Built 
+ Image p2p-ai/ollama-guard:dev Built 
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/sandbox:dev Built 
+ Volume p2p-volunteer_gateway_data Creating 
+ Volume p2p-volunteer_gateway_data Creating 
+ Network p2p-volunteer_host_access Creating 
+ Network p2p-volunteer_backend Creating 
+ Volume p2p-volunteer_web_sock Creating 
+ Volume p2p-volunteer_web_sock Creating 
+ Volume p2p-volunteer_gateway_pub Creating 
+ Volume p2p-volunteer_gateway_pub Creating 
+ Volume p2p-volunteer_sandbox_sock Creating 
+ Volume p2p-volunteer_sandbox_sock Creating 
+ Network p2p-volunteer_host_access Creating 
+ Network p2p-volunteer_backend Creating 
+ Network p2p-volunteer_gateway_public Creating 
+ Volume p2p-volunteer_node_data Creating 
+ Network p2p-volunteer_gw_internal Creating 
+ Network p2p-volunteer_gateway_public Creating 
+ Volume p2p-volunteer_node_data Creating 
+ Network p2p-volunteer_gw_internal Creating 
+ Volume p2p-volunteer_web_sock Created 
+ Volume p2p-volunteer_web_sock Created 
+ Volume p2p-volunteer_gateway_data Created 
+ Volume p2p-volunteer_gateway_data Created 
+ Volume p2p-volunteer_node_data Created 
+ Volume p2p-volunteer_node_data Created 
+ Volume p2p-volunteer_gateway_pub Created 
+ Volume p2p-volunteer_gateway_pub Created 
+ Volume p2p-volunteer_sandbox_sock Created 
+ Volume p2p-volunteer_sandbox_sock Created 
+ Network p2p-volunteer_host_access Created 
+ Network p2p-volunteer_host_access Created 
+ Network p2p-volunteer_gw_internal Created 
+ Network p2p-volunteer_gw_internal Created 
+ Network p2p-volunteer_backend Created 
+ Network p2p-volunteer_backend Created 
+ Container p2p-volunteer-ollama-guard-1 Creating 
+ Network p2p-volunteer_gateway_public Created 
+ Network p2p-volunteer_gateway_public Created 
+ Container p2p-volunteer-gateway-1 Creating 
+ Container p2p-volunteer-ollama-guard-1 Created 
+ Container p2p-volunteer-gateway-1 Created 
+ Container p2p-volunteer-sandbox-1 Creating 
+ Container p2p-volunteer-sandbox-1 Created 
+ Container p2p-volunteer-p2p-node-1 Creating 
+ Container p2p-volunteer-p2p-node-1 Created 
+ Container p2p-volunteer-ollama-guard-1 Starting 
+ Container p2p-volunteer-gateway-1 Starting 
+ Container p2p-volunteer-ollama-guard-1 Started 
+ Container p2p-volunteer-gateway-1 Started 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-gateway-1 Skipped: optional dependency "gateway" failed to start 
+time="2026-11-12T06:16:14-05:00" level=warning msg="optional dependency \"gateway\" failed to start: container p2p-volunteer-gateway-1 is unhealthy"
+ Container p2p-volunteer-sandbox-1 Starting 
+ Container p2p-volunteer-sandbox-1 Started 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-ollama-guard-1 Waiting 
+ Container p2p-volunteer-sandbox-1 Waiting 
+ Container p2p-volunteer-gateway-1 Skipped: optional dependency "gateway" failed to start 
+time="2026-11-12T06:16:15-05:00" level=warning msg="optional dependency \"gateway\" failed to start: container p2p-volunteer-gateway-1 is unhealthy"
+ Container p2p-volunteer-sandbox-1 Skipped: optional dependency "sandbox" failed to start 
+time="2026-11-12T06:16:15-05:00" level=warning msg="optional dependency \"sandbox\" failed to start: container p2p-volunteer-sandbox-1 is unhealthy"
+ Container p2p-volunteer-ollama-guard-1 Healthy 
+ Container p2p-volunteer-p2p-node-1 Starting 
+ Container p2p-volunteer-p2p-node-1 Started 
+ Container p2p-volunteer-sandbox-1 Waiting 
+ Container p2p-volunteer-ollama-guard-1 Waiting 
+ Container p2p-volunteer-p2p-node-1 Waiting 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-ollama-guard-1 Healthy 
+container p2p-volunteer-gateway-1 is unhealthy
+setup: the stack did not become healthy (docker compose ps; docker compose logs)
+rc=4 

@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d6b6a675df737ae0605e65c9099e7bc98f9035a1e9e49e7d9b8cf89a30232d8e",
+   "size": 2050
+  },
+  "command.txt": {
+   "sha256": "eb2cbca787ef8c226886ef8488487325ad0cd2ef73cffdd62b3ff1f0cf85e2f1",
+   "size": 91
+  },
+  "environment.md": {
+   "sha256": "11076a95e9090430307a0e1ab251f36f499f8c2523b5044b34ede58323cd140d",
+   "size": 157
+  },
+  "logs/v2/rd13-pull.log": {
+   "sha256": "912d0c07da7bdb22cdae025b96da26d01523aaab7362edb28544e3949deb369d",
+   "size": 20
+  },
+  "logs/v2/rd13-teardown.log": {
+   "sha256": "486581d7bb7f9e28c0b6c340bd74bd15f787bb4cf47f3b99bd088a6772cffb55",
+   "size": 1526
+  },
+  "logs/v2/rd13-v2-check.log": {
+   "sha256": "f6e0e2bd9c3920efbb5527d4f4c8b2164572da3475414e9ccec29fc4257e2a64",
+   "size": 493
+  },
+  "logs/v2/rd13-v2-ps.log": {
+   "sha256": "410a8c7ba399201648ca2b45b566ac60cbb2c6806f2b530276a5cfc49af53874",
+   "size": 757
+  },
+  "logs/v2/rd13-v2-setup.log": {
+   "sha256": "c0bdae2766748afbe1ac8838f2437f953e358f4a641c37fc630b47db662be7b1",
+   "size": 12452
+  },
+  "results/summary.txt": {
+   "sha256": "f031eeace34157a3699db282cfacf8c3739ac74831eb858cf2804ffb99f6f148",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a3db761a7576a3a56f2d3f88f77ae41a9d92c0e1f3bb34a7bd82d3ff1d23986b",
+  "run_id": "2026-11-12_112111Z_attach-integrity_54f47aa"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T11:32:53Z",
+  "commit": "91d5aec",
+  "count_unit": "",
+  "date_utc": "2026-11-12T11:16:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_111600Z_volunteer-stack_91d5aec",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "V2 volunteer stack with real model via host Ollama on Windows (round rd13)",
+  "verdict": "fail",
+  "verdict_reason": "stack unhealthy on Windows, cause under diagnosis"
+ },
+ "schema": 1
+}

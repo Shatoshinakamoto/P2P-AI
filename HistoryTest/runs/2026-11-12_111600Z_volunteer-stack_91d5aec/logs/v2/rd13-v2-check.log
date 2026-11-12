@@ -1,0 +1,7 @@
+FAIL the node attached over the internal network and advertises the model  [no answer: ConnectionRefusedError]
+FAIL an API key can be created with the admin key  [no answer: ConnectionRefusedError]
+FAIL a code job runs in the Linux environment  [no answer: ConnectionRefusedError]
+FAIL the job runs as the sandbox user, not root  [no answer: ConnectionRefusedError]
+FAIL the job reaches no network (internet, metadata, host)  [no answer: ConnectionRefusedError]
+0/5 checks passed
+rc=1 

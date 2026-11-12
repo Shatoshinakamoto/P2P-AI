@@ -1,0 +1,11 @@
+id: 2026-11-12_112600Z_volunteer-stack_91d5aec
+verdict: pass
+verdict_reason: the guard upstream is host.docker.internal only
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 91d5aec
+machine: pc
