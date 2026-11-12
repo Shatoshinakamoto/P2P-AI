@@ -99,7 +99,7 @@ func NewNode(cfg Config) (*Node, error) {
 	if err != nil {
 		return nil, err
 	}
-	gw, err := NewClient(cfg.GatewayURL, cfg.TLS, 30*time.Second)
+	gw, err := NewGatewayClient(cfg.GatewayURL, cfg.TLS, 30*time.Second, cfg.GatewayProxy)
 	if err != nil {
 		return nil, err
 	}

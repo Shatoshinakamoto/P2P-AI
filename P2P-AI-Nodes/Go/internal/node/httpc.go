@@ -16,7 +16,9 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"syscall"
 	"time"
@@ -35,6 +37,43 @@ type Client struct {
 
 func NewClient(base string, t TLSConfig, timeout time.Duration) (*Client, error) {
 	return newClient(base, t, timeout, nil)
+}
+
+// ParseGatewayProxy checks a gateway_proxy value: http://host:port with nothing else (NODE-SPEC section 10).
+//
+// Security: no user name or password (they would travel in clear to the relay and land in its logs, CWE-522),
+// no path, query or fragment, a port from 1 to 65535. Plain http is right here: the relay sits on the stack's
+// internal network and carries only the node's TLS tunnel, never readable traffic (CWE-319).
+func ParseGatewayProxy(raw string) (*url.URL, error) {
+	u, err := url.Parse(raw)
+	if err != nil || u.Scheme != "http" || u.User != nil || u.Opaque != "" || (u.Path != "" && u.Path != "/") ||
+		u.RawQuery != "" || u.Fragment != "" || u.Hostname() == "" {
+		return nil, errors.New("gateway_proxy must be http://host:port")
+	}
+	port, err := strconv.Atoi(u.Port())
+	if err != nil || port < 1 || port > 65535 {
+		return nil, errors.New("gateway_proxy must be http://host:port with a port from 1 to 65535")
+	}
+	return &url.URL{Scheme: "http", Host: u.Host}, nil
+}
+
+// NewGatewayClient is NewClient for the gateway connection: with proxy set, every connection goes as a
+// CONNECT tunnel through that relay (the all-in-one stack's remote mode). Empty proxy = a direct connection.
+func NewGatewayClient(base string, t TLSConfig, timeout time.Duration, proxy string) (*Client, error) {
+	c, err := newClient(base, t, timeout, nil)
+	if err != nil || proxy == "" {
+		return c, err
+	}
+	u, err := ParseGatewayProxy(proxy)
+	if err != nil {
+		return nil, err
+	}
+	if !strings.HasPrefix(base, "https://") {
+		return nil, errors.New("gateway_proxy needs an https gateway URL")
+	}
+	// SECURITY: only this fixed relay, never the environment's HTTP(S)_PROXY settings (CWE-441).
+	c.hc.Transport.(*http.Transport).Proxy = http.ProxyURL(u)
+	return c, nil
 }
 
 // newClient builds the client; control, when non-nil, is installed as the dialer's Control hook so every
