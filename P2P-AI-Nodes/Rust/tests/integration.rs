@@ -306,6 +306,12 @@ struct GwState {
     terminal_attempts: HashMap<String, usize>,
     result_attempts: HashMap<String, usize>,
     caps: Value,
+    // Run inputs by reference (GET /v1/node/files/{id}): files by id, the one grant that may read them, statuses to
+    // answer first (each once, with Retry-After 1), and every authorised request as (file id, grant header).
+    files: HashMap<String, Vec<u8>>,
+    file_grant: String,
+    file_status: Vec<u16>,
+    file_requests: Vec<(String, String)>,
     auth_ok: bool,
     cn: Vec<u8>,
     sn: Vec<u8>,
@@ -358,6 +364,36 @@ impl MockGateway {
                     .find(|h| h.field.equiv("Authorization"))
                     .map(|h| h.value.to_string())
                     .unwrap_or_default();
+                if let Some(fid) = path.strip_prefix("/v1/node/files/") {
+                    let grant = req
+                        .headers()
+                        .iter()
+                        .find(|h| h.field.equiv("X-P2P-Grant"))
+                        .map(|h| h.value.to_string())
+                        .unwrap_or_default();
+                    let mut g = s2.lock().unwrap();
+                    if auth != format!("Bearer {}", g.token) {
+                        drop(g);
+                        reply(req, 401, "{}".into());
+                        continue;
+                    }
+                    g.file_requests.push((fid.to_string(), grant.clone()));
+                    let resp = if !g.file_status.is_empty() {
+                        let st = g.file_status.remove(0);
+                        Response::from_data(vec![])
+                            .with_status_code(st)
+                            .with_header(Header::from_bytes("Retry-After", "1").unwrap())
+                    } else if grant != g.file_grant {
+                        Response::from_data(b"{}".to_vec()).with_status_code(403)
+                    } else if let Some(data) = g.files.get(fid) {
+                        Response::from_data(data.clone()).with_status_code(200)
+                    } else {
+                        Response::from_data(b"{}".to_vec()).with_status_code(404)
+                    };
+                    drop(g);
+                    let _ = req.respond(resp);
+                    continue;
+                }
                 let b = body_of(&mut req);
                 let mut g = s2.lock().unwrap();
                 let (code, out) = match path.as_str() {
@@ -1646,7 +1682,9 @@ fn pull_idle_limit() {
 ///
 /// Security coverage: deny by default without sandbox_socket; DISABLED and the mode's origin rule refuse; a
 /// public-network job needs serve_public_network while cancel_run does not; the signed envelope reaches the runner
-/// unchanged; one job at a time; inputs by reference and workspace snapshots are refused (not advertised); oversized,
+/// unchanged; one job at a time; workspace snapshots are refused (not advertised); inputs by reference (inputs_v1)
+/// are checked before any download, fetched with the session token and grant, checked by size and SHA-256, retried
+/// on a busy gateway and passed to the runner, while a changed or revoked input never reaches it; oversized,
 /// chunked, non-JSON and unknown-code runner answers become fixed errors; an unreachable runner is "unavailable"; a
 /// bad sandbox_socket is a config error.
 #[cfg(unix)]
@@ -1800,7 +1838,7 @@ mod sandbox_forwarding {
         let n = make(&gw, &ol, json!({"sandbox_socket": r.sock}));
         n.cycle().unwrap();
         assert_eq!(caps(&gw)["sandbox"]["network"], "none");
-        assert_eq!(caps(&gw)["sandbox"]["node_features"], json!([]));
+        assert_eq!(caps(&gw)["sandbox"]["node_features"], json!(["inputs_v1"]));
         gw.send(cmd("r1", "run_job", job(json!({}))), EnvOpts::default());
         let sent = last_sent(&gw);
         n.cycle().unwrap();
@@ -1879,10 +1917,6 @@ mod sandbox_forwarding {
             EnvOpts::default(),
         );
         gw.send(
-            cmd("i", "run_job", job(json!({"origin": "admin", "inputs": [{"path": "a", "sha256": d('0'), "bytes": 1, "file_id": "f"}], "input_grant": d('0')}))),
-            EnvOpts::default(),
-        );
-        gw.send(
             cmd(
                 "w",
                 "run_job",
@@ -1894,7 +1928,6 @@ mod sandbox_forwarding {
         for id in ["o", "none", "p"] {
             assert_eq!(emsg(&gw.result(id)), "origin_denied", "{id}");
         }
-        assert_eq!(ecode(&gw.result("i")), "failed_precondition");
         assert_eq!(ecode(&gw.result("w")), "failed_precondition");
         assert!(r.seen().is_empty(), "nothing reached the runner");
         // cancel_run is not subject to the public-network opt-in (it starts no work)
@@ -1916,6 +1949,313 @@ mod sandbox_forwarding {
             EnvOpts::default(),
         ));
         assert_eq!(ecode(&gw.result("s")), "unavailable");
+    }
+
+    // ---- inputs by reference (inputs_v1) ----
+    fn grant() -> String {
+        d('a')
+    }
+    fn fid(i: u32) -> String {
+        format!("{i:032}")
+    }
+    fn sha(b: &[u8]) -> String {
+        use sha2::{Digest, Sha256};
+        hx(&Sha256::digest(b))
+    }
+    /// One signed input entry for `data` served as file `i`, with `over` replacing fields.
+    fn input_ref(i: u32, data: &[u8], over: Value) -> Value {
+        let mut v = json!({"path": format!("in/f{i}"), "sha256": sha(data), "bytes": data.len(), "file_id": fid(i)});
+        for (k, x) in over.as_object().unwrap() {
+            v[k] = x.clone();
+        }
+        v
+    }
+    fn serve_files(gw: &MockGateway, files: &[(u32, &[u8])]) {
+        let mut g = gw.st.lock().unwrap();
+        for (i, b) in files {
+            g.files.insert(fid(*i), b.to_vec());
+        }
+        g.file_grant = grant();
+    }
+    fn file_requests(gw: &MockGateway) -> Vec<(String, String)> {
+        gw.st.lock().unwrap().file_requests.clone()
+    }
+
+    #[test]
+    fn inputs_are_downloaded_checked_and_passed_to_the_runner() {
+        let (gw, ol, r) = (
+            MockGateway::new(),
+            MockOllama::new(&[("llama3.2:1b", d('1'))]),
+            FakeRunner::new(),
+        );
+        let (a, b): (&[u8], &[u8]) = (b"hello", b"");
+        serve_files(&gw, &[(1, a), (2, b)]);
+        let n = make(&gw, &ol, json!({"sandbox_socket": r.sock}));
+        n.cycle().unwrap();
+        let inputs = json!([input_ref(1, a, json!({})), input_ref(2, b, json!({}))]);
+        gw.send(
+            cmd(
+                "r1",
+                "run_job",
+                job(json!({"inputs": inputs, "input_grant": grant()})),
+            ),
+            EnvOpts::default(),
+        );
+        let sent = last_sent(&gw);
+        n.cycle().unwrap();
+        n.wait_sandbox();
+        assert_eq!(gw.result("r1")["ok"], true, "{}", gw.result("r1"));
+        assert_eq!(
+            r.seen()[0],
+            (
+                "/v1/sandbox/run".to_string(),
+                json!({"envelope": sent, "input_data": [base64_encode(a), ""]})
+            )
+        );
+        assert_eq!(
+            file_requests(&gw),
+            vec![(fid(1), grant()), (fid(2), grant())]
+        );
+    }
+
+    #[test]
+    fn a_changed_or_revoked_input_never_reaches_the_runner() {
+        let (gw, ol, r) = (
+            MockGateway::new(),
+            MockOllama::new(&[("llama3.2:1b", d('1'))]),
+            FakeRunner::new(),
+        );
+        let a: &[u8] = b"hello";
+        serve_files(&gw, &[(1, a), (3, b"hello!")]);
+        let n = make(&gw, &ol, json!({"sandbox_socket": r.sock}));
+        n.cycle().unwrap();
+        let cases = [
+            (
+                "digest",
+                json!([input_ref(1, a, json!({"sha256": d('b')}))]),
+                grant(),
+            ),
+            ("bigger", json!([input_ref(3, a, json!({}))]), grant()),
+            ("grant", json!([input_ref(1, a, json!({}))]), d('c')),
+            ("gone", json!([input_ref(9, a, json!({}))]), grant()),
+        ];
+        for (id, inputs, g) in cases {
+            gw.send(
+                cmd(
+                    id,
+                    "run_job",
+                    job(json!({"inputs": inputs, "input_grant": g})),
+                ),
+                EnvOpts::default(),
+            );
+            n.cycle().unwrap();
+            n.wait_sandbox();
+            assert_eq!(
+                gw.result(id)["error"],
+                json!({"code": "aborted", "message": "a run input changed or is no longer granted"}),
+                "{id}"
+            );
+        }
+        gw.st.lock().unwrap().file_status = vec![500];
+        gw.send(
+            cmd(
+                "e",
+                "run_job",
+                job(json!({"inputs": [input_ref(1, a, json!({}))], "input_grant": grant()})),
+            ),
+            EnvOpts::default(),
+        );
+        n.cycle().unwrap();
+        n.wait_sandbox();
+        assert_eq!(
+            gw.result("e")["error"],
+            json!({"code": "unavailable", "message": "run inputs could not be downloaded"})
+        );
+        assert!(r.seen().is_empty(), "nothing reached the runner");
+    }
+
+    #[test]
+    fn a_busy_gateway_is_retried_then_given_up() {
+        let (gw, ol, r) = (
+            MockGateway::new(),
+            MockOllama::new(&[("llama3.2:1b", d('1'))]),
+            FakeRunner::new(),
+        );
+        let a: &[u8] = b"x";
+        serve_files(&gw, &[(1, a)]);
+        let mut n = make(&gw, &ol, json!({"sandbox_socket": r.sock}));
+        n.input_retry_wait = Duration::from_millis(30);
+        n.cycle().unwrap();
+        let inputs = json!([input_ref(1, a, json!({}))]);
+        gw.st.lock().unwrap().file_status = vec![503, 429];
+        gw.send(
+            cmd(
+                "ok",
+                "run_job",
+                job(json!({"inputs": inputs, "input_grant": grant()})),
+            ),
+            EnvOpts::default(),
+        );
+        n.cycle().unwrap();
+        n.wait_sandbox();
+        assert_eq!(gw.result("ok")["ok"], true);
+        assert_eq!(file_requests(&gw).len(), 3);
+        {
+            let mut g = gw.st.lock().unwrap();
+            g.file_requests.clear();
+            g.file_status = vec![503; 6];
+        }
+        gw.send(
+            cmd(
+                "busy",
+                "run_job",
+                job(json!({"job_id": "j2", "inputs": inputs, "input_grant": grant()})),
+            ),
+            EnvOpts::default(),
+        );
+        n.cycle().unwrap();
+        n.wait_sandbox();
+        assert_eq!(
+            gw.result("busy")["error"],
+            json!({"code": "unavailable", "message": "run inputs could not be downloaded"})
+        );
+        assert_eq!(file_requests(&gw).len(), 5);
+        assert_eq!(r.seen().len(), 1);
+    }
+
+    #[test]
+    fn bad_input_lists_are_refused_before_any_download() {
+        let (gw, ol, r) = (
+            MockGateway::new(),
+            MockOllama::new(&[("llama3.2:1b", d('1'))]),
+            FakeRunner::new(),
+        );
+        let one = json!({"path": "a", "sha256": d('0'), "bytes": 1, "file_id": fid(1)});
+        let with = |k: &str, v: Value| {
+            let mut o = one.clone();
+            o[k] = v;
+            o
+        };
+        let g = grant();
+        let cases: Vec<(Value, &str)> = vec![
+            (
+                json!({"inputs": "x", "input_grant": g}),
+                "inputs must be a list of at most 256",
+            ),
+            (
+                json!({"inputs": vec![one.clone(); 257], "input_grant": g}),
+                "inputs must be a list of at most 256",
+            ),
+            (json!({"inputs": [one]}), "input_grant is invalid"),
+            (
+                json!({"inputs": [one], "input_grant": "A".repeat(64)}),
+                "input_grant is invalid",
+            ),
+            (
+                json!({"inputs": [5], "input_grant": g}),
+                "inputs[] must be objects",
+            ),
+            (
+                json!({"inputs": [with("bytes", json!(-1))], "input_grant": g}),
+                "inputs[].bytes is invalid",
+            ),
+            (
+                json!({"inputs": [with("bytes", json!(1.5))], "input_grant": g}),
+                "inputs[].bytes is invalid",
+            ),
+            (
+                json!({"inputs": [with("bytes", json!("1"))], "input_grant": g}),
+                "inputs[].bytes is invalid",
+            ),
+            (
+                json!({"inputs": [with("sha256", json!("0".repeat(63)))], "input_grant": g}),
+                "inputs[] has an invalid sha256 or file_id",
+            ),
+            (
+                json!({"inputs": [with("file_id", json!("../x"))], "input_grant": g}),
+                "inputs[] has an invalid sha256 or file_id",
+            ),
+            (
+                json!({"inputs": [with("bytes", json!(40 << 20)), with("bytes", json!(40 << 20))], "input_grant": g}),
+                "inputs are larger than this node accepts",
+            ),
+        ];
+        let n = make(&gw, &ol, json!({"sandbox_socket": r.sock}));
+        n.cycle().unwrap();
+        for (i, (extra, msg)) in cases.iter().enumerate() {
+            let id = format!("b{i}");
+            gw.send(cmd(&id, "run_job", job(extra.clone())), EnvOpts::default());
+            n.cycle().unwrap();
+            assert_eq!(
+                gw.result(&id)["error"],
+                json!({"code": "invalid_argument", "message": msg}),
+                "{i}"
+            );
+        }
+        assert!(file_requests(&gw).is_empty());
+        assert!(r.seen().is_empty());
+    }
+
+    #[test]
+    fn no_or_empty_inputs_need_no_grant_and_send_no_input_data() {
+        let (gw, ol, r) = (
+            MockGateway::new(),
+            MockOllama::new(&[("llama3.2:1b", d('1'))]),
+            FakeRunner::new(),
+        );
+        let n = make(&gw, &ol, json!({"sandbox_socket": r.sock}));
+        n.cycle().unwrap();
+        gw.send(
+            cmd("e", "run_job", job(json!({"inputs": []}))),
+            EnvOpts::default(),
+        );
+        n.cycle().unwrap();
+        n.wait_sandbox();
+        gw.send(
+            cmd("n", "run_job", job(json!({"job_id": "j2", "inputs": null}))),
+            EnvOpts::default(),
+        );
+        n.cycle().unwrap();
+        n.wait_sandbox();
+        assert_eq!(gw.result("e")["ok"], true);
+        assert_eq!(gw.result("n")["ok"], true);
+        let seen = r.seen();
+        assert_eq!(seen.len(), 2);
+        for (_, req) in seen {
+            assert!(req.get("input_data").is_none());
+        }
+    }
+
+    #[test]
+    fn an_expired_session_makes_the_node_register_again() {
+        let (gw, ol, r) = (
+            MockGateway::new(),
+            MockOllama::new(&[("llama3.2:1b", d('1'))]),
+            FakeRunner::new(),
+        );
+        let a: &[u8] = b"x";
+        serve_files(&gw, &[(1, a)]);
+        let n = make(&gw, &ol, json!({"sandbox_socket": r.sock}));
+        n.cycle().unwrap();
+        gw.st.lock().unwrap().file_status = vec![401];
+        gw.send(
+            cmd(
+                "x",
+                "run_job",
+                job(json!({"inputs": [input_ref(1, a, json!({}))], "input_grant": grant()})),
+            ),
+            EnvOpts::default(),
+        );
+        n.cycle().unwrap();
+        n.wait_sandbox();
+        assert_eq!(
+            gw.result("x")["error"],
+            json!({"code": "unavailable", "message": "gateway session expired"})
+        );
+        assert!(!n.registered());
+        n.cycle().unwrap();
+        assert!(n.registered());
+        assert!(r.seen().is_empty());
     }
 
     #[test]
@@ -1997,7 +2337,9 @@ mod sandbox_forwarding {
         );
         let mut small = sandbox::SandboxClient::new(&r.sock);
         small.max_run = 64;
-        let e = small.run(&json!({}), Duration::from_secs(5)).unwrap_err();
+        let e = small
+            .run(&json!({}), Duration::from_secs(5), &[])
+            .unwrap_err();
         assert_eq!(
             (e.code, e.message.as_str()),
             ("internal", "sandbox answer too large")

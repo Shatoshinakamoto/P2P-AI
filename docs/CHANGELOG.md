@@ -1,3 +1,14 @@
+## 2026-11-12 - Rust node: sandbox runs with inputs by reference
+
+### Added
+- Rust node (`src/sandbox.rs`, `node.rs`, `http.rs`): `run_job` with `inputs` and `input_grant`, with the same checks and limits as the Go, Python and TypeScript nodes. Before any download the node checks the list: at most 256 entries and 64 MiB, digests, file ids, JSON-integer sizes and the grant shape. It downloads each file from `GET /v1/node/files/{file_id}` with the session token and `X-P2P-Grant`, reading at most the signed size plus one byte within a whole-request deadline. It checks size and SHA-256 and sends the content to the runner as `input_data`. The capability record lists `node_features: ["inputs_v1"]`. Retries: up to five attempts on 429/503. A 403, 404, 409 or a mismatch is `aborted`; a 401 makes the node register again.
+
+### Changed
+- [features/sandbox-runner.md](features/sandbox-runner.md) (limitations), [configuration/deploy-compose.md](configuration/deploy-compose.md) (`SMOKE_SANDBOX_NO_INPUTS` now only for `cpp`), `deploy/smoke.py` header, [platform-roadmap.md](platform-roadmap.md) phase 3.
+
+### Test evidence
+- Cloud: `tests/integration.rs` `sandbox_forwarding` 13/13 against the mock gateway and a fake runner (six new: good path including an empty file; changed digest, longer file, wrong grant, unknown file and server error; 503/429 retry and give-up; eleven malformed lists; empty inputs; expired session); the whole Rust suite passes; `cargo fmt --check` and `cargo clippy` add no warnings. HistoryTest links in the PR.
+
 ## 2026-11-12 - TypeScript node: sandbox runs with inputs by reference
 
 ### Added

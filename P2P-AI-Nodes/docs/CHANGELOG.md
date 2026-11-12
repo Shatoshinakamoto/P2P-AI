@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-12 - Rust node: sandbox runs with inputs by reference
+
+### Added
+- Rust (`src/sandbox.rs`, `node.rs`, `http.rs`): downloads `run_job` inputs by reference with the grant, checks them against the signed size and SHA-256, and sends them to the runner as `input_data`; lists `node_features: ["inputs_v1"]`. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
+### Tests
+- Rust `tests/integration.rs` `sandbox_forwarding`: six new tests (13 total).
+
 ## 2026-11-12 - TypeScript node: sandbox runs with inputs by reference
 
 ### Added
