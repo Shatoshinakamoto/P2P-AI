@@ -10,7 +10,8 @@
 #   2. checks every setting the volunteer may change against an allow-list (CWE-20) and refuses the rest;
 #   3. forces the settings that keep the VM isolated, whatever the environment says (NIST SC-7, CM-7):
 #      user-mode networking (passt: no tap device, no NET_ADMIN, only the listed ports forwarded in), no
-#      DHCP, no Samba share, checksum verification of the downloaded media on;
+#      DHCP, no Samba share, checksum verification of the downloaded media on, and a password on dockur's
+#      console page (port 8006);
 #   4. in run mode, refuses to start a VM that was never prepared (it would try to download Windows with no
 #      internet route and loop), and refuses proxy settings (the running VM has no way out at all);
 #   5. run mode: execs dockur's entry, so tini (PID 1) signals it directly and shutdown stays graceful;
@@ -78,9 +79,10 @@ esac
 # --- 4. Settings that must not be changed ------------------------------------------------------------------
 # SECURITY: each of these would widen what the VM can reach or run (NIST SC-7, CM-7). They are refused, not
 # silently replaced, so a volunteer who set one learns that it is not supported here.
-# ARGUMENTS adds raw QEMU options (devices, host forwards), HOST_PORTS changes which ports stay in the container, and
-# COMMAND would run a second, unreviewed first-logon command next to our install.bat.
-for name in ARGUMENTS HOST_PORTS COMMAND; do
+# ARGUMENTS adds raw QEMU options (devices, host forwards), HOST_PORTS changes which ports stay in the container,
+# COMMAND would run a second, unreviewed first-logon command next to our install.bat, and PASS would replace the
+# console page's password with a second, unmanaged one.
+for name in ARGUMENTS HOST_PORTS COMMAND PASS; do
   [ -z "${!name:-}" ] || die 2 "$name is not supported in this stack (it would change what the VM can reach or run)"
 done
 case "${DHCP:-N}" in N | n) ;; *) die 2 "DHCP is not supported in this stack (it puts the VM on the LAN)" ;; esac
@@ -88,9 +90,11 @@ case "${DEBUG:-N}" in N | n) ;; *) die 2 "DEBUG is not supported in this stack" 
 case "${NETWORK:-passt}" in passt) ;; *) die 2 "NETWORK must stay passt (user-mode networking)" ;; esac
 case "${SAMBA:-N}" in N | n) ;; *) die 2 "SAMBA must stay N (no share between the container and the VM)" ;; esac
 # SECURITY: forced values, whatever the environment held (defence in depth for the checks above). LOG=Y makes
-# dockur keep install.bat's output in C:\OEM\install.log inside the VM (NIST AU-2).
-export NETWORK=passt DHCP=N SAMBA=N VERIFY=Y DEBUG=N LOG=Y
-unset ARGUMENTS HOST_PORTS COMMAND
+# dockur keep install.bat's output in C:\OEM\install.log inside the VM (NIST AU-2). PROTECT=Y puts HTTP basic
+# authentication (USERNAME and the secret password) on dockur's page on port 8006, which carries the VM's console
+# (noVNC): without it any container on the VM's network could drive the VM's screen and keyboard (CWE-306).
+export NETWORK=passt DHCP=N SAMBA=N VERIFY=Y DEBUG=N LOG=Y PROTECT=Y
+unset ARGUMENTS HOST_PORTS COMMAND PASS
 
 # --- 5. Mode rules -----------------------------------------------------------------------------------------
 proxy_set=""

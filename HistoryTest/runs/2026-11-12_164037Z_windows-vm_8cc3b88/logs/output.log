@@ -1,0 +1,32 @@
+== Part A: prepare step ==
+PASS A1 windows-egress healthy
+PASS A2 probe-windows-prep isolated (only windows-egress reachable)
+prepare exit code: 4
+PASS A3 prepare without a usable download ends with an error (exit 4)
+PASS A4 wrapper reports the unfinished prepare step
+PASS A5 no prepared marker after a failed prepare
+-- Microsoft hosts seen by the proxy:
+host=go.microsoft.com outcome=ok
+host=software-static.download.prss.microsoft.com outcome=ok
+host=vlscppe.microsoft.com outcome=ok
+host=www.microsoft.com outcome=ok
+-- refused:
+host=archive.org outcome=refused
+host=dl.bobpony.com outcome=refused
+host=download.testip.xyz outcome=refused
+host=worproject.com outcome=refused
+PASS A6 no host outside microsoft.com was let through
+PASS A7 third-party mirrors were refused by the proxy
+PASS A8 dockur's requests to Microsoft went through the proxy
+== Part B: run mode with a test ISO ==
+PASS B1 windows (run mode) healthy
+PASS B2 user-mode networking (passt)
+PASS B3 the VM booted
+process 1: CapEff:	00000000000000c0 NoNewPrivs:	1 Seccomp:	2 
+PASS B4 effective capabilities are SETUID and SETGID only
+interfaces: eth0 lo 
+PASS B5 no tap or bridge interface (eth0 lo )
+PASS B6 probe-windows isolated (only the VM container reachable)
+running hardening check: compose-hardening-check: 7 passed, 0 failed
+PASS B7 running hardening check
+cloud windows compose: 15 passed, 0 failed

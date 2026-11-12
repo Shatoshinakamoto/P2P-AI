@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "546c92d448a567ac6bcfead7b8990686bb934ac9fad16d8a458bfe961789ea40",
+   "size": 2093
+  },
+  "command.txt": {
+   "sha256": "2a3a755b60c856004316bec04f6756c15130ad451c8c670b1e858c2778b075ff",
+   "size": 150
+  },
+  "environment.md": {
+   "sha256": "171f2bd562054a84aff88f8c1c770d930f345ea8db9ad43a87a25a9671009ebb",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "d19e42aa8ca6ac6a56d595364339c17535f412f12da62e9854db0ee80a0753a4",
+   "size": 1280
+  },
+  "results/summary.txt": {
+   "sha256": "1a8180289889f30e0907759d8fe5af806343bc08bc6247d48652eeab6b52bc1a",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7489c8f3daaac6dc1948db086025571c25039949a9c7bed41a47b5c84f7c136b",
+  "run_id": "2026-11-12_163622Z_compose-test_4fb9508"
+ },
+ "run": {
+  "area": "windows-vm",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "8cc3b88b6aba66732ccdb292f243b53466b7e518",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T16:37:59Z",
+  "dirty": false,
+  "duration_s": 2.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_163759Z_windows-vm_8cc3b88",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 19,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM frame: unit and static checks",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

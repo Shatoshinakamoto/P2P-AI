@@ -32,7 +32,8 @@
 #   - No host folder is mounted; the disk is a named volume. No port is published. The admin password is a Compose
 #     secret read by the entry wrapper, never a container setting (CWE-526).
 #   - The entry wrapper refuses settings that would widen the VM's reach (raw QEMU arguments, DHCP on a macvlan,
-#     a Samba share, host port lists) and forces SHA-256 verification of the downloaded media.
+#     a Samba share, host port lists), forces SHA-256 verification of the downloaded media, and puts the VM's
+#     password on dockur's console page (port 8006, noVNC), so no other container can drive the VM's screen.
 #   - The running VM's only network is internal (no route out, no host address on the bridge); the prepare step's
 #     only way out is a proxy that allows *.microsoft.com on port 443 and refuses private addresses (NIST SC-7).
 #   - Memory, CPU and process limits (CIS Docker 5.10, 5.11, 5.28).
