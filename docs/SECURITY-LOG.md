@@ -20,6 +20,7 @@
   whole runner suite confined and unconfined, cross-builds; mutation checks fail the tests) and
   `2026-11-12_152741Z_sandbox-confine_f4e91bb` (the real runner container: a job cannot delete the runner's socket,
   write `/tmp` or the work root; Landlock ABI 7, Docker 29.9.2).
+
 ## 2026-11-12 — Discovery directory: direct HTTPS and a hardened image
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Designed against CWE-319, CWE-494, CWE-250

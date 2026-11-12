@@ -12,6 +12,7 @@ Platform roadmap phase 3 follow-up ("a separate UID per job, so a job cannot tou
 
 ### Fixed
 - `Harden` set `no_new_privs` on one thread of the runner only; it now sets it on every thread.
+
 ## 2026-11-12 - Discovery directory image and direct HTTPS
 
 ### Added
