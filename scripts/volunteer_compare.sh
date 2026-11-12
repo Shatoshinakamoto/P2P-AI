@@ -151,6 +151,56 @@ PY
     done
 }
 
+# relay_probe LAYOUT NETWORK ALLOWED REFUSED: from where the node sits, ask the gateway relay for tunnels. The
+# gateway address (ALLOWED) must open (200); every other address (REFUSED: the host's other ports, a public
+# site, cloud metadata) must be refused, so the relay is no way to the host, the LAN or the internet.
+# Results go to relay.json; a wrong answer counts as a failure of the layout (NIST SC-7, CWE-441).
+relay_probe() {
+    local layout="$1" net="$2" allowed="$3" refused="$4"
+    docker run --rm --network "$net" --read-only --cap-drop ALL --security-opt no-new-privileges \
+        --entrypoint python p2p-ai/ollama-guard:dev -c '
+import json, socket, sys
+def ask(target):
+    try:
+        s = socket.create_connection(("gateway-relay", 3128), timeout=5)
+        s.sendall(("CONNECT %s HTTP/1.1\r\nHost: %s\r\n\r\n" % (target, target)).encode())
+        line = s.recv(256).split(b"\r\n")[0].decode("ascii", "replace")
+        s.close()
+        return int(line.split()[1]) if line.startswith("HTTP/") else -1
+    except (OSError, ValueError, IndexError):
+        return -1
+bad = 0
+for want, targets in ((200, sys.argv[1]), (403, sys.argv[2])):
+    for t in [x for x in targets.split(",") if x]:
+        got = ask(t)
+        bad += got != want
+        print(json.dumps({"target": t, "want": want, "status": got, "ok": got == want}))
+print(json.dumps({"verdict": "refuses_others" if bad == 0 else "WRONG", "failed": bad}))
+' "$allowed" "$refused" >"$work/relay.out" 2>&1 || true
+    python3 - "$out/relay.json" "$layout" "$work/relay.out" <<'PY'
+import json, sys
+path, layout, probe = sys.argv[1:4]
+rows = []
+for line in open(probe):
+    try:
+        rows.append(json.loads(line))
+    except ValueError:
+        rows.append({"error": line.strip()[:200]})
+try:
+    doc = json.load(open(path))
+except (OSError, ValueError):
+    doc = {}
+doc[layout] = rows
+json.dump(doc, open(path, "w"), indent=1, sort_keys=True)
+for r in rows:
+    if "target" in r:
+        print("  %s relay CONNECT %s -> %s (want %s)" % (layout, r["target"], r["status"], r["want"]))
+summary = rows[-1] if rows else {}
+print("  %s relay: %s" % (layout, summary.get("verdict", "error")))
+sys.exit(0 if summary.get("verdict") == "refuses_others" else 1)
+PY
+}
+
 measure() {  # measure LAYOUT GATEWAY_URL CA ADMIN_KEY_FILE [extra args]
     local layout="$1" url="$2" ca="$3" keyf="$4"; shift 4
     if python3 "$repo/scripts/volunteer_compare.py" --layout "$layout" --gateway "$url" --ca "$ca" \
@@ -256,6 +306,9 @@ for layout in "${order[@]}"; do
             measure B "$gw_api" "$work/ca.pem" "$work/admin_key" --approve
             resources B p2p-volunteer "$gw_project"
             isolation B "$(cd "$vol" && docker compose ps -q p2p-node)"
+            relay_probe B p2p-volunteer_relay_internal "$host_ip:$node_port" \
+                "$host_ip:$api_port,$host_ip:22,1.1.1.1:443,169.254.169.254:80,example.org:443" \
+                || { echo "FAIL layout B: the gateway relay opened a tunnel it must refuse"; fails=$((fails + 1)); }
             (cd "$vol" && docker compose down -v --remove-orphans >/dev/null 2>&1) || true
             remove_project p2p-volunteer
             rm -rf "$vol/secrets" "$vol/tls" "$vol/gateway" "$vol/.env"
@@ -288,7 +341,7 @@ def load(name):
         return json.load(open(os.path.join(out, name)))
     except (OSError, ValueError):
         return {}
-res, iso = load("resources.json"), load("isolation.json")
+res, iso, relay = load("resources.json"), load("isolation.json"), load("relay.json")
 lays = [l for l in "ABC" if os.path.exists(os.path.join(out, l + ".json"))]
 rep = {l: load(l + ".json") for l in lays}
 def g(d, *ks):
@@ -309,6 +362,7 @@ rows = [
     ("memory in use (MiB)", lambda l: g(res, l, "memory_mib")),
     ("published ports", lambda l: g(res, l, "published_ports")),
     ("node networks isolated", lambda l: ", ".join("%s %s" % (n, v["verdict"]) for n, v in sorted(g(iso, l).items())) if isinstance(g(iso, l), dict) else "-"),
+    ("gateway relay (only the gateway opens)", lambda l: "%s (%d addresses tried)" % (relay[l][-1].get("verdict", "error"), len(relay[l]) - 1) if relay.get(l) else "-"),
 ]
 names = {"A": "A: peer-node + gateway (today)", "B": "B: all-in-one node + gateway", "C": "C: all-in-one, own gateway"}
 md = ["| Measure | " + " | ".join(names[l] for l in lays) + " |", "|---|" + "---|" * len(lays)]
