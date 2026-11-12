@@ -1,3 +1,21 @@
+## 2026-11-12 - Embeddings on attached nodes (NODE-SPEC `embed`, Go node and Go gateway)
+
+### Added
+- NODE-SPEC 3.2 "Embeddings": the signed `embed{request_id, model_digest, input[], truncate?, dimensions?,
+  options?{context_tokens}, origin?}` command and the capabilities `features` list with `embed_v1`.
+- Go node (`P2P-AI-Nodes/Go/internal/node/embed.go`): `embed` under the same policy as `run_inference`, counted as a
+  job, off the heartbeat loop with a 120 s backend deadline; answers `{dims, vectors_b64[], prompt_eval_count}`
+  (little-endian float32, base64).
+- Go gateway (`node_embed.go`): `/v1/embeddings`, `/api/embed`, `/api/embeddings` and the context pool's dense retrieval
+  use attached nodes that list `embed_v1`; the catalog's `p2p.embeddings` counts them
+  ([features/gateway-api-routes.md](features/gateway-api-routes.md) section 2.4).
+- `scripts/embed_e2e.py` ([commands/embed-e2e.md](commands/embed-e2e.md)) and `/api/embed` in the test-only
+  `deploy/mock_ollama.py`.
+
+### Changed
+- `api_embeddings.go`: an attached node that answers busy (`resource_exhausted`) or refuses for its own policy is
+  skipped without counting a failure.
+
 ## 2026-11-12 - Federation Hub design and the network map (maintainer decisions O1-O4)
 
 ### Added

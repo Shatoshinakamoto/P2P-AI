@@ -258,6 +258,7 @@ type attachedPeer struct {
 	probe     *runProbe     // toolchain probe state of the sandbox record (probe.go), nil when not probed
 	net       *netCaps      // validated web runner record (net_tools.go), nil when the node offers no web access
 	webs      int           // web_fetch commands sent and not yet answered (at most netMaxPeerFetches)
+	embeds    int           // embed commands sent and not yet answered (node_embed.go)
 	nodeName  string
 	open      bool               // enrolled without the token: always public trust, counted against the open cap
 	loaded    map[string]string  // model name -> digest, as the node last reported
@@ -863,6 +864,11 @@ func (a *nodeAttach) commandResult(w http.ResponseWriter, r *http.Request, ip st
 	if p.webs > 0 && netMaxResultBytes > limit {
 		limit = netMaxResultBytes
 	}
+	// SECURITY: embedding vectors (node_embed.go) get their larger bound only while this peer has an
+	// embed outstanding (CWE-770).
+	if p.embeds > 0 && attachEmbedMaxResult > limit {
+		limit = attachEmbedMaxResult
+	}
 	a.mu.Unlock()
 	b, e := a.g.readBodyLimit(w, r, limit)
 	if e != nil {
@@ -1004,6 +1010,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 		Devices: devicesOf(caps, capGB), MaxLoaded: maxLoaded}
 	// SECURITY: strict boolean, anything else (missing, string, number) means "does not serve" (CWE-20).
 	n.ServesPublic, _ = caps["serve_public_network"].(bool)
+	n.Embeds = nodeFeature(caps["features"], embedFeature)
 	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or
 	// GATEWAY_NODE_TRUST; nothing the node sends is consulted (CWE-807, trust.go).
 	if a.isOpen(peerID) {

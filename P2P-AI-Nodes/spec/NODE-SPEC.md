@@ -75,6 +75,8 @@ snapshots of a project copy when its workspace manager is on). The Go gateway se
 `workspace_v1` and `limits.max_workspace_files` and `limits.max_workspace_bytes` are at least 1
 (`docs/features/sandbox-workspace-tools.md`). The node re-sends its capabilities within 30 s
 when the runner appears or goes away.
+Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
+`embed` command (section 3.2); a gateway sends `embed` only to a node that lists it.
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 Optional `net` (Go node, when `web_socket` is set, the web runner answers and it reports `network: "internal"`): the
 runner's own `GET /v1/web/info` record `{version, network, tools["web_fetch"], limits{max_url_bytes, max_body_bytes,
@@ -114,6 +116,8 @@ messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel
 inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`,
 `eval_job{job_id, model_digest, tasks[{id, prompt}], max_tokens}` (idle work, section 10; all five nodes).
 `web_fetch{request_id, url, links?, origin?}` (Go node only so far; below).
+`embed{request_id, model_digest, input[], truncate?, dimensions?, options?{context_tokens}, origin?}` (Go node only so
+far; below).
 `session_open{session_id, wall_s?, idle_s?, files?, inputs?, input_grant?, env?, workspace?, origin?}` and
 `session_op{session_id, op, proc_id?, argv?, cwd?, timeout_s?, data?, close_stdin?, offset?, max_bytes?, wait_ms?, origin?}`
 (process sessions; Go node only so far; below).
@@ -134,6 +138,21 @@ enforcing `max_loaded_models` skips a round while a model command runs. A runnin
 idle-time self-training (section 10: not idle, and a running `eval_job` stops with `aborted` / `preempted`). The
 gateway learns a load's outcome from its `command_result`, as before, and routes only to models a heartbeat reports
 as loaded, so it never needs the command to finish within one heartbeat.
+
+Embeddings (`embed`; Go node only so far, listed as `embed_v1` in capabilities `features`): embedding vectors from a
+loaded model, for the gateway's `/v1/embeddings`, `/api/embed` and `/api/embeddings` routes and the context pool's dense
+retrieval. The node applies the **same policy as `run_inference`** (mode, origin, allow-list, the model must be loaded,
+CPU/RAM/GPU limits, `context_tokens`, the public-network gate), so embedding is never a way around a rule that blocks a
+chat. Bounds: `request_id` matches `^[A-Za-z0-9_-]{1,64}$`; `input` holds 1-256 non-empty strings of at most 8 MiB
+together (token arrays are refused); `dimensions` is a whole number 1-65536; anything else is `invalid_argument`. An
+embed request counts as a job (`max_concurrent_jobs`, the rate limit of section 7, shutdown and the idle detector), runs
+off the heartbeat loop and gives the backend 120 s. The node calls Ollama `/api/embed` with its own model name and only
+`input`, `truncate`, `dimensions` and `options.num_ctx`, reads at most 64 MiB, and accepts the answer only with exactly
+one vector per input, equal lengths 1-65536 and finite values that fit a float32 (`internal` otherwise), and at most
+32 MiB of vectors in total (`resource_exhausted`). A backend error is `unavailable`. The answer is
+`command_result{ok:true, embed:{dims, vectors_b64[], prompt_eval_count}}`: one standard base64 string of `dims`
+little-endian float32 values per input, in input order. Error messages are fixed and never echo the text or the
+backend's error (CWE-209, CWE-532).
 
 `run_job` (all five nodes; the Python, TypeScript, Rust and C++ nodes list no `node_features` and refuse `inputs` and `workspace` with `failed_precondition`; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
 `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node applies `mode` and the same

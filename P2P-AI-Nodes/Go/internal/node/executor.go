@@ -200,6 +200,9 @@ func (e *Executor) Admit(id string) string {
 	return ""
 }
 
+// Release ends an admitted job that does not run through Run (an embed request, embed.go).
+func (e *Executor) Release(id string) { e.mu.Lock(); delete(e.active, id); e.mu.Unlock() }
+
 func (e *Executor) Cancel(id string) {
 	e.mu.Lock()
 	if j := e.active[id]; j != nil {

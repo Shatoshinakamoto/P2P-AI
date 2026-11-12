@@ -114,7 +114,7 @@ flowchart TD
     WR["p2pweb runner<br/>(internal network)"]
     EG["p2pegress proxy<br/>(allow-listed hosts)"]
   end
-  NGo -->|"/api/chat, /api/pull"| OL
+  NGo -->|"/api/chat, /api/embed, /api/pull"| OL
   NGo -->|"run_job, sessions"| SB
   NGo -->|"web_fetch"| WR
   WR -->|"CONNECT only"| EG
@@ -138,8 +138,8 @@ can raise its own level ([gateway-trust-levels.md](gateway-trust-levels.md)).
 
 | Link | Carries | Never carries |
 |---|---|---|
-| Node to gateway | Capabilities (hardware, loaded models with digests, sandbox and web runner records), heartbeats, command results, job events | The gateway's keys; the node's files outside the commands it was sent |
-| Gateway to node | Signed commands from a closed set (NODE-SPEC 3.2): `load_model`, `unload_model`, `run_inference`, `run_job`, `web_fetch`, sessions, `eval_job`, cancels | Shell commands, file paths outside the sandbox, anything unsigned |
+| Node to gateway | Capabilities (hardware, loaded models with digests, sandbox and web runner records, features such as `embed_v1`), heartbeats, command results, job events | The gateway's keys; the node's files outside the commands it was sent |
+| Gateway to node | Signed commands from a closed set (NODE-SPEC 3.2): `load_model`, `unload_model`, `run_inference`, `embed`, `run_job`, `web_fetch`, sessions, `eval_job`, cancels | Shell commands, file paths outside the sandbox, anything unsigned |
 | Member to hub | Capacity records: per model the digests and node **counts** per level, free slots, quota left; answers to federated requests | Node ids, names, endpoints, hardware, users, keys, projects |
 | Hub to member | `fed_infer`, `fed_cancel`, opt-in `fed_experience` | Any command that reads or changes the member's users, keys, files, nodes or settings |
 | Site to hub (planned) | Read-only lists for the diagram and the placement table | The hub admin key; anything the browser can see (the site's server calls the hub) |
