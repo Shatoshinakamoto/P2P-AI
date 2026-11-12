@@ -1,0 +1,3 @@
+# Local build output of `go build -o p2pnode ./cmd/p2pnode` (decentralized/run.mjs check-nodes looks for it here).
+/p2pnode
+/p2pnode.exe

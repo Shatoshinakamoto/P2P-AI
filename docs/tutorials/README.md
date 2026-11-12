@@ -11,6 +11,7 @@ disagree, the script wins and the guide is a bug (please open an issue).
 | Run every Docker layout: dev stack, real Ollama, peer node, peer gateway, everything bundle, sandboxes, federation, test suites | [docker-environments.md](docker-environments.md) |
 | Run a real Ollama in Docker on an NVIDIA or AMD GPU (and avoid clashing with an Ollama outside Docker) | [gpu-ollama.md](gpu-ollama.md) |
 | Use the Ollama installed on my Windows PC (AMD GPU) from Docker, with a security proxy | [host-ollama-amd.md](host-ollama-amd.md) |
+| Run the decentralized gateway and its web app, attach an original node, join a Go hub, use discovery | [decentralized-quickstart.md](decentralized-quickstart.md) |
 | Download a signed release, check it, and run it as a service (end users) | [run-signed-release.md](run-signed-release.md) |
 | Produce a signed release (maintainers) | [../features/release-process.md](../features/release-process.md) |
 

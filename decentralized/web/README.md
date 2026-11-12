@@ -1,0 +1,9 @@
+# decentralized/web
+
+The mobile-first React web app the decentralized gateway serves: Chat, Projects, Experimental and, for admin keys, Admin
+(own nodes, attach-a-node details, federation, other gateways, recommendations).
+
+* Quick start: `node decentralized/run.mjs setup` builds it; `node decentralized/run.mjs start` serves it on http://127.0.0.1:8180.
+* By hand: `npm ci && npm run build && npm test`. `npm run dev` runs Vite with `/v1` proxied to 127.0.0.1:8080.
+* Phone-width browser check: `node scripts/phone-check.mjs ./shots` (needs Playwright's Chromium).
+* Design, security (CSP, text-only rendering, key storage) and dependencies: [docs/features/decentralized-web.md](../../docs/features/decentralized-web.md).
