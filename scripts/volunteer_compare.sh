@@ -67,7 +67,21 @@ remove_project() {
     ids="$(docker network ls -q --filter "label=com.docker.compose.project=$1")"; [ -z "$ids" ] || docker network rm $ids >/dev/null
     ids="$(docker volume ls -q --filter "label=com.docker.compose.project=$1")"; [ -z "$ids" ] || docker volume rm $ids >/dev/null
 }
+# save_logs PROJECT LABEL: keep the last 2000 log lines of every container of a project in $out/logs, so a failed
+# measurement can be explained afterwards (the containers are removed right after). Container logs of the gateway
+# and the node hold ids, statuses and times, never a key or a prompt (CWE-532); the HistoryTest recorder blanks
+# private addresses when it archives them.
+save_logs() {
+    local c svc
+    mkdir -p "$out/logs"
+    for c in $(docker ps -aq --filter "label=com.docker.compose.project=$1"); do
+        svc="$(docker inspect -f '{{index .Config.Labels "com.docker.compose.service"}}' "$c" 2>/dev/null || echo unknown)"
+        [[ "$svc" =~ ^[a-z0-9_-]{1,64}$ ]] || svc=unknown
+        docker logs --timestamps --tail 2000 "$c" >"$out/logs/$2-$svc.log" 2>&1 || true
+    done
+}
 cleanup() {
+    save_logs "$gw_project" shared-gateway >/dev/null 2>&1 || true
     for p in p2p-volunteer p2p-peer-node "$gw_project"; do remove_project "$p" >/dev/null 2>&1 || true; done
     # SECURITY: generated secrets and certificates do not outlive the run (CWE-459).
     rm -rf "$vol/secrets" "$vol/tls" "$vol/gateway" "$vol/.env" "$work"
@@ -271,7 +285,9 @@ EOF
 fi
 
 IFS=, read -r -a order <<< "$layouts"
+round=0
 for layout in "${order[@]}"; do
+    round=$((round + 1))
     echo "== layout $layout"
     t0="$(now)"
     case "$layout" in
@@ -290,6 +306,7 @@ for layout in "${order[@]}"; do
             measure A "$gw_api" "$work/ca.pem" "$work/admin_key" --approve
             resources A p2p-peer-node "$gw_project"
             isolation A "$(cd "$pn_dir" && docker compose ps -q p2p-node)"
+            save_logs p2p-peer-node "A$round"
             (cd "$pn_dir" && docker compose down -v --remove-orphans >/dev/null 2>&1) || true
             remove_project p2p-peer-node
             ;;
@@ -309,6 +326,7 @@ for layout in "${order[@]}"; do
             relay_probe B p2p-volunteer_relay_internal "$host_ip:$node_port" \
                 "$host_ip:$api_port,$host_ip:22,1.1.1.1:443,169.254.169.254:80,example.org:443" \
                 || { echo "FAIL layout B: the gateway relay opened a tunnel it must refuse"; fails=$((fails + 1)); }
+            save_logs p2p-volunteer "$layout$round"
             (cd "$vol" && docker compose down -v --remove-orphans >/dev/null 2>&1) || true
             remove_project p2p-volunteer
             rm -rf "$vol/secrets" "$vol/tls" "$vol/gateway" "$vol/.env"
@@ -325,6 +343,7 @@ for layout in "${order[@]}"; do
             measure C "https://127.0.0.1:8080" "$vol/tls/ca/ca.pem" "$vol/secrets/admin_key"
             resources C p2p-volunteer
             isolation C "$(cd "$vol" && docker compose ps -q p2p-node)"
+            save_logs p2p-volunteer "$layout$round"
             (cd "$vol" && docker compose down -v --remove-orphans >/dev/null 2>&1) || true
             remove_project p2p-volunteer
             rm -rf "$vol/secrets" "$vol/tls" "$vol/gateway" "$vol/.env"

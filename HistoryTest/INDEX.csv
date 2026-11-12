@@ -308,3 +308,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_122252Z_node-cpp_de699e7,2026-11-12T12:22:52Z,node-cpp,de699e7,claude/project-thread-gz8gbn,cloud container,pass,,,,node-cpp
 2026-11-12_122309Z_node-pickup_23f6fb6,2026-11-12T12:23:09Z,node-pickup,23f6fb6,PR #385,cloud container,pass,8,0,7,Go gateway and Go node suites after merging main (model worker) into the instant-pickup branch
 2026-11-12_122823Z_gateway-relay_444e64c,2026-11-12T12:28:23Z,gateway-relay,444e64c,claude/project-thread-zbymsc,cloud container,pass,4,0,6,"Gateway relay: Go node module, p2pegress --check, node entrypoint and setup.sh option checks"
+2026-11-12_122953Z_volunteer-compare_e9d5929,2026-11-12T12:29:53Z,volunteer-compare,e9d5929,claude/project-thread-zbymsc,cloud container,pass,,,,Comparison runs with the gateway relay: B's node reaches its gateway only through the relay
