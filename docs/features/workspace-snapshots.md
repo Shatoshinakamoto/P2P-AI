@@ -191,6 +191,7 @@ change (no third-party package was added or updated).
 | [2026-11-12_004116Z_node-go_acf0818](../../HistoryTest/runs/2026-11-12_004116Z_node-go_acf0818/RUN.md) | Cloud, Go 1.27.4: the Go node suite (pinned manifest, tools capability, `workspace_diff` through the signed command with the real toolkit, refused on a job workspace, allowed read-only) | pass, 4 packages |
 | [2026-11-12_004154Z_gateway_acf0818](../../HistoryTest/runs/2026-11-12_004154Z_gateway_acf0818/RUN.md) | Cloud: the Go gateway suite with the race detector, including `TestWorkspaceDiffRoute` | pass, 4 packages |
 | [2026-11-12_004342Z_security-scan_acf0818](../../HistoryTest/runs/2026-11-12_004342Z_security-scan_acf0818/RUN.md) | Cloud: `govulncheck ./...` for the Go gateway and the Go node | pass, no vulnerabilities found |
+| [2026-11-12_004437Z_gateway_b5dec7a](../../HistoryTest/runs/2026-11-12_004437Z_gateway_b5dec7a/RUN.md) | Cloud: the Go gateway suite with the race detector again, on the merge with main `2722e75` (Autopilot work-run tip, same file as the work-run tools) | pass, 4 packages |
 
 The 1.3.0 snapshot tools were tested in the cloud before the archive existed; no run of that day is archived for
 them. The PC run [2026-11-11_140902Z_toolkits_c61c989](../../HistoryTest/runs/2026-11-11_140902Z_toolkits_c61c989/RUN.md)
