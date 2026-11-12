@@ -52,6 +52,11 @@ type Node struct {
 	mu         sync.Mutex // guards token/registered
 	registered bool
 	modelMu    sync.Mutex
+	// modelQ holds verified load_model/unload_model commands waiting for the model worker (modelwork.go);
+	// modelBusy is true while that worker runs. Both are guarded by modelQMu.
+	modelQMu  sync.Mutex
+	modelQ    []map[string]any
+	modelBusy atomic.Bool
 	// autoLoadBusy is set while a background auto-load runs, so each cycle starts at most one.
 	autoLoadBusy atomic.Bool
 	stop         chan struct{}
@@ -434,6 +439,10 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 		// Forwarded with the original signed envelope so the web runner can verify it itself.
 		n.handleWebFetch(e, cmd)
 		return
+	case "load_model", "unload_model":
+		// A pull or a large load can take minutes: run it on the model worker so heartbeats go on (modelwork.go).
+		n.enqueueModel(cmd)
+		return
 	}
 	n.HandleCommand(cmd)
 }
@@ -570,6 +579,10 @@ func (n *Node) load(cid string, model map[string]any, tags []Tag) {
 			return
 		}
 		verdict, nt := n.pull(name, tags)
+		if verdict == pullStopped {
+			n.result(cid, false, "unavailable", "shutting down", nil)
+			return
+		}
 		if verdict != "" {
 			code, msg := PullResult(verdict)
 			n.result(cid, false, code, msg, nil)
@@ -592,6 +605,9 @@ func (n *Node) load(cid string, model map[string]any, tags []Tag) {
 	n.result(cid, true, "", "", map[string]any{"capabilities": n.Capabilities()})
 }
 
+// pullStopped is pull's verdict when shutdown began during the download (not a quota verdict).
+const pullStopped = "shutting_down"
+
 // pull downloads name within the model disk quota (NODE-SPEC section 4.1). The caller holds modelMu.
 //
 // tags is /api/tags before the pull. It returns the verdict ("" = the pull finished inside the quota) and /api/tags
@@ -605,6 +621,11 @@ func (n *Node) pull(name string, tags []Tag) (string, []Tag) {
 	}
 	verdict := ""
 	err := n.Ol.PullStream(name, func(ev map[string]any) bool {
+		if n.stopping() {
+			// NODE-SPEC 11: shutdown stops the download at its next progress line.
+			verdict = pullStopped
+			return false
+		}
 		verdict = q.Feed(ev)
 		return verdict == "" // false closes the stream, which cancels the download
 	})
@@ -635,7 +656,11 @@ func (n *Node) Reconcile() {
 		return
 	}
 	sort.Slice(l, func(i, j int) bool { return l[i].Size > l[j].Size })
-	n.modelMu.Lock()
+	// Reconcile runs on the heartbeat loop: while a model command holds the lock (a pull can take minutes) skip this
+	// round instead of waiting, and enforce the cap on a later cycle (NODE-SPEC 3.2, model commands).
+	if !n.modelMu.TryLock() {
+		return
+	}
 	defer n.modelMu.Unlock()
 	for _, m := range l[:len(l)-capN] {
 		_ = n.Ol.Unload(m.Name)
@@ -808,6 +833,10 @@ func (n *Node) Shutdown() {
 func (n *Node) drain() bool {
 	n.Exec.Shutdown()
 	idle := n.Exec.WaitIdle(time.Duration(shutdownGrace * float64(time.Second)))
+	// A running pull stops at its next progress line and answers unavailable; give the model worker the same bound.
+	if !n.waitModelIdle(time.Duration(shutdownGrace * float64(time.Second))) {
+		fmt.Fprintln(os.Stderr, "shutdown: a model load is still running, abandoning it")
+	}
 	if !idle {
 		fmt.Fprintf(os.Stderr, "shutdown: %d job(s) still waiting for Ollama, abandoning them\n", n.Exec.ActiveJobs())
 	}

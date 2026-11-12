@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3815839db2c76a3e226c3e1ab91ee1daa3a31f127c51ff759c78b7ac12bf48db",
+   "size": 1335
+  },
+  "command.txt": {
+   "sha256": "a1fe72f8f9bb4e4f53829017955d791bc56a314e686d871fb3642ae11b25be5e",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "a2503b4cd36fde9d44c0b96a313bd83dcb116421db9e0418063b943b35e435b9",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "1cc19665f5c193e5e06c771d23d2a2144653d2c2896babd4c7319b8da695a717",
+   "size": 70
+  },
+  "results/summary.txt": {
+   "sha256": "3757c5903a19aaa264992bfdafc4117a84b992952fc052a0a73764db6265e447",
+   "size": 250
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6dfbe3a93e83ebd8ca4dc8fe1a9c35b5ec55f7c862fef9674a48c9de11553d30",
+  "run_id": "2026-11-12_120337Z_node-go_48f6906"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "48f6906b7434723f2cdff65bf7dac090fea0c35f",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T12:04:05Z",
+  "dirty": false,
+  "duration_s": 5.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_120405Z_node-go_48f6906",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "node-go",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
