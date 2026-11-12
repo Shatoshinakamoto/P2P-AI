@@ -3377,7 +3377,7 @@ Commands come from each component's README (checked 2026-11-08). Run them from t
 | Gateway / TypeScript `P2P-AI-Gateways/TypeScript` | Node.js | `npm install` | `npm run build` | `npm test` | `npm start` |
 | NodeBridge `P2P-AI-Gateways/NodeBridge` | Python 3 | `pip install -r requirements.txt` | n/a | see its README | Legacy: only for the Python, TypeScript and Rust gateways, which have no built-in node port. |
 | Node / Python `P2P-AI-Nodes/Python` | Python 3 | `python -m pip install -r requirements.txt` | n/a | `python -m pytest tests` | `python -m p2pnode --config node.json` |
-| Node / Go `P2P-AI-Nodes/Go` | Go 1.22+ | `go mod download` | `go build -o p2pnode ./cmd/p2pnode` | `go vet ./... && go test ./...` | `./p2pnode --config node.json` |
+| Node / Go `P2P-AI-Nodes/Go` | Go 1.27+ | `go mod download` | `go build -o p2pnode ./cmd/p2pnode` | `go vet ./... && go test ./...` | `./p2pnode --config node.json` |
 | Node / Rust `P2P-AI-Nodes/Rust` | Rust (cargo) | fetched by cargo | `cargo build --release` | `cargo test` | `cargo run --release -- --config node.json` |
 | Node / TypeScript `P2P-AI-Nodes/TypeScript` | Node.js 20+ | `npm ci` | `npm run build` | `npm test` | `npm start -- --config node.json` |
 | Node / C++17 `P2P-AI-Nodes/CPP` | CMake, Ninja, g++; OpenSSL 3 for TLS (not on Windows) | fetched by CMake as SHA-256-pinned tarballs | `cmake -S . -B build -G Ninja && cmake --build build` | `ctest --test-dir build --output-on-failure` | `build/p2pnode --config node.json` |
@@ -9657,7 +9657,7 @@ st, err := c.Raw(ctx, "GET", "/v1/projects/"+p.ID+"/workspace", nil, nil)
 ### 5. Dependencies
 | Name | Version | Purpose | CVE check |
 |---|---|---|---|
-| Go standard library | the toolchain the module is built with (`go 1.22` minimum; the repository pins Go 1.27.4 for releases) | HTTP, TLS, JSON, multipart | No third-party modules, so there is nothing to pin. `govulncheck` could not reach vuln.go.dev from the cloud session on 2026-11-12 (403); CI runs it on this module (`ci-cd.yml`). Standard-library advisories depend on the toolchain: build with a current patch release. |
+| Go standard library | the toolchain the module is built with (`go 1.27.0` minimum since 2026-11-12, so the CLI gets the toolchain's secure GODEBUG defaults instead of Go 1.22's; the repository pins Go 1.27.4 for releases) | HTTP, TLS, JSON, multipart | No third-party modules, so there is nothing to pin. `govulncheck` could not reach vuln.go.dev from the cloud session on 2026-11-12 (403); CI runs it on this module (`ci-cd.yml`). Standard-library advisories depend on the toolchain: build with a current patch release. |
 
 ### 6. Limitations and known risks
 * Only the routes in the table above have typed methods; others go through `Raw`. Resumable uploads, artifacts,
@@ -40545,8 +40545,8 @@ The mobile-first React web app the decentralized gateway serves: sign-in with an
 
 ## P2P AI Go client (`p2pai`)
 
-The Go library and command-line client of a P2P AI gateway. Standard library only; Go 1.22 or newer (build releases
-with the Go version the repository pins).
+The Go library and command-line client of a P2P AI gateway. Standard library only; Go 1.27 or newer (`go 1.27.0` in
+`go.mod`, so builds get Go 1.27's secure GODEBUG defaults; releases use the Go version the repository pins).
 
 * Library: `github.com/shatoshinakamoto/p2p-ai-clients/go/p2pai` ([docs/features/client-sdk-go.md](docs/features/client-sdk-go.md))
 * CLI: `cmd/p2pai` ([docs/commands/p2pai.md](docs/commands/p2pai.md))
@@ -42812,6 +42812,11 @@ Idle-time self-training (off by default): `"self_training": {"enabled": true}` i
 <!-- source: P2P-AI-Nodes/docs/CHANGELOG.md -->
 
 ## Changelog
+
+### 2026-11-12 - Go node module declares go 1.27.0
+
+#### Changed
+- Go: `go.mod` `go 1.22` → `go 1.27.0`, so the binaries get secure GODEBUG defaults. Full entry: [`../../docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
 ### 2026-11-12 - TypeScript, Rust and C++ nodes answer `model_info` (NODE-SPEC 3.2 "Model metadata")
 

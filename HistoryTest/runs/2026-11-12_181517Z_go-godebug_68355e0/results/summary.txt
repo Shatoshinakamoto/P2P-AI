@@ -1,0 +1,11 @@
+id: 2026-11-12_181517Z_go-godebug_68355e0
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 1.1
+commit: 68355e0f7f1bb12a4e9f4eacb1735d710bf02412
+machine: cloud

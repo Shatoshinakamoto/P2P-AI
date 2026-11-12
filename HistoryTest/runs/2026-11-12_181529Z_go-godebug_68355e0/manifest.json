@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a0187407076718ce0b4e56320070c5bd3e46cb463568e215770a9ceeeea6ee75",
+   "size": 1392
+  },
+  "command.txt": {
+   "sha256": "b8b518d6726c5c208e18f5238c228b044ca10c3877974a954ab7f2e25f40654d",
+   "size": 97
+  },
+  "environment.md": {
+   "sha256": "bc9becf6485aac11c4633fa555c91d24c4b6d8b20718853bd585d347c6fc6ff6",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "b788199258d4dfaf1fdd5293f95bba1656827fb5a616ca3ea79ad356b27ef2da",
+   "size": 1345
+  },
+  "results/summary.txt": {
+   "sha256": "40147fef2e8fe6a1341d3e19a053e7beb5a5ebdf11b5ff6238f83b5c0d5a4021",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "da7b4e64e3beb56ee83d284faaea70b322674619ce158882d4d265baa5a9c599",
+  "run_id": "2026-11-12_181517Z_go-godebug_68355e0"
+ },
+ "run": {
+  "area": "go-godebug",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "68355e0f7f1bb12a4e9f4eacb1735d710bf02412",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:15:29Z",
+  "dirty": true,
+  "duration_s": 7.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_181529Z_go-godebug_68355e0",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "go-godebug",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

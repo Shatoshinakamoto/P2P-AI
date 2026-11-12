@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a6a199a8d055e539338a67d36857d542fa2b4890390b6dc5822608acfd470996",
+   "size": 1376
+  },
+  "command.txt": {
+   "sha256": "4ef35e4381c0a87902c04331c6d60605fec7544c5e84431a8add35f690470f12",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "a16ff9ac6d447f09820c3e87b2abdeccb78d684fd6caf905a9e8cb7319c3cf73",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "28f4f5d000617c53deb95d7a7681ecfd569fc72fab709edf87dc06e113d0cbb3",
+   "size": 921
+  },
+  "results/summary.txt": {
+   "sha256": "9d40fe9a65c9d9f53b81eb60e3a7f212f50e6e6b1f627fc63a016496998daf7a",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "862ef53e49515d81b4ab515029270163746d41563d62dfb65eee4c1570d2ff66",
+  "run_id": "2026-11-12_173048Z_rust-gateway-timeouts_2c1e501"
+ },
+ "run": {
+  "area": "go-godebug",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "68355e0f7f1bb12a4e9f4eacb1735d710bf02412",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T18:14:42Z",
+  "dirty": true,
+  "duration_s": 35.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_181442Z_go-godebug_68355e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "go-godebug",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
