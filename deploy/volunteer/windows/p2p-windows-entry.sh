@@ -14,19 +14,22 @@
 #      on dockur's status page (port 8006); then runs dockur with a fresh environment that holds only those
 #      values (`env -i`), so none of dockur's other settings can reach QEMU (deny by default);
 #   4. in run mode, refuses to start a VM that was never prepared (it would try to download Windows with no
-#      internet route and loop), and refuses proxy settings (the running VM has no way out at all);
+#      internet route and loop), and refuses proxy settings (the running VM has no way out at all); builds the
+#      Windows runner's read-only configuration CD (the gateway's id and public key) and forwards only the
+#      runner's port 7400 into the VM;
 #   5. run mode: execs dockur's entry, so tini (PID 1) signals it directly and shutdown stays graceful;
 #      prepare mode: runs dockur's entry as a child and writes /storage/p2p-prepared only when the VM shut
 #      itself down cleanly (install.bat's last step) and no stop signal arrived. A volunteer's Ctrl-C, a
 #      timeout or a crash leaves no marker, so a half-installed VM never starts in run mode.
 #
 # Inputs (environment from deploy/volunteer/compose.windows.yml, written by setup.sh; trusted configuration,
-# still validated): P2P_WINDOWS_MODE (prepare | run), VERSION, RAM_SIZE, CPU_CORES, DISK_SIZE, USERNAME,
-# USER_PORTS, KVM, and in prepare mode https_proxy / http_proxy. The secret file /run/secrets/windows_password.
+# still validated): P2P_WINDOWS_MODE (prepare | run), VERSION, RAM_SIZE, CPU_CORES, DISK_SIZE, USERNAME, KVM,
+# in prepare mode https_proxy / http_proxy, in run mode P2P_WINDOWS_GATEWAY_ID and P2P_WINDOWS_GATEWAY_PUBKEY_FILE
+# (a file in the read-only /keys volume or /gateway folder). The secret file /run/secrets/windows_password.
 # Output: messages on stderr; exit 2 for a refused setting, 3 for a run without a prepared VM, 4 for a prepare
 # step that did not finish.
 # Security: no secret is ever printed (CWE-532); messages name the setting, never its value (CWE-117).
-# Dependencies: bash, coreutils (`head`, `tr`, `env`; all in the base image).
+# Dependencies: bash, coreutils (`head`, `tr`, `env`) and genisoimage, all in the base image.
 set -euo pipefail
 
 # die CODE MESSAGE: print one fixed message and stop. Never includes a setting's value.
@@ -67,8 +70,9 @@ in_range() {
 in_range "${CPU_CORES:-}" 1 64 || die 2 "CPU_CORES must be 1 to 64"
 [[ "${DISK_SIZE:-}" =~ ^([0-9]+)G$ ]] && in_range "${BASH_REMATCH[1]}" 64 2048 || die 2 "DISK_SIZE must be 64G to 2048G"
 [[ "${USERNAME:-}" =~ ^[A-Za-z][A-Za-z0-9_-]{0,19}$ ]] || die 2 "USERNAME must be a letter followed by up to 19 letters, digits, _ or -"
-# Ports forwarded into the VM (the Windows runner's port, in a later slice). Digits and commas only.
-[[ "${USER_PORTS:-}" =~ ^([0-9]{2,5}(,[0-9]{2,5}){0,3})?$ ]] || die 2 "USER_PORTS must be up to four port numbers"
+# Ports forwarded into the VM are fixed below (run mode: the Windows runner's port 7400 only; prepare mode: none).
+# SECURITY: refused rather than merged, so no other port of the guest can be opened from the container's network.
+[ -z "${USER_PORTS:-}" ] || die 2 "USER_PORTS is fixed by this stack (7400 for the Windows runner in run mode, none in prepare mode)"
 case "${KVM:-Y}" in
   Y | y) ;;
   # KVM=N runs the VM without acceleration, about ten times slower. Not less isolated: QEMU's emulator still
@@ -108,7 +112,7 @@ forced=(NETWORK=passt DHCP=N SAMBA=N VERIFY=Y DEBUG=N LOG=Y PROTECT=Y DISPLAY=di
 clean_env=(
   PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root
   "VERSION=$VERSION" "RAM_SIZE=$RAM_SIZE" "CPU_CORES=$CPU_CORES" "DISK_SIZE=$DISK_SIZE"
-  "USERNAME=$USERNAME" "PASSWORD=$PASSWORD" "USER_PORTS=${USER_PORTS:-}" "KVM=${KVM:-Y}"
+  "USERNAME=$USERNAME" "PASSWORD=$PASSWORD" "KVM=${KVM:-Y}"
   "${forced[@]}"
 )
 unset PASSWORD
@@ -123,12 +127,43 @@ if [ "$mode" = run ]; then
   [ -z "$proxy_set" ] || die 2 "run mode takes no proxy setting; the running VM has no internet access"
   # setup.sh writes this marker into the storage volume once the prepare step has finished cleanly.
   [ -f /storage/p2p-prepared ] || die 3 "the Windows VM is not prepared yet: run ./setup.sh --windows (it downloads and installs Windows once)"
+
+  # --- 6. The runner's configuration CD (run mode) ---------------------------------------------------------
+  # The Windows runner in the VM needs the gateway's id and node-command public key to check every job's signature
+  # itself. They reach the VM as a small read-only CD that is built here at every start, so the VM needs no network
+  # path to fetch them and no shared folder (NIST SC-7). config.ps1 in the VM reads it (docs/files/windows-vm-oem.md).
+  # SECURITY: both values are public, still checked against the runner's own patterns before they are written
+  # (CWE-20); the key file path is fixed to the stack's read-only key volume.
+  gid="${P2P_WINDOWS_GATEWAY_ID:-}"
+  [[ "$gid" =~ ^[A-Za-z0-9._-]{1,64}$ ]] || die 2 "P2P_WINDOWS_GATEWAY_ID must be the gateway's GATEWAY_ID (letters, digits, . _ -, at most 64)"
+  keyfile="${P2P_WINDOWS_GATEWAY_PUBKEY_FILE:-/keys/gateway_public_key_hex}"
+  # /keys: the own gateway's key volume; /gateway: the operator's public files for a remote gateway (both read-only,
+  # the same two places the node reads). No '/' after the folder, so no traversal and no subfolder.
+  [[ "$keyfile" =~ ^/(keys|gateway)/[A-Za-z0-9._-]{1,64}$ ]] || die 2 "P2P_WINDOWS_GATEWAY_PUBKEY_FILE must be a file in /keys or /gateway"
+  [ -f "$keyfile" ] && [ -r "$keyfile" ] || die 2 "the gateway's public key file is missing (the gateway writes it into the gateway_pub volume)"
+  # SECURITY: a symbolic link is refused, so the CD never carries another file of the container (CWE-59); the gateway
+  # writes a plain file.
+  [ ! -L "$keyfile" ] || die 2 "the gateway's public key file must be a plain file, not a link"
+  key="$(head -c 130 "$keyfile" | tr -d '\r\n')"
+  [[ "$key" =~ ^[0-9a-fA-F]{64}$ ]] || die 2 "the gateway's public key file must hold 64 hex characters"
+  cfg_dir=/run/p2p-config
+  rm -rf "$cfg_dir" "$cfg_dir.iso"
+  mkdir -m 0700 "$cfg_dir"
+  printf '%s\r\n' "$gid" > "$cfg_dir/gateway.id"
+  printf '%s\r\n' "$key" > "$cfg_dir/gateway.pub"
+  # ISO 9660 with Joliet names, volume label P2PCONFIG (config.ps1 looks for exactly that on a CD-ROM drive).
+  genisoimage -quiet -input-charset utf-8 -V P2PCONFIG -J -r -o "$cfg_dir.iso" "$cfg_dir" ||
+    die 2 "the runner's configuration CD could not be built"
+  rm -rf "$cfg_dir"
+  # SECURITY: a fixed QEMU option, set here and never taken from the environment (ARGUMENTS is refused above): the
+  # CD is read-only to the guest.
+  clean_env+=("ARGUMENTS=-drive file=$cfg_dir.iso,id=p2pconfig,format=raw,readonly=on,media=cdrom" "USER_PORTS=7400")
 else
   # SECURITY: the first download goes through the stack's Microsoft-only egress proxy, never straight out.
   [[ "${https_proxy:-}" =~ ^http://windows-egress:3128/?$ ]] || die 2 "prepare mode needs https_proxy=http://windows-egress:3128 (the Microsoft-only egress proxy)"
   # http_proxy, when given, must be the same proxy; both are passed on in their fixed form only.
   [[ "${http_proxy:-http://windows-egress:3128}" =~ ^http://windows-egress:3128/?$ ]] || die 2 "prepare mode needs http_proxy unset or http://windows-egress:3128"
-  clean_env+=(https_proxy=http://windows-egress:3128 http_proxy=http://windows-egress:3128)
+  clean_env+=(https_proxy=http://windows-egress:3128 http_proxy=http://windows-egress:3128 "USER_PORTS=")
 fi
 
 if [ "$mode" = run ]; then

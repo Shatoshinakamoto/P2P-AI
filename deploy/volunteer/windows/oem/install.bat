@@ -14,12 +14,16 @@ rem Security controls (NIST SP 800-53 CM-7 least functionality, SC-7 boundary pr
 rem   1. Remote Desktop off. dockur forwards port 3389 into the VM by default; nothing in this stack uses it.
 rem   2. Insecure guest logons for SMB off again. dockur turns them on for its file share, which this stack
 rem      disables (SAMBA=N in the entry wrapper).
-rem   3. Windows Firewall on for every profile, inbound blocked by default, and the Remote Desktop, Network
-rem      Discovery and File and Printer Sharing rule groups off. Groups are named by their resource strings, so
-rem      this works in every display language.
-rem   4. A marker file with the date, for troubleshooting.
-rem   5. Shutdown after 30 seconds.
-rem A later slice adds the Windows runner here, with one inbound rule for its port only.
+rem   3. Windows Firewall on for every profile, inbound AND outbound blocked by default, and the Remote Desktop,
+rem      Network Discovery and File and Printer Sharing rule groups off. Groups are named by their resource
+rem      strings, so this works in every display language.
+rem   4. The Windows sandbox runner (oem\p2p\setup-runner.ps1): its own standard account with no stored password,
+rem      C:\p2p with access lists, no outbound allow rule but the DHCP client's, one inbound rule for the runner's
+rem      port 7400 from the VM's own subnet only, and the two scheduled tasks that configure and start it at boot
+rem      (docs/files/windows-vm-oem.md). A failure is logged and the prepare step still ends; the runner is then
+rem      missing; C:\OEM\install.log shows why (a health check through the bridge to the node follows).
+rem   5. A marker file with the date, for troubleshooting.
+rem   6. Shutdown after 30 seconds.
 rem Every step prints its exit code. dockur's caller writes this script's output to C:\OEM\install.log, because the
 rem entry wrapper sets LOG=Y (an audit trail inside the VM, NIST AU-2).
 setlocal EnableExtensions
@@ -32,10 +36,10 @@ echo [p2p] 2. Insecure guest SMB logons off
 reg.exe add "HKLM\SYSTEM\CurrentControlSet\Services\LanmanWorkstation\Parameters" /v AllowInsecureGuestAuth /t REG_DWORD /d 0 /f
 echo [p2p] exit code %ERRORLEVEL%
 
-echo [p2p] 3. Firewall on, inbound blocked, remote access groups off
+echo [p2p] 3. Firewall on, inbound and outbound blocked, remote access groups off
 netsh.exe advfirewall set allprofiles state on
 echo [p2p] exit code %ERRORLEVEL%
-netsh.exe advfirewall set allprofiles firewallpolicy blockinbound,allowoutbound
+netsh.exe advfirewall set allprofiles firewallpolicy blockinbound,blockoutbound
 echo [p2p] exit code %ERRORLEVEL%
 rem Remote Desktop
 netsh.exe advfirewall firewall set rule group="@FirewallAPI.dll,-28752" new enable=No
@@ -47,11 +51,16 @@ rem File and Printer Sharing
 netsh.exe advfirewall firewall set rule group="@FirewallAPI.dll,-28502" new enable=No
 echo [p2p] exit code %ERRORLEVEL%
 
-echo [p2p] 4. Marker
+echo [p2p] 4. Windows sandbox runner
+rem SECURITY: Windows PowerShell from its absolute path, no profile, the script from C:\OEM (copied from the image).
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "C:\OEM\p2p\setup-runner.ps1"
+echo [p2p] exit code %ERRORLEVEL%
+
+echo [p2p] 5. Marker
 echo P2P-AI Windows VM prepared %DATE% %TIME%> "C:\OEM\p2p-prepared.txt"
 echo [p2p] exit code %ERRORLEVEL%
 
-echo [p2p] 5. Shutdown in 30 seconds; this ends the prepare step
+echo [p2p] 6. Shutdown in 30 seconds; this ends the prepare step
 shutdown.exe /s /t 30 /c "P2P-AI: the Windows VM is prepared"
 echo [p2p] exit code %ERRORLEVEL%
 

@@ -6,7 +6,8 @@
 #   - an entry wrapper (deploy/volunteer/windows/p2p-windows-entry.sh) that reads the VM's admin password from
 #     a Compose secret and forces the settings that keep the VM isolated before dockur's own entry starts;
 #   - our first-logon script (deploy/volunteer/windows/oem/install.bat), which dockur copies into the VM and
-#     runs once at the end of the install;
+#     runs once at the end of the install, with the Windows sandbox runner (p2psandbox.exe, built below from this
+#     repository) and its scripts in oem/p2p (docs/files/windows-vm-oem.md);
 #   - nginx's two log files owned by root, so the container needs no CAP_DAC_OVERRIDE.
 # The project ships no Windows: the VM downloads Microsoft's own installation media on its first start.
 #
@@ -17,6 +18,18 @@
 # index digest for 6.06 (checked 2026-11-12); ghcr.io is used because Docker Hub rate-limits anonymous pulls.
 # Update the digest only together with the tag, after reading the release notes and a scan
 # (trivy image ghcr.io/dockur/windows:<tag>), and log it in docs/SECURITY-LOG.md.
+# --- Build stage: the Windows sandbox runner (P2P-AI-Nodes/Go/cmd/p2psandbox, main_windows.go) ---------------------
+# SECURITY: the same pinned Go image as deploy/Dockerfile.sandbox (SLSA, CIS Docker 4.2); a static build with no cgo
+# (CGO_ENABLED=0), -trimpath, no version-control stamp (-buildvcs=false) and an empty build id, so the program does
+# not carry the build machine's paths or the checkout's state and the same source gives the same file: a local build
+# with the same flags and Go 1.27.4 has the same SHA-256 (docs/files/windows-vm-oem.md "Check the runner program").
+# Only the Go standard library and this module's own packages are compiled in.
+FROM golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf AS runner
+WORKDIR /src
+COPY P2P-AI-Nodes/Go/ ./
+RUN CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -buildvcs=false -trimpath -ldflags="-s -w -buildid=" \
+      -o /out/p2psandbox.exe ./cmd/p2psandbox
+
 FROM ghcr.io/dockur/windows:6.06@sha256:16fd7c39a3e48bb946d29c59dc6015942e5b900a1fa5d7e5552053bfc48ee2ea
 
 # SECURITY: dockur runs as root inside the container (QEMU, passt and dnsmasq need it; docs/SECURITY-LOG.md
@@ -28,6 +41,8 @@ RUN chown root:adm /var/log/nginx/access.log /var/log/nginx/error.log
 # Our first-logon script. dockur copies /oem into the VM as C:\OEM and runs install.bat once, at the end of the
 # install. Baked into the image, so no host folder of the volunteer is mounted (NIST SC-7).
 COPY deploy/volunteer/windows/oem/ /oem/
+# The runner program goes next to the runner's install script; install.bat copies both to C:\p2p\bin in the VM.
+COPY --from=runner /out/p2psandbox.exe /oem/p2p/p2psandbox.exe
 COPY --chmod=0755 deploy/volunteer/windows/p2p-windows-entry.sh /usr/local/bin/p2p-windows-entry
 
 # tini stays PID 1 (signal forwarding, zombie reaping, as in the base image); the wrapper execs dockur's entry.

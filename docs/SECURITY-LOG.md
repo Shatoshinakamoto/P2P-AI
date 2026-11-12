@@ -28,6 +28,55 @@
   pin_list_forms). C++ p2pnode_tests 151/151 with OpenSSL (tls_backup_pins, config_pin_list). Entrypoint
   tests 12/12. setup.sh refuses bad lists with exit 2. Negative control: the old TypeScript check fails the new test
   ("leaf not listed" accepted). HistoryTest runs 185448Z to 185927Z.
+## 2026-11-12 — The Windows runner in the VM: account, access lists, firewall, configuration CD
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-59, CWE-250, CWE-732, CWE-798, CWE-117, CWE-494
+- **Severity:** not scored (new component; two defects found in review and fixed before any release)
+- **Affected:** `deploy/Dockerfile.windows-vm`, `deploy/volunteer/windows/p2p-windows-entry.sh`,
+  `deploy/volunteer/windows/oem/install.bat`, `deploy/volunteer/windows/oem/p2p/setup-runner.ps1`, `config.ps1`,
+  `deploy/volunteer/compose.windows.yml`
+- **What changed:** the VM image carries the Windows runner, built reproducibly from this repository. The prepare step
+  installs it with a standard account (Users only, refused if an administrator, a CSPRNG password that is never
+  stored, S4U logon with a limited token), access lists that let the account change only `C:\p2p\work` and
+  `C:\p2p\log`, a firewall that blocks both directions with every outbound allow rule off but DHCP's and one
+  inbound rule (TCP 7400, the runner's program, the VM's subnet). The gateway's id and key reach the VM on a
+  read-only CD the wrapper builds at each start (no network path, no share); the wrapper and `config.ps1` check both
+  values against the runner's patterns, the key file must be a plain file directly in `/keys` or `/gateway`, and only
+  the first line of each file is read. The wrapper refuses `USER_PORTS` and forwards only 7400 in run mode. Review
+  fixes: `config.ps1` (SYSTEM) no longer writes into a folder the runner account can change, where a link or
+  junction could have turned its log write into a write anywhere (CWE-59); the runner task is registered disabled
+  and disabled again at the start of every boot until the settings are checked, so no runner keeps an old key.
+- **Why it is secure now:** least privilege (NIST AC-6, IA-5, CWE-250, CWE-798); access control on the runner's
+  folders (AC-3, CWE-732); deny by default on the guest's network and the container's forwards (SC-7, CM-7);
+  allow-listed inputs at both ends of the CD (CWE-20) and no link followed (CWE-59); values from the CD are never
+  logged (CWE-117); the runner program can be rebuilt and compared by SHA-256 (SR-4, SLSA).
+- **Verification:** cloud: wrapper cases 55 of 55 (`HistoryTest/runs/2026-11-12_182653Z_windows-vm_310b9f0`);
+  image `/oem` and the program's SHA-256 (`..._182755Z_windows-vm-image_310b9f0`); Compose file and a test VM with
+  the CD attached and 7400 forwarded, 14 of 14 (`..._182756Z_windows-vm-compose_310b9f0`); both PowerShell scripts
+  parse, and `config.ps1 -NoSystem` passes 31 of 31 in PowerShell 7, with the runner's own parser accepting the
+  `runner.env` it writes (`..._182120Z_windows-vm-scripts_310b9f0`; on the committed state `..._183505Z_windows-vm-image_b9a622e`
+  and `..._183507Z_windows-vm-scripts_b9a622e`). PC, Windows PowerShell 5.1: both scripts parse and `config.ps1
+  -NoSystem` gives exit 0 and exit 2 as expected (`..._183910Z_windows-vm-scripts_5b525f2`). Not yet run in a real Windows VM (no KVM on the
+  test PC yet); until then no release uses the runner.
+
+## 2026-11-12 — The Windows runner in the VM: residual risks (accepted risk)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-200, CWE-284
+- **Severity:** low (public or non-sensitive data only)
+- **Affected:** the Windows VM's `C:\p2p\log`, `C:\p2p\config`, the account `p2prunner`, the inbound rule
+  `P2P-AI-Runner-In`
+- **What changed:** documented, not changed. (1) A job runs as `p2prunner` at low integrity and can read
+  `C:\p2p\log` (job ids and statuses, no job content) and `C:\p2p\config` (the gateway's id and public key, the
+  listen address). (2) The account has no "deny log on locally" or "deny log on through Remote Desktop" right; its
+  password is random and known to nobody, and Remote Desktop is off. (3) The inbound rule allows the whole VM subnet;
+  only the containers of `win_internal` are on it, and the runner accepts only gateway-signed jobs. (4) dockur still
+  forwards 3389 (TCP and UDP) into the VM; Remote Desktop and its firewall rules are off there.
+- **Why it is secure now:** nothing secret is readable; every connection still needs a valid signed job; the VM has
+  no route to the LAN, the host or the internet.
+- **Verification:** review; the forwards are shown by `HistoryTest/runs/2026-11-12_182756Z_windows-vm-compose_310b9f0`
+  (passt `-t 3389,7400 -u 3389`). A real VM run is to confirm the guest sees containers' real addresses (passt), so
+  that `LocalSubnet` matches.
+
 
 ## 2026-11-12 — Go gateway: Redis TLS checks cannot be turned off from the URL; Sentinel and Cluster modes
 - **Type:** patch (skip_verify) and hardening (new modes)

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3032044d4dc24221faaa34f2e8d8bb61834a8ef40698acd8f66d527b2f515279",
+   "size": 3138
+  },
+  "command.txt": {
+   "sha256": "c49cd75a43ca5c15c169682048235492e9e626ecce9448127a1a5ffb38fe23f5",
+   "size": 188
+  },
+  "environment.md": {
+   "sha256": "55ee1b58360ff1e714ff6b497926378ee49c91a52cf468df9d023b33dfbe7369",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "d6513f378fbd6cc9c7be826ef190b4e328ce8d727788c5ae926ffe64cc3a1df9",
+   "size": 1134
+  },
+  "projects/input/windows_runner_compose.sh": {
+   "sha256": "2b13e59b1a70e02a3204660ff816db89512d72be987be7adee2c7dfad022a874",
+   "size": 8246
+  },
+  "results/summary.txt": {
+   "sha256": "e77325a33ee7e09c67ab9c69acc430c708105c6a783d0b2932f4407e463aa439",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "558b337cacfe501c4183b0d84d0b3d26380108989dfc6be29339d221a0dd2b8a",
+  "run_id": "2026-11-12_181142Z_windows-vm-image_310b9f0"
+ },
+ "run": {
+  "area": "windows-vm-compose",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "310b9f0c42ece0ec0a1f837506f8de7992bad7db",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:15:23Z",
+  "dirty": true,
+  "duration_s": 37.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_181523Z_windows-vm-compose_310b9f0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 2
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM compose: runner settings, configuration CD and port 7400",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

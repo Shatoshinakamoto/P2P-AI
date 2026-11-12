@@ -1,0 +1,77 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c680ccceac9108e810650cd78436ee444b68905168b28432369e6eb0e683d982",
+   "size": 2095
+  },
+  "command.txt": {
+   "sha256": "7e31c8fb2466603db02b30a4f8ca0e0a6c922f3be92960f3c0aea73484cfc780",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "074df7027160f3c14a1d47591864553189d0c089262e5bcb2f52953cfe21755f",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "58acfd4a6546d342224e40e6afe7b176c1d141d8d960680d81029448ecaa42bb",
+   "size": 1496
+  },
+  "projects/input/envcheck/main_test_driver.go": {
+   "sha256": "56859e2bcb1f66a5692d2682b117745ab7e8ac367cf8ee88a659577cd2184c7f",
+   "size": 624
+  },
+  "projects/input/ps_checks.ps1": {
+   "sha256": "d3ea54298c1543d29e8f2317430e23913511bb17ccffa2302c1a79a3323536f8",
+   "size": 7056
+  },
+  "projects/input/ps_checks.sh": {
+   "sha256": "b850b2e0ef4245c45f323c46155b6c29dd9fa0074658d05b58a8413cb2c447d4",
+   "size": 1115
+  },
+  "results/summary.txt": {
+   "sha256": "e99f92e6cb06d1f4db66d9eeb6d9bfde2424aca5ddd1b9baecbcdd232e15b51c",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "79566d0735d9000b88997359c74ce1a9e0d179a2a9abe49a30f9016a4bfbeaf8",
+  "run_id": "2026-11-12_183505Z_windows-vm-image_b9a622e"
+ },
+ "run": {
+  "area": "windows-vm-scripts",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "b9a622e3c5d169429285c4b4bfb1997a0d6bf3e3",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:35:07Z",
+  "dirty": true,
+  "duration_s": 7.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_183507Z_windows-vm-scripts_b9a622e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 1
+   },
+   "projects/input/ps_checks.ps1": {
+    "private-ip": 6
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM runner scripts: committed state of part 2b",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

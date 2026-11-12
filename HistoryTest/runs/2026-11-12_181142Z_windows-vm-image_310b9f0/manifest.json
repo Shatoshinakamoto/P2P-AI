@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b83c817a847769a1a31d6b652c3edeeaac2bad13d78a8c9ccb86d0322097b14f",
+   "size": 2193
+  },
+  "command.txt": {
+   "sha256": "4eb0053139d9f765ddf2a2a724bf11d199cbd5610a5728f4b95f6d28265a56cd",
+   "size": 179
+  },
+  "environment.md": {
+   "sha256": "2d04602a1eb9c559c6290c58c14ec50e59377ab6fe6d58e3d4db2241baba76ad",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "5aef645ac7718c1c0f312f67874577e1b2c0432be1f247e90b96e86d8cee3bce",
+   "size": 617
+  },
+  "projects/input/image_exe_check.sh": {
+   "sha256": "ac639b17caa2a547910bf22ab6c9716ce19f14fe45ea3f3bfdd7a460b71a780e",
+   "size": 2320
+  },
+  "results/summary.txt": {
+   "sha256": "ee363810fd8f1f0e6d43931da415b8aba9cef816dcd023ed5d1714775ba5dfbb",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5591fe72171fac9beabf43c261d1f708d9e0282c2417ac63999e619bab496bf5",
+  "run_id": "2026-11-12_180902Z_windows-vm_310b9f0"
+ },
+ "run": {
+  "area": "windows-vm-image",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "310b9f0c42ece0ec0a1f837506f8de7992bad7db",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:11:42Z",
+  "dirty": true,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_181142Z_windows-vm-image_310b9f0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM image: runner program is present and reproducible",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

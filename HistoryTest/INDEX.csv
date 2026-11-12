@@ -488,9 +488,16 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_175619Z_docs-sandbox-windows_6fadfb7,2026-11-12T17:56:19Z,docs-sandbox-windows,6fadfb7,PR #441,cloud container,pass,,,,Windows runner docs after the termination fix and the settings and log files
 2026-11-12_175806Z_node-windows-portability_733ca15,2026-11-12T17:58:06Z,node-windows-portability,733ca15,PR #441,cloud container,pass,2,0,0,"Go node module tests on Windows: compose broker policy check with CRLF, web runner test skip"
 2026-11-12_180228Z_sandbox-windows_81db6ec,2026-11-12T18:02:28Z,sandbox-windows,81db6ec,PR #441,cloud container,pass,1,0,0,"Windows runner tests after PC run rd33: skip the protection test when elevated, close the log file"
+2026-11-12_180902Z_windows-vm_310b9f0,2026-11-12T18:09:02Z,windows-vm,310b9f0,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM entry wrapper: configuration CD and runner port
+2026-11-12_181142Z_windows-vm-image_310b9f0,2026-11-12T18:11:42Z,windows-vm-image,310b9f0,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM image: runner program is present and reproducible
 2026-11-12_181442Z_go-godebug_68355e0,2026-11-12T18:14:42Z,go-godebug,68355e0,claude/project-thread-gz8gbn,cloud container,pass,6,0,6,go-godebug
 2026-11-12_181517Z_go-godebug_68355e0,2026-11-12T18:15:17Z,go-godebug,68355e0,claude/project-thread-gz8gbn,cloud container,pass,2,0,0,go-godebug
+2026-11-12_181523Z_windows-vm-compose_310b9f0,2026-11-12T18:15:23Z,windows-vm-compose,310b9f0,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows VM compose: runner settings, configuration CD and port 7400"
 2026-11-12_181529Z_go-godebug_68355e0,2026-11-12T18:15:29Z,go-godebug,68355e0,claude/project-thread-gz8gbn,cloud container,pass,,,,go-godebug
+2026-11-12_181648Z_windows-vm_310b9f0,2026-11-12T18:16:48Z,windows-vm,310b9f0,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows VM entry wrapper: configuration CD, runner port, key link refused"
+2026-11-12_182120Z_windows-vm-scripts_310b9f0,2026-11-12T18:21:20Z,windows-vm-scripts,310b9f0,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM runner scripts: parse check and boot-script logic in PowerShell 7
+2026-11-12_182141Z_windows-vm-compose_310b9f0,2026-11-12T18:21:41Z,windows-vm-compose,310b9f0,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM compose: runner settings on the final image
+2026-11-12_182141Z_windows-vm-image_310b9f0,2026-11-12T18:21:41Z,windows-vm-image,310b9f0,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM image: runner program and final scripts
 2026-11-12_182634Z_embed_2c1e501,2026-11-12T18:26:34Z,embed,2c1e501,,user PC (Windows),pass,50,0,,"Embedding client libraries (go, python, typescript, rust, cpp) on Windows"
 2026-11-12_182634Z_node-cpp_2c1e501,2026-11-12T18:26:34Z,node-cpp,2c1e501,,user PC (Windows),pass,1,0,,C++ node CMake/Ninja build and ctest on Windows
 2026-11-12_182634Z_node-go_2c1e501,2026-11-12T18:26:34Z,node-go,2c1e501,,user PC (Windows),fail,0,2,,Go node tests (go test ./...) on Windows
@@ -505,10 +512,20 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_182635Z_sandbox-windows_733ca15-2,2026-11-12T18:26:35Z,sandbox-windows,733ca15,441,user PC (Windows),fail,1,1,,"Sandbox runner, restricted-token run (not true medium)"
 2026-11-12_182635Z_sandbox-windows_81db6ec,2026-11-12T18:26:35Z,sandbox-windows,81db6ec,441,user PC (Windows),fail,4,2,,"Sandbox runner, elevated (High), four packages"
 2026-11-12_182635Z_sandbox-windows_81db6ec-2,2026-11-12T18:26:35Z,sandbox-windows,81db6ec,441,user PC (Windows),partial,3,1,,"Sandbox runner, true Medium integrity (S-1-16-8192)"
+2026-11-12_182653Z_windows-vm_310b9f0,2026-11-12T18:26:53Z,windows-vm,310b9f0,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM entry wrapper: final cases for part 2b
+2026-11-12_182755Z_windows-vm-image_310b9f0,2026-11-12T18:27:55Z,windows-vm-image,310b9f0,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM image: runner program and final scripts for part 2b
+2026-11-12_182756Z_windows-vm-compose_310b9f0,2026-11-12T18:27:56Z,windows-vm-compose,310b9f0,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM compose: final runner settings for part 2b
 2026-11-12_182937Z_redis-modes_0b79c4e,2026-11-12T18:29:37Z,redis-modes,0b79c4e,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,redis-modes
 2026-11-12_183033Z_sandbox-windows_310b9f0,2026-11-12T18:30:33Z,sandbox-windows,310b9f0,PR #441,cloud container,pass,1,0,0,Windows runner after merging main (go line 1.27.0)
 2026-11-12_183114Z_redis-modes_0b79c4e,2026-11-12T18:31:14Z,redis-modes,0b79c4e,claude/project-thread-gz8gbn,cloud container,pass,36,0,0,redis-modes
 2026-11-12_183129Z_redis-modes_0b79c4e,2026-11-12T18:31:29Z,redis-modes,0b79c4e,claude/project-thread-gz8gbn,cloud container,fail,1,8,0,redis-modes
+2026-11-12_183357Z_docs-windows-vm_b9a622e,2026-11-12T18:33:57Z,docs-windows-vm,b9a622e,claude/project-thread-zbymsc,cloud container,pass,,,,Docs of the Windows runner in the VM (part 2b)
+2026-11-12_183505Z_windows-vm-image_b9a622e,2026-11-12T18:35:05Z,windows-vm-image,b9a622e,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM image: committed state of part 2b
+2026-11-12_183507Z_windows-vm-scripts_b9a622e,2026-11-12T18:35:07Z,windows-vm-scripts,b9a622e,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM runner scripts: committed state of part 2b
+2026-11-12_183910Z_windows-vm-scripts_5b525f2,2026-11-12T18:39:10Z,windows-vm-scripts,5b525f2,445,user PC (Windows),pass,4,0,,Windows VM OEM scripts config.ps1 / parse check on PowerShell 5.1
+2026-11-12_184412Z_clients-go_3af3362,2026-11-12T18:44:12Z,clients-go,3af3362,,user PC (Windows),pass,2,0,,Go client tests on Windows after go.mod move to go 1.27.0
+2026-11-12_184412Z_clients-go_3af3362-2,2026-11-12T18:44:12Z,clients-go,3af3362,,user PC (Windows),pass,25,0,,"Go client SDK e2e on Windows (TLS, 0600 check skipped on Windows)"
+2026-11-12_184412Z_node-go_3af3362,2026-11-12T18:44:12Z,node-go,3af3362,,user PC (Windows),pass,8,0,,Go node tests on Windows after go.mod move to go 1.27.0
 2026-11-12_185448Z_backup-pins_2c91c6b,2026-11-12T18:54:48Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,7,0,5,backup-pins
 2026-11-12_185519Z_backup-pins_2c91c6b,2026-11-12T18:55:19Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins
 2026-11-12_185741Z_backup-pins_2c91c6b,2026-11-12T18:57:41Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,310,0,0,backup-pins

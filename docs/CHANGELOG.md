@@ -14,6 +14,41 @@
   host skipped the pin. Found by the new backup-pin test.
 - Python and TypeScript nodes: a malformed `tls.pin_sha256` is now a config error at start-up (before, it only made
   every connection fail).
+## 2026-11-12 - The Windows runner in the VM (Windows VM release, part 2b)
+
+### Added
+- The Windows VM image builds `p2psandbox.exe` from this repository in a first stage (the pinned Go 1.27.4 image, no
+  cgo, `-buildvcs=false -trimpath`, empty build id) and puts it in `/oem/p2p`; a local build with the same flags has
+  the same SHA-256 (`deploy/Dockerfile.windows-vm`; [files/windows-vm-oem.md](files/windows-vm-oem.md#check-the-runner-program)).
+- `deploy/volunteer/windows/oem/p2p/setup-runner.ps1`: run once by `install.bat` in the prepare step. It creates the
+  standard account `p2prunner` (Users only, a random password that is never stored), `C:\p2p` with access lists
+  (the account changes only its work and log folders), the firewall (both directions blocked, no outbound allow rule
+  but DHCP's, one inbound rule for TCP 7400 to the runner from the VM's subnet) and two scheduled tasks: "P2P-AI
+  config" (SYSTEM, at start) and "P2P-AI runner" (the account, S4U logon, limited token, registered disabled).
+- `deploy/volunteer/windows/oem/p2p/config.ps1`: at every start of the VM it stops and disables the runner task,
+  sets the firewall again, reads the gateway's id and key from the configuration CD, checks them, writes
+  `C:\p2p\config\runner.env` and starts the runner on the VM's own address, port 7400.
+- The entry wrapper builds the runner's read-only configuration CD (label `P2PCONFIG`, `gateway.id` and
+  `gateway.pub`) at every start of the running VM from `P2P_WINDOWS_GATEWAY_ID` and the key file, and attaches it to
+  QEMU with one fixed option; it forwards the runner's TCP 7400 into the VM.
+- `compose.windows.yml`, service `windows`: `P2P_WINDOWS_GATEWAY_ID`, `P2P_WINDOWS_GATEWAY_PUBKEY_FILE`, the
+  `gateway_pub` volume at `/keys` and the public `./gateway` folder at `/gateway` (both read-only), and a soft
+  dependency on the own gateway.
+
+### Changed
+- `install.bat`: the firewall blocks outbound connections too (`blockinbound,blockoutbound`); a new step 4 runs
+  `setup-runner.ps1`; the marker and the shutdown are steps 5 and 6.
+- The entry wrapper refuses `USER_PORTS` unless empty and sets it itself (none in prepare mode, 7400 in run mode),
+  instead of passing on a checked list of up to four ports.
+
+### Fixed
+- Found in review before the first release: `config.ps1` logged to `C:\p2p\log`, a folder the runner account can
+  change, as SYSTEM (CWE-59); it now writes only to `C:\p2p\config`. A runner started by the every-minute trigger
+  before `config.ps1` ran would have kept the last start's gateway key; the task is now disabled until each start's
+  settings are checked. Tests: [HistoryTest/runs/2026-11-12_182120Z_windows-vm-scripts_310b9f0](../HistoryTest/runs/2026-11-12_182120Z_windows-vm-scripts_310b9f0/RUN.md),
+  [..._182653Z_windows-vm_310b9f0](../HistoryTest/runs/2026-11-12_182653Z_windows-vm_310b9f0/RUN.md),
+  [..._182756Z_windows-vm-compose_310b9f0](../HistoryTest/runs/2026-11-12_182756Z_windows-vm-compose_310b9f0/RUN.md).
+
 
 ## 2026-11-12 - Go gateway: Redis Sentinel and Redis Cluster for shared replica state
 

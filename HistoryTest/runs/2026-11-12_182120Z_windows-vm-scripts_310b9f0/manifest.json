@@ -1,0 +1,77 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "352ec12c1f52f0dbea937250f6ad1381f3ff7f0bcd96a99f49bc3924daecaba0",
+   "size": 3076
+  },
+  "command.txt": {
+   "sha256": "7e31c8fb2466603db02b30a4f8ca0e0a6c922f3be92960f3c0aea73484cfc780",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "9cdb3dce4cb780214c3ae6fbf3694b63a3722069b1298219aa6491a6d01e020c",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "58acfd4a6546d342224e40e6afe7b176c1d141d8d960680d81029448ecaa42bb",
+   "size": 1496
+  },
+  "projects/input/envcheck/main_test_driver.go": {
+   "sha256": "56859e2bcb1f66a5692d2682b117745ab7e8ac367cf8ee88a659577cd2184c7f",
+   "size": 624
+  },
+  "projects/input/ps_checks.ps1": {
+   "sha256": "d3ea54298c1543d29e8f2317430e23913511bb17ccffa2302c1a79a3323536f8",
+   "size": 7056
+  },
+  "projects/input/ps_checks.sh": {
+   "sha256": "b850b2e0ef4245c45f323c46155b6c29dd9fa0074658d05b58a8413cb2c447d4",
+   "size": 1115
+  },
+  "results/summary.txt": {
+   "sha256": "148b613be98605567fbd6251f2d81d75997cb17d57cf9ac89b15dbf03a38b794",
+   "size": 298
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d2c5130309df3d55c6a8657ae8ce6e4ca078b067cad8218c97930cb8d81b61f4",
+  "run_id": "2026-11-12_181648Z_windows-vm_310b9f0"
+ },
+ "run": {
+  "area": "windows-vm-scripts",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "310b9f0c42ece0ec0a1f837506f8de7992bad7db",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:21:20Z",
+  "dirty": true,
+  "duration_s": 7.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_182120Z_windows-vm-scripts_310b9f0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 1
+   },
+   "projects/input/ps_checks.ps1": {
+    "private-ip": 6
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM runner scripts: parse check and boot-script logic in PowerShell 7",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
