@@ -27,9 +27,9 @@ const hub = spawn(bin, [], { stdio: ["ignore", "ignore", "pipe"], env: { ...proc
   GATEWAY_LISTEN: "127.0.0.1:" + apiPort, GATEWAY_FEDERATION_HUB_LISTEN: "127.0.0.1:" + memberPort, GATEWAY_TLS_CERT: cert, GATEWAY_TLS_KEY: key,
   GATEWAY_FEDERATION_HUB_KEY_FILE: path.join(dir, "hub.key"), GATEWAY_FEDERATION_HUB_MEMBERS_FILE: path.join(dir, "members.json"), GATEWAY_STATE_FILE: path.join(dir, "state.json") } });
 let hubErr = ""; hub.stderr.on("data", (d) => { hubErr += d; });
-const api = (method, p, body, bearer = ADMIN) => new Promise((resolve, reject) => {
+const api = (method, p, body, bearer = ADMIN, extra = {}) => new Promise((resolve, reject) => {
   const data = body ? Buffer.from(JSON.stringify(body)) : null;
-  const r = https.request({ method, hostname: "127.0.0.1", port: apiPort, path: p, ca, headers: { Authorization: "Bearer " + bearer, ...(data ? { "Content-Type": "application/json", "Content-Length": data.length } : {}) } }, (res) => {
+  const r = https.request({ method, hostname: "127.0.0.1", port: apiPort, path: p, ca, headers: { Authorization: "Bearer " + bearer, ...extra, ...(data ? { "Content-Type": "application/json", "Content-Length": data.length } : {}) } }, (res) => {
     const ch = []; res.on("data", (c) => ch.push(c)); res.on("end", () => { let j = null; try { j = JSON.parse(Buffer.concat(ch).toString()); } catch { /* not json */ } resolve({ status: res.statusCode, json: j }); });
   }); r.on("error", reject); r.end(data);
 });
@@ -71,7 +71,7 @@ try {
   if (ap.status !== 200) throw new Error("approve failed " + ap.status);
   const userKey = (await api("POST", "/v1/admin/keys", { name: "hub-user", role: "user", min_trust: "trusted" })).json;
   const secret = userKey.key ?? userKey.api_key ?? userKey.secret;
-  const answer = await until(async () => { const r = await api("POST", "/v1/chat/completions", { model: "m1", messages: [{ role: "user", content: "hello hub" }] }, secret); return r.status === 200 ? r.json : null; }, 30000);
+  const answer = await until(async () => { const r = await api("POST", "/v1/chat/completions", { model: "m1", messages: [{ role: "user", content: "hello hub" }] }, secret, { "X-P2P-Project": "0123456789abcdef0123456789abcdef" }); return r.status === 200 ? r.json : null; }, 30000);
   const text = answer.choices[0].message.content;
   if (text !== "member says: hello hub") throw new Error("unexpected answer: " + text);
   console.log("OK: hub user request was answered through the TypeScript member:", text);
@@ -93,6 +93,12 @@ try {
   const c = after.clusters?.find((x) => x.name === "eu-west"), me = after.members.find((m) => m.member_id === mid);
   if (!after.can_edit_clusters || c?.label !== "Europe west" || !c.members.includes(mid) || me?.cluster !== "eu-west" || me.kind !== "decentralized") throw new Error("cluster not on the map: " + JSON.stringify({ c, cluster: me?.cluster, kind: me?.kind }));
   console.log(`OK: cluster eu-west created, relabelled and joined through the site; the hub refused to delete it while it has members (${(await del.json()).error.message}); this gateway shows as kind ${me.kind}`);
+  // Placement: the hub counted the project pseudonym sent with the chat; the site shows it, and the what-if mirror agrees.
+  const pl = after.placement, mine = pl?.members.find((m) => m.member_id === mid);
+  if (!pl || pl.projects !== 1 || !mine?.eligible || mine.projects !== 1 || JSON.stringify(after).includes("0123456789abcdef0123456789abcdef")) throw new Error("placement not as expected: " + JSON.stringify(pl));
+  const w = await (await site("GET", "/v1/admin/hub/what-if?projects=50")).json();
+  if (w.projects !== 50 || w.members[0]?.member_id !== mid || w.members[0].projects !== 50) throw new Error("what-if not as expected: " + JSON.stringify(w));
+  console.log(`OK: hub placement shows ${pl.projects} project on this gateway (power ${mine.power}); what-if for 50 projects places all 50 on it; no pseudonym in the view`);
   ok = true;
 } catch (e) { console.error("FAILED:", e.message); console.error(hubErr.split("\n").slice(-15).join("\n")); }
 finally {

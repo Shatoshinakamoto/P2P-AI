@@ -374,3 +374,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_143406Z_setup-script_7e13a3a,2026-11-12T14:34:06Z,setup-script,7e13a3a,,user PC (Windows),fail,1,2,,test_shell_regex_bounds.py under Git Bash (PC)
 2026-11-12_143408Z_gateway_34e1a9b,2026-11-12T14:34:08Z,gateway,34e1a9b,claude/project-thread-gz8gbn,cloud container,pass,24,0,0,gateway
 2026-11-12_143713Z_web-browse_35ed59e,2026-11-12T14:37:13Z,web-browse,35ed59e,claude/project-thread-zbymsc,cloud container,pass,7,0,2,"PC follow-ups: CA bundle in the browser image, Git Bash in the token test"
+2026-11-12_144231Z_decentralized-protocol_04e6e06,2026-11-12T14:42:31Z,decentralized-protocol,04e6e06,,cloud container,pass,10,0,0,Placement mirror against the shared vectors
+2026-11-12_144233Z_decentralized-gateway_04e6e06,2026-11-12T14:42:33Z,decentralized-gateway,04e6e06,,cloud container,pass,70,0,0,Placement view and what-if: gateway unit tests
+2026-11-12_144306Z_decentralized-web_04e6e06,2026-11-12T14:43:06Z,decentralized-web,04e6e06,,cloud container,pass,,,,Project placement card: web unit tests
+2026-11-12_144308Z_decentralized-interop_04e6e06,2026-11-12T14:43:08Z,decentralized-interop,04e6e06,,cloud container,pass,,,,Placement against a real Go federation hub
+2026-11-12_144316Z_decentralized-web_04e6e06,2026-11-12T14:43:16Z,decentralized-web,04e6e06,,cloud container,pass,,,,Phone check after project placement

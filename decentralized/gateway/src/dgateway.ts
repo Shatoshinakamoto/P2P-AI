@@ -6,6 +6,7 @@
 //   GET /v1/probe?nonce=<32 hex>   signed latency probe, unauthenticated by design (answers a fixed form only)
 //   GET /v1/admin/decentralized    admin: discovery status (key id, directories, last results)
 //   GET /v1/admin/hub              admin: read-only view of a federation hub's members and clusters (hub_view.ts, DGW_HUB_ADMIN_URL)
+//   GET /v1/admin/hub/what-if?projects=N  admin: how the hub's pool would split N projects (placement mirror, advice only)
 //   POST /v1/admin/hub/clusters, PATCH|DELETE /v1/admin/hub/clusters/{name}, POST /v1/admin/hub/members/cluster
 //                                  admin: cluster changes sent to the hub with DGW_HUB_ADMIN_KEY_FILE (403 when not set)
 //   /v1/accounts/*, /v1/admin/accounts*  optional email and password accounts (account_routes.ts, DGW_ACCOUNTS)
@@ -32,7 +33,7 @@ import { isProjectPath, projectRoute } from "./project_routes.js";
 import { MissionEngine } from "./missions.js";
 import { isMissionPath, isMissionAdminPath, missionRoute } from "./mission_routes.js";
 import { AccountStore } from "./accounts.js";
-import { HubClient, type ClusterChange } from "./hub_view.js";
+import { HubClient, whatIf, WHAT_IF_MAX, type ClusterChange } from "./hub_view.js";
 
 /** The four cluster-change routes of the Federation Hub page (operator only). */
 function isHubClusterPath(method: string | undefined, p: string): boolean {
@@ -137,7 +138,7 @@ export class DecentralizedGateway extends Gateway {
       if (del && res.statusCode === 200) this.missions!.forgetProject(del[1]); // no mission outlives its project
       return;
     }
-    if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview" || url.pathname === "/v1/admin/recommendations" || url.pathname === "/v1/admin/federation" || url.pathname === "/v1/admin/hub")) ||
+    if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview" || url.pathname === "/v1/admin/recommendations" || url.pathname === "/v1/admin/federation" || url.pathname === "/v1/admin/hub" || url.pathname === "/v1/admin/hub/what-if")) ||
         isHubClusterPath(req.method, url.pathname) ||
         (req.method === "POST" && (url.pathname === "/v1/admin/overview/refresh" || url.pathname === "/v1/admin/federation/leave" || url.pathname === "/v1/admin/recommendations/advice" || /^\/v1\/admin\/recommendations\/rec-[0-9a-f]{12}\/(approve|dismiss)$/.test(url.pathname)))) {
       await this.guarded(req, res, url, (c) => this.decentralizedRoute(c)); return;
@@ -281,6 +282,18 @@ export class DecentralizedGateway extends Gateway {
       this.operatorGate(c);
       if (!this.hub) { this.send(c.res, 200, { configured: false }); return; }
       this.send(c.res, 200, { configured: true, self_member_id: this.federation?.status().member_id ?? null, can_edit_clusters: this.hub.canEditClusters, ...(await this.hub.view()) });
+      return;
+    }
+    if (c.url.pathname === "/v1/admin/hub/what-if") {
+      // "What if" view: how the hub's pool would split N projects, by the TypeScript mirror of the hub's placement function.
+      this.operatorGate(c);
+      if (!this.hub) throw new ApiError(404, "not found", "not_found");
+      const raw = c.url.searchParams.get("projects") ?? "";
+      // SECURITY: a bounded whole number only, so one request cannot ask for unbounded hashing (CWE-400, CWE-20).
+      if (!/^\d{1,5}$/.test(raw) || Number(raw) < 1 || Number(raw) > WHAT_IF_MAX) throw new ApiError(400, `projects must be a whole number from 1 to ${WHAT_IF_MAX}`, "invalid_request");
+      const view = await this.hub.view();
+      if (!view.ok) throw new ApiError(502, view.error ?? "the hub is unreachable", "hub_unreachable");
+      this.send(c.res, 200, { ...whatIf(view, Number(raw)), note: "Advice only: the hub places projects itself and falls back to every eligible member." });
       return;
     }
     if (isHubClusterPath(c.req.method, c.url.pathname)) {

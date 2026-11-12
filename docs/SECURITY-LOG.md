@@ -1,3 +1,20 @@
+## 2026-11-12 — Federation Hub site: placement view and bounded "what if"
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-400, CWE-359, CWE-79
+- **Severity:** not applicable (no CVE).
+- **Affected:** `decentralized/protocol/src/placement.ts`; `decentralized/gateway/src/hub_view.ts`, `dgateway.ts`; `decentralized/web/src/pages/HubPlacement.tsx`.
+- **What changed:**
+  - The hub's placement summary passes an allow-list: numbers and checked member ids only, so a project pseudonym can never reach the browser (CWE-359).
+  - The "what if" route takes only a whole number from 1 to 2000, which caps the work at 400k SHA-256 evaluations for 200 members, and is operator-gated (CWE-400, CWE-20).
+  - Labels render as text (CWE-79).
+- **Why it is secure now:**
+  - Read-only, server-side, bounded.
+  - The mirror is pure and uses node:crypto SHA-256 (NIST SP 800-131A).
+- **Verification:**
+  - Protocol vector tests.
+  - Gateway and web unit tests.
+  - `interop-go-hub.mjs` against the real Go hub; see the HistoryTest runs of this change.
+
 ## 2026-11-12 — browser image: CA bundle for web_fetch over https
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-295 is what the fix avoids (verification stays on, no bypass was added)
