@@ -1,3 +1,13 @@
+## 2026-11-12 — Self-training end-to-end check: the Windows child environment
+- **Type:** hardening (test harness only; no product code changes)
+- **CVE / CWE / advisory:** none. CWE-526 (exposure of sensitive information through environment variables).
+- **Severity:** not scored. No vulnerability is fixed.
+- **Affected:** `scripts/selftrain_e2e.py`.
+- **What changed:** to run on Windows, the environment the script builds from scratch for the mock Ollama, the gateway and the node now also carries `SYSTEMROOT` (a system folder Winsock needs) and, on Windows only, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `TEMP` and `TMP` set to the run's private work folder. Still only `PATH` is copied from the caller, so no key, token or proxy setting of the caller's shell reaches a child. On Windows the score file's mode check is reported as `SKIP` (files there are guarded by ACLs), never as a pass.
+- **Why it is secure now:** least functionality for the child processes (NIST SP 800-53 CM-7); the run's files, including its throw-away keys, stay in the 0700 work folder instead of the caller's profile (SC-28 by placement; CWE-377 avoided by `mkdtemp`); honest reporting of a check that cannot run (CLAUDE.md section 8).
+- **Dependency check:** no dependency added or changed.
+- **Verification:** the Go node end to end on Linux with the changed script (see the pull request's HistoryTest run); the Windows run is in the PC batch.
+
 ## 2026-11-12 — Node containers: opt-in switch for idle-time self-training
 - **Type:** hardening (an off-by-default configuration path for an existing node feature)
 - **CVE / CWE / advisory:** none. CWE-20 (input validation), CWE-74 (injection into the generated JSON), CWE-636 (not failing securely).

@@ -25,6 +25,12 @@ Security notes:
   - SECURITY: subprocesses get argument lists, never a shell string (CWE-78).
   - SECURITY: the work folder is created by tempfile.mkdtemp (0700) and removed afterwards unless --keep is set.
   - SECURITY: child processes are always terminated in a finally block, so a failed run leaves no listener behind.
+  - SECURITY: every child gets an environment built from scratch (child_env): PATH and, on Windows, only the system
+    folder variable Winsock needs plus profile and temp variables pointed into the work folder (CWE-526: no keys or
+    proxy settings from the caller's shell reach the children; nothing is written to the caller's real profile).
+Windows (added 2026-11-12, PC batch st1): binaries get the .exe suffix, the children get SYSTEMROOT (without it every
+socket call fails with WinError 10106), and the owner-only file mode check is reported as SKIP, because Windows guards
+files with ACLs, not POSIX mode bits.
 Dependencies: Python standard library; Go toolchain (to build the gateway and, for --node go, the node); the repo's
 mock Ollama. --node python runs P2P-AI-Nodes/Python with this interpreter, which then needs the node's one
 dependency (`cryptography`, see P2P-AI-Nodes/Python/requirements.txt). --node typescript needs Node.js 20 or newer
@@ -55,6 +61,29 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 MODEL = "mock-model:1b"
 GATEWAY_ID = "selftrain-e2e"
+# Windows runs a native binary only under its .exe name; elsewhere there is no suffix.
+EXE = ".exe" if os.name == "nt" else ""
+
+
+def child_env(work: Path, extra: dict) -> dict:
+    """Build a child process environment from scratch.
+
+    :param work: the run's private work folder (mkdtemp, 0700); HOME (and on Windows the profile and temp variables)
+        point there, so no child reads or writes the caller's real profile.
+    :param extra: the child's own settings (ports, keys of this run), added last.
+    :returns: the environment dictionary for subprocess.Popen.
+
+    SECURITY: only PATH is taken from the caller (CWE-526); keys, tokens and proxy variables of the caller's shell
+    never reach a child. On Windows SYSTEMROOT is also passed: Winsock loads its providers from that folder, and
+    without it every socket call fails (WinError 10106). It names a system folder, not a secret.
+    """
+    env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work)}
+    if os.name == "nt":
+        env["SYSTEMROOT"] = os.environ.get("SYSTEMROOT", r"C:\Windows")
+        for var in ("USERPROFILE", "APPDATA", "LOCALAPPDATA", "TEMP", "TMP"):
+            env[var] = str(work)
+    env.update(extra)
+    return env
 
 
 def free_port() -> int:
@@ -104,6 +133,7 @@ class Checks:
     def __init__(self):
         self.passed = 0
         self.failed = 0
+        self.skipped = 0
 
     def check(self, ok: bool, text: str) -> bool:
         print(("PASS: " if ok else "FAIL: ") + text, flush=True)
@@ -112,6 +142,11 @@ class Checks:
         else:
             self.failed += 1
         return ok
+
+    def skip(self, text: str) -> None:
+        """Report a check that does not apply on this platform (counted apart, never as a pass)."""
+        print("SKIP: " + text, flush=True)
+        self.skipped += 1
 
 
 def main() -> int:
@@ -155,7 +190,7 @@ def main() -> int:
                 return 2
             # The compiled files are ES modules; without this marker Node.js would load them as CommonJS.
             (work / "ts-node" / "package.json").write_text('{"type": "module"}\n')
-        gw_bin, node_bin = work / "gateway", work / "p2pnode"
+        gw_bin, node_bin = work / ("gateway" + EXE), work / ("p2pnode" + EXE)
         if args.node == "rust":
             rs_dir = ROOT / "P2P-AI-Nodes" / "Rust"
             if shutil.which("cargo") is None:
@@ -167,8 +202,7 @@ def main() -> int:
             if r.returncode != 0:
                 print((r.stdout + r.stderr)[-2000:], file=sys.stderr)
                 return 2
-            exe = "p2pnode.exe" if os.name == "nt" else "p2pnode"
-            shutil.copy2(rs_dir / "target" / "debug" / exe, node_bin)
+            shutil.copy2(rs_dir / "target" / "debug" / ("p2pnode" + EXE), node_bin)
         if args.node == "cpp":
             if args.cpp_bin is not None:
                 shutil.copy2(args.cpp_bin, node_bin)
@@ -185,7 +219,7 @@ def main() -> int:
                     if r.returncode != 0:
                         print((r.stdout + r.stderr)[-2000:], file=sys.stderr)
                         return 2
-                exe = "p2pnode.exe" if os.name == "nt" else "p2pnode"
+                exe = "p2pnode" + EXE
                 # Single-config generators put the binary at the top; Visual Studio puts it under Release\.
                 built = next((b for b in (cpp_build / exe, cpp_build / "Release" / exe) if b.is_file()), None)
                 if built is None:
@@ -216,8 +250,8 @@ def main() -> int:
             return p
 
         # 3. Mock Ollama on loopback (test-only stand-in; it echoes the prompt).
-        ol_env = {"PATH": os.environ.get("PATH", ""), "PYTHONPATH": str(ROOT / "P2P-AI-Nodes" / "Python"),
-                  "MOCK_OLLAMA_MODELS": MODEL, "MOCK_OLLAMA_PORT": str(ol_port), "MOCK_OLLAMA_HOST": "127.0.0.1"}
+        ol_env = child_env(work, {"PYTHONPATH": str(ROOT / "P2P-AI-Nodes" / "Python"), "MOCK_OLLAMA_MODELS": MODEL,
+                                  "MOCK_OLLAMA_PORT": str(ol_port), "MOCK_OLLAMA_HOST": "127.0.0.1"})
         start("mock-ollama", [sys.executable, str(ROOT / "deploy" / "mock_ollama.py")], ol_env, ROOT / "deploy")
         ol_url = f"http://127.0.0.1:{ol_port}"
         if not wait_for("mock Ollama", lambda: http(ol_url + "/api/version")[0] == 200, 20):
@@ -225,14 +259,14 @@ def main() -> int:
 
         # 4. Gateway with node attachment and idle evaluations on. The environment is built from scratch, so
         #    nothing from the caller's shell (keys, proxies) reaches the process.
-        gw_env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work),
+        gw_env = child_env(work, {
                   "GATEWAY_LISTEN": f"127.0.0.1:{gw_port}", "GATEWAY_ID": GATEWAY_ID,
                   "GATEWAY_ADMIN_KEY": admin, "GATEWAY_ENROLL_TOKEN": enroll, "GATEWAY_SIGNING_KEY": signing,
                   "GATEWAY_NODE_LISTEN": f"127.0.0.1:{node_port}",
                   "GATEWAY_NODE_KEY_FILE": str(work / "gateway-node.key"),
                   "GATEWAY_NODE_PUBKEY_FILE": str(work / "gateway_public_key_hex"),
                   "GATEWAY_ATTACHMENT_DIR": str(work / "attachments"), "GATEWAY_WORKSPACE_DIR": str(work / "workspaces"),
-                  "GATEWAY_SELF_TRAINING": "true"}
+                  "GATEWAY_SELF_TRAINING": "true"})
         gw = start("gateway", [str(gw_bin)], gw_env, work)
         gw_url = f"http://127.0.0.1:{gw_port}"
         if not wait_for("gateway health", lambda: http(gw_url + "/health")[0] == 200 or gw.poll() is not None, 30) or gw.poll() is not None:
@@ -257,7 +291,7 @@ def main() -> int:
                                  "never_on_battery": False, "allow_gpu_with_loaded_models": True}}
         (work / "node.json").write_text(json.dumps(cfg))
         (work / "node.json").chmod(0o600)
-        node_env = {"PATH": os.environ.get("PATH", ""), "HOME": str(work)}
+        node_env = child_env(work, {})
         if args.node == "go":
             node_argv = [str(node_bin), "--config", str(work / "node.json")]
         elif args.node in ("rust", "cpp"):
@@ -312,7 +346,10 @@ def main() -> int:
             text = score_file.read_text() if score_file.exists() else ""
             c.check(bool(text) and "What is" not in text and "echo:" not in text and "e2e-node" not in text,
                     "score file: counts only (no prompt, no answer, no node name)")
-            c.check(not text or (score_file.stat().st_mode & 0o777) == 0o600, "score file: owner-only (0600)")
+            if os.name == "nt":
+                c.skip("score file: owner-only mode (Windows guards files with ACLs, not POSIX mode bits)")
+            else:
+                c.check(not text or (score_file.stat().st_mode & 0o777) == 0o600, "score file: owner-only (0600)")
 
             # 7. Not again inside the interval, and the admin pause switch.
             time.sleep(8)
@@ -341,7 +378,8 @@ def main() -> int:
             print(f"work folder kept: {work}")
         else:
             shutil.rmtree(work, ignore_errors=True)
-    print(f"selftrain-e2e ({args.node} node): {c.passed} passed, {c.failed} failed")
+    tail = f", {c.skipped} skipped" if c.skipped else ""
+    print(f"selftrain-e2e ({args.node} node): {c.passed} passed, {c.failed} failed{tail}")
     return 0 if c.failed == 0 and c.passed > 0 else 1
 
 
