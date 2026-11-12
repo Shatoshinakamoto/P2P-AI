@@ -267,7 +267,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_100000Z_peer-node_a3417ab,2026-11-12T10:00:00Z,peer-node,a3417ab,,user PC (Windows),pass,3,0,,Windows Go node tests and loaded-model filter check on the Python node (round rd10)
 2026-11-12_100300Z_sandbox_a3417ab,2026-11-12T10:03:00Z,sandbox,a3417ab,,user PC (Windows),pass,255,0,,"Sandbox smoke with run inputs, all five nodes (round rd10)"
 2026-11-12_100400Z_toolkits_a3417ab,2026-11-12T10:04:00Z,toolkits,a3417ab,,user PC (Windows),pass,18,0,,Real-model toolkit checks and dev-core bundle run (round rd10)
+2026-11-12_101500Z_volunteer-stack_0c4d733,2026-11-12T10:15:00Z,volunteer-stack,0c4d733,claude/project-thread-zbymsc,cloud container,pass,17,0,0,Isolation probe and host-only Ollama guard unit tests
 2026-11-12_101511Z_docs_be4dff7,2026-11-12T10:15:11Z,docs,be4dff7,claude/project-thread-rlz1bm,cloud container,pass,11,0,0,Docs bundle generator unit tests
 2026-11-12_101512Z_docs_be4dff7,2026-11-12T10:15:12Z,docs,be4dff7,claude/project-thread-rlz1bm,cloud container,pass,15,0,0,API docs checker tests and full route check after merging main
+2026-11-12_101515Z_volunteer-stack_0c4d733,2026-11-12T10:15:15Z,volunteer-stack,0c4d733,claude/project-thread-zbymsc,cloud container,fail,0,2,0,"All-in-one volunteer stack end to end (own gateway, mock Ollama, Linux sandbox, web runner)"
 2026-11-12_101531Z_docs_be4dff7,2026-11-12T10:15:31Z,docs,be4dff7,claude/project-thread-rlz1bm,cloud container,pass,,,,Relative link and anchor check of the new and changed docs and DOCUMENTATION.md
 2026-11-12_101600Z_docs_eeee46d,2026-11-12T10:16:00Z,docs,eeee46d,claude/project-thread-rlz1bm,cloud container,pass,,,,DOCUMENTATION.md is up to date with docs/ at this commit
+2026-11-12_101902Z_volunteer-stack_bc5f8b5,2026-11-12T10:19:02Z,volunteer-stack,bc5f8b5,claude/project-thread-zbymsc,cloud container,pass,,,,"All-in-one volunteer stack end to end, rerun after the chat retry fix"
