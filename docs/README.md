@@ -1,6 +1,28 @@
 # P2P-AI — Documentation Index
 
-Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Project B), **P2P-AI-Web** (`P2P-AI-Web/TypeScript/`, was `p2p-ai-model-network/web/`). New here? Start with the [glossary](glossary.md) and [beginner tutorials](tutorials-quickstart.md).
+Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Project B), **P2P-AI-Web** (`P2P-AI-Web/TypeScript/`, was `p2p-ai-model-network/web/`).
+
+## Start here
+
+| Document | Description |
+|---|---|
+| [../tutorial.md](../tutorial.md) | **The setup and usage tutorial**: what P2P-AI is, a one-machine run, lending a computer, a gateway without Docker, the chat website, the API, the decentralized gateway, signed releases, developer setup and developer tutorials |
+| [../dockers.md](../dockers.md) | **Every Docker setup**: peer node, peer gateway, everything bundle, both dev stacks, GPUs and the host Ollama, sandboxes, web tools, test layouts, what each container can reach |
+| [api/README.md](api/README.md) | **Developer API reference**: every HTTP route of every service, with auth and a plain description, kept complete by `scripts/check_api_docs.py` |
+| [../DOCUMENTATION.md](../DOCUMENTATION.md) | All the documentation in one generated file, in parts with a table of contents ([how it is built](commands/build-docs-bundle.md)) |
+| [glossary.md](glossary.md) | Plain-English terms |
+
+## Developer API reference
+
+| Document | Description |
+|---|---|
+| [api/README.md](api/README.md) | Index of every service and its address, shared conventions (credentials, errors, request ids, streaming, limits), quick-start calls |
+| [api/gateway.md](api/gateway.md) | The Go gateway's main API: health, models and inference, jobs, files, workspaces, projects, agent runs, toolkits, experimental features, discovery, administration; and the other gateway languages |
+| [api/node-port.md](api/node-port.md) | The node attachment protocol, the federation member protocol and NodeBridge |
+| [api/web.md](api/web.md) | The web app's routes: sign-in and MFA, chat and models, conversations and projects, the legacy peer registry, administration and health |
+| [api/decentralized.md](api/decentralized.md) | The decentralized gateway's added routes (projects, accounts, operator, federation) and the discovery directory |
+| [api/node-local.md](api/node-local.md) | Services on a volunteer's machine: node status port, Node Manager, sandbox runner, web runner, egress proxy, the node's Ollama calls, the Ollama guard, ingress, mock Ollama |
+| [commands/check-api-docs.md](commands/check-api-docs.md) | `scripts/check_api_docs.py`: fails when a route in the source is missing from `docs/api/` |
 
 ## Universal docs (apply to every language)
 
@@ -56,8 +78,8 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/node-workspace-sync.md](features/node-workspace-sync.md) | Go gateway and Go node: copy a project's workspace version to an attached node with signed commands, fetch grants and digest checks, delete copies the gateway no longer lists, and bring the node's changes back as a new version with version checks; policy gate on node workspace commands |
 | [features/upload-sessions.md](features/upload-sessions.md) | Go gateway: resumable uploads, quotas, file-type allow-list, clamd quarantine, Range downloads; every setting |
 | [build-matrix.md](build-matrix.md) | Build/run/test per language, env vars, scans |
-| [tutorials-quickstart.md](tutorials-quickstart.md) | Run a gateway/node, join, chat, contribute |
-| [tutorials/README.md](tutorials/README.md) | Tutorial index: [contributor setup](tutorials/contributor-setup.md), [per-language compile/run/test](tutorials/language-dev-guide.md), [every Docker layout](tutorials/docker-environments.md), [run the signed release](tutorials/run-signed-release.md), [GPU Ollama](tutorials/gpu-ollama.md), [model picker](commands/ollama-models.md), [AMD GPU on Windows via the host Ollama](tutorials/host-ollama-amd.md), [decentralized gateway quick start](tutorials/decentralized-quickstart.md) |
+| [tutorials-quickstart.md](tutorials-quickstart.md) | Moved into [../tutorial.md](../tutorial.md) on 2026-11-12; a table maps each old section to its new place |
+| [tutorials/README.md](tutorials/README.md) | Tutorial index: [contributor setup](tutorials/contributor-setup.md), [per-language compile/run/test](tutorials/language-dev-guide.md), [every Docker layout](../dockers.md), [run the signed release](tutorials/run-signed-release.md), [GPU Ollama](tutorials/gpu-ollama.md), [model picker](commands/ollama-models.md), [AMD GPU on Windows via the host Ollama](tutorials/host-ollama-amd.md), [decentralized gateway quick start](tutorials/decentralized-quickstart.md) |
 | [language-roadmap.md](language-roadmap.md) | Which languages and why |
 | [platform-roadmap.md](platform-roadmap.md) | Plan: language-aware peers, 4-container dev stacks, bundled images, gateway of gateways, MCP toolkits |
 | [gui-roadmap.md](gui-roadmap.md) | Nodes and Gateways GUIs |
@@ -80,10 +102,13 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [INTEGRATION_AUDIT_PREVIOUS_WORK.md](INTEGRATION_AUDIT_PREVIOUS_WORK.md) | 2026-11-04 audit of the earlier P2P work that was consolidated into this repository (historical) |
 | [LICENSE_PROPOSAL.md](LICENSE_PROPOSAL.md) | License decision R-017: Apache 2.0 chosen 2026-11-02, with the original proposal kept for history |
 | [architecture.md](architecture.md) | Detailed architecture (some parts describe planned behaviour) |
-| [api-reference.md](api-reference.md), [API_SPECIFICATION.md](API_SPECIFICATION.md), [network-api.md](network-api.md) | API detail and curl examples |
+| [api-reference.md](api-reference.md), [network-api.md](network-api.md) | Older API pages kept for their request examples; superseded by [api/](api/README.md) |
+| [API_SPECIFICATION.md](API_SPECIFICATION.md) | Outdated first design of the web API, kept as a record; do not build against it |
 | [commands.md](commands.md) | CLI commands |
-| [tutorials.md](tutorials.md) | Advanced tutorials (adapters, C++ channel, clusters) |
-| [BEGINNERS_GUIDE.md](BEGINNERS_GUIDE.md), [DISTRIBUTED_MODEL_GUIDE.md](DISTRIBUTED_MODEL_GUIDE.md), [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) | Guides |
+| [tutorials.md](tutorials.md) | Moved into [../tutorial.md](../tutorial.md) part 11 on 2026-11-12 |
+| [DISTRIBUTED_MODEL_GUIDE.md](DISTRIBUTED_MODEL_GUIDE.md), [FRONTEND_ARCHITECTURE.md](FRONTEND_ARCHITECTURE.md) | Guides |
+| [BEGINNERS_GUIDE.md](BEGINNERS_GUIDE.md) | Moved into [../tutorial.md](../tutorial.md) part 1 on 2026-11-12 |
+| [history/README.md](history/README.md) | Frozen records of removed folders: `p2p-ai-model-network/` (removed 2026-11-12) and where its live parts went |
 | [SECURITY.md](SECURITY.md) | Vulnerability reporting |
 | [features/cluster-architecture.md](features/cluster-architecture.md), [features/latency-optimization.md](features/latency-optimization.md) | Feature notes |
 | [features/node-gateway-tls.md](features/node-gateway-tls.md) | C++ and Rust node https/mTLS/pin to the gateway |
@@ -198,6 +223,9 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [commands/decentralized-run.md](commands/decentralized-run.md) | `decentralized/run.mjs`: setup, test and start the decentralized gateway and web app, write an original node's config, run a local directory, and check that the original nodes and Go federation hub connect |
 | [tutorials/decentralized-quickstart.md](tutorials/decentralized-quickstart.md) | Tutorial: run the decentralized gateway, attach an original node in any language, join an original Go hub, discovery, production checklist |
 | [commands/history-test.md](commands/history-test.md) | `scripts/history_test.py`: record every test run in `HistoryTest/` (description, commands, environment, results, logs, projects before and after, checksums) and verify the records |
+| [commands/build-docs-bundle.md](commands/build-docs-bundle.md) | `scripts/build_docs_bundle.py`: builds `DOCUMENTATION.md`, every documentation page in one file |
+| [commands/peer-agent.md](commands/peer-agent.md) | `scripts/peer-agent.mjs`: the legacy heartbeat agent for the web app's peer registry (moved from `p2p-ai-model-network/cli/`) |
+| [commands/generate-env.md](commands/generate-env.md) | `deploy/generate_env.py`: random secrets for the Docker stacks in an owner-only `deploy/.env`, and the PostgreSQL password file |
 | [../HistoryTest/README.md](../HistoryTest/README.md) | The test history archive: every test run of the project with its evidence, the rules for adding runs and how to verify them (`CLAUDE.md` Section 9). A development record, not a product feature |
 | [commands/compose-smoke.md](commands/compose-smoke.md) | `scripts/compose-smoke.py`: end-to-end smoke test of the root compose stack (CI job `compose-smoke`) |
 | [commands/proto-lint.md](commands/proto-lint.md) | `npm run lint` / `npm run breaking` in `protocol/control`: compile, lint and breaking-change check of `control.proto` with the pinned buf CLI |
@@ -208,7 +236,6 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [../NEXT_TODO.md](../NEXT_TODO.md) | Canonical master engineering TODO, ordered test ladder, Docker profiles, release gates and evidence tracking |
 | [files/gateway-conformance-cases.md](files/gateway-conformance-cases.md) | `P2P-AI-Gateways/conformance/cases.json`: fixture format, every key, how to add or remove a case |
 | [files/federation-hub-members.md](files/federation-hub-members.md) | `GATEWAY_FEDERATION_HUB_MEMBERS_FILE`: token digests, members, approvals and the pseudonym key; every key, permissions, safe changes |
-
 | [files/experience-store.md](files/experience-store.md) | `GATEWAY_WORKSPACE_DIR/experience/`: the experience store's own and foreign record files, every field, load checks, caps, who may delete what |
 | [files/context-pool-files.md](files/context-pool-files.md) | `GATEWAY_WORKSPACE_DIR/context-pool/`: what the context pool writes, every field, load checks, who may change it |
 | [files/mcp-toolkits.md](files/mcp-toolkits.md) | `deploy/toolkits/*.json`: the MCP toolkit registry, every key, access classes, how to add or change a toolkit |
@@ -223,11 +250,11 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 
 ## Root files
 
-[README](../README.md) · [STATUS](../STATUS.md) · [NEXT_TODO](../NEXT_TODO.md) · [BUILD](../BUILD.md) · [DEPLOYMENT](../DEPLOYMENT.md) · [CONTRIBUTING](../CONTRIBUTING.md) · [AI_INSTRUCTIONS](../AI_INSTRUCTIONS.md) · [CLAUDE](../CLAUDE.md)
+[README](../README.md) · [tutorial](../tutorial.md) · [dockers](../dockers.md) · [DOCUMENTATION](../DOCUMENTATION.md) · [STATUS](../STATUS.md) · [NEXT_TODO](../NEXT_TODO.md) · [BUILD](../BUILD.md) · [DEPLOYMENT](../DEPLOYMENT.md) · [CONTRIBUTING](../CONTRIBUTING.md) · [AI_INSTRUCTIONS](../AI_INSTRUCTIONS.md) · [CLAUDE](../CLAUDE.md)
 
 ## Per-project docs
 
-Architecture decisions for the whole repository are in one file, [DECISIONS.md](DECISIONS.md) (merged from the two per-project copies on 2026-11-08). The sharded runtime's milestones are in `P2P-AI-Distributed/CPP/docs/ROADMAP.md`. Each project keeps `PROJECT_MEMORY`, `TODO`, `CHANGELOG`, `SECURITY-LOG`, `TEST_RESULTS` in its `docs/` (currently `P2P-AI-Distributed/CPP/docs/` and `p2p-ai-model-network/docs/`; moving under the new project folders). Threat model: `P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md`. Wire protocol: `P2P-AI-Distributed/CPP/protocol/protocol-v0.1.md`.
+Architecture decisions for the whole repository are in one file, [DECISIONS.md](DECISIONS.md) (merged from the two per-project copies on 2026-11-08). The sharded runtime's milestones are in `P2P-AI-Distributed/CPP/docs/ROADMAP.md`. Each project keeps `PROJECT_MEMORY`, `TODO`, `CHANGELOG`, `SECURITY-LOG`, `TEST_RESULTS` in its `docs/` (currently `P2P-AI-Distributed/CPP/docs/`; the old `p2p-ai-model-network/docs/` pages are kept in [history/p2p-ai-model-network/](history/p2p-ai-model-network/README.md)). Folder maps: [deploy/](../deploy/README.md), [protocol/](../protocol/README.md), [scripts/](../scripts/README.md). Threat model: `P2P-AI-Distributed/CPP/docs/THREAT-MODEL.md`. Wire protocol: `P2P-AI-Distributed/CPP/protocol/protocol-v0.1.md`.
 
 ## Handoff order
 

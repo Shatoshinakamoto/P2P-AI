@@ -1,5 +1,7 @@
 # P2P-AI-Gateways (Project B)
 
+> Part of [P2P-AI](../README.md). **Use it:** [tutorial part 5](../tutorial.md#5-run-a-gateway-without-docker) · **Docker:** [host a network](../dockers.md#5-host-a-network-the-peer-gateway) · **API:** [gateway routes](../docs/api/gateway.md), [node port](../docs/api/node-port.md) · **Develop:** [per-language guide](../docs/tutorials/language-dev-guide.md)
+
 Gated gateway peer: HTTPS endpoint that authenticates peers/users, rate limits and flood-protects, routes
 across configurable tiered clusters (low-end climbing to the high-end apex, plus a special `distributed`
 cluster), compresses context between tiers, streams status/progress, meters tokens, and exposes

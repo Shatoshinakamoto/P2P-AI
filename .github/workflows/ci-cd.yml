@@ -417,6 +417,10 @@ jobs:
         run: |
           python3 -I scripts/test_check_api_docs.py
           python3 -I scripts/check_api_docs.py
+      # The generator of DOCUMENTATION.md (docs/commands/build-docs-bundle.md). Only its unit tests run here: the
+      # generated file is rebuilt by docs work, not required to be current on every pull request.
+      - name: Test the documentation bundle generator
+        run: python3 -I scripts/test_build_docs_bundle.py
       - name: Check Python script syntax
         # Parses only (no import, no execution), so scripts/compose-smoke.py and the others fail
         # here on a syntax error instead of minutes later in an integration job.

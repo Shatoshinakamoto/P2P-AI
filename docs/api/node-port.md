@@ -117,7 +117,8 @@ signed commands, secrets only from the environment. **NodeBridge has no TLS:** p
 
 ## Test evidence
 
-* Attachment of all five node languages to the Go gateway: Docker runs `python scripts/p2p.py docker-p2p --node-lang
-  <lang>` (189/0 each, 2026-11-07, recorded in [STATUS.md](../../STATUS.md)) and later runs in `HistoryTest/runs/`.
+* Attachment of all five node languages to the Go gateway: the Docker run
+  `python scripts/p2p.py docker-p2p --node-lang <lang>` passed 189 of 189 checks for each language on 2026-11-07
+  ([STATUS.md](../../STATUS.md)), and later runs are in `HistoryTest/runs/`.
 * Decentralized gateway: `node decentralized/run.mjs check-nodes` ([decentralized-run.md](../commands/decentralized-run.md)).
 * Route coverage of this page: [check-api-docs.md](../commands/check-api-docs.md#test-evidence).

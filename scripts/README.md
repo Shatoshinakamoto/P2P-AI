@@ -126,6 +126,14 @@ reference ([docs/api/](../docs/api/README.md)). It reads files as text only and 
 python3 -I scripts/check_api_docs.py          # exit 1 lists each route missing from docs/api/
 ```
 
+`scripts/build_docs_bundle.py` builds [DOCUMENTATION.md](../DOCUMENTATION.md), every documentation page in one file
+with a table of contents. Tests: `scripts/test_build_docs_bundle.py`. Every option:
+[docs/commands/build-docs-bundle.md](../docs/commands/build-docs-bundle.md).
+
+```bash
+python3 scripts/build_docs_bundle.py          # rebuild after a docs change; --check reports a stale file
+```
+
 ## Current source coverage
 
 | Project | Build and test coverage |

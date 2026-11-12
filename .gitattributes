@@ -5,3 +5,8 @@
 # SECURITY: a node that cannot start fails closed, but a stray "\r" can also change what a
 # validation pattern matches, so the entrypoint's allow-list checks rely on exact LF input (CWE-20).
 *.sh text eol=lf
+
+# DOCUMENTATION.md is generated from every documentation page by scripts/build_docs_bundle.py
+# (docs/commands/build-docs-bundle.md). linguist-generated folds it in pull request diffs and leaves it out of the
+# language statistics. On a merge conflict, do not edit it by hand: rebuild it on the merged tree.
+DOCUMENTATION.md linguist-generated=true
