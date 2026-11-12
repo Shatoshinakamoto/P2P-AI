@@ -1,3 +1,11 @@
+## 2026-11-12 - Root docker-compose.yml: the sandbox runner (profile sandbox)
+
+### Added
+- `docker-compose.yml`: the `sandbox` service (profile `sandbox`, off by default) with the same hardening as in
+  `deploy/compose.yml`, the `sandbox_sock` volume, `P2P_NODE_SANDBOX_SOCKET` on `p2p-node` and `GATEWAY_EXEC` /
+  `GATEWAY_RUN_PROBE` on the gateway (defaults `off` and `on`, so nothing changes unless asked for)
+  ([configuration/docker-compose.md](configuration/docker-compose.md)).
+
 ## 2026-11-12 - Sandbox runner: /dev/shm emptied after every job
 
 ### Changed

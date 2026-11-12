@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d1e88f0da938bb15b5fe408323906c0c0cee130fb796afaa09e566495e6d3722",
+   "size": 1434
+  },
+  "command.txt": {
+   "sha256": "e609487948524392ab9d88587658df741be011451808bc3370d9268cf588e0e8",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "108031aebb50d32224183ac8c017b84bc0434ad5e90a063d15ba4f1c7ae29926",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "76bbaafb6783222c0dda6f72c1245cbdb237662832c0447105888387e95b6838",
+   "size": 2211
+  },
+  "results/summary.txt": {
+   "sha256": "c91beebca96125880304567a3dd158eb0125e5b808d092eb8e8acd9b1a342502",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6f6f0e76b0aa618177763f47015d6a7208f06efbdf6b437b0b46cdb481501700",
+  "run_id": "2026-11-12_154119Z_sandbox-confine_f77e541"
+ },
+ "run": {
+  "area": "sandbox-root-compose",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "10be75c0ac99318ba2723d7e588af4cdb00bf8b3",
+  "count_unit": "",
+  "date_utc": "2026-11-12T15:44:34Z",
+  "dirty": true,
+  "duration_s": 11.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_154434Z_sandbox-root-compose_10be75c",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "sandbox-root-compose",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
