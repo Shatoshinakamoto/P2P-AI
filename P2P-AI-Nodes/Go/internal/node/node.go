@@ -444,7 +444,7 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 		// Process sessions (sandbox_session.go): forwarded unchanged; the runner verifies them.
 		n.handleSession(e, cmd)
 		return
-	case "web_fetch":
+	case "web_fetch", "web_browse":
 		// Forwarded with the original signed envelope so the web runner can verify it itself.
 		n.handleWebFetch(e, cmd)
 		return

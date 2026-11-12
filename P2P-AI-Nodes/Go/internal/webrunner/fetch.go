@@ -49,7 +49,7 @@ import (
 )
 
 // Version of the web runner, reported in its info record.
-const Version = "0.1.0"
+const Version = "0.2.0"
 
 // MaxURLBytes is the longest URL a fetch accepts. SECURITY: a long URL is a way to carry data
 // out (OWASP LLM02); 2048 holds every ordinary documentation address.
