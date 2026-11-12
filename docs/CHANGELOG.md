@@ -1,4 +1,12 @@
 <<<<<<< HEAD
+## 2026-11-12 - decentralized gateway and web app: email and password accounts
+
+### Added
+- `DGW_ACCOUNTS=on` (off by default): email and password accounts on the decentralized gateway. Each account is linked to its own user key, so quotas, usage, projects and the chat APIs work unchanged. Sign-up closed by default (`DGW_ACCOUNTS_SIGNUP`), optional two-step sign-in with an authenticator app, operator routes to create, disable and delete accounts. Settings `DGW_ACCOUNTS_FILE`, `_SIGNUP`, `_MAX`, `_MONTHLY_CAP`, `_SESSION_HOURS`. See [features/decentralized-accounts.md](features/decentralized-accounts.md).
+- Web app: sign in with Email, Create account (when open) or API key; More > Account (change password, two-step sign-in); Admin > Accounts.
+- `run.mjs start` turns accounts on in development (`.dev/accounts.json`), with `--signup closed|open`.
+- The phone check signs up a new person, chats and opens the Account page.
+
 ## 2026-11-12 - P2P-Web works with the decentralized gateway and shows its network
 
 ### Added

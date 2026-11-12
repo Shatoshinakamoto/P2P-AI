@@ -1,15 +1,16 @@
 // File: decentralized/web/src/pages/More.tsx
 // Purpose: the "More" tab: the P2P-Web pages that fit a key-based public site, in one place on a phone: Getting started (a
 //   checklist with live progress), Usage (this key's tokens this month), Connect an app (OpenAI- and Ollama-compatible
-//   endpoints, like P2P-Web's Keys page), Lend your computer (P2P-Web's Join page) and About and support (P2P-Web's Support page).
+//   endpoints, like P2P-Web's Keys page), Account (email sign-ins only: password and two-step sign-in, like P2P-Web's Security page), Lend your computer (P2P-Web's Join page) and About and support (P2P-Web's Support page).
 // Inputs: the signed-in Api. Outputs: rendered text only.
 // Security controls: every value is rendered by React as text (CWE-79); the API key itself is never shown or put in an example,
 //   examples use a placeholder (CWE-200, CWE-532); progress comes from the same authorised API calls the other tabs use, and
 //   the server enforces every role (CWE-602).
 import { useEffect, useState } from "react";
 import { Api, type Usage } from "../api";
+import { Account } from "./Account";
 
-type Section = "start" | "usage" | "connect" | "join" | "about";
+type Section = "start" | "account" | "usage" | "connect" | "join" | "about";
 
 /**
  * Getting-started steps and whether each is done, from facts the gateway already returns.
@@ -33,7 +34,7 @@ export function startSteps(f: { tokens?: number; projects?: number; admin: boole
 /** Formats a token count for people: 1234567 -> "1,234,567". */
 const n = (x: number) => x.toLocaleString("en-US");
 
-export function More({ api, admin }: { api: Api; admin: boolean }) {
+export function More({ api, admin, account = false }: { api: Api; admin: boolean; account?: boolean }) {
   const [sec, setSec] = useState<Section>("start");
   const [usage, setUsage] = useState<Usage | null>(null);
   const [projects, setProjects] = useState<number | undefined>(undefined);
@@ -45,7 +46,7 @@ export function More({ api, admin }: { api: Api; admin: boolean }) {
     if (admin) { api.overview().then((o) => setNodes(o.own.nodes_total)).catch(() => undefined); api.keys().then((k) => setKeys(k.length)).catch(() => undefined); }
   }, [api, admin]);
   const origin = typeof window !== "undefined" ? window.location.origin : "https://your-gateway.example.org";
-  const tabs: [Section, string][] = [["start", "Getting started"], ["usage", "Usage"], ["connect", "Connect an app"], ["join", "Lend your computer"], ["about", "About"]];
+  const tabs: [Section, string][] = [["start", "Getting started"], ...(account ? [["account", "Account"] as [Section, string]] : []), ["usage", "Usage"], ["connect", "Connect an app"], ["join", "Lend your computer"], ["about", "About"]];
   return (
     <section>
       <h2>More</h2>
@@ -55,6 +56,8 @@ export function More({ api, admin }: { api: Api; admin: boolean }) {
 
       {sec === "start" && <ul className="cards">{startSteps({ tokens: usage?.total_tokens, projects, admin, nodes, keys }).map((s) =>
         <li key={s.label} className="card"><span>{s.done === true ? "✓ " : s.done === false ? "○ " : "· "}{s.label}</span></li>)}</ul>}
+
+      {sec === "account" && account && <Account api={api} />}
 
       {sec === "usage" && (usage ? <div className="card">
         <strong>{n(usage.total_tokens)} tokens this month ({usage.period})</strong>
@@ -96,7 +99,7 @@ Header: Authorization: Bearer <your API key>`}</code>
         <strong>About this network</strong>
         <span>P2P AI connects people who have spare computers with people who want to use AI models, without one company in the middle. This gateway is run by its operator; other gateways can find each other through signed adverts. Your requests are answered by this gateway and its nodes.</span>
         <span className="muted">Ways to help: lend a computer (see "Lend your computer"), run a gateway or a discovery directory, report problems to the operator, or improve the open-source project (Apache 2.0).</span>
-        <span className="muted">Your key is kept in this browser tab only, unless you chose "Remember on this device". Sign out clears it.</span>
+        <span className="muted">Your key or sign-in is kept in this browser tab only, unless you chose "Remember on this device". Sign out clears it.</span>
       </div>}
     </section>
   );

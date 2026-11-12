@@ -246,3 +246,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_084500Z_peer-node_03f85a6,2026-11-12T08:45:00Z,peer-node,03f85a6,local/setup-ps1-pc-check,user PC (Windows),pass,65,0,,"setup.ps1 PC check against a TLS gateway: 65 of 65 (PowerShell 5.1 and 7, single node and three OSes, host Ollama)"
 2026-11-12_085106Z_p2p-web_03ce843,2026-11-12T08:51:06Z,p2p-web,03ce843,,cloud container,pass,,,,P2P-Web unit tests with the Decentralized network view
 2026-11-12_085130Z_decentralized-interop_03ce843,2026-11-12T08:51:30Z,decentralized-interop,03ce843,,cloud container,pass,,,,P2P-Web with the decentralized gateway (check-web)
+2026-11-12_091650Z_decentralized-gateway_9ec9820,2026-11-12T09:16:50Z,decentralized-gateway,9ec9820,,cloud container,pass,60,0,0,Gateway tests with email and password accounts
+2026-11-12_091723Z_decentralized-web_9ec9820,2026-11-12T09:17:23Z,decentralized-web,9ec9820,,cloud container,pass,,,,Web app tests with accounts
+2026-11-12_091728Z_decentralized-web_9ec9820,2026-11-12T09:17:28Z,decentralized-web,9ec9820,,cloud container,pass,,,,Phone check with sign-up and the Account page

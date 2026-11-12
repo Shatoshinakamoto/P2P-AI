@@ -81,6 +81,12 @@ Add the discovery settings to advertise:
 | `DGW_WEB_DIR` | none (off) | Folder with the built web app ([decentralized-web.md](decentralized-web.md)); loaded into memory at start-up. |
 | `DGW_PEER_DIRECTORIES` | none (off) | Up to 8 public https directories read for the admin peer view. |
 | `DGW_PEER_STATE_FILE` | none (memory only) | Absolute path of a small JSON file where "first seen" times and probe counts of other gateways survive a restart. Holds public gateway ids and counters only; written `0600` with an atomic rename; at most 5000 peers and 1 MiB; a damaged or unexpected file is ignored and replaced. Put it on a volume the gateway user owns. |
+| `DGW_ACCOUNTS` | `off` | `on`: email and password accounts for the web app ([decentralized-accounts.md](decentralized-accounts.md)). |
+| `DGW_ACCOUNTS_FILE` | none | Absolute path of the accounts file (required when on). Holds password hashes and TOTP secrets: keep it `0600` on a volume only the gateway user can read; a damaged or group-readable file stops start-up. |
+| `DGW_ACCOUNTS_SIGNUP` | `closed` | `closed`: the operator creates accounts (Admin > Accounts). `open`: anyone who can reach the gateway may register (5 per IP per hour). |
+| `DGW_ACCOUNTS_MAX` | `1000` | 1-100000 accounts in total. |
+| `DGW_ACCOUNTS_MONTHLY_CAP` | `200000` | Monthly token cap of each new account's key (0-10^12, or `none`). |
+| `DGW_ACCOUNTS_SESSION_HOURS` | `12` | 1-168: absolute session lifetime; sessions also end after 60 idle minutes. |
 | `DGW_DISCOVERY_ADVERTISE` | `off` | `on` publishes adverts and answers probes. |
 | `DGW_DISCOVERY_DIRECTORIES` | none | 1-8 public https directory URLs. |
 | `DGW_DISCOVERY_KEY_FILE` | none | Discovery key (64 hex), created owner-only on first start. Keep it apart from other keys. |

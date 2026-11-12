@@ -1,0 +1,471 @@
+
+> p2p-decentralized-gateway@0.1.0 test
+> tsc -p . && node --test dist/tests/dgateway.test.js dist/tests/projects.test.js dist/tests/peers.test.js dist/tests/static.test.js dist/tests/allow.test.js dist/tests/coordinator.test.js dist/tests/federation.test.js dist/tests/totp.test.js dist/tests/missions.test.js dist/tests/advice.test.js dist/tests/node_attach.test.js dist/tests/accounts.test.js
+
+TAP version 13
+# Subtest: input rules: email, password (SP 800-63B), and DGW_ACCOUNTS_* settings
+ok 1 - input rules: email, password (SP 800-63B), and DGW_ACCOUNTS_* settings
+  ---
+  duration_ms: 6.292302
+  type: 'test'
+  ...
+# {"event":"account","action":"register","account":"acct_a38884c1beff107e","ip":"1.1.1.1","at":"2026-11-12T09:16:52.499Z"}
+# {"event":"account","action":"register","account":"acct_52331f064870689f","ip":"1.1.1.1","at":"2026-11-12T09:16:52.503Z"}
+# {"event":"account","action":"register","account":"acct_da23c79c524465b2","ip":"1.1.1.1","at":"2026-11-12T09:16:52.506Z"}
+# {"event":"account","action":"register","account":"acct_3ca9803fd267b9f7","ip":"1.1.1.1","at":"2026-11-12T09:16:52.510Z"}
+# {"event":"account","action":"register","account":"acct_f915d349d721cab8","ip":"1.1.1.1","at":"2026-11-12T09:16:52.513Z"}
+# {"event":"account","action":"register","account":"acct_a3ece85340bcbd45","ip":"2.2.2.2","at":"2026-11-12T09:16:52.517Z"}
+# Subtest: sign-up: closed by default, then open with checks, per-IP limit and total cap; each account gets a capped user key
+ok 2 - sign-up: closed by default, then open with checks, per-IP limit and total cap; each account gets a capped user key
+  ---
+  duration_ms: 28.197126
+  type: 'test'
+  ...
+# {"event":"account","action":"register","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T08:00:00.000Z"}
+# {"event":"account","action":"login_failed","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T08:00:00.000Z"}
+# {"event":"account","action":"login_failed","account":"-","ip":"ip","at":"2027-01-15T08:00:00.000Z"}
+# {"event":"account","action":"login","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T08:00:00.000Z"}
+# {"event":"account","action":"login","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T09:59:59.001Z"}
+# {"event":"account","action":"login","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T12:29:59.001Z"}
+# {"event":"account","action":"login","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T12:29:59.001Z"}
+# {"event":"account","action":"password_changed","account":"acct_4c10e87d32e46304","ip":"","at":"2027-01-15T12:29:59.001Z"}
+# {"event":"account","action":"login_failed","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T12:29:59.001Z"}
+# {"event":"account","action":"disabled","account":"acct_4c10e87d32e46304","ip":"","at":"2027-01-15T12:29:59.001Z"}
+# {"event":"account","action":"login_failed","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T12:29:59.001Z"}
+# {"event":"account","action":"enabled","account":"acct_4c10e87d32e46304","ip":"","at":"2027-01-15T12:29:59.001Z"}
+# {"event":"account","action":"login_failed","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T12:45:00.001Z"}
+# {"event":"account","action":"login_failed","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T12:45:00.001Z"}
+# {"event":"account","action":"login_failed","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T12:45:00.001Z"}
+# {"event":"account","action":"login_failed","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T12:45:00.001Z"}
+# {"event":"account","action":"login_failed","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T12:45:00.001Z"}
+# {"event":"account","action":"login","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T13:00:01.001Z"}
+# {"event":"account","action":"login","account":"acct_4c10e87d32e46304","ip":"ip","at":"2027-01-15T13:00:01.001Z"}
+# {"event":"account","action":"deleted","account":"acct_4c10e87d32e46304","ip":"","at":"2027-01-15T13:00:01.001Z"}
+# Subtest: sign-in: one generic error, lockout after 5 failures, sessions expire when idle or old, revoked on change
+ok 3 - sign-in: one generic error, lockout after 5 failures, sessions expire when idle or old, revoked on change
+  ---
+  duration_ms: 56.913538
+  type: 'test'
+  ...
+# {"event":"account","action":"register","account":"acct_10eb1e22b1200a04","ip":"ip","at":"2027-01-15T08:00:00.000Z"}
+# {"event":"account","action":"totp_enabled","account":"acct_10eb1e22b1200a04","ip":"","at":"2027-01-15T08:00:00.000Z"}
+# {"event":"account","action":"totp_failed","account":"acct_10eb1e22b1200a04","ip":"ip","at":"2027-01-15T08:00:00.000Z"}
+# {"event":"account","action":"login","account":"acct_10eb1e22b1200a04","ip":"ip","at":"2027-01-15T08:00:30.000Z"}
+# {"event":"account","action":"totp_failed","account":"acct_10eb1e22b1200a04","ip":"ip","at":"2027-01-15T08:00:30.000Z"}
+# {"event":"account","action":"totp_disabled","account":"acct_10eb1e22b1200a04","ip":"","at":"2027-01-15T08:01:00.000Z"}
+# {"event":"account","action":"login","account":"acct_10eb1e22b1200a04","ip":"ip","at":"2027-01-15T08:01:00.000Z"}
+# Subtest: TOTP: set-up needs a correct code, sign-in then needs a code, a code works once, turning off needs password and code
+ok 4 - TOTP: set-up needs a correct code, sign-in then needs a code, a code works once, turning off needs password and code
+  ---
+  duration_ms: 26.546732
+  type: 'test'
+  ...
+# Subtest: accounts file: damaged or group-readable files stop start-up (fail closed)
+ok 5 - accounts file: damaged or group-readable files stop start-up (fail closed)
+  ---
+  duration_ms: 1.443986
+  type: 'test'
+  ...
+# {"event":"account","action":"register","account":"acct_19ab32bf5d5df547","ip":"127.0.0.1","at":"2026-11-12T09:16:52.636Z"}
+# {"event":"account","action":"login_failed","account":"acct_19ab32bf5d5df547","ip":"127.0.0.1","at":"2026-11-12T09:16:52.642Z"}
+# {"event":"account","action":"login","account":"acct_19ab32bf5d5df547","ip":"127.0.0.1","at":"2026-11-12T09:16:52.648Z"}
+# 2026-11-12T09:16:52Z INFO request request_id=req-bdef0642809a7971 method=GET route=account path=/v1/usage status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k230e0f9a19
+# 2026-11-12T09:16:52Z INFO request request_id=req-7d8bc5658b52aeb1 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k230e0f9a19
+# 2026-11-12T09:16:52Z WARN request request_id=req-4829299bcdedcb74 method=GET route=admin path=/v1/admin/keys status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k230e0f9a19 error_code=forbidden
+# {"event":"account","action":"admin_create","account":"acct_582556dae3679604","ip":"","at":"2026-11-12T09:16:52.669Z"}
+# {"event":"account","action":"login","account":"acct_582556dae3679604","ip":"127.0.0.1","at":"2026-11-12T09:16:52.675Z"}
+# {"event":"account","action":"disabled","account":"acct_19ab32bf5d5df547","ip":"","at":"2026-11-12T09:16:52.676Z"}
+# 2026-11-12T09:16:52Z WARN request request_id=req-2bc9e4b0748f0f00 method=GET route=account path=/v1/usage status=401 duration_ms=1 client_ip=127.0.0.1 error_code=unauthenticated
+# {"event":"account","action":"deleted","account":"acct_19ab32bf5d5df547","ip":"","at":"2026-11-12T09:16:52.682Z"}
+# 2026-11-12T09:16:52Z INFO request request_id=req-d44a90f385f68718 method=GET route=admin path=/v1/admin/audit status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# {"event":"account","action":"login","account":"acct_582556dae3679604","ip":"127.0.0.1","at":"2026-11-12T09:16:52.689Z"}
+# 2026-11-12T09:16:52Z WARN request request_id=req-09bae2dc7310a043 method=GET route=account path=/v1/usage status=401 duration_ms=0 client_ip=127.0.0.1 error_code=unauthenticated
+# Subtest: gateway: a session acts as the account's own user key, never admin; API keys are not accounts; operator routes
+ok 6 - gateway: a session acts as the account's own user key, never admin; API keys are not accounts; operator routes
+  ---
+  duration_ms: 92.792818
+  type: 'test'
+  ...
+# Subtest: gateway: account routes are 404 while DGW_ACCOUNTS is off
+ok 7 - gateway: account routes are 404 while DGW_ACCOUNTS is off
+  ---
+  duration_ms: 8.564432
+  type: 'test'
+  ...
+# Subtest: prompt treats recommendations as data and cleaning strips control characters and caps length
+ok 8 - prompt treats recommendations as data and cleaning strips control characters and caps length
+  ---
+  duration_ms: 0.699911
+  type: 'test'
+  ...
+# Subtest: off by default: the advice route does not exist
+ok 9 - off by default: the advice route does not exist
+  ---
+  duration_ms: 27.171284
+  type: 'test'
+  ...
+# 2026-11-12T09:16:52Z WARN request request_id=req-c5bad932647530b2 method=GET route=admin path=/v1/admin/recommendations/advice status=404 duration_ms=1 client_ip=127.0.0.1 error_code=not_found
+# Subtest: advice needs the admin key, is cached, runs one call at a time and records no decision
+ok 10 - advice needs the admin key, is cached, runs one call at a time and records no decision
+  ---
+  duration_ms: 81.95203
+  type: 'test'
+  ...
+# Subtest: AllowList: loopback by default, extra CIDRs on request, everything else refused
+ok 11 - AllowList: loopback by default, extra CIDRs on request, everything else refused
+  ---
+  duration_ms: 5.444826
+  type: 'test'
+  ...
+# Subtest: operator gate: a peer outside the list gets 404 even with the right key; an allowed peer still needs the key
+ok 12 - operator gate: a peer outside the list gets 404 even with the right key; an allowed peer still needs the key
+  ---
+  duration_ms: 1.559851
+  type: 'test'
+  ...
+# Subtest: DGW_ADMIN_ALLOW config
+ok 13 - DGW_ADMIN_ALLOW config
+  ---
+  duration_ms: 1.058671
+  type: 'test'
+  ...
+# Subtest: rules fire for the situations they describe and stay quiet otherwise
+ok 14 - rules fire for the situations they describe and stay quiet otherwise
+  ---
+  duration_ms: 8.555827
+  type: 'test'
+  ...
+# Subtest: decisions apply by id, persist 0600, and unknown ids are refused
+ok 15 - decisions apply by id, persist 0600, and unknown ids are refused
+  ---
+  duration_ms: 1.148642
+  type: 'test'
+  ...
+# 2026-11-12T09:16:52Z WARN request request_id=req-30d9b562c1ce6c01 method=POST route=admin path="/v1/admin/recommendations/..%2Fx/approve" status=404 duration_ms=1 client_ip=127.0.0.1 error_code=not_found
+# Subtest: operator routes: admin key required; approve and dismiss record the decision and change nothing else
+ok 16 - operator routes: admin key required; approve and dismiss record the decision and change nothing else
+  ---
+  duration_ms: 55.968222
+  type: 'test'
+  ...
+# Subtest: off by default: discovery routes answer 404 and the base gateway still works
+ok 17 - off by default: discovery routes answer 404 and the base gateway still works
+  ---
+  duration_ms: 40.234681
+  type: 'test'
+  ...
+# Subtest: probe is signed, verifies under the advertised key, and rejects bad nonces; admin status needs the admin key
+ok 18 - probe is signed, verifies under the advertised key, and rejects bad nonces; admin status needs the admin key
+  ---
+  duration_ms: 30.187087
+  type: 'test'
+  ...
+# Subtest: advertisement is published to the directory, verifies, and carries counts and model names only
+ok 19 - advertisement is published to the directory, verifies, and carries counts and model names only
+  ---
+  duration_ms: 9.742692
+  type: 'test'
+  ...
+# Subtest: a redirecting or failing directory is recorded by status code only
+ok 20 - a redirecting or failing directory is recorded by status code only
+  ---
+  duration_ms: 3.662621
+  type: 'test'
+  ...
+# Subtest: key file: created owner-only, reused, and unsafe or malformed files are refused
+ok 21 - key file: created owner-only, reused, and unsafe or malformed files are refused
+  ---
+  duration_ms: 1.525254
+  type: 'test'
+  ...
+# Subtest: DGW_* config: off by default, and every bad value stops start-up
+ok 22 - DGW_* config: off by default, and every bad value stops start-up
+  ---
+  duration_ms: 1.42466
+  type: 'test'
+  ...
+# Subtest: envelope verifier: signature, key pinning, lifetime, replay, strict fields
+ok 23 - envelope verifier: signature, key pinning, lifetime, replay, strict fields
+  ---
+  duration_ms: 4.276675
+  type: 'test'
+  ...
+# Subtest: fed_infer parser refuses private, streaming, unknown fields and bad messages
+ok 24 - fed_infer parser refuses private, streaming, unknown fields and bad messages
+  ---
+  duration_ms: 0.691655
+  type: 'test'
+  ...
+# Subtest: config rules for DGW_FEDERATION_*
+ok 25 - config rules for DGW_FEDERATION_*
+  ---
+  duration_ms: 6.804412
+  type: 'test'
+  ...
+# {"log":"federation","event":"joined","hub_id":"test-hub","member_id":"187cde47fd01e9142f526dabfdce4dc9c0e5d394"}
+# {"log":"federation","event":"command_rejected","code":"replay"}
+# {"log":"federation","event":"command_refused","command_id":"c-r2","request_id":"","code":"private_not_federated"}
+# {"log":"federation","event":"command_refused","command_id":"c-x","request_id":"","code":"unsupported_command"}
+# {"log":"federation","event":"command_rejected","code":"bad_signature"}
+# {"log":"federation","event":"command_refused","command_id":"c-r4","request_id":"","code":"unsupported"}
+# {"log":"federation","event":"fed_cancel","command_id":"c-y","request_id":"nope","cancelled":false}
+# 2026-11-12T09:16:57Z INFO request request_id=req-4c8e43c4b6ac7a86 method=POST route=inference path=/api/chat status=200 duration_ms=12 client_ip=127.0.0.1 key_id=kb35b3f6cc8 job_id=job-76bbcf02eba2da2f model=m1 node=ff9e84a4ec432e51 tier=mid node_attempts=1
+# {"log":"federation","event":"fed_infer","command_id":"c-r1","request_id":"r1","model":"m1","trust":"trusted","outcome":"ok","duration_ms":24,"prompt_tokens":5,"completion_tokens":7}
+# {"log":"federation","event":"left"}
+# Subtest: member joins a hub, reports capacity and runs signed commands through the gateway
+ok 26 - member joins a hub, reports capacity and runs signed commands through the gateway
+  ---
+  duration_ms: 5404.973472
+  type: 'test'
+  ...
+# Subtest: a federation member refuses to start with GATEWAY_TLS_CERT
+ok 27 - a federation member refuses to start with GATEWAY_TLS_CERT
+  ---
+  duration_ms: 0.775418
+  type: 'test'
+  ...
+# 2026-11-12T09:16:52Z INFO request request_id=req-feb3286e73d13d6d method=POST route=admin path=/v1/admin/keys status=201 duration_ms=3 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: missions are off without DGW_AUTO_IMPROVE
+ok 28 - missions are off without DGW_AUTO_IMPROVE
+  ---
+  duration_ms: 43.935599
+  type: 'test'
+  ...
+# Subtest: config: off by default, needs projects, caps are range checked
+ok 29 - config: off by default, needs projects, caps are range checked
+  ---
+  duration_ms: 1.264031
+  type: 'test'
+  ...
+# 2026-11-12T09:16:52Z INFO request request_id=req-98e3e2447335fbd0 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:52Z INFO request request_id=req-6e51b5dabda98fe5 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:52Z INFO request request_id=req-efa33ff5d3cdb65c method=POST route=admin path=/v1/admin/keys status=201 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:52Z INFO request request_id=req-b94010bf12637507 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: toggle is owner only; start needs the toggle, an editor and valid input; one per project
+ok 30 - toggle is owner only; start needs the toggle, an editor and valid input; one per project
+  ---
+  duration_ms: 64.216321
+  type: 'test'
+  ...
+# 2026-11-12T09:16:52Z INFO request request_id=req-a5f49c8fc2d3f615 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:52Z INFO request request_id=req-65cd631e57f38135 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: a cycle stores proposals, skips duplicates, and the owner triages them
+ok 31 - a cycle stores proposals, skips duplicates, and the owner triages them
+  ---
+  duration_ms: 30.895483
+  type: 'test'
+  ...
+# 2026-11-12T09:16:52Z INFO request request_id=req-fa00aaca9d07d487 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: bad answers pause after three failures; resume works; the daily token cap pauses before the next call
+ok 32 - bad answers pause after three failures; resume works; the daily token cap pauses before the next call
+  ---
+  duration_ms: 14.883141
+  type: 'test'
+  ...
+# 2026-11-12T09:16:52Z INFO request request_id=req-bc40808f6493e38c method=POST route=admin path=/v1/admin/keys status=201 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: the cycle cap completes a mission
+ok 33 - the cycle cap completes a mission
+  ---
+  duration_ms: 22.820206
+  type: 'test'
+  ...
+# 2026-11-12T09:16:53Z INFO request request_id=req-973f68dd4dd03146 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: the per-key cap refuses a second running mission
+ok 34 - the per-key cap refuses a second running mission
+  ---
+  duration_ms: 15.99009
+  type: 'test'
+  ...
+# 2026-11-12T09:16:53Z INFO request request_id=req-e369c00332b0f94d method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:53Z INFO request request_id=req-1b050d206da58128 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:53Z INFO request request_id=req-6ac21553933358ba method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:53Z INFO request request_id=req-639143b114deb54e method=DELETE route=admin path=/v1/admin/keys/k21e63e2db1 status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:53Z INFO request request_id=req-816e89dd61f1e389 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: lost access, removed key and the kill switch stop a mission without a model call
+ok 35 - lost access, removed key and the kill switch stop a mission without a model call
+  ---
+  duration_ms: 53.785637
+  type: 'test'
+  ...
+# 2026-11-12T09:16:53Z INFO request request_id=req-d8cb866df4a112dc method=POST route=admin path=/v1/admin/keys status=201 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: a running mission comes back paused after a restart, the kill switch survives, deleting a project removes its data
+ok 36 - a running mission comes back paused after a restart, the kill switch survives, deleting a project removes its data
+  ---
+  duration_ms: 30.243211
+  type: 'test'
+  ...
+# Subtest: parseProposals and cleanText bound and clean model text
+ok 37 - parseProposals and cleanText bound and clean model text
+  ---
+  duration_ms: 5.974438
+  type: 'test'
+  ...
+# node attach: listening on port 38747; gateway_id=4571233e13800db101cb577605e264f7a639b459 gateway_public_key_hex=a7026bc7317098a1c1303b52803e39487a3c7fc53bcf4c6311cf715a0eb2c5a0
+# Subtest: hello needs the token; a bad auth signature and a replayed auth are refused
+ok 38 - hello needs the token; a bad auth signature and a replayed auth are refused
+  ---
+  duration_ms: 56.210206
+  type: 'test'
+  ...
+# node attach: listening on port 36601; gateway_id=da30c85423bb41e68fb2c0d4dca902478c4948d9 gateway_public_key_hex=26d0b99871ab5b336b0de1e74367ad6304f3e5055d5061726d5a41e13cd826be
+# 2026-11-12T09:16:52Z INFO request request_id=req-bad1c9df6051404e method=POST route=admin path=/v1/admin/keys status=201 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:52Z INFO request request_id=req-a1d31ddc61674701 method=POST route=inference path=/api/chat status=200 duration_ms=49 client_ip=127.0.0.1 key_id=kb134823413 job_id=job-493784a8731ec2ca model=tiny:1b node=234dd3ffa5ece10f tier=mid node_attempts=1
+# 2026-11-12T09:16:53Z INFO request request_id=req-80b372c8c1ac8885 method=POST route=inference path=/api/chat status=200 duration_ms=55 client_ip=127.0.0.1 key_id=kb134823413 job_id=job-cfca4479624658be model=tiny:1b node=234dd3ffa5ece10f tier=mid node_attempts=1
+# Subtest: an attached node serves /api/chat through a signed run_inference command (non-streaming and streaming)
+ok 39 - an attached node serves /api/chat through a signed run_inference command (non-streaming and streaming)
+  ---
+  duration_ms: 166.671131
+  type: 'test'
+  ...
+# node attach: listening on port 32829; gateway_id=a0763c54f8435127171e57964f5d182582ab593d gateway_public_key_hex=89dabc4999aa1d66fc7b0a1f18179d4281353b25d7f65c4cd8006da11cae232b
+# Subtest: allow-list refuses unknown peers and a non-loopback listener needs TLS
+ok 40 - allow-list refuses unknown peers and a non-loopback listener needs TLS
+  ---
+  duration_ms: 8.50791
+  type: 'test'
+  ...
+# Subtest: admin overview lists own nodes and a verified, probed peer; it needs the admin key
+ok 41 - admin overview lists own nodes and a verified, probed peer; it needs the admin key
+  ---
+  duration_ms: 72.059527
+  type: 'test'
+  ...
+# Subtest: forged adverts, a bad probe and the gateway itself are not listed as healthy peers
+ok 42 - forged adverts, a bad probe and the gateway itself are not listed as healthy peers
+  ---
+  duration_ms: 39.46102
+  type: 'test'
+  ...
+# Subtest: blocked addresses and oversized or redirecting answers are refused
+ok 43 - blocked addresses and oversized or redirecting answers are refused
+  ---
+  duration_ms: 7.781008
+  type: 'test'
+  ...
+# Subtest: DGW_PEER_DIRECTORIES rules
+ok 44 - DGW_PEER_DIRECTORIES rules
+  ---
+  duration_ms: 1.741413
+  type: 'test'
+  ...
+# Subtest: directory outage keeps the last good peers, flagged stale, until their adverts expire; reputation fields are measured here
+ok 45 - directory outage keeps the last good peers, flagged stale, until their adverts expire; reputation fields are measured here
+  ---
+  duration_ms: 39.332557
+  type: 'test'
+  ...
+# Subtest: peer observations survive a restart through the state file; a damaged file is ignored
+ok 46 - peer observations survive a restart through the state file; a damaged file is ignored
+  ---
+  duration_ms: 58.471109
+  type: 'test'
+  ...
+# Subtest: projects are off without DGW_PROJECTS_DIR
+ok 47 - projects are off without DGW_PROJECTS_DIR
+  ---
+  duration_ms: 25.38668
+  type: 'test'
+  ...
+# 2026-11-12T09:16:53Z INFO request request_id=req-7040e6db51984960 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:53Z INFO request request_id=req-82d7e769a22b39d9 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:53Z INFO request request_id=req-6e05ff9864b88f12 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: create, files, memory and search work for the owner; everyone else is refused by role
+ok 48 - create, files, memory and search work for the owner; everyone else is refused by role
+  ---
+  duration_ms: 78.314036
+  type: 'test'
+  ...
+# 2026-11-12T09:16:53Z INFO request request_id=req-5a882006c79d68cd method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:53Z WARN request request_id=req-fbd4ea331f5a8487 method=GET route=other path=/v1/x status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+# Subtest: hostile paths, ids, sizes and bodies are refused
+ok 49 - hostile paths, ids, sizes and bodies are refused
+  ---
+  duration_ms: 43.486549
+  type: 'test'
+  ...
+# 2026-11-12T09:16:53Z INFO request request_id=req-f8a847097102bb7d method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:53Z INFO request request_id=req-8fee36519009959b method=DELETE route=admin path=/v1/admin/keys/ke5e5f14af9 status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: state survives a restart; identical content is stored once; erasing the key removes its projects
+ok 50 - state survives a restart; identical content is stored once; erasing the key removes its projects
+  ---
+  duration_ms: 20.097532
+  type: 'test'
+  ...
+# Subtest: a damaged blob is detected, and limits are enforced
+ok 51 - a damaged blob is detected, and limits are enforced
+  ---
+  duration_ms: 2.556639
+  type: 'test'
+  ...
+# Subtest: tokenizer splits identifiers
+ok 52 - tokenizer splits identifiers
+  ---
+  duration_ms: 0.266085
+  type: 'test'
+  ...
+# 2026-11-12T09:16:53Z INFO request request_id=req-98499d03b39700ff method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:53Z INFO request request_id=req-6437a54bec670613 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:53Z INFO request request_id=req-1cbbaf52d1c5a9ec method=POST route=inference path=/v1/chat/completions status=200 duration_ms=5 client_ip=127.0.0.1 key_id=k1b855cf243 job_id=job-5b2aa1094ecc2e21 model=m node=08a84fcf7b016e01 tier=mid node_attempts=1
+# 2026-11-12T09:16:53Z INFO request request_id=req-68b34fb25a11b5a1 method=POST route=inference path=/v1/chat/completions status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k1b855cf243 job_id=job-91c1337fb2bfa2cf model=m node=08a84fcf7b016e01 tier=mid node_attempts=1
+# Subtest: chat with a project adds instructions and untrusted excerpts as one system message and hides the project field
+ok 53 - chat with a project adds instructions and untrusted excerpts as one system message and hides the project field
+  ---
+  duration_ms: 23.490937
+  type: 'test'
+  ...
+# 2026-11-12T09:16:53Z WARN request request_id=req-c1fcf149682432ed method=GET route=models path=/v1/models status=401 duration_ms=1 client_ip=127.0.0.1 error_code=unauthenticated
+# 2026-11-12T09:16:53Z WARN request request_id=req-403b597a1cbac9b2 method=GET route=other path=/v1/no-such-route status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+# 2026-11-12T09:16:53Z WARN request request_id=req-c7a306bc0e7eaef4 method=POST route=other path=/ status=404 duration_ms=0 client_ip=127.0.0.1 error_code=not_found
+# Subtest: serves the app with a strict CSP, falls back to index.html for client routes, and keeps API prefixes
+ok 54 - serves the app with a strict CSP, falls back to index.html for client routes, and keeps API prefixes
+  ---
+  duration_ms: 60.044312
+  type: 'test'
+  ...
+# Subtest: start-up refuses a folder without index.html or with oversized files
+ok 55 - start-up refuses a folder without index.html or with oversized files
+  ---
+  duration_ms: 13.640353
+  type: 'test'
+  ...
+# Subtest: HOTP/TOTP match the RFC 6238 SHA-1 vectors and base32 round-trips
+ok 56 - HOTP/TOTP match the RFC 6238 SHA-1 vectors and base32 round-trips
+  ---
+  duration_ms: 1.956236
+  type: 'test'
+  ...
+# Subtest: a code works once per step, the window is +-1 step, sessions expire and are capped
+ok 57 - a code works once per step, the window is +-1 step, sessions expire and are capped
+  ---
+  duration_ms: 2.543728
+  type: 'test'
+  ...
+# Subtest: secret file: created owner-only and never overwritten; unsafe or malformed files are refused
+ok 58 - secret file: created owner-only and never overwritten; unsafe or malformed files are refused
+  ---
+  duration_ms: 1.710849
+  type: 'test'
+  ...
+# Subtest: DGW_ADMIN_TOTP_FILE is read from the environment
+ok 59 - DGW_ADMIN_TOTP_FILE is read from the environment
+  ---
+  duration_ms: 5.249297
+  type: 'test'
+  ...
+# 2026-11-12T09:16:54Z INFO request request_id=req-e74d94e766a747e2 method=GET route=models path=/v1/models status=200 duration_ms=1 client_ip=127.0.0.1 key_id=admin-root
+# 2026-11-12T09:16:54Z INFO request request_id=req-9cb2d907b7ea1464 method=GET route=admin path=/v1/admin/keys status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+# Subtest: gateway: admin routes need the admin key AND a session from the TOTP login; wrong codes lock out
+ok 60 - gateway: admin routes need the admin key AND a session from the TOTP login; wrong codes lock out
+  ---
+  duration_ms: 50.513824
+  type: 'test'
+  ...
+1..60
+# tests 60
+# suites 0
+# pass 60
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 30613.138275

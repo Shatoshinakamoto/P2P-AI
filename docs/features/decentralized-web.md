@@ -28,7 +28,10 @@ gateways found through discovery. It also has the P2P-Web pages that fit a key-b
 | Support | More > About | |
 | Experimental | Experimental tab | |
 | Admin gateway, peers | Admin tab | Plus recommendations, attach-a-node and federation cards. |
-| Login with accounts, Security (MFA), saved conversations, Results | not ported | They need server-side accounts and storage that this gateway does not have; admin second factor is `DGW_ADMIN_TOTP_FILE` on the server. |
+| Login and register with accounts | Sign-in screen: Email, Create account (when open), API key | Gateway accounts, `DGW_ACCOUNTS` ([decentralized-accounts.md](decentralized-accounts.md)). |
+| Security (password, MFA) | More > Account | Change password; two-step sign-in with an authenticator app. |
+| Users (accounts) | Admin > Accounts | Create with a one-time password, disable, delete. |
+| Saved conversations, Results | not ported | They need server-side conversation storage that this gateway does not have. |
 
 ## 3. How it is secure
 - CSP: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`, plus `nosniff`, `Referrer-Policy: no-referrer`, a Permissions-Policy denying camera, microphone and geolocation (ASVS V14.4, CWE-79, CWE-1021, CWE-693).
@@ -55,9 +58,8 @@ Put TLS in front (`GATEWAY_TLS_CERT`/`GATEWAY_TLS_KEY` or a reverse proxy) befor
 `react` 19.3.1, `react-dom` 19.3.1; dev: `vite` 8.3.7, `@vitejs/plugin-react` 6.3.0, `typescript` 5.9.3, `vitest` 5.1.0, `jsdom` 31.0.0, `@testing-library/react` 16.3.3. Checked with `npm audit` (live registry) on 2026-11-09: 0 vulnerabilities. OSV and CISA KEV were not consulted separately.
 
 ## 6. Limitations and known risks
-- Sign-in is an API key; no accounts, no second factor yet (the design's admin 2FA and network allow-list are not built; the Admin tab is only a view, the server enforces the role).
-- No registration or public sign-up: keys are made by the operator.
-- Chat history is not stored (only the draft); accounts, MFA for users and saved conversations from P2P-Web are not ported; no file download button in the UI yet (the API has it).
+- Sign-in is an API key, or an email account when the gateway has `DGW_ACCOUNTS=on` (sign-up only when the operator opens it). The Admin tab is only a view; the server enforces the role.
+- Chat history is not stored (only the draft); saved conversations from P2P-Web are not ported; no file download button in the UI yet (the API has it).
 - Browser check covers Chromium at phone width only; other browsers are untested here.
 
 ## 7. Troubleshooting

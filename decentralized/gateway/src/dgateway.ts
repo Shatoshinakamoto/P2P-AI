@@ -5,6 +5,7 @@
 // Added routes (all off with 404 unless discovery is on):
 //   GET /v1/probe?nonce=<32 hex>   signed latency probe, unauthenticated by design (answers a fixed form only)
 //   GET /v1/admin/decentralized    admin: discovery status (key id, directories, last results)
+//   /v1/accounts/*, /v1/admin/accounts*  optional email and password accounts (account_routes.ts, DGW_ACCOUNTS)
 // Security controls: deny by default (404 when off), admin routes use the base gateway's auth and lockout (CWE-306,
 //   CWE-307), probe input is validated before signing (CWE-20) and rate limited by the base gateway's per-IP limiter.
 import type http from "node:http";
@@ -27,6 +28,9 @@ import { projectContext } from "./project_routes.js";
 import { isProjectPath, projectRoute } from "./project_routes.js";
 import { MissionEngine } from "./missions.js";
 import { isMissionPath, isMissionAdminPath, missionRoute } from "./mission_routes.js";
+import { AccountStore } from "./accounts.js";
+import { accountRoute, bearerOf, isAccountPath } from "./account_routes.js";
+import type { ApiKey } from "p2p-gateway/core";
 
 export class DecentralizedGateway extends Gateway {
   advertiser?: Advertiser;
@@ -44,9 +48,11 @@ export class DecentralizedGateway extends Gateway {
   decisions: Decisions;
   advisor?: Advisor;
   nodeAttach?: NodeAttach;
+  /** Email and password accounts (DGW_ACCOUNTS); undefined when off. */
+  accounts?: AccountStore;
   /** Port of the node attach listener once listening (0 when off). */
   nodePort = 0;
-  constructor(cfg: Config, public dcfg: DecentralizedConfig = defaultDConfig(), allowPrivate = false, private clock?: () => number) {
+  constructor(cfg: Config, public dcfg: DecentralizedConfig = defaultDConfig(), allowPrivate = false, private clock?: () => number, accountsCost = 17) {
     super(cfg);
     this.adminNet = new AllowList(dcfg.adminAllow);
     this.totpFails = new AuthFailTracker(cfg.authFailLimit);
@@ -54,6 +60,8 @@ export class DecentralizedGateway extends Gateway {
     this.decisions = new Decisions(dcfg.projectsDir ? dcfg.projectsDir + "/recommendations.json" : "");
     if (dcfg.webDir) this.web = new WebApp(dcfg.webDir);
     if (dcfg.projectsDir) this.projects = new ProjectStore(dcfg.projectsDir);
+    // A damaged or group-readable accounts file stops start-up (fail closed, CWE-636).
+    if (dcfg.accounts) this.accounts = new AccountStore(dcfg.accounts, this.keys, accountsCost);
     // A damaged missions file stops start-up (fail closed).
     if (dcfg.missions && this.projects) this.missions = new MissionEngine(this, this.projects, dcfg.projectsDir + "/missions.json", dcfg.missions, () => this.selfBase);
     if (dcfg.peerDirectories.length) this.peers = new PeerView(dcfg.peerDirectories, () => this.advertiser?.key.id ?? "", allowPrivate, 3, clock, dcfg.peerStateFile);
@@ -104,7 +112,12 @@ export class DecentralizedGateway extends Gateway {
     const url = new URL(req.url ?? "/", "http://x");
     if (this.totp && url.pathname.startsWith("/v1/admin/") && !(await this.secondFactor(req, res, url))) return;
     if (this.web && (req.method === "GET" || req.method === "HEAD") && this.web.owns(url.pathname)) return this.web.serve(req, res, url.pathname);
-    if (isMissionPath(url.pathname)) return this.guarded(req, res, url, (c) => { if (isMissionAdminPath(url.pathname)) this.operatorGate(c); return missionRoute(this, this.projects, this.missions, c); });
+    if (isAccountPath(url.pathname)) {
+      const c = await this.guarded(req, res, url, (cc) => accountRoute(this, this.accounts, cc));
+      if (url.pathname.startsWith("/v1/admin/")) this.audit.record(req.method ?? "", url.pathname, c.ip, c.keyId ?? "", res.statusCode); // NIST AU-2
+      return;
+    }
+    if (isMissionPath(url.pathname)) { await this.guarded(req, res, url, (c) => { if (isMissionAdminPath(url.pathname)) this.operatorGate(c); return missionRoute(this, this.projects, this.missions, c); }); return; }
     if (isProjectPath(url.pathname)) {
       const del = this.missions && req.method === "DELETE" ? /^\/v1\/projects\/(prj-[0-9a-f]{16})$/.exec(url.pathname) : null;
       await this.guarded(req, res, url, (c) => projectRoute(this, this.projects, c));
@@ -113,13 +126,13 @@ export class DecentralizedGateway extends Gateway {
     }
     if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview" || url.pathname === "/v1/admin/recommendations" || url.pathname === "/v1/admin/federation")) ||
         (req.method === "POST" && (url.pathname === "/v1/admin/overview/refresh" || url.pathname === "/v1/admin/federation/leave" || url.pathname === "/v1/admin/recommendations/advice" || /^\/v1\/admin\/recommendations\/rec-[0-9a-f]{12}\/(approve|dismiss)$/.test(url.pathname)))) {
-      return this.guarded(req, res, url, (c) => this.decentralizedRoute(c));
+      await this.guarded(req, res, url, (c) => this.decentralizedRoute(c)); return;
     }
     if (this.projects && req.method === "POST" && url.pathname === "/v1/chat/completions") return this.chatWithProject(req, res, url);
     const revoke = this.projects && req.method === "DELETE" ? /^\/v1\/admin\/keys\/([^/]+)$/.exec(url.pathname) : null;
     await super.handle(req, res);
     // Right to erasure: when the operator deletes a key and the base gateway accepted it, the key's projects go too (NIST SI-12).
-    if (revoke && res.statusCode === 200) { try { const id = decodeURIComponent(revoke[1]); for (const pr of this.projects!.list(id, false)) if (pr.owner === id) this.missions?.forgetProject(String(pr.id)); this.projects!.purgeOwner(id); } catch { /* malformed id: nothing to purge */ } }
+    if (revoke && res.statusCode === 200) { try { this.purgeKey(decodeURIComponent(revoke[1])); } catch { /* malformed id: nothing to purge */ } }
   }
 
   /**
@@ -196,7 +209,7 @@ export class DecentralizedGateway extends Gateway {
   }
 
   /** Runs a decentralized route behind the base gateway's lockout and per-IP limiter, with its error answer format. */
-  private async guarded(req: http.IncomingMessage, res: http.ServerResponse, url: URL, fn: (c: Ctx) => void | Promise<void>): Promise<void> {
+  private async guarded(req: http.IncomingMessage, res: http.ServerResponse, url: URL, fn: (c: Ctx) => void | Promise<void>): Promise<Ctx> {
     const ip = req.socket.remoteAddress ?? "?";
     const c: Ctx = { ip, req, res, url };
     try {
@@ -209,10 +222,35 @@ export class DecentralizedGateway extends Gateway {
       if (e instanceof ApiError) this.send(res, e.status, { error: { message: e.message, type: e.code, code: e.code } }, e.retryAfter ? { "Retry-After": String(Math.max(1, Math.ceil(e.retryAfter))) } : {});
       else { console.error("unhandled error", e); this.send(res, 500, { error: { message: "internal error", type: "internal", code: "internal" } }); }
     }
+    return c;
+  }
+
+  /**
+   * Authentication for every route: an account session token ("dgs_...", DGW_ACCOUNTS) resolves to the account's own user key;
+   * anything else is the base gateway's API key check. So quotas, rate limits, usage, projects and the chat APIs treat a
+   * signed-in person exactly like their key. SECURITY: a session never grants admin (403), an unknown or expired session counts
+   * towards the per-IP lockout like a wrong key (CWE-307), and the session token itself is never logged (CWE-532).
+   */
+  override auth(c: Ctx, admin = false): ApiKey {
+    const tok = this.accounts ? bearerOf(c) : "";
+    if (!tok.startsWith("dgs_")) return super.auth(c, admin);
+    const s = this.accounts!.session(tok);
+    if (!s) { this.fails.failure(c.ip); throw new ApiError(401, "session expired, sign in again", "unauthenticated"); }
+    this.fails.success(c.ip);
+    c.keyId = s.key.id;
+    if (admin) throw new ApiError(403, "admin key required", "forbidden");
+    return s.key;
+  }
+
+  /** Erases the projects and missions of a deleted key (right to erasure, NIST SI-12). Used when an account is deleted. */
+  purgeKey(id: string): void {
+    if (!this.projects) return;
+    for (const pr of this.projects.list(id, false)) if (pr.owner === id) this.missions?.forgetProject(String(pr.id));
+    this.projects.purgeOwner(id);
   }
 
   /** Operator routes: the peer must be on the allow-list (default loopback) AND present the admin key. 404 hides the route from others. */
-  private operatorGate(c: Ctx): void {
+  operatorGate(c: Ctx): void {
     if (!this.adminNet.allows(c.req.socket.remoteAddress)) throw new ApiError(404, "not found", "not_found"); // SECURITY: AC-3, SC-7
     this.auth(c, true);
   }
