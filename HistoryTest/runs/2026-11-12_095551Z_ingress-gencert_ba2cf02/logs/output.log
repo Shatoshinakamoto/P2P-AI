@@ -1,0 +1,5 @@
+X509v3 Authority Key Identifier: 
+    21:67:77:9F:6F:7E:FF:2D:C4:AA:74:78:17:8D:0F:71:8A:FE:DA:77
+/tmp/tmp.OX73p7pZSc/c/server/tls.crt: OK
+python 3.13.18 strict True
+strict TLS handshake OK TLSv1.3

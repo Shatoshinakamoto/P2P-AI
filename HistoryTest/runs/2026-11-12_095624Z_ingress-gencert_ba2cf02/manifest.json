@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9ffed149aee9d195f11a528effc5a3a8f5b6eddfe533bd744b98174cf3084799",
+   "size": 1974
+  },
+  "command.txt": {
+   "sha256": "04c4c5e94ba82700bf61b6da3955e39418bd63356d0b20fb09b22a3223ef7fe8",
+   "size": 167
+  },
+  "environment.md": {
+   "sha256": "291f9df7c1890eae487cb5b2584e0a22c1070d67b1ee5f52a0bed4d644244476",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "0c0fbdf23f1d770d3e081932247197bbad1d8bb2a8fd560118136f95501f3179",
+   "size": 198
+  },
+  "projects/input/strict_check.sh": {
+   "sha256": "eb9888d7906739033fa8797c5d161551f8f429afd38ac4b999c7aada816e7a59",
+   "size": 1330
+  },
+  "results/summary.txt": {
+   "sha256": "7bb4d9e87d3320b15f2aa7a92e77e39f8a08c9f73862349c89eaef2099987eec",
+   "size": 295
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a8314d3ffd5ca4b08e6dd43647cd0ce5080c9611df6ef545505a039c782eab2c",
+  "run_id": "2026-11-12_095551Z_ingress-gencert_ba2cf02"
+ },
+ "run": {
+  "area": "ingress-gencert",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "ba2cf023656651dff3f905671b0ad42788de8653",
+  "count_unit": "",
+  "date_utc": "2026-11-12T09:56:24Z",
+  "dirty": false,
+  "duration_s": 0.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_095624Z_ingress-gencert_ba2cf02",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "ingress gencert: certificates pass strict verifiers (script attached)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
