@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c cd P2P-AI-Web/TypeScript && npx tsc --noEmit && npx eslint src/lib/network-view.ts src/lib/gateway.ts src/app/api/gateway/network src/app/app/admin/network src/components/shell.tsx tests/unit/network-view.test.ts && npx vitest run
