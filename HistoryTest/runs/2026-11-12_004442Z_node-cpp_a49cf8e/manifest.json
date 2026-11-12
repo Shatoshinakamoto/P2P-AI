@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1a498590051d3ae2b9f711ec41aa4e05cac1b1b4da71ee1e6e5b1ecf86530e7e",
+   "size": 2655
+  },
+  "artifacts/cpp_mutate_v1.py": {
+   "sha256": "065526137a988e6b0484d16e3a8f5c25dd75de55bd071617af10e71692e7f33f",
+   "size": 5906
+  },
+  "command.txt": {
+   "sha256": "272a914518290ef1a7988b971039eaf37e79ddd18f765fb74479ef9f18d0c823",
+   "size": 95
+  },
+  "environment.md": {
+   "sha256": "8c6a8925600e88dcae26541615345ee9e97036e20a26981f245a12733431538d",
+   "size": 127
+  },
+  "logs/cpp_mutate_run1.out": {
+   "sha256": "5eaacc293af397a4c8b6a6c0e8e1927f2069e17ee816a26bcfc893ba13c37081",
+   "size": 2521
+  },
+  "results/summary.txt": {
+   "sha256": "b69c79c81293b80a5670346ca7a771c25cc7edb2f5695c8451b7411224a7af43",
+   "size": 264
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b8ac8a8f5a20f6ade6831991b3846eabf4baca6ec9c0890918dc66e0d212fb66",
+  "run_id": "2026-11-12_010435Z_selftrain_11ae2e5"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T01:06:51Z",
+  "commit": "a49cf8e",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:44:42Z",
+  "dirty": false,
+  "duration_s": 470.0,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_004442Z_node-cpp_a49cf8e",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node self-training: deliberate faults, first run (8 of 26 not caught)",
+  "verdict": "fail",
+  "verdict_reason": "8 of 26 faults were not caught."
+ },
+ "schema": 1
+}

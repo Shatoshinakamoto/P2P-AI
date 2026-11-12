@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "64686baeff7f24d0e0329c7ae44ad7821a3b3282b1d8a31145b7666eacb32a3e",
+   "size": 1909
+  },
+  "command.txt": {
+   "sha256": "eae1169d3c1c0660553897f912b8bfd7531da3846e65d47151c2c92d522232aa",
+   "size": 202
+  },
+  "environment.md": {
+   "sha256": "769b1c855b222af8c9b79e766f78cdf8431b83ee5af6b35f9b296a6c906cfa41",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "f03cb3de0b366174db5fd3c4f9bfc10484cf0d363fc9a932f3e5b00fb3bd7fb3",
+   "size": 1107
+  },
+  "results/summary.txt": {
+   "sha256": "bf09168f6e9af0e7751784ee3251e4b4d45218d06e96fcf46384dbdbead72210",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "03c19dfe0a4b1d73897119b7831980705d69c5108d28967a605023ff16338e1a",
+  "run_id": "2026-11-12_010344Z_node-cpp_11ae2e5"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "11ae2e5ecf55eab7f96f44166c445b7afeee9810",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:04:35Z",
+  "dirty": false,
+  "duration_s": 79.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_010435Z_selftrain_11ae2e5",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Idle evaluation jobs, Go gateway with the C++ node, native",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

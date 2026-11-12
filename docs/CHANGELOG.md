@@ -1,3 +1,35 @@
+## 2026-11-12 - Idle-time self-training in the C++ node (ADR-023 slice S2b, part 4)
+
+Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node). Fifth and last node language for the safe parts (level A: no weights are trained or exchanged); every node can now opt in. Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3e.
+
+### Added
+- C++ node: the `self_training` block of `node.json` (same keys, defaults and ranges as the other nodes), the idle detector with `idle_ready` and `idle_blocked_by` in the heartbeat and on `/status`, the `self_training` summary in the capabilities message, the refusal gate for `eval_job` and `train_job`, and the `eval_job` worker (`src/selftrain.cpp`, `src/selftrain_eval.cpp`). Off by default.
+- C++ node: `StreamAbort` (`src/http.cpp`), which ends a streamed request from another thread at once through cpp-httplib's thread-safe `Client::stop()`, with a stop flag checked before the request is sent and before every line; `Ollama::generate` uses it with a 5 s connect limit of its own, so real work stops an idle evaluation within about 100 ms.
+- C++ node readings: power source on Linux (`/sys/class/power_supply`, a peripheral's battery ignored) and on Windows (`GetSystemPowerStatus`), time since the last input on Windows (`GetLastInputInfo`; the Windows build links `user32`), local time from the operating system (`localtime_r`, `GetLocalTime`; UTC if neither answers).
+- `tests/selftrain.cpp` (15 tests: the 238 shared `self_training` cases of `P2P-AI-Nodes/spec/vectors.json` and a guard that every list of cases is there) and 19 tests in `tests/integration.cpp` (the node, and the stoppable stream against a local server); the mock gateway keeps the last heartbeat status and the mock Ollama can fail a generation or stream without end.
+- `scripts/selftrain_e2e.py --node cpp` and `--cpp-bin`: the real Go gateway against the real C++ node ([commands/selftrain-e2e.md](commands/selftrain-e2e.md)). The script builds the node with CMake in its work folder, or runs a binary the caller built.
+- `P2P-AI-Nodes/CPP/README.md`: building with the four dependencies offline after checking them against their pins.
+
+### Changed
+- `P2P-AI-Nodes/spec/NODE-SPEC.md` sections 3.2 and 10, `P2P-AI-Nodes/docs/FEATURES.md`: `eval_job` and `self_training` are implemented by all five nodes.
+- C++ node: the shutdown drain also waits, within its grace, for a running idle eval; one that does not end in time is abandoned with the rest.
+
+### Limits (stated so nobody assumes otherwise)
+- On macOS the C++ node cannot read the power source or the last input, so with the default `never_on_battery: true` it is never idle there. On Linux the last input is unknown (as in the other nodes).
+- The C++ node runs the GPU vendor tool without a time limit (unchanged from its heartbeat); a tool that hangs inside an eval's idle probe holds that eval, not real jobs, and shutdown gives up on it after its grace.
+- The Windows calls are compiled for Windows in the cloud (MinGW-w64, no warning) but have not run on Windows yet (queued for the PC batch).
+- Not built: the switch in the container entrypoint (a node in Docker cannot opt in yet).
+
+### Dependencies
+- None added or changed: nlohmann/json 3.11.3, cpp-httplib 0.62.0, zlib 1.3.1 and Monocypher 4.0.2 stay pinned by SHA-256 in `CMakeLists.txt`. The four pins were not changed and not re-scanned in this change (no CVE lookup was run for them today); the cloud build used local copies whose archives reproduce the pinned SHA-256 hashes.
+
+### Test evidence
+- Cloud, merge commit `11ae2e5`: the whole C++ suite, 118 passed, 0 failed ([2026-11-12_010344Z_node-cpp_11ae2e5](../HistoryTest/runs/2026-11-12_010344Z_node-cpp_11ae2e5/RUN.md), pass).
+- Cloud, `11ae2e5`: end to end, real Go gateway and real C++ node, 18 of 18 checks ([2026-11-12_010435Z_selftrain_11ae2e5](../HistoryTest/runs/2026-11-12_010435Z_selftrain_11ae2e5/RUN.md), pass).
+- Cloud, `11ae2e5`: cross-compiled for Windows with MinGW-w64, no warning ([2026-11-12_010435Z_node-cpp_11ae2e5](../HistoryTest/runs/2026-11-12_010435Z_node-cpp_11ae2e5/RUN.md), pass; nothing ran on Windows).
+- Cloud, `11ae2e5`: 26 deliberate faults, all caught ([2026-11-12_010622Z_node-cpp_11ae2e5](../HistoryTest/runs/2026-11-12_010622Z_node-cpp_11ae2e5/RUN.md), pass). The first run on the uncommitted port caught 18 of 26 and showed that the shared-case tests checked nothing (a loop over part of a destroyed temporary); fixed before the commit ([2026-11-12_004442Z_node-cpp_a49cf8e](../HistoryTest/runs/2026-11-12_004442Z_node-cpp_a49cf8e/RUN.md), fail).
+- Not run yet: the C++ node on Windows and macOS, the build that downloads the pinned dependencies, a real model, Docker (PC batch).
+
 ## 2026-11-12 - Autopilot: a test module that cannot load ranks worst; `tasks_retried`
 
 ### Fixed

@@ -1,0 +1,27 @@
+caught (2 failing: self_training_disabled_node_reports_nothing_and_refuses_idle_work, self_training_enabled_node_reports_caps_heartbeat_and_status): gate removed
+caught (1 failing: self_training_eval_job_preconditions_in_order): not_idle removed
+caught (1 failing: self_training_eval_job_preconditions_in_order): loaded check removed
+caught (6 failing: self_training_stream_abort_before_the_call_sends_nothing, self_training_stream_abort_delivers_no_further_line, self_training_one_eval_at_a_time_and_real_work_preempts_it): abort is a no-op
+caught (1 failing: self_training_eval_stops_when_an_idle_condition_is_lost): full probe never taken
+caught (11 failing: self_training_eval_job_runs_and_returns_the_answers, self_training_answer_is_capped_without_splitting_a_character, self_training_one_eval_at_a_time_and_real_work_preempts_it): own load ends the eval
+caught (1 failing: self_training_eval_job_runs_and_returns_the_answers): budget not charged
+caught (1 failing: self_training_blocker_vectors): unknown battery allowed
+caught (1 failing: self_training_eval_job_preconditions_in_order): allowed_models ignored
+caught (1 failing: self_training_disabled_node_reports_nothing_and_refuses_idle_work): heartbeat reports idle when disabled
+caught (1 failing: self_training_eval_stops_when_its_model_is_unloaded): mid-run unload not checked
+caught (1 failing: self_training_per_task_deadline_ends_a_stalled_backend): deadline never fires
+caught (1 failing: self_training_one_eval_at_a_time_and_real_work_preempts_it): real work not seen on the poll
+caught (1 failing: self_training_running_eval_ends_on_shutdown_and_does_not_hold_it): shutdown not seen on the poll
+caught (3 failing: self_training_answer_is_capped_without_splitting_a_character, self_training_stops_reading_a_backend_that_ignores_the_token_cap, self_training_answer_vectors): answer not capped
+caught (1 failing: self_training_stops_reading_a_backend_that_ignores_the_token_cap): reads a backend forever
+caught (1 failing: self_training_config_vectors): window sign accepted
+caught (1 failing: self_training_power_supply_vectors): peripheral battery counted
+caught (1 failing: self_training_eval_job_preconditions_in_order): DISABLED mode ignored
+caught (1 failing: self_training_shutdown_gives_up_on_an_eval_stuck_in_a_slow_probe): drain does not wait for the eval
+caught (1 failing: self_training_one_eval_at_a_time_and_real_work_preempts_it): second eval admitted while busy
+caught (1 failing: self_training_stream_abort_delivers_no_further_line): lines delivered after abort
+caught (1 failing: self_training_stream_abort_before_the_call_sends_nothing): abort before send ignored
+caught (1 failing: self_training_config_vectors): enabled with no kind accepted
+caught (1 failing: self_training_tracker_vectors): settling period skipped
+caught (1 failing: self_training_blocker_vectors): user input ignored
+mutations: 26, not caught or skipped: 0

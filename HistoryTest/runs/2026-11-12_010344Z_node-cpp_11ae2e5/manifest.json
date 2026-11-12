@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6eb154a0e163414265da900b2c25c43de867967655e5d1bdf0b20ea3fcf789be",
+   "size": 2169
+  },
+  "command.txt": {
+   "sha256": "8a372cceca79993e3bd1ba470b4da72ae699685d0a99ad1b2ebead030e3d3b90",
+   "size": 292
+  },
+  "environment.md": {
+   "sha256": "9d942f196f638da663fbfcad655e86e9853e4e23fdffbeffa62b34c9e52ce404",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "7822030ef03dbc81c8131332acd83c50b88ab3237974bc8f47bb63f06e1fccd5",
+   "size": 6903
+  },
+  "results/summary.txt": {
+   "sha256": "16cd48ae9340da2f280559e4a67f498b5ba06e34a88f68a90134b394cf743ff1",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2388b00a691e2a6983d35b1376cffa7aa5af54a61f475f24602faba5b983944e",
+  "run_id": "2026-11-12_005831Z_gateway_4b8493f"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "11ae2e5ecf55eab7f96f44166c445b7afeee9810",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:03:44Z",
+  "dirty": false,
+  "duration_s": 30.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_010344Z_node-cpp_11ae2e5",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 118,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node suite with idle-time self-training (S2b part 4)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

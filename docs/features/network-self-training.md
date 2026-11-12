@@ -460,7 +460,7 @@ The C++ node (`P2P-AI-Nodes/CPP`) now has the same `self_training` block, idle d
   be called from another thread and shuts the request's socket down, so a read that waits for the next token returns
   at once. Every Ollama request has its own client (the address policy of NODE-SPEC 10.1 makes one per request), so
   stopping one never touches another. Before the request is in flight `stop()` only drops an idle connection, so a
-  stop flag is also checked before the request is sent and on every chunk, and the watcher repeats the stop every
+  stop flag is also checked before the request is sent and before every line, and the watcher repeats the stop every
   100 ms until the request has returned. The eval request has a 5 s connect limit of its own (the node's other
   Ollama calls keep theirs), so an unreachable backend cannot hold the slot past the 120 s deadline for long.
 * *Two watchers per prompt,* as in the Rust node: one thread looks for shutdown, real work and the 120 s deadline
@@ -475,9 +475,13 @@ The C++ node (`P2P-AI-Nodes/CPP`) now has the same `self_training` block, idle d
   (fixed system calls, no program is run; the node now links `user32`). macOS: both unknown, so with the default
   `never_on_battery: true` the node is never idle there (fail closed).
 
-**Security of the port:** the same controls as section 2.3b. Verified by 31 tests (14 in `tests/selftrain.cpp`, 17
-node tests in `tests/integration.cpp`; the whole suite is 115 tests) and by DELIBERATE_FAULTS deliberate faults put
-into the code one at a time (section 12). The Windows code paths (power, user input, local time) are compiled for
+**Security of the port:** the same controls as section 2.3b. Verified by 34 tests (15 in `tests/selftrain.cpp`, 19
+in `tests/integration.cpp`: the node against the mock gateway and mock Ollama, and the stoppable stream; the whole
+suite is 118 tests) and by 26 deliberate faults put into the code one at a time. The first fault run let 8 through and
+so found a fault in the tests themselves: the shared-case tests read the cases through a function that returned a
+copy, and a loop over part of that temporary copy iterated a destroyed object, so those loops checked nothing. They
+now read one kept copy, a guard test checks that every list of cases is there, and in the second run all 26 faults
+made a test fail (section 12). The Windows code paths (power, user input, local time) are compiled for
 Windows in the cloud with MinGW-w64 without a warning but have not run on Windows yet. No new dependency: the four
 pinned libraries (nlohmann/json, zlib, cpp-httplib, Monocypher) are unchanged.
 
@@ -809,11 +813,16 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | S2b Rust node, deliberate faults | [HistoryTest/runs/2026-11-12_001223Z_node-rust_a7228ca](../../HistoryTest/runs/2026-11-12_001223Z_node-rust_a7228ca/RUN.md): 24 faults put in one at a time, cloud | pass (24 of 24 caught); the first run before two tests were added, [HistoryTest/runs/2026-11-11_235914Z_node-rust_1fef64c](../../HistoryTest/runs/2026-11-11_235914Z_node-rust_1fef64c/RUN.md), caught 22 (partial) |
 | S2b Rust node, dependencies | [HistoryTest/runs/2026-11-12_001200Z_node-rust_a7228ca](../../HistoryTest/runs/2026-11-12_001200Z_node-rust_a7228ca/RUN.md): `cargo audit` (RustSec, 1458 advisories), cloud | pass (no advisory for the 139 locked crates) |
 | S2b end to end after the script change, Go node | [HistoryTest/runs/2026-11-12_001655Z_selftrain_a7228ca](../../HistoryTest/runs/2026-11-12_001655Z_selftrain_a7228ca/RUN.md): `python3 scripts/selftrain_e2e.py`, cloud | pass (18 of 18 checks) |
+| S2b C++ node | [HistoryTest/runs/2026-11-12_010344Z_node-cpp_11ae2e5](../../HistoryTest/runs/2026-11-12_010344Z_node-cpp_11ae2e5/RUN.md): `p2pnode_tests`, cloud, on the merge of main into the branch; includes the 238 shared `self_training` cases and the node against mock gateway and mock Ollama | pass (118 passed, 0 failed) |
+| S2b end to end, C++ node | [HistoryTest/runs/2026-11-12_010435Z_selftrain_11ae2e5](../../HistoryTest/runs/2026-11-12_010435Z_selftrain_11ae2e5/RUN.md): `python3 scripts/selftrain_e2e.py --node cpp --cpp-bin ...`, real Go gateway and real C++ node with the mock Ollama, cloud | pass (18 of 18 checks) |
+| S2b C++ node, Windows compile | [HistoryTest/runs/2026-11-12_010435Z_node-cpp_11ae2e5](../../HistoryTest/runs/2026-11-12_010435Z_node-cpp_11ae2e5/RUN.md): node and tests cross-compiled for Windows x86_64 with MinGW-w64, cloud (compiles and links the Windows calls; runs nothing on Windows) | pass (no warning) |
+| S2b C++ node, deliberate faults | [HistoryTest/runs/2026-11-12_010622Z_node-cpp_11ae2e5](../../HistoryTest/runs/2026-11-12_010622Z_node-cpp_11ae2e5/RUN.md): 26 faults put in one at a time, cloud | pass (26 of 26 caught); the first run, [HistoryTest/runs/2026-11-12_004442Z_node-cpp_a49cf8e](../../HistoryTest/runs/2026-11-12_004442Z_node-cpp_a49cf8e/RUN.md), caught 18 of 26 and found the test fault described in section 2.3e (verdict fail) |
 
 Not tested yet: a real model answering the questions, the Go and the Python node's worker on Windows (user-input and
 battery readings stop a running eval; the Python node's Windows calls have not run anywhere yet), the TypeScript
-node on Windows (it should report `battery_unknown` and never be idle with the defaults), the Rust node on Windows
-(power source and user-input calls) and on macOS, and any run inside Docker. For S3: a hub and two member gateways as separate containers over
+node on Windows (it should report `battery_unknown` and never be idle with the defaults), the Rust and the C++ node on Windows
+(power source and user-input calls) and on macOS, the C++ build that downloads its four pinned dependencies (the cloud
+cannot fetch them), and any run inside Docker. For S3: a hub and two member gateways as separate containers over
 TLS, records produced by real Autopilot missions, and the Windows test run. These are queued for the PC batch.
 
 ## Sources
