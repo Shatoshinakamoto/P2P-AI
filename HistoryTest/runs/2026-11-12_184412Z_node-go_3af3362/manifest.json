@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6b3f01ab13d7df134dd09a5b754f8ac0ece7e9be16da41140e8658649e9be25f",
+   "size": 1981
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3046265b2e0b84296c031aece4f49d8ce2c61050b02470702133e777c843b624",
+   "size": 128
+  },
+  "logs/rd36-3af3362/about.txt": {
+   "sha256": "1299ea12d85c039f5fa4c1221d43c94b16b2df512308e578da656a2f69416acf",
+   "size": 67
+  },
+  "logs/rd36-3af3362/rd36-clients-go.log": {
+   "sha256": "3abe51eedfc5502ed7dc346c291216601af9e7df4e9927e7d02d2a0fd4a7d03b",
+   "size": 139
+  },
+  "logs/rd36-3af3362/rd36-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rd36-3af3362/rd36-env.log": {
+   "sha256": "58f66f01f6cc3b9bd561b2314cbb5b79a5e95baec26afaf1aa5bf70067980a1f",
+   "size": 49
+  },
+  "logs/rd36-3af3362/rd36-node-go.log": {
+   "sha256": "07c900c37d9337966b9a344de5ccb308de4ec7e48ac7f6c1fd9c6726cf566fb1",
+   "size": 763
+  },
+  "logs/rd36-3af3362/rd36-sdk-go.log": {
+   "sha256": "3b3ee9d35d454b81d94f086e5939542114b24d936c5adb5220f5b2f09cd6d438",
+   "size": 1378
+  },
+  "logs/rd36-3af3362/rd36-sha.txt": {
+   "sha256": "7e38c48f6c12a69ba5bc8b6a1eb504d30fee555bd097f9d194ff7fe27b80d17e",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "7ed608aa98ea8f5a5bac6a18e1b514b26a4216d25051895b9547da3f88f9828c",
+   "size": 229
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f772d8e32a151c27069159e8eb658e7d037ca203d0cb12fa900a9035b41e9b24",
+  "run_id": "2026-11-12_183910Z_windows-vm-scripts_5b525f2"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T18:44:12Z",
+  "commit": "3af3362",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:44:12Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_184412Z_node-go_3af3362",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 8,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd36-3af3362",
+  "title": "Go node tests on Windows after go.mod move to go 1.27.0",
+  "verdict": "pass",
+  "verdict_reason": "All pass, rc=0."
+ },
+ "schema": 1
+}
