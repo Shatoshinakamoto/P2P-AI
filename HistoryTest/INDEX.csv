@@ -460,3 +460,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_170224Z_model-info_d93be23,2026-11-12T17:02:24Z,model-info,d93be23,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
 2026-11-12_170236Z_model-info_d93be23,2026-11-12T17:02:36Z,model-info,d93be23,claude/project-thread-gz8gbn,cloud container,pass,1,0,0,model-info
 2026-11-12_170358Z_model-info_d93be23,2026-11-12T17:03:58Z,model-info,d93be23,claude/project-thread-gz8gbn,cloud container,pass,1,0,0,model-info
+2026-11-12_170707Z_windows-vm_c3d03b0,2026-11-12T17:07:07Z,windows-vm,c3d03b0,,user PC (Windows),partial,0,0,,setup.sh --windows --windows-version 11e: KVM check on Docker Desktop (PC)
