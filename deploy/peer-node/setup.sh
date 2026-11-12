@@ -62,6 +62,7 @@ readonly here
 readonly name_re='^[A-Za-z0-9._-]{1,64}$'
 readonly https_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?$'
 readonly hex64_re='^[0-9a-f]{64}$'
+readonly pin_list_re='^[0-9a-f]{64}(,[0-9a-f]{64}){0,3}$'
 readonly model_re='[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}'
 readonly gpu_re='(nvidia|amd|intel|apple|other):[A-Za-z0-9 ._()+-]{1,64}:[0-9]{1,4}(\.[0-9]{1,2})?'
 readonly token_re='^[!-~]+$'
@@ -94,7 +95,8 @@ Optional:
   --image REF           Use this node image instead of building one (pin it by digest). In a
                         release archive the default is the signed image from RELEASE-IMAGES.env
   --ca-file PATH        CA bundle (PEM) when the gateway certificate comes from a private CA
-  --pin HEX             SHA-256 of the gateway's leaf certificate (64 hex), checked as well
+  --pin HEX[,HEX...]    SHA-256 of the gateway's leaf certificate (64 hex), checked as well; up to
+                        four separated by commas (the current certificate plus backups for a rotation)
   --gpus SPEC           GPUs to report: "none" or vendor:model:vram_gb[,...]
   --nvidia              Give Ollama the NVIDIA GPU (needs the NVIDIA Container Toolkit)
   --amd                 Give Ollama the AMD GPU through ROCm (Linux host only; not with --nvidia)
@@ -346,8 +348,9 @@ if [ -n "$web" ] && [ "$start" -eq 1 ] && { [ -n "$image" ] || [ "$no_build" -eq
 fi
 
 if [ -n "$pin" ]; then
-    pin="$(printf '%s' "$pin" | tr -d ':' | tr 'A-F' 'a-f')"
-    match "$pin" "$hex64_re" || die 2 "--pin must be 64 hex characters (SHA-256 of the leaf certificate)"
+    pin="$(printf '%s' "$pin" | tr -d ': ' | tr 'A-F' 'a-f')"
+    # SECURITY: one to four digests; anything else stops the setup (fail closed, CWE-20).
+    match "$pin" "$pin_list_re" || die 2 "--pin must be 64 hex characters (SHA-256 of the leaf certificate), or up to four separated by commas"
 fi
 if [ -n "$ca_file" ]; then
     [ -r "$ca_file" ] || die 2 "--ca-file is not readable"
@@ -441,7 +444,11 @@ if [ "$check_gateway" -eq 1 ]; then
                 case "$hostport" in *:*) ;; *) hostport="$hostport:443" ;; esac
                 live_pin="$(openssl s_client -connect "$hostport" -servername "$host" </dev/null 2>/dev/null |
                     openssl x509 -outform DER 2>/dev/null | sha256sum | cut -d' ' -f1)"
-                [ "$live_pin" = "$pin" ] || die 4 "the gateway certificate does not match --pin"
+                # The live certificate must be one of the pins (current or backup).
+                case ",$pin," in
+                    *",$live_pin,"*) ;;
+                    *) die 4 "the gateway certificate does not match --pin" ;;
+                esac
                 info "Certificate pin matches"
             else
                 printf 'setup: warning: openssl/sha256sum not found; the node will check --pin itself.\n' >&2

@@ -1,7 +1,7 @@
 // Config parsing/validation (NODE-SPEC section 10).
 // SECURITY: fail closed on every TLS misconfiguration (CWE-295): https and tls.* need an OpenSSL build;
 // tls.* without an https gateway_url is rejected (a pin or CA that is silently unused would give false
-// assurance); pin_sha256 must be exactly 64 hex chars; a client key needs its certificate.
+// assurance); pin_sha256 must be one to four 64-hex-char digests (comma-separated); a client key needs its certificate.
 #include <fstream>
 #include <sstream>
 #include <cmath>
@@ -20,6 +20,31 @@ double num(const json& v, const char* k, double d) {
   return it != v.end() && it->is_number() ? it->get<double>() : d;
 }
 std::string dumps(const json& j) { return j.dump(-1, ' ', false, json::error_handler_t::replace); }
+
+std::string normalize_pins(const std::string& raw) {
+  if (raw.find_first_not_of(" \t") == std::string::npos) return "";
+  std::vector<std::string> pins;
+  std::string cur;
+  auto finish = [&] {
+    std::vector<uint8_t> bytes;
+    if (cur.size() != 64 || !hex_decode(cur, bytes))
+      throw std::runtime_error("tls.pin_sha256 must be a 32-byte SHA-256 hex digest (64 hex chars), or several separated by commas");
+    pins.push_back(cur);
+    cur.clear();
+  };
+  for (char ch : raw) {
+    if (ch == ',') {
+      finish();
+      if (pins.size() >= kMaxPins) throw std::runtime_error("tls.pin_sha256 holds at most 4 pins (comma-separated)");
+    } else if (ch != ':' && ch != ' ' && ch != '\t') {
+      cur.push_back((char)tolower((unsigned char)ch));
+    }
+  }
+  finish();
+  std::string out;
+  for (size_t i = 0; i < pins.size(); ++i) out += (i ? "," : "") + pins[i];
+  return out;
+}
 
 namespace {
 using std::runtime_error;
@@ -58,11 +83,8 @@ Config parse_config(const std::string& text) {
     c.tls.ca_file = S(*t, "ca_file", "");
     c.tls.client_cert_file = S(*t, "client_cert_file", "");
     c.tls.client_key_file = S(*t, "client_key_file", "");
-    std::string pin;
-    // Accept "AB:CD:..." and "abcd..." like the Go/Python nodes; store canonical lowercase hex.
-    for (char ch : S(*t, "pin_sha256", ""))
-      if (ch != ':') pin.push_back((char)tolower((unsigned char)ch));
-    c.tls.pin_sha256 = pin;
+    // Accept "AB:CD:..." and "abcd...", and backups after commas, like the other nodes; store canonical form.
+    c.tls.pin_sha256 = normalize_pins(S(*t, "pin_sha256", ""));
   }
   // Idle-time self-training (NODE-SPEC section 10): checked whether or not it is enabled, so turning it on later never
   // meets a surprise; a bad block stops the node at start-up (fail closed).
@@ -192,10 +214,6 @@ Config parse_config(const std::string& text) {
     if (!tls_supported()) throw runtime_error("tls.* needs a build with OpenSSL (-DP2PNODE_TLS=ON)");
     // SECURITY: TLS settings on a plain-HTTP gateway would be silently ignored; refuse instead.
     if (!auto_mode && !https) throw runtime_error("tls.* is set but gateway_url is not https://");
-  }
-  if (!c.tls.pin_sha256.empty()) {
-    std::vector<uint8_t> pin;
-    if (c.tls.pin_sha256.size() != 64 || !hex_decode(c.tls.pin_sha256, pin)) throw runtime_error("tls.pin_sha256 must be 64 hex chars (SHA-256 of the leaf certificate DER)");
   }
   if (!c.tls.client_key_file.empty() && c.tls.client_cert_file.empty()) throw runtime_error("tls.client_key_file needs tls.client_cert_file");
   // Ollama is a local loopback service; TLS to it is out of scope (NODE-SPEC).

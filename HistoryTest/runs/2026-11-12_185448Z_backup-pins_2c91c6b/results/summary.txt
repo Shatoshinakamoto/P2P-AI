@@ -1,0 +1,11 @@
+id: 2026-11-12_185448Z_backup-pins_2c91c6b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 5
+count_unit: packages
+exit_code: 0
+duration_s: 31.0
+commit: 2c91c6ba67678bea815be573493c466541f08adc
+machine: cloud

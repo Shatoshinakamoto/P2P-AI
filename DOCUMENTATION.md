@@ -5011,7 +5011,7 @@ Design record and delivery order (slices A-H): [features/files-workspaces-agents
 - [x] C++ node: owner-only ACL on the identity key file on Windows. (P2P-AI-Nodes/docs/SECURITY-LOG.md) Done 2026-11-08: [features/node-windows-hardening.md](docs/features/node-windows-hardening.md).
 - [x] Go, Rust, Python, TypeScript nodes: owner-only ACL on the identity key file on Windows. Done 2026-11-08 (NODE-SPEC 2.1, [features/node-key-file.md](docs/features/node-key-file.md), PR #44); the Windows tests passed on the owner's Windows 11 PC in all four languages.
 - [x] Windows CPU utilization in the Go, Rust and C++ nodes (reads 0 today). (P2P-AI-Nodes/README.md; REQUIREMENTS R-006) Done 2026-11-08 in all five nodes: NODE-SPEC 8.1.
-- [ ] Gateway certificate: backup pin and CRL/OCSP or short-lived certificates. (features/node-gateway-tls.md)
+- [ ] Gateway certificate: ~~backup pin~~ (done 2026-11-12: up to four pins in `tls.pin_sha256` in all five nodes, the entrypoint and both installers, [features/node-gateway-tls.md](docs/features/node-gateway-tls.md#backup-pins-and-certificate-rotation)) and CRL/OCSP or short-lived certificates. (features/node-gateway-tls.md)
 - [x] Same graceful shutdown, cancellation, retry and reconnect behaviour in every node. (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 11, [features/node-lifecycle.md](docs/features/node-lifecycle.md).
 - [x] Local policy enforced in every node: CPU, GPU, RAM, VRAM, temperature, queue; reject gateway overcommit. (NEXT_TODO P1.3) Done 2026-11-08: NODE-SPEC 4 and 8.2, `max_ram_util_pct`, [features/node-resource-admission.md](docs/features/node-resource-admission.md).
 - [x] Cap generated tokens per job in every node (`max_output_tokens`, always sent as `num_predict`). Found by the gateway fuzz tests. Done 2026-11-08: NODE-SPEC 7, [features/node-output-token-cap.md](docs/features/node-output-token-cap.md).
@@ -18493,6 +18493,8 @@ Both nodes do the same four things:
 | Fake gateway, untrusted issuer | C++: `SSL_get_verify_result == X509_V_OK`. Rust: WebPKI chain to the CA file or Mozilla roots, validity dates | CWE-295 |
 | Valid certificate for another host | C++: `X509_check_host` (no partial wildcards) or `X509_check_ip_asc` for IP literals. Rust: WebPKI SAN match for DNS names and IP addresses | CWE-297 |
 | Compromised or misissued CA | Optional `pin_sha256` over the leaf DER, compared in constant time. It is checked in addition to the chain, never instead | CWE-295, CWE-208 |
+| Outage at certificate rotation, tempting operators to drop the pin | Up to four pins (current plus backups); any one must match. A malformed entry or a fifth pin is a config error, never "no pin" | CWE-295, CWE-20, NIST SC-17 |
+| A reused HTTPS connection skipping the pin (TypeScript) | The TypeScript node checks the pin on every request: at once on a kept-alive socket, after the handshake on a new one (before 2026-11-12 only new sockets were checked) | CWE-295 |
 | Node impersonation at the gateway | Optional client certificate (mTLS) | CWE-287, NIST IA-3 |
 | Silent misconfiguration | `tls.*` with an `http://` gateway is rejected, as are a non-string value, a bad pin, a key without a certificate, unreadable or empty PEM files, a key that does not match the certificate, and (C++) https on a no-TLS build | fail closed, ASVS V1.14 |
 | Redirect to another host | C++ `set_follow_location(false)`; Rust `redirects(0)` | CWE-601 |
@@ -18531,7 +18533,21 @@ error.
 
 Get a pin value with `openssl x509 -in gateway.pem -outform DER | openssl dgst -sha256`. That gives the leaf
 certificate hash, the same value every node uses. The colon form printed by `openssl x509 -fingerprint -sha256` works
-too. Rotate the pin together with the gateway certificate.
+too.
+
+#### Backup pins and certificate rotation
+`pin_sha256` takes up to four pins separated by commas (added 2026-11-12 in all five nodes, the container entrypoint
+and both installers). The leaf certificate must match one of them. List the current certificate first and the next one
+after it, so a rotation needs no change on the nodes at the moment the gateway switches:
+
+1. Make the next certificate (or its key pair and CSR) ahead of time and compute its pin.
+2. Give the nodes both pins: `"pin_sha256": "<current pin>,<next pin>"` (or
+   `P2P_NODE_TLS_PIN_SHA256=<current>,<next>`, or `setup.sh --pin <current>,<next>`).
+3. Switch the gateway to the next certificate. Nodes keep connecting, because the new leaf is the backup pin.
+4. Later, drop the old pin and add the pin of the certificate after that.
+
+A backup pin only helps if its certificate's private key is kept as safe as the live one; a leaked backup key can
+impersonate the gateway to every node that lists it. Remove a pin as soon as its certificate is retired.
 
 Keep `client_key_file` readable only by the account that runs the node (`chmod 600` on Linux and macOS).
 
@@ -18547,8 +18563,10 @@ Keep `client_key_file` readable only by the account that runs the node (`chmod 6
 ### 6. Limitations and known risks
 * Windows/MinGW C++ builds default to `P2PNODE_TLS=OFF` (no static MinGW OpenSSL on the runners), so use a TLS sidecar
   there. The Rust node has TLS on every platform.
-* No CRL or OCSP checking for the gateway certificate in either node. Use short-lived certificates or the pin.
-* The pin is a single value with no backup pin, so rotation needs a config change at the same time.
+* No CRL or OCSP checking for the gateway certificate in any node. Use short-lived certificates or the pin. A
+  revoked certificate stays accepted by a node that pins it until its pin is removed from the node's list.
+* Pins cover the leaf certificate, not its public key, so a renewed certificate with the same key still needs a new
+  pin. Up to four pins (current plus three backups).
 * The Rust node's `ca_file` replaces the Mozilla roots; it does not add to them. Put every CA the gateway may use in the
   file.
 * Rust uses rustls with the ring provider, which is not a FIPS 140-3 validated module. A FIPS deployment needs the
@@ -18564,7 +18582,8 @@ Keep `client_key_file` readable only by the account that runs the node (`chmod 6
 | `tls.ca_file holds no certificate` (Rust) | The file has no `-----BEGIN CERTIFICATE-----` block. Use PEM, not DER. |
 | `tls: cannot read a private key from tls.client_key_file` (Rust) | Point `client_key_file` at the PEM key, or put the key in the certificate file. |
 | `tls: client certificate and key do not match or are unusable` (Rust) | The key belongs to another certificate. |
-| `tls.pin_sha256 must be a 32-byte SHA-256 hex digest` | Use the 64-hex-character SHA-256 of the leaf DER (colons allowed). |
+| `tls.pin_sha256 must be a 32-byte SHA-256 hex digest` (or `..., or several separated by commas`) | Use the 64-hex-character SHA-256 of the leaf DER (colons allowed); for backups, separate the pins with commas and leave no empty entry (no trailing comma). |
+| `tls.pin_sha256 holds at most 4 pins` | Remove retired pins; keep the current certificate and at most three backups. |
 | `SSL server verification failed` at register (C++), or `invalid peer certificate: UnknownIssuer` / `certificate not valid for name` (Rust) | The CA does not issue the gateway certificate, the host name or IP is not in its SAN, or the certificate has expired. |
 | `certificate pin mismatch` (Rust) | The gateway certificate changed. Update the pin together with the new certificate. |
 | `received fatal alert: CertificateRequired` or `UnknownCA` (Rust) | The gateway requires mTLS. Set `client_cert_file` to a certificate from the client CA the gateway trusts. |
@@ -30126,7 +30145,7 @@ The images run it as `ENTRYPOINT ["/bin/sh", "/app/node-native-entrypoint.sh"]` 
 | `P2P_NODE_ENROLL_TOKEN_FILE` | one of these two | absolute path, `[A-Za-z0-9._/-]` | **Preferred.** File holding the enrollment token (for example a Compose secret at `/run/secrets/enroll_token`). The node reads it itself. |
 | `P2P_NODE_ENROLL_TOKEN` | one of these two | 16-512 printable ASCII, no spaces | **Dev only.** The token itself. Written to `/tmp/enroll_token` (0600, tmpfs), then removed from the environment before the node starts. |
 | `P2P_NODE_TLS_CA_FILE` | no | absolute path to a readable file | CA bundle for an `https://` gateway. Needs an https URL. |
-| `P2P_NODE_TLS_PIN_SHA256` | no | 64 lowercase hex | Pin of the gateway's leaf certificate. Needs an https URL. |
+| `P2P_NODE_TLS_PIN_SHA256` | no | 64 lowercase hex, or up to four separated by commas (no spaces) | Pin of the gateway's leaf certificate, plus backups for a rotation. Needs an https URL. |
 | `P2P_NODE_GATEWAY_PROXY` | no | `http://host:port`, host `[A-Za-z0-9.-]{1,253}`; Go node only; needs an `https://` gateway URL | Writes `"gateway_proxy"`: the node's gateway connection goes as a CONNECT tunnel through this relay (`p2pegress` mode `gateway`, the all-in-one stack's remote mode, added 2026-11-12). TLS stays end to end, so the relay sees no token or prompt (CWE-319). No user name, password or path can be given (CWE-522). Set for another language, with a plain-http gateway, or malformed, the entrypoint exits 2. Empty: a direct connection. |
 | `P2P_NODE_OLLAMA_URL` | yes | `http(s)://host[:port]` | The node's own Ollama. |
 | `P2P_NODE_MODELS` | yes | comma-separated tags, each `[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}` | Models the node serves. |
@@ -32971,7 +32990,7 @@ What a run does, in order:
 2. Checks that Docker and the Compose v2 plugin work.
 3. Validates every value with the same allow-lists as the node image entrypoint ([node-entrypoint.md](docs/commands/node-entrypoint.md)).
 4. Reads the token from a file, standard input or a hidden prompt.
-5. Fetches `GET /v1/node/identity` from the gateway over verified https and checks that the gateway id and public key match what the operator gave. With `--pin` it also checks the certificate's SHA-256.
+5. Fetches `GET /v1/node/identity` from the gateway over verified https and checks that the gateway id and public key match what the operator gave. With `--pin` it also checks that the certificate's SHA-256 is one of the pins.
 6. Writes `.env` (no secret), `gateway/gateway_public_key_hex`, `gateway/ca.pem` (optional) and `secrets/enroll_token`.
 7. Downloads the models once (`model-init`), starts the two containers (plus the sandbox runner with `--sandbox`, and the web runner and its egress proxy with `--web`), and waits for `p2p-node` to run.
 
@@ -33011,7 +33030,7 @@ Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker
 | `--lang` | `-Lang` | name | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | Node implementation (`deploy/Dockerfile.node.<lang>`). |
 | `--image` | `-Image` | image | build locally | `name[:tag][@sha256:<64 hex>]` | Use a published node image instead of building. Warns when it is not pinned by digest. |
 | `--ca-file` | `-CaFile` | path | system trust store | PEM bundle | CA for a gateway certificate from a private CA. Copied to `gateway/ca.pem`. |
-| `--pin` | `-Pin` | hex | none | 64 hex (colons allowed) | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. |
+| `--pin` | `-Pin` | hex list | none | 64 hex (colons allowed), or up to four separated by commas | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. Later entries are backups, so the next certificate can be pinned before the gateway switches ([backup pins](docs/features/node-gateway-tls.md#backup-pins-and-certificate-rotation)). |
 | `--gpus` | `-Gpus` | list | detected (usually none in a container) | `none` or `vendor:model:vram_gb[,...]` | GPUs reported to the gateway, for example `nvidia:RTX 4090:24`. |
 | `--nvidia` | `-Nvidia` | flag | off | | Adds `compose.gpu.yml`, which gives Ollama the NVIDIA GPU. Needs the NVIDIA Container Toolkit (Linux) or Docker Desktop GPU support (WSL 2). Use it with `--gpus`. |
 | `--host-ollama` | `-HostOllama` | flag | off | | Adds `compose.host-ollama.yml`: the node uses the Ollama installed on the host (for its AMD GPU) through the allow-listing `ollama-guard` proxy; the bundled Ollama and model download are off. Declare the GPU with `--gpus`. Not with `--nvidia`/`--amd`. See [../features/host-ollama.md](docs/features/host-ollama.md). |
@@ -35205,7 +35224,7 @@ deploy/volunteer/setup.sh [--linux KIND] [--web MODE [--browser]] [--gpu KIND] [
                           [--windows [--windows-version V] [--windows-ram GB] [--windows-cpus N]
                            [--windows-disk GB] [--windows-prepare-minutes N]]
 deploy/volunteer/setup.sh --gateway-url URL --gateway-id ID (--pubkey HEX | --pubkey-file FILE)
-                          (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX] [--gateway-on-lan]
+                          (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX[,HEX...]] [--gateway-on-lan]
                           [options]
 ```
 
@@ -35247,7 +35266,7 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--pubkey` / `--pubkey-file` | hex / file | none | 64 lower-case hex | remote gateway's public command key | jobs signed by any other key are refused |
 | `--token-file` / `--token-stdin` | file / none | none | 16-512 printable characters | remote gateway's enrollment token; the length is checked with `${#token}`, not a regex bound, since Git Bash refuses bounds over 255 (fixed 2026-11-12, PC run rd20) | `--token` is refused: it would show in `ps` and history (CWE-214) |
 | `--ca-file` | file | none | PEM | CA of a remote gateway with a private CA | verification stays on |
-| `--pin` | hex | none | 64 lower-case hex | SHA-256 pin of the remote gateway's leaf certificate | |
+| `--pin` | hex list | none | 64 lower-case hex, or up to four separated by commas | SHA-256 pin of the remote gateway's leaf certificate; later entries are backups for a certificate rotation | a backup pin trusts that certificate's key too; remove retired pins |
 | `--gateway-on-lan` | none | off | remote mode only | the gateway has a private address (your LAN, a VPN such as 100.64/10, this host's Docker bridge): writes `P2P_RELAY_ALLOW_PRIVATE=1`, so the gateway relay may connect to that one address | without it a private address in `--gateway-url` stops setup (exit 2), and a name that resolves to one is refused by the relay; loopback and link-local are refused either way (CWE-918) |
 | `--no-start` | none | off | | write the files only | |
 | `--no-build` | none | off | | use images that exist (a release archive, or prebuilt test images) | |
@@ -36801,7 +36820,7 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `P2P_GATEWAY_ID` | string | none | `[A-Za-z0-9._-]{1,64}` | yes | The gateway's `GATEWAY_ID`. Jobs for any other id are rejected. |
 | `P2P_NODE_MODELS` | list | none | comma-separated Ollama tags | yes | Models this node serves and `model-init` downloads. |
 | `P2P_NODE_TLS_CA_FILE` | path | empty | `/gateway/<file>` | no | CA bundle for a private-CA gateway certificate. Without it the system trust store is used. |
-| `P2P_NODE_TLS_PIN_SHA256` | hex | empty | 64 lowercase hex | no | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. Rotating the certificate needs a new pin. |
+| `P2P_NODE_TLS_PIN_SHA256` | hex list | empty | 64 lowercase hex, or up to four separated by commas (no spaces) | no | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. List the next certificate's pin after the current one so a rotation needs no node change ([backup pins](docs/features/node-gateway-tls.md#backup-pins-and-certificate-rotation)). |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | number | `95` | 1-100 | no | The node refuses new jobs above this host CPU use. |
 | `P2P_NODE_MAX_RAM_UTIL_PCT` | number | `95` | 1-100 | no | The node refuses new model loads and jobs above this host RAM use. 100 turns the check off; keep 95 or lower so a gateway can't push the host into swap. |
 | `P2P_NODE_HEARTBEAT_S` | integer | `5` | 1-300 | no | How often the node polls the gateway. Lower is faster to pick up jobs and more traffic. |
@@ -37119,7 +37138,7 @@ Written by setup unless marked "optional". Values must never be secrets; secrets
 | `P2P_GATEWAY_NODE_URL` | URL | `https://gateway:8090` | `https://host[:port]` | yes | node address of the gateway | `https` only (CWE-319) |
 | `P2P_GATEWAY_PUBKEY_PATH` | path | `/keys/gateway_public_key_hex` (own), `/gateway/gateway_public_key_hex` (remote) | those two | yes | where node, sandbox and web runner read the gateway's public key | read-only mounts |
 | `P2P_NODE_TLS_CA_FILE` | path | `/gateway/ca.pem` (own), empty (remote) | a path under `/gateway` or empty | no | CA that signs the gateway certificate | verification stays on (CWE-295) |
-| `P2P_NODE_TLS_PIN_SHA256` | hex | empty | 64 lower-case hex | no | pin of the remote gateway's leaf certificate | extra binding against a mis-issued certificate |
+| `P2P_NODE_TLS_PIN_SHA256` | hex list | empty | 64 lower-case hex, or up to four separated by commas | no | pin of the remote gateway's leaf certificate, plus backups for a rotation | extra binding against a mis-issued certificate; keep backup keys as safe as the live one |
 
 #### Ollama and the node
 
@@ -40578,6 +40597,11 @@ number) is a config error; unknown keys inside the block are ignored (vectors `s
 period is measured on a clock that a change of the wall clock does not move; the daily budget follows the local date.
 
 `tls{...}` configures the node-to-gateway HTTPS trust (CA, optional mTLS client identity and SHA-256 leaf certificate pin).
+`pin_sha256` is a string: empty (no pin), or one to four SHA-256 digests of the leaf certificate DER (64 hex characters,
+colons and upper case allowed) separated by commas, with spaces around the commas ignored. The leaf must match **one**
+of them; the pin is checked after the chain and host name, never instead. The second and later pins are backups, so an
+operator can publish the next certificate's pin before switching to it. A malformed entry (including an empty one, as
+in a trailing comma) or more than four pins is a config error, never "no pin" (since 2026-11-12, all five nodes).
 `ollama_tls{...}` is an optional independent trust policy for the node-to-provider-Ollama HTTPS connection; it must never reuse gateway credentials implicitly. TLS options on an HTTP URL are rejected. Certificate/key paths are resolved relative to the node config file. The Go reference node implements this independent provider trust policy first; the other language ports must add equivalent behavior and conformance tests before claiming parity.
 
 #### 10.1 `ollama_url` policy (SSRF defence, CWE-918; vectors `ollama_url`)
@@ -43169,6 +43193,15 @@ Idle-time self-training (off by default): `"self_training": {"enabled": true}` i
 <!-- source: P2P-AI-Nodes/docs/CHANGELOG.md -->
 
 ## Changelog
+
+### 2026-11-12 - Backup pins for the gateway certificate
+
+#### Added
+- All five nodes: `tls.pin_sha256` holds up to four comma-separated pins (current plus backups); any one must match.
+  Go, Python, TypeScript, Rust and C++ tests run against real TLS servers.
+
+#### Fixed
+- TypeScript: the pin is checked on every request, including requests on a reused keep-alive connection.
 
 ### 2026-11-12 - Go node module declares go 1.27.0
 

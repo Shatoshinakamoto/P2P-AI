@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1a68792edeca85b18e399e4ac583e311ef0c2cefdc1e364f4e75d098be95d94f",
+   "size": 1380
+  },
+  "command.txt": {
+   "sha256": "9d6ac888c24cc04e7edceec08ad2dfc1c2fad7840ba51f5d392b310ef91b4432",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "cd10798e6e4a6d4e116463bb090bcd29d1e0a314ad8783e95c920ad2c369884a",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "cca6a8cc593ca17e018b20b79e1b78c321becdce770e035aafc53a8752f9dc8e",
+   "size": 912
+  },
+  "results/summary.txt": {
+   "sha256": "ffd5dc4167527bd1ffce9b1466a97475c25068380cc53d39d18309ca3ef54c68",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1e177ff9418f39d63cc4e50dc5a388da4b3d9ad8195f1d80f0cec3a5b5b1a784",
+  "run_id": "2026-11-12_183129Z_redis-modes_0b79c4e"
+ },
+ "run": {
+  "area": "backup-pins",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "2c91c6ba67678bea815be573493c466541f08adc",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T18:54:48Z",
+  "dirty": true,
+  "duration_s": 31.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_185448Z_backup-pins_2c91c6b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "backup-pins",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

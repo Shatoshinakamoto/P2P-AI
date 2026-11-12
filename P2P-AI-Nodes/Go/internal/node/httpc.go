@@ -7,6 +7,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"crypto/subtle"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
@@ -115,16 +116,25 @@ func newClient(base string, t TLSConfig, timeout time.Duration, control func(str
 			}
 			cfg.Certificates = []tls.Certificate{cert}
 		}
-		if pin := strings.ToLower(strings.ReplaceAll(t.PinSHA256, ":", "")); pin != "" {
+		pins, err := parsePins(t.PinSHA256) // validated above; parsed again for the digests
+		if err != nil {
+			return nil, err
+		}
+		if len(pins) > 0 {
+			// SECURITY: runs after Go's chain and host-name checks (VerifyPeerCertificate is extra,
+			// never instead); the leaf must match one of the pins, current or backup (CWE-295).
 			cfg.VerifyPeerCertificate = func(raw [][]byte, _ [][]*x509.Certificate) error {
 				if len(raw) == 0 {
 					return errors.New("no certificate")
 				}
 				s := sha256.Sum256(raw[0])
-				if hex.EncodeToString(s[:]) != pin {
-					return errors.New("certificate pin mismatch")
+				got := hex.EncodeToString(s[:])
+				for _, pin := range pins {
+					if subtle.ConstantTimeCompare([]byte(got), []byte(pin)) == 1 {
+						return nil
+					}
 				}
-				return nil
+				return errors.New("certificate pin mismatch")
 			}
 		}
 		tr.TLSClientConfig = cfg

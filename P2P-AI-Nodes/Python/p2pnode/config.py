@@ -102,6 +102,12 @@ def validate(cfg):
         discovery.validate_config(cfg)
     except discovery.DiscoveryConfigError as e:
         raise ConfigError(str(e)) from e
+    from .httpx import parse_pins  # lazy, like discovery above
+    try:
+        # SECURITY: a malformed pin or backup pin is a config error, never silently "no pin" (CWE-295).
+        parse_pins(cfg["tls"].get("pin_sha256") if isinstance(cfg["tls"], dict) else None)
+    except ValueError as e:
+        raise ConfigError(str(e)) from e
     if not isinstance(cfg["enroll_token_file"], str):
         raise ConfigError("enroll_token_file must be a string")
     if not isinstance(cfg["platform_file"], str):

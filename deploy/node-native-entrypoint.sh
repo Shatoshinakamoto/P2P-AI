@@ -21,7 +21,8 @@
 #   P2P_NODE_ENROLL_TOKEN_FILE    file holding the gateway enrollment token (preferred), or
 #   P2P_NODE_ENROLL_TOKEN         the token itself (dev stack); one of the two is required
 #   P2P_NODE_TLS_CA_FILE          optional CA bundle for an https gateway URL
-#   P2P_NODE_TLS_PIN_SHA256       optional SHA-256 of the gateway's leaf certificate (64 hex)
+#   P2P_NODE_TLS_PIN_SHA256       optional SHA-256 of the gateway's leaf certificate (64 hex), or up
+#                                 to four separated by commas: the current one plus backups
 #   P2P_NODE_REQUIRE_HTTPS        optional; "1" refuses a gateway URL that is not https://
 #                                 (set by the production peer-node Compose file)
 #   P2P_NODE_GATEWAY_PROXY        optional, Go node only: http://host:port of the gateway relay the
@@ -214,7 +215,9 @@ if [ -n "${P2P_NODE_TLS_CA_FILE:-}${P2P_NODE_TLS_PIN_SHA256:-}" ]; then
         ca_json="\"ca_file\": \"$P2P_NODE_TLS_CA_FILE\""
     fi
     if [ -n "${P2P_NODE_TLS_PIN_SHA256:-}" ]; then
-        check P2P_NODE_TLS_PIN_SHA256 "$P2P_NODE_TLS_PIN_SHA256" '[0-9a-f]{64}'
+        # SECURITY: one to four lowercase 64-hex digests, comma-separated (backup pins, NODE-SPEC 10);
+        # the allow-list keeps quotes and backslashes out of the JSON below (CWE-116).
+        check P2P_NODE_TLS_PIN_SHA256 "$P2P_NODE_TLS_PIN_SHA256" '[0-9a-f]{64}(,[0-9a-f]{64}){0,3}'
         pin_json="\"pin_sha256\": \"$P2P_NODE_TLS_PIN_SHA256\""
     fi
     sep=""

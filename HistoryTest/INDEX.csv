@@ -509,3 +509,11 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_183033Z_sandbox-windows_310b9f0,2026-11-12T18:30:33Z,sandbox-windows,310b9f0,PR #441,cloud container,pass,1,0,0,Windows runner after merging main (go line 1.27.0)
 2026-11-12_183114Z_redis-modes_0b79c4e,2026-11-12T18:31:14Z,redis-modes,0b79c4e,claude/project-thread-gz8gbn,cloud container,pass,36,0,0,redis-modes
 2026-11-12_183129Z_redis-modes_0b79c4e,2026-11-12T18:31:29Z,redis-modes,0b79c4e,claude/project-thread-gz8gbn,cloud container,fail,1,8,0,redis-modes
+2026-11-12_185448Z_backup-pins_2c91c6b,2026-11-12T18:54:48Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,7,0,5,backup-pins
+2026-11-12_185519Z_backup-pins_2c91c6b,2026-11-12T18:55:19Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins
+2026-11-12_185741Z_backup-pins_2c91c6b,2026-11-12T18:57:41Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,310,0,0,backup-pins
+2026-11-12_185755Z_backup-pins_2c91c6b,2026-11-12T18:57:55Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins
+2026-11-12_185809Z_backup-pins_2c91c6b,2026-11-12T18:58:09Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins
+2026-11-12_185851Z_backup-pins_2c91c6b,2026-11-12T18:58:51Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,12,0,0,backup-pins
+2026-11-12_185902Z_backup-pins_2c91c6b,2026-11-12T18:59:02Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,fail,2,0,0,backup-pins
+2026-11-12_185927Z_backup-pins_2c91c6b,2026-11-12T18:59:27Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins

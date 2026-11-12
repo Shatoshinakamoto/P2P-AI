@@ -1,3 +1,34 @@
+## 2026-11-12 — Backup pins for the gateway certificate; TypeScript pin check on reused connections
+- **Type:** hardening (backup pins) and patch (TypeScript)
+- **CVE / CWE / advisory:** none; CWE-295 (improper certificate validation), CWE-20, CWE-208
+- **Severity:** not scored. The TypeScript gap needed two HTTP clients in one node process to the same host and port
+  with different pins (or one without a pin), so a kept-alive socket opened by the other client could be reused. The
+  node's gateway client is the only pinned one today, so no exploitable path is known. No KEV, no EPSS (no CVE).
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/{config.go,httpc.go}`, `P2P-AI-Nodes/Python/p2pnode/{httpx.py,config.py}`,
+  `P2P-AI-Nodes/TypeScript/src/{pins.ts,http.ts,config.ts}`, `P2P-AI-Nodes/Rust/src/tls.rs`,
+  `P2P-AI-Nodes/CPP/src/{config.cpp,http.cpp,p2p.hpp}`, `deploy/node-native-entrypoint.sh`,
+  `deploy/peer-node/setup.sh`, `deploy/peer-node/setup.ps1`, `deploy/volunteer/setup.sh`
+- **What changed:**
+  - `tls.pin_sha256` (and the Go node's `ollama_tls.pin_sha256`) accepts up to four comma-separated pins. The leaf must
+    match one of them, compared in constant time per pin, and only after the normal chain and host-name verification.
+    Before, a single pin made every certificate rotation a flag day, and the easy way out was to remove the pin.
+  - Every implementation parses the list strictly: 64 hex characters per entry (colons allowed), no empty entry, at most
+    four. Anything else stops start-up. Python and TypeScript did not validate the pin at all before; a bad value only
+    made every connection fail.
+  - TypeScript checked the pin only on `secureConnect`, which a kept-alive socket from Node's shared agent never emits
+    again. It now checks the peer certificate of the socket on every request.
+  - The entrypoint and installers allow only `[0-9a-f]{64}(,[0-9a-f]{64}){0,3}`, so nothing can break out of the JSON they
+    write (CWE-116). The installers' live check accepts any listed pin.
+- **Why it is secure now:** pinning stays on through a rotation (NIST SC-17, SC-23; CWE-295). A pin is never accepted
+  on its own (the chain check always runs). Parsing fails closed (ASVS V1.14). Accepted risk: a backup pin trusts that
+  certificate's key as well, so the backup key must be protected like the live one and retired pins removed (documented
+  in features/node-gateway-tls.md).
+- **Verification:** Go `go test ./...` ok (TestBackupPins: 5 cases against a real TLS server). Python pytest 843 passed
+  (tests/test_pins.py). TypeScript npm test 306/0 (test/pins.test.ts). Rust cargo test ok (backup_pins,
+  pin_list_forms). C++ p2pnode_tests 151/151 with OpenSSL (tls_backup_pins, config_pin_list). Entrypoint
+  tests 12/12. setup.sh refuses bad lists with exit 2. Negative control: the old TypeScript check fails the new test
+  ("leaf not listed" accepted). HistoryTest runs 185448Z to 185927Z.
+
 ## 2026-11-12 — Go gateway: Redis TLS checks cannot be turned off from the URL; Sentinel and Cluster modes
 - **Type:** patch (skip_verify) and hardening (new modes)
 - **CVE / CWE / advisory:** none; CWE-295 (improper certificate validation), CWE-319, CWE-362, CWE-532

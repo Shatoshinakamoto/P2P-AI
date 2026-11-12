@@ -203,5 +203,32 @@ class ComposeSocket(unittest.TestCase):
             self.assertIn("P2P_NODE_COMPOSE_SOCKET", err)
 
 
+
+class TlsPins(unittest.TestCase):
+    """P2P_NODE_TLS_PIN_SHA256: one pin or up to four, comma-separated (backup pins, NODE-SPEC section 10)."""
+
+    A, B = "a" * 64, "b" * 64
+
+    def run_pin(self, pin, shell=SHELLS[0]):
+        return run_entrypoint({"P2P_NODE_GATEWAY_URL": "https://gateway.example:8443", "P2P_NODE_TLS_PIN_SHA256": pin},
+                              shell)
+
+    def test_one_and_several_pins_are_written(self):
+        for shell in SHELLS:
+            for pin in (self.A, f"{self.A},{self.B}", ",".join([self.A] * 4)):
+                code, err, cfg = self.run_pin(pin, shell)
+                self.assertEqual(code, 0, err)
+                self.assertEqual(cfg["tls"], {"pin_sha256": pin})
+
+    def test_bad_lists_are_refused_before_any_config_is_written(self):
+        # SECURITY: a bad entry never becomes "no pin" and nothing can break out of the JSON string (CWE-20, CWE-116).
+        for pin in (f"{self.A},", f"{self.A},bad", ",".join([self.A] * 5), self.A.upper(), f"{self.A}, {self.B}",
+                    f'{self.A}","x":"y'):
+            code, err, cfg = self.run_pin(pin)
+            self.assertNotEqual(code, 0, pin)
+            self.assertIsNone(cfg, pin)
+            self.assertIn("P2P_NODE_TLS_PIN_SHA256", err)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

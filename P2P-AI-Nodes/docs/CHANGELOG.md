@@ -1,5 +1,14 @@
 # Changelog
 
+## 2026-11-12 - Backup pins for the gateway certificate
+
+### Added
+- All five nodes: `tls.pin_sha256` holds up to four comma-separated pins (current plus backups); any one must match.
+  Go, Python, TypeScript, Rust and C++ tests run against real TLS servers.
+
+### Fixed
+- TypeScript: the pin is checked on every request, including requests on a reused keep-alive connection.
+
 ## 2026-11-12 - Go node module declares go 1.27.0
 
 ### Changed

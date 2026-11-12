@@ -4,7 +4,7 @@
 import http from "node:http";
 import https from "node:https";
 import { readFileSync } from "node:fs";
-import { createHash } from "node:crypto";
+import { parsePins, pinMatches } from "./pins.js";
 import type { Config } from "./config.js";
 
 const MAX_RESPONSE = 64 * 1024 * 1024;
@@ -14,12 +14,12 @@ export class HttpError extends Error { constructor(public status: number, public
 export class Http {
   private u: URL;
   private agentOpts: https.RequestOptions = {};
-  private pin: string;
+  private pins: string[];
   /** @param lookup optional `net` lookup function (see netpolicy.policyLookup); undefined = system resolver. */
   constructor(base: string, tls?: Config["tls"], private timeoutMs = 30000, private lookup?: any) {
     this.u = new URL(base);
     if (this.u.protocol !== "http:" && this.u.protocol !== "https:") throw new Error("invalid url");
-    this.pin = (tls?.pin_sha256 ?? "").toLowerCase().replace(/:/g, "");
+    this.pins = parsePins(tls?.pin_sha256); // SECURITY: validated once, before any connection (CWE-295)
     if (this.u.protocol === "https:") {
       if (tls?.ca_file) this.agentOpts.ca = readFileSync(tls.ca_file);
       if (tls?.client_cert_file) { this.agentOpts.cert = readFileSync(tls.client_cert_file); this.agentOpts.key = readFileSync(tls.client_key_file || tls.client_cert_file); }
@@ -44,10 +44,18 @@ export class Http {
         ...(this.lookup ? { lookup: this.lookup, agent: false } : {}),
       }, resolve);
       req.on("socket", (s: any) => {
-        if (this.pin && this.u.protocol === "https:") s.on("secureConnect", () => {
-          const raw = s.getPeerCertificate().raw as Buffer;
-          if (createHash("sha256").update(raw).digest("hex") !== this.pin) req.destroy(new Error("certificate pin mismatch"));
-        });
+        // SECURITY: after Node verified chain and host name, the leaf must match one of the pins (current or backup),
+        // on EVERY request (CWE-295). A keep-alive socket from the shared agent is already connected and never emits
+        // secureConnect again, so its certificate is checked at once; a new socket is checked when its handshake ends.
+        // (Before 2026-11-12 only secureConnect checked, so a reused socket opened by another client skipped the pin.)
+        if (this.pins.length && this.u.protocol === "https:") {
+          const check = () => {
+            const raw = s.getPeerCertificate()?.raw as Buffer | undefined;
+            if (!raw || !pinMatches(raw, this.pins)) req.destroy(new Error("certificate pin mismatch"));
+          };
+          if (s.getPeerCertificate?.()?.raw) check();
+          else s.once("secureConnect", check);
+        }
       });
       req.on("timeout", () => req.destroy(new Error("timeout")));
       req.on("error", reject);

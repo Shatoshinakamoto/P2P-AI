@@ -137,7 +137,7 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `P2P_GATEWAY_ID` | string | none | `[A-Za-z0-9._-]{1,64}` | yes | The gateway's `GATEWAY_ID`. Jobs for any other id are rejected. |
 | `P2P_NODE_MODELS` | list | none | comma-separated Ollama tags | yes | Models this node serves and `model-init` downloads. |
 | `P2P_NODE_TLS_CA_FILE` | path | empty | `/gateway/<file>` | no | CA bundle for a private-CA gateway certificate. Without it the system trust store is used. |
-| `P2P_NODE_TLS_PIN_SHA256` | hex | empty | 64 lowercase hex | no | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. Rotating the certificate needs a new pin. |
+| `P2P_NODE_TLS_PIN_SHA256` | hex list | empty | 64 lowercase hex, or up to four separated by commas (no spaces) | no | SHA-256 of the gateway's leaf certificate (DER). Checked in addition to the chain, never instead. List the next certificate's pin after the current one so a rotation needs no node change ([backup pins](../features/node-gateway-tls.md#backup-pins-and-certificate-rotation)). |
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | number | `95` | 1-100 | no | The node refuses new jobs above this host CPU use. |
 | `P2P_NODE_MAX_RAM_UTIL_PCT` | number | `95` | 1-100 | no | The node refuses new model loads and jobs above this host RAM use. 100 turns the check off; keep 95 or lower so a gateway can't push the host into swap. |
 | `P2P_NODE_HEARTBEAT_S` | integer | `5` | 1-300 | no | How often the node polls the gateway. Lower is faster to pick up jobs and more traffic. |
