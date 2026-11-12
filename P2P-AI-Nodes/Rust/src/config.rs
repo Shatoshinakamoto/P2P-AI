@@ -60,6 +60,8 @@ pub struct Config {
     pub hw_gpu_models: Vec<String>,
     /// Gateway TLS settings (`tls{ca_file, client_cert_file, client_key_file, pin_sha256}`); see `crate::tls`.
     pub tls: crate::tls::TlsSettings,
+    /// Idle-time self-training (`self_training{...}`, ADR-023): off by default; see `crate::selftrain`.
+    pub self_training: crate::selftrain::SelfTraining,
 }
 
 /// Highest accepted `max_output_tokens`: far above any model's context, low enough to stop typos.
@@ -194,6 +196,8 @@ pub fn parse(text: &str) -> Result<Config, String> {
         return Err("config must be an object".into());
     }
     let tls = tls_settings(&v)?;
+    // SECURITY: the block is checked whether or not it is enabled; any problem stops the node at start-up (CWE-1287).
+    let self_training = crate::selftrain::parse_block(get(&v, "self_training"))?;
     let hw = get(&v, "hardware").cloned().unwrap_or(json!({}));
     let c = Config {
         node_name: s(&v, "node_name", "")?,
@@ -253,6 +257,7 @@ pub fn parse(text: &str) -> Result<Config, String> {
             })
             .unwrap_or_default(),
         tls,
+        self_training,
         hw_gpu_models: hw
             .get("gpus")
             .and_then(|g| g.as_array())

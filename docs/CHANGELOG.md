@@ -3,6 +3,37 @@
 ### Added
 - Go gateway: `POST /v1/missions` takes `max_minutes` (1 to `max_hours`×60), a finer wall-clock limit checked before every step together with `max_hours`; the smaller wins and the mission stops with the reason `max_minutes`. Mission reads show `max_minutes`. Requests can only shorten a mission (CWE-770). Tests `TestWallClockSpent`, `TestMissionMinuteLimitStops` and new refusals in `TestMissionToggleAndAccess`.
 - `deploy/smoke_autopilot.py`: sets `max_minutes` five minutes below `SMOKE_AP_TIMEOUT_S`, so long eval tasks end with a recorded reason. See [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md).
+## 2026-11-12 - Idle-time self-training in the Rust node (ADR-023 slice S2b, part 3)
+
+Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node). Fourth node language for the safe parts (level A: no weights are trained or exchanged). Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3d.
+
+### Added
+- Rust node: the `self_training` block of `node.json` (same keys, defaults and ranges as the other nodes), the idle detector with `idle_ready` and `idle_blocked_by` in the heartbeat and on `/status`, the `self_training` summary in the capabilities message, the refusal gate for `eval_job` and `train_job`, and the `eval_job` worker (`src/selftrain.rs`, `src/selftrain_eval.rs`). Off by default.
+- Rust node: `src/abortable.rs`, a small HTTP/1.1 client for the one streamed eval request that another thread can stop at once (it shuts the socket down, and every read also wakes every 100 ms to look at the stop flag); `Ollama::generate_stream` uses it, so real work stops an idle evaluation within about 100 ms.
+- Rust node readings: power source on Linux (`/sys/class/power_supply`, a peripheral's battery ignored) and on Windows (`GetSystemPowerStatus`), time since the last input on Windows (`GetLastInputInfo`), local time from the operating system (`localtime_r`, `GetLocalTime`; UTC if neither answers).
+- `tests/selftrain.rs` (26 tests, the 238 shared `self_training` cases of `P2P-AI-Nodes/spec/vectors.json` and the stoppable client), 18 node tests in `tests/integration.rs` and 2 in `src/abortable.rs`.
+- `scripts/selftrain_e2e.py --node rust`: the real Go gateway against the real Rust node ([commands/selftrain-e2e.md](commands/selftrain-e2e.md)). The script builds the node with `cargo build --locked`.
+
+### Changed
+- `P2P-AI-Nodes/spec/NODE-SPEC.md` sections 3.2 and 10: `eval_job` and `self_training` are implemented by the Go, Python, TypeScript and Rust nodes.
+- Rust node: `Node::drain` also waits, within the shutdown grace, for a background model load or a running idle eval; one that does not end in time is reported as abandoned instead of holding shutdown.
+
+### Limits (stated so nobody assumes otherwise)
+- On macOS the Rust node cannot read the power source or the last input, so with the default `never_on_battery: true` it is never idle there. On Linux the last input is unknown (as in the other nodes).
+- The Rust node runs the GPU vendor tool without a time limit (unchanged from its heartbeat); a tool that hangs inside an eval's idle probe holds that eval, not real jobs, and shutdown gives up on it after its grace period. A time limit is a follow-up.
+- The Windows calls are type-checked for Windows in the cloud but have not run on Windows yet (queued for the PC batch).
+- Not built: the C++ node; the switch in the container entrypoint (a node in Docker cannot opt in yet).
+
+### Dependencies
+- None added or changed (the client uses `std`, `serde_json` and `rustls`, already in the crate). `cargo audit` on 2026-11-12 (cargo-audit 0.23.0, RustSec database with 1458 advisories): no advisory for the 139 locked crates ([HistoryTest/runs/2026-11-12_001200Z_node-rust_a7228ca](../HistoryTest/runs/2026-11-12_001200Z_node-rust_a7228ca/RUN.md)).
+
+### Test evidence
+- Rust node suite: [HistoryTest/runs/2026-11-12_001044Z_node-rust_a7228ca](../HistoryTest/runs/2026-11-12_001044Z_node-rust_a7228ca/RUN.md), `cargo test --locked`, cloud: 142 passed, 0 failed.
+- End to end, real Go gateway with the real Rust node: [HistoryTest/runs/2026-11-12_000827Z_selftrain_a7228ca](../HistoryTest/runs/2026-11-12_000827Z_selftrain_a7228ca/RUN.md), `python3 scripts/selftrain_e2e.py --node rust`, cloud: 18 of 18 checks. Because the script changed, also with the Go node: [HistoryTest/runs/2026-11-12_001655Z_selftrain_a7228ca](../HistoryTest/runs/2026-11-12_001655Z_selftrain_a7228ca/RUN.md), 18 of 18 checks.
+- Windows type check and clippy (code and tests, `x86_64-pc-windows-gnu`): [HistoryTest/runs/2026-11-12_001119Z_node-rust_a7228ca](../HistoryTest/runs/2026-11-12_001119Z_node-rust_a7228ca/RUN.md), cloud: pass, no warning in the new files. Nothing ran on Windows.
+- Deliberate faults: [HistoryTest/runs/2026-11-12_001223Z_node-rust_a7228ca](../HistoryTest/runs/2026-11-12_001223Z_node-rust_a7228ca/RUN.md): 24 faults put into the self-training code one at a time; every one made at least one test fail (24 of 24). A first run before the last two tests were added ([HistoryTest/runs/2026-11-11_235914Z_node-rust_1fef64c](../HistoryTest/runs/2026-11-11_235914Z_node-rust_1fef64c/RUN.md), same product code, verdict partial) caught 22: the 100 ms look at the stop flag inside a read and the shutdown's wait for a running eval had no test; one test was added for each.
+- `cargo audit`: [HistoryTest/runs/2026-11-12_001200Z_node-rust_a7228ca](../HistoryTest/runs/2026-11-12_001200Z_node-rust_a7228ca/RUN.md), cloud: no advisory for the 139 locked crates (RustSec database, 1458 advisories, fetched 2026-11-12).
+- All runs on commit `a7228ca` (the branch with main merged in), cloud container. Not run: anything on Windows or macOS, anything in Docker, a real model. `gitleaks` is not installed in the cloud container.
 
 ## 2026-11-12 - Web fetch in the main stack: profile `web` and the real-stack check `web-e2e`
 

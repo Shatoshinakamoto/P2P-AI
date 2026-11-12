@@ -153,10 +153,17 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 00:20:38 | autopilot | `a583c3e` | pass | [Go gateway mission tests with the per-mission minute limit](runs/2026-11-12_002038Z_autopilot_a583c3e/RUN.md) |
+| 2026-11-12 00:16:55 | selftrain | `a7228ca` | pass | [Idle evaluation end to end: real Go gateway with the real Go node (regression after adding --node rust)](runs/2026-11-12_001655Z_selftrain_a7228ca/RUN.md) |
+| 2026-11-12 00:12:23 | node-rust | `a7228ca` | pass | [Rust node self-training: 24 deliberate faults, each must make a test fail](runs/2026-11-12_001223Z_node-rust_a7228ca/RUN.md) |
+| 2026-11-12 00:12:00 | node-rust | `a7228ca` | pass | [cargo audit of the Rust node's Cargo.lock (RustSec advisory database)](runs/2026-11-12_001200Z_node-rust_a7228ca/RUN.md) |
+| 2026-11-12 00:11:19 | node-rust | `a7228ca` | pass | [Rust node type check and clippy for Windows (code and tests), incl. the self-training Windows calls](runs/2026-11-12_001119Z_node-rust_a7228ca/RUN.md) |
+| 2026-11-12 00:10:44 | node-rust | `a7228ca` | pass | [Rust node tests incl. idle-time self-training (shared self_training vectors, eval_job worker, stoppable client)](runs/2026-11-12_001044Z_node-rust_a7228ca/RUN.md) |
+| 2026-11-12 00:08:27 | selftrain | `a7228ca` | pass | [Idle evaluation end to end: real Go gateway with the real Rust node](runs/2026-11-12_000827Z_selftrain_a7228ca/RUN.md) |
 | 2026-11-12 00:03:14 | security-scan | `f4ebe73` | pass | [Compose hardening check of the main stack with the web, webtest, sandbox and test profiles](runs/2026-11-12_000314Z_security-scan_f4ebe73/RUN.md) |
 | 2026-11-12 00:02:33 | web-fetch | `f4ebe73` | pass | [Real stack, proxy mode open: web_fetch through the whole chain, a public name that resolves to a private address](runs/2026-11-12_000233Z_web-fetch_f4ebe73/RUN.md) |
 | 2026-11-12 00:01:46 | web-fetch | `f4ebe73` | pass | [Real stack, proxy mode docs: web_fetch through gateway, Go node, web runner and egress proxy](runs/2026-11-12_000146Z_web-fetch_f4ebe73/RUN.md) |
 | 2026-11-12 00:00:14 | web-fetch | `f4ebe73` | pass | [Images of the web profile built from an empty cache (gateway, dev image, Go node, web runner, egress proxy)](runs/2026-11-12_000014Z_web-fetch_f4ebe73/RUN.md) |
+| 2026-11-11 23:59:14 | node-rust | `1fef64c` | partial | [Rust node self-training: first deliberate-fault run, 22 of 24 caught](runs/2026-11-11_235914Z_node-rust_1fef64c/RUN.md) |
 | 2026-11-11 23:50:18 | gateway | `ea8a0c2` | pass | [govulncheck of the Go gateway module on Go 1.27.4, with web_fetch](runs/2026-11-11_235018Z_gateway_ea8a0c2/RUN.md) |
 | 2026-11-11 23:48:32 | gateway | `ea8a0c2` | pass | [Go gateway: vet and every test with the race detector, with web_fetch](runs/2026-11-11_234832Z_gateway_ea8a0c2/RUN.md) |
 | 2026-11-11 23:47:59 | web-fetch | `ea8a0c2` | pass | [Web fetch, gateway side: the new tests by name](runs/2026-11-11_234759Z_web-fetch_ea8a0c2/RUN.md) |

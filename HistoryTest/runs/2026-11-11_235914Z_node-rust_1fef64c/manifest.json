@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c3b1cace82f8472962e0cdfb6007f18cc97ec0c6ab64a0eb0f3d2137fb9cc067",
+   "size": 2872
+  },
+  "command.txt": {
+   "sha256": "ae43279f0992c98f14c95c985654909000661d91936c2d9d33262d3ce347b1cd",
+   "size": 138
+  },
+  "environment.md": {
+   "sha256": "5c785ff577f9ea03c58f668f9d61fab14cba1b71c4285e0c3ec0f50bb273c0fa",
+   "size": 128
+  },
+  "logs/bbze0r97e.output": {
+   "sha256": "fb729442d27ce0e84ec9e71e6cbf5fddffb9dc4e3ee80de800504ccd4b1eb586",
+   "size": 1643
+  },
+  "results/summary.txt": {
+   "sha256": "fd35b59765bd477b74072fd83326544d7c1e0a72671d496cf3566d1e2acd3582",
+   "size": 341
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fd5dc20bd9e220ec983cf19b0988062e0cef71afe835779dcb5e676b1f32b8aa",
+  "run_id": "2026-11-12_001655Z_selftrain_a7228ca"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "2026-11-12T00:18:48Z",
+  "commit": "1fef64c",
+  "count_unit": "",
+  "date_utc": "2026-11-11T23:59:14Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-11_235914Z_node-rust_1fef64c",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 22,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node self-training: first deliberate-fault run, 22 of 24 caught",
+  "verdict": "partial",
+  "verdict_reason": "partial: the product code passed its tests, but two faults went unnoticed, so the tests were incomplete at that point."
+ },
+ "schema": 1
+}

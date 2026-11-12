@@ -14,6 +14,8 @@ use crate::ollama::{Ollama, Running, Tag};
 use crate::policy::{authorize, PRequest, PState, Policy};
 use crate::pull_quota::{self, PullQuota};
 use crate::sandbox::{self, SandboxClient};
+use crate::selftrain::{self, IdleConfig, IdleTracker};
+use crate::selftrain_eval::{self, EvalCtx, IdleSources, ProbeHook, ResultSink};
 use serde_json::{json, Value};
 use std::io::{Read, Write};
 use std::net::TcpListener;
@@ -77,6 +79,14 @@ pub struct Node {
     // Forwarding threads. Kept apart from `jobs`: a sandbox job can run for an hour, so shutdown does not join
     // them (the process exit ends the wait; the runner keeps or stops the job by its own wall_s limit).
     sandbox_jobs: Mutex<Vec<JoinHandle<()>>>,
+    // Idle-time self-training (ADR-023, crate::selftrain): the idle detector's state and the one-eval-at-a-time flag.
+    idle: Arc<IdleTracker>,
+    eval_busy: Arc<AtomicBool>,
+    /// Test seam: when set it may overwrite host readings of an idle probe (load average, power source), which a
+    /// test runner does not control. Never set by the node itself.
+    pub probe_hook: Option<ProbeHook>,
+    /// Per-prompt deadline of an idle eval (selftrain_eval::EVAL_TASK_TIMEOUT_S; tests shorten it).
+    pub eval_task_timeout: Duration,
 }
 
 /// Posts a command result, retried per NODE-SPEC 11 (best effort; nothing is retried once `stop` is set).
@@ -195,6 +205,10 @@ impl Node {
             sandbox_up: AtomicBool::new(false),
             sandbox_check: Mutex::new(None),
             sandbox_jobs: Mutex::new(vec![]),
+            idle: Arc::new(IdleTracker::new()),
+            eval_busy: Arc::new(AtomicBool::new(false)),
+            probe_hook: None,
+            eval_task_timeout: Duration::from_secs(selftrain_eval::EVAL_TASK_TIMEOUT_S),
         })
     }
 
@@ -269,6 +283,8 @@ impl Node {
         if let Some(p) = &self.platform {
             caps["platform"] = p.clone();
         }
+        // Idle-time self-training: `{"enabled": false}` unless the operator opted in (ADR-023).
+        caps["self_training"] = selftrain::caps(&self.cfg.self_training);
         let sb = self.sandbox.as_ref().and_then(|s| s.info());
         self.sandbox_up.store(sb.is_some(), Ordering::SeqCst);
         if let Some(mut sb) = sb {
@@ -411,8 +427,62 @@ impl Node {
 
     fn worker_status(&self) -> Value {
         let (u, t, f) = self.live_gpu();
-        json!({"cpu_util_pct": cpu_util_pct(), "gpu_util_pct": u, "temperature_c": t, "vram_free_bytes": (f * GB) as i64,
-            "loaded": Self::loaded_wire(&self.loaded()), "active_jobs": self.exec.active_jobs()})
+        let mut st = json!({"cpu_util_pct": cpu_util_pct(), "gpu_util_pct": u, "temperature_c": t, "vram_free_bytes": (f * GB) as i64,
+            "loaded": Self::loaded_wire(&self.loaded()), "active_jobs": self.exec.active_jobs()});
+        if self.cfg.self_training.enabled {
+            // Idle-time self-training (ADR-023): the node, not the gateway, decides when it is idle; the gateway may
+            // send idle work only after idle_ready and only of a kind the capabilities listed.
+            let mut p = self.idle_sources().probe();
+            let (ready, blocked) = self.idle.observe(&IdleConfig::of(&self.cfg), &mut p);
+            st["idle_ready"] = json!(ready);
+            st["idle_blocked_by"] = json!(blocked);
+        }
+        st
+    }
+
+    /// Where the idle detector's readings come from (shared handles, so the eval thread can keep a copy).
+    fn idle_sources(&self) -> IdleSources {
+        IdleSources {
+            exec: self.exec.clone(),
+            ollama: self.ollama.clone(),
+            sandbox_busy: self.sandbox_busy.clone(),
+            autoload_busy: self.autoload_busy.clone(),
+            eval_busy: self.eval_busy.clone(),
+            has_gpus: !self.hw.gpus.is_empty(),
+            ram_gb: self.hw.ram_gb,
+            hook: self.probe_hook.clone(),
+        }
+    }
+
+    /// The idle detector of this node (its last judgement and the minutes of idle work booked today).
+    pub fn idle(&self) -> &IdleTracker {
+        &self.idle
+    }
+
+    /// True while an idle eval runs.
+    pub fn eval_busy(&self) -> bool {
+        self.eval_busy.load(Ordering::SeqCst)
+    }
+
+    /// Validates an eval_job that passed the idle-work gate and starts it on a background thread
+    /// (`selftrain_eval::start_eval`); its result reaches the gateway as a command result with an `eval` object.
+    fn handle_eval(&self, cid: &str, body: &Value) {
+        let (gw, stop) = (self.gw.clone(), self.stop.clone());
+        let sink: ResultSink = Arc::new(move |cid: &str, r| match r {
+            Ok(v) => post_result(&gw, &stop, cid, true, "", "", Some(("eval", v))),
+            Err((code, msg)) => post_result(&gw, &stop, cid, false, code, msg, None),
+        });
+        let ctx = EvalCtx {
+            cfg: self.cfg.clone(),
+            src: self.idle_sources(),
+            tracker: self.idle.clone(),
+            stop: self.stop.clone(),
+            sink,
+            task_timeout: self.eval_task_timeout,
+        };
+        if let Some(h) = selftrain_eval::start_eval(ctx, cid, body) {
+            self.jobs.lock().unwrap().push(h);
+        }
     }
 
     fn allowed_names(&self) -> Vec<String> {
@@ -487,10 +557,28 @@ impl Node {
                     return;
                 }
                 let cid = st(&cmd, "command_id");
+                // SECURITY: idle work (eval_job, train_job) runs only when the operator enabled self_training and
+                // listed the kind; refused here before any handler, so the opt-in cannot be bypassed by a gateway that
+                // ignores the capabilities report (CWE-636, NIST AC-6). `typ` is the same string the dispatch below
+                // matches on, so a type that is not a plain string can neither pass the gate nor reach a handler.
+                let (idle_work, allowed) =
+                    selftrain::idle_work_allowed(&self.cfg.self_training, typ);
+                if idle_work && !allowed {
+                    self.result(
+                        cid,
+                        false,
+                        "permission_denied",
+                        "self_training_disabled",
+                        None,
+                    );
+                    return;
+                }
                 match typ {
                     // Forwarded with the original signed envelope, so the runner can verify it itself.
                     "run_job" => self.handle_run_job(env, cid, &body),
                     "cancel_run" => self.handle_cancel_run(env, cid),
+                    // Passed the idle-work gate above (self_training enabled, kind eval listed); see selftrain_eval.rs.
+                    "eval_job" => self.handle_eval(cid, &body),
                     _ => self.handle_command(&cmd),
                 }
             }
@@ -860,22 +948,25 @@ impl Node {
     }
 
     /// NODE-SPEC 11 shutdown steps 2-3: stop every job with "unavailable" and wait at most the grace period for them
-    /// (and for a background auto-load) to end. The status server thread stops on its own once `stop` is set. True
+    /// (and for a background auto-load or an idle eval) to end. The status server thread stops on its own once `stop` is set. True
     /// when nothing is left running, so the threads can be joined.
     /// SECURITY: an auto-load still waiting for Ollama counts like a stuck job, so shutdown never waits for it past
     /// the grace period (CWE-400).
-    fn drain(&self) -> bool {
+    pub fn drain(&self) -> bool {
         self.exec.shutdown();
         let grace = *self.grace.lock().unwrap();
         let end = std::time::Instant::now() + grace;
         let mut idle = self.exec.wait_idle(grace);
-        while self.autoload_busy.load(Ordering::SeqCst) && std::time::Instant::now() < end {
+        // An idle eval sees the stop flag within 100 ms and ends its request itself (selftrain_eval.rs).
+        let background =
+            || self.autoload_busy.load(Ordering::SeqCst) || self.eval_busy.load(Ordering::SeqCst);
+        while background() && std::time::Instant::now() < end {
             std::thread::sleep(Duration::from_millis(20));
         }
-        idle = idle && !self.autoload_busy.load(Ordering::SeqCst);
+        idle = idle && !background();
         if !idle {
             eprintln!(
-                "shutdown: {} job(s) or an auto-load still waiting for Ollama, abandoning them",
+                "shutdown: {} job(s), an auto-load or an idle eval still waiting for Ollama, abandoning them",
                 self.exec.active_jobs()
             );
         } else {
@@ -921,7 +1012,16 @@ impl Node {
         json!({"peer_id": self.ident.peer_id, "mode": self.cfg.mode, "registered": self.registered(), "version": VERSION,
             "hardware": {"cpu_cores": self.hw.cpu_cores, "ram_gb": self.hw.ram_gb, "gpus": gpus},
             "loaded": self.loaded().iter().map(|m| m.name.clone()).collect::<Vec<_>>(),
-            "counters": *self.exec.counters.lock().unwrap(), "active_jobs": self.exec.active_jobs()})
+            "counters": *self.exec.counters.lock().unwrap(), "active_jobs": self.exec.active_jobs(),
+            // Operator view of the idle detector (loopback only): why the node is or is not idle right now.
+            "self_training": self.self_training_status()})
+    }
+
+    /// The `self_training` part of `status()`: the switch and the idle detector's last judgement.
+    fn self_training_status(&self) -> Value {
+        let (ready, blocked, minutes) = self.idle.snapshot();
+        json!({"enabled": self.cfg.self_training.enabled, "idle_ready": ready, "idle_blocked_by": blocked,
+            "minutes_used_today": minutes})
     }
 
     /// Stores a fresh `status()` for the status server.
