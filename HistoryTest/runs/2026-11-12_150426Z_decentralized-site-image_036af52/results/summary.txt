@@ -1,0 +1,11 @@
+id: 2026-11-12_150426Z_decentralized-site-image_036af52
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.3
+commit: 036af5221975f0e4f098e7b799b8cce64ed3f1a2
+machine: cloud

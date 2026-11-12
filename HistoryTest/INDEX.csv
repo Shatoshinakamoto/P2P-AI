@@ -390,3 +390,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_145808Z_web-browse_2670af5,2026-11-12T14:58:08Z,web-browse,2670af5,,user PC (Windows),pass,38,0,,"Browser image with CA bundle, web_browse and web_fetch, egress mode open (PC Docker, re-run of rd21)"
 2026-11-12_145809Z_setup-script_2670af5,2026-11-12T14:58:09Z,setup-script,2670af5,,user PC (Windows),pass,3,0,,"test_shell_regex_bounds.py under Git Bash (PC, re-run of rd22)"
 2026-11-12_145809Z_web-browse_2670af5,2026-11-12T14:58:09Z,web-browse,2670af5,,user PC (Windows),pass,40,0,,"Browser image with CA bundle, web_browse and web_fetch, egress mode docs (PC Docker, re-run of rd21)"
+2026-11-12_150426Z_decentralized-site-image_036af52,2026-11-12T15:04:26Z,decentralized-site-image,036af52,,cloud container,pass,,,,Build the Federation Hub site image
+2026-11-12_150438Z_decentralized-site-image_036af52,2026-11-12T15:04:38Z,decentralized-site-image,036af52,,cloud container,pass,,,,Hardened smoke test of the site image
+2026-11-12_150440Z_decentralized-site-image_036af52,2026-11-12T15:04:40Z,decentralized-site-image,036af52,,cloud container,pass,,,,trivy scan of the site image
+2026-11-12_150440Z_decentralized-site-image_036af52-2,2026-11-12T15:04:40Z,decentralized-site-image,036af52,,cloud container,pass,,,,Dockerfile pin check incl. Dockerfile.site
