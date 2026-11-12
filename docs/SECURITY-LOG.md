@@ -1,3 +1,12 @@
+## 2026-11-12 — Python node: the `embed` command
+- **Type:** hardening (new attack surface, controlled)
+- **CVE / CWE / advisory:** none. Same controls as the Go node's entry below: CWE-20, CWE-400 / CWE-770, CWE-284, CWE-209 / CWE-532
+- **Severity:** not applicable (no CVE).
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/embed.py` (new), `node.py`, `ollama.py`, `executor.py`; `tests/mocks.py`.
+- **What changed:** the Python node answers `embed` after the `run_inference` policy, with the same input bounds (1-256 non-empty strings, 8 MiB, dimensions 1-65536, booleans refused as numbers), a job slot (`max_concurrent_jobs`, rate limit, shutdown), a separate Ollama client with a 120 s idle limit and the 64 MiB read bound, and the same answer checks (count, equal lengths 1-65536, finite, fits a float32, 32 MiB total). Messages are fixed; the backend's error is never echoed.
+- **Why it is secure now:** policy parity with chat (NIST AC-3), bounded resources (NIST SC-5), validated backend output (NIST SI-10), no sensitive data in errors (NIST SI-11).
+- **Verification:** `HistoryTest/runs/2026-11-12_133616Z_node-python_599a867` (828 passed, 7 skipped; 23 embed cases), `HistoryTest/runs/2026-11-12_133616Z_embed_599a867` (real Go gateway and Python node: 9 of 9). Mutation checks: removing the vector-count, float32-range, input-count, job-slot, policy mapping or feature lines each makes a test fail.
+
 ## 2026-11-12 — Embeddings through attached nodes: the `embed` command
 - **Type:** hardening (new attack surface, controlled)
 - **CVE / CWE / advisory:** none. Weaknesses addressed by design: CWE-20 (untrusted vectors), CWE-400 / CWE-770 (input, output and result-body bounds, job slots), CWE-284 (policy parity with `run_inference`), CWE-494 (catalog pin re-checked), CWE-209 / CWE-532 (fixed messages, no text in logs)

@@ -50,7 +50,7 @@ sequenceDiagram
 
 What the gateway sends back on the heartbeat is a closed set of typed commands, each one an Ed25519-signed envelope with
 expiry and a one-time number: `load_model`, `unload_model`, `run_inference`, `cancel_job`, `health_check`, `run_job`,
-`cancel_run`, `eval_job`, and on the Go node also `web_fetch`, `session_open`, `session_op` and `embed` (NODE-SPEC section 3.2; a node that answers `embed` lists `embed_v1` in its capabilities `features`). A
+`cancel_run`, `eval_job`, on the Go and Python nodes `embed` (a node that answers it lists `embed_v1` in its capabilities `features`), and on the Go node also `web_fetch`, `session_open` and `session_op` (NODE-SPEC section 3.2). A
 node never runs a shell or a program for a command itself; `run_job` and sessions go to its sandbox runner. A node refuses
 any envelope whose signature, gateway id, expiry or nonce is wrong.
 

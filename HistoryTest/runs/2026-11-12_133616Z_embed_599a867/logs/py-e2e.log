@@ -1,0 +1,4 @@
+PASS: POST /api/embeddings (200)
+PASS: a model no node serves is refused (503)
+PASS: no input text in the gateway, node or mock logs 
+embed-e2e (python node): 9 passed, 0 failed
