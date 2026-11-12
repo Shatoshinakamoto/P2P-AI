@@ -1,0 +1,53 @@
+PASS gofmt clean
+PASS windows/amd64 vet
+PASS windows/arm64 vet
+PASS windows/amd64 build p2psandbox.exe
+PASS windows/amd64 test compile (sandbox)
+PASS windows/amd64 test compile (p2psandbox)
+PASS windows/arm64 test compile (sandbox)
+PASS darwin vet (no sandbox there)
+PASS firewall parser test on Linux (scratch copy of checkFirewall)
+    === RUN   TestCheckFirewall
+    --- PASS: TestCheckFirewall (0.00s)
+    PASS
+    ok  	fwparse	0.004s
+PASS linux vet ./...
+PASS linux tests: sandbox, p2psandbox, node, composebroker, webrunner
+    ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	12.711s
+    ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.024s
+    ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	30.257s
+    ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.038s
+    ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	3.025s
+PASS windows/amd64 test compile (composebroker, webrunner)
+PASS go line of the module
+    go 1.27.0
+PASS no DefaultGODEBUG overrides in p2psandbox.exe
+Windows tests compiled (names):
+  TestMain
+  TestJobStructSizes
+  TestConfineCheckPasses
+  TestHelperFailsClosedOnBadArguments
+  TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace
+  TestConfinedStepCannotOpenTheRunnerOrTheHelper
+  TestJobCannotEndAProtectedRunner
+  TestCleanStartRemovesLeftoverWorkspaces
+  TestHelperEndsWhatTheStepLeftBehind
+  TestJobLimitsHold
+  TestLookPathOnWindows
+  TestJunctionsAreNeverFollowed
+  TestFixedEnvironmentIgnoresCase
+  TestCheckFirewall
+  TestKillAllReapsAndClearsLowStores
+  TestListenAddr
+  TestJobPath
+  TestPlatformRecord
+  TestOpenLogFile
+  TestReadEnvFile
+  TestReadEnvFileRefuses
+  TestApplyEnvFile
+c80be049d12217dc744684ef4d974f40612849c6177cb65209024802c5fe8f89  p2psandbox.exe
+57bbfe8307cb86da90aa16a7416639ad7ceae3ca2862d3e583e0d094339439ce  p2psandbox.test.exe
+5aeafe3ab778500092aa5b4e3ce533481806bc8ddb92941e590e573df29d361d  sandbox-arm64.test.exe
+36cd61429901319d2097aef830607cbb666cb99f61fb902896c0ef9d7332bb38  sandbox.test.exe
+c80be049d12217dc744684ef4d974f40612849c6177cb65209024802c5fe8f89  v.exe
+cloud checks: 14 passed, 0 failed

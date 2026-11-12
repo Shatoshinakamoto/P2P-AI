@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6524d621723b655867d7bd820723d6fe5a67838aaa15b1e493a70b3b7ed33146",
+   "size": 2015
+  },
+  "command.txt": {
+   "sha256": "aebfd28972d6640d2dc05978548f99b327dd5a6a5996956d4412110d8962509b",
+   "size": 177
+  },
+  "environment.md": {
+   "sha256": "5f087eddb298cc1f69d5b75caa6f65be3ad220369d70a8dad147c394fbd73fb9",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "e1d2364ee74e992be99ebd94414828b68504739258defec2031a9156cf958875",
+   "size": 1445
+  },
+  "projects/input/cloud_checks.sh": {
+   "sha256": "cb9f2c3ee6204eef9fb21375a79f2c1c7bb679410988b71c3d468b05ece4e0a0",
+   "size": 1995
+  },
+  "results/summary.txt": {
+   "sha256": "9deb729d101bda68ef2d653746d03a518075830c877577cd45ddd3790fb8e860",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a39fe7b4b6ae7c578c29f90684d490febe62d0fae6b21fb7b57cd6e30eaed302",
+  "run_id": "2026-11-12_173957Z_docs-sandbox-windows_68355e0"
+ },
+ "run": {
+  "area": "sandbox-windows",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "68355e0f7f1bb12a4e9f4eacb1735d710bf02412",
+  "count_unit": "",
+  "date_utc": "2026-11-12T17:40:29Z",
+  "dirty": true,
+  "duration_s": 33.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_174029Z_sandbox-windows_68355e0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows sandbox runner (slice 2a): cloud build, vet, test compile on the final code",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

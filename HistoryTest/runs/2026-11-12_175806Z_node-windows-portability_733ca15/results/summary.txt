@@ -1,0 +1,11 @@
+id: 2026-11-12_175806Z_node-windows-portability_733ca15
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 2
+failed: 0
+skipped: 0
+count_unit: packages
+exit_code: 0
+duration_s: 6.1
+commit: 733ca156896a0475a4f6899a4b417e432a71bf65
+machine: cloud

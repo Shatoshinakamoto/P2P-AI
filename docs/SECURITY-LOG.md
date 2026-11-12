@@ -1,3 +1,58 @@
+## 2026-11-12 — Windows sandbox runner: job objects, low integrity, firewall check
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-250, CWE-284, CWE-269, CWE-400, CWE-404, CWE-59, CWE-454, CWE-426, CWE-252
+- **Severity:** not scored (new component; one existing defect fixed, see below)
+- **Affected:** `P2P-AI-Nodes/Go/cmd/p2psandbox/main_windows.go`, `config.go`, `internal/sandbox/sys_windows.go`,
+  `confine_windows.go`, `runner.go`, `session.go`
+- **What changed:** a Windows runner for the Windows VM. Each step runs through a helper that puts itself in a job
+  object (kill on close, no breakaway, process and committed-memory limits, die on unhandled exception, every UI
+  restriction) and starts the command with a low-integrity copy of its token; the workspace gets a low mandatory
+  label before any file is written, so it is the only place a job can write. The runner refuses an elevated token and
+  the SYSTEM, LOCAL SERVICE and NETWORK SERVICE accounts, refuses to start unless Windows Firewall blocks outbound
+  connections in all three profiles and no outbound allow rule is enabled but the DHCP client's (Windows ships
+  program-based outbound allow rules, such as a browser's, and a job could start such a program), and runs the
+  helper once end to end at start. With `P2P_SANDBOX_KILL_ALL=1` (a
+  dedicated account) it ends every other process of the account after each job and empties the account's
+  low-integrity stores. Environment names are compared without case; junctions are refused like symlinks. Also fixed:
+  a shadowed `err` let a session start when its workspace's `.tmp` folder could not be made (CWE-252). After the
+  first PC run showed that a low-integrity job can end a medium process (`PROCESS_TERMINATE` is not covered by the
+  integrity policy), the runner takes that right out of its own process DACL (SYSTEM and Administrators keep it), and
+  at start ends every other process of its account (KillAll) and removes leftover workspaces, so a job that stopped a
+  runner cannot reach the next job. Settings can come from a bounded `P2P_SANDBOX_*`-only file (`--env-file`) and the
+  log can go to a bounded file (`P2P_SANDBOX_LOG_FILE`).
+- **Why it is secure now:** job objects bound and end the whole process tree (CWE-400, CWE-404, NIST SC-6); mandatory
+  integrity control keeps a job from writing outside its workspace and from opening the runner or the helper to read
+  or change their memory or take the job's handle (CWE-284, CWE-269, NIST AC-6, SC-39); the firewall check fails
+  closed (NIST SC-7, CWE-636); no elevated or service account (CWE-250).
+- **Verification:** cloud build, vet and test compile for windows/amd64 and windows/arm64, Linux suites unchanged
+  (10 of 10 checks pass): `HistoryTest/runs/2026-11-12_174029Z_sandbox-windows_68355e0`; with the outbound-rule
+  check (11 of 11, the firewall parser test also on Linux): `HistoryTest/runs/2026-11-12_174744Z_sandbox-windows_5d1d0c1`;
+  with the termination fix, clean start, settings and log files (11 of 11): `HistoryTest/runs/2026-11-12_175530Z_sandbox-windows_6fadfb7`.
+  Windows tests on the PC: first run, elevated (pass; it found the termination gap):
+  `HistoryTest/runs/2026-11-12_182634Z_sandbox-windows_5d1d0c1`; on the head 310b9f0c at true medium integrity and
+  elevated, **pass** in all four packages: `HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_310b9f0-2` and
+  `..._182635Z_sandbox-windows_310b9f0` (the runs in between are listed in features/sandbox-runner.md section 8).
+  The Windows runner is not used by any release until the VM part (2b) and the bridge are done.
+
+## 2026-11-12 — Windows sandbox runner: residual risks (accepted risk)
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none; CWE-284, CWE-212, CWE-668
+- **Severity:** not scored (bounded by the dedicated VM and account)
+- **Affected:** `p2psandbox.exe` in the Windows VM
+- **What changed:** documented, not changed. (1) Jobs and the runner share one Windows account: a standard account
+  cannot start processes as another user without a stored password or a service, so low integrity, plus the runner's
+  own DACL without `PROCESS_TERMINATE`, is the boundary. (2) Low-labelled folders other than `LocalLow`, `Temp\Low` and
+  `HKCU\Software\AppDataLow` that programs create after an interactive logon are not emptied; the runner account never
+  logs on interactively, and a fresh VM disk per start is planned. (3) `P2P_SANDBOX_KILL_ALL=1` ends every process of
+  the account and is safe only on a dedicated account; off by default. (4) A Windows Firewall rule by program also
+  covers a copy of `p2psandbox.exe` a job starts, so the VM's rules (next slice) must also name the local port and
+  the one remote address. (5) No per-file size or open-file limit on Windows; the VM's disk bounds writes.
+- **Why it is secure now:** each residual is bounded by the VM (no LAN, internal network only), the dedicated account
+  and the job object; each has a follow-up in [features/sandbox-runner.md](features/sandbox-runner.md) section 6.
+- **Verification:** review; item (1) is checked on Windows by `TestConfinedStepCannotOpenTheRunnerOrTheHelper` and
+  `TestJobCannotEndAProtectedRunner`, which pass at medium integrity on the PC:
+  `HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_310b9f0-2`.
+
 ## 2026-11-12 — Go node and Go client: secure GODEBUG defaults (go line 1.22 → 1.27.0)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-327 (SHA-1 in TLS), CWE-326 (RSA keys under 1024 bits), CWE-295 (x509

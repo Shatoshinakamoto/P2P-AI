@@ -478,6 +478,16 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_172351Z_model-info_978c8dd,2026-11-12T17:23:51Z,model-info,978c8dd,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
 2026-11-12_172406Z_model-info_978c8dd,2026-11-12T17:24:06Z,model-info,978c8dd,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
 2026-11-12_173048Z_rust-gateway-timeouts_2c1e501,2026-11-12T17:30:48Z,rust-gateway-timeouts,2c1e501,claude/project-thread-gz8gbn,cloud container,pass,,,,rust-gateway-timeouts
+2026-11-12_173456Z_sandbox-windows_68355e0,2026-11-12T17:34:56Z,sandbox-windows,68355e0,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows sandbox runner (slice 2a): cloud build, vet, test compile; Linux suites unchanged"
+2026-11-12_173957Z_docs-sandbox-windows_68355e0,2026-11-12T17:39:57Z,docs-sandbox-windows,68355e0,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows sandbox runner docs: bundle, API docs, links and anchors"
+2026-11-12_174029Z_sandbox-windows_68355e0,2026-11-12T17:40:29Z,sandbox-windows,68355e0,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows sandbox runner (slice 2a): cloud build, vet, test compile on the final code"
+2026-11-12_174130Z_docs-sandbox-windows_68355e0,2026-11-12T17:41:30Z,docs-sandbox-windows,68355e0,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows sandbox runner docs, final: bundle, API docs, links and anchors"
+2026-11-12_174744Z_sandbox-windows_5d1d0c1,2026-11-12T17:47:44Z,sandbox-windows,5d1d0c1,PR #441,cloud container,pass,1,0,0,Windows sandbox runner: firewall check also refuses outbound allow rules; cloud checks
+2026-11-12_174831Z_docs-sandbox-windows_5d1d0c1,2026-11-12T17:48:31Z,docs-sandbox-windows,5d1d0c1,PR #441,cloud container,pass,,,,Windows sandbox runner docs after the outbound-rule check
+2026-11-12_175530Z_sandbox-windows_6fadfb7,2026-11-12T17:55:30Z,sandbox-windows,6fadfb7,PR #441,cloud container,pass,1,0,0,"Windows runner: protected from termination, clean start, settings and log files; cloud checks"
+2026-11-12_175619Z_docs-sandbox-windows_6fadfb7,2026-11-12T17:56:19Z,docs-sandbox-windows,6fadfb7,PR #441,cloud container,pass,,,,Windows runner docs after the termination fix and the settings and log files
+2026-11-12_175806Z_node-windows-portability_733ca15,2026-11-12T17:58:06Z,node-windows-portability,733ca15,PR #441,cloud container,pass,2,0,0,"Go node module tests on Windows: compose broker policy check with CRLF, web runner test skip"
+2026-11-12_180228Z_sandbox-windows_81db6ec,2026-11-12T18:02:28Z,sandbox-windows,81db6ec,PR #441,cloud container,pass,1,0,0,"Windows runner tests after PC run rd33: skip the protection test when elevated, close the log file"
 2026-11-12_181442Z_go-godebug_68355e0,2026-11-12T18:14:42Z,go-godebug,68355e0,claude/project-thread-gz8gbn,cloud container,pass,6,0,6,go-godebug
 2026-11-12_181517Z_go-godebug_68355e0,2026-11-12T18:15:17Z,go-godebug,68355e0,claude/project-thread-gz8gbn,cloud container,pass,2,0,0,go-godebug
 2026-11-12_181529Z_go-godebug_68355e0,2026-11-12T18:15:29Z,go-godebug,68355e0,claude/project-thread-gz8gbn,cloud container,pass,,,,go-godebug
@@ -495,3 +505,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_182635Z_sandbox-windows_733ca15-2,2026-11-12T18:26:35Z,sandbox-windows,733ca15,441,user PC (Windows),fail,1,1,,"Sandbox runner, restricted-token run (not true medium)"
 2026-11-12_182635Z_sandbox-windows_81db6ec,2026-11-12T18:26:35Z,sandbox-windows,81db6ec,441,user PC (Windows),fail,4,2,,"Sandbox runner, elevated (High), four packages"
 2026-11-12_182635Z_sandbox-windows_81db6ec-2,2026-11-12T18:26:35Z,sandbox-windows,81db6ec,441,user PC (Windows),partial,3,1,,"Sandbox runner, true Medium integrity (S-1-16-8192)"
+2026-11-12_183033Z_sandbox-windows_310b9f0,2026-11-12T18:30:33Z,sandbox-windows,310b9f0,PR #441,cloud container,pass,1,0,0,Windows runner after merging main (go line 1.27.0)

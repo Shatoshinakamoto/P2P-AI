@@ -1,0 +1,645 @@
+//go:build windows
+
+package sandbox
+
+// sys_windows_test.go -- tests of the Windows sandbox layer (sys_windows.go, confine_windows.go). They run only on
+// Windows (the PC batch or the VM); the cloud only compiles them (GOOS=windows go test -c).
+//
+// Security coverage:
+//   - the job helper's structures match the C layout the kernel checks (a wrong size would fail closed, not open);
+//   - a confined step runs at low integrity, writes inside its workspace but not outside it or in the work root,
+//     and cannot open the runner or the helper for memory access, handle duplication or thread creation, nor end
+//     a runner protected as Harden protects it (CWE-284, NIST AC-6); the same step unconfined can write outside;
+//   - the start-up clean-up removes workspaces an earlier run left (CWE-668);
+//   - a grandchild a step leaves behind dies with the step (KILL_ON_JOB_CLOSE, CWE-404), while unconfined it lives;
+//   - the process and memory limits hold (CWE-400, CWE-770);
+//   - the helper fails closed on bad arguments; the start-up self check passes;
+//   - PATH lookup finds .exe files only; a junction is never followed by safeJoin or collect (CWE-59);
+//   - a job cannot replace a fixed environment entry by changing its case (CWE-454);
+//   - the firewall check accepts only all three profiles on with outbound blocked and no outbound allow rule but the
+//     DHCP client's (NIST SC-7, CWE-636).
+//
+// The KillAll test ends every process of the account running it, so it runs only when P2P_SANDBOX_TEST_KILLALL=1,
+// on a dedicated account (the VM's runner account), never on a desktop.
+//
+// Dependencies: Go standard library only.
+
+import (
+	"bufio"
+	"context"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strconv"
+	"strings"
+	"syscall"
+	"testing"
+	"time"
+	"unsafe"
+)
+
+// probeArg is os.Args[1] of the probe mode: the test binary, started as a job step, does one thing and reports it.
+const probeArg = "p2psandbox-test-probe"
+
+// TestMain dispatches the helper modes (the test binary is the job helper, as p2psandbox.exe is in production) and
+// the probe mode.
+func TestMain(m *testing.M) {
+	if code, ok := ConfineMain(); ok {
+		os.Exit(code)
+	}
+	if len(os.Args) > 2 && os.Args[1] == probeArg {
+		os.Exit(probe(os.Args[2:]))
+	}
+	os.Exit(m.Run())
+}
+
+// processRights are the access rights a job must not get on the runner or the helper (winnt.h): each would let it
+// read or change the process, take its handles (the job object's) or run code in it.
+var processRights = []struct {
+	name  string
+	right uint32
+}{
+	{"create_thread", 0x0002}, {"vm_operation", 0x0008}, {"vm_read", 0x0010}, {"vm_write", 0x0020},
+	{"dup_handle", 0x0040}, {"create_process", 0x0080}, {"set_information", 0x0200}, {"suspend_resume", 0x0800},
+}
+
+// probe is the job side of the tests. Each action prints one or more "key=value" lines and exits 0 unless noted.
+func probe(a []string) int {
+	switch a[0] {
+	case "write": // write a[1]
+		if err := os.WriteFile(a[1], []byte("x"), 0o600); err != nil {
+			fmt.Println("write=denied")
+		} else {
+			fmt.Println("write=ok")
+		}
+	case "integrity":
+		sid, err := integritySID()
+		if err != nil {
+			fmt.Println("integrity=error")
+			return 1
+		}
+		fmt.Println("integrity=" + sid)
+	case "open", "openparent": // open a[1] (a pid), or this process's parent (the helper)
+		var pid uint32
+		if a[0] == "open" {
+			n, err := strconv.ParseUint(a[1], 10, 32)
+			if err != nil {
+				return 2
+			}
+			pid = uint32(n)
+		} else {
+			p, err := parentPID(uint32(os.Getpid()))
+			if err != nil {
+				fmt.Println("parent=error")
+				return 1
+			}
+			pid = p
+		}
+		openProbe(pid)
+	case "orphan": // start a child that writes a[1] after 3 s, and exit at once
+		exe, _ := os.Executable()
+		c := exec.Command(exe, probeArg, "late", a[1])
+		if err := c.Start(); err != nil {
+			fmt.Println("orphan=error")
+			return 1
+		}
+		fmt.Println("orphan=started")
+	case "late":
+		time.Sleep(3 * time.Second)
+		_ = os.WriteFile(a[1], []byte("late"), 0o600)
+	case "spawn": // try to start a[1] sleeping children
+		n, _ := strconv.Atoi(a[1])
+		exe, _ := os.Executable()
+		started := 0
+		for i := 0; i < n; i++ {
+			if exec.Command(exe, probeArg, "sleep").Start() == nil {
+				started++
+			}
+		}
+		fmt.Printf("started=%d\n", started)
+	case "sleep":
+		time.Sleep(30 * time.Second)
+	case "protected": // protect this process as the runner protects itself, then wait for stdin to close
+		if err := protectProcess(); err != nil {
+			fmt.Println("protected=error")
+			return 1
+		}
+		fmt.Println("protected=ready")
+		_, _ = io.Copy(io.Discard, os.Stdin)
+	case "alloc": // commit a[1] MB
+		n, _ := strconv.Atoi(a[1])
+		b := make([]byte, n<<20)
+		for i := 0; i < len(b); i += 4096 {
+			b[i] = 1
+		}
+		fmt.Println("alloc=ok")
+	default:
+		return 2
+	}
+	return 0
+}
+
+// openProbe prints, for each right, whether this process can open pid with it.
+func openProbe(pid uint32) {
+	for _, r := range processRights {
+		if h, err := syscall.OpenProcess(r.right, false, pid); err == nil {
+			_ = syscall.CloseHandle(h)
+			fmt.Println(r.name + "=ok")
+		} else {
+			fmt.Println(r.name + "=denied")
+		}
+	}
+	for _, r := range []struct {
+		name  string
+		right uint32
+	}{{"query_limited", processQueryLimitedInformation}, {"terminate", processTerminate}} {
+		if h, err := syscall.OpenProcess(r.right, false, pid); err == nil {
+			_ = syscall.CloseHandle(h)
+			fmt.Println(r.name + "=ok")
+		} else {
+			fmt.Println(r.name + "=denied")
+		}
+	}
+}
+
+// integritySID returns the integrity level SID of this process's token, such as S-1-16-4096 (low).
+func integritySID() (string, error) {
+	tok, err := syscall.OpenCurrentProcessToken()
+	if err != nil {
+		return "", err
+	}
+	defer tok.Close()
+	var n uint32
+	_ = syscall.GetTokenInformation(tok, tokenIntegrityLevelClass, nil, 0, &n)
+	if n == 0 || n > 4096 {
+		return "", fmt.Errorf("token information size %d", n)
+	}
+	buf := make([]byte, n)
+	if err := syscall.GetTokenInformation(tok, tokenIntegrityLevelClass, &buf[0], n, &n); err != nil {
+		return "", err
+	}
+	return (*tokenMandatoryLabel)(unsafe.Pointer(&buf[0])).Label.Sid.String()
+}
+
+// parentPID finds the parent of pid in a process snapshot.
+func parentPID(pid uint32) (uint32, error) {
+	snap, err := syscall.CreateToolhelp32Snapshot(syscall.TH32CS_SNAPPROCESS, 0)
+	if err != nil {
+		return 0, err
+	}
+	defer syscall.CloseHandle(snap)
+	var pe syscall.ProcessEntry32
+	pe.Size = uint32(unsafe.Sizeof(pe))
+	for err = syscall.Process32First(snap, &pe); err == nil; err = syscall.Process32Next(snap, &pe) {
+		if pe.ProcessID == pid {
+			return pe.ParentProcessID, nil
+		}
+	}
+	return 0, fmt.Errorf("process %d not found", pid)
+}
+
+// winRunner returns a runner on a fresh work root with the Windows PATH, confined through the test binary when
+// confined is true (after the start-up self check, as cmd/p2psandbox does).
+func winRunner(t *testing.T, confined bool) *Runner {
+	t.Helper()
+	r, err := NewRunner(t.TempDir(), DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.Path, r.JobProcs, r.JobMemoryMB = DefaultWindowsPath, 16, 1024
+	if confined {
+		exe, err := os.Executable()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := ConfineCheck(exe, r.WorkRoot); err != nil {
+			t.Fatalf("self check: %v", err)
+		}
+		r.ConfineExe = exe
+	}
+	return r
+}
+
+// probeSteps turns probe actions into job steps that run the test binary.
+func probeSteps(t *testing.T, actions ...[]string) []any {
+	t.Helper()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out := []any{}
+	for _, a := range actions {
+		argv := []any{exe, probeArg}
+		for _, s := range a {
+			argv = append(argv, s)
+		}
+		out = append(out, map[string]any{"argv": argv, "timeout_s": float64(60)})
+	}
+	return out
+}
+
+// runProbe runs the actions as one job and returns its step results.
+func runProbe(t *testing.T, r *Runner, actions ...[]string) []StepResult {
+	t.Helper()
+	job, err := ParseJob(map[string]any{"job_id": "run-win-probe", "stop_on_failure": false,
+		"steps": probeSteps(t, actions...)}, r.Limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev, err := r.Run(context.Background(), job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ev.Steps) != len(actions) {
+		t.Fatalf("got %d step results for %d steps", len(ev.Steps), len(actions))
+	}
+	return ev.Steps
+}
+
+// has reports whether a step printed the line want.
+func has(s StepResult, want string) bool {
+	for _, l := range strings.Split(strings.ReplaceAll(s.Stdout, "\r\n", "\n"), "\n") {
+		if l == want {
+			return true
+		}
+	}
+	return false
+}
+
+func TestJobStructSizes(t *testing.T) {
+	if unsafe.Sizeof(uintptr(0)) != 8 {
+		t.Skip("the job structures are checked on 64-bit Windows only (amd64, arm64)")
+	}
+	if got := unsafe.Sizeof(jobBasicLimit{}); got != 64 {
+		t.Fatalf("JOBOBJECT_BASIC_LIMIT_INFORMATION is 64 bytes, got %d", got)
+	}
+	if got := unsafe.Sizeof(jobExtendedLimit{}); got != 144 {
+		t.Fatalf("JOBOBJECT_EXTENDED_LIMIT_INFORMATION is 144 bytes, got %d", got)
+	}
+	if got := unsafe.Sizeof(tokenMandatoryLabel{}); got != 16 {
+		t.Fatalf("TOKEN_MANDATORY_LABEL is 16 bytes, got %d", got)
+	}
+}
+
+func TestConfineCheckPasses(t *testing.T) {
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := ConfineCheck(exe, t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestHelperFailsClosedOnBadArguments(t *testing.T) {
+	for _, tc := range []struct {
+		args []string
+		want int
+	}{
+		{nil, 126},
+		{[]string{"4", "0", "", "x"}, 126},
+		{[]string{"0", "0", `C:\Windows\System32\cmd.exe`, "cmd"}, 126},
+		{[]string{"4", "-1", `C:\Windows\System32\cmd.exe`, "cmd"}, 126},
+		{[]string{"x", "0", `C:\Windows\System32\cmd.exe`, "cmd"}, 126},
+	} {
+		// Each case runs in a fresh helper process: ConfineExec joins a job object, which must not happen to the
+		// test process itself.
+		exe, _ := os.Executable()
+		cmd := exec.Command(exe)
+		cmd.Args = append([]string{ConfineArgv0}, tc.args...)
+		err := cmd.Run()
+		code := 0
+		if ee, ok := err.(*exec.ExitError); ok {
+			code = ee.ExitCode()
+		}
+		if code != tc.want {
+			t.Errorf("args %q: exit %d, want %d", tc.args, code, tc.want)
+		}
+	}
+	// A missing command: the job is set up, the start fails, 127.
+	exe, _ := os.Executable()
+	cmd := exec.Command(exe)
+	cmd.Args = []string{ConfineArgv0, "4", "0", `C:\no\such\program.exe`, "x"}
+	if err := cmd.Run(); err == nil {
+		t.Fatal("a missing command ran")
+	} else if ee, ok := err.(*exec.ExitError); !ok || ee.ExitCode() != 127 {
+		t.Fatalf("missing command: %v, want exit 127", err)
+	}
+}
+
+func TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace(t *testing.T) {
+	outside := t.TempDir()
+	r := winRunner(t, true)
+	res := runProbe(t, r,
+		[]string{"integrity"},
+		[]string{"write", "inside.txt"},
+		[]string{"write", filepath.Join(outside, "new.txt")},
+		[]string{"write", filepath.Join(r.WorkRoot, "planted.txt")},
+	)
+	if !has(res[0], "integrity=S-1-16-4096") {
+		t.Fatalf("confined step is not at low integrity: %q %q", res[0].Stdout, res[0].Stderr)
+	}
+	if !has(res[1], "write=ok") {
+		t.Fatalf("confined step cannot write its workspace: %q %q", res[1].Stdout, res[1].Stderr)
+	}
+	if !has(res[2], "write=denied") || !has(res[3], "write=denied") {
+		t.Fatalf("confined step wrote outside its workspace: %q / %q", res[2].Stdout, res[3].Stdout)
+	}
+	for _, p := range []string{filepath.Join(outside, "new.txt"), filepath.Join(r.WorkRoot, "planted.txt")} {
+		if _, err := os.Lstat(p); err == nil {
+			t.Fatalf("%s exists", p)
+		}
+	}
+	// The control: unconfined, the same step writes outside.
+	u := winRunner(t, false)
+	res = runProbe(t, u, []string{"write", filepath.Join(outside, "new.txt")})
+	if !has(res[0], "write=ok") {
+		t.Fatalf("unconfined control could not write outside: %q %q", res[0].Stdout, res[0].Stderr)
+	}
+}
+
+func TestConfinedStepCannotOpenTheRunnerOrTheHelper(t *testing.T) {
+	r := winRunner(t, true)
+	self := strconv.Itoa(os.Getpid())
+	res := runProbe(t, r, []string{"open", self}, []string{"openparent"})
+	for i, who := range []string{"runner", "helper"} {
+		if !has(res[i], "query_limited=ok") {
+			t.Fatalf("%s: the probe did not run as expected: %q %q", who, res[i].Stdout, res[i].Stderr)
+		}
+		for _, pr := range processRights {
+			if !has(res[i], pr.name+"=denied") {
+				t.Errorf("a job can open the %s with %s: %q", who, pr.name, res[i].Stdout)
+			}
+		}
+		// The integrity policy does not cover PROCESS_TERMINATE (the PC run of 2026-11-12 found terminate true for
+		// both). The runner therefore takes it out of its own DACL (TestJobCannotEndAProtectedRunner); a job that
+		// ends its own helper only ends its own step.
+		t.Logf("%s (unprotected): terminate %v", who, has(res[i], "terminate=ok"))
+	}
+}
+
+// TestJobCannotEndAProtectedRunner: a job at low integrity may end an unprotected medium process (the test above
+// records it), so the runner takes PROCESS_TERMINATE out of its own DACL (protectProcess, called by Harden). A
+// child of the test, protected the same way, stands for the runner here.
+func TestJobCannotEndAProtectedRunner(t *testing.T) {
+	// The protection relies on the runner's account not being an elevated administrator: an elevated token's
+	// Administrators group, kept in the job's low-integrity copy, matches the DACL's Administrators entry. The runner
+	// refuses to run elevated (CheckNotElevated), so an elevated test proves nothing here (PC run rd33).
+	if err := CheckNotElevated(); err != nil {
+		t.Skip("run as a standard, non-elevated account: " + err.Error())
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	c := exec.Command(exe, probeArg, "protected")
+	in, err := c.StdinPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := c.StdoutPipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := c.Start(); err != nil {
+		t.Fatal(err)
+	}
+	// Closing stdin ends the child: the test's own account cannot end it either once it is protected.
+	defer func() { _ = in.Close(); _ = c.Wait() }()
+	line, _ := bufio.NewReader(out).ReadString('\n')
+	if strings.TrimSpace(line) != "protected=ready" {
+		t.Fatalf("the protected child did not start: %q", line)
+	}
+	res := runProbe(t, winRunner(t, true), []string{"open", strconv.Itoa(c.Process.Pid)})
+	if !has(res[0], "query_limited=ok") {
+		t.Fatalf("the probe did not run as expected: %q %q", res[0].Stdout, res[0].Stderr)
+	}
+	if !has(res[0], "terminate=denied") {
+		t.Fatalf("a job can end a protected runner: %q", res[0].Stdout)
+	}
+	for _, pr := range processRights {
+		if !has(res[0], pr.name+"=denied") {
+			t.Errorf("a job can open a protected runner with %s", pr.name)
+		}
+	}
+}
+
+func TestCleanStartRemovesLeftoverWorkspaces(t *testing.T) {
+	r := winRunner(t, false)
+	for _, d := range []string{"job-1", "session-2", "check-3", "keep"} {
+		if err := os.MkdirAll(filepath.Join(r.WorkRoot, d, "sub"), 0o700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(r.WorkRoot, d, "sub", "f.txt"), []byte("x"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.CleanStart()
+	for _, d := range []string{"job-1", "session-2", "check-3"} {
+		if _, err := os.Lstat(filepath.Join(r.WorkRoot, d)); err == nil {
+			t.Errorf("%s was left", d)
+		}
+	}
+	if _, err := os.Lstat(filepath.Join(r.WorkRoot, "keep", "sub", "f.txt")); err != nil {
+		t.Error("CleanStart removed a folder that is not a workspace")
+	}
+}
+
+func TestHelperEndsWhatTheStepLeftBehind(t *testing.T) {
+	// The late child writes into a folder with the low label, so a low-integrity process may write there.
+	drop := t.TempDir()
+	if err := labelWorkspace(drop); err != nil {
+		t.Fatal(err)
+	}
+	for _, confined := range []bool{true, false} {
+		mark := filepath.Join(drop, fmt.Sprintf("late-%v.txt", confined))
+		res := runProbe(t, winRunner(t, confined), []string{"orphan", mark})
+		if !has(res[0], "orphan=started") {
+			t.Fatalf("confined=%v: %q %q", confined, res[0].Stdout, res[0].Stderr)
+		}
+		time.Sleep(6 * time.Second)
+		_, err := os.Lstat(mark)
+		if confined && err == nil {
+			t.Fatal("a process the confined step left behind outlived it")
+		}
+		if !confined && err != nil {
+			t.Fatal("unconfined control: the left-behind process did not run, so the test proves nothing")
+		}
+	}
+}
+
+func TestJobLimitsHold(t *testing.T) {
+	r := winRunner(t, true)
+	r.JobProcs, r.JobMemoryMB = 4, 256
+	res := runProbe(t, r, []string{"spawn", "20"}, []string{"alloc", "16"}, []string{"alloc", "1024"})
+	var started int
+	for _, l := range strings.Split(strings.ReplaceAll(res[0].Stdout, "\r\n", "\n"), "\n") {
+		if strings.HasPrefix(l, "started=") {
+			started, _ = strconv.Atoi(strings.TrimPrefix(l, "started="))
+		}
+	}
+	if started >= 20 || started > r.JobProcs {
+		t.Fatalf("process limit %d: the step started %d children (%q)", r.JobProcs, started, res[0].Stdout)
+	}
+	if res[1].ExitCode != 0 || !has(res[1], "alloc=ok") {
+		t.Fatalf("a small allocation failed: exit %d %q", res[1].ExitCode, res[1].Stderr)
+	}
+	if res[2].ExitCode == 0 || has(res[2], "alloc=ok") {
+		t.Fatalf("a 1 GiB allocation passed a 256 MiB job memory limit")
+	}
+}
+
+func TestLookPathOnWindows(t *testing.T) {
+	for _, name := range []string{"cmd", "cmd.exe", "CMD"} {
+		p, err := lookPath(name, DefaultWindowsPath)
+		if err != nil || !strings.EqualFold(filepath.Base(p), "cmd.exe") {
+			t.Fatalf("lookPath(%q) = %q, %v", name, p, err)
+		}
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "tool.bat"), []byte("@echo x\r\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if p, err := lookPath("tool", dir); err == nil {
+		t.Fatalf("a batch file was found as a program: %s", p)
+	}
+	if p, err := lookPath("tool.bat", dir); err == nil {
+		t.Fatalf("a batch file was accepted as a program: %s", p)
+	}
+	if _, err := lookPath("no-such-program", DefaultWindowsPath); err == nil {
+		t.Fatal("a missing program was found")
+	}
+	if !hasPathSeparator(`bin\tool`) || !hasPathSeparator("bin/tool") || hasPathSeparator("tool") {
+		t.Fatal("hasPathSeparator")
+	}
+}
+
+func TestJunctionsAreNeverFollowed(t *testing.T) {
+	ws, target := t.TempDir(), t.TempDir()
+	if err := os.WriteFile(filepath.Join(target, "secret.txt"), []byte("secret"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	// mklink /J needs no privilege (a symbolic link would need SeCreateSymbolicLinkPrivilege or developer mode).
+	out, err := exec.Command(filepath.Join(os.Getenv("SystemRoot"), `System32\cmd.exe`), "/c", "mklink", "/J",
+		filepath.Join(ws, "j"), target).CombinedOutput()
+	if err != nil {
+		t.Fatalf("mklink /J: %v %s", err, out)
+	}
+	if _, ok := safeJoin(ws, "j/secret.txt"); ok {
+		t.Fatal("safeJoin followed a junction")
+	}
+	art, err := collect(ws, "run-junction", []string{"j", "j/secret.txt"}, DefaultLimits())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(art.Files) != 0 || art.Skipped == 0 {
+		t.Fatalf("collect took a file through a junction: %+v", art.Files)
+	}
+}
+
+func TestFixedEnvironmentIgnoresCase(t *testing.T) {
+	for _, k := range []string{"Path", "path", "SystemRoot", "SYSTEMROOT", "Temp", "ComSpec", "UserProfile", "AppData"} {
+		if !platformReservedEnv(k) {
+			t.Errorf("%s is not reserved", k)
+		}
+	}
+	if platformReservedEnv("MY_SETTING") {
+		t.Error("MY_SETTING is reserved")
+	}
+	r := winRunner(t, false)
+	env := r.environ(`C:\w\job-1`, map[string]string{"Path": `C:\evil`, "ComSpec": `C:\evil\cmd.exe`, "MY_SETTING": "1"})
+	if !strings.HasPrefix(env[0], "PATH=") || env[0] != "PATH="+DefaultWindowsPath {
+		t.Fatalf("PATH is not first or was changed: %q", env[0])
+	}
+	seen := false
+	for _, e := range env {
+		if strings.Contains(e, `C:\evil`) {
+			t.Fatalf("a job replaced a fixed entry: %q", e)
+		}
+		seen = seen || e == "MY_SETTING=1"
+	}
+	if !seen {
+		t.Fatal("a job's own entry is missing")
+	}
+}
+
+func TestCheckFirewall(t *testing.T) {
+	const profiles = "Domain True Block\r\nPrivate True Block\r\nPublic True Block\r\n"
+	for name, out := range map[string]string{
+		"no outbound rule": profiles + "End\r\n",
+		"only DHCP":        profiles + "OutboundAllow CoreNet-DHCP-Out\r\nEnd\r\n",
+	} {
+		if err := checkFirewall([]byte(out)); err != nil {
+			t.Errorf("%s: refused: %v", name, err)
+		}
+	}
+	for name, out := range map[string]string{
+		"outbound allowed":   "Domain True Block\nPrivate True Allow\nPublic True Block\nEnd\n",
+		"profile off":        "Domain True Block\nPrivate True Block\nPublic False Block\nEnd\n",
+		"profile missing":    "Domain True Block\nPrivate True Block\nEnd\n",
+		"profile twice":      "Domain True Block\nDomain True Block\nPrivate True Block\nPublic True Block\nEnd\n",
+		"not configured":     "Domain True NotConfigured\nPrivate True Block\nPublic True Block\nEnd\n",
+		"unexpected line":    profiles + "WARNING: x\nEnd\n",
+		"a program let out":  profiles + "OutboundAllow MicrosoftEdge-mDNS-Out\nEnd\n",
+		"a user rule":        profiles + "OutboundAllow {0a1b2c3d-0000-4000-8000-000000000000}\nOutboundAllow CoreNet-DHCP-Out\nEnd\n",
+		"DHCPv6 not listed":  profiles + "OutboundAllow CoreNet-DHCPV6-Out\nEnd\n",
+		"no end line":        profiles,
+		"line after the end": profiles + "End\nOutboundAllow x\n",
+		"overlong rule name": profiles + "OutboundAllow " + strings.Repeat("x", 300) + "\nEnd\n",
+		"empty":              "",
+		"too long":           profiles + strings.Repeat("OutboundAllow CoreNet-DHCP-Out\n", 10000) + "End\n",
+	} {
+		if err := checkFirewall([]byte(out)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+// TestKillAllReapsAndClearsLowStores ends EVERY process of the account running it. Only on a dedicated account.
+func TestKillAllReapsAndClearsLowStores(t *testing.T) {
+	if os.Getenv("P2P_SANDBOX_TEST_KILLALL") != "1" {
+		t.Skip("set P2P_SANDBOX_TEST_KILLALL=1 on a dedicated account only (this ends every process of the account, " +
+			"so run the compiled test binary itself, not through go test, whose go.exe it would end too)")
+	}
+	tok, err := syscall.OpenCurrentProcessToken()
+	if err != nil {
+		t.Fatal(err)
+	}
+	home, err := tok.GetUserProfileDirectory()
+	tok.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	low := filepath.Join(home, `AppData\LocalLow`)
+	if err := os.MkdirAll(low, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	plant := filepath.Join(low, "planted-by-job.txt")
+	r := winRunner(t, true)
+	r.KillAll = true
+	// The confined step plants a file in LocalLow (low-labelled, so a low job may) and leaves a sleeper behind
+	// outside the job: KillAll must end it and clear the file.
+	res := runProbe(t, r, []string{"write", plant})
+	if !has(res[0], "write=ok") {
+		t.Skipf("LocalLow is not writable at low integrity here: %q", res[0].Stdout)
+	}
+	if _, err := os.Lstat(plant); err == nil {
+		t.Fatal("KillAll left a file a job planted in LocalLow")
+	}
+	exe, _ := os.Executable()
+	sleeper := exec.Command(exe, probeArg, "sleep")
+	if err := sleeper.Start(); err != nil {
+		t.Fatal(err)
+	}
+	r.reap()
+	done := make(chan error, 1)
+	go func() { done <- sleeper.Wait() }()
+	select {
+	case <-done:
+	case <-time.After(10 * time.Second):
+		_ = sleeper.Process.Kill()
+		t.Fatal("KillAll left a process of the account running")
+	}
+}
