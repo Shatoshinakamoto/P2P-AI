@@ -999,6 +999,132 @@ TEST(pull_silent_checksum_phase_survives) {
   CHECK_EQ(o.pulls.load(), 1);
 }
 
+// ---- NODE-SPEC 3.2 "Model commands": load_model/unload_model on the model worker ----
+// Same cases as the Go node's modelwork_test.go and the Python node's tests/test_model_worker.py. The mock streams
+// one pull line every 20 ms, so `lines` progress lines take about lines/50 seconds.
+namespace {
+void slow_pull(MockOllama& o, int lines) {
+  std::vector<json> ev = {{{"status", "pulling manifest"}}};
+  for (int i = 0; i < lines; i++) ev.push_back(pq_layer(std::string(64, 'a'), 1000));
+  ev.push_back({{"status", "success"}});
+  std::lock_guard<std::mutex> g(o.mu);
+  o.pull_events = ev;
+}
+Config worker_cfg(MockGateway& g, MockOllama& o) {
+  Config c = make_cfg(g, o);
+  c.allow_pull = true;
+  c.max_model_disk_gb = 100;
+  return c;
+}
+json pull_cmd(const std::string& id) { return load_cmd(id, "llama3.1:8b", std::string(64, 'e')); }
+json unload_cmd(const std::string& id) { return {{"command_id", id}, {"type", "unload_model"}, {"unload_model", {{"digest", D1}}}}; }
+bool installed(MockOllama& o, const std::string& name) {
+  std::lock_guard<std::mutex> lk(o.mu);
+  for (auto& t : o.tags) if (t.name == name) return true;
+  return false;
+}
+}  // namespace
+
+TEST(model_worker_heartbeats_continue_during_pull) {
+  MockGateway g; MockOllama o;
+  slow_pull(o, 75);  // about 1.5 s
+  Node n(worker_cfg(g, o));
+  n.start_model_worker();
+  n.cycle();
+  g.push(pull_cmd("p"));
+  auto t0 = std::chrono::steady_clock::now();
+  n.cycle();
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(1));  // the cycle did not wait for the download
+  int before = g.heartbeats.load();
+  for (int i = 0; i < 3; i++) n.cycle();
+  CHECK_EQ(g.heartbeats.load(), before + 3);
+  CHECK(g.result("p").empty());
+  CHECK(n.model_busy() && n.idle_probe().auto_load_busy);  // a model change is real work for idle checks
+  CHECK(wait_until([&] { return !g.result("p").empty(); }, 10));
+  CHECK(is_ok(g.result("p")));
+  CHECK_EQ(o.loaded_count(), 1u);
+}
+
+TEST(model_worker_queue_is_bounded) {
+  MockGateway g; MockOllama o;
+  slow_pull(o, 50);
+  Node n(worker_cfg(g, o));
+  n.start_model_worker();
+  n.cycle();
+  g.push(pull_cmd("p"));
+  n.cycle();
+  CHECK(wait_until([&] { return o.pulls.load() == 1; }));  // the worker took "p" off the queue
+  for (int i = 0; i <= 8; i++) g.push(unload_cmd("u" + std::to_string(i)));
+  n.cycle();
+  json r = g.result("u8");
+  CHECK_EQ(error_code(r), "resource_exhausted");
+  CHECK_EQ(st(r["error"], "message"), "model queue full");
+  CHECK(n.wait_model_idle(10));
+  CHECK(is_ok(g.result("p")));
+  for (int i = 0; i < 8; i++) CHECK(!g.result("u" + std::to_string(i)).empty());
+}
+
+TEST(model_worker_shutdown_stops_running_pull) {
+  MockGateway g; MockOllama o;
+  slow_pull(o, 500);  // about 10 s if it ran to the end
+  Node n(worker_cfg(g, o));
+  n.start_model_worker();
+  n.cycle();
+  g.push(pull_cmd("p"));
+  g.push(unload_cmd("u"));
+  n.cycle();
+  CHECK(wait_until([&] { return o.pulls.load() == 1; }));
+  std::this_thread::sleep_for(std::chrono::milliseconds(200));  // the download is under way
+  auto t0 = std::chrono::steady_clock::now();
+  n.stop();
+  CHECK(n.wait_model_idle(3));
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(2));
+  for (const char* id : {"p", "u"}) {
+    json res = g.result(id);
+    CHECK_EQ(error_code(res), "unavailable");
+    CHECK_EQ(st(res["error"], "message"), "shutting down");
+  }
+  CHECK(!installed(o, "llama3.1:8b"));
+  CHECK_EQ(o.loaded_count(), 0u);
+}
+
+TEST(model_worker_refuses_after_shutdown) {
+  MockGateway g; MockOllama o;
+  Node n(worker_cfg(g, o));
+  n.start_model_worker();
+  n.cycle();
+  n.stop();
+  n.enqueue_model(pull_cmd("late"));
+  CHECK_EQ(error_code(g.result("late")), "unavailable");
+  CHECK(!n.model_busy());
+}
+
+TEST(model_worker_reconcile_does_not_wait_for_pull) {
+  MockGateway g; MockOllama o;
+  slow_pull(o, 75);
+  Config c = worker_cfg(g, o);
+  c.max_loaded_models = 1;  // so two loaded models are over the cap
+  Node n(c);
+  n.start_model_worker();
+  n.cycle();
+  g.push(pull_cmd("p"));
+  n.cycle();
+  CHECK(wait_until([&] { return o.pulls.load() == 1; }));  // past its policy check, holding the model lock
+  {
+    std::lock_guard<std::mutex> lk(o.mu);
+    o.loaded.push_back({"llama3.2:1b", D1, 1000, 2000});
+    o.loaded.push_back({"llama3.2:3b", D2, 1000, 2000});
+  }
+  auto t0 = std::chrono::steady_clock::now();
+  n.cycle();  // reconcile skips this round instead of waiting for the pull
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::seconds(1));
+  CHECK(g.result("p").empty());
+  CHECK_EQ(o.loaded_count(), 2u);
+  CHECK(n.wait_model_idle(10));
+  n.reconcile();
+  CHECK_EQ(o.loaded_count(), 1u);
+}
+
 // ---- run_job / cancel_run forwarding to a p2psandbox runner (src/sandbox.cpp) ----
 // Security coverage: deny by default without sandbox_socket; DISABLED and the mode's origin rule refuse; a
 // public-network job needs serve_public_network while cancel_run does not; the signed envelope reaches the runner

@@ -7,6 +7,16 @@
 - **Why it is secure now:** the server key is readable only inside `tls/` (0700 on Linux and macOS; the user's NTFS permissions on Windows) and inside the gateway's read-only mount, as designed; the CA key stays owner-only (NIST AC-6, SC-12).
 - **Verification:** `HistoryTest/runs/2026-11-12_114933Z_volunteer-stack_75e6cd4`: the mode step on files made as `gencert` leaves them (refused before, readable after, CA key and `tls/` unchanged), then the Linux stack end to end with the new check: 31 checks passed, none failed. The Windows path needs the PC re-run (V1 to V3).
 
+## 2026-11-12 — C++ node: a model download no longer stops the heartbeats
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-400 (a long pull blocked the heartbeat loop), CWE-770 (the new queue is bounded)
+- **Severity:** not applicable (no CVE). Availability: the same fault as the Go and Python entry below, in the C++ node; with this change all five nodes are fixed.
+- **Affected:** `P2P-AI-Nodes/CPP/src/node.cpp` (`enqueue_model`, `serve_model_commands`, `wait_model_idle`, `pull`, `reconcile`, `run`, `drain`, `~Node`), `src/p2p.hpp`, `src/selftrain_eval.cpp`, `src/main.cpp`, `tests/integration.cpp`.
+- **What changed:** the CLI enables one model worker thread, started on the first model command. Verified commands go into a `std::deque` guarded by a mutex with a condition variable; `model_busy_` and the thread change only under that mutex, so a command is never queued without a worker. At most 8 wait (`resource_exhausted`). After shutdown no queued command starts and a running pull stops at its next progress line (`unavailable` / `shutting down`); `drain` counts the worker as background work within the grace period (otherwise the CLI exits with `std::_Exit`), and `~Node` joins the thread, which ends within 100 ms of the stop flag. `reconcile` uses `std::try_to_lock`. A model command counts as real work for idle-time self-training.
+- **Why it is secure now:** the heartbeat loop never waits on a download (NIST SC-5); the queue is bounded and fails closed; commands are verified before they are queued, as before. The stop flag stays a lock-free atomic store, safe from the signal handler.
+- **Verification:** `p2pnode_tests` 142 pass, 0 fail (5 new). With the old inline handling 4 of the 5 new tests fail. HistoryTest run linked in the PR. Windows build and tests: next PC batch.
+- **Remaining risk:** a load Ollama is slow to finish can outlast the 5 s shutdown grace; the gateway then sees it fail at its own timeout.
+
 ## 2026-11-12 — Rust node: a model download no longer stops the heartbeats
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-400 (a long pull blocked the heartbeat loop), CWE-770 (the new queue is bounded)

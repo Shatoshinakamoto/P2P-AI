@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 12:23:09 | node-pickup | `23f6fb6` | pass | [Go gateway and Go node suites after merging main (model worker) into the instant-pickup branch](runs/2026-11-12_122309Z_node-pickup_23f6fb6/RUN.md) |
+| 2026-11-12 12:22:52 | node-cpp | `de699e7` | pass | [node-cpp](runs/2026-11-12_122252Z_node-cpp_de699e7/RUN.md) |
 | 2026-11-12 12:16:18 | node-rust | `4e12795` | pass | [node-rust](runs/2026-11-12_121618Z_node-rust_4e12795/RUN.md) |
 | 2026-11-12 12:10:47 | node-typescript | `ff81d2c` | pass | [node-typescript](runs/2026-11-12_121047Z_node-typescript_ff81d2c/RUN.md) |
 | 2026-11-12 12:04:15 | node-python | `48f6906` | pass | [node-python](runs/2026-11-12_120415Z_node-python_48f6906/RUN.md) |

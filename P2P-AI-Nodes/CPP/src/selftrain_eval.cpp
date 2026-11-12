@@ -193,7 +193,7 @@ IdleProbe Node::idle_probe() {
   p.mono = mono_seconds();
   p.active_jobs = exec->active_jobs();
   p.sandbox_busy = sandbox_busy();
-  p.auto_load_busy = autoload_busy_.load();
+  p.auto_load_busy = autoload_busy_.load() || model_busy_.load();  // a model command is real work too
   p.idle_work_busy = eval_busy_.load();
   p.cpu_util_pct = cpu_util_pct();
   p.loaded_models = loaded().size();
@@ -202,7 +202,7 @@ IdleProbe Node::idle_probe() {
 }
 
 // True while an inference job, a sandbox job or a background model load is in flight.
-bool Node::real_work_busy() { return exec->active_jobs() > 0 || sandbox_busy() || autoload_busy_.load(); }
+bool Node::real_work_busy() { return exec->active_jobs() > 0 || sandbox_busy() || autoload_busy_.load() || model_busy_.load(); }
 
 // Whether the model with this digest is loaded right now (the node's own /api/ps reading; false when unreadable).
 bool Node::model_loaded(const std::string& digest) {

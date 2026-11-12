@@ -120,8 +120,8 @@ inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `format` (optional, since 2026-11-11) is a JSON Schema object for the answer, forwarded to Ollama `/api/chat` as `format` (structured outputs); a node MUST drop it, not fail, when it is not an object, is larger than 16 KiB as JSON or nested deeper than 8 levels (CWE-400: Ollama compiles it into a grammar), and a node that does not implement it ignores it. Implemented in the Go and Python nodes; the Rust, TypeScript and C++ nodes ignore it. `origin` ∈ public|owner|trusted|admin (default `public`).
 
-Model commands (`load_model`, `unload_model`; Go, Python, TypeScript and Rust nodes since 2026-11-12, the C++ node
-still runs them inside the heartbeat loop): a pull can download for many minutes and loading a large model takes a while,
+Model commands (`load_model`, `unload_model`; all five nodes since 2026-11-12; in Rust and C++ the CLI starts the
+worker, and a node used as a library without it runs them inline): a pull can download for many minutes and loading a large model takes a while,
 so a node SHOULD NOT run them on its heartbeat loop, or it stops heartbeating and the gateway takes it out of routing
 until the command ends. The node queues each verified model command for one background model worker and goes on with
 the loop. The worker runs them one at a time, **in the order received**, and the policy check (section 4, the

@@ -1,0 +1,11 @@
+id: 2026-11-12_122252Z_node-cpp_de699e7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 41.2
+commit: de699e7d002e714c8b3d577e706b0d66c65482db
+machine: cloud

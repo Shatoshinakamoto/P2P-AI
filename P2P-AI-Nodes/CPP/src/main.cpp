@@ -84,6 +84,8 @@ int main(int argc, char** argv) {
       return 2;
     }
     if (caps) { std::cout << node->capabilities().dump(2) << "\n"; return 0; }
+    // load_model/unload_model run on their own thread, so a long pull never stops the heartbeats (NODE-SPEC 3.2).
+    node->start_model_worker();
     g_node = node.get();
     // Re-selection (auto mode): every 15 minutes re-run discovery; when a clearly better open gateway exists, or the
     // current one left the verified list, stop cleanly (running jobs are answered "unavailable") and join the better one.

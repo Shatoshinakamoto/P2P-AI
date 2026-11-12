@@ -12,6 +12,11 @@
 - Go gateway: a node that had just stopped stayed routable for the whole heartbeat timeout (30 s by default), so work sent to it waited and then failed with `502 upstream_error` (found by the comparison runs: layout B ran right after layout A's node left the shared gateway). A node that closes its held heartbeat is now out of routing at once and counts as offline until its next heartbeat, and a request waiting for that node's acknowledgement fails over within about a second ([api/node-port.md](api/node-port.md)).
 - `deploy/volunteer/setup.sh` on Windows: the gateway restarted with `open /tls/tls.key: permission denied` (PC run rd14), because Docker Desktop keeps the Linux modes of container-written files apart from NTFS and the Git Bash `chmod` did nothing. Setup now sets the modes inside the same locked-down container that made the certificate; the end-to-end test checks, as the gateway's user, that the server key is readable and the CA key is not ([commands/volunteer-setup.md](commands/volunteer-setup.md)).
 
+## 2026-11-12 - C++ node keeps heartbeating during a model download
+
+### Fixed
+- C++ node: `load_model` and `unload_model` run on a model worker thread (`std::deque` + `std::condition_variable`), as in the other four nodes (NODE-SPEC 3.2 "Model commands"): in order, at most 8 waiting, stopped at shutdown with `unavailable` / `shutting down`, `reconcile` uses `std::try_to_lock`, and a model command counts as real work for idle-time self-training. The CLI calls `Node::start_model_worker()`; without it model commands run inline as before. All five nodes now keep heartbeating during a model download.
+
 ## 2026-11-12 - Rust node keeps heartbeating during a model download
 
 ### Fixed
