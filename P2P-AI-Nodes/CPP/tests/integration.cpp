@@ -62,7 +62,26 @@ struct MockOllama : Srv {
   json embed_reply;
   int embed_status = 0;
   std::vector<json> embeds;
+  // /api/show (NODE-SPEC 3.2 model_info tests): a llama-like record with parts the node must drop (modelfile,
+  // template, licence, tokenizer data, a path); a non-zero show_status fails with that status. Guarded by mu.
+  int show_status = 0;
+  std::vector<json> shows;
   MockOllama() {
+    s.Post("/api/show", [this](const httplib::Request& q, httplib::Response& r) {
+      json b = json::parse(q.body);
+      std::lock_guard<std::mutex> g(mu);
+      shows.push_back(b);
+      if (show_status) { r.status = show_status; r.set_content(R"({"error":"backend failure"})", "application/json"); return; }
+      json a = {{"modelfile", "FROM /home/user/.ollama/blobs/x"}, {"template", "{{ .Prompt }}"}, {"parameters", "stop x"},
+                {"license", "text"},
+                {"details", {{"format", "gguf"}, {"family", "llama"}, {"families", {"llama"}}, {"parameter_size", "1.2B"},
+                             {"quantization_level", "Q8_0"}, {"parent_model", "/tmp/x"}}},
+                {"model_info", {{"general.architecture", "llama"}, {"general.parameter_count", 1235814432},
+                                {"llama.context_length", 131072}, {"llama.embedding_length", 2048},
+                                {"tokenizer.ggml.tokens", {"a", "b"}}, {"general.basename", "<b>x</b>"}}},
+                {"capabilities", {"completion", "tools", "admin"}}};
+      r.set_content(a.dump(), "application/json");
+    });
     s.Post("/api/embed", [this](const httplib::Request& q, httplib::Response& r) {
       json b = json::parse(q.body);
       std::lock_guard<std::mutex> g(mu);
@@ -2006,7 +2025,7 @@ TEST(embed_vectors) {
   o.set_loaded({{"llama3.2:1b", D1, 1, 10}});
   Node n(make_cfg(g, o));
   n.cycle();
-  CHECK(g.last_caps()["features"] == json::array({"embed_v1"}));
+  CHECK(g.last_caps()["features"] == json::array({"embed_v1", "model_info_v1"}));
   json r = embed_answer(g, n, embed_cmd("e1", {{"input", {"hello", "hi"}}, {"dimensions", 3}, {"truncate", true}, {"options", {{"context_tokens", 2048}}}}));
   CHECK(is_ok(r));
   const json& e = r["embed"];
@@ -2091,4 +2110,69 @@ TEST(embed_counts_as_job) {
   CHECK_EQ(embed_calls(o), 0u);
   n.exec->shutdown();
   CHECK_EQ(error_code(embed_answer(g, n, embed_cmd("late", {{"input", {"a"}}}))), "unavailable");
+}
+
+// ---- The model_info command (src/model_info.cpp, NODE-SPEC 3.2 "Model metadata"); same cases as the Go node's
+// model_info_test.go and the other nodes' tests. SECURITY tests: the allow-list (CWE-20, CWE-116, CWE-200), policy
+// parity with run_inference (CWE-284) and fixed error messages (CWE-209).
+namespace {
+json info_cmd(const std::string& id, json body) {
+  if (!body.contains("request_id")) body["request_id"] = "mi_" + id;
+  if (!body.contains("model_digest")) body["model_digest"] = D1;
+  return {{"command_id", id}, {"type", "model_info"}, {"model_info", body}};
+}
+}  // namespace
+
+TEST(model_info_record) {
+  MockGateway g; MockOllama o;
+  o.set_loaded({{"llama3.2:1b", D1, 1, 10}});
+  Node n(make_cfg(g, o));
+  n.cycle();
+  json r = embed_answer(g, n, info_cmd("i1", json::object()));
+  CHECK(is_ok(r));
+  const json& mi = r["model_info"];
+  CHECK(mi["details"] == json({{"format", "gguf"}, {"family", "llama"}, {"families", {"llama"}}, {"parameter_size", "1.2B"},
+                               {"quantization_level", "Q8_0"}}));
+  CHECK(mi["model_info"] == json({{"general.architecture", "llama"}, {"general.parameter_count", 1235814432},
+                                  {"llama.context_length", 131072}, {"llama.embedding_length", 2048}}));
+  CHECK(mi["capabilities"] == json::array({"completion", "tools"}));
+  CHECK_EQ(mi.size(), 3u);
+  { std::lock_guard<std::mutex> lk(o.mu); CHECK(o.shows.back() == json({{"model", "llama3.2:1b"}})); }
+}
+
+TEST(model_info_refusals) {
+  MockGateway g; MockOllama o;
+  o.tags.push_back({"random-model:1", std::string(64, 'f')});
+  o.set_loaded({{"llama3.2:1b", D1, 1, 10}, {"random-model:1", std::string(64, 'f'), 1, 10}});
+  Node n(make_cfg(g, o));
+  n.cycle();
+  std::vector<std::tuple<std::string, json, std::string>> cases = {
+      {"bad-id", {{"request_id", "has space"}}, "invalid_argument"},
+      {"not-loaded", {{"model_digest", D2}}, "permission_denied"},
+      {"not-allowed", {{"model_digest", std::string(64, 'f')}}, "permission_denied"},
+      {"public-net", {{"origin", "public_network"}}, "permission_denied"},
+  };
+  for (auto& [cid, body, code] : cases) {
+    json r = embed_answer(g, n, info_cmd(cid, body));
+    if (error_code(r) != code) throw std::runtime_error("model_info_refusals " + cid + ": " + r.dump());
+  }
+  { std::lock_guard<std::mutex> lk(o.mu); o.show_status = 500; }
+  json r = embed_answer(g, n, info_cmd("down", json::object()));
+  CHECK(r["error"] == json({{"code", "unavailable"}, {"message", "backend unavailable"}}));
+}
+
+TEST(model_info_reduce_hostile) {
+  json big = json::object();
+  for (int i = 0; i < 40; i++) big["a" + std::to_string(10 + i) + ".context_length"] = i;
+  json out = reduce_model_info({{"details", {{"format", "GGUF\n"}, {"family", std::string(33, 'a')}, {"parameter_size", "1e9"},
+                                             {"families", "llama"}}},
+                                {"model_info", big}, {"capabilities", {"vision", "vision", 3, "Tools"}}});
+  CHECK(out["details"] == json::object());
+  CHECK_EQ(out["model_info"].size(), 16u);
+  CHECK(out["capabilities"] == json::array({"vision"}));
+  json half = reduce_model_info({{"model_info", {{"llama.context_length", 1.5}, {"llama.block_count", -1}, {"x.vocab_size", true},
+                                                 {"a.b.context_length", 1}}}});
+  CHECK(half["model_info"] == json::object());
+  for (const json& v : {json(), json("x"), json::array(), json(3)})
+    CHECK(reduce_model_info(v) == json({{"details", json::object()}, {"model_info", json::object()}, {"capabilities", json::array()}}));
 }

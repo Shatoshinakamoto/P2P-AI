@@ -50,6 +50,10 @@ json Ollama::embed(const std::string& name, const json& req) {
   b["model"] = name;
   return mc_.call("POST", "/api/embed", &b);
 }
+json Ollama::show(const std::string& name) {
+  json b = {{"model", name}};  // SECURITY: only the node's own model name is sent
+  return sc_.call("POST", "/api/show", &b, "", MODEL_INFO_MAX_BYTES);
+}
 void Ollama::remove(const std::string& name) {
   json b = {{"model", name}};
   c_.call("DELETE", "/api/delete", &b);

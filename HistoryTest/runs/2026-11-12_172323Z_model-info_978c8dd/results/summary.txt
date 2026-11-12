@@ -1,0 +1,11 @@
+id: 2026-11-12_172323Z_model-info_978c8dd
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 6.0
+commit: 978c8dd7cc064c98362b5389ab933e057e27e98d
+machine: cloud

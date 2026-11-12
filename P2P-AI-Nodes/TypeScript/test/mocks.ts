@@ -39,6 +39,9 @@ export class MockOllama extends Srv {
   // /api/embed (NODE-SPEC 3.2 embed tests): by default vector i is [len(input_i), 0.5, -1] padded to `dimensions` and
   // prompt_eval_count is the number of inputs; embedReply replaces the answer, embedStatus != 0 fails with that status.
   embedReply: any = null; embedStatus = 0;
+  // /api/show (NODE-SPEC 3.2 model_info tests): a llama-like record with parts the node must drop (modelfile, template,
+  // licence, tokenizer data, a path in details); showReply replaces it, showStatus != 0 fails with that status.
+  showReply: any = null; showStatus = 0;
   constructor(public installed: Record<string, string>) {
     super((req, res, b) => {
       if (req.method === "GET") {
@@ -58,6 +61,15 @@ export class MockOllama extends Srv {
       if (req.url === "/api/chat") {
         if (b.tools) return nd(res, [{ message: { role: "assistant", content: "", tool_calls: [{ function: { name: b.tools[0].function.name, arguments: { x: 1 } } }] }, done: false }, { done: true, eval_count: 1 }]);
         return nd(res, [{ message: { content: "hi " }, done: false }, { message: { content: "there" }, done: false }, { done: true, eval_count: 2 }]);
+      }
+      if (req.url === "/api/show") {
+        if (this.showStatus) return reply(res, { error: "backend failure" }, this.showStatus);
+        if (this.showReply !== null) return reply(res, this.showReply);
+        return reply(res, { modelfile: "FROM /home/user/.ollama/blobs/x", template: "{{ .Prompt }}", parameters: "stop x", license: "text",
+          details: { format: "gguf", family: "llama", families: ["llama"], parameter_size: "1.2B", quantization_level: "Q8_0", parent_model: "/tmp/x" },
+          model_info: { "general.architecture": "llama", "general.parameter_count": 1235814432, "llama.context_length": 131072,
+            "llama.embedding_length": 2048, "tokenizer.ggml.tokens": ["a", "b"], "general.basename": "<b>x</b>" },
+          capabilities: ["completion", "tools", "admin"] });
       }
       if (req.url === "/api/embed") {
         if (this.embedStatus) return reply(res, { error: "backend failure" }, this.embedStatus);

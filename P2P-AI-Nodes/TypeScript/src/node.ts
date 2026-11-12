@@ -9,6 +9,7 @@ import http from "node:http";
 import { HARD_MAX_MODELS, VERSION, readEnrollToken, readPlatform, type Config } from "./config.js";
 import { Identity, EnvelopeVerifier, EnvelopeError, authBytes } from "./crypto.js";
 import { EMBED_FEATURE, EMBED_JOB_PREFIX, EmbedError, packEmbed, parseEmbed, type EmbedRequest } from "./embed.js";
+import { MODEL_INFO_FEATURE, MODEL_INFO_MAX_RUNNING, reduceModelInfo, validInfoId } from "./model_info.js";
 import { Executor } from "./executor.js";
 import { SHUTDOWN_GRACE_S, TERMINAL_EVENTS, jittered, nextBackoff, sendWithRetry } from "./lifecycle.js";
 import { Http, HttpError } from "./http.js";
@@ -26,11 +27,13 @@ const GB = 2 ** 30;
 export const MAX_MODEL_QUEUE = 8;
 /** pull's verdict when shutdown began during the download (not a quota verdict). */
 const PULL_STOPPED = "shutting_down";
-const OPS: Record<string, string> = { load_model: "LOAD_MODEL", unload_model: "UNLOAD_MODEL", run_inference: "RUN_INFERENCE", embed: "RUN_INFERENCE", cancel_job: "CANCEL_JOB", health_check: "HEALTH_CHECK" };
+const OPS: Record<string, string> = { load_model: "LOAD_MODEL", unload_model: "UNLOAD_MODEL", run_inference: "RUN_INFERENCE", embed: "RUN_INFERENCE", model_info: "RUN_INFERENCE", cancel_job: "CANCEL_JOB", health_check: "HEALTH_CHECK" };
 
 export class Node implements EvalHost {
   ident: Identity; ollama: OllamaLike; gw: Http; verifier: EnvelopeVerifier; hw: Hardware; executor: Executor;
   token = ""; registered = false; stopped = false; backoff = 1; private modelLock: Promise<void> = Promise.resolve();
+  /** model_info commands running now (NODE-SPEC 3.2 "Model metadata"; at most MODEL_INFO_MAX_RUNNING, CWE-770). */
+  private modelInfoRunning = 0;
   /** False after a shutdown that had to abandon jobs still waiting for Ollama. */
   drained = true;
   private httpd?: http.Server; private sleepTimer?: NodeJS.Timeout; private wake?: () => void;
@@ -130,8 +133,8 @@ export class Node implements EvalHost {
     const caps: Record<string, unknown> = { peer_id: this.ident.peerId, node_name: this.cfg.node_name, cpu_cores: this.hw.cpu_cores, system_ram_bytes: Math.trunc(this.hw.ram_gb * GB),
       devices, max_loaded_models: Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS), serve_public_network: this.cfg.serve_public_network, loaded: this.loadedWire(await this.loaded()),
       mode: this.cfg.mode, recommended_models: this.recommended(), models: modelNames, compression: ["gzip"], version: VERSION,
-      // NODE-SPEC 3.2: this node answers `embed`; a gateway sends it only to nodes listing the feature.
-      features: [EMBED_FEATURE],
+      // NODE-SPEC 3.2: this node answers `embed` and `model_info`; a gateway sends them only to nodes listing the feature.
+      features: [EMBED_FEATURE, MODEL_INFO_FEATURE],
       // The node's own opt-in to idle work; the gateway sends eval_job only to a node saying enabled with the kind.
       self_training: selfTrainingCaps(this.cfg) };
     if (this.platform) caps.platform = this.platform;
@@ -371,6 +374,7 @@ export class Node implements EvalHost {
         void this.executor.run(jobId, m.name, body);
         await this.result(cid, true);
       } else if (type === "embed") await this.handleEmbed(cid, body, loaded.find((x) => x.digest === digest)?.name);
+      else if (type === "model_info") await this.handleModelInfo(cid, body, loaded.find((x) => x.digest === digest)?.name);
     } catch { await this.result(cid, false, "internal", "command failed"); }
   }
 
@@ -392,6 +396,28 @@ export class Node implements EvalHost {
     const err = this.stopped ? "unavailable" : this.executor.admit(jobId);
     if (err) return this.result(cid, false, err, "busy");
     void this.embedRun(cid, jobId, name, req);
+  }
+
+  /**
+   * The `model_info` command (NODE-SPEC 3.2 "Model metadata"): the policy has already passed it as RUN_INFERENCE.
+   * Checks the request id, takes one of MODEL_INFO_MAX_RUNNING slots and answers in the background.
+   * @param name the loaded model with the command's digest, or undefined.
+   * SECURITY: bounded concurrency (CWE-770), allow-listed output (reduceModelInfo), fixed error messages (CWE-209).
+   */
+  private async handleModelInfo(cid: string, body: any, name: string | undefined) {
+    if (!name) return this.result(cid, false, "invalid_argument", "model not loaded");
+    if (!validInfoId(body)) return this.result(cid, false, "invalid_argument", "bad request_id");
+    if (this.stopped) return this.result(cid, false, "unavailable", "shutting down");
+    if (this.modelInfoRunning >= MODEL_INFO_MAX_RUNNING) return this.result(cid, false, "resource_exhausted", "busy");
+    this.modelInfoRunning++;
+    void (async () => {
+      try {
+        let answer: any;
+        // SECURITY: the backend's error text is never passed on (CWE-209).
+        try { answer = await this.ollama.show(name); } catch { return await this.result(cid, false, "unavailable", "backend unavailable"); }
+        await this.result(cid, true, undefined, "", { model_info: reduceModelInfo(answer) });
+      } catch { /* the result post failed; the gateway times the command out */ } finally { this.modelInfoRunning--; }
+    })();
   }
 
   /** Run one admitted embed and post its command_result; the job slot is always freed. */

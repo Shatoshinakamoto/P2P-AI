@@ -3,6 +3,7 @@ import { Http, type AbortableLines } from "./http.js";
 import { checkUrl, policyLookup } from "./netpolicy.js";
 import { capSize } from "./pull_quota.js";
 import { EMBED_IDLE_MS, type EmbedRequest } from "./embed.js";
+import { MODEL_INFO_IDLE_MS, MODEL_INFO_MAX_BYTES } from "./model_info.js";
 
 export interface Tag { name: string; digest: string; size: number }
 export interface Running { name: string; digest: string; vram_bytes: number; size: number }
@@ -15,6 +16,8 @@ export interface OllamaLike {
   generateStream(name: string, prompt: string, numPredict: number): AbortableLines;
   /** One /api/embed call for an `embed` command (embed.ts); the answer is untrusted and checked by packEmbed. */
   embed(name: string, req: EmbedRequest): Promise<any>;
+  /** One /api/show call for a `model_info` command (model_info.ts); the answer is untrusted and reduced by the caller. */
+  show(name: string): Promise<any>;
 }
 
 /** NODE-SPEC 4.1: longest a pull may go without data (CWE-400). */
@@ -23,6 +26,7 @@ export const PULL_IDLE_MS = 1800000;
 export class OllamaClient implements OllamaLike {
   private h: Http;
   private pc: Http; // pulls: longer socket idle limit, Ollama is silent while it checksums a large download
+  private sc: Http; // model_info: a 10 s idle limit
   private ec: Http; // embed: a shorter idle limit, one embed request must not hold an executor slot for long (CWE-400)
   /** @param allowRemote config `ollama_allow_remote`; the NODE-SPEC 10.1 policy is always on. */
   constructor(base: string, allowRemote = false) {
@@ -31,6 +35,8 @@ export class OllamaClient implements OllamaLike {
     this.h = new Http(base, undefined, 600000, policyLookup(p.scheme, allowRemote));
     this.pc = new Http(base, undefined, PULL_IDLE_MS, policyLookup(p.scheme, allowRemote));
     this.ec = new Http(base, undefined, EMBED_IDLE_MS, policyLookup(p.scheme, allowRemote));
+    // SECURITY: model_info asks get a 10 s idle limit, so a stalled backend frees the slot (CWE-400).
+    this.sc = new Http(base, undefined, MODEL_INFO_IDLE_MS, policyLookup(p.scheme, allowRemote));
   }
   async tags(): Promise<Tag[]> {
     const r = await this.h.json("GET", "/api/tags");
@@ -57,6 +63,11 @@ export class OllamaClient implements OllamaLike {
    * SECURITY: only the checked fields of parseEmbed are sent, under Ollama's names, with the node's model name.
    */
   async embed(name: string, req: EmbedRequest): Promise<any> { return this.ec.json("POST", "/api/embed", { model: name, ...req }); }
+  /**
+   * Model metadata from /api/show (NODE-SPEC 3.2 "Model metadata"), read up to 4 MiB (CWE-400) and returned as is;
+   * the caller reduces it to the allow-list (reduceModelInfo). SECURITY: only the node's own model name is sent.
+   */
+  async show(name: string): Promise<any> { return this.sc.json("POST", "/api/show", { model: name }, {}, MODEL_INFO_MAX_BYTES); }
   /** Remove an installed model (used when a finished pull leaves the installed models above the disk quota). */
   async delete(name: string) { await this.h.json("DELETE", "/api/delete", { model: name }); }
   /**

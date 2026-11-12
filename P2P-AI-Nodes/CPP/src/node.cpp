@@ -18,6 +18,7 @@ std::string op_name(const std::string& t) {
   if (t == "unload_model") return "UNLOAD_MODEL";
   if (t == "run_inference") return "RUN_INFERENCE";
   if (t == "embed") return "RUN_INFERENCE";  // NODE-SPEC 3.2: an embed is authorized exactly like a chat
+  if (t == "model_info") return "RUN_INFERENCE";  // NODE-SPEC 3.2 "Model metadata": the same policy as a chat
   if (t == "cancel_job") return "CANCEL_JOB";
   if (t == "health_check") return "HEALTH_CHECK";
   return "";
@@ -149,8 +150,8 @@ json Node::capabilities() {
           {"devices", devices}, {"max_loaded_models", std::min(cfg.max_loaded_models, HARD_MAX_MODELS)}, {"serve_public_network", cfg.serve_public_network}, {"loaded", loaded_wire(loaded())},
           {"mode", cfg.mode}, {"recommended_models", recommended()}, {"models", model_names}, {"compression", json::array({"gzip"})}, {"version", VERSION}};
   if (!platform_.is_null()) caps["platform"] = platform_;  // routing hint; the gateway validates it
-  // NODE-SPEC 3.2: this node answers `embed`; a gateway sends it only to nodes listing the feature.
-  caps["features"] = json::array({EMBED_FEATURE});
+  // NODE-SPEC 3.2: this node answers `embed` and `model_info`; a gateway sends them only to nodes listing the feature.
+  caps["features"] = json::array({EMBED_FEATURE, MODEL_INFO_FEATURE});
   // The gateway sends idle work only to a node that reports enabled: true and lists the kind (ADR-023).
   caps["self_training"] = self_training_caps(cfg.self_training);
   json sb = sandbox_ ? sandbox_->info() : json();
@@ -502,6 +503,36 @@ void Node::handle_command(const json& cmd) {
     if (it == ld.end()) return result(cid, false, "invalid_argument", "model not loaded");
     handle_embed(cid, body, it->name);
   }
+  if (typ == "model_info") {
+    auto it = std::find_if(ld.begin(), ld.end(), [&](const Running& m) { return m.digest == digest; });
+    if (it == ld.end()) return result(cid, false, "invalid_argument", "model not loaded");
+    handle_model_info(cid, body, it->name);
+  }
+}
+
+// The model_info command (NODE-SPEC 3.2 "Model metadata"); the policy has already passed it as RUN_INFERENCE. Checks
+// the request id, takes one of MODEL_INFO_MAX_RUNNING slots and answers on a job thread, which always frees the slot.
+// SECURITY: bounded concurrency (CWE-770), allow-listed output (reduce_model_info), fixed messages (CWE-209).
+void Node::handle_model_info(const std::string& cid, const json& body, const std::string& name) {
+  if (!model_info_valid_id(body)) return result(cid, false, "invalid_argument", "bad request_id");
+  if (stop_) return result(cid, false, "unavailable", "shutting down");
+  int n = model_info_running_.load();
+  do {
+    if (n >= MODEL_INFO_MAX_RUNNING) return result(cid, false, "resource_exhausted", "busy");
+  } while (!model_info_running_.compare_exchange_weak(n, n + 1));
+  std::lock_guard<std::mutex> g(jobs_mu_);
+  jobs_.emplace_back([this, cid, name] {
+    json out;
+    bool ok = true;
+    try {
+      out = reduce_model_info(ollama->show(name));
+    } catch (...) {
+      ok = false;  // SECURITY: the backend's error text is never passed on (CWE-209).
+    }
+    model_info_running_--;
+    if (ok) result(cid, true, "", "", "model_info", out);
+    else result(cid, false, "unavailable", "backend unavailable");
+  });
 }
 
 // The embed command (NODE-SPEC 3.2); the policy has already passed it as RUN_INFERENCE. Checks the body, takes an

@@ -185,7 +185,8 @@ HttpClient::~HttpClient() = default;
 
 static std::string err_text(httplib::Error e) { return httplib::to_string(e); }
 
-json HttpClient::call(const std::string& method, const std::string& path, const json* body, const std::string& bearer) {
+json HttpClient::call(const std::string& method, const std::string& path, const json* body, const std::string& bearer, size_t limit) {
+  if (limit == 0 || limit > MAX_RESPONSE) limit = MAX_RESPONSE;
   httplib::Headers h;
   if (!bearer.empty()) h.emplace("Authorization", "Bearer " + bearer);
   httplib::Result r(nullptr, httplib::Error::Unknown);
@@ -196,7 +197,7 @@ json HttpClient::call(const std::string& method, const std::string& path, const 
   else r = cl->Post(path, h, body ? dumps(*body) : "{}", "application/json");
   if (!r) throw HttpErr(0, err_text(r.error()));
   if (r->status < 200 || r->status >= 300) throw HttpErr(r->status, "http status");
-  if (r->body.size() > MAX_RESPONSE) throw HttpErr(0, "response too large");
+  if (r->body.size() > limit) throw HttpErr(0, "response too large");
   if (r->body.find_first_not_of(" \t\r\n") == std::string::npos) return json::object();
   json j = json::parse(r->body, nullptr, false);
   if (j.is_discarded()) throw HttpErr(0, "bad json");

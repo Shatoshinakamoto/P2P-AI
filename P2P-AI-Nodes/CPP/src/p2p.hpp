@@ -294,7 +294,9 @@ class HttpClient {
   // connect_timeout_s: 0 means the same as timeout_s (read and write).
   HttpClient(const std::string& base, int timeout_s, const TlsConfig& tls = {}, AddrPolicy policy = {}, int connect_timeout_s = 0);
   ~HttpClient();
-  json call(const std::string& method, const std::string& path, const json* body, const std::string& bearer = "");
+  // limit: the largest answer accepted in bytes (default MAX_RESPONSE, 64 MiB); a larger one throws (CWE-400).
+  json call(const std::string& method, const std::string& path, const json* body, const std::string& bearer = "",
+            size_t limit = 0);
   // f returns false to stop early. With `ab`, ab->abort() from another thread ends the request (HttpErr(0, "aborted")).
   void stream(const std::string& path, const json& body, const std::function<bool(const json&)>& f, StreamAbort* ab = nullptr);
   // One raw-bytes GET (run inputs by reference, NODE-SPEC 3.2): status, body (empty unless 200) and Retry-After.
@@ -349,6 +351,17 @@ size_t check_embed_vectors(const json& vecs, size_t want);
 // The backend's /api/embed answer as the embed result object; throws EmbedError internal / resource_exhausted.
 json pack_embed(const json& answer, size_t want);
 
+// ---- model_info command (NODE-SPEC 3.2 "Model metadata"; src/model_info.cpp) ----
+constexpr const char* MODEL_INFO_FEATURE = "model_info_v1";  // listed in capabilities "features"
+constexpr size_t MODEL_INFO_MAX_BYTES = size_t(4) << 20;       // backend /api/show answer bound (CWE-400)
+constexpr int kModelInfoTimeoutS = 10;                          // backend timeout of one model_info request
+constexpr int MODEL_INFO_MAX_RUNNING = 2;                       // concurrent model_info commands (CWE-770)
+// True when body.request_id is the gateway's request id pattern ^[A-Za-z0-9_-]{1,64}$.
+bool model_info_valid_id(const json& body);
+// The allow-listed parts of a backend /api/show answer: {details, model_info, capabilities}.
+// SECURITY: untrusted backend output (CWE-20, CWE-116).
+json reduce_model_info(const json& answer);
+
 class Ollama {
  public:
   // SECURITY: the provider-Ollama client always applies the NODE-SPEC 10.1 connect-time address policy (CWE-918).
@@ -356,7 +369,8 @@ class Ollama {
       : c_(base, 600, {}, AddrPolicy{true, allow_remote}), pc_(base, kPullIdleS, {}, AddrPolicy{true, allow_remote}),
         ec_(base, kEvalIoS, {}, AddrPolicy{true, allow_remote}, kEvalConnectS),
         // SECURITY: the same connect-time address policy (CWE-918); only the timeout differs.
-        mc_(base, kEmbedTimeoutS, {}, AddrPolicy{true, allow_remote}) { check_ollama_url(base, allow_remote); }
+        mc_(base, kEmbedTimeoutS, {}, AddrPolicy{true, allow_remote}),
+        sc_(base, kModelInfoTimeoutS, {}, AddrPolicy{true, allow_remote}) { check_ollama_url(base, allow_remote); }
   std::vector<Tag> tags();
   std::vector<Running> ps();
   void load(const std::string& name) { keep(name, -1); }
@@ -376,12 +390,16 @@ class Ollama {
   // POST /api/embed with the checked fields of parse_embed plus the node's model name (NODE-SPEC 3.2). The answer is
   // read up to the client's 64 MiB bound and returned unchecked; the caller checks it (pack_embed, CWE-20).
   json embed(const std::string& name, const json& req);
+  // POST /api/show {"model": name} (NODE-SPEC 3.2 "Model metadata"); an answer above 4 MiB is refused (CWE-400). The
+  // answer is returned unchecked; the caller reduces it to the allow-list (reduce_model_info).
+  json show(const std::string& name);
 
  private:
   void keep(const std::string& name, int ka);
   HttpClient c_, pc_, ec_;
   // mc_: embeds only, a 120 s timeout so one embed cannot hold an executor slot for long (CWE-400).
-  HttpClient mc_;  // pc_: pulls only, read timeout = idle limit (no whole-request timeout); ec_: idle evals only
+  HttpClient mc_;  // sc_: model_info only, a 10 s timeout so a stalled backend frees the slot (CWE-400)
+  HttpClient sc_;  // pc_: pulls only, read timeout = idle limit (no whole-request timeout); ec_: idle evals only
 };
 
 // ---- model disk quota (NODE-SPEC 4.1; src/pull_quota.cpp) ----
@@ -706,6 +724,7 @@ class Node {
   void handle_command(const json& cmd);
   void handle_run_job(const json& env, const std::string& cid, const json& body);
   void handle_embed(const std::string& cid, const json& body, const std::string& name);
+  void handle_model_info(const std::string& cid, const json& body, const std::string& name);
   void handle_cancel_run(const json& env, const std::string& cid);
   // eval_job (NODE-SPEC 3.2): validates in the spec's order and starts the worker on a thread in jobs_.
   void handle_eval(const std::string& cid, const json& body);
@@ -748,6 +767,7 @@ class Node {
   std::condition_variable model_cv_;
   std::deque<json> model_q_;
   std::thread model_thread_;
+  std::atomic<int> model_info_running_{0};  // model_info commands running now (at most MODEL_INFO_MAX_RUNNING)
   std::atomic<bool> eval_busy_{false};      // at most one idle eval (CWE-770)
   IdleTracker idle_;
   std::vector<std::thread> jobs_;

@@ -1,0 +1,11 @@
+PASS: gateway: the node attached, is online and serves the model
+PASS: gateway: a user key was created
+PASS: catalog: the model offers embeddings (the node lists embed_v1)
+PASS: POST /v1/embeddings: two vectors from the node's backend (200)
+PASS: POST /v1/embeddings: the backend's token count
+PASS: POST /api/embed (200)
+PASS: POST /api/embeddings (200)
+PASS: POST /api/show: the node's allow-listed metadata (200)
+PASS: a model no node serves is refused (503)
+PASS: no input text in the gateway, node or mock logs 
+embed-e2e (typescript node): 10 passed, 0 failed

@@ -56,10 +56,11 @@ export class Http {
     });
   }
 
-  async json(method: string, path: string, body?: any, headers: Record<string, string> = {}): Promise<any> {
+  /** Send a JSON request and decode the JSON answer. @param limit the largest answer read (default 64 MiB; CWE-400). */
+  async json(method: string, path: string, body?: any, headers: Record<string, string> = {}, limit = MAX_RESPONSE): Promise<any> {
     const res = await this.open(method, path, body, headers);
     const chunks: Buffer[] = []; let n = 0;
-    for await (const c of res) { n += c.length; if (n > MAX_RESPONSE) { res.destroy(); throw new HttpError(502, "response too large"); } chunks.push(c); }
+    for await (const c of res) { n += c.length; if (n > limit) { res.destroy(); throw new HttpError(502, "response too large"); } chunks.push(c); }
     const text = Buffer.concat(chunks).toString("utf8");
     if ((res.statusCode ?? 0) >= 300) throw new HttpError(res.statusCode ?? 0, text.slice(0, 512));
     return text.trim() ? JSON.parse(text) : {};

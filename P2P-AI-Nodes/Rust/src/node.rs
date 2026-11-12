@@ -97,6 +97,8 @@ pub struct Node {
     model_lock: Arc<Mutex<()>>,
     // Set while a background auto-load runs, so each cycle starts at most one.
     autoload_busy: Arc<AtomicBool>,
+    // model_info commands running now (NODE-SPEC 3.2 "Model metadata"; at most model_info::MAX_RUNNING).
+    model_info_running: Arc<std::sync::atomic::AtomicUsize>,
     // Model worker (NODE-SPEC 3.2): verified load_model/unload_model commands waiting for it, the signal that wakes
     // it, whether a command is queued or running, and whether a worker serves the queue. `model_busy` and
     // `model_worker_on` change only under the `model_q` lock, so no command can be queued with no worker to run it.
@@ -186,8 +188,8 @@ fn op_name(t: &str) -> &'static str {
         "load_model" => "LOAD_MODEL",
         "unload_model" => "UNLOAD_MODEL",
         "run_inference" => "RUN_INFERENCE",
-        // NODE-SPEC 3.2: an embed is authorized exactly like a chat (mode, origin, allow-list, limits).
-        "embed" => "RUN_INFERENCE",
+        // NODE-SPEC 3.2: embed and model_info are authorized exactly like a chat (mode, origin, allow-list, limits).
+        "embed" | "model_info" => "RUN_INFERENCE",
         "cancel_job" => "CANCEL_JOB",
         "health_check" => "HEALTH_CHECK",
         _ => "",
@@ -241,6 +243,7 @@ impl Node {
             platform,
             model_lock: Arc::new(Mutex::new(())),
             autoload_busy: Arc::new(AtomicBool::new(false)),
+            model_info_running: Arc::new(std::sync::atomic::AtomicUsize::new(0)),
             model_q: Mutex::new(VecDeque::new()),
             model_cv: Condvar::new(),
             model_busy: Arc::new(AtomicBool::new(false)),
@@ -347,8 +350,8 @@ impl Node {
         if let Some(p) = &self.platform {
             caps["platform"] = p.clone();
         }
-        // NODE-SPEC 3.2: this node answers `embed`; a gateway sends it only to nodes listing the feature.
-        caps["features"] = json!([crate::embed::FEATURE]);
+        // NODE-SPEC 3.2: this node answers `embed` and `model_info`; a gateway sends them only to nodes listing the feature.
+        caps["features"] = json!([crate::embed::FEATURE, crate::model_info::FEATURE]);
         // Idle-time self-training: `{"enabled": false}` unless the operator opted in (ADR-023).
         caps["self_training"] = selftrain::caps(&self.cfg.self_training);
         let sb = self.sandbox.as_ref().and_then(|s| s.info());
@@ -904,6 +907,13 @@ impl Node {
                     .map(|m| m.name.clone());
                 self.handle_embed(cid, &body, name)
             }
+            "model_info" => {
+                let name = loaded
+                    .iter()
+                    .find(|m| m.digest == digest)
+                    .map(|m| m.name.clone());
+                self.handle_model_info(cid, &body, name)
+            }
             _ => {}
         }
     }
@@ -948,6 +958,56 @@ impl Node {
             match out {
                 Ok(v) => post_result(&gw, &stop, &cid, true, "", "", Some(("embed", v))),
                 Err((code, msg)) => post_result(&gw, &stop, &cid, false, code, msg, None),
+            }
+        });
+        self.jobs.lock().unwrap().push(h);
+    }
+
+    /// The `model_info` command (NODE-SPEC 3.2 "Model metadata"); the policy has already passed it as
+    /// RUN_INFERENCE. Checks the request id, takes one of `model_info::MAX_RUNNING` slots and answers on its own
+    /// thread, which always frees the slot.
+    /// SECURITY: bounded concurrency (CWE-770), allow-listed output (`model_info::reduce`), fixed errors (CWE-209).
+    fn handle_model_info(&self, cid: &str, body: &Value, name: Option<String>) {
+        let Some(name) = name else {
+            return self.result(cid, false, "invalid_argument", "model not loaded", None);
+        };
+        if !crate::model_info::valid_id(body) {
+            return self.result(cid, false, "invalid_argument", "bad request_id", None);
+        }
+        if self.stop.load(Ordering::SeqCst) {
+            return self.result(cid, false, "unavailable", "shutting down", None);
+        }
+        // SECURITY: take a slot only while fewer than MAX_RUNNING run (CWE-770).
+        let running = self.model_info_running.clone();
+        if running
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| {
+                (n < crate::model_info::MAX_RUNNING).then_some(n + 1)
+            })
+            .is_err()
+        {
+            return self.result(cid, false, "resource_exhausted", "busy", None);
+        }
+        let (ollama, gw, stop, cid) = (
+            self.ollama.clone(),
+            self.gw.clone(),
+            self.stop.clone(),
+            cid.to_string(),
+        );
+        let h = std::thread::spawn(move || {
+            // SECURITY: the backend's error text is never passed on (CWE-209).
+            let out = ollama.show(&name).map(|a| crate::model_info::reduce(&a));
+            running.fetch_sub(1, Ordering::SeqCst);
+            match out {
+                Ok(v) => post_result(&gw, &stop, &cid, true, "", "", Some(("model_info", v))),
+                Err(_) => post_result(
+                    &gw,
+                    &stop,
+                    &cid,
+                    false,
+                    "unavailable",
+                    "backend unavailable",
+                    None,
+                ),
             }
         });
         self.jobs.lock().unwrap().push(h);

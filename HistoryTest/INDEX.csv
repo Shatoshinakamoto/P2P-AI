@@ -471,3 +471,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_170856Z_model-info_6837b86,2026-11-12T17:08:56Z,model-info,6837b86,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
 2026-11-12_170900Z_windows-vm_36cafcc,2026-11-12T17:09:00Z,windows-vm,36cafcc,claude/project-thread-zbymsc,cloud container,pass,,,,"setup.sh --windows stops without KVM, before the Windows VM image is needed"
 2026-11-12_171005Z_windows-vm_2e3c5a2,2026-11-12T17:10:05Z,windows-vm,2e3c5a2,claude/project-thread-zbymsc,cloud container,pass,42,0,0,"Windows VM hardening: docs bundle, API docs, checker tests, shell bounds"
+2026-11-12_172309Z_model-info_978c8dd,2026-11-12T17:23:09Z,model-info,978c8dd,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
+2026-11-12_172316Z_model-info_978c8dd,2026-11-12T17:23:16Z,model-info,978c8dd,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
+2026-11-12_172323Z_model-info_978c8dd,2026-11-12T17:23:23Z,model-info,978c8dd,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
+2026-11-12_172337Z_model-info_978c8dd,2026-11-12T17:23:37Z,model-info,978c8dd,claude/project-thread-gz8gbn,cloud container,pass,307,0,0,model-info
+2026-11-12_172351Z_model-info_978c8dd,2026-11-12T17:23:51Z,model-info,978c8dd,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info
+2026-11-12_172406Z_model-info_978c8dd,2026-11-12T17:24:06Z,model-info,978c8dd,claude/project-thread-gz8gbn,cloud container,pass,,,,model-info

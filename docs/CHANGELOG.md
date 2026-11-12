@@ -1,3 +1,12 @@
+## 2026-11-12 - TypeScript, Rust and C++ nodes answer `model_info`
+
+### Added
+- The TypeScript (`src/model_info.ts`), Rust (`src/model_info.rs`) and C++ (`src/model_info.cpp`) nodes answer
+  `model_info` and list `model_info_v1`. All five nodes now give the Go gateway's `/api/show` metadata. They use the
+  same allow-list, the `run_inference` policy, at most two at once, and a 10 s / 4 MiB bound on the backend call. The
+  HTTP clients take an answer limit: TypeScript `Http.json(limit)`, Rust `Client::json_limit`, C++
+  `HttpClient::call(limit)`. `scripts/embed_e2e.py` expects metadata from every node.
+
 ## 2026-11-12 - Python node answers `model_info` (NODE-SPEC 3.2 "Model metadata")
 
 ### Added

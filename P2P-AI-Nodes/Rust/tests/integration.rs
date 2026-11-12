@@ -162,6 +162,9 @@ struct OlState {
     /// fails with that status and a body the node must not echo.
     embed_reply: Option<Value>,
     embed_status: u16,
+    /// /api/show (NODE-SPEC 3.2 model_info tests): a non-zero `show_status` fails with that status; otherwise a
+    /// llama-like record with parts the node must drop (modelfile, template, licence, tokenizer data, a path).
+    show_status: u16,
 }
 struct MockOllama {
     url: String,
@@ -190,6 +193,7 @@ impl MockOllama {
             endless_ended: Arc::new(Default::default()),
             embed_reply: None,
             embed_status: 0,
+            show_status: 0,
         }));
         let srv = Server::http("127.0.0.1:0").unwrap();
         let url = format!("http://{}", srv.server_addr().to_ip().unwrap());
@@ -287,6 +291,23 @@ impl MockOllama {
                             }).collect();
                             json!({"embeddings": vecs, "prompt_eval_count": inputs.len()}).to_string()
                         }
+                    }
+                    "/api/show" => {
+                        s.requests.push(json!({"path": path, "body": b}));
+                        if s.show_status != 0 {
+                            let code = s.show_status;
+                            drop(s);
+                            reply(req, code, json!({"error": "backend failure"}).to_string());
+                            continue;
+                        }
+                        json!({"modelfile": "FROM /home/user/.ollama/blobs/x", "template": "{{ .Prompt }}",
+                            "parameters": "stop x", "license": "text",
+                            "details": {"format": "gguf", "family": "llama", "families": ["llama"],
+                                "parameter_size": "1.2B", "quantization_level": "Q8_0", "parent_model": "/tmp/x"},
+                            "model_info": {"general.architecture": "llama", "general.parameter_count": 1235814432u64,
+                                "llama.context_length": 131072, "llama.embedding_length": 2048,
+                                "tokenizer.ggml.tokens": ["a", "b"], "general.basename": "<b>x</b>"},
+                            "capabilities": ["completion", "tools", "admin"]}).to_string()
                     }
                     "/api/delete" => {
                         s.requests.push(json!({"path": path, "body": b}));
@@ -3384,7 +3405,10 @@ fn embed_answer(gw: &MockGateway, n: &Node, c: Value) -> Value {
 #[test]
 fn embed_vectors() {
     let (gw, ol, n) = embed_ready(None);
-    assert_eq!(gw.st.lock().unwrap().caps["features"], json!(["embed_v1"]));
+    assert_eq!(
+        gw.st.lock().unwrap().caps["features"],
+        json!(["embed_v1", "model_info_v1"])
+    );
     let r = embed_answer(
         &gw,
         &n,
@@ -3558,4 +3582,85 @@ fn embed_counts_as_job() {
     n.exec.shutdown();
     let r = embed_answer(&gw, &n, embed_cmd("late", json!({"input": ["a"]})));
     assert_eq!(ecode(&r), "unavailable", "{r}");
+}
+
+// ---- The model_info command (src/model_info.rs, NODE-SPEC 3.2 "Model metadata"); same cases as the Go node's
+// model_info_test.go, the Python node's tests/test_model_info.py and the TypeScript node's test/model_info.test.ts.
+// SECURITY tests: the allow-list (CWE-20, CWE-116, CWE-200), policy parity with run_inference (CWE-284), CWE-209.
+
+fn info_cmd(id: &str, mut body: Value) -> Value {
+    if body.get("request_id").is_none() {
+        body["request_id"] = json!(format!("mi_{id}"));
+    }
+    if body.get("model_digest").is_none() {
+        body["model_digest"] = json!(d('1'));
+    }
+    cmd(id, "model_info", body)
+}
+
+#[test]
+fn model_info_record() {
+    let (gw, ol, n) = embed_ready(None);
+    let r = embed_answer(&gw, &n, info_cmd("i1", json!({})));
+    assert_eq!(r["ok"], true, "{r}");
+    let mi = &r["model_info"];
+    assert_eq!(
+        mi["details"],
+        json!({"format": "gguf", "family": "llama", "families": ["llama"],
+        "parameter_size": "1.2B", "quantization_level": "Q8_0"})
+    );
+    assert_eq!(
+        mi["model_info"],
+        json!({"general.architecture": "llama", "general.parameter_count": 1235814432u64,
+        "llama.context_length": 131072, "llama.embedding_length": 2048})
+    );
+    assert_eq!(mi["capabilities"], json!(["completion", "tools"]));
+    assert_eq!(mi.as_object().unwrap().len(), 3);
+    let show: Vec<Value> = ol
+        .st
+        .lock()
+        .unwrap()
+        .requests
+        .iter()
+        .filter(|r| r["path"] == "/api/show")
+        .map(|r| r["body"].clone())
+        .collect();
+    assert_eq!(show.last().unwrap(), &json!({"model": "llama3.2:1b"}));
+}
+
+#[test]
+fn model_info_refusals() {
+    let (gw, ol, n) = embed_ready(None);
+    for (cid, body, code) in [
+        (
+            "bad-id",
+            json!({"request_id": "has space"}),
+            "invalid_argument",
+        ),
+        (
+            "not-loaded",
+            json!({"model_digest": d('2')}),
+            "permission_denied",
+        ),
+        (
+            "not-allowed",
+            json!({"model_digest": d('f')}),
+            "permission_denied",
+        ),
+        (
+            "public-net",
+            json!({"origin": "public_network"}),
+            "permission_denied",
+        ),
+    ] {
+        let r = embed_answer(&gw, &n, info_cmd(cid, body));
+        assert_eq!(r["ok"], false, "{cid}: {r}");
+        assert_eq!(r["error"]["code"], code, "{cid}: {r}");
+    }
+    ol.st.lock().unwrap().show_status = 500;
+    let r = embed_answer(&gw, &n, info_cmd("down", json!({})));
+    assert_eq!(
+        r["error"],
+        json!({"code": "unavailable", "message": "backend unavailable"})
+    );
 }
