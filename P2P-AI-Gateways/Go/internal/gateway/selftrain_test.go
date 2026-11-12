@@ -257,7 +257,10 @@ func TestSelfTrainingEvalFlow(t *testing.T) {
 func TestSelfTrainingWrongAnswersScoreZero(t *testing.T) {
 	ae, _, _ := stEnv(t, nil)
 	owner, _ := projectKey(t, ae.env)
-	startEvalNode(t, ae, optedIn, true, answerWith(func(string) string { return "I am not sure, maybe 7 or banana." }))
+	// The stray number must be one no task can have as its answer: before 2026-11-12 it was 7, which is the right
+	// answer to code_2 (max - min of three numbers from 10 to 99) about once in 200 runs, so the test failed then.
+	// 1000 is above every task's range (largest: arith_1, at most 998).
+	startEvalNode(t, ae, optedIn, true, answerWith(func(string) string { return "I am not sure, maybe 1000 or banana." }))
 	waitUntil(t, "score", func() bool { return stView(t, ae, owner)["total"].(float64) == 1 })
 	if row := stView(t, ae, owner)["scores"].([]any)[0].(Map); row["tasks"] != 8.0 || row["passed"] != 0.0 || row["pass_rate"] != 0.0 {
 		t.Fatalf("a node that answers wrongly must score zero: %v", row)
