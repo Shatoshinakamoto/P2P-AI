@@ -4904,7 +4904,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [~] Live `GET /v1/models` catalog filtered by what the key may use, with stable ids and stale-node expiry. **All four gateways done** 2026-11-08: per-key model allow-lists, ETag, `GET /v1/models/{id}`. Open: Hermes accepted end to end on a real install. (NEXT_TODO 0.5; GO_FILE_AGENT_HERMES_API.md)
 - [~] Generation options validated and output length capped (`GATEWAY_MAX_OUTPUT_TOKENS`). **All four gateways done** 2026-11-08. Open: a node-side bound. (features/gateway-api-routes.md section 2.7)
 - [ ] NODE-SPEC embedding command (and support in the five nodes), so attached nodes can serve `/v1/embeddings`; a node metadata command for `/api/show`. (features/gateway-api-routes.md section 6)
-- [ ] Nodes keep heartbeating while a `load_model` pull runs (the Python node handles commands inside its heartbeat loop, so it drops out of routing during a download). (features/gateway-api-routes.md section 6)
+- [x] Nodes keep heartbeating while a `load_model` pull runs: `load_model`/`unload_model` run on a background model worker (queue of 8, in order, stopped at shutdown) in all five nodes (2026-11-12, PRs #386 #387 #388 and the C++ one; NODE-SPEC 3.2 "Model commands"). Windows check of the Rust and C++ builds in the next PC batch. (features/gateway-api-routes.md section 6)
 - [x] Prometheus metrics in the Python, TypeScript and Rust gateways, same metric names and labels as Go: `GET /metrics` behind `GATEWAY_METRICS_TOKEN` in all four; unit and e2e tests in each language (2026-11-08). (features/gateway-metrics.md)
 - [ ] Redis Sentinel and Cluster URLs. (features/gateway-shared-state.md)
 - [ ] Rust gateway native TLS and header-read timeouts. (P2P-AI-Gateways/docs/SECURITY-LOG.md, LATENCY-SECURITY.md)
@@ -13677,7 +13677,7 @@ None added. TypeScript gateway: Node.js built-ins only (`fetch`, `crypto`). Rust
 * **Rejected local model as the only local model.** A node that reports no models counts as serving every model (unchanged router rule). If a pull's digest check fails, the delete fails too, and the gateway's own Ollama has no other model, its model list is empty and a request naming exactly that model could reach it. The pull answers `digest_mismatch_not_removed` and the log says to remove the model by hand; do that at once.
 * **No embeddings through attached nodes.** NODE-SPEC needs an embedding command (and the five node implementations need to support it) first. Until then, run embedding models on the gateway's own Ollama or on HTTP-registered nodes.
 * **A short window after a pull.** Ollama lists a pulled model when it writes the manifest, at the end of the download; the gateway checks the digest right after Ollama answers. A rebalance-tick refresh that falls between the two could route the model for that moment. Pull with a digest when no clients are using that model name, or pull on a node first.
-* **Pull and node heartbeats.** At least the Python node handles commands inside its heartbeat loop, so while it downloads a large model it stops heartbeating, and the gateway takes it out of routing until the download finishes. The pull itself still completes and is reported. Fixing this is a node change.
+* **Pull and node heartbeats.** Fixed 2026-11-12: all five nodes run `load_model` on a background worker, so they keep heartbeating during a download (NODE-SPEC 3.2, "Model commands"). A node built before that stops heartbeating while it downloads a large model, and the gateway takes it out of routing until the download finishes.
 * **One model, two names.** A model reported as `m` by one node and `m:latest` by another shows twice in the catalog. Routing treats them as the same.
 * **Digests are reported by nodes.** For attached nodes the digest in the catalog is what the node says it has loaded (the node verified it against Ollama). The gateway cannot check the bytes itself. With `GATEWAY_MODEL_CATALOG_FILE` (Go gateway) the reported digest must equal the operator's pin, which stops a swapped tag but not a node that lies.
 * **Allow-lists are per key, not per user.** The web app's users all share the web's gateway key unless it creates one key per user.
@@ -17324,6 +17324,13 @@ sequenceDiagram
 6. **Reconnect.** A failed cycle sleeps `jittered(b)` and then sets `b = next_backoff(b)`. The sleep ends early on
    shutdown. A 401 on an authenticated call clears the session, so the next cycle registers again.
 
+7. **Model commands (all five nodes).** `load_model` and `unload_model` run on one background model worker,
+   in the order received, so a pull that downloads for minutes no longer stops the heartbeats (NODE-SPEC 3.2, "Model
+   commands"). At most 8 wait behind the running one; one more is refused with `resource_exhausted` /
+   `model queue full`. At shutdown no queued command starts, a running pull stops at its next progress line, both
+   answer `unavailable` / `shutting down`, and the node waits for the worker for the same `SHUTDOWN_GRACE_S`.
+   Enforcing `max_loaded_models` on the loop skips a round while a model command holds the model lock.
+
 Loaded models stay loaded in Ollama, and the next start reconciles them. `--once` is unchanged: one cycle, wait for the
 jobs it started, then exit 0 or 1.
 
@@ -17338,6 +17345,7 @@ jobs it started, then exit 0 or 1.
 | Jobs end without a terminal state, and users wait for the job timeout | Every admitted job ends with `unavailable` or `cancelled`; terminal events are retried | SC-24; availability |
 | Work starts on a node that is shutting down | `admit` refuses with `unavailable` once shutdown began, and so does the command handler | deny by default |
 | A signal handler corrupts state | Handlers only store to an atomic flag or set an event, which is async-signal-safe | CWE-479, CWE-364 |
+| A long model download stops the heartbeats, so the node leaves routing | Model commands run on a background worker with a queue of 8; the loop never waits for it | CWE-400, CWE-770; SC-5 |
 | Error text leaks internals | Fixed messages only: `job cancelled`, `node shutting down` | ASVS V7.4 |
 | The jitter generator is mistaken for a secret source | It uses the ordinary random generator on purpose and is marked so (`nosec B311`, `#nosec G404`, comments in Rust and C++). Keys and nonces still come from each language's CSPRNG. | CWE-338 (not applicable: not a secret) |
 
@@ -17395,6 +17403,9 @@ None added or changed. Each node uses only its standard library:
   sends `token_events`; since 2026-11-12 the gateway checks both, so a gap fails the job instead of cutting the answer.
 - **Abandoned jobs.** A job stuck before Ollama's first chunk gets no `unavailable` event. The gateway sees the node
   stop heartbeating and fails the job over after its heartbeat timeout.
+- **A slow model load at shutdown.** A load that Ollama itself is slow to finish (not a pull) can outlast the 5 s
+  grace; the node then exits and the gateway sees the load fail at its own timeout. In Rust and C++ a `Node` used as a
+  library without `start_model_worker` still runs model commands inline (the CLI always starts the worker).
 - **Retry delays block the sending thread.** A command result's retry delays the next command in the same heartbeat
   by at most 1.5 s. This is bounded, and the delays are skipped once shutdown begins.
 
@@ -35854,6 +35865,21 @@ inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `format` (optional, since 2026-11-11) is a JSON Schema object for the answer, forwarded to Ollama `/api/chat` as `format` (structured outputs); a node MUST drop it, not fail, when it is not an object, is larger than 16 KiB as JSON or nested deeper than 8 levels (CWE-400: Ollama compiles it into a grammar), and a node that does not implement it ignores it. Implemented in the Go and Python nodes; the Rust, TypeScript and C++ nodes ignore it. `origin` ∈ public|owner|trusted|admin (default `public`).
 
+Model commands (`load_model`, `unload_model`; all five nodes since 2026-11-12; in Rust and C++ the CLI starts the
+worker, and a node used as a library without it runs them inline): a pull can download for many minutes and loading a large model takes a while,
+so a node SHOULD NOT run them on its heartbeat loop, or it stops heartbeating and the gateway takes it out of routing
+until the command ends. The node queues each verified model command for one background model worker and goes on with
+the loop. The worker runs them one at a time, **in the order received**, and the policy check (section 4, the
+allow-list, the model cap, memory and the disk quota of section 4.1) runs when a command's turn comes, so an
+`unload_model` ahead of a `load_model` frees its slot as before. At most 8 commands wait behind the running one; one
+more is refused with `resource_exhausted` / `model queue full` (CWE-770). After shutdown began no queued command starts
+(`unavailable` / `shutting down`), and a running pull stops at its next progress line with the same answer; the node
+waits for the worker as long as for running jobs (section 11). Work on the heartbeat loop never waits for the worker:
+enforcing `max_loaded_models` skips a round while a model command runs. A running model command counts as real work for
+idle-time self-training (section 10: not idle, and a running `eval_job` stops with `aborted` / `preempted`). The
+gateway learns a load's outcome from its `command_result`, as before, and routes only to models a heartbeat reports
+as loaded, so it never needs the command to finish within one heartbeat.
+
 `run_job` (all five nodes; the Python, TypeScript, Rust and C++ nodes list no `node_features` and refuse `inputs` and `workspace` with `failed_precondition`; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
 `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node applies `mode` and the same
 origin rule as `run_inference` (`DISABLED` ⇒ `disabled`, origin not served ⇒ `origin_denied`), allows one job at a time
@@ -38741,6 +38767,26 @@ Idle-time self-training (off by default): `"self_training": {"enabled": true}` i
 <!-- source: P2P-AI-Nodes/docs/CHANGELOG.md -->
 
 ## Changelog
+
+### 2026-11-12 - C++ node keeps heartbeating during a model download
+
+#### Fixed
+- C++: model commands on a model worker thread, as in the other four nodes (NODE-SPEC 3.2 "Model commands"). Full entry: [`../../docs/CHANGELOG.md`](docs/CHANGELOG.md).
+
+### 2026-11-12 - Rust node keeps heartbeating during a model download
+
+#### Fixed
+- Rust: model commands on a model worker thread, as in Go, Python and TypeScript (NODE-SPEC 3.2 "Model commands"). Full entry: [`../../docs/CHANGELOG.md`](docs/CHANGELOG.md).
+
+### 2026-11-12 - TypeScript node keeps heartbeating during a model download
+
+#### Fixed
+- TypeScript: model commands on a background model worker, as in Go and Python (NODE-SPEC 3.2 "Model commands"). Full entry: [`../../docs/CHANGELOG.md`](docs/CHANGELOG.md).
+
+### 2026-11-12 - Go and Python nodes keep heartbeating during a model download
+
+#### Fixed
+- Go, Python: `load_model`/`unload_model` run on a background model worker (in order, queue of 8, stopped at shutdown), so a long pull no longer stops the heartbeats (NODE-SPEC 3.2 "Model commands"). Full entry: [`../../docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
 ### 2026-11-12 - Go node lists only the installed models it serves
 
