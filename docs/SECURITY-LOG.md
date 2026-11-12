@@ -1,3 +1,20 @@
+## 2026-11-12 — Decentralized gateway accounts: password storage, sessions and two-step sign-in
+- **Type:** hardening (feature with its controls)
+- **CVE / CWE / advisory:** none. Designed against CWE-916, CWE-759, CWE-307, CWE-204, CWE-208, CWE-613, CWE-294, CWE-269, CWE-287, CWE-400, CWE-532, CWE-732, CWE-922
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `decentralized/gateway/src/accounts.ts`, `account_routes.ts`, `dgateway.ts`, `config.ts`; `decentralized/web/src/App.tsx`, `api.ts`, `pages/Account.tsx`, `pages/AdminAccounts.tsx`
+- **What changed:**
+  - Passwords are stored as scrypt hashes (N=2^17, r=8, p=1, random salt) in an owner-only file that is validated on load (fail closed). At most 2 hashes run at once.
+  - Sign-in gives one generic error and does equal hashing work for unknown emails. It locks an account after 5 failures for 15 minutes and also counts towards the per-IP lockout.
+  - Optional TOTP accepts each step once; turning it off needs the password and a code.
+  - Sessions are 256-bit tokens kept as digests, end after 60 idle minutes or 12 hours, and are revoked on password change, disable and delete.
+  - Accounts are always role user; sessions get 403 on admin routes, and API keys cannot use the account routes.
+  - Sign-up is closed by default; when open it is rate limited per IP and capped in total.
+  - Logs carry account ids only.
+- **Accepted risks:** scrypt is not FIPS-approved (PBKDF2 option is a TODO(security)); TOTP secrets are protected by file permissions only; open sign-up reveals that an email is registered (rate limited); session tokens are readable by page script, mitigated by the strict CSP.
+- **Why it is secure now:** NIST SP 800-63B 5.1.1.2 (password storage and rules), NIST AC-7, IA-2(1), IA-5, AU-2/AU-3, ASVS V2 and V3. This follows the project's standards; it is not a compliance claim.
+- **Verification:** `npm test` in `decentralized/gateway` (60 passed, 7 of them account tests), web `vitest` (34 passed), and the phone check against a real gateway; see the HistoryTest runs linked in the PR.
+
 ## 2026-11-12 — P2P-Web network page shapes gateway data through an allow-list
 - **Type:** hardening (feature with its controls)
 - **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-400, CWE-522, CWE-200, CWE-602, CWE-918, CWE-79

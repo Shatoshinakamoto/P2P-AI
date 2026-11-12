@@ -47,6 +47,8 @@ node decentralized/run.mjs start --ollama http://127.0.0.1:11434
   with a random value, owner-only. Never paste it into a chat or an issue.
 * Go to **Chat**, pick your model and send a message. With `--ollama` the gateway uses this machine's Ollama directly.
 * Go to **Admin**: you see this gateway's nodes, the **Attach a node** card (gateway id and public key) and recommendations.
+* People sign in with an email and password: create an account for each under **Admin > Accounts** and give them the
+  one-time password it shows (they change it under **More > Account**). `start --signup open` lets people register themselves.
 
 Leave this terminal running. `Ctrl+C` stops the gateway. Without `--ollama` the gateway only uses attached nodes (step 3).
 

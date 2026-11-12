@@ -1,7 +1,7 @@
 # decentralized/gateway
 
 The decentralized main gateway: the chat API (OpenAI and Ollama compatible, from the original TypeScript gateway it builds on),
-projects with files and persistent memory, the admin overview with peers and recommendations, signed node attachment for the
+projects with files and persistent memory, optional email and password accounts (`DGW_ACCOUNTS`), the admin overview with peers and recommendations, signed node attachment for the
 original nodes, federation membership and discovery advertising. It also serves the web app from `../web/dist`.
 
 * Quick start: from the repository root, `node decentralized/run.mjs setup` then `node decentralized/run.mjs start`.

@@ -9,7 +9,7 @@ checks against the original nodes and the original Go federation hub. Tutorial: 
 ```
 node decentralized/run.mjs setup
 node decentralized/run.mjs test
-node decentralized/run.mjs start [--port N] [--node-port N] [--ollama URL]
+node decentralized/run.mjs start [--port N] [--node-port N] [--ollama URL] [--signup closed|open]
 node decentralized/run.mjs node-config [--lang L] [--node-port N] [--ollama URL]
 node decentralized/run.mjs directory [--port N]
 node decentralized/run.mjs check-nodes [python|go|typescript|rust|cpp ...]
@@ -26,7 +26,7 @@ node decentralized/run.mjs help
 |---|---|
 | `setup` | `npm ci` and `npm run build` in `P2P-AI-Gateways/TypeScript` (the base library), then `protocol`, `directory`, `gateway`, `web`. Stops at the first failure with its exit code. |
 | `test` | `npm test` in `protocol`, `directory`, `gateway`, `web`. |
-| `start` | Starts `gateway/dist/src/main.js` with the web app from `web/dist`, projects in `.dev/projects`, peer observations in `.dev/peers.json` and signed node attachment on. Creates the dev secrets on first use (see below). Runs until `Ctrl+C`. |
+| `start` | Starts `gateway/dist/src/main.js` with the web app from `web/dist`, projects in `.dev/projects`, peer observations in `.dev/peers.json`, email accounts in `.dev/accounts.json` (sign-up closed unless `--signup open`) and signed node attachment on. Creates the dev secrets on first use (see below). Runs until `Ctrl+C`. |
 | `node-config` | Writes `.dev/node.json` for an original node: gateway URL, the gateway id and public key derived from `.dev/node-attach.key`, the enrollment token file, the Ollama URL, `mode: PUBLIC`. Prints the command to start that language's node. Needs one `start` first. |
 | `directory` | Starts the discovery directory from `directory/dist`. |
 | `check-nodes` | Runs `gateway/scripts/interop-node.mjs` for each language: a throw-away gateway and stub Ollama, the real node from `P2P-AI-Nodes/<language>`, one chat through the gateway. Prints PASS, FAIL or "not built (skipped)". |
@@ -40,6 +40,7 @@ node decentralized/run.mjs help
 | `--port` | `start`, `directory` | port, 8180 / 8787 | 1-65535 | API and web port, or directory port, on 127.0.0.1 |
 | `--node-port` | `start`, `node-config` | port, 8091 | 1-65535 | node attachment port on 127.0.0.1 (use the same value in both) |
 | `--ollama` | `start`, `node-config` | URL; `start`: none, `node-config`: `http://127.0.0.1:11434` | https, or http to 127.0.0.1/localhost/[::1]; no user info | `start`: the gateway also serves models from this Ollama (`GATEWAY_OLLAMA_URL`). `node-config`: the node's Ollama |
+| `--signup` | `start` | word, `closed` | `closed`, `open` | `DGW_ACCOUNTS_SIGNUP`: `closed` = you create accounts under Admin > Accounts; `open` = anyone who can reach the gateway may register (this machine only, since it binds to 127.0.0.1) |
 | `--lang` | `node-config` | name, `python` | python, go, typescript, rust, cpp | which node the printed command is for |
 | `--bin` | `interop-node.mjs` only | path | a built node binary | node binary for go, rust or cpp when it is not at the default build path |
 
@@ -56,6 +57,7 @@ Default build paths `check-nodes` looks for: `P2P-AI-Nodes/Go/p2pnode`, `P2P-AI-
 | `node-<lang>.key` | the node's own identity key (created by the node) | per node |
 | `node.json` | the node config from `node-config` | 0600 |
 | `projects/`, `peers.json` | gateway data | 0700 / 0600 |
+| `accounts.json` | email accounts (password hashes, TOTP secrets) | 0600 |
 
 Delete the folder to start over with new keys.
 

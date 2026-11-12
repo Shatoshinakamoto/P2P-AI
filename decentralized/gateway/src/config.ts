@@ -10,6 +10,7 @@ import { AllowList } from "./allow.js";
 import type { FederationConfig } from "./federation.js";
 import type { NodeAttachConfig } from "./node_attach.js";
 import { defaultMissionConfig, type MissionConfig } from "./missions.js";
+import { defaultAccountsConfig, type AccountsConfig } from "./accounts.js";
 
 export class DConfigError extends Error {}
 
@@ -44,10 +45,12 @@ export interface DecentralizedConfig {
   adviceModel: string;
   /** DGW_NODE_ATTACH=on: the signed node attachment protocol (NODE-SPEC 3) for p2pnode nodes. null = off. */
   nodeAttach: NodeAttachConfig | null;
+  /** DGW_ACCOUNTS=on: email and password accounts for the web app (docs/features/decentralized-accounts.md). null = off. */
+  accounts: AccountsConfig | null;
 }
 
 export const defaultDConfig = (): DecentralizedConfig => ({ advertise: false, directories: [], keyFile: "", publicUrl: "", attachUrl: "",
-  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], peerStateFile: "", webDir: "", adminAllow: [], federation: null, adminTotpFile: "", missions: null, adviceModel: "", nodeAttach: null });
+  region: "", termsUrl: "", contact: "", intervalSec: 600, projectsDir: "", peerDirectories: [], peerStateFile: "", webDir: "", adminAllow: [], federation: null, adminTotpFile: "", missions: null, adviceModel: "", nodeAttach: null, accounts: null });
 
 /** Reads DGW_* from env. @throws DConfigError. `allowPrivate` is for tests only and never comes from the environment. */
 export function dConfigFromEnv(env: Record<string, string | undefined> = process.env, allowPrivate = false): DecentralizedConfig {
@@ -68,6 +71,7 @@ export function dConfigFromEnv(env: Record<string, string | undefined> = process
   c.federation = federationFromEnv(g, allowPrivate);
   c.missions = missionsFromEnv(g, c.projectsDir);
   c.nodeAttach = nodeAttachFromEnv(g);
+  c.accounts = accountsFromEnv(g);
   c.adviceModel = g("ADVICE_MODEL");
   if (c.adviceModel && !/^[A-Za-z0-9._:\/-]{1,100}$/.test(c.adviceModel)) throw new DConfigError("DGW_ADVICE_MODEL must be a model name (letters, digits, . _ : / -)");
   if (!c.advertise) return c;
@@ -84,6 +88,32 @@ export function dConfigFromEnv(env: Record<string, string | undefined> = process
   const n = Number(g("DISCOVERY_INTERVAL_SEC") || 600);
   if (!Number.isInteger(n) || n < 60 || n > 1800) throw new DConfigError("DGW_DISCOVERY_INTERVAL_SEC must be 60-1800");
   c.intervalSec = n;
+  return c;
+}
+
+/**
+ * DGW_ACCOUNTS_* (off by default). Fails closed on anything outside the allowed values (CWE-20).
+ * DGW_ACCOUNTS=off|on, DGW_ACCOUNTS_FILE (absolute path, required when on), DGW_ACCOUNTS_SIGNUP=closed|open,
+ * DGW_ACCOUNTS_MAX 1-100000 (1000), DGW_ACCOUNTS_MONTHLY_CAP 0-10^12 or "none" (200000), DGW_ACCOUNTS_SESSION_HOURS 1-168 (12).
+ */
+function accountsFromEnv(g: (k: string) => string): AccountsConfig | null {
+  const on = (g("ACCOUNTS") || "off").toLowerCase();
+  if (on !== "off" && on !== "on") throw new DConfigError("DGW_ACCOUNTS must be off or on");
+  if (on === "off") return null;
+  const file = g("ACCOUNTS_FILE");
+  if (!file || !path.isAbsolute(file) || file.includes("\0")) throw new DConfigError("DGW_ACCOUNTS_FILE must be an absolute path when DGW_ACCOUNTS=on");
+  const c = defaultAccountsConfig(file);
+  const su = (g("ACCOUNTS_SIGNUP") || "closed").toLowerCase();
+  if (su !== "closed" && su !== "open") throw new DConfigError("DGW_ACCOUNTS_SIGNUP must be closed or open");
+  c.signup = su;
+  const int = (k: string, def: number, lo: number, hi: number): number => {
+    const v = g(k); if (!v) return def; const n = Number(v);
+    if (!/^\d+$/.test(v) || n < lo || n > hi) throw new DConfigError(`DGW_${k} must be a whole number from ${lo} to ${hi}`);
+    return n;
+  };
+  c.max = int("ACCOUNTS_MAX", 1000, 1, 100_000);
+  c.sessionHours = int("ACCOUNTS_SESSION_HOURS", 12, 1, 168);
+  c.monthlyCap = g("ACCOUNTS_MONTHLY_CAP").toLowerCase() === "none" ? null : int("ACCOUNTS_MONTHLY_CAP", 200_000, 0, 1e12);
   return c;
 }
 

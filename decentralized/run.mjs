@@ -7,7 +7,7 @@
 // Usage: node decentralized/run.mjs <command> [options]
 //   setup                         npm ci + build: original TypeScript gateway (a dependency), protocol, directory, gateway, web
 //   test                          every test suite of the folder (protocol, directory, gateway, web)
-//   start [--port N] [--ollama URL] [--node-port N]
+//   start [--port N] [--ollama URL] [--node-port N] [--signup closed|open]
 //                                 starts the decentralized gateway with the web app on http://127.0.0.1:<port> (default 8180),
 //                                 node attachment on 127.0.0.1:<node-port> (default 8091), dev keys in decentralized/.dev/
 //   node-config [--lang L] [--ollama URL] [--node-port N]
@@ -91,6 +91,7 @@ function test() {
 function start(args) {
   const p = port(opt(args, "--port", "8180"), "--port"), np = port(opt(args, "--node-port", "8091"), "--node-port");
   const oll = opt(args, "--ollama", "");
+  const signup = opt(args, "--signup", "closed"); if (signup !== "closed" && signup !== "open") usage("--signup must be closed or open");
   const web = path.join(here, "web", "dist");
   if (!existsSync(path.join(here, "gateway", "dist", "src", "main.js")) || !existsSync(web)) usage("not built yet: run `node decentralized/run.mjs setup` first");
   const admin = devSecret("admin.key", 24), token = devSecret("enroll.token", 24);
@@ -100,11 +101,14 @@ function start(args) {
     ...(oll ? { GATEWAY_OLLAMA_URL: ollamaUrl(oll) } : {}),
     DGW_WEB_DIR: web, DGW_PROJECTS_DIR: path.join(dev, "projects"), DGW_PEER_STATE_FILE: path.join(dev, "peers.json"),
     DGW_NODE_ATTACH: "on", DGW_NODE_KEY_FILE: path.join(dev, "node-attach.key"), DGW_NODE_LISTEN: `127.0.0.1:${np}`,
+    // Email and password accounts; the operator creates them under Admin > Accounts unless --signup open (anyone on this machine).
+    DGW_ACCOUNTS: "on", DGW_ACCOUNTS_FILE: path.join(dev, "accounts.json"), DGW_ACCOUNTS_SIGNUP: signup,
   };
   console.log(`
 Decentralized gateway (development)
   Web app and API : http://127.0.0.1:${p}/
-  Sign in with    : the admin key in ${path.relative(process.cwd(), admin)}
+  Sign in with    : the admin key in ${path.relative(process.cwd(), admin)} ("API key"); people sign in with email
+                    accounts (sign-up ${signup}${signup === "closed" ? ": create them under Admin > Accounts" : ""})
   Node attachment : http://127.0.0.1:${np}  (original nodes: node decentralized/run.mjs node-config)
   Models from     : ${oll ? ollamaUrl(oll) + " (this machine's Ollama)" : "attached nodes only (add --ollama http://127.0.0.1:11434 to use a local Ollama)"}
   Stop with Ctrl+C

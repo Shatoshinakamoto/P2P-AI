@@ -1,7 +1,7 @@
 // File: decentralized/web/scripts/phone-check.mjs
 // Purpose: browser check of the web app at phone width: starts a mock Ollama, the main gateway (serving dist/) and
 //   headless Chromium at 390x844, signs in, chats, creates a project and a note, opens Admin, creates and revokes an API key, visits each More section, and verifies: no horizontal
-//   scroll, touch targets >= 44px, no console errors or CSP violations, streamed answer visible. Writes screenshots.
+//   scroll, touch targets >= 44px, sign-up and sign-in with an account (password never stored), no console errors or CSP violations, streamed answer visible. Writes screenshots.
 // Usage: npm run build (here) and in ../gateway first; node scripts/phone-check.mjs [outDir]. Exit 1 on any failed check.
 // Security: everything on 127.0.0.1 with random secrets generated per run; nothing is published.
 import { spawn } from "node:child_process";
@@ -34,7 +34,8 @@ const ollama = http.createServer((req, res) => {
 await new Promise((ok) => ollama.listen(0, "127.0.0.1", ok));
 const gwPort = await free(); const admin = "admin-" + randomBytes(12).toString("hex"); const data = mkdtempSync(path.join(tmpdir(), "phone-data-"));
 const gw = spawn("node", [path.join(here, "../../gateway/dist/src/main.js")], { env: { PATH: process.env.PATH, GATEWAY_LISTEN: `127.0.0.1:${gwPort}`, GATEWAY_ADMIN_KEY: admin, GATEWAY_ENROLL_TOKEN: "enroll-" + randomBytes(12).toString("hex"),
-  GATEWAY_OLLAMA_URL: `http://127.0.0.1:${ollama.address().port}`, GATEWAY_IP_RATE_RPS: "1000", GATEWAY_IP_RATE_BURST: "1000", DGW_PROJECTS_DIR: path.join(data, "p"), DGW_WEB_DIR: path.join(here, "../dist") }, stdio: ["ignore", "pipe", "pipe"] });
+  GATEWAY_OLLAMA_URL: `http://127.0.0.1:${ollama.address().port}`, GATEWAY_IP_RATE_RPS: "1000", GATEWAY_IP_RATE_BURST: "1000", DGW_PROJECTS_DIR: path.join(data, "p"), DGW_WEB_DIR: path.join(here, "../dist"),
+  DGW_ACCOUNTS: "on", DGW_ACCOUNTS_FILE: path.join(data, "accounts.json"), DGW_ACCOUNTS_SIGNUP: "open" }, stdio: ["ignore", "pipe", "pipe"] });
 let log = ""; gw.stdout.on("data", (d) => (log += d)); gw.stderr.on("data", (d) => (log += d));
 for (let i = 0; i < 100 && !log.includes("listening"); i++) await new Promise((r) => setTimeout(r, 100));
 if (!log.includes("listening")) { console.error("gateway did not start:\n" + log); process.exit(1); }
@@ -52,6 +53,8 @@ const targets = async (name) => {
 };
 try {
   await page.goto(`http://127.0.0.1:${gwPort}/`);
+  await page.getByRole("tab", { name: "Email" }).waitFor(); await page.screenshot({ path: path.join(out, "0-signin-email.png") }); await noHScroll("sign-in"); await targets("sign-in");
+  await page.getByRole("tab", { name: "API key" }).click();
   await page.getByLabel("API key").fill(admin); await page.getByRole("button", { name: "Sign in" }).click();
   await page.getByRole("button", { name: "Projects" }).waitFor();
   await page.screenshot({ path: path.join(out, "1-chat.png") }); await noHScroll("chat"); await targets("chat");
@@ -86,6 +89,27 @@ try {
   await page.getByRole("tab", { name: "Connect an app" }).click(); await page.screenshot({ path: path.join(out, "4c-more-connect.png"), fullPage: true });
   check(!(await page.evaluate((k) => document.body.textContent.includes(k), admin)), "more: the signed-in key is never shown");
   check(await page.evaluate(() => [...document.querySelectorAll(".tabs button")].every((b) => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().right <= window.innerWidth)), "tab bar: all tabs fit");
+  // Admin > Accounts card is there (accounts on)
+  await page.getByRole("button", { name: "Admin" }).click(); await page.getByRole("heading", { name: "Accounts" }).waitFor(); check(true, "admin: accounts card shown");
+  // A new person signs up on a fresh phone, chats, and opens More > Account; the password never lands in browser storage.
+  const ctx2 = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, hasTouch: true, isMobile: true });
+  const p2 = await ctx2.newPage(); p2.on("pageerror", (e) => problems.push("pageerror: " + e.message));
+  const pw = "mobile test " + randomBytes(6).toString("hex"); // must not contain the email name (password rule)
+  await p2.goto(`http://127.0.0.1:${gwPort}/`); await p2.getByRole("tab", { name: "Create account" }).click();
+  await p2.getByLabel("Name").fill("Phone Person"); await p2.getByLabel("Email").fill("phone@example.org"); await p2.getByLabel("Password").fill(pw);
+  await p2.screenshot({ path: path.join(out, "0b-signup.png") });
+  await p2.getByRole("button", { name: "Create account" }).click();
+  await p2.getByRole("button", { name: "Projects" }).waitFor({ timeout: 15000 }).catch(async (e) => { console.error("sign-up page says: " + (await p2.locator("[role=alert]").textContent().catch(() => "")) ); throw e; });
+  check(true, "accounts: sign-up then signed in");
+  const st2 = await p2.evaluate(() => JSON.stringify({ ...sessionStorage }) + JSON.stringify({ ...localStorage }));
+  check(!st2.includes(pw) && st2.includes("dgs_"), "accounts: only the session token is stored, never the password");
+  await p2.getByLabel("Message").fill("hi there"); await p2.getByRole("button", { name: "Send" }).click();
+  await p2.getByText("Hello from the network.").waitFor({ timeout: 10000 }); check(true, "accounts: a signed-in person can chat");
+  await p2.getByRole("button", { name: "More" }).click(); await p2.getByRole("tab", { name: "Account" }).click(); await p2.getByText("phone@example.org").waitFor();
+  check(await p2.evaluate(() => document.scrollingElement.scrollWidth <= window.innerWidth), "account page: no horizontal scroll");
+  await p2.screenshot({ path: path.join(out, "6-account.png"), fullPage: true });
+  await p2.getByRole("button", { name: "Sign out" }).click(); await p2.getByRole("tab", { name: "Email" }).waitFor(); check(true, "accounts: sign out");
+  await ctx2.close();
   // dark mode renders too
   await page.emulateMedia({ colorScheme: "dark" }); await page.screenshot({ path: path.join(out, "5-admin-dark.png") });
   check(problems.length === 0, "no console errors or CSP violations" + (problems.length ? ": " + problems.join(" | ").slice(0, 300) : ""));
