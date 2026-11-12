@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "717158ec9bf5d79807f46c1194c480ea90467045a04808935c95f279457a51bf",
+   "size": 1796
+  },
+  "command.txt": {
+   "sha256": "af741aaa0fa77857e8445ae7a1d714141e89f4a94519772115a7356a480b1bd5",
+   "size": 213
+  },
+  "environment.md": {
+   "sha256": "16e4b1fb64e356c16d64b5117379bb6d2da44b7de08547e5f062e2827feb405a",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "26e3d00214b60976bb4ec980b10bdddcc746c4fafeb6453ac4709fcaf41baef2",
+   "size": 876
+  },
+  "results/summary.txt": {
+   "sha256": "cc12c73e33ae3b14df32d52d99e454fbb67c07dbede50622f60ae53aaef28a26",
+   "size": 248
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6a74f922837c9db6e0ba4f7f785dc0bfcc24fca6bdefc2e2a0b950bdb05c5135",
+  "run_id": "2026-11-12_082253Z_gateway_3f55dd9"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "ce3bb1b98a1222a4b4afbaa502e116dabc88a4a5",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T08:27:29Z",
+  "dirty": false,
+  "duration_s": 32.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_082729Z_node-go_ce3bb1b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 7,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node unit tests and the SAST gate self-test for the sast branch on current main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
