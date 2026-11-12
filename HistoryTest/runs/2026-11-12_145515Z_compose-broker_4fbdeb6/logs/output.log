@@ -1,0 +1,9 @@
+=== RUN   TestBrokerContainer
+    container_integration_test.go:87: info: network=none engine=29.9.2 api=1.47
+    container_integration_test.go:117: signed test: outcome=passed cleanup=complete duration_ms=2444 check_output="via-broker\n"
+    container_integration_test.go:66: broker log:
+        2026/11/12 14:55:15 p2pcompose 0.1.0: serving on /run/p2p-compose/compose.sock, engine 29.9.2 (API 1.47), network none, registries docker.io,ghcr.io,quay.io,registry.access.redhat.com
+        2026/11/12 14:55:18 compose: test ct_abcdefabcdef0001 services=2 outcome=passed cleanup=complete ms=2444
+--- PASS: TestBrokerContainer (3.08s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	3.091s

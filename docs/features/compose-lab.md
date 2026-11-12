@@ -1,7 +1,8 @@
 # The `compose-lab` toolkit: checking a Docker compose file before it is tested on a node
 
 Status: **`compose_check` available since 2026-11-11** (toolkit `compose-lab` 0.1.0, Go gateway, gateway kind, read
-only). Running the checked file on a node (`compose_up_test`) is **planned**. Requested by Pheonix on 2026-11-11:
+only). Running the checked file on a node (`compose_up_test`): the node's **compose broker** is built (2026-11-12,
+[compose-broker.md](compose-broker.md)); the gateway tool that sends it comes next. Requested by Pheonix on 2026-11-11:
 "someone may need docker tests done and verify their compose works", with checks that nobody gains "backdoor access
 to the volunteer's filesystem" or the volunteer's LAN. Design:
 [node-net-compose-desktop-design.md](node-net-compose-desktop-design.md), part B. Code: `compose_policy.go` (the
@@ -20,8 +21,9 @@ happen. `compose_check {path}` reads a compose file of the project and answers w
 - `sanitized`: the safe version of the file, with the isolation and limits every test stack gets;
 - `services`: the services that are left.
 
-It starts nothing and changes nothing. It is the first half of compose testing: later only the `sanitized` document
-may be run on a node, and the node checks it again with the same rules.
+It starts nothing and changes nothing. It is the first half of compose testing: only the `sanitized` document is
+ever run on a node, and the node's compose broker checks it again with the same rules
+([compose-broker.md](compose-broker.md)).
 
 ## 2. How it works
 
@@ -80,7 +82,9 @@ volunteer's machine: its files, its Docker engine, its network.
 | The tool is used to change something | read class: it calls `read_file` only | NIST AC-6 |
 
 This describes the controls applied; it is not a compliance claim. `compose_check` on the gateway is advice. The
-enforcement point will be the node's compose broker, which applies the same rules itself before it runs anything.
+enforcement point is the node's compose broker, which applies the same rules itself (a checked copy of
+`compose_policy.go`) before it runs anything. Since 2026-11-12 the sanitizer is idempotent: a sanitized document
+checked again is `safe` and unchanged.
 
 ## 4. How to use it
 
@@ -104,13 +108,16 @@ In an agent run, name `compose_check` in `tools`. To keep the safe version, writ
 
 ## 6. Limitations and known risks
 
-- Nothing is run yet. The verdict says what a node would accept, not that the stack works.
+- The verdict says what a node would accept, not that the stack works; `compose_up_test` (broker built, gateway tool
+  next) answers that.
 - A stack that needs its source mounted (`./src:/app`) loses that mount: put the files in the image.
 - Builds are not supported; `image` is required.
 - `labels` are removed (they can steer other software on a node), which breaks stacks that depend on them.
-- Registries are not restricted yet; that is a setting of the future broker (the volunteer's allow-list).
-- Internal networks: on some Docker versions a container can still reach services the host binds on the bridge
-  address. This is measured on the PC before `compose_up_test` ships (see the design, section 6).
+- Registries are not restricted by `compose_check`; the broker restricts them with the volunteer's list
+  (`P2P_COMPOSE_REGISTRIES`, [files/compose-allowlist.md](../files/compose-allowlist.md)).
+- Internal networks: on some Docker versions a container on an internal network can still reach services the host
+  binds on the bridge address. The broker makes its networks without a host address (`inhibit_ipv4`) and checks that
+  after creation; measured in the cloud on Docker 29 (host addresses unreachable), the PC is next.
 - Cloud-tested only (unit and route tests against a fake node).
 
 ## 7. Troubleshooting

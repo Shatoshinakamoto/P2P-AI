@@ -1,0 +1,10 @@
+== build images from the checkout
+Dockerfile.gateway.go:6
+--------------------
+   4 |     WORKDIR /src
+   5 |     COPY P2P-AI-Gateways/Go/ ./
+   6 | >>> RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+   7 |     
+   8 |     FROM alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+--------------------
+ERROR: failed to build: failed to solve: process "/bin/sh -c CGO_ENABLED=0 go build -trimpath -ldflags=\"-s -w\" -o /out/gateway ./cmd/gateway" did not complete successfully: exit code: 1

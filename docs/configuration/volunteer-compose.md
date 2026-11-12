@@ -12,6 +12,7 @@ Added 2026-11-12.
 | `deploy/volunteer/compose.amd.yml` | Compose YAML overlay | the ROCm Ollama image and `/dev/kfd`, `/dev/dri` with the host's render and video groups (Linux only) |
 | `deploy/volunteer/compose.remote-gateway.yml` | Compose YAML overlay | remote gateway: the `gateway-relay` service (the node's only way out, to the gateway's `host:port`), the `relay_internal` network, the node's `P2P_NODE_GATEWAY_PROXY`, and `probe-relay` |
 | `deploy/volunteer/compose.mock-ollama.yml` | Compose YAML overlay | **TEST-ONLY**: `ollama-mock` (the project's mock Ollama) instead of a model |
+| `deploy/volunteer/compose.docker-tests.yml` | Compose YAML overlay | the compose broker (`compose-broker`, profile `docker-tests`), its socket volume `compose_sock`, and the node's `P2P_NODE_COMPOSE_SOCKET` (added 2026-11-12; see "Docker tests overlay" below) |
 | `deploy/volunteer/.env` | `KEY=value` lines | written by `setup.sh`; no secret; gitignored |
 | `deploy/volunteer/secrets/` | one file per secret | `enroll_token`, `admin_key`, `signing_key`; folder 0700; gitignored |
 | `deploy/volunteer/gateway/` | public files | `ca.pem` (own gateway) or the remote gateway's `gateway_public_key_hex` and optional `ca.pem`; gitignored |
@@ -34,6 +35,7 @@ over with new secrets. Run Compose commands without `--profile`: that flag repla
 | `linux` | `sandbox` | `--linux` other than `off` (default `base`) |
 | `web` | `web`, `egress` | `--web docs` or `--web open` |
 | `probe` | `probe-backend`, `probe-gateway`, `probe-web`, `probe-relay` (remote overlay) | setup runs them after start |
+| `docker-tests` | `compose-broker` (Docker tests overlay) | by hand for now (section "Docker tests overlay"); `setup.sh --docker-tests` with the gateway tool |
 
 `p2p-node`, `ollama-mock` (overlay) and `gateway-relay` (remote overlay) have no profile and always run.
 
@@ -53,7 +55,8 @@ over with new secrets. Run Compose commands without `--profile`: that flag repla
 
 **Security:** `inhibit_ipv4` leaves an internal bridge without a host address, so containers on it reach each other
 and nothing else, not even services on the host (NIST SC-7). Never remove it; setup refuses a stack whose internal
-network has a host address. The sandbox uses `network_mode: none`.
+network has a host address. The sandbox and the compose broker use `network_mode: none`. Test stacks the broker
+starts get their own internal networks (`p2pct-<id>-<name>`), which no service of this stack joins.
 
 ## Settings in `.env`
 
@@ -141,6 +144,39 @@ To change it, set `P2P_EGRESS_BLOCK_HOSTS` in `.env` with the full list you want
 Removing an entry lets Chromium reach that Google service through the volunteer's connection in mode `open`; adding
 one is always safe. Changes go through the volunteer (it is their connection); the proxy refuses private addresses
 whatever the list says.
+
+### Docker tests overlay (`compose.docker-tests.yml`)
+
+Lets the node run Docker compose tests on this machine's engine behind the compose broker
+([features/compose-broker.md](../features/compose-broker.md)). Off unless `COMPOSE_FILE` lists the overlay **and**
+`COMPOSE_PROFILES` holds `docker-tests`. Until `setup.sh --docker-tests` exists (it comes with the gateway tool), add
+both by hand and set `P2P_DOCKER_SOCKET_GID` (steps in the feature page, section 4). Added 2026-11-12 by the thread
+"Prebundle dev MCP tools and context pooling".
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_DOCKER_SOCKET_GID` | integer | none | the numeric group of the engine socket, from `p2pcompose --socket-gid` | **yes** with the overlay (Compose stops with a message without it) | added to the broker's groups so it can open the socket | that group is root-equivalent; only the broker gets it (CIS Docker 5.31) |
+| `P2P_DOCKER_SOCKET` | path | `/var/run/docker.sock` | the engine's Unix socket on the host | no | mounted into the broker only | point it at a **rootless** engine's socket for less risk |
+| `P2P_COMPOSE_BROKER_IMAGE` | image | `p2p-ai/compose-broker:dev` | an image name, best with `@sha256:` | no | the broker image (`deploy/Dockerfile.compose-broker`) | pin by digest in production (CIS Docker 4.2) |
+| `P2P_COMPOSE_REGISTRIES` | list | `docker.io,ghcr.io,quay.io,registry.access.redhat.com` | 1-16 DNS names, no address, port or `localhost` | no | registries test images may come from | fewer is safer; see [files/compose-allowlist.md](../files/compose-allowlist.md) |
+| `P2P_COMPOSE_MAX_SERVICES` | integer | `5` | 1-16 | no | services in one test | CWE-400 |
+| `P2P_COMPOSE_MAX_TIMEOUT_S` | integer | `600` | 60-600 | no | longest test, pulls included | CWE-400 |
+| `P2P_COMPOSE_MEMORY_BUDGET_MB` | integer | `4096` | 256-65536 | no | memory of all services of a test | keep it well below the machine's free memory (CWE-400) |
+| `P2P_COMPOSE_CPU_BUDGET` | integer | `4` | 1-64 | no | CPUs of all services of a test | CWE-400 |
+| `P2P_COMPOSE_DISK_BUDGET_MB` | integer | `2048` | 256-65536 | no | bytes the test's containers may write to their layers | CWE-400 |
+| `P2P_COMPOSE_IMAGE_BUDGET_MB` | integer | `4096` | 256-65536 | no | size of all images of a test | CWE-400 |
+| `P2P_COMPOSE_VOLUME_MB` | integer | `64` | 8-1024 | no | size of each tmpfs volume and mount (memory) | CWE-400 |
+| `P2P_COMPOSE_KEEP_IMAGES` | `0`/`1` | `0` | `0`, `1` | no | `1` keeps pulled images as a cache | uses disk over time |
+
+Fixed in the overlay (not settings): the broker's `network_mode: none`, `cap_drop: [ALL]`, `no-new-privileges`,
+read-only root, `user: "10007:10001"`, `mem_limit` 128m (swap equal), `cpus` 0.5, `pids_limit` 64, core dumps off,
+`P2P_COMPOSE_MAX_CONCURRENT` 1 (its default), `P2P_COMPOSE_ALLOW_NETWORK` unset (never set it), the gateway id and
+public key the node uses, and the healthcheck `/p2pcompose --healthcheck`. The node gets
+`P2P_NODE_COMPOSE_SOCKET=/run/p2p-compose/compose.sock` ([commands/node-entrypoint.md](../commands/node-entrypoint.md))
+and the socket volume read-only. The volume `compose_sock` is tmpfs, 1 MB, owned by 10007 with group 10001 and mode
+0750: the node's group can open the socket, nobody else. SECURITY-WARNING: the broker mounts the engine socket
+(accepted risk, [../SECURITY-LOG.md](../SECURITY-LOG.md) 2026-11-12 "compose broker"); `scripts/compose-hardening-check.py`
+allows that mount for this service only, and only with `network_mode: none`.
 
 ### Own gateway
 
@@ -237,4 +273,14 @@ P2P_GATEWAY_NODE_URL=https://gw.example.org:8090
 P2P_GATEWAY_PUBKEY_PATH=/gateway/gateway_public_key_hex
 P2P_RELAY_TARGETS=gw.example.org:8090         # the relay's only target
 P2P_RELAY_ALLOW_PRIVATE=0                     # 1 only with --gateway-on-lan
+```
+
+Docker tests overlay, the lines that differ or are added:
+
+```
+COMPOSE_FILE=compose.yml:compose.nvidia.yml:compose.docker-tests.yml
+COMPOSE_PROFILES=gateway,ollama,linux,web,docker-tests
+P2P_DOCKER_SOCKET_GID=998                     # from p2pcompose --socket-gid (example value)
+P2P_COMPOSE_REGISTRIES=quay.io,registry.access.redhat.com   # optional: fewer registries
+P2P_COMPOSE_MEMORY_BUDGET_MB=2048             # optional: smaller tests
 ```

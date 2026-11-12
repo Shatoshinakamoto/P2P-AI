@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "bb256f0a8d532f2acf430eeca4965cc5347c6a8fab7c96dc06fba41b35fef27d",
+   "size": 2019
+  },
+  "command.txt": {
+   "sha256": "bc312b860d6b50a4468a8d22941f228ace75adee3e5bd9f92172a6dab6badd3d",
+   "size": 128
+  },
+  "environment.md": {
+   "sha256": "c3a67d823d0a721b85b275a6474bcdd50a166133ed8fd7343c9d44249de091ac",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "8980cbdaea062a8014b377018e54a7f8b9f5070b87534c40ccf45bc1f2aef8e6",
+   "size": 930
+  },
+  "results/summary.txt": {
+   "sha256": "10d857ed93788b1e88a3dad2bc623a43e3e4d10bee2f64740e15da0945a81eca",
+   "size": 258
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f1da983c921d6538cdcc2ad69c96a28c63644ad568d2354683bd0b40e1e5b0f5",
+  "run_id": "2026-11-12_145113Z_compose-broker_4fbdeb6"
+ },
+ "run": {
+  "area": "compose-broker",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "4fbdeb6aaf0e75c00d2ccc59a907b86542297f34",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T14:53:54Z",
+  "dirty": true,
+  "duration_s": 49.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_145354Z_compose-broker_4fbdeb6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node module suite: broker unit tests and node forwarding",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

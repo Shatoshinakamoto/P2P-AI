@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8ee9909f698802877e2406215c2e7203055b40f5eb32fb2ee50699099d0187c7",
+   "size": 1635
+  },
+  "command.txt": {
+   "sha256": "25d01e8fbe96dba019b568fb936c43c7f53f08ab57c437d6a1098f37f834f6e1",
+   "size": 109
+  },
+  "environment.md": {
+   "sha256": "21fb865b38860cad132093031f4a0d77e09a6e3ea6de0b3a63f300a7849a1051",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "e8462709ca179e672e3dcd12fa75835b941419e9f126587c015ca54a7f9699d4",
+   "size": 367
+  },
+  "results/summary.txt": {
+   "sha256": "2329002cee3147ec11464b0781fc7dc918b240eb79cbbbb1d516eaf707095c40",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "af266ac2f9653478005b5d0d178030d4a08d7924b874c889207a6821301e0820",
+  "run_id": "2026-11-12_143713Z_web-browse_35ed59e"
+ },
+ "run": {
+  "area": "compose-broker",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "4fbdeb6aaf0e75c00d2ccc59a907b86542297f34",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T14:51:13Z",
+  "dirty": false,
+  "duration_s": 160.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_145113Z_compose-broker_4fbdeb6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway suite with the compose policy change",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,122 @@
+== build images from the commit
+all modules verified
+context: 4fbdeb6a, gateway modules vendored
+sha256:86168c1ef5ec3dace71f9d454d756810b8f7573183540a74ab4a08ae1c11f8c9
+sha256:c892c6b187856a881aa1769517723627ab335a2066ebcab639fd4522457caa1c
+sha256:2f392c9010211283283543fa2ce4503134caaa3c02de652d8df33f167bc955cb
+== setup.sh (own gateway, mock Ollama, no build, no start)
+2026/11/12 14:59:03 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+socket gid from p2pcompose --socket-gid: 996 (stat: 996)
+COMPOSE_FILE=compose.yml:compose.mock-ollama.yml:compose.docker-tests.yml
+COMPOSE_PROFILES=gateway,linux,docker-tests
+P2P_DOCKER_SOCKET_GID=996
+P2P_COMPOSE_BROKER_IMAGE=p2p-ai/compose-broker:dev
+== up --wait
+ Network p2p-volunteer_backend Creating 
+ Network p2p-volunteer_backend Creating 
+ Volume p2p-volunteer_sandbox_sock Creating 
+ Volume p2p-volunteer_node_data Creating 
+ Network p2p-volunteer_gateway_public Creating 
+ Volume p2p-volunteer_gateway_data Creating 
+ Volume p2p-volunteer_gateway_pub Creating 
+ Volume p2p-volunteer_gateway_pub Creating 
+ Network p2p-volunteer_gateway_public Creating 
+ Volume p2p-volunteer_compose_sock Creating 
+ Volume p2p-volunteer_compose_sock Creating 
+ Volume p2p-volunteer_node_data Creating 
+ Volume p2p-volunteer_gateway_data Creating 
+ Network p2p-volunteer_gw_internal Creating 
+ Network p2p-volunteer_gw_internal Creating 
+ Volume p2p-volunteer_web_sock Creating 
+ Volume p2p-volunteer_web_sock Creating 
+ Volume p2p-volunteer_sandbox_sock Creating 
+ Volume p2p-volunteer_compose_sock Created 
+ Volume p2p-volunteer_compose_sock Created 
+ Volume p2p-volunteer_node_data Created 
+ Volume p2p-volunteer_node_data Created 
+ Volume p2p-volunteer_sandbox_sock Created 
+ Volume p2p-volunteer_sandbox_sock Created 
+ Volume p2p-volunteer_web_sock Created 
+ Volume p2p-volunteer_web_sock Created 
+ Volume p2p-volunteer_gateway_pub Created 
+ Volume p2p-volunteer_gateway_pub Created 
+ Volume p2p-volunteer_gateway_data Created 
+ Volume p2p-volunteer_gateway_data Created 
+ Network p2p-volunteer_backend Created 
+ Network p2p-volunteer_backend Created 
+ Container p2p-volunteer-ollama-mock-1 Creating 
+ Network p2p-volunteer_gateway_public Created 
+ Network p2p-volunteer_gateway_public Created 
+ Container p2p-volunteer-ollama-mock-1 Created 
+ Network p2p-volunteer_gw_internal Created 
+ Network p2p-volunteer_gw_internal Created 
+ Container p2p-volunteer-gateway-1 Creating 
+ Container p2p-volunteer-gateway-1 Created 
+ Container p2p-volunteer-compose-broker-1 Creating 
+ Container p2p-volunteer-sandbox-1 Creating 
+ Container p2p-volunteer-compose-broker-1 Created 
+ Container p2p-volunteer-sandbox-1 Created 
+ Container p2p-volunteer-p2p-node-1 Creating 
+ Container p2p-volunteer-p2p-node-1 Created 
+ Container p2p-volunteer-ollama-mock-1 Starting 
+ Container p2p-volunteer-gateway-1 Starting 
+ Container p2p-volunteer-ollama-mock-1 Started 
+ Container p2p-volunteer-gateway-1 Started 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-sandbox-1 Starting 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-compose-broker-1 Starting 
+ Container p2p-volunteer-sandbox-1 Started 
+ Container p2p-volunteer-compose-broker-1 Started 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-ollama-mock-1 Waiting 
+ Container p2p-volunteer-compose-broker-1 Waiting 
+ Container p2p-volunteer-sandbox-1 Waiting 
+ Container p2p-volunteer-ollama-mock-1 Healthy 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-compose-broker-1 Healthy 
+ Container p2p-volunteer-sandbox-1 Healthy 
+ Container p2p-volunteer-p2p-node-1 Starting 
+ Container p2p-volunteer-p2p-node-1 Started 
+ Container p2p-volunteer-sandbox-1 Waiting 
+ Container p2p-volunteer-compose-broker-1 Waiting 
+ Container p2p-volunteer-p2p-node-1 Waiting 
+ Container p2p-volunteer-gateway-1 Waiting 
+ Container p2p-volunteer-ollama-mock-1 Waiting 
+ Container p2p-volunteer-gateway-1 Healthy 
+ Container p2p-volunteer-p2p-node-1 Healthy 
+ Container p2p-volunteer-sandbox-1 Healthy 
+ Container p2p-volunteer-compose-broker-1 Healthy 
+ Container p2p-volunteer-ollama-mock-1 Healthy 
+compose-broker Up 6 seconds (healthy)
+gateway Up 12 seconds (healthy)
+ollama-mock Up 12 seconds (healthy)
+p2p-node Up Less than a second
+sandbox Up 6 seconds (healthy)
+== broker container
+ok   network_mode none
+ok   read-only root
+ok   cap_drop ALL
+ok   user 10007:10001
+ok   group_add 996
+ok   no-new-privileges
+ok   start line says network none
+2026/11/12 14:59:10 p2pcompose 0.1.0: serving on /run/p2p-compose/compose.sock, engine 29.9.2 (API 1.47), network none, registries docker.io,ghcr.io,quay.io,registry.access.redhat.com
+ok   node has P2P_NODE_COMPOSE_SOCKET
+ok   node registered with the gateway
+ok   node running, no restart
+== who can open the broker socket
+ok   the node's UID 10001 reaches the broker
+ok   UID 12345 (not in the node's group) is refused
+== hardening checks
+PASS p2p-node: pids_limit set
+PASS p2p-node: published ports bind loopback only
+compose-hardening-check: 56 passed, 0 failed
+PASS ollama-mock: running: seccomp filter active
+PASS ollama-mock: running: no_new_privs set
+compose-hardening-check: 35 passed, 0 failed
+== down
+ok   no test objects left
+RESULT pass

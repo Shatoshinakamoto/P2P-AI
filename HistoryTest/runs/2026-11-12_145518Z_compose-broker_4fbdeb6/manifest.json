@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7983ea888a806b15a1a7e3fc57c391fad405eb74dc8e6b26a89d63edd2c45e72",
+   "size": 2105
+  },
+  "command.txt": {
+   "sha256": "07e121c8df47bab2831ac360b85a1b48f3b43528bf9ef6db8cf2078efb5a5c0b",
+   "size": 181
+  },
+  "environment.md": {
+   "sha256": "0b8efb08d7f713d8506423fcaecc962bc9727318f8527ec415c08b7bab55c6aa",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "5dab022b6caace4c9be66df1d234e395d34c557c6587686f30c5f261dd3b0ff3",
+   "size": 558
+  },
+  "results/summary.txt": {
+   "sha256": "8e681f504e0dac5e181c3b4340136d73b72db18feeef3ea72b66404031860c43",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "204617748ac3c5779635834aa96dac72843327c7c8aeb9c373102232d6268e4a",
+  "run_id": "2026-11-12_145515Z_compose-broker_4fbdeb6"
+ },
+ "run": {
+  "area": "compose-broker",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "4fbdeb6aaf0e75c00d2ccc59a907b86542297f34",
+  "count_unit": "",
+  "date_utc": "2026-11-12T14:55:18Z",
+  "dirty": true,
+  "duration_s": 2.5,
+  "exit_code": 1,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_145518Z_compose-broker_4fbdeb6",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer stack with the docker-tests overlay",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

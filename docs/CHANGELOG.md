@@ -1,3 +1,33 @@
+## 2026-11-12 - Compose broker: Docker compose tests on the volunteer's engine (node half)
+
+Requested by Pheonix (2026-11-11, compose tests on volunteer nodes without access to their files or LAN; decided: the
+volunteer's own engine behind a broker). Design part B, step 5.
+
+### Added
+- `p2pcompose` (`P2P-AI-Nodes/Go/cmd/p2pcompose/`, `internal/composebroker/`): the compose broker. It verifies the
+  gateway's Ed25519 envelope itself, checks the document again with the gateway's allow-list (`policy.go`, a copy kept
+  equal by `TestPolicyMatchesGateway`), builds every Engine API object itself, pulls images anonymously from the
+  volunteer's registries and runs them by image ID, makes internal networks without a host address (checked after
+  creation) and tmpfs volumes, starts services in `depends_on` order, runs one check (exec, exit code or "all up"),
+  reports states, exit codes and bounded logs, and removes everything by label; a sweep at start. Limits for
+  services, memory, CPU, disk, images, volumes and time. Flags `--check`, `--healthcheck`, `--socket-gid`,
+  `--version` ([commands/p2pcompose.md](commands/p2pcompose.md)).
+- `deploy/Dockerfile.compose-broker`: static binary on `scratch`, user 10007.
+- Go node: `compose_socket` (`P2P_NODE_COMPOSE_SOCKET` in the image entrypoint) and command `compose_up_test`,
+  forwarded unchanged to the broker after the node's mode and origin rules, one at a time, only to a broker that
+  reports network `none` and a usable engine; capabilities record `compose` (NODE-SPEC sections 3, 3.2, 10).
+- `deploy/volunteer/compose.docker-tests.yml` (profile `docker-tests`): the broker with no network, a read-only root,
+  no capabilities, its socket on a tmpfs volume only the node's group can open, and the engine socket.
+- `scripts/compose-hardening-check.py`: `DOCKER_SOCKET_ALLOWLIST` (`compose-broker` may mount the socket, only with
+  `network_mode: none`), `--helper-image` and a host `/proc` fallback for `scratch` images in running mode.
+- Docs: [features/compose-broker.md](features/compose-broker.md), [commands/p2pcompose.md](commands/p2pcompose.md),
+  "Docker tests overlay" in [configuration/volunteer-compose.md](configuration/volunteer-compose.md), registries in
+  [files/compose-allowlist.md](files/compose-allowlist.md).
+
+### Changed
+- Gateway `compose_policy.go`: the sanitizer keeps its own `security_opt: ["no-new-privileges:true"]`, so a second
+  pass over a sanitized document is `safe` and unchanged (the broker's check).
+
 ## 2026-11-12 - PC follow-ups: CA bundle in the browser image, Git Bash in the token test
 
 Reported by the PC test thread (runs rd21 and rd22).

@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Go`, as an argument list (no shell)
+env P2P_COMPOSE_IT_DOCKER=/var/run/docker.sock go test -count=1 -v -run TestEngine ./internal/composebroker/

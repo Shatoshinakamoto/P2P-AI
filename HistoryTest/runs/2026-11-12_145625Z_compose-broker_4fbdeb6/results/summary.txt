@@ -1,0 +1,11 @@
+id: 2026-11-12_145625Z_compose-broker_4fbdeb6
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 11
+failed: 1
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 93.0
+commit: 4fbdeb6aaf0e75c00d2ccc59a907b86542297f34
+machine: cloud

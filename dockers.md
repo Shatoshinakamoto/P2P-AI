@@ -397,6 +397,14 @@ P2P_EGRESS_MODE=open P2P_WEB_PROBE_BROWSE_URL=http://example.com/ \
 
 Guide: [docs/features/web-browse.md](docs/features/web-browse.md).
 
+**Docker compose tests on the volunteer's engine** (experimental, off by default, 2026-11-12). The compose broker
+(`deploy/Dockerfile.compose-broker`, a small static program on `scratch`) runs a checked compose file for a
+gateway-signed `compose_up_test`: on networks that reach only each other, with in-memory volumes and limits, then
+removes everything. It is the one container that holds your Docker socket, which is root on your machine: it has no
+network, runs only what the gateway signed, and checks the file itself. On the volunteer all-in-one stack it is the
+overlay `deploy/volunteer/compose.docker-tests.yml` (profile `docker-tests`); `setup.sh --docker-tests` comes with the
+gateway tool. Guide: [docs/features/compose-broker.md](docs/features/compose-broker.md).
+
 ## 12. Test layouts
 
 Each command builds, runs, reports pass or fail and cleans up. Each uses its own Compose project name and ports, so it
@@ -440,6 +448,8 @@ The PostgreSQL schema for later is in [deploy/postgres/](deploy/postgres/README.
 | Ollama guard (host-Ollama option) | your PC's Ollama at one fixed address, on the allowed routes only | any other address; it publishes no port |
 | Sandbox runner | nothing; it has no network | everything |
 | Web runner | only the egress proxy, on a sealed network | everything else |
+| Compose broker (Docker tests overlay) | your Docker engine through its socket; it has no network | everything over a network |
+| A compose test stack | its own services, on internal networks without a host address | the internet, your LAN, your machine, the node, other containers |
 | Egress proxy | public websites on ports 80 and 443 | your LAN, your machine, other containers, cloud metadata |
 | Gateway (peer gateway layout) | its own data; it never connects to nodes | nodes; they connect to it |
 

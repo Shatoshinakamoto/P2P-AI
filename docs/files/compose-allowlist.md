@@ -2,8 +2,11 @@
 
 **What it is.** The list of Docker compose settings a test stack may use on a volunteer's node. It is compiled into
 the Go gateway (`P2P-AI-Gateways/Go/internal/gateway/compose_policy.go`, function `sanitizeCompose` and its helpers)
-and read by `compose_check` ([features/compose-lab.md](../features/compose-lab.md)). The node's compose broker will
-carry the same list. It is not a file loaded at run time: changing it means changing code and tests.
+and read by `compose_check` ([features/compose-lab.md](../features/compose-lab.md)). The node's compose broker
+([features/compose-broker.md](../features/compose-broker.md)) carries the same list as a copy,
+`P2P-AI-Nodes/Go/internal/composebroker/policy.go` (only the package line differs), and checks every document with
+it again before it runs anything; `TestPolicyMatchesGateway` fails when the two files differ. It is not a file loaded
+at run time: changing it means changing code and tests.
 
 **Format.** A `switch` on the key name per level (document, service, volume, network). A key that has no `case` is
 dropped and reported. Each kept key goes through a check of its form (a regular expression or a type test).
@@ -46,10 +49,34 @@ volunteer's file system or LAN) and added on 2026-11-11 by the toolkit thread.
 Always written, whatever the file says: `cap_drop: [ALL]`, `security_opt: [no-new-privileges:true]`,
 `restart: "no"`, `memswap_limit` equal to `mem_limit`.
 
+`security_opt` is otherwise removed. Since 2026-11-12 the one exact value the sanitizer writes itself,
+`["no-new-privileges:true"]`, is kept without a finding, so a second pass over a sanitized document (the broker's)
+gives `verdict: safe` and the same document (`TestSanitizeComposeIdempotent`). Any other list is still removed.
+
+## Registries (the broker's list)
+
+Which registries test images may come from is the volunteer's setting `P2P_COMPOSE_REGISTRIES`
+([commands/p2pcompose.md](../commands/p2pcompose.md)), not part of this list. The broker accepts only plain DNS names
+there (no address, port or `localhost`), so the list cannot point the engine at the LAN, and it pulls anonymously.
+Default entries, requested by Pheonix on 2026-11-11 ("verify their compose works") and added on 2026-11-12 by the
+thread "Prebundle dev MCP tools and context pooling":
+
+| Entry | Why it is there |
+|---|---|
+| `docker.io` | Docker Hub: most public images; anonymous pulls are rate limited |
+| `ghcr.io` | GitHub's registry: many project images |
+| `quay.io` | Red Hat's Quay: public images; it served the cloud test's pull by tag while Docker Hub refused anonymous pulls |
+| `registry.access.redhat.com` | Red Hat UBI base images (CLAUDE.md prefers UBI) |
+
+Removing an entry is always safe; adding one lets strangers' tests pull from it with the volunteer's connection, so
+only the volunteer adds entries. An image must also carry a digest of the repository it names (images built or
+tagged on the volunteer's machine are refused).
+
 ## Changing the list
 
 1. Add the key to the `switch` in `compose_policy.go` with a check of its form, and a row here with the reason,
-   who asked and the date.
+   who asked and the date. Copy the file to the broker (`policy.go`, change only the package line) and map the
+   key in the broker's `plan.go`, or the broker drops it.
 2. Add a test that the key is kept in its safe form and a test for the unsafe forms.
 3. A change needs the review of the project owner: the list decides what strangers' files may do on volunteers'
    machines.

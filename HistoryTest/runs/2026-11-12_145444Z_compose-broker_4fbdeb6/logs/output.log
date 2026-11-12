@@ -1,0 +1,36 @@
+=== RUN   TestEngineStackIsolated
+    engine_integration_test.go:112: host addresses tried from inside: 2
+    engine_integration_test.go:126: service web state=running health=healthy exit=<nil> logs=""
+    engine_integration_test.go:126: service client state=running health= exit=<nil> logs=""
+    engine_integration_test.go:126: check mode=exec exit=0x3f465a40e4c0 output="web said: hello-from-web\noutside: unreachable\noutside names: not resolved\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nNoNewPrivs:\t1\ntmpfs tmpfs\ndone\n"
+    engine_integration_test.go:126: outcome=passed reason="" ms=2206 engine=29.9.2
+--- PASS: TestEngineStackIsolated (2.22s)
+=== RUN   TestEngineOutcomes
+    engine_integration_test.go:154: service tests state=exited health= exit=0x3f4659f0ef68 logs="running-tests\n"
+    engine_integration_test.go:154: check mode=exit exit=0x3f4659f0eed8 output=""
+    engine_integration_test.go:154: outcome=failed reason="" ms=503 engine=29.9.2
+    engine_integration_test.go:160: service app state=running health=unhealthy exit=<nil> logs=""
+    engine_integration_test.go:160: outcome=unhealthy reason="app reported unhealthy" ms=1790 engine=29.9.2
+    engine_integration_test.go:167: service app state=running health= exit=<nil> logs=""
+    engine_integration_test.go:167: check mode=exit exit=<nil> output=""
+    engine_integration_test.go:167: outcome=timeout reason="app did not exit within the time limit" ms=5237 engine=29.9.2
+    engine_integration_test.go:173: service a state=running health= exit=<nil> logs=""
+    engine_integration_test.go:173: service b state=exited health= exit=0x3f465a3b3328 logs=""
+    engine_integration_test.go:173: check mode=up exit=<nil> output=""
+    engine_integration_test.go:173: outcome=passed reason="" ms=719 engine=29.9.2
+--- PASS: TestEngineOutcomes (8.26s)
+=== RUN   TestEngineDiskBudget
+    engine_integration_test.go:185: service fill state=running health= exit=<nil> logs=""
+    engine_integration_test.go:185: check mode=exit exit=<nil> output=""
+    engine_integration_test.go:185: outcome=disk_budget reason="the containers wrote more than this volunteer allows to their own layers" ms=1657 engine=29.9.2
+--- PASS: TestEngineDiskBudget (1.67s)
+=== RUN   TestEnginePullByTag
+    engine_integration_test.go:197: service t state=exited health= exit=0x3f465a40e170 logs="pulled-ok\n"
+    engine_integration_test.go:197: check mode=exit exit=0x3f465a3b2158 output=""
+    engine_integration_test.go:197: outcome=passed reason="" ms=1154 engine=29.9.2
+--- PASS: TestEnginePullByTag (1.16s)
+=== RUN   TestEngineSweep
+sweep: removed the labelled network and volume
+--- PASS: TestEngineSweep (0.14s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	13.462s

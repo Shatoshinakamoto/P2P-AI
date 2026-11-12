@@ -1,6 +1,6 @@
 # Internet tools, compose testing and desktop-style toolkits on volunteer nodes: design
 
-Status: **design** (2026-11-11). Built so far: step 1, `compose_check` ([compose-lab.md](compose-lab.md)); step 2, the egress proxy ([egress-proxy.md](egress-proxy.md)); step 3: the web runner, the node forwarding `web_fetch`, and the gateway's `web_fetch` tool with `GATEWAY_NET_TOOLS`, the approval of new hosts and the stop of Auto-approve for runs that read a page ([web-fetch.md](web-fetch.md)); the web runner is not yet part of the main stack `deploy/compose.yml`. Decided by Pheonix on 2026-11-11: tested compose stacks run on the volunteer's own Docker behind the broker (not a nested engine). Requested by Pheonix on 2026-11-11: volunteer nodes should be able
+Status: **design** (2026-11-11). Built so far: step 1, `compose_check` ([compose-lab.md](compose-lab.md)); step 2, the egress proxy ([egress-proxy.md](egress-proxy.md)); step 3: the web runner, the node forwarding `web_fetch`, and the gateway's `web_fetch` tool with `GATEWAY_NET_TOOLS`, the approval of new hosts and the stop of Auto-approve for runs that read a page ([web-fetch.md](web-fetch.md)); the web runner is not yet part of the main stack `deploy/compose.yml`; step 5, the node's compose broker (2026-11-12, [compose-broker.md](compose-broker.md); the gateway tool comes next). Decided by Pheonix on 2026-11-11: tested compose stacks run on the volunteer's own Docker behind the broker (not a nested engine). Requested by Pheonix on 2026-11-11: volunteer nodes should be able
 to browse and search (Context7, Playwright, web fetch, public internet only, kept apart from the volunteer's LAN), test
 Docker compose set-ups with checks that stop any reach into the volunteer's file system or LAN, and offer Desktop
 Commander style tools on every operating system a volunteer runs. Owner: thread "Prebundle dev MCP tools and context
@@ -152,7 +152,7 @@ Formal compliance needs an assessment; these are the controls the design applies
 | 2 | Egress proxy (Go, standard library) with tests for every refused address class and for rebinding. **Built 2026-11-11** | cloud, then PC |
 | 3 | `web_fetch` through the proxy; node and gateway switches; approval of new hosts. **Built 2026-11-11**: node half (web runner `p2pweb`, node `web_socket`) and gateway half (tool `web_fetch`, toolkit `web`, `GATEWAY_NET_TOOLS`, `GATEWAY_NET_ALLOWED_HOSTS`, approval of new hosts, Auto-approve stops once a run read a page; [web-fetch.md](web-fetch.md)). Main stack (`deploy/compose.yml`, real-stack check) and volunteer machines (`setup.sh --web`, 2026-11-12) built too | cloud, then PC |
 | 4 | `shell-session` in the sandbox runner. **Runner and node built 2026-11-12** (`session_open`, `session_op`, feature `sessions_v1`; [sandbox-sessions.md](sandbox-sessions.md)). **Go gateway tools built 2026-11-12** (`shell-session` 0.1.0, off unless `GATEWAY_SHELL_SESSIONS`; [shell-session-tools.md](shell-session-tools.md)); real gateway, node and runner check 16/16 in the cloud. Next: the PC | cloud, then PC |
-| 5 | `compose_up_test` with the broker | PC only (needs Docker) |
+| 5 | `compose_up_test` with the broker. **Broker and node built 2026-11-12** (`p2pcompose`, node `compose_socket`, volunteer overlay `compose.docker-tests.yml`; [compose-broker.md](compose-broker.md)); tested on the cloud's Docker 29. Next: the gateway tool and `setup.sh --docker-tests`, then the PC | cloud Docker, then PC |
 | 6 | `browser_*`, `web_search`, `docs_lookup` with Context7 | PC |
 | 7 | Bundles and kept notes; Windows runner. **Bundles built 2026-11-12** (`dev-core`, `dev-services`, `dev-multi-os`, `review`, `desktop-commander`; run field `bundle`; [tool-bundles.md](tool-bundles.md)). Kept notes and the Windows runner later | cloud; later |
 
@@ -172,8 +172,9 @@ Planned, none added by this page. Each is checked against NVD, OSV and the Go vu
 - **Shared kernel.** Compose stacks on the volunteer's engine are as isolated as today's sandbox jobs, not more. A
   volunteer who wants more needs a nested rootless engine or a VM (not available on Docker Desktop).
 - **Internal networks and the host.** On some Docker versions a container on an internal network can still reach
-  services the host binds on the bridge address. This must be measured on the PC before step 5 ships; the fallback is
-  a bridge without a host address.
+  services the host binds on the bridge address. The broker uses the fallback from the start: its networks have no
+  host address (`inhibit_ipv4`, checked after creation), and the cloud test on Docker 29 found the host unreachable;
+  the PC (Docker Desktop) is measured next.
 - **The proxy is the control on Windows and macOS.** There is no firewall hook there, so the proxy's tests carry the
   weight.
 - **Traffic leaves from the volunteer's address.** The volunteer must know that before choosing `open`; `docs` mode is
