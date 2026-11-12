@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "12a6c879bdc91e3efcfd0889d2297bf81152f970394f19d9cb12710f58f4960f",
+   "size": 1690
+  },
+  "command.txt": {
+   "sha256": "ede98f0269d2246bb023efb36adb2d68899b592fdaf8c1c056c74c5e4bcb95ea",
+   "size": 26
+  },
+  "environment.md": {
+   "sha256": "cfdda3dd48a68c710474d8271d6d7761dc548f67852ebfb3731ebef6823f3e4b",
+   "size": 109
+  },
+  "logs/rust/rd12-cargo.log": {
+   "sha256": "67a2f1be08bdc439a6f4af055af9e41376efc87d0c25d4c3f530583a2d37bd0e",
+   "size": 11221
+  },
+  "logs/rust/rd12-env.log": {
+   "sha256": "60566c1106d91efea21f231b5821c9cbd34fe4b19e7e63b9be0d885019cabf5c",
+   "size": 727
+  },
+  "logs/rust/rd12-sha.txt": {
+   "sha256": "d838356df7a22de6ad3296c8b96996ca108456de8524dd2ad9d6580fd6bebdb4",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "912b22a0ada2ec8fc6fabf8da3ef5a06da53085698b1a18bc5d44c2ccd47c97a",
+   "size": 234
+  }
+ },
+ "previous": {
+  "manifest_sha256": "4a4db695efc93e26b57e36cafb74c45494a9bcafb0498bc5f84c9ff972d35e82",
+  "run_id": "2026-11-12_110847Z_volunteer-stack_10a3c1a"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T11:23:19Z",
+  "commit": "218f53b",
+  "count_unit": "",
+  "date_utc": "2026-11-12T11:05:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_110500Z_node-rust_218f53b",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 140,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "cargo test of the Rust node on Windows (round rd12, MSYS2 mingw64)",
+  "verdict": "pass",
+  "verdict_reason": "all tests passed"
+ },
+ "schema": 1
+}

@@ -1,0 +1,1 @@
+run-rd12.cmd (cmake, ctest)
