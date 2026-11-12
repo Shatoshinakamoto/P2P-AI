@@ -1,0 +1,45 @@
+# File: deploy/Dockerfile.directory
+# Purpose: image of the discovery directory (decentralized/directory): gateways publish signed advertisements to it and read
+#   the list back; it stores nothing on disk and needs no secrets. Settings DIRECTORY_* (docs/files/directory-image.md).
+#   Used by the hub-and-site Compose stack (deploy/compose.hub-site.yml) when discovery is part of it.
+# Build (from the repository root):
+#   docker build -f deploy/Dockerfile.directory -t p2p-ai/directory:dev .
+#   Behind a TLS-inspecting proxy: add --secret id=build_ca,src=/path/to/ca.pem --build-arg HTTPS_PROXY (CA never in a layer).
+# Security:
+#   - Base image pinned by digest (same node:22-trixie-slim as the site image; SLSA, NIST CM-2); base packages upgraded from
+#     the pinned APT snapshot (NIST SI-2); dev dependencies from the lockfile with `npm ci` (CWE-494), build stage only.
+#   - The runtime holds compiled JavaScript only, has no package manager (CIS Docker 4.3, NIST CM-7), runs as uid 10001 and
+#     needs no writable path (run it with a read-only root).
+#   - TLS: give DIRECTORY_TLS_CERT and DIRECTORY_TLS_KEY (mounted files) to serve HTTPS directly (TLS 1.2+), or put a
+#     TLS-terminating proxy in front; gateways only accept https directory URLs.
+ARG APT_SNAPSHOT=20261109T000000Z
+FROM node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6 AS build
+WORKDIR /src
+# The directory compiles the protocol sources directly (rootDir ..), so both folders keep their relative layout.
+COPY decentralized/directory/package*.json decentralized/directory/
+RUN --mount=type=secret,id=build_ca,required=false \
+    sh -c 'if [ -s /run/secrets/build_ca ]; then export NODE_EXTRA_CA_CERTS=/run/secrets/build_ca npm_config_cafile=/run/secrets/build_ca; fi; \
+      cd decentralized/directory && npm ci --no-audit --no-fund'
+# protocol/package.json says "type": "module", so tsc (NodeNext) emits ES modules for the shared sources too.
+COPY decentralized/protocol/package.json decentralized/protocol/
+COPY decentralized/protocol/src/ decentralized/protocol/src/
+COPY decentralized/directory/ decentralized/directory/
+RUN cd decentralized/directory && npm run build && \
+    mkdir -p /out/dist/directory /out/dist/protocol && cp -r dist/directory/src /out/dist/directory/ && cp -r dist/protocol/src /out/dist/protocol/ && printf '{"type":"module"}\n' > /out/package.json
+
+FROM node:22-trixie-slim@sha256:be1e2a3dc2c4fd68cdfadad2a696a280e0d2749098bee509230174d72fb768c6
+ARG APT_SNAPSHOT
+# SECURITY: no packages are added; only the base image's own packages are upgraded to the APT_SNAPSHOT date (NIST SI-2).
+RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh \
+    APT_SNAPSHOT="$APT_SNAPSHOT" sh /tmp/apt-install-pinned.sh
+# SECURITY: the runtime only runs `node`; the bundled package managers are removed (CIS Docker 4.3, NIST CM-7).
+RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg /opt/yarn-* && \
+    useradd --system --uid 10001 --no-create-home p2p
+COPY --from=build /out /app
+WORKDIR /app
+ENV DIRECTORY_LISTEN=0.0.0.0:8787
+USER 10001:10001
+EXPOSE 8787
+CMD ["node", "dist/directory/src/main.js"]

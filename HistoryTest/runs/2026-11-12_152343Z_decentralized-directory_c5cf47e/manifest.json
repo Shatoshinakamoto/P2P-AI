@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "63eb94705523738f5ddd88b04cca0f4b423d68399106fc471bb3ef975932bf92",
+   "size": 1527
+  },
+  "command.txt": {
+   "sha256": "84934d0f201ae5d19a3ebf8803969ad36dc3e73fcfcd01c1cabf49ad3a3c1580",
+   "size": 110
+  },
+  "environment.md": {
+   "sha256": "8ecbe7e0c2dc616a5781a280539ee96a473380ddd5571def0252d2be65a4ec6f",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "8116beb7fe8d4b24613456997350979f7b4b0a9ca2be7afd474fa36302b10256",
+   "size": 1975
+  },
+  "results/summary.txt": {
+   "sha256": "038371be64b9441edf6c8f84abdfc1854e2e3aad24e5a64e150f6ada339bbb37",
+   "size": 266
+  }
+ },
+ "previous": {
+  "manifest_sha256": "44d7f4b5bc2edc5b1aa5818e6f944e033e6f76c5c5c7b3f1f9445a30eafca1be",
+  "run_id": "2026-11-12_151741Z_federation-hub-site_b869e9e"
+ },
+ "run": {
+  "area": "decentralized-directory",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c5cf47ec4dc7bbf0c2a58be146b9cefc6c6ee68c",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T15:23:43Z",
+  "dirty": false,
+  "duration_s": 1.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_152343Z_decentralized-directory_c5cf47e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add opt-in gateway and node discovery",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Directory unit tests incl. direct HTTPS",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

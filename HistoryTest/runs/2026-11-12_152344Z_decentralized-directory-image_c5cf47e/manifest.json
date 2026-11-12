@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b6ee604f7c58e1313763dbaec8208d1450000c794a28b36688472ff7e68baf65",
+   "size": 1625
+  },
+  "command.txt": {
+   "sha256": "407f466022ccf5d5522a41198437b8786ed117b6dac445bdd4b088fc4c560700",
+   "size": 467
+  },
+  "environment.md": {
+   "sha256": "6780772095ec0514960bc61d6695f88646a6a585833b2ab593fee2c0f07ac43b",
+   "size": 218
+  },
+  "logs/output.log": {
+   "sha256": "c244b4180b01668423769de362bb279d2e3713a03d998158c98d4fb289209542",
+   "size": 3039
+  },
+  "results/summary.txt": {
+   "sha256": "e02b65e18f340913cf88805c55ad593947dd05cb42cb2947805363629a8bc166",
+   "size": 309
+  }
+ },
+ "previous": {
+  "manifest_sha256": "47f7803deacc9b34968f256269cac13aa334e1d8f0f4ae388e24d2b978904d2f",
+  "run_id": "2026-11-12_152343Z_decentralized-directory_c5cf47e"
+ },
+ "run": {
+  "area": "decentralized-directory-image",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c5cf47ec4dc7bbf0c2a58be146b9cefc6c6ee68c",
+  "count_unit": "",
+  "date_utc": "2026-11-12T15:23:44Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_152344Z_decentralized-directory-image_c5cf47e",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add opt-in gateway and node discovery",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Build the directory image",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
