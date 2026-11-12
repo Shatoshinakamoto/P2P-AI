@@ -319,10 +319,34 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_124152Z_node-lifecycle_3773a4f,2026-11-12T12:41:52Z,node-lifecycle,3773a4f,claude/project-thread-gz8gbn,cloud container,pass,,,,node-lifecycle
 2026-11-12_124217Z_node-lifecycle_3773a4f,2026-11-12T12:42:17Z,node-lifecycle,3773a4f,claude/project-thread-gz8gbn,cloud container,pass,,,,node-lifecycle
 2026-11-12_124238Z_scripts_3773a4f,2026-11-12T12:42:38Z,scripts,3773a4f,claude/project-thread-gz8gbn,cloud container,pass,,,,scripts
+2026-11-12_125000Z_pull-heartbeat_756743c,2026-11-12T12:50:00Z,pull-heartbeat,756743c,,user PC (Windows),invalid,,,,"Pull heartbeat e2e first attempt on Windows (round rd17, setup error)"
 2026-11-12_125339Z_tool-bundles_ef683f8,2026-11-12T12:53:39Z,tool-bundles,ef683f8,claude/project-thread-zbymsc,cloud container,pass,6,0,0,desktop-commander bundle: Go gateway vet and tests
 2026-11-12_125618Z_desktop-commander_ef683f8,2026-11-12T12:56:18Z,desktop-commander,ef683f8,claude/project-thread-zbymsc,cloud container,pass,,,,Upstream Desktop Commander 0.3.1: npm supply-chain check
+2026-11-12_130339Z_docs_044e4da,2026-11-12T13:03:39Z,docs,044e4da,claude/project-thread-gz8gbn,cloud container,pass,4,0,0,docs
+2026-11-12_130624Z_node-go_27debe7,2026-11-12T13:06:24Z,node-go,27debe7,claude/project-thread-gz8gbn,cloud container,pass,4,0,6,node-go
+2026-11-12_130655Z_gateway_27debe7,2026-11-12T13:06:55Z,gateway,27debe7,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,gateway
+2026-11-12_130815Z_embed_27debe7,2026-11-12T13:08:15Z,embed,27debe7,claude/project-thread-gz8gbn,cloud container,pass,,,,embed
+2026-11-12_130824Z_decentralized-gateway_e8ba45b,2026-11-12T13:08:24Z,decentralized-gateway,e8ba45b,,cloud container,pass,65,0,0,Hub view and GET /v1/admin/hub unit tests
+2026-11-12_130857Z_decentralized-web_e8ba45b,2026-11-12T13:08:57Z,decentralized-web,e8ba45b,,cloud container,pass,,,,Network map web unit tests
+2026-11-12_130859Z_decentralized-interop_e8ba45b,2026-11-12T13:08:59Z,decentralized-interop,e8ba45b,,cloud container,pass,,,,Network map against a real Go federation hub
+2026-11-12_130917Z_decentralized-web_e8ba45b,2026-11-12T13:09:17Z,decentralized-web,e8ba45b,,cloud container,pass,,,,Phone check with the network map
+2026-11-12_131200Z_pull-heartbeat_756743c,2026-11-12T13:12:00Z,pull-heartbeat,756743c,,user PC (Windows),pass,6,0,,"Pull heartbeat e2e, go node on Windows (round rd18)"
+2026-11-12_131200Z_pull-heartbeat_756743c-2,2026-11-12T13:12:00Z,pull-heartbeat,756743c,,user PC (Windows),pass,6,0,,"Pull heartbeat e2e, python node on Windows (round rd18)"
+2026-11-12_131200Z_pull-heartbeat_756743c-3,2026-11-12T13:12:00Z,pull-heartbeat,756743c,,user PC (Windows),pass,6,0,,"Pull heartbeat e2e, typescript node on Windows (round rd18)"
+2026-11-12_131200Z_pull-heartbeat_756743c-4,2026-11-12T13:12:00Z,pull-heartbeat,756743c,,user PC (Windows),pass,6,0,,"Pull heartbeat e2e, rust node on Windows (round rd18)"
+2026-11-12_131200Z_pull-heartbeat_756743c-5,2026-11-12T13:12:00Z,pull-heartbeat,756743c,,user PC (Windows),pass,6,0,,"Pull heartbeat e2e, cpp node on Windows (round rd18)"
 2026-11-12_132009Z_web-browse_dc0f9d2,2026-11-12T13:20:09Z,web-browse,dc0f9d2,claude/project-thread-zbymsc,cloud container,pass,4,0,6,"web_browse: Go node module tests, p2pweb settings, setup --browser, compose and pins"
 2026-11-12_132154Z_web-browse_dc0f9d2,2026-11-12T13:21:54Z,web-browse,dc0f9d2,claude/project-thread-zbymsc,cloud container,pass,77,0,0,web_browse end to end: the browser image behind the egress proxy (cloud Docker)
 2026-11-12_132328Z_web-browse_bbbf8ef,2026-11-12T13:23:28Z,web-browse,bbbf8ef,claude/project-thread-zbymsc,cloud container,pass,77,0,0,web_browse end to end with the default block list for Chromium's own calls
 2026-11-12_133429Z_remote-gateway_3ee98e6,2026-11-12T13:34:29Z,remote-gateway,3ee98e6,claude/project-thread-zbymsc,cloud container,pass,,,,"Remote-mode volunteer stack against a gateway on a host LAN address (cloud, Linux Docker)"
+2026-11-12_133616Z_embed_599a867,2026-11-12T13:36:16Z,embed,599a867,claude/project-thread-gz8gbn,cloud container,pass,9,0,0,embed_e2e.py with the Python node
+2026-11-12_133616Z_node-python_599a867,2026-11-12T13:36:16Z,node-python,599a867,claude/project-thread-gz8gbn,cloud container,pass,828,0,7,Python node suite with the embed command
+2026-11-12_134308Z_node-typescript_23f62d2,2026-11-12T13:43:08Z,node-typescript,23f62d2,claude/project-thread-gz8gbn,cloud container,pass,296,0,4,node-typescript
+2026-11-12_134321Z_embed_23f62d2,2026-11-12T13:43:21Z,embed,23f62d2,claude/project-thread-gz8gbn,cloud container,pass,,,,embed
+2026-11-12_134526Z_docs_23f62d2,2026-11-12T13:45:26Z,docs,23f62d2,claude/project-thread-gz8gbn,cloud container,pass,,,,docs
+2026-11-12_134934Z_node-rust_3aed535,2026-11-12T13:49:34Z,node-rust,3aed535,claude/project-thread-gz8gbn,cloud container,pass,,,,node-rust
 2026-11-12_134949Z_web-browse-gateway_9a5a314,2026-11-12T13:49:49Z,web-browse-gateway,9a5a314,claude/project-thread-zbymsc,cloud container,pass,6,0,0,"web_browse gateway tool: gateway module tests, node and runner tests, helpers"
+2026-11-12_135000Z_embed_e3a3591,2026-11-12T13:50:00Z,embed,e3a3591,,user PC (Windows),pass,9,0,,embed_e2e.py with the Go node on Windows (round rd19)
+2026-11-12_135000Z_gateway_e3a3591,2026-11-12T13:50:00Z,gateway,e3a3591,,user PC (Windows),pass,,,,Windows go test of the Go gateway (round rd19)
+2026-11-12_135000Z_node-go_e3a3591,2026-11-12T13:50:00Z,node-go,e3a3591,,user PC (Windows),pass,,,,Windows go test of the Go node (round rd19)
+2026-11-12_135006Z_embed_3aed535,2026-11-12T13:50:06Z,embed,3aed535,claude/project-thread-gz8gbn,cloud container,pass,,,,embed

@@ -1,5 +1,25 @@
 # Changelog
 
+## 2026-11-12 - Rust node answers `embed` (NODE-SPEC 3.2 "Embeddings")
+
+### Added
+- Rust: the `embed` command and `features: ["embed_v1"]`, as in the Go, Python and TypeScript nodes. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
+## 2026-11-12 - TypeScript node answers `embed` (NODE-SPEC 3.2 "Embeddings")
+
+### Added
+- TypeScript: the `embed` command and `features: ["embed_v1"]`, as in the Go and Python nodes. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
+## 2026-11-12 - Python node answers `embed` (NODE-SPEC 3.2 "Embeddings")
+
+### Added
+- Python: the `embed` command and `features: ["embed_v1"]`, as in the Go node. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
+## 2026-11-12 - Go node answers `embed` (NODE-SPEC 3.2 "Embeddings")
+
+### Added
+- Go: the `embed` command and `features: ["embed_v1"]` in capabilities, so the gateway can route embeddings to the node. The Python, TypeScript, Rust and C++ nodes follow. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
 ## 2026-11-12 - C++ node keeps heartbeating during a model download
 
 ### Fixed

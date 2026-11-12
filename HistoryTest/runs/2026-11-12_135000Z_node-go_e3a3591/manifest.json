@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cc66870f6696e2da3444f4b1c858f1121ca3f28e65a70602abc5d22a9ae7e680",
+   "size": 1466
+  },
+  "command.txt": {
+   "sha256": "e5ea52717affcb3bddcb820936cc11c12066356c21cd4750b03a968b270b1e2c",
+   "size": 23
+  },
+  "environment.md": {
+   "sha256": "7a681c1a9d199df8aafda4d765059257fe273f715ec6603128a32f8491176451",
+   "size": 107
+  },
+  "logs/node/rd19-node-go.log": {
+   "sha256": "9a352d7e24adb85b14a2b496197e87ff4f52c76d499dbf71bd728a95475295fc",
+   "size": 630
+  },
+  "results/summary.txt": {
+   "sha256": "08d4b7e7e26a44375bcbdffdb4f5a7cbfefbf5df9688b32d1ba8a386a99226f0",
+   "size": 242
+  }
+ },
+ "previous": {
+  "manifest_sha256": "421329918f98ee07929470957b7cea0b33735e788f90418058456160ff9ed3ee",
+  "run_id": "2026-11-12_135006Z_embed_3aed535"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T13:53:19Z",
+  "commit": "e3a3591",
+  "count_unit": "",
+  "date_utc": "2026-11-12T13:50:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_135000Z_node-go_e3a3591",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Windows go test of the Go node (round rd19)",
+  "verdict": "pass",
+  "verdict_reason": "all ok"
+ },
+ "schema": 1
+}

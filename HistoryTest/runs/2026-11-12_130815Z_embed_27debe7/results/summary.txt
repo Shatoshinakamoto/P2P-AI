@@ -1,0 +1,11 @@
+id: 2026-11-12_130815Z_embed_27debe7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.7
+commit: 27debe713e2c55129edf02fba6fb1b7c48f3bd95
+machine: cloud

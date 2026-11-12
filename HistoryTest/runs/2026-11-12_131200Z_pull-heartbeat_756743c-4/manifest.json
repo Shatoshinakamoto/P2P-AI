@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "012f2d4aeda95f1fdf80eabdf2df6a4c4e345cc643111d6103366d59ff3366e9",
+   "size": 1894
+  },
+  "command.txt": {
+   "sha256": "d2d193894d4d8814c7a6ff94780181212e6ec6fb7a230eac9051c0eec7e77152",
+   "size": 67
+  },
+  "environment.md": {
+   "sha256": "4347232bd7ec6b7c8fd7ee12a3762d2c2cd90b8e76ba86a91e0b96c403dbd122",
+   "size": 116
+  },
+  "logs/rust/rd18-env.log": {
+   "sha256": "acfdfefe27afd01677c46f136db49a7f62d27b7ddd985d122203ff7cf697647d",
+   "size": 344
+  },
+  "logs/rust/rd18-rust.log": {
+   "sha256": "0dc3d1326390f5cdc3dc2705e218bd1e678ac2368f7cc2b9ea3e623218efbdd3",
+   "size": 432
+  },
+  "results/summary.txt": {
+   "sha256": "d2eaca451a8f729a84479a38f095415208b5197a63cec69e520c64699fcffcf7",
+   "size": 240
+  }
+ },
+ "previous": {
+  "manifest_sha256": "24d86225bf57baf1a5cc5b9dd10ca8496cd9376a718112d297086fdf3cf155d5",
+  "run_id": "2026-11-12_131200Z_pull-heartbeat_756743c-3"
+ },
+ "run": {
+  "area": "pull-heartbeat",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T13:25:04Z",
+  "commit": "756743c",
+  "count_unit": "",
+  "date_utc": "2026-11-12T13:12:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_131200Z_pull-heartbeat_756743c-4",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Pull heartbeat e2e, rust node on Windows (round rd18)",
+  "verdict": "pass",
+  "verdict_reason": "all checks passed"
+ },
+ "schema": 1
+}

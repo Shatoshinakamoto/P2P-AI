@@ -1,0 +1,11 @@
+id: 2026-11-12_130859Z_decentralized-interop_e8ba45b
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 5.4
+commit: e8ba45b658fa8561ae3534c1ad495e26dec2d402
+machine: cloud

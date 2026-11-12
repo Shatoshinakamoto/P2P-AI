@@ -64,6 +64,10 @@ type MockOllama struct {
 	// Timings, when set, is added to the final /api/generate chunk (Ollama's load_duration and the
 	// other backend timings; NODE-SPEC 3.3 tests).
 	Timings map[string]any
+	// Embed tests (embed_test.go): /api/embed answers one 3-value vector per input ([len(input), 0.5, -1]) unless
+	// EmbedReply (the whole answer) or EmbedStatus is set.
+	EmbedReply  map[string]any
+	EmbedStatus int
 }
 
 // finalChunk is the done chunk of an /api/generate answer with n tokens. Caller holds m.mu.
@@ -97,6 +101,24 @@ func NewMockOllama(installed map[string]string) *MockOllama {
 				l = append(l, map[string]any{"name": n, "digest": m.Installed[n], "size": 1000, "size_vram": 500})
 			}
 			writeJSON(w, map[string]any{"models": l})
+		case r.URL.Path == "/api/embed":
+			b := readBody(r)
+			m.Requests = append(m.Requests, map[string]any{"path": r.URL.Path, "body": b})
+			if m.EmbedStatus != 0 {
+				w.WriteHeader(m.EmbedStatus)
+				return
+			}
+			if m.EmbedReply != nil {
+				writeJSON(w, m.EmbedReply)
+				return
+			}
+			in, _ := b["input"].([]any)
+			vecs := [][]float64{}
+			for _, x := range in {
+				s, _ := x.(string)
+				vecs = append(vecs, []float64{float64(len(s)), 0.5, -1})
+			}
+			writeJSON(w, map[string]any{"model": b["model"], "embeddings": vecs, "prompt_eval_count": len(in)})
 		case r.URL.Path == "/api/version":
 			writeJSON(w, map[string]any{"version": "mock"})
 		case r.URL.Path == "/api/generate":

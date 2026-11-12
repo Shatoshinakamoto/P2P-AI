@@ -1,0 +1,11 @@
+id: 2026-11-12_135000Z_embed_e3a3591
+verdict: pass
+verdict_reason: all checks passed
+passed: 9
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e3a3591
+machine: pc

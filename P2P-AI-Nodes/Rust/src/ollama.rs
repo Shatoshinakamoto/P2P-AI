@@ -26,6 +26,8 @@ pub const PULL_IDLE: Duration = Duration::from_secs(1800);
 pub struct Ollama {
     c: Client,
     pc: Client,
+    // embed only: a 120 s whole-request timeout, so one embed cannot hold an executor slot for long (CWE-400).
+    ec: Client,
     // The checked config URL and address policy, for the stoppable eval request (`generate_stream`).
     base: String,
     allow_remote: bool,
@@ -63,6 +65,7 @@ impl Ollama {
             c: Client::new_with_policy(base, Duration::from_secs(600), allow_remote),
             // SECURITY: the same address policy; only the timeout differs.
             pc: Client::new_with_policy_idle(base, idle, allow_remote),
+            ec: Client::new_with_policy(base, crate::embed::TIMEOUT, allow_remote),
             base: base.to_string(),
             allow_remote,
         }
@@ -108,6 +111,14 @@ impl Ollama {
                 None,
             )
             .map(|_| ())
+    }
+    /// Embedding vectors from /api/embed for the checked fields of `embed::parse` (NODE-SPEC 3.2). The answer is
+    /// read up to the client's 64 MiB response bound and returned as is; the caller checks it (`embed::pack`).
+    /// SECURITY: only the allow-listed fields are sent, with the node's own model name (CWE-20).
+    pub fn embed(&self, name: &str, req: &Value) -> Result<Value, HttpErr> {
+        let mut body = req.clone();
+        body["model"] = Value::String(name.to_string());
+        self.ec.json("POST", "/api/embed", Some(&body), None)
     }
     pub fn load(&self, name: &str) -> Result<(), HttpErr> {
         self.keep(name, -1)

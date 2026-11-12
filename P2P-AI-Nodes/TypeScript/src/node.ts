@@ -8,6 +8,7 @@ import { randomBytes } from "node:crypto";
 import http from "node:http";
 import { HARD_MAX_MODELS, VERSION, readEnrollToken, readPlatform, type Config } from "./config.js";
 import { Identity, EnvelopeVerifier, EnvelopeError, authBytes } from "./crypto.js";
+import { EMBED_FEATURE, EMBED_JOB_PREFIX, EmbedError, packEmbed, parseEmbed, type EmbedRequest } from "./embed.js";
 import { Executor } from "./executor.js";
 import { SHUTDOWN_GRACE_S, TERMINAL_EVENTS, jittered, nextBackoff, sendWithRetry } from "./lifecycle.js";
 import { Http, HttpError } from "./http.js";
@@ -25,7 +26,7 @@ const GB = 2 ** 30;
 export const MAX_MODEL_QUEUE = 8;
 /** pull's verdict when shutdown began during the download (not a quota verdict). */
 const PULL_STOPPED = "shutting_down";
-const OPS: Record<string, string> = { load_model: "LOAD_MODEL", unload_model: "UNLOAD_MODEL", run_inference: "RUN_INFERENCE", cancel_job: "CANCEL_JOB", health_check: "HEALTH_CHECK" };
+const OPS: Record<string, string> = { load_model: "LOAD_MODEL", unload_model: "UNLOAD_MODEL", run_inference: "RUN_INFERENCE", embed: "RUN_INFERENCE", cancel_job: "CANCEL_JOB", health_check: "HEALTH_CHECK" };
 
 export class Node implements EvalHost {
   ident: Identity; ollama: OllamaLike; gw: Http; verifier: EnvelopeVerifier; hw: Hardware; executor: Executor;
@@ -129,6 +130,8 @@ export class Node implements EvalHost {
     const caps: Record<string, unknown> = { peer_id: this.ident.peerId, node_name: this.cfg.node_name, cpu_cores: this.hw.cpu_cores, system_ram_bytes: Math.trunc(this.hw.ram_gb * GB),
       devices, max_loaded_models: Math.min(this.cfg.max_loaded_models, HARD_MAX_MODELS), serve_public_network: this.cfg.serve_public_network, loaded: this.loadedWire(await this.loaded()),
       mode: this.cfg.mode, recommended_models: this.recommended(), models: modelNames, compression: ["gzip"], version: VERSION,
+      // NODE-SPEC 3.2: this node answers `embed`; a gateway sends it only to nodes listing the feature.
+      features: [EMBED_FEATURE],
       // The node's own opt-in to idle work; the gateway sends eval_job only to a node saying enabled with the kind.
       self_training: selfTrainingCaps(this.cfg) };
     if (this.platform) caps.platform = this.platform;
@@ -367,8 +370,43 @@ export class Node implements EvalHost {
         await this.postEvent(jobId, { type: "queued" });
         void this.executor.run(jobId, m.name, body);
         await this.result(cid, true);
-      }
+      } else if (type === "embed") await this.handleEmbed(cid, body, loaded.find((x) => x.digest === digest)?.name);
     } catch { await this.result(cid, false, "internal", "command failed"); }
+  }
+
+  /**
+   * The `embed` command (NODE-SPEC 3.2): the policy has already passed it as RUN_INFERENCE. Checks the body, takes an
+   * executor slot (so embeds count against max_concurrent_jobs and the rate limit) and answers in the background.
+   * @param name the loaded model with the command's digest, or undefined.
+   * SECURITY: bounded input (parseEmbed), a job slot (CWE-400), fixed error messages (CWE-209).
+   */
+  private async handleEmbed(cid: string, body: any, name: string | undefined) {
+    if (!name) return this.result(cid, false, "invalid_argument", "model not loaded");
+    let rid: string; let req: EmbedRequest;
+    try { [rid, req] = parseEmbed(body); } catch (e) {
+      if (e instanceof EmbedError) return this.result(cid, false, e.code, e.message);
+      throw e;
+    }
+    const jobId = EMBED_JOB_PREFIX + rid;
+    // NODE-SPEC 11: no new work once shutdown has begun.
+    const err = this.stopped ? "unavailable" : this.executor.admit(jobId);
+    if (err) return this.result(cid, false, err, "busy");
+    void this.embedRun(cid, jobId, name, req);
+  }
+
+  /** Run one admitted embed and post its command_result; the job slot is always freed. */
+  private async embedRun(cid: string, jobId: string, name: string, req: EmbedRequest) {
+    try {
+      let answer: any;
+      // SECURITY: the backend's error text is never passed on (CWE-209).
+      try { answer = await this.ollama.embed(name, req); } catch { return await this.result(cid, false, "unavailable", "backend unavailable"); }
+      let out;
+      try { out = packEmbed(answer, req.input.length); } catch (e) {
+        if (e instanceof EmbedError) return await this.result(cid, false, e.code, e.message);
+        return await this.result(cid, false, "internal", "command failed");
+      }
+      await this.result(cid, true, undefined, "", { embed: out });
+    } catch { /* the result post failed; the gateway times the command out */ } finally { this.executor.release(jobId); }
   }
 
   private withLock<T>(fn: () => Promise<T>): Promise<T> {

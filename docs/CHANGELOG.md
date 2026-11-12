@@ -35,6 +35,73 @@ Asked for by the PC test thread (the remote-mode PC check of the gateway relay n
   with its probes, attach, approval, a chat, the relay's `kind=relay ... outcome=ok` line, a node restart, and a
   CONNECT probe from `relay_internal` that only the gateway's node port passes. Works with Docker Desktop and Git Bash
   on Windows as well as Linux. Unit tests: `scripts/test_remote_gateway_e2e.py`.
+## 2026-11-12 - Rust node answers `embed` (NODE-SPEC 3.2 "Embeddings")
+
+### Added
+- Rust node (`src/embed.rs`): the `embed` command under the `run_inference` policy, as a counted job on its own
+  thread with a 120 s backend timeout, and `features: ["embed_v1"]` in capabilities. Same bounds and answer checks as
+  the Go, Python and TypeScript nodes; 4 integration tests in `tests/integration.rs` and 2 unit tests in
+  `src/embed.rs`. `scripts/embed_e2e.py --node rust` passes.
+- Test mock Ollama (`tests/integration.rs`): `/api/embed`, with knobs for an invalid or failing backend.
+
+## 2026-11-12 - TypeScript node answers `embed` (NODE-SPEC 3.2 "Embeddings")
+
+### Added
+- TypeScript node (`src/embed.ts`): the `embed` command under the `run_inference` policy, as a counted job answered
+  in the background with a 120 s backend idle limit, and `features: ["embed_v1"]` in capabilities. Same bounds and
+  answer checks as the Go and Python nodes; 26 cases in `test/embed.test.ts`. `scripts/embed_e2e.py --node
+  typescript` passes.
+- Test mock Ollama (`test/mocks.ts`): `/api/embed`, with knobs for an invalid or failing backend.
+
+## 2026-11-12 - Python node answers `embed` (NODE-SPEC 3.2 "Embeddings")
+
+### Added
+- Python node (`p2pnode/embed.py`): the `embed` command under the `run_inference` policy, as a counted job off the
+  heartbeat loop with a 120 s backend idle limit, and `features: ["embed_v1"]` in capabilities. Same bounds and
+  answer checks as the Go node; 23 cases in `tests/test_embed.py`. `scripts/embed_e2e.py --node python` passes.
+- Test mock Ollama (`tests/mocks.py`): `/api/embed`, with knobs for an invalid or failing backend.
+
+## 2026-11-12 - Embeddings on attached nodes (NODE-SPEC `embed`, Go node and Go gateway)
+
+### Added
+- NODE-SPEC 3.2 "Embeddings": the signed `embed{request_id, model_digest, input[], truncate?, dimensions?,
+  options?{context_tokens}, origin?}` command and the capabilities `features` list with `embed_v1`.
+- Go node (`P2P-AI-Nodes/Go/internal/node/embed.go`): `embed` under the same policy as `run_inference`, counted as a
+  job, off the heartbeat loop with a 120 s backend deadline; answers `{dims, vectors_b64[], prompt_eval_count}`
+  (little-endian float32, base64).
+- Go gateway (`node_embed.go`): `/v1/embeddings`, `/api/embed`, `/api/embeddings` and the context pool's dense retrieval
+  use attached nodes that list `embed_v1`; the catalog's `p2p.embeddings` counts them
+  ([features/gateway-api-routes.md](features/gateway-api-routes.md) section 2.4).
+- `scripts/embed_e2e.py` ([commands/embed-e2e.md](commands/embed-e2e.md)) and `/api/embed` in the test-only
+  `deploy/mock_ollama.py`.
+
+### Changed
+- `api_embeddings.go`: an attached node that answers busy (`resource_exhausted`) or refuses for its own policy is
+  skipped without counting a failure.
+
+## 2026-11-12 - Federation Hub design and the network map (maintainer decisions O1-O4)
+
+### Added
+- [features/network-map.md](features/network-map.md): the whole network from the Federation Hub site down to hubs,
+  clusters, gateways, the five node types and each node's services, with the trust level and what travels on every link.
+- [features/federation-design.md](features/federation-design.md) section 9: the Federation Hub as the public network's
+  website (site-to-hub links with a read-only monitor key), nested hubs with a depth limit and loop check, clusters,
+  and project placement as a pure function with a worked example; slices 7e to 7j split between the hub and the site.
+- ADR-024 in [DECISIONS.md](DECISIONS.md).
+
+### Changed
+- federation-design.md section 8: the four questions are answered (O1 hub with the decentralized network in hub mode,
+  O2 the decentralized web frontend is the Federation Hub, O3 `trusted` stays the default, O4 no default hub).
+
+### Fixed
+- federation-design.md: the sequence diagram did not render (a `;` inside a message ends a Mermaid statement).
+
+## 2026-11-12 - decentralized site as Federation Hub: network map
+
+### Added
+- Admin > **Network map** in the decentralized web app: one tree from the federation hub through its member gateways down to this gateway's nodes, plus the other gateways found through discovery. Works with no hub (this gateway only), as a hub member (`DGW_FEDERATION`) and with the hub's full member list.
+- `GET /v1/admin/hub` on the decentralized gateway with settings `DGW_HUB_ADMIN_URL`, `DGW_HUB_MONITOR_KEY_FILE`, `DGW_HUB_CA_FILE`: reads the Go federation hub's member list server-side and passes only allow-listed fields.
+- `check-hub` (`interop-go-hub.mjs`) now also proves the member reads the real Go hub's member list and finds itself in it.
 
 ## 2026-11-12 - Desktop Commander's tools in the sandbox: bundle `desktop-commander`
 
@@ -236,6 +303,7 @@ Requested by Pheonix on 2026-11-12 (Desktop Commander in each environment of the
 
 ### Test evidence
 - Cloud: one new test per node (shared Ollama with an extra model, empty and set `allowed_models`); whole suites pass (Python 798, TypeScript 264, Rust all, C++ 137). HistoryTest links in the PR.
+
 ## 2026-11-12 - decentralized/: one run script, tutorial, and proof the original nodes and Go gateway connect
 
 ### Added

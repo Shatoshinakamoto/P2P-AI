@@ -20,7 +20,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-from . import crypto, hardware, lifecycle, policy as pol, pull_quota, sandbox, selftrain, selftrain_eval
+from . import crypto, embed, hardware, lifecycle, policy as pol, pull_quota, sandbox, selftrain, selftrain_eval
 from .config import HARD_MAX_MODELS, VERSION, read_enroll_token, read_platform
 from .executor import Executor
 from .httpx import Http, HttpError
@@ -179,6 +179,8 @@ class Node:
                 "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in loaded],
                 "mode": self.cfg["mode"], "recommended_models": self.recommended(), "models": model_names, "compression": ["gzip"],
                 "version": VERSION,
+                # Node-level features outside the sandbox (NODE-SPEC 3.2): embed_v1 = this node answers "embed".
+                "features": [embed.FEATURE],
                 # The node's own opt-in to idle work; the gateway sends eval_job only to a node saying enabled with the kind.
                 "self_training": selftrain.caps(self.cfg)}
         if self.platform is not None:
@@ -447,8 +449,10 @@ class Node:
         cid = str(cmd.get("command_id", ""))
         ctype = cmd.get("type", "")
         body = cmd.get(ctype) if isinstance(cmd.get(ctype), dict) else {}
+        # SECURITY: embed is authorized exactly as run_inference (mode, origin, allow-list, loaded model, limits), so
+        # embedding is never a way around a rule that blocks a chat (NIST AC-3).
         op = {"load_model": "LOAD_MODEL", "unload_model": "UNLOAD_MODEL", "run_inference": "RUN_INFERENCE",
-              "cancel_job": "CANCEL_JOB", "health_check": "HEALTH_CHECK"}.get(ctype, "")
+              "embed": "RUN_INFERENCE", "cancel_job": "CANCEL_JOB", "health_check": "HEALTH_CHECK"}.get(ctype, "")
         digest = (body.get("model") or {}).get("digest", "") if ctype == "load_model" else \
             body.get("digest", "") if ctype == "unload_model" else body.get("model_digest", "")
         extra = []
@@ -506,9 +510,52 @@ class Node:
                 self.post_event(job_id, {"type": "queued"})
                 self.pool.submit(self.executor.run, job_id, name, body)
                 self._result(cid, True)
+            elif ctype == "embed":
+                name = next((m["name"] for m in loaded if m["digest"] == digest), None)
+                self._embed(cid, body, name)
         except Exception as e:
             log.exception("command failed")
             self._result(cid, False, "internal", "command failed")
+
+    def _embed(self, cid, body, name):
+        """Start a policy-checked embed command (NODE-SPEC 3.2 "Embeddings") for the loaded model ``name``.
+
+        Security: input bounds (``embed.parse``); the request takes a job slot, so ``max_concurrent_jobs``, the rate
+        limit and shutdown apply and the idle detector sees it (CWE-770; NODE-SPEC 11); it runs off the heartbeat loop.
+        """
+        if not name:
+            self._result(cid, False, "invalid_argument", "model not loaded")
+            return
+        try:
+            rid, req = embed.parse(body)
+        except embed.EmbedError as e:
+            self._result(cid, False, e.code, str(e))
+            return
+        job_id = embed.JOB_PREFIX + rid
+        # NODE-SPEC 11: no work starts once shutdown has begun; admit also applies max_concurrent_jobs and the rate.
+        err = "unavailable" if self.stop.is_set() else self.executor.admit(job_id)
+        if err:
+            self._result(cid, False, err, "busy")
+            return
+        self.pool.submit(self._embed_run, cid, job_id, name, req)
+
+    def _embed_run(self, cid, job_id, name, req):
+        """Ask the backend for the vectors and send the result; always releases the job slot."""
+        try:
+            try:
+                answer = self.ollama.embed(name, req)
+            except Exception:
+                # SECURITY: the backend's error is not echoed (CWE-209).
+                self._result(cid, False, "unavailable", "backend unavailable")
+                return
+            try:
+                out = embed.pack(answer, len(req["input"]))
+            except embed.EmbedError as e:
+                self._result(cid, False, e.code, str(e))
+                return
+            self._result(cid, True, embed=out)
+        finally:
+            self.executor.release(job_id)
 
     def _load(self, cid, model, tags):
         digest, name = model["digest"], model.get("name", "")

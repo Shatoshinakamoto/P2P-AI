@@ -40,6 +40,55 @@
   Docker: 39 checks in mode open and 38 in mode docs, Google hosts `refused:host_blocked`),
   2026-11-12_134949Z_web-browse-gateway_9a5a314 (gateway module, web tests). Still open: an https page and an off-site
   click on the PC without TLS interception.
+## 2026-11-12 — Rust node: the `embed` command
+- **Type:** hardening (new attack surface, controlled)
+- **CVE / CWE / advisory:** none. Same controls as the Go node's entry below: CWE-20, CWE-400 / CWE-770, CWE-284, CWE-209 / CWE-532
+- **Severity:** not applicable (no CVE).
+- **Affected:** `P2P-AI-Nodes/Rust/src/embed.rs` (new), `node.rs`, `ollama.rs`, `executor.rs`, `lib.rs`; `tests/integration.rs`.
+- **What changed:** the Rust node answers `embed` after the `run_inference` policy, with the same input bounds (1-256 non-empty strings, 8 MiB, whole-number dimensions 1-65536, booleans refused as numbers), a job slot (`max_concurrent_jobs`, rate limit, shutdown) that is freed before the result is posted, a separate Ollama client with a 120 s whole-request timeout and the 64 MiB read bound, and the same answer checks (count, equal lengths 1-65536, finite, fits a float32, 32 MiB total). Messages are fixed; the backend's error is never echoed. No new dependencies.
+- **Why it is secure now:** policy parity with chat (NIST AC-3), bounded resources (NIST SC-5), validated backend output (NIST SI-10), no sensitive data in errors (NIST SI-11).
+- **Verification:** `HistoryTest/runs/2026-11-12_134934Z_node-rust_3aed535` (`cargo test`: 168 passed, 0 failed; 6 embed tests), `HistoryTest/runs/2026-11-12_135006Z_embed_3aed535` (real Go gateway and Rust node: 9 of 9). Mutation checks: removing the job-slot, float32-range, slot-release, policy mapping or vector-count checks each makes tests fail.
+
+## 2026-11-12 — TypeScript node: the `embed` command
+- **Type:** hardening (new attack surface, controlled)
+- **CVE / CWE / advisory:** none. Same controls as the Go node's entry below: CWE-20, CWE-400 / CWE-770, CWE-284, CWE-209 / CWE-532
+- **Severity:** not applicable (no CVE).
+- **Affected:** `P2P-AI-Nodes/TypeScript/src/embed.ts` (new), `node.ts`, `ollama.ts`, `executor.ts`; `test/mocks.ts`.
+- **What changed:** the TypeScript node answers `embed` after the `run_inference` policy, with the same input bounds (1-256 non-empty strings, 8 MiB, whole-number dimensions 1-65536), a job slot (`max_concurrent_jobs`, rate limit, shutdown) that is always freed, a separate Ollama client with a 120 s idle limit and the 64 MiB read bound, and the same answer checks (count, equal lengths 1-65536, finite, fits a float32, 32 MiB total). Messages are fixed; the backend's error is never echoed.
+- **Why it is secure now:** policy parity with chat (NIST AC-3), bounded resources (NIST SC-5), validated backend output (NIST SI-10), no sensitive data in errors (NIST SI-11).
+- **Verification:** `HistoryTest/runs/2026-11-12_134308Z_node-typescript_23f62d2` (296 passed, 4 skipped; 26 embed cases), `HistoryTest/runs/2026-11-12_134321Z_embed_23f62d2` (real Go gateway and TypeScript node: 9 of 9). Mutation checks: removing the job-slot, float32-range, slot-release or dimensions checks each makes tests fail.
+
+## 2026-11-12 — Python node: the `embed` command
+- **Type:** hardening (new attack surface, controlled)
+- **CVE / CWE / advisory:** none. Same controls as the Go node's entry below: CWE-20, CWE-400 / CWE-770, CWE-284, CWE-209 / CWE-532
+- **Severity:** not applicable (no CVE).
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/embed.py` (new), `node.py`, `ollama.py`, `executor.py`; `tests/mocks.py`.
+- **What changed:** the Python node answers `embed` after the `run_inference` policy, with the same input bounds (1-256 non-empty strings, 8 MiB, dimensions 1-65536, booleans refused as numbers), a job slot (`max_concurrent_jobs`, rate limit, shutdown), a separate Ollama client with a 120 s idle limit and the 64 MiB read bound, and the same answer checks (count, equal lengths 1-65536, finite, fits a float32, 32 MiB total). Messages are fixed; the backend's error is never echoed.
+- **Why it is secure now:** policy parity with chat (NIST AC-3), bounded resources (NIST SC-5), validated backend output (NIST SI-10), no sensitive data in errors (NIST SI-11).
+- **Verification:** `HistoryTest/runs/2026-11-12_133616Z_node-python_599a867` (828 passed, 7 skipped; 23 embed cases), `HistoryTest/runs/2026-11-12_133616Z_embed_599a867` (real Go gateway and Python node: 9 of 9). Mutation checks: removing the vector-count, float32-range, input-count, job-slot, policy mapping or feature lines each makes a test fail.
+
+## 2026-11-12 — Embeddings through attached nodes: the `embed` command
+- **Type:** hardening (new attack surface, controlled)
+- **CVE / CWE / advisory:** none. Weaknesses addressed by design: CWE-20 (untrusted vectors), CWE-400 / CWE-770 (input, output and result-body bounds, job slots), CWE-284 (policy parity with `run_inference`), CWE-494 (catalog pin re-checked), CWE-209 / CWE-532 (fixed messages, no text in logs)
+- **Severity:** not applicable (no CVE).
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/embed.go` (new), `node.go`, `executor.go`, `httpc.go`; `P2P-AI-Gateways/Go/internal/gateway/node_embed.go` (new), `api_embeddings.go`, `api_models.go`, `node_attach.go`, `core.go`; `P2P-AI-Nodes/spec/NODE-SPEC.md`; `deploy/mock_ollama.py`.
+- **What changed:** a new signed command lets the gateway ask an attached node for embedding vectors. The node applies the whole `run_inference` policy (mode, origin, allow-list, loaded model, CPU/RAM/GPU limits, `context_tokens`, the public-network gate) before anything else, bounds the input (1-256 non-empty strings, 8 MiB, dimensions 1-65536), counts the request as a job (`max_concurrent_jobs`, rate limit, shutdown, idle detector), gives the backend 120 s, reads at most 64 MiB and accepts only one finite float32-sized vector per input of equal length, at most 32 MiB in total. The gateway sends `embed` only to an approved, online node that lists `embed_v1` (strict list of strings, at most 64) and whose loaded digest still matches the catalog pin; it raises a peer's `command_result` body limit to 44 MiB only while that peer has an embed outstanding, and checks the decoded vectors (count, base64 length, dims, finite) before returning them.
+- **Why it is secure now:** embedding is never a way around a rule that blocks a chat (NIST AC-3), resources stay bounded on both sides (NIST SC-5), node output is validated before use (NIST SI-10), and neither side echoes the text or the backend's error (NIST SI-11).
+- **Verification:** `HistoryTest/runs/2026-11-12_130624Z_node-go_27debe7` (Go node suite, includes `TestEmbedVectors`, `TestEmbedRefusals`, `TestEmbedBackendAnswerChecked`, `TestEmbedCountsAsJob`), `HistoryTest/runs/2026-11-12_130655Z_gateway_27debe7` (Go gateway suite, includes `TestAttachedEmbed*`, `TestNodeFeature`), `HistoryTest/runs/2026-11-12_130815Z_embed_27debe7` (real gateway, node and mock Ollama: 9 of 9, including no input text in any log). Mutation checks: removing the vector-count, finite-value, input-count or job-slot checks in the node, or the result-limit raise, `validVectors`, the feature check, the busy mapping or the option mapping in the gateway, each makes a test fail.
+
+## 2026-11-12 — Decentralized gateway reads the federation hub's member list server-side
+- **Type:** hardening (feature with its controls)
+- **CVE / CWE / advisory:** none. Designed against CWE-522, CWE-532, CWE-732, CWE-295, CWE-601, CWE-918, CWE-20, CWE-400, CWE-770, CWE-79
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `decentralized/gateway/src/hub_view.ts`, `config.ts`, `dgateway.ts`; `decentralized/web/src/pages/NetworkMap.tsx`, `Admin.tsx`
+- **What changed:**
+  - The hub key is read from an owner-only file and used only server-side, towards the configured hub URL. Redirects are not followed, and TLS is always verified (with an optional CA file).
+  - The URL must be https, or http to loopback only.
+  - Answers are capped at 2 MiB and 5 s, cached for 15 s and shaped through an allow-list, which drops token ids, approver ids, public keys and unknown fields. Failures use fixed texts.
+  - The route is behind the operator gate (network allow-list plus admin key).
+  - The map renders all labels as text.
+- **Why it is secure now:** NIST AC-6 (the hub key stays server-side; a read-only monitor key is recommended once the hub offers one), SC-8 (TLS), SI-10 (input validation), OWASP API3:2023. This follows the project's standards; it is not a compliance claim.
+- **Verification:** decentralized gateway tests (65 passed, 5 of them for the hub view), web tests (37 passed), `check-hub` against the real Go federation hub, phone check; see the HistoryTest runs linked in the PR.
 
 ## 2026-11-12 — Desktop Commander: upstream server not bundled, same tools from the sandbox instead
 - **Type:** hardening (supply-chain decision)
@@ -246,6 +295,7 @@
 - **What changed:** the admin keys card shows a new key's secret once from React state only; it is never written to sessionStorage or localStorage and is gone on Done or reload. Revoking asks first, and the root admin key has no revoke button (the server refuses it anyway). Key names, audit paths and usage are rendered as text. The Connect an app page uses a placeholder and never the signed-in key. The server checks the admin role on every call.
 - **Why it is secure now:** secrets not stored client-side (ASVS V8.2, NIST SC-28), output encoding (ASVS V5.3), server-side authorization (NIST AC-3). This follows the project's standards; it is not a compliance claim.
 - **Verification:** `npm test` in `decentralized/web` (27 passed) and the phone check; see the HistoryTest runs linked in the PR.
+
 ## 2026-11-12 — Go node no longer lists other installed models of a shared Ollama
 - **Type:** patch
 - **CVE / CWE / advisory:** none (project finding). CWE-200
@@ -263,6 +313,7 @@
 - **What changed:** each node reads the loaded models through one filter by the names it serves (`allowed_models`, or the default catalog when empty), the same rule as its policy and as the Go node's fix (#364). The installed-model list `models` is filtered the same way. The owner's models are thus also not counted, unloaded or treated as loaded by `auto_load` (NIST AC-3).
 - **Why it is secure now:** least disclosure and information flow control (NIST AC-4, SC-4 intent): the gateway sees only what the operator chose to offer. This follows the project's standards; it is not a compliance claim.
 - **Verification:** new tests `test_models_this_node_does_not_serve_are_not_reported` (Python), "models this node does not serve are not reported" (TypeScript), `models_this_node_does_not_serve_are_not_reported` (Rust and C++); whole suites pass.
+
 ## 2026-11-12 — C++ node downloads run inputs by reference with the Go node's checks
 - **Type:** hardening (feature with its controls)
 - **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-190, CWE-345, CWE-400, CWE-409, CWE-416, CWE-770, CWE-209

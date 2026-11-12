@@ -5,6 +5,7 @@
 // Added routes (all off with 404 unless discovery is on):
 //   GET /v1/probe?nonce=<32 hex>   signed latency probe, unauthenticated by design (answers a fixed form only)
 //   GET /v1/admin/decentralized    admin: discovery status (key id, directories, last results)
+//   GET /v1/admin/hub              admin: read-only view of a federation hub's members (hub_view.ts, DGW_HUB_ADMIN_URL)
 //   /v1/accounts/*, /v1/admin/accounts*  optional email and password accounts (account_routes.ts, DGW_ACCOUNTS)
 // Security controls: deny by default (404 when off), admin routes use the base gateway's auth and lockout (CWE-306,
 //   CWE-307), probe input is validated before signing (CWE-20) and rate limited by the base gateway's per-IP limiter.
@@ -29,6 +30,7 @@ import { isProjectPath, projectRoute } from "./project_routes.js";
 import { MissionEngine } from "./missions.js";
 import { isMissionPath, isMissionAdminPath, missionRoute } from "./mission_routes.js";
 import { AccountStore } from "./accounts.js";
+import { HubClient } from "./hub_view.js";
 import { accountRoute, bearerOf, isAccountPath } from "./account_routes.js";
 import type { ApiKey } from "p2p-gateway/core";
 
@@ -48,6 +50,8 @@ export class DecentralizedGateway extends Gateway {
   decisions: Decisions;
   advisor?: Advisor;
   nodeAttach?: NodeAttach;
+  /** Read-only view of a federation hub (DGW_HUB_ADMIN_URL); undefined when off. */
+  hub?: HubClient;
   /** Email and password accounts (DGW_ACCOUNTS); undefined when off. */
   accounts?: AccountStore;
   /** Port of the node attach listener once listening (0 when off). */
@@ -61,6 +65,7 @@ export class DecentralizedGateway extends Gateway {
     if (dcfg.webDir) this.web = new WebApp(dcfg.webDir);
     if (dcfg.projectsDir) this.projects = new ProjectStore(dcfg.projectsDir);
     // A damaged or group-readable accounts file stops start-up (fail closed, CWE-636).
+    if (dcfg.hub) this.hub = new HubClient(dcfg.hub); // an unsafe key file stops start-up (fail closed)
     if (dcfg.accounts) this.accounts = new AccountStore(dcfg.accounts, this.keys, accountsCost);
     // A damaged missions file stops start-up (fail closed).
     if (dcfg.missions && this.projects) this.missions = new MissionEngine(this, this.projects, dcfg.projectsDir + "/missions.json", dcfg.missions, () => this.selfBase);
@@ -124,7 +129,7 @@ export class DecentralizedGateway extends Gateway {
       if (del && res.statusCode === 200) this.missions!.forgetProject(del[1]); // no mission outlives its project
       return;
     }
-    if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview" || url.pathname === "/v1/admin/recommendations" || url.pathname === "/v1/admin/federation")) ||
+    if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview" || url.pathname === "/v1/admin/recommendations" || url.pathname === "/v1/admin/federation" || url.pathname === "/v1/admin/hub")) ||
         (req.method === "POST" && (url.pathname === "/v1/admin/overview/refresh" || url.pathname === "/v1/admin/federation/leave" || url.pathname === "/v1/admin/recommendations/advice" || /^\/v1\/admin\/recommendations\/rec-[0-9a-f]{12}\/(approve|dismiss)$/.test(url.pathname)))) {
       await this.guarded(req, res, url, (c) => this.decentralizedRoute(c)); return;
     }
@@ -260,6 +265,13 @@ export class DecentralizedGateway extends Gateway {
       this.operatorGate(c); // network first, then the admin key (CWE-306)
       if (c.url.pathname.endsWith("/refresh")) { if (!this.peers) throw new ApiError(404, "not found", "not_found"); await this.peers.refresh(); }
       this.send(c.res, 200, this.overview());
+      return;
+    }
+    if (c.url.pathname === "/v1/admin/hub") {
+      // Federation Hub page: the hub's members (server-side fetch with the hub key) plus which member this gateway is.
+      this.operatorGate(c);
+      if (!this.hub) { this.send(c.res, 200, { configured: false }); return; }
+      this.send(c.res, 200, { configured: true, self_member_id: this.federation?.status().member_id ?? null, ...(await this.hub.view()) });
       return;
     }
     if (c.url.pathname.startsWith("/v1/admin/federation")) {

@@ -5,6 +5,7 @@ from . import netpolicy
 from .httpx import AbortableStream, Http
 
 PULL_IDLE_S = 1800  # NODE-SPEC 4.1: longest a pull may go without data
+EMBED_IDLE_S = 120  # NODE-SPEC 3.2 "Embeddings": longest an embed request may go without data
 
 
 # Bounds of the optional "format" schema of run_inference (NODE-SPEC section 4).
@@ -47,6 +48,8 @@ class OllamaClient:
         # SECURITY: pulls get a longer socket idle limit (Ollama is silent while it checksums a large download); a
         # stalled pull still fails instead of holding the model lock forever (CWE-400; NODE-SPEC 4.1).
         self.pc = Http(base_url, timeout=PULL_IDLE_S, addr_policy=allow_remote)
+        # SECURITY: embed requests get a shorter idle limit, so a stalled backend frees the job slot (CWE-400).
+        self.ec = Http(base_url, timeout=EMBED_IDLE_S, addr_policy=allow_remote)
 
     def tags(self):
         r = self.h.json("GET", "/api/tags")
@@ -71,6 +74,11 @@ class OllamaClient:
         """Yield the /api/pull progress objects (NODE-SPEC section 4.1). Closing the generator closes the connection,
         which makes Ollama stop the download."""
         return self.pc.stream_lines("POST", "/api/pull", {"model": name, "stream": True})
+
+    def embed(self, name, req):
+        """POST /api/embed for the loaded model ``name`` with the fields ``embed.parse`` allowed. Returns the decoded
+        answer; the body is read through the client's 64 MiB bound (CWE-400) and checked by ``embed.pack``."""
+        return self.ec.json("POST", "/api/embed", dict(req, model=name))
 
     def delete(self, name):
         """Remove an installed model (used when a finished pull leaves the models above the disk quota)."""
