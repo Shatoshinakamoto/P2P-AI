@@ -1,0 +1,5 @@
+=== RUN   TestOpenLogFile
+--- PASS: TestOpenLogFile (0.01s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.554s
+rc=0 

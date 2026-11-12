@@ -1,0 +1,11 @@
+id: 2026-11-12_182634Z_node-cpp_2c1e501
+verdict: pass
+verdict_reason: Build and ctest passed.
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2c1e501
+machine: pc

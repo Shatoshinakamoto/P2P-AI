@@ -1,0 +1,126 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "08fb049eb54935e2f6c99f55e07ca658b79785571602ddca30ac922ffc75d53a",
+   "size": 2428
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "aafd68cb8e8b5441179dbb39120d581895848f3aa3d04842cb12f9c69a78073a",
+   "size": 130
+  },
+  "logs/rd30-2c1e501/about.txt": {
+   "sha256": "fbd2837d80fe51b451a14b94e7f972df383562cbd1ff85d684247ccae3016b4e",
+   "size": 130
+  },
+  "logs/rd30-2c1e501/rd30-cargo.log": {
+   "sha256": "6925b6275cd8b20f7f4269fdda75278bd9c12227bf960c6ca7fd495e5910b027",
+   "size": 12510
+  },
+  "logs/rd30-2c1e501/rd30-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rd30-2c1e501/rd30-cpp.log": {
+   "sha256": "bdc72241740c09834eadee52ed6fc06e6a68c5a250ac28323a6b6880a2c22959",
+   "size": 6897
+  },
+  "logs/rd30-2c1e501/rd30-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/rd30-2c1e501/rd30-embed-cpp.log": {
+   "sha256": "374797b18f0ec253af9c1ef6925899cc9c75df813327f4c13a95e6ca7c79e626",
+   "size": 577
+  },
+  "logs/rd30-2c1e501/rd30-embed-go.log": {
+   "sha256": "c4f2b0736966189b1b5dfb6f21146beec4c0e8354b904fbb7d57428dce5363de",
+   "size": 576
+  },
+  "logs/rd30-2c1e501/rd30-embed-python.log": {
+   "sha256": "e6b95aa5964b121354ef71251889180a1a0090b49fb8b50614fcdea93ba1802f",
+   "size": 580
+  },
+  "logs/rd30-2c1e501/rd30-embed-rust.log": {
+   "sha256": "030f8169e133255d5d29b35ac1fb87461149a04aa3ac9f83b343025b20527e91",
+   "size": 578
+  },
+  "logs/rd30-2c1e501/rd30-embed-typescript.log": {
+   "sha256": "154adc85ba906e08c539a77665fc09635ddf5ecb960bd9420d2225dd4eb362ec",
+   "size": 584
+  },
+  "logs/rd30-2c1e501/rd30-env.log": {
+   "sha256": "49807a3df540478622ef16c3e07342d95c0cc38d65efd350cf6317aa5533630c",
+   "size": 35
+  },
+  "logs/rd30-2c1e501/rd30-hash.txt": {
+   "sha256": "57a3d9fffc4568172d8bb2850d40ce524b2fd06717513d9947c1df9675c0f069",
+   "size": 161
+  },
+  "logs/rd30-2c1e501/rd30-node-go.log": {
+   "sha256": "18405f538406edb04c1b308acc852f00d098c82b51e8a85dac25b0a938260754",
+   "size": 1197
+  },
+  "logs/rd30-2c1e501/rd30-pip.log": {
+   "sha256": "d2b16bb7af6343c668f5aacfcbe126f18c4a94a571b861ba4834adb26c474959",
+   "size": 128
+  },
+  "logs/rd30-2c1e501/rd30-sha.txt": {
+   "sha256": "1d2ee5354109d125fa7f77b22118d14c6ba15b010f2610f4ae73623dff60ea66",
+   "size": 41
+  },
+  "logs/rd30-2c1e501/rd30-ts-npmci.log": {
+   "sha256": "fda7015aa06aa89b5b99a77dd3c5559612d13fc848912cfcc200038ad34f597f",
+   "size": 73
+  },
+  "logs/rd30-2c1e501/rd30-ts.log": {
+   "sha256": "37127f925bc7fed74518fc311762b15877e1ac27ef0f34346f3006316e3e9c16",
+   "size": 19218
+  },
+  "results/summary.txt": {
+   "sha256": "9395c760b29cebecdbacbc7ea008956447f650350e15d5bbb27eb247a3d116ab",
+   "size": 227
+  }
+ },
+ "previous": {
+  "manifest_sha256": "20fcb4a7133692d3a04ad6de7594df59aaf5dbaf8ba6831ccba905a37cc0e392",
+  "run_id": "2026-11-12_182634Z_embed_2c1e501"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T18:26:34Z",
+  "commit": "2c1e501",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:26:34Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_182634Z_node-rust_2c1e501",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 1,
+  "record": "imported",
+  "redactions": {
+   "logs/rd30-2c1e501/rd30-ts.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node build and cargo tests on Windows",
+  "verdict": "pass",
+  "verdict_reason": "cargo rc=0."
+ },
+ "schema": 1
+}

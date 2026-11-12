@@ -1,0 +1,11 @@
+id: 2026-11-12_182635Z_sandbox-windows_733ca15-2
+verdict: fail
+verdict_reason: One test-side fault.
+passed: 1
+failed: 1
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 733ca15
+machine: pc

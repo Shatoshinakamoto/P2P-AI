@@ -1,0 +1,38 @@
+=== RUN   TestJobStructSizes
+--- PASS: TestJobStructSizes (0.00s)
+=== RUN   TestConfineCheckPasses
+--- PASS: TestConfineCheckPasses (0.21s)
+=== RUN   TestHelperFailsClosedOnBadArguments
+--- PASS: TestHelperFailsClosedOnBadArguments (0.08s)
+=== RUN   TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace
+--- PASS: TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace (0.30s)
+=== RUN   TestConfinedStepCannotOpenTheRunnerOrTheHelper
+    sys_windows_test.go:367: runner: terminate true
+    sys_windows_test.go:367: helper: terminate true
+--- PASS: TestConfinedStepCannotOpenTheRunnerOrTheHelper (0.16s)
+=== RUN   TestHelperEndsWhatTheStepLeftBehind
+--- PASS: TestHelperEndsWhatTheStepLeftBehind (12.14s)
+=== RUN   TestJobLimitsHold
+--- PASS: TestJobLimitsHold (0.24s)
+=== RUN   TestLookPathOnWindows
+--- PASS: TestLookPathOnWindows (0.00s)
+=== RUN   TestJunctionsAreNeverFollowed
+--- PASS: TestJunctionsAreNeverFollowed (0.02s)
+=== RUN   TestFixedEnvironmentIgnoresCase
+--- PASS: TestFixedEnvironmentIgnoresCase (0.00s)
+=== RUN   TestCheckFirewallProfiles
+--- PASS: TestCheckFirewallProfiles (0.00s)
+=== RUN   TestKillAllReapsAndClearsLowStores
+    sys_windows_test.go:513: set P2P_SANDBOX_TEST_KILLALL=1 on a dedicated account only (this ends every process of the account, so run the compiled test binary itself, not through go test, whose go.exe it would end too)
+--- SKIP: TestKillAllReapsAndClearsLowStores (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	13.657s
+=== RUN   TestListenAddr
+--- PASS: TestListenAddr (0.00s)
+=== RUN   TestJobPath
+--- PASS: TestJobPath (0.00s)
+=== RUN   TestPlatformRecord
+--- PASS: TestPlatformRecord (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	0.482s
+rc=0 
