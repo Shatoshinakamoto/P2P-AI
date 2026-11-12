@@ -18,6 +18,16 @@
 - **Why it is secure now:** least privilege and deny by default (NIST AC-3, AC-6, CM-7; OWASP LLM06); input validation (CWE-20); audit content (AU-3: the run records what was left out). Not a compliance claim.
 - **Verification:** see docs/features/tool-bundles.md section 8 (gateway unit tests with the race detector, `govulncheck`). No new dependency.
 
+## 2026-11-12 — Linux node package: per-user install checked against its manifest
+- **Type:** hardening (new feature with its controls)
+- **CVE / CWE / advisory:** none. Designed against CWE-494, CWE-345, CWE-59, CWE-78/CWE-74 (paths in desktop entries), CWE-732, CWE-367
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `P2P-AI-Nodes/Python/packaging/linux/build.sh`, `install.sh` (new)
+- **What changed:** the build uses the hash-pinned, binary-only build set and refuses root, and it writes a reproducible archive with a per-file `MANIFEST.sha256` and a `LINKS.txt` of PyInstaller's relative library links. `install.sh` refuses root and refuses any file that does not match the manifest, any unlisted file and any unlisted or escaping link. It also refuses home or XDG paths with characters a desktop entry would interpret. It installs per user with a 0700 data folder, switches the program by rename, and keeps the data on uninstall.
+- **Why it is secure now:** integrity of the shipped software (NIST SI-7, SR-4; SLSA reproducible build), least privilege (NIST AC-6), protection of the node's key at rest (NIST SC-28), and input validation (NIST SI-10). This follows the project's standards; it is not a compliance claim.
+- **Accepted risk:** the manifest inside the package is not a signature. A substituted package carries its own matching manifest, so users must check the signed release `SHA256SUMS` first (the docs say so). The frozen programs are not code-signed (Linux has no common mechanism for this).
+- **Verification:** `pip-audit 2.10.1` on `requirements-build.txt` found no known vulnerabilities (2026-11-12); install/tamper/uninstall checks passed 25/25; two builds were byte-identical.
+
 ## 2026-11-12 — Gateway shell-session toolkit: long-running processes only in the sandbox, off by default
 - **Type:** hardening (controls of a new experimental gateway capability)
 - **CVE / CWE / advisory:** none. Designed against CWE-862 and CWE-284 (running code without the operator's switch or the owner's approval), CWE-404 and CWE-613 (sessions and processes outliving their run), CWE-639 (one run reaching another run's processes), CWE-20, CWE-78 and CWE-22 (hostile arguments), CWE-345 and CWE-209 (lying or chatty node answers), CWE-400 and CWE-770 (volunteers' runners held without bound), CWE-532 (programs or data in logs), OWASP LLM01 (output steering the model)

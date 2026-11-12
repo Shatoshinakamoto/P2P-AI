@@ -181,6 +181,8 @@ python3 -I scripts/release.py scan    --version v1.0.0
 # dist\v1.0.0\windows\ and dist\v1.0.0\sbom\node-windows.cdx.json into this machine's dist/v1.0.0/:
 #   powershell -ExecutionPolicy Bypass -File P2P-AI-Nodes\Python\packaging\windows\build.ps1 -Version v1.0.0 `
 #     -SignThumbprint <code-signing certificate thumbprint> -TimestampUrl <CA's RFC 3161 URL>
+# Linux node package (on Linux as a normal user, per CPU architecture; see commands/build-node-linux.md):
+#   P2P-AI-Nodes/Python/packaging/linux/build.sh --version v1.0.0   # writes dist/v1.0.0/linux/ and sbom/node-linux-<arch>.cdx.json
 docker login ghcr.io                             # token with write:packages
 REGISTRY_USERNAME=<user> REGISTRY_PASSWORD=<token> python3 -I scripts/release.py publish --version v1.0.0 --prefix $P
 python3 -I scripts/release.py manifest --version v1.0.0 --prefix $P   # signed toolchain manifest of the sandbox images
@@ -203,6 +205,9 @@ The Windows node installer is built on a Windows PC from the same signed tag wit
 [`build.ps1`](../commands/build-node-windows.md), which Authenticode-signs it when given a certificate thumbprint.
 Copy its `windows/` folder and `sbom/node-windows.cdx.json` into `dist/v1.0.0/` **before** `sign`, so
 `SHA256SUMS` and its cosign signature cover them ([node-windows-installer.md](node-windows-installer.md)).
+The Linux node package is built the same way with [`build.sh`](../commands/build-node-linux.md), on one Linux machine per
+CPU architecture (amd64, arm64); its `linux/` folder and `sbom/node-linux-<arch>.cdx.json` also go into `dist/v1.0.0/`
+before `sign` ([node-linux-package.md](node-linux-package.md)).
 
 Then create the GitHub release for the tag (web UI: Releases, Draft a new release) and upload every
 file of `dist/v1.0.0/` (image tarballs above 2 GiB must be split or published to the registry

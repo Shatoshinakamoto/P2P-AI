@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ff56ed62fbe17c19ea36f59a558731e92417e6e139071af3f5c66981dd4ca9d8",
+   "size": 1555
+  },
+  "command.txt": {
+   "sha256": "2d64681619eeca0263d0780c2d7fa8e62f954f4f368862bc884eddc9762a52de",
+   "size": 553
+  },
+  "environment.md": {
+   "sha256": "2e4abecc2370ebbb23103849fe2453c29b5e982dfa54539947b30b0f4bb73861",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "b8af317168aba1145c8753f2ad18c1a6df48f0eee72c5fa97d78f55de8fec0b3",
+   "size": 224
+  },
+  "results/summary.txt": {
+   "sha256": "91ac87c341dbe5c5b4e65591db281564d71202f122620d8dc97c6d1c4ed1a132",
+   "size": 292
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9026e4dc705205fec70ad72256ab882de82faa09ec815ef3d6131d82f76f2aa2",
+  "run_id": "2026-11-12_060632Z_node-python_5001135"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "500113511d4a68c06c9a5df3f27b1fb42c29ee7c",
+  "count_unit": "",
+  "date_utc": "2026-11-12T06:06:44Z",
+  "dirty": false,
+  "duration_s": 27.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_060644Z_node-python_5001135",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Linux node package is reproducible",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
