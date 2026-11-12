@@ -178,7 +178,14 @@ type NodeLease struct {
 
 // Outcome is what happened to a leased request.
 type Outcome struct {
-	Fault      bool    // the node failed (unreachable, 5xx, broken stream): counts toward quarantine
+	Fault bool // the node failed (unreachable, 5xx, broken stream): counts toward quarantine
+	// Busy: the node refused the job for capacity (its job queue, concurrency or rate limit was
+	// full) and did no work. It is not a fault, so a full but healthy node is never quarantined
+	// (load test 2026-11-12: two nodes at their rate limit were both quarantined and the model
+	// answered 503 for 30 s at a time). It still lowers the node's health score a little, so the
+	// planner prefers nodes with room, and a node that always says busy sinks to the end of the
+	// order instead of being asked first every time (NIST SC-5).
+	Busy       bool
 	Tokens     int     // generated tokens (eval_count); 0 = unknown
 	GenSeconds float64 // generation time (eval_duration); 0 = use wall-clock time
 }
@@ -752,6 +759,12 @@ func (r *Registry) Release(l *NodeLease, o Outcome) {
 		r.faultLocked(n, now)
 		return
 	}
+	if o.Busy {
+		// Not a failure in a row (n.Failures is left alone) and not a success either.
+		n.sched.failRate = (1-ewmaAlpha)*n.sched.failRate + ewmaAlpha
+		r.busyRefusals++
+		return
+	}
 	n.sched.failRate *= 1 - ewmaAlpha
 	n.sched.served++
 	n.Failures = 0 // quarantine counts failures in a row
@@ -1056,7 +1069,7 @@ func (g *Gateway) writeSchedulerMetrics(b *strings.Builder, family func(name, ty
 			reserved += math.Min(size, r.usedOn(n, d))
 		}
 	}
-	quarantines, unloads := r.quarantines, r.unloads
+	quarantines, unloads, busy := r.quarantines, r.unloads, r.busyRefusals
 	noRoom, unavailable, sharedMode := r.sharedNoRoom, r.sharedUnavailable, r.shared != nil
 	r.mu.Unlock()
 	family("p2p_gateway_scheduler_nodes", "gauge", "Nodes known to this replica, by scheduler state.")
@@ -1068,6 +1081,8 @@ func (g *Gateway) writeSchedulerMetrics(b *strings.Builder, family func(name, ty
 	fmt.Fprintf(b, "p2p_gateway_scheduler_device_memory_gb{kind=\"reserved\"} %s\n", formatFloat(round2(reserved)))
 	family("p2p_gateway_scheduler_quarantines_total", "counter", "Times a node was quarantined after repeated failures.")
 	fmt.Fprintf(b, "p2p_gateway_scheduler_quarantines_total %d\n", quarantines)
+	family("p2p_gateway_scheduler_busy_refusals_total", "counter", "Jobs a node refused because it was full (queue, concurrency or rate limit); never a fault.")
+	fmt.Fprintf(b, "p2p_gateway_scheduler_busy_refusals_total %d\n", busy)
 	family("p2p_gateway_scheduler_idle_unloads_total", "counter", "Models released by the idle-TTL policy (attached nodes were sent unload_model).")
 	fmt.Fprintf(b, "p2p_gateway_scheduler_idle_unloads_total %d\n", unloads)
 	prov := 0

@@ -1,0 +1,33 @@
+# deploy/compose.load.yml -- TEST-ONLY overlay for the load and soak test (scripts/load_test.py,
+# scripts/load-soak.sh, docs/commands/load-test.md). Use it on top of deploy/compose.yml and
+# deploy/compose.multi.yml, so the gateway has two nodes with their own mock Ollamas:
+#
+#   docker compose -p p2p-load -f deploy/compose.yml -f deploy/compose.multi.yml -f deploy/compose.load.yml \
+#     --env-file <env> up --build --wait
+#
+# What it changes, and why:
+#   - The gateway API is published on loopback port LOAD_API_PORT (default 18080) instead of 8080, so a
+#     load run never collides with a dev stack already on the host. compose.multi.yml resets the ports;
+#     this file sets the one port again. SECURITY: loopback only (CIS Docker 5.13).
+#   - LOAD_MODE=capacity (default in scripts/load-soak.sh) raises the per-key and per-IP rate limits and
+#     the per-key concurrency, so the test measures the gateway -> node -> backend path instead of the
+#     limiter. LOAD_MODE=shedding leaves the gateway's own defaults, so the test checks that overload is
+#     refused cleanly (429/503). The values come from the env file the runner writes; the fallbacks here
+#     are the gateway's built-in defaults, so leaving them unset changes nothing.
+#     SECURITY-WARNING: TEST ONLY. Raised limits remove flood protection; never copy them to a
+#     reachable gateway (NIST SC-5).
+#   - A metrics token is set (from the runner's env file) so the run can read /metrics for the
+#     gateway's own view of latency and in-flight work.
+# Every container keeps compose.yml's hardening: cap_drop ALL, no-new-privileges, read-only root,
+# resource limits, the private network. No secret is defined in this file.
+services:
+  gateway:
+    ports: !override ["127.0.0.1:${LOAD_API_PORT:-18080}:8080"]
+    environment:
+      GATEWAY_KEY_RATE_RPS: ${LOAD_KEY_RATE_RPS:-5}
+      GATEWAY_KEY_RATE_BURST: ${LOAD_KEY_RATE_BURST:-10}
+      GATEWAY_IP_RATE_RPS: ${LOAD_IP_RATE_RPS:-20}
+      GATEWAY_IP_RATE_BURST: ${LOAD_IP_RATE_BURST:-40}
+      GATEWAY_MAX_CONCURRENT_PER_KEY: ${LOAD_MAX_CONCURRENT_PER_KEY:-4}
+      GATEWAY_MAX_CONCURRENT_GLOBAL: ${LOAD_MAX_CONCURRENT_GLOBAL:-256}
+      GATEWAY_METRICS_TOKEN: ${GATEWAY_METRICS_TOKEN:-}
