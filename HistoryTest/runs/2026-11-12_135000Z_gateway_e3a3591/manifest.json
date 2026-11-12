@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "de603b77e20ba01ab9ecabaf8f653ef2567cb007679847d51f4c0a200a2d91d1",
+   "size": 1475
+  },
+  "command.txt": {
+   "sha256": "e5ea52717affcb3bddcb820936cc11c12066356c21cd4750b03a968b270b1e2c",
+   "size": 23
+  },
+  "environment.md": {
+   "sha256": "7b613038facf4d4d7ce320ecf9cab4ad886a52b70bd8d8313fb6a7b8a6e4c97f",
+   "size": 107
+  },
+  "logs/gw/rd19-gw-go.log": {
+   "sha256": "993de3be6f81b925249906699aefac0520f08be2096ef618bdb21ea41011dc49",
+   "size": 373
+  },
+  "results/summary.txt": {
+   "sha256": "0afbfb61618897e95fefc6423670c9a5182d30fee134395d0affd8880d41db64",
+   "size": 242
+  }
+ },
+ "previous": {
+  "manifest_sha256": "421329918f98ee07929470957b7cea0b33735e788f90418058456160ff9ed3ee",
+  "run_id": "2026-11-12_135006Z_embed_3aed535"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T13:53:19Z",
+  "commit": "e3a3591",
+  "count_unit": "",
+  "date_utc": "2026-11-12T13:50:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_135000Z_gateway_e3a3591",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Windows go test of the Go gateway (round rd19)",
+  "verdict": "pass",
+  "verdict_reason": "all ok"
+ },
+ "schema": 1
+}
