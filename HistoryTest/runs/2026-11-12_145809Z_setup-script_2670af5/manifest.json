@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5980b52cf0cf741ac4187dab2ec2279f80bffefd990133e4989abc0aa5816fe7",
+   "size": 1468
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "1063da4e8f01967546a575a622a430b7c11d70f9d152e02bbbec50e40288e6d4",
+   "size": 133
+  },
+  "logs/rd23-regexbounds.log": {
+   "sha256": "c2574648aab5059db15fe27d21775b5ebf705031a751b9b6e9d533b2fd91dafb",
+   "size": 433
+  },
+  "results/summary.txt": {
+   "sha256": "106cd006528d15a1e52f31b7e22a7caec44283782078ba57fd7e50345ee6ed7d",
+   "size": 231
+  }
+ },
+ "previous": {
+  "manifest_sha256": "15a39f7e5055b22d5b4d056578d63eff615d56d024956075a488eef2da893868",
+  "run_id": "2026-11-12_145809Z_web-browse_2670af5"
+ },
+ "run": {
+  "area": "setup-script",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T14:58:09Z",
+  "commit": "2670af5",
+  "count_unit": "",
+  "date_utc": "2026-11-12T14:58:09Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_145809Z_setup-script_2670af5",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 3,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd23-2670af5",
+  "title": "test_shell_regex_bounds.py under Git Bash (PC, re-run of rd22)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -156,6 +156,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 15:04:40 | decentralized-site-image | `036af52` | pass | [trivy scan of the site image](runs/2026-11-12_150440Z_decentralized-site-image_036af52/RUN.md) |
 | 2026-11-12 15:04:38 | decentralized-site-image | `036af52` | pass | [Hardened smoke test of the site image](runs/2026-11-12_150438Z_decentralized-site-image_036af52/RUN.md) |
 | 2026-11-12 15:04:26 | decentralized-site-image | `036af52` | pass | [Build the Federation Hub site image](runs/2026-11-12_150426Z_decentralized-site-image_036af52/RUN.md) |
+| 2026-11-12 14:58:09 | web-browse | `2670af5` | pass | [Browser image with CA bundle, web_browse and web_fetch, egress mode docs (PC Docker, re-run of rd21)](runs/2026-11-12_145809Z_web-browse_2670af5/RUN.md) |
+| 2026-11-12 14:58:09 | setup-script | `2670af5` | pass | [test_shell_regex_bounds.py under Git Bash (PC, re-run of rd22)](runs/2026-11-12_145809Z_setup-script_2670af5/RUN.md) |
+| 2026-11-12 14:58:08 | web-browse | `2670af5` | pass | [Browser image with CA bundle, web_browse and web_fetch, egress mode open (PC Docker, re-run of rd21)](runs/2026-11-12_145808Z_web-browse_2670af5/RUN.md) |
 | 2026-11-12 14:55:35 | decentralized-web | `b198ad8` | pass | [Web unit tests after merging main (child hubs)](runs/2026-11-12_145535Z_decentralized-web_b198ad8/RUN.md) |
 | 2026-11-12 14:55:01 | decentralized-gateway | `b198ad8` | pass | [Gateway unit tests after merging main (child hubs)](runs/2026-11-12_145501Z_decentralized-gateway_b198ad8/RUN.md) |
 | 2026-11-12 14:53:55 | decentralized-web | `38420b7` | pass | [Phone check after pool requests](runs/2026-11-12_145355Z_decentralized-web_38420b7/RUN.md) |

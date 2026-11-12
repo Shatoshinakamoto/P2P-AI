@@ -1,0 +1,11 @@
+id: 2026-11-12_145808Z_web-browse_2670af5
+verdict: pass
+verdict_reason: not recorded
+passed: 38
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2670af5
+machine: pc
