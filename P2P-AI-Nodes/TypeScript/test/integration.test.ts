@@ -27,6 +27,22 @@ async function env(fn: (gw: MockGateway, ol: MockOllama, n: Node) => Promise<voi
   try { await fn(gw, ol, n); } finally { n.shutdown(); await gw.close(); await ol.close(); }
 }
 
+test("models this node does not serve are not reported (shared Ollama, CWE-200)", () => env(async (gw, ol, n) => {
+  ol.loaded.add("llama3.2:1b"); ol.loaded.add("random-model:1");
+  await n.cycle();
+  // allowed_models is empty: the default catalog decides, as for the policy.
+  assert.deepEqual(gw.capabilities.loaded.map((m: any) => m.name), ["llama3.2:1b"]);
+  assert.ok(!gw.capabilities.models.includes("random-model:1") && gw.capabilities.models.includes("llama3.2:3b"));
+  assert.deepEqual(gw.heartbeats[gw.heartbeats.length - 1].status.loaded.map((m: any) => m.name), ["llama3.2:1b"]);
+  // the node's own checks still see everything that uses memory
+  assert.equal((await n.idleProbe()).loaded_models, 2);
+  n.cfg.allowed_models = ["random-model:1"];
+  const caps: any = await n.capabilities();
+  assert.deepEqual(caps.loaded.map((m: any) => m.name), ["random-model:1"]);
+  assert.deepEqual(caps.models, ["random-model:1"]);
+  assert.deepEqual(((await n.workerStatus()) as any).loaded.map((m: any) => m.name), ["random-model:1"]);
+}));
+
 test("register and capabilities", () => env(async (gw, ol, n) => {
   await n.cycle();
   assert.ok(gw.authOk); assert.equal(gw.capabilities.peer_id, n.ident.peerId);

@@ -94,12 +94,22 @@ export class Node implements EvalHost {
   async postEvent(jobId: string, event: any) { try { await this.send("/v1/node/events", { job_id: jobId, event }, TERMINAL_EVENTS.has(event?.type)); } catch { /* best effort */ } }
 
   private async loaded() { try { return await this.ollama.ps(); } catch { return []; } }
-  private loadedWire(l: { digest: string; name: string; vram_bytes: number }[]) { return l.map((m) => ({ digest: m.digest, name: m.name, vram_bytes: m.vram_bytes })); }
+  /** The loaded models for the gateway: only the ones this node serves (see `reported`). */
+  private loadedWire(l: { digest: string; name: string; vram_bytes: number }[]) { return this.reported(l).map((m) => ({ digest: m.digest, name: m.name, vram_bytes: m.vram_bytes })); }
+  /** The model names this node serves: `allowed_models`, or the default catalog when that list is empty (as `policy`). */
+  private allowedNames(): Set<string> { return new Set(this.cfg.allowed_models.length ? this.cfg.allowed_models : DEFAULT_CATALOG.map((m) => m.name)); }
+  /**
+   * Only the entries of `models` that this node serves.
+   * SECURITY: an Ollama shared with other programs or users may hold models this node must not serve; their names
+   * and digests are not sent to the gateway (CWE-200, NIST AC-4). The node's own checks use the full list.
+   */
+  private reported<T extends { name: string }>(models: T[]): T[] { const n = this.allowedNames(); return models.filter((m) => n.has(m.name)); }
   recommended() { return selectModels(this.hw, DEFAULT_CATALOG, this.cfg.max_loaded_models); }
 
   async capabilities() {
     let modelNames: string[] = [];
-    try { modelNames = (await this.ollama.tags()).map((t: { name: string }) => t.name); } catch { /* ignore */ }
+    // SECURITY: only installed models this node serves are listed (CWE-200; see `reported`).
+    try { modelNames = this.reported(await this.ollama.tags()).map((t: { name: string }) => t.name); } catch { /* ignore */ }
     const devices = this.hw.gpus.map((g, i) => ({ index: g.index ?? i, vendor: g.vendor ?? "", model: g.model ?? "",
       vram_total_bytes: Math.trunc(g.vram_gb * GB), vram_free_bytes: Math.trunc((g.vram_free_gb ?? g.vram_gb) * GB), backend: g.backend || defaultBackend(g.vendor ?? ""), driver: g.driver ?? "" }));
     if (!devices.length) devices.push({ index: 0, vendor: "", model: "cpu", vram_total_bytes: 0, vram_free_bytes: 0, backend: "cpu", driver: "" });
@@ -223,7 +233,7 @@ export class Node implements EvalHost {
   loadedModels(): Promise<Running[]> { return this.loaded(); }
 
   private async policy(extra: string[] = []): Promise<[Policy, { name: string; digest: string; size: number }[]]> {
-    const names = new Set(this.cfg.allowed_models.length ? this.cfg.allowed_models : DEFAULT_CATALOG.map((m) => m.name));
+    const names = this.allowedNames();
     let tags: { name: string; digest: string; size: number }[] = [];
     try { tags = await this.ollama.tags(); } catch { /* none */ }
     const digests = new Set(tags.filter((t) => names.has(t.name)).map((t) => t.digest)); extra.forEach((d) => digests.add(d));

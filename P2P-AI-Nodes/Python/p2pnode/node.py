@@ -114,15 +114,35 @@ class Node:
 
     # ---- state ----
     def _loaded(self):
+        """Every model the local Ollama has loaded (for the node's own checks: limits, idle detection)."""
         try:
             return self.ollama.ps()
         except Exception:
             return []
 
+    def _allowed_names(self):
+        """The model names this node serves: ``allowed_models``, or the default catalog when that list is empty."""
+        return set(self.cfg["allowed_models"]) or {m["name"] for m in DEFAULT_CATALOG}
+
+    def _name_allowed(self, name, names=None):
+        """True when ``name`` is one this node serves (the same rule as the policy's allowed digests)."""
+        names = self._allowed_names() if names is None else names
+        return isinstance(name, str) and (name in names or name.split(":")[0] + ":latest" in names)
+
+    def _reported(self, models):
+        """Only the entries of ``models`` (dicts with "name") that this node serves.
+
+        SECURITY: an Ollama shared with other programs or users may hold models this node must not serve; their
+        names and digests are not sent to the gateway (CWE-200, NIST AC-4). Internal checks use the full list.
+        """
+        names = self._allowed_names()
+        return [m for m in models if self._name_allowed(m.get("name"), names)]
+
     def capabilities(self):
-        loaded = self._loaded()
+        # SECURITY: only models this node serves are reported (CWE-200; see _reported).
+        loaded = self._reported(self._loaded())
         try:
-            model_names = [t.get('name') for t in self.ollama.tags()]
+            model_names = [t.get('name') for t in self._reported(self.ollama.tags())]
         except Exception:
             model_names = []
         devices = [{"index": g.get("index", i), "vendor": g.get("vendor", ""), "model": g.get("model", ""),
@@ -180,7 +200,9 @@ class Node:
               "gpu_util_pct": max([g["util_pct"] for g in live] or [0.0]),
               "temperature_c": max([g["temp_c"] for g in live] or [0.0]),
               "vram_free_bytes": int(sum(g.get("vram_free_gb", 0) for g in live) * GB),
-              "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]} for m in loaded],
+              # SECURITY: only models this node serves are reported (CWE-200); the idle probe below sees all.
+              "loaded": [{"digest": m["digest"], "name": m["name"], "vram_bytes": m["vram_bytes"]}
+                         for m in self._reported(loaded)],
               "active_jobs": self.executor.active_jobs()}
         if self.cfg["self_training"]["enabled"]:
             # Idle-time self-training (ADR-023): the node, not the gateway, decides when it is idle; the gateway may
@@ -216,12 +238,12 @@ class Node:
         return p
 
     def _policy(self, extra_digests=()):
-        allowed_names = set(self.cfg["allowed_models"]) or {m["name"] for m in DEFAULT_CATALOG}
+        allowed_names = self._allowed_names()
         try:
             tags = self.ollama.tags()
         except Exception:
             tags = []
-        digests = {t["digest"] for t in tags if t["name"] in allowed_names or t["name"].split(":")[0] + ":latest" in allowed_names}
+        digests = {t["digest"] for t in tags if self._name_allowed(t["name"], allowed_names)}
         return {"enabled": True, "mode": self.cfg["mode"], "trusted_gateways": [self.cfg["gateway_id"]],
                 "allowed_digests": sorted(digests | set(extra_digests)),
                 "max_loaded_models": self.cfg["max_loaded_models"], "max_context_tokens": self.cfg["max_context_tokens"],

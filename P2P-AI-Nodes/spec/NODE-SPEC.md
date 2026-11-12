@@ -549,6 +549,9 @@ The policy covers `ollama_url` only; `gateway_url` is expected to be remote.
 CLI (all languages): `--config <file>` (or env `P2P_NODE_CONFIG`), `--once` (register + one heartbeat cycle, then exit),
 `--print-capabilities`, `--version`. Exit codes: 0 ok, 1 runtime failure, 2 invalid config/usage.
 `allowed_models` empty ⇒ every model in the built-in catalog is allowed (still digest-checked); non-empty ⇒ only those.
+The same set limits what the node tells the gateway: capabilities `models` and `loaded`, and heartbeat `status.loaded`,
+list only allowed models, so models of others on a shared Ollama are not disclosed (CWE-200). Limits and idle detection
+still count every loaded model.
 
 ## 11. Lifecycle: reconnect, retry, cancellation, shutdown (vectors `backoff`)
 Every node behaves the same way. SECURITY/availability: CWE-400, CWE-404, NIST SP 800-53 SC-5, SC-24 (fail in a known

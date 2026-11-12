@@ -392,6 +392,28 @@ TEST(register_and_capabilities) {
   CHECK_EQ(g.heartbeats.load(), 1);
 }
 
+// A shared host Ollama may hold other models: the node reports only the ones it serves (CWE-200).
+TEST(models_this_node_does_not_serve_are_not_reported) {
+  MockGateway g; MockOllama o;
+  o.tags.push_back({"random-model:1", std::string(64, 'f')});
+  o.set_loaded({{"llama3.2:1b", D1, 1, 10}, {"random-model:1", std::string(64, 'f'), 1, 10}});
+  auto names = [](const json& a) { std::vector<std::string> v; for (auto& m : a) v.push_back(m["name"].get<std::string>()); return v; };
+  {
+    Node n(make_cfg(g, o));  // allowed_models is empty: the default catalog decides, as for the policy
+    n.cycle();
+    CHECK(names(g.caps.back()["loaded"]) == std::vector<std::string>{"llama3.2:1b"});
+    CHECK(g.caps.back()["models"] == json::array({"llama3.2:1b", "llama3.2:3b", "qwen2.5:7b"}));
+    std::lock_guard<std::mutex> lk(g.mu);
+    CHECK(names(g.last_status["loaded"]) == std::vector<std::string>{"llama3.2:1b"});
+  }
+  Config c = make_cfg(g, o);
+  c.allowed_models = {"random-model:1"};
+  Node n2(c);
+  json caps = n2.capabilities();
+  CHECK(names(caps["loaded"]) == std::vector<std::string>{"random-model:1"});
+  CHECK(caps["models"] == json::array({"random-model:1"}));
+}
+
 TEST(gateway_identity_mismatch) {
   MockGateway g; MockOllama o;
   g.bad_gid = true;

@@ -94,9 +94,15 @@ void Node::post_event(const std::string& job, const json& ev) {
 std::vector<Running> Node::loaded() {
   try { return ollama->ps(); } catch (...) { return {}; }
 }
+// The loaded models for the gateway: only the ones this node serves.
+// SECURITY: an Ollama shared with other programs or users may hold models this node must not serve; their names and
+// digests are not sent to the gateway (CWE-200, NIST AC-4). The node's own checks use the full list.
 json Node::loaded_wire(const std::vector<Running>& l) {
+  auto names = allowed_names();
   json a = json::array();
-  for (auto& m : l) a.push_back({{"digest", m.digest}, {"name", m.name}, {"vram_bytes", m.vram_bytes}});
+  for (auto& m : l)
+    if (std::find(names.begin(), names.end(), m.name) != names.end())
+      a.push_back({{"digest", m.digest}, {"name", m.name}, {"vram_bytes", m.vram_bytes}});
   return a;
 }
 std::vector<std::string> Node::recommended() { return select_models(hw, DEFAULT_CATALOG, cfg.max_loaded_models); }
@@ -119,7 +125,12 @@ void Node::register_node() {
 
 json Node::capabilities() {
   std::vector<std::string> model_names;
-  try { for (const auto& t : ollama->tags()) model_names.push_back(t.name); } catch (...) {}
+  // SECURITY: only installed models this node serves are listed (CWE-200; see loaded_wire).
+  auto allowed = allowed_names();
+  try {
+    for (const auto& t : ollama->tags())
+      if (std::find(allowed.begin(), allowed.end(), t.name) != allowed.end()) model_names.push_back(t.name);
+  } catch (...) {}
   json devices = json::array();
   for (size_t i = 0; i < hw.gpus.size(); i++) {
     auto& g = hw.gpus[i];
@@ -283,6 +294,7 @@ void Node::live_gpu(double& util, double& temp, double& free_gb, std::vector<Gpu
   if (live) *live = std::move(gpus);
 }
 
+// The model names this node serves: allowed_models, or the default catalog when that list is empty (as the policy).
 std::vector<std::string> Node::allowed_names() {
   if (!cfg.allowed_models.empty()) return cfg.allowed_models;
   std::vector<std::string> o;
