@@ -233,4 +233,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_083243Z_node-typescript_ff1d8c8,2026-11-12T08:32:43Z,node-typescript,ff1d8c8,claude/project-thread-gz8gbn,cloud container,pass,268,0,0,Nodes report only served models (TypeScript)
 2026-11-12_083256Z_node-rust_ff1d8c8,2026-11-12T08:32:56Z,node-rust,ff1d8c8,claude/project-thread-gz8gbn,cloud container,pass,,,,Nodes report only served models (Rust)
 2026-11-12_083308Z_node-cpp_ff1d8c8,2026-11-12T08:33:08Z,node-cpp,ff1d8c8,claude/project-thread-gz8gbn,cloud container,pass,,,,Nodes report only served models (C++)
+2026-11-12_083817Z_node-python_60de805,2026-11-12T08:38:17Z,node-python,60de805,claude/project-thread-gz8gbn,cloud container,pass,,,,Served-models filter at source (Python)
+2026-11-12_084000Z_node-typescript_60de805,2026-11-12T08:40:00Z,node-typescript,60de805,claude/project-thread-gz8gbn,cloud container,pass,268,0,0,Served-models filter at source (TypeScript)
+2026-11-12_084013Z_node-rust_60de805,2026-11-12T08:40:13Z,node-rust,60de805,claude/project-thread-gz8gbn,cloud container,pass,,,,Served-models filter at source (Rust)
+2026-11-12_084025Z_node-cpp_60de805,2026-11-12T08:40:25Z,node-cpp,60de805,claude/project-thread-gz8gbn,cloud container,pass,,,,Served-models filter at source (C++)
 2026-11-12_084500Z_peer-node_03f85a6,2026-11-12T08:45:00Z,peer-node,03f85a6,local/setup-ps1-pc-check,user PC (Windows),pass,65,0,,"setup.ps1 PC check against a TLS gateway: 65 of 65 (PowerShell 5.1 and 7, single node and three OSes, host Ollama)"

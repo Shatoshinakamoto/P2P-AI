@@ -153,6 +153,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 08:45:00 | peer-node | `03f85a6` | pass | [setup.ps1 PC check against a TLS gateway: 65 of 65 (PowerShell 5.1 and 7, single node and three OSes, host Ollama)](runs/2026-11-12_084500Z_peer-node_03f85a6/RUN.md) |
+| 2026-11-12 08:40:25 | node-cpp | `60de805` | pass | [Served-models filter at source (C++)](runs/2026-11-12_084025Z_node-cpp_60de805/RUN.md) |
+| 2026-11-12 08:40:13 | node-rust | `60de805` | pass | [Served-models filter at source (Rust)](runs/2026-11-12_084013Z_node-rust_60de805/RUN.md) |
+| 2026-11-12 08:40:00 | node-typescript | `60de805` | pass | [Served-models filter at source (TypeScript)](runs/2026-11-12_084000Z_node-typescript_60de805/RUN.md) |
+| 2026-11-12 08:38:17 | node-python | `60de805` | pass | [Served-models filter at source (Python)](runs/2026-11-12_083817Z_node-python_60de805/RUN.md) |
 | 2026-11-12 08:33:08 | node-cpp | `ff1d8c8` | pass | [Nodes report only served models (C++)](runs/2026-11-12_083308Z_node-cpp_ff1d8c8/RUN.md) |
 | 2026-11-12 08:32:56 | node-rust | `ff1d8c8` | pass | [Nodes report only served models (Rust)](runs/2026-11-12_083256Z_node-rust_ff1d8c8/RUN.md) |
 | 2026-11-12 08:32:43 | node-typescript | `ff1d8c8` | pass | [Nodes report only served models (TypeScript)](runs/2026-11-12_083243Z_node-typescript_ff1d8c8/RUN.md) |
