@@ -1,0 +1,7 @@
+2026-11-12T12:36:08.727114602Z 2026/11/12 12:36:08 p2psandbox 0.4.0: serving on /run/p2p-sandbox/sandbox.sock
+2026-11-12T12:36:14.715884245Z 2026/11/12 12:36:14 sandbox: job probe-f49b7902a1eaf056 succeeded in 4 ms (2 steps)
+2026-11-12T12:36:29.869304527Z 2026/11/12 12:36:29 sandbox: job run-110e893c653697dc succeeded in 21 ms (1 steps)
+2026-11-12T12:36:29.894282587Z 2026/11/12 12:36:29 sandbox: job run-4c2e1e73fdc70368 succeeded in 19 ms (1 steps)
+2026-11-12T12:36:29.928709728Z 2026/11/12 12:36:29 sandbox: job run-df11a478b19460c6 succeeded in 27 ms (1 steps)
+2026-11-12T12:36:29.961537968Z 2026/11/12 12:36:29 sandbox: job run-e5e912d78ecc3680 succeeded in 26 ms (1 steps)
+2026-11-12T12:36:29.993378208Z 2026/11/12 12:36:29 sandbox: job run-fe155e9aba64801c succeeded in 26 ms (1 steps)

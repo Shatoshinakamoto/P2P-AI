@@ -131,6 +131,34 @@ def shape(body):
             "content_len": len(content) if isinstance(content, str) else None}
 
 
+# Up to three scheduler explanations, taken when a chat is refused with no_capacity (see explain()).
+EXPLAINED = []
+
+
+def explain(api, admin, model, when):
+    """Ask the gateway why it placed or skipped each node for this model, right after a no_capacity refusal.
+
+    POST /v1/admin/scheduler/explain is a dry run (it reserves nothing). Only names, states, numbers and the
+    gateway's own fixed reason strings are kept, each cut to a short length, so the report stays small and holds
+    no key or prompt (CWE-532). At most three are taken per run (CWE-400).
+    """
+    if len(EXPLAINED) >= 3:
+        return
+    s, body = api.call("POST", "/v1/admin/scheduler/explain", admin, {"model": model})
+
+    def short(v):
+        if isinstance(v, (int, float, bool)) or v is None:
+            return v
+        return str(v)[:120]
+
+    def node(n):
+        return {str(k)[:32]: short(v) for k, v in list(n.items())[:24]} if isinstance(n, dict) else short(n)
+
+    EXPLAINED.append({"when": when, "status": s,
+                      "candidates": [node(n) for n in (body.get("candidates") or [])[:4]],
+                      "excluded": [node(n) for n in (body.get("excluded") or [])[:4]]})
+
+
 def chat(api, key, model):
     """One chat completion; returns (status, milliseconds, has_text, error code)."""
     t0 = time.monotonic()
@@ -233,10 +261,12 @@ def main():
         # Warm-up: up to 30 s of retries while a node that just attached refuses for capacity; not counted.
         warm_end, warm = time.monotonic() + 30, 0
         while warm < 3 and time.monotonic() < warm_end:
-            st, _, ok, _ = chat(api, secret, a.model)
+            st, _, ok, code = chat(api, secret, a.model)
             if st == 200 and ok:
                 warm += 1
             else:
+                if code == "no_capacity":
+                    explain(api, admin, a.model, "warm-up")
                 time.sleep(1)
         rep["warmup_ok"] = warm
 
@@ -250,6 +280,8 @@ def main():
                 seq_ms.append(ms)
             else:
                 seq_err[label(st, ok, code)] = seq_err.get(label(st, ok, code), 0) + 1
+                if code == "no_capacity":
+                    explain(api, admin, a.model, "sequential")
             time.sleep(max(0.0, t_next - time.monotonic()))
         rep["sequential"] = dict(stats(seq_ms), errors=seq_err)
 
@@ -300,6 +332,8 @@ def main():
 
     if NO_TEXT:
         rep["no_text_samples"] = NO_TEXT
+    if EXPLAINED:
+        rep["no_capacity_explained"] = EXPLAINED
     write(a.out, rep)
     sq, cc = rep.get("sequential", {}), rep.get("concurrent", {})
     print("layout %s: attach %ss, ready %ss, seq p50 %s ms, concurrent %s ok/s p95 %s ms%s" % (

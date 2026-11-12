@@ -3,7 +3,8 @@
 
 Covers: the error label (HTTP status plus the gateway's error code, "200_no_text"), the error-code filter that keeps
 only short lower-case codes from an untrusted answer (CWE-117, CWE-532), the answer-shape summary that copies no
-text, the nearest-rank percentile, the option range check (exit code 2) and the paced sequential loop against a
+text, the scheduler explanation kept after a no_capacity refusal (trimmed, capped at three), the nearest-rank
+percentile, the option range check (exit code 2) and the paced sequential loop against a
 local fake gateway: one that answers 429 after a burst, as the real per-key limit does.
 The fake gateway is plain HTTP on 127.0.0.1 behind a TLS wrapper with a throwaway certificate made by openssl, so
 the harness's certificate check stays on (CWE-295); the test is skipped when openssl is missing.
@@ -58,6 +59,41 @@ class LabelTest(unittest.TestCase):
         self.assertIsNone(vc.pct([], 0.5))
         self.assertEqual(vc.pct([1, 2, 3, 4], 0.5), 2)
         self.assertEqual(vc.pct([5], 0.95), 5)
+
+
+class ExplainTest(unittest.TestCase):
+    """explain(): the scheduler's dry-run answer after a no_capacity refusal, trimmed and capped."""
+
+    class _API:
+        def __init__(self, body):
+            self.body, self.calls = body, []
+
+        def call(self, method, path, key, body=None):
+            self.calls.append((method, path, body))
+            return 200, self.body
+
+    def setUp(self):
+        vc.EXPLAINED.clear()
+
+    def test_keeps_short_fields_and_at_most_three(self):
+        api = self._API({"candidates": [], "excluded": [{"node": "n1", "reason": "node is quarantined" + "x" * 500,
+                                                         "free_gb": 0.5}] * 6})
+        for _ in range(5):
+            vc.explain(api, "admin-secret", "m:1b", "warm-up")
+        self.assertEqual(len(vc.EXPLAINED), 3)  # CWE-400: capped
+        self.assertEqual(len(api.calls), 3)
+        self.assertEqual(api.calls[0], ("POST", "/v1/admin/scheduler/explain", {"model": "m:1b"}))
+        e = vc.EXPLAINED[0]
+        self.assertEqual(e["when"], "warm-up")
+        self.assertEqual(len(e["excluded"]), 4)
+        self.assertEqual(len(e["excluded"][0]["reason"]), 120)  # long text cut
+        self.assertEqual(e["excluded"][0]["free_gb"], 0.5)  # numbers kept as numbers
+        # SECURITY: the admin key never reaches the report (CWE-532).
+        self.assertNotIn("admin-secret", json.dumps(vc.EXPLAINED))
+
+    def test_odd_answer_shapes_do_not_break_it(self):
+        vc.explain(self._API({"candidates": "x", "excluded": None}), "k", "m", "sequential")
+        self.assertEqual(vc.EXPLAINED[0]["excluded"], [])
 
 
 class _Gateway(BaseHTTPRequestHandler):
