@@ -1,0 +1,129 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a076fb2b0def57d33597c0ed427deb4260eee03048e2fd6ed2473d08f40cc168",
+   "size": 3059
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "e5e063e58f27c7361419beadf9513cade45e5349e715b84621bfa34356406e78",
+   "size": 136
+  },
+  "logs/rd38-cb61780/about.txt": {
+   "sha256": "5173954be1a7b42da8fae6a842575cb30d129c4a639b61543589010449c680b7",
+   "size": 282
+  },
+  "logs/rd38-cb61780/rd38-cargo.log": {
+   "sha256": "3bffef406e164a31a7cbc54c6a992bd7b4703dae11301f907cdf187f59a9f336",
+   "size": 12561
+  },
+  "logs/rd38-cb61780/rd38-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rd38-cb61780/rd38-env.log": {
+   "sha256": "fc66524db1a807a3d62eb5a189513eae65384146b492971d9ef09628306065e0",
+   "size": 95
+  },
+  "logs/rd38-cb61780/rd38-nonelev-whoami.integrity.txt": {
+   "sha256": "fb66fc37f1265901a753f09961f7f7c32b78a01f1092d73564443d09991d7e73",
+   "size": 43
+  },
+  "logs/rd38-cb61780/rd38-pin-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/rd38-cb61780/rd38-pin.cmd": {
+   "sha256": "8276763f9a1fa6b71bf832db6c6755ccd1dbdf9a4bdf57ab3453fe0dc71aeb5f",
+   "size": 1201
+  },
+  "logs/rd38-cb61780/rd38-pip.log": {
+   "sha256": "d2b16bb7af6343c668f5aacfcbe126f18c4a94a571b861ba4834adb26c474959",
+   "size": 128
+  },
+  "logs/rd38-cb61780/rd38-probe-nonelev.log": {
+   "sha256": "ed77c756c2edbe388e4bf74b7d1d7a5df34108417a78939cf0d55bd502a37f21",
+   "size": 165
+  },
+  "logs/rd38-cb61780/rd38-python.log": {
+   "sha256": "c1d3dd9ea3698c9e2c1657b44caf87dddcddd1a93cdd8150aa45da45c1042cbc",
+   "size": 5620
+  },
+  "logs/rd38-cb61780/rd38-sandbox-nonelev.log": {
+   "sha256": "f743da0f3c9cc5d97235a70436d36ee6676b932d50df9483d56dd3e46c4187b8",
+   "size": 1810
+  },
+  "logs/rd38-cb61780/rd38-setup-pin-docker.log": {
+   "sha256": "cb9adecf65d0d82b425a0f454a6898dc51bf1673abb50ee564faa1f10faaaf59",
+   "size": 304
+  },
+  "logs/rd38-cb61780/rd38-setup-pin.log": {
+   "sha256": "b953809c32013a1c2c3a0c549e0b2cd4fc4746e15e0aaedf731f767ae3378559",
+   "size": 98
+  },
+  "logs/rd38-cb61780/rd38-setup-pin2.log": {
+   "sha256": "b953809c32013a1c2c3a0c549e0b2cd4fc4746e15e0aaedf731f767ae3378559",
+   "size": 98
+  },
+  "logs/rd38-cb61780/rd38-sha.txt": {
+   "sha256": "b2f2fb9fa50510b3cb3cd88929565ff12581b0a0b3f0a6e8a178a0d4fa79aa14",
+   "size": 82
+  },
+  "logs/rd38-cb61780/rd38-ts-npmci.log": {
+   "sha256": "fda7015aa06aa89b5b99a77dd3c5559612d13fc848912cfcc200038ad34f597f",
+   "size": 73
+  },
+  "logs/rd38-cb61780/rd38-ts.log": {
+   "sha256": "e8d49f456868862cf39c15c36359b531579631b0de992b31fd45b61112f3c04b",
+   "size": 19363
+  },
+  "results/summary.txt": {
+   "sha256": "d1ea97b1cb785cc06b33ae9c63206842d1ddd8da572187b36b6669cb7a47ee1b",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1d13eb4a1389a969cb98ab74fcca51788e3c7275c1b7c182eb68a2ccf1dc121e",
+  "run_id": "2026-11-12_194703Z_node-ts_cb61780"
+ },
+ "run": {
+  "area": "sandbox-windows",
+  "branch_or_pr": "451",
+  "collected_utc": "2026-11-12T19:47:03Z",
+  "commit": "0b399ca",
+  "count_unit": "",
+  "date_utc": "2026-11-12T19:47:03Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_194703Z_sandbox-windows_0b399ca",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {
+   "logs/rd38-cb61780/rd38-python.log": {
+    "username": 10
+   },
+   "logs/rd38-cb61780/rd38-ts.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd38-cb61780",
+  "title": "Sandbox runner with the gateway PowerShell probe test, medium integrity (S-1-16-8192)",
+  "verdict": "pass",
+  "verdict_reason": "Pass at medium integrity."
+ },
+ "schema": 1
+}

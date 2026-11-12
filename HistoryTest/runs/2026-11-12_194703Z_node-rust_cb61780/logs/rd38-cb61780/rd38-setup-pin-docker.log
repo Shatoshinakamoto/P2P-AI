@@ -1,0 +1,10 @@
+=== case A 
+setup: -Pin must be 64 hex characters (SHA-256 of the leaf certificate), or up to four separated by commas
+==> Checking Docker
+
+EXIT=2
+=== case B 
+setup: -Pin must be 64 hex characters (SHA-256 of the leaf certificate), or up to four separated by commas
+==> Checking Docker
+
+EXIT=2
