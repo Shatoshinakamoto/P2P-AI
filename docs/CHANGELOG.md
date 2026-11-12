@@ -4,6 +4,10 @@
 - Go gateway: a failing tests check whose tests could not be imported or collected (syntax error, broken import) now has the worst score of that check, so rollback undoes the attempt. Before, it scored as one failing test and could look better than the failures it replaced; eval round 5 ended `inventory` and `config_merge` with files that do not parse. Tests `TestBrokenTestsRankWorst`.
 - `deploy/smoke_autopilot.py`: the check "finished tasks are never lost" counts done tasks that best-of-N put back after a rollback (new mission field `tasks_retried`, test `TestRetryCountsUndoneTask`); round 5 flagged slugify, inventory and csv_line for this by-design drop.
 
+### Test evidence
+- Cloud, commit `0820222`: [2026-11-12_004627Z_autopilot_0820222](../HistoryTest/runs/2026-11-12_004627Z_autopilot_0820222/RUN.md) (pass).
+- PC eval round 5 that found both faults, commit `c726091`: [2026-11-11_192300Z_autopilot_c726091](../HistoryTest/runs/2026-11-11_192300Z_autopilot_c726091/RUN.md) (partial, six of ten tasks, 177 of 200 checks).
+
 ## 2026-11-12 - Autopilot: work runs are told to use `find_definition`
 
 ### Changed

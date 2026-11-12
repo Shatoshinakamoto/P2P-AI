@@ -309,6 +309,18 @@ proposal schema (oversize, wrong types, duplicates). Fuzz the plan/proposal JSON
 the phone-width browser check for the decentralized app, Playwright for the Next.js app. Cloud `go vet`, `go test -race`, `tsc`, `npm test`
 only; one Docker pass after the batch. Security scans: Semgrep/CodeQL on the slice, `govulncheck`/`npm audit` in the batch.
 
+### Test evidence (eval rounds on the PC, 7B model on CPU)
+
+| Round | Commit | Result | HistoryTest run |
+|---|---|---|---|
+| 1 | c27a02c | 5 of 5 easy tasks | [2026-11-11_060704Z_autopilot_c27a02c](../../HistoryTest/runs/2026-11-11_060704Z_autopilot_c27a02c/RUN.md) |
+| 2 | be60b4a | 3 of 5 easy tasks (broken writes) | [2026-11-11_085500Z_autopilot_be60b4a](../../HistoryTest/runs/2026-11-11_085500Z_autopilot_be60b4a/RUN.md) |
+| 3 | c59c66a | 2 of 5 hard tasks | [2026-11-11_110300Z_autopilot_c59c66a](../../HistoryTest/runs/2026-11-11_110300Z_autopilot_c59c66a/RUN.md) |
+| 4 | 8c8bc8b | 5 of 10 (write guard) | [2026-11-11_145500Z_autopilot_8c8bc8b](../../HistoryTest/runs/2026-11-11_145500Z_autopilot_8c8bc8b/RUN.md) |
+| 5 | c726091 | 6 of 10 (import reach; two_files passes) | [2026-11-11_192300Z_autopilot_c726091](../../HistoryTest/runs/2026-11-11_192300Z_autopilot_c726091/RUN.md) |
+
+Cloud unit runs of the 2026-11-12 changes: [minute limit](../../HistoryTest/runs/2026-11-12_002038Z_autopilot_a583c3e/RUN.md), [find_definition hint](../../HistoryTest/runs/2026-11-12_002846Z_autopilot_a49744b/RUN.md), [broken tests rank worst](../../HistoryTest/runs/2026-11-12_004627Z_autopilot_0820222/RUN.md).
+
 ## 9. Files and docs that will change
 
 `internal/gateway/missions*.go`, `tool_orchestrator.go`, `toolkit_*.go`, `deploy/toolkits/*.json`, `admin_ui.go` `configSchema`,

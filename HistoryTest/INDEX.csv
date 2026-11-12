@@ -87,6 +87,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-11_192107Z_selftrain_38347ab,2026-11-11T19:21:07Z,selftrain,38347ab,claude/project-thread-wray30,cloud container,pass,,,,Idle evaluation end to end: real Go gateway with the real Python node
 2026-11-11_192112Z_web-fetch_f31ced4,2026-11-11T19:21:12Z,web-fetch,f31ced4,,user PC (Windows),pass,54,0,,"Web fetch (node side) compose checks in docs and open mode, node Go tests, fs-workspace tests"
 2026-11-11_192223Z_selftrain_38347ab,2026-11-11T19:22:23Z,selftrain,38347ab,claude/project-thread-wray30,cloud container,pass,,,,Idle evaluation end to end: real Go gateway with the real Go node (regression after the vector refactor)
+2026-11-11_192300Z_autopilot_c726091,2026-11-11T19:23:00Z,autopilot,c726091,,user PC (Windows),partial,177,23,0,"Autopilot eval round 5 on the PC: all ten tasks with the import-reach hint, qwen2.5-coder:7b (c726091)"
 2026-11-11_192341Z_node-python_8f60aea,2026-11-11T19:23:41Z,node-python,8f60aea,claude/project-thread-placvl,cloud container,pass,,,,Python node tests: reputation in auto re-selection
 2026-11-11_192448Z_node-go_8f60aea,2026-11-11T19:24:48Z,node-go,8f60aea,claude/project-thread-placvl,cloud container,pass,4,0,6,Go node tests (race): reputation in auto re-selection
 2026-11-11_192524Z_node-ts_8f60aea,2026-11-11T19:25:24Z,node-ts,8f60aea,claude/project-thread-placvl,cloud container,pass,222,0,0,TypeScript node tests: reputation in auto re-selection
@@ -133,3 +134,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_002624Z_release_8b5b5d3,2026-11-12T00:26:24Z,release,8b5b5d3,claude/project-thread-gz8gbn,cloud container,pass,29,0,0,release.py peer-node archive lists every sandbox image
 2026-11-12_002846Z_autopilot_a49744b,2026-11-12T00:28:46Z,autopilot,a49744b,,cloud container,pass,1,0,0,Go gateway tests with the find_definition hint in work runs
 2026-11-12_003006Z_release_522c3de,2026-11-12T00:30:06Z,release,522c3de,claude/project-thread-gz8gbn,cloud container,pass,30,0,0,release.py peer-gateway archive with web app images
+2026-11-12_004627Z_autopilot_0820222,2026-11-12T00:46:27Z,autopilot,0820222,,cloud container,pass,1,0,0,"Go gateway tests: tests that cannot load rank worst, tasks_retried"
