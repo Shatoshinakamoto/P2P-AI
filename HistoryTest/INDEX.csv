@@ -148,6 +148,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_010435Z_node-cpp_11ae2e5,2026-11-12T01:04:35Z,node-cpp,11ae2e5,,cloud container,pass,,,,C++ node cross-compiled for Windows with idle-time self-training
 2026-11-12_010435Z_selftrain_11ae2e5,2026-11-12T01:04:35Z,selftrain,11ae2e5,,cloud container,pass,,,,"Idle evaluation jobs, Go gateway with the C++ node, native"
 2026-11-12_010622Z_node-cpp_11ae2e5,2026-11-12T01:06:22Z,node-cpp,11ae2e5,,cloud container,pass,,,,"C++ node self-training: deliberate faults, second run (after the test fixes)"
+2026-11-12_012419Z_peer-node_b82545b,2026-11-12T01:24:19Z,peer-node,b82545b,claude/project-thread-zbymsc,cloud container,pass,15,0,0,Peer node setup: release images and the new --web option (setup.sh with a stub-free --no-start run)
+2026-11-12_012429Z_peer-node_b82545b,2026-11-12T01:24:29Z,peer-node,b82545b,claude/project-thread-zbymsc,cloud container,pass,,,,"Compose hardening check: peer node with every profile (init, sandbox, web), public gateway, egress stack"
+2026-11-12_012444Z_peer-node_b82545b,2026-11-12T01:24:44Z,peer-node,b82545b,claude/project-thread-zbymsc,cloud container,pass,,,,"Volunteer peer node over TLS with the sandbox runner and the web runner (proxy mode docs): setup, layout, smoke, web_fet"
 2026-11-12_012743Z_deploy_b8dcffa,2026-11-12T01:27:43Z,deploy,b8dcffa,,cloud container,pass,8,0,0,Node entrypoint: self-training switch tests
 2026-11-12_012745Z_deploy_b8dcffa,2026-11-12T01:27:45Z,deploy,b8dcffa,,cloud container,pass,,,,Node entrypoint self-training switch: deliberate faults
 2026-11-12_012802Z_deploy_b8dcffa,2026-11-12T01:28:02Z,deploy,b8dcffa,,cloud container,pass,,,,Compose hardening check after the self-training variables
+2026-11-12_012807Z_peer-node_b82545b,2026-11-12T01:28:07Z,peer-node,b82545b,claude/project-thread-zbymsc,cloud container,pass,,,,"Volunteer peer node over TLS with the web runner in proxy mode open: a public page arrives, this host's own address by n"

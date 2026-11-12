@@ -15,7 +15,7 @@ The egress proxy, the web runner and their checks ([features/egress-proxy.md](..
 |---|---|---|
 | `egress` | The proxy (`p2p-ai/egress:dev`, `deploy/Dockerfile.egress`). Port 3128 is **not** published. | `net-internal`, `net-out` |
 | `egress-check` | The probe (`p2p-ai/egress-probe:dev`, target `probe`). TEST ONLY. | `net-internal` |
-| `web` (profile `web`) | The web runner (`p2p-ai/web:dev`, `deploy/Dockerfile.web`): fetches pages through the proxy and serves the node on a Unix socket. No port, no project folder. | `net-internal` only |
+| `web` (profile `web`) | The web runner (`p2p-ai/web-runner:dev`, `deploy/Dockerfile.web`): fetches pages through the proxy and serves the node on a Unix socket. No port, no project folder. | `net-internal` only |
 | `web-keygen` (profile `web`) | Writes a throw-away key pair that plays the gateway's key in this stack (`p2p-ai/web-probe:dev`, target `probe`). TEST ONLY. | none (`network_mode: none`) |
 | `web-check` (profile `web`) | Plays the gateway and the node: signs `web_fetch` commands and sends them to the runner's socket. TEST ONLY. | none (`network_mode: none`) |
 | `net-internal` | `internal: true`: no route out, no route to the LAN. The web runner lives here. | |

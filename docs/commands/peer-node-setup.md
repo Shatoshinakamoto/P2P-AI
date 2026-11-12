@@ -12,7 +12,7 @@ What a run does, in order:
 4. Reads the token from a file, standard input or a hidden prompt.
 5. Fetches `GET /v1/node/identity` from the gateway over verified https and checks that the gateway id and public key match what the operator gave. With `--pin` it also checks the certificate's SHA-256.
 6. Writes `.env` (no secret), `gateway/gateway_public_key_hex`, `gateway/ca.pem` (optional) and `secrets/enroll_token`.
-7. Downloads the models once (`model-init`), starts the two containers, and waits for `p2p-node` to run.
+7. Downloads the models once (`model-init`), starts the two containers (plus the sandbox runner with `--sandbox`, and the web runner and its egress proxy with `--web`), and waits for `p2p-node` to run.
 
 `setup.sh` is for Linux and macOS (bash). `setup.ps1` is the Windows version for Docker Desktop (Windows PowerShell 5.1 or PowerShell 7). Both take the same options and behave the same way.
 
@@ -58,6 +58,7 @@ Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker
 | `--preset` | `-Preset` | name | none | `minimal`, `dev`, `dev-debian12`, `dev-ubi9`, `dev-ubuntu2604`, `dev-all`, `gpu` | A bundle of existing options: `minimal` is node + Ollama only; `dev` and `dev-debian12` add the sandbox on Debian 12, `dev-ubi9` on UBI 9, `dev-ubuntu2604` on Ubuntu 26.04 (any `--lang`); `dev-all` runs all three at once (see `--sandbox` with a list); `gpu` adds `--nvidia`. An explicit `--sandbox` or `--nvidia` wins over the preset. |
 | `--sandbox` | `-Sandbox` | name or list | off | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, or several separated by commas (`base` only first, each once) | Also runs the sandbox runner, so a gateway with `GATEWAY_EXEC` on can run signed code jobs here ([sandbox-runner.md](../features/sandbox-runner.md)). Writes `COMPOSE_PROFILES=sandbox`, `P2P_NODE_SANDBOX_SOCKET`, `SANDBOX_TOOLKIT` and `P2P_SANDBOX_IMAGE`. Any `--lang` (since 2026-11-12; all five nodes forward `run_job`); only the Go node also takes runs with inputs by reference or workspace tools, so a gateway sends the others neither. `base` has `sh`, coreutils and Python; `dev-core-*` add git, gcc/g++/make, Python with pytest and Node.js. **A list runs one node + runner pair per OS** (multi-OS, below): the first entry is the primary pair, every other entry adds `compose.os.<os>.yml`. |
 | `--sandbox-image` | `-SandboxImage` | image | build locally | `name[:tag][@sha256:<64 hex>]` | Use a published runner image. Needs `--sandbox`; required when `--image` is given with a single OS (nothing is built then), unless a release archive lists the runner image. Not allowed with several OSes. Warns when it is not pinned by digest. When it is pinned by digest, the script also writes `P2P_SANDBOX_IMAGE_DIGEST=sha256:<digest>` to `.env`, so the runner reports the digest for the signed toolchain manifest check (docs/features/toolchain-manifests.md). |
+| `--web` | `-Web` | mode | off | `docs`, `open` | Also runs the web runner and its egress proxy (profile `web`), so a gateway with `GATEWAY_NET_TOOLS` on can read public pages through this machine with `web_fetch` ([web-fetch.md](../features/web-fetch.md)). Since 2026-11-12. `docs`: documentation and package sites only (the built-in list), the safer choice; `open`: every public host. Private and LAN addresses are refused in both. Writes `web` into `COMPOSE_PROFILES`, `P2P_NODE_WEB_SOCKET`, `P2P_EGRESS_MODE`, the two host lists (empty) and your limits (`P2P_EGRESS_RATE_PER_MIN=60`, `P2P_EGRESS_MAX_MB_PER_DAY=500`). Go node only (exit 2 for another `--lang`); with several OSes only the first node gets it. With `--image` or `--no-build` the images `p2p-ai/web-runner:dev` and `p2p-ai/egress:dev` must already be on this host (exit 1 otherwise, before anything is written), because release archives do not list them yet. |
 | `--no-build` | `-NoBuild` | flag | off | | Do not build images; use the `p2p-ai/*` images already on this host (a registry pull or a release archive). Implied by `--image`. With several OSes the runner images `p2p-ai/sandbox:dev-core-<os>` must be present. |
 | `--cpu-cores` | `-CpuCores` | integer | detected | 1-4096 | CPU cores reported to the gateway. |
 | `--ram-gb` | `-RamGb` | number | detected | above 0, 2 decimals | RAM in GiB reported to the gateway. |
@@ -75,6 +76,7 @@ Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker
 * `--image` without a digest can change under you when the tag is re-pushed.
 * `--compose-file` changes what runs. The script accepts only a plain file name inside `deploy/peer-node/` (CWE-22). Do not add overrides you did not review; the shipped `compose.tls-test.yml` is for tests only.
 * `--sandbox` lets the gateway run code on this machine, inside the runner container only: no network, its own non-root user, read-only root, no capabilities, memory, CPU and process limits, and only jobs the gateway signed. Leave it off unless you want to offer that. Without it the node refuses every code job.
+* `--web` lets the gateway's users read public web pages through your internet connection. The runner has no folder of this machine and no way out but the egress proxy, and the proxy connects only to public addresses, so your LAN, your router and this machine stay out of reach; nothing is published on a port. Your limits per minute and per day apply to everything. `open` lets a model read any public site; keep `docs` unless you want that. A machine that has a public address of its own: in mode `open` its services on that address are reachable like any public host, so keep `docs` there or block that name.
 * Several OSes mean several runners on one machine: each keeps every limit of the single runner (no network, own UID, read-only root, no capabilities, limits), and each pair is its own node with its own identity, so the gateway operator approves each OS separately. Ask for only the OSes you want to offer.
 * There is **no option to switch TLS verification off**.
 
@@ -114,7 +116,7 @@ None are read for settings. `LC_ALL=C` is set inside `setup.sh` so the allow-lis
 | 2 | Invalid value |
 | 3 | Host check failed: Docker or Compose missing, daemon not reachable, TLS check not available |
 | 4 | Gateway check failed: unreachable, certificate not trusted or wrong host name, key, id or pin mismatch |
-| 5 | `docker compose` failed, or `p2p-node` did not start (its last 40 log lines are printed) |
+| 5 | `docker compose` failed, or `p2p-node`, the sandbox runner, `egress` or `web` did not start (its last 40 log lines are printed) |
 
 Progress lines start with `==>`; errors and warnings start with `setup:` on standard error. The token is never printed.
 
@@ -125,6 +127,21 @@ Basic, a gateway with a public (Let's Encrypt or similar) certificate:
 ```bash
 deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
     --pubkey 3f1c...9a2e --token-file ~/Downloads/enroll_token
+```
+
+Letting the gateway's `web_fetch` read documentation sites through this machine (proxy mode `docs`), next to a code runner:
+
+```bash
+deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
+    --pubkey 3f1c...9a2e --token-file ~/Downloads/enroll_token --sandbox dev-core-debian12 --web docs
+# later: your limits and the hosts the proxy saw (host names only, never paths)
+grep '^P2P_EGRESS_' deploy/peer-node/.env
+cd deploy/peer-node && docker compose logs egress
+```
+
+```powershell
+.\deploy\peer-node\setup.ps1 -GatewayUrl https://gw.example.org:8090 -GatewayId p2p-gateway `
+    -PubKey 3f1c...9a2e -TokenFile $HOME\Downloads\enroll_token -Web docs
 ```
 
 Offering code jobs on all three OSes at once (one shared Ollama):
@@ -193,6 +210,8 @@ TLS 1.2 is the minimum for the check: `curl --tlsv1.2` in `setup.sh`, `SslProtoc
 
 * Multi-OS (2026-11-10, cloud Linux container, Docker Engine 29.9.2): `setup.sh` option checks (`--preset dev-all` writes the three pairs, the shared names and `COMPOSE_FILE`; a repeated OS, `base` after the first entry, an unknown OS, `--sandbox-image` with a list and `--lang rust` all exit 1 or 2); `docker compose config` lists `ollama` plus three node and three runner services; `scripts/compose-hardening-check.py` 140 passed, 0 failed over the overrides; `scripts/peer-node-tls-test.sh --multi-os`: all six containers run, each runner has only loopback, and the TLS gateway lists three nodes with three different peer ids. That run used stand-in runner and mock Ollama images, because the images could not be built in that container (no route to the Debian snapshot archive), so it shows the wiring, not the toolchains in each OS image. `setup.ps1` multi-OS is the same logic but was not run (no PowerShell there).
 
+* `--web` (2026-11-12, cloud Linux container, Docker 29, Compose v5.6.1): `scripts/test_setup_images.py` checks the `.env` lines (one `COMPOSE_PROFILES` line for `sandbox,web`, everything commented out without `--web`, `--web all`, `--web DOCS`, `--web docs;id`, `--lang python --web docs` and `--lang rust --web open` exit 2 without writing `.env`); `scripts/peer-node-tls-test.sh --sandbox --web` and `--web` with proxy mode `open` ran `setup.sh --web` against a TLS gateway: both containers run, the runner is only on `web_internal`, the proxy publishes no port, the node joins neither web network, a documentation page arrived over https through the volunteer's proxy, and in mode `open` a public name for this host's own Docker bridge address was refused. HistoryTest runs `2026-11-12_012419Z_peer-node_b82545b`, `2026-11-12_012444Z_peer-node_b82545b`, `2026-11-12_012807Z_peer-node_b82545b`. `setup.ps1 -Web` was not run (no PowerShell in that container); it is queued for the test PC.
+
 ## Release archive images
 
 Run from an unpacked peer-node release archive (`p2p-ai-peer-node-<version>/deploy/peer-node`), both scripts read the
@@ -218,5 +237,8 @@ printed (`==> Node image from RELEASE-IMAGES.env: ...`). Outside a release archi
 * **`the Rust node does not support --ca-file or --pin yet`**: use `--lang go` (default) or another language.
 * **`--image starts without building, so --sandbox then needs --sandbox-image too (or a release archive that lists that runner image)`**: the release you unpacked has no signed image for that `--sandbox` choice (it was not published), or you passed `--image` outside a release archive. Pass `--sandbox-image <ref>@sha256:...`, pick a runner the release lists (`README-RELEASE.txt`), or drop `--image` to build locally.
 * **Setup ends right after "Wrote ..." lines with exit 1 and no message (before 2026-11-12)**: a bug in `setup.sh` without `--amd` stopped it before `.env` was written. Update to a version from 2026-11-12 or later.
+* **`--web needs --lang go`**: only the Go node forwards `web_fetch`; use `--lang go` (the default).
+* **`--web without a build needs the images p2p-ai/web-runner:dev and p2p-ai/egress:dev`**: build them first (`cd deploy/peer-node && docker compose --profile web build web egress`), or run without `--image` / `--no-build` so they are built.
+* **Exit 5 and `web (web runner) is not running`**: `docker compose logs web`; "default route" means it was attached to a network that is not internal (keep the shipped Compose file), "PUBKEY_FILE is missing" means `gateway/gateway_public_key_hex` is missing.
 * **Exit 5 and `model download failed`**: the machine cannot reach the Ollama registry, or the model name is wrong.
 * **Windows: `cannot prepare the TLS check`**: the PowerShell runtime could not compile the small TLS helper. Update to .NET Framework 4.7.1+ or use PowerShell 7, or as a last resort pass `-NoGatewayCheck`.
