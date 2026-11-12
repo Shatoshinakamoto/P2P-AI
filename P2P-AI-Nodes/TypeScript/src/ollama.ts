@@ -2,6 +2,7 @@
 import { Http, type AbortableLines } from "./http.js";
 import { checkUrl, policyLookup } from "./netpolicy.js";
 import { capSize } from "./pull_quota.js";
+import { EMBED_IDLE_MS, type EmbedRequest } from "./embed.js";
 
 export interface Tag { name: string; digest: string; size: number }
 export interface Running { name: string; digest: string; vram_bytes: number; size: number }
@@ -12,6 +13,8 @@ export interface OllamaLike {
   stream(name: string, body: any, numPredict: number): AsyncGenerator<any>; alive(): Promise<boolean>;
   /** One plain generation for an idle eval_job (selftrain_eval.ts); the caller may stop it at any moment. */
   generateStream(name: string, prompt: string, numPredict: number): AbortableLines;
+  /** One /api/embed call for an `embed` command (embed.ts); the answer is untrusted and checked by packEmbed. */
+  embed(name: string, req: EmbedRequest): Promise<any>;
 }
 
 /** NODE-SPEC 4.1: longest a pull may go without data (CWE-400). */
@@ -20,12 +23,14 @@ export const PULL_IDLE_MS = 1800000;
 export class OllamaClient implements OllamaLike {
   private h: Http;
   private pc: Http; // pulls: longer socket idle limit, Ollama is silent while it checksums a large download
+  private ec: Http; // embed: a shorter idle limit, one embed request must not hold an executor slot for long (CWE-400)
   /** @param allowRemote config `ollama_allow_remote`; the NODE-SPEC 10.1 policy is always on. */
   constructor(base: string, allowRemote = false) {
     // SECURITY: config-time URL check, then a connect-time check of every resolved address (CWE-918).
     const p = checkUrl(base, allowRemote);
     this.h = new Http(base, undefined, 600000, policyLookup(p.scheme, allowRemote));
     this.pc = new Http(base, undefined, PULL_IDLE_MS, policyLookup(p.scheme, allowRemote));
+    this.ec = new Http(base, undefined, EMBED_IDLE_MS, policyLookup(p.scheme, allowRemote));
   }
   async tags(): Promise<Tag[]> {
     const r = await this.h.json("GET", "/api/tags");
@@ -46,6 +51,12 @@ export class OllamaClient implements OllamaLike {
    * one fails instead of holding the node's model lock forever (CWE-400). A line that is not JSON throws.
    */
   pullStream(name: string): AsyncGenerator<any> { return this.pc.streamLines("POST", "/api/pull", { model: name, stream: true }); }
+  /**
+   * Embedding vectors for `req.input` from /api/embed (NODE-SPEC 3.2). The answer is read up to the client's 64 MiB
+   * response bound and returned as is; the caller checks it (packEmbed, CWE-20).
+   * SECURITY: only the checked fields of parseEmbed are sent, under Ollama's names, with the node's model name.
+   */
+  async embed(name: string, req: EmbedRequest): Promise<any> { return this.ec.json("POST", "/api/embed", { model: name, ...req }); }
   /** Remove an installed model (used when a finished pull leaves the installed models above the disk quota). */
   async delete(name: string) { await this.h.json("DELETE", "/api/delete", { model: name }); }
   /**

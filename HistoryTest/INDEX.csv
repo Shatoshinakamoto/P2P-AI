@@ -337,3 +337,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_131200Z_pull-heartbeat_756743c-5,2026-11-12T13:12:00Z,pull-heartbeat,756743c,,user PC (Windows),pass,6,0,,"Pull heartbeat e2e, cpp node on Windows (round rd18)"
 2026-11-12_133616Z_embed_599a867,2026-11-12T13:36:16Z,embed,599a867,claude/project-thread-gz8gbn,cloud container,pass,9,0,0,embed_e2e.py with the Python node
 2026-11-12_133616Z_node-python_599a867,2026-11-12T13:36:16Z,node-python,599a867,claude/project-thread-gz8gbn,cloud container,pass,828,0,7,Python node suite with the embed command
+2026-11-12_134308Z_node-typescript_23f62d2,2026-11-12T13:43:08Z,node-typescript,23f62d2,claude/project-thread-gz8gbn,cloud container,pass,296,0,4,node-typescript
+2026-11-12_134321Z_embed_23f62d2,2026-11-12T13:43:21Z,embed,23f62d2,claude/project-thread-gz8gbn,cloud container,pass,,,,embed
+2026-11-12_134526Z_docs_23f62d2,2026-11-12T13:45:26Z,docs,23f62d2,claude/project-thread-gz8gbn,cloud container,pass,,,,docs

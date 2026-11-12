@@ -1,3 +1,12 @@
+## 2026-11-12 — TypeScript node: the `embed` command
+- **Type:** hardening (new attack surface, controlled)
+- **CVE / CWE / advisory:** none. Same controls as the Go node's entry below: CWE-20, CWE-400 / CWE-770, CWE-284, CWE-209 / CWE-532
+- **Severity:** not applicable (no CVE).
+- **Affected:** `P2P-AI-Nodes/TypeScript/src/embed.ts` (new), `node.ts`, `ollama.ts`, `executor.ts`; `test/mocks.ts`.
+- **What changed:** the TypeScript node answers `embed` after the `run_inference` policy, with the same input bounds (1-256 non-empty strings, 8 MiB, whole-number dimensions 1-65536), a job slot (`max_concurrent_jobs`, rate limit, shutdown) that is always freed, a separate Ollama client with a 120 s idle limit and the 64 MiB read bound, and the same answer checks (count, equal lengths 1-65536, finite, fits a float32, 32 MiB total). Messages are fixed; the backend's error is never echoed.
+- **Why it is secure now:** policy parity with chat (NIST AC-3), bounded resources (NIST SC-5), validated backend output (NIST SI-10), no sensitive data in errors (NIST SI-11).
+- **Verification:** `HistoryTest/runs/2026-11-12_134308Z_node-typescript_23f62d2` (296 passed, 4 skipped; 26 embed cases), `HistoryTest/runs/2026-11-12_134321Z_embed_23f62d2` (real Go gateway and TypeScript node: 9 of 9). Mutation checks: removing the job-slot, float32-range, slot-release or dimensions checks each makes tests fail.
+
 ## 2026-11-12 — Python node: the `embed` command
 - **Type:** hardening (new attack surface, controlled)
 - **CVE / CWE / advisory:** none. Same controls as the Go node's entry below: CWE-20, CWE-400 / CWE-770, CWE-284, CWE-209 / CWE-532

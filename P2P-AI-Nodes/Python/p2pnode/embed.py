@@ -1,6 +1,6 @@
 """The ``embed`` command (NODE-SPEC 3.2 "Embeddings"): embedding vectors from a model this node has loaded.
 
-Purpose: the gateway's ``/v1/embeddings``, ``/api/embed`` and ``/api/embeddings`` routes (and the context pool's dense
+Purpose: the gateway's OpenAI- and Ollama-style embeddings routes (and the context pool's dense
 retrieval) can use this node, not only nodes reached over HTTP. Same behaviour as the Go node (``embed.go``).
 
 Inputs: a verified ``embed{request_id, model_digest, input[], truncate?, dimensions?, options?{context_tokens},

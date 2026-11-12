@@ -36,6 +36,9 @@ export class MockOllama extends Srv {
   // so a stream the node closes earlier installs nothing. { __raw: text } sends text as a line that is not JSON.
   pullEvents: any[] | null = null; pullDelay = 0; pullSize = 0;
   timings: Record<string, unknown> = {}; // added to the final /api/generate chunk (Ollama's backend timings; NODE-SPEC 3.3 tests)
+  // /api/embed (NODE-SPEC 3.2 embed tests): by default vector i is [len(input_i), 0.5, -1] padded to `dimensions` and
+  // prompt_eval_count is the number of inputs; embedReply replaces the answer, embedStatus != 0 fails with that status.
+  embedReply: any = null; embedStatus = 0;
   constructor(public installed: Record<string, string>) {
     super((req, res, b) => {
       if (req.method === "GET") {
@@ -55,6 +58,12 @@ export class MockOllama extends Srv {
       if (req.url === "/api/chat") {
         if (b.tools) return nd(res, [{ message: { role: "assistant", content: "", tool_calls: [{ function: { name: b.tools[0].function.name, arguments: { x: 1 } } }] }, done: false }, { done: true, eval_count: 1 }]);
         return nd(res, [{ message: { content: "hi " }, done: false }, { message: { content: "there" }, done: false }, { done: true, eval_count: 2 }]);
+      }
+      if (req.url === "/api/embed") {
+        if (this.embedStatus) return reply(res, { error: "backend failure" }, this.embedStatus);
+        if (this.embedReply !== null) return reply(res, this.embedReply);
+        const dims = b.dimensions ?? 3;
+        return reply(res, { embeddings: b.input.map((x: string) => [x.length, 0.5, -1, ...Array(Math.max(0, dims - 3)).fill(0)]), prompt_eval_count: b.input.length });
       }
       if (req.url === "/api/delete") { delete this.installed[b.model]; delete this.sizes[b.model]; return reply(res, {}); }
       if (req.url === "/api/pull") {
