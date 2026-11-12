@@ -140,6 +140,8 @@ jobs:
           - P2P-AI-Nodes/Python
           - P2P-AI-Gateways/Python
           - P2P-AI-Gateways/NodeBridge
+          # Python client library (standard library only).
+          - P2P-AI-Clients/Python
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -379,7 +381,7 @@ jobs:
         # Each scanner exits non-zero when it finds anything; the gate below makes the decision.
         run: |
           mkdir -p sast-reports
-          bandit -r P2P-AI-Nodes/Python P2P-AI-Gateways/Python P2P-AI-Gateways/NodeBridge P2P-AI-Gateways/conformance scripts deploy             -x '*/tests/*,*/test_*.py,*/node_modules/*' -f json -o sast-reports/bandit.json -q || true
+          bandit -r P2P-AI-Nodes/Python P2P-AI-Clients/Python P2P-AI-Gateways/Python P2P-AI-Gateways/NodeBridge P2P-AI-Gateways/conformance scripts deploy             -x '*/tests/*,*/test_*.py,*/node_modules/*' -f json -o sast-reports/bandit.json -q || true
           for m in P2P-AI-Gateways/Go P2P-AI-Nodes/Go P2P-AI-Clients/Go; do
             n="${m%%/*}"
             (cd "$m" && "$(go env GOPATH)/bin/gosec" -quiet -fmt json -out "$GITHUB_WORKSPACE/sast-reports/gosec-$n.json" -exclude-generated ./...) || true

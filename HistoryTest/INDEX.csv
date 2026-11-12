@@ -435,3 +435,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_161345Z_sandbox-sessions_f7c62a2,2026-11-12T16:13:45Z,sandbox-sessions,f7c62a2,,user PC (Windows),pass,10,0,,sandbox-session-e2e.sh with Landlock confinement on Docker Desktop (PC)
 2026-11-12_161654Z_client-sdk-ts_414f8ec,2026-11-12T16:16:54Z,client-sdk-ts,414f8ec,claude/project-thread-gz8gbn,cloud container,pass,12,0,0,client-sdk-ts
 2026-11-12_161655Z_client-sdk-ts_414f8ec,2026-11-12T16:16:55Z,client-sdk-ts,414f8ec,claude/project-thread-gz8gbn,cloud container,pass,,,,client-sdk-ts
+2026-11-12_162454Z_client-sdk-py_b6e0407,2026-11-12T16:24:54Z,client-sdk-py,b6e0407,claude/project-thread-gz8gbn,cloud container,pass,12,0,0,client-sdk-py
+2026-11-12_162504Z_client-sdk-py_b6e0407,2026-11-12T16:25:04Z,client-sdk-py,b6e0407,claude/project-thread-gz8gbn,cloud container,pass,,,,client-sdk-py

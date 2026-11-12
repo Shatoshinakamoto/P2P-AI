@@ -8,10 +8,10 @@ CA made for the run**, and drives every CLI command a user would:
     health, models, chat (whole, streamed, JSON), embed, usage, files upload/list/get/download/delete,
     projects create/list/get/delete, and the failure paths (no CA file, wrong key, existing download target).
 
-With --client typescript the same calls go through the TypeScript library (P2P-AI-Clients/TypeScript/test/e2e_driver.ts),
-which prints one JSON line per check.
+With --client typescript or --client python the same calls go through that library (P2P-AI-Clients/TypeScript/test/
+e2e_driver.ts, P2P-AI-Clients/Python/tests/e2e_driver.py), which prints one JSON line per check.
 
-Inputs: the checkout; --client go|typescript; --keep keeps the work folder (logs, config) and prints its path.
+Inputs: the checkout; --client go|typescript|python; --keep keeps the work folder (logs, config) and prints its path.
 Outputs: PASS/FAIL lines and a summary; exit 0 when every check passed, 1 otherwise, 2 on a setup error.
 Trust boundaries: loopback only, ephemeral ports; the admin key, enroll token, signing key and the user key are made
 per run with a CSPRNG and kept in a 0700 temp folder; the CLI reads the user key from a 0600 file and never gets it
@@ -111,8 +111,8 @@ def post_json(url: str, ca: Path, key: str, body: dict) -> tuple[int, dict | Non
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--client", choices=("go", "typescript"), default="go",
-                    help="go: the p2pai CLI (Go library); typescript: the TypeScript library through test/e2e_driver.ts")
+    ap.add_argument("--client", choices=("go", "typescript", "python"), default="go",
+                    help="go: the p2pai CLI (Go library); typescript / python: that library through its tests/e2e_driver")
     ap.add_argument("--keep", action="store_true", help="keep the work folder (logs, config) and print its path")
     args = ap.parse_args()
     for tool in ("go", "openssl") + (("node",) if args.client == "typescript" else ()):
@@ -298,14 +298,18 @@ def main() -> int:
             c.check(rc == 1 and "invalid id" in err, "an id with a path is refused before any request")
 
         else:
-            # The TypeScript client: the driver prints one JSON line per check (P2P-AI-Clients/TypeScript/test/e2e_driver.ts).
-            p = subprocess.run(["node", str(ts_driver)], env=child_env(work, base_env), capture_output=True, text=True, timeout=300)
+            # The TypeScript or Python client: the driver prints one JSON line per check
+            # (P2P-AI-Clients/TypeScript/test/e2e_driver.ts, P2P-AI-Clients/Python/tests/e2e_driver.py).
+            # SECURITY: python -I ignores PYTHON* variables and the user site; the driver adds only its own package.
+            argv = (["node", str(ts_driver)] if args.client == "typescript" else
+                    [sys.executable, "-I", str(ROOT / "P2P-AI-Clients" / "Python" / "tests" / "e2e_driver.py")])
+            p = subprocess.run(argv, env=child_env(work, base_env), capture_output=True, text=True, timeout=300)
             outputs.append(p.stdout + p.stderr)
             lines = [ln for ln in p.stdout.splitlines() if ln.startswith("{")]
-            c.check(p.returncode == 0 and len(lines) >= 16, f"TypeScript driver ran ({len(lines)} checks, exit {p.returncode})")
+            c.check(p.returncode == 0 and len(lines) >= 16, f"{args.client} driver ran ({len(lines)} checks, exit {p.returncode})")
             for ln in lines:
                 r = json.loads(ln)
-                c.check(r.get("ok") is True, f"ts: {r.get('name')} ({str(r.get('detail', ''))[:120]!r})")
+                c.check(r.get("ok") is True, f"{args.client}: {r.get('name')} ({str(r.get('detail', ''))[:120]!r})")
             # The prompt-log check below looks for this text; the driver sends "say hi".
             prompt_text = "say hi"
 

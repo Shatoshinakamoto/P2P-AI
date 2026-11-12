@@ -19,21 +19,26 @@ it creates a user key, writes it to a 0600 file and drives the CLI:
    holding a path is refused before any request;
 7. no key or token appears in any CLI output or process log, and no prompt text in the gateway, node or mock logs.
 
+With `--client python` the same calls go through the Python library
+([../features/client-sdk-python.md](../features/client-sdk-python.md)): the script runs
+`P2P-AI-Clients/Python/tests/e2e_driver.py` with `python -I`, which prints one JSON line per check (the same 16
+checks as the TypeScript driver, with the upload streamed from a file object).
+
 With `--client typescript` the same calls go through the TypeScript library instead
 ([../features/client-sdk-typescript.md](../features/client-sdk-typescript.md)): the script compiles
 `P2P-AI-Clients/TypeScript` into the work folder with the compiler `npm ci` installed there, and runs
 `test/e2e_driver.ts`, which prints one JSON line per check (health, models, model, chat, chatStream, embeddings,
 usage, upload and SHA-256, list, download, delete and 404, projects, raw, no CA refused, wrong key 401, bad id refused).
 
-Checked 2026-11-12 in the cloud: Go 25 of 25, TypeScript 21 of 21.
+Checked 2026-11-12 in the cloud: Go 25 of 25, TypeScript 21 of 21, Python 21 of 21.
 
 ```
-python3 scripts/client_sdk_e2e.py [--client go|typescript] [--keep]
+python3 scripts/client_sdk_e2e.py [--client go|typescript|python] [--keep]
 ```
 
 | Flag | Default | What it does | Security |
 |---|---|---|---|
-| `--client` | `go` | `go`: the `p2pai` CLI built on the Go library; `typescript`: the TypeScript library through its driver (needs Node.js and `npm ci` once in `P2P-AI-Clients/TypeScript`). | none |
+| `--client` | `go` | `go`: the `p2pai` CLI built on the Go library; `typescript`: the TypeScript library through its driver (needs Node.js and `npm ci` once in `P2P-AI-Clients/TypeScript`); `python`: the Python library through its driver. | none |
 | `--keep` | off | Keep the work folder (logs, configs, the run's CA) and print its path. | It holds throw-away keys of the run and the CA key; delete it when done. |
 | `-h`, `--help` | | Usage. | none |
 
@@ -53,6 +58,7 @@ Examples:
 python3 scripts/client_sdk_e2e.py
 python3 scripts/client_sdk_e2e.py --keep      # keep gateway.log, node.log, mock-ollama.log
 python3 scripts/client_sdk_e2e.py --client typescript
+python3 scripts/client_sdk_e2e.py --client python
 python3 scripts/history_test.py run --area client-sdk --kind e2e --machine cloud --branch-or-pr main \
   --by "<thread>" -- python3 scripts/client_sdk_e2e.py
 ```

@@ -1,0 +1,2 @@
+# The Python client has no runtime dependencies (standard library only). This file exists for the CI job,
+# which installs requirements.txt plus pytest for every Python project.

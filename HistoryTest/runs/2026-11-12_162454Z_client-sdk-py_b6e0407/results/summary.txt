@@ -1,0 +1,11 @@
+id: 2026-11-12_162454Z_client-sdk-py_b6e0407
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 12
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 9.7
+commit: b6e04076fa2405c6ee08db9113c743528aa84a8d
+machine: cloud
