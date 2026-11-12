@@ -561,3 +561,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_202023Z_sandbox-windows-env_47a379f,2026-11-12T20:20:23Z,sandbox-windows-env,47a379f,claude/project-thread-zbymsc,cloud container,pass,1,0,0,Windows runner job environment fix (cloud build checks)
 2026-11-12_202319Z_gateway-windows-os-tools-docs_6e5eac3,2026-11-12T20:23:19Z,gateway-windows-os-tools-docs,6e5eac3,PR #455,cloud container,pass,,,,"Docs checks for part 3d, with the runner environment fix and the volunteer pages"
 2026-11-12_202427Z_sandbox-windows_cf321f9,2026-11-12T20:24:27Z,sandbox-windows,cf321f9,,user PC (Windows),pass,33,0,,"Windows sandbox runner after the job-environment fix, medium integrity"
+2026-11-12_202602Z_gateway-windows-os-tools-docs_5da7e50,2026-11-12T20:26:02Z,gateway-windows-os-tools-docs,5da7e50,PR #455,cloud container,pass,,,,"Docs checks for part 3d after the PC results, on the tree merged with main"

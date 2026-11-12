@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "03a36de28d6acb5037b070d9a252c66d0922d4b63affad0cc8ba562d3555dfff",
+   "size": 1903
+  },
+  "command.txt": {
+   "sha256": "b3b8b0845e6d55fce1e04b054ed138ecac35c2d953383aefd2936a42279cd3b0",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "ee0e18893d87845afd6adf7b90ac2c7abd24c6f0a9587f001bff309ab1bd3b26",
+   "size": 218
+  },
+  "logs/output.log": {
+   "sha256": "d44540e4e48617b75ecf6ee921b935d9fca59fd44b4a2e1cff34a94eeeb25440",
+   "size": 108
+  },
+  "projects/input/docs_checks.sh": {
+   "sha256": "3f602c967a36831e939d2d02236d3f414b2e86c45a521b57ef31ecd4eb5cd76d",
+   "size": 1017
+  },
+  "projects/input/links.py": {
+   "sha256": "8894dcb3571101aadae641763cefa665be4d2c5f5599c2041473d74a07b671cf",
+   "size": 1645
+  },
+  "results/summary.txt": {
+   "sha256": "129747f6e0307ea5ceb5140b919c29f14cdcc3ba8329e9454251465ee4b7d743",
+   "size": 309
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cb80d54976eea6737228bf4443fc6c8422e8b42b68545ab04a1f0ad35121bf2a",
+  "run_id": "2026-11-12_202427Z_sandbox-windows_cf321f9"
+ },
+ "run": {
+  "area": "gateway-windows-os-tools-docs",
+  "branch_or_pr": "PR #455",
+  "collected_utc": "",
+  "commit": "5da7e5033510a54f9864f9c99af31fc75bd3c2c8",
+  "count_unit": "",
+  "date_utc": "2026-11-12T20:26:02Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_202602Z_gateway-windows-os-tools-docs_5da7e50",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks for part 3d after the PC results, on the tree merged with main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
