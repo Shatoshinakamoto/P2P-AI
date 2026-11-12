@@ -62,6 +62,9 @@ const (
 	CodeRate          = "rate_limited"
 	CodeBudget        = "budget_exhausted"
 	CodeBusy          = "busy"
+	// CodeAddress: mode socket (bridge.go): the target resolved to an address outside the bridge's rule (not private,
+	// or loopback, link-local, metadata).
+	CodeAddress = "address_not_allowed"
 )
 
 // Refusal is a request the proxy did not carry out: a fixed code and the HTTP status to answer.

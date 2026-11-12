@@ -527,10 +527,16 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_184412Z_clients-go_3af3362-2,2026-11-12T18:44:12Z,clients-go,3af3362,,user PC (Windows),pass,25,0,,"Go client SDK e2e on Windows (TLS, 0600 check skipped on Windows)"
 2026-11-12_184412Z_node-go_3af3362,2026-11-12T18:44:12Z,node-go,3af3362,,user PC (Windows),pass,8,0,,Go node tests on Windows after go.mod move to go 1.27.0
 2026-11-12_185448Z_backup-pins_2c91c6b,2026-11-12T18:54:48Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,7,0,5,backup-pins
+2026-11-12_185511Z_windows-bridge-stack_3af3362,2026-11-12T18:55:11Z,windows-bridge-stack,3af3362,claude/project-thread-zbymsc,cloud container,fail,0,3,0,"Windows node and socket bridge: Compose, setup.sh and a cloud stack with a stand-in runner"
 2026-11-12_185519Z_backup-pins_2c91c6b,2026-11-12T18:55:19Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins
+2026-11-12_185640Z_windows-bridge-stack_3af3362,2026-11-12T18:56:40Z,windows-bridge-stack,3af3362,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows node and socket bridge: Compose, setup.sh and a cloud stack with a stand-in runner (second run)"
 2026-11-12_185741Z_backup-pins_2c91c6b,2026-11-12T18:57:41Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,310,0,0,backup-pins
 2026-11-12_185755Z_backup-pins_2c91c6b,2026-11-12T18:57:55Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins
+2026-11-12_185800Z_egress-socket-bridge_3af3362,2026-11-12T18:58:00Z,egress-socket-bridge,3af3362,claude/project-thread-zbymsc,cloud container,pass,10,0,0,"Socket bridge in p2pegress: Go vet, tests, govulncheck and --check (part 3a)"
 2026-11-12_185809Z_backup-pins_2c91c6b,2026-11-12T18:58:09Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins
 2026-11-12_185851Z_backup-pins_2c91c6b,2026-11-12T18:58:51Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,12,0,0,backup-pins
 2026-11-12_185902Z_backup-pins_2c91c6b,2026-11-12T18:59:02Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,fail,2,0,0,backup-pins
 2026-11-12_185927Z_backup-pins_2c91c6b,2026-11-12T18:59:27Z,backup-pins,2c91c6b,claude/project-thread-gz8gbn,cloud container,pass,,,,backup-pins
+2026-11-12_190352Z_egress-socket-bridge_3b170d2,2026-11-12T19:03:52Z,egress-socket-bridge,3b170d2,claude/project-thread-zbymsc,cloud container,pass,10,0,0,"Socket bridge in p2pegress: Go vet, tests, govulncheck and --check (part 3a, after the main merge)"
+2026-11-12_190449Z_windows-bridge-stack_3b170d2,2026-11-12T19:04:49Z,windows-bridge-stack,3b170d2,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows node and socket bridge: Compose, setup.sh and a cloud stack with a stand-in runner (after the main merge)"
+2026-11-12_190648Z_windows-bridge-docs_3b170d2,2026-11-12T19:06:48Z,windows-bridge-docs,3b170d2,claude/project-thread-zbymsc,cloud container,pass,,,,Docs of the Windows node and its socket bridge (part 3a)
