@@ -296,8 +296,9 @@ func (g *Gateway) initMissions() error {
 		path, _ := p.Args["path"].(string)
 		// SECURITY (not switchable, unlike the guard below): Auto-approve never opens a new website for a run, and
 		// it approves nothing for a run that holds text from the internet, because a page can carry instructions
-		// that make the model write or run something, or send project data out in an address. Those calls stay
-		// pending for a person (net_tools.go; the exfiltration rule of the design; OWASP LLM01, LLM06).
+		// that make the model write or run something, or send project data out in an address or in text typed into
+		// a page (web_browse). Those calls stay pending for a person (net_tools.go, net_browse.go; the exfiltration
+		// rule of the design; OWASP LLM01, LLM06).
 		if t, known := workspaceTools[p.Tool]; known && t.Net {
 			return p.Tool, "", "a request to a website that is not on the operator's list waits for a person", false
 		}

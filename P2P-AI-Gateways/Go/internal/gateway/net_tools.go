@@ -2,7 +2,9 @@ package gateway
 
 // net_tools.go -- the "web" toolkit: web_fetch, the first tool of the access class "net"
 // (docs/features/web-fetch.md; step 3, gateway half, of
-// docs/features/node-net-compose-desktop-design.md).
+// docs/features/node-net-compose-desktop-design.md), and what web_browse shares with it
+// (net_browse.go, docs/features/web-browse.md): the node record, the address rules, the choice of
+// a node and the signed command.
 //
 //	POST /v1/projects/{id}/workspace/tools/web_fetch   {arguments: {url, links?, max_chars?}}
 //	and the same tool in agent runs (agent_runs_exec.go)
@@ -49,6 +51,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 )
 
 const (
@@ -56,10 +59,11 @@ const (
 	toolKindNet = "net"
 	// netToolkit and netToolkitVersion name the toolkit in the registry (deploy/toolkits/web.json).
 	netToolkit        = "web"
-	netToolkitVersion = "0.1.0"
+	netToolkitVersion = "0.2.0" // 0.2.0 (2026-11-12): web_browse
 	// netMaxURLBytes is the longest URL a web_fetch carries (the web runner's own limit).
 	netMaxURLBytes = 2048
-	// netMaxPeerFetches is how many fetches one node gets at a time (the node forwards at most 4).
+	// netMaxPeerFetches is how many fetches and browser jobs together one node gets at a time (the
+	// node forwards at most 4).
 	netMaxPeerFetches = 4
 	// netMaxResultBytes bounds a node's command_result while it has a fetch outstanding: the
 	// node's own bound on its runner's answer (4 MiB) plus the result's envelope.
@@ -116,6 +120,12 @@ var netPageErrors = map[string]string{
 type netCaps struct {
 	Version  string
 	TimeoutS int // seconds the runner gives one fetch with its redirects
+	// Browser is true when the runner lists web_browse and sent a valid "browser" record: it runs
+	// the browser image (Playwright MCP and Chromium, net_browse.go).
+	Browser bool
+	// BrowseTimeoutS is the runner's limit for one browser job (20-120 s), BrowseMaxConcurrent the
+	// browser jobs it takes at a time (1-4), BrowseMaxSteps the steps one job may carry (1-8).
+	BrowseTimeoutS, BrowseMaxConcurrent, BrowseMaxSteps int
 }
 
 // parseNetCaps validates a node's "net" capabilities record.
@@ -149,7 +159,36 @@ func parseNetCaps(v any) (*netCaps, error) {
 	if secs < 1 {
 		secs = 20 // the runner's default
 	}
-	return &netCaps{Version: ver, TimeoutS: secs}, nil
+	nc := &netCaps{Version: ver, TimeoutS: secs}
+	if listHas(m["tools"], webBrowseTool.Name) {
+		parseBrowserCaps(nc, m["browser"])
+	}
+	return nc, nil
+}
+
+// parseBrowserCaps reads the runner's "browser" record into nc. A record that is missing or out of
+// range leaves nc.Browser false: the node then gets no browser job, but keeps its web_fetch.
+//
+// SECURITY: node data (CWE-20); whole numbers in fixed ranges, a known engine name. The runner
+// enforces its own limits again; these only bound what the gateway sends and how long it waits.
+func parseBrowserCaps(nc *netCaps, v any) {
+	b, isMap := v.(Map)
+	if !isMap || b["engine"] != "playwright-mcp" {
+		return
+	}
+	whole := func(k string, lo, hi int) (int, bool) {
+		f, isNum := b[k].(float64)
+		if !isNum || f != float64(int(f)) || int(f) < lo || int(f) > hi {
+			return 0, false
+		}
+		return int(f), true
+	}
+	secs, ok1 := whole("timeout_s", 20, 120)
+	conc, ok2 := whole("max_concurrent", 1, 4)
+	steps, ok3 := whole("max_steps", 1, netBrowseMaxSteps)
+	if ok1 && ok2 && ok3 {
+		nc.Browser, nc.BrowseTimeoutS, nc.BrowseMaxConcurrent, nc.BrowseMaxSteps = true, secs, conc, steps
+	}
 }
 
 // netAllowed reports whether GATEWAY_NET_TOOLS lets key use the internet tools: "all" for every
@@ -329,24 +368,25 @@ func init() {
 	agentReadCaps[webFetchTool.Name] = map[string]float64{"max_chars": netRunMaxChars}
 }
 
-// netPeerOffers reports whether an attached node can take a web_fetch for a caller at level need
-// and with this origin. Caller holds a.mu.
+// netPeerOffers reports whether an attached node can take a web_fetch (browser false) or a
+// web_browse (browser true) for a caller at level need and with this origin. Caller holds a.mu.
 //
 // SECURITY: only approved, routed nodes with a valid "net" record, at or above the caller's
-// level, that serve the caller's origin (NIST AC-3, AC-4). The node checks its own policy again.
-func (a *nodeAttach) netPeerOffers(p *attachedPeer, need Trust, origin string) bool {
-	return p != nil && p.net != nil && a.approved(p.peerID) && p.node != nil && p.node.Trust().Meets(need) &&
-		peerServesOrigin(p.caps, origin)
+// level, that serve the caller's origin (NIST AC-3, AC-4); a browser job only to a runner whose
+// record says it has a browser. The node checks its own policy again.
+func (a *nodeAttach) netPeerOffers(p *attachedPeer, need Trust, origin string, browser bool) bool {
+	return p != nil && p.net != nil && (!browser || p.net.Browser) && a.approved(p.peerID) && p.node != nil &&
+		p.node.Trust().Meets(need) && peerServesOrigin(p.caps, origin)
 }
 
-// netAvailable reports whether some node could fetch a page for a caller at level need now (the
-// tool list shows it as "available").
-func (a *nodeAttach) netAvailable(need Trust, origin string) bool {
+// netAvailable reports whether some node could fetch a page (or, with browser, run a browser job)
+// for a caller at level need now (the tool list shows it as "available").
+func (a *nodeAttach) netAvailable(need Trust, origin string, browser bool) bool {
 	offline := a.offlineAfter()
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	for _, p := range a.peers {
-		if a.netPeerOffers(p, need, origin) && a.now().Sub(p.lastSeen) <= offline {
+		if a.netPeerOffers(p, need, origin, browser) && a.now().Sub(p.lastSeen) <= offline {
 			return true
 		}
 	}
@@ -369,6 +409,9 @@ func runNetTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	if c.key == nil || !g.netAllowed(c.key) {
 		return nil, errNetNotAllowed()
 	}
+	if c.tool.Name == webBrowseTool.Name {
+		return runBrowseTool(a, c)
+	}
 	// SECURITY: allow-list of argument names, then typed checks (CWE-20).
 	names := make([]string, 0, len(c.args))
 	for k := range c.args {
@@ -388,32 +431,46 @@ func runNetTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	if e != nil {
 		return nil, e
 	}
-	maxChars := min(netDefaultChars, g.Cfg.NetMaxTextBytes)
-	if v, present := c.args["max_chars"]; present && v != nil {
-		f, isNum := v.(float64)
-		if !isNum || f != float64(int(f)) || f < netMinChars || f > 1<<20 {
-			return nil, badToolArg("max_chars must be a whole number from 500 to 1048576")
-		}
-		// The operator's cap lowers a larger wish instead of refusing it (the result says "truncated").
-		maxChars = min(int(f), g.Cfg.NetMaxTextBytes)
-	}
-	// SECURITY: a fetch takes one of the key's concurrency slots (CWE-770).
-	release, e := g.acquireSlots(c.key, false)
+	maxChars, e := netMaxChars(g, c.args)
 	if e != nil {
 		return nil, e
+	}
+	body := Map{"request_id": "wf_" + randHex(8), "url": addr, "links": links, "origin": runOrigin(c.key)}
+	res, name, e := a.netCommand(c, "web_fetch", body, c.timeout)
+	if e != nil {
+		return nil, e
+	}
+	return netResultView(res, c, name, links, maxChars)
+}
+
+// netCommand picks a node for c, sends it the signed command kind ("web_fetch" or "web_browse")
+// with body, and waits for its result. wait is the time the node may take for the job itself; the
+// time a command needs to reach a node and come back is added. Returns the node's result and the
+// node's display name, or the caller's error.
+//
+// SECURITY: a job takes one of the key's concurrency slots (CWE-770); only nodes netPeerOffers
+// allows, never one below the caller's level (trust.go, NIST AC-4); at most netMaxPeerFetches
+// jobs per node and, for a browser job, at most the runner's own browser limit; the wait is
+// bounded by the call's context and deadline (CWE-400). A result that arrives later is dropped.
+func (a *nodeAttach) netCommand(c *toolCall, kind string, body Map, wait time.Duration) (Map, string, *apiErr) {
+	g := a.g
+	browser := kind == "web_browse"
+	release, e := g.acquireSlots(c.key, false)
+	if e != nil {
+		return nil, "", e
 	}
 	defer release()
 	// SECURITY: fail closed for a caller that left c.need unset: at least the key's own level
 	// (trust.go, NIST AC-4). Looked up before any lock is taken.
 	need := stricterTrust(c.need, g.Keys.TrustOf(g.Keys.lookup(c.keyID)))
-	origin := runOrigin(c.key)
+	origin, _ := body["origin"].(string)
 	offline := a.offlineAfter()
 
 	a.mu.Lock()
 	var best *attachedPeer
 	busy, below := false, false
 	for _, p := range a.peers {
-		if p.net == nil || !a.approved(p.peerID) || p.node == nil || a.now().Sub(p.lastSeen) > offline {
+		if p.net == nil || (browser && !p.net.Browser) || !a.approved(p.peerID) || p.node == nil || a.now().Sub(p.lastSeen) > offline {
 			continue
 		}
 		if !p.node.Trust().Meets(need) {
@@ -424,7 +481,7 @@ func runNetTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 		if !peerServesOrigin(p.caps, origin) {
 			continue
 		}
-		if p.webs >= netMaxPeerFetches || len(p.queue) >= maxQueuedCommands {
+		if p.webs >= netMaxPeerFetches || len(p.queue) >= maxQueuedCommands || (browser && p.browses >= p.net.BrowseMaxConcurrent) {
 			busy = true
 			continue
 		}
@@ -439,46 +496,58 @@ func runNetTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 		case busy:
 			e := newErr(503, "the nodes that offer web access are busy; retry shortly", "busy")
 			e.retry = 2
-			return nil, e
+			return nil, "", e
 		case below:
-			return nil, errNoEligibleNode()
+			return nil, "", errNoEligibleNode()
 		}
-		return nil, newErr(409, "no approved node offers web access to this key", "net_unavailable")
+		if browser {
+			return nil, "", newErr(409, "no approved node offers a web browser to this key", "net_unavailable")
+		}
+		return nil, "", newErr(409, "no approved node offers web access to this key", "net_unavailable")
 	}
-	body := Map{"request_id": "wf_" + randHex(8), "url": addr, "links": links, "origin": origin}
-	cid, ch, queued := a.enqueueLocked(best, "web_fetch", body, true)
+	if browser {
+		// A browser job may take the runner's whole limit; the caller's shorter default must not cut it.
+		wait = max(wait, time.Duration(best.net.BrowseTimeoutS)*time.Second+netBrowseNodeMargin)
+	}
+	cid, ch, queued := a.enqueueLocked(best, kind, body, true)
 	if !queued {
 		a.mu.Unlock()
 		e := newErr(503, "the node is busy; retry shortly", "busy")
 		e.retry = 2
-		return nil, e
+		return nil, "", e
 	}
 	best.webs++
+	if browser {
+		best.browses++
+	}
 	peerID, sess, name := best.peerID, best.tokenHash, registryName(best.nodeName, best.peerID)
 	a.mu.Unlock()
 	defer func() {
 		a.mu.Lock()
 		// Only the session that was counted up: a node that authenticated again starts at zero.
-		if p := a.peers[peerID]; p != nil && p.tokenHash == sess && p.webs > 0 {
-			p.webs--
+		if p := a.peers[peerID]; p != nil && p.tokenHash == sess {
+			if p.webs > 0 {
+				p.webs--
+			}
+			if browser && p.browses > 0 {
+				p.browses--
+			}
 		}
 		a.mu.Unlock()
 	}()
-	// SECURITY: the wait is bounded by the call's deadline plus the time a command needs to reach
-	// a node and come back (CWE-400). A result that arrives later is dropped.
-	res, reason := a.waitResultUntil(c.ctx, ch, peerID, sess, cid, offline, c.timeout+offline+toolResultMargin)
+	res, reason := a.waitResultUntil(c.ctx, ch, peerID, sess, cid, offline, wait+offline+toolResultMargin)
 	switch reason {
 	case "":
 	case "timeout":
-		return nil, newErr(504, "the node did not answer in time", "timeout")
+		return nil, "", newErr(504, "the node did not answer in time", "timeout")
 	case "client_gone", "gateway_stopping":
-		return nil, newErr(503, "the call was abandoned", "unavailable")
+		return nil, "", newErr(503, "the call was abandoned", "unavailable")
 	default: // node_offline, node_restarted
 		e := newErr(503, "the node that was fetching the page left; retry", "unavailable")
 		e.retry = 2
-		return nil, e
+		return nil, "", e
 	}
-	return netResultView(res, c, name, links, maxChars)
+	return res, name, nil
 }
 
 // netResultView checks a node's web_fetch answer and builds the caller's answer.
