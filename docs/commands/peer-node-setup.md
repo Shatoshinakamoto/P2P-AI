@@ -202,6 +202,8 @@ TLS 1.2 is the minimum for the check: `curl --tlsv1.2` in `setup.sh`, `SslProtoc
 
 ## Verification (2026-11-08)
 
+* **Windows full start against a TLS gateway (2026-11-12, PC, Docker Desktop):** `scripts/setup-ps1-pc-check.sh` ([commands/setup-ps1-pc-check.md](setup-ps1-pc-check.md)) runs `setup.ps1` in PowerShell 5.1 and 7 against `deploy/gateway/compose.yml` with TLS and approval on: the refusals, a single node with `-HostOllama` (approve, chat answered by the host's `llama3.2:1b`, revoke) and `-Preset dev-all` (three node + runner pairs, loopback-only runners, three peer ids). 65 of 65 ([run](../../HistoryTest/runs/2026-11-12_084500Z_peer-node_03f85a6/RUN.md)). It found that `-HostOllama` with several OSes failed in Compose; fixed with `compose.host-ollama.os.<os>.yml`.
+
 * `shellcheck` 0.11.0: clean.
 * `scripts/peer-node-tls-test.sh` on Linux Docker Engine 29.9.2 runs `setup.sh` against the real gateway Compose file with TLS: refuses `http://`, a wrong key, a wrong pin and a token argument; sets up and starts the node; `secrets/` is 0700 and the token is not in `.env`. See [peer-node-tls-test.md](peer-node-tls-test.md).
 * `setup.ps1` on Windows 11, in Windows PowerShell 5.1 and PowerShell 7, against an https stand-in for the identity endpoint with a test CA: 15/15 checks each (http, token argument, bad GPU value and override path refused; unknown CA, host name mismatch, wrong key, wrong id and wrong pin refused; valid run writes the files; existing `.env` kept; token UTF-8 without BOM with LF; `secrets` ACL has one rule and no inheritance; token not in `.env`; `docker compose config` reads the written `.env` with the GPU override). The full start on Windows (model download and containers) was not run in this test.

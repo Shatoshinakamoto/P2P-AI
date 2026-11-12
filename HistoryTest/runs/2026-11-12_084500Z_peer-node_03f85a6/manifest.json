@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b2e6e523f82a56a58742997d6b34e5e349227b9d48da6d5671c094fd86f4232a",
+   "size": 2586
+  },
+  "command.txt": {
+   "sha256": "af786afbbae8d1bfe249a16fedd6dee5673ed739b5d6e4e99cb5511bd4cdb379",
+   "size": 75
+  },
+  "environment.md": {
+   "sha256": "0b025272228358101dcdfed3fc775fd34baccbfa1a7f8beb1194cb3b6c003032",
+   "size": 332
+  },
+  "logs/pc5.log": {
+   "sha256": "d6a247696b8d8a0e5944fa7333d12bd5a5fa88caa0eda99a8c899afe9b878c28",
+   "size": 3781
+  },
+  "results/summary.txt": {
+   "sha256": "e61e422ef9b9373f82504e9c4bd09138f7086b6982c621a24c87344ba4fa6ca0",
+   "size": 230
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5ebb16e0626560dea9fcab2334108b044a9b0ecd38880afd049fbaf51664591e",
+  "run_id": "2026-11-12_082000Z_peer-node_f3c9086"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "local/setup-ps1-pc-check",
+  "collected_utc": "2026-11-12T08:16:26Z",
+  "commit": "03f85a60",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:45:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_084500Z_peer-node_03f85a6",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 65,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "PC scratch folder of this thread",
+  "title": "setup.ps1 PC check against a TLS gateway: 65 of 65 (PowerShell 5.1 and 7, single node and three OSes, host Ollama)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

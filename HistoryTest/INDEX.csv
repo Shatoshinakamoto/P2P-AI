@@ -200,21 +200,37 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_060644Z_node-python_5001135,2026-11-12T06:06:44Z,node-python,5001135,claude/project-thread-gz8gbn,cloud container,pass,,,,Linux node package is reproducible
 2026-11-12_060719Z_node-python_5001135,2026-11-12T06:07:19Z,node-python,5001135,claude/project-thread-gz8gbn,cloud container,pass,,,,pip-audit of the node package build requirements
 2026-11-12_061038Z_gateway_1e01729,2026-11-12T06:10:38Z,gateway,1e01729,,user PC (Windows),partial,,,,"Windows Go tests, govulncheck and fs-workspace node tests (round rd8)"
+2026-11-12_064837Z_gateway_1e01729,2026-11-12T06:48:37Z,gateway,1e01729,local/load-test,user PC (Windows),pass,4,0,1,Go gateway unit tests with the busy-node fix
+2026-11-12_064910Z_load_1e01729,2026-11-12T06:49:10Z,load,1e01729,local/load-test,user PC (Windows),fail,,,,"Load test before the fix: two Python nodes, 8 clients, 120 s (fails: nodes quarantined)"
 2026-11-12_065015Z_peer-node_1e01729,2026-11-12T06:50:15Z,peer-node,1e01729,,user PC (Windows),invalid,,,,"setup.ps1 argument checks and sandbox session e2e, first attempt (invalid)"
 2026-11-12_065021Z_sandbox_1e01729,2026-11-12T06:50:21Z,sandbox,1e01729,,user PC (Windows),pass,,,,"Sandbox smoke for the typescript, rust and cpp nodes with SMOKE_SANDBOX_NO_INPUTS=1"
+2026-11-12_065233Z_load_ef510fd,2026-11-12T06:52:33Z,load,ef510fd,local/load-test,user PC (Windows),pass,,,,"Load test after the fix: two Python nodes, 8 clients, 120 s (sheds load cleanly)"
+2026-11-12_065700Z_load_2a44779,2026-11-12T06:57:00Z,load,2a44779,local/load-test,user PC (Windows),pass,5400,0,,"One-hour soak: two Python nodes, 1.5 req/s, resource sampling every 60 s"
 2026-11-12_070413Z_node-python_25816d4,2026-11-12T07:04:13Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,Packaged manager entry: macOS Finder defaults
 2026-11-12_070414Z_node-python_25816d4,2026-11-12T07:04:14Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,macOS install.sh with stand-in macOS tools
 2026-11-12_070418Z_node-python_25816d4,2026-11-12T07:04:18Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,macOS arm64 wheels resolve for the pinned build set
 2026-11-12_070419Z_node-python_25816d4,2026-11-12T07:04:19Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,pip-audit of the build requirements with macOS entries
 2026-11-12_070431Z_node-python_25816d4,2026-11-12T07:04:31Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,Linux node package build after the macOS recipe changes
 2026-11-12_070636Z_node-python_25816d4,2026-11-12T07:06:36Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,Linux install.sh checks after the macOS recipe changes
+2026-11-12_071540Z_security-scan_8a51738,2026-11-12T07:15:40Z,security-scan,8a51738,local/sast,user PC (Windows),pass,,,,"SAST: Bandit, gosec (Windows and Linux targets), Semgrep, gate against the reviewed baseline"
+2026-11-12_071542Z_security-scan_8a51738,2026-11-12T07:15:42Z,security-scan,8a51738,local/sast,user PC (Windows),pass,7,0,0,sast_gate.py self-tests
+2026-11-12_071559Z_node-go_8a51738,2026-11-12T07:15:59Z,node-go,8a51738,local/sast,user PC (Windows),pass,3,0,5,Go node unit tests with the workspace search symlink fix
 2026-11-12_073145Z_sandbox-sessions_a442c7a,2026-11-12T07:31:45Z,sandbox-sessions,a442c7a,claude/project-thread-zbymsc,cloud container,invalid,,,,"INVALID (The Docker daemon of the cloud container was not running (it had stopped after a container restart), so the image build failed before any check ran; says nothing about the script. Re-run afte"
 2026-11-12_073223Z_sandbox-sessions_a442c7a,2026-11-12T07:32:23Z,sandbox-sessions,a442c7a,claude/project-thread-zbymsc,cloud container,pass,1,0,0,Sandbox session e2e after the Git Bash changes (Linux unchanged)
+2026-11-12_074500Z_peer-node_1e01729,2026-11-12T07:45:00Z,peer-node,1e01729,local/setup-ps1-pc-check,user PC (Windows),fail,,,,"setup.ps1 PC check, first full run on main: node advertises the host's own model"
 2026-11-12_075848Z_node-python_32d1841,2026-11-12T07:58:48Z,node-python,32d1841,claude/project-thread-gz8gbn,cloud container,pass,,,,Python node run inputs by reference
+2026-11-12_075900Z_peer-node_1e01729,2026-11-12T07:59:00Z,peer-node,1e01729,local/setup-ps1-pc-check,user PC (Windows),invalid,,,,"INVALID (Recorded with the wrong commit and description: this log (24 passed, 4 failed) came from f3c90869, after the Go node fix, and its failures were only the harness's CRLF fault. The run that sho"
+2026-11-12_080500Z_peer-node_f3c9086,2026-11-12T08:05:00Z,peer-node,f3c9086,local/setup-ps1-pc-check,user PC (Windows),fail,,,,setup.ps1 PC check after the Go node fix: chat checks hit a harness CRLF fault
 2026-11-12_080546Z_node-typescript_1da970a,2026-11-12T08:05:46Z,node-typescript,1da970a,claude/project-thread-gz8gbn,cloud container,pass,267,0,0,TypeScript node run inputs by reference
 2026-11-12_081139Z_node-rust_7642d6c,2026-11-12T08:11:39Z,node-rust,7642d6c,claude/project-thread-gz8gbn,cloud container,pass,,,,Rust node run inputs by reference
+2026-11-12_081657Z_node-go_03f85a6,2026-11-12T08:16:57Z,node-go,03f85a6,local/setup-ps1-pc-check,user PC (Windows),pass,3,0,5,Go node unit tests with the shared-backend model filter
+2026-11-12_082000Z_peer-node_f3c9086,2026-11-12T08:20:00Z,peer-node,f3c9086,local/setup-ps1-pc-check,user PC (Windows),fail,,,,"setup.ps1 PC check, both PowerShell editions and -Preset dev-all: multi-OS with host Ollama refused by Compose"
 2026-11-12_082013Z_node-cpp_0fae602,2026-11-12T08:20:13Z,node-cpp,0fae602,claude/project-thread-gz8gbn,cloud container,pass,,,,C++ node run inputs by reference
+2026-11-12_082253Z_gateway_3f55dd9,2026-11-12T08:22:53Z,gateway,3f55dd9,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway unit tests for the load-test branch (full-node failover fix) on current main
+2026-11-12_082729Z_node-go_ce3bb1b,2026-11-12T08:27:29Z,node-go,ce3bb1b,claude/project-thread-zbymsc,cloud container,pass,7,0,0,Go node unit tests and the SAST gate self-test for the sast branch on current main
+2026-11-12_082950Z_node-go_8c24575,2026-11-12T08:29:50Z,node-go,8c24575,claude/project-thread-zbymsc,cloud container,pass,4,0,6,Go node unit tests for the setup-ps1-pc-check branch (allowed-models filter) on current main
 2026-11-12_083059Z_node-python_ff1d8c8,2026-11-12T08:30:59Z,node-python,ff1d8c8,claude/project-thread-gz8gbn,cloud container,pass,,,,Nodes report only served models (Python)
 2026-11-12_083243Z_node-typescript_ff1d8c8,2026-11-12T08:32:43Z,node-typescript,ff1d8c8,claude/project-thread-gz8gbn,cloud container,pass,268,0,0,Nodes report only served models (TypeScript)
 2026-11-12_083256Z_node-rust_ff1d8c8,2026-11-12T08:32:56Z,node-rust,ff1d8c8,claude/project-thread-gz8gbn,cloud container,pass,,,,Nodes report only served models (Rust)
 2026-11-12_083308Z_node-cpp_ff1d8c8,2026-11-12T08:33:08Z,node-cpp,ff1d8c8,claude/project-thread-gz8gbn,cloud container,pass,,,,Nodes report only served models (C++)
+2026-11-12_084500Z_peer-node_03f85a6,2026-11-12T08:45:00Z,peer-node,03f85a6,local/setup-ps1-pc-check,user PC (Windows),pass,65,0,,"setup.ps1 PC check against a TLS gateway: 65 of 65 (PowerShell 5.1 and 7, single node and three OSes, host Ollama)"

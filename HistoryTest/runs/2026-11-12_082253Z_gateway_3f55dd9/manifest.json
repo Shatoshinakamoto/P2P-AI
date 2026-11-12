@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ec213d887e12feb985999ffa0863e65274cb7da43463c598058548e1952578c6",
+   "size": 1783
+  },
+  "command.txt": {
+   "sha256": "400b88418e54d8843fb9b2a4f9091d93e170b36c63fb20ed4d98aa6f625068a9",
+   "size": 162
+  },
+  "environment.md": {
+   "sha256": "226a393e9bde7e1d63ac359859537ab9de39f007f17d2000fbf3acc26860a976",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "28a97bdb5b03cbfc2e54fe1442fd16dd1f9fd9d6e8e2b73a766e16d5677ff16a",
+   "size": 367
+  },
+  "results/summary.txt": {
+   "sha256": "8b3c56380dc68169f2b351be89c0f04fc69c4f6a4eeaaa1ed5fd68ee4ad35092",
+   "size": 252
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f0331c070a5a7ed819b5ef0235855a9ef2004151648861ed74e88d127a3421c2",
+  "run_id": "2026-11-12_082013Z_node-cpp_0fae602"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "3f55dd92c6986ac3ec2b6b87ec8fce2af5eaa56b",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T08:22:53Z",
+  "dirty": false,
+  "duration_s": 163.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_082253Z_gateway_3f55dd9",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway unit tests for the load-test branch (full-node failover fix) on current main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -511,6 +511,13 @@ func (m *WorkspaceManager) Search(workspaceID, rel, needle string, limit int) ([
 		if err != nil || d.IsDir() || len(hits) >= limit {
 			return nil
 		}
+		// SECURITY: only regular files are searched. WalkDir reports a symlink as itself, but os.ReadFile
+		// follows it, so a link placed in the workspace (for example by a job) could make a search read a
+		// file outside it and answer whether that file contains the needle (CWE-59, CWE-22). Found by
+		// gosec G122, 2026-11-12. The zip export already skips symlinks the same way.
+		if !d.Type().IsRegular() {
+			return nil
+		}
 		data, err := os.ReadFile(p)
 		if err != nil || len(data) > 4*1024*1024 {
 			return nil

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "013fa7913646ab269e30f8919c6134b39e5fe9b20c8f38791483c697fe1087b2",
+   "size": 2058
+  },
+  "command.txt": {
+   "sha256": "d2497d7674597db264f4a705fd1f779aab3a0bbe73b73e8ce19ba4b26db5229c",
+   "size": 390
+  },
+  "environment.md": {
+   "sha256": "53c68d8e839dc801e52cb4dd141ee2fd4a5f8e001f4b8fe9619cb15b929ace31",
+   "size": 487
+  },
+  "logs/output.log": {
+   "sha256": "0418aa57fded9d00ead87df877414a2a2814ab4688d28b7da52b1650f2f3566e",
+   "size": 1047
+  },
+  "results/summary.txt": {
+   "sha256": "4cad586365ef0c5647055e61a5746569137f34d96bae5deb4d6511d836292202",
+   "size": 283
+  }
+ },
+ "previous": {
+  "manifest_sha256": "491de7b74ca889d421946efddff1bfad8900d77a9bea23d3f1d4250e6a1fcc32",
+  "run_id": "2026-11-12_064910Z_load_1e01729"
+ },
+ "run": {
+  "area": "load",
+  "branch_or_pr": "local/load-test",
+  "collected_utc": "",
+  "commit": "ef510fd988a6e0fa9adcb6acfc7c8dd991b8c986",
+  "count_unit": "",
+  "date_utc": "2026-11-12T06:52:33Z",
+  "dirty": false,
+  "duration_s": 121.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_065233Z_load_ef510fd",
+  "kind": "other",
+  "machine": "pc",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Load test after the fix: two Python nodes, 8 clients, 120 s (sheds load cleanly)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

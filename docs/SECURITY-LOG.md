@@ -34,6 +34,49 @@
 - **Why it is secure now:** input validation (NIST SI-10), integrity of data received from another party (NIST SI-7), resource bounds (NIST SC-5). This follows the project's standards; it is not a compliance claim.
 - **Verification:** `npm test` in `P2P-AI-Nodes/TypeScript` (`test/sandbox.test.ts` 13 passed, whole suite 263 passed, 4 skipped).
 
+## 2026-11-12 — Gateway: a full node is no longer quarantined (availability under load)
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-400 / CWE-770 family (availability under resource pressure); the fault was a self-inflicted denial of service, not an exploitable flaw by itself.
+- **Severity:** not scored. Availability only. Any client able to send more requests than the nodes' own limits (60 jobs a minute per Python node by default) could make the gateway quarantine every node for a model for 30 s at a time, so the model answered 503 for everyone. No data was exposed and no limit was bypassed.
+- **Affected:** Go gateway `internal/gateway/server.go` (`callNonStream`, `callStream`), `node_attach.go`, `scheduler.go`, `core.go`; all versions with built-in node attachment up to main 1e01729e.
+- **What changed:** a capacity refusal (an attached node's `resource_exhausted`, a full command queue, or HTTP 429 from an HTTP node) is released as `Outcome.Busy`: the next node is tried, no failure is counted toward quarantine, and the node's health score drops a little so nodes with room are preferred. When every node is full the answer is `503 no_capacity` with `Retry-After: 1`. The busy mark is set only by the gateway on answers it builds from the node's error code (CWE-345). Quarantine for real failures (unreachable, other 5xx, broken stream) is unchanged.
+- **Why it is secure now:** overload degrades to the nodes' capacity and is signalled to clients for back-off instead of removing healthy nodes (NIST SP 800-53 SC-5, SI-17 kept for real faults). A node that always answers busy only sinks in the order; it gets no extra work.
+- **Dependency check:** no dependency added or changed.
+- **Verification:** before [2026-11-12_064910Z_load_1e01729](../HistoryTest/runs/2026-11-12_064910Z_load_1e01729/RUN.md) (error rate 0.90, repeated quarantines) and after [2026-11-12_065233Z_load_ef510fd](../HistoryTest/runs/2026-11-12_065233Z_load_ef510fd/RUN.md) (0 errors, 0 quarantines, 772 busy refusals failed over). Go unit tests pass: [2026-11-12_064837Z_gateway_1e01729](../HistoryTest/runs/2026-11-12_064837Z_gateway_1e01729/RUN.md) (run on the working tree before the commit; the fix commit is 739d9cb).
+- **Accepted risk:** federation members' `busy` answers still count toward quarantine (docs/features/federation-hub.md); the gateway does not yet know a node's own limits, so it still sends work a node will refuse.
+
+## 2026-11-12 — Go node: workspace search no longer follows symlinks
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-59 (link following), CWE-22. Found by gosec G122 in the first SAST run.
+- **Severity:** not scored. Local information disclosure inside a node: a symlink placed in a workspace (for example by a sandbox job that can write it) let `search_files` read a file outside the workspace that the node process can read, and answer whether it contains the search text. File contents were not returned, only the match.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/workspace.go` (`WorkspaceManager.Search`), all versions with workspace tools up to main 1e01729e.
+- **What changed:** the walk reads only entries whose type is a regular file; symlinks, devices and sockets are skipped (the zip export already skipped symlinks).
+- **Why it is secure now:** link following is refused at the walk (CWE-59). TestWorkspaceSearchSkipsSymlinks fails on the old code and passes now.
+- **Dependency check:** none changed.
+- **Verification:** [2026-11-12_071559Z_node-go_8a51738](../HistoryTest/runs/2026-11-12_071559Z_node-go_8a51738/RUN.md) (all Go node packages pass on Windows), [2026-11-12_071540Z_security-scan_8a51738](../HistoryTest/runs/2026-11-12_071540Z_security-scan_8a51738/RUN.md).
+- **Accepted risk:** a link swapped in between the walk and the read (TOCTOU) is still possible where a job can write the workspace while a search runs; reading with `O_NOFOLLOW` would close it.
+
+## 2026-11-12 — SAST added to CI, conformance runner without a shell
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Bandit B602 (CWE-78) in `P2P-AI-Gateways/conformance/run.py`.
+- **Severity:** not scored. The four calls used fixed argument lists, so nothing untrusted reached `cmd.exe`; it was a latent risk only.
+- **Affected:** `P2P-AI-Gateways/conformance/run.py` (Windows only); `.github/workflows/ci-cd.yml`.
+- **What changed:** npm is resolved with `shutil.which` and started without a shell. New CI job `sast` (Bandit, gosec, Semgrep) with `scripts/sast_gate.py` and a reviewed baseline of 58 accepted findings, each with its reason.
+- **Why it is secure now:** NIST SP 800-218 PW.7.2 and SP 800-53 SA-11(1): every change gets static analysis, and new high findings block it. Accepted findings are recorded with a reason (RA-7).
+- **Dependency check:** CI-only scanners at exact versions; no live CVE lookup of them from the PC.
+- **Verification:** [2026-11-12_071540Z_security-scan_8a51738](../HistoryTest/runs/2026-11-12_071540Z_security-scan_8a51738/RUN.md) (gate PASS, 0 new), [2026-11-12_071542Z_security-scan_8a51738](../HistoryTest/runs/2026-11-12_071542Z_security-scan_8a51738/RUN.md) (7/7). The CI job itself has not run on GitHub yet (no Actions minutes).
+
+## 2026-11-12 — Go node: models on a shared host Ollama stay private to their owner
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-200 (exposure of the owner's model list to the gateway), CWE-284 (the node acting on models it does not own).
+- **Severity:** not scored. Only with `-HostOllama` / `--host-ollama`: the gateway learned the names and digests of every model the PC owner had loaded for themselves, could route requests for them (the job policy still refused them), and the node could unload the owner's models to stay under `max_loaded_models`. No prompt or file was exposed.
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/node.go` (`loaded`, used by capabilities, heartbeat status, auto_load, Reconcile and idle evals), up to main 1e01729e. The Python, TypeScript, Rust and C++ nodes have the same behaviour (not fixed yet).
+- **What changed:** `loaded()` keeps only models in `allowed_models`, or in the built-in catalog when that list is empty, for every caller.
+- **Why it is secure now:** the node reports and manages only what the operator allowed (least functionality, NIST CM-7; AC-3). `TestSharedBackendOtherModelsAreInvisible`.
+- **Dependency check:** none changed.
+- **Verification:** [2026-11-12_084500Z_peer-node_03f85a6](../HistoryTest/runs/2026-11-12_084500Z_peer-node_03f85a6/RUN.md) (65/65 on the PC), [2026-11-12_081657Z_node-go_03f85a6](../HistoryTest/runs/2026-11-12_081657Z_node-go_03f85a6/RUN.md) (Go node unit tests on Windows). Found in [2026-11-12_074500Z_peer-node_1e01729](../HistoryTest/runs/2026-11-12_074500Z_peer-node_1e01729/RUN.md).
+- **Accepted risk:** until the other four nodes get the same filter, docs/features/host-ollama.md tells owners to keep only the served model loaded or use the Go node.
+
 ## 2026-11-12 — Self-training: idle work stops at once on Windows too
 - **Type:** patch
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption: idle work outliving its deadline, preemption and shutdown).

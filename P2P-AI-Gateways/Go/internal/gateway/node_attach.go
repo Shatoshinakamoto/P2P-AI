@@ -985,6 +985,23 @@ func digestFor(p *attachedPeer, model string) string {
 
 // errResponse builds an Ollama-style error reply; the gateway treats 5xx as a node failure and
 // fails over to the next candidate.
+// nodeBusyHeader marks a synthetic answer for a job the node refused because it was full. The
+// caller (callNonStream, callStream) then tries the next node without counting a fault.
+// SECURITY: the header is set only here, on answers the gateway builds itself from the node's
+// error code; nothing a node sends is copied into it (CWE-345).
+const nodeBusyHeader = "X-P2P-Node-Busy"
+
+// busyResponse is errResponse(503, msg) with nodeBusyHeader set.
+func busyResponse(msg string) *http.Response {
+	r := errResponse(503, msg)
+	r.Header.Set(nodeBusyHeader, "1")
+	return r
+}
+
+// capacityCodes are the NODE-SPEC error codes a node sends when it refuses a job for capacity
+// (its concurrency or rate limit) without doing any work.
+var capacityCodes = map[string]bool{"resource_exhausted": true}
+
 func errResponse(status int, msg string) *http.Response {
 	body, _ := json.Marshal(Map{"error": msg})
 	return &http.Response{StatusCode: status, Header: http.Header{"Content-Type": {"application/json"}},
@@ -1073,7 +1090,7 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 	cid, resCh, ok := a.enqueueLocked(p, "run_inference", run, true)
 	if !ok {
 		a.mu.Unlock()
-		return errResponse(503, "node busy"), nil
+		return busyResponse("node busy"), nil // the node's command queue is full
 	}
 	p.jobs[jobID] = job
 	peerID := p.peerID
@@ -1096,6 +1113,11 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 				if c, _ := e["code"].(string); c != "" && len(c) <= 64 {
 					code = c
 				}
+			}
+			if capacityCodes[code] {
+				// The node is full (NODE-SPEC resource_exhausted), not broken: try the next node.
+				a.finish(peerID, jobID, cid, false)
+				return busyResponse("node rejected job: " + code), nil
 			}
 			return fail(503, "node rejected job: "+code)
 		}

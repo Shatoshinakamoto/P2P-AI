@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c665a11da61090b40579b54eaa86d42f04f2153459b70b72245ce7587cd25c09",
+   "size": 1916
+  },
+  "command.txt": {
+   "sha256": "1f6d15687c65f054d348523baab18a410646b8f306a1eacd18b6f0745ec66fb8",
+   "size": 239
+  },
+  "environment.md": {
+   "sha256": "5e7708fa30980eff5fc20a0ca7dde7ca169f7607452712506b90777411142bee",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "52a5ee59e1103d88ff5ba9a2a8a4399d3b8c17129f5fadb388b3900eff164cbf",
+   "size": 771
+  },
+  "results/summary.txt": {
+   "sha256": "14aa0f79cc2d1f732a4f4368d94924effd9c7fa2078caaf45fa3448bb21f7a4b",
+   "size": 251
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e21fc68fcac8d64b2c11ed87252740871328a15dfc3486d0fce5a3f68a2fbbf6",
+  "run_id": "2026-11-12_084500Z_peer-node_03f85a6"
+ },
+ "run": {
+  "area": "node-go",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "8c2457588ccd32510c3e96bd614819593f82769f",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T08:29:50Z",
+  "dirty": false,
+  "duration_s": 29.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_082950Z_node-go_8c24575",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 6,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node unit tests for the setup-ps1-pc-check branch (allowed-models filter) on current main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1906d4378240422324c40e75656d5e407946aec0c2abf595539e561beae50e8f",
+   "size": 2114
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "7e40e7f76f618598216e11edc69422bd3b7b62ecc9bb7793c50684b9b9275f4b",
+   "size": 332
+  },
+  "logs/pc4.log": {
+   "sha256": "e0964e178e94655c29a591d504d798b51e8e526274ae9e21bb0e8f8c75ffbf53",
+   "size": 5731
+  },
+  "results/summary.txt": {
+   "sha256": "af4823ad18c68cd367abcc5549fc462ad61f23a180b1f171370d3d372b8ace85",
+   "size": 277
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8db3668d82054383bca309a3446d3c26fd9ed553a84b9877d835b9d2a4fa937b",
+  "run_id": "2026-11-12_075900Z_peer-node_1e01729"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "local/setup-ps1-pc-check",
+  "collected_utc": "2026-11-12T08:16:26Z",
+  "commit": "f3c90869",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:20:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_082000Z_peer-node_f3c9086",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/pc4.log": {
+    "username": 2
+   }
+  },
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "PC scratch folder of this thread",
+  "title": "setup.ps1 PC check, both PowerShell editions and -Preset dev-all: multi-OS with host Ollama refused by Compose",
+  "verdict": "fail",
+  "verdict_reason": "multi-OS start failed in both editions"
+ },
+ "schema": 1
+}
