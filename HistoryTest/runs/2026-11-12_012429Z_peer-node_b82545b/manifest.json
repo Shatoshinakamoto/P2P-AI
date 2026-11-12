@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8417431cc4be7ac9961498bac5607f3a3a3c3716cfc6158b2225c08c73b7906a",
+   "size": 2037
+  },
+  "command.txt": {
+   "sha256": "7e701def4bcf2cc490a727c1759c8bfda84b26bb0d8fe08f91cb3de20ab69f04",
+   "size": 203
+  },
+  "environment.md": {
+   "sha256": "35af145815efeed2cb1152f16ab984562b079777dfc42132310facb8e9211631",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "dbb6118d5048c27e52b00b6e30ffa6179c950d706ea116fd7e4ff2717b2081fd",
+   "size": 2957
+  },
+  "results/summary.txt": {
+   "sha256": "a1593611108824755afc7446b1d0a513d8901492839f5fadad61e6258f1bd5f7",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "645e82b91482b256b67bd7d9a3441e3482b060a53493d33bc60447684f4529a4",
+  "run_id": "2026-11-12_012419Z_peer-node_b82545b"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "b82545b4cc1b6837d32f4f3210fd23fc53225cf4",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:24:29Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_012429Z_peer-node_b82545b",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compose hardening check: peer node with every profile (init, sandbox, web), public gateway, egress stack",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

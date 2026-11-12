@@ -1,0 +1,63 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "828ebd334a31c8a54d1e6cec65e31c4d933b7402be5128a1e521fb4637edfa9a",
+   "size": 2584
+  },
+  "command.txt": {
+   "sha256": "b0f19ad6f1ec390e1203aeda391eab9b77bee00a4e24212364aaf0f146528d45",
+   "size": 115
+  },
+  "environment.md": {
+   "sha256": "40587e8c467ca4d961f37b42add257e04c472d1c9b086a55bcd4ec5071bec4e2",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "36826f7fbfb89fef3c01d4b1d523c2e965740f2428df573795d47b1d475debcf",
+   "size": 6434
+  },
+  "results/summary.txt": {
+   "sha256": "9ed56f3ba73f3964b1d30c45fc424921c925644db8109b980363d85f4b8251a6",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "ff247449379ee1f15a251f97aa50c1d68e109f552723755fb03d7a06449c06fd",
+  "run_id": "2026-11-12_012444Z_peer-node_b82545b"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "b82545b4cc1b6837d32f4f3210fd23fc53225cf4",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:28:07Z",
+  "dirty": false,
+  "duration_s": 134.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_012807Z_peer-node_b82545b",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "email": 1,
+    "private-ip": 2
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer peer node over TLS with the web runner in proxy mode open: a public page arrives, this host's own address by n",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

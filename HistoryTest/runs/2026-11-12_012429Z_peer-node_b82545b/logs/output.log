@@ -1,0 +1,85 @@
+PASS egress: cap_drop: [ALL]
+PASS egress: no cap_add outside the allow-list
+PASS egress: no-new-privileges:true
+PASS egress: default seccomp/AppArmor/SELinux kept
+PASS egress: not privileged
+PASS egress: no host network_mode
+PASS egress: no host pid
+PASS egress: no host ipc
+PASS egress: no host uts
+PASS egress: no docker.sock mount
+PASS egress: read_only root filesystem
+PASS egress: mem_limit set
+PASS egress: pids_limit set
+PASS egress: published ports bind loopback only
+PASS model-init: cap_drop: [ALL]
+PASS model-init: no cap_add outside the allow-list
+PASS model-init: no-new-privileges:true
+PASS model-init: default seccomp/AppArmor/SELinux kept
+PASS model-init: not privileged
+PASS model-init: no host network_mode
+PASS model-init: no host pid
+PASS model-init: no host ipc
+PASS model-init: no host uts
+PASS model-init: no docker.sock mount
+PASS model-init: read_only root filesystem
+PASS model-init: mem_limit set
+PASS model-init: pids_limit set
+PASS model-init: published ports bind loopback only
+PASS ollama: cap_drop: [ALL]
+PASS ollama: no cap_add outside the allow-list
+PASS ollama: no-new-privileges:true
+PASS ollama: default seccomp/AppArmor/SELinux kept
+PASS ollama: not privileged
+PASS ollama: no host network_mode
+PASS ollama: no host pid
+PASS ollama: no host ipc
+PASS ollama: no host uts
+PASS ollama: no docker.sock mount
+PASS ollama: read_only root filesystem
+PASS ollama: mem_limit set
+PASS ollama: pids_limit set
+PASS ollama: published ports bind loopback only
+PASS p2p-node: cap_drop: [ALL]
+PASS p2p-node: no cap_add outside the allow-list
+PASS p2p-node: no-new-privileges:true
+PASS p2p-node: default seccomp/AppArmor/SELinux kept
+PASS p2p-node: not privileged
+PASS p2p-node: no host network_mode
+PASS p2p-node: no host pid
+PASS p2p-node: no host ipc
+PASS p2p-node: no host uts
+PASS p2p-node: no docker.sock mount
+PASS p2p-node: read_only root filesystem
+PASS p2p-node: mem_limit set
+PASS p2p-node: pids_limit set
+PASS p2p-node: published ports bind loopback only
+PASS sandbox: cap_drop: [ALL]
+PASS sandbox: no cap_add outside the allow-list
+PASS sandbox: no-new-privileges:true
+PASS sandbox: default seccomp/AppArmor/SELinux kept
+PASS sandbox: not privileged
+PASS sandbox: no host network_mode
+PASS sandbox: no host pid
+PASS sandbox: no host ipc
+PASS sandbox: no host uts
+PASS sandbox: no docker.sock mount
+PASS sandbox: read_only root filesystem
+PASS sandbox: mem_limit set
+PASS sandbox: pids_limit set
+PASS sandbox: published ports bind loopback only
+PASS web: cap_drop: [ALL]
+PASS web: no cap_add outside the allow-list
+PASS web: no-new-privileges:true
+PASS web: default seccomp/AppArmor/SELinux kept
+PASS web: not privileged
+PASS web: no host network_mode
+PASS web: no host pid
+PASS web: no host ipc
+PASS web: no host uts
+PASS web: no docker.sock mount
+PASS web: read_only root filesystem
+PASS web: mem_limit set
+PASS web: pids_limit set
+PASS web: published ports bind loopback only
+compose-hardening-check: 84 passed, 0 failed

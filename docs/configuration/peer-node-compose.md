@@ -1,6 +1,6 @@
 # Peer node: `deploy/peer-node/compose.yml`
 
-What a **compute supplier** runs: one P2P node and its own Ollama, attached to a gateway that runs on another machine. No gateway, web or database runs here.
+What a **compute supplier** runs: one P2P node and its own Ollama, attached to a gateway that runs on another machine. No gateway, web app or database runs here.
 
 ## Overview
 
@@ -12,6 +12,17 @@ A peer node offers its machine's CPU or GPU to a P2P-AI network. It needs only t
 Optionally several more (multi-OS): one node + runner pair per operating system, sharing this one Ollama, from the override files `compose.os.<os>.yml` (`setup.sh --sandbox dev-core-debian12,dev-core-ubi9,...`, [commands/peer-node-setup.md](../commands/peer-node-setup.md#several-operating-systems-in-one-call-multi-os)).
 
 Optionally a third container, `sandbox` (profile `sandbox`, any node language), runs code jobs that the gateway signed (`POST /v1/runs` on a gateway with `GATEWAY_EXEC` on; [features/sandbox-runner.md](../features/sandbox-runner.md)). It is off by default: without it the node refuses every job that is not inference.
+
+Optionally two more, `egress` and `web` (profile `web`, Go node only, since 2026-11-12), let the gateway's `web_fetch` tool read public pages through this machine's internet connection ([features/web-fetch.md](../features/web-fetch.md)). The web runner fetches one page for a command the gateway signed and hands the node the text on a Unix socket; it sits on the internal network `web_internal`, whose only way out is the egress proxy, and the proxy connects only to public addresses, so this machine's LAN, its router and the host itself stay out of reach. Neither container mounts a folder of this machine, and neither publishes a port. Off by default: `setup.sh --web docs|open`.
+
+```mermaid
+flowchart LR
+  G[Gateway, remote] -- signed web_fetch over https --> N[p2p-node]
+  N -- Unix socket, read-only mount --> W[web runner, web_internal only]
+  W -- CONNECT host:443 --> E[egress proxy, web_internal + web_out]
+  E -- public addresses only, ports 80 and 443 --> I((internet))
+  E -. refused: 10/8, 172.16/12, 192.168/16, 100.64/10, loopback, link-local, metadata .-> L[this machine and its LAN]
+```
 
 The node always calls the gateway; the gateway never calls the node. So the node's machine needs **no open port and no port forwarding**, and the gateway never sees this machine's Ollama.
 
@@ -54,6 +65,10 @@ sequenceDiagram
 | Container breakout impact | Non-root, all capabilities dropped, no privilege escalation, read-only root filesystem | CIS Docker 5.3, 5.12, 5.25 |
 | A code job reaches this machine's network or files (sandbox on) | The `sandbox` container has no network at all (`network_mode: none`, and the runner refuses to start with any interface but loopback), runs as UID 10002 (not the node's 10001), mounts only the gateway's public key and its socket, has a read-only root, `cap_drop: ALL`, `no-new-privileges`, `pids_limit`, memory and CPU limits, and runs only jobs whose gateway signature it verified itself | NIST SC-7, CM-7, CWE-668, CWE-345; CIS Docker 5.10-5.12, 5.28 |
 | The sandbox is turned on without the operator meaning to | It needs both `COMPOSE_PROFILES=sandbox` and `P2P_NODE_SANDBOX_SOCKET` in `.env` (`setup.sh --sandbox`); the gateway also sends jobs only when its own `GATEWAY_EXEC` is on and, with approval, only to approved nodes | NIST CM-7, AC-3 |
+| A page request reaches this machine's LAN, router or the host (web on) | The web runner is only on `web_internal` (`internal: true`, no default route; the runner refuses to start with one). The egress proxy is the only container on `web_out`, resolves every name itself and connects only to public unicast addresses on ports 80 and 443, so a public name that points at `192.168.1.1` or at the Docker bridge is refused (`private_address`) | NIST SC-7, CWE-918 |
+| A requester gets a file of this machine through the web runner (web on) | Neither `web` nor `egress` mounts a folder of the host; the runner gets only the gateway's public key (read-only) and its socket volume (tmpfs). It runs only commands whose gateway signature it verified itself | CWE-552, CWE-345, OWASP LLM02 |
+| Others use this machine's connection (web on) | No `ports:` on either service, the proxy is not on `backend` or `gateway_egress`, and the node is on neither web network: only the runner can reach the proxy. The volunteer's own limits apply to everything: `P2P_EGRESS_RATE_PER_MIN`, `P2P_EGRESS_MAX_MB_PER_DAY` | NIST SC-5, SC-7, CWE-770 |
+| The web runner is turned on without the operator meaning to | It needs both `web` in `COMPOSE_PROFILES` and `P2P_NODE_WEB_SOCKET` (`setup.sh --web`); the gateway offers `web_fetch` only when its own `GATEWAY_NET_TOOLS` is on, and asks the run's owner before the first request to each new host in agent runs | NIST CM-7, AC-3 |
 
 Following these controls does not make a deployment compliant with any standard by itself; that needs an assessment.
 
@@ -63,7 +78,9 @@ and `pids_limit: 256`. There is no CPU limit by default, because Docker refuses 
 the host's CPU count; add one in an override file and set `P2P_NODE_CPU_CORES` to match. Every
 container keeps Docker's default seccomp profile (no `seccomp=unconfined`, CIS Docker 5.21). Check it
 with `python3 -I scripts/compose-hardening-check.py --placeholders -f deploy/peer-node/compose.yml
---profile init` ([commands/compose-hardening-check.md](../commands/compose-hardening-check.md)).
+--profile init --profile sandbox --profile web` ([commands/compose-hardening-check.md](../commands/compose-hardening-check.md)).
+`egress` has `mem_limit: 128m`, `pids_limit: 64`, `cpus: 1`; `web` has `mem_limit: 256m`, `pids_limit: 64`,
+`cpus: 1`.
 
 ## How to use it
 
@@ -133,7 +150,7 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `P2P_NODE_IMAGE` | image | `p2p-ai/node:<NODE_LANG>` | image reference | no | Use a published image instead of building; pin it by digest. |
 | `P2P_WARMUP_TIMEOUT_S` | seconds | `600` | 1 and up | no | Time limit, per model, of the warm-up calls at the end of `model-init` (and `ollama-pull` in the dev stack). Every pulled model is warmed in the listed order, because a node only advertises loaded models; if they do not all fit in memory Ollama unloads the oldest, so list the model you need most last. The warm-up is optional: when one times out the job still succeeds, the model is downloaded and loads on first use. |
 | `COMPOSE_FILE`, `COMPOSE_PATH_SEPARATOR` | Compose | `compose.yml` | file names in this folder, `:`-separated | no | Read by Compose itself. `setup.sh` writes `compose.yml`, plus `compose.gpu.yml` with `--nvidia`. Every file listed changes what runs, so list only files you reviewed. |
-| `COMPOSE_PROFILES` | Compose | empty | `sandbox` | no | Read by Compose itself. `sandbox` adds the sandbox runner container. Leave it empty unless you want this machine to run code jobs. |
+| `COMPOSE_PROFILES` | Compose | empty | `sandbox`, `web`, `sandbox,web` | no | Read by Compose itself. `sandbox` adds the sandbox runner container, `web` the web runner and its egress proxy. Leave it empty unless you want this machine to run code jobs or fetch pages. `setup.sh` writes one line for both. |
 | `P2P_NODE_NAME_DEBIAN12`, `P2P_NODE_NAME_UBI9`, `P2P_NODE_NAME_UBUNTU2604` | string | `<P2P_NODE_NAME>-<os>` | `[A-Za-z0-9._-]{1,64}` | no | Name of the extra node of that OS (multi-OS only). Each is a separate node for the gateway operator. |
 | `P2P_SANDBOX_IMAGE_DEBIAN12`, `P2P_SANDBOX_IMAGE_UBI9`, `P2P_SANDBOX_IMAGE_UBUNTU2604` | image | `p2p-ai/sandbox:dev-core-<os>` | image reference | no | Prebuilt runner image of an extra pair instead of building it; pin it by digest. `setup.sh` writes it from a release archive's `RELEASE-IMAGES.env`. |
 | `P2P_SANDBOX_IMAGE_DIGEST_DEBIAN12`, `P2P_SANDBOX_IMAGE_DIGEST_UBI9`, `P2P_SANDBOX_IMAGE_DIGEST_UBUNTU2604` | string | empty | `sha256:` and 64 lower-case hex | no | The extra pair's own `P2P_SANDBOX_IMAGE_DIGEST` (since 2026-11-12). Each `sandbox-<os>` service sets it, so it never inherits the primary runner's digest through `extends`; a wrong digest only lowers the manifest label. |
@@ -144,8 +161,17 @@ Stop with `docker compose down`. `docker compose down -v` also deletes the model
 | `P2P_SANDBOX_MEM_GB` | whole GiB | `1` | 1 or more | no | Memory limit of the `sandbox` container (no swap). Jobs that need more are killed by the kernel. |
 | `P2P_SANDBOX_CPUS` | number | `1` | above 0, at most this host's CPU count | no | CPU limit of the `sandbox` container. A value above the host's CPU count stops the container from starting. |
 | `P2P_SANDBOX_MAX_WALL_S` | integer | `600` | 1-3600 | no | Longest job the runner accepts, in seconds. The gateway never sends a longer one here. |
+| `P2P_NODE_WEB_SOCKET` | path | empty | `/run/p2p-web/web.sock` | no | Go node only (the other node images refuse it at start). Where the node finds the web runner. Empty: the node answers every `web_fetch` with `net_tools_disabled` and reports no `net` record. Set it only together with `web` in `COMPOSE_PROFILES`. |
+| `P2P_EGRESS_MODE` | string | `docs` | `docs`, `open` | no | `docs`: only the documentation and package sites of the built-in list ([files/egress-docs-allowlist.md](../files/egress-docs-allowlist.md)) plus `P2P_EGRESS_ALLOW_HOSTS`, the safer choice. `open`: every public host except `P2P_EGRESS_BLOCK_HOSTS`. Private and LAN addresses are refused in both. Security: `open` lets a model read any public page through your connection; on a machine with a public address of its own, see Limitations. |
+| `P2P_EGRESS_ALLOW_HOSTS` | host list | empty | comma-separated names; `.name` covers its subdomains | no | Mode `docs`: hosts added to the built-in list. Every entry widens what a model may read; avoid sites with user content. |
+| `P2P_EGRESS_BLOCK_HOSTS` | host list | empty | as above | no | Refused in both modes; wins over the allow-list. A typo stops the proxy at start, never a silently missing block. |
+| `P2P_EGRESS_RATE_PER_MIN` | integer | `60` | see [commands/p2pegress.md](../commands/p2pegress.md) | no | Your limit: connections per minute through the proxy (CWE-400). |
+| `P2P_EGRESS_MAX_MB_PER_DAY` | integer | `500` | see [commands/p2pegress.md](../commands/p2pegress.md) | no | Your limit: megabytes per day through the proxy. |
+| `P2P_WEB_RUNNER_IMAGE`, `P2P_EGRESS_IMAGE` | image | `p2p-ai/web-runner:dev`, `p2p-ai/egress:dev` | image reference | no | Prebuilt images instead of building them here; pin them by digest. Release archives do not list them yet, so `setup.sh --web` with `--image` or `--no-build` checks that the two local images exist before it writes anything. |
 
 Fixed for the `sandbox` container (not settable from `.env`, see [deploy-compose.md](deploy-compose.md) for what each does): `network_mode: none`, `user: 10002:10001`, `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges`, `init: false` (the runner is PID 1), `pids_limit: 256`, core dumps off, tmpfs `/work` (512 MiB, `exec,nosuid,nodev`) and `/tmp` (16 MiB, `noexec`), `restart: unless-stopped` (exit 3, a replaced socket, restarts it clean), `P2P_SANDBOX_GATEWAY_ID=$P2P_GATEWAY_ID` and the gateway key from `./gateway`.
+
+Fixed for `egress` and `web` (not settable from `.env`): networks (`web_internal` for both, `web_out` for `egress` only), no `ports:`, `user: 10003:10003` (proxy) and `10005:10001` (runner, the node's group so the node can connect to the socket), `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges`, core dumps off, `P2P_WEB_GATEWAY_ID=$P2P_GATEWAY_ID`, the gateway key from `./gateway`, `P2P_WEB_PROXY=egress:3128` and the socket volume `web_sock` (tmpfs, 1 MiB, owner 10005, group 10001, mode 0750; read-only in `p2p-node`). The runner's own settings: [commands/p2pweb.md](../commands/p2pweb.md); the proxy's: [commands/p2pegress.md](../commands/p2pegress.md).
 
 Fixed in the Compose file (not settable): `P2P_NODE_REQUIRE_HTTPS=1`, `P2P_NODE_ENROLL_TOKEN_FILE=/run/secrets/enroll_token`, `P2P_NODE_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex`, `P2P_NODE_OLLAMA_URL=http://ollama:11434`. The entrypoint and every value check are described in [commands/node-entrypoint.md](../commands/node-entrypoint.md).
 
@@ -154,6 +180,7 @@ Fixed in the Compose file (not settable): `P2P_NODE_REQUIRE_HTTPS=1`, `P2P_NODE_
 On the gateway (see [docker-compose.md](docker-compose.md) and [P2P-AI-Gateways/SPEC.md](../../P2P-AI-Gateways/SPEC.md)):
 
 * For code jobs on nodes with a sandbox: `GATEWAY_EXEC=admin` or `all` (off by default), see [features/sandbox-runner.md](../features/sandbox-runner.md).
+* For `web_fetch` on nodes with the web runner: `GATEWAY_NET_TOOLS=admin` or `all` (off by default) with `GATEWAY_WORKSPACE_SYNC=true` and `GATEWAY_WORKSPACE_TOOLS=true`; `deploy/gateway/compose.yml` passes all three through ([gateway-compose.md](gateway-compose.md), [features/web-fetch.md](../features/web-fetch.md)).
 * `GATEWAY_NODE_LISTEN=0.0.0.0:8090`, `GATEWAY_NODE_KEY_FILE`, `GATEWAY_NODE_PUBKEY_FILE`, `GATEWAY_ENROLL_TOKEN`, `GATEWAY_ID`.
 * `GATEWAY_TLS_CERT` and `GATEWAY_TLS_KEY` (they cover the node port), and no `GATEWAY_ALLOW_INSECURE_HTTP`. The gateway refuses a non-loopback node listener without TLS unless that insecure flag is set.
 * Publish port 8090 to the network the nodes come from (firewall it to those networks where possible). The root dev Compose file does not publish it.
@@ -166,6 +193,7 @@ On the gateway (see [docker-compose.md](docker-compose.md) and [P2P-AI-Gateways/
 |---|---|---|---|
 | `ollama/ollama` | 0.40.13, pinned by digest | Model runtime | Scanned by trivy in CI when CI runs; not re-checked live on 2026-11-07 |
 | Node images | built from this repository | See [build-matrix.md](../build-matrix.md) | Same |
+| Web runner and egress proxy images (profile `web`) | built from `deploy/Dockerfile.web` and `deploy/Dockerfile.egress` (`golang:1.27.4-alpine` pinned by digest, `scratch` final images) | Fetch pages, keep them off the LAN | `govulncheck` clean on Go 1.27.4 (2026-11-11, [features/web-fetch.md](../features/web-fetch.md) section 5) |
 
 ## Limitations and known risks
 
@@ -174,6 +202,7 @@ On the gateway (see [docker-compose.md](docker-compose.md) and [P2P-AI-Gateways/
 * Multi-OS: each extra pair is a separate node, so the gateway operator approves it separately and sees it separately; the OSes do not share an identity. The extra runners add attack surface and memory (each node 512 MiB, each runner `P2P_SANDBOX_MEM_GB`). The Compose wiring passed the TLS test with stand-in images (2026-11-10); the real dev-core images have not run three at a time yet.
 * An attached node is held by one gateway replica. Several gateway replicas behind one address are not supported for nodes yet.
 * The sandbox profile here uses the same container settings as `deploy/compose.yml`, which the cloud and PC Docker tests run; this file's own sandbox profile passed `scripts/peer-node-tls-test.sh --sandbox` on one host (2026-11-08: a TLS gateway in another Compose project, smoke 38/38 with approval on), not yet across two machines. Sandbox jobs need the Go node.
+* The web profile (2026-11-12) passed `scripts/peer-node-tls-test.sh --web` on one Linux host in the cloud container, in both proxy modes (HistoryTest runs `2026-11-12_012444Z_peer-node_b82545b`, `2026-11-12_012807Z_peer-node_b82545b`); Docker Desktop on Windows (`setup.ps1 -Web`) is not run yet. With several OSes only the first node gets the web runner. In mode `open`, a service of this machine that listens on the machine's own **public** address is reachable through the proxy like any public host: keep mode `docs` on such a machine, or list that name in `P2P_EGRESS_BLOCK_HOSTS`.
 * Not yet run against a gateway on another machine over a real network. The same files pass the one-host TLS test, where the node reaches a TLS gateway only through a published port ([commands/peer-node-tls-test.md](../commands/peer-node-tls-test.md), 2026-11-08); the two-machine run is planned in [testing/two-host-tls-test-plan.md](../testing/two-host-tls-test-plan.md).
 
 ## Troubleshooting
@@ -186,4 +215,8 @@ On the gateway (see [docker-compose.md](docker-compose.md) and [P2P-AI-Gateways/
 * **Node attached but gets no jobs; gateway log `awaiting operator approval`**: the gateway requires approval. Give its operator your peer id.
 * **`the sandbox runner is not running`** (setup) or the `sandbox` container keeps restarting: `docker compose logs sandbox`. "network interface present" means something gave it a network: the Compose file must keep `network_mode: none`. A `cpus` error means `P2P_SANDBOX_CPUS` is above this host's CPU count.
 * **Gateway answers `503 no sandbox peer is available`** with the sandbox on: the gateway needs `GATEWAY_EXEC`, and with approval on it must have approved this node; check that `P2P_NODE_SANDBOX_SOCKET` is set and `NODE_LANG=go`.
+* **`web (web runner) is not running`** (setup): `docker compose logs web`. "this container has a default route" means it was attached to a network that is not `internal: true`; keep it on `web_internal` only. "P2P_WEB_GATEWAY_PUBKEY_FILE is missing or unreadable": `gateway/gateway_public_key_hex` is missing.
+* **`--web without a build needs the images ...`**: build them first, `docker compose --profile web build web egress`, or run setup without `--image` / `--no-build`.
+* **`P2P_NODE_WEB_SOCKET is supported by the Go node only`**: set `NODE_LANG=go` (`setup.sh --lang go`).
+* **Every page comes back `refused` / `host_not_listed`**: mode `docs` and the host is not on the list; add it to `P2P_EGRESS_ALLOW_HOSTS` or choose mode `open`. More in [features/web-fetch.md](../features/web-fetch.md#7-troubleshooting).
 * **`P2P_NODE_GPUS is invalid`**: use `vendor:model:vram_gb` with one of the five vendors, for example `nvidia:RTX 4090:24`; separate several with commas, no spaces around them.

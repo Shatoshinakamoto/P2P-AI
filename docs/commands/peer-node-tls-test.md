@@ -9,7 +9,7 @@ It is stage 1 of the [two-host TLS test plan](../testing/two-host-tls-test-plan.
 ## Synopsis
 
 ```bash
-scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG] [--sandbox] [--multi-os]
+scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG] [--sandbox] [--multi-os] [--web]
 ```
 
 | Option | Default | Allowed values | What it does |
@@ -19,7 +19,16 @@ scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG] [--sandbox] [-
 | `--multi-os` | off | | Instead of the smoke: runs `setup.sh --sandbox dev-core-debian12,dev-core-ubi9,dev-core-ubuntu2604` (implies `--sandbox`), checks that all six containers run, that each runner has only loopback, and that the gateway lists three attached nodes with three names and three different peer ids. With `--no-build` it needs `p2p-ai/sandbox:dev-core-<os>` too. |
 | `--lang` | `go` | `go`, `rust`, `cpp`, `typescript`, `python` | Node image to test. The Rust node does not support the CA file and pin yet, so `rust` fails the setup step by design. |
 | `--sandbox` | off | | Also tests the peer's sandbox runner: the gateway gets `GATEWAY_EXEC=all` (test only), `setup.sh` runs with `--sandbox base --sandbox-image p2p-ai/sandbox:dev`, and the smoke runs its sandbox checks (`SMOKE_SANDBOX=1`) over https. Needs `--lang go`; builds `deploy/Dockerfile.sandbox` too, or with `--no-build` needs the image `p2p-ai/sandbox:dev`. |
+| `--web` | off | | Also tests the peer's web runner and egress proxy (since 2026-11-12): the gateway gets `GATEWAY_NET_TOOLS=admin`, `GATEWAY_WORKSPACE_SYNC=true` and `GATEWAY_WORKSPACE_TOOLS=true` (test only), `setup.sh` runs with `--web docs` (or the mode in `P2P_TLS_TEST_WEB_MODE`), the layout checks 17-23 run, and after the smoke the node is approved again and `deploy/smoke_web.py` runs over https. Needs `--lang go`; not with `--multi-os`. Builds `deploy/Dockerfile.web` and `Dockerfile.egress` too, or with `--no-build` needs the images `p2p-ai/web-runner:dev` and `p2p-ai/egress:dev`. The page checks need the internet; `SMOKE_WEB_ALLOWED_URL=-` skips them. |
 | `-h`, `--help` | | | Print the header and exit. |
+
+Environment variables, read with `--web` only:
+
+| Variable | Default | Allowed values | What it does |
+|---|---|---|---|
+| `P2P_TLS_TEST_WEB_MODE` | `docs` | `docs`, `open` | The proxy mode passed to `setup.sh --web`. With `open` the smoke also checks that a public name for this host's own Docker bridge address is refused (`SMOKE_WEB_PRIVATE_URL`, default `https://<bridge address>.nip.io/`, needs public DNS). |
+| `P2P_TLS_TEST_WEB_CA` | empty | a readable PEM file | **Test only.** The certificate authority of a network that re-signs outbound TLS (the cloud test container does). The script writes a small override, `compose.web-ca.test.yml`, into its temporary copy of the peer-node folder that mounts the file read-only into `web` and names it in `SSL_CERT_FILE`. Verification stays on; only the trusted set grows. A normal machine never needs it. |
+| `SMOKE_WEB_ALLOWED_URL`, `SMOKE_WEB_UNLISTED_URL`, `SMOKE_WEB_PRIVATE_URL` | `https://docs.python.org/3/`, `https://example.com/`, see above | URLs or `-` | Passed to `smoke_web.py` ([../features/web-fetch.md](../features/web-fetch.md)). |
 
 ## Privileges and requirements
 
@@ -40,6 +49,8 @@ Ports `18080` (API) and `18090` (node port) are published on the bridge address 
 | 10-12 | `secrets/` is 0700, the token is not in `.env`, `p2p-node` is running |
 | 13 | `deploy/smoke.py` over https with approval on: the new node gets no work (503), the admin approves it with limits, routing uses the limits, a chat completes gateway → node → (mock) Ollama, keys are rejected and revoked correctly, revoking the approval removes the node from routing (16 checks) |
 | 14 | With a wrong token in `secrets/enroll_token`, the gateway logs `hello refused (bad enrollment token)` |
+| 17-23 | With `--web`: `egress` and `web` are running; the runner is attached to `web_internal` only, the proxy to `web_internal` and `web_out`, the node to neither; `web_internal` is an internal network; neither publishes a port |
+| 24-25 | With `--web`: the node is approved again (the smoke revokes it at its end), then `deploy/smoke_web.py` over https: `web_fetch` becomes available, the per-role switch, a documentation page through the volunteer's proxy as untrusted text, links, `max_chars`, nine private or local addresses refused by the gateway, bad arguments refused, an unlisted host refused by the proxy in mode `docs` (or, in mode `open`, a public name for this host's bridge address refused as `private_address`). The proxy's last log lines (host names only) are printed |
 | 15-16 | With `--sandbox`: the `sandbox` container is running and has no network interface but loopback. The smoke (13) then also runs a job through gateway → node → runner over https and checks no network, read-only root, the sandbox user, step timeout, no leftover processes, a refused shell string, cancel after the client leaves, and the gateway's toolchain probe |
 
 The peer node runs with `compose.tls-test.yml`, which replaces Ollama with the test-only mock from `p2p-ai/node:dev` and makes `model-init` a no-op. Everything else (node image, entrypoint, token secret, networks, hardening) is the production file.
@@ -61,6 +72,8 @@ The peer node runs with `compose.tls-test.yml`, which replaces Ollama with the t
 scripts/peer-node-tls-test.sh                 # build the images, run, clean up
 scripts/peer-node-tls-test.sh --no-build      # reuse images built earlier
 scripts/peer-node-tls-test.sh --lang python --keep
+scripts/peer-node-tls-test.sh --sandbox --web  # both optional runners of a volunteer, proxy mode docs
+P2P_TLS_TEST_WEB_MODE=open scripts/peer-node-tls-test.sh --web   # mode open, plus the LAN-address check
 ```
 
 ## Results
@@ -70,6 +83,8 @@ scripts/peer-node-tls-test.sh --lang python --keep
 | 2026-11-08 | Linux, Docker Engine 29.9.2, Compose v5.6.1 (cloud test container) | Gateway and Go node binaries built from this commit and copied onto the same pinned `alpine:3.24` base as `deploy/Dockerfile.gateway.go` and `Dockerfile.node.go`, with the real entrypoint; the image build itself could not download packages in that container. Tools image: `python:3.13-slim` with `smoke.py` and a standard-library copy of the mock Ollama. | **ALL PASS**: 13 checks plus smoke 16/16 |
 | 2026-11-08 | Linux, Docker Engine 29.9.2 (cloud test container) | `--no-build --sandbox`, commit of the peer-node sandbox change: Go gateway, Go node, mock-Ollama/tools and base sandbox runner images built in that container from the repository's Dockerfiles with the same pinned base digests (mirror registry, dependencies supplied offline) | **ALL PASS**: 16 checks plus smoke 38/38 over https with approval on, including the sandbox run, isolation, cancel and probe checks |
 | 2026-11-10 | Linux, Docker Engine 29.9.2 (cloud test container) | `--no-build --multi-os`: Go gateway and Go node binaries built from this branch onto the pinned `alpine:3.24` base; the three runners and the mock Ollama are stand-ins (the real images could not be built: no route to the Debian snapshot archive or PyPI) | **ALL PASS**: setup checks, all six multi-OS containers running, three runners with only loopback, three attached nodes with three names and peer ids, wrong token refused |
+
+| 2026-11-12 | Linux, Docker 29, Compose v5.6.1 (cloud test container) | `--no-build --sandbox --web` and `--no-build --web` with `P2P_TLS_TEST_WEB_MODE=open`, commit `b82545b`; images built in that container from the repository's Dockerfiles (sources of main `8dc7f3c`, unchanged by that branch); the gateway and the tools image with a test-only build secret holding the container's TLS authority for module and package downloads, and `P2P_TLS_TEST_WEB_CA` for the runner | **ALL PASS** both: setup and layout checks, smoke 49/49 (with sandbox) and 36/36, `smoke_web.py` 21/21 in each mode; mode `open` refused `172.17.0.1.nip.io` as `private_address`. HistoryTest runs [2026-11-12_012444Z_peer-node_b82545b](../../HistoryTest/runs/2026-11-12_012444Z_peer-node_b82545b/RUN.md), [2026-11-12_012807Z_peer-node_b82545b](../../HistoryTest/runs/2026-11-12_012807Z_peer-node_b82545b/RUN.md) |
 
 A run with the images built by the Dockerfiles (`scripts/peer-node-tls-test.sh` without `--no-build`) on a Linux machine with normal network access is pending: the maintainer runs it manually (decided 2026-11-08) and adds a row to this table.
 

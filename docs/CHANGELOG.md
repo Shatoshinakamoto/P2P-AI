@@ -1,3 +1,18 @@
+## 2026-11-12 - Volunteer nodes: web runner and egress proxy behind `setup.sh --web`
+
+### Added
+- `deploy/peer-node/compose.yml` profile `web`: the egress proxy and the web runner next to a volunteer's node, with the same container settings as the main stack's profile `web`. The runner sits on the internal network `web_internal` only; the proxy is the only container on `web_out` and connects only to public addresses on ports 80 and 443, so the volunteer's LAN, router and host stay out of reach. Neither publishes a port or mounts a folder of the machine; the node reads the runner's socket read-only and joins neither web network. New `.env` keys `P2P_NODE_WEB_SOCKET`, `P2P_EGRESS_MODE`, `P2P_EGRESS_ALLOW_HOSTS`, `P2P_EGRESS_BLOCK_HOSTS`, `P2P_EGRESS_RATE_PER_MIN`, `P2P_EGRESS_MAX_MB_PER_DAY`, `P2P_WEB_RUNNER_IMAGE`, `P2P_EGRESS_IMAGE` (docs/configuration/peer-node-compose.md).
+- `setup.sh --web docs|open` and `setup.ps1 -Web docs|open`: writes the settings and the volunteer's limits, starts both containers and checks that they run. Go node only; with several OSes the first node only. With `--image` or `--no-build` it first checks that the two images are on the machine (docs/commands/peer-node-setup.md).
+- `deploy/gateway/compose.yml` and its `.env.example` pass `GATEWAY_NET_TOOLS`, `GATEWAY_NET_ALLOWED_HOSTS` and `GATEWAY_NET_MAX_TEXT_BYTES` through, so a public gateway can offer `web_fetch` from its volunteers' nodes.
+- `scripts/peer-node-tls-test.sh --web` (with `P2P_TLS_TEST_WEB_MODE` and the test-only `P2P_TLS_TEST_WEB_CA`): the volunteer path end to end over TLS, layout checks and `deploy/smoke_web.py`.
+
+### Changed
+- The web runner image is `p2p-ai/web-runner:dev` in `deploy/compose.yml` and `deploy/compose.egress.yml` (was `p2p-ai/web:dev`, which is also the web app's image: building one stack replaced the other's image).
+- `setup.sh` and `setup.ps1` write one `COMPOSE_PROFILES` line for the sandbox and the web runner (`sandbox`, `web` or `sandbox,web`).
+
+### Test evidence
+- Cloud, commit `b82545b`: [2026-11-12_012419Z_peer-node_b82545b](../HistoryTest/runs/2026-11-12_012419Z_peer-node_b82545b/RUN.md) (setup unit tests, pass), [2026-11-12_012429Z_peer-node_b82545b](../HistoryTest/runs/2026-11-12_012429Z_peer-node_b82545b/RUN.md) (hardening check, pass), [2026-11-12_012444Z_peer-node_b82545b](../HistoryTest/runs/2026-11-12_012444Z_peer-node_b82545b/RUN.md) (TLS volunteer path with sandbox and web, mode docs, pass), [2026-11-12_012807Z_peer-node_b82545b](../HistoryTest/runs/2026-11-12_012807Z_peer-node_b82545b/RUN.md) (mode open, LAN address by name refused, pass). `setup.ps1 -Web` not run (no PowerShell in the cloud container).
+
 ## 2026-11-12 - Autopilot: a test module that cannot load ranks worst; `tasks_retried`
 
 ### Fixed
