@@ -405,3 +405,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_150440Z_decentralized-site-image_036af52-2,2026-11-12T15:04:40Z,decentralized-site-image,036af52,,cloud container,pass,,,,Dockerfile pin check incl. Dockerfile.site
 2026-11-12_150622Z_compose-broker_f15c1ac,2026-11-12T15:06:22Z,compose-broker,f15c1ac,PR #416,cloud container,pass,3,0,0,Post-merge check 2: shell regex bounds and docs after main's site-image script
 2026-11-12_150747Z_compose-broker_7a8374d,2026-11-12T15:07:47Z,compose-broker,7a8374d,claude/project-thread-zbymsc,cloud container,pass,1,0,0,Broker isolation test with extra probe addresses
+2026-11-12_150811Z_compose-broker_0d0e342,2026-11-12T15:08:11Z,compose-broker,0d0e342,claude/project-thread-zbymsc,cloud container,pass,5,0,0,Broker engine tests with extra probe addresses (all engine tests)

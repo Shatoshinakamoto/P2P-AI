@@ -1,0 +1,37 @@
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.036s
+=== RUN   TestEngineStackIsolated
+    engine_integration_test.go:149: host addresses tried from inside: 2, extra addresses: 2
+    engine_integration_test.go:163: service web state=running health=healthy exit=- logs=""
+    engine_integration_test.go:163: service client state=running health= exit=- logs=""
+    engine_integration_test.go:163: check mode=exec exit=0 output="web said: hello-from-web\noutside: unreachable\noutside names: not resolved\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nNoNewPrivs:\t1\ntmpfs tmpfs\ndone\n"
+    engine_integration_test.go:163: outcome=passed reason="" ms=2161 engine=29.9.2
+--- PASS: TestEngineStackIsolated (2.17s)
+=== RUN   TestEngineOutcomes
+    engine_integration_test.go:191: service tests state=exited health= exit=3 logs="running-tests\n"
+    engine_integration_test.go:191: check mode=exit exit=3 output=""
+    engine_integration_test.go:191: outcome=failed reason="" ms=500 engine=29.9.2
+    engine_integration_test.go:197: service app state=running health=unhealthy exit=- logs=""
+    engine_integration_test.go:197: outcome=unhealthy reason="app reported unhealthy" ms=1745 engine=29.9.2
+    engine_integration_test.go:204: service app state=running health= exit=- logs=""
+    engine_integration_test.go:204: check mode=exit exit=- output=""
+    engine_integration_test.go:204: outcome=timeout reason="app did not exit within the time limit" ms=5286 engine=29.9.2
+    engine_integration_test.go:210: service a state=running health= exit=- logs=""
+    engine_integration_test.go:210: service b state=exited health= exit=0 logs=""
+    engine_integration_test.go:210: check mode=up exit=- output=""
+    engine_integration_test.go:210: outcome=passed reason="" ms=686 engine=29.9.2
+--- PASS: TestEngineOutcomes (8.23s)
+=== RUN   TestEngineDiskBudget
+    engine_integration_test.go:222: service fill state=running health= exit=- logs=""
+    engine_integration_test.go:222: check mode=exit exit=- output=""
+    engine_integration_test.go:222: outcome=disk_budget reason="the containers wrote more than this volunteer allows to their own layers" ms=1641 engine=29.9.2
+--- PASS: TestEngineDiskBudget (1.65s)
+=== RUN   TestEnginePullByTag
+    engine_integration_test.go:234: service t state=exited health= exit=0 logs="pulled-ok\n"
+    engine_integration_test.go:234: check mode=exit exit=0 output=""
+    engine_integration_test.go:234: outcome=passed reason="" ms=1139 engine=29.9.2
+--- PASS: TestEnginePullByTag (1.15s)
+=== RUN   TestEngineSweep
+sweep: removed the labelled network and volume
+--- PASS: TestEngineSweep (0.21s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	13.419s
