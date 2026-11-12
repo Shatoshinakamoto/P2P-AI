@@ -357,7 +357,6 @@ if ($CaFile -ne "") {
     $b64 = ([regex]::Match($caPem, '-----BEGIN CERTIFICATE-----(.+?)-----END CERTIFICATE-----', 'Singleline')).Groups[1].Value -replace '\s', ''
     $caCert = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2(, [Convert]::FromBase64String($b64))
 }
-if ($Lang -eq "rust" -and ($CaFile -ne "" -or $Pin -ne "")) { Stop-Setup 2 "the Rust node does not support -CaFile or -Pin yet; use another -Lang" }
 if ($Gpus -ne "" -and $Gpus -ne "none" -and $Gpus -cnotmatch "\A$GpuRe(,$GpuRe)*\z") {
     Stop-Setup 2 "-Gpus must be none or vendor:model:vram_gb[,...], e.g. nvidia:RTX 4090:24"
 }

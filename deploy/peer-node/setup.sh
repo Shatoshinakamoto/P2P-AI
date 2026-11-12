@@ -356,9 +356,6 @@ if [ -n "$ca_file" ]; then
     [ -r "$ca_file" ] || die 2 "--ca-file is not readable"
     grep -q -- '-----BEGIN CERTIFICATE-----' "$ca_file" || die 2 "--ca-file is not a PEM certificate bundle"
 fi
-if [ "$lang" = "rust" ] && [ -n "$ca_file$pin" ]; then
-    die 2 "the Rust node does not support --ca-file or --pin yet; use another --lang"
-fi
 if [ -n "$gpus" ] && [ "$gpus" != "none" ]; then
     match "$gpus" "^$gpu_re(,$gpu_re)*$" || die 2 "--gpus must be none or vendor:model:vram_gb[,...], e.g. nvidia:RTX 4090:24"
 fi

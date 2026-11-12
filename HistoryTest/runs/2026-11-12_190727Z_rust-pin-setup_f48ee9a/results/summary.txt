@@ -1,0 +1,11 @@
+id: 2026-11-12_190727Z_rust-pin-setup_f48ee9a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 13
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 2.4
+commit: f48ee9a7837b4c794dcc91e5e846564dd8dcb25d
+machine: cloud

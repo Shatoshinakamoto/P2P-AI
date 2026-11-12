@@ -27,6 +27,14 @@
   the node module builds the Windows test. First run `..._192120Z_gateway-windows-routing_cfa31a1`: fail, one
   harness fault (a dash shell quirk), see its notes.
 
+## 2026-11-12 - Installers: --ca-file and --pin with --lang rust
+
+### Fixed
+- `deploy/peer-node/setup.sh` and `setup.ps1` no longer refuse `--ca-file` / `--pin` (`-CaFile` / `-Pin`) with
+  `--lang rust`. The refusal dated from before the Rust node's own `tls{...}` support (2026-11-08). New
+  `RustNodeTakesTheTlsBlock` in `scripts/test_node_entrypoint.py`: the TLS block the entrypoint writes (CA file and two
+  pins) is loaded by the real Rust node (`--print-capabilities`), and a bad pin list or a missing CA file stops it.
+
 ## 2026-11-12 - The Windows node and its socket bridge (Windows VM release, part 3a)
 
 ### Added

@@ -154,6 +154,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-12 19:26:01 | gateway-windows-routing | `cfa31a1` | pass | [Gateway: Windows probe step and OS routing (part 3b), re-run](runs/2026-11-12_192601Z_gateway-windows-routing_cfa31a1/RUN.md) |
 | 2026-11-12 19:21:20 | gateway-windows-routing | `cfa31a1` | fail | [Gateway: Windows probe step and OS routing (part 3b)](runs/2026-11-12_192120Z_gateway-windows-routing_cfa31a1/RUN.md) |
+| 2026-11-12 19:07:30 | rust-pin-setup | `f48ee9a` | pass | [rust-pin-setup](runs/2026-11-12_190730Z_rust-pin-setup_f48ee9a/RUN.md) |
+| 2026-11-12 19:07:27 | rust-pin-setup | `f48ee9a` | pass | [rust-pin-setup](runs/2026-11-12_190727Z_rust-pin-setup_f48ee9a/RUN.md) |
 | 2026-11-12 19:06:48 | windows-bridge-docs | `3b170d2` | pass | [Docs of the Windows node and its socket bridge (part 3a)](runs/2026-11-12_190648Z_windows-bridge-docs_3b170d2/RUN.md) |
 | 2026-11-12 19:04:49 | windows-bridge-stack | `3b170d2` | pass | [Windows node and socket bridge: Compose, setup.sh and a cloud stack with a stand-in runner (after the main merge)](runs/2026-11-12_190449Z_windows-bridge-stack_3b170d2/RUN.md) |
 | 2026-11-12 19:03:52 | egress-socket-bridge | `3b170d2` | pass | [Socket bridge in p2pegress: Go vet, tests, govulncheck and --check (part 3a, after the main merge)](runs/2026-11-12_190352Z_egress-socket-bridge_3b170d2/RUN.md) |

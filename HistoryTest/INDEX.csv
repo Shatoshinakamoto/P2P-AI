@@ -540,5 +540,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_190352Z_egress-socket-bridge_3b170d2,2026-11-12T19:03:52Z,egress-socket-bridge,3b170d2,claude/project-thread-zbymsc,cloud container,pass,10,0,0,"Socket bridge in p2pegress: Go vet, tests, govulncheck and --check (part 3a, after the main merge)"
 2026-11-12_190449Z_windows-bridge-stack_3b170d2,2026-11-12T19:04:49Z,windows-bridge-stack,3b170d2,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows node and socket bridge: Compose, setup.sh and a cloud stack with a stand-in runner (after the main merge)"
 2026-11-12_190648Z_windows-bridge-docs_3b170d2,2026-11-12T19:06:48Z,windows-bridge-docs,3b170d2,claude/project-thread-zbymsc,cloud container,pass,,,,Docs of the Windows node and its socket bridge (part 3a)
+2026-11-12_190727Z_rust-pin-setup_f48ee9a,2026-11-12T19:07:27Z,rust-pin-setup,f48ee9a,claude/project-thread-gz8gbn,cloud container,pass,13,0,0,rust-pin-setup
+2026-11-12_190730Z_rust-pin-setup_f48ee9a,2026-11-12T19:07:30Z,rust-pin-setup,f48ee9a,claude/project-thread-gz8gbn,cloud container,pass,,,,rust-pin-setup
 2026-11-12_192120Z_gateway-windows-routing_cfa31a1,2026-11-12T19:21:20Z,gateway-windows-routing,cfa31a1,claude/project-thread-zbymsc,cloud container,fail,5,0,0,Gateway: Windows probe step and OS routing (part 3b)
 2026-11-12_192601Z_gateway-windows-routing_cfa31a1,2026-11-12T19:26:01Z,gateway-windows-routing,cfa31a1,claude/project-thread-zbymsc,cloud container,pass,5,0,0,"Gateway: Windows probe step and OS routing (part 3b), re-run"

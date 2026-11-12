@@ -236,7 +236,9 @@ printed (`==> Node image from RELEASE-IMAGES.env: ...`). Outside a release archi
 * **`the gateway's public key does not match`**: stop and ask the operator. Either you have an old key (the gateway's key changed) or you are not talking to the real gateway.
 * **`the gateway reports id 'X', not 'Y'`**: use the id the gateway reports, after checking it with the operator.
 * **`.env exists; rerun with --force`**: you already set up this folder. `--force` keeps the node identity.
-* **`the Rust node does not support --ca-file or --pin yet`**: use `--lang go` (default) or another language.
+* **`the Rust node does not support --ca-file or --pin yet`**: printed by installers from before 2026-11-12. The Rust
+  node has its own `tls{...}` support since 2026-11-08 ([node-gateway-tls.md](../features/node-gateway-tls.md)), so
+  current installers accept `--ca-file` and `--pin` with every `--lang`. Update the installer.
 * **`--image starts without building, so --sandbox then needs --sandbox-image too (or a release archive that lists that runner image)`**: the release you unpacked has no signed image for that `--sandbox` choice (it was not published), or you passed `--image` outside a release archive. Pass `--sandbox-image <ref>@sha256:...`, pick a runner the release lists (`README-RELEASE.txt`), or drop `--image` to build locally.
 * **Setup ends right after "Wrote ..." lines with exit 1 and no message (before 2026-11-12)**: a bug in `setup.sh` without `--amd` stopped it before `.env` was written. Update to a version from 2026-11-12 or later.
 * **`--web needs --lang go`**: only the Go node forwards `web_fetch`; use `--lang go` (the default).
