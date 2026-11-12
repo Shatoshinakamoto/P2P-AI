@@ -61,7 +61,9 @@ When Redis is attached at start-up, any keys from `GATEWAY_STATE_FILE` that Redi
 | Redis outage turning limits off | Rate limits fall back to the replica's **local** limiter (still enforced, per replica). They are never unlimited | NIST SC-5 |
 | Silent half-configured cluster | An unreachable Redis at start-up stops the gateway (exit 1). Key creation fails if Redis cannot store the key | fail closed |
 | Key-name injection or unbounded names | Request-derived IDs (client IP, key ID) are SHA-256 hashed before use in key names | CWE-74, CWE-400 |
-| Plaintext credentials on the wire | `rediss://` (TLS >= 1.2, verification on) required for non-loopback Redis unless `GATEWAY_ALLOW_INSECURE_HTTP=true` (development only) | CWE-319, NIST SC-8 |
+| Plaintext credentials on the wire | `rediss://` (TLS >= 1.2, verification on) required for non-loopback Redis unless `GATEWAY_ALLOW_INSECURE_HTTP=true` (development only). With Sentinel or Cluster, plaintext is allowed only when **every** host (the URL host and each `addr=`) is loopback | CWE-319, NIST SC-8 |
+| Certificate checks turned off from the URL | The client library's `skip_verify` option is refused at start-up in every mode, and the client builder forces verification on as well. With several hosts, each connection verifies the certificate of the host it dials (the server name is not pinned to the first host) | CWE-295, NIST SC-8 |
+| Cluster scripts split across shards | In cluster mode every key name starts with the hash tag `{<prefix>}`, so all keys of a deployment share one hash slot and every multi-key Lua script and MULTI stays atomic (Redis refuses cross-slot ones with CROSSSLOT) | CWE-362 |
 | Password leaks | URL never echoed in errors or logs. Treat `GATEWAY_REDIS_URL` as a secret | CWE-532, CWE-798 |
 | Key secret exposure | Redis stores SHA-256 digests only | CWE-256 |
 | Stalls | 500 ms per-operation timeout, 2 s dial timeout | CWE-400 |
@@ -106,6 +108,38 @@ P2P_TEST_REDIS_URL=redis://127.0.0.1:6391/0 go test -race -run RealRedis ./inter
 redis-cli -p 6391 shutdown nosave
 ```
 Redis 5 or newer is needed (the scripts read `TIME` before writing, which older servers refuse).
+`P2P_TEST_REDIS_MODE` (`single`, `sentinel`, `cluster`) runs the same tests in another mode, and
+[`scripts/redis_modes_e2e.sh`](../commands/redis-modes-e2e.md) starts throwaway local servers for all three.
+
+### Sentinel and Cluster
+`GATEWAY_REDIS_MODE` says how `GATEWAY_REDIS_URL` is read. More hosts go in repeated `addr=host:port`
+query parameters. Any user name and password in the URL apply as shown in the table.
+
+| Mode | URL names | Required | Credentials in the URL | Client |
+|---|---|---|---|---|
+| `single` (default) | one Redis server | - | `user:password@` is the server's | go-redis `Client` |
+| `sentinel` | the Sentinels (first host plus `addr=`) | `master_name=<name>` | `user:password@` is the **Sentinels'**; the master's go in `username=` and `password=` | go-redis `FailoverClient`: asks the Sentinels for the master and follows a failover |
+| `cluster` | Redis Cluster seed nodes (first host plus `addr=`) | no path, or `/0` (Cluster has database 0 only) | `user:password@` for every node | go-redis `ClusterClient`, keys under the hash tag `{<prefix>}` |
+
+```bash
+# Sentinel: three Sentinels watching the master set "p2p"
+export GATEWAY_REDIS_MODE=sentinel
+export GATEWAY_REDIS_URL='rediss://sentinel:<password>@s1.internal:26379?master_name=p2p&addr=s2.internal:26379&addr=s3.internal:26379&username=gateway&password=<master password>'
+
+# Cluster: any reachable seed nodes; the client discovers the rest
+export GATEWAY_REDIS_MODE=cluster
+export GATEWAY_REDIS_URL='rediss://gateway:<password>@c1.internal:7000?addr=c2.internal:7000&addr=c3.internal:7000'
+```
+
+Cluster mode gives failover, not sharding: all of a deployment's keys sit in the one slot of its hash
+tag, so one shard (and its replicas) holds them. That is by design, since the scripts must touch
+several keys atomically, and the data set is small (keys, counters, leases, node records). Changing
+the mode of an existing deployment changes the key names in cluster mode, so plan it like a move to
+a new Redis: keys are imported again from the local state file only on first start.
+
+In TLS modes with several hosts, every server's certificate must be valid for the address the
+client dials: the Sentinels and master under the names or IPs Sentinel reports, the Cluster nodes
+under the addresses in `CLUSTER SLOTS` (usually IP addresses, so the certificates need IP SANs).
 
 ## 5. Dependencies
 | Name | Version | Purpose | CVE status |
@@ -126,13 +160,19 @@ Redis 5 or newer is needed (the scripts read `TIME` before writing, which older 
 * GPU memory reservations cover running requests. A model that another replica loaded and that is now idle is not counted (no replica holds a reservation for it); the node's Ollama evicts idle models itself, as it does with one replica.
 * Attached nodes keep their exact per-replica ledger and per-replica operator states until replicas phase 2 ([gateway-replicas.md](gateway-replicas.md)); only the replica that holds the attachment can route to them.
 * The automatic quarantine after repeated failures stays per replica. Use `POST /v1/admin/nodes/state` with `quarantined` to take a node out on every replica.
-* Redis Cluster and Sentinel URLs are not supported yet (single endpoint).
+* Cluster mode keeps all keys in one hash slot (see [Sentinel and Cluster](#sentinel-and-cluster)), so it adds failover but no write scaling.
+* Sentinel and Cluster are tested against real local servers (`scripts/redis_modes_e2e.sh`, including a forced Sentinel failover), not yet against a managed service with TLS.
 
 ## 7. Troubleshooting
 | Symptom | Cause and fix |
 |---|---|
 | `startup error: shared state (GATEWAY_REDIS_URL): cannot reach Redis` | Wrong host or port, auth failure, or TLS mismatch. Check `redis-cli -u "$GATEWAY_REDIS_URL" ping`. |
 | `GATEWAY_REDIS_URL must use rediss://` | Use TLS, or for local development set `GATEWAY_ALLOW_INSECURE_HTTP=true`. |
+| `GATEWAY_REDIS_URL lists several hosts (addr=)` | Set `GATEWAY_REDIS_MODE=sentinel` or `cluster`. |
+| `GATEWAY_REDIS_MODE=sentinel needs ?master_name=` | Add the master set name the Sentinels monitor. |
+| `GATEWAY_REDIS_URL must not set skip_verify` | Remove it. Give the gateway the CA that signed the Redis certificates instead (system trust store). |
+| `CROSSSLOT Keys in request don't hash to the same slot` | A Redis Cluster used with `GATEWAY_REDIS_MODE=single` or unset. Set `GATEWAY_REDIS_MODE=cluster`. |
+| `x509: certificate is valid for ..., not ...` with Sentinel or Cluster | A node's certificate does not cover the address the client dials. Add that name or IP to its SANs. |
 | Every user key returns 401, admin works | Redis is down or unreachable. Look for `shared key lookup failed` in the logs. |
 | `503 usage_unavailable` | Redis could not return usage for the quota check. Requests resume when Redis is back. |
 | Nodes get `503 shared_state_unavailable` on register or heartbeat | Redis is unreachable from that replica. Nodes retry. Check `shared state unavailable` in the gateway log. |

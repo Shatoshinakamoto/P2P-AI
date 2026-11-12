@@ -25,7 +25,8 @@
   the CD attached and 7400 forwarded, 14 of 14 (`..._182756Z_windows-vm-compose_310b9f0`); both PowerShell scripts
   parse, and `config.ps1 -NoSystem` passes 31 of 31 in PowerShell 7, with the runner's own parser accepting the
   `runner.env` it writes (`..._182120Z_windows-vm-scripts_310b9f0`; on the committed state `..._183505Z_windows-vm-image_b9a622e`
-  and `..._183507Z_windows-vm-scripts_b9a622e`). Not yet run in a real Windows VM (no KVM on the
+  and `..._183507Z_windows-vm-scripts_b9a622e`). PC, Windows PowerShell 5.1: both scripts parse and `config.ps1
+  -NoSystem` gives exit 0 and exit 2 as expected (`..._183910Z_windows-vm-scripts_5b525f2`). Not yet run in a real Windows VM (no KVM on the
   test PC yet); until then no release uses the runner.
 
 ## 2026-11-12 — The Windows runner in the VM: residual risks (accepted risk)
@@ -46,6 +47,33 @@
   (passt `-t 3389,7400 -u 3389`). A real VM run is to confirm the guest sees containers' real addresses (passt), so
   that `LocalSubnet` matches.
 
+
+## 2026-11-12 — Go gateway: Redis TLS checks cannot be turned off from the URL; Sentinel and Cluster modes
+- **Type:** patch (skip_verify) and hardening (new modes)
+- **CVE / CWE / advisory:** none; CWE-295 (improper certificate validation), CWE-319, CWE-362, CWE-532
+- **Severity:** not scored. The `skip_verify` gap needed an operator to write `?skip_verify=true` into
+  `GATEWAY_REDIS_URL`; nothing outside the operator could set it. No KEV, no EPSS (no CVE).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/config.go` (`validateRedis`), `shared.go` (`NewSharedState`,
+  `newRedisClient`, `hardenRedisTLS`, `clusterPrefix`), `server.go`, `admin_ui.go` (wizard schema), `docker-compose.yml`
+- **What changed:**
+  - The go-redis URL parser accepts `skip_verify=true`, which sets `InsecureSkipVerify`. The gateway passed it
+    through, so the URL could silently disable Redis certificate checks. `validateRedis` now refuses any
+    `skip_verify` parameter at start-up, and `hardenRedisTLS` forces `InsecureSkipVerify=false` in every mode.
+  - New `GATEWAY_REDIS_MODE=sentinel|cluster`. With several hosts the parser pins the TLS server name to the
+    first host, so other servers would be checked against the wrong name (and fail). `hardenRedisTLS` clears it,
+    so every connection verifies the certificate of the host it dials. TLS 1.2 is the floor in every mode.
+  - Plaintext `redis://` is allowed only when every host (the URL host and every `addr=`) is loopback, or with the
+    development flag `GATEWAY_ALLOW_INSECURE_HTTP`.
+  - Cluster mode puts every key under the hash tag `{<prefix>}`, so the multi-key Lua scripts and MULTI pipelines
+    stay atomic in one slot. This means failover, not sharding.
+  - Error messages for a bad URL or mode never contain the URL (it may hold a password).
+- **Why it is secure now:** certificate verification cannot be configured off (NIST SC-8, SC-23; SP 800-52r2 TLS 1.2+;
+  ASVS V9.2.1). Plaintext stays limited to loopback (CWE-319). Atomic scripts hold in Cluster mode (CWE-362).
+- **Verification:** `go test ./...` in P2P-AI-Gateways/Go (new `shared_modes_test.go`: validation cases, client type
+  and TLS settings per mode, no password in errors, hash-tagged key names). `scripts/redis_modes_e2e.sh` on Redis
+  7.0.15: 9/9 real-Redis tests on one server, on Sentinel, again after a forced failover, and on a 3-master Cluster.
+  Negative control: without the hash tag, Cluster fails 8 of 9 with CROSSSLOT. HistoryTest runs 182937Z, 183114Z
+  and 183129Z.
 ## 2026-11-12 — Windows sandbox runner: job objects, low integrity, firewall check
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-250, CWE-284, CWE-269, CWE-400, CWE-404, CWE-59, CWE-454, CWE-426, CWE-252

@@ -330,7 +330,7 @@ func New(cfg Config) *Gateway {
 		}
 	}
 	if cfg.RedisURL != "" {
-		s, err := NewSharedState(cfg.RedisURL, cfg.RedisPrefix)
+		s, err := NewSharedState(cfg.RedisURL, cfg.RedisMode, cfg.RedisPrefix)
 		if err == nil {
 			err = g.UseSharedState(s)
 		}

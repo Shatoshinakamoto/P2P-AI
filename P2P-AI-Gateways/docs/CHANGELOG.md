@@ -1,7 +1,11 @@
 # Changelog
 
 ## 2026-11-12
+### Added
+- Go gateway: `GATEWAY_REDIS_MODE=single|sentinel|cluster` for the shared replica state; `scripts/redis_modes_e2e.sh`. See `docs/features/gateway-shared-state.md`.
+
 ### Fixed
+- Go gateway: `skip_verify` in `GATEWAY_REDIS_URL` is refused (TLS certificate checks stay on).
 - Rust gateway: 10 s header-read and TLS handshake timeouts on both listeners (`src/server.rs`); see `TLS.md`.
 
 ## 2026-11-08

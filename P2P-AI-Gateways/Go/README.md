@@ -36,7 +36,7 @@ curl -s -H "Authorization: Bearer $GATEWAY_METRICS_TOKEN" localhost:8080/metrics
 Admin GUI: `http://localhost:8080/admin` (embedded assets): overview, cluster map, live jobs, node approvals, API keys and a config wizard with presets. Every `/v1/admin/*` path needs an admin key before any route runs. See `docs/features/gateway-admin-gui.md` in the repository root.
 
 ## Security notes
-Multiple replicas: set `GATEWAY_REDIS_URL` (secret; `rediss://` off loopback) to share rate limits, monthly usage, API keys, the node registry, job status and per-key concurrency limits through Redis. Nodes can then register and send heartbeats through any replica behind a load balancer. See [docs/features/gateway-shared-state.md](../../docs/features/gateway-shared-state.md).
+Multiple replicas: set `GATEWAY_REDIS_URL` (secret; `rediss://` off loopback) to share rate limits, monthly usage, API keys, the node registry, job status and per-key concurrency limits through Redis. Nodes can then register and send heartbeats through any replica behind a load balancer. `GATEWAY_REDIS_MODE=sentinel` or `cluster` uses Redis Sentinel or Redis Cluster. See [docs/features/gateway-shared-state.md](../../docs/features/gateway-shared-state.md).
 
 Monitoring: set `GATEWAY_METRICS_TOKEN` to publish Prometheus metrics at `/metrics`; only that token can read them. See [docs/features/gateway-metrics.md](../../docs/features/gateway-metrics.md).
 

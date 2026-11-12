@@ -172,8 +172,9 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
 
 - **The node does not use the Windows runner yet.** Part 2b installs and starts the runner in the VM; the bridge
   that lets the node send jobs to it, Desktop Commander in Windows and OS-specific prompt routing come next. The
-  install and boot scripts have been checked in PowerShell 7 on Linux and the container side in the cloud
-  (section 8), not yet in a real Windows VM (no KVM on the test PC yet).
+  install and boot scripts have been checked in PowerShell 7 on Linux, the boot script also in Windows PowerShell
+  5.1 on the PC, and the container side in the cloud (section 8); not yet in a real Windows VM (no KVM on the test
+  PC yet).
 - **The runner's inbound rule trusts the VM's subnet.** Any container on `win_internal` can connect to port 7400;
   the runner still accepts only jobs signed by the gateway. passt shows the guest the real address of a container
   that connects, which is on the VM's subnet; this is to be confirmed in the first real VM run.
@@ -279,5 +280,9 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
     are ASCII; `config.ps1 -NoSystem` in PowerShell 7 with 19 good and bad CDs and addresses, 31 checks, and the
     runner's own env-file parser accepts the `runner.env` it writes, **pass**; again on the committed scripts:
     `..._183507Z_windows-vm-scripts_b9a622e`, **pass**.
+  - PC, Windows PowerShell 5.1 (rd37, no administrator, no system change):
+    `HistoryTest/runs/2026-11-12_183910Z_windows-vm-scripts_5b525f2`, **pass**: both scripts parse; `config.ps1
+    -NoSystem` with a good CD gives exit 0 and an 8-line `runner.env`, with a bad gateway id exit 2 and no file.
+    `setup-runner.ps1` itself was not run on the desktop (it creates an account and changes the firewall).
 - Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
   `config.ps1` in Windows PowerShell 5.1.

@@ -36,6 +36,14 @@ func sharedPair(t *testing.T, mod func(*Config)) (*miniredis.Miniredis, *env, *e
 
 func TestSharedKeysUsageAndQuota(t *testing.T) {
 	_, a, b := sharedPair(t, nil)
+	checkSharedKeysUsageAndQuota(t, a, b)
+}
+
+// checkSharedKeysUsageAndQuota: a key made on A works on B, usage and the monthly cap are
+// shared, and a delete on one replica revokes the key on the other. Also run on a real
+// Redis (single, Sentinel, Cluster) by shared_sched_redis_test.go.
+func checkSharedKeysUsageAndQuota(t *testing.T, a, b *env) {
+	t.Helper()
 	a.addNode("n1", 24, nil)
 	b.addNode("n1", 24, nil)
 
@@ -58,7 +66,16 @@ func TestSharedKeysUsageAndQuota(t *testing.T) {
 }
 
 func TestSharedRateLimitAcrossReplicas(t *testing.T) {
-	_, a, b := sharedPair(t, func(c *Config) { c.KeyRateRPS, c.KeyRateBurst = 0.01, 2 })
+	_, a, b := sharedPair(t, sharedRateConfig)
+	checkSharedRateLimit(t, a, b)
+}
+
+// sharedRateConfig is a key bucket of burst 2 that does not refill during a test.
+func sharedRateConfig(c *Config) { c.KeyRateRPS, c.KeyRateBurst = 0.01, 2 }
+
+// checkSharedRateLimit: with sharedRateConfig, one bucket serves the whole deployment.
+func checkSharedRateLimit(t *testing.T, a, b *env) {
+	t.Helper()
 	a.addNode("n1", 24, nil)
 	b.addNode("n1", 24, nil)
 	k := a.userKey(1000000)
@@ -232,8 +249,17 @@ func cachedNodes(g *Gateway) int {
 
 func TestSharedRegistryAcrossReplicas(t *testing.T) {
 	mr, a, b := sharedPair(t, nil)
+	tok, tok2 := checkSharedRegistry(t, a, b)
+	checkNoNodeTokensInRedis(t, mr, tok, tok2)
+}
+
+// checkSharedRegistry: a node registered on A heartbeats and serves through B; re-registering
+// on B replaces it everywhere; a self-delete on A removes it on B. It returns both tokens.
+func checkSharedRegistry(t *testing.T, a, b *env) (tok, tok2 string) {
+	t.Helper()
 	mock := newMock(t)
 	id, tok := registerNode(t, a, "n1", mock.srv.URL)
+	var id2 string
 
 	// B never saw the registration, yet the node's heartbeat through B is accepted:
 	// the token is resolved in Redis and the node is loaded into B's cache.
@@ -250,7 +276,7 @@ func TestSharedRegistryAcrossReplicas(t *testing.T) {
 
 	// Re-registering the same name through B replaces the node everywhere: the old token
 	// stops working on A immediately (Redis is authoritative), not only after a sync.
-	id2, tok2 := registerNode(t, b, "n1", mock.srv.URL)
+	id2, tok2 = registerNode(t, b, "n1", mock.srv.URL)
 	if id2 == id {
 		t.Fatal("re-registration reused the node ID")
 	}
@@ -265,8 +291,12 @@ func TestSharedRegistryAcrossReplicas(t *testing.T) {
 	eq(t, heartbeat(b, tok2), 401, "deleted node rejected on B")
 	eq(t, b.gw.Reg.Sync(), nil, "sync B")
 	eq(t, cachedNodes(b.gw), 0, "B dropped the deleted node")
+	return tok, tok2
+}
 
-	// SECURITY: only token digests reach Redis, never the tokens themselves (CWE-256).
+// checkNoNodeTokensInRedis: only token digests reach Redis, never the tokens (CWE-256).
+func checkNoNodeTokensInRedis(t *testing.T, mr *miniredis.Miniredis, tok, tok2 string) {
+	t.Helper()
 	for _, key := range mr.Keys() {
 		for _, sec := range []string{tok, tok2} {
 			if strings.Contains(key, sec) {
@@ -360,6 +390,22 @@ func TestSharedRegistryRejectsTamperedRecords(t *testing.T) {
 
 func TestSharedJobStatusAcrossReplicas(t *testing.T) {
 	mr, a, b := sharedPair(t, nil)
+	id := checkSharedJobStatus(t, a, b)
+	// Job IDs are hashed into key names, and records expire.
+	for _, k := range mr.Keys() {
+		if strings.Contains(k, id) {
+			t.Fatalf("raw job id in redis key %q", k)
+		}
+		if strings.Contains(k, ":job:") && mr.TTL(k) <= 0 {
+			t.Fatalf("job record %q has no TTL", k)
+		}
+	}
+}
+
+// checkSharedJobStatus: a job run on A is readable on B by its owner and the admin only.
+// It returns the job ID.
+func checkSharedJobStatus(t *testing.T, a, b *env) string {
+	t.Helper()
 	registerNode(t, a, "n1", newMock(t).srv.URL)
 	owner, other := a.userKey(1000000), a.userKey(1000000)
 	r := a.call("POST", "/v1/chat/completions", owner, chat("hi", nil))
@@ -376,22 +422,39 @@ func TestSharedJobStatusAcrossReplicas(t *testing.T) {
 	eq(t, b.call("GET", "/v1/jobs/"+id, other, nil).status, 404, "other key")
 	eq(t, b.call("GET", "/v1/jobs/"+id, adminKey, nil).status, 200, "admin")
 	eq(t, b.call("GET", "/v1/jobs/job-unknown", owner, nil).status, 404, "unknown job")
-	// Job IDs are hashed into key names, and records expire.
-	for _, k := range mr.Keys() {
-		if strings.Contains(k, id) {
-			t.Fatalf("raw job id in redis key %q", k)
-		}
-		if strings.Contains(k, ":job:") && mr.TTL(k) <= 0 {
-			t.Fatalf("job record %q has no TTL", k)
-		}
-	}
+	return id
 }
 
 // TestSharedConcurrencyAcrossReplicas: the per-key concurrency limit is deployment-wide.
 // A request in flight on A uses the key's only slot, so B refuses a second one; the slot
 // returns when A's request ends, and a crashed replica's lease expires on the Redis clock.
 func TestSharedConcurrencyAcrossReplicas(t *testing.T) {
-	mr, a, b := sharedPair(t, func(c *Config) { c.MaxConcurrentPerKey = 1 })
+	mr, a, b := sharedPair(t, sharedConcurrencyConfig)
+	k, keyID := checkSharedConcurrency(t, a, b)
+
+	// A replica that died mid-request never releases its lease: it must expire (Redis clock).
+	s := a.gw.shared
+	now := time.Now()
+	mr.SetTime(now)
+	stale, ok, err := s.AcquireLease("key", keyID, 1)
+	if err != nil || !ok {
+		t.Fatalf("acquire: ok=%v err=%v", ok, err)
+	}
+	close(stale.stop) // simulate a crash: renewal stops and Release is never called
+	<-stale.done
+	eq(t, b.call("POST", "/v1/chat/completions", k, chat("e", nil)).status, 429, "stale lease still counts")
+	mr.SetTime(now.Add(leaseTTL + time.Second))
+	eq(t, b.call("POST", "/v1/chat/completions", k, chat("f", nil)).status, 200, "stale lease expired")
+}
+
+// sharedConcurrencyConfig allows one request in flight per key.
+func sharedConcurrencyConfig(c *Config) { c.MaxConcurrentPerKey = 1 }
+
+// checkSharedConcurrency: with sharedConcurrencyConfig, a request held on A takes the key's
+// only slot in Redis, B refuses a second one, and the slot returns when A's request ends.
+// It returns the key and its ID.
+func checkSharedConcurrency(t *testing.T, a, b *env) (string, string) {
+	t.Helper()
 	mock := newMock(t)
 	registerNode(t, a, "n1", mock.srv.URL)
 	eq(t, b.gw.Reg.Sync(), nil, "sync B")
@@ -418,20 +481,7 @@ func TestSharedConcurrencyAcrossReplicas(t *testing.T) {
 
 	// Admin keys are not limited per key (as on a single replica) and take no lease.
 	eq(t, b.call("POST", "/v1/chat/completions", adminKey, chat("d", nil)).status, 200, "admin call")
-
-	// A replica that died mid-request never releases its lease: it must expire (Redis clock).
-	s := a.gw.shared
-	now := time.Now()
-	mr.SetTime(now)
-	stale, ok, err := s.AcquireLease("key", keyID, 1)
-	if err != nil || !ok {
-		t.Fatalf("acquire: ok=%v err=%v", ok, err)
-	}
-	close(stale.stop) // simulate a crash: renewal stops and Release is never called
-	<-stale.done
-	eq(t, b.call("POST", "/v1/chat/completions", k, chat("e", nil)).status, 429, "stale lease still counts")
-	mr.SetTime(now.Add(leaseTTL + time.Second))
-	eq(t, b.call("POST", "/v1/chat/completions", k, chat("f", nil)).status, 200, "stale lease expired")
+	return k, keyID
 }
 
 // TestSharedLeaseLimitsAndOutage: the Lua check-and-add never over-admits, a limit of 0 admits

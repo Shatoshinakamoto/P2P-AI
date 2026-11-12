@@ -1,0 +1,11 @@
+id: 2026-11-12_183129Z_redis-modes_0b79c4e
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 1
+failed: 8
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 11.6
+commit: 0b79c4ead9b32cd63291451cb4f76ccb0677c5a9
+machine: cloud
