@@ -114,6 +114,8 @@ jobs:
         project:
           - P2P-AI-Gateways/TypeScript
           - P2P-AI-Nodes/TypeScript
+          # TypeScript client library (no runtime dependencies; typescript and @types/node pinned exactly).
+          - P2P-AI-Clients/TypeScript
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -304,7 +306,7 @@ jobs:
         run: '"$RUNNER_TEMP/scanners/trivy" config --severity HIGH,CRITICAL --exit-code 1 .'
       - name: npm audit (production dependencies, high and above)
         run: |
-          for d in P2P-AI-Gateways/TypeScript P2P-AI-Nodes/TypeScript P2P-AI-Web/TypeScript; do (cd "$d" && npm audit --omit=dev --audit-level=high); done
+          for d in P2P-AI-Gateways/TypeScript P2P-AI-Nodes/TypeScript P2P-AI-Clients/TypeScript P2P-AI-Web/TypeScript; do (cd "$d" && npm audit --omit=dev --audit-level=high); done
       - name: govulncheck
         run: for d in P2P-AI-Gateways/Go P2P-AI-Nodes/Go P2P-AI-Clients/Go; do (cd "$d" && "$(go env GOPATH)/bin/govulncheck" ./...); done
       - name: cargo audit

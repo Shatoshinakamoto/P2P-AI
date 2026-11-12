@@ -1,3 +1,16 @@
+## 2026-11-12 - TypeScript client library
+
+### Added
+- `P2P-AI-Clients/TypeScript`: the TypeScript client `p2pai-client` for Node.js 20+, with no runtime dependencies
+  (models, chat whole and as an async iterator of stream chunks, embeddings, usage, jobs, files, projects, sandbox runs,
+  `raw`), the same transport rules as the Go library ([features/client-sdk-typescript.md](features/client-sdk-typescript.md)).
+- `scripts/client_sdk_e2e.py --client typescript`: the same end-to-end calls through the TypeScript library
+  (`test/e2e_driver.ts`) ([commands/client-sdk-e2e.md](commands/client-sdk-e2e.md)).
+
+### Changed
+- `scripts/test-all.sh` / `.ps1`: a "Clients TS" step; `ci-cd.yml`: the package in the TypeScript matrix and the
+  `npm audit` loop.
+
 ## 2026-11-12 - Go client library and the p2pai CLI
 
 ### Added

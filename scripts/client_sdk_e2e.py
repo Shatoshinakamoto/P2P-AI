@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """End-to-end check of the Go client library and the p2pai CLI (docs/commands/client-sdk-e2e.md).
 
-Purpose: the unit tests check the client against fake gateways; this script builds the real Go gateway, the Go node
-and the p2pai CLI from the checkout, starts them with the test-only mock Ollama on loopback **over TLS with a private
+Purpose: the unit tests check the clients against fake gateways; this script builds the real Go gateway, the Go node
+and the p2pai CLI (or, with --client typescript, the TypeScript library) from the checkout, starts them with the test-only mock Ollama on loopback **over TLS with a private
 CA made for the run**, and drives every CLI command a user would:
 
     health, models, chat (whole, streamed, JSON), embed, usage, files upload/list/get/download/delete,
     projects create/list/get/delete, and the failure paths (no CA file, wrong key, existing download target).
 
-Inputs: the checkout; --keep keeps the work folder (logs, config) and prints its path.
+With --client typescript the same calls go through the TypeScript library (P2P-AI-Clients/TypeScript/test/e2e_driver.ts),
+which prints one JSON line per check.
+
+Inputs: the checkout; --client go|typescript; --keep keeps the work folder (logs, config) and prints its path.
 Outputs: PASS/FAIL lines and a summary; exit 0 when every check passed, 1 otherwise, 2 on a setup error.
 Trust boundaries: loopback only, ephemeral ports; the admin key, enroll token, signing key and the user key are made
 per run with a CSPRNG and kept in a 0700 temp folder; the CLI reads the user key from a 0600 file and never gets it
@@ -108,9 +111,11 @@ def post_json(url: str, ca: Path, key: str, body: dict) -> tuple[int, dict | Non
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    ap.add_argument("--client", choices=("go", "typescript"), default="go",
+                    help="go: the p2pai CLI (Go library); typescript: the TypeScript library through test/e2e_driver.ts")
     ap.add_argument("--keep", action="store_true", help="keep the work folder (logs, config) and print its path")
     args = ap.parse_args()
-    for tool in ("go", "openssl"):
+    for tool in ("go", "openssl") + (("node",) if args.client == "typescript" else ()):
         if shutil.which(tool) is None:
             print(f"the {tool} command is required", file=sys.stderr)
             return 2
@@ -131,6 +136,21 @@ def main() -> int:
         if r.returncode != 0:
             print(r.stderr[-2000:], file=sys.stderr)
             return 2
+        ts_driver = work / "ts-client" / "test" / "e2e_driver.js"
+        if args.client == "typescript":
+            # Compiled into the work folder with the compiler `npm ci` installed, so nothing is fetched here and the
+            # checkout stays clean (same as the TypeScript node in selftrain_e2e.build).
+            ts_dir = ROOT / "P2P-AI-Clients" / "TypeScript"
+            tsc = ts_dir / "node_modules" / "typescript" / "bin" / "tsc"
+            if not tsc.is_file():
+                print("--client typescript needs `npm ci` run once in P2P-AI-Clients/TypeScript", file=sys.stderr)
+                return 2
+            r = subprocess.run(["node", str(tsc), "-p", str(ts_dir), "--outDir", str(work / "ts-client")],
+                               cwd=ts_dir, capture_output=True, text=True)
+            if r.returncode != 0:
+                print((r.stdout + r.stderr)[-2000:], file=sys.stderr)
+                return 2
+            (work / "ts-client" / "package.json").write_text('{"type": "module"}\n')
         try:
             ca, cert, tls_key = make_tls(work)
         except RuntimeError as e:
@@ -205,83 +225,97 @@ def main() -> int:
             outputs.append(p.stdout + p.stderr)
             return p.returncode, p.stdout, p.stderr
 
-        rc, out, _ = cli("health")
-        c.check(rc == 0 and out.strip() == "ok, 1 node(s) online", f"p2pai health over TLS ({out.strip()!r})")
-        rc, out, _ = cli("models")
-        c.check(rc == 0 and MODEL in out.split(), "p2pai models lists the node's model")
-        rc, out, _ = cli("chat", "say", "hi")
-        c.check(rc == 0 and out.strip() == "hi there", f"p2pai chat: the node's answer ({out.strip()!r})")
-        rc, out, _ = cli("chat", "--stream", stdin="from stdin")
-        c.check(rc == 0 and out.strip() == "hi there", f"p2pai chat --stream, prompt on stdin ({out.strip()!r})")
-        rc, out, _ = cli("--json", "chat", "-s", "be brief", "q")
-        try:
-            usage = json.loads(out).get("usage") or {}
-        except ValueError:
-            usage = {}
-        c.check(rc == 0 and usage.get("total_tokens", 0) > 0, "p2pai --json chat: the answer has token usage")
-        rc, out, err = cli("embed", "-m", MODEL, "abcd", "ab")
-        lines = [json.loads(x) for x in out.splitlines() if x.strip()] if rc == 0 else []
-        c.check(rc == 0 and len(lines) == 2 and lines[0][:3] == [4.0, 0.5, -1.0],
-                f"p2pai embed: one vector per text from the node's backend ({err.strip()[:120]!r})")
-        rc, out, _ = cli("usage")
-        c.check(rc == 0 and "requests" in out and "cap 100000" in out, f"p2pai usage ({out.strip()!r})")
+        prompt_text = "from stdin"
+        if args.client == "go":
+            rc, out, _ = cli("health")
+            c.check(rc == 0 and out.strip() == "ok, 1 node(s) online", f"p2pai health over TLS ({out.strip()!r})")
+            rc, out, _ = cli("models")
+            c.check(rc == 0 and MODEL in out.split(), "p2pai models lists the node's model")
+            rc, out, _ = cli("chat", "say", "hi")
+            c.check(rc == 0 and out.strip() == "hi there", f"p2pai chat: the node's answer ({out.strip()!r})")
+            rc, out, _ = cli("chat", "--stream", stdin="from stdin")
+            c.check(rc == 0 and out.strip() == "hi there", f"p2pai chat --stream, prompt on stdin ({out.strip()!r})")
+            rc, out, _ = cli("--json", "chat", "-s", "be brief", "q")
+            try:
+                usage = json.loads(out).get("usage") or {}
+            except ValueError:
+                usage = {}
+            c.check(rc == 0 and usage.get("total_tokens", 0) > 0, "p2pai --json chat: the answer has token usage")
+            rc, out, err = cli("embed", "-m", MODEL, "abcd", "ab")
+            lines = [json.loads(x) for x in out.splitlines() if x.strip()] if rc == 0 else []
+            c.check(rc == 0 and len(lines) == 2 and lines[0][:3] == [4.0, 0.5, -1.0],
+                    f"p2pai embed: one vector per text from the node's backend ({err.strip()[:120]!r})")
+            rc, out, _ = cli("usage")
+            c.check(rc == 0 and "requests" in out and "cap 100000" in out, f"p2pai usage ({out.strip()!r})")
 
-        src = work / "notes.txt"
-        content = b"client sdk e2e " + secrets.token_hex(8).encode()
-        src.write_bytes(content)
-        rc, out, err = cli("files", "upload", str(src))
-        fid = out.strip()
-        c.check(rc == 0 and len(fid) == 32, f"p2pai files upload ({err.strip()[:120]!r})")
-        rc, out, _ = cli("files", "list")
-        c.check(rc == 0 and fid in out and "notes.txt" in out, "p2pai files list shows the upload")
-        rc, out, _ = cli("files", "get", fid)
-        try:
-            rec = json.loads(out)
-        except ValueError:
-            rec = {}
-        c.check(rc == 0 and rec.get("sha256") == hashlib.sha256(content).hexdigest(), "p2pai files get: the gateway's SHA-256 matches")
-        dst = work / "downloaded.txt"
-        rc, _, err = cli("files", "download", fid, "-o", str(dst))
-        c.check(rc == 0 and dst.read_bytes() == content and (dst.stat().st_mode & 0o077) == 0,
-                f"p2pai files download: same bytes, a new 0600 file ({err.strip()[:120]!r})")
-        rc, _, err = cli("files", "download", fid, "-o", str(dst))
-        c.check(rc == 2 and "exists" in err, "p2pai files download refuses an existing file")
-        rc, _, _ = cli("files", "delete", fid)
-        rc2, _, err = cli("files", "get", fid)
-        c.check(rc == 0 and rc2 == 1 and "404" in err, "p2pai files delete; the file is gone (404)")
+            src = work / "notes.txt"
+            content = b"client sdk e2e " + secrets.token_hex(8).encode()
+            src.write_bytes(content)
+            rc, out, err = cli("files", "upload", str(src))
+            fid = out.strip()
+            c.check(rc == 0 and len(fid) == 32, f"p2pai files upload ({err.strip()[:120]!r})")
+            rc, out, _ = cli("files", "list")
+            c.check(rc == 0 and fid in out and "notes.txt" in out, "p2pai files list shows the upload")
+            rc, out, _ = cli("files", "get", fid)
+            try:
+                rec = json.loads(out)
+            except ValueError:
+                rec = {}
+            c.check(rc == 0 and rec.get("sha256") == hashlib.sha256(content).hexdigest(), "p2pai files get: the gateway's SHA-256 matches")
+            dst = work / "downloaded.txt"
+            rc, _, err = cli("files", "download", fid, "-o", str(dst))
+            c.check(rc == 0 and dst.read_bytes() == content and (dst.stat().st_mode & 0o077) == 0,
+                    f"p2pai files download: same bytes, a new 0600 file ({err.strip()[:120]!r})")
+            rc, _, err = cli("files", "download", fid, "-o", str(dst))
+            c.check(rc == 2 and "exists" in err, "p2pai files download refuses an existing file")
+            rc, _, _ = cli("files", "delete", fid)
+            rc2, _, err = cli("files", "get", fid)
+            c.check(rc == 0 and rc2 == 1 and "404" in err, "p2pai files delete; the file is gone (404)")
 
-        rc, out, err = cli("projects", "create", "sdk-demo", "--description", "made by client_sdk_e2e")
-        pid = out.strip()
-        c.check(rc == 0 and len(pid) == 32, f"p2pai projects create ({err.strip()[:120]!r})")
-        rc, out, _ = cli("projects", "list")
-        c.check(rc == 0 and f"{pid}\towner\tsdk-demo" in out, "p2pai projects list: the key owns the project")
-        rc, out, _ = cli("projects", "get", pid)
-        c.check(rc == 0 and '"name": "sdk-demo"' in out, "p2pai projects get")
-        rc, _, _ = cli("projects", "delete", pid)
-        rc2, out, _ = cli("projects", "list")
-        c.check(rc == 0 and rc2 == 0 and pid not in out, "p2pai projects delete")
+            rc, out, err = cli("projects", "create", "sdk-demo", "--description", "made by client_sdk_e2e")
+            pid = out.strip()
+            c.check(rc == 0 and len(pid) == 32, f"p2pai projects create ({err.strip()[:120]!r})")
+            rc, out, _ = cli("projects", "list")
+            c.check(rc == 0 and f"{pid}\towner\tsdk-demo" in out, "p2pai projects list: the key owns the project")
+            rc, out, _ = cli("projects", "get", pid)
+            c.check(rc == 0 and '"name": "sdk-demo"' in out, "p2pai projects get")
+            rc, _, _ = cli("projects", "delete", pid)
+            rc2, out, _ = cli("projects", "list")
+            c.check(rc == 0 and rc2 == 0 and pid not in out, "p2pai projects delete")
 
-        # Failure paths.
-        no_ca = {k2: v for k2, v in base_env.items() if k2 != "P2P_AI_CA_FILE"}
-        rc, _, err = cli("health", env=no_ca)
-        c.check(rc == 1 and "certificate" in err, "without the CA file the gateway's certificate is refused (CWE-295)")
-        wrong = work / "wrong.key"
-        wrong.write_text("p2p-" + secrets.token_hex(20))
-        wrong.chmod(0o600)
-        rc, _, err = cli("usage", env={**base_env, "P2P_AI_KEY_FILE": str(wrong)})
-        c.check(rc == 1 and "401" in err, "a wrong key is refused with 401")
-        rc, _, err = cli("--key", user, "health")
-        c.check(rc == 2, "there is no --key flag (CWE-214)")
-        rc, _, err = cli("files", "get", "../admin")
-        c.check(rc == 1 and "invalid id" in err, "an id with a path is refused before any request")
+            # Failure paths.
+            no_ca = {k2: v for k2, v in base_env.items() if k2 != "P2P_AI_CA_FILE"}
+            rc, _, err = cli("health", env=no_ca)
+            c.check(rc == 1 and "certificate" in err, "without the CA file the gateway's certificate is refused (CWE-295)")
+            wrong = work / "wrong.key"
+            wrong.write_text("p2p-" + secrets.token_hex(20))
+            wrong.chmod(0o600)
+            rc, _, err = cli("usage", env={**base_env, "P2P_AI_KEY_FILE": str(wrong)})
+            c.check(rc == 1 and "401" in err, "a wrong key is refused with 401")
+            rc, _, err = cli("--key", user, "health")
+            c.check(rc == 2, "there is no --key flag (CWE-214)")
+            rc, _, err = cli("files", "get", "../admin")
+            c.check(rc == 1 and "invalid id" in err, "an id with a path is refused before any request")
+
+        else:
+            # The TypeScript client: the driver prints one JSON line per check (P2P-AI-Clients/TypeScript/test/e2e_driver.ts).
+            p = subprocess.run(["node", str(ts_driver)], env=child_env(work, base_env), capture_output=True, text=True, timeout=300)
+            outputs.append(p.stdout + p.stderr)
+            lines = [ln for ln in p.stdout.splitlines() if ln.startswith("{")]
+            c.check(p.returncode == 0 and len(lines) >= 16, f"TypeScript driver ran ({len(lines)} checks, exit {p.returncode})")
+            for ln in lines:
+                r = json.loads(ln)
+                c.check(r.get("ok") is True, f"ts: {r.get('name')} ({str(r.get('detail', ''))[:120]!r})")
+            # The prompt-log check below looks for this text; the driver sends "say hi".
+            prompt_text = "say hi"
 
         # SECURITY: no key, token or prompt reaches a log or a CLI output (CWE-532).
         texts = outputs + [f.read_text(errors="replace") for f in work.glob("*.log")]
         leaked = [s[:6] + "..." for s in secrets_seen if any(s in t for t in texts)]
         c.check(not leaked, f"no key or token in any output or log {leaked or ''}")
-        prompt_leak = [f.name for f in work.glob("*.log") if "from stdin" in f.read_text(errors="replace")]
+        prompt_leak = [f.name for f in work.glob("*.log") if prompt_text in f.read_text(errors="replace")]
         c.check(not prompt_leak, f"no prompt text in the gateway, node or mock logs {prompt_leak or ''}")
-        print(f"client-sdk-e2e: {c.passed} passed, {c.failed} failed")
+        print(f"client-sdk-e2e ({args.client} client): {c.passed} passed, {c.failed} failed")
         return 0 if c.failed == 0 and c.passed > 0 else 1
     finally:
         for p in procs:
