@@ -1,0 +1,11 @@
+id: 2026-11-12_024144Z_tool-bundles_29debf4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 1
+count_unit: packages
+exit_code: 0
+duration_s: 89.7
+commit: 29debf42b67235892a7bf41835fdb9c6528d0d39
+machine: cloud

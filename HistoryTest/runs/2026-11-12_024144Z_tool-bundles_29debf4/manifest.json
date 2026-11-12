@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b2fea84ebbd28d5c1dc3786513a9cf82ba1b4345c7f4613af5b3a1c60f2ed800",
+   "size": 1841
+  },
+  "command.txt": {
+   "sha256": "400b88418e54d8843fb9b2a4f9091d93e170b36c63fb20ed4d98aa6f625068a9",
+   "size": 162
+  },
+  "environment.md": {
+   "sha256": "aa02b3f6360211bb50fba6801ebf7fcb44a64cf63b6a423492413d0facdfd86a",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "abe5dbe3d5b48c7d416566f20e6b83f834e6577ec0d90c10bcf1b17d3d9cd6a7",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "a22e19c811e78e5e0e00463a4d7f9c8e0618c18c71db9b3dbce4b5dc6cfcc0a3",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "eb1a09db68731ea135c96c0a13243086b6c3f8af5425c3ee1c115daadc9e4bd2",
+  "run_id": "2026-11-12_023112Z_shell-session_2125240"
+ },
+ "run": {
+  "area": "tool-bundles",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "29debf42b67235892a7bf41835fdb9c6528d0d39",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T02:41:44Z",
+  "dirty": false,
+  "duration_s": 89.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_024144Z_tool-bundles_29debf4",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway unit tests with tool bundles for agent runs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

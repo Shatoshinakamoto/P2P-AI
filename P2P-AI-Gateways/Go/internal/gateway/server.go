@@ -936,7 +936,7 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		return g.handleMissions(w, r, ip)
 	case p == "/v1/projects" || strings.HasPrefix(p, "/v1/projects/") || strings.HasPrefix(p, "/v1/sessions/"):
 		return g.handleProjects(w, r, ip)
-	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/"):
+	case p == "/v1/agents/runs" || strings.HasPrefix(p, "/v1/agents/runs/") || p == "/v1/agents/bundles":
 		return g.handleAgentRuns(w, r, ip)
 	case isAdminDataRoute(p):
 		return g.handleAdminData(w, r, ip)

@@ -74,6 +74,12 @@ func (g *Gateway) handleAgentRuns(w http.ResponseWriter, r *http.Request, ip str
 		return e
 	}
 	p, m := r.URL.Path, r.Method
+	if p == "/v1/agents/bundles" {
+		if m != http.MethodGet {
+			return newErr(405, "method not allowed", "method_not_allowed")
+		}
+		return g.listToolBundles(w, k)
+	}
 	if p == "/v1/agents/runs" {
 		switch m {
 		case http.MethodPost:
@@ -145,7 +151,7 @@ func (g *Gateway) handleAgentRuns(w http.ResponseWriter, r *http.Request, ip str
 
 // createAgentRun serves POST /v1/agents/runs.
 //
-// Body: {project_id, model, messages, tools?, max_steps?, timeout_s?, approval_timeout_s?,
+// Body: {project_id, model, messages, tools?, bundle?, max_steps?, timeout_s?, approval_timeout_s?,
 // keep_artifacts?, temperature?, max_tokens?}.
 //
 // SECURITY: allow-list of fields and value ranges (CWE-20); project access checked before
@@ -175,7 +181,7 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	bad := func(msg string) *apiErr { return newErr(400, msg, "invalid_request") }
 	for key := range body {
 		switch key {
-		case "project_id", "model", "messages", "tools", "max_steps", "max_tool_calls", "timeout_s", "approval_timeout_s", "keep_artifacts",
+		case "project_id", "model", "messages", "tools", "bundle", "max_steps", "max_tool_calls", "timeout_s", "approval_timeout_s", "keep_artifacts",
 			"temperature", "max_tokens", "context":
 		default:
 			return nil, bad("unknown field " + safeField(key))
@@ -207,7 +213,26 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	if msg != "" {
 		return nil, bad(msg)
 	}
-	tools, names, e := g.parseRunTools(body["tools"])
+	// bundle: a named tool set (tool_bundles.go), expanded to the tools this key may use in this
+	// project; the tools of "tools" are added to it. SECURITY: every tool still passes the checks
+	// below and parseRunTools, so a bundle never widens access (NIST AC-3, AC-6).
+	toolList, bundle, bundleNote := body["tools"], (*agentRunBundle)(nil), ""
+	if v, present := body["bundle"]; present {
+		name, _ := v.(string)
+		b, known := bundleByName(name)
+		if !known {
+			return nil, newErr(400, "unknown bundle "+safeField(name), "unknown_bundle")
+		}
+		usable, skipped := g.bundleTools(b, k, role)
+		if len(usable) == 0 {
+			return nil, newErr(403, "none of the tools of this bundle can be used by this key in this project", "bundle_unavailable")
+		}
+		if toolList, e = runToolsWithBundle(usable, body["tools"]); e != nil {
+			return nil, e
+		}
+		bundle, bundleNote = &agentRunBundle{Name: b.Name, Version: b.Version, Skipped: skippedTools(skipped)}, b.Note
+	}
+	tools, names, e := g.parseRunTools(toolList)
 	if e != nil {
 		return nil, e
 	}
@@ -305,7 +330,8 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 		run.ApprovalTimeoutS = approval
 	}
 	run.KeepArtifacts = keep
-	if err := g.startAgentRun(run, &agentInput{messages: msgs, options: opts, tools: tools, poolAuto: poolAuto}); err != nil {
+	run.Bundle = bundle
+	if err := g.startAgentRun(run, &agentInput{messages: msgs, options: opts, tools: tools, poolAuto: poolAuto, bundleNote: bundleNote}); err != nil {
 		switch {
 		case errors.Is(err, errAgentKeyLimit):
 			e := newErr(429, "this key already has the most active agent runs allowed", "agent_run_limit")
