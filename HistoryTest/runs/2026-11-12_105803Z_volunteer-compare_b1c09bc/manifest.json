@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c7afc4245e816246968426ab873a976b635a7e5b598b8a6c4ff91cecb5b982f0",
+   "size": 2662
+  },
+  "command.txt": {
+   "sha256": "3a858fdd2fb40f53d1e31d41f4cf93f0a29cf711a8435e0c43514ea371829e69",
+   "size": 356
+  },
+  "environment.md": {
+   "sha256": "0158ad5413fbec783ef1f6faeabfc2417b86165fea471d746bafdd94ad2a0289",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "b2df4ccdc86c900425fa6b42e18b479b628a92815eca5a04f2b8ea22dd34111d",
+   "size": 5090
+  },
+  "projects/input/prebuild_cloud.sh": {
+   "sha256": "b304d27b7ad704eed9b53de2d0c812acf22067d9937503cb11b0b2b159ff28ca",
+   "size": 2245
+  },
+  "results/cmp_out/A.json": {
+   "sha256": "3f1fc8abd4cdd4bfa8566697642afa5198e24bf760563d5ccc40a70f8606c148",
+   "size": 1214
+  },
+  "results/cmp_out/B.json": {
+   "sha256": "5b97597cfe7c2e58af3fffa9ec0836926a5df0cf0ca32d449bc81304b70ed116",
+   "size": 1214
+  },
+  "results/cmp_out/C.json": {
+   "sha256": "ff00ffdd8ff3c3d64ea0e573024f1ec2aaf5edb5da3773e2d5aadd239cff6d64",
+   "size": 769
+  },
+  "results/cmp_out/compare.md": {
+   "sha256": "eb4b582947df2ae869c9e66712db80c2fee21c7e7f56f106d5a2dfdd82950959",
+   "size": 1578
+  },
+  "results/cmp_out/isolation.json": {
+   "sha256": "85260226444a61c777aab9fe685ad62f6138134e4c8eae326b18d2e037043a66",
+   "size": 1160
+  },
+  "results/cmp_out/resources.json": {
+   "sha256": "a3bf25c869a03bfeb69eb442979d4fa8706334ee49cc3b09b27f53fab72a206b",
+   "size": 704
+  },
+  "results/summary.txt": {
+   "sha256": "a3f5d42116563b21ffde772b710b61eec452bac1074a6864fe138babebf41b0c",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "3a5087487100361666bb9b8885630d80aad741a2890cef165795a66d66b17798",
+  "run_id": "2026-11-12_101902Z_volunteer-stack_bc5f8b5"
+ },
+ "run": {
+  "area": "volunteer-compare",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "b1c09bc646b1f2b8c00b7913c808bbd692fda218",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:58:03Z",
+  "dirty": false,
+  "duration_s": 592.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_105803Z_volunteer-compare_b1c09bc",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "results/cmp_out/isolation.json": {
+    "private-ip": 6
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Comparison runs: today's peer-node layout (A), all-in-one node with a separate gateway (B), all-in-one stack (C)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

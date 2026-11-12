@@ -1,3 +1,12 @@
+## 2026-11-12 — Volunteer setup on Windows folders: POSIX modes skipped where NTFS cannot take them
+- **Type:** accepted risk
+- **CVE / CWE / advisory:** none. Related weakness: CWE-732 (permissions of the folders that hold the stack's secrets)
+- **Severity:** not applicable (no CVE). Found by the PC run rd11: `deploy/volunteer/setup.sh` stopped at `mkdir -m 755 gateway` under Git Bash, so the stack could not be set up on Windows at all.
+- **Affected:** `deploy/volunteer/setup.sh` (`set_mode`, `make_dir`), `scripts/volunteer_stack_e2e.sh`
+- **What changed:** on Windows (Git Bash, MSYS, Cygwin) `secrets/`, `gateway/` and `tls/` are created without a mode and the mode is tried and ignored if it fails. On Linux and macOS nothing changes: the folder is made with its mode in the same call (no moment where others could read it) and a failure still stops setup.
+- **Why it is acceptable:** NTFS has no POSIX modes; the folders keep the NTFS permissions inherited from `deploy/volunteer`, which inside the user's own profile shut out other local users. The setup page tells Windows users to keep the checkout there. TODO(security): restrict `secrets/` and `tls/` with `icacls` in the planned `setup.ps1`.
+- **Verification:** `HistoryTest/runs/2026-11-12_110847Z_volunteer-stack_10a3c1a`: the extracted functions with NTFS-like stand-ins (Windows goes on, Linux stops, a real folder gets 0700), then the Linux stack end to end (`secrets/ is mode 700`, every check passed). The Windows run is queued on the PC.
+
 ## 2026-11-12 — All-in-one volunteer stack: no host address on internal networks; Ollama guard host-only
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Weakness addressed: CWE-668 (a host service exposed to containers on internal networks); designed against CWE-918, CWE-319, CWE-295, CWE-522, CWE-526, CWE-532

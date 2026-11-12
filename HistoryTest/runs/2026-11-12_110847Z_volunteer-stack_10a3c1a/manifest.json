@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cf14ec3108d5b0e897f75728c40ac93f9a5292cd8fe4e9b8cc0b16a9e03ba883",
+   "size": 2398
+  },
+  "command.txt": {
+   "sha256": "018a03b6090ccf28769630befdf0067e94d4ee5f51bf4cf928667216edecc37a",
+   "size": 240
+  },
+  "environment.md": {
+   "sha256": "5601249492542a89d4875d7ee52408b19ebf0125716000194f789bed528fb354",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "60cd75bf872f3112c23ded13523d074ec56a6854edff3537a9ae07a7085a1932",
+   "size": 15815
+  },
+  "projects/input/test_setup_modes.sh": {
+   "sha256": "24181c344b927ae4573542ea7cda8978ce6f34d1f304342b4da0fd1100999d08",
+   "size": 1789
+  },
+  "results/summary.txt": {
+   "sha256": "9f2be037635a53826538920ec1d91d842d6cc647c26b34ca39771ef7a3b71ee6",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5c32d795763c670447dbfb8407ab1454e6a0cc50b54babaae04a8139edccdfe1",
+  "run_id": "2026-11-12_105803Z_volunteer-compare_b1c09bc"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "10a3c1abe454578fc0c6f71d1d546898a84a6c58",
+  "count_unit": "",
+  "date_utc": "2026-11-12T11:08:47Z",
+  "dirty": false,
+  "duration_s": 47.8,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_110847Z_volunteer-stack_10a3c1a",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 18
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer setup on NTFS-like folders (unit) and the Linux stack end to end after the Git Bash fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

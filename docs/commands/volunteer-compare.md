@@ -92,3 +92,9 @@ python3 scripts/history_test.py run --area volunteer-compare --kind e2e --machin
     --how "..." --by "..." --branch-or-pr my-branch --cwd . --timeout 3600 \
     -- bash scripts/volunteer_compare.sh --replace --out /tmp/cmp
 ```
+
+## Test evidence
+
+- `HistoryTest/runs/2026-11-12_105803Z_volunteer-compare_b1c09bc`: all three layouts, 20 sequential chats, 20 s
+  concurrent, 5 code jobs; results and findings in
+  [features/volunteer-all-in-one.md](../features/volunteer-all-in-one.md) section 8.
