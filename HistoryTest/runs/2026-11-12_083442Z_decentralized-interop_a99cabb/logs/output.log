@@ -1,0 +1,35 @@
+node attach: listening on port 43673; gateway_id=f51917b2174a46e5a1ba50f70b47b04670956f6c gateway_public_key_hex=35dac4f263a9d419a8fdd090e81cae3e2af9ca1f28422595601fd55825084824
+2026-11-12 08:34:42,617 INFO registered as f51917b2174a46e5a1ba50f70b47b04670956f6c
+2026-11-12T08:34:43Z INFO request request_id=req-48cf2e14b297c8f2 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026-11-12T08:34:43Z INFO request request_id=req-8f3e615f069c81ba method=POST route=inference path=/api/chat status=200 duration_ms=595 client_ip=127.0.0.1 key_id=k95d26f23af job_id=job-dadf26411e3646e2 model=tiny:1b node=b51f75a4e74bc103 tier=edge node_attempts=1
+python node: status 200 {"role":"assistant","content":"stub answer"}
+2026-11-12 08:34:43,633 INFO stopped
+PASS: the original python node attached and answered through the decentralized gateway
+node attach: listening on port 39529; gateway_id=101d7fd910175712428dc9db5475b862ccdd0076 gateway_public_key_hex=4e2f2564cbc6e6a33aa9326188e88372dcca0833fd39f3eed3a65efb2ef23337
+2026-11-12T08:34:44Z INFO request request_id=req-eb37ec8527900481 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026-11-12T08:34:44Z INFO request request_id=req-23fd3e18b3e0bdb0 method=POST route=inference path=/api/chat status=200 duration_ms=505 client_ip=127.0.0.1 key_id=kaff2dfb23b job_id=job-6d51e0f077370dcd model=tiny:1b node=d5e6bf70d7c19854 tier=edge node_attempts=1
+go node: status 200 {"role":"assistant","content":"stub answer"}
+PASS: the original go node attached and answered through the decentralized gateway
+node attach: listening on port 37477; gateway_id=c7df925b1804b2b8090a1c0e667bccc580107d22 gateway_public_key_hex=9d387dbb25b708aaffe6d7a6563771b96d61152437b12b9a05bd58675fd9d060
+2026-11-12T08:34:45Z INFO request request_id=req-9e4f5b92eeac4479 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026-11-12T08:34:46Z INFO request request_id=req-67927319c2b1c072 method=POST route=inference path=/api/chat status=200 duration_ms=583 client_ip=127.0.0.1 key_id=k758600ced7 job_id=job-6576fa1223961bfd model=tiny:1b node=50beed2ceae5de6b tier=edge node_attempts=1
+typescript node: status 200 {"role":"assistant","content":"stub answer"}
+PASS: the original typescript node attached and answered through the decentralized gateway
+node attach: listening on port 44443; gateway_id=3874017e8afd8537c0364ad6fc97d83bd513f9b1 gateway_public_key_hex=a8401de57208fd5f82d7b9dabedce7c287e9e655d27dff9df62940da028a9e83
+2026-11-12T08:34:46Z INFO request request_id=req-07da2edcd26ab45e method=POST route=admin path=/v1/admin/keys status=201 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026-11-12T08:34:47Z INFO request request_id=req-42969cdbf3c88699 method=POST route=inference path=/api/chat status=200 duration_ms=522 client_ip=127.0.0.1 key_id=kdf30695027 job_id=job-fe6ac0b842491903 model=tiny:1b node=c8b6e8496340778a tier=edge node_attempts=1
+rust node: status 200 {"role":"assistant","content":"stub answer"}
+PASS: the original rust node attached and answered through the decentralized gateway
+node attach: listening on port 38515; gateway_id=ddfc6a108f732049df671ed2fcdc052a644a4a59 gateway_public_key_hex=38c76a1c2fcfcb7869dd5b63faa92181c706e4da9f4d680c30706eff2907e14c
+2026-11-12T08:34:47Z INFO request request_id=req-b35eb50556776d79 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=2 client_ip=127.0.0.1 key_id=admin-root
+2026-11-12T08:34:48Z INFO request request_id=req-924ea1804d1e2b3d method=POST route=inference path=/api/chat status=200 duration_ms=552 client_ip=127.0.0.1 key_id=k1aee22131b job_id=job-eeff1489d54f9ff4 model=tiny:1b node=803dda8c039338d2 tier=edge node_attempts=1
+cpp node: status 200 {"role":"assistant","content":"stub answer"}
+PASS: the original cpp node attached and answered through the decentralized gateway
+stopped
+
+original nodes attaching to the decentralized gateway:
+  python      PASS
+  go          PASS
+  typescript  PASS
+  rust        PASS
+  cpp         PASS

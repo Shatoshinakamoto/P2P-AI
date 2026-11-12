@@ -214,3 +214,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_080546Z_node-typescript_1da970a,2026-11-12T08:05:46Z,node-typescript,1da970a,claude/project-thread-gz8gbn,cloud container,pass,267,0,0,TypeScript node run inputs by reference
 2026-11-12_081139Z_node-rust_7642d6c,2026-11-12T08:11:39Z,node-rust,7642d6c,claude/project-thread-gz8gbn,cloud container,pass,,,,Rust node run inputs by reference
 2026-11-12_082013Z_node-cpp_0fae602,2026-11-12T08:20:13Z,node-cpp,0fae602,claude/project-thread-gz8gbn,cloud container,pass,,,,C++ node run inputs by reference
+2026-11-12_083442Z_decentralized-interop_a99cabb,2026-11-12T08:34:42Z,decentralized-interop,a99cabb,claude/project-thread-placvl,cloud container,pass,,,,Original nodes (all five languages) attach to the decentralized gateway
+2026-11-12_083448Z_decentralized-interop_a99cabb,2026-11-12T08:34:48Z,decentralized-interop,a99cabb,claude/project-thread-placvl,cloud container,pass,,,,Decentralized gateway joins a real Go federation hub
+2026-11-12_083454Z_decentralized_a99cabb,2026-11-12T08:34:54Z,decentralized,a99cabb,claude/project-thread-placvl,cloud container,pass,67,0,0,All decentralized suites via run.mjs test

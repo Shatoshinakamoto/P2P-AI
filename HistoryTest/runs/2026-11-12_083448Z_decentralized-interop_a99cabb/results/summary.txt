@@ -1,0 +1,11 @@
+id: 2026-11-12_083448Z_decentralized-interop_a99cabb
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 5.5
+commit: a99cabb163453c8789fe89ab1263f2c8761765d5
+machine: cloud
