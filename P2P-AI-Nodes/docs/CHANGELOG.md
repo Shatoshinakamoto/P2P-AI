@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-12 - Rust node keeps heartbeating during a model download
+
+### Fixed
+- Rust: model commands on a model worker thread, as in Go, Python and TypeScript (NODE-SPEC 3.2 "Model commands"). Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
 ## 2026-11-12 - TypeScript node keeps heartbeating during a model download
 
 ### Fixed
