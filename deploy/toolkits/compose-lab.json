@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "kind": "gateway",
   "status": "available",
-  "description": "Docker compose safeguards. `compose_check` reads a compose file of the project and answers with every setting a volunteer's node would refuse (mounts of the node's files, the Docker socket, published ports, host networking, privileges, builds), the reason for each, and a safe version of the file built from an allow-list. Read only: it starts nothing. Running the safe version on a node (`compose_up_test`) is planned.",
+  "description": "Docker compose safeguards. `compose_check` reads a compose file of the project and answers with every setting a volunteer's node would refuse (mounts of the node's files, the Docker socket, published ports, host networking, privileges, builds), the reason for each, and a safe version of the file built from an allow-list. Read only: it starts nothing. Running the safe version on a volunteer's Docker engine is the separate compose-test toolkit (`compose_up_test`).",
   "tools": [
     {
       "name": "compose_check",

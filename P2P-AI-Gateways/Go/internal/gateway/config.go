@@ -274,6 +274,15 @@ type Config struct {
 	// NetMaxTextBytes (GATEWAY_NET_MAX_TEXT_BYTES, default 65536, 4096-1048576) is the most page
 	// text one web_fetch returns; a caller's max_chars above it is lowered (CWE-770).
 	NetMaxTextBytes int
+	// ComposeTests (GATEWAY_COMPOSE_TESTS, default false; compose_test_tools.go,
+	// docs/features/compose-broker.md) offers the tool compose_up_test: a workspace compose file,
+	// sanitized here, is signed and sent to an attached node whose compose broker starts the stack
+	// on the volunteer's own Docker without any network, runs one check and removes everything.
+	// Needs GATEWAY_NODE_LISTEN, GATEWAY_WORKSPACE_TOOLS and GATEWAY_EXEC (admin or all): the tool
+	// is an exec tool, so GATEWAY_EXEC decides which keys may call it and agent runs ask the run's
+	// owner first. SECURITY: off by default (NIST CM-7); the node and its broker each check the
+	// signed file again (NIST AC-4), so this switch only lets the gateway ask.
+	ComposeTests bool
 	// RunProbe (GATEWAY_RUN_PROBE: "on" default, "off") runs a toolchain probe job on each new
 	// sandbox record (probe.go). While on, runs with requirements go only to runners whose probe
 	// confirmed them; "off" matches the self-reported record instead.
@@ -742,6 +751,11 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.NetTools = strings.ToLower(strings.TrimSpace(g("NET_TOOLS", c.NetTools)))
 	c.NetAllowedHosts = splitList(g("NET_ALLOWED_HOSTS", ""))
 	c.NetMaxTextBytes = int(num("NET_MAX_TEXT_BYTES", float64(c.NetMaxTextBytes)))
+	// SECURITY: only an explicit yes turns compose tests on; anything else leaves them off (fail closed).
+	switch strings.ToLower(strings.TrimSpace(g("COMPOSE_TESTS", "false"))) {
+	case "1", "true", "yes", "on":
+		c.ComposeTests = true
+	}
 	c.ToolchainManifestFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_FILE", ""))
 	c.ToolchainManifestBundleFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_BUNDLE_FILE", ""))
 	c.ToolchainManifestKeyFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_KEY_FILE", ""))
@@ -1037,6 +1051,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validNetConfig(c); err != nil {
+		return err
+	}
+	if err := validComposeConfig(c); err != nil {
 		return err
 	}
 	if err := validFederationConfig(c); err != nil {

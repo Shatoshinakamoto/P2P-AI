@@ -9,6 +9,7 @@ Format and every entry: [mcp-toolkits](../../docs/files/mcp-toolkits.md). Real-r
 |---|---|
 | `code-nav.json` | Code navigation for small models, such as `find_definition` |
 | `compose-lab.json` | Safety checks on a project's Compose files (`compose_check`) |
+| `compose-test.json` | Run a safe Compose file on a volunteer's Docker behind its compose broker (`compose_up_test`) |
 | `context-pool.json` | Search the chunks of a project's context pool on the gateway |
 | `edit.json` | Edits for agent runs, such as `replace_in_file` |
 | `exec-sandbox.json` | Run one command (an argument list, never a shell string), a short program or the tests, in the sandbox |
