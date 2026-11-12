@@ -1,5 +1,8 @@
 # Protocol and API Reference (universal)
 
+> The route-by-route developer reference is [docs/api/](api/README.md) (2026-11-12). This page stays the summary of the
+> protocols every language shares, with what is implemented and what is only specified.
+
 Normative spec shared by all languages. Legend: **[impl]** exists in code, **[partial]**, **[spec]** specified only (not implemented). Quick curl examples: [network-api.md](network-api.md); CLI: [commands.md](commands.md).
 
 ## 1. Ollama-compatible surface (Gateways)

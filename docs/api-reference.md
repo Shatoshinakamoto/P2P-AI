@@ -1,5 +1,10 @@
 # API Reference — P2P Network GPU
 
+> **Superseded on 2026-11-12 by the developer API reference, [docs/api/](api/README.md),** which lists every route of
+> every service and is checked against the source. This older page is kept for its request and response examples of
+> the Ollama-style routes and its summary of the control and data planes. Where the two disagree, `docs/api/` and the
+> source are right.
+
 This document describes all network API calls in the P2P Network GPU system.
 
 ## Overview

@@ -1,5 +1,8 @@
 # Network API Calls — P2P Network GPU
 
+> **Superseded on 2026-11-12 by [docs/api/](api/README.md),** which lists every route of every service and is checked
+> against the source. This page is kept for its `curl` examples. Where the two disagree, `docs/api/` is right.
+
 Quick reference for every network API call in the system, including request
 shapes, response shapes, and example `curl` commands.
 
