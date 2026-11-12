@@ -1,0 +1,115 @@
+PASS gateway: cap_drop: [ALL]
+PASS gateway: no cap_add outside the allow-list
+PASS gateway: no-new-privileges:true
+PASS gateway: default seccomp/AppArmor/SELinux kept
+PASS gateway: not privileged
+PASS gateway: no host network_mode
+PASS gateway: no host pid
+PASS gateway: no host ipc
+PASS gateway: no host uts
+PASS gateway: no docker.sock mount
+PASS gateway: read_only root filesystem
+PASS gateway: mem_limit set
+PASS gateway: pids_limit set
+PASS gateway: published ports bind loopback only
+PASS ingress: cap_drop: [ALL]
+PASS ingress: no cap_add outside the allow-list
+PASS ingress: no-new-privileges:true
+PASS ingress: default seccomp/AppArmor/SELinux kept
+PASS ingress: not privileged
+PASS ingress: no host network_mode
+PASS ingress: no host pid
+PASS ingress: no host ipc
+PASS ingress: no host uts
+PASS ingress: no docker.sock mount
+PASS ingress: read_only root filesystem
+PASS ingress: mem_limit set
+PASS ingress: pids_limit set
+PASS ingress: published ports bind loopback only
+PASS web: cap_drop: [ALL]
+PASS web: no cap_add outside the allow-list
+PASS web: no-new-privileges:true
+PASS web: default seccomp/AppArmor/SELinux kept
+PASS web: not privileged
+PASS web: no host network_mode
+PASS web: no host pid
+PASS web: no host ipc
+PASS web: no host uts
+PASS web: no docker.sock mount
+PASS web: read_only root filesystem
+PASS web: mem_limit set
+PASS web: pids_limit set
+PASS web: published ports bind loopback only
+compose-hardening-check: 42 passed, 0 failed
+PASS gateway: cap_drop: [ALL]
+PASS gateway: no cap_add outside the allow-list
+PASS gateway: no-new-privileges:true
+PASS gateway: default seccomp/AppArmor/SELinux kept
+PASS gateway: not privileged
+PASS gateway: no host network_mode
+PASS gateway: no host pid
+PASS gateway: no host ipc
+PASS gateway: no host uts
+PASS gateway: no docker.sock mount
+PASS gateway: read_only root filesystem
+PASS gateway: mem_limit set
+PASS gateway: pids_limit set
+PASS gateway: published ports bind loopback only
+PASS mock-ollama: cap_drop: [ALL]
+PASS mock-ollama: no cap_add outside the allow-list
+PASS mock-ollama: no-new-privileges:true
+PASS mock-ollama: default seccomp/AppArmor/SELinux kept
+PASS mock-ollama: not privileged
+PASS mock-ollama: no host network_mode
+PASS mock-ollama: no host pid
+PASS mock-ollama: no host ipc
+PASS mock-ollama: no host uts
+PASS mock-ollama: no docker.sock mount
+PASS mock-ollama: read_only root filesystem
+PASS mock-ollama: mem_limit set
+PASS mock-ollama: pids_limit set
+PASS mock-ollama: published ports bind loopback only
+PASS node: cap_drop: [ALL]
+PASS node: no cap_add outside the allow-list
+PASS node: no-new-privileges:true
+PASS node: default seccomp/AppArmor/SELinux kept
+PASS node: not privileged
+PASS node: no host network_mode
+PASS node: no host pid
+PASS node: no host ipc
+PASS node: no host uts
+PASS node: no docker.sock mount
+PASS node: read_only root filesystem
+PASS node: mem_limit set
+PASS node: pids_limit set
+PASS node: published ports bind loopback only
+compose-hardening-check: 42 passed, 0 failed
+PASS ollama: cap_drop: [ALL]
+PASS ollama: no cap_add outside the allow-list
+PASS ollama: no-new-privileges:true
+PASS ollama: default seccomp/AppArmor/SELinux kept
+PASS ollama: not privileged
+PASS ollama: no host network_mode
+PASS ollama: no host pid
+PASS ollama: no host ipc
+PASS ollama: no host uts
+PASS ollama: no docker.sock mount
+PASS ollama: read_only root filesystem
+PASS ollama: mem_limit set
+PASS ollama: pids_limit set
+PASS ollama: published ports bind loopback only
+PASS p2p-node: cap_drop: [ALL]
+PASS p2p-node: no cap_add outside the allow-list
+PASS p2p-node: no-new-privileges:true
+PASS p2p-node: default seccomp/AppArmor/SELinux kept
+PASS p2p-node: not privileged
+PASS p2p-node: no host network_mode
+PASS p2p-node: no host pid
+PASS p2p-node: no host ipc
+PASS p2p-node: no host uts
+PASS p2p-node: no docker.sock mount
+PASS p2p-node: read_only root filesystem
+PASS p2p-node: mem_limit set
+PASS p2p-node: pids_limit set
+PASS p2p-node: published ports bind loopback only
+compose-hardening-check: 28 passed, 0 failed

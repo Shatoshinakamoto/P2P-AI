@@ -860,12 +860,15 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | S2b end to end, C++ node | [HistoryTest/runs/2026-11-12_010435Z_selftrain_11ae2e5](../../HistoryTest/runs/2026-11-12_010435Z_selftrain_11ae2e5/RUN.md): `python3 scripts/selftrain_e2e.py --node cpp --cpp-bin ...`, real Go gateway and real C++ node with the mock Ollama, cloud | pass (18 of 18 checks) |
 | S2b C++ node, Windows compile | [HistoryTest/runs/2026-11-12_010435Z_node-cpp_11ae2e5](../../HistoryTest/runs/2026-11-12_010435Z_node-cpp_11ae2e5/RUN.md): node and tests cross-compiled for Windows x86_64 with MinGW-w64, cloud (compiles and links the Windows calls; runs nothing on Windows) | pass (no warning) |
 | S2b C++ node, deliberate faults | [HistoryTest/runs/2026-11-12_010622Z_node-cpp_11ae2e5](../../HistoryTest/runs/2026-11-12_010622Z_node-cpp_11ae2e5/RUN.md): 26 faults put in one at a time, cloud | pass (26 of 26 caught); the first run, [HistoryTest/runs/2026-11-12_004442Z_node-cpp_a49cf8e](../../HistoryTest/runs/2026-11-12_004442Z_node-cpp_a49cf8e/RUN.md), caught 18 of 26 and found the test fault described in section 2.3e (verdict fail) |
+| S2b container switch | [2026-11-12_012743Z_deploy_b8dcffa](../../HistoryTest/runs/2026-11-12_012743Z_deploy_b8dcffa/RUN.md): `python3 -I scripts/test_node_entrypoint.py`, cloud (dash) | pass (8 of 8) |
+| S2b container switch, deliberate faults | [2026-11-12_012745Z_deploy_b8dcffa](../../HistoryTest/runs/2026-11-12_012745Z_deploy_b8dcffa/RUN.md): 9 faults in the new entrypoint section, one at a time, cloud | pass (9 of 9 caught) |
+| S2b container switch, Compose files | [2026-11-12_012802Z_deploy_b8dcffa](../../HistoryTest/runs/2026-11-12_012802Z_deploy_b8dcffa/RUN.md): `scripts/compose-hardening-check.py --placeholders` on the three changed files, cloud | pass |
 
 Not tested yet: a real model answering the questions, the Go and the Python node's worker on Windows (user-input and
 battery readings stop a running eval; the Python node's Windows calls have not run anywhere yet), the TypeScript
 node on Windows (it should report `battery_unknown` and never be idle with the defaults), the Rust and the C++ node on Windows
 (power source and user-input calls) and on macOS, the C++ build that downloads its four pinned dependencies (the cloud
-cannot fetch them), and any run inside Docker. For S3: a hub and two member gateways as separate containers over
+cannot fetch them), busybox and a node container with the switch on, and any other run inside Docker. For S3: a hub and two member gateways as separate containers over
 TLS, records produced by real Autopilot missions, and the Windows test run. These are queued for the PC batch.
 
 ## Sources

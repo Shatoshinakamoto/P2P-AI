@@ -1,3 +1,14 @@
+## 2026-11-12 — Node containers: opt-in switch for idle-time self-training
+- **Type:** hardening (an off-by-default configuration path for an existing node feature)
+- **CVE / CWE / advisory:** none. CWE-20 (input validation), CWE-74 (injection into the generated JSON), CWE-636 (not failing securely).
+- **Severity:** not scored. No vulnerability is fixed.
+- **Affected:** `deploy/node-native-entrypoint.sh`, `docker-compose.yml`, `deploy/compose.yml`, `deploy/peer-node/compose.yml`; `scripts/test_node_entrypoint.py` (new).
+- **What changed:** the entrypoint can write the node's `self_training` block, so a node in a container can opt in to idle evaluation jobs (ADR-023). Without `P2P_NODE_SELF_TRAINING=1` no block is written; any `P2P_NODE_SELF_TRAINING_*` cap without it stops the container with exit 2. Numbers must be digits without a leading zero inside the node's closed ranges (60-86400 s, 1-1440 min), windows must match `HH:MM-HH:MM` (1-8, start and end different), switches must be `0` or `1`, all checked with `grep -Eqx` under `LC_ALL=C` after values with a newline are refused, so no value can add JSON keys. Only kind `eval` is written. The node checks the block again at start-up.
+- **Why it is secure now:** deny by default and least functionality (NIST SP 800-53 CM-7); input validation by allow-list at the configuration boundary (SI-10; OWASP ASVS V5.1); fail closed on an incomplete setting.
+- **Dependency check:** no dependency added or changed.
+- **Verification:** [2026-11-12_012743Z_deploy_b8dcffa](../HistoryTest/runs/2026-11-12_012743Z_deploy_b8dcffa/RUN.md) (8 of 8 tests, every written block accepted by the Python node's validator), [2026-11-12_012745Z_deploy_b8dcffa](../HistoryTest/runs/2026-11-12_012745Z_deploy_b8dcffa/RUN.md) (9 of 9 deliberate faults caught), [2026-11-12_012802Z_deploy_b8dcffa](../HistoryTest/runs/2026-11-12_012802Z_deploy_b8dcffa/RUN.md) (Compose hardening check, three files). Cloud, commit `b8dcffa`.
+- **Accepted risk:** an operator who sets `P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS=1` on a node whose GPU also serves other work lets idle evaluations compete with it; real jobs still preempt an eval within about 100 ms, and the CPU, RAM, time-window and budget rules still apply. Documented on the entrypoint page and the feature page.
+
 ## 2026-11-12 — C++ node: idle-time self-training with the Go node's controls
 - **Type:** hardening (controls of a new, off-by-default feature in the C++ node) and accepted risk
 - **CVE / CWE / advisory:** none. CWE-636 (not failing securely), CWE-770 and CWE-400 (unbounded idle work, a request that cannot be stopped), CWE-1287 and CWE-20 (types and formats of the config block and the command body), CWE-918 (server-side request forgery through the backend URL), CWE-532 and CWE-117 (prompts, answers and names in logs), CWE-78 (no program run for the Windows readings), CWE-416 (a late stop must never reach a destroyed client).
