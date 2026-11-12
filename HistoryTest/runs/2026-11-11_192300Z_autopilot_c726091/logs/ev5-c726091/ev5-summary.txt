@@ -1,0 +1,208 @@
+calc rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_5b8baac6ea569d86fbe5377c3075c96d: tool.text_calls=4 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+      "passed": true,
+        "passed": 2,
+        "passed": true,
+          "passed": 2,
+    "cycles": 1,
+  "result": "<tool_response>\n{\"is_error\":false,\"result\":{\"exit_code\":1,\"output\":\"tests: 1 passed, 1 failed, 0 skipped of 2; failing: test_add (test_calc.T.test_add)\\n======================================================================\\nFAIL: test_add (test_calc.T.test_add)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/job-1479806336/test_calc.py\\\", line 7, in test_add\\n    self.assertEqual(add(2, 3), 5)\\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^\\nAssertionError: -1 != 5\\n\\n----------------------------------------------------------------------\\nRan 2 tests in 0.000s\\n\\nFAILED (failures=1)\\n\"},\"tool\":\"run_tests\",\"untrusted\":true}\n</tool_response>",
+  "cycles": 1,
+  "passed": true,
+  "seconds": 271,
+off_by_one rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_8e79ced3c2682bcce04fc14a0c9b9640: tool.text_calls=6 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_3f57593f71bc7b3aa6d18c7334cb31ff: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+      "passed": true,
+        "passed": 3,
+        "passed": true,
+          "passed": 3,
+    "cycles": 2,
+  "cycles": 2,
+  "passed": true,
+  "seconds": 356,
+two_files rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=3 candidate=6 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_5b91ee35056b6f672d08b39b5c1c5ae1: tool.text_calls=2 run.nudged=0 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_dad4d1482aa890f75a93f34abe00d625: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_d57ced6c4adb14dbe54e7afdbddd90e5: tool.text_calls=6 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_56b22073249ffb5451692bc4c4725be7: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_8148a4de8b99a3bdc578b7b28387d291: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_b242427e5560b4db8787c8ef734732bd: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_bcf1c5d4ae2a659ef75dc29c85e84c19: tool.text_calls=4 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_52c2a1a24da23b07a7ddd12651e2cccb: tool.text_calls=2 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_842b34ac6e68cf371e4c83bf0506d7d7: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_336cd1e4b87f51fb821e7dc4d0ba3793: tool.text_calls=12 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_880e092817790baa72e1d8c7fc728a89: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=2 text_breaks_syntax=0 edit_breaks_syntax=0
+      "passed": true,
+        "passed": 3,
+        "passed": true,
+          "passed": 3,
+    "cycles": 11,
+  "cycles": 11,
+  "passed": true,
+  "seconds": 2537,
+slugify rc=1 
+FAIL finished tasks are never lost: tasks_done (plus noop re-marks) never went down :: [(12, 11, 10), (12, 11, 10), (12, 11, 10), (12, 11, 10), (12, 11, 10)]
+FAIL Autopilot ended completed because the checks passed :: {'state': 'running', 'reason': '', 'cycle': 22}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': 'a51888da2aa0e22ef8e383c8c080f0b20be4a45b13238243f8117321a1689dae', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=1 candidate=1 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+INFO run run_eb397216c98da2bbe10faddaf8f6ab3f: tool.text_calls=16 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_e514c804094b376dc1b72e851231cbca: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_80847a030b1983c520d95375e5e24f19: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_bc30a51ba3fb99861ae3de0186c988db: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_67e8dc4f0ef421bdeb887d68cce9ef4b: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_8debfb2ded44dbeef39ad9c78e9bc73e: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_9a5ad55c01f5fffe8f659f3077b752b4: tool.text_calls=4 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_a5deb112a85f115f430f37a61fc8b2f3: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_2682a75093666d444b1b5d2bda341962: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_e086b7ca464fc3503333b56282c34ce1: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_8181cbe6d776ab3a35cdf00a14ebc828: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_025ee0ec8a16491bab0088814b5d5971: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_e5d67ce9ff8957fc17b36608ab0c3bda: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_d346ce11a3cc31d41b3a087ef30eb19a: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_c97c017fb86c64eec1b67e0d3e5f972b: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_6615b626c13a85e2338e0d2519307d01: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_4be9ed8fb4a64371cf7ac97fe78daeb8: tool.text_calls=14 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_d1ade1873b558f833696d6fe6f355244: tool.text_calls=10 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_c48c942c15c398f7931b0d1da8c2f7ff: tool.text_calls=4 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_7fb4f8126b4002317e0c591ad036b4d7: tool.text_calls=0 run.nudged=0 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_966b539fce307d065de3cf5f40424b0e: tool.text_calls=0 run.nudged=0 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_dedca6fa516cc8381ddb40ce6f1d88a6: tool.text_calls=0 run.nudged=0 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+FAIL independent re-run: the test passes now :: (429, None)
+      "passed": false,
+      "stderr": "======================================================================\nFAIL: test_punctuation (test_text.T.test_punctuation)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-3655374887/test_text.py\", line 9, in test_punctuation\n    self.assertEqual(slugify('Hi, there!'), 'hi-there')\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: '' != 'hi-there'\n+ hi-there\n\n\n----------------------------------------------------------------------\nRan 4 tests in 0.000s\n\nFAILED (failures=1)\n",
+        "passed": 3,
+  "cycles": 22,
+  "passed": false,
+  "seconds": 3602,
+two_bugs rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_1b08bde0d3d65e9a0fe95d02e0a46a01: tool.text_calls=4 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_44f8b79eacbd8780605e7cc464603054: tool.text_calls=6 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+      "passed": true,
+        "passed": 3,
+        "passed": true,
+          "passed": 3,
+    "cycles": 2,
+  "cycles": 2,
+  "passed": true,
+  "seconds": 611,
+inventory rc=1 
+FAIL finished tasks are never lost: tasks_done (plus noop re-marks) never went down :: [(3, 2, 1), (3, 2, 1), (3, 2, 1), (3, 2, 1), (3, 2, 1)]
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 6}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': '12c3545ba4e57749c5b4c04c23b078fc242277467d3b325ec535e9e8e33b8f45', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=2 candidate=1 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+INFO run run_5767aaf99b2f98ee2c298e1a118aff9c: tool.text_calls=6 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_f98376a2f7a7bf4a06d083052b431a01: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_e20491086cc9bd2e623906c9d0a7955f: tool.text_calls=8 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_47ab317204211641495e98b23504bdb5: tool.text_calls=6 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_3fef752af18b4efaa8554ea8bc5d6b3c: tool.text_calls=4 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_6a9d38849081c3991c9944c2ce20cd5f: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nERROR: test_shop (unittest.loader._FailedTest.test_shop)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_shop\nTraceback (most recent call last):\n 
+      "passed": false,
+      "stderr": "======================================================================\nERROR: test_shop (unittest.loader._FailedTest.test_shop)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_shop\nTraceback (most recent call last):\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 403, in _find_test_path\n    module = self._get_module_from_name(name)\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 346, in _get_module_from_name\n    __import__(name)\n    ~~~~~~~~~~^^^^^^\n  File \"/work/job-3320736760/test_shop.py\", line 3, in <module>\n    from report import report\n  File \"/work/job-3320736760/report.py\", line 1\n    def report(stock): result = [] for product, quantity in stock.items(): if quantity > 0: result.append(f'{product}: {quantity}') result.sort() return '\\n'.join(result)\n                                   ^^^\nSyntaxError: invalid syntax\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (errors=1)\n",
+        "passed": 0,
+  "cycles": 6,
+  "passed": false,
+  "seconds": 1508,
+lru_cache rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=5 candidate=7 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_113c354df2cf0263223f9878173c4147: tool.text_calls=6 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_312d4400b7a69367357883dff56275be: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_44d32daac264839a93529a517edb527e: tool.text_calls=8 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_1711f5479279df47495f3c84f9775557: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_26ffd8ffcd6d261063e44ef4d67171e5: tool.text_calls=4 run.nudged=0 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_5c5bc9f8a2299fa40187c7c95db0baf3: tool.text_calls=10 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_34e11b301275ccdf7b1cd82010429e5d: tool.text_calls=2 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_d228715ede4181f5d1cd69202167c0da: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_68d17f799a9f29c92b9a742141d9d9a1: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_19070c2abf2ff9e2c719bb714230e66a: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_890fb312b26a9e2bcfd5d06dfbe124b7: tool.text_calls=8 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_0fc8d170b65a9eec788e6560992e3a30: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+      "passed": true,
+        "passed": 4,
+        "passed": true,
+          "passed": 4,
+    "cycles": 12,
+  "cycles": 12,
+  "passed": true,
+  "seconds": 2603,
+csv_line rc=1 
+FAIL finished tasks are never lost: tasks_done (plus noop re-marks) never went down :: [(4, 3, 2), (4, 3, 2), (4, 3, 2), (4, 3, 2), (4, 3, 2)]
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 6}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': 'a220893d77dbb907a94cec4590965730cd9792fe64ec2a2cb7ec166a030f6ea9', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=2 rolled_back=2 candidate=2 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+INFO run run_77a511880273f0531a81b22592615c56: tool.text_calls=6 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_e3c40af2b9ceffe0d642d96893536c23: tool.text_calls=6 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_903316951450d9b2fad0b29edb9561db: tool.text_calls=6 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_1894f0d58048863d8ef44fa77002cff4: tool.text_calls=8 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_39cbf9d82a96b514675a17062b50768b: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_ac9fcbf07afd0486749a63a466509bd5: tool.text_calls=4 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nFAIL: test_escaped_quote (test_parse.T.test_escaped_quote)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File "/work/job-4232266673/test_parse.py", line 13,
+      "passed": false,
+      "stderr": "======================================================================\nFAIL: test_escaped_quote (test_parse.T.test_escaped_quote)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/work/job-980880079/test_parse.py\", line 13, in test_escaped_quote\n    self.assertEqual(split_line('\"say \"\"hi\"\"\",2'), ['say \"hi\"', '2'])\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['say hi', '2'] != ['say \"hi\"', '2']\n\nFirst differing element 0:\n'say hi'\n'say \"hi\"'\n\n- ['say hi', '2']\n+ ['say \"hi\"', '2']\n?       +  +\n\n\n----------------------------------------------------------------------\nRan 4 tests in 0.001s\n\nFAILED (failures=1)\n",
+        "passed": 3,
+  "cycles": 6,
+  "passed": false,
+  "seconds": 2208,
+intervals rc=0 
+INFO environment: verified_on='linux debian 12 amd64 (image p2p-sandbox:dev-core-debian12)' not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=1 rolled_back=0 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+INFO run run_6665f16747bde3ce04c674d5fec97eea: tool.text_calls=4 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+      "passed": true,
+        "passed": 5,
+        "passed": true,
+          "passed": 5,
+    "cycles": 1,
+  "result": "<tool_response>\n{\"is_error\":false,\"result\":{\"exit_code\":1,\"output\":\"....F\\n======================================================================\\nFAIL: test_unsorted (test_ranges.T.test_unsorted)\\n----------------------------------------------------------------------\\nTraceback (most recent call last):\\n  File \\\"/work/job-4083648417/test_ranges.py\\\", line 13, in test_unsorted\\n    self.assertEqual(merge([[8, 9], [1, 3], [2, 5]]), [[1, 5], [8, 9]])\\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAssertionError: Lists differ: [[1, 5], [8, 9]] != [[1, 5], [8, 9]]\\n\\nFirst differing element 0:\\n[1, 5]\\n[1, 5]\\n\\n- [[1, 5], [8, 9]]\\n+ [[1, 5], [8, 9]]\\n\\n\\n----------------------------------------------------------------------\\nRan 5 tests in 0.001s\\n\\nFAILED (failures=1)\\n\",\"tool\":\"run_tests\",\"untrusted\":true}\n</tool_response>",
+  "cycles": 1,
+  "passed": true,
+  "seconds": 361,
+config_merge rc=1 
+FAIL Autopilot ended completed because the checks passed :: {'state': 'stopped', 'reason': 'max_cycles', 'cycle': 6}
+FAIL dossier: the check passed on a named source digest :: (404, b'{"error":{"code":"not_found","message":"no completion dossier yet","type":"not_found"}}')
+FAIL event log: the hash chain verifies and the dossier names its head :: {'chain_ok': True, 'head': 'a3615e2793c2137e9c94021ea6730fa71999eaedd5b7f032705c65dbcab9a286', 'dossier': None}
+INFO environment: verified_on=None not_verified_on=None
+INFO plans: bad_json=0 no_json=0 plan_format_fallback=0
+INFO rollback: snapshot_saved=3 rolled_back=1 candidate=0 rollback_unavailable=0 snapshot_failed=0 rollback_failed=0
+FAIL dossier: the agent run, its tool calls and tokens are recorded
+INFO run run_36e1b72fed04a9822241cd29251de992: tool.text_calls=8 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_37dc364c54c836e42dcf027326e2818a: tool.text_calls=0 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_aa8b2338ab221886a3d8540c981c3ed0: tool.text_calls=6 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_4fe04e69fce9438b0ed831a14d2e5dac: tool.text_calls=6 run.nudged=4 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_ae4167adfcde08594304eb2fc662e93d: tool.text_calls=2 run.nudged=0 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+INFO run run_64f8608c8880e30cf8929f4c6a824595: tool.text_calls=4 run.nudged=2 context.condensed=0 write_guard: cleaned=0 text_breaks_syntax=0 edit_breaks_syntax=0
+FAIL independent re-run: the test passes now :: (200, '======================================================================\nERROR: test_config (unittest.loader._FailedTest.test_config)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_config\nTraceback (most recent call las
+      "passed": false,
+      "stderr": "======================================================================\nERROR: test_config (unittest.loader._FailedTest.test_config)\n----------------------------------------------------------------------\nImportError: Failed to import test module: test_config\nTraceback (most recent call last):\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 403, in _find_test_path\n    module = self._get_module_from_name(name)\n  File \"/usr/local/lib/python3.13/unittest/loader.py\", line 346, in _get_module_from_name\n    __import__(name)\n    ~~~~~~~~~~^^^^^^\n  File \"/work/job-2718849144/test_config.py\", line 2, in <module>\n    from config import merge\n  File \"/work/job-2718849144/config.py\", line 1\n    <updated_content>\n    ^\nSyntaxError: invalid syntax\n\n\n----------------------------------------------------------------------\nRan 1 test in 0.000s\n\nFAILED (errors=1)\n",
+        "passed": 0,
+  "result": "<tool_response>\n{\"is_error\":true,\"result\":{\"duration_ms\":0,\"exit_code\":1,\"job_id\":\"tool-6a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d\",\"runner_version\":\"0.3.0\",\"status\":\"failed\",\"stderr\":\"\",\"stderr_bytes\":0,\"stdout\":\"..FF.                                                                    [100%]\\n=================================== FAILURES ===================================\\n_________________________ T.test_nested_keeps_siblings _________________________\\n\\nself = \\u003ctest_config.T testMethod=test_nested_keeps_siblings\\u003e\\n\\n    def test_nested_keeps_siblings(self):\\n        got = merge({'db': {'host': 'x', 'port': 1}}, {'db': {'port': 2}})\\n\\u003e       self.assertEqual(got, {'db': {'host': 'x', 'port': 2}})\\nE       AssertionError: {'db': {'port': 2}} != {'db': {'host': 'x', 'port': 2}}\\nE       - {'db': {'port': 2}}\\nE       + {'db': {'host': 'x', 'port': 2}}\\n\\ntest_config.py:10: AssertionError\\n__________________________ T.test_result_is_separate ___________________________\\n\\nself = \\u003ctest_config.T testMethod=test_result_is_separate\\u003e\\n\\n    def test_result_is_separate(self):\\n        base = {'db': {'port': 1}}\\n        got = merge(base, {})\\n        got['db']['port'] = 5\\n\\u003e       self.assertEqual(base['db']['port'], 1)\\nE       AssertionError: 5 != 1\\n\\ntest_config.py:21: AssertionError\\n=========================== short test summary info ============================\\nFAILED test_config.py::T::test_nested_keeps_siblings - AssertionError: {'db':...\\nFAILED test_config.py::T::test_result_is_separate - AssertionError: 5 != 1\\n2 failed, 3 passed in 0.02s\\n\",\"stdout_bytes\":1328,\"tests\":{\"failed\":2,\"failures\":[{\"message\":\"AssertionError: {'db':...\",\"name\":\"test_config.py::T::test_nested_keeps_siblings\"},{\"message\":\"AssertionError: 5 != 1\",\"name\":\"test_config.py::T::test_result_is_separate\"}],\"framework\":\"pytest\",\"parsed\":true,\"passed\":3,\"skipped\":0,\"total\":5,\"unit\":\"tests\"},\"timed_out\":false,\"truncated\":false,\"workspace\":{\"bytes\":1187,\"files\":2,\"manifest_sha256\":\"6df749055af95f94be7b6d7daf22405efd4ff6663c4ef2e988e3bd6b40624a7d\",\"matches_copy_version\":false,\"workspace_id\":\"prj-878af7fdeed28de373438fcf25a4ae41\"}},\"tool\":\"run_tests\",\"untrusted\":true}\n</tool_response>",
+  "result": "<tool_response>\n{\"is_error\":true,\"result\":{\"duration_ms\":0,\"exit_code\":1,\"job_id\":\"tool-6a2b3c4d5e6f7a8b9c0d1e2f3a4b5c6d\",\"runner_version\":\"0.3.0\",\"status\":\"failed\",\"stderr\":\"\",\"stderr_bytes\":0,\"stdout\":\"..FF. [100%]\\n=================================== FAILURES ===================================\\n_________________________ T.test_nested_keeps_siblings _________________________\\n\\nself = \\u003ctest_config.T testMethod=test_nested_keeps_siblings\\u003e\\n\\n def test_nested_keeps_siblings(self):\\n g\n- (that run changed no file; it must call write_file) -> RESULT: 1 check(s) and 2 test(s) failing; no better than before: try a different change",
+  "cycles": 6,
+  "passed": false,
+  "seconds": 2077,

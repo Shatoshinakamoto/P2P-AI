@@ -249,6 +249,13 @@ func builtinWorkspaceTools() map[string]workspaceTool {
 			Desc: "Delete one snapshot, or all of them, to free space. The workspace files are not changed.",
 			Params: schema(Map{"snapshot_id": Map{"type": "string", "pattern": "^[0-9a-f]{16}$", "description": "Snapshot to delete."},
 				"all": boolean("Delete every snapshot of the workspace (instead of snapshot_id).")})},
+		// fs-workspace 1.4.0: what changed since a snapshot (read only; the node computes the diff).
+		{Name: "workspace_diff", PathArgs: []string{"path"}, RootOK: root,
+			Desc: "Show what changed in the workspace since a snapshot: added, modified and deleted files, with a unified diff of each text file. Without snapshot_id the newest snapshot is used. Changes nothing.",
+			Params: schema(Map{"snapshot_id": Map{"type": "string", "pattern": "^[0-9a-f]{16}$", "description": "Snapshot to compare with (default: the newest)."},
+				"path":      path("Only this folder or file, relative to the workspace root; empty for the whole workspace."),
+				"max_files": integer(1, 200, "Most changed files to list (default 50)."),
+				"diff":      boolean("Include the line changes of each text file (default true); false lists the files only.")})},
 	}
 	m := make(map[string]workspaceTool, len(list))
 	for _, t := range list {

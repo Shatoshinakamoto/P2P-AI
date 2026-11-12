@@ -1,3 +1,82 @@
+## 2026-11-12 - Autopilot: a test module that cannot load ranks worst; `tasks_retried`
+
+### Fixed
+- Go gateway: a failing tests check whose tests could not be imported or collected (syntax error, broken import) now has the worst score of that check, so rollback undoes the attempt. Before, it scored as one failing test and could look better than the failures it replaced; eval round 5 ended `inventory` and `config_merge` with files that do not parse. Tests `TestBrokenTestsRankWorst`.
+- `deploy/smoke_autopilot.py`: the check "finished tasks are never lost" counts done tasks that best-of-N put back after a rollback (new mission field `tasks_retried`, test `TestRetryCountsUndoneTask`); round 5 flagged slugify, inventory and csv_line for this by-design drop.
+
+### Test evidence
+- Cloud, commit `0820222`: [2026-11-12_004627Z_autopilot_0820222](../HistoryTest/runs/2026-11-12_004627Z_autopilot_0820222/RUN.md) (pass).
+- PC eval round 5 that found both faults, commit `c726091`: [2026-11-11_192300Z_autopilot_c726091](../HistoryTest/runs/2026-11-11_192300Z_autopilot_c726091/RUN.md) (partial, six of ten tasks, 177 of 200 checks).
+
+## 2026-11-12 - `lookup_docs`: library documentation offline (toolkit `offline-docs` 0.1.0)
+
+Requested by the Autopilot thread ("offline `lookup_docs`"), item 13 of [features/tool-capability-plan.md](features/tool-capability-plan.md). Page: [features/offline-docs.md](features/offline-docs.md).
+
+### Added
+- Go gateway: sandbox toolkit `offline-docs` 0.1.0 with the read tool `lookup_docs {language, name, cwd?, offset?}` (fixed program, class `read`, editor role and exec policy like `diagnostics`; manifest `deploy/toolkits/offline-docs.json`). Python: `pydoc` text and the signature of a name from the standard library, the builtins or a package installed in the image, never importing project code. Go: `go doc` for the standard library and the project's own packages, offline. The answer is `structured.docs` (`found`, `kind`, `signature`, `source`, `text` of at most 6000 characters, paging with `offset`, `error`).
+- Example arguments of `lookup_docs` for small models (`agent_examples.go`).
+
+### Changed
+- [files/mcp-toolkits.md](files/mcp-toolkits.md), [features/tool-capability-plan.md](features/tool-capability-plan.md), [README.md](README.md): the new toolkit.
+
+### Test evidence
+- Cloud, commit `4b8493f`, Go 1.27.4: the new tests by name ([2026-11-12_005616Z_offline-docs_4b8493f](../HistoryTest/runs/2026-11-12_005616Z_offline-docs_4b8493f/RUN.md), pass, 7 tests, the programs run with the real `python3` and `go`); the whole Go gateway suite with the race detector ([2026-11-12_005639Z_gateway_4b8493f](../HistoryTest/runs/2026-11-12_005639Z_gateway_4b8493f/RUN.md), pass); `govulncheck` ([2026-11-12_005831Z_gateway_4b8493f](../HistoryTest/runs/2026-11-12_005831Z_gateway_4b8493f/RUN.md), no vulnerabilities found).
+- Not run yet: the real sandbox images on a node, and the PC.
+
+## 2026-11-12 - `workspace_diff`: what changed since a snapshot (`fs-workspace` 1.4.0)
+
+Requested by the Autopilot thread (a small model should see what it changed before it runs the tests or rolls back), item 4 of [features/tool-capability-plan.md](features/tool-capability-plan.md). Page: [features/workspace-snapshots.md](features/workspace-snapshots.md).
+
+### Added
+- Go node toolkit `fs-workspace` 1.4.0: the read tool `workspace_diff {snapshot_id?, path?, max_files?, diff?}`. It compares the project copy with a snapshot (the newest by default) and lists each `added`, `modified` and `deleted` file, with a unified diff for text files (`--- a/path`, `+++ b/path`, `@@` hunks, 3 lines of context), the format `apply_patch` reads. New module `toolkits/fs-workspace/diff.mjs`: shortest line diffs (Myers) with bounded work. New pinned manifest digest `e1c293fe...a5a3`.
+- Go gateway: `workspace_diff` in the tool table (host kind, read class, viewers may call it), registry version `fs-workspace` 1.4.0 (`deploy/toolkits/fs-workspace.json`).
+
+### Changed
+- Autopilot work runs are offered `workspace_diff` when the copy's node has it (after `find_definition`).
+- [features/node-workspace-tools.md](features/node-workspace-tools.md), [files/mcp-toolkits.md](files/mcp-toolkits.md), [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md), [features/tool-capability-plan.md](features/tool-capability-plan.md), `P2P-AI-Nodes/spec/NODE-SPEC.md`, [README.md](README.md).
+
+### Test evidence
+- Cloud, commit `acf0818`: the toolkit tests ([2026-11-12_004104Z_fs-workspace_acf0818](../HistoryTest/runs/2026-11-12_004104Z_fs-workspace_acf0818/RUN.md), pass, 59 tests), the Go node suite ([2026-11-12_004116Z_node-go_acf0818](../HistoryTest/runs/2026-11-12_004116Z_node-go_acf0818/RUN.md), pass), the Go gateway suite with the race detector ([2026-11-12_004154Z_gateway_acf0818](../HistoryTest/runs/2026-11-12_004154Z_gateway_acf0818/RUN.md), pass), `govulncheck` for both ([2026-11-12_004342Z_security-scan_acf0818](../HistoryTest/runs/2026-11-12_004342Z_security-scan_acf0818/RUN.md), no vulnerabilities found); the gateway suite again on the merge with main `2722e75` ([2026-11-12_004437Z_gateway_b5dec7a](../HistoryTest/runs/2026-11-12_004437Z_gateway_b5dec7a/RUN.md), pass).
+- Not run yet: a real stack and Windows (PC).
+
+## 2026-11-12 - Autopilot: work runs are told to use `find_definition`
+
+### Changed
+- Go gateway: a work run that is offered `find_definition` gets a fixed hint in its task, before the copied DATA: look up where the failing function or class is defined, read that file and fix it there (round 4: the 7B model never opened `util.py` in `two_files`). Test `TestToolTip`. See [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md).
+
+## 2026-11-12 - `find_definition` for small models (toolkit `code-nav` 0.1.0)
+
+Requested by the Autopilot thread (the 7B model fixed the wrong file in the `two_files` eval) as part of Pheonix's request to make small Ollama models more tool capable. Page: [features/code-nav.md](features/code-nav.md).
+
+### Added
+- Go gateway: toolkit `code-nav` 0.1.0 with the read tool `find_definition {name, path?, max_results?}` (gateway kind, manifest `deploy/toolkits/code-nav.json`). It runs one `search_text` on the node copy and returns the lines that define the name as `{path, line, kind, text}`, code files before test files, with `mentions`, `case_differs` (a second search without letter case), a `hint` and `used_in` when nothing defines the name. It needs no context-pool index and sees the current files. Offered wherever the node offers `search_text`, in MCP sessions too.
+- Example arguments of `find_definition` for small models (`agent_examples.go`).
+
+### Changed
+- Autopilot work runs are offered `find_definition` when the gateway has it (first of the extra tools, before `replace_in_file`).
+- [files/mcp-toolkits.md](files/mcp-toolkits.md), [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md), [README.md](README.md): the new toolkit.
+
+### Test evidence
+- Cloud, commit `d6b9c3d`, Go 1.27.4: the new tests by name ([2026-11-12_001939Z_code-nav_d6b9c3d](../HistoryTest/runs/2026-11-12_001939Z_code-nav_d6b9c3d/RUN.md), pass, 8 tests); the whole Go gateway suite with the race detector ([2026-11-12_001950Z_gateway_d6b9c3d](../HistoryTest/runs/2026-11-12_001950Z_gateway_d6b9c3d/RUN.md), pass); `govulncheck` ([2026-11-12_002150Z_gateway_d6b9c3d](../HistoryTest/runs/2026-11-12_002150Z_gateway_d6b9c3d/RUN.md), no vulnerabilities found); the whole suite again on the merge with main `7fc104a` ([2026-11-12_002403Z_gateway_fc3377a](../HistoryTest/runs/2026-11-12_002403Z_gateway_fc3377a/RUN.md), pass).
+- Not run yet: a real stack with a real node and model, and Windows (PC).
+
+## 2026-11-12 - Peer-gateway archive: signed web app images
+
+### Added
+- `scripts/release.py`: the peer-gateway archive's `RELEASE-IMAGES.env` lists `P2P_WEB_IMAGE` and `P2P_INGRESS_IMAGE` (the web app and its TLS front for the `web` profile of `deploy/gateway/compose.yml`) when the release published them, pinned to their digests. `README-RELEASE.txt` lists every image line and, only when both web images are there, the step `docker compose --profile web up -d --no-build`.
+
+### Changed
+- Docs: [features/release-products.md](features/release-products.md), [configuration/gateway-compose.md](configuration/gateway-compose.md) (`P2P_WEB_IMAGE`, `P2P_INGRESS_IMAGE`), [platform-roadmap.md](platform-roadmap.md) phase 6.
+
+### Test evidence
+- Cloud: `scripts/test_release.py` (30 tests, one new); `docker compose --profile web config` in an archive-shaped folder without the web source resolves all three digest-pinned images. HistoryTest link in the PR.
+
+## 2026-11-12 - Autopilot and Auto Improve: per-mission minute limit (`max_minutes`)
+
+### Added
+- Go gateway: `POST /v1/missions` takes `max_minutes` (1 to `max_hours`×60), a finer wall-clock limit checked before every step together with `max_hours`; the smaller wins and the mission stops with the reason `max_minutes`. Mission reads show `max_minutes`. Requests can only shorten a mission (CWE-770). Tests `TestWallClockSpent`, `TestMissionMinuteLimitStops` and new refusals in `TestMissionToggleAndAccess`.
+- `deploy/smoke_autopilot.py`: sets `max_minutes` five minutes below `SMOKE_AP_TIMEOUT_S`, so long eval tasks end with a recorded reason. See [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md).
+
 ## 2026-11-12 - Idle-time self-training in the Rust node (ADR-023 slice S2b, part 3)
 
 Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node). Fourth node language for the safe parts (level A: no weights are trained or exchanged). Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3d.
@@ -42,6 +121,24 @@ Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each ot
 ### Test evidence
 - Cloud, commit `f4ebe73`: images built from an empty cache ([2026-11-12_000014Z_web-fetch_f4ebe73](../HistoryTest/runs/2026-11-12_000014Z_web-fetch_f4ebe73/RUN.md), pass); the whole chain in proxy mode `docs` ([2026-11-12_000146Z_web-fetch_f4ebe73](../HistoryTest/runs/2026-11-12_000146Z_web-fetch_f4ebe73/RUN.md), pass, 22 of 22) and mode `open` with a name that resolves to a private address ([2026-11-12_000233Z_web-fetch_f4ebe73](../HistoryTest/runs/2026-11-12_000233Z_web-fetch_f4ebe73/RUN.md), pass, 22 of 22); the compose hardening check ([2026-11-12_000314Z_security-scan_f4ebe73](../HistoryTest/runs/2026-11-12_000314Z_security-scan_f4ebe73/RUN.md), pass, 112 of 112).
 - Not run yet: the same on the PC (Windows, Docker Desktop, unmodified Dockerfiles, no CA override) and the agent-run part with a real model.
+
+## 2026-11-12 - Peer-node archive: signed sandbox runner images; setup reads RELEASE-IMAGES.env
+
+### Added
+- `scripts/release.py`: the peer-node archive's `RELEASE-IMAGES.env` lists every published sandbox runner image (`P2P_SANDBOX_IMAGE_BASE`, `P2P_SANDBOX_IMAGE_DEV_CORE_DEBIAN12`, ... one line per preset), pinned to its digest; the archive README lists them all and says that setup picks them up.
+- `deploy/peer-node/setup.sh` and `setup.ps1`: inside a release archive (`../../RELEASE-IMAGES.env`), `--image`, `--sandbox-image` and the image of every extra runner OS come from that file when not given. Only `name@sha256:<64 hex>` values are taken; anything else is ignored. Explicit options win.
+- Extra runner OS: `.env` gets `P2P_SANDBOX_IMAGE_DIGEST_<OS>`; `compose.os.<os>.yml` passes it to its own runner, so each runner reports its own image digest instead of the main runner's.
+
+### Changed
+- `--sandbox` works with every `--lang` (all five nodes forward `run_job` since #327); the "needs the Go node" refusal is gone.
+- Docs: [commands/peer-node-setup.md](commands/peer-node-setup.md) (new section "Release archive images"), [configuration/peer-node-compose.md](configuration/peer-node-compose.md), [features/release-products.md](features/release-products.md), [features/toolchain-manifests.md](features/toolchain-manifests.md), [platform-roadmap.md](platform-roadmap.md) phases 3, 4 and 6.
+
+### Fixed
+- `setup.sh` exited with status 1, silently and before writing `.env`, on every run without `--amd` since 2026-11-10 (#226): a `$( [ ... ] && printf ...)` inside an assignment under `set -e`. Its tests had been skipping instead of failing; they now assert.
+
+### Test evidence
+- Cloud: `scripts/test_setup_images.py` (10 tests, including six new release-file cases) and `scripts/test_release.py` (29 tests); HistoryTest links in the PR.
+- Not run yet: `setup.ps1` on Windows PowerShell 5.1 (no PowerShell in the cloud).
 
 ## 2026-11-11 - Web fetch, gateway side: the `web_fetch` tool for clients and agent runs (EXPERIMENTAL, off by default)
 

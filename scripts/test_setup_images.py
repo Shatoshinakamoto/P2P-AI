@@ -3,8 +3,10 @@
 
 Purpose: run the real scripts with stub `docker` and `python3` programs (no Docker, no network) and
 check that (1) RELEASE-IMAGES.env lines are copied into deploy/.env only in the exact digest-pinned
-form, never over an existing value, and the ingress image is used for gencert without a build, and
-(2) a sandbox image pinned by digest gives P2P_SANDBOX_IMAGE_DIGEST in the peer node's .env.
+form, never over an existing value, and the ingress image is used for gencert without a build,
+(2) a sandbox image pinned by digest gives P2P_SANDBOX_IMAGE_DIGEST in the peer node's .env, and
+(3) the peer node's setup.sh takes its node and runner images from a release archive's
+RELEASE-IMAGES.env only when they are digest-pinned, with explicit options winning, for any language.
 Security: CWE-93 / CWE-454 (injected settings), SLSA digest pinning. Standard library only.
 Run: python3 -I scripts/test_setup_images.py
 """
@@ -72,21 +74,92 @@ class EverythingSetup(unittest.TestCase):
 
 
 class PeerNodeSetup(unittest.TestCase):
-    def sandbox_env(self, ref: str) -> str:
+    def run_peer(self, args: list[str], release_env: str | None = None) -> tuple[subprocess.CompletedProcess, str]:
+        """Run deploy/peer-node/setup.sh --no-start from a copy laid out like a release archive.
+
+        The copy sits at <tmp>/deploy/peer-node, so <tmp>/RELEASE-IMAGES.env is where the archive puts it.
+        Returns the result and the written .env ("" when none was written).
+        """
         with tempfile.TemporaryDirectory() as t:
             d = Path(t)
-            pn = d / "peer-node"
+            pn = d / "deploy" / "peer-node"
             shutil.copytree(ROOT / "deploy/peer-node", pn)
             (pn / "pk").write_text("1".rjust(64, "0"))
             (pn / "tok").write_text("tok-test-123456789012")
+            if release_env is not None:
+                (d / "RELEASE-IMAGES.env").write_text(release_env)
             r = subprocess.run(
-                ["bash", "setup.sh", "--lang", "go", "--image", f"p2p-ai/node@sha256:{D}", "--sandbox", "base",
-                 "--sandbox-image", ref, "--gateway-url", "https://gw.example:8443", "--gateway-id", "g1",
+                ["bash", "setup.sh", *args, "--gateway-url", "https://gw.example:8443", "--gateway-id", "g1",
                  "--pubkey-file", "pk", "--token-file", "tok", "--no-start", "--no-gateway-check", "-y", "--force"],
                 cwd=pn, capture_output=True, text=True)
-            if r.returncode != 0:
-                self.skipTest("setup.sh needs a host check that is not available here: " + r.stderr[-200:])
-            return (pn / ".env").read_text()
+            if r.returncode == 3:  # the host check (docker and its Compose plugin) failed
+                self.skipTest("setup.sh needs docker with the Compose plugin: " + r.stderr[-200:])
+            env = (pn / ".env").read_text() if (pn / ".env").exists() else ""
+            return r, env
+
+    # A release archive's RELEASE-IMAGES.env, with lines that must be ignored: a tag (not pinned), a shell
+    # injection attempt and an unknown key.
+    RELEASE = (f"# P2P-AI v1.2.3: peer-node images\n"
+               f"P2P_NODE_IMAGE_GO=ghcr.io/o/p2p-ai-node-go@sha256:{D}\n"
+               f"P2P_NODE_IMAGE_PYTHON=ghcr.io/o/p2p-ai-node-python@sha256:{'c' * 64}\n"
+               f"P2P_NODE_IMAGE_RUST=ghcr.io/o/p2p-ai-node-rust:latest\n"
+               f"P2P_NODE_IMAGE_CPP=x; touch /tmp/p2p-pwned\n"
+               f"P2P_SANDBOX_IMAGE_BASE=ghcr.io/o/p2p-ai-sandbox@sha256:{'d' * 64}\n"
+               f"P2P_SANDBOX_IMAGE_DEV_CORE_DEBIAN12=ghcr.io/o/p2p-ai-sandbox-dev-core-debian12@sha256:{'e' * 64}\n"
+               f"P2P_SANDBOX_IMAGE_DEV_CORE_UBI9=ghcr.io/o/p2p-ai-sandbox-dev-core-ubi9@sha256:{'f' * 64}\n")
+
+    def test_release_images_are_used_for_any_language(self):
+        r, env = self.run_peer(["--lang", "python", "--sandbox", "dev-core-debian12"], self.RELEASE)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"P2P_NODE_IMAGE=ghcr.io/o/p2p-ai-node-python@sha256:{'c' * 64}", env)
+        self.assertIn(f"P2P_SANDBOX_IMAGE=ghcr.io/o/p2p-ai-sandbox-dev-core-debian12@sha256:{'e' * 64}", env)
+        self.assertIn(f"P2P_SANDBOX_IMAGE_DIGEST=sha256:{'e' * 64}", env)
+        self.assertIn("P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock", env)
+
+    def test_explicit_images_win_over_the_release(self):
+        r, env = self.run_peer(["--lang", "go", "--image", f"my/node@sha256:{'1' * 64}", "--sandbox", "base",
+                                "--sandbox-image", f"my/sbx@sha256:{'2' * 64}"], self.RELEASE)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"P2P_NODE_IMAGE=my/node@sha256:{'1' * 64}", env)
+        self.assertIn(f"P2P_SANDBOX_IMAGE=my/sbx@sha256:{'2' * 64}", env)
+        self.assertNotIn("ghcr.io/o/", env)
+
+    def test_unpinned_or_hostile_release_values_are_ignored(self):
+        for lang in ("rust", "cpp"):
+            r, env = self.run_peer(["--lang", lang], self.RELEASE)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertIn(f"P2P_NODE_IMAGE=p2p-ai/node:{lang}", env)  # the default, as without a release
+            self.assertNotIn("latest", env)
+            self.assertNotIn("touch", env)
+        self.assertFalse(Path("/tmp/p2p-pwned").exists())
+
+    def test_release_without_the_runner_image_needs_sandbox_image(self):
+        r, _ = self.run_peer(["--lang", "go", "--sandbox", "dev-data-debian12"], self.RELEASE)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("--sandbox-image", r.stderr)
+
+    def test_extra_os_runners_get_their_own_image_and_digest(self):
+        r, env = self.run_peer(["--lang", "go", "--sandbox", "dev-core-debian12,dev-core-ubi9,dev-core-ubuntu2604"],
+                               self.RELEASE)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn(f"P2P_SANDBOX_IMAGE_UBI9=ghcr.io/o/p2p-ai-sandbox-dev-core-ubi9@sha256:{'f' * 64}", env)
+        self.assertIn(f"P2P_SANDBOX_IMAGE_DIGEST_UBI9=sha256:{'f' * 64}", env)
+        self.assertNotIn("P2P_SANDBOX_IMAGE_UBUNTU2604", env)  # not in this release: built or local as before
+        self.assertIn(f"P2P_SANDBOX_IMAGE_DIGEST=sha256:{'e' * 64}", env)
+
+    def test_without_release_file_nothing_changes(self):
+        r, env = self.run_peer(["--lang", "typescript", "--sandbox", "base"])
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("P2P_NODE_IMAGE=p2p-ai/node:typescript", env)
+        self.assertIn("P2P_SANDBOX_IMAGE=p2p-ai/sandbox:dev", env)
+        self.assertNotIn("P2P_SANDBOX_IMAGE_DIGEST", env)
+
+    def sandbox_env(self, ref: str) -> str:
+        r, env = self.run_peer(["--lang", "go", "--image", f"p2p-ai/node@sha256:{D}", "--sandbox", "base",
+                                "--sandbox-image", ref])
+        # A failure is a failure, not a skip: a skip here hid that setup.sh stopped before writing .env.
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return env
 
     def test_digest_pinned_sandbox_image_sets_digest(self):
         env = self.sandbox_env(f"p2p-ai/sandbox@sha256:{D}")

@@ -50,3 +50,13 @@ func TestImportReach(t *testing.T) {
 		t.Fatalf("package name: %v", c)
 	}
 }
+
+// TestToolTip checks the find_definition hint is added only when the run is offered the tool.
+func TestToolTip(t *testing.T) {
+	if toolTip([]string{"read_file", "write_file"}) != "" {
+		t.Fatal("tip without the tool")
+	}
+	if tip := toolTip([]string{"read_file", "find_definition"}); !strings.Contains(tip, "find_definition") || !strings.Contains(tip, "parse_args") {
+		t.Fatalf("tip: %q", tip)
+	}
+}

@@ -1,15 +1,15 @@
 {
   "registry_version": 1,
   "name": "fs-workspace",
-  "version": "1.3.0",
+  "version": "1.4.0",
   "kind": "host",
   "status": "available",
-  "description": "File tools confined to one workspace folder on the node that holds a project copy: list, find, stat, read, search, extract document text, write, mkdir, move, delete, and snapshots of the whole workspace to restore later.",
+  "description": "File tools confined to one workspace folder on the node that holds a project copy: list, find, stat, read, search, extract document text, write, mkdir, move, delete, snapshots of the whole workspace to restore later, and the changes since a snapshot as unified diffs.",
   "server": {
     "name": "p2p-fs-workspace",
     "entry": "P2P-AI-Nodes/Go/internal/node/toolkits/fs-workspace/server.mjs",
     "runtime": "node>=22.13",
-    "manifest_sha256": "5456fa78c0b944829d764081f432c32df8a8e2a2e12c66d917ad6a95a84e1ea3"
+    "manifest_sha256": "e1c293fe5ab3a532af0e131788914604c79ff9927d1949d48e0cf25fa045a5a3"
   },
   "tools": [
     {
@@ -71,6 +71,10 @@
     {
       "name": "workspace_snapshot_drop",
       "access": "write"
+    },
+    {
+      "name": "workspace_diff",
+      "access": "read"
     }
   ],
   "images": [

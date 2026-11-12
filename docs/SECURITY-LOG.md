@@ -1,3 +1,48 @@
+## 2026-11-12 — Autopilot rollback no longer keeps a project whose tests cannot load
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-754 (improper check for unusual conditions)
+- **Severity:** not scored (experimental feature, off by default)
+- **Affected:** Go gateway `internal/gateway/missions_autopilot.go` (`failScore`, new `testsDidNotLoad`), `missions_best_of_n.go`, `missions.go`, `missions_api.go`; `deploy/smoke_autopilot.py`
+- **What changed:** a failing tests check whose module could not be imported or collected now ranks worst, so the rollback step restores the best saved tree instead of keeping the broken one. The markers are fixed substrings matched in bounded check output; untrusted output can only make a result rank worse.
+- **Why it is secure now:** fail safe on integrity of the project copy (NIST SI-7 spirit, CM-3: only approved earlier trees are restored); no new input path. This follows the project's standards; it is not a compliance claim.
+- **Verification:** `go test ./internal/gateway` (TestBrokenTestsRankWorst, TestRetryCountsUndoneTask); see the HistoryTest run linked in the changelog entry of the same date.
+
+## 2026-11-12 — `lookup_docs` (toolkit `offline-docs` 0.1.0): a fixed read-only program that never imports project code
+- **Type:** hardening (controls of a new sandbox read tool)
+- **CVE / CWE / advisory:** none. Designed against CWE-78, CWE-88 and CWE-94 (a name used as a command, a flag or code), CWE-427 (a project module shadowing a library one, such as `json.py`), CWE-22, CWE-400, CWE-770, CWE-20 and OWASP LLM01 (docstrings are untrusted text)
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** Go gateway `internal/gateway/docs_tools.go` (new), `node_workspace_sandbox.go` (reads the program's result line), `agent_examples.go`; `deploy/toolkits/offline-docs.json` (new)
+- **What changed:** a sandbox tool whose step is one fixed program per language, a constant of the gateway, with the language from an allow-list and the name (one pattern per language: dotted Python identifiers; Go package paths that cannot start with `-` or `/`, hold no `..` or `//`, and follow `--`) as separate arguments. Python runs with `-I`; the program removes the workspace from the import path and refuses a module found in the workspace before importing anything. `go doc` runs with `GOPROXY=off`, `GOTOOLCHAIN=local`, `GOFLAGS` cleared, at most 20 s. The gateway keeps only known fields of the program's `LOOKUP` line, each type-checked and bounded (6000 characters of text). Editor role and exec policy as for every sandbox tool; read class, so no approval per call.
+- **Why it is secure now:** least functionality (NIST CM-7), least privilege (AC-6), input validation (SI-10; ASVS V5.1), boundary protection by the sandbox runner without network (SC-7), bounded resource use (SC-5). This follows the project's standards; it is not a compliance claim.
+- **Verification:** see the changelog entry of the same date and [features/offline-docs.md](features/offline-docs.md) section 8.
+
+## 2026-11-12 — `workspace_diff` (fs-workspace 1.4.0): a read tool over the snapshot store with verified content and bounded work
+- **Type:** hardening (controls of a new read tool)
+- **CVE / CWE / advisory:** none. Designed against CWE-22 (an id or path leaving the store or the workspace), CWE-59 and CWE-367 (links), CWE-354 / NIST SI-7 (showing content that is not what the snapshot held), CWE-400, CWE-407 and CWE-770 (slow diffs, huge answers), CWE-1333 (no regular expressions on content), CWE-209
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** Go node `internal/node/toolkits/fs-workspace/snapshots.mjs`, `diff.mjs` (new), `tools.mjs`, `toolkits.go` (version, embedded files, pinned manifest digest); Go gateway `node_workspace_tools.go`, `tool_registry.go`, `missions_autopilot.go`; `deploy/toolkits/fs-workspace.json`
+- **What changed:** a tool that compares a project copy with a snapshot and changes nothing (read class, so it also runs on read-only nodes, and only on project copies). Only an id that is a listed snapshot reaches a store path; the folder argument passes the node's and the toolkit's path checks. The manifest digest is checked, and each stored file is hashed against its manifest entry before its text is used; a mismatch is `failed_precondition`. The walk never follows a link. At most 200 files are listed; files over 256 KiB, with NUL bytes or not UTF-8 get no line diff; at most 1000 edits per file and a step budget of 20 million per call, past which the change is shown as one block; diff text at most 8 KiB per file and 24 KiB per call.
+- **Why it is secure now:** least privilege (read class, NIST AC-6), integrity checks before use (NIST SI-7), bounded resource use (NIST SC-5; CWE-400, CWE-770), input validation (NIST SI-10). The toolkit still runs under the Node.js permission model with no network. This follows the project's standards; it is not a compliance claim.
+- **Verification:** see the changelog entry of the same date and [features/workspace-snapshots.md](features/workspace-snapshots.md).
+
+## 2026-11-12 — `find_definition` (toolkit `code-nav` 0.1.0): a read tool with checked names and node answers
+- **Type:** hardening (controls of a new read tool)
+- **CVE / CWE / advisory:** none. Designed against CWE-20 and CWE-625 (a crafted name widening the search), CWE-1333 and CWE-400 (slow patterns, unbounded work), CWE-22 (a folder outside the workspace), CWE-117 and CWE-150 (control characters from file text or a node), CWE-209 (node error text), CWE-770
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** Go gateway `internal/gateway/code_nav_tools.go` (new), `agent_examples.go`, `missions_autopilot.go` (Autopilot work runs get the tool when offered); `deploy/toolkits/code-nav.json` (new)
+- **What changed:** a gateway tool that runs one `search_text` on the node copy (a second one without letter case only when nothing matched) and keeps the lines that define the name, using fixed RE2 line patterns per file type. The name must be one identifier with at most four qualified parts, checked before any node call; unknown arguments and non-numeric or out-of-range `max_results` are refused. Every hit of the node's answer needs a canonical workspace path, a positive whole line number and a preview of at most 4096 bytes, or it is dropped; returned text is cleaned of control characters and capped at 200 characters. At most 200 lines read, 50 definitions and 5 mention samples returned. A failed search is a tool error with the gateway's own message.
+- **Why it is secure now:** least privilege (read class, NIST AC-6, AC-3), input validation of caller and node data (NIST SI-10; ASVS V5.1), bounded resource use (CWE-400, CWE-770). This follows the project's standards; it is not a compliance claim.
+- **Verification:** see the changelog entry of the same date and [features/code-nav.md](features/code-nav.md) section 8.
+
+## 2026-11-12 — Peer-gateway archive offers the web app only from signed images
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-494 (running an unverified image)
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `scripts/release.py` (peer-gateway product)
+- **What changed:** the archive names the web and ingress images by registry digest (each cosign-signed by `publish`), and the README offers the `web` profile only when both were published, always with `--no-build`, so a missing image never falls back to a locally built or re-tagged one.
+- **Why it is secure now:** integrity by digest pinning and signature (NIST SI-7, SR-4; SLSA). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `python3 -I scripts/test_release.py` (README without web images has no web step; with them, every variable is one that `deploy/gateway/compose.yml` reads).
+
 ## 2026-11-12 — Rust node: idle-time self-training with the Go node's controls
 - **Type:** hardening (controls of a new, off-by-default feature in the Rust node) and accepted risk
 - **CVE / CWE / advisory:** none. CWE-636 (not failing securely), CWE-770 and CWE-400 (unbounded idle work, a request that cannot be stopped), CWE-1287 and CWE-20 (types and formats of the config block and the command body), CWE-918 (server-side request forgery through the backend URL), CWE-295 (certificate validation), CWE-444 (inconsistent HTTP framing), CWE-532 and CWE-117 (prompts, answers and names in logs), CWE-78 (no program run for the Windows readings).
@@ -18,6 +63,15 @@
 - **What changed:** the profile `web` brings the same isolation as `deploy/compose.egress.yml` into the main stack: the web runner is attached only to an `internal: true` network whose only other member is the proxy; only the proxy reaches the outside; the proxy's port is not published; the node stays on its own network and reaches the runner only through a read-only, tmpfs socket directory (mode 0750, runner UID 10005, node group 10001). Every new service drops all capabilities, keeps `no-new-privileges`, a read-only root file system, Docker's default seccomp profile and resource limits. Off unless the profile is named.
 - **Why it is secure now:** boundary protection and least functionality (NIST SC-7, CM-7, AC-6; CIS Docker 5.3, 5.10, 5.11, 5.12, 5.25, 5.28). `scripts/compose-hardening-check.py` passes for every service of the profiles `web`, `webtest`, `sandbox` and `test`.
 - **Verification:** see the changelog entry of the same date and [features/web-fetch.md](features/web-fetch.md) section 8.
+
+## 2026-11-12 — Peer-node setup takes only digest-pinned release images; each extra runner reports its own digest
+- **Type:** hardening and patch (fail-silent setup bug)
+- **CVE / CWE / advisory:** none. CWE-494 (code from an unpinned image), CWE-20 and CWE-78 (values from a file reaching `.env` and Compose), CWE-345 (a runner reporting another image's digest), CWE-755 (setup failing silently)
+- **Severity:** not applicable (no published vulnerability)
+- **Affected:** `deploy/peer-node/setup.sh`, `setup.ps1`, `compose.os.{debian12,ubi9,ubuntu2604}.yml`, `scripts/release.py`
+- **What changed:** setup reads `RELEASE-IMAGES.env` only from the fixed place in the archive, never sources it, takes the first line of each name and accepts only `name@sha256:<64 hex>` (tags, spaces, `$`, quotes and newlines are ignored). Explicit options still win and are validated as before. Each extra runner OS gets its own `P2P_SANDBOX_IMAGE_DIGEST_<OS>`, so its capability record names its own image. `setup.sh` no longer exits without writing `.env` when `--amd` is not given.
+- **Why it is secure now:** software and image integrity by digest pinning (NIST SI-7, SR-4; SLSA), input validation by allow-list (NIST SI-10), accurate component reporting (NIST CM-8). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `python3 -I scripts/test_setup_images.py` (unpinned and hostile values ignored, explicit options win, extra-OS digests) and `python3 -I scripts/test_release.py`; `setup.ps1` untested until the next PC run.
 
 ## 2026-11-11 — Web fetch, gateway side: deny by default, approval of new hosts, Auto-approve stops after web content
 - **Type:** hardening (new feature with its controls) and accepted risk

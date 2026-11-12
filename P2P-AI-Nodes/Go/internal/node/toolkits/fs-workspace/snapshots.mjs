@@ -42,6 +42,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { constants as fsc } from "node:fs";
 import { mkdir, open, readdir, rename, rm, rmdir, unlink } from "node:fs/promises";
 import { join } from "node:path";
+import { DEFAULT_STEP_BUDGET, unifiedHunks } from "./diff.mjs";
 import { TEMP_PREFIX, ToolError, checkRel, lstatOrNull, mapFsError, openSame } from "./paths.mjs";
 
 /** Most snapshots kept for one workspace. */
@@ -580,4 +581,173 @@ export async function snapshotDrop(args, ctx) {
     throw mapFsError(e);
   }
   return { dropped, kept: have.length - dropped.length };
+}
+
+/** workspace_diff limits: most files listed per call, and the largest file whose lines are compared. */
+export const DIFF_MAX_FILES = 200;
+export const DIFF_DEFAULT_FILES = 50;
+const DIFF_MAX_FILE_BYTES = 256 * 1024;
+/** Largest diff text per file and per call (characters); agent runs take at most 48 KiB per tool result. */
+const DIFF_MAX_FILE_CHARS = 8 * 1024;
+const DIFF_MAX_TOTAL_CHARS = 24 * 1024;
+const utf8 = new TextDecoder("utf-8", { fatal: true });
+
+/**
+ * readText reads a regular file of at most DIFF_MAX_FILE_BYTES that is UTF-8 text without NUL bytes.
+ * @returns {Promise<{text: string | null, sha256: string, why?: string}>} text is null for a binary or large file
+ *   (why says which); sha256 is always the digest of the bytes read
+ *
+ * SECURITY: opened without following a link and compared with what lstat saw (CWE-59, CWE-367); the size is
+ * bounded before the file is read (CWE-400).
+ */
+async function readText(abs, st) {
+  const fh = await openSame(abs, st);
+  try {
+    if (st.size > DIFF_MAX_FILE_BYTES) return { text: null, sha256: await hashFile(fh), why: "too_large" };
+    const buf = await fh.readFile();
+    const sha256 = createHash("sha256").update(buf).digest("hex");
+    if (buf.includes(0)) return { text: null, sha256, why: "binary" };
+    try {
+      return { text: utf8.decode(buf), sha256 };
+    } catch {
+      return { text: null, sha256, why: "binary" };
+    }
+  } finally {
+    await fh.close();
+  }
+}
+
+/**
+ * snapshotDiff handles workspace_diff: what changed in the workspace since a snapshot, as a list of added, modified
+ * and deleted files with a unified diff for each text file (diff.mjs). Nothing is changed.
+ *
+ * @param {{snapshot_id?: string, path?: string, max_files?: number, diff?: boolean}} args checked arguments;
+ *   snapshot_id defaults to the newest snapshot, path ("" or a folder or file) limits the comparison
+ * @param {object} ctx call context (root, store, limits, signal)
+ * @returns {Promise<object>} {snapshot_id, label, created_at, path, added, modified, deleted, unchanged, files,
+ *   truncated, diff_chars}; files: [{path, change, size_before?, size_after?, lines_added?, lines_removed?, diff?,
+ *   diff_omitted?, diff_truncated?}]
+ * @throws {ToolError} not_found when there is no such snapshot (or none at all); failed_precondition for a damaged
+ *   snapshot; invalid_argument for a bad path
+ *
+ * SECURITY: read only (it never writes the workspace or the store). The id must be a listed snapshot, so only the
+ * fixed pattern reaches a store path (CWE-22); the manifest digest is checked and every stored file used for a diff
+ * is hashed against its manifest entry (NIST SI-7); lists, file sizes, diff text and diff work are bounded (CWE-400,
+ * CWE-770); results hold workspace-relative paths and fixed codes only (CWE-209).
+ */
+export async function snapshotDiff(args, ctx) {
+  const prefix = checkRel(args.path ?? "", { allowRoot: true }).join("/");
+  const maxFiles = args.max_files ?? DIFF_DEFAULT_FILES;
+  const wantDiff = args.diff !== false;
+  const store = await storeDir(ctx, false);
+  const have = (store === null ? [] : await listSnapshots(store)).filter((s) => !s.damaged);
+  let info;
+  if (args.snapshot_id === undefined) {
+    info = have[have.length - 1];
+    if (info === undefined) throw new ToolError("not_found", "there is no snapshot yet: save one with workspace_snapshot first");
+  } else {
+    // SECURITY: only an id that is listed (and so matches the fixed pattern) reaches a path (CWE-22).
+    info = have.find((s) => s.snapshot_id === args.snapshot_id);
+    if (info === undefined) throw new ToolError("not_found", "no such snapshot");
+  }
+  const dir = join(store, info.snapshot_id);
+  const man = await loadManifest(dir, ctx);
+  if (manifestDigest([...man.files].sort(byPath)) !== info.manifest_sha256) throw damaged();
+  const inScope = (p) => prefix === "" || p === prefix || p.startsWith(prefix + "/");
+  const before = new Map(man.files.filter((f) => inScope(f.path)).map((f) => [f.path, f]));
+  const tree = await scan(ctx.root, ctx);
+  const changes = [];
+  let unchanged = 0;
+  const now = new Map();
+  for (const f of tree.files) {
+    if (inScope(f.path)) now.set(f.path, f);
+  }
+  for (const [p, f] of now) {
+    checkAbort(ctx);
+    const w = before.get(p);
+    if (w === undefined) {
+      changes.push({ path: p, change: "added", cur: f });
+      continue;
+    }
+    if (f.st.size === w.size) {
+      const fh = await openSame(f.abs, f.st);
+      let same;
+      try {
+        same = (await hashFile(fh)) === w.sha256;
+      } finally {
+        await fh.close();
+      }
+      if (same) {
+        unchanged++;
+        continue;
+      }
+    }
+    changes.push({ path: p, change: "modified", cur: f, old: w });
+  }
+  for (const [p, w] of before) {
+    if (!now.has(p)) changes.push({ path: p, change: "deleted", old: w });
+  }
+  changes.sort(byPath);
+  const counts = { added: 0, modified: 0, deleted: 0 };
+  for (const c of changes) counts[c.change]++;
+  const budget = { steps: 0, max: DEFAULT_STEP_BUDGET };
+  let total = 0;
+  const files = [];
+  try {
+    for (const c of changes.slice(0, maxFiles)) {
+      checkAbort(ctx);
+      const e = { path: c.path, change: c.change };
+      if (c.old) e.size_before = c.old.size;
+      if (c.cur) e.size_after = c.cur.st.size;
+      files.push(e);
+      if (c.change === "deleted") continue;
+      if (!wantDiff) {
+        e.diff_omitted = "not_requested";
+        continue;
+      }
+      if (total >= DIFF_MAX_TOTAL_CHARS) {
+        e.diff_omitted = "output_limit";
+        continue;
+      }
+      const cur = await readText(c.cur.abs, c.cur.st);
+      let oldText = "";
+      if (c.old) {
+        const abs = join(dir, "files", ...c.old.path.split("/"));
+        const st = await lstatOrNull(abs);
+        if (st === null || !st.isFile() || st.size !== c.old.size) throw damaged();
+        const got = await readText(abs, st);
+        // SECURITY: a stored file is used only when it is the one the manifest names (NIST SI-7).
+        if (got.sha256 !== c.old.sha256) throw damaged();
+        if (got.text === null) {
+          e.diff_omitted = got.why;
+          continue;
+        }
+        oldText = got.text;
+      }
+      if (cur.text === null) {
+        e.diff_omitted = cur.why;
+        continue;
+      }
+      const h = unifiedHunks(oldText, cur.text, budget);
+      e.lines_added = h.added;
+      e.lines_removed = h.removed;
+      const head = `--- ${c.old ? "a/" + c.path : "/dev/null"}\n+++ b/${c.path}\n`;
+      let text = head + h.text;
+      const room = Math.min(DIFF_MAX_FILE_CHARS, DIFF_MAX_TOTAL_CHARS - total);
+      if (text.length > room) {
+        // Cut at a line break, so every line shown is whole; the diff is then not complete.
+        const cut = text.lastIndexOf("\n", room);
+        text = cut > head.length ? text.slice(0, cut + 1) : head;
+        e.diff_truncated = true;
+      }
+      total += text.length;
+      e.diff = text;
+    }
+  } catch (err) {
+    throw mapFsError(err);
+  }
+  return {
+    snapshot_id: info.snapshot_id, label: info.label, created_at: info.created_at, path: prefix,
+    ...counts, unchanged, files, truncated: changes.length > files.length, diff_chars: total,
+  };
 }

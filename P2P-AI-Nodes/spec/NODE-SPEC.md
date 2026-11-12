@@ -268,11 +268,12 @@ origin}` (feature `delta_v1`) sends the changes made to a copy back to the gatew
 `workspace_tool{workspace_id, tool, arguments, timeout_ms?, origin}` (feature `tools_v1`; Go config block `mcp_host`,
 off by default) runs one tool of the node's built-in MCP toolkit in one workspace folder. While the toolkit runs,
 capabilities add `workspace.tools:{toolkit, version, manifest_sha256, read_only, network_isolated, tools:[{name,
-write}]}` (write tools are left out when `read_only`). The toolkit is `fs-workspace` 1.3.0: `list_files`, `stat_file`,
-`read_file`, `search_text`, `find_files`, `file_info`, `extract_text`, `workspace_snapshots` (read-only) and `write_file`, `make_directory`, `move_path`, `delete_path`,
+write}]}` (write tools are left out when `read_only`). The toolkit is `fs-workspace` 1.4.0: `list_files`, `stat_file`,
+`read_file`, `search_text`, `find_files`, `file_info`, `extract_text`, `workspace_snapshots`, `workspace_diff` (read-only) and `write_file`, `make_directory`, `move_path`, `delete_path`,
 `workspace_snapshot`, `workspace_restore`, `workspace_snapshot_drop`; argument schemas
 are the MCP `inputSchema` of each tool (guide `docs/features/node-workspace-tools.md`).
-- Snapshot tools (1.3.0, guide `docs/features/workspace-snapshots.md`) keep up to 4 copies of a workspace's files in
+- Snapshot tools (1.3.0; `workspace_diff` 1.4.0, which compares the workspace with a snapshot and changes nothing;
+  guide `docs/features/workspace-snapshots.md`) keep up to 4 copies of a workspace's files in
   `.snap-<workspace_id>` under the workspace root. They are refused with `failed_precondition` unless `workspace_id` is a
   project copy (`prj-<32 hex>`). The node deletes that folder on `workspace_drop`, on `workspace_prune` (also when only
   the folder is left) and after every successful `workspace_materialize` of that workspace.

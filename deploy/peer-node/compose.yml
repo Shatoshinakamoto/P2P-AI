@@ -25,7 +25,7 @@
 #   - Every container: non-root, all capabilities dropped, no privilege escalation, read-only root
 #     filesystem with tmpfs /tmp (CIS Docker 5.3, 5.12, 5.25).
 #   - The node never downloads models itself (allow_pull false) and serves only P2P_NODE_MODELS.
-#   - Optional sandbox runner (profile "sandbox", Go node only; docs/features/sandbox-runner.md):
+#   - Optional sandbox runner (profile "sandbox", any node language; docs/features/sandbox-runner.md):
 #     off unless COMPOSE_PROFILES=sandbox and P2P_NODE_SANDBOX_SOCKET are set. It has no network
 #     at all, runs as its own non-root UID, and runs only jobs the gateway signed.
 # Every setting: docs/configuration/peer-node-compose.md.
@@ -169,8 +169,8 @@ services:
       # routing hint only: it grants no access.
       P2P_NODE_PLATFORM: ${P2P_NODE_PLATFORM:-auto}
       # Sandbox runner socket (docs/features/sandbox-runner.md). Empty (default): the node refuses
-      # every run_job, so it never runs code for the gateway. With the "sandbox" profile and the Go
-      # node, set it to /run/p2p-sandbox/sandbox.sock; the entrypoint refuses it for other languages.
+      # every run_job, so it never runs code for the gateway. With the "sandbox" profile (any node
+      # language), set it to /run/p2p-sandbox/sandbox.sock.
       P2P_NODE_SANDBOX_SOCKET: ${P2P_NODE_SANDBOX_SOCKET:-}
       # Workspace tools for the gateway's projects (Go node only; off when empty). Set
       # P2P_NODE_MCP_NODE_PATH=/usr/local/bin/node, the Node.js 22 runtime in the Go node image, to let

@@ -1,0 +1,11 @@
+id: 2026-11-12_002624Z_release_8b5b5d3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 29
+failed: 0
+skipped: 0
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.3
+commit: 8b5b5d30b68337f32a8a3b0a9180bd66bbe879ec
+machine: cloud

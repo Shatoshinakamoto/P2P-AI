@@ -555,6 +555,13 @@ func sandboxToolView(res Map, jobID, peerName string, cp *projectSync, c *toolCa
 			structured["diagnostics"] = d
 		}
 	}
+	// lookup_docs: the documentation read from the fixed program's LOOKUP line (docs_tools.go).
+	if c.tool.Name == "lookup_docs" {
+		stdout, _ := s["stdout"].(string)
+		if d := parseLookupDocs(stdout); d != nil {
+			structured["docs"] = d
+		}
+	}
 	isErr := ev["status"] != "succeeded"
 	return Map{"object": "workspace.tool_result", "project_id": c.pr.ID, "tool": c.tool.Name, "toolkit": c.tool.Toolkit,
 		"peer_id": cp.PeerID, "peer": peerName, "base_version": cp.Version, "is_error": isErr, "untrusted": true,

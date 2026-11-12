@@ -525,7 +525,7 @@ func TestWorkspaceToolCommand(t *testing.T) {
 		t.Fatalf("features: %v", feats)
 	}
 	desc := ws["tools"].(map[string]any)
-	if desc["toolkit"] != "fs-workspace" || desc["manifest_sha256"] != fsWorkspaceManifestSHA256 || len(desc["tools"].([]any)) != 15 {
+	if desc["toolkit"] != "fs-workspace" || desc["manifest_sha256"] != fsWorkspaceManifestSHA256 || len(desc["tools"].([]any)) != 16 {
 		t.Fatalf("tools capability: %v", desc)
 	}
 	if err := os.MkdirAll(filepath.Join(root, "ws1", "src"), 0o700); err != nil {
@@ -609,7 +609,7 @@ func TestWorkspaceToolCommand(t *testing.T) {
 func TestWorkspaceToolReadOnlyAndPolicy(t *testing.T) {
 	gw, n, root := setupTools(t, "", map[string]any{"read_only": true})
 	desc := gw.Caps["workspace"].(map[string]any)["tools"].(map[string]any)
-	if desc["read_only"] != true || len(desc["tools"].([]any)) != 8 {
+	if desc["read_only"] != true || len(desc["tools"].([]any)) != 9 {
 		t.Fatalf("read-only capability: %v", desc)
 	}
 	if err := os.MkdirAll(filepath.Join(root, "ws1"), 0o700); err != nil {

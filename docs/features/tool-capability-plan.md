@@ -163,7 +163,7 @@ Titles and arXiv ids were confirmed by search on 2026-11-11; the papers were not
 | 1 | `run_python`: a scratch interpreter in the sandbox (no network, bounded, approval like `run_command`) | built 2026-11-11 (exec-sandbox 0.2.0, [sandbox-workspace-tools.md](sandbox-workspace-tools.md)) | toolkit thread |
 | 2 | Lint gate: `replace_in_file` and `apply_patch` report new `diagnostics` findings of the touched file in their own result | built 2026-11-11 (edit 0.3.0, [edit-toolkit.md](edit-toolkit.md); it lists the findings of the file as it is now, not only new ones). Extended the same day to `write_file` in agent runs by the write guard: literal backslash-n line breaks are fixed before approval, a Python or Go file that cannot parse is refused, and the findings come with the write | toolkit thread |
 | 3 | `apply_patch` with dry run: a unified diff over several files, applied whole or not at all | built 2026-11-11 (edit 0.3.0, [edit-toolkit.md](edit-toolkit.md)) | toolkit thread |
-| 4 | `workspace_diff`: what changed since a snapshot or since the copy was made | next | toolkit thread |
+| 4 | `workspace_diff`: what changed since a snapshot, as unified diffs ([workspace-snapshots.md](workspace-snapshots.md)); "since the copy was made" needs a snapshot saved right after the copy (Autopilot keeps one of its best state) | built 2026-11-12 (fs-workspace 1.4.0) | toolkit thread |
 | 5 | Best of N with tests as the judge, for models under 8B, and rollback to the best state (both use 0b) | built 2026-11-11 (PRs #280, #281, [autopilot-and-auto-improve.md](autopilot-and-auto-improve.md)) | Autopilot thread |
 | 6 | Tool shortlist ranked by embeddings (the pool's embedding model) instead of words; keep it only if the scorecard improves | to measure | toolkit thread |
 | 7 | `project-memory`: recipes of tool sequences that worked in this project, offered as examples | planned | toolkit thread |
@@ -172,7 +172,7 @@ Titles and arXiv ids were confirmed by search on 2026-11-11; the papers were not
 | 10 | Test matrix across operating systems (below) | design | toolkit thread |
 | 11 | `sec-scan` toolkit (secret scan, dependency audit, static analysis with offline rules); `ruff`, `eslint` and `shellcheck` for `diagnostics` | planned (image changes, licences to check) | toolkit thread with the images thread |
 | 12 | Scorecard as an admission gate: a model below a threshold is not given write or exec tools unless the operator overrides | planned | toolkit thread |
-| 13 | Offline `lookup_docs` for the languages in the image | planned | toolkit thread |
+| 13 | Offline `lookup_docs` for the languages in the image | built 2026-11-12 for Python and Go (offline-docs 0.1.0, [offline-docs.md](offline-docs.md)); other languages need an offline reference in the images | toolkit thread |
 
 ### Testing on more than one operating system (item 10)
 

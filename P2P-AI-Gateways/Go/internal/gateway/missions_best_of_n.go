@@ -39,6 +39,9 @@ func (s *missionStore) retryCandidateLocked(m *mission) bool {
 	for i := range m.Tasks {
 		t := &m.Tasks[i]
 		if t.ID == m.LastTask && (t.State == "done" || t.State == "noop" || t.State == "failed") {
+			if t.State == "done" {
+				m.TasksRetried++ // undone by the rollback, so no longer done; counted so the drop is explained
+			}
 			t.State = "todo"
 			m.Candidate++
 			s.eventLocked(m, "candidate", "trying the task again from the best state (candidate "+itoa(m.Candidate+1)+" of "+itoa(s.g.bestOfN(m))+")")

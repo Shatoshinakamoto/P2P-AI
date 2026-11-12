@@ -1,0 +1,3 @@
+Run: ev5 (Autopilot evals, ten tasks, 7B CPU bundled Ollama), main c726091 (adds import reach hint #323 and write-guard counters), PC (Windows + Docker), 2026-11-11 ~19:23Z to 2026-11-12 00:11Z.
+Verdict: partial. Per-task results in ev5-summary.txt.
+Scrub: redact [REDACTED:hostname] and [REDACTED:hostname] before recording.

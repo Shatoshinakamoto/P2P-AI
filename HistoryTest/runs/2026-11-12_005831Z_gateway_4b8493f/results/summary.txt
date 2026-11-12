@@ -1,0 +1,11 @@
+id: 2026-11-12_005831Z_gateway_4b8493f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.9
+commit: 4b8493f6f2185e188797511b2af116514eaa5d09
+machine: cloud

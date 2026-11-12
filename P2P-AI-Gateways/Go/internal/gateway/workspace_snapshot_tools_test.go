@@ -1,5 +1,5 @@
 // workspace_snapshot_tools_test.go tests the gateway half of the snapshot tools of
-// fs-workspace 1.3.0 (guide docs/features/workspace-snapshots.md): their access class, the role
+// fs-workspace 1.3.0 and of workspace_diff (1.4.0) (guide docs/features/workspace-snapshots.md): their access class, the role
 // and argument checks before a call reaches the node, and that a node with an older toolkit is
 // never asked.
 //
@@ -71,5 +71,44 @@ func TestSnapshotToolsRoute(t *testing.T) {
 	}
 	if on.count() != 0 {
 		t.Fatalf("calls reached the 1.1.0 node: %d", on.count())
+	}
+}
+
+// TestWorkspaceDiffRoute covers the gateway half of workspace_diff (fs-workspace 1.4.0): a read tool that viewers may
+// call, whose arguments reach the node unchanged, whose path is checked before any node call, and that a node with
+// an older toolkit is never asked for.
+//
+// SECURITY: read class, no approval, not counted as a change (NIST AC-6); traversal refused at the gateway (CWE-22).
+func TestWorkspaceDiffRoute(t *testing.T) {
+	tool := workspaceTools["workspace_diff"]
+	if tool.Kind != toolKindHost || tool.Toolkit != "fs-workspace" || tool.Write || toolNeedsApproval(tool) ||
+		toolAccessClass(tool) != "read" || toolChangesFiles(tool) || len(tool.PathArgs) != 1 || !tool.RootOK["path"] {
+		t.Fatalf("workspace_diff: %+v", tool)
+	}
+	ae := toolsEnv(t, nil)
+	_, tn := newToolNode(t, ae, toolCaps(false))
+	_, viewer, pid := copiedProject(t, ae)
+	args := Map{"snapshot_id": "0123456789abcdef", "path": "src", "max_files": float64(10), "diff": false}
+	r := mustStatus(t, ae.call("POST", toolPath(pid, "workspace_diff"), viewer, Map{"arguments": args}), 200, "viewer diff")
+	last := tn.last()
+	got := last["arguments"].(Map)
+	if last["tool"] != "workspace_diff" || got["snapshot_id"] != "0123456789abcdef" || got["path"] != "src" || got["max_files"] != float64(10) ||
+		got["diff"] != false || r.json["untrusted"] != true {
+		t.Fatalf("diff call: %v / %s", last, r.text)
+	}
+	sent := tn.count()
+	if r := mustStatus(t, ae.call("POST", toolPath(pid, "workspace_diff"), viewer, Map{"arguments": Map{"path": "../etc"}}), 400, "traversal"); tn.count() != sent {
+		t.Fatalf("a traversal path reached the node: %s", r.text)
+	}
+
+	// A node with fs-workspace 1.3.0 does not offer it: 409, and it is not asked.
+	old := toolsEnv(t, nil)
+	_, on := newToolNode(t, old, toolCapsOf("1.3.0", append(append(append([]string{}, fsWorkspace10Tools...), fsWorkspace11Added...), fsWorkspace13Added...), false))
+	owner, _, opid := copiedProject(t, old)
+	if r := mustStatus(t, old.call("POST", toolPath(opid, "workspace_diff"), owner, Map{"arguments": Map{}}), 409, "diff on 1.3.0"); errCode(r) != "tool_unavailable" {
+		t.Fatalf("workspace_diff on a 1.3.0 node: %s", r.text)
+	}
+	if on.count() != 0 {
+		t.Fatalf("calls reached the 1.3.0 node: %d", on.count())
 	}
 }

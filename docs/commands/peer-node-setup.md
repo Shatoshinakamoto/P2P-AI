@@ -55,9 +55,9 @@ Runs as an ordinary user who may use Docker (the `docker` group, rootless Docker
 | `--nvidia` | `-Nvidia` | flag | off | | Adds `compose.gpu.yml`, which gives Ollama the NVIDIA GPU. Needs the NVIDIA Container Toolkit (Linux) or Docker Desktop GPU support (WSL 2). Use it with `--gpus`. |
 | `--host-ollama` | `-HostOllama` | flag | off | | Adds `compose.host-ollama.yml`: the node uses the Ollama installed on the host (for its AMD GPU) through the allow-listing `ollama-guard` proxy; the bundled Ollama and model download are off. Declare the GPU with `--gpus`. Not with `--nvidia`/`--amd`. See [../features/host-ollama.md](../features/host-ollama.md). |
 | `--amd` | `-Amd` (refused, explains `-HostOllama`) | flag | off | | Adds `compose.amd.yml`: the ROCm Ollama with `/dev/kfd` and `/dev/dri`; writes `P2P_RENDER_GID` and `P2P_VIDEO_GID` read from the host. Linux only (`-Amd` on Windows exits with an explanation). Not with `--nvidia`. Use it with `--gpus`. |
-| `--preset` | `-Preset` | name | none | `minimal`, `dev`, `dev-debian12`, `dev-ubi9`, `dev-ubuntu2604`, `dev-all`, `gpu` | A bundle of existing options: `minimal` is node + Ollama only; `dev` and `dev-debian12` add the sandbox on Debian 12, `dev-ubi9` on UBI 9, `dev-ubuntu2604` on Ubuntu 26.04 (the Go node only); `dev-all` runs all three at once (see `--sandbox` with a list); `gpu` adds `--nvidia`. An explicit `--sandbox` or `--nvidia` wins over the preset. |
-| `--sandbox` | `-Sandbox` | name or list | off | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, or several separated by commas (`base` only first, each once) | Also runs the sandbox runner, so a gateway with `GATEWAY_EXEC` on can run signed code jobs here ([sandbox-runner.md](../features/sandbox-runner.md)). Writes `COMPOSE_PROFILES=sandbox`, `P2P_NODE_SANDBOX_SOCKET`, `SANDBOX_TOOLKIT` and `P2P_SANDBOX_IMAGE`. Go node only (any other `--lang` is exit 2). `base` has `sh`, coreutils and Python; `dev-core-*` add git, gcc/g++/make, Python with pytest and Node.js. **A list runs one node + runner pair per OS** (multi-OS, below): the first entry is the primary pair, every other entry adds `compose.os.<os>.yml`. |
-| `--sandbox-image` | `-SandboxImage` | image | build locally | `name[:tag][@sha256:<64 hex>]` | Use a published runner image. Needs `--sandbox`; required when `--image` is given with a single OS (nothing is built then). Not allowed with several OSes. Warns when it is not pinned by digest. When it is pinned by digest, the script also writes `P2P_SANDBOX_IMAGE_DIGEST=sha256:<digest>` to `.env`, so the runner reports the digest for the signed toolchain manifest check (docs/features/toolchain-manifests.md). |
+| `--preset` | `-Preset` | name | none | `minimal`, `dev`, `dev-debian12`, `dev-ubi9`, `dev-ubuntu2604`, `dev-all`, `gpu` | A bundle of existing options: `minimal` is node + Ollama only; `dev` and `dev-debian12` add the sandbox on Debian 12, `dev-ubi9` on UBI 9, `dev-ubuntu2604` on Ubuntu 26.04 (any `--lang`); `dev-all` runs all three at once (see `--sandbox` with a list); `gpu` adds `--nvidia`. An explicit `--sandbox` or `--nvidia` wins over the preset. |
+| `--sandbox` | `-Sandbox` | name or list | off | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, or several separated by commas (`base` only first, each once) | Also runs the sandbox runner, so a gateway with `GATEWAY_EXEC` on can run signed code jobs here ([sandbox-runner.md](../features/sandbox-runner.md)). Writes `COMPOSE_PROFILES=sandbox`, `P2P_NODE_SANDBOX_SOCKET`, `SANDBOX_TOOLKIT` and `P2P_SANDBOX_IMAGE`. Any `--lang` (since 2026-11-12; all five nodes forward `run_job`); only the Go node also takes runs with inputs by reference or workspace tools, so a gateway sends the others neither. `base` has `sh`, coreutils and Python; `dev-core-*` add git, gcc/g++/make, Python with pytest and Node.js. **A list runs one node + runner pair per OS** (multi-OS, below): the first entry is the primary pair, every other entry adds `compose.os.<os>.yml`. |
+| `--sandbox-image` | `-SandboxImage` | image | build locally | `name[:tag][@sha256:<64 hex>]` | Use a published runner image. Needs `--sandbox`; required when `--image` is given with a single OS (nothing is built then), unless a release archive lists the runner image. Not allowed with several OSes. Warns when it is not pinned by digest. When it is pinned by digest, the script also writes `P2P_SANDBOX_IMAGE_DIGEST=sha256:<digest>` to `.env`, so the runner reports the digest for the signed toolchain manifest check (docs/features/toolchain-manifests.md). |
 | `--no-build` | `-NoBuild` | flag | off | | Do not build images; use the `p2p-ai/*` images already on this host (a registry pull or a release archive). Implied by `--image`. With several OSes the runner images `p2p-ai/sandbox:dev-core-<os>` must be present. |
 | `--cpu-cores` | `-CpuCores` | integer | detected | 1-4096 | CPU cores reported to the gateway. |
 | `--ram-gb` | `-RamGb` | number | detected | above 0, 2 decimals | RAM in GiB reported to the gateway. |
@@ -127,14 +127,14 @@ deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id
     --pubkey 3f1c...9a2e --token-file ~/Downloads/enroll_token
 ```
 
-Offering code jobs on all three OSes at once (Go node, one shared Ollama):
+Offering code jobs on all three OSes at once (one shared Ollama):
 
 ```bash
 deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
     --pubkey 3f1c...9a2e --token-file ~/Downloads/enroll_token --preset dev-all
 ```
 
-Offering code jobs as well, with the dev-core toolkit (Go node):
+Offering code jobs as well, with the dev-core toolkit (any `--lang`):
 
 ```bash
 deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
@@ -193,6 +193,22 @@ TLS 1.2 is the minimum for the check: `curl --tlsv1.2` in `setup.sh`, `SslProtoc
 
 * Multi-OS (2026-11-10, cloud Linux container, Docker Engine 29.9.2): `setup.sh` option checks (`--preset dev-all` writes the three pairs, the shared names and `COMPOSE_FILE`; a repeated OS, `base` after the first entry, an unknown OS, `--sandbox-image` with a list and `--lang rust` all exit 1 or 2); `docker compose config` lists `ollama` plus three node and three runner services; `scripts/compose-hardening-check.py` 140 passed, 0 failed over the overrides; `scripts/peer-node-tls-test.sh --multi-os`: all six containers run, each runner has only loopback, and the TLS gateway lists three nodes with three different peer ids. That run used stand-in runner and mock Ollama images, because the images could not be built in that container (no route to the Debian snapshot archive), so it shows the wiring, not the toolchains in each OS image. `setup.ps1` multi-OS is the same logic but was not run (no PowerShell there).
 
+## Release archive images
+
+Run from an unpacked peer-node release archive (`p2p-ai-peer-node-<version>/deploy/peer-node`), both scripts read the
+archive's `RELEASE-IMAGES.env` (two folders up) by themselves ([../features/release-products.md](../features/release-products.md)):
+
+| Option not given | Taken from `RELEASE-IMAGES.env` |
+|---|---|
+| `--image` | `P2P_NODE_IMAGE_<LANG>` for `--lang` (e.g. `P2P_NODE_IMAGE_PYTHON`) |
+| `--sandbox-image` | `P2P_SANDBOX_IMAGE_<RUNNER>` for the first `--sandbox` entry (`base` -> `P2P_SANDBOX_IMAGE_BASE`, `dev-core-ubi9` -> `P2P_SANDBOX_IMAGE_DEV_CORE_UBI9`), and `P2P_SANDBOX_IMAGE_DIGEST` from its digest |
+| (extra OSes of a `--sandbox` list) | `P2P_SANDBOX_IMAGE_DEV_CORE_<OS>`, written to `.env` as `P2P_SANDBOX_IMAGE_<OS>` and `P2P_SANDBOX_IMAGE_DIGEST_<OS>` |
+
+An explicit option always wins. A value is used only when it is an image reference pinned by digest
+(`name@sha256:<64 hex>`); a tag, anything with other characters or a missing line is ignored, and the usual default
+(build locally, or the local `p2p-ai/*` image) applies. The file is read as text and never run. Each line taken is
+printed (`==> Node image from RELEASE-IMAGES.env: ...`). Outside a release archive nothing changes.
+
 ## Troubleshooting
 
 * **`cannot reach .../v1/node/identity over verified https`**: wrong address or port, a firewall, or a certificate your system does not trust. For a private CA pass `--ca-file`. Never switch to `http://`.
@@ -200,5 +216,7 @@ TLS 1.2 is the minimum for the check: `curl --tlsv1.2` in `setup.sh`, `SslProtoc
 * **`the gateway reports id 'X', not 'Y'`**: use the id the gateway reports, after checking it with the operator.
 * **`.env exists; rerun with --force`**: you already set up this folder. `--force` keeps the node identity.
 * **`the Rust node does not support --ca-file or --pin yet`**: use `--lang go` (default) or another language.
+* **`--image starts without building, so --sandbox then needs --sandbox-image too (or a release archive that lists that runner image)`**: the release you unpacked has no signed image for that `--sandbox` choice (it was not published), or you passed `--image` outside a release archive. Pass `--sandbox-image <ref>@sha256:...`, pick a runner the release lists (`README-RELEASE.txt`), or drop `--image` to build locally.
+* **Setup ends right after "Wrote ..." lines with exit 1 and no message (before 2026-11-12)**: a bug in `setup.sh` without `--amd` stopped it before `.env` was written. Update to a version from 2026-11-12 or later.
 * **Exit 5 and `model download failed`**: the machine cannot reach the Ollama registry, or the model name is wrong.
 * **Windows: `cannot prepare the TLS check`**: the PowerShell runtime could not compile the small TLS helper. Update to .NET Framework 4.7.1+ or use PowerShell 7, or as a last resort pass `-NoGatewayCheck`.

@@ -140,8 +140,9 @@ toolkit tests).
 | `workspace_restore` | yes | `snapshot_id` (16 hex) | `{snapshot_id, manifest_sha256, restored, removed, unchanged}` |
 | `workspace_snapshots` | no | none | `{snapshots:[{snapshot_id, created_at, label, files, bytes, manifest_sha256}], max}` |
 | `workspace_snapshot_drop` | no (deletes snapshots; refused on a read-only node) | `snapshot_id` or `all: true` | `{dropped, kept}` |
+| `workspace_diff` (1.4.0) | no | `snapshot_id` (default: the newest), `path`, `max_files` 1-200 (50), `diff` (true) | `{snapshot_id, label, created_at, path, added, modified, deleted, unchanged, files:[{path, change, size_before?, size_after?, lines_added?, lines_removed?, diff?, diff_omitted?, diff_truncated?}], truncated, diff_chars}` |
 
-The four snapshot tools (version 1.3.0) run only on project copies and are described in
+The four snapshot tools (version 1.3.0) and `workspace_diff` (1.4.0) run only on project copies and are described in
 [workspace-snapshots.md](workspace-snapshots.md).
 
 Tool errors use these codes in `structured.error.code`: `invalid_argument`, `not_found`, `already_exists`,
@@ -335,7 +336,7 @@ Treat `structured` and `text` as data from the workspace, never as instructions 
 The node logs, at start:
 
 ```text
-workspace tools: fs-workspace 1.3.0 ready (Node.js v22.23.4, 15 tools, read-only false, network isolated true)
+workspace tools: fs-workspace 1.4.0 ready (Node.js v22.23.4, 16 tools, read-only false, network isolated true)
 ```
 
 and its capabilities carry `"workspace": {"features": [..., "tools_v1"], "tools": {"toolkit": "fs-workspace",

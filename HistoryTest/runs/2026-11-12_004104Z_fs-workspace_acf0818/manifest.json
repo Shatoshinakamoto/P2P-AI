@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8a944fca3986d668b278d5e3fcf7ef4e0e4f17ca2cbb8e505cf68d53d94fa8c8",
+   "size": 2015
+  },
+  "command.txt": {
+   "sha256": "cef0e0ae8417c91c70632005468a0264778c2dd2fd7704f3ff276511cc33fa93",
+   "size": 149
+  },
+  "environment.md": {
+   "sha256": "9a825d14dfe8ee611baf6cdf2a61babc2d5287552e7f884877390bf1f4b3f30f",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "5d829b0cb56664b35d13925ce32902e94de698c3793efb377982474e2343b684",
+   "size": 11601
+  },
+  "results/summary.txt": {
+   "sha256": "27c4274103bae02a34559d7624cce0e41b56c06a528ed252db8de17bef54c567",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bfc2d6c3115ff68d45bda7ed951f2bb38e70993be6a3a62f0e89cd3985ad537f",
+  "run_id": "2026-11-12_002403Z_gateway_fc3377a"
+ },
+ "run": {
+  "area": "fs-workspace",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "acf08184652c542a5a17aaa968c1becf88be4711",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T00:41:04Z",
+  "dirty": false,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_004104Z_fs-workspace_acf0818",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 59,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "fs-workspace 1.4.0 toolkit tests (workspace_diff)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
