@@ -1,0 +1,11 @@
+id: 2026-11-12_170325Z_windows-vm_4924f43
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 11
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 13.0
+commit: 4924f43c79183bf3e1c8723a1843b495267f4ac1
+machine: cloud

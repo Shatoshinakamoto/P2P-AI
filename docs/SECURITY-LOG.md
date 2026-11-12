@@ -1,3 +1,27 @@
+## 2026-11-12 — Windows VM: unauthenticated VNC server closed, deny-by-default dockur settings
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-306, CWE-1188, CWE-20, CWE-88
+- **Severity:** not scored; found by our own review the same day #434 merged, before any release. Reachable only
+  from containers on the internal `win_internal` network (no published port, no host address) and from the guest.
+- **Affected:** `deploy/volunteer/windows/p2p-windows-entry.sh` as merged in #434; `deploy/volunteer/compose.windows.yml`
+  comments
+- **What changed:** a port check of the running VM container showed QEMU's raw VNC server (dockur's default display
+  `web` starts QEMU with `-vnc :0`) answering `RFB 003.008` on every container address with no password, next to the
+  password-protected page on 8006. Any container on `win_internal`, and the guest through passt's gateway address,
+  could have driven the VM's screen and keyboard. The wrapper now forces `DISPLAY=disabled` (no VNC server; the VM
+  keeps its display adapter). Because dockur reads about a hundred environment settings and several reach QEMU's
+  command line unquoted (`MONITOR`, `QMP`, `SERIAL` open control sockets), the wrapper also stopped relying on a
+  refuse-list: it runs dockur's entry with `env -i` and only the values it checked or forced. A foreign `http_proxy`
+  in prepare mode is refused.
+- **Why it is secure now:** outside loopback the container listens only on 3389 (passt into the VM, where Remote
+  Desktop is off) and 8006 (basic authentication), even when its environment asks dockur for VNC, monitor, QMP or
+  serial ports (NIST CM-7 deny by default, AC-3; CWE-306).
+- **Verification:** `HistoryTest/runs/2026-11-12_165915Z_windows-vm_c3d03b0` (the finding),
+  `..._170325Z_windows-vm_4924f43` (**fail**: a fault in the first fix, an unset `USER_PORTS`, caught and fixed),
+  `..._170359Z_windows-vm_87282cc` (35 wrapper cases: only allow-listed variables reach dockur),
+  `..._170445Z_windows-vm_87282cc` (port check: 5900 and 7100-7102 closed with those settings set) and
+  `..._170557Z_windows-vm_87282cc` (the overlay test, 16 checks).
+
 ## 2026-11-12 — Windows VM container (accepted risk)
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none; CWE-250, CWE-269

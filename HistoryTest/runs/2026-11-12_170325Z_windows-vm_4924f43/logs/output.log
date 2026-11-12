@@ -1,0 +1,36 @@
+PASS no mode (exit 2)
+PASS bad mode (exit 2)
+PASS no secret (exit 2)
+PASS short password (exit 2)
+PASS bad password chars (exit 2)
+PASS version xp (exit 2)
+PASS version url (exit 2)
+PASS ram 2G (exit 2)
+PASS ram arith (exit 2)
+PASS cpus 0 (exit 2)
+PASS cpus 65 (exit 2)
+PASS disk 32G (exit 2)
+PASS disk 08G (exit 2)
+PASS username space (exit 2)
+PASS user ports list (exit 2)
+PASS kvm maybe (exit 2)
+PASS arguments (exit 2)
+PASS host ports (exit 2)
+PASS command (exit 2)
+PASS legacy web pass (exit 2)
+PASS dhcp (exit 2)
+PASS debug (exit 2)
+PASS network nat (exit 2)
+PASS samba on (exit 2)
+FAIL run with proxy: exit 1 (want 2): /usr/local/bin/p2p-windows-entry: line 113: USER_PORTS: unbound variable
+FAIL run not prepared: exit 1 (want 3): /usr/local/bin/p2p-windows-entry: line 113: USER_PORTS: unbound variable
+FAIL prepare no proxy: exit 1 (want 2): /usr/local/bin/p2p-windows-entry: line 113: USER_PORTS: unbound variable
+FAIL prepare other proxy: exit 1 (want 2): /usr/local/bin/p2p-windows-entry: line 113: USER_PORTS: unbound variable
+FAIL run good rc=1: /usr/local/bin/p2p-windows-entry: line 113: USER_PORTS: unbound variable
+FAIL prepare clean shutdown writes the marker: exit 1 (want 0), marker no (want yes): /usr/local/bin/p2p-windows-entry: line 113: USER_PORTS: unbound variable
+FAIL prepare error leaves no marker: exit 1 (want 4), marker no (want no): /usr/local/bin/p2p-windows-entry: line 113: USER_PORTS: unbound variable
+FAIL prepare stopped leaves no marker: exit 1 (want 4), marker no (want no): /usr/local/bin/p2p-windows-entry: line 113: USER_PORTS: unbound variable
+FAIL run: only allow-listed settings reach dockur: got [] want [CPU_CORES DEBUG DHCP DISK_SIZE DISPLAY HOME KVM LOG NETWORK PASSWORD PATH PROTECT RAM_SIZE SAMBA USERNAME USER_PORTS VERIFY VERSION]
+FAIL prepare: only allow-listed settings and the proxy: got [] want [CPU_CORES DEBUG DHCP DISK_SIZE DISPLAY HOME KVM LOG NETWORK PASSWORD PATH PROTECT RAM_SIZE SAMBA USERNAME USER_PORTS VERIFY VERSION http_proxy https_proxy]
+FAIL prepare other http proxy: exit 1 (want 2): /usr/local/bin/p2p-windows-entry: line 113: USER_PORTS: unbound variable
+wrapper cases: 24 passed, 11 failed

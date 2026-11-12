@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "101f12d29e047c82c91d58d22c10fccb826ddcb82d7b68364d204105f8727bda",
+   "size": 2174
+  },
+  "command.txt": {
+   "sha256": "28848a7ab9e5b24e7f881b0884d87b953616c9b7696dc228c08631cc6990e49e",
+   "size": 178
+  },
+  "environment.md": {
+   "sha256": "6c05b75e0813aad0c69765aa731e72f413ec61b0adc70a0f824fe4410ee4436d",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "6105035448c542a0fe0a8ae9971b8e34c3cb0d7e0fce75db054f2c07690fd90d",
+   "size": 1485
+  },
+  "projects/input/cloud_windows_compose.sh": {
+   "sha256": "29347239fe33beab57e3bee8001bdf350c123de8a7af2370ee0edfe309c16b59",
+   "size": 7795
+  },
+  "results/summary.txt": {
+   "sha256": "03e4a7d410a0775cda9ed0addf915f37e7a57711ff242e584c1bce94bb3e1bfb",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "442ca863025c889419f3816641b52023e6cc22ae4c6f76aa5831d35d74d9a22e",
+  "run_id": "2026-11-12_170445Z_windows-vm_87282cc"
+ },
+ "run": {
+  "area": "windows-vm",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "87282ccab2ea42749cbad2cf0fe677e645b56051",
+  "count_unit": "",
+  "date_utc": "2026-11-12T17:05:57Z",
+  "dirty": true,
+  "duration_s": 72.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_170557Z_windows-vm_87282cc",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM overlay in Docker without KVM after the VNC fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

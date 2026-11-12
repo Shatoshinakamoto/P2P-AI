@@ -1,3 +1,15 @@
+## 2026-11-12 - Windows VM: no VNC server, deny-by-default settings
+
+### Fixed
+- `deploy/volunteer/windows/p2p-windows-entry.sh`: QEMU's VNC server is off (`DISPLAY=disabled`); it listened on
+  every address of the VM container with no password. dockur's entry now runs with `env -i` and only the checked
+  and forced settings, so no other dockur variable reaches QEMU; a foreign `http_proxy` in prepare mode is refused
+  ([files/windows-vm-oem.md](files/windows-vm-oem.md), [features/volunteer-windows-vm.md](features/volunteer-windows-vm.md)).
+
+### Changed
+- [features/volunteer-windows-vm.md](features/volunteer-windows-vm.md): Docker Desktop on Windows 11 gives
+  containers KVM only where its WSL 2 engine exposes `/dev/kvm`; the project's test PC does not.
+
 ## 2026-11-12 - Windows VM release, part 1: the VM frame
 
 ### Added

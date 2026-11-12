@@ -1,0 +1,18 @@
+== listening TCP sockets inside the container (local address:port, hex from /proc/net/tcp*) ==
+awk: cannot open "/proc/net/tcp6" (No such file or directory)
+/proc/net/tcp 00000000 port 3389
+/proc/net/tcp 00000000 port 5900
+/proc/net/tcp 00000000 port 8006
+/proc/net/tcp 0100007F port 53
+/proc/net/tcp 0B00007F port 40509
+== from another container on win_internal ==
+windows:80 closed (ConnectionRefusedError)
+windows:3389 OPEN
+windows:5700 closed (ConnectionRefusedError)
+windows:5900 OPEN banner=b'RFB 003.008\n'
+windows:5901 closed (ConnectionRefusedError)
+windows:7100 closed (ConnectionRefusedError)
+windows:8004 closed (ConnectionRefusedError)
+windows:8006 OPEN
+windows:53 closed (ConnectionRefusedError)
+windows:22 closed (ConnectionRefusedError)
