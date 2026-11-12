@@ -1,3 +1,12 @@
+## 2026-11-12 — TypeScript node downloads run inputs by reference with the Go node's checks
+- **Type:** hardening (feature with its controls)
+- **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-190, CWE-345, CWE-400, CWE-770, CWE-209
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `P2P-AI-Nodes/TypeScript/src/sandbox.ts`, `node.ts`, `http.ts`
+- **What changed:** before any download, the input list and grant are checked against fixed shapes and limits (count, total, digest, file id, size as a safe integer). Each read stops at the signed size plus one byte and must finish within 60 s plus one second per 64 KiB. Content that does not match the signed size and SHA-256 is refused. The grant goes only to the configured gateway, in a header, never in a URL or a log. Files stay in memory for one job only. Failures carry fixed texts. The runner checks the list again against the signed envelope, which the node passes on unchanged.
+- **Why it is secure now:** input validation (NIST SI-10), integrity of data received from another party (NIST SI-7), resource bounds (NIST SC-5). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `npm test` in `P2P-AI-Nodes/TypeScript` (`test/sandbox.test.ts` 13 passed, whole suite 263 passed, 4 skipped).
+
 ## 2026-11-12 — Self-training: idle work stops at once on Windows too
 - **Type:** patch
 - **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption: idle work outliving its deadline, preemption and shutdown).

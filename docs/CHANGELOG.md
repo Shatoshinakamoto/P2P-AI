@@ -1,3 +1,14 @@
+## 2026-11-12 - TypeScript node: sandbox runs with inputs by reference
+
+### Added
+- TypeScript node (`src/sandbox.ts`, `node.ts`, `http.ts`): `run_job` with `inputs` and `input_grant`, with the same checks and limits as the Go and Python nodes. Before any download the node checks the list: at most 256 entries and 64 MiB, digests, file ids, whole-number sizes and the grant shape. It downloads each file from `GET /v1/node/files/{file_id}` with the session token and `X-P2P-Grant`, reading at most the signed size plus one byte within a total deadline. It checks size and SHA-256 and sends the content to the runner as `input_data`. The capability record lists `node_features: ["inputs_v1"]`. Retries: up to five attempts on 429/503. A 403, 404, 409 or a mismatch is `aborted`; a 401 makes the node register again.
+
+### Changed
+- [features/sandbox-runner.md](features/sandbox-runner.md) (limitations), [configuration/deploy-compose.md](configuration/deploy-compose.md) (`SMOKE_SANDBOX_NO_INPUTS` now only for `rust` and `cpp`), `deploy/smoke.py` header, [platform-roadmap.md](platform-roadmap.md) phase 3.
+
+### Test evidence
+- Cloud: `test/sandbox.test.ts` 13/13 against a mock gateway and a fake runner (good path including an empty file; changed digest, longer file, wrong grant, unknown file and server error; 503/429 retry and give-up; eleven malformed lists; empty inputs; expired session); the full TypeScript node suite passes. HistoryTest links in the PR.
+
 ## 2026-11-12 - Sandbox session check runs under Git Bash on Windows
 
 Found in PC round rd8: item K never started, because `bash` on the PC's path is the WSL launcher without a distribution, and the script was not ready for Git Bash.

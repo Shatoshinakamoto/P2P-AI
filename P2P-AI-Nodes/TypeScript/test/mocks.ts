@@ -81,6 +81,9 @@ export class MockGateway extends Srv {
   results: Record<string, any> = {}; capabilities: any = null; authOk: boolean | null = null;
   // NODE-SPEC 11 retry tests: answer the next N terminal events / command results with failStatus.
   failTerminal = 0; failResults = 0; failStatus = 503; terminalAttempts: Record<string, number> = {}; resultAttempts: Record<string, number> = {};
+  // Run inputs by reference (GET /v1/node/files/{id}): files by id, the one grant that may read them, statuses to
+  // answer first (each once, with Retry-After 1), and every authorised request as [file id, grant header].
+  files: Record<string, Buffer> = {}; fileGrant = ""; fileStatus: number[] = []; fileRequests: [string, string][] = [];
   private sn = Buffer.alloc(0); private cn = Buffer.alloc(0); private nodePub = Buffer.alloc(0);
   key; pub: Buffer; gatewayId = "gw-1";
   constructor() {
@@ -94,6 +97,15 @@ export class MockGateway extends Srv {
       }
       if (req.headers.authorization !== "Bearer " + this.token) return reply(res, {}, 401);
       if (p === "/v1/node/capabilities") { this.capabilities = b; return reply(res, {}); }
+      if (p.startsWith("/v1/node/files/")) {
+        const fid = p.slice("/v1/node/files/".length), grant = String(req.headers["x-p2p-grant"] ?? "");
+        this.fileRequests.push([fid, grant]);
+        const st = this.fileStatus.shift();
+        if (st) { res.writeHead(st, { "Retry-After": "1" }); return res.end(); }
+        if (grant !== this.fileGrant) return reply(res, {}, 403);
+        if (!(fid in this.files)) return reply(res, {}, 404);
+        res.writeHead(200, { "Content-Type": "application/octet-stream" }); return res.end(this.files[fid]);
+      }
       if (p === "/v1/node/heartbeat") { this.heartbeats.push(b); const c = this.queue; this.queue = []; return reply(res, { commands: c }); }
       if (p === "/v1/node/events") {
         if (b.event?.type === "completed" || b.event?.type === "error") {

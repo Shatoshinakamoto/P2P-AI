@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-12 - TypeScript node: sandbox runs with inputs by reference
+
+### Added
+- TypeScript (`src/sandbox.ts`, `node.ts`, `http.ts`): downloads `run_job` inputs by reference with the grant, checks them against the signed size and SHA-256, and sends them to the runner as `input_data`; lists `node_features: ["inputs_v1"]`. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
+### Tests
+- TypeScript `test/sandbox.test.ts`: six new tests (13 total).
+
 ## 2026-11-12 - Python node: sandbox runs with inputs by reference
 
 ### Added

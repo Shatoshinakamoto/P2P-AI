@@ -65,6 +65,45 @@ export class Http {
     return text.trim() ? JSON.parse(text) : {};
   }
 
+  /**
+   * GET `path` as raw bytes (run inputs by reference, NODE-SPEC 3.2).
+   * @param headers extra request headers (session token, grant). @param limit the most bytes the caller accepts; the
+   *   read stops at limit + 1, so a caller that gets more than `limit` bytes knows the server sent too much.
+   * @param timeoutMs the whole download must finish within this time (the client's idle timeout also applies).
+   * @returns status, body (empty unless 200) and the Retry-After header ("" when absent).
+   * Security: bounded read and a total deadline (CWE-400, CWE-770); the same TLS verification, pin and address policy
+   * as every other request (CWE-295); redirects are never followed (node:http does not follow them). A socket error
+   * rejects with the underlying error; the caller turns it into a fixed text (CWE-209).
+   */
+  download(path: string, headers: Record<string, string>, limit: number, timeoutMs: number): Promise<{ status: number; body: Buffer; retryAfter: string }> {
+    return new Promise((resolve, reject) => {
+      let req: http.ClientRequest | undefined; let done = false;
+      // SECURITY: a total deadline, so a gateway that trickles bytes cannot hold the job forever (CWE-400).
+      const timer = setTimeout(() => { req?.destroy(new Error("timeout")); }, timeoutMs);
+      const finish = (f: () => void) => { if (!done) { done = true; clearTimeout(timer); f(); } };
+      this.open("GET", path, undefined, { Accept: "application/octet-stream", ...headers }, (r) => { req = r; }).then((res) => {
+        const status = res.statusCode ?? 0;
+        // A refusal's body is not used: read at most 64 KiB of it, then drop the connection.
+        const cap = status === 200 ? limit + 1 : 64 << 10;
+        const chunks: Buffer[] = []; let n = 0;
+        res.on("data", (c: Buffer) => {
+          if (n >= cap) return;
+          const take = c.subarray(0, cap - n); n += take.length; chunks.push(take);
+          // SECURITY: stop reading once the caller's limit is passed (CWE-770).
+          if (n >= cap) { res.destroy(); finish(() => resolve(this.dl(status, chunks, res))); }
+        });
+        res.on("end", () => finish(() => resolve(this.dl(status, chunks, res))));
+        res.on("error", (e) => finish(() => reject(e)));
+        res.on("close", () => finish(() => (res.complete ? resolve(this.dl(status, chunks, res)) : reject(new Error("connection closed")))));
+      }, (e) => finish(() => reject(e)));
+    });
+  }
+
+  private dl(status: number, chunks: Buffer[], res: http.IncomingMessage) {
+    const ra = res.headers["retry-after"];
+    return { status, body: status === 200 ? Buffer.concat(chunks) : Buffer.alloc(0), retryAfter: typeof ra === "string" ? ra : "" };
+  }
+
   async *streamLines(method: string, path: string, body?: any): AsyncGenerator<any> {
     yield* this.readLines(await this.open(method, path, body, {}));
   }

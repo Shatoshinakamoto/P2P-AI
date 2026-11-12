@@ -15,7 +15,7 @@ import { DEFAULT_CATALOG, cpuUtilPct, defaultBackend, detect, memFreeBytes, quer
 import { OllamaClient, type OllamaLike, type Running, type Tag } from "./ollama.js";
 import { EXCEEDED, FAILED, PullQuota, quotaBytes, resultOf, usedBytes } from "./pull_quota.js";
 import { authorize, type Policy } from "./policy.js";
-import { SandboxClient, SandboxError, runJobRefusal, wallTimeoutMs } from "./sandbox.js";
+import { RUN_INPUTS_FEATURE, SandboxClient, SandboxError, fetchRunInputs, parseRunInputs, runJobRefusal, wallTimeoutMs, type RunInput } from "./sandbox.js";
 import { IdleTracker, clock, emptyProbe, hostIdleReadings, idleWorkAllowed, selfTrainingCaps, type IdleProbe } from "./selftrain.js";
 import { EvalWorker, type EvalHost } from "./selftrain_eval.js";
 
@@ -111,9 +111,10 @@ export class Node implements EvalHost {
     if (this.platform) caps.platform = this.platform;
     const sb = this.sandbox ? await this.sandbox.info() : undefined;
     if (sb) {
-      // The runner's own limits and platform record: the gateway routes run_job by these. This node adds no
-      // node_features (no inputs by reference, no workspace snapshots), so the gateway sends neither.
-      sb.node_features = [];
+      // The runner's own limits and platform record: the gateway routes run_job by these. This node supports inputs
+      // by reference (sandbox.ts fetchRunInputs) but not workspace snapshots, so the gateway sends no workspace.
+      // The gateway also needs the runner's own `features` to list inputs_v1 before it sends inputs.
+      sb.node_features = [RUN_INPUTS_FEATURE];
       caps.sandbox = sb;
     }
     this.sandboxUp = sb !== undefined;
@@ -135,17 +136,28 @@ export class Node implements EvalHost {
   /**
    * Applies the node's own policy to a verified run_job, then forwards the unchanged envelope in the background.
    * Security: deny by default without a runner, mode and origin rule (runJobRefusal; NIST CM-7, AC-3); one job at a
-   * time (CWE-770); no job starts once shutdown has begun (NODE-SPEC 11).
+   * time (CWE-770); no job starts once shutdown has begun (NODE-SPEC 11). Inputs by reference are checked before
+   * anything is downloaded and checked again by size and SHA-256 after (parseRunInputs / fetchRunInputs; CWE-20,
+   * CWE-345).
    */
   private async handleRunJob(env: any, cid: string, body: Record<string, any>) {
     const refusal = runJobRefusal(this.cfg, body);
     if (refusal) return this.result(cid, false, refusal[0], refusal[1]);
+    let inputs: RunInput[], grant: string;
+    try { [inputs, grant] = parseRunInputs(body); }
+    catch (e) { return this.result(cid, false, (e as SandboxError).code, (e as SandboxError).message); }
     if (this.stopped) return this.result(cid, false, "unavailable", "shutting down");
     if (this.sandboxBusy) return this.result(cid, false, "resource_exhausted", "sandbox busy");
     this.sandboxBusy = true;
     const sb = this.sandbox!;
     this.sandboxWork = (async () => {
-      try { await this.result(cid, true, undefined, "", { result: await sb.run(env, wallTimeoutMs(body)) }); }
+      try {
+        // SECURITY: the inputs come only from this node's own gateway, with the session token and the job's grant.
+        const data = inputs.length
+          ? await fetchRunInputs(this.gw, () => this.auth(), inputs, grant, () => this.stopped, () => { this.registered = false; })
+          : undefined;
+        await this.result(cid, true, undefined, "", { result: await sb.run(env, wallTimeoutMs(body), data) });
+      }
       catch (e) {
         if (e instanceof SandboxError) await this.result(cid, false, e.code, e.message);
         else await this.result(cid, false, "internal", "sandbox call failed");

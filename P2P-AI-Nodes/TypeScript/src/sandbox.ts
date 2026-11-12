@@ -12,12 +12,20 @@
 //
 // Security controls: opt-in only (NIST CM-7, deny by default); the node's mode and origin rule as for run_inference
 // (NIST AC-3); one forwarded job at a time (CWE-770, enforced by the caller); bounded answers (CWE-770); fixed error
-// codes and texts, never the runner's raw output, in failures (CWE-209). Inputs by reference and workspace snapshots
-// are not implemented here and not advertised in node_features, so a correct gateway never sends them; a job that
-// carries them is refused.
+// codes and texts, never the runner's raw output, in failures (CWE-209).
 //
-// Dependencies: Node.js standard library only (node:http with socketPath).
+// Inputs by reference (feature "inputs_v1", advertised in node_features): a job may list input files as
+// {path, sha256, bytes, file_id} plus one input_grant. The node checks the list (count, sizes, hex formats) before any
+// download, fetches each file from its own gateway with the session token and the grant (GET /v1/node/files/{id},
+// header X-P2P-Grant), reads at most the signed size plus one byte, checks size and SHA-256, and passes the content as
+// `input_data` (base64, in the signed order) next to the unchanged envelope. The runner checks every hash again
+// against the signed envelope (CWE-345, NIST SI-7). Nothing is written to disk on the node. Workspace snapshots are
+// not implemented here and not advertised, so a job that carries one is refused.
+//
+// Dependencies: Node.js standard library only (node:http with socketPath, node:crypto for SHA-256).
 import http from "node:http";
+import { createHash } from "node:crypto";
+import type { Http } from "./http.js";
 
 /** The runner's answer: evidence plus a base64 zip (default limits give about 20 MiB; room for raised limits). */
 export let MAX_RUN_RESPONSE = 96 << 20;
@@ -30,6 +38,21 @@ export const VALID_CODES = new Set(["invalid_argument", "permission_denied", "un
   "resource_exhausted", "internal", "unavailable"]);
 /** Mode -> origins it serves, as for run_inference (Go node policy.go originAllowed). PUBLIC serves anyone. */
 const ORIGIN_ALLOWED: Record<string, string[]> = { PRIVATE: ["owner"], TRUSTED: ["owner", "trusted"], ADMIN_ONLY: ["admin"] };
+
+/** node_features entry for inputs by reference (same name as the runner's feature and the Go node's). */
+export const RUN_INPUTS_FEATURE = "inputs_v1";
+/** Limits the node applies before any download (as the Go and Python nodes): at most 256 files and 64 MiB in total. */
+export const MAX_RUN_INPUTS = 256;
+export const MAX_RUN_INPUT_BYTES = 64 << 20;
+/** A download may take 60 s plus one second per 64 KiB; 429/503 is retried at most 5 times, waiting at most 30 s. */
+export const MIN_FETCH_RATE = 64 << 10;
+export const MAX_FETCH_ATTEMPTS = 5;
+export let MAX_RETRY_WAIT_MS = 30_000;
+const HEX64 = /^[0-9a-f]{64}$/;
+const HEX32 = /^[0-9a-f]{32}$/;
+
+/** One checked input: the signed digest, size and the gateway's file id (the path is the runner's business). */
+export interface RunInput { sha256: string; bytes: number; file_id: string }
 
 /** Test hook: lower the run answer bound. */
 export function setMaxRunResponse(n: number): void { MAX_RUN_RESPONSE = n; }
@@ -89,8 +112,11 @@ export class SandboxClient {
    * Security: the envelope is passed unchanged, so the runner verifies the gateway's signature itself (CWE-345). On a
    * refusal only a known code passes through, and the runner's message only when it is short (CWE-209).
    */
-  async run(envelope: unknown, timeoutMs: number): Promise<{ evidence: unknown; artifact_zip_b64: unknown }> {
-    const [status, out] = await this.call("POST", "/v1/sandbox/run", { envelope }, timeoutMs, MAX_RUN_RESPONSE);
+  async run(envelope: unknown, timeoutMs: number, inputData?: string[]): Promise<{ evidence: unknown; artifact_zip_b64: unknown }> {
+    // input_data: the downloaded inputs in base64, in the signed order; only sent when the job has inputs.
+    const req: Record<string, unknown> = { envelope };
+    if (inputData && inputData.length) req.input_data = inputData;
+    const [status, out] = await this.call("POST", "/v1/sandbox/run", req, timeoutMs, MAX_RUN_RESPONSE);
     if (out.ok !== true || status !== 200) {
       let code = "internal", msg = "sandbox refused the job";
       const em = out.error;
@@ -121,16 +147,107 @@ export class SandboxClient {
 /**
  * The node's own checks of a run_job body before it is forwarded; returns undefined or [code, message].
  * Security: deny by default without a socket (NIST CM-7); DISABLED refuses; the mode's origin rule (NIST AC-3);
- * inputs by reference and workspace snapshots are refused because this node does not implement them.
+ * workspace snapshots are refused because this node does not implement them. Inputs are checked by parseRunInputs.
  */
 export function runJobRefusal(cfg: { sandbox_socket?: string; mode: string }, body: Record<string, any>): [string, string] | undefined {
   if (!cfg.sandbox_socket) return ["permission_denied", "sandbox_disabled"];
   if (cfg.mode === "DISABLED") return ["permission_denied", "disabled"];
   const allowed = ORIGIN_ALLOWED[cfg.mode];
   if (allowed && !allowed.includes(typeof body.origin === "string" && body.origin ? body.origin : "public")) return ["permission_denied", "origin_denied"];
-  if (Array.isArray(body.inputs) ? body.inputs.length > 0 : body.inputs) return ["failed_precondition", "inputs by reference are not supported on this node"];
   if (body.workspace !== undefined && body.workspace !== null) return ["failed_precondition", "workspace sync is off on this node"];
   return undefined;
+}
+
+/**
+ * Validates the optional `inputs` and `input_grant` of a run_job body.
+ * @returns the inputs in the signed order (empty when the job has none) and the grant ("" then).
+ * @throws SandboxError("invalid_argument", fixed text) for a list that is not a list of at most 256 objects, a grant
+ *   that is not 64 lowercase hex characters, a digest that is not 64 hex, a file id that is not 32 hex, a size that is
+ *   not a non-negative safe integer, or more than 64 MiB in total.
+ * Security: everything is checked before any download (CWE-20, CWE-770). The paths are not used on the node: the
+ * runner validates them against its own rules.
+ */
+export function parseRunInputs(body: Record<string, any>): [RunInput[], string] {
+  const raw = body.inputs;
+  if (raw === undefined || raw === null) return [[], ""];
+  if (!Array.isArray(raw) || raw.length > MAX_RUN_INPUTS) throw new SandboxError("invalid_argument", "inputs must be a list of at most 256");
+  if (!raw.length) return [[], ""];
+  const grant = body.input_grant;
+  if (typeof grant !== "string" || !HEX64.test(grant)) throw new SandboxError("invalid_argument", "input_grant is invalid");
+  const out: RunInput[] = []; let total = 0;
+  for (const item of raw) {
+    if (item === null || typeof item !== "object" || Array.isArray(item)) throw new SandboxError("invalid_argument", "inputs[] must be objects");
+    const size = item.bytes;
+    // SECURITY: a whole, non-negative number within the safe-integer range (CWE-20, CWE-190).
+    if (typeof size !== "number" || !Number.isSafeInteger(size) || size < 0) throw new SandboxError("invalid_argument", "inputs[].bytes is invalid");
+    if (typeof item.sha256 !== "string" || !HEX64.test(item.sha256) || typeof item.file_id !== "string" || !HEX32.test(item.file_id)) {
+      throw new SandboxError("invalid_argument", "inputs[] has an invalid sha256 or file_id");
+    }
+    total += size;
+    if (total > MAX_RUN_INPUT_BYTES) throw new SandboxError("invalid_argument", "inputs are larger than this node accepts");
+    out.push({ sha256: item.sha256, bytes: size, file_id: item.file_id });
+  }
+  return [out, grant];
+}
+
+/** Test hook: shorten the longest wait between retries. */
+export function setMaxRetryWaitMs(n: number): void { MAX_RETRY_WAIT_MS = n; }
+
+/** Milliseconds from a Retry-After header: whole seconds 1-30, else 1 s (an HTTP date is not followed); capped. */
+export function retryAfterMs(value: string): number {
+  const s = /^\s*\d{1,6}\s*$/.test(value) ? parseInt(value, 10) : 1;
+  return Math.min(Math.min(Math.max(s, 1), 30) * 1000, MAX_RETRY_WAIT_MS);
+}
+
+/** Waits `ms`, in 100 ms steps so a shutdown ends the wait early; resolves true when `stopped()` became true. */
+async function waitUnlessStopped(ms: number, stopped: () => boolean): Promise<boolean> {
+  const end = Date.now() + ms;
+  while (Date.now() < end) {
+    if (stopped()) return true;
+    await new Promise((r) => setTimeout(r, Math.min(100, end - Date.now())));
+  }
+  return stopped();
+}
+
+/**
+ * Downloads the inputs of one job from the gateway; resolves with their content in base64, in the signed order.
+ * @param gw the gateway client (the node's own TLS settings and pin apply). @param authHeaders returns the session's
+ *   Authorization header. @param stopped true once the node shuts down (ends a retry wait). @param onUnauthorized
+ *   called on a 401 so the node registers again.
+ * @throws SandboxError "aborted" when an input changed, went away or is no longer granted (403, 404, 409, a size or
+ *   digest mismatch); "unavailable" for an unreachable gateway, an expired session, repeated 429/503, a shutdown or
+ *   another status. Fixed texts only (CWE-209).
+ * Security: the read stops at the signed size plus one byte (CWE-400) and the content must match the signed size and
+ * SHA-256 (CWE-345); the grant goes only to the configured gateway, in a header (never in a URL or a log).
+ */
+export async function fetchRunInputs(gw: Http, authHeaders: () => Record<string, string>, inputs: RunInput[], grant: string,
+  stopped: () => boolean, onUnauthorized: () => void): Promise<string[]> {
+  const data: string[] = [];
+  for (const f of inputs) {
+    const timeoutMs = 60_000 + Math.ceil(f.bytes / MIN_FETCH_RATE) * 1000;
+    for (let attempt = 1; ; attempt++) {
+      if (stopped()) throw new SandboxError("unavailable", "shutting down");
+      let r: { status: number; body: Buffer; retryAfter: string };
+      try { r = await gw.download("/v1/node/files/" + f.file_id, { ...authHeaders(), "X-P2P-Grant": grant }, f.bytes, timeoutMs); }
+      catch { throw new SandboxError("unavailable", "run inputs could not be downloaded"); }
+      if (r.status === 200) {
+        // SECURITY: exactly the signed size and digest, or the job stops before the runner sees anything (CWE-345).
+        if (r.body.length !== f.bytes || createHash("sha256").update(r.body).digest("hex") !== f.sha256) {
+          throw new SandboxError("aborted", "a run input changed or is no longer granted");
+        }
+        data.push(r.body.toString("base64"));
+        break;
+      }
+      if ((r.status === 429 || r.status === 503) && attempt < MAX_FETCH_ATTEMPTS) {
+        if (await waitUnlessStopped(retryAfterMs(r.retryAfter), stopped)) throw new SandboxError("unavailable", "shutting down");
+        continue;
+      }
+      if (r.status === 401) { onUnauthorized(); throw new SandboxError("unavailable", "gateway session expired"); }
+      if (r.status === 403 || r.status === 404 || r.status === 409) throw new SandboxError("aborted", "a run input changed or is no longer granted");
+      throw new SandboxError("unavailable", "run inputs could not be downloaded");
+    }
+  }
+  return data;
 }
 
 /** Milliseconds to wait for the runner: the job's wall_s (1-3600, default 3600) plus 30 s for packing the result. */
