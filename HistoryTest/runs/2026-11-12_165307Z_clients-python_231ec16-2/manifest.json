@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7616bfec1aa1169d27525a1106d7c79bb1f0b80430d5213035b26981ef55fece",
+   "size": 1490
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "99895e7a6f860f58601ab337927b06567c8ff53078da760b1cd19a51e2a55978",
+   "size": 137
+  },
+  "logs/rd28-e2e-python.log": {
+   "sha256": "c53dc53a5354e5ccd0b340cf5b551a3ec24c8daf8d3edadd6f99aa1d25a9a293",
+   "size": 1637
+  },
+  "logs/rd28-env.log": {
+   "sha256": "49807a3df540478622ef16c3e07342d95c0cc38d65efd350cf6317aa5533630c",
+   "size": 35
+  },
+  "results/summary.txt": {
+   "sha256": "be2a32aa9049200ce5151c2a47b3f9dbdbb9add31c6d5e14eec7b543be9d52b3",
+   "size": 236
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b0740f2c2b7ff8ea13a5dce2a8bb93f340e5cf68f987296d3edce9ea46e41f00",
+  "run_id": "2026-11-12_165307Z_clients-ts_231ec16"
+ },
+ "run": {
+  "area": "clients-python",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T16:53:07Z",
+  "commit": "231ec16",
+  "count_unit": "",
+  "date_utc": "2026-11-12T16:53:07Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_165307Z_clients-python_231ec16-2",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 21,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd28-231ec16",
+  "title": "client_sdk_e2e.py --client python (PC)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

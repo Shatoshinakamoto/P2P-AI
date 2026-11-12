@@ -1,0 +1,29 @@
+
+added 3 packages, and audited 4 packages in 1s
+
+found 0 vulnerabilities
+
+> p2pai-client@0.1.0 test
+> tsc -p . && node --test dist/test/client.test.js
+
+✔ constructor checks (7.4009ms)
+✔ headers and base path (21.2087ms)
+✔ API errors (4.3845ms)
+✔ redirects are not followed (3.1819ms)
+✔ response cap and bad JSON (4.6678ms)
+✔ chat: typed fields win over extra (2.218ms)
+✔ chat stream (19.5476ms)
+✔ ids are checked before sending (3.6053ms)
+✔ upload (4.4454ms)
+✔ download (3.1569ms)
+✔ projects, runs, embeddings, usage, job (4.1109ms)
+✔ TLS: private CA, unknown CA, TLS 1.1 refused (38.8337ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 222.6781
+rc=0
