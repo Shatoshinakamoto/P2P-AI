@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3e9c28435f3bed6f4b8d6da09ac6473292f47f988374debe20333aed7d91741b",
+   "size": 1598
+  },
+  "command.txt": {
+   "sha256": "417e8a76442a1738cf98db5f2a54f92b9fc3f4da92ca20ecad76f10516a20364",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "4d5951cdc33a22e1d651388fe08cf4bdef57694c09dd0ddccf7e85c4a73bcd9b",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "4670faab490ad195106510afe3181c33fb424d5d0861182872c3e2b2c9e37c42",
+   "size": 8837
+  },
+  "results/summary.txt": {
+   "sha256": "22a4019f56f795aedc2eee83243dcb6d2dfe703d6ac7e9e01575751a9e3394af",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b051d8451f4c4e5c8c515e4aa3e8f4345dc89b51e27b3acf4691e76996233833",
+  "run_id": "2026-11-12_014244Z_selftrain_71bdb34"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "558627bd90fbb90bc563f90f01bd1e2af36af185",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:57:11Z",
+  "dirty": false,
+  "duration_s": 12.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_015711Z_node-rust_558627b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node: all tests after the hardware tool time limit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

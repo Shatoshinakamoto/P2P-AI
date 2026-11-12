@@ -156,3 +156,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_012802Z_deploy_b8dcffa,2026-11-12T01:28:02Z,deploy,b8dcffa,,cloud container,pass,,,,Compose hardening check after the self-training variables
 2026-11-12_012807Z_peer-node_b82545b,2026-11-12T01:28:07Z,peer-node,b82545b,claude/project-thread-zbymsc,cloud container,pass,,,,"Volunteer peer node over TLS with the web runner in proxy mode open: a public page arrives, this host's own address by n"
 2026-11-12_014244Z_selftrain_71bdb34,2026-11-12T01:42:44Z,selftrain,71bdb34,,cloud container,pass,18,0,,"Idle evaluation jobs, Go gateway with Go node, native, after the Windows changes to the script"
+2026-11-12_015711Z_node-rust_558627b,2026-11-12T01:57:11Z,node-rust,558627b,,cloud container,pass,,,,Rust node: all tests after the hardware tool time limit
+2026-11-12_015723Z_node-cpp_558627b,2026-11-12T01:57:23Z,node-cpp,558627b,,cloud container,pass,129,0,,C++ node: all tests after the hardware tool time limit
+2026-11-12_015813Z_node-cpp_558627b,2026-11-12T01:58:13Z,node-cpp,558627b,,cloud container,pass,,,,C++ node: Windows cross build after the hardware tool time limit
+2026-11-12_015813Z_node-rust_558627b,2026-11-12T01:58:13Z,node-rust,558627b,,cloud container,pass,,,,Rust node: Windows type check and lint after the hardware tool time limit
+2026-11-12_015853Z_node_558627b,2026-11-12T01:58:53Z,node,558627b,,cloud container,pass,,,,Rust and C++ hardware tool runners: deliberate faults

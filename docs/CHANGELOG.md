@@ -1,3 +1,21 @@
+## 2026-11-12 - Rust and C++ nodes: hardware tools get a 5 s limit
+
+Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node); the follow-up the Rust and C++ self-training entries below named. NODE-SPEC section 8 already asked for it. Node docs: [../P2P-AI-Nodes/docs/CHANGELOG.md](../P2P-AI-Nodes/docs/CHANGELOG.md).
+
+### Fixed
+- Rust node (`run_tool_within`, `src/models.rs`) and C++ node (`run_tool`, new `src/tool.cpp`): `nvidia-smi`, `rocm-smi`, the Windows WMI query and `vm_stat` run at most 5 s, then are killed and reaped, as in the Go, Python and TypeScript nodes. A stuck vendor tool can no longer hold the heartbeat thread or a self-training eval's idle probe. A failing or too slow tool counts as no output; at most 1 MiB of output is kept; stdin and stderr are the null device.
+- C++ node: the tools run from an argument list (`posix_spawnp`, `CreateProcessW`), no longer through a shell (`popen`).
+
+### Changed
+- `P2P-AI-Nodes/spec/NODE-SPEC.md` section 8 and [features/network-self-training.md](features/network-self-training.md) section 2.3e say all five nodes meet the limit.
+
+### Dependencies
+- None added or changed (standard library and platform API only).
+
+### Test evidence
+- Cloud, commit `558627b`: Rust node, all 150 tests ([2026-11-12_015711Z_node-rust_558627b](../HistoryTest/runs/2026-11-12_015711Z_node-rust_558627b/RUN.md), pass); C++ node, all 129 tests ([2026-11-12_015723Z_node-cpp_558627b](../HistoryTest/runs/2026-11-12_015723Z_node-cpp_558627b/RUN.md), pass); 12 of 12 deliberate faults caught ([2026-11-12_015853Z_node_558627b](../HistoryTest/runs/2026-11-12_015853Z_node_558627b/RUN.md), pass); Windows type check of the Rust node ([2026-11-12_015813Z_node-rust_558627b](../HistoryTest/runs/2026-11-12_015813Z_node-rust_558627b/RUN.md), pass) and Windows cross build of the C++ node ([2026-11-12_015813Z_node-cpp_558627b](../HistoryTest/runs/2026-11-12_015813Z_node-cpp_558627b/RUN.md), pass).
+- Not run yet: the Windows tests (Rust `tests/tools.rs`, C++ `tests/tool.cpp` Windows cases) on a Windows machine; queued for the next PC batch.
+
 ## 2026-11-12 - The self-training end-to-end check runs on Windows
 
 Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node); found while writing the PC batch for the Windows readings of the five nodes. Guide: [commands/selftrain-e2e.md](commands/selftrain-e2e.md).

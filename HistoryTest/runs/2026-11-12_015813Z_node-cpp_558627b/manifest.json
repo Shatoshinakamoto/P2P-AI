@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "20778868676cc3c4e28ac3f9b889d6cc8a6a1fded401e8a1c0766a6e32f37a27",
+   "size": 1732
+  },
+  "command.txt": {
+   "sha256": "4f10746c196479e728d55e0cbdb008f3c93d505cc6f13fab0dd753a71dc39c9d",
+   "size": 330
+  },
+  "environment.md": {
+   "sha256": "798c1aeade23930fa623eafaa33a0ba53122121ff63294ea3d1f8fbe1096ae17",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "f9d8e675e8a75d6edac1a9a11bb5560b92c026b7990ca098faab257a27e67f90",
+   "size": 278
+  },
+  "results/summary.txt": {
+   "sha256": "2eafd65db6755f9d78c612ff768274fe5c732cddde3013f13a19297a27a5f237",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "447a3eac37a8e8dc36f888765e4481406561de3899194b3cc8cc9ea95943209d",
+  "run_id": "2026-11-12_015813Z_node-rust_558627b"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "558627bd90fbb90bc563f90f01bd1e2af36af185",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:58:13Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_015813Z_node-cpp_558627b",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node: Windows cross build after the hardware tool time limit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,3 +1,14 @@
+## 2026-11-12 — Rust and C++ nodes: hardware tools get a time limit
+- **Type:** patch
+- **CVE / CWE / advisory:** none. CWE-400 (uncontrolled resource consumption), CWE-770 (allocation without limits), CWE-78 (OS command injection: the C++ node no longer uses a shell).
+- **Severity:** not scored. No exploit path from the network: the tools and their arguments are fixed strings; a hang needs a stuck local driver or tool.
+- **Affected:** `P2P-AI-Nodes/Rust/src/models.rs`, `P2P-AI-Nodes/CPP/src/models.cpp`, `P2P-AI-Nodes/CPP/src/tool.cpp` (new), `P2P-AI-Nodes/CPP/src/p2p.hpp`; Rust and C++ nodes before this change.
+- **What changed:** every run of a hardware tool is limited to 5 s, then the tool is killed and reaped; a failure or time-out yields no reading. At most 1 MiB of output is kept and the rest is drained, so a chatty tool cannot block on a full pipe. Stdin and stderr are the null device. After the tool exits, a grandchild that still holds its output open gets 1 s before the run is reported as failed. The C++ node starts the tools with `posix_spawnp` / `CreateProcessW` and an argument list instead of `popen` with a shell string; its pipe ends are not inherited by other children (`O_CLOEXEC`, no-inherit handle).
+- **Why it is secure now:** bounded resources and fail closed (NIST SP 800-53 SC-5, SI-10; OWASP ASVS V12/V13 resource limits); no shell for subprocesses (CWE-78; STIG APSC-DV-002510 class of command injection controls). Same behaviour as NODE-SPEC section 8 and the other three nodes.
+- **Dependency check:** none added or changed.
+- **Verification:** cloud, commit `558627b`: [2026-11-12_015711Z_node-rust_558627b](../HistoryTest/runs/2026-11-12_015711Z_node-rust_558627b/RUN.md) (Rust, 150 tests), [2026-11-12_015723Z_node-cpp_558627b](../HistoryTest/runs/2026-11-12_015723Z_node-cpp_558627b/RUN.md) (C++, 129 tests), [2026-11-12_015853Z_node_558627b](../HistoryTest/runs/2026-11-12_015853Z_node_558627b/RUN.md) (12 of 12 deliberate faults caught), [2026-11-12_015813Z_node-rust_558627b](../HistoryTest/runs/2026-11-12_015813Z_node-rust_558627b/RUN.md) (Rust Windows type check), [2026-11-12_015813Z_node-cpp_558627b](../HistoryTest/runs/2026-11-12_015813Z_node-cpp_558627b/RUN.md) (C++ Windows cross build). The Windows test cases run in the next PC batch.
+- **Resolves:** the accepted limit "the GPU vendor tool still runs without a time limit" of the 2026-11-12 Rust and C++ self-training entries below.
+
 ## 2026-11-12 — Self-training end-to-end check: the Windows child environment
 - **Type:** hardening (test harness only; no product code changes)
 - **CVE / CWE / advisory:** none. CWE-526 (exposure of sensitive information through environment variables).
