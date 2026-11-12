@@ -1,0 +1,26 @@
+PASS unpacked P2P-AI-Node-linux-amd64-v0.1.0-test
+PASS install
+PASS program installed
+PASS data folder 0700
+PASS command link
+PASS menu entry Exec
+PASS autostart entry
+PASS installed node runs
+PASS update
+PASS update without --autostart removes sign-in entry
+PASS update keeps data
+PASS no leftover program.new/old
+PASS changed file refused
+PASS extra file refused
+PASS missing manifest refused
+PASS symlink refused
+PASS quote in XDG_DATA_HOME refused
+PASS % in XDG_DATA_HOME refused
+PASS relative XDG_DATA_HOME refused
+PASS path with a space
+PASS launch starts the manager
+PASS uninstall
+PASS uninstall stopped the manager
+PASS program, command, menu removed
+PASS uninstall keeps data and says where
+ALL PASS

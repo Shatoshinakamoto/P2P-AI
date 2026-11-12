@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+runuser -u builder -- /home/[REDACTED:username]/runb.sh P2P-AI-Nodes/Python/packaging/linux/test_install.sh dist/v0.1.0-test/linux/P2P-AI-Node-linux-amd64-v0.1.0-test.tar.gz
