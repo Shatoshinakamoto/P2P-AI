@@ -5,21 +5,37 @@ Phase 5 of the decentralized network ([ADR-021](../DECISIONS.md), [design](decen
 ## 1. Overview
 A mobile-first React app for the main gateway: sign in with an API key, chat (streamed answers, optionally grounded in a project),
 manage projects (files, persistent memory, search) and, for admin keys, an operator overview of the gateway's own nodes and of other
-gateways found through discovery. The gateway serves it from the same origin (`DGW_WEB_DIR`), so there is no CORS and the CSP can be strict.
+gateways found through discovery. It also has the P2P-Web pages that fit a key-based public site (see "Parity with P2P-Web" below). The gateway serves it from the same origin (`DGW_WEB_DIR`), so there is no CORS and the CSP can be strict.
 
 ## 2. How it works
-- React 19 + TypeScript, built with Vite 8 into static files (`dist/`, no source maps). One column, 44 px touch targets, safe-area padding, light and dark by system setting, bottom tab bar (Chat, Projects, Admin for admin keys).
+- React 19 + TypeScript, built with Vite 8 into static files (`dist/`, no source maps). One column, 44 px touch targets, safe-area padding, light and dark by system setting, bottom tab bar (Chat, Projects, Experimental, More, and Admin for admin keys); the tabs share the width by label length so all five fit on a 320 px phone.
 - `src/api.ts` is the only code that talks to the gateway: `Authorization` header only, same-origin, no cookies, path segments percent-encoded, streamed chat parsed as SSE (`parseSSE`, `deltaOf`).
 - The chat draft is kept in `localStorage` so a closed tab or a failed send does not lose it; a failed send puts the text back in the box. A Stop button aborts a running answer.
 - The Admin tab appears when `GET /v1/admin/keys` accepts the key; the server checks the role on every call regardless.
-- `src/pages/`: `Chat`, `Projects` (list, create, files, memory, search, delete), `Admin` (own nodes, recommendations with Approve/Dismiss, peers with measured latency, refresh).
+- `src/pages/`: `Chat`, `Projects` (list, create, files, memory, search, delete), `Admin` (own nodes, recommendations with Approve/Dismiss, peers with measured latency, refresh, then `AdminKeys`: API keys, usage per key, audit log), `More` (Getting started, Usage, Connect an app, Lend your computer, About), `Experimental`.
 - The gateway (`decentralized/gateway/src/static.ts`) loads `dist/` into memory at start-up, serves GET/HEAD for everything except `/v1/`, `/api/`, `/health`, `/metrics`, `/admin`, falls back to `index.html` for client routes, and never serves source maps or unlisted file types.
+
+### Parity with P2P-Web
+| P2P-Web page | Here | Notes |
+|---|---|---|
+| Chat, Projects | Chat, Projects tabs | Projects add files, memory and search, which P2P-Web does not have. |
+| Keys (create, revoke, cap) | Admin > API keys | Secret shown once, in component state only; revoke asks first; `admin-root` cannot be revoked. |
+| Usage | More > Usage (own key); Admin > API keys (every key) | `GET /v1/usage`, `GET /v1/admin/usage`. |
+| Users / audit | Admin > Audit log | `GET /v1/admin/audit`: admin changes and refused admin requests, newest first, 50 shown. |
+| Welcome | More > Getting started | Checklist with live progress from usage, projects, nodes and keys. |
+| Keys page endpoint help | More > Connect an app | OpenAI and Ollama endpoints; the key is never put in an example. |
+| Join | More > Lend your computer | How to attach an original node. |
+| Support | More > About | |
+| Experimental | Experimental tab | |
+| Admin gateway, peers | Admin tab | Plus recommendations, attach-a-node and federation cards. |
+| Login with accounts, Security (MFA), saved conversations, Results | not ported | They need server-side accounts and storage that this gateway does not have; admin second factor is `DGW_ADMIN_TOTP_FILE` on the server. |
 
 ## 3. How it is secure
 - CSP: `default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`, plus `nosniff`, `Referrer-Policy: no-referrer`, a Permissions-Policy denying camera, microphone and geolocation (ASVS V14.4, CWE-79, CWE-1021, CWE-693).
 - All model, note and file text is rendered by React as text; there is no `dangerouslySetInnerHTML`. A test streams `<img onerror>` and `<script>` and checks that no element appears (CWE-79).
 - The key lives in memory and `sessionStorage` (gone with the tab); "Remember on this device" puts it in `localStorage` only on request; sign-out clears both; a 401 clears it (CWE-922 by choice, CWE-598: never in a URL).
 - Files are only read into memory at gateway start-up, so request paths never reach the file system (CWE-22); traversal attempts are tested.
+- A new API key's secret is shown once, kept only in React state (never in browser storage; a test and the phone check confirm it) and cleared by Done or a reload (CWE-922, CWE-312). Revoking asks for confirmation. Key names and audit paths are rendered as text (CWE-79). The Connect page never shows the signed-in key (CWE-200).
 - Dependencies pinned exactly with a lockfile; `npm audit`: 0 vulnerabilities on 2026-11-09.
 
 ## 4. How to use it
@@ -41,7 +57,7 @@ Put TLS in front (`GATEWAY_TLS_CERT`/`GATEWAY_TLS_KEY` or a reverse proxy) befor
 ## 6. Limitations and known risks
 - Sign-in is an API key; no accounts, no second factor yet (the design's admin 2FA and network allow-list are not built; the Admin tab is only a view, the server enforces the role).
 - No registration or public sign-up: keys are made by the operator.
-- Chat history is not stored (only the draft); no file download button in the UI yet (the API has it).
+- Chat history is not stored (only the draft); accounts, MFA for users and saved conversations from P2P-Web are not ported; no file download button in the UI yet (the API has it).
 - Browser check covers Chromium at phone width only; other browsers are untested here.
 
 ## 7. Troubleshooting

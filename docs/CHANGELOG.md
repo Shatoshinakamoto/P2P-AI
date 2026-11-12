@@ -1,3 +1,13 @@
+## 2026-11-12 - decentralized web app: P2P-Web pages ported
+
+### Added
+- More tab (`decentralized/web/src/pages/More.tsx`): Getting started checklist with live progress, Usage for this key, Connect an app (OpenAI and Ollama endpoints, project field), Lend your computer, About.
+- Admin > API keys (`AdminKeys.tsx`): create keys (role, monthly token cap) with the secret shown once, revoke with confirmation, usage per key, audit log. Uses the base gateway routes `/v1/usage`, `/v1/admin/usage`, `/v1/admin/keys`, `/v1/admin/audit`.
+- Parity table in [features/decentralized-web.md](features/decentralized-web.md).
+
+### Changed
+- The bottom tab bar sizes tabs by label so five tabs fit on a 320 px phone.
+
 ## 2026-11-12 - Python, TypeScript, Rust and C++ nodes report only the models they serve
 
 ### Fixed
@@ -5,7 +15,6 @@
 
 ### Test evidence
 - Cloud: one new test per node (shared Ollama with an extra model, empty and set `allowed_models`); whole suites pass (Python 798, TypeScript 264, Rust all, C++ 137). HistoryTest links in the PR.
-
 ## 2026-11-12 - decentralized/: one run script, tutorial, and proof the original nodes and Go gateway connect
 
 ### Added

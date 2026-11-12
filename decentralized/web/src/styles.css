@@ -8,7 +8,8 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 syste
 .top h1, .signin h1 { font-size: 1.15rem; margin: 0; }
 main { flex: 1; padding: 0 16px 88px; }
 .tabs { position: fixed; bottom: 0; left: 0; right: 0; display: flex; max-width: 720px; margin: 0 auto; background: var(--card); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-.tabs button { flex: 1; border: 0; background: none; color: var(--muted); min-height: 52px; font-size: 1rem; }
+.tabs button { flex: 1 1 auto; min-width: 0; padding: 0 2px; border: 0; background: none; color: var(--muted); min-height: 52px; font-size: clamp(0.75rem, 3.1vw, 1rem); white-space: nowrap; }
+/* Five tabs on a 320-390 px phone: shares sized by the label and a font that scales with the width, so "Admin" is never cut off. */
 .tabs button[aria-current="page"] { color: var(--accent); font-weight: 600; box-shadow: inset 0 3px 0 var(--accent); }
 button, input, select, textarea { font: inherit; color: inherit; }
 button { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); cursor: pointer; }
@@ -48,3 +49,11 @@ code.wrap { display: block; white-space: pre-wrap; overflow-wrap: anywhere; word
 
 /* Small hint next to a peer id ("new", "unreliable"). */
 .tag { font-weight: 400; font-size: .8rem; color: var(--muted); border: 1px solid var(--muted); border-radius: 999px; padding: 0 .4rem; margin-left: .3rem; }
+
+/* Section switcher inside a tab (More): wraps on a phone, 44 px touch targets like every other button. */
+.chips { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0 1rem; }
+.chip { min-height: 44px; border-radius: 999px; }
+.chip.on { font-weight: 600; border-color: var(--accent); color: var(--accent); }
+.card ol { margin: .4rem 0; padding-left: 1.2rem; }
+.table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+.table td, .table th { text-align: left; padding: .3rem .4rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
