@@ -1,3 +1,20 @@
+## 2026-11-12 - Federation Hub design and the network map (maintainer decisions O1-O4)
+
+### Added
+- [features/network-map.md](features/network-map.md): the whole network from the Federation Hub site down to hubs,
+  clusters, gateways, the five node types and each node's services, with the trust level and what travels on every link.
+- [features/federation-design.md](features/federation-design.md) section 9: the Federation Hub as the public network's
+  website (site-to-hub links with a read-only monitor key), nested hubs with a depth limit and loop check, clusters,
+  and project placement as a pure function with a worked example; slices 7e to 7j split between the hub and the site.
+- ADR-024 in [DECISIONS.md](DECISIONS.md).
+
+### Changed
+- federation-design.md section 8: the four questions are answered (O1 hub with the decentralized network in hub mode,
+  O2 the decentralized web frontend is the Federation Hub, O3 `trusted` stays the default, O4 no default hub).
+
+### Fixed
+- federation-design.md: the sequence diagram did not render (a `;` inside a message ends a Mermaid statement).
+
 ## 2026-11-12 - gateway relay: the all-in-one stack's remote-mode node has no route to the LAN
 
 ### Added

@@ -476,3 +476,31 @@ Threats T1 to T12 in the feature page. NIST AC-6, AU-2, AU-3, AU-12, CM-7, SC-5,
 ### Update 2026-11-11 (slice S3 as built)
 
 Decision 5 is built on the Go gateway with two deliberate differences (feature page, section 2.1b). (a) Accepting records is off by default (`GATEWAY_EXPERIENCE_ACCEPT_TRUST=none`) instead of on for `trusted` members: receiving other operators' data is its own opt-in, and the hub relays only with `GATEWAY_FEDERATION_HUB_EXPERIENCE`. (b) Records are not signed one by one by the sending gateway: members hold no list of each other's keys, so the hub, which authenticated the sender's key for its session, stamps the origin and signs the relay command. A hub key can therefore place records in members that opted in; they are closed-shape data kept apart from a gateway's own records and read by nothing that acts. Per-record signatures become worth building together with a directory of member keys.
+
+## ADR-024 — The Federation Hub Is the Public Network's Website; Hubs Nest, Clusters Group Members, Projects Are Placed by Pooled Power
+
+* **Status:** Accepted 2026-11-12 by the maintainer's answers to the federation design's four questions. Design only; nothing in section 9 of the design is built.
+* **Deciders:** the maintainer; threads "Build platform roadmap phases 2 to 7" (hub side) and "Design decentralized discovery and public frontend" (site).
+* **Sources:** [features/federation-design.md](features/federation-design.md) sections 8 and 9; [features/network-map.md](features/network-map.md); ADR-021.
+
+### Context
+
+Federation v1 (slices 7a to 7d) gave independent gateways an opt-in, outbound link to a hub with a two-command allow-list. The design left four questions open: whether the hub is its own command, whether the first operator website is the admin GUI or a copy of the public web app, which member nodes serve federated work, and whether an official hub ships as a default. The maintainer answered them on 2026-11-12.
+
+### Decision
+
+1. **The hub goes hand in hand with the decentralized network** (a public network of usable models from free volunteers). It stays its own role, process and keys (`federation-hub`) and is deployed together with the decentralized site as **hub mode**.
+2. **The decentralized web frontend is the Federation Hub**: the original website's layout, design and functions, with the hub views on top (members, clusters, project placement, a live network diagram) for a signed-in web admin. The browser never holds a hub key: the site's server reads the hub with a read-only `monitor` key and sends allow-listed admin calls only.
+3. **Hubs nest** (a hub may be a member of a hub), bounded at depth 3, with a `hub_path` loop check; effective trust is the lowest level along the chain.
+4. **Clusters** are admin-defined groups of members; volunteers who join openly land in one cluster.
+5. **Projects are placed by pooled power**: a pure, deterministic function (weighted rendezvous hashing over `slots x reliability`, an equal share per active project, two to eight members each) gives a routing preference with fallback, never a hard move. Projects reach the hub only as HMAC pseudonyms.
+6. **Federated work stays on `trusted` member nodes by default** (O3).
+7. **No hub URL or key ships as a default** (O4, "it depends"); an official hub would be an opt-in preset.
+
+### Consequences
+
+The network can grow by adding hubs under hubs, and the site shows and manages it without gaining hub admin power in the browser. Placement needs only counts and reliability the hub already measures. Members and child hubs still self-report capacity, so placement and the gateway count are hints, labelled as such.
+
+### Security notes
+
+Least privilege for the site (monitor role, allow-listed writes, audit), data minimisation (project pseudonyms, counts only), fail-closed loop and depth checks (CWE-835, CWE-400), and trust that can only go down along a chain (NIST AC-4, CWE-807).

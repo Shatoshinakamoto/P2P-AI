@@ -4,6 +4,9 @@
   section 6). Open questions for the maintainer are in section 8. Slice 7a, the member client, is built in the Go
   gateway: [federation-member.md](federation-member.md) (it also defines the member protocol). Slice 7b, the hub, is
   built too: [federation-hub.md](federation-hub.md), with the `federation-hub` command (the O1 recommendation).
+* **Decisions 2026-11-12:** the maintainer answered section 8. The Federation Hub becomes the public network's
+  website and grows into a hierarchy of hubs with clusters and project placement: section 9 (design, not built).
+  The whole network is drawn in [network-map.md](network-map.md).
 * **Source:** the brainstorm's "gateway of gateways" and the safer design the roadmap already chose instead: opt-in,
   outbound, a scoped role and no admin access.
 
@@ -27,7 +30,7 @@ What federation v1 is:
 * **Leavable at any time** by either side, and every federated request is audit-logged on both sides.
 
 What it is not (left for later, section 7): sandbox runs and files across networks, open joining by strangers,
-payments between operators, and the separate operator website.
+payments between operators. The operator website (the Federation Hub site) and nested hubs are designed in section 9.
 
 ## 2. How it works
 
@@ -45,7 +48,7 @@ sequenceDiagram
   U->>H: POST /v1/chat/completions (model, X-P2P-Trust)
   H->>H: pick a member: model served, member trust and node trust high enough, capacity, member quota
   H-->>M: fed_infer (Ed25519 envelope signed with the hub command key)
-  M->>M: verify envelope (pinned hub key, TTL, nonce); run as key "federation"
+  M->>M: verify envelope (pinned hub key, TTL, nonce), then run as key "federation"
   M->>N: run_inference (the member's own signed command)
   N-->>M: tokens
   M->>H: events: tokens, completed (bounded)
@@ -158,7 +161,8 @@ GATEWAY_FEDERATION_MIN_NODE_TRUST=trusted
 | 7b (built 2026-11-09) | Hub: member listener (the node attach pattern with its own keys and tags), enrollment tokens, member approval and trust, routing to members as registry entries per level, re-validation of results, per-member counters in the admin view. Members answer whole in this slice; token streaming and Prometheus metrics per member come later | Go tests with real member gateways and a hostile raw member; mutation checks of the approval, effective trust, caps, concurrency and re-validation |
 | 7c | Compose overlay `deploy/compose.federation.yml` (a hub, two member gateways, each with a node and the mock Ollama) and smoke checks: enrollment and approval, effective trust, routing by model and level, streaming, plain chat only, revocation, hub restart. Built 2026-11-09: `scripts/p2p.py docker-federation` ([../commands/p2p-docker-federation.md](../commands/p2p-docker-federation.md)). Not yet in the Compose run: quota exhaustion, member leave (both in the Go tests) and hub key rotation | cloud Docker runs pass (Python and Go nodes, 52/52); a PC real-model run is still open |
 | 7d | Hub admin pages (members, health, capacity, usage, tokens, revoke) in the admin GUI. Built 2026-11-09: the Federation tab of the Go gateway's admin page ([gateway-admin-gui.md](gateway-admin-gui.md)), hub and member views | `TestAdminPageFederationTab`; browser check against a real hub and member, 19/19 (2026-11-09) |
-| later | the operator website, runs and files across networks, open joining | section 7 |
+| 7e-7j | The Federation Hub site, nested hubs, clusters, project placement and the monitor key (maintainer decision 2026-11-12) | section 9.6 |
+| later | runs and files across networks | section 7 |
 
 ## 6. Dependencies
 
@@ -177,11 +181,194 @@ Go standard library only, like the gateway (`crypto/ed25519`, `crypto/tls`). No 
 * **One hub per member in v1.** Joining several hubs multiplies the quota questions; it can come later.
 * **Not for strangers yet.** Open joining needs the public-network controls (Sybil resistance, abuse handling) first.
 
-## 8. Open questions for the maintainer
+## 8. Questions for the maintainer (answered 2026-11-12)
 
-| # | Question | Recommendation |
+The maintainer's answers are in the last column; section 9 turns O1 and O2 into a design.
+
+| # | Question | Recommendation | Decision (2026-11-12) |
+|---|---|---|---|
+| O1 | Is the hub a separate command (`cmd/federation-hub` in the Go gateway module) or a mode of the gateway? | A separate command and image that reuses the gateway packages: a smaller attack surface and its own keys, with no duplicated code | The hub goes hand in hand with the decentralized "gateway of gateways" design: a public network of usable models, built easily and automatically from free volunteers. Kept as its own role and keys (`federation-hub`), deployed together with the decentralized site as **hub mode** (section 9.1) |
+| O2 | Is the first operator website the hub's admin GUI, or a copy of the public web app as the brainstorm describes? | The admin GUI first (slice 7d); the web copy once federation has run for a while | A copy of the original website (same layout, design and functions) with the hub functions on top: the decentralized web frontend **is** the Federation Hub. Plus clusters of gateways, gateways of gateways, projects balanced over the pooled power, cluster management for a signed-in web admin, and a full network diagram (section 9) |
+| O3 | Which member nodes may serve federated work by default? | Nodes at `trusted` or higher (`GATEWAY_FEDERATION_MIN_NODE_TRUST=trusted`); `public` nodes only when the operator lowers it | Trusted is fine: the default stays `trusted` |
+| O4 | Should the project run an official hub, with its URL and key shipped as defaults? | Not before 7c has run; until then each member sets the URL and key explicitly | "It depends": decided per deployment. Nothing ships a hub URL or key as a default; an official hub can be offered later as a documented, opt-in preset (section 9.7) |
+
+## 9. The Federation Hub as the public network (design, maintainer decision 2026-11-12)
+
+Nothing in this section is built yet. The decentralized site thread builds the website (`decentralized/web`,
+`decentralized/gateway`); this thread builds the hub side in the Go gateway. The whole network, from the site down
+to the node services, is drawn in [network-map.md](network-map.md).
+
+### 9.1 What the maintainer asked for
+
+1. The hub goes **hand in hand with the decentralized "gateway of gateways"**: a public network of usable models that
+   free volunteers create easily and automatically (open joining and discovery, already built at `public` trust:
+   [public-consume.md](public-consume.md), [node-discovery.md](node-discovery.md)).
+2. The public website is a **copy of the original website** (P2P-Web layout, design and functions) with the hub on
+   top, so the decentralized web frontend **is the Federation Hub**. The site already has the P2P-Web pages and
+   accounts ([decentralized-web.md](decentralized-web.md), PRs #369 and #371).
+3. **Clusters of gateways**, managed on the site by a signed-in web admin.
+4. **Gateways of gateways**: a hub can itself be a member of a hub, so the network can keep growing; every gateway
+   under a child hub counts in the total.
+5. **Projects balanced over the pooled power**: the pool is divided equally over all projects of all users, and the
+   number of gateways per project is estimated from the total projects and the total gateways.
+6. A **full network diagram** from the top level down to gateways of gateways, P2P nodes and P2P gateways
+   ([network-map.md](network-map.md), and a live one on the site drawn from the hub's data).
+
+**Hub mode** is the deployment that puts these together: the Go `federation-hub`, the decentralized gateway with the
+site, and a discovery directory, in one Compose project (`deploy/compose.hub-site.yml`, slice 7j). The hub keeps its
+own process, keys and listener (decision O1); the site reaches it only through the narrow links of section 9.2.
+
+### 9.2 How the site and the hub connect
+
+```mermaid
+flowchart LR
+  B["Browser<br/>(user or web admin)"] -->|"HTTPS, same origin"| S["decentralized/gateway<br/>+ decentralized/web"]
+  S -->|"1. member link: its own nodes join the pool<br/>(DGW_FEDERATION, built)"| H["federation-hub (Go)"]
+  S -->|"2. hub user key: project requests to the pool<br/>X-P2P-Project: pseudonym (planned)"| H
+  S -->|"3. monitor key, GET only:<br/>members, clusters, placement (planned)"| H
+  WA["web admin action<br/>(create cluster, move member)"] --> S
+  S -->|"4. hub admin key from a file,<br/>allow-listed admin calls (planned)"| H
+```
+
+1. **Member link** (built): the site's own nodes serve federated work like any member's.
+2. **Pool requests** (planned): a project's chat on the site goes to the hub as a hub user, with the header
+   `X-P2P-Project: <32 hex>`, a pseudonym the site computes as HMAC-SHA256(site secret, project id). The hub never sees
+   a project id, name or owner; it only counts distinct pseudonyms (section 9.4).
+3. **Monitor key** (planned): a hub key with the new role `monitor`. It may call only `GET` on
+   `/v1/admin/federation/hub`, `/members`, `/clusters` and `/placement`; every other admin route answers 403. The site
+   keeps it in a file setting (for example `DGW_HUB_MONITOR_KEY_FILE`), calls the hub from its server only, and passes
+   allow-listed fields to the browser. The browser never holds a hub key.
+4. **Admin actions** (planned): cluster changes need the hub admin key. The site may hold it in a file setting
+   (`DGW_HUB_ADMIN_KEY_FILE`) for its web admin, sends only the allow-listed cluster calls of section 9.5 with it, and
+   records each one in its own audit log with the web admin's account. An operator who does not want the site to hold
+   the admin key leaves the setting empty and manages clusters in the hub's own admin page.
+
+### 9.3 Gateways of gateways (nested hubs)
+
+A Go gateway may run as a hub **and** as a member of another hub. The child hub's member client reports its own
+capacity upward like any member: it builds the record from its catalog, which already counts its members' routing
+entries at their effective trust, so the chain of trust levels is applied without a new rule.
+
+| Addition | Where | Rule |
 |---|---|---|
-| O1 | Is the hub a separate command (`cmd/federation-hub` in the Go gateway module) or a mode of the gateway? | A separate command and image that reuses the gateway packages: a smaller attack surface and its own keys, with no duplicated code |
-| O2 | Is the first operator website the hub's admin GUI, or a copy of the public web app as the brainstorm describes? | The admin GUI first (slice 7d); the web copy once federation has run for a while |
-| O3 | Which member nodes may serve federated work by default? | Nodes at `trusted` or higher (`GATEWAY_FEDERATION_MIN_NODE_TRUST=trusted`); `public` nodes only when the operator lowers it |
-| O4 | Should the project run an official hub, with its URL and key shipped as defaults? | Not before 7c has run; until then each member sets the URL and key explicitly |
+| `gateways` | capacity record | Leaf gateways under this member: 1 for a plain gateway, the sum over its approved, connected members for a hub (capped at 100 000) |
+| `depth` | capacity record | 0 for a plain gateway, 1 + the largest `depth` of its members for a hub. A record with `depth` above 3 is not routed (`MaxFederationDepth`) |
+| `kind` | capacity record | `go`, `decentralized` or `hub`; display only |
+| `hub_path` | `fed_infer` | The ids of the hubs the request passed, root first, at most 4. A hub appends its own id before forwarding |
+
+**Loop check (fail closed, CWE-835):** a hub refuses a `fed_infer` whose `hub_path` already holds its own id or has 4
+entries, with `failed_precondition` / `federation_loop`. A gateway also refuses to start as a member of a hub whose
+id equals its own hub id. Because every level only sends work downward and the depth is bounded, a request crosses
+at most 4 hubs.
+
+**Effective trust in a chain:** the level a request gets is the lowest along the whole chain: root's trust in the
+child, the child's trust in its member, and that member's node level. A child can only lower what reaches its
+members; it can never raise it.
+
+### 9.4 Project placement (a pure function)
+
+The hub balances projects over the pool. Placement is **advice plus a routing preference**: the hub tries a project's
+placed members first and falls back to every other eligible member, so a placement never makes a request fail. It
+never moves files, memory or keys; those stay on the site.
+
+**Inputs**
+
+* `projects`: the active project pseudonyms the hub saw in the last 30 days (at most 100 000; the oldest are dropped
+  first). `N` is their number. A project may carry a `cluster` pin set by the web admin.
+* `members`: per direct member: `id`, `slots` (its reported `max_concurrent`, 0-64), `reliability` `r`, `online`,
+  `cluster`, effective trust, and `gateways` (section 9.3).
+* `r` is (ok + 1) / (ok + failed + 2) over the member's federated requests of the last 24 hours (a new member starts
+  at 0.5).
+
+**Function** `place(project, members, N) -> [member ids]`, for each project on its own:
+
+1. **Eligible** members `E`: online, approved, `r >= 0.2`, `slots >= 1`, effective trust at least the level the
+   project's requests need, and, when the project is pinned, in that cluster. `E` empty gives `[]`.
+2. **Power** of a member: `P = slots x r`. **Share** of one project: `s = (sum of P over E) / N`.
+3. **Bounds:** `k_min = min(2, |E|)` (two, so there is a failover), `k_max = min(8, |E|)`.
+4. **Order** `E` by `score = -ln(u) / P`, smallest first, ties by member id, where
+   `u = (first 8 bytes of SHA-256("p2p-place-v1" 0x00 project 0x00 member id) as an unsigned big-endian integer + 0.5) / 2^64`.
+   This is weighted rendezvous hashing: each member is a project's first choice with probability `P / sum P`, so load
+   follows power, and when a member joins or leaves only the projects that pick it change.
+5. **Take** members in that order until the count is at least `k_min` and their power adds up to at least `s`, or the
+   count reaches `k_max`.
+
+The number of gateways behind a project is the sum of `gateways` over its members, and the hub reports the average
+over all projects as `gateways_per_project`. Implementations use IEEE-754 double precision; the test vectors are made
+with a margin of at least 1e-9 between neighbouring scores, so Go and TypeScript agree on every vector.
+
+**Worked example.** Six members; `gw-e` is below the reliability floor and `gw-f` is offline, so `E` holds four:
+
+| Member | slots | r | P | Eligible |
+|---|---|---|---|---|
+| gw-a | 8 | 1.0 | 8.0 | yes |
+| gw-b | 4 | 0.5 | 2.0 | yes |
+| gw-c | 6 | 1.0 | 6.0 | yes |
+| gw-d | 2 | 0.9 | 1.8 | yes |
+| gw-e | 8 | 0.1 | 0.8 | no (`r < 0.2`) |
+| gw-f | 8 | 1.0 | 8.0 | no (offline) |
+
+The pool's power is 17.8. With **4 projects** each share is `s = 17.8 / 4 = 4.45`:
+
+| Project | Order by score (score) | Placed | Power placed |
+|---|---|---|---|
+| proj-1 | gw-a (0.1036), gw-b (0.1591), gw-c (0.2081), gw-d (0.5447) | gw-a, gw-b | 10.0 |
+| proj-2 | gw-b (0.0068), gw-c (0.0141), gw-a (0.1006), gw-d (2.5076) | gw-b, gw-c | 8.0 |
+| proj-3 | gw-c (0.0135), gw-a (0.0832), gw-b (0.3719), gw-d (0.8891) | gw-c, gw-a | 14.0 |
+| proj-4 | gw-d (0.0698), gw-a (0.1013), gw-c (0.1211), gw-b (0.3279) | gw-d, gw-a | 9.8 |
+
+With **12 projects** (`proj-1` to `proj-12`) the share falls to 1.483, every project gets the two-member minimum, and
+the members are picked 11 (gw-a), 7 (gw-c), 3 (gw-b) and 3 (gw-d) times: roughly in proportion to their power, with
+the failover member adding to the strong ones. With **1 project** the share is the whole pool, so it gets all four.
+
+### 9.5 Clusters
+
+A cluster is a named group of direct members, made by the hub admin (or the web admin through the site, section 9.2
+item 4). Clusters label and filter; they do not change trust.
+
+| Route (planned) | Role | What it does |
+|---|---|---|
+| `GET /v1/admin/federation/clusters` | admin, monitor | `{clusters: [{name, label, members: [member_id], open}]}` |
+| `POST /v1/admin/federation/clusters` `{name, label}` | admin | Create; `name` matches `^[a-z0-9][a-z0-9-]{0,31}$`, at most 64 clusters |
+| `PATCH /v1/admin/federation/clusters/{name}` `{label}` | admin | Rename the label |
+| `DELETE /v1/admin/federation/clusters/{name}` | admin | Only when empty (409 otherwise) |
+| `POST /v1/admin/federation/members/cluster` `{member_id, cluster}` | admin | Move a member; `""` takes it out of any cluster |
+| `GET /v1/admin/federation/placement` | admin, monitor | `{projects, gateways_total, power_total, share, gateways_per_project, members: [{member_id, cluster, kind, gateways, slots, reliability, power, projects}]}`: counts per member, never pseudonyms |
+| `GET /v1/admin/federation/members` (extended) | admin, monitor | Adds `cluster`, `kind`, `gateways`, `depth`, `reliability` and, for a child hub, `children`: the counts its record reports (never its members' ids) |
+
+Clusters are saved in the hub's members file (`GATEWAY_FEDERATION_HUB_MEMBERS_FILE`, owner-only, written atomically).
+A member opened through open joining goes into the cluster named by `GATEWAY_FEDERATION_HUB_OPEN_CLUSTER` (default
+`volunteers`), so volunteers appear in one place on the site.
+
+### 9.6 Slices
+
+| Slice | Owner | Contents | Tests |
+|---|---|---|---|
+| 7e | this thread | Hub: role `monitor` for keys, clusters (file, routes, open-joining cluster), extended members list (`kind`, `gateways`, `depth`, `reliability`, `cluster`) | Go tests: monitor key refused on every write route and on tokens, cluster name rules, file round trip, mutation checks |
+| 7f | this thread | Placement: pure function, `X-P2P-Project` (32 hex only), bounded active-project set, routing preference, `GET .../placement`; vectors in `decentralized/protocol/vectors/placement.json` for the TypeScript mirror | the vectors, the worked example above, a fallback test (placed members busy), privacy test (no pseudonym in any admin answer) |
+| 7g | this thread | Nested hubs: hub plus member in one gateway, `gateways`/`depth`/`kind` in the record, `hub_path` and the loop check, depth limit | three-level Go test (root, child, grandchild member), a two-hub loop refused, depth 4 refused |
+| 7h | site thread | Federation Hub tab: live diagram from the monitor routes, cluster editing, placement table, "what if" view with the TypeScript mirror | site tests; checked against the vectors |
+| 7i | site thread | Site to hub links: `DGW_HUB_MONITOR_KEY_FILE`, `DGW_HUB_ADMIN_KEY_FILE`, pool requests with the project pseudonym | site tests with a real Go hub |
+| 7j | both | Hub mode: `deploy/compose.hub-site.yml` (hub, site, directory, two members with nodes and the mock Ollama) and a smoke run; then a PC run | cloud Docker, then the PC |
+
+### 9.7 How it is secure
+
+| Threat | Control | Reference |
+|---|---|---|
+| The browser or a stolen site session gets hub admin power | The browser never holds a hub key; reads use the `monitor` role (GET on four routes only); writes go through the site's server with an allow-list and the site's audit log, and need a web admin with TOTP | NIST AC-6, AC-3; OWASP API5; CWE-269 |
+| The hub learns which user or project sent a prompt | `X-P2P-Project` is an HMAC pseudonym made by the site; the hub stores only a bounded set of them with a 30-day expiry and shows counts, never pseudonyms | NIST AC-4; data minimisation |
+| A loop between hubs multiplies a request | `hub_path` loop check and depth limit 3, refused before any routing | CWE-835, CWE-400 |
+| A child hub claims a huge pool to draw work | `gateways`, `slots` and `depth` are bounded and labelled `self_reported`; power uses measured reliability; the admin can lower its trust, move it to a cluster or revoke it | NIST SI-10; CWE-20 |
+| Placement starves or pins a project | Placement is a preference with fallback to every eligible member; only an admin cluster pin is a hard filter | NIST SC-5 |
+| A trust level is raised through nesting | Effective trust is the lowest level along the chain; nothing a member reports raises it | NIST AC-4; CWE-807 |
+
+**Official hub (decision O4, "it depends"):** no hub URL or key is shipped as a default. When an official hub runs,
+its URL and public key are published as an opt-in preset that an operator copies in on purpose; joining stays off
+until then.
+
+### 9.8 Open points (the recommended answer is applied until the maintainer says otherwise)
+
+* Equal shares per project (as asked) or weighted by each project's recent use? Recommended: equal, as asked; a weight
+  can be added later without changing the vectors' format.
+* Should the site hold the hub admin key at all (section 9.2 item 4)? Recommended: optional and off by default; the
+  hub's own admin page always works.
