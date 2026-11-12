@@ -573,3 +573,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_211555Z_compose-hardening_ce63d16,2026-11-12T21:15:55Z,compose-hardening,ce63d16,claude/project-thread-zbymsc,cloud container,pass,,,,Compose hardening check of deploy/peer-node with the new gateway relay (all profiles)
 2026-11-12_211614Z_peer-node-relay-docs_ce34ff2,2026-11-12T21:16:14Z,peer-node-relay-docs,ce34ff2,claude/project-thread-zbymsc,cloud container,pass,11,0,0,Docs checks after the peer node gateway relay docs
 2026-11-12_213251Z_peer-node_7b393c2,2026-11-12T21:32:51Z,peer-node,7b393c2,PR #460,user PC (Windows),partial,73,4,,setup.ps1 PC check against a TLS gateway with the gateway relay: 73 of 77
+2026-11-12_213642Z_peer-node-relay_46aac8e,2026-11-12T21:36:42Z,peer-node-relay,46aac8e,PR #460,cloud container,pass,10,0,2,PC check fix: -Lang rust with -CaFile accepted (direct layout)
+2026-11-12_213719Z_peer-node-relay_46aac8e,2026-11-12T21:37:19Z,peer-node-relay,46aac8e,PR #460,cloud container,pass,12,0,0,PC check fix rerun with Docker up (all 12 relay tests)

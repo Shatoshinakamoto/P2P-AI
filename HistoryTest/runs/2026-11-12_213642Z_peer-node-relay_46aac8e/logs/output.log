@@ -1,0 +1,18 @@
+bash -n: ok
+test_allowed_values_pass_the_address_rules (__main__.SetupPs1Relay.test_allowed_values_pass_the_address_rules) ... skipped 'needs Docker and the pinned PowerShell 7 image (mcr.microsoft.com/powershell:7.4-ubuntu-22.04@sha256:62300a213a9293916333df2b014cd3a8f22fb0b0b65f2bb446aaf436bcf8c868)'
+test_refusals (__main__.SetupPs1Relay.test_refusals) ... skipped 'needs Docker and the pinned PowerShell 7 image (mcr.microsoft.com/powershell:7.4-ubuntu-22.04@sha256:62300a213a9293916333df2b014cd3a8f22fb0b0b65f2bb446aaf436bcf8c868)'
+test_go_has_no_direct_layout_and_no_warning (__main__.SetupShRelay.test_go_has_no_direct_layout_and_no_warning) ... ok
+test_go_node_reaches_only_the_relay (__main__.SetupShRelay.test_go_node_reaches_only_the_relay) ... ok
+test_host_ollama_keeps_the_relay_dependency (__main__.SetupShRelay.test_host_ollama_keeps_the_relay_dependency) ... ok
+test_loopback_and_link_local_are_refused_even_on_lan (__main__.SetupShRelay.test_loopback_and_link_local_are_refused_even_on_lan) ... ok
+test_other_languages_get_the_direct_layout_with_a_warning (__main__.SetupShRelay.test_other_languages_get_the_direct_layout_with_a_warning) ... ok
+test_private_address_needs_gateway_on_lan (__main__.SetupShRelay.test_private_address_needs_gateway_on_lan) ... ok
+test_relay_target_defaults_to_port_443 (__main__.SetupShRelay.test_relay_target_defaults_to_port_443) ... ok
+test_release_relay_image_reaches_env (__main__.SetupShRelayImage.test_release_relay_image_reaches_env) ... ok
+test_start_without_build_needs_the_local_relay_image (__main__.SetupShRelayImage.test_start_without_build_needs_the_local_relay_image) ... ok
+test_unpinned_release_relay_image_is_ignored (__main__.SetupShRelayImage.test_unpinned_release_relay_image_is_ignored) ... ok
+
+----------------------------------------------------------------------
+Ran 12 tests in 2.562s
+
+OK (skipped=2)
