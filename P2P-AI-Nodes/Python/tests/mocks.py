@@ -52,8 +52,9 @@ class _H(BaseHTTPRequestHandler):
                 self.wfile.flush()
                 if delay:
                     time.sleep(delay)  # a slow model, so a job is still running when the test acts
+            return True
         except (BrokenPipeError, ConnectionResetError):
-            pass  # the node stopped reading early (output-token cap); that is the behaviour under test
+            return False  # the node stopped reading early (output-token cap); that is the behaviour under test
 
 
 class OllamaHandler(_H):
@@ -94,8 +95,8 @@ class OllamaHandler(_H):
             if b.get("stream") is True and s.pull_events is not None:
                 # NODE-SPEC 4.1: progress objects as Ollama streams them; the model counts as installed only when the
                 # whole stream (with "success") was written, as a cancelled Ollama pull installs nothing.
-                self.ndjson(s.pull_events, s.pull_delay)
-                if {"status": "success"} in s.pull_events:
+                complete = self.ndjson(s.pull_events, s.pull_delay)
+                if complete and {"status": "success"} in s.pull_events:
                     s.installed[b["model"]] = s.pull_digest
                     s.sizes[b["model"]] = s.pull_size
                 return

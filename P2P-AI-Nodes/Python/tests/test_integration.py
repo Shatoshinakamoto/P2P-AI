@@ -81,11 +81,13 @@ def test_load_cap_and_unload(env):
     gw.send(cmd("l2", "load_model", model={"name": "llama3.2:3b", "digest": D2}))
     gw.send(cmd("l3", "load_model", model={"name": "qwen2.5:7b", "digest": D3}))
     n.cycle()
+    assert n.wait_model_idle(10)  # model commands end on the model worker
     assert gw.results["l1"]["ok"] and gw.results["l2"]["ok"]
     assert not gw.results["l3"]["ok"] and gw.results["l3"]["error"]["message"] == "too_many_models"
     assert ol.loaded == {"llama3.2:1b", "llama3.2:3b"}
     gw.send(cmd("u1", "unload_model", digest=D1))
     n.cycle()
+    assert n.wait_model_idle(10)
     assert gw.results["u1"]["ok"] and ol.loaded == {"llama3.2:3b"}
 
 
@@ -94,6 +96,7 @@ def test_model_not_allowed_by_allowlist(env):
     n.cycle()
     gw.send(cmd("x", "load_model", model={"name": "random-model:1", "digest": "f" * 64}))
     n.cycle()
+    assert n.wait_model_idle(10)
     assert gw.results["x"]["error"]["code"] == "permission_denied"
     assert not ol.loaded
 
@@ -607,6 +610,7 @@ def test_pull_disk_quota(tmp_path, quota, used, events, size, expect_code, expec
         start = time.monotonic()
         gw.send(cmd("p", "load_model", model={"name": "llama3.1:8b", "digest": PD}))
         n.cycle()
+        assert n.wait_model_idle(10)
         r = gw.results["p"]
         if expect_code is None:
             assert r["ok"] and "llama3.1:8b" in ol.loaded

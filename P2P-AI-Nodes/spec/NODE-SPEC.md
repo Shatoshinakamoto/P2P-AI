@@ -108,6 +108,21 @@ inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_
 `messages`/`tools` are OpenAI/Ollama chat-style (agentic/tool-call friendly); `tools` are forwarded to Ollama `/api/chat`
 and `tool_calls` come back in events. `format` (optional, since 2026-11-11) is a JSON Schema object for the answer, forwarded to Ollama `/api/chat` as `format` (structured outputs); a node MUST drop it, not fail, when it is not an object, is larger than 16 KiB as JSON or nested deeper than 8 levels (CWE-400: Ollama compiles it into a grammar), and a node that does not implement it ignores it. Implemented in the Go and Python nodes; the Rust, TypeScript and C++ nodes ignore it. `origin` ∈ public|owner|trusted|admin (default `public`).
 
+Model commands (`load_model`, `unload_model`; Go and Python nodes since 2026-11-12, the TypeScript, Rust and C++ nodes
+still run them inside the heartbeat loop): a pull can download for many minutes and loading a large model takes a while,
+so a node SHOULD NOT run them on its heartbeat loop, or it stops heartbeating and the gateway takes it out of routing
+until the command ends. The node queues each verified model command for one background model worker and goes on with
+the loop. The worker runs them one at a time, **in the order received**, and the policy check (section 4, the
+allow-list, the model cap, memory and the disk quota of section 4.1) runs when a command's turn comes, so an
+`unload_model` ahead of a `load_model` frees its slot as before. At most 8 commands wait behind the running one; one
+more is refused with `resource_exhausted` / `model queue full` (CWE-770). After shutdown began no queued command starts
+(`unavailable` / `shutting down`), and a running pull stops at its next progress line with the same answer; the node
+waits for the worker as long as for running jobs (section 11). Work on the heartbeat loop never waits for the worker:
+enforcing `max_loaded_models` skips a round while a model command runs. A running model command counts as real work for
+idle-time self-training (section 10: not idle, and a running `eval_job` stops with `aborted` / `preempted`). The
+gateway learns a load's outcome from its `command_result`, as before, and routes only to models a heartbeat reports
+as loaded, so it never needs the command to finish within one heartbeat.
+
 `run_job` (all five nodes; the Python, TypeScript, Rust and C++ nodes list no `node_features` and refuse `inputs` and `workspace` with `failed_precondition`; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
 `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node applies `mode` and the same
 origin rule as `run_inference` (`DISABLED` ⇒ `disabled`, origin not served ⇒ `origin_denied`), allows one job at a time

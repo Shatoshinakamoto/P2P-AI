@@ -1,3 +1,12 @@
+## 2026-11-12 - Go and Python nodes keep heartbeating during a model download
+
+### Fixed
+- Go and Python nodes ran `load_model` and `unload_model` inside the heartbeat loop. A pull that downloads for minutes stopped the heartbeats, so the gateway took the node out of routing until the download ended. Both nodes now hand model commands to one background model worker, which runs them in the order received with the policy check at their turn ([features/node-lifecycle.md](features/node-lifecycle.md) step 7).
+
+### Changed
+- NODE-SPEC 3.2 "Model commands": at most 8 model commands wait behind the running one (`resource_exhausted` / `model queue full` after that). At shutdown no queued command starts, a running pull stops at its next progress line, and both answer `unavailable` / `shutting down`. Enforcing `max_loaded_models` skips a heartbeat round while a model command runs. A running model command counts as real work for idle-time self-training. `--once` still waits for the model commands it received.
+- The TypeScript, Rust and C++ nodes are unchanged so far (MASTER-TODO, features/gateway-api-routes.md section 6).
+
 ## 2026-11-12 - attached nodes: no cut-off answer returned as success; a node's own rate bucket
 
 ### Fixed

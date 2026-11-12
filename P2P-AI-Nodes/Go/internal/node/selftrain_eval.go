@@ -73,7 +73,7 @@ func (n *Node) evalStop(full bool, started time.Time) string {
 		return "shutdown"
 	default:
 	}
-	if n.Exec.ActiveJobs() > 0 || n.sandboxBusy.Load() || n.autoLoadBusy.Load() {
+	if n.Exec.ActiveJobs() > 0 || n.sandboxBusy.Load() || n.autoLoadBusy.Load() || n.modelBusy.Load() {
 		return "preempted"
 	}
 	if !full {

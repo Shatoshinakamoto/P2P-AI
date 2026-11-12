@@ -1,3 +1,18 @@
+## 2026-11-12 — Go and Python nodes: a model download no longer stops the heartbeats
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-400 (a long blocking call starved the node's heartbeat loop), CWE-770 (the new queue is bounded)
+- **Severity:** not applicable (no CVE). Availability: during a `load_model` pull the node stopped heartbeating, so the gateway marked it stale and took all its models out of routing for the length of the download. Known since the gateway pull work (2026-11-09 entry above).
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/` (`modelwork.go` new, `node.go`, `selftrain.go`, `selftrain_eval.go`), `P2P-AI-Nodes/Python/p2pnode/` (`node.py`, `selftrain_eval.py`), `P2P-AI-Nodes/spec/NODE-SPEC.md` section 3.2.
+- **What changed:**
+  - Verified `load_model` and `unload_model` commands go to one background model worker. It runs them one at a time, in the order received, and the policy check (allow-list, mode, model cap, memory, disk quota) runs when each command's turn comes, so two pulls never race past the disk quota (CWE-362).
+  - At most 8 commands wait; one more is refused with `resource_exhausted` / `model queue full` (CWE-770).
+  - At shutdown no queued command starts, and a running pull closes its stream at the next progress line (which cancels the download in Ollama). Both answer `unavailable` / `shutting down`. The node waits for the worker at most `SHUTDOWN_GRACE_S`.
+  - `max_loaded_models` enforcement on the loop uses a try-lock and skips a round instead of waiting for a pull.
+  - A running model command counts as real work for idle-time self-training: the node is not idle, and an eval stops with `preempted`.
+- **Why it is secure now:** a slow or hostile model registry can no longer take a node out of routing through the heartbeat loop (NIST SC-5). The new queue is bounded and fails closed. No new input reaches the node: commands are verified as before (signature, TTL, replay, gateway id, public-network gate) before they are queued.
+- **Verification:** Go `go test ./...` and `go test -race` on the new tests; Python full suite. With the old inline handling the new tests fail (3 of 4 in Go, 3 of 5 in Python). See the HistoryTest runs linked in the PR.
+- **Remaining risk:** the TypeScript, Rust and C++ nodes still handle model commands inline (follow-up). A load Ollama is slow to finish can outlast the 5 s shutdown grace; the gateway then sees it fail at its own timeout.
+
 ## 2026-11-12 — Attached nodes: a lost token event no longer yields a cut-off answer marked as success
 - **Type:** patch
 - **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-354 (improper validation of an integrity check value: `result_sha256` was sent but not checked), CWE-754 (a mid-stream error line was not treated as a failure), CWE-770 / NIST SC-5 (a node's requests shared the per-IP bucket with clients)

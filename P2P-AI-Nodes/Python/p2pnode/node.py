@@ -6,6 +6,10 @@ and a bounded graceful shutdown that ends every running job with ``unavailable``
 Idle-time self-training (ADR-023, NODE-SPEC sections 3.2 and 10): when the operator enabled the ``self_training``
 block, the heartbeat reports whether the node is idle by its own readings, and ``eval_job`` commands run through
 ``selftrain_eval.EvalWorker``. ``eval_job`` and ``train_job`` are refused before any handler otherwise.
+
+Model commands (NODE-SPEC section 3.2): ``load_model`` and ``unload_model`` run on one background model worker, in the
+order received, so a long download never stops the heartbeat loop (the gateway would otherwise take the node out of
+routing until it ended). At most ``MAX_MODEL_QUEUE`` wait (CWE-770); the policy check runs when a command's turn comes.
 """
 import json
 import logging
@@ -25,6 +29,10 @@ from .ollama import OllamaClient
 
 log = logging.getLogger("p2pnode")
 GB = 2**30
+# Model commands waiting behind the running one (NODE-SPEC 3.2): room for an unload-then-load pair per model slot.
+MAX_MODEL_QUEUE = 8
+# pull's verdict when shutdown began during the download (not a quota verdict).
+PULL_STOPPED = "shutting_down"
 
 
 class Node:
@@ -51,6 +59,11 @@ class Node:
         self.pool = ThreadPoolExecutor(max_workers=cfg["max_concurrent_jobs"])
         self.stop = threading.Event()
         self.model_lock = threading.Lock()
+        # Verified load_model/unload_model commands waiting for the model worker; _model_busy is set while it runs.
+        # Both are guarded by _model_q_lock.
+        self._model_q = []
+        self._model_q_lock = threading.Lock()
+        self._model_busy = threading.Event()
         self.registered = False
         self.backoff = 1.0
         self.drained = True  # False after a shutdown that had to abandon jobs (the CLI then exits at once)
@@ -231,7 +244,7 @@ class Node:
         on_battery, age, age_known = selftrain.host_idle_readings()
         p = selftrain.IdleProbe(
             active_jobs=self.executor.active_jobs(), sandbox_busy=self._sandbox_busy.locked(),
-            auto_load_busy=self._autoload_busy.is_set(), idle_work_busy=self.evals.busy(),
+            auto_load_busy=self._autoload_busy.is_set() or self._model_busy.is_set(), idle_work_busy=self.evals.busy(),
             cpu_util_pct=hardware.cpu_util_pct(), ram_util_pct=ram_pct,
             gpu_util_pct=max([g["util_pct"] for g in live] or [0.0]), gpu_known=bool(live),
             loaded_models=len(loaded), temp_c=max([g["temp_c"] for g in live] or [0.0]),
@@ -295,7 +308,63 @@ class Node:
             # Also forwarded unchanged: the runner checks the gateway's signature and the job id.
             self.handle_cancel_run(env, cmd)
             return
+        if ctype in ("load_model", "unload_model"):
+            # A pull or a large load can take minutes: run it on the model worker so heartbeats go on.
+            self.enqueue_model(cmd)
+            return
         self.handle_command(cmd)
+
+    def enqueue_model(self, cmd):
+        """Queue a verified load_model/unload_model for the model worker, starting the worker when none runs.
+
+        Security: refuses with ``resource_exhausted`` / ``model queue full`` past ``MAX_MODEL_QUEUE`` waiting commands
+        (CWE-770, CWE-400) and with ``unavailable`` once shutdown began (NODE-SPEC 11). The command's own policy check
+        (allow-list, mode, model cap, memory, disk quota) runs in ``handle_command`` when its turn comes.
+        """
+        cid = str(cmd.get("command_id", ""))
+        if self.stop.is_set():
+            self._result(cid, False, "unavailable", "shutting down")
+            return
+        with self._model_q_lock:
+            if len(self._model_q) >= MAX_MODEL_QUEUE:
+                full = True
+            else:
+                full = False
+                self._model_q.append(cmd)
+                start = not self._model_busy.is_set()
+                if start:
+                    self._model_busy.set()
+        if full:
+            self._result(cid, False, "resource_exhausted", "model queue full")
+            return
+        if start:
+            threading.Thread(target=self._model_worker, name="model-worker", daemon=True).start()
+
+    def _model_worker(self):
+        """Run queued model commands one at a time, in order; exit when the queue is empty."""
+        while True:
+            with self._model_q_lock:
+                if not self._model_q:
+                    self._model_busy.clear()
+                    return
+                cmd = self._model_q.pop(0)
+            if self.stop.is_set():
+                # NODE-SPEC 11: once shutdown has begun no model change starts.
+                self._result(str(cmd.get("command_id", "")), False, "unavailable", "shutting down")
+                continue
+            try:
+                self.handle_command(cmd)
+            except Exception:  # handle_command reports its own failures; never let the worker die with work queued
+                log.exception("model command failed")
+
+    def wait_model_idle(self, timeout):
+        """Wait up to ``timeout`` seconds for the model worker to finish; True when it did."""
+        end = time.monotonic() + timeout
+        while self._model_busy.is_set():
+            if time.monotonic() >= end:
+                return False
+            time.sleep(0.02)
+        return True
 
     def handle_run_job(self, env, cmd, body):
         """Apply the node's own policy to a verified run_job, then forward it to the runner in the background.
@@ -450,6 +519,9 @@ class Node:
                     self._result(cid, False, "invalid_argument", "model not installed")
                     return
                 verdict, after = self._pull(name, tags)
+                if verdict == PULL_STOPPED:
+                    self._result(cid, False, "unavailable", "shutting down")
+                    return
                 if verdict:
                     code, msg = pull_quota.RESULTS[verdict]
                     self._result(cid, False, code, msg)
@@ -478,6 +550,9 @@ class Node:
         try:
             stream = self.ollama.pull_stream(name)
             for ev in stream:
+                if self.stop.is_set():
+                    verdict = PULL_STOPPED  # NODE-SPEC 11: shutdown stops the download at its next progress line
+                    break
                 verdict = q.feed(ev)
                 if verdict:
                     break  # closing the stream below cancels the download
@@ -506,9 +581,15 @@ class Node:
         cap = min(self.cfg["max_loaded_models"], HARD_MAX_MODELS)
         loaded = self._loaded()
         if len(loaded) > cap:
-            with self.model_lock:
+            # reconcile runs on the heartbeat loop: while a model command holds the lock (a pull can take minutes)
+            # skip this round instead of waiting; a later cycle enforces the cap (NODE-SPEC 3.2, model commands).
+            if not self.model_lock.acquire(blocking=False):
+                return
+            try:
                 for m in sorted(loaded, key=lambda m: -m["size"])[: len(loaded) - cap]:
                     self.ollama.unload(m["name"])
+            finally:
+                self.model_lock.release()
 
     def auto_load(self):
         """Load one installed, allowed model when Ollama has none loaded (config ``auto_load``).
@@ -572,6 +653,9 @@ class Node:
                 self.cycle()
                 self.backoff = 1.0
                 if once:
+                    # as before the model worker existed, --once returns after the commands it received have ended
+                    while self._model_busy.is_set() and not self.stop.wait(0.05):
+                        pass
                     return 0
             except Exception as e:
                 log.warning("cycle failed: %s", e)
@@ -598,6 +682,9 @@ class Node:
             httpd.server_close()
         self.executor.shutdown()
         idle = self.executor.wait_idle(lifecycle.SHUTDOWN_GRACE_S)
+        # A running pull stops at its next progress line and answers unavailable; same bound for the model worker.
+        if not self.wait_model_idle(lifecycle.SHUTDOWN_GRACE_S):
+            log.warning("shutdown: a model load is still running, abandoning it")
         self.pool.shutdown(wait=False)
         # A running idle eval sees the stop flag within its 100 ms poll, closes its request and reports
         # aborted / shutdown; wait for that, bounded, so its result is sent before the process exits.
