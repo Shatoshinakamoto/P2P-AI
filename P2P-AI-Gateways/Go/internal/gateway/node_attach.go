@@ -268,7 +268,10 @@ type attachedPeer struct {
 	wake chan struct{}
 	// holding is true while one heartbeat of this peer is held; a second one at the same time is answered at
 	// once, so a peer can never hold more than one request open (CWE-400). Guarded by a.mu.
-	holding  bool
+	holding bool
+	// departed is set when the node closed a held heartbeat (it stopped, NODE-SPEC 11, or its connection broke):
+	// the peer counts as offline and is out of routing until its next heartbeat clears it. Guarded by a.mu.
+	departed bool
 	results  map[string]chan Map
 	jobs     map[string]*attachJob
 	active   int
@@ -736,6 +739,7 @@ func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string
 	st, _ := b["status"].(Map)
 	a.mu.Lock()
 	p.lastSeen = a.now()
+	p.departed = false // back: syncNode below routes it again
 	if n, ok := st["active_jobs"].(float64); ok && n >= 0 && n < 1e6 {
 		p.active = int(n)
 	}
@@ -771,15 +775,31 @@ func (a *nodeAttach) heartbeat(w http.ResponseWriter, r *http.Request, ip string
 		wake := p.wake
 		a.mu.Unlock()
 		t := time.NewTimer(hold)
+		gone := false
 		select {
 		case <-wake:
 		case <-t.C:
 		case <-r.Context().Done():
+			gone = true
 		case <-a.g.stop:
 		}
 		t.Stop()
 		a.mu.Lock()
 		p.holding = false
+		if gone {
+			// The node closed the held request: it is shutting down (NODE-SPEC 11 cuts a held heartbeat short)
+			// or its connection broke. Before this, the peer stayed routable for the whole heartbeat timeout
+			// (30 s by default) and work sent to it waited that long before failing over (comparison runs,
+			// 2026-11-12). Commands already queued stay queued for its next heartbeat.
+			// SECURITY: fail closed for routing: an absent node gets no new work (NIST SC-5, CWE-400).
+			p.departed = true
+			peerID, name := p.peerID, p.nodeName
+			a.mu.Unlock()
+			a.unroute(peerID)
+			log.Printf("node attach: peer %s (%s) closed its held heartbeat; out of routing until it heartbeats again",
+				peerID, registryName(name, peerID))
+			return nil // the client is gone: there is nobody to answer
+		}
 		p.lastSeen = a.now() // the node was connected for the whole hold
 	}
 	n := min(len(p.queue), commandsPerHeartbeat)
@@ -1160,7 +1180,7 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 	}
 	a.mu.Lock()
 	p := a.peers[n.attachPeer]
-	if p == nil || a.now().Sub(p.lastSeen) > offline {
+	if p == nil || p.departed || a.now().Sub(p.lastSeen) > offline {
 		a.mu.Unlock()
 		return errResponse(503, "node offline"), nil
 	}
@@ -1213,27 +1233,39 @@ func (a *nodeAttach) dispatchOrigin(ctx context.Context, n *Node, body Map, orig
 	// instead of holding the user for the whole job timeout.
 	timer := time.NewTimer(min(timeout, offline))
 	defer timer.Stop()
-	select {
-	case res := <-resCh:
-		if ok, _ := res["ok"].(bool); !ok {
-			code := "error"
-			if e, _ := res["error"].(Map); e != nil {
-				if c, _ := e["code"].(string); c != "" && len(c) <= 64 {
-					code = c
+	// A node that departs (closes its held heartbeat) while the command waits is seen within a second, so
+	// the request fails over then instead of at the timer (added 2026-11-12, with instant pickup).
+	check := time.NewTicker(time.Second)
+	defer check.Stop()
+ack:
+	for {
+		select {
+		case res := <-resCh:
+			if ok, _ := res["ok"].(bool); !ok {
+				code := "error"
+				if e, _ := res["error"].(Map); e != nil {
+					if c, _ := e["code"].(string); c != "" && len(c) <= 64 {
+						code = c
+					}
 				}
+				if capacityCodes[code] {
+					// The node is full (NODE-SPEC resource_exhausted), not broken: try the next node.
+					a.finish(peerID, jobID, cid, false)
+					return busyResponse("node rejected job: " + code), nil
+				}
+				return fail(503, "node rejected job: "+code)
 			}
-			if capacityCodes[code] {
-				// The node is full (NODE-SPEC resource_exhausted), not broken: try the next node.
-				a.finish(peerID, jobID, cid, false)
-				return busyResponse("node rejected job: " + code), nil
+			break ack
+		case <-ctx.Done():
+			a.finish(peerID, jobID, cid, false)
+			return nil, ctx.Err()
+		case <-timer.C:
+			return fail(503, "node timeout")
+		case <-check.C:
+			if !a.alive(peerID, offline) {
+				return fail(503, "node offline")
 			}
-			return fail(503, "node rejected job: "+code)
 		}
-	case <-ctx.Done():
-		a.finish(peerID, jobID, cid, false)
-		return nil, ctx.Err()
-	case <-timer.C:
-		return fail(503, "node timeout")
 	}
 
 	deadline := a.now().Add(timeout)
@@ -1480,7 +1512,7 @@ func (a *nodeAttach) alive(peerID string, offline time.Duration) bool {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	p := a.peers[peerID]
-	return p != nil && a.now().Sub(p.lastSeen) <= offline
+	return p != nil && !p.departed && a.now().Sub(p.lastSeen) <= offline
 }
 
 // finish removes a job; when it did not complete, the node is told to cancel it.
