@@ -251,3 +251,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_091728Z_decentralized-web_9ec9820,2026-11-12T09:17:28Z,decentralized-web,9ec9820,,cloud container,pass,,,,Phone check with sign-up and the Account page
 2026-11-12_094705Z_docs_cfbd0f6,2026-11-12T09:47:05Z,docs,cfbd0f6,claude/project-thread-rlz1bm,cloud container,pass,15,0,0,API docs coverage check: unit tests
 2026-11-12_094713Z_docs_cfbd0f6,2026-11-12T09:47:13Z,docs,cfbd0f6,claude/project-thread-rlz1bm,cloud container,pass,,,,API docs coverage check: every route in docs/api
+2026-11-12_095316Z_docs_821469d,2026-11-12T09:53:16Z,docs,821469d,claude/project-thread-rlz1bm,cloud container,pass,,,,Removal of p2p-ai-model-network: moved parts still work

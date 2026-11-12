@@ -88,5 +88,5 @@ node scripts\peer-agent.mjs --gateway https://web.example.org
 
 ## Test evidence
 
-* 2026-11-12: argument checks and one heartbeat to a local test receiver after the move. See the cleanup run listed in
-  [HistoryTest/README.md](../../HistoryTest/README.md) (area `docs`).
+* 2026-11-12: argument checks and one heartbeat to a local test receiver after the move, 14 of 14 checks passed:
+  [2026-11-12_095316Z_docs_821469d](../../HistoryTest/runs/2026-11-12_095316Z_docs_821469d/RUN.md).
