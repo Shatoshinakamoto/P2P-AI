@@ -8,9 +8,10 @@ node attached to that separate gateway, C: the all-in-one stack with its own gat
 against it, so every layout is measured by the same code:
   1. attach: seconds until the gateway lists an attached node (and, with --approve, approves it);
   2. ready: seconds until /v1/models lists the model;
-  3. sequential chats: --seq requests one after another (latency per request, after three warm-ups);
+  3. sequential chats: --seq requests one after another, at most one every --seq-interval-ms (latency per
+     request, after three warm-ups);
   4. concurrent chats: --concurrency client threads for --duration seconds (successful requests per second,
-     latency, error statuses);
+     latency, error statuses with the gateway's error code, so safety limits and faults are told apart);
   5. code jobs: --runs sandbox jobs through /v1/runs (latency), when the layout has a sandbox.
 It writes one JSON report (--out) and prints a one-line summary. Documentation: docs/commands/volunteer-compare.md.
 
@@ -90,9 +91,26 @@ def stats(ms):
             "mean_ms": round(sum(ms) / len(ms), 1) if ms else None}
 
 
-def label(status, ok):
-    """Error label: the HTTP status, or "200_no_text" for a 200 answer without assistant text."""
-    return "200_no_text" if status == 200 and not ok else str(status)
+def error_code(body):
+    """The gateway's error code from an error answer ({"error": {"code": ...}}), or "" when there is none.
+
+    SECURITY: the answer is untrusted; only a short lower-case code made of letters and underscores is kept, never
+    the message, so nothing the gateway or node wrote reaches the report as free text (CWE-117, CWE-532).
+    """
+    err = body.get("error") if isinstance(body.get("error"), dict) else {}
+    code = err.get("code")
+    if isinstance(code, str) and 0 < len(code) <= 40 and all(c in "abcdefghijklmnopqrstuvwxyz_" for c in code):
+        return code
+    return ""
+
+
+def label(status, ok, code=""):
+    """Error label: the HTTP status and the gateway's error code ("429 rate_limit_exceeded"), or "200_no_text" for
+    a 200 answer without assistant text. The code tells a safety limit (rate_limit_exceeded, no_capacity) from a
+    fault (upstream_error, data_loss)."""
+    if status == 200 and not ok:
+        return "200_no_text"
+    return "%d %s" % (status, code) if code else str(status)
 
 
 # Structure of up to three 200 answers that carried no assistant text, for the report (see shape()).
@@ -114,7 +132,7 @@ def shape(body):
 
 
 def chat(api, key, model):
-    """One chat completion; returns (status, milliseconds, has_text)."""
+    """One chat completion; returns (status, milliseconds, has_text, error code)."""
     t0 = time.monotonic()
     s, body = api.call("POST", "/v1/chat/completions", key, {"model": model, "max_tokens": 16, "messages": PROMPT})
     ms = (time.monotonic() - t0) * 1000
@@ -123,7 +141,7 @@ def chat(api, key, model):
     ok = bool(isinstance(msg, dict) and isinstance(msg.get("content"), str) and msg.get("content"))
     if s == 200 and not ok and len(NO_TEXT) < 3:
         NO_TEXT.append(dict(shape(body), ms=round(ms, 1)))  # list.append is atomic under the GIL
-    return s, ms, ok
+    return s, ms, ok, error_code(body)
 
 
 def main():
@@ -135,6 +153,8 @@ def main():
     ap.add_argument("--layout", required=True, help="label: A, B or C")
     ap.add_argument("--approve", action="store_true", help="approve attached nodes that wait for approval")
     ap.add_argument("--seq", type=int, default=20)
+    ap.add_argument("--seq-interval-ms", type=int, default=250,
+                    help="start sequential chats at most this often (default 250: under the per-key limit)")
     ap.add_argument("--concurrency", type=int, default=8)
     ap.add_argument("--duration", type=int, default=20)
     ap.add_argument("--runs", type=int, default=0, help="code jobs through /v1/runs (0 = skip)")
@@ -142,7 +162,8 @@ def main():
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
     ok_model = 0 < len(a.model) <= 128 and all(ch.isalnum() or ch in "._:-/" for ch in a.model)
-    if not (ok_model and a.layout in ("A", "B", "C") and 0 <= a.seq <= 500 and 1 <= a.concurrency <= MAX_THREADS
+    if not (ok_model and a.layout in ("A", "B", "C") and 0 <= a.seq <= 500 and 0 <= a.seq_interval_ms <= 10000
+            and 1 <= a.concurrency <= MAX_THREADS
             and 0 <= a.duration <= MAX_DURATION_S and 0 <= a.runs <= 100 and 1 <= a.wait <= 900):
         print("bad option value", file=sys.stderr)
         return 2
@@ -212,21 +233,24 @@ def main():
         # Warm-up: up to 30 s of retries while a node that just attached refuses for capacity; not counted.
         warm_end, warm = time.monotonic() + 30, 0
         while warm < 3 and time.monotonic() < warm_end:
-            st, _, ok = chat(api, secret, a.model)
+            st, _, ok, _ = chat(api, secret, a.model)
             if st == 200 and ok:
                 warm += 1
             else:
                 time.sleep(1)
         rep["warmup_ok"] = warm
 
-        # 3. Sequential chats.
+        # 3. Sequential chats, started at most every --seq-interval-ms, so a fast layout measures latency and not
+        # the per-key rate limit (5 requests a second, burst 10, by default).
         seq_ms, seq_err = [], {}
         for _ in range(a.seq):
-            st, ms, ok = chat(api, secret, a.model)
+            t_next = time.monotonic() + a.seq_interval_ms / 1000
+            st, ms, ok, code = chat(api, secret, a.model)
             if st == 200 and ok:
                 seq_ms.append(ms)
             else:
-                seq_err[label(st, ok)] = seq_err.get(label(st, ok), 0) + 1
+                seq_err[label(st, ok, code)] = seq_err.get(label(st, ok, code), 0) + 1
+            time.sleep(max(0.0, t_next - time.monotonic()))
         rep["sequential"] = dict(stats(seq_ms), errors=seq_err)
 
         # 4. Concurrent chats (closed loop).
@@ -235,12 +259,12 @@ def main():
 
         def worker(key):
             while time.monotonic() < stop_at:
-                st, ms, ok = chat(api, key, a.model)
+                st, ms, ok, code = chat(api, key, a.model)
                 with lock:
                     if st == 200 and ok:
                         conc_ms.append(ms)
                     else:
-                        conc_err[label(st, ok)] = conc_err.get(label(st, ok), 0) + 1
+                        conc_err[label(st, ok, code)] = conc_err.get(label(st, ok, code), 0) + 1
                 if st != 200:
                     time.sleep(0.2)
 

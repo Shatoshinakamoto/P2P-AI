@@ -313,8 +313,14 @@ md = ["| Measure | " + " | ".join(names[l] for l in lays) + " |", "|---|" + "---
 for label, fn in rows:
     md.append("| %s | %s |" % (label, " | ".join(str(fn(l)) for l in lays)))
 md.append("")
-md.append("Every layout's Go node fetches work in its heartbeat answer, every P2P_NODE_HEARTBEAT_S (5 s), so a job"
-          " waits for the next heartbeat: with one request at a time that is close to 5 s each, whatever the layout.")
+md.append("The Go node asks the gateway to hold its heartbeat until work arrives (instant pickup, NODE-SPEC 3), so a"
+          " job starts within milliseconds; a node or gateway without it waits for the next heartbeat"
+          " (P2P_NODE_HEARTBEAT_S, 5 s). Sequential chats start at most every 250 ms, under the per-key limit.")
+md.append("")
+md.append("Error labels carry the gateway's error code. rate_limit_exceeded is the per-key limit (5 a second, burst 10)"
+          " or the per-IP limit (20 a second, all client threads share one address); no_capacity means the node refused"
+          " for its own limits (60 jobs a minute, 2 at a time, by default). Those are the safety limits working"
+          " (CWE-770), not faults; upstream_error, data_loss and 200_no_text are faults.")
 md.append("")
 md.append("A and B use one separate gateway (deploy/gateway, approval on); C runs its own. All use the mock Ollama, so"
           " the times are the plumbing, not a model. Containers and memory include the gateway. A and B count the shared"
