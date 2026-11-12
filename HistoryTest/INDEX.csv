@@ -305,3 +305,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_120415Z_node-python_48f6906,2026-11-12T12:04:15Z,node-python,48f6906,claude/project-thread-gz8gbn,cloud container,pass,,,,node-python
 2026-11-12_121047Z_node-typescript_ff81d2c,2026-11-12T12:10:47Z,node-typescript,ff81d2c,claude/project-thread-gz8gbn,cloud container,pass,270,0,4,node-typescript
 2026-11-12_121618Z_node-rust_4e12795,2026-11-12T12:16:18Z,node-rust,4e12795,claude/project-thread-gz8gbn,cloud container,pass,,,,node-rust
+2026-11-12_122309Z_node-pickup_23f6fb6,2026-11-12T12:23:09Z,node-pickup,23f6fb6,PR #385,cloud container,pass,8,0,7,Go gateway and Go node suites after merging main (model worker) into the instant-pickup branch
