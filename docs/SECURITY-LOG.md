@@ -7,6 +7,19 @@
 - **Why it is secure now:** least privilege for the site's server (NIST AC-6, AC-3; OWASP API5:2023 broken function level authorization), validated input (NIST SI-10), fail closed on a bad file (CWE-636), audit of admin changes (NIST AU-2, AU-12).
 - **Verification:** `HistoryTest/runs/2026-11-12_141158Z_gateway_b4273ad` (`go test ./...`: all four packages ok; new tests `TestHubMonitorKeyReadsOnlyFourRoutes` with 19 refused routes, `TestHubClusters`, `TestHubClustersFile`, `TestHubOpenJoinCluster`, `TestHubOpenClusterConfig`, `TestHubMemberFacts`, `TestHubReliabilityWindow`). Mutation checks: removing the monitor route check, the GET-only rule, the unknown-cluster check of the file, the 64 cap, the non-empty delete check, the reliability count or the field allow-list each makes a test fail.
 
+## 2026-11-12 — setup.sh enrollment token check: portable regex, same rule
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-20 (the input allow-list itself is unchanged)
+- **Severity:** none (the check failed closed: setup refused every token in Git Bash, nothing insecure was accepted)
+- **Affected:** `deploy/volunteer/setup.sh` (remote mode, `--token-file` and `--token-stdin`), Windows Git Bash
+- **What changed:** the token pattern `^[!-~]{16,512}$` is replaced by a length test (`${#token}` 16-512, under
+  `LC_ALL=C`, so bytes) and the character class `^[!-~]+$` in `token_ok`. Git Bash's regex engine, like musl's, refuses
+  repeat bounds over `RE_DUP_MAX` 255, so the old pattern was an invalid regex there.
+- **Why it is secure now:** the same allow-list (16-512 printable ASCII, no spaces or control characters) holds on
+  every platform (ASVS V5.1.3); a regression test keeps every shell repeat bound at 255 or below.
+- **Verification:** `python3 -I scripts/test_shell_regex_bounds.py` (3 tests, and the bound test fails on the old
+  file); musl's `grep -E` shows the old pattern is refused and the new one accepted. HistoryTest run listed in the PR.
+
 ## 2026-11-12 — C++ node: the `embed` command
 - **Type:** hardening (new attack surface, controlled)
 - **CVE / CWE / advisory:** none. Same controls as the Go node's entry below: CWE-20, CWE-400 / CWE-770, CWE-284, CWE-209 / CWE-532
@@ -58,6 +71,7 @@
   Docker: 39 checks in mode open and 38 in mode docs, Google hosts `refused:host_blocked`),
   2026-11-12_134949Z_web-browse-gateway_9a5a314 (gateway module, web tests). Still open: an https page and an off-site
   click on the PC without TLS interception.
+
 ## 2026-11-12 — Rust node: the `embed` command
 - **Type:** hardening (new attack surface, controlled)
 - **CVE / CWE / advisory:** none. Same controls as the Go node's entry below: CWE-20, CWE-400 / CWE-770, CWE-284, CWE-209 / CWE-532

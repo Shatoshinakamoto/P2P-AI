@@ -1,0 +1,1 @@
+python scripts/remote_gateway_e2e.py --replace --out D:/p2p-ai-ci/results/remote-gw

@@ -32954,7 +32954,7 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--serve-nodes` | none | off | own gateway only | publishes the node port 8090 on all addresses and turns node approval on | other people's nodes can attach only after approval |
 | `--gateway-url` | URL | none | `https://host[:port]` | remote mode: the gateway's node address | plain `http` is refused (CWE-319) |
 | `--pubkey` / `--pubkey-file` | hex / file | none | 64 lower-case hex | remote gateway's public command key | jobs signed by any other key are refused |
-| `--token-file` / `--token-stdin` | file / none | none | 16-512 printable characters | remote gateway's enrollment token | `--token` is refused: it would show in `ps` and history (CWE-214) |
+| `--token-file` / `--token-stdin` | file / none | none | 16-512 printable characters | remote gateway's enrollment token; the length is checked with `${#token}`, not a regex bound, since Git Bash refuses bounds over 255 (fixed 2026-11-12, PC run rd20) | `--token` is refused: it would show in `ps` and history (CWE-214) |
 | `--ca-file` | file | none | PEM | CA of a remote gateway with a private CA | verification stays on |
 | `--pin` | hex | none | 64 lower-case hex | SHA-256 pin of the remote gateway's leaf certificate | |
 | `--gateway-on-lan` | none | off | remote mode only | the gateway has a private address (your LAN, a VPN such as 100.64/10, this host's Docker bridge): writes `P2P_RELAY_ALLOW_PRIVATE=1`, so the gateway relay may connect to that one address | without it a private address in `--gateway-url` stops setup (exit 2), and a name that resolves to one is refused by the relay; loopback and link-local are refused either way (CWE-918) |
@@ -33022,6 +33022,10 @@ Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_E
 
 The remote mode with `--gateway-on-lan` is tested end to end, against a throw-away gateway on this host's LAN address,
 by [remote-gateway-e2e.md](docs/commands/remote-gateway-e2e.md) (`scripts/remote_gateway_e2e.py`, Linux and Windows).
+
+**Portability test.** `python3 -I scripts/test_shell_regex_bounds.py` (standard library, no Docker) fails when any
+shell script in `deploy/` or `scripts/` uses a regex repeat bound over 255 (Git Bash and musl refuse those), and runs
+`setup.sh`'s `token_ok` with tokens of 15, 16, 512 and 513 characters and with spaces, tabs and non-ASCII characters.
 
 
 <!-- source: docs/commands/volunteer-stack-check.md -->
