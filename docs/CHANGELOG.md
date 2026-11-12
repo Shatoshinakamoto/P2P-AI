@@ -1,3 +1,12 @@
+## 2026-11-12 - Rust node answers `embed` (NODE-SPEC 3.2 "Embeddings")
+
+### Added
+- Rust node (`src/embed.rs`): the `embed` command under the `run_inference` policy, as a counted job on its own
+  thread with a 120 s backend timeout, and `features: ["embed_v1"]` in capabilities. Same bounds and answer checks as
+  the Go, Python and TypeScript nodes; 4 integration tests in `tests/integration.rs` and 2 unit tests in
+  `src/embed.rs`. `scripts/embed_e2e.py --node rust` passes.
+- Test mock Ollama (`tests/integration.rs`): `/api/embed`, with knobs for an invalid or failing backend.
+
 ## 2026-11-12 - TypeScript node answers `embed` (NODE-SPEC 3.2 "Embeddings")
 
 ### Added
