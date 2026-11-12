@@ -247,6 +247,7 @@ p2p-ai/web-runner:browser-dev`.
 | Tool result `refused` with reason `host_blocked` | The host is on `P2P_EGRESS_BLOCK_HOSTS`. |
 | Tool result `unreachable` for every https page | A TLS-intercepting proxy or firewall in front of the volunteer; Chromium does not trust it (correct). |
 | `left_site: true` | A step led to another host; call again with `redirect_to` (in a run that host needs its own approval). |
+| In the browser image, `web_fetch` gives `unreachable` for every https page while `web_browse` works | Images built before 2026-11-12 14:40Z had no CA bundle for `p2pweb` (Chromium has its own store). Rebuild the browser image (`setup.sh --browser`, or `docker compose build web`). Found by PC run rd21. |
 
 ## 8. Test evidence
 

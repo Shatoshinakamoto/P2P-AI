@@ -19,6 +19,30 @@
 - `/v1/models` on a hub and a hub-member's capacity record now list models served only by federation members: the
   catalog no longer applies the local memory check to member entries, matching routing (`api_models.go`).
 - Test helper: the raw member verifies commands with its own hub's id (it had `hub-1` fixed).
+## 2026-11-12 - Federation Hub site: project placement (slice 7h, part 2)
+
+### Added
+- `decentralized/protocol/src/placement.ts`: TypeScript mirror of the hub's placement function (federation-design.md
+  9.4), checked against every case of `decentralized/protocol/vectors/placement.json`.
+- Admin > **Project placement** in the decentralized web app: the hub's active projects per member gateway (slots,
+  reliability, power, projects), and a "what if" for another number of projects.
+- `GET /v1/admin/hub/what-if?projects=N` on the decentralized gateway (operator only, N 1-2000, advice only).
+
+### Changed
+- `GET /v1/admin/hub` also returns the hub's `placement` summary (counts only, never pseudonyms; `null` on an older hub).
+- `interop-go-hub.mjs` sends `X-P2P-Project` with its chat and checks the real hub's placement and the what-if view.
+
+## 2026-11-12 - PC follow-ups: CA bundle in the browser image, Git Bash in the token test
+
+Reported by the PC test thread (runs rd21 and rd22).
+
+### Fixed
+- `deploy/Dockerfile.web` target `browser`: `p2pweb` had no CA bundle (the slim Debian base has none), so every
+  https `web_fetch` in the browser image failed certificate verification and ended as `unreachable`; `web_browse`
+  was not affected (Chromium has its own root store). The image now gets the same `/etc/ssl/certs/ca-certificates.crt`
+  as the default runner image, from the pinned Go build image.
+- `scripts/test_shell_regex_bounds.py` ran plain `bash`, which on Windows can be the WSL launcher. It now uses
+  `P2P_TEST_BASH`, else Git Bash on Windows, else `bash` on `PATH`, never `System32\bash.exe`.
 
 ## 2026-11-12 - Federation Hub: project placement and the placement view (slice 7f)
 
@@ -39,6 +63,7 @@
 
 ### Changed
 - `TestHubMonitorKeyReadsOnlyFourRoutes` now expects 200 on the placement route.
+
 ## 2026-11-12 - Federation Hub site: gateway clusters (slice 7h, part 1)
 
 ### Added

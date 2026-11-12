@@ -154,6 +154,12 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-12 14:52:15 | gateway | `7e3788c` | pass | [gateway](runs/2026-11-12_145215Z_gateway_7e3788c/RUN.md) |
 | 2026-11-12 14:50:48 | gateway | `7e3788c` | pass | [gateway](runs/2026-11-12_145048Z_gateway_7e3788c/RUN.md) |
+| 2026-11-12 14:43:16 | decentralized-web | `04e6e06` | pass | [Phone check after project placement](runs/2026-11-12_144316Z_decentralized-web_04e6e06/RUN.md) |
+| 2026-11-12 14:43:08 | decentralized-interop | `04e6e06` | pass | [Placement against a real Go federation hub](runs/2026-11-12_144308Z_decentralized-interop_04e6e06/RUN.md) |
+| 2026-11-12 14:43:06 | decentralized-web | `04e6e06` | pass | [Project placement card: web unit tests](runs/2026-11-12_144306Z_decentralized-web_04e6e06/RUN.md) |
+| 2026-11-12 14:42:33 | decentralized-gateway | `04e6e06` | pass | [Placement view and what-if: gateway unit tests](runs/2026-11-12_144233Z_decentralized-gateway_04e6e06/RUN.md) |
+| 2026-11-12 14:42:31 | decentralized-protocol | `04e6e06` | pass | [Placement mirror against the shared vectors](runs/2026-11-12_144231Z_decentralized-protocol_04e6e06/RUN.md) |
+| 2026-11-12 14:37:13 | web-browse | `35ed59e` | pass | [PC follow-ups: CA bundle in the browser image, Git Bash in the token test](runs/2026-11-12_143713Z_web-browse_35ed59e/RUN.md) |
 | 2026-11-12 14:34:08 | gateway | `34e1a9b` | pass | [gateway](runs/2026-11-12_143408Z_gateway_34e1a9b/RUN.md) |
 | 2026-11-12 14:34:06 | setup-script | `7e13a3a` | fail | [test_shell_regex_bounds.py under Git Bash (PC)](runs/2026-11-12_143406Z_setup-script_7e13a3a/RUN.md) |
 | 2026-11-12 14:34:06 | remote-gateway | `7e13a3a` | pass | [remote_gateway_e2e.py with setup.sh --gateway-on-lan (PC Docker)](runs/2026-11-12_143406Z_remote-gateway_7e13a3a/RUN.md) |

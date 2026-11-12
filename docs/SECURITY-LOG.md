@@ -6,6 +6,36 @@
 - **What changed:** a gateway may be a hub and a member at once, so requests can cross several hubs.
 - **Why it is secure now:** a request names the hubs it crossed (`hub_path`, 1-4 distinct validated ids). A hub refuses one that holds its own id or already crossed four hubs, at admission and again before dispatch, and a gateway never joins its own hub (CWE-835). A member whose self-reported depth is above 3 is not routed (CWE-400). The nested record fields are all-or-nothing and bounded (CWE-20); they are display and placement data and never raise trust. Effective trust stays the lowest along the chain, because each level plans with its own trust in its members (NIST AC-4, CWE-807). The upstream user pseudonym is re-keyed by each hub's own HMAC, so no level learns another's key ids. The member key and token files must differ from the hub's key and members files (SP 800-57 key separation). Compatibility is fail-safe: new fields go only to peers that announced them. The cluster pin header gets the same one-value, allow-list, no-echo check as `X-P2P-Project`.
 - **Verification:** HistoryTest runs listed in the PR (`go test ./...` in `P2P-AI-Gateways/Go`, `-race` on the hub tests). Nine code mutations (both loop checks, the depth limit, the hub_path append, the self-join check, the duplicate-id check, the hello feature, the pseudonym chain, the pin) each make a new test fail.
+## 2026-11-12 — Federation Hub site: placement view and bounded "what if"
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-400, CWE-359, CWE-79
+- **Severity:** not applicable (no CVE).
+- **Affected:** `decentralized/protocol/src/placement.ts`; `decentralized/gateway/src/hub_view.ts`, `dgateway.ts`; `decentralized/web/src/pages/HubPlacement.tsx`.
+- **What changed:**
+  - The hub's placement summary passes an allow-list: numbers and checked member ids only, so a project pseudonym can never reach the browser (CWE-359).
+  - The "what if" route takes only a whole number from 1 to 2000, which caps the work at 400k SHA-256 evaluations for 200 members, and is operator-gated (CWE-400, CWE-20).
+  - Labels render as text (CWE-79).
+- **Why it is secure now:**
+  - Read-only, server-side, bounded.
+  - The mirror is pure and uses node:crypto SHA-256 (NIST SP 800-131A).
+- **Verification:**
+  - Protocol vector tests.
+  - Gateway and web unit tests.
+  - `interop-go-hub.mjs` against the real Go hub; see the HistoryTest runs of this change.
+
+## 2026-11-12 — browser image: CA bundle for web_fetch over https
+- **Type:** patch
+- **CVE / CWE / advisory:** none; CWE-295 is what the fix avoids (verification stays on, no bypass was added)
+- **Severity:** none (failed closed: https fetches were refused, nothing unverified was accepted)
+- **Affected:** `deploy/Dockerfile.web` target `browser` (images built 2026-11-12 before this change)
+- **What changed:** the browser image copies `/etc/ssl/certs/ca-certificates.crt` from the pinned Go build image
+  (digest `sha256:0a5f7fe7...`), the same file and source as the default runner image, so `p2pweb` can verify https
+  servers. Before, Go found no roots in the slim Debian base and refused every certificate.
+- **Why it is secure now:** server certificates are verified against the same pinned root set as in the default
+  image (NIST SC-8, SC-13; ASVS V9.2.1); the roots change only with that digest.
+- **Verification:** the current image has no bundle; a stand-in image (current browser image plus the new COPY layer)
+  parses 118 certificates with node's `tls`. HistoryTest run listed in the PR. The full https fetch is re-run on the
+  PC (rd21), since the cloud's TLS-intercepting proxy prevents it.
 
 ## 2026-11-12 — Federation Hub: project placement keeps project pseudonyms bounded and private
 - **Type:** hardening (new header and admin route, controlled)
@@ -16,6 +46,7 @@
 - **Why it is secure now:** the header must be one value of exactly 32 lowercase hex characters or the request is refused with a fixed message that does not echo it (CWE-20, CWE-117; ASVS V5.1.3). Pseudonyms live in memory only, at most 100 000 with a 30-day expiry and O(1) eviction of the least recently seen (CWE-770, data minimisation under NIST AC-4); no admin answer, log line or audit record contains one, which a test checks. Placement only reorders candidates and never removes one, so it cannot starve a project or bypass trust filtering, which happens before it (NIST SC-5, AC-4). The admin view caps its work at 2 000 000 score evaluations by sampling and caches an expensive answer for 30 s, so a polling monitor key cannot load the hub (CWE-400).
 - **Accepted risk:** any hub API key can send made-up project values, which lowers every project's share to the two-member minimum. That changes only the order members are tried in; the set's bound and expiry limit the memory.
 - **Verification:** HistoryTest run listed in the PR (`go test ./...` in `P2P-AI-Gateways/Go`, plus `-race` on the hub tests). Six code mutations (no reordering, header accepted, k_min ignored, wrong eviction end, trust level ignored, no sampling) each make a new test fail.
+
 ## 2026-11-12 — Federation Hub site: cluster changes with a separate, optional hub admin key
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Designed against CWE-269, CWE-306, CWE-20, CWE-522, CWE-602, CWE-209, CWE-79
