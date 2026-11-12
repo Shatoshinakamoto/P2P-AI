@@ -1,0 +1,11 @@
+id: 2026-11-12_123000Z_node-cpp_08f6958
+verdict: pass
+verdict_reason: build and tests passed
+passed: 1
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 08f6958
+machine: pc

@@ -1,0 +1,11 @@
+id: 2026-11-12_123000Z_gateway_08f6958
+verdict: pass
+verdict_reason: all ok
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 08f6958
+machine: pc
