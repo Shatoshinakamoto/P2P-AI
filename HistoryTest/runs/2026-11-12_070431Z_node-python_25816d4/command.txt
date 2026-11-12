@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+runuser -u builder -- /home/[REDACTED:username]/runb.sh env SOURCE_DATE_EPOCH=1794467053 P2P-AI-Nodes/Python/packaging/linux/build.sh --version v0.1.0-test

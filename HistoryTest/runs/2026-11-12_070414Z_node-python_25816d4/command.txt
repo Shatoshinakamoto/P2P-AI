@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+runuser -u builder -- /home/[REDACTED:username]/mac/test_install.sh

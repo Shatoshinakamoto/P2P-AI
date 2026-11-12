@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "786e1543f5c2532f3ee300a97d02a76a12ab167db4d7d6e801dab24cd52b7e89",
+   "size": 1718
+  },
+  "command.txt": {
+   "sha256": "033acd7b2e1f0a148a92112503636a2549b6ac38669ac7458c57762cc4018f94",
+   "size": 206
+  },
+  "environment.md": {
+   "sha256": "4e0a08c351b1c970e19d7796ebce883a579f83b9a551c282c76f6752885e5b99",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "601707b98c54d5f467a410bd14c9ed38319c55bb3664d78e9081b83ed763509f",
+   "size": 554
+  },
+  "projects/input/check_mac_wheels.sh": {
+   "sha256": "c2fc63183e32801d1b002e8ba8431812171aeab81a02dfbbd790d719ab913109",
+   "size": 1030
+  },
+  "results/summary.txt": {
+   "sha256": "31cbcbc5cf0ed765d54ccdf180ad2ac6a26e6de9c8cb0ff900a8f8195b79c024",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f172bb1b425e7183bb2ae12debeee0add70d60320f9b74dd51012db476dc1409",
+  "run_id": "2026-11-12_070414Z_node-python_25816d4"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "25816d4b195779b9d74c950cd1d519980de0b211",
+  "count_unit": "",
+  "date_utc": "2026-11-12T07:04:18Z",
+  "dirty": false,
+  "duration_s": 1.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_070418Z_node-python_25816d4",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "macOS arm64 wheels resolve for the pinned build set",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

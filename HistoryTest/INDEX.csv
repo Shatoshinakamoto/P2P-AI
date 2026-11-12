@@ -199,3 +199,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_060632Z_node-python_5001135,2026-11-12T06:06:32Z,node-python,5001135,claude/project-thread-gz8gbn,cloud container,pass,,,,Linux node package install.sh checks
 2026-11-12_060644Z_node-python_5001135,2026-11-12T06:06:44Z,node-python,5001135,claude/project-thread-gz8gbn,cloud container,pass,,,,Linux node package is reproducible
 2026-11-12_060719Z_node-python_5001135,2026-11-12T06:07:19Z,node-python,5001135,claude/project-thread-gz8gbn,cloud container,pass,,,,pip-audit of the node package build requirements
+2026-11-12_070413Z_node-python_25816d4,2026-11-12T07:04:13Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,Packaged manager entry: macOS Finder defaults
+2026-11-12_070414Z_node-python_25816d4,2026-11-12T07:04:14Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,macOS install.sh with stand-in macOS tools
+2026-11-12_070418Z_node-python_25816d4,2026-11-12T07:04:18Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,macOS arm64 wheels resolve for the pinned build set
+2026-11-12_070419Z_node-python_25816d4,2026-11-12T07:04:19Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,pip-audit of the build requirements with macOS entries
+2026-11-12_070431Z_node-python_25816d4,2026-11-12T07:04:31Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,Linux node package build after the macOS recipe changes
+2026-11-12_070636Z_node-python_25816d4,2026-11-12T07:06:36Z,node-python,25816d4,claude/project-thread-gz8gbn,cloud container,pass,,,,Linux install.sh checks after the macOS recipe changes

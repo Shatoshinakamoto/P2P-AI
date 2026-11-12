@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "16d62d6e078892262a1bbe257bedb1fe44becad983e9b516d6187015b6c3544e",
+   "size": 1667
+  },
+  "command.txt": {
+   "sha256": "64223957f7d6e4ad1e9d6bbe0ce7bb1b90d0c16c4cd506c65cda576a27efaf82",
+   "size": 219
+  },
+  "environment.md": {
+   "sha256": "b9138e6895d56173dce19ddc00cb940f6dcdf53e22f727f9d0f97efa367fe8ea",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "99990ca6c07a739a43b2b09014234eef29308e48ba3dd24bca2788d4c44f1096",
+   "size": 19250
+  },
+  "results/summary.txt": {
+   "sha256": "ec26b0963de30a0bea23a66c9a95251bfc8ecb3362890fcd5f462cdd05bec5d3",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "18d558cc1e30dd57b9c45304f38173337027874b59ced822e8d52e4bea28b7b9",
+  "run_id": "2026-11-12_070419Z_node-python_25816d4"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "25816d4b195779b9d74c950cd1d519980de0b211",
+  "count_unit": "",
+  "date_utc": "2026-11-12T07:04:31Z",
+  "dirty": false,
+  "duration_s": 124.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_070431Z_node-python_25816d4",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "username": 82
+   }
+  },
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Linux node package build after the macOS recipe changes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,12 +1,13 @@
 # -*- mode: python -*-
-# PyInstaller build recipe for the P2P-AI Node on Windows (also builds on Linux for testing).
+# PyInstaller build recipe for the P2P-AI Node on Windows, Linux (packaging/linux/build.sh) and macOS
+# (packaging/macos/build.sh, which also gets the P2P-AI-Node.app bundle below).
 #
 # Purpose: freeze two programs into ONE folder that the installer copies to the user's computer:
 #   p2p-node-manager.exe  windowed (no console): dashboard server, tray icon, starts/stops the node
 #   p2pnode.exe           console program: the Python node daemon (NODE-SPEC), started hidden by the manager
 # Inputs: the source tree (P2P-AI-Nodes/Python), the build venv from requirements-build.txt, and these environment
-# variables set by build.ps1: P2P_BUILD_VERSION (x.y.z), P2P_BUILD_ICON (optional .ico path).
-# Outputs: <distpath>/P2P-AI-Node/ (one-folder build).
+# variables set by the build scripts: P2P_BUILD_VERSION (x.y.z), P2P_BUILD_ICON (optional .ico, or .png on macOS).
+# Outputs: <distpath>/P2P-AI-Node/ (one-folder build); on macOS also <distpath>/P2P-AI-Node.app.
 #
 # Security choices (each also noted inline):
 # - One-folder, not one-file: a one-file exe unpacks itself to %TEMP% at every start, where another process could
@@ -26,6 +27,7 @@ SRC = os.path.abspath(os.path.join(HERE, "..", ".."))  # P2P-AI-Nodes/Python
 VERSION = os.environ.get("P2P_BUILD_VERSION", "0.0.0")
 ICON = os.environ.get("P2P_BUILD_ICON") or None
 WINDOWS = sys.platform == "win32"
+MACOS = sys.platform == "darwin"
 
 # Modules nobody here uses; keeping them out shrinks the bundle and what an attacker could reach.
 EXCLUDES = ["tkinter", "_tkinter", "unittest", "pydoc", "pytest", "_pytest", "pip", "setuptools",
@@ -59,7 +61,8 @@ manager = Analysis(  # noqa: F821
     # SECURITY: bundle exactly the served static files, nothing else from the source tree.
     datas=[(os.path.join(SRC, "p2pmanager", "static", n), os.path.join("p2pmanager", "static"))
            for n in ("index.html", "app.js", "app.css")],
-    hiddenimports=(["pystray._win32"] if WINDOWS else ["pystray._xorg", "pystray._appindicator"]),
+    hiddenimports=(["pystray._win32"] if WINDOWS else ["pystray._darwin"] if MACOS
+                   else ["pystray._xorg", "pystray._appindicator"]),
     # SECURITY: drop Pillow parts the tray never uses (image codecs with their own native libraries, Qt/Tk,
     # screen grab). The tray only draws shapes and pystray saves them as ICO/PNG, which stay included.
     excludes=EXCLUDES + ["PIL._avif", "PIL._webp", "PIL._imagingcms", "PIL._imagingft", "PIL._imagingmath",
@@ -103,9 +106,30 @@ node_exe = EXE(  # noqa: F821
 )
 
 # One folder holding both programs; shared libraries are stored once.
-COLLECT(  # noqa: F821
+coll = COLLECT(  # noqa: F821
     manager_exe, manager.binaries, manager.datas,
     node_exe, node.binaries, node.datas,
     upx=False,
     name="P2P-AI-Node",
 )
+
+if MACOS:
+    # macOS app bundle: both programs end up in Contents/MacOS (the manager finds p2pnode next to itself); the first
+    # program, the manager, is the one Finder starts. PyInstaller signs it ad hoc (Apple Silicon refuses unsigned
+    # code); packaging/macos/build.sh re-signs with a Developer ID when one is given.
+    BUNDLE(  # noqa: F821
+        coll,
+        name="P2P-AI-Node.app",
+        icon=ICON,
+        bundle_identifier="org.p2p-ai.node",
+        version=VERSION,
+        info_plist={
+            "CFBundleName": "P2P-AI Node",
+            "CFBundleDisplayName": "P2P-AI Node",
+            "CFBundleShortVersionString": VERSION,
+            "LSUIElement": True,            # menu-bar (tray) app: no Dock icon
+            "LSMinimumSystemVersion": "11.0",
+            "NSHighResolutionCapable": True,
+            "NSHumanReadableCopyright": "Copyright 2026 Johnathan Edward Brown. Apache-2.0.",
+        },
+    )

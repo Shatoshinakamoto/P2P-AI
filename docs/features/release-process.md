@@ -207,7 +207,9 @@ Copy its `windows/` folder and `sbom/node-windows.cdx.json` into `dist/v1.0.0/` 
 `SHA256SUMS` and its cosign signature cover them ([node-windows-installer.md](node-windows-installer.md)).
 The Linux node package is built the same way with [`build.sh`](../commands/build-node-linux.md), on one Linux machine per
 CPU architecture (amd64, arm64); its `linux/` folder and `sbom/node-linux-<arch>.cdx.json` also go into `dist/v1.0.0/`
-before `sign` ([node-linux-package.md](node-linux-package.md)).
+before `sign` ([node-linux-package.md](node-linux-package.md)). The macOS app is built on an Apple Silicon Mac with
+[`packaging/macos/build.sh`](../commands/build-node-macos.md) (Developer ID signing and notarisation when configured);
+its `macos/` folder and `sbom/node-macos-arm64.cdx.json` go in the same way ([node-macos-package.md](node-macos-package.md)).
 
 Then create the GitHub release for the tag (web UI: Releases, Draft a new release) and upload every
 file of `dist/v1.0.0/` (image tarballs above 2 GiB must be split or published to the registry
