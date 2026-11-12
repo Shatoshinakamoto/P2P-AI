@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5757c3ab4b735b0262c959fc37616dc0ff0550ffc6666b7245ddb27c621fd3c4",
+   "size": 2260
+  },
+  "command.txt": {
+   "sha256": "9f2b7891e76576d30dc70dc2b6f3d77513d507bf2094448edc5f0a36ba254871",
+   "size": 46
+  },
+  "environment.md": {
+   "sha256": "d116b9a848f2dfd54fa1503694afa81f7783f9c86f448d021d14392a56f4c6d9",
+   "size": 132
+  },
+  "logs/v1/rd13-env.log": {
+   "sha256": "1e765765bb2c963fba002902d6bad88549bf31b75aac24a99e0596e9fcb7b510",
+   "size": 54
+  },
+  "logs/v1/rd13-v1.log": {
+   "sha256": "a2e975e74e418a85965af91b0094d140ecaf795ac001107dd5db259d65a2798f",
+   "size": 22110
+  },
+  "results/summary.txt": {
+   "sha256": "c534271e0381a9a0803b7af6bea9dd207db1d7dbfc4ad358d1196035d1aacd9d",
+   "size": 282
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a3db761a7576a3a56f2d3f88f77ae41a9d92c0e1f3bb34a7bd82d3ff1d23986b",
+  "run_id": "2026-11-12_112111Z_attach-integrity_54f47aa"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T11:32:53Z",
+  "commit": "91d5aec",
+  "count_unit": "",
+  "date_utc": "2026-11-12T11:13:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_111300Z_volunteer-stack_91d5aec",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "V1 volunteer stack mock e2e on Windows after the mkdir fix (round rd13)",
+  "verdict": "fail",
+  "verdict_reason": "stack unhealthy; cause not in the logs"
+ },
+ "schema": 1
+}

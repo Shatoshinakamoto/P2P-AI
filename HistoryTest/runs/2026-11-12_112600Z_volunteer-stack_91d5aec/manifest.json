@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "108c803fe45fa493a59550c6756b27077fd7412d7b302ec2c5e8ba931b612fe6",
+   "size": 1721
+  },
+  "command.txt": {
+   "sha256": "c59db52ea3efe3f0279d0ead6217f8e139f5a95e8f226167816014b1244eff58",
+   "size": 33
+  },
+  "environment.md": {
+   "sha256": "865b32711256d2cc5a27c8a7bbaca28d337ddcabe00f732cb6985265abc26f76",
+   "size": 132
+  },
+  "logs/v3/rd13-v3-guard.log": {
+   "sha256": "7a4e8e5984606b53e38bece2261b317549c833b48aa2e5cc1c53b8bad185486a",
+   "size": 3817
+  },
+  "results/summary.txt": {
+   "sha256": "0a6da1edb46c34dd9581f37161cd3ed076ac69e13d60e9720f9131509902edbf",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a3db761a7576a3a56f2d3f88f77ae41a9d92c0e1f3bb34a7bd82d3ff1d23986b",
+  "run_id": "2026-11-12_112111Z_attach-integrity_54f47aa"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T11:32:53Z",
+  "commit": "91d5aec",
+  "count_unit": "",
+  "date_utc": "2026-11-12T11:26:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_112600Z_volunteer-stack_91d5aec",
+  "kind": "manual",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "V3 ollama-guard upstream is host-only on Windows (round rd13)",
+  "verdict": "pass",
+  "verdict_reason": "the guard upstream is host.docker.internal only"
+ },
+ "schema": 1
+}
