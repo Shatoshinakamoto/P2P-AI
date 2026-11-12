@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9f0c06e8d75c92fc4ca9c4155fb58d57078e84d50ef33e8fd892c687541b7954",
+   "size": 1439
+  },
+  "command.txt": {
+   "sha256": "c2ca38cadace3a1d8d0dee25126a007c81abd3b9690584826227f78255277539",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "26e8e8515c9c7433fedb4659f907df26ed67fb8b6b2cf6ee8f3985d7d78a6172",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "1dac7616251e177403f9486f8e5b2ea7fd2c62bd51c1c3856015b41a95e2764d",
+   "size": 873
+  },
+  "results/summary.txt": {
+   "sha256": "0d69e93b88b6fab30affba4331bf58c769a6b8920105dbf005efa710680c2119",
+   "size": 302
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a29589c1ddcd85dd586ac31431c029f02728e711e45a2f1a3447794d0eeb2fe6",
+  "run_id": "2026-11-12_172406Z_model-info_978c8dd"
+ },
+ "run": {
+  "area": "rust-gateway-timeouts",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "2c1e5012c68cec8ec6298514c744c207188431a6",
+  "count_unit": "",
+  "date_utc": "2026-11-12T17:30:48Z",
+  "dirty": true,
+  "duration_s": 26.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_173048Z_rust-gateway-timeouts_2c1e501",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "rust-gateway-timeouts",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -34,6 +34,24 @@ use crate::metrics::{
 use crate::options::{cap_output, check_options, OPTION_KEYS};
 
 pub const VERSION: &str = "1.0.0";
+/// How long a client may take to send a request's headers before the connection is closed (slow-header
+/// "slowloris" defence, CWE-400; the Go and TypeScript gateways use the same 10 s).
+pub const HEADER_READ_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long a TLS handshake may take before the connection is closed (CWE-400).
+pub const TLS_HANDSHAKE_TIMEOUT: Duration = Duration::from_secs(10);
+
+/// Applies the connection limits to an axum-server listener's hyper builder.
+///
+/// SECURITY: hyper only enforces `header_read_timeout` when a timer is set; without one (axum::serve's default) a
+/// client that sends headers one byte at a time holds a connection and a task forever (CWE-400, NIST SC-5).
+fn limit_connections<Acc>(server: &mut axum_server::Server<SocketAddr, Acc>) {
+    server
+        .http_builder()
+        .http1()
+        .timer(hyper_util::rt::TokioTimer::new())
+        .header_read_timeout(HEADER_READ_TIMEOUT);
+}
+
 const ADMIN_HTML: &str = include_str!("../assets/admin.html");
 const ADMIN_JS: &str = include_str!("../assets/admin.js");
 const ADMIN_CSS: &str = include_str!("../assets/admin.css");
@@ -275,26 +293,33 @@ impl Gateway {
         let service = self
             .router()
             .into_make_service_with_connect_info::<SocketAddr>();
+        // Both plain HTTP and TLS go through axum-server, so both get the header-read timeout (limit_connections).
+        let listener = listener.into_std()?;
+        let handle = axum_server::Handle::new();
+        let shutdown_handle = handle.clone();
+        let stopped = async move {
+            let _ = rx.wait_for(|v| *v).await;
+            shutdown_handle.graceful_shutdown(Some(Duration::from_secs(30)));
+        };
         if let Some(config) = tls_config {
-            let listener = listener.into_std()?;
-            let handle = axum_server::Handle::new();
-            let shutdown_handle = handle.clone();
-            let server = axum_server::from_tcp_rustls(listener, config)?
-                .handle(handle)
-                .serve(service);
+            // SECURITY: a stalled TLS handshake is dropped (CWE-400).
+            let acceptor = axum_server::tls_rustls::RustlsAcceptor::new(config)
+                .handshake_timeout(TLS_HANDSHAKE_TIMEOUT);
+            let mut server = axum_server::from_tcp(listener)?
+                .acceptor(acceptor)
+                .handle(handle);
+            limit_connections(&mut server);
             tokio::select! {
-                result = server => result,
-                _ = async { let _ = rx.wait_for(|v| *v).await; } => {
-                    shutdown_handle.graceful_shutdown(Some(Duration::from_secs(30)));
-                    Ok(())
-                }
+                result = server.serve(service) => result,
+                _ = stopped => Ok(()),
             }
         } else {
-            axum::serve(listener, service)
-                .with_graceful_shutdown(async move {
-                    let _ = rx.wait_for(|v| *v).await;
-                })
-                .await
+            let mut server = axum_server::from_tcp(listener)?.handle(handle);
+            limit_connections(&mut server);
+            tokio::select! {
+                result = server.serve(service) => result,
+                _ = stopped => Ok(()),
+            }
         }
     }
 

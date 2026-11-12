@@ -1,0 +1,11 @@
+id: 2026-11-12_173048Z_rust-gateway-timeouts_2c1e501
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 26.2
+commit: 2c1e5012c68cec8ec6298514c744c207188431a6
+machine: cloud

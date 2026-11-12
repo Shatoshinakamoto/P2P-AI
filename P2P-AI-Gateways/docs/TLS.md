@@ -46,7 +46,10 @@ loopback or a private interface reachable only by the proxy, restrict proxy-to-g
 TLS on that hop when it crosses a host or otherwise untrusted network. The proxy should enforce request-header
 and body-read timeouts and forward only the required client address information. Go additionally uses a 10-second
 header-read timeout, 30-second request-read timeout, and 60-second idle timeout; it intentionally leaves response
-write deadlines unset so streaming responses are not cut off. Do not expose a plaintext
+write deadlines unset so streaming responses are not cut off. TypeScript uses a 10-second headers timeout and a
+30-second request timeout. Rust (since 2026-11-12) closes a connection whose request headers are not complete within
+10 seconds, on the plain and the TLS listener, and a TLS handshake that does not finish within 10 seconds
+(`HEADER_READ_TIMEOUT`, `TLS_HANDSHAKE_TIMEOUT` in `Rust/src/server.rs`). Do not expose a plaintext
 gateway listener publicly.
 
 ## Tests and dependencies

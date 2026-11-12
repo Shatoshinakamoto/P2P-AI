@@ -11,6 +11,7 @@ use hmac::{Hmac, Mac};
 use p2p_gateway::config::{parse_clusters, Config};
 use p2p_gateway::core::*;
 use p2p_gateway::server::Gateway;
+use std::time::Duration as StdDuration;
 use serde_json::{json, Value};
 use sha2::Sha256;
 use std::io::Read;
@@ -1831,4 +1832,68 @@ async fn access_log_off_writes_nothing_and_text_format_is_one_line() {
     gw.req("GET", "/v1/usage", Some("nope-0123456789abc"), None).await;
     let lines = wait_lines(&buf, 1).await;
     assert!(lines[0].contains(" WARN request request_id=req-") && lines[0].contains(" status=401 ") && !lines[0].contains('{'), "{}", lines[0]);
+}
+
+/// Reads from `s` until the server closes the connection; returns how long that took, or None after `limit`.
+async fn closed_within(s: &mut tokio::net::TcpStream, limit: StdDuration) -> Option<StdDuration> {
+    use tokio::io::AsyncReadExt;
+    let start = std::time::Instant::now();
+    let mut buf = [0u8; 1024];
+    loop {
+        match tokio::time::timeout(limit.saturating_sub(start.elapsed()), s.read(&mut buf)).await {
+            Err(_) => return None, // still open at the limit
+            Ok(Ok(0)) | Ok(Err(_)) => return Some(start.elapsed()), // closed or reset
+            Ok(Ok(_)) => continue, // e.g. a 408 answer before the close
+        }
+    }
+}
+
+/// SECURITY test (CWE-400, slowloris): a client that never finishes its request headers is disconnected after
+/// HEADER_READ_TIMEOUT, on the plain HTTP listener; a normal request still works and shutdown still ends serve().
+#[tokio::test]
+async fn slow_request_headers_are_cut_off() {
+    use tokio::io::AsyncWriteExt;
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let gw = Gateway::new(base_cfg());
+    let running = gw.clone();
+    let task = tokio::spawn(async move { running.serve(listener).await });
+    let ok = reqwest::get(format!("http://{addr}/health")).await.unwrap();
+    assert_eq!(ok.status(), reqwest::StatusCode::OK);
+    let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
+    s.write_all(b"GET /health HTTP/1.1\r\nHost: x\r\nX-Slow: ")
+        .await
+        .unwrap();
+    let limit = p2p_gateway::server::HEADER_READ_TIMEOUT + StdDuration::from_secs(5);
+    let took = closed_within(&mut s, limit)
+        .await
+        .expect("a slow-header connection stayed open");
+    assert!(
+        took >= p2p_gateway::server::HEADER_READ_TIMEOUT - StdDuration::from_secs(1),
+        "closed too early: {took:?}"
+    );
+    gw.close();
+    task.await.unwrap().unwrap();
+}
+
+/// SECURITY test (CWE-400): a client that opens a TLS connection and never sends a ClientHello is disconnected.
+#[tokio::test]
+async fn stalled_tls_handshake_is_cut_off() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures");
+    let mut cfg = base_cfg();
+    cfg.tls_cert = root.join("tls-test-cert.pem").to_string_lossy().to_string();
+    cfg.tls_key = root.join("tls-test-key.pem").to_string_lossy().to_string();
+    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let addr = listener.local_addr().unwrap();
+    let gw = Gateway::new(cfg);
+    let running = gw.clone();
+    let task = tokio::spawn(async move { running.serve(listener).await });
+    let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
+    let limit = p2p_gateway::server::TLS_HANDSHAKE_TIMEOUT + StdDuration::from_secs(5);
+    assert!(
+        closed_within(&mut s, limit).await.is_some(),
+        "a stalled TLS handshake stayed open"
+    );
+    gw.close();
+    task.await.unwrap().unwrap();
 }
