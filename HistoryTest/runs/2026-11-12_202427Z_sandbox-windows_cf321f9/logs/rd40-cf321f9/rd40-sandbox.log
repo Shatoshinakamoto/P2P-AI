@@ -1,0 +1,62 @@
+=== RUN   TestJobStructSizes
+--- PASS: TestJobStructSizes (0.00s)
+=== RUN   TestConfineCheckPasses
+--- PASS: TestConfineCheckPasses (0.21s)
+=== RUN   TestHelperFailsClosedOnBadArguments
+--- PASS: TestHelperFailsClosedOnBadArguments (0.08s)
+=== RUN   TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace
+--- PASS: TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace (0.27s)
+=== RUN   TestConfinedStepCannotOpenTheRunnerOrTheHelper
+    sys_windows_test.go:387: runner (unprotected): terminate true
+    sys_windows_test.go:387: helper (unprotected): terminate true
+--- PASS: TestConfinedStepCannotOpenTheRunnerOrTheHelper (0.15s)
+=== RUN   TestJobCannotEndAProtectedRunner
+--- PASS: TestJobCannotEndAProtectedRunner (0.11s)
+=== RUN   TestCleanStartRemovesLeftoverWorkspaces
+--- PASS: TestCleanStartRemovesLeftoverWorkspaces (0.01s)
+=== RUN   TestHelperEndsWhatTheStepLeftBehind
+--- PASS: TestHelperEndsWhatTheStepLeftBehind (12.13s)
+=== RUN   TestJobLimitsHold
+--- PASS: TestJobLimitsHold (0.22s)
+=== RUN   TestLookPathOnWindows
+--- PASS: TestLookPathOnWindows (0.00s)
+=== RUN   TestJunctionsAreNeverFollowed
+--- PASS: TestJunctionsAreNeverFollowed (0.02s)
+=== RUN   TestFixedEnvironmentIgnoresCase
+--- PASS: TestFixedEnvironmentIgnoresCase (0.00s)
+=== RUN   TestCheckFirewall
+--- PASS: TestCheckFirewall (0.00s)
+=== RUN   TestKillAllReapsAndClearsLowStores
+    sys_windows_test.go:611: set P2P_SANDBOX_TEST_KILLALL=1 on a dedicated account only (this ends every process of the account, so run the compiled test binary itself, not through go test, whose go.e
+--- SKIP: TestKillAllReapsAndClearsLowStores (0.00s)
+=== RUN   TestGatewayProbeOSCommand
+--- PASS: TestGatewayProbeOSCommand (0.25s)
+=== RUN   TestGatewayOSToolScripts
+=== RUN   TestGatewayOSToolScripts/os_info
+    sys_windows_test.go:761: 227 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/disk_usage
+    sys_windows_test.go:761: 116 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/processes
+    sys_windows_test.go:761: 860 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/toolchains
+    sys_windows_test.go:761: 443 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/packages_list
+    sys_windows_test.go:761: 14743 bytes of output, stderr 0 bytes
+=== RUN   TestGatewayOSToolScripts/packages_list_filtered
+    sys_windows_test.go:761: 0 bytes of output, stderr 0 bytes
+--- PASS: TestGatewayOSToolScripts (4.46s)
+    --- PASS: TestGatewayOSToolScripts/os_info (0.40s)
+    --- PASS: TestGatewayOSToolScripts/disk_usage (0.23s)
+    --- PASS: TestGatewayOSToolScripts/processes (0.43s)
+    --- PASS: TestGatewayOSToolScripts/toolchains (1.85s)
+    --- PASS: TestGatewayOSToolScripts/packages_list (0.76s)
+    --- PASS: TestGatewayOSToolScripts/packages_list_filtered (0.74s)
+=== RUN   TestJobEnvironmentIsTheRunners
+=== RUN   TestJobEnvironmentIsTheRunners/confined=true
+=== RUN   TestJobEnvironmentIsTheRunners/confined=false
+--- PASS: TestJobEnvironmentIsTheRunners (0.47s)
+    --- PASS: TestJobEnvironmentIsTheRunners/confined=true (0.26s)
+    --- PASS: TestJobEnvironmentIsTheRunners/confined=false (0.22s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	18.882s
+rc=0 
