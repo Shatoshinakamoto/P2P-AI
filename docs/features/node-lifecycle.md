@@ -81,7 +81,7 @@ sequenceDiagram
 6. **Reconnect.** A failed cycle sleeps `jittered(b)` and then sets `b = next_backoff(b)`. The sleep ends early on
    shutdown. A 401 on an authenticated call clears the session, so the next cycle registers again.
 
-7. **Model commands (Go, Python, TypeScript and Rust nodes).** `load_model` and `unload_model` run on one background model worker,
+7. **Model commands (all five nodes).** `load_model` and `unload_model` run on one background model worker,
    in the order received, so a pull that downloads for minutes no longer stops the heartbeats (NODE-SPEC 3.2, "Model
    commands"). At most 8 wait behind the running one; one more is refused with `resource_exhausted` /
    `model queue full`. At shutdown no queued command starts, a running pull stops at its next progress line, both
@@ -102,7 +102,7 @@ jobs it started, then exit 0 or 1.
 | Jobs end without a terminal state, and users wait for the job timeout | Every admitted job ends with `unavailable` or `cancelled`; terminal events are retried | SC-24; availability |
 | Work starts on a node that is shutting down | `admit` refuses with `unavailable` once shutdown began, and so does the command handler | deny by default |
 | A signal handler corrupts state | Handlers only store to an atomic flag or set an event, which is async-signal-safe | CWE-479, CWE-364 |
-| A long model download stops the heartbeats, so the node leaves routing (Go, Python, TypeScript and Rust nodes) | Model commands run on a background worker with a queue of 8; the loop never waits for it | CWE-400, CWE-770; SC-5 |
+| A long model download stops the heartbeats, so the node leaves routing | Model commands run on a background worker with a queue of 8; the loop never waits for it | CWE-400, CWE-770; SC-5 |
 | Error text leaks internals | Fixed messages only: `job cancelled`, `node shutting down` | ASVS V7.4 |
 | The jitter generator is mistaken for a secret source | It uses the ordinary random generator on purpose and is marked so (`nosec B311`, `#nosec G404`, comments in Rust and C++). Keys and nonces still come from each language's CSPRNG. | CWE-338 (not applicable: not a secret) |
 
@@ -160,10 +160,9 @@ None added or changed. Each node uses only its standard library:
   sends `token_events`; since 2026-11-12 the gateway checks both, so a gap fails the job instead of cutting the answer.
 - **Abandoned jobs.** A job stuck before Ollama's first chunk gets no `unavailable` event. The gateway sees the node
   stop heartbeating and fails the job over after its heartbeat timeout.
-- **Model commands still block the loop in the C++ node**, which still runs `load_model`
-  and `unload_model` inside the heartbeat loop, so a long pull takes them out of routing until it ends. A model load
-  that Ollama itself is slow to finish (not a pull) can outlast the 5 s grace at shutdown; the node then exits and the
-  gateway sees the load fail at its own timeout.
+- **A slow model load at shutdown.** A load that Ollama itself is slow to finish (not a pull) can outlast the 5 s
+  grace; the node then exits and the gateway sees the load fail at its own timeout. In Rust and C++ a `Node` used as a
+  library without `start_model_worker` still runs model commands inline (the CLI always starts the worker).
 - **Retry delays block the sending thread.** A command result's retry delays the next command in the same heartbeat
   by at most 1.5 s. This is bounded, and the delays are skipped once shutdown begins.
 
