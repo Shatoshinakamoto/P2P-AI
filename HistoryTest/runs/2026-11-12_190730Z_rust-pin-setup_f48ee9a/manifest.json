@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "324dfcd6a73501d6791159db87601f494196da011c3c1a6a89b18aa7f4841751",
+   "size": 1409
+  },
+  "command.txt": {
+   "sha256": "778c030a6c8cfce9bce44e886eedd7a754b6fbf7f7284fb930973b9eacba503b",
+   "size": 131
+  },
+  "environment.md": {
+   "sha256": "963a9b98bf64ae04ce4936454cf08a34ce32ccc4e037cb450af614980541eb4d",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "a82424ed4952c2402dc1c43ef1daed59d268ebcca94460f247ab3a9cf580c7a3",
+   "size": 55
+  },
+  "results/summary.txt": {
+   "sha256": "f728832623c37e7d4e6b3ad7c0fc9d2cd1fa24d2d4fef75ae0bc2f6cbd1ca57d",
+   "size": 294
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e60746b3d2dabc2fb52bafbe4ba9252564bfc1b265b3a3d5e82e62620e7c1b1d",
+  "run_id": "2026-11-12_190727Z_rust-pin-setup_f48ee9a"
+ },
+ "run": {
+  "area": "rust-pin-setup",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "f48ee9a7837b4c794dcc91e5e846564dd8dcb25d",
+  "count_unit": "",
+  "date_utc": "2026-11-12T19:07:30Z",
+  "dirty": true,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_190730Z_rust-pin-setup_f48ee9a",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "rust-pin-setup",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
