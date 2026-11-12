@@ -16,8 +16,8 @@ and then:
 4. checks that a model no node serves is refused, and that no input text appears in the gateway, node or mock logs.
 
 The vectors travel as float32 from the node (`vectors_b64`) and are unpacked by the gateway, so equal values prove
-the whole path. Checked 2026-11-12 in the cloud with the Go, Python, TypeScript and Rust nodes: 9 of 9 each. The
-C++ node does not list `embed_v1` yet and fails from step 2 on.
+the whole path. Checked 2026-11-12 in the cloud with all five nodes (Go, Python, TypeScript, Rust and C++): 9 of 9
+each.
 
 ```
 python3 scripts/embed_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-bin FILE] [--keep]

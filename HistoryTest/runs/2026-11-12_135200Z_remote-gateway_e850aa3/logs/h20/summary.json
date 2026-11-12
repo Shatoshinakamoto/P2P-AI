@@ -1,0 +1,29 @@
+{
+ "passed": 4,
+ "failed": 1,
+ "checks": [
+  {
+   "ok": true,
+   "check": "setup.sh refuses a private address without --gateway-on-lan (exit 2)"
+  },
+  {
+   "ok": true,
+   "check": "setup.sh refuses a loopback address (exit 2)"
+  },
+  {
+   "ok": true,
+   "check": "setup.sh refuses plain http (exit 2)"
+  },
+  {
+   "ok": true,
+   "check": "setup.sh wrote nothing for the refused URLs"
+  },
+  {
+   "ok": false,
+   "check": "setup.sh --gateway-url https://<lan-ip>:58217 --gateway-on-lan (exit 2, 1 s)"
+  }
+ ],
+ "linux": "off",
+ "no_build": false,
+ "os": "win32"
+}

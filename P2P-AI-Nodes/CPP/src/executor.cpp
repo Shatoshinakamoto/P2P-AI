@@ -63,6 +63,11 @@ json Executor::counters() {
   std::lock_guard<std::mutex> g(mu_);
   return json(counters_);
 }
+void Executor::release(const std::string& id) {
+  std::lock_guard<std::mutex> g(mu_);
+  active_.erase(id);
+}
+
 std::string Executor::admit(const std::string& id) {
   bool ok;
   {

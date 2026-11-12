@@ -1,0 +1,11 @@
+id: 2026-11-12_135200Z_remote-gateway_e850aa3
+verdict: fail
+verdict_reason: setup stopped at the token check; the relay itself was not tested
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: e850aa3
+machine: pc

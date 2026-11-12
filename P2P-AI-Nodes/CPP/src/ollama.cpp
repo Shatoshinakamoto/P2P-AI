@@ -45,6 +45,11 @@ void Ollama::pull_stream(const std::string& name, const std::function<bool(const
   json b = {{"model", name}, {"stream", true}};
   pc_.stream("/api/pull", b, f);
 }
+json Ollama::embed(const std::string& name, const json& req) {
+  json b = req;
+  b["model"] = name;
+  return mc_.call("POST", "/api/embed", &b);
+}
 void Ollama::remove(const std::string& name) {
   json b = {{"model", name}};
   c_.call("DELETE", "/api/delete", &b);

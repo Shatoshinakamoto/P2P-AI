@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f50f423c8a8adeb5865b00e0bdbc51f14a36df1a9e95a422a119eee9285ac10a",
+   "size": 2541
+  },
+  "command.txt": {
+   "sha256": "2a06f84836095297b6a681663c90f21ef70772b65d3b63962a24a0b8008cd8c6",
+   "size": 84
+  },
+  "environment.md": {
+   "sha256": "6b917e26d7e98a21095a06baaeaafa36e7b83492baf3e24c13fffac95f724809",
+   "size": 131
+  },
+  "logs/h20/rd20-composels-after.log": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/h20/rd20-composels-before.log": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/h20/rd20-env.log": {
+   "sha256": "709c93fb6619d94b24b16452f1a068de2785e48dd97a69ea1a5331d5ca6473f9",
+   "size": 69
+  },
+  "logs/h20/rd20-remote.log": {
+   "sha256": "75498783ff872a7c97cbee0a50fe96a3087ce3fe199cc8d175a4f29f78cdafcc",
+   "size": 577
+  },
+  "logs/h20/rd20-sha.txt": {
+   "sha256": "9a72f1a5185a52b2bcb9343f3b7af0028d8728342b19dc193549b223db494ca6",
+   "size": 41
+  },
+  "logs/h20/summary.json": {
+   "sha256": "f10c1ca32ce45a6b419dbfe8ddaea748e80584482ffb9b29da731f4e7f0b835c",
+   "size": 592
+  },
+  "results/summary.txt": {
+   "sha256": "7c40d70f1295e3ad649ac86ac9ec5382ca51a0545248b488170ac689772d09b1",
+   "size": 308
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0af52789d554841677ac3591784a8db6c13bace579bdd3928a3e247c76b66c33",
+  "run_id": "2026-11-12_140302Z_embed_3338029"
+ },
+ "run": {
+  "area": "remote-gateway",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T14:07:55Z",
+  "commit": "e850aa3",
+  "count_unit": "",
+  "date_utc": "2026-11-12T13:52:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_135200Z_remote-gateway_e850aa3",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Volunteer stack remote mode e2e on Windows (round rd20)",
+  "verdict": "fail",
+  "verdict_reason": "setup stopped at the token check; the relay itself was not tested"
+ },
+ "schema": 1
+}

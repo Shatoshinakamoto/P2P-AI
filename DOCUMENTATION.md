@@ -4949,7 +4949,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [~] Missing API routes: `/v1/embeddings`, `/v1/completions`, `/api/show`, `/api/ps`, `/api/pull` (as an authorized node operation), `/api/embed*`. **All four gateways done** 2026-11-08 (Go and Python, then TypeScript and Rust; unit tests, [features/gateway-api-routes.md](docs/features/gateway-api-routes.md)). Open: a Docker run with a real embedding model. (REQUIREMENTS R-009, R-020; NEXT_TODO P2)
 - [~] Live `GET /v1/models` catalog filtered by what the key may use, with stable ids and stale-node expiry. **All four gateways done** 2026-11-08: per-key model allow-lists, ETag, `GET /v1/models/{id}`. Open: Hermes accepted end to end on a real install. (NEXT_TODO 0.5; GO_FILE_AGENT_HERMES_API.md)
 - [~] Generation options validated and output length capped (`GATEWAY_MAX_OUTPUT_TOKENS`). **All four gateways done** 2026-11-08. Open: a node-side bound. (features/gateway-api-routes.md section 2.7)
-- [ ] NODE-SPEC embedding command (and support in the five nodes), so attached nodes can serve `/v1/embeddings`; a node metadata command for `/api/show`. (features/gateway-api-routes.md section 6) Done 2026-11-12 for the spec, the Go, Python, TypeScript and Rust nodes and the Go gateway (`embed`, `embed_v1`, `scripts/embed_e2e.py`); open: the C++ node, and `/api/show`.
+- [ ] NODE-SPEC embedding command (and support in the five nodes), so attached nodes can serve `/v1/embeddings`; a node metadata command for `/api/show`. (features/gateway-api-routes.md section 6) Done 2026-11-12 for the spec, all five nodes and the Go gateway (`embed`, `embed_v1`, `scripts/embed_e2e.py`); open: `/api/show` on attached nodes.
 - [x] Nodes keep heartbeating while a `load_model` pull runs: `load_model`/`unload_model` run on a background model worker (queue of 8, in order, stopped at shutdown) in all five nodes (2026-11-12, PRs #386 #387 #388 and the C++ one; NODE-SPEC 3.2 "Model commands"). Windows: Go, Rust (145 passed) and C++ tests passed on the PC (rd16, #391). End-to-end: `scripts/pull_heartbeat_e2e.py` ([commands/pull-heartbeat-e2e.md](docs/commands/pull-heartbeat-e2e.md)); Go and Python pass in the cloud, the other three nodes on the PC next. (features/gateway-api-routes.md section 6)
 - [x] Prometheus metrics in the Python, TypeScript and Rust gateways, same metric names and labels as Go: `GET /metrics` behind `GATEWAY_METRICS_TOKEN` in all four; unit and e2e tests in each language (2026-11-08). (features/gateway-metrics.md)
 - [ ] Redis Sentinel and Cluster URLs. (features/gateway-shared-state.md)
@@ -5641,7 +5641,7 @@ Last reviewed 2026-11-12, against `main` at 1e01729e plus the branches for the l
 | Transport | TLS on gateway, mTLS control plane, TLS pin | 🟡 native TLS (1.2 minimum) in all 4 gateways; CA files and pins in the nodes, and mTLS and a pin in the Rust node (2026-11-08). The C++ node uses plain HTTP on Windows (use a TLS sidecar). No run with real certificates over a WAN. |
 | Enrolment | Signed registration + version negotiation | 🟡 enrollment token, Ed25519 identity proof and signed commands; admin approval with approved limits (Go gateway). The Python, TypeScript and Rust gateways still rely on NodeBridge. No protocol version negotiation; hardware claims are not attested. |
 | Inference | Real backend, sharded 4th cluster | 🟡 inference is delegated to Ollama (on Windows the AMD GPU through the host Ollama and `ollama-guard`). Sharded inference: signed plans and head/tail binaries exist, not routed, no GPU backend, never run on two machines. |
-| API | OpenAI-compatible + tool-call surface; Ollama subset | 🟡 implemented in all 4 gateways. The Go gateway also serves `/v1/embeddings`, `/api/show`, `/api/ps`, `/api/embed*` and an admin `/api/pull` (2026-11-08); attached Go, Python, TypeScript and Rust nodes answer embeddings since 2026-11-12 (`embed`, NODE-SPEC 3.2); the C++ node, and `/api/show` on attached nodes, not yet. |
+| API | OpenAI-compatible + tool-call surface; Ollama subset | 🟡 implemented in all 4 gateways. The Go gateway also serves `/v1/embeddings`, `/api/show`, `/api/ps`, `/api/embed*` and an admin `/api/pull` (2026-11-08); attached nodes of all five languages answer embeddings since 2026-11-12 (`embed`, NODE-SPEC 3.2); and `/api/show` on attached nodes, not yet. |
 | Ops | Metrics, tracing, structured logs, health, backups | 🟡 health everywhere; Prometheus metrics in all 4 gateways; structured logs with request ids in all 4 gateways (Go 2026-11-08, Python 2026-11-10, TypeScript and Rust 2026-11-11); scripted, checksummed backups. Missing: tracing, structured logs in the nodes and the web app, encryption of stored backups, tested runbooks. |
 | Supply chain | SBOM, pinned deps, vulnerability scans, SAST, LICENSE | 🟡 Apache-2.0; lockfiles; CycloneDX SBOM; dependency audits; gitleaks; trivy; Actions pinned by SHA; images pinned by digest; hash-locked Python in images; cosign signing built (no release published yet); SAST job with a reviewed baseline (2026-11-12). Missing: a signed release in a registry, SLSA provenance, cosign verification of scanner downloads, a per-dependency licence review. |
 | Containers | Compose stack verified | 🟡 Windows 11 / Docker Desktop: every node image, the negative, restart and load suites. Cloud container (Linux Docker Engine inside a sandbox): the stacks and stage 1 of the two-host TLS test. Not yet on a dedicated Linux host. Containers run non-root with no capabilities; the gateway has a read-only root filesystem. |
@@ -6982,12 +6982,12 @@ guard must allow. Source: each node's Ollama client (for example `P2P-AI-Nodes/G
 | `GET` | `/api/ps` | Which models are loaded |
 | `GET` | `/api/version` | The Ollama version for the capability record |
 | `POST` | `/api/chat` | Run a chat job |
-| `POST` | `/api/embed` | Embedding vectors for a signed `embed` (Go, Python, TypeScript and Rust nodes, since 2026-11-12) |
+| `POST` | `/api/embed` | Embedding vectors for a signed `embed` (all five nodes, since 2026-11-12) |
 | `POST` | `/api/generate` | Run a generate job, and load or unload a model (empty prompt) |
 | `POST` | `/api/pull` | Download a model for a signed `load_model` (digest checked afterwards) |
 | `DELETE` | `/api/delete` | Remove an installed model, for example when a finished pull leaves the models above the disk quota |
 
-The Go, Python, TypeScript and Rust nodes call `/api/embed` (for `embed`, since 2026-11-12); the C++ node does not serve embeddings yet. The
+All five nodes call `/api/embed` (for `embed`, since 2026-11-12). The
 Ollama guard also allows `/api/embeddings` and `/api/show` for other clients of the host Ollama.
 
 The node's `ollama_url` must be local; remote addresses are refused unless `ollama_allow_remote` is set (NODE-SPEC
@@ -7093,7 +7093,7 @@ sequenceDiagram
 
 What the gateway sends back on the heartbeat is a closed set of typed commands, each one an Ed25519-signed envelope with
 expiry and a one-time number: `load_model`, `unload_model`, `run_inference`, `cancel_job`, `health_check`, `run_job`,
-`cancel_run`, `eval_job`, on the Go, Python, TypeScript and Rust nodes `embed` (a node that answers it lists `embed_v1` in its capabilities `features`), and on the Go node also `web_fetch`, `session_open` and `session_op` (NODE-SPEC section 3.2). A
+`cancel_run`, `eval_job`, on all five nodes `embed` (a node that answers it lists `embed_v1` in its capabilities `features`), and on the Go node also `web_fetch`, `session_open` and `session_op` (NODE-SPEC section 3.2). A
 node never runs a shell or a program for a command itself; `run_job` and sessions go to its sandbox runner. A node refuses
 any envelope whose signature, gateway id, expiry or nonce is wrong.
 
@@ -10222,7 +10222,7 @@ Summaries are stored in `summaries.json` next to the index and deleted with the 
 
 `POST …/context/build` with `{"embeddings": true, "embed_model": "<model>"}` (or `GATEWAY_CONTEXT_POOL_EMBED_MODEL`) first indexes, then embeds
 every chunk that has no vector yet (at most 5,000 per build, 16 per request, 3,000 bytes of a chunk, at most 20,000 vectors per project),
-through the gateway's embeddings path: HTTP nodes (the gateway's local Ollama and registered HTTP nodes) and attached nodes that list `embed_v1` (the Go, Python, TypeScript and Rust nodes since 2026-11-12), at or above the building
+through the gateway's embeddings path: HTTP nodes (the gateway's local Ollama and registered HTTP nodes) and attached nodes that list `embed_v1` (all five nodes since 2026-11-12), at or above the building
 key's trust level, billed to that key. The pool stores only quantized vectors (8 bits per dimension, `vectors.json`), never chunk text.
 A search then embeds the query with the same model and fuses the cosine ranking with BM25 by reciprocal rank fusion; `retrieval` in the
 answer is `hybrid`. It stays `lexical` when there are no vectors, when the stored level is not met by the caller's required level, when
@@ -10310,7 +10310,7 @@ OWASP ASVS V4, V5, V12; OWASP API Security API1, API4; OWASP LLM01, LLM06; CWE-2
 
 - **Summaries are model output.** They can be wrong or carry injected text; they are marked untrusted and name their model, level and time. They cost model calls, billed to the editor who builds them.
 - **Lexical unless embedded.** BM25 finds words, not meaning; build with embeddings for hybrid search. Attached nodes serve
-  embeddings only when they list `embed_v1` (the Go, Python, TypeScript and Rust nodes since 2026-11-12); otherwise an HTTP node or the gateway's local Ollama must serve the embedding model.
+  embeddings only when they list `embed_v1` (all five nodes since 2026-11-12); otherwise an HTTP node or the gateway's local Ollama must serve the embedding model.
   Embeddings are model-made and approximate; vectors only change ranking, and every hit is still checked against the file's digest.
 - **Text files only.** Office documents and PDFs are not parsed on the gateway; use `extract_text` on a node copy.
 - **Limits.** Files over 1 MiB, binary files and projects over the caps are indexed in part; `skipped_reasons` in the state
@@ -13851,7 +13851,7 @@ sequenceDiagram
 ```
 * Sent to nodes reached **over HTTP** (the gateway's own Ollama, `GATEWAY_OLLAMA_URL`, and nodes registered with `POST /v1/nodes/register`) and, in the Go gateway since 2026-11-12, to **attached nodes whose capabilities list `embed_v1`** (below). For HTTP nodes the request is the Ollama `/api/embed` body with the same HMAC headers as chat calls; client credentials are never forwarded.
 * Nodes are tried in routing order. A connection error, 5xx or invalid answer counts as a node failure and the next node is tried. 404, 405 and 501 mean "this node does not offer embeddings": skipped, not counted as a failure. Any other 4xx answers 502.
-* **Attached nodes (Go gateway, 2026-11-12):** a node that lists `embed_v1` in its capabilities `features` gets the signed `embed` command (NODE-SPEC 3.2 "Embeddings"; the Go, Python, TypeScript and Rust nodes so far). The gateway checks again that the node is approved and online and that its loaded digest still matches the catalog pin, sends `{request_id, model_digest, input, truncate?, dimensions?, options.context_tokens?, origin}`, waits at most the node timeout plus one heartbeat timeout, and decodes `vectors_b64` (little-endian float32 per input) through the same checks as HTTP answers. A node refusal for its own policy (`permission_denied`, `failed_precondition`) or a full node (`resource_exhausted`) moves on to the next node without counting a failure; `invalid_argument` answers 502; anything else counts as a node failure. While a node has an embed outstanding its `command_result` may be up to 44 MiB. Requests with more than 8 MiB of input go to HTTP nodes only. Attached nodes without `embed_v1` (and federation members) are skipped; a model only they serve answers `503 "no node serving this model offers embeddings"`.
+* **Attached nodes (Go gateway, 2026-11-12):** a node that lists `embed_v1` in its capabilities `features` gets the signed `embed` command (NODE-SPEC 3.2 "Embeddings"; all five nodes since 2026-11-12). The gateway checks again that the node is approved and online and that its loaded digest still matches the catalog pin, sends `{request_id, model_digest, input, truncate?, dimensions?, options.context_tokens?, origin}`, waits at most the node timeout plus one heartbeat timeout, and decodes `vectors_b64` (little-endian float32 per input) through the same checks as HTTP answers. A node refusal for its own policy (`permission_denied`, `failed_precondition`) or a full node (`resource_exhausted`) moves on to the next node without counting a failure; `invalid_argument` answers 502; anything else counts as a node failure. While a node has an embed outstanding its `command_result` may be up to 44 MiB. Requests with more than 8 MiB of input go to HTTP nodes only. Attached nodes without `embed_v1` (and federation members) are skipped; a model only they serve answers `503 "no node serving this model offers embeddings"`.
 * Formats: `/v1/embeddings` returns `{"object":"list","data":[{"object":"embedding","index","embedding"}],"model","usage":{"prompt_tokens","total_tokens"}}`; `encoding_format: "base64"` gives little-endian float32 in base64. `/api/embed` returns `{"model","embeddings":[[…]],"prompt_eval_count"}`; `/api/embeddings` (`prompt` instead of `input`) returns `{"embedding":[…]}`.
 * Accepted: `input` (a string or 1 to 256 non-empty strings), `dimensions` (1 to 65536, forwarded), and for the Ollama forms `truncate` and `options.num_ctx`. Token-id inputs are refused.
 * Prompt tokens are metered on the key (`prompt_eval_count`, else the usual estimate) and count toward the monthly cap.
@@ -13988,7 +13988,7 @@ None added. TypeScript gateway: Node.js built-ins only (`fetch`, `crypto`). Rust
 ### 6. Limitations and known risks
 * **Output cap is per request.** `GATEWAY_MAX_OUTPUT_TOKENS` bounds one request; the per-key rate limit, concurrency slots and monthly quota bound how many a key can run. Nodes still pass `num_predict` to Ollama as given, so a gateway built before 2026-11-08 relies on the job timeout.
 * **Rejected local model as the only local model.** A node that reports no models counts as serving every model (unchanged router rule). If a pull's digest check fails, the delete fails too, and the gateway's own Ollama has no other model, its model list is empty and a request naming exactly that model could reach it. The pull answers `digest_mismatch_not_removed` and the log says to remove the model by hand; do that at once.
-* **Embeddings through attached nodes need `embed_v1`.** Since 2026-11-12 the Go gateway and the Go, Python, TypeScript and Rust nodes support it; the C++ node does not list the feature yet, so for it run embedding models on the gateway's own Ollama, on HTTP-registered nodes or on another node.
+* **Embeddings through attached nodes need `embed_v1`.** Since 2026-11-12 the Go gateway and all five nodes support it. A node from an older release does not list the feature, so for it run embedding models on the gateway's own Ollama, on HTTP-registered nodes or on an updated node.
 * **A short window after a pull.** Ollama lists a pulled model when it writes the manifest, at the end of the download; the gateway checks the digest right after Ollama answers. A rebalance-tick refresh that falls between the two could route the model for that moment. Pull with a digest when no clients are using that model name, or pull on a node first.
 * **Pull and node heartbeats.** Fixed 2026-11-12: all five nodes run `load_model` on a background worker, so they keep heartbeating during a download (NODE-SPEC 3.2, "Model commands"). A node built before that stops heartbeating while it downloads a large model, and the gateway takes it out of routing until the download finishes.
 * **One model, two names.** A model reported as `m` by one node and `m:latest` by another shows twice in the catalog. Routing treats them as the same.
@@ -27656,8 +27656,8 @@ and then:
 4. checks that a model no node serves is refused, and that no input text appears in the gateway, node or mock logs.
 
 The vectors travel as float32 from the node (`vectors_b64`) and are unpacked by the gateway, so equal values prove
-the whole path. Checked 2026-11-12 in the cloud with the Go, Python, TypeScript and Rust nodes: 9 of 9 each. The
-C++ node does not list `embed_v1` yet and fails from step 2 on.
+the whole path. Checked 2026-11-12 in the cloud with all five nodes (Go, Python, TypeScript, Rust and C++): 9 of 9
+each.
 
 ```
 python3 scripts/embed_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-bin FILE] [--keep]
@@ -32910,7 +32910,7 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--serve-nodes` | none | off | own gateway only | publishes the node port 8090 on all addresses and turns node approval on | other people's nodes can attach only after approval |
 | `--gateway-url` | URL | none | `https://host[:port]` | remote mode: the gateway's node address | plain `http` is refused (CWE-319) |
 | `--pubkey` / `--pubkey-file` | hex / file | none | 64 lower-case hex | remote gateway's public command key | jobs signed by any other key are refused |
-| `--token-file` / `--token-stdin` | file / none | none | 16-512 printable characters | remote gateway's enrollment token | `--token` is refused: it would show in `ps` and history (CWE-214) |
+| `--token-file` / `--token-stdin` | file / none | none | 16-512 printable characters | remote gateway's enrollment token; the length is checked with `${#token}`, not a regex bound, since Git Bash refuses bounds over 255 (fixed 2026-11-12, PC run rd20) | `--token` is refused: it would show in `ps` and history (CWE-214) |
 | `--ca-file` | file | none | PEM | CA of a remote gateway with a private CA | verification stays on |
 | `--pin` | hex | none | 64 lower-case hex | SHA-256 pin of the remote gateway's leaf certificate | |
 | `--gateway-on-lan` | none | off | remote mode only | the gateway has a private address (your LAN, a VPN such as 100.64/10, this host's Docker bridge): writes `P2P_RELAY_ALLOW_PRIVATE=1`, so the gateway relay may connect to that one address | without it a private address in `--gateway-url` stops setup (exit 2), and a name that resolves to one is refused by the relay; loopback and link-local are refused either way (CWE-918) |
@@ -32978,6 +32978,10 @@ Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_E
 
 The remote mode with `--gateway-on-lan` is tested end to end, against a throw-away gateway on this host's LAN address,
 by [remote-gateway-e2e.md](docs/commands/remote-gateway-e2e.md) (`scripts/remote_gateway_e2e.py`, Linux and Windows).
+
+**Portability test.** `python3 -I scripts/test_shell_regex_bounds.py` (standard library, no Docker) fails when any
+shell script in `deploy/` or `scripts/` uses a regex repeat bound over 255 (Git Bash and musl refuse those), and runs
+`setup.sh`'s `token_ok` with tokens of 15, 16, 512 and 513 characters and with spaces, tabs and non-ASCII characters.
 
 
 <!-- source: docs/commands/volunteer-stack-check.md -->
@@ -37199,7 +37203,7 @@ idle-time self-training (section 10: not idle, and a running `eval_job` stops wi
 gateway learns a load's outcome from its `command_result`, as before, and routes only to models a heartbeat reports
 as loaded, so it never needs the command to finish within one heartbeat.
 
-Embeddings (`embed`; Go, Python, TypeScript and Rust nodes so far, listed as `embed_v1` in capabilities `features`): embedding vectors from a
+Embeddings (`embed`; all five nodes, listed as `embed_v1` in capabilities `features`): embedding vectors from a
 loaded model, for the gateway's `/v1/embeddings`, `/api/embed` and `/api/embeddings` routes and the context pool's dense
 retrieval. The node applies the **same policy as `run_inference`** (mode, origin, allow-list, the model must be loaded,
 CPU/RAM/GPU limits, `context_tokens`, the public-network gate), so embedding is never a way around a rule that blocks a
@@ -40109,6 +40113,11 @@ Idle-time self-training (off by default): `"self_training": {"enabled": true}` i
 <!-- source: P2P-AI-Nodes/docs/CHANGELOG.md -->
 
 ## Changelog
+
+### 2026-11-12 - C++ node answers `embed` (NODE-SPEC 3.2 "Embeddings")
+
+#### Added
+- C++: the `embed` command and `features: ["embed_v1"]`; all five nodes now answer `embed`. Full entry: [`../../docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
 ### 2026-11-12 - Rust node answers `embed` (NODE-SPEC 3.2 "Embeddings")
 

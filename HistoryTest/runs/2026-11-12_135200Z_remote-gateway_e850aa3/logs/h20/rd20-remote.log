@@ -1,0 +1,10 @@
+gateway: up (admin API 127.0.0.1, node port <lan-ip>:58217, approval on)
+PASS: setup.sh refuses a private address without --gateway-on-lan (exit 2)
+PASS: setup.sh refuses a loopback address (exit 2)
+PASS: setup.sh refuses plain http (exit 2)
+PASS: setup.sh wrote nothing for the refused URLs
+FAIL: setup.sh --gateway-url https://<lan-ip>:58217 --gateway-on-lan (exit 2, 1 s)
+<repo>/deploy/volunteer/setup.sh: line 64: [[: invalid regular expression `^[!-~]{16,512}$': invalid repetition count(s)
+setup: the enrollment token must be 16-512 printable characters
+
+rc=1 

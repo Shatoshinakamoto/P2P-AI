@@ -350,5 +350,8 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_135000Z_gateway_e3a3591,2026-11-12T13:50:00Z,gateway,e3a3591,,user PC (Windows),pass,,,,Windows go test of the Go gateway (round rd19)
 2026-11-12_135000Z_node-go_e3a3591,2026-11-12T13:50:00Z,node-go,e3a3591,,user PC (Windows),pass,,,,Windows go test of the Go node (round rd19)
 2026-11-12_135006Z_embed_3aed535,2026-11-12T13:50:06Z,embed,3aed535,claude/project-thread-gz8gbn,cloud container,pass,,,,embed
+2026-11-12_135200Z_remote-gateway_e850aa3,2026-11-12T13:52:00Z,remote-gateway,e850aa3,,user PC (Windows),fail,,,,Volunteer stack remote mode e2e on Windows (round rd20)
 2026-11-12_140058Z_web-browse-gateway_7be8b95,2026-11-12T14:00:58Z,web-browse-gateway,7be8b95,claude/project-thread-zbymsc,cloud container,pass,6,0,0,"web_browse after merging main: gateway module, node web packages, helpers"
+2026-11-12_140220Z_node-cpp_3338029,2026-11-12T14:02:20Z,node-cpp,3338029,claude/project-thread-gz8gbn,cloud container,pass,146,0,0,node-cpp
+2026-11-12_140302Z_embed_3338029,2026-11-12T14:03:02Z,embed,3338029,claude/project-thread-gz8gbn,cloud container,pass,,,,embed
 2026-11-12_140906Z_volunteer-setup_3733dcb,2026-11-12T14:09:06Z,volunteer-setup,3733dcb,claude/project-thread-zbymsc,cloud container,pass,3,0,0,setup.sh token check without a regex bound over 255

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-12 - C++ node answers `embed` (NODE-SPEC 3.2 "Embeddings")
+
+### Added
+- C++: the `embed` command and `features: ["embed_v1"]`; all five nodes now answer `embed`. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
 ## 2026-11-12 - Rust node answers `embed` (NODE-SPEC 3.2 "Embeddings")
 
 ### Added
