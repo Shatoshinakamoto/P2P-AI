@@ -305,6 +305,8 @@ services:
       # SECURITY: a URL with a password is a secret, so pass it via the environment or a secrets
       # manager, never commit it. Use rediss:// (TLS) for any Redis outside this private network.
       GATEWAY_REDIS_URL: ${GATEWAY_REDIS_URL:-}
+      # How GATEWAY_REDIS_URL is read: single (default), sentinel (?master_name=) or cluster.
+      GATEWAY_REDIS_MODE: ${GATEWAY_REDIS_MODE:-single}
       # API keys created with POST /v1/admin/keys (SHA-256 digests only, never the secrets) and
       # usage counters survive restarts in this file, on the gateway_data volume. Without it
       # every key was lost whenever the container restarted.

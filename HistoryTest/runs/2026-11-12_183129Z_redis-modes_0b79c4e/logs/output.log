@@ -1,0 +1,32 @@
+== cluster: go test -run RealRedis (GATEWAY_REDIS_MODE=cluster)
+=== RUN   TestRealRedisSharedVRAMAcrossReplicas
+    shared_sched_redis_test.go:106: loading shared node registry: CROSSSLOT Keys in request don't hash to the same slot
+--- FAIL: TestRealRedisSharedVRAMAcrossReplicas (0.01s)
+=== RUN   TestRealRedisVRAMScript
+--- PASS: TestRealRedisVRAMScript (0.03s)
+=== RUN   TestRealRedisAdminStates
+    shared_sched_redis_test.go:106: loading shared node registry: CROSSSLOT Keys in request don't hash to the same slot
+--- FAIL: TestRealRedisAdminStates (0.01s)
+=== RUN   TestRealRedisKeysUsageAndQuota
+    shared_sched_redis_test.go:106: loading shared node registry: CROSSSLOT Keys in request don't hash to the same slot
+--- FAIL: TestRealRedisKeysUsageAndQuota (0.01s)
+=== RUN   TestRealRedisRateLimit
+    shared_sched_redis_test.go:106: loading shared node registry: CROSSSLOT Keys in request don't hash to the same slot
+--- FAIL: TestRealRedisRateLimit (0.01s)
+=== RUN   TestRealRedisRegistry
+    shared_sched_redis_test.go:106: loading shared node registry: CROSSSLOT Keys in request don't hash to the same slot
+--- FAIL: TestRealRedisRegistry (0.01s)
+=== RUN   TestRealRedisJobStatus
+    shared_sched_redis_test.go:106: loading shared node registry: CROSSSLOT Keys in request don't hash to the same slot
+--- FAIL: TestRealRedisJobStatus (0.01s)
+=== RUN   TestRealRedisConcurrency
+    shared_sched_redis_test.go:106: loading shared node registry: CROSSSLOT Keys in request don't hash to the same slot
+--- FAIL: TestRealRedisConcurrency (0.01s)
+=== RUN   TestRealRedisModeKeyNames
+    shared_sched_redis_test.go:375: key "p2ptest9487da18c674dd4d:rl:ip:e183220b699c10a83ca7be3433d228ed" does not start with "{p2ptest9487da18c674dd4d}:"
+--- FAIL: TestRealRedisModeKeyNames (0.00s)
+FAIL
+FAIL	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	0.108s
+FAIL
+FAIL cluster
+SOME FAILED (cluster)

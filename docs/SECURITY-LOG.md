@@ -1,3 +1,30 @@
+## 2026-11-12 — Go gateway: Redis TLS checks cannot be turned off from the URL; Sentinel and Cluster modes
+- **Type:** patch (skip_verify) and hardening (new modes)
+- **CVE / CWE / advisory:** none; CWE-295 (improper certificate validation), CWE-319, CWE-362, CWE-532
+- **Severity:** not scored. The `skip_verify` gap needed an operator to write `?skip_verify=true` into
+  `GATEWAY_REDIS_URL`; nothing outside the operator could set it. No KEV, no EPSS (no CVE).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/config.go` (`validateRedis`), `shared.go` (`NewSharedState`,
+  `newRedisClient`, `hardenRedisTLS`, `clusterPrefix`), `server.go`, `admin_ui.go` (wizard schema), `docker-compose.yml`
+- **What changed:**
+  - The go-redis URL parser accepts `skip_verify=true`, which sets `InsecureSkipVerify`. The gateway passed it
+    through, so the URL could silently disable Redis certificate checks. `validateRedis` now refuses any
+    `skip_verify` parameter at start-up, and `hardenRedisTLS` forces `InsecureSkipVerify=false` in every mode.
+  - New `GATEWAY_REDIS_MODE=sentinel|cluster`. With several hosts the parser pins the TLS server name to the
+    first host, so other servers would be checked against the wrong name (and fail). `hardenRedisTLS` clears it,
+    so every connection verifies the certificate of the host it dials. TLS 1.2 is the floor in every mode.
+  - Plaintext `redis://` is allowed only when every host (the URL host and every `addr=`) is loopback, or with the
+    development flag `GATEWAY_ALLOW_INSECURE_HTTP`.
+  - Cluster mode puts every key under the hash tag `{<prefix>}`, so the multi-key Lua scripts and MULTI pipelines
+    stay atomic in one slot. This means failover, not sharding.
+  - Error messages for a bad URL or mode never contain the URL (it may hold a password).
+- **Why it is secure now:** certificate verification cannot be configured off (NIST SC-8, SC-23; SP 800-52r2 TLS 1.2+;
+  ASVS V9.2.1). Plaintext stays limited to loopback (CWE-319). Atomic scripts hold in Cluster mode (CWE-362).
+- **Verification:** `go test ./...` in P2P-AI-Gateways/Go (new `shared_modes_test.go`: validation cases, client type
+  and TLS settings per mode, no password in errors, hash-tagged key names). `scripts/redis_modes_e2e.sh` on Redis
+  7.0.15: 9/9 real-Redis tests on one server, on Sentinel, again after a forced failover, and on a 3-master Cluster.
+  Negative control: without the hash tag, Cluster fails 8 of 9 with CROSSSLOT. HistoryTest runs 182937Z, 183114Z
+  and 183129Z.
+
 ## 2026-11-12 — Go node and Go client: secure GODEBUG defaults (go line 1.22 → 1.27.0)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-327 (SHA-1 in TLS), CWE-326 (RSA keys under 1024 bits), CWE-295 (x509

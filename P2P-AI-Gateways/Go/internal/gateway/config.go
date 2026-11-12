@@ -237,7 +237,10 @@ type Config struct {
 	// RedisURL (GATEWAY_REDIS_URL, secret: may embed a password) enables shared rate limits,
 	// usage and API keys across replicas; empty = single-replica, in-process state.
 	// RedisPrefix (GATEWAY_REDIS_PREFIX, default "p2pgw") namespaces this deployment's keys.
-	RedisURL, RedisPrefix string
+	// RedisMode (GATEWAY_REDIS_MODE, default "single") is how the URL is read: "single" (one
+	// server), "sentinel" (the URL names Sentinels, ?master_name= is required) or "cluster"
+	// (the URL names Redis Cluster seed nodes). More hosts go in repeated ?addr=host:port.
+	RedisURL, RedisPrefix, RedisMode string
 	// MetricsToken (GATEWAY_METRICS_TOKEN, secret) is the bearer token for GET /metrics.
 	// Empty = the endpoint does not exist (404).
 	MetricsToken string
@@ -774,6 +777,7 @@ func parseEnv(get func(string) string) (Config, error) {
 	}
 	c.StateFile, c.TLSCert, c.TLSKey = g("STATE_FILE", ""), g("TLS_CERT", ""), g("TLS_KEY", "")
 	c.RedisURL, c.RedisPrefix = g("REDIS_URL", ""), g("REDIS_PREFIX", "p2pgw")
+	c.RedisMode = strings.ToLower(g("REDIS_MODE", redisModeSingle))
 	c.MetricsToken = g("METRICS_TOKEN", "")
 	c.LogFormat = strings.ToLower(strings.TrimSpace(g("LOG_FORMAT", "text")))
 	// SECURITY: the access log is an audit record (NIST AU-2), so only an explicit "off" value
@@ -1070,10 +1074,19 @@ func (c *Config) validateRules() error {
 
 var redisPrefixRe = regexp.MustCompile(`^[A-Za-z0-9_-]{1,32}$`)
 
-// validateRedis checks GATEWAY_REDIS_URL / GATEWAY_REDIS_PREFIX.
-// SECURITY: rediss:// (TLS) is required for a non-loopback Redis unless
-// GATEWAY_ALLOW_INSECURE_HTTP is set for development (CWE-319, NIST SC-8). Error messages
-// never include the URL, which may carry a password (CWE-532).
+// Redis modes (GATEWAY_REDIS_MODE).
+const (
+	redisModeSingle   = "single"
+	redisModeSentinel = "sentinel"
+	redisModeCluster  = "cluster"
+)
+
+// validateRedis checks GATEWAY_REDIS_URL / GATEWAY_REDIS_PREFIX / GATEWAY_REDIS_MODE.
+// SECURITY: rediss:// (TLS) is required unless EVERY host (the URL host and each ?addr=) is
+// loopback, or GATEWAY_ALLOW_INSECURE_HTTP is set for development (CWE-319, NIST SC-8). The
+// client library's skip_verify option is refused in every mode, so certificate checks cannot
+// be turned off from the URL (CWE-295). Error messages never include the URL, which may
+// carry a password (CWE-532).
 func (c *Config) validateRedis() error {
 	if c.RedisURL == "" {
 		return nil
@@ -1081,14 +1094,44 @@ func (c *Config) validateRedis() error {
 	if !redisPrefixRe.MatchString(c.RedisPrefix) {
 		return errors.New("GATEWAY_REDIS_PREFIX must be 1-32 characters of [A-Za-z0-9_-]")
 	}
+	mode := c.RedisMode
+	if mode == "" {
+		mode = redisModeSingle
+	}
+	if mode != redisModeSingle && mode != redisModeSentinel && mode != redisModeCluster {
+		return errors.New("GATEWAY_REDIS_MODE must be single, sentinel or cluster")
+	}
 	u, err := url.Parse(c.RedisURL)
 	if err != nil || u.Host == "" || (u.Scheme != "redis" && u.Scheme != "rediss") {
 		return errors.New("GATEWAY_REDIS_URL must be a redis:// or rediss:// URL with a host")
 	}
+	q := u.Query()
+	// SECURITY: never let the URL disable TLS certificate verification (CWE-295).
+	if q.Has("skip_verify") {
+		return errors.New("GATEWAY_REDIS_URL must not set skip_verify; TLS certificates are always verified")
+	}
+	hosts := []string{u.Hostname()}
+	for _, a := range q["addr"] {
+		h, _, err := net.SplitHostPort(a)
+		if err != nil || h == "" {
+			return errors.New("GATEWAY_REDIS_URL has an addr= value that is not host:port")
+		}
+		hosts = append(hosts, h)
+	}
+	switch {
+	case mode == redisModeSingle && len(hosts) > 1:
+		return errors.New("GATEWAY_REDIS_URL lists several hosts (addr=); set GATEWAY_REDIS_MODE to sentinel or cluster")
+	case mode == redisModeSentinel && q.Get("master_name") == "":
+		return errors.New("GATEWAY_REDIS_MODE=sentinel needs ?master_name= in GATEWAY_REDIS_URL")
+	case mode == redisModeCluster && strings.Trim(u.Path, "/") != "" && strings.Trim(u.Path, "/") != "0":
+		return errors.New("GATEWAY_REDIS_MODE=cluster has only database 0; remove the path from GATEWAY_REDIS_URL")
+	}
 	if u.Scheme == "redis" && !c.AllowInsecureHTTP {
-		ip := net.ParseIP(u.Hostname())
-		if !strings.EqualFold(u.Hostname(), "localhost") && (ip == nil || !ip.IsLoopback()) {
-			return errors.New("GATEWAY_REDIS_URL must use rediss:// (TLS) for a non-loopback Redis; redis:// needs GATEWAY_ALLOW_INSECURE_HTTP=true (development only)")
+		for _, h := range hosts {
+			ip := net.ParseIP(h)
+			if !strings.EqualFold(h, "localhost") && (ip == nil || !ip.IsLoopback()) {
+				return errors.New("GATEWAY_REDIS_URL must use rediss:// (TLS) for a non-loopback Redis; redis:// needs GATEWAY_ALLOW_INSECURE_HTTP=true (development only)")
+			}
 		}
 	}
 	return nil

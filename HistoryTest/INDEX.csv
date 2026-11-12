@@ -481,3 +481,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_181442Z_go-godebug_68355e0,2026-11-12T18:14:42Z,go-godebug,68355e0,claude/project-thread-gz8gbn,cloud container,pass,6,0,6,go-godebug
 2026-11-12_181517Z_go-godebug_68355e0,2026-11-12T18:15:17Z,go-godebug,68355e0,claude/project-thread-gz8gbn,cloud container,pass,2,0,0,go-godebug
 2026-11-12_181529Z_go-godebug_68355e0,2026-11-12T18:15:29Z,go-godebug,68355e0,claude/project-thread-gz8gbn,cloud container,pass,,,,go-godebug
+2026-11-12_182937Z_redis-modes_0b79c4e,2026-11-12T18:29:37Z,redis-modes,0b79c4e,claude/project-thread-gz8gbn,cloud container,pass,4,0,1,redis-modes
+2026-11-12_183114Z_redis-modes_0b79c4e,2026-11-12T18:31:14Z,redis-modes,0b79c4e,claude/project-thread-gz8gbn,cloud container,pass,36,0,0,redis-modes
+2026-11-12_183129Z_redis-modes_0b79c4e,2026-11-12T18:31:29Z,redis-modes,0b79c4e,claude/project-thread-gz8gbn,cloud container,fail,1,8,0,redis-modes

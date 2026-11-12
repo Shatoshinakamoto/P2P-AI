@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c2ca8808cc578a8383cd4aca39e261c560676b2a5ddf7ea752d13e2928a185f7",
+   "size": 1380
+  },
+  "command.txt": {
+   "sha256": "dc14ca9cead5a7bd0865cd933705e0e245e45ed48b158720e98d00c616400cca",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "b1b82ea0435becec0ea4019271b03e6de4f4d3cd42fc30a90367ff3f8d4879ee",
+   "size": 200
+  },
+  "logs/output.log": {
+   "sha256": "e5a256f78278b8afd572c190a10f6124231f4b937c6f0c7c2267a9a2208feb6b",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "486ea76fd7d512bd8064e1a3e0eae75a9b1780d0f93bd10e22c534f83954d0a6",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bd18d6ca8d67bb72b33b8297c37c0d1d184edb9908e17f1ebc62ab1e42489728",
+  "run_id": "2026-11-12_181529Z_go-godebug_68355e0"
+ },
+ "run": {
+  "area": "redis-modes",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "",
+  "commit": "0b79c4ead9b32cd63291451cb4f76ccb0677c5a9",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T18:29:37Z",
+  "dirty": true,
+  "duration_s": 97.4,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_182937Z_redis-modes_0b79c4e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "redis-modes",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
