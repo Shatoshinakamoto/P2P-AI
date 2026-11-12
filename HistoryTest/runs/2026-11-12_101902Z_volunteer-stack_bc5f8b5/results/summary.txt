@@ -1,0 +1,11 @@
+id: 2026-11-12_101902Z_volunteer-stack_bc5f8b5
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 50.4
+commit: bc5f8b533de51c0e107722b1f2dd488321b73dc1
+machine: cloud

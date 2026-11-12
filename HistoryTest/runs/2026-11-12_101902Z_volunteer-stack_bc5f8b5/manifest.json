@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a6013640aefb4df7d55d2b50b5e4eaff82700f129d7727aa82c649541b039919",
+   "size": 2224
+  },
+  "command.txt": {
+   "sha256": "f8d264a8ee8b99e36fa106abeee5c96cf35625d85849cf0da9046cf11a33b15f",
+   "size": 259
+  },
+  "environment.md": {
+   "sha256": "0f359908322094880a839437b2353ed966bc3cbfde25a24a42e5a540615cedd9",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "3c195e2cc58a168eb20db3c70961a90a98896fb4ec1d459dbde7e62fae703dc8",
+   "size": 17180
+  },
+  "projects/input/prebuild_cloud.sh": {
+   "sha256": "b304d27b7ad704eed9b53de2d0c812acf22067d9937503cb11b0b2b159ff28ca",
+   "size": 2245
+  },
+  "results/summary.txt": {
+   "sha256": "9cb5a18c428b61447cfbb48754753b537ef20ac01dabae6d052895e6b6332fae",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2714dde0d820af41cb003372096775519ef152378f8b94a624d0f71b34e4f963",
+  "run_id": "2026-11-12_101515Z_volunteer-stack_0c4d733"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "bc5f8b533de51c0e107722b1f2dd488321b73dc1",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:19:02Z",
+  "dirty": false,
+  "duration_s": 50.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_101902Z_volunteer-stack_bc5f8b5",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 18
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "All-in-one volunteer stack end to end, rerun after the chat retry fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
