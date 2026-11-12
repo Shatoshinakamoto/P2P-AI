@@ -1,0 +1,11 @@
+id: 2026-11-12_004442Z_node-cpp_a49cf8e
+verdict: fail
+verdict_reason: 8 of 26 faults were not caught.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 470.0
+commit: a49cf8e
+machine: cloud

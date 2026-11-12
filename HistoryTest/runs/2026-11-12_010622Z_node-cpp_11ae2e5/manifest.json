@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c1af8c17cb927ca19f54d1edc88098aef280c975097ca783c75e083a408deac0",
+   "size": 2464
+  },
+  "artifacts/cpp_mutate.py": {
+   "sha256": "680304d637bde9d146741f05ce2214eee4c77fe2d4e4fee062f130752ab779d4",
+   "size": 5922
+  },
+  "command.txt": {
+   "sha256": "df7e252c536b790dcf8f99d5435f64c79eaaaf0f23cdbf9501c8f89df0fcc077",
+   "size": 253
+  },
+  "environment.md": {
+   "sha256": "204f708837398149b6ba90d64be98099b42eeeac51d7408f72a5140c26fe3832",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "6850aca76ffc783ba4c0140152f36f2a6bdc64a2f4526470a6d5fb98b1ce548c",
+   "size": 2916
+  },
+  "results/summary.txt": {
+   "sha256": "55d1b450b8c9b0f94088d6797eac94924e3cdef76e85527588cf156299cb88bc",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b8ac8a8f5a20f6ade6831991b3846eabf4baca6ec9c0890918dc66e0d212fb66",
+  "run_id": "2026-11-12_010435Z_selftrain_11ae2e5"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "11ae2e5ecf55eab7f96f44166c445b7afeee9810",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:06:22Z",
+  "dirty": false,
+  "duration_s": 716.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_010622Z_node-cpp_11ae2e5",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node self-training: deliberate faults, second run (after the test fixes)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

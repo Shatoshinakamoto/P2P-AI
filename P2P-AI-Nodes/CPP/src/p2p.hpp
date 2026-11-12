@@ -5,6 +5,7 @@
 // chain + hostname verification always on, optional CA file, client certificate (mTLS) and leaf pin
 // (CWE-295, CWE-297, CWE-319; NIST SC-8). Without OpenSSL the build is plain HTTP and rejects https/tls.* (fail closed).
 #pragma once
+#include <array>
 #include <atomic>
 #include <chrono>
 #include <cstdint>
@@ -62,6 +63,27 @@ struct AddrPolicy {
   bool enabled = false, allow_remote = false;
 };
 
+// ---- idle-time self-training: config block (src/selftrain.cpp; NODE-SPEC section 10, ADR-023) ----
+// The operator's opt-in for idle work. Every key is present with its default; enabled stays false unless the operator
+// sets it. SECURITY: parsed by its own keys with strict types and closed ranges (CWE-1287, CWE-20); see parse_self_training.
+struct SelfTraining {
+  bool enabled = false;
+  std::vector<std::string> kinds{"eval"};  // idle job kinds accepted: a subset of {"eval", "train"}, no repeats
+  uint64_t idle_after_s = 600;             // every idle condition must hold this long (60-86400 s)
+  std::vector<std::string> windows;        // local "HH:MM-HH:MM" ranges, at most 8, may wrap midnight; empty = always
+  uint64_t max_minutes_per_day = 180;      // idle work per local day (1-1440)
+  double max_disk_gb = 20;                 // idle-work files on disk (0-1048576; 0 = none)
+  double max_gpu_util_pct = 10;            // GPU use above this is not idle (0-100)
+  bool allow_gpu_with_loaded_models = false;  // without a GPU reading, idle only while no model is loaded unless true
+  bool require_no_user_input = true;          // a person using the machine blocks idle work (Windows reports it)
+  bool never_on_battery = true;               // on battery, or power source unknown, is never idle
+  uint64_t preempt_s = 10;                    // how long an idle job may take to stop for real work (1-120 s)
+};
+constexpr size_t ST_MAX_WINDOWS = 8;
+// Reads and checks the self_training block (raw: the block's value, or nullptr when absent or null). Throws
+// std::runtime_error naming the key, never echoing a value. Checked whether or not it is enabled.
+SelfTraining parse_self_training(const json* raw);
+
 struct Config {
   std::string node_name, gateway_url, gateway_id, gateway_public_key_hex, identity_key_file, ollama_url, mode, status_listen;
   std::string enroll_token_file;  // file holding the gateway enrollment token (sent on hello); empty = none
@@ -98,6 +120,8 @@ struct Config {
   std::vector<std::string> hw_gpu_vendors;
   std::vector<std::string> hw_gpu_models;  // hardware.gpus[].model overrides, same order ("" when not given)
   TlsConfig tls;
+  // Idle-time self-training (NODE-SPEC section 10): off by default.
+  SelfTraining self_training;
 };
 void validate_discovery(const Config& c);  // throws std::runtime_error (discovery.cpp)
 Config parse_config(const std::string& text);  // throws std::runtime_error
@@ -238,16 +262,34 @@ struct HttpErr : std::runtime_error {
   int status;  // 0 = transport error
   HttpErr(int s, const std::string& m) : std::runtime_error(m), status(s) {}
 };
+// Lets another thread end one streamed request at once (the idle eval worker, src/selftrain_eval.cpp). abort() sets a
+// flag the stream checks on every chunk and stops the request's own httplib client, which shuts its socket down, so a
+// read that waits for the backend's next token ends without waiting for it. Calling abort() again is harmless; the
+// eval's watcher repeats it every 100 ms until the request is over, which also covers an abort that lands before the
+// client has connected. Thread-safe.
+class StreamAbort {
+ public:
+  void abort();
+  bool aborted() const;
+
+ private:
+  friend class HttpClient;
+  mutable std::mutex mu_;
+  bool aborted_ = false;
+  std::function<void()> stop_;  // stops the client of the request in flight; empty when none
+};
+
 class HttpClient {
  public:
   // base: http://host:port or https://host:port. tls applies to https only.
   // SECURITY: https always verifies chain and hostname; tls.pin_sha256 adds a leaf pin. Throws on bad TLS files.
   // policy.enabled: every request resolves the host itself and connects only to a policy-allowed address.
-  HttpClient(const std::string& base, int timeout_s, const TlsConfig& tls = {}, AddrPolicy policy = {});
+  // connect_timeout_s: 0 means the same as timeout_s (read and write).
+  HttpClient(const std::string& base, int timeout_s, const TlsConfig& tls = {}, AddrPolicy policy = {}, int connect_timeout_s = 0);
   ~HttpClient();
   json call(const std::string& method, const std::string& path, const json* body, const std::string& bearer = "");
-  // f returns false to stop early.
-  void stream(const std::string& path, const json& body, const std::function<bool(const json&)>& f);
+  // f returns false to stop early. With `ab`, ab->abort() from another thread ends the request (HttpErr(0, "aborted")).
+  void stream(const std::string& path, const json& body, const std::function<bool(const json&)>& f, StreamAbort* ab = nullptr);
 
  private:
   struct Impl;
@@ -256,6 +298,10 @@ class HttpClient {
 
 // ---- ollama ----
 constexpr int kPullIdleS = 1800;  // NODE-SPEC 4.1: longest a pull may go without data
+// The idle eval's own client (ADR-023): a short connect limit, so an unreachable backend cannot hold the one eval
+// slot for the 600 s of the normal client (a connect in progress is the one step stop() cannot end); reads and
+// writes get the per-prompt deadline.
+constexpr int kEvalConnectS = 5, kEvalIoS = 120;
 struct Tag {
   std::string name, digest;
   int64_t size = 0;  // /api/tags size in bytes; 0 when missing or not a positive whole number
@@ -268,7 +314,8 @@ class Ollama {
  public:
   // SECURITY: the provider-Ollama client always applies the NODE-SPEC 10.1 connect-time address policy (CWE-918).
   explicit Ollama(const std::string& base, bool allow_remote = false)
-      : c_(base, 600, {}, AddrPolicy{true, allow_remote}), pc_(base, kPullIdleS, {}, AddrPolicy{true, allow_remote}) { check_ollama_url(base, allow_remote); }
+      : c_(base, 600, {}, AddrPolicy{true, allow_remote}), pc_(base, kPullIdleS, {}, AddrPolicy{true, allow_remote}),
+        ec_(base, kEvalIoS, {}, AddrPolicy{true, allow_remote}, kEvalConnectS) { check_ollama_url(base, allow_remote); }
   std::vector<Tag> tags();
   std::vector<Running> ps();
   void load(const std::string& name) { keep(name, -1); }
@@ -281,10 +328,14 @@ class Ollama {
   // num_predict: the output-token cap from output_token_limit (>= 1); always sent, because Ollama's own default is
   // to generate until the model stops (CWE-770). f returning false stops reading.
   void stream(const std::string& name, const json& cmd, uint64_t num_predict, const std::function<bool(const json&)>& f);
+  // One idle-eval generation (src/selftrain_eval.cpp): /api/generate at temperature 0 with a fixed seed, num_predict
+  // tokens at most, keep_alive -1 (the model was already loaded: an eval never changes what stays loaded). `ab` ends it.
+  void generate(const std::string& name, const std::string& prompt, uint64_t num_predict, const std::function<bool(const json&)>& f,
+                StreamAbort* ab);
 
  private:
   void keep(const std::string& name, int ka);
-  HttpClient c_, pc_;  // pc_: pulls only, read timeout = idle limit (no whole-request timeout)
+  HttpClient c_, pc_, ec_;  // pc_: pulls only, read timeout = idle limit (no whole-request timeout); ec_: idle evals only
 };
 
 // ---- model disk quota (NODE-SPEC 4.1; src/pull_quota.cpp) ----
@@ -422,6 +473,105 @@ std::pair<std::string, std::string> run_job_refusal(const std::string& socket, c
 // Seconds to wait for the runner: wall_s (1-3600, default 3600) plus 30.
 double wall_timeout_s(const json& body);
 
+// ---- idle-time self-training: idle detector and eval jobs (src/selftrain.cpp, src/selftrain_eval.cpp) ----
+// NODE-SPEC sections 3.2 and 10, ADR-023 level A: the node measures when it is idle and, while idle, answers a few
+// short fixed questions for a model it already holds. Nothing is trained, loaded or downloaded. The Go, Python,
+// TypeScript, Rust and C++ nodes run the same shared cases (spec/vectors.json, "self_training").
+// Parses "HH:MM-HH:MM" into minutes after local midnight; false (and *err set) on anything else.
+// SECURITY: only ASCII digits in fixed places (CWE-20).
+bool parse_window(const std::string& w, int& start, int& end, std::string* err = nullptr);
+// Whether local minute-of-day `minute` is inside any range (start inside, end not; end < start wraps midnight).
+bool in_windows(const std::vector<std::string>& windows, int minute);
+extern const char* const BATTERY_YES;      // "yes"
+extern const char* const BATTERY_NO;       // "no"
+extern const char* const BATTERY_UNKNOWN;  // "unknown"
+// One set of readings the idle detector judges. Every value is the node's own measurement.
+struct IdleProbe {
+  size_t active_jobs = 0;
+  bool sandbox_busy = false, auto_load_busy = false;
+  bool idle_work_busy = false;  // an idle job runs right now: its own load must not look like idleness
+  double cpu_util_pct = 0, ram_util_pct = 0, gpu_util_pct = 0;  // ram 0 when unknown
+  bool gpu_known = false;  // false without a GPU reading (CPU node, or the vendor tool is missing)
+  size_t loaded_models = 0;
+  double temp_c = 0;  // 0 when unknown
+  std::string on_battery = BATTERY_UNKNOWN;
+  double user_input_age_s = 0;
+  bool user_input_known = false;  // false when the host cannot report user input
+  double minutes_used = 0, disk_used_gb = 0;
+  int minute = 0;     // local minutes after midnight
+  std::string day;    // local date YYYY-MM-DD (the daily budget)
+  double mono = 0;    // monotonic seconds (settling period; immune to clock changes)
+};
+// The node limits the idle detector also applies (NODE-SPEC section 4 caps).
+struct IdleLimits {
+  double max_cpu_util_pct = 95, max_ram_util_pct = 95, max_temp_c = 85;
+  static IdleLimits of(const Config& c) { return {c.max_cpu_util_pct, c.max_ram_util_pct, c.max_temp_c}; }
+};
+// Why the node is not idle: fixed tokens in a fixed order; empty = every idle condition holds now.
+// SECURITY: fails closed on an unknown power source; tokens are constants (CWE-117, CWE-636).
+std::vector<std::string> idle_blockers(const SelfTraining& s, const IdleLimits& lim, const IdleProbe& p);
+// Remembers since when every condition has held and the idle minutes spent today. Thread-safe.
+class IdleTracker {
+ public:
+  // (ready, blockers): ready once nothing blocks for idle_after_s; ["settling"] while it holds but not long enough.
+  // Sets p.minutes_used from the tracker before judging.
+  std::pair<bool, std::vector<std::string>> observe(const SelfTraining& s, const IdleLimits& lim, IdleProbe& p);
+  void spend(const std::string& day, double minutes);  // books idle work on local date `day`
+  double minutes();
+  // The operator view of the last observation.
+  void snapshot(bool& ready, std::vector<std::string>& blockers, double& minutes);
+
+ private:
+  void roll_day(const std::string& day);
+  std::mutex mu_;
+  bool have_quiet_ = false, ready_ = false;
+  double quiet_since_ = 0, minutes_ = 0;
+  std::string day_;
+  std::vector<std::string> blockers_;
+};
+double mono_seconds();
+// {year, month, day, hour, minute} of Unix time `secs` in UTC (proleptic Gregorian).
+std::array<int64_t, 5> utc_parts(int64_t secs);
+// {minute of day, "YYYY-MM-DD"} of calendar parts.
+std::pair<int, std::string> clock_of(const std::array<int64_t, 5>& parts);
+// Local {minute of day, date} from the operating system (localtime_r / GetLocalTime), UTC when it gives none.
+std::pair<int, std::string> local_clock();
+// The self_training summary of the capabilities message ({"enabled": false} when not opted in).
+json self_training_caps(const SelfTraining& s);
+// The kind an idle-work command type needs ("eval" for eval_job, "train" for train_job), "" for other types.
+std::string idle_work_kind(const std::string& typ);
+// The refusal gate: false for an idle-work type the operator did not enable and list. SECURITY: CWE-636, NIST AC-6.
+bool idle_work_allowed(const SelfTraining& s, const std::string& typ);
+constexpr const char* POWER_SUPPLY_ROOT = "/sys/class/power_supply";
+// Linux power source from sysfs under `root`: BATTERY_YES, BATTERY_NO or BATTERY_UNKNOWN.
+std::string linux_on_battery(const std::string& root);
+// This host's power source and the time since the last user input.
+struct HostIdle {
+  std::string on_battery = BATTERY_UNKNOWN;
+  double input_age_s = 0;
+  bool input_known = false;
+};
+HostIdle host_idle_readings();
+
+constexpr size_t EVAL_MAX_TASKS = 16, EVAL_MAX_PROMPT_BYTES = 1000, EVAL_MAX_ANSWER_BYTES = 400;
+constexpr uint64_t EVAL_MAX_TOKENS = 256;
+constexpr double EVAL_TASK_TIMEOUT_S = 120;  // longest one generation may take
+constexpr int EVAL_PREEMPT_POLL_MS = 100;    // how often a running eval looks for real work or shutdown
+// A validated eval_job.
+struct EvalJob {
+  std::string digest;
+  std::vector<std::pair<std::string, std::string>> tasks;  // (id, prompt) in the gateway's order
+  uint64_t max_tokens = 0;
+};
+// Validates the eval_job object of a command; false when invalid. SECURITY: allow-list validation (CWE-20, CWE-1287).
+bool parse_eval_job(const json& body, EvalJob& out);
+// Trimmed answer of at most 400 bytes; a character the cut would split is dropped whole (CWE-770).
+std::string cap_answer(const std::string& text);
+// Why a running eval must stop given fresh blockers: "" (go on), "preempted" (real work) or "idle_lost".
+std::string stop_reason(const std::vector<std::string>& blockers);
+// Seconds between full idle probes of a running eval: preempt_s / 2 clamped to 0.5-2.
+double probe_every_s(double preempt_s);
+
 // ---- node ----
 class Node {
  public:
@@ -445,6 +595,13 @@ class Node {
   std::vector<std::string> recommended();
   // Starts a background load when auto_load is on and Ollama has no model loaded.
   void auto_load();
+  // Idle-time self-training (src/selftrain_eval.cpp). Tests only: may overwrite host readings of an idle probe.
+  std::function<void(IdleProbe&)> probe_hook;
+  double eval_task_timeout_s = EVAL_TASK_TIMEOUT_S;  // per-prompt deadline of an idle eval (tests shorten it)
+  bool eval_busy() const { return eval_busy_; }
+  IdleTracker& idle() { return idle_; }
+  // The node's own idle readings right now (a GPU vendor tool may run).
+  IdleProbe idle_probe();
   Config cfg;
   std::unique_ptr<Identity> ident;
   std::shared_ptr<Ollama> ollama;
@@ -460,6 +617,18 @@ class Node {
   void handle_command(const json& cmd);
   void handle_run_job(const json& env, const std::string& cid, const json& body);
   void handle_cancel_run(const json& env, const std::string& cid);
+  // eval_job (NODE-SPEC 3.2): validates in the spec's order and starts the worker on a thread in jobs_.
+  void handle_eval(const std::string& cid, const json& body);
+  void eval_run(const std::string& cid, const EvalJob& job, const std::string& name);
+  json eval_work(const EvalJob& job, const std::string& name, double start, std::string& code, std::string& msg);
+  // One prompt; returns "" with `text` set, a stop reason, or "failed" (backend fault or deadline).
+  std::string eval_one(const std::string& name, const std::string& prompt, uint64_t max_tokens, double started, std::string& text);
+  // Why idle work must stop now ("" = go on): shutdown, real work and, with full, a fresh idle probe.
+  std::string eval_stop_now(bool full, double started);
+  bool real_work_busy();
+  bool sandbox_busy();  // a forwarded run_job is in flight (node.cpp)
+  bool model_loaded(const std::string& digest);
+  json self_training_status();
   void refresh_sandbox();  // re-sends capabilities when the runner appeared or went (at most every 30 s)
   void load_model(const std::string& cid, const json& model, const std::vector<Tag>& tags);
   // Quota-checked pull (NODE-SPEC 4.1); returns a verdict ("" = pulled and kept) and refreshes `tags`.
@@ -482,6 +651,8 @@ class Node {
   bool drain();        // NODE-SPEC 11 shutdown steps 1-3
   void stop_status();  // stops and joins the status server; idempotent
   std::atomic<bool> autoload_busy_{false};  // at most one background auto-load
+  std::atomic<bool> eval_busy_{false};      // at most one idle eval (CWE-770)
+  IdleTracker idle_;
   std::vector<std::thread> jobs_;
   struct StatusSrv;
   std::unique_ptr<StatusSrv> status_;

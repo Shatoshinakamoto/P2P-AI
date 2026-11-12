@@ -139,7 +139,12 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_004154Z_gateway_acf0818,2026-11-12T00:41:54Z,gateway,acf0818,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway: whole suite with race (workspace_diff)
 2026-11-12_004342Z_security-scan_acf0818,2026-11-12T00:43:42Z,security-scan,acf0818,claude/project-thread-zbymsc,cloud container,pass,,,,govulncheck: Go gateway and Go node (workspace_diff)
 2026-11-12_004437Z_gateway_b5dec7a,2026-11-12T00:44:37Z,gateway,b5dec7a,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway: whole suite with race after merging main (workspace_diff + find_definition tip)
+2026-11-12_004442Z_node-cpp_a49cf8e,2026-11-12T00:44:42Z,node-cpp,a49cf8e,,cloud container,fail,,,,"C++ node self-training: deliberate faults, first run (8 of 26 not caught)"
 2026-11-12_004627Z_autopilot_0820222,2026-11-12T00:46:27Z,autopilot,0820222,,cloud container,pass,1,0,0,"Go gateway tests: tests that cannot load rank worst, tasks_retried"
 2026-11-12_005616Z_offline-docs_4b8493f,2026-11-12T00:56:16Z,offline-docs,4b8493f,claude/project-thread-zbymsc,cloud container,pass,7,0,0,lookup_docs tests by name (offline-docs 0.1.0)
 2026-11-12_005639Z_gateway_4b8493f,2026-11-12T00:56:39Z,gateway,4b8493f,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway: whole suite with race (lookup_docs)
 2026-11-12_005831Z_gateway_4b8493f,2026-11-12T00:58:31Z,gateway,4b8493f,claude/project-thread-zbymsc,cloud container,pass,,,,govulncheck on the Go gateway (lookup_docs)
+2026-11-12_010344Z_node-cpp_11ae2e5,2026-11-12T01:03:44Z,node-cpp,11ae2e5,,cloud container,pass,118,0,0,C++ node suite with idle-time self-training (S2b part 4)
+2026-11-12_010435Z_node-cpp_11ae2e5,2026-11-12T01:04:35Z,node-cpp,11ae2e5,,cloud container,pass,,,,C++ node cross-compiled for Windows with idle-time self-training
+2026-11-12_010435Z_selftrain_11ae2e5,2026-11-12T01:04:35Z,selftrain,11ae2e5,,cloud container,pass,,,,"Idle evaluation jobs, Go gateway with the C++ node, native"
+2026-11-12_010622Z_node-cpp_11ae2e5,2026-11-12T01:06:22Z,node-cpp,11ae2e5,,cloud container,pass,,,,"C++ node self-training: deliberate faults, second run (after the test fixes)"
