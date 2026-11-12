@@ -468,3 +468,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_170557Z_windows-vm_87282cc,2026-11-12T17:05:57Z,windows-vm,87282cc,claude/project-thread-zbymsc,cloud container,pass,,,,Windows VM overlay in Docker without KVM after the VNC fix
 2026-11-12_170707Z_windows-vm_c3d03b0,2026-11-12T17:07:07Z,windows-vm,c3d03b0,,user PC (Windows),partial,0,0,,setup.sh --windows --windows-version 11e: KVM check on Docker Desktop (PC)
 2026-11-12_170900Z_windows-vm_36cafcc,2026-11-12T17:09:00Z,windows-vm,36cafcc,claude/project-thread-zbymsc,cloud container,pass,,,,"setup.sh --windows stops without KVM, before the Windows VM image is needed"
+2026-11-12_171005Z_windows-vm_2e3c5a2,2026-11-12T17:10:05Z,windows-vm,2e3c5a2,claude/project-thread-zbymsc,cloud container,pass,42,0,0,"Windows VM hardening: docs bundle, API docs, checker tests, shell bounds"
