@@ -1,0 +1,53 @@
+PASS no mode (exit 2)
+PASS bad mode (exit 2)
+PASS no secret (exit 2)
+PASS short password (exit 2)
+PASS bad password chars (exit 2)
+PASS version xp (exit 2)
+PASS version url (exit 2)
+PASS ram 2G (exit 2)
+PASS ram arith (exit 2)
+PASS cpus 0 (exit 2)
+PASS cpus 65 (exit 2)
+PASS disk 32G (exit 2)
+PASS disk 08G (exit 2)
+PASS username space (exit 2)
+PASS user ports list (exit 2)
+PASS user ports 3389 (exit 2)
+PASS no gateway id (exit 2)
+PASS gateway id inject (exit 2)
+PASS gateway id long (exit 2)
+PASS key path outside (exit 2)
+PASS key path traversal (exit 2)
+PASS key missing (exit 2)
+PASS key not hex (exit 2)
+PASS kvm maybe (exit 2)
+PASS arguments (exit 2)
+PASS host ports (exit 2)
+PASS command (exit 2)
+PASS legacy web pass (exit 2)
+PASS dhcp (exit 2)
+PASS debug (exit 2)
+PASS network nat (exit 2)
+PASS samba on (exit 2)
+PASS run with proxy (exit 2)
+PASS run not prepared (exit 3)
+PASS prepare no proxy (exit 2)
+PASS prepare other proxy (exit 2)
+PASS run good (reached dockur)
+PASS prepare clean shutdown writes the marker (exit 0, marker yes)
+PASS prepare error leaves no marker (exit 4, marker no)
+PASS prepare stopped leaves no marker (exit 4, marker no)
+PASS run: only allow-listed settings reach dockur (only: ARGUMENTS CPU_CORES DEBUG DHCP DISK_SIZE DISPLAY HOME KVM LOG NETWORK PASSWORD PATH PROTECT RAM_SIZE SAMBA USERNAME USER_PORTS VERIFY VERSION)
+PASS run: only allow-listed settings reach dockur: ARGUMENTS=-drive file=/run/p2p-config.iso,id=p2pconfig,format=raw,readonly=on,media=cdrom
+PASS run: only allow-listed settings reach dockur: USER_PORTS=7400
+PASS run: only allow-listed settings reach dockur: iso label: P2PCONFIG
+PASS run: only allow-listed settings reach dockur: iso files: /gateway.id /gateway.pub 
+PASS run: only allow-listed settings reach dockur: iso gateway.id:  g w - t e s t \r \n
+PASS run: only allow-listed settings reach dockur: iso gateway.pub: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+PASS run: only allow-listed settings reach dockur: iso staging left: none
+PASS prepare: only allow-listed settings and the proxy (only: CPU_CORES DEBUG DHCP DISK_SIZE DISPLAY HOME KVM LOG NETWORK PASSWORD PATH PROTECT RAM_SIZE SAMBA USERNAME USER_PORTS VERIFY VERSION http_proxy https_proxy)
+PASS prepare: only allow-listed settings and the proxy: USER_PORTS=
+PASS prepare: only allow-listed settings and the proxy: no CD in prepare mode
+PASS prepare other http proxy (exit 2)
+wrapper cases: 52 passed, 0 failed

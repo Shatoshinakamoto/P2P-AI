@@ -105,8 +105,9 @@ services:
       DHCP: "N"
       SAMBA: "N"
       VERIFY: "Y"
-      # Ports forwarded into the VM: none in this slice (RDP's 3389 is dockur's own default; install.bat turns
-      # Remote Desktop off inside Windows).
+      # Ports forwarded into the VM: none set here (RDP's 3389 is dockur's own default; install.bat turns Remote
+      # Desktop off inside Windows). SECURITY: the wrapper refuses any value and sets the list itself: empty in
+      # prepare mode, only the runner's 7400 in run mode (docs/files/windows-vm-oem.md).
       USER_PORTS: ""
       # The download goes through the Microsoft-only proxy above, never straight out.
       https_proxy: http://windows-egress:3128
@@ -149,6 +150,13 @@ services:
       # SECURITY: no proxy at all in run mode (the wrapper refuses one).
       https_proxy: ""
       http_proxy: ""
+      # The Windows runner in the VM checks every job's signature itself with the gateway's id and node-command
+      # public key; the wrapper puts both on a read-only CD for the VM at each start (docs/files/windows-vm-oem.md).
+      P2P_WINDOWS_GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
+      P2P_WINDOWS_GATEWAY_PUBKEY_FILE: ${P2P_GATEWAY_PUBKEY_PATH:-/keys/gateway_public_key_hex}
+    depends_on:
+      # Own gateway: its public key must exist before the wrapper puts it on the CD (skipped with a remote gateway).
+      gateway: { condition: service_healthy, required: false }
     devices:
       - /dev/kvm
     cap_drop: [ALL]
@@ -158,6 +166,11 @@ services:
     secrets: [windows_password]
     volumes:
       - windows_storage:/storage
+      # SECURITY: the gateway's public key (public information), read-only, from the same two places the node
+      # reads it: the own gateway's key volume, or the operator's public files for a remote gateway (setup.sh writes
+      # gateway/gateway_public_key_hex there; nothing secret is in that folder).
+      - gateway_pub:/keys:ro
+      - ./gateway:/gateway:ro
     mem_limit: ${P2P_WINDOWS_MEM_LIMIT_GB:-10}g
     memswap_limit: ${P2P_WINDOWS_MEM_LIMIT_GB:-10}g
     cpus: ${P2P_WINDOWS_CPUS:-4}

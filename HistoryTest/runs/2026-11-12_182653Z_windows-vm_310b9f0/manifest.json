@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "911c49841ef10a5c3d0f8d9231db1d0358ad7d087c0419a52553964e76b9c83f",
+   "size": 2215
+  },
+  "command.txt": {
+   "sha256": "56f1a6f32c8a305a15428842af345ac785196b476f42a94e01e93836c657ec36",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "581c6adf9f18a43b3da00c71ba58f880bf3d570f234800e0a126940740f26430",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "1e2c25af9064087290d242e4dea4e977665b314ee5d886505d848343cd787967",
+   "size": 2582
+  },
+  "projects/input/wrapper_cases.sh": {
+   "sha256": "33ddb98a6faecdd1e9fed01289cfb219fc5418c12594580704db598dacfe364c",
+   "size": 13853
+  },
+  "results/summary.txt": {
+   "sha256": "62db21b3e48ad4d25537d20ce1c22a6fbd810258d2f471195d926c635828529a",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5f6bcac6f8c9336d400012753cca0d0f322e90b26f2038807feb40d95f9546a1",
+  "run_id": "2026-11-12_182141Z_windows-vm-image_310b9f0"
+ },
+ "run": {
+  "area": "windows-vm",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "310b9f0c42ece0ec0a1f837506f8de7992bad7db",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:26:53Z",
+  "dirty": true,
+  "duration_s": 62.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_182653Z_windows-vm_310b9f0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "projects/input/wrapper_cases.sh": {
+    "secret": 2
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM entry wrapper: final cases for part 2b",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
