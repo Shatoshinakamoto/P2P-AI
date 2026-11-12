@@ -28,7 +28,10 @@ JSON, at most 4 MiB, no comments (documented here instead). Unknown keys anywher
   "members": [
     {"member_id": "<40 hex>", "public_key_hex": "<64 hex>", "token_id": "t0123456789ab", "label": "network A",
      "status": "approved", "trust": "trusted", "first_seen": 1762650100, "approved_at": 1762650200,
-     "approved_by": "admin-root"}
+     "approved_by": "admin-root", "cluster": "eu-west"}
+  ],
+  "clusters": [
+    {"name": "eu-west", "label": "EU west", "created_at": 1762650300, "created_by": "admin-root"}
   ]
 }
 ```
@@ -50,6 +53,11 @@ JSON, at most 4 MiB, no comments (documented here instead). Unknown keys anywher
 | `members[].trust` | string | `trusted` or `public` | The member's level at the hub (never `private`) |
 | `members[].first_seen`, `approved_at` | integer | unix seconds | |
 | `members[].approved_by` | string | up to 64 | Admin key id that approved it |
+| `members[].cluster` | string | omitted, or the name of a cluster in `clusters` | The member's cluster (2026-11-12). A name that is not in `clusters` stops start-up |
+| `clusters` | array | omitted when empty; at most 64, unique names | Clusters (2026-11-12, slice 7e; [../features/federation-hub.md](../features/federation-hub.md) 2.6) |
+| `clusters[].name` | string | `^[a-z0-9][a-z0-9-]{0,31}$` | Cluster name used in routes and in `members[].cluster` |
+| `clusters[].label` | string | up to 64 of `A-Za-z0-9 ._:@-` | Display label |
+| `clusters[].created_at` / `created_by` | integer / string | unix seconds / key id or `open-joining`, up to 64 | Who made it and when; `open-joining` for the open-joining cluster the hub creates itself |
 
 At most 512 tokens and 256 members. A record that fails any rule stops start-up rather than being skipped, because a
 skipped record would silently change who may join.
@@ -57,7 +65,8 @@ skipped record would silently change who may join.
 ## Entries: why, who, when
 
 The file has no static entries; every record is created through the admin API by a hub admin
-(`POST /v1/admin/federation/tokens`, `POST /v1/admin/federation/members/approve`) or by a member's first join, and each
+(`POST /v1/admin/federation/tokens`, `POST /v1/admin/federation/members/approve`, the cluster routes) or by a
+member's first join (which may create the open-joining cluster), and each
 carries its own time and admin key id. Who should approve changes: the hub operator, after vetting the member's
 operator for `trusted`.
 

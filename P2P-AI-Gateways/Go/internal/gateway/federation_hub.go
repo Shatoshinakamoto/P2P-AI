@@ -18,7 +18,9 @@ package gateway
 // validFederationHubConfig). Admin routes (server.go, admin only): GET /v1/admin/federation/hub,
 // GET /v1/admin/federation/members, POST /v1/admin/federation/members/approve,
 // DELETE /v1/admin/federation/members/{member_id}, POST and GET /v1/admin/federation/tokens,
-// DELETE /v1/admin/federation/tokens/{token_id}.
+// DELETE /v1/admin/federation/tokens/{token_id}; clusters and the monitor key role
+// (federation_hub_clusters.go): GET and POST /v1/admin/federation/clusters, PATCH and DELETE
+// /v1/admin/federation/clusters/{name}, POST /v1/admin/federation/members/cluster.
 //
 // Inputs / trust boundaries:
 //   - Everything a member sends is untrusted: hello, auth, capacity records and results. Each is
@@ -160,6 +162,7 @@ type hubMember struct {
 	FirstSeen    int64  `json:"first_seen"`
 	ApprovedAt   int64  `json:"approved_at,omitempty"`
 	ApprovedBy   string `json:"approved_by,omitempty"`
+	Cluster      string `json:"cluster,omitempty"` // a hubCluster name, or "" (federation_hub_clusters.go)
 }
 
 // hubFile is the members file (GATEWAY_FEDERATION_HUB_MEMBERS_FILE).
@@ -168,6 +171,8 @@ type hubFile struct {
 	PseudonymKey string      `json:"pseudonym_key_hex"` // SECURITY: a secret; the file is 0600
 	Tokens       []hubToken  `json:"tokens"`
 	Members      []hubMember `json:"members"`
+	// Clusters (slice 7e) is omitted while empty, so a file written by an older hub reads the same.
+	Clusters []hubCluster `json:"clusters,omitempty"`
 }
 
 // hubCapModel is one model of a validated capacity record.
@@ -217,6 +222,8 @@ type hubStats struct {
 	ExperienceIn      int64 `json:"experience_in"`
 	ExperienceOut     int64 `json:"experience_out"`
 	ExperienceRefused int64 `json:"experience_refused"`
+	// rel: outcomes of the last 24 hours for the reliability figure (federation_hub_clusters.go); not shown.
+	rel hubRel
 }
 
 // hubLink is one member's live session. Guarded by fedHub.mu.
@@ -256,9 +263,10 @@ type fedHub struct {
 
 	mu        sync.Mutex
 	pseudoKey []byte
-	tokens    map[string]hubToken  // token id -> token
-	byHash    map[string]string    // token digest -> token id
-	members   map[string]hubMember // member id -> member
+	tokens    map[string]hubToken   // token id -> token
+	byHash    map[string]string     // token digest -> token id
+	members   map[string]hubMember  // member id -> member
+	clusters  map[string]hubCluster // cluster name -> cluster (federation_hub_clusters.go)
 	pending   map[string]*hubPending
 	sessions  map[string]*hubLink // session token digest -> link
 	links     map[string]*hubLink // member id -> link
@@ -312,6 +320,9 @@ func validFederationHubConfig(c *Config) error {
 	if c.FederationHubOpen && (c.FederationHubOpenMax < 1 || c.FederationHubOpenMax > 1000) {
 		return errors.New("GATEWAY_FEDERATION_HUB_OPEN_MAX must be 1..1000")
 	}
+	if oc := c.FederationHubOpenCluster; oc != "none" && !hubClusterRe.MatchString(oc) {
+		return errors.New("GATEWAY_FEDERATION_HUB_OPEN_CLUSTER must be a cluster name ([a-z0-9][a-z0-9-]{0,31}) or none")
+	}
 	if c.RedisURL != "" {
 		// Member sessions live in one process; several replicas would each see some members.
 		return errors.New("GATEWAY_FEDERATION_HUB runs as one replica in this version; unset GATEWAY_REDIS_URL")
@@ -341,7 +352,7 @@ func newFedHub(g *Gateway) (*fedHub, error) {
 	}
 	h := &fedHub{g: g, priv: priv, pub: pub, hubID: g.Cfg.GatewayID, path: g.Cfg.FederationHubMembersFile,
 		now: time.Now, tokens: map[string]hubToken{}, byHash: map[string]string{}, members: map[string]hubMember{},
-		pending: map[string]*hubPending{}, sessions: map[string]*hubLink{}, links: map[string]*hubLink{},
+		clusters: map[string]hubCluster{}, pending: map[string]*hubPending{}, sessions: map[string]*hubLink{}, links: map[string]*hubLink{},
 		stats: map[string]*hubStats{}}
 	if err := h.load(); err != nil {
 		return nil, err
@@ -417,6 +428,17 @@ func (h *fedHub) load() error {
 		}
 		h.members[m.MemberID] = m
 	}
+	cl, okCl := validClusters(d.Clusters)
+	if !okCl {
+		return fmt.Errorf("%s holds an invalid cluster record", h.path)
+	}
+	for _, m := range h.members {
+		// SECURITY: a member in a cluster that does not exist means the file was edited badly (CWE-20).
+		if _, has := cl[m.Cluster]; m.Cluster != "" && !has {
+			return fmt.Errorf("%s names a cluster that does not exist", h.path)
+		}
+	}
+	h.clusters = cl
 	return nil
 }
 
@@ -431,6 +453,10 @@ func (h *fedHub) saveLocked() error {
 	}
 	sort.Slice(d.Tokens, func(i, j int) bool { return d.Tokens[i].ID < d.Tokens[j].ID })
 	sort.Slice(d.Members, func(i, j int) bool { return d.Members[i].MemberID < d.Members[j].MemberID })
+	for _, c := range h.clusters {
+		d.Clusters = append(d.Clusters, c)
+	}
+	sort.Slice(d.Clusters, func(i, j int) bool { return d.Clusters[i].Name < d.Clusters[j].Name })
 	b, err := json.MarshalIndent(d, "", "  ")
 	if err != nil {
 		return err
@@ -441,10 +467,10 @@ func (h *fedHub) saveLocked() error {
 // commitLocked applies change to the tables and writes the file. When the write fails the
 // tables are restored, so the file and the running hub never disagree. Caller holds h.mu.
 func (h *fedHub) commitLocked(change func()) error {
-	tokens, byHash, members := maps.Clone(h.tokens), maps.Clone(h.byHash), maps.Clone(h.members)
+	tokens, byHash, members, clusters := maps.Clone(h.tokens), maps.Clone(h.byHash), maps.Clone(h.members), maps.Clone(h.clusters)
 	change()
 	if err := h.saveLocked(); err != nil {
-		h.tokens, h.byHash, h.members = tokens, byHash, members
+		h.tokens, h.byHash, h.members, h.clusters = tokens, byHash, members, clusters
 		return err
 	}
 	return nil
@@ -637,6 +663,8 @@ func (h *fedHub) auth(w http.ResponseWriter, r *http.Request, ip string) *apiErr
 				if open {
 					// SECURITY: never above public; an operator can still revoke (CWE-269).
 					rec.Status, rec.ApprovedAt, rec.ApprovedBy = "approved", now.Unix(), "open-joining"
+					// Volunteers appear in one place on the site (federation-design.md 9.5).
+					rec.Cluster = h.openClusterLocked(now)
 				}
 				h.members[mid] = rec
 			}
@@ -1225,16 +1253,20 @@ func (h *fedHub) dispatch(ctx context.Context, n *Node, body Map, j *job) (*http
 			s.OK++
 			s.PromptTokens += p
 			s.CompletionTokens += k
+			s.rel.add(h.now(), true)
 		case "error":
 			s.Errors++
+			s.rel.add(h.now(), false)
 		case "refused":
 			s.Refused++
 		case "cancelled":
 			s.Cancelled++
 		case "timeout":
 			s.Timeouts++
+			s.rel.add(h.now(), false)
 		case "invalid":
 			s.InvalidResults++
+			s.rel.add(h.now(), false)
 		}
 		s.LastLatencyMS = h.now().Sub(start).Milliseconds()
 		h.mu.Unlock()
@@ -1585,6 +1617,8 @@ func (h *fedHub) listMembers() Map {
 		e := Map{"member_id": m.MemberID, "public_key_hex": m.PublicKeyHex, "label": m.Label, "status": m.Status,
 			"trust": m.Trust, "token_id": m.TokenID, "first_seen": m.FirstSeen, "connected": false,
 			"verification": verificationLevel}
+		// Slice 7e: cluster, kind, gateways, depth and reliability (federation_hub_clusters.go).
+		maps.Copy(e, h.memberFactsLocked(m, now))
 		if m.ApprovedAt > 0 {
 			e["approved_at"], e["approved_by"] = m.ApprovedAt, m.ApprovedBy
 		}
@@ -1715,6 +1749,45 @@ func (g *Gateway) hubAdmin(w http.ResponseWriter, r *http.Request, m, p, by stri
 		return nil
 	case m == "GET" && p == "/v1/admin/federation/tokens":
 		return ok(w, h.listTokens())
+	case m == "GET" && p == "/v1/admin/federation/clusters":
+		return ok(w, h.listClusters())
+	case m == "POST" && p == "/v1/admin/federation/clusters":
+		b, e := g.readBodyLimit(w, r, hubMaxSmallBody)
+		if e != nil {
+			return e
+		}
+		out, e := h.createCluster(b, by)
+		if e != nil {
+			return e
+		}
+		send(w, 201, out, nil)
+		return nil
+	case m == "PATCH" && hubClusterPathRe.MatchString(p):
+		b, e := g.readBodyLimit(w, r, hubMaxSmallBody)
+		if e != nil {
+			return e
+		}
+		out, e := h.relabelCluster(hubClusterPathRe.FindStringSubmatch(p)[1], b, by)
+		if e != nil {
+			return e
+		}
+		return ok(w, out)
+	case m == "DELETE" && hubClusterPathRe.MatchString(p):
+		out, e := h.deleteCluster(hubClusterPathRe.FindStringSubmatch(p)[1], by)
+		if e != nil {
+			return e
+		}
+		return ok(w, out)
+	case m == "POST" && p == "/v1/admin/federation/members/cluster":
+		b, e := g.readBodyLimit(w, r, hubMaxSmallBody)
+		if e != nil {
+			return e
+		}
+		out, e := h.moveMember(b, by)
+		if e != nil {
+			return e
+		}
+		return ok(w, out)
 	case m == "DELETE" && hubTokenPathRe.MatchString(p):
 		out, e := h.revokeToken(hubTokenPathRe.FindStringSubmatch(p)[1], by)
 		if e != nil {

@@ -110,6 +110,23 @@ not used for that model.
 * `DELETE /v1/admin/federation/tokens/{token_id}` revokes an unused token (or, for a used one, its member as above).
 * On shutdown the hub ends every member session first, so requests waiting on members fail at once.
 
+### 2.6 Clusters and the monitor key (slice 7e, 2026-11-12)
+
+The Federation Hub site (federation-design.md section 9) groups members and reads the hub without admin power:
+
+* **Clusters** are named groups of members (`name` matches `^[a-z0-9][a-z0-9-]{0,31}$`, at most 64, a label of up to
+  64 characters). They label and filter; they never change a member's trust. They are saved in the members file
+  ([../files/federation-hub-members.md](../files/federation-hub-members.md)). A member that joins by open joining goes
+  into the cluster `GATEWAY_FEDERATION_HUB_OPEN_CLUSTER` (default `volunteers`, created on first use, `none` = no
+  cluster), so volunteers appear in one place. A cluster can be deleted only when it has no members.
+* **Role `monitor`** for API keys (`POST /v1/admin/keys {"name": "site", "role": "monitor"}`): such a key may call
+  `GET` on exactly `/v1/admin/federation/hub`, `/members`, `/clusters` and `/placement`. Every other route, admin or
+  user, answers 403, checked before any handler. The site keeps this key server-side (`DGW_HUB_MONITOR_KEY_FILE`).
+* **Extended members list**: every member also shows `cluster`, `kind` (`go`, `decentralized` or `unknown`, from its
+  software string), `gateways` (1) and `depth` (0) until nested hubs report their own (slice 7g), and `reliability` =
+  (ok + 1) / (ok + failed + 2) over its federated requests of the last 24 hours (0.5 for a new member; busy refusals
+  and client cancels do not count).
+
 ### 2.5 Relaying experience records (optional, off by default)
 
 `GATEWAY_FEDERATION_HUB_EXPERIENCE=true` opens `POST /v1/member/experience` on the member listener
@@ -162,6 +179,7 @@ GATEWAY_FEDERATION_HUB_KEY_FILE=/data/federation-hub.key
 GATEWAY_FEDERATION_HUB_PUBKEY_FILE=/data/federation-hub.pub
 GATEWAY_FEDERATION_HUB_MEMBERS_FILE=/data/federation-members.json
 GATEWAY_FEDERATION_HUB_EXPERIENCE=false    # true: relay experience records between members that opted in (2.5)
+GATEWAY_FEDERATION_HUB_OPEN_CLUSTER=volunteers  # cluster for open-joined members (2.6); none = no cluster
 GATEWAY_TLS_CERT=/run/secrets/tls.crt      # also used by the member listener
 GATEWAY_TLS_KEY=/run/secrets/tls.key
 ```
@@ -176,6 +194,14 @@ curl -s https://hub.example.org:8080/v1/admin/federation/members/approve \
   -H "Authorization: Bearer $ADMIN_KEY" -d '{"member_id":"<40 hex>","trust":"trusted"}'
 # 3. Revoke it later
 curl -s -X DELETE https://hub.example.org:8080/v1/admin/federation/members/<40 hex> -H "Authorization: Bearer $ADMIN_KEY"
+# 4. Group members (2.6): make a cluster, move a member in, list
+curl -s https://hub.example.org:8080/v1/admin/federation/clusters \
+  -H "Authorization: Bearer $ADMIN_KEY" -d '{"name":"eu-west","label":"EU west"}'
+curl -s https://hub.example.org:8080/v1/admin/federation/members/cluster \
+  -H "Authorization: Bearer $ADMIN_KEY" -d '{"member_id":"<40 hex>","cluster":"eu-west"}'
+# 5. A read-only key for the Federation Hub site (shown once; keep it in a 0600 file on the site's server)
+curl -s https://hub.example.org:8080/v1/admin/keys -H "Authorization: Bearer $ADMIN_KEY" -d '{"name":"site","role":"monitor"}'
+curl -s https://hub.example.org:8080/v1/admin/federation/clusters -H "Authorization: Bearer $MONITOR_KEY"
 ```
 
 The same actions are in the admin page's Federation tab ([gateway-admin-gui.md](gateway-admin-gui.md)): issue and revoke
@@ -184,17 +210,23 @@ tokens, approve or update a member's level and label, revoke members, and watch 
 Member operator: see [federation-member.md](federation-member.md) section 4, with `GATEWAY_FEDERATION_URL` set to the
 member listener (`https://hub.example.org:8443`) and `GATEWAY_FEDERATION_HUB_KEYS` to the hub key.
 
-Admin routes (all admin only; 404 when the hub is off):
+Admin routes (admin only unless the row says monitor; 404 when the hub is off):
 
 | Route | Answer |
 |---|---|
-| `GET /v1/admin/federation/hub` | `{enabled, hub_id, hub_public_key_hex, listen, members: {pending, approved, revoked}, connected, tokens}` |
-| `GET /v1/admin/federation/members` | `{members: [{member_id, public_key_hex, label, status, trust, token_id, first_seen, approved_at?, approved_by?, connected, last_seen?, software?, in_flight?, entries?, capacity?, stats?, verification: "self_reported"}]}` |
+| `GET /v1/admin/federation/hub` (admin, monitor) | `{enabled, hub_id, hub_public_key_hex, listen, members: {pending, approved, revoked}, connected, tokens}` |
+| `GET /v1/admin/federation/members` (admin, monitor) | `{members: [{member_id, public_key_hex, label, status, trust, token_id, first_seen, approved_at?, approved_by?, connected, last_seen?, software?, in_flight?, entries?, capacity?, stats?, cluster, kind, gateways, depth, reliability, verification: "self_reported"}]}` |
 | `POST /v1/admin/federation/members/approve` | body `{member_id, trust?: trusted\|public (default public), label?}` → `{member_id, status, trust}`; 404 unknown, 409 revoked |
 | `DELETE /v1/admin/federation/members/{member_id}` | `{member_id, status: "revoked"}` |
 | `POST /v1/admin/federation/tokens` | body `{label?}` → 201 `{token_id, label, token, note}` |
 | `GET /v1/admin/federation/tokens` | `{tokens: [{token_id, label, created_at, created_by, member_id, revoked}]}` |
 | `DELETE /v1/admin/federation/tokens/{token_id}` | `{token_id, revoked: true}` (or the member revocation for a used token) |
+| `GET /v1/admin/federation/clusters` (admin, monitor) | `{clusters: [{name, label, members: [member_id], created_at, open}]}`; revoked members are not listed |
+| `POST /v1/admin/federation/clusters` | body `{name, label?}` → 201 `{name, label, members: []}`; 400 bad name or field, 409 duplicate or 64 reached |
+| `PATCH /v1/admin/federation/clusters/{name}` | body `{label}` → `{name, label}`; 404 unknown |
+| `DELETE /v1/admin/federation/clusters/{name}` | `{name, deleted: true}`; 409 while non-revoked members are in it |
+| `POST /v1/admin/federation/members/cluster` | body `{member_id, cluster}` (`""` = none) → `{member_id, cluster}`; 404 unknown member or cluster, 409 revoked |
+| `GET /v1/admin/federation/placement` (admin, monitor) | Slice 7f (federation-design.md 9.4); 404 until built |
 
 Member listener routes: `GET /health`, `GET /v1/member/identity` (public: hub id and key), and the member protocol
 `POST /v1/member/{hello,auth,heartbeat,command_result,leave}`.
@@ -233,6 +265,9 @@ third-party code; nothing to check against CVE databases beyond the Go toolchain
 | Start-up: `GATEWAY_FEDERATION_HUB needs GATEWAY_TLS_CERT and GATEWAY_TLS_KEY` | The member listener is HTTPS only. Set the certificate files |
 | Start-up: `... must be readable and writable by its owner only (chmod 600)` | The members file holds the pseudonym key. `chmod 600` it |
 | Start-up: `... holds an invalid member record` | The file was edited by hand. Restore it from a backup; records are never skipped |
+| Start-up: `... holds an invalid cluster record` or `... names a cluster that does not exist` | A hand edit broke a cluster name or removed a cluster a member still names. Restore the file |
+| A monitor key gets 403 | Expected on every route except GET on hub, members, clusters and placement |
+| 409 when deleting a cluster | Move its members out first (`POST /v1/admin/federation/members/cluster` with `"cluster": ""`) |
 | Member log `enrollment_refused` | Unknown or revoked token, a token bound to another member key, or a revoked member (hub log says which) |
 | Member is `pending` | Approve it: `POST /v1/admin/federation/members/approve` |
 | Approved member, `entries` empty | Its record has no models with nodes, `quota_remaining_tokens` 0, `usage_unavailable`, or `max_concurrent` 0 |

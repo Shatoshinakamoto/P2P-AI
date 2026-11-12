@@ -337,8 +337,9 @@ func (k *KeyStore) CreateWithTrust(name, role string, cap *int64, rps *float64, 
 	if role == "" {
 		role = "user"
 	}
-	if role != "user" && role != "admin" {
-		return nil, "", errors.New("role must be user or admin")
+	// monitor: GET on the four federation hub read routes only (federation_hub_clusters.go).
+	if role != "user" && role != "admin" && role != "monitor" {
+		return nil, "", errors.New("role must be user, admin or monitor")
 	}
 	if !nameRe.MatchString(name) {
 		return nil, "", errors.New("invalid name")

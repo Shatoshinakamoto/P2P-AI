@@ -1,3 +1,12 @@
+## 2026-11-12 — Federation Hub: a read-only monitor key role and clusters
+- **Type:** hardening (new roles and routes, least privilege)
+- **CVE / CWE / advisory:** none. Designed against CWE-269 (privilege), CWE-20, CWE-117, CWE-636, CWE-770
+- **Severity:** not applicable (no CVE).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/federation_hub_clusters.go` (new), `federation_hub.go`, `server.go` (`auth`), `core.go`, `shared.go`, `config.go`, `admin_ui.go`.
+- **What changed:** the Federation Hub site needs to read the hub without holding the admin key. A new key role `monitor` may call `GET` on four exact paths (hub status, members, clusters, placement). The check sits in `Gateway.auth`, before any handler, so a monitor key is refused on every other admin route, on the enrollment tokens and on the whole user API (chat, models, embeddings), including routes added later (deny by default). Clusters are admin-only writes with an allow-list of fields, a name pattern, a 64-cluster cap and audit records (`cluster_created`, `cluster_relabelled`, `cluster_deleted`, `member_moved`) with the admin key id. A cluster never changes trust. An invalid cluster record, or a member naming an unknown cluster, stops start-up. Reliability is counted in memory over 24 hours and never shown as raw counts beyond the existing `stats`.
+- **Why it is secure now:** least privilege for the site's server (NIST AC-6, AC-3; OWASP API5:2023 broken function level authorization), validated input (NIST SI-10), fail closed on a bad file (CWE-636), audit of admin changes (NIST AU-2, AU-12).
+- **Verification:** `HistoryTest/runs/2026-11-12_141158Z_gateway_b4273ad` (`go test ./...`: all four packages ok; new tests `TestHubMonitorKeyReadsOnlyFourRoutes` with 19 refused routes, `TestHubClusters`, `TestHubClustersFile`, `TestHubOpenJoinCluster`, `TestHubOpenClusterConfig`, `TestHubMemberFacts`, `TestHubReliabilityWindow`). Mutation checks: removing the monitor route check, the GET-only rule, the unknown-cluster check of the file, the 64 cap, the non-empty delete check, the reliability count or the field allow-list each makes a test fail.
+
 ## 2026-11-12 — setup.sh enrollment token check: portable regex, same rule
 - **Type:** patch
 - **CVE / CWE / advisory:** none; CWE-20 (the input allow-list itself is unchanged)

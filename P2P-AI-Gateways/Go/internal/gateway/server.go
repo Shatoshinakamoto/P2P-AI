@@ -746,6 +746,14 @@ func (g *Gateway) auth(ip string, r *http.Request, admin bool) (*APIKey, *apiErr
 	g.fails.Success(ip)
 	// Key id (not the key) for the access log, also when the role check below refuses it.
 	infoOf(r.Context()).update(func(x *reqInfo) { x.keyID = k.ID })
+	// SECURITY: a monitor key reads four hub routes and nothing else, checked here before any
+	// handler so no route can forget it (federation_hub_clusters.go monitorRoute; NIST AC-6, CWE-269).
+	if k.Role == "monitor" {
+		if !monitorRoute(r.Method, r.URL.Path) {
+			return nil, newErr(403, "a monitor key may only read the hub status, members, clusters and placement", "forbidden")
+		}
+		return k, nil
+	}
 	if admin && k.Role != "admin" {
 		return nil, newErr(403, "admin key required", "forbidden")
 	}
@@ -1219,7 +1227,8 @@ func (g *Gateway) route(w http.ResponseWriter, r *http.Request, ip string) *apiE
 		}
 		return ok(w, out)
 	case strings.HasPrefix(p, "/v1/admin/federation/hub") || strings.HasPrefix(p, "/v1/admin/federation/members") ||
-		strings.HasPrefix(p, "/v1/admin/federation/tokens"):
+		strings.HasPrefix(p, "/v1/admin/federation/tokens") || strings.HasPrefix(p, "/v1/admin/federation/clusters") ||
+		p == "/v1/admin/federation/placement":
 		// Federation hub administration (federation_hub.go). SECURITY: admin only (adminGuard
 		// and auth, NIST AC-3); every change is audit-logged with the admin key id (AU-2).
 		k, e := g.auth(ip, r, true)
