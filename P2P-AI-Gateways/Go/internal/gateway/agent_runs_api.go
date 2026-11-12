@@ -217,13 +217,17 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 	// project; the tools of "tools" are added to it. SECURITY: every tool still passes the checks
 	// below and parseRunTools, so a bundle never widens access (NIST AC-3, AC-6).
 	toolList, bundle, bundleNote := body["tools"], (*agentRunBundle)(nil), ""
+	// onWindows: the project's copy is on a Windows runner (POST .../workspace/sync with
+	// {"os": "windows"}), so only the sandbox tools that run the caller's argv can work there
+	// (windowsSandboxTool). Checked again at every call (sandboxPeerLocked).
+	onWindows := g.attach != nil && g.attach.copyOnWindows(pr.ID)
 	if v, present := body["bundle"]; present {
 		name, _ := v.(string)
 		b, known := bundleByName(name)
 		if !known {
 			return nil, newErr(400, "unknown bundle "+safeField(name), "unknown_bundle")
 		}
-		usable, skipped := g.bundleTools(b, k, role)
+		usable, skipped := g.bundleTools(b, k, role, onWindows)
 		if len(usable) == 0 {
 			return nil, newErr(403, "none of the tools of this bundle can be used by this key in this project", "bundle_unavailable")
 		}
@@ -267,6 +271,9 @@ func (g *Gateway) startRunFromBody(r *http.Request, k *APIKey, body Map) (*agent
 		if t.Kind == toolKindSandbox || t.Exec {
 			if !g.execAllowed(k) {
 				return nil, newErr(403, "this gateway does not run code for this key (GATEWAY_EXEC)", "exec_not_allowed")
+			}
+			if onWindows && t.Kind == toolKindSandbox && !windowsSandboxTool(t.Name) {
+				return nil, newErr(409, safeField(t.Name)+" runs Linux commands and the project's copy is on a Windows runner; use run_command or the process tools", "tool_unavailable")
 			}
 			if !roleAtLeast(role, roleEditor) {
 				return nil, projectErr(errForbiddenRole)

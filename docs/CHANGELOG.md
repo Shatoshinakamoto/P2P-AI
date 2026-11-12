@@ -1,3 +1,23 @@
+## 2026-11-12 - Desktop Commander's tools in the Windows VM (Windows VM release, part 3c)
+
+### Added
+- Go gateway, `POST /v1/projects/{id}/workspace/sync` takes an optional body `{"os": "windows"}`
+  (`node_workspace.go` `readSyncOptions`): the copy goes to a node whose sandbox runner the probe confirmed as
+  Windows, and only there; the view shows `"os": "windows"`. No other field or value is accepted (400), the body is
+  at most 1 KiB (413). A copy refreshed after a delta keeps its system.
+- On a Windows copy only `run_command` and the process tools run in the sandbox (`node_workspace_sandbox.go`
+  `windowsSandboxTool`); the other sandbox tools run Linux commands and are refused at every call (409
+  `tool_unavailable`), left out of the tool list, refused when an agent run names them, and left out of bundles with
+  the new skip reason `not_on_windows`. The `desktop-commander` bundle keeps all 16 tools there.
+
+### Changed
+- Docs: [features/volunteer-windows-vm.md](features/volunteer-windows-vm.md) (part 3c, how to use it, security row,
+  limitations, troubleshooting), [features/node-workspace-sync.md](features/node-workspace-sync.md),
+  [features/tool-bundles.md](features/tool-bundles.md), [api/gateway.md](api/gateway.md), `P2P-AI-Gateways/docs/CHANGELOG.md`.
+
+### Tests
+- Cloud: `HistoryTest/runs/RUN3C` (see the 3b entry below for the earlier runs of the same pull request).
+
 ## 2026-11-12 - Windows work goes to the Windows node only (Windows VM release, part 3b)
 
 ### Added

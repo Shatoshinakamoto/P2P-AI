@@ -476,6 +476,14 @@ func (a *nodeAttach) sandboxCopyLocked(id string, st *projectSync, offline time.
 	return nil
 }
 
+// windowsSandboxTool reports whether the sandbox tool name may run on a Windows runner (Windows VM
+// release, part 3c): run_command and the process-session tools (process_start and the others), which
+// run the program the caller names (argv, no shell) and so work on Windows as on Linux. Every other
+// sandbox tool runs a fixed POSIX program (sh, git, df, ...) that a Windows runner does not have.
+func windowsSandboxTool(name string) bool {
+	return name == "run_command" || sessionToolNames[name]
+}
+
 // sandboxPeerLocked returns the node holding the copy st when it may take c's sandbox work now:
 // approved, at the caller's trust level, with a runner that takes snapshots (and process sessions
 // when sessions is true), serving origin, and its runner free. Caller holds a.mu.
@@ -495,6 +503,11 @@ func (a *nodeAttach) sandboxPeerLocked(c *toolCall, st *projectSync, origin stri
 		return nil, e
 	case p.sandbox == nil || !p.sandbox.Workspace:
 		return nil, newErr(409, "the node that holds the copy has no sandbox runner that takes workspace snapshots", "tool_unavailable")
+	case runnerFamily(p) == syncOSWindows && !windowsSandboxTool(c.tool.Name):
+		// SECURITY: deny by default on Windows: only the tools that run the caller's own argv are
+		// sent there; the others would run POSIX commands that Windows does not have. Checked at
+		// every call, not only when the tools are offered (NIST AC-3, CM-7).
+		return nil, newErr(409, "this tool runs Linux commands and the copy is on a Windows runner; use run_command or the process tools", "tool_unavailable")
 	case sessions && !p.sandbox.Sessions:
 		return nil, newErr(409, "the node that holds the copy has no sandbox runner that keeps process sessions", "tool_unavailable")
 	case !peerServesOrigin(p.caps, origin):

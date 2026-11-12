@@ -289,8 +289,10 @@ func nodeToolNames(p *attachedPeer) map[string]bool {
 	}
 	if p.sandbox != nil && p.sandbox.Workspace {
 		for name, t := range workspaceTools {
-			// Process-session tools only on a runner and node that keep sessions (sessions_v1).
-			if t.Kind == toolKindSandbox && (!sessionToolNames[name] || p.sandbox.Sessions) {
+			// Process-session tools only on a runner and node that keep sessions (sessions_v1). On a
+			// Windows runner only the tools that run the caller's argv (windowsSandboxTool).
+			if t.Kind == toolKindSandbox && (!sessionToolNames[name] || p.sandbox.Sessions) &&
+				(runnerFamily(p) != syncOSWindows || windowsSandboxTool(name)) {
 				out[name] = true
 			}
 		}

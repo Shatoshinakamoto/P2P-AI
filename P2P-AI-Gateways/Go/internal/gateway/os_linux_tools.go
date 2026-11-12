@@ -10,7 +10,8 @@
 //	toolchains     which of python3, go, node, gcc, cargo, git, make exist and their first version line
 //
 // Services and journal tools are not offered: the sandbox images have no init system, so there is
-// nothing to report. A Windows twin (os-windows) stays planned until a Windows runner exists.
+// nothing to report. A Windows twin (os-windows) stays planned: the Windows runner exists since the Windows VM
+// release (part 3b), and these tools are refused on a Windows copy (windowsSandboxTool).
 //
 // Security: the scripts are constants chosen by the gateway; the only caller input is the
 // packages_list filter, checked against a narrow allow-list and passed as a positional parameter

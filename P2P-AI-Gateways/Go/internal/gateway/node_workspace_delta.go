@@ -490,7 +490,8 @@ func (a *nodeAttach) awaitDelta(pid string, ds *deltaSync, cp *projectSync, keyI
 			keyID, len(out.changes)+len(out.deleted), cp.PeerID, pid, updated.Version, merged)
 		// The node's copy still describes the old version: copy the new one, which the node
 		// builds from the files it already has.
-		if _, _, e := a.startSync(updated, keyID); e != nil {
+		// The refresh keeps the copy's system (cp.OS): a Windows copy stays on Windows.
+		if _, _, e := a.startSync(updated, keyID, cp.OS); e != nil {
 			log.Printf("workspace sync: refreshing the copy of project %s after the commit failed: %s", pid, e.code)
 		}
 	case unchanged:

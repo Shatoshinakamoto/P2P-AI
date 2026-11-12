@@ -1,3 +1,20 @@
+## 2026-11-12 — Windows project copies: only on request, only argv tools there
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-770
+- **Severity:** not scored (new feature, built with its controls)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_workspace.go`, `node_workspace_delta.go`,
+  `node_workspace_sandbox.go`, `node_workspace_tools.go`, `tool_bundles.go`, `agent_runs_api.go`
+- **What changed:** a project copy goes to the Windows VM's node only when the editor asks for `{"os": "windows"}`,
+  and only to a runner whose probe confirmed Windows; the request body is an allow-list (one field, one value, at
+  most 1 KiB). On a Windows copy the gateway sends only `run_command` and the process tools to the runner (they run
+  the caller's argv, no shell); every other sandbox tool is refused at each call, not only hidden from the list.
+- **Why it is secure now:** deny by default for the VM (NIST AC-4, CM-7); the node's claim alone does not place a
+  copy there (CWE-345); bounded, allow-listed input (CWE-20, CWE-770); the check at every call keeps a hidden tool
+  from running even when called directly (NIST AC-3). The VM's own isolation (no network, signed jobs, low integrity)
+  is unchanged.
+- **Verification:** cloud, `HistoryTest/runs/RUN3C`: the gateway module with `-race`, the new tests and a mutation
+  for each rule.
+
 ## 2026-11-12 — Windows work only where it is asked for: probe and routing for Windows runners
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-78 (defence in depth)
