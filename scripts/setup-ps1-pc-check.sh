@@ -64,6 +64,8 @@ pass() { printf 'PASS %s\n' "$1"; passes=$((passes + 1)); }
 fail() { printf 'FAIL %s\n' "$1"; fails=$((fails + 1)); }
 check() { if [ "$2" = "$3" ]; then pass "$1"; else fail "$1 (got '$2', want '$3')"; fi; }
 winpath() { cygpath -w "$1"; }
+# Python on Windows ends printed lines with CRLF; a stray CR in an API key breaks the HTTP header (400).
+pyq() { python -I "$@" | tr -d '\r'; }
 
 pn_down() { # stop the node project of one clone
     [ -d "$1/deploy/peer-node" ] && (cd "$1/deploy/peer-node" && docker compose down -v --remove-orphans >/dev/null 2>&1) || true
@@ -92,7 +94,7 @@ leaf_pin="$(openssl x509 -in "$work/tls/gateway.crt" -outform DER | openssl dgst
 python -I -c '
 import secrets, sys
 v = lambda: secrets.token_urlsafe(32)
-open(sys.argv[1], "w").write("\n".join([
+open(sys.argv[1], "w", newline="\n").write("\n".join([
     "GATEWAY_ID=pc-check", "GATEWAY_ADMIN_KEY=" + v(), "GATEWAY_ENROLL_TOKEN=" + v(), "GATEWAY_SIGNING_KEY=" + v(),
     "GATEWAY_TLS_DIR=" + sys.argv[2], "GATEWAY_API_PORT=" + sys.argv[3], "GATEWAY_NODE_PORT=" + sys.argv[4],
     "GATEWAY_EXEC=all", "GATEWAY_NODE_REQUIRE_APPROVAL=true", "P2P_GATEWAY_IMAGE=p2p-ai/gateway:pc-check", ""]))
@@ -170,7 +172,7 @@ run_edition() { # run_edition EDITION -- the plan's steps 1 to 5 (and 6 to 9 wit
     [ "$out" -le 2 ] && pass "$ps: secrets folder ACL has one rule" || fail "$ps: secrets ACL lines: $out"
     peer=""
     for _ in $(seq 1 30); do
-        peer="$(gcurl "$api/v1/admin/nodes/attached" | python -I -c '
+        peer="$(gcurl "$api/v1/admin/nodes/attached" | pyq -c '
 import json, sys
 d = json.load(sys.stdin)
 for n in d.get("nodes", d if isinstance(d, list) else []):
@@ -184,7 +186,7 @@ for n in d.get("nodes", d if isinstance(d, list) else []):
     # A throwaway API key for the chat; deleted at the end of this edition.
     local key kid
     read -r kid key < <(gcurl -X POST "$api/v1/admin/keys" -H 'Content-Type: application/json' -d '{"name":"pc-check"}' |
-        python -I -c 'import json,sys; k=json.load(sys.stdin); print(k.get("id",""), k.get("key",""))')
+        pyq -c 'import json,sys; k=json.load(sys.stdin); print(k.get("id",""), k.get("key",""))')
     chat() { curl -s -o "$work/chat.json" -w '%{http_code}' "${tls[@]}" --max-time 180 \
         -H "Authorization: Bearer $key" -H 'Content-Type: application/json' \
         -d "{\"model\":\"$model\",\"stream\":false,\"max_tokens\":16,\"messages\":[{\"role\":\"user\",\"content\":\"Reply with the single word: ready\"}]}" \
@@ -215,7 +217,7 @@ for n in d.get("nodes", d if isinstance(d, list) else []):
             check "$ps: $svc has only loopback" "$out" "['lo']"
         done
         sleep 10
-        out="$(gcurl "$api/v1/admin/nodes/attached" | python -I -c '
+        out="$(gcurl "$api/v1/admin/nodes/attached" | pyq -c '
 import json, sys
 d = json.load(sys.stdin)
 ns = [n for n in d.get("nodes", d if isinstance(d, list) else []) if str(n.get("node_name", n.get("name", ""))).startswith(sys.argv[1] + "-")]

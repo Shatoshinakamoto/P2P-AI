@@ -1,0 +1,19 @@
+# deploy/peer-node/compose.host-ollama.os.ubi9.yml -- optional override: the ubi9 node + runner pair
+# (compose.os.ubi9.yml) uses the host's Ollama through ollama-guard, like the first node does with
+# compose.host-ollama.yml.
+#
+# Purpose: `setup.sh --host-ollama --sandbox ...,dev-core-ubi9` / `setup.ps1 -HostOllama -Sandbox ...` (or a
+# preset such as dev-all) start one more node per OS. That node copies compose.yml's p2p-node through `extends`,
+# so without this file it waits for the bundled `ollama`, which compose.host-ollama.yml switches off, and Compose
+# refuses the project ("depends on undefined service ollama"; PC check 2026-11-12, scripts/setup-ps1-pc-check.sh).
+# Load order: after compose.host-ollama.yml and compose.os.ubi9.yml; the setup scripts add it themselves.
+# Security: the same as compose.host-ollama.yml. The node stays on the internal `backend` network and reaches only
+# ollama-guard, which forwards an allow-listed set of read and inference calls for P2P_NODE_MODELS (NIST SC-7, AC-3).
+# Nothing else changes: the pair keeps its own identity key, its own runner and every hardening setting.
+services:
+  p2p-node-ubi9:
+    depends_on: !override
+      ollama-guard: { condition: service_healthy }
+      sandbox-ubi9: { condition: service_healthy }
+    environment:
+      P2P_NODE_OLLAMA_URL: http://ollama-guard:11434
