@@ -16,8 +16,8 @@ and then:
 4. checks that a model no node serves is refused, and that no input text appears in the gateway, node or mock logs.
 
 The vectors travel as float32 from the node (`vectors_b64`) and are unpacked by the gateway, so equal values prove
-the whole path. Checked 2026-11-12 in the cloud with the Go node: 9 of 9. The other nodes do not list `embed_v1` yet
-and fail from step 2 on.
+the whole path. Checked 2026-11-12 in the cloud with the Go and the Python node: 9 of 9 each. The TypeScript, Rust
+and C++ nodes do not list `embed_v1` yet and fail from step 2 on.
 
 ```
 python3 scripts/embed_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-bin FILE] [--keep]
@@ -57,5 +57,5 @@ python3 scripts/embed_e2e.py --node cpp --cpp-bin build/p2pnode
 - The vectors are fixed stand-ins; a real embedding model checks Ollama's own behaviour too.
 
 ## Troubleshooting
-- `the model offers embeddings` fails: the node does not list `embed_v1` (a node other than Go, or an old build).
+- `the model offers embeddings` fails: the node does not list `embed_v1` (a TypeScript, Rust or C++ node, or an old build).
 - `the node attached ...` fails: run with `--keep` and read `node.log` and `gateway.log`.

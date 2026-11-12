@@ -165,6 +165,12 @@ class Executor:
             self.active[job_id] = _Job()
         return None
 
+    def release(self, job_id):
+        """End an admitted job that does not run through ``run`` (an embed request, ``embed.py``)."""
+        with self.idle:
+            self.active.pop(job_id, None)
+            self.idle.notify_all()
+
     def cancel(self, job_id):
         with self.lock:
             job = self.active.get(job_id)

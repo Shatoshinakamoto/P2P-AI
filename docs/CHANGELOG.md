@@ -1,3 +1,11 @@
+## 2026-11-12 - Python node answers `embed` (NODE-SPEC 3.2 "Embeddings")
+
+### Added
+- Python node (`p2pnode/embed.py`): the `embed` command under the `run_inference` policy, as a counted job off the
+  heartbeat loop with a 120 s backend idle limit, and `features: ["embed_v1"]` in capabilities. Same bounds and
+  answer checks as the Go node; 23 cases in `tests/test_embed.py`. `scripts/embed_e2e.py --node python` passes.
+- Test mock Ollama (`tests/mocks.py`): `/api/embed`, with knobs for an invalid or failing backend.
+
 ## 2026-11-12 - Embeddings on attached nodes (NODE-SPEC `embed`, Go node and Go gateway)
 
 ### Added

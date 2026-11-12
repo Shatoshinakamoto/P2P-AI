@@ -116,8 +116,8 @@ messages?, tools?, format?, files?[{name, gzip_b64, sha256}], origin?}`, `cancel
 inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_on_failure?, origin?}`, `cancel_run{job_id}`,
 `eval_job{job_id, model_digest, tasks[{id, prompt}], max_tokens}` (idle work, section 10; all five nodes).
 `web_fetch{request_id, url, links?, origin?}` (Go node only so far; below).
-`embed{request_id, model_digest, input[], truncate?, dimensions?, options?{context_tokens}, origin?}` (Go node only so
-far; below).
+`embed{request_id, model_digest, input[], truncate?, dimensions?, options?{context_tokens}, origin?}` (Go and Python
+nodes so far; below).
 `session_open{session_id, wall_s?, idle_s?, files?, inputs?, input_grant?, env?, workspace?, origin?}` and
 `session_op{session_id, op, proc_id?, argv?, cwd?, timeout_s?, data?, close_stdin?, offset?, max_bytes?, wait_ms?, origin?}`
 (process sessions; Go node only so far; below).
@@ -139,7 +139,7 @@ idle-time self-training (section 10: not idle, and a running `eval_job` stops wi
 gateway learns a load's outcome from its `command_result`, as before, and routes only to models a heartbeat reports
 as loaded, so it never needs the command to finish within one heartbeat.
 
-Embeddings (`embed`; Go node only so far, listed as `embed_v1` in capabilities `features`): embedding vectors from a
+Embeddings (`embed`; Go and Python nodes so far, listed as `embed_v1` in capabilities `features`): embedding vectors from a
 loaded model, for the gateway's `/v1/embeddings`, `/api/embed` and `/api/embeddings` routes and the context pool's dense
 retrieval. The node applies the **same policy as `run_inference`** (mode, origin, allow-list, the model must be loaded,
 CPU/RAM/GPU limits, `context_tokens`, the public-network gate), so embedding is never a way around a rule that blocks a

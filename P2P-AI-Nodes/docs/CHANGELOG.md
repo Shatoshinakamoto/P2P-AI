@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-12 - Python node answers `embed` (NODE-SPEC 3.2 "Embeddings")
+
+### Added
+- Python: the `embed` command and `features: ["embed_v1"]`, as in the Go node. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
 ## 2026-11-12 - Go node answers `embed` (NODE-SPEC 3.2 "Embeddings")
 
 ### Added

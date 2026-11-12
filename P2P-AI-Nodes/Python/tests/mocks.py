@@ -91,6 +91,16 @@ class OllamaHandler(_H):
                     {"done": True, "eval_count": 1, **s.timings}])
             return self.ndjson([{"message": {"content": "hi "}, "done": False}, {"message": {"content": "there"}, "done": False},
                                 {"done": True, "eval_count": 2, **s.timings}])
+        if self.path == "/api/embed":
+            # NODE-SPEC 3.2 "Embeddings": vector i is [len(input_i), 0.5, -1] padded to dimensions, unless the test set
+            # embed_reply / embed_status (an invalid or failing backend).
+            if s.embed_status:
+                return self.reply({"error": "backend failure"}, s.embed_status)
+            if s.embed_reply is not None:
+                return self.reply(s.embed_reply)
+            dims = b.get("dimensions") or 3
+            return self.reply({"embeddings": [[float(len(x)), 0.5, -1.0] + [0.0] * (dims - 3) for x in b["input"]],
+                               "prompt_eval_count": len(b["input"])})
         if self.path == "/api/pull":
             if b.get("stream") is True and s.pull_events is not None:
                 # NODE-SPEC 4.1: progress objects as Ollama streams them; the model counts as installed only when the
@@ -125,6 +135,8 @@ class MockOllama(_Srv):
         self.pull_events = None  # list of /api/pull progress objects for stream:true pulls (None = old one-shot answer)
         self.pull_delay = 0.0  # seconds between pull progress objects
         self.pull_size = 1000  # /api/tags size of a model a streamed pull installs
+        self.embed_reply = None  # /api/embed answer to send instead of the default vectors
+        self.embed_status = 0  # non-zero: /api/embed answers this HTTP status
         self.timings = {}  # added to the final /api/generate and /api/chat chunks (Ollama's backend timings; NODE-SPEC 3.3)
         super().__init__(OllamaHandler)
 
