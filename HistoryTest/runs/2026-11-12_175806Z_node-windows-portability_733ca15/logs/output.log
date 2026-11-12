@@ -1,0 +1,8 @@
+CRLF lines in policy.go copy: 846
+PASS CRLF checkout: the copies match
+PASS a real difference is still found
+PASS windows vet (webrunner, composebroker)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	3.053s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	0.025s
+PASS linux tests (webrunner, composebroker)
+windows portability: 4 passed, 0 failed

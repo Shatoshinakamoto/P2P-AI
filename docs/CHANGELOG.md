@@ -29,6 +29,10 @@
 - Sandbox sessions: an error making the session workspace's mode or its `.tmp` folder was hidden by a shadowed
   variable and ignored; it now fails the session open (CWE-252).
 - `safeJoin` also refuses irregular entries (Windows junctions), not only symlinks.
+- Go node module tests on a Windows checkout: the compose broker's policy copy check ignores line endings (Git for
+  Windows checks files out with CRLF), and the web runner's command line test skips on Windows (the web runner runs
+  only in its Linux image). Found by the PC run rd30;
+  [HistoryTest/runs/2026-11-12_175806Z_node-windows-portability_733ca15](../HistoryTest/runs/2026-11-12_175806Z_node-windows-portability_733ca15/RUN.md).
 
 ## 2026-11-12 - Rust gateway: header-read and TLS handshake timeouts
 
