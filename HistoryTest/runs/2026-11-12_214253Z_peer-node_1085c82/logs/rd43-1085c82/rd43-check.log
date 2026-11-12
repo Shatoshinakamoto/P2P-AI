@@ -1,0 +1,938 @@
+bash start 2026-11-12T21:38:37Z user=[REDACTED:hostname] pwd=/d/p2p-ai-ci/rd43
+/d/p2p-ai-ci/shim/pwsh
+/c/Windows/System32/WindowsPowerShell/v1.0/powershell
+/c/Program Files/Docker/Docker/resources/bin/docker
+/usr/bin/openssl
+/ucrt64/bin/curl
+/ucrt64/bin/git
+/c/Users/[REDACTED:username]/AppData/Local/Programs/Python/Python312/python
++ set -euo pipefail
++ export LC_ALL=C
++ LC_ALL=C
++ umask 077
++++ dirname scripts/setup-ps1-pc-check.sh
+++ cd scripts/..
+++ pwd
++ repo=/d/p2p-ai-ci/rd43
++ multi=0
++ model=llama3.2:1b
++ keep=0
++ editions='powershell pwsh'
++ '[' 1 -gt 0 ']'
++ case "$1" in
++ multi=1
++ shift
++ '[' 0 -gt 0 ']'
++ [[ llama3.2:1b =~ ^[A-Za-z0-9._:/-]{1,128}$ ]]
++ for e in $editions
++ case "$e" in
++ for e in $editions
++ case "$e" in
++ for t in docker openssl curl git python
++ command -v docker
++ for t in docker openssl curl git python
++ command -v openssl
++ for t in docker openssl curl git python
++ command -v curl
++ for t in docker openssl curl git python
++ command -v git
++ for t in docker openssl curl git python
++ command -v python
++ for e in $editions
++ command -v powershell
++ for e in $editions
++ command -v pwsh
+++ mktemp -d
++ work=D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru
++ gw_project=p2p-pc-gw
++ api_port=18081
++ node_port=18090
++ fails=0
++ passes=0
++ gwc=(docker compose -p "$gw_project" -f "$repo/deploy/gateway/compose.yml" --env-file "$work/gw.env")
++ trap cleanup EXIT
++ mkdir -p D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/tls
++ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 -subj '//CN=p2p pc-check test CA' -keyout D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.key -out D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem
++ openssl req -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj //CN=host.docker.internal -keyout D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/tls/gateway.key -out D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/gw.csr
++ printf 'subjectAltName=DNS:host.docker.internal,DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth\n'
++ openssl x509 -req -in D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/gw.csr -CA D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem -CAkey D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.key -CAcreateserial -days 1 -extfile D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ext.cnf -out D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/tls/gateway.crt
+++ openssl x509 -in D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/tls/gateway.crt -outform DER
+++ openssl dgst -sha256 -r
+++ cut -c1-64
++ leaf_pin=7d1eb890c4867f480cb50ef81d21c2f3742e91a98c36a302c2552f0cb3520f56
+++ winpath D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/tls
+++ cygpath -w D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/tls
++ python -I -c $'\nimport secrets, sys\nv = lambda: secrets.token_urlsafe(32)\nopen(sys.argv[1], "w", newline="\\n").write("\\n".join([\n    "GATEWAY_ID=pc-check", "GATEWAY_ADMIN_KEY=" + v(), "GATEWAY_ENROLL_TOKEN=" + v(), "GATEWAY_SIGNING_KEY=" + v(),\n    "GATEWAY_TLS_DIR=" + sys.argv[2], "GATEWAY_API_PORT=" + sys.argv[3], "GATEWAY_NODE_PORT=" + sys.argv[4],\n    "GATEWAY_EXEC=all", "GATEWAY_NODE_REQUIRE_APPROVAL=true", "P2P_GATEWAY_IMAGE=p2p-ai/gateway:pc-check", ""]))\n' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/gw.env 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\tls' 18081 18090
+++ grep '^GATEWAY_ADMIN_KEY=' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/gw.env
+++ cut -d= -f2-
++ admin=8cSbmYK79DJkG9_yQejzI-bOrod2ntiEY1lpqJ-rUt8
++ grep '^GATEWAY_ENROLL_TOKEN=' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/gw.env
++ cut -d= -f2-
++ tr -d '\n'
++ echo '== starting the gateway (project p2p-pc-gw, API 127.0.0.1:18081, node port 18090)'
+== starting the gateway (project p2p-pc-gw, API 127.0.0.1:18081, node port 18090)
++ docker compose -p p2p-pc-gw -f /d/p2p-ai-ci/rd43/deploy/gateway/compose.yml --env-file D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/gw.env up -d --build --wait
+++ docker compose -p p2p-pc-gw -f /d/p2p-ai-ci/rd43/deploy/gateway/compose.yml --env-file D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/gw.env exec -T gateway cat //pub/gateway_public_key_hex
+++ tr -d '\r\n'
++ pubkey=eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d
++ api=https://127.0.0.1:18081
++ tls=(--ssl-no-revoke --cacert "$work/ca.pem")
++ echo '== building the node image p2p-ai/node:pc-check'
+== building the node image p2p-ai/node:pc-check
++ docker build -q -t p2p-ai/node:pc-check -f /d/p2p-ai-ci/rd43/deploy/Dockerfile.node.go /d/p2p-ai-ci/rd43
++ echo '== building the gateway relay image p2p-ai/egress:dev'
+== building the gateway relay image p2p-ai/egress:dev
++ docker build -q -t p2p-ai/egress:dev -f /d/p2p-ai-ci/rd43/deploy/Dockerfile.egress /d/p2p-ai-ci/rd43
+++ echo
+++ openssl s_client -connect 127.0.0.1:18090 -servername host.docker.internal -CAfile D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem
+++ sed -n 's/^ *Protocol *: *//p'
+++ head -1
++ proto=TLSv1.3
++ case "$proto" in
++ pass 'node port speaks TLSv1.3 with the test certificate'
++ printf 'PASS %s\n' 'node port speaks TLSv1.3 with the test certificate'
+PASS node port speaks TLSv1.3 with the test certificate
++ passes=1
++ echo
++ openssl s_client -connect 127.0.0.1:18090 -tls1_1 -CAfile D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem
++ pass 'TLS 1.1 refused'
++ printf 'PASS %s\n' 'TLS 1.1 refused'
+PASS TLS 1.1 refused
++ passes=2
+++ curl -s -o /dev/null -w '%{http_code}' --max-time 10 http://127.0.0.1:18090/v1/node/identity
++ plain=400
++ '[' 400 '!=' 200 ']'
++ pass 'plain http on the node port does not serve the API (400)'
++ printf 'PASS %s\n' 'plain http on the node port does not serve the API (400)'
+PASS plain http on the node port does not serve the API (400)
++ passes=3
++ for e in $editions
++ run_edition powershell
++ local ps=powershell clone=D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell pnd setup rc out peer
++ git clone -q /d/p2p-ai-ci/rd43 D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell
++ pnd=D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node
+++ winpath D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node/setup.ps1
+++ cygpath -w D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node/setup.ps1
++ setup='D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1'
+++ winpath D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
+++ cygpath -w D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
+++ winpath D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem
+++ cygpath -w D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem
++ base=('-NoProfile' '-ExecutionPolicy' 'Bypass' '-File' 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' '-GatewayUrl' 'https://host.docker.internal:18090' '-GatewayId' 'pc-check' '-PubKey' 'eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d' '-TokenFile' 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' '-CaFile' 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' '-GatewayOnLan')
++ local base
++ echo '== powershell: refusals (plan step 1 to 3)'
+== powershell: refusals (plan step 1 to 3)
++ rc=0
+++ winpath D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
+++ cygpath -w D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
++ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl http://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -NoStart
++ rc=2
++ check 'powershell: http gateway URL refused (exit)' 2 2
++ '[' 2 = 2 ']'
++ pass 'powershell: http gateway URL refused (exit)'
++ printf 'PASS %s\n' 'powershell: http gateway URL refused (exit)'
+PASS powershell: http gateway URL refused (exit)
++ passes=4
++ rc=0
+++ printf a%.0s 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -NoStart
++ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -NoStart
++ rc=4
++ check 'powershell: wrong public key refused against the live gateway (exit)' 4 4
++ '[' 4 = 4 ']'
++ pass 'powershell: wrong public key refused against the live gateway (exit)'
++ printf 'PASS %s\n' 'powershell: wrong public key refused against the live gateway (exit)'
+PASS powershell: wrong public key refused against the live gateway (exit)
++ passes=5
++ grep -q 'does not match the one you were given' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/last-powershell.log
++ pass 'powershell: refusal names the key mismatch'
++ printf 'PASS %s\n' 'powershell: refusal names the key mismatch'
+PASS powershell: refusal names the key mismatch
++ passes=6
++ rc=0
+++ printf b%.0s 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Pin bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -NoStart
++ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Pin bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -NoStart
++ rc=4
++ check 'powershell: wrong certificate pin refused (exit)' 4 4
++ '[' 4 = 4 ']'
++ pass 'powershell: wrong certificate pin refused (exit)'
++ printf 'PASS %s\n' 'powershell: wrong certificate pin refused (exit)'
+PASS powershell: wrong certificate pin refused (exit)
++ passes=7
++ grep -q 'does not match -Pin' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/last-powershell.log
++ pass 'powershell: refusal names the pin mismatch'
++ printf 'PASS %s\n' 'powershell: refusal names the pin mismatch'
+PASS powershell: refusal names the pin mismatch
++ passes=8
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -Token abcdefghijklmnopqrst -NoStart
++ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -Token abcdefghijklmnopqrst -NoStart
++ rc=1
++ check 'powershell: token on the command line refused (exit)' 1 1
++ '[' 1 = 1 ']'
++ pass 'powershell: token on the command line refused (exit)'
++ printf 'PASS %s\n' 'powershell: token on the command line refused (exit)'
+PASS powershell: token on the command line refused (exit)
++ passes=9
++ rc=0
+++ winpath D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
+++ cygpath -w D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://[REDACTED:private-ip]:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -NoStart
++ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://[REDACTED:private-ip]:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -NoStart
++ rc=2
++ check 'powershell: private gateway address without -GatewayOnLan refused (exit)' 2 2
++ '[' 2 = 2 ']'
++ pass 'powershell: private gateway address without -GatewayOnLan refused (exit)'
++ printf 'PASS %s\n' 'powershell: private gateway address without -GatewayOnLan refused (exit)'
+PASS powershell: private gateway address without -GatewayOnLan refused (exit)
++ passes=10
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://127.0.0.1:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -NoStart
++ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://127.0.0.1:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -NoStart
++ rc=2
++ check 'powershell: loopback gateway address refused even with -GatewayOnLan (exit)' 2 2
++ '[' 2 = 2 ']'
++ pass 'powershell: loopback gateway address refused even with -GatewayOnLan (exit)'
++ printf 'PASS %s\n' 'powershell: loopback gateway address refused even with -GatewayOnLan (exit)'
+PASS powershell: loopback gateway address refused even with -GatewayOnLan (exit)
++ passes=11
++ for bad in "dev-core-ubi9,dev-core-ubi9" "dev-core-debian12,base" "dev-core-debian12,evil"
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-ubi9,dev-core-ubi9 -NoStart
++ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-ubi9,dev-core-ubi9 -NoStart
++ rc=2
++ '[' 2 = 1 ']'
++ '[' 2 = 2 ']'
++ pass 'powershell: -Sandbox dev-core-ubi9,dev-core-ubi9 refused (2)'
++ printf 'PASS %s\n' 'powershell: -Sandbox dev-core-ubi9,dev-core-ubi9 refused (2)'
+PASS powershell: -Sandbox dev-core-ubi9,dev-core-ubi9 refused (2)
++ passes=12
++ for bad in "dev-core-ubi9,dev-core-ubi9" "dev-core-debian12,base" "dev-core-debian12,evil"
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-debian12,base -NoStart
++ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-debian12,base -NoStart
++ rc=2
++ '[' 2 = 1 ']'
++ '[' 2 = 2 ']'
++ pass 'powershell: -Sandbox dev-core-debian12,base refused (2)'
++ printf 'PASS %s\n' 'powershell: -Sandbox dev-core-debian12,base refused (2)'
+PASS powershell: -Sandbox dev-core-debian12,base refused (2)
++ passes=13
++ for bad in "dev-core-ubi9,dev-core-ubi9" "dev-core-debian12,base" "dev-core-debian12,evil"
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-debian12,evil -NoStart
++ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-debian12,evil -NoStart
++ rc=2
++ '[' 2 = 1 ']'
++ '[' 2 = 2 ']'
++ pass 'powershell: -Sandbox dev-core-debian12,evil refused (2)'
++ printf 'PASS %s\n' 'powershell: -Sandbox dev-core-debian12,evil refused (2)'
+PASS powershell: -Sandbox dev-core-debian12,evil refused (2)
++ passes=14
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-debian12,dev-core-ubi9 -SandboxImage x/y:1 -NoStart
++ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-debian12,dev-core-ubi9 -SandboxImage x/y:1 -NoStart
++ rc=1
++ '[' 1 = 1 ']'
++ pass 'powershell: -SandboxImage with several OSes refused (1)'
++ printf 'PASS %s\n' 'powershell: -SandboxImage with several OSes refused (1)'
+PASS powershell: -SandboxImage with several OSes refused (1)
++ passes=15
++ '[' '!' -e D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node/.env ']'
++ pass 'powershell: no .env written by the refused runs'
++ printf 'PASS %s\n' 'powershell: no .env written by the refused runs'
+PASS powershell: no .env written by the refused runs
++ passes=16
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Lang rust -Sandbox dev-core-ubi9 -NoStart
++ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Lang rust -Sandbox dev-core-ubi9 -NoStart
++ check 'powershell: -Lang rust with -CaFile accepted (exit)' 0 0
++ '[' 0 = 0 ']'
++ pass 'powershell: -Lang rust with -CaFile accepted (exit)'
++ printf 'PASS %s\n' 'powershell: -Lang rust with -CaFile accepted (exit)'
+PASS powershell: -Lang rust with -CaFile accepted (exit)
++ passes=17
++ grep -q '^COMPOSE_FILE=.*compose\.direct-gateway\.yml' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node/.env
++ grep -q 'cannot use the gateway relay' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/last-powershell.log
++ pass 'powershell: -Lang rust gets the direct layout and the warning'
++ printf 'PASS %s\n' 'powershell: -Lang rust gets the direct layout and the warning'
+PASS powershell: -Lang rust gets the direct layout and the warning
++ passes=18
++ echo '== powershell: single node start (plan step 4 and 5)'
+== powershell: single node start (plan step 4 and 5)
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Name pc-powershell -Models llama3.2:1b -HostOllama -Image p2p-ai/node:pc-check -Force
++ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Name pc-powershell -Models llama3.2:1b -HostOllama -Image p2p-ai/node:pc-check -Force
++ check 'powershell: setup.ps1 single node (exit)' 0 0
++ '[' 0 = 0 ']'
++ pass 'powershell: setup.ps1 single node (exit)'
++ printf 'PASS %s\n' 'powershell: setup.ps1 single node (exit)'
+PASS powershell: setup.ps1 single node (exit)
++ passes=19
++ '[' 0 = 0 ']'
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node
+++ docker compose ps --format '{{.Service}} {{.State}}'
+++ sort
+++ tr '\n' ' '
++ out='gateway-relay running ollama-guard running p2p-node running '
++ case "$out" in
++ pass 'powershell: p2p-node running'
++ printf 'PASS %s\n' 'powershell: p2p-node running'
+PASS powershell: p2p-node running
++ passes=20
++ case "$out" in
++ pass 'powershell: ollama-guard running (host Ollama)'
++ printf 'PASS %s\n' 'powershell: ollama-guard running (host Ollama)'
+PASS powershell: ollama-guard running (host Ollama)
++ passes=21
++ case "$out" in
++ pass 'powershell: gateway-relay running'
++ printf 'PASS %s\n' 'powershell: gateway-relay running'
+PASS powershell: gateway-relay running
++ passes=22
+++ tr ' ' '\n'
++++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node
++++ docker compose ps -q p2p-node
+++ sed '/^$/d'
+++ sort
+++ tr '\n' ' '
+++ docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' 8624ec6a130f939415e756c218cf3a1f8835f9d520ca22c2c9ee0d2fdddfd03a
++ out='p2p-peer-node_backend p2p-peer-node_relay_internal '
++ check 'powershell: node networks' 'p2p-peer-node_backend p2p-peer-node_relay_internal ' 'p2p-peer-node_backend p2p-peer-node_relay_internal '
++ '[' 'p2p-peer-node_backend p2p-peer-node_relay_internal ' = 'p2p-peer-node_backend p2p-peer-node_relay_internal ' ']'
++ pass 'powershell: node networks'
++ printf 'PASS %s\n' 'powershell: node networks'
+PASS powershell: node networks
++ passes=23
+++ tr ' ' '\n'
++++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node
++++ docker compose ps -q gateway-relay
+++ sed '/^$/d'
+++ sort
+++ tr '\n' ' '
+++ docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' 7b96b790f5d1274c4ecb302f3066c8fdd077792c06e1e95f1c8f64ff14541057
++ out='p2p-peer-node_gateway_egress p2p-peer-node_relay_internal '
++ check 'powershell: relay networks' 'p2p-peer-node_gateway_egress p2p-peer-node_relay_internal ' 'p2p-peer-node_gateway_egress p2p-peer-node_relay_internal '
++ '[' 'p2p-peer-node_gateway_egress p2p-peer-node_relay_internal ' = 'p2p-peer-node_gateway_egress p2p-peer-node_relay_internal ' ']'
++ pass 'powershell: relay networks'
++ printf 'PASS %s\n' 'powershell: relay networks'
+PASS powershell: relay networks
++ passes=24
++ grep -q '^P2P_RELAY_TARGETS=host.docker.internal:18090$' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node/.env
++ grep -q '^P2P_RELAY_ALLOW_PRIVATE=1$' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node/.env
++ pass 'powershell: .env names the relay target and allows the private address'
++ printf 'PASS %s\n' 'powershell: .env names the relay target and allows the private address'
+PASS powershell: .env names the relay target and allows the private address
++ passes=25
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node
+++ docker compose ps --format '{{range .Publishers}}{{if .PublishedPort}}{{.URL}}:{{.PublishedPort}} {{end}}{{end}}'
+++ tr -d '\n '
++ out=
++ '[' -z '' ']'
++ pass 'powershell: no published ports on the node host'
++ printf 'PASS %s\n' 'powershell: no published ports on the node host'
+PASS powershell: no published ports on the node host
++ passes=26
+++ cat D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
++ grep -q YrhQ4nBs5Lkjof5nJyMYbICXef-Xx5L3NWF_J05rEwo D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node/.env
++ pass 'powershell: token not in .env'
++ printf 'PASS %s\n' 'powershell: token not in .env'
+PASS powershell: token not in .env
++ passes=27
+++ grep -c :
++++ winpath D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node/secrets
++++ cygpath -w D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node/secrets
+++ icacls 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\secrets'
++ out=1
++ '[' 1 -le 2 ']'
++ pass 'powershell: secrets folder ACL has one rule'
++ printf 'PASS %s\n' 'powershell: secrets folder ACL has one rule'
+PASS powershell: secrets folder ACL has one rule
++ passes=28
++ peer=
+++ seq 1 30
++ for _ in $(seq 1 30)
+++ gcurl https://127.0.0.1:18081/v1/admin/nodes/attached
+++ curl -sS --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 120 -H 'Authorization: Bearer [REDACTED:token]' https://127.0.0.1:18081/v1/admin/nodes/attached
+++ pyq -c $'\nimport json, sys\nd = json.load(sys.stdin)\nfor n in d.get("nodes", d if isinstance(d, list) else []):\n    if str(n.get("node_name", n.get("name", ""))).startswith(sys.argv[1] + "-"):\n        print(n.get("peer_id", "")); break\n' pc-powershell
++ peer=
++ '[' -n '' ']'
++ sleep 2
++ for _ in $(seq 1 30)
+++ gcurl https://127.0.0.1:18081/v1/admin/nodes/attached
+++ curl -sS --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 120 -H 'Authorization: Bearer [REDACTED:token]' https://127.0.0.1:18081/v1/admin/nodes/attached
+++ pyq -c $'\nimport json, sys\nd = json.load(sys.stdin)\nfor n in d.get("nodes", d if isinstance(d, list) else []):\n    if str(n.get("node_name", n.get("name", ""))).startswith(sys.argv[1] + "-"):\n        print(n.get("peer_id", "")); break\n' pc-powershell
++ peer=d6c5e5bd16965e03b5569ca33c854cbc74c0ac98
++ '[' -n d6c5e5bd16965e03b5569ca33c854cbc74c0ac98 ']'
++ break
++ '[' -n d6c5e5bd16965e03b5569ca33c854cbc74c0ac98 ']'
++ pass 'powershell: gateway lists pc-powershell-<6 hex> as attached'
++ printf 'PASS %s\n' 'powershell: gateway lists pc-powershell-<6 hex> as attached'
+PASS powershell: gateway lists pc-powershell-<6 hex> as attached
++ passes=29
++ local key kid
++ read -r kid key
+++ gcurl -X POST https://127.0.0.1:18081/v1/admin/keys -H 'Content-Type: application/json' -d '{"name":"pc-check"}'
+++ curl -sS --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 120 -H 'Authorization: Bearer [REDACTED:token]' -X POST https://127.0.0.1:18081/v1/admin/keys -H 'Content-Type: application/json' -d '{"name":"pc-check"}'
+++ pyq -c 'import json,sys; k=json.load(sys.stdin); print(k.get("id",""), k.get("key",""))'
+++ python -I -c 'import json,sys; k=json.load(sys.stdin); print(k.get("id",""), k.get("key",""))'
+++ tr -d '\r'
+++ chat
+++ curl -s -o D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/chat.json -w '%{http_code}' --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 180 -H 'Authorization: Bearer [REDACTED:token]' -H 'Content-Type: application/json' -d '{"model":"llama3.2:1b","stream":false,"max_tokens":16,"messages":[{"role":"user","content":"Reply with the single word: ready"}]}' https://127.0.0.1:18081/v1/chat/completions
++ check 'powershell: chat before approval refused (status)' 503 503
++ '[' 503 = 503 ']'
++ pass 'powershell: chat before approval refused (status)'
++ printf 'PASS %s\n' 'powershell: chat before approval refused (status)'
+PASS powershell: chat before approval refused (status)
++ passes=30
+++ gcurl -s -o /dev/null -w '%{http_code}' -X POST https://127.0.0.1:18081/v1/admin/nodes/approve -H 'Content-Type: application/json' -d '{"peer_id":"d6c5e5bd16965e03b5569ca33c854cbc74c0ac98","max_vram_gb":20,"max_ram_gb":16,"max_cpu_cores":8}'
+++ curl -sS --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 120 -H 'Authorization: Bearer [REDACTED:token]' -s -o /dev/null -w '%{http_code}' -X POST https://127.0.0.1:18081/v1/admin/nodes/approve -H 'Content-Type: application/json' -d '{"peer_id":"d6c5e5bd16965e03b5569ca33c854cbc74c0ac98","max_vram_gb":20,"max_ram_gb":16,"max_cpu_cores":8}'
++ out=200
++ check 'powershell: approve the node (status)' 200 200
++ '[' 200 = 200 ']'
++ pass 'powershell: approve the node (status)'
++ printf 'PASS %s\n' 'powershell: approve the node (status)'
+PASS powershell: approve the node (status)
++ passes=31
++ local st=
+++ seq 1 10
++ for _ in $(seq 1 10)
+++ chat
+++ curl -s -o D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/chat.json -w '%{http_code}' --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 180 -H 'Authorization: Bearer [REDACTED:token]' -H 'Content-Type: application/json' -d '{"model":"llama3.2:1b","stream":false,"max_tokens":16,"messages":[{"role":"user","content":"Reply with the single word: ready"}]}' https://127.0.0.1:18081/v1/chat/completions
++ st=200
++ '[' 200 = 200 ']'
++ break
++ check 'powershell: chat after approval answered by the host Ollama (status)' 200 200
++ '[' 200 = 200 ']'
++ pass 'powershell: chat after approval answered by the host Ollama (status)'
++ printf 'PASS %s\n' 'powershell: chat after approval answered by the host Ollama (status)'
+PASS powershell: chat after approval answered by the host Ollama (status)
++ passes=32
++ python -I -c 'import json,sys; t=json.load(open(sys.argv[1]))["choices"][0]["message"]["content"]; sys.exit(0 if t.strip() else 1)' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/chat.json
++ pass 'powershell: answer is not empty'
++ printf 'PASS %s\n' 'powershell: answer is not empty'
+PASS powershell: answer is not empty
++ passes=33
+++ gcurl -s -o /dev/null -w '%{http_code}' -X DELETE https://127.0.0.1:18081/v1/admin/nodes/approved/d6c5e5bd16965e03b5569ca33c854cbc74c0ac98
+++ curl -sS --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 120 -H 'Authorization: Bearer [REDACTED:token]' -s -o /dev/null -w '%{http_code}' -X DELETE https://127.0.0.1:18081/v1/admin/nodes/approved/d6c5e5bd16965e03b5569ca33c854cbc74c0ac98
++ check 'powershell: revoke the approval (status)' 200 200
++ '[' 200 = 200 ']'
++ pass 'powershell: revoke the approval (status)'
++ printf 'PASS %s\n' 'powershell: revoke the approval (status)'
+PASS powershell: revoke the approval (status)
++ passes=34
+++ chat
+++ curl -s -o D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/chat.json -w '%{http_code}' --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 180 -H 'Authorization: Bearer [REDACTED:token]' -H 'Content-Type: application/json' -d '{"model":"llama3.2:1b","stream":false,"max_tokens":16,"messages":[{"role":"user","content":"Reply with the single word: ready"}]}' https://127.0.0.1:18081/v1/chat/completions
++ check 'powershell: chat after revoke refused (status)' 503 503
++ '[' 503 = 503 ']'
++ pass 'powershell: chat after revoke refused (status)'
++ printf 'PASS %s\n' 'powershell: chat after revoke refused (status)'
+PASS powershell: chat after revoke refused (status)
++ passes=35
++ gcurl -s -o /dev/null -X DELETE https://127.0.0.1:18081/v1/admin/keys/kcbb0d7780a
++ curl -sS --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 120 -H 'Authorization: Bearer [REDACTED:token]' -s -o /dev/null -X DELETE https://127.0.0.1:18081/v1/admin/keys/kcbb0d7780a
++ '[' 1 -eq 1 ']'
++ echo '== powershell: three OSes (plan step 6 to 9)'
+== powershell: three OSes (plan step 6 to 9)
++ pn_down D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell
++ '[' -d D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node ']'
++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node
++ docker compose down -v --remove-orphans
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Name pcm-powershell -Models llama3.2:1b -HostOllama -Image p2p-ai/node:pc-check -Preset dev-all -Force
++ powershell -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-powershell\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Name pcm-powershell -Models llama3.2:1b -HostOllama -Image p2p-ai/node:pc-check -Preset dev-all -Force
++ check 'powershell: setup.ps1 -Preset dev-all (exit)' 0 0
++ '[' 0 = 0 ']'
++ pass 'powershell: setup.ps1 -Preset dev-all (exit)'
++ printf 'PASS %s\n' 'powershell: setup.ps1 -Preset dev-all (exit)'
+PASS powershell: setup.ps1 -Preset dev-all (exit)
++ passes=36
++ '[' 0 = 0 ']'
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node
+++ docker compose ps --format '{{.Service}} {{.State}}'
+++ grep -c ' running$'
++ out=8
++ '[' 8 -ge 8 ']'
++ pass 'powershell: 8 services running (3 node + runner pairs, ollama-guard and the gateway relay)'
++ printf 'PASS %s\n' 'powershell: 8 services running (3 node + runner pairs, ollama-guard and the gateway relay)'
+PASS powershell: 8 services running (3 node + runner pairs, ollama-guard and the gateway relay)
++ passes=37
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node
+++ docker compose ps --format '{{.Service}}'
+++ grep '^sandbox'
++ for svc in $(cd "$pnd" && docker compose ps --format '{{.Service}}' | grep '^sandbox')
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node
+++ docker compose exec -T sandbox python3 -c 'import os;print(sorted(os.listdir('\''/sys/class/net'\'')))'
+++ tr -d '\r'
++ out='['\''lo'\'']'
++ check 'powershell: sandbox has only loopback' '['\''lo'\'']' '['\''lo'\'']'
++ '[' '['\''lo'\'']' = '['\''lo'\'']' ']'
++ pass 'powershell: sandbox has only loopback'
++ printf 'PASS %s\n' 'powershell: sandbox has only loopback'
+PASS powershell: sandbox has only loopback
++ passes=38
++ for svc in $(cd "$pnd" && docker compose ps --format '{{.Service}}' | grep '^sandbox')
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node
+++ docker compose exec -T sandbox-ubi9 python3 -c 'import os;print(sorted(os.listdir('\''/sys/class/net'\'')))'
+++ tr -d '\r'
++ out='['\''lo'\'']'
++ check 'powershell: sandbox-ubi9 has only loopback' '['\''lo'\'']' '['\''lo'\'']'
++ '[' '['\''lo'\'']' = '['\''lo'\'']' ']'
++ pass 'powershell: sandbox-ubi9 has only loopback'
++ printf 'PASS %s\n' 'powershell: sandbox-ubi9 has only loopback'
+PASS powershell: sandbox-ubi9 has only loopback
++ passes=39
++ for svc in $(cd "$pnd" && docker compose ps --format '{{.Service}}' | grep '^sandbox')
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node
+++ docker compose exec -T sandbox-ubuntu2604 python3 -c 'import os;print(sorted(os.listdir('\''/sys/class/net'\'')))'
+++ tr -d '\r'
++ out='['\''lo'\'']'
++ check 'powershell: sandbox-ubuntu2604 has only loopback' '['\''lo'\'']' '['\''lo'\'']'
++ '[' '['\''lo'\'']' = '['\''lo'\'']' ']'
++ pass 'powershell: sandbox-ubuntu2604 has only loopback'
++ printf 'PASS %s\n' 'powershell: sandbox-ubuntu2604 has only loopback'
+PASS powershell: sandbox-ubuntu2604 has only loopback
++ passes=40
++ sleep 10
+++ gcurl https://127.0.0.1:18081/v1/admin/nodes/attached
+++ curl -sS --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 120 -H 'Authorization: Bearer [REDACTED:token]' https://127.0.0.1:18081/v1/admin/nodes/attached
+++ pyq -c $'\nimport json, sys\nd = json.load(sys.stdin)\nns = [n for n in d.get("nodes", d if isinstance(d, list) else []) if str(n.get("node_name", n.get("name", ""))).startswith(sys.argv[1] + "-")]\nprint(len({n.get("peer_id") for n in ns}), " ".join(sorted(str(n.get("node_name", n.get("name", ""))).rsplit("-", 1)[0] for n in ns)))\n' pcm-powershell
+++ python -I -c $'\nimport json, sys\nd = json.load(sys.stdin)\nns = [n for n in d.get("nodes", d if isinstance(d, list) else []) if str(n.get("node_name", n.get("name", ""))).startswith(sys.argv[1] + "-")]\nprint(len({n.get("peer_id") for n in ns}), " ".join(sorted(str(n.get("node_name", n.get("name", ""))).rsplit("-", 1)[0] for n in ns)))\n' pcm-powershell
+++ tr -d '\r'
++ out='3 pcm-powershell-debian12 pcm-powershell-ubi9 pcm-powershell-ubuntu2604'
++ check 'powershell: three attached nodes with distinct peer ids' '3 pcm-powershell-debian12 pcm-powershell-ubi9 pcm-powershell-ubuntu2604' '3 pcm-powershell-debian12 pcm-powershell-ubi9 pcm-powershell-ubuntu2604'
++ '[' '3 pcm-powershell-debian12 pcm-powershell-ubi9 pcm-powershell-ubuntu2604' = '3 pcm-powershell-debian12 pcm-powershell-ubi9 pcm-powershell-ubuntu2604' ']'
++ pass 'powershell: three attached nodes with distinct peer ids'
++ printf 'PASS %s\n' 'powershell: three attached nodes with distinct peer ids'
+PASS powershell: three attached nodes with distinct peer ids
++ passes=41
++ pn_down D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell
++ '[' -d D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node ']'
++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node
++ docker compose down -v --remove-orphans
++ for e in $editions
++ run_edition pwsh
++ local ps=pwsh clone=D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh pnd setup rc out peer
++ git clone -q /d/p2p-ai-ci/rd43 D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh
++ pnd=D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node
+++ winpath D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node/setup.ps1
+++ cygpath -w D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node/setup.ps1
++ setup='D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1'
+++ winpath D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
+++ cygpath -w D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
+++ winpath D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem
+++ cygpath -w D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem
++ base=('-NoProfile' '-ExecutionPolicy' 'Bypass' '-File' 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' '-GatewayUrl' 'https://host.docker.internal:18090' '-GatewayId' 'pc-check' '-PubKey' 'eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d' '-TokenFile' 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' '-CaFile' 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' '-GatewayOnLan')
++ local base
++ echo '== pwsh: refusals (plan step 1 to 3)'
+== pwsh: refusals (plan step 1 to 3)
++ rc=0
+++ winpath D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
+++ cygpath -w D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
++ pwsh -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl http://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -NoStart
++ rc=2
++ check 'pwsh: http gateway URL refused (exit)' 2 2
++ '[' 2 = 2 ']'
++ pass 'pwsh: http gateway URL refused (exit)'
++ printf 'PASS %s\n' 'pwsh: http gateway URL refused (exit)'
+PASS pwsh: http gateway URL refused (exit)
++ passes=42
++ rc=0
+++ printf a%.0s 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -NoStart
++ pwsh -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -NoStart
++ rc=4
++ check 'pwsh: wrong public key refused against the live gateway (exit)' 4 4
++ '[' 4 = 4 ']'
++ pass 'pwsh: wrong public key refused against the live gateway (exit)'
++ printf 'PASS %s\n' 'pwsh: wrong public key refused against the live gateway (exit)'
+PASS pwsh: wrong public key refused against the live gateway (exit)
++ passes=43
++ grep -q 'does not match the one you were given' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/last-pwsh.log
++ pass 'pwsh: refusal names the key mismatch'
++ printf 'PASS %s\n' 'pwsh: refusal names the key mismatch'
+PASS pwsh: refusal names the key mismatch
++ passes=44
++ rc=0
+++ printf b%.0s 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 33 34 35 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 54 55 56 57 58 59 60 61 62 63 64
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Pin bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -NoStart
++ pwsh -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Pin bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb -NoStart
++ rc=4
++ check 'pwsh: wrong certificate pin refused (exit)' 4 4
++ '[' 4 = 4 ']'
++ pass 'pwsh: wrong certificate pin refused (exit)'
++ printf 'PASS %s\n' 'pwsh: wrong certificate pin refused (exit)'
+PASS pwsh: wrong certificate pin refused (exit)
++ passes=45
++ grep -q 'does not match -Pin' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/last-pwsh.log
++ pass 'pwsh: refusal names the pin mismatch'
++ printf 'PASS %s\n' 'pwsh: refusal names the pin mismatch'
+PASS pwsh: refusal names the pin mismatch
++ passes=46
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -Token abcdefghijklmnopqrst -NoStart
++ pwsh -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -Token abcdefghijklmnopqrst -NoStart
++ rc=1
++ check 'pwsh: token on the command line refused (exit)' 1 1
++ '[' 1 = 1 ']'
++ pass 'pwsh: token on the command line refused (exit)'
++ printf 'PASS %s\n' 'pwsh: token on the command line refused (exit)'
+PASS pwsh: token on the command line refused (exit)
++ passes=47
++ rc=0
+++ winpath D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
+++ cygpath -w D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://[REDACTED:private-ip]:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -NoStart
++ pwsh -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://[REDACTED:private-ip]:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -NoStart
++ rc=2
++ check 'pwsh: private gateway address without -GatewayOnLan refused (exit)' 2 2
++ '[' 2 = 2 ']'
++ pass 'pwsh: private gateway address without -GatewayOnLan refused (exit)'
++ printf 'PASS %s\n' 'pwsh: private gateway address without -GatewayOnLan refused (exit)'
+PASS pwsh: private gateway address without -GatewayOnLan refused (exit)
++ passes=48
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://127.0.0.1:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -NoStart
++ pwsh -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://127.0.0.1:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -NoStart
++ rc=2
++ check 'pwsh: loopback gateway address refused even with -GatewayOnLan (exit)' 2 2
++ '[' 2 = 2 ']'
++ pass 'pwsh: loopback gateway address refused even with -GatewayOnLan (exit)'
++ printf 'PASS %s\n' 'pwsh: loopback gateway address refused even with -GatewayOnLan (exit)'
+PASS pwsh: loopback gateway address refused even with -GatewayOnLan (exit)
++ passes=49
++ for bad in "dev-core-ubi9,dev-core-ubi9" "dev-core-debian12,base" "dev-core-debian12,evil"
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-ubi9,dev-core-ubi9 -NoStart
++ pwsh -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-ubi9,dev-core-ubi9 -NoStart
++ rc=2
++ '[' 2 = 1 ']'
++ '[' 2 = 2 ']'
++ pass 'pwsh: -Sandbox dev-core-ubi9,dev-core-ubi9 refused (2)'
++ printf 'PASS %s\n' 'pwsh: -Sandbox dev-core-ubi9,dev-core-ubi9 refused (2)'
+PASS pwsh: -Sandbox dev-core-ubi9,dev-core-ubi9 refused (2)
++ passes=50
++ for bad in "dev-core-ubi9,dev-core-ubi9" "dev-core-debian12,base" "dev-core-debian12,evil"
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-debian12,base -NoStart
++ pwsh -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-debian12,base -NoStart
++ rc=2
++ '[' 2 = 1 ']'
++ '[' 2 = 2 ']'
++ pass 'pwsh: -Sandbox dev-core-debian12,base refused (2)'
++ printf 'PASS %s\n' 'pwsh: -Sandbox dev-core-debian12,base refused (2)'
+PASS pwsh: -Sandbox dev-core-debian12,base refused (2)
++ passes=51
++ for bad in "dev-core-ubi9,dev-core-ubi9" "dev-core-debian12,base" "dev-core-debian12,evil"
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-debian12,evil -NoStart
++ pwsh -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-debian12,evil -NoStart
++ rc=2
++ '[' 2 = 1 ']'
++ '[' 2 = 2 ']'
++ pass 'pwsh: -Sandbox dev-core-debian12,evil refused (2)'
++ printf 'PASS %s\n' 'pwsh: -Sandbox dev-core-debian12,evil refused (2)'
+PASS pwsh: -Sandbox dev-core-debian12,evil refused (2)
++ passes=52
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-debian12,dev-core-ubi9 -SandboxImage x/y:1 -NoStart
++ pwsh -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Sandbox dev-core-debian12,dev-core-ubi9 -SandboxImage x/y:1 -NoStart
++ rc=1
++ '[' 1 = 1 ']'
++ pass 'pwsh: -SandboxImage with several OSes refused (1)'
++ printf 'PASS %s\n' 'pwsh: -SandboxImage with several OSes refused (1)'
+PASS pwsh: -SandboxImage with several OSes refused (1)
++ passes=53
++ '[' '!' -e D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node/.env ']'
++ pass 'pwsh: no .env written by the refused runs'
++ printf 'PASS %s\n' 'pwsh: no .env written by the refused runs'
+PASS pwsh: no .env written by the refused runs
++ passes=54
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Lang rust -Sandbox dev-core-ubi9 -NoStart
++ pwsh -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Lang rust -Sandbox dev-core-ubi9 -NoStart
++ check 'pwsh: -Lang rust with -CaFile accepted (exit)' 0 0
++ '[' 0 = 0 ']'
++ pass 'pwsh: -Lang rust with -CaFile accepted (exit)'
++ printf 'PASS %s\n' 'pwsh: -Lang rust with -CaFile accepted (exit)'
+PASS pwsh: -Lang rust with -CaFile accepted (exit)
++ passes=55
++ grep -q '^COMPOSE_FILE=.*compose\.direct-gateway\.yml' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node/.env
++ grep -q 'cannot use the gateway relay' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/last-pwsh.log
++ pass 'pwsh: -Lang rust gets the direct layout and the warning'
++ printf 'PASS %s\n' 'pwsh: -Lang rust gets the direct layout and the warning'
+PASS pwsh: -Lang rust gets the direct layout and the warning
++ passes=56
++ echo '== pwsh: single node start (plan step 4 and 5)'
+== pwsh: single node start (plan step 4 and 5)
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Name pc-pwsh -Models llama3.2:1b -HostOllama -Image p2p-ai/node:pc-check -Force
++ pwsh -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Name pc-pwsh -Models llama3.2:1b -HostOllama -Image p2p-ai/node:pc-check -Force
++ check 'pwsh: setup.ps1 single node (exit)' 0 0
++ '[' 0 = 0 ']'
++ pass 'pwsh: setup.ps1 single node (exit)'
++ printf 'PASS %s\n' 'pwsh: setup.ps1 single node (exit)'
+PASS pwsh: setup.ps1 single node (exit)
++ passes=57
++ '[' 0 = 0 ']'
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node
+++ docker compose ps --format '{{.Service}} {{.State}}'
+++ sort
+++ tr '\n' ' '
++ out='gateway-relay running ollama-guard running p2p-node running '
++ case "$out" in
++ pass 'pwsh: p2p-node running'
++ printf 'PASS %s\n' 'pwsh: p2p-node running'
+PASS pwsh: p2p-node running
++ passes=58
++ case "$out" in
++ pass 'pwsh: ollama-guard running (host Ollama)'
++ printf 'PASS %s\n' 'pwsh: ollama-guard running (host Ollama)'
+PASS pwsh: ollama-guard running (host Ollama)
++ passes=59
++ case "$out" in
++ pass 'pwsh: gateway-relay running'
++ printf 'PASS %s\n' 'pwsh: gateway-relay running'
+PASS pwsh: gateway-relay running
++ passes=60
+++ tr ' ' '\n'
++++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node
++++ docker compose ps -q p2p-node
+++ sed '/^$/d'
+++ sort
+++ tr '\n' ' '
+++ docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' e896b8a9c6360202415f0fefec2b227950b44a3fa4dc7c065be47c16d55320e6
++ out='p2p-peer-node_backend p2p-peer-node_relay_internal '
++ check 'pwsh: node networks' 'p2p-peer-node_backend p2p-peer-node_relay_internal ' 'p2p-peer-node_backend p2p-peer-node_relay_internal '
++ '[' 'p2p-peer-node_backend p2p-peer-node_relay_internal ' = 'p2p-peer-node_backend p2p-peer-node_relay_internal ' ']'
++ pass 'pwsh: node networks'
++ printf 'PASS %s\n' 'pwsh: node networks'
+PASS pwsh: node networks
++ passes=61
+++ tr ' ' '\n'
++++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node
++++ docker compose ps -q gateway-relay
+++ sed '/^$/d'
+++ sort
+++ tr '\n' ' '
+++ docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' d7a514118f5bc5bfb1e3d5f7a35a048752d1e66d152bcc10b60bbfc1fd0786d6
++ out='p2p-peer-node_gateway_egress p2p-peer-node_relay_internal '
++ check 'pwsh: relay networks' 'p2p-peer-node_gateway_egress p2p-peer-node_relay_internal ' 'p2p-peer-node_gateway_egress p2p-peer-node_relay_internal '
++ '[' 'p2p-peer-node_gateway_egress p2p-peer-node_relay_internal ' = 'p2p-peer-node_gateway_egress p2p-peer-node_relay_internal ' ']'
++ pass 'pwsh: relay networks'
++ printf 'PASS %s\n' 'pwsh: relay networks'
+PASS pwsh: relay networks
++ passes=62
++ grep -q '^P2P_RELAY_TARGETS=host.docker.internal:18090$' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node/.env
++ grep -q '^P2P_RELAY_ALLOW_PRIVATE=1$' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node/.env
++ pass 'pwsh: .env names the relay target and allows the private address'
++ printf 'PASS %s\n' 'pwsh: .env names the relay target and allows the private address'
+PASS pwsh: .env names the relay target and allows the private address
++ passes=63
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node
+++ docker compose ps --format '{{range .Publishers}}{{if .PublishedPort}}{{.URL}}:{{.PublishedPort}} {{end}}{{end}}'
+++ tr -d '\n '
++ out=
++ '[' -z '' ']'
++ pass 'pwsh: no published ports on the node host'
++ printf 'PASS %s\n' 'pwsh: no published ports on the node host'
+PASS pwsh: no published ports on the node host
++ passes=64
+++ cat D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/token
++ grep -q YrhQ4nBs5Lkjof5nJyMYbICXef-Xx5L3NWF_J05rEwo D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node/.env
++ pass 'pwsh: token not in .env'
++ printf 'PASS %s\n' 'pwsh: token not in .env'
+PASS pwsh: token not in .env
++ passes=65
+++ grep -c :
++++ winpath D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node/secrets
++++ cygpath -w D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node/secrets
+++ icacls 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\secrets'
++ out=1
++ '[' 1 -le 2 ']'
++ pass 'pwsh: secrets folder ACL has one rule'
++ printf 'PASS %s\n' 'pwsh: secrets folder ACL has one rule'
+PASS pwsh: secrets folder ACL has one rule
++ passes=66
++ peer=
+++ seq 1 30
++ for _ in $(seq 1 30)
+++ gcurl https://127.0.0.1:18081/v1/admin/nodes/attached
+++ curl -sS --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 120 -H 'Authorization: Bearer [REDACTED:token]' https://127.0.0.1:18081/v1/admin/nodes/attached
+++ pyq -c $'\nimport json, sys\nd = json.load(sys.stdin)\nfor n in d.get("nodes", d if isinstance(d, list) else []):\n    if str(n.get("node_name", n.get("name", ""))).startswith(sys.argv[1] + "-"):\n        print(n.get("peer_id", "")); break\n' pc-pwsh
++ peer=d28b2f8e3d971163d01983557fd9167786b7224d
++ '[' -n d28b2f8e3d971163d01983557fd9167786b7224d ']'
++ break
++ '[' -n d28b2f8e3d971163d01983557fd9167786b7224d ']'
++ pass 'pwsh: gateway lists pc-pwsh-<6 hex> as attached'
++ printf 'PASS %s\n' 'pwsh: gateway lists pc-pwsh-<6 hex> as attached'
+PASS pwsh: gateway lists pc-pwsh-<6 hex> as attached
++ passes=67
++ local key kid
++ read -r kid key
+++ gcurl -X POST https://127.0.0.1:18081/v1/admin/keys -H 'Content-Type: application/json' -d '{"name":"pc-check"}'
+++ curl -sS --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 120 -H 'Authorization: Bearer [REDACTED:token]' -X POST https://127.0.0.1:18081/v1/admin/keys -H 'Content-Type: application/json' -d '{"name":"pc-check"}'
+++ pyq -c 'import json,sys; k=json.load(sys.stdin); print(k.get("id",""), k.get("key",""))'
+++ python -I -c 'import json,sys; k=json.load(sys.stdin); print(k.get("id",""), k.get("key",""))'
+++ tr -d '\r'
+++ chat
+++ curl -s -o D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/chat.json -w '%{http_code}' --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 180 -H 'Authorization: Bearer [REDACTED:token]' -H 'Content-Type: application/json' -d '{"model":"llama3.2:1b","stream":false,"max_tokens":16,"messages":[{"role":"user","content":"Reply with the single word: ready"}]}' https://127.0.0.1:18081/v1/chat/completions
++ check 'pwsh: chat before approval refused (status)' 503 503
++ '[' 503 = 503 ']'
++ pass 'pwsh: chat before approval refused (status)'
++ printf 'PASS %s\n' 'pwsh: chat before approval refused (status)'
+PASS pwsh: chat before approval refused (status)
++ passes=68
+++ gcurl -s -o /dev/null -w '%{http_code}' -X POST https://127.0.0.1:18081/v1/admin/nodes/approve -H 'Content-Type: application/json' -d '{"peer_id":"d28b2f8e3d971163d01983557fd9167786b7224d","max_vram_gb":20,"max_ram_gb":16,"max_cpu_cores":8}'
+++ curl -sS --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 120 -H 'Authorization: Bearer [REDACTED:token]' -s -o /dev/null -w '%{http_code}' -X POST https://127.0.0.1:18081/v1/admin/nodes/approve -H 'Content-Type: application/json' -d '{"peer_id":"d28b2f8e3d971163d01983557fd9167786b7224d","max_vram_gb":20,"max_ram_gb":16,"max_cpu_cores":8}'
++ out=200
++ check 'pwsh: approve the node (status)' 200 200
++ '[' 200 = 200 ']'
++ pass 'pwsh: approve the node (status)'
++ printf 'PASS %s\n' 'pwsh: approve the node (status)'
+PASS pwsh: approve the node (status)
++ passes=69
++ local st=
+++ seq 1 10
++ for _ in $(seq 1 10)
+++ chat
+++ curl -s -o D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/chat.json -w '%{http_code}' --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 180 -H 'Authorization: Bearer [REDACTED:token]' -H 'Content-Type: application/json' -d '{"model":"llama3.2:1b","stream":false,"max_tokens":16,"messages":[{"role":"user","content":"Reply with the single word: ready"}]}' https://127.0.0.1:18081/v1/chat/completions
++ st=200
++ '[' 200 = 200 ']'
++ break
++ check 'pwsh: chat after approval answered by the host Ollama (status)' 200 200
++ '[' 200 = 200 ']'
++ pass 'pwsh: chat after approval answered by the host Ollama (status)'
++ printf 'PASS %s\n' 'pwsh: chat after approval answered by the host Ollama (status)'
+PASS pwsh: chat after approval answered by the host Ollama (status)
++ passes=70
++ python -I -c 'import json,sys; t=json.load(open(sys.argv[1]))["choices"][0]["message"]["content"]; sys.exit(0 if t.strip() else 1)' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/chat.json
++ pass 'pwsh: answer is not empty'
++ printf 'PASS %s\n' 'pwsh: answer is not empty'
+PASS pwsh: answer is not empty
++ passes=71
+++ gcurl -s -o /dev/null -w '%{http_code}' -X DELETE https://127.0.0.1:18081/v1/admin/nodes/approved/d28b2f8e3d971163d01983557fd9167786b7224d
+++ curl -sS --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 120 -H 'Authorization: Bearer [REDACTED:token]' -s -o /dev/null -w '%{http_code}' -X DELETE https://127.0.0.1:18081/v1/admin/nodes/approved/d28b2f8e3d971163d01983557fd9167786b7224d
++ check 'pwsh: revoke the approval (status)' 200 200
++ '[' 200 = 200 ']'
++ pass 'pwsh: revoke the approval (status)'
++ printf 'PASS %s\n' 'pwsh: revoke the approval (status)'
+PASS pwsh: revoke the approval (status)
++ passes=72
+++ chat
+++ curl -s -o D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/chat.json -w '%{http_code}' --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 180 -H 'Authorization: Bearer [REDACTED:token]' -H 'Content-Type: application/json' -d '{"model":"llama3.2:1b","stream":false,"max_tokens":16,"messages":[{"role":"user","content":"Reply with the single word: ready"}]}' https://127.0.0.1:18081/v1/chat/completions
++ check 'pwsh: chat after revoke refused (status)' 503 503
++ '[' 503 = 503 ']'
++ pass 'pwsh: chat after revoke refused (status)'
++ printf 'PASS %s\n' 'pwsh: chat after revoke refused (status)'
+PASS pwsh: chat after revoke refused (status)
++ passes=73
++ gcurl -s -o /dev/null -X DELETE https://127.0.0.1:18081/v1/admin/keys/k0720956be7
++ curl -sS --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 120 -H 'Authorization: Bearer [REDACTED:token]' -s -o /dev/null -X DELETE https://127.0.0.1:18081/v1/admin/keys/k0720956be7
++ '[' 1 -eq 1 ']'
++ echo '== pwsh: three OSes (plan step 6 to 9)'
+== pwsh: three OSes (plan step 6 to 9)
++ pn_down D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh
++ '[' -d D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node ']'
++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node
++ docker compose down -v --remove-orphans
++ rc=0
++ sp -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Name pcm-pwsh -Models llama3.2:1b -HostOllama -Image p2p-ai/node:pc-check -Preset dev-all -Force
++ pwsh -NoProfile -ExecutionPolicy Bypass -File 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\node-pwsh\deploy\peer-node\setup.ps1' -GatewayUrl https://host.docker.internal:18090 -GatewayId pc-check -PubKey eedd2bd98b5154f0f5cdd9ac4f1fe7c8a99d251abbe70ef978576c84107ca97d -TokenFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\token' -CaFile 'D:\p2p-ai-ci\tmp43\tmp.1tDj9Dwuru\ca.pem' -GatewayOnLan -Name pcm-pwsh -Models llama3.2:1b -HostOllama -Image p2p-ai/node:pc-check -Preset dev-all -Force
++ check 'pwsh: setup.ps1 -Preset dev-all (exit)' 0 0
++ '[' 0 = 0 ']'
++ pass 'pwsh: setup.ps1 -Preset dev-all (exit)'
++ printf 'PASS %s\n' 'pwsh: setup.ps1 -Preset dev-all (exit)'
+PASS pwsh: setup.ps1 -Preset dev-all (exit)
++ passes=74
++ '[' 0 = 0 ']'
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node
+++ docker compose ps --format '{{.Service}} {{.State}}'
+++ grep -c ' running$'
++ out=8
++ '[' 8 -ge 8 ']'
++ pass 'pwsh: 8 services running (3 node + runner pairs, ollama-guard and the gateway relay)'
++ printf 'PASS %s\n' 'pwsh: 8 services running (3 node + runner pairs, ollama-guard and the gateway relay)'
+PASS pwsh: 8 services running (3 node + runner pairs, ollama-guard and the gateway relay)
++ passes=75
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node
+++ docker compose ps --format '{{.Service}}'
+++ grep '^sandbox'
++ for svc in $(cd "$pnd" && docker compose ps --format '{{.Service}}' | grep '^sandbox')
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node
+++ docker compose exec -T sandbox python3 -c 'import os;print(sorted(os.listdir('\''/sys/class/net'\'')))'
+++ tr -d '\r'
++ out='['\''lo'\'']'
++ check 'pwsh: sandbox has only loopback' '['\''lo'\'']' '['\''lo'\'']'
++ '[' '['\''lo'\'']' = '['\''lo'\'']' ']'
++ pass 'pwsh: sandbox has only loopback'
++ printf 'PASS %s\n' 'pwsh: sandbox has only loopback'
+PASS pwsh: sandbox has only loopback
++ passes=76
++ for svc in $(cd "$pnd" && docker compose ps --format '{{.Service}}' | grep '^sandbox')
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node
+++ docker compose exec -T sandbox-ubi9 python3 -c 'import os;print(sorted(os.listdir('\''/sys/class/net'\'')))'
+++ tr -d '\r'
++ out='['\''lo'\'']'
++ check 'pwsh: sandbox-ubi9 has only loopback' '['\''lo'\'']' '['\''lo'\'']'
++ '[' '['\''lo'\'']' = '['\''lo'\'']' ']'
++ pass 'pwsh: sandbox-ubi9 has only loopback'
++ printf 'PASS %s\n' 'pwsh: sandbox-ubi9 has only loopback'
+PASS pwsh: sandbox-ubi9 has only loopback
++ passes=77
++ for svc in $(cd "$pnd" && docker compose ps --format '{{.Service}}' | grep '^sandbox')
+++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node
+++ docker compose exec -T sandbox-ubuntu2604 python3 -c 'import os;print(sorted(os.listdir('\''/sys/class/net'\'')))'
+++ tr -d '\r'
++ out='['\''lo'\'']'
++ check 'pwsh: sandbox-ubuntu2604 has only loopback' '['\''lo'\'']' '['\''lo'\'']'
++ '[' '['\''lo'\'']' = '['\''lo'\'']' ']'
++ pass 'pwsh: sandbox-ubuntu2604 has only loopback'
++ printf 'PASS %s\n' 'pwsh: sandbox-ubuntu2604 has only loopback'
+PASS pwsh: sandbox-ubuntu2604 has only loopback
++ passes=78
++ sleep 10
+++ gcurl https://127.0.0.1:18081/v1/admin/nodes/attached
+++ curl -sS --ssl-no-revoke --cacert D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/ca.pem --max-time 120 -H 'Authorization: Bearer [REDACTED:token]' https://127.0.0.1:18081/v1/admin/nodes/attached
+++ pyq -c $'\nimport json, sys\nd = json.load(sys.stdin)\nns = [n for n in d.get("nodes", d if isinstance(d, list) else []) if str(n.get("node_name", n.get("name", ""))).startswith(sys.argv[1] + "-")]\nprint(len({n.get("peer_id") for n in ns}), " ".join(sorted(str(n.get("node_name", n.get("name", ""))).rsplit("-", 1)[0] for n in ns)))\n' pcm-pwsh
+++ python -I -c $'\nimport json, sys\nd = json.load(sys.stdin)\nns = [n for n in d.get("nodes", d if isinstance(d, list) else []) if str(n.get("node_name", n.get("name", ""))).startswith(sys.argv[1] + "-")]\nprint(len({n.get("peer_id") for n in ns}), " ".join(sorted(str(n.get("node_name", n.get("name", ""))).rsplit("-", 1)[0] for n in ns)))\n' pcm-pwsh
+++ tr -d '\r'
++ out='3 pcm-pwsh-debian12 pcm-pwsh-ubi9 pcm-pwsh-ubuntu2604'
++ check 'pwsh: three attached nodes with distinct peer ids' '3 pcm-pwsh-debian12 pcm-pwsh-ubi9 pcm-pwsh-ubuntu2604' '3 pcm-pwsh-debian12 pcm-pwsh-ubi9 pcm-pwsh-ubuntu2604'
++ '[' '3 pcm-pwsh-debian12 pcm-pwsh-ubi9 pcm-pwsh-ubuntu2604' = '3 pcm-pwsh-debian12 pcm-pwsh-ubi9 pcm-pwsh-ubuntu2604' ']'
++ pass 'pwsh: three attached nodes with distinct peer ids'
++ printf 'PASS %s\n' 'pwsh: three attached nodes with distinct peer ids'
+PASS pwsh: three attached nodes with distinct peer ids
++ passes=79
++ pn_down D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh
++ '[' -d D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node ']'
++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node
++ docker compose down -v --remove-orphans
++ docker compose -p p2p-pc-gw -f /d/p2p-ai-ci/rd43/deploy/gateway/compose.yml --env-file D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/gw.env logs --no-color gateway
++ grep -c 'hello refused' D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/gateway.log
++ true
++ echo 'leaf certificate pin used for the wrong-pin case differs from the real one: 7d1eb890...'
+leaf certificate pin used for the wrong-pin case differs from the real one: 7d1eb890...
++ echo 'RESULT: 79 passed, 0 failed'
+RESULT: 79 passed, 0 failed
++ '[' 0 -eq 0 ']'
++ cleanup
++ '[' 0 -eq 1 ']'
++ for d in "$work"/node-*
++ pn_down D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-build.log
++ '[' -d D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-build.log/deploy/peer-node ']'
++ true
++ for d in "$work"/node-*
++ pn_down D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell
++ '[' -d D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node ']'
++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-powershell/deploy/peer-node
++ docker compose down -v --remove-orphans
++ for d in "$work"/node-*
++ pn_down D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh
++ '[' -d D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node ']'
++ cd D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/node-pwsh/deploy/peer-node
++ docker compose down -v --remove-orphans
++ docker compose -p p2p-pc-gw -f /d/p2p-ai-ci/rd43/deploy/gateway/compose.yml --env-file D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru/gw.env down -v --remove-orphans
++ rm -rf D:/p2p-ai-ci/tmp43/tmp.1tDj9Dwuru
+rc=0 
