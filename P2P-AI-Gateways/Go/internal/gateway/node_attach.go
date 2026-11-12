@@ -320,6 +320,8 @@ type nodeAttach struct {
 	// peerLimit is the token bucket of each attached peer, by peer ID, for requests that carry
 	// a live session token (see ServeHTTP).
 	peerLimit *RateLimiter
+	// infoCache holds sanitized model_info answers by digest (node_model_info.go).
+	infoCache modelInfoCache
 }
 
 // peerRateFactor sets an attached peer's own request rate and burst: this many times the per-IP
@@ -1025,6 +1027,7 @@ func (a *nodeAttach) syncNode(p *attachedPeer, full bool) error {
 	// SECURITY: strict boolean, anything else (missing, string, number) means "does not serve" (CWE-20).
 	n.ServesPublic, _ = caps["serve_public_network"].(bool)
 	n.Embeds = nodeFeature(caps["features"], embedFeature)
+	n.ModelInfo = nodeFeature(caps["features"], modelInfoFeature)
 	// SECURITY: the level is the approval's (when approval is on and the admin gave one) or
 	// GATEWAY_NODE_TRUST; nothing the node sends is consulted (CWE-807, trust.go).
 	if a.isOpen(peerID) {

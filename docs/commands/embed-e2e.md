@@ -13,11 +13,15 @@ and then:
    `embed_v1`);
 3. calls `POST /v1/embeddings` (two inputs, `dimensions: 5`), `POST /api/embed` (`truncate`, `options.num_ctx`) and
    `POST /api/embeddings`, and compares the vectors with the mock's fixed answer `[len(input), 0.5, -1, 0, ...]`;
-4. checks that a model no node serves is refused, and that no input text appears in the gateway, node or mock logs.
+4. calls `POST /api/show` (added 2026-11-12, NODE-SPEC 3.2 "Model metadata"): with a node that lists `model_info_v1`
+   (`MODEL_INFO_NODES` in the script; the Go node so far) the answer holds the mock's family, context length and
+   capabilities; with any other node it is the minimal answer. Either way it never holds the mock's modelfile,
+   template, licence or tokenizer data;
+5. checks that a model no node serves is refused, and that no input text appears in the gateway, node or mock logs.
 
 The vectors travel as float32 from the node (`vectors_b64`) and are unpacked by the gateway, so equal values prove
 the whole path. Checked 2026-11-12 in the cloud with all five nodes (Go, Python, TypeScript, Rust and C++): 9 of 9
-each.
+each; with the `/api/show` check, 10 of 10 with the Go and Python nodes.
 
 ```
 python3 scripts/embed_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-bin FILE] [--keep]

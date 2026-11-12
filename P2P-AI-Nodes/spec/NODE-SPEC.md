@@ -76,7 +76,8 @@ snapshots of a project copy when its workspace manager is on). The Go gateway se
 (`docs/features/sandbox-workspace-tools.md`). The node re-sends its capabilities within 30 s
 when the runner appears or goes away.
 Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
-`embed` command (section 3.2); a gateway sends `embed` only to a node that lists it.
+`embed` command (section 3.2); a gateway sends `embed` only to a node that lists it. `model_info_v1` (since
+2026-11-12; Go node so far) means the node answers `model_info` (section 3.2, "Model metadata").
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 Optional `net` (Go node, when `web_socket` is set, the web runner answers and it reports `network: "internal"`): the
 runner's own `GET /v1/web/info` record `{version, network, tools["web_fetch"], limits{max_url_bytes, max_body_bytes,
@@ -122,8 +123,9 @@ inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_
 `web_fetch{request_id, url, links?, origin?}` (Go node only so far; below).
 `compose_up_test{request_id, compose, check?{service, command?}, timeout_s?, origin?}` (Go node only, since
 2026-11-12; below).
-`embed{request_id, model_digest, input[], truncate?, dimensions?, options?{context_tokens}, origin?}` (Go and Python
-nodes so far; below).
+`embed{request_id, model_digest, input[], truncate?, dimensions?, options?{context_tokens}, origin?}` (all five
+nodes; below).
+`model_info{request_id, model_digest, origin?}` (Go node so far, since 2026-11-12; below).
 `session_open{session_id, wall_s?, idle_s?, files?, inputs?, input_grant?, env?, workspace?, origin?}` and
 `session_op{session_id, op, proc_id?, argv?, cwd?, timeout_s?, data?, close_stdin?, offset?, max_bytes?, wait_ms?, origin?}`
 (process sessions; Go node only so far; below).
@@ -159,6 +161,24 @@ one vector per input, equal lengths 1-65536 and finite values that fit a float32
 `command_result{ok:true, embed:{dims, vectors_b64[], prompt_eval_count}}`: one standard base64 string of `dims`
 little-endian float32 values per input, in input order. Error messages are fixed and never echo the text or the
 backend's error (CWE-209, CWE-532).
+
+Model metadata (`model_info`; Go node so far, listed as `model_info_v1` in capabilities `features`): a small record of
+a loaded model's metadata for the gateway's `POST /api/show`, so clients can read the family, size, quantization,
+capabilities and context length of a model that lives only on contributor nodes. The node applies the **same policy as
+`run_inference`** (mode, origin, allow-list, the model must be loaded, limits, the public-network gate). `request_id`
+matches `^[A-Za-z0-9_-]{1,64}$` (`invalid_argument` otherwise). At most 2 run at once (`resource_exhausted`), off the
+heartbeat loop, with a 10 s backend deadline; after shutdown began the answer is `unavailable`. The node calls Ollama
+`/api/show` with only `{"model": <its own name>}`, reads at most 4 MiB (a backend error is `unavailable`), and sends
+only this allow-list (anything else is dropped, never an error):
+`command_result{ok:true, model_info:{details{format, family, families[], parameter_size, quantization_level},
+model_info{...}, capabilities[]}}`, where `format` matches `^[a-z0-9_]{1,16}$`, `family` and each of at most 8
+`families` `^[A-Za-z0-9_.-]{1,32}$`, `parameter_size` `^[0-9]{1,6}(\.[0-9]{1,3})?[KMBT]?$`, `quantization_level`
+`^[A-Za-z0-9_]{1,16}$`; `model_info` holds at most 16 entries: `general.architecture` (`^[a-z0-9_-]{1,32}$`),
+`general.parameter_count` and `<arch>.context_length|embedding_length|block_count|attention.head_count|
+attention.head_count_kv|feed_forward_length|vocab_size` as whole numbers 0 to 2^53; `capabilities` holds only
+`completion`, `tools`, `insert`, `vision`, `embedding` and `thinking`, each once. The modelfile, template, parameters,
+license and tokenizer data are never sent (they can name paths on the node's machine, and are large; CWE-200,
+CWE-400). The gateway checks the same rules again.
 
 `run_job` (all five nodes; the Python, TypeScript, Rust and C++ nodes list no `node_features` and refuse `inputs` and `workspace` with `failed_precondition`; `docs/features/sandbox-runner.md`): the node does **not** run it. Without
 `sandbox_socket` it answers `permission_denied` / `sandbox_disabled`. With it, the node applies `mode` and the same

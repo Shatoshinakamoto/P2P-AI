@@ -387,8 +387,8 @@ var showFields = []string{"parameters", "template", "details", "model_info", "ca
 // show answers POST /api/show {"model": name} (or the older "name").
 //
 // When the gateway's own Ollama (static node) serves the model, its metadata is returned,
-// reduced to showFields. Otherwise (the model lives on contributor nodes, which have no
-// metadata command) a minimal answer is built from the catalog.
+// reduced to showFields. Otherwise attached nodes that list "model_info_v1" are asked
+// (node_model_info.go), and when none answers a minimal answer is built from the catalog.
 func (g *Gateway) show(w http.ResponseWriter, ctx context.Context, k *APIKey, b Map) *apiErr {
 	model, _ := b["model"].(string)
 	if model == "" {
@@ -407,6 +407,12 @@ func (g *Gateway) show(w http.ResponseWriter, ctx context.Context, k *APIKey, b 
 			if v, has := meta[f]; has {
 				out[f] = v
 			}
+		}
+	} else if meta := g.attachedModelInfo(ctx, k, c.ID); meta != nil {
+		// SECURITY: contributor metadata is already reduced to an allow-list (sanitizeModelInfo,
+		// CWE-20/CWE-116); no template, parameters or modelfile come from a contributor node.
+		for f, v := range meta {
+			out[f] = v
 		}
 	}
 	out["p2p"] = Map{"providers": c.Providers, "clusters": c.Clusters, "digests": c.Digests}

@@ -927,6 +927,9 @@ type Node struct {
 	// Embeds marks an attached node whose capabilities list the feature "embed_v1": it answers the
 	// signed `embed` command (node_embed.go). Strict list of strings; anything else means false (CWE-20).
 	Embeds bool
+	// ModelInfo marks an attached node whose capabilities list "model_info_v1": it answers the
+	// signed model_info command, so /api/show can give its model metadata (node_model_info.go).
+	ModelInfo bool
 	// Attached marks a node connected to this replica's node attachment listener
 	// (node_attach.go). Such nodes are replica-local (never written to Redis) and are called
 	// in-process through attachPeer instead of over HTTP at Endpoint.

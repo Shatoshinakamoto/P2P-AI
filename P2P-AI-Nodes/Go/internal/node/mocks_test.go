@@ -68,6 +68,10 @@ type MockOllama struct {
 	// EmbedReply (the whole answer) or EmbedStatus is set.
 	EmbedReply  map[string]any
 	EmbedStatus int
+	// Model info tests (model_info_test.go): /api/show answers ShowReply (default: a llama-like record with a
+	// template, a modelfile and tokenizer data the node must drop), or ShowStatus.
+	ShowReply  map[string]any
+	ShowStatus int
 }
 
 // finalChunk is the done chunk of an /api/generate answer with n tokens. Caller holds m.mu.
@@ -119,6 +123,25 @@ func NewMockOllama(installed map[string]string) *MockOllama {
 				vecs = append(vecs, []float64{float64(len(s)), 0.5, -1})
 			}
 			writeJSON(w, map[string]any{"model": b["model"], "embeddings": vecs, "prompt_eval_count": len(in)})
+		case r.URL.Path == "/api/show":
+			b := readBody(r)
+			m.Requests = append(m.Requests, map[string]any{"path": r.URL.Path, "body": b})
+			if m.ShowStatus != 0 {
+				w.WriteHeader(m.ShowStatus)
+				return
+			}
+			if m.ShowReply != nil {
+				writeJSON(w, m.ShowReply)
+				return
+			}
+			writeJSON(w, map[string]any{"modelfile": "FROM /home/user/.ollama/blobs/x", "template": "{{ .Prompt }}",
+				"parameters": "stop x", "license": "text",
+				"details": map[string]any{"format": "gguf", "family": "llama", "families": []any{"llama"},
+					"parameter_size": "1.2B", "quantization_level": "Q8_0", "parent_model": "/tmp/x"},
+				"model_info": map[string]any{"general.architecture": "llama", "general.parameter_count": 1235814432,
+					"llama.context_length": 131072, "llama.embedding_length": 2048, "tokenizer.ggml.tokens": []any{"a", "b"},
+					"general.basename": "<b>x</b>"},
+				"capabilities": []any{"completion", "tools", "admin"}})
 		case r.URL.Path == "/api/version":
 			writeJSON(w, map[string]any{"version": "mock"})
 		case r.URL.Path == "/api/generate":
