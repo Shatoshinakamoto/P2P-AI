@@ -15,7 +15,8 @@ package sandbox
 //   - the helper fails closed on bad arguments; the start-up self check passes;
 //   - PATH lookup finds .exe files only; a junction is never followed by safeJoin or collect (CWE-59);
 //   - a job cannot replace a fixed environment entry by changing its case (CWE-454);
-//   - the firewall check accepts only all three profiles on with outbound blocked (NIST SC-7, CWE-636).
+//   - the firewall check accepts only all three profiles on with outbound blocked and no outbound allow rule but the
+//     DHCP client's (NIST SC-7, CWE-636).
 //
 // The KillAll test ends every process of the account running it, so it runs only when P2P_SANDBOX_TEST_KILLALL=1,
 // on a dedicated account (the VM's runner account), never on a desktop.
@@ -486,22 +487,33 @@ func TestFixedEnvironmentIgnoresCase(t *testing.T) {
 	}
 }
 
-func TestCheckFirewallProfiles(t *testing.T) {
-	good := "Domain True Block\r\nPrivate True Block\r\nPublic True Block\r\n"
-	if err := checkFirewallProfiles([]byte(good)); err != nil {
-		t.Fatalf("good profiles refused: %v", err)
+func TestCheckFirewall(t *testing.T) {
+	const profiles = "Domain True Block\r\nPrivate True Block\r\nPublic True Block\r\n"
+	for name, out := range map[string]string{
+		"no outbound rule": profiles + "End\r\n",
+		"only DHCP":        profiles + "OutboundAllow CoreNet-DHCP-Out\r\nEnd\r\n",
+	} {
+		if err := checkFirewall([]byte(out)); err != nil {
+			t.Errorf("%s: refused: %v", name, err)
+		}
 	}
 	for name, out := range map[string]string{
-		"outbound allowed": "Domain True Block\nPrivate True Allow\nPublic True Block\n",
-		"profile off":      "Domain True Block\nPrivate True Block\nPublic False Block\n",
-		"profile missing":  "Domain True Block\nPrivate True Block\n",
-		"profile twice":    "Domain True Block\nDomain True Block\nPrivate True Block\nPublic True Block\n",
-		"not configured":   "Domain True NotConfigured\nPrivate True Block\nPublic True Block\n",
-		"unexpected line":  "Domain True Block\nPrivate True Block\nPublic True Block\nWARNING: x\n",
-		"empty":            "",
-		"too long":         strings.Repeat("Domain True Block\n", 300),
+		"outbound allowed":   "Domain True Block\nPrivate True Allow\nPublic True Block\nEnd\n",
+		"profile off":        "Domain True Block\nPrivate True Block\nPublic False Block\nEnd\n",
+		"profile missing":    "Domain True Block\nPrivate True Block\nEnd\n",
+		"profile twice":      "Domain True Block\nDomain True Block\nPrivate True Block\nPublic True Block\nEnd\n",
+		"not configured":     "Domain True NotConfigured\nPrivate True Block\nPublic True Block\nEnd\n",
+		"unexpected line":    profiles + "WARNING: x\nEnd\n",
+		"a program let out":  profiles + "OutboundAllow MicrosoftEdge-mDNS-Out\nEnd\n",
+		"a user rule":        profiles + "OutboundAllow {0a1b2c3d-0000-4000-8000-000000000000}\nOutboundAllow CoreNet-DHCP-Out\nEnd\n",
+		"DHCPv6 not listed":  profiles + "OutboundAllow CoreNet-DHCPV6-Out\nEnd\n",
+		"no end line":        profiles,
+		"line after the end": profiles + "End\nOutboundAllow x\n",
+		"overlong rule name": profiles + "OutboundAllow " + strings.Repeat("x", 300) + "\nEnd\n",
+		"empty":              "",
+		"too long":           profiles + strings.Repeat("OutboundAllow CoreNet-DHCP-Out\n", 10000) + "End\n",
 	} {
-		if err := checkFirewallProfiles([]byte(out)); err == nil {
+		if err := checkFirewall([]byte(out)); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}

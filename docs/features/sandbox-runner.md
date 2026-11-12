@@ -242,7 +242,7 @@ firewall rules, gateway key delivery and the bridge to the node are the next sli
 | On Linux | On Windows |
 |---|---|
 | Unix socket shared with the node | TCP port (`P2P_SANDBOX_LISTEN`, default `127.0.0.1:7400`); it carries no secret, since a request the gateway did not sign does nothing |
-| No network interface (`network_mode: none`), checked at start | Windows Firewall on with outbound connections blocked in the Domain, Private and Public profiles, checked at start (`Get-NetFirewallProfile`) |
+| No network interface (`network_mode: none`), checked at start | Windows Firewall on with outbound connections blocked in the Domain, Private and Public profiles and no outbound allow rule but the DHCP client's, checked at start (`Get-NetFirewallProfile`, `Get-NetFirewallRule`) |
 | Non-root UID; root refused | A dedicated standard account; an elevated token and SYSTEM, LOCAL SERVICE and NETWORK SERVICE refused |
 | Landlock helper: writes only beneath the workspace | Job helper: a job object, and the command at **low integrity**; the workspace is the only low-labelled folder it gets |
 | Process group killed; PID 1 kills and reaps every other process | The helper holds the job object's only handle, so killing it ends the whole tree (kill on close, no breakaway); with `P2P_SANDBOX_KILL_ALL=1` every other process of the account is ended after each job |
@@ -312,7 +312,7 @@ persist, and a dishonest peer that fakes results.
 
 | Threat | Control | Reference |
 |---|---|---|
-| The job reaches the network | Windows Firewall blocks outbound connections in every profile; the runner refuses to start otherwise; the VM sits on an internal Docker network | NIST SC-7, CWE-636 |
+| The job reaches the network | Windows Firewall blocks outbound connections in every profile and has no outbound allow rule but the DHCP client's (a rule by program would let a job out by starting that program); the runner refuses to start otherwise; the VM sits on an internal Docker network | NIST SC-7, CWE-636 |
 | The job opens the runner or the helper (takes the job object's handle, lifts the limits, tampers with later jobs) | Jobs run at low integrity; mandatory integrity control denies memory, handle, thread and suspend access to medium processes | CWE-284, CWE-269, NIST AC-6, SC-39 |
 | The job writes outside its workspace or leaves files for a later job | Low integrity, and only the workspace is labelled low; the account's low-integrity stores are emptied after each job | CWE-732, CWE-212, NIST SC-4 |
 | The job leaves a process behind | Kill-on-close job object without breakaway; with KillAll, every other process of the account is ended after each job | CWE-404, CWE-668 |
@@ -489,6 +489,7 @@ By hand, for any other set-up:
 | `artifact.store_error: type` | The archive was empty or not a valid ZIP; it is returned inline |
 | Windows runner exits 2 "refusing to run elevated" | Started from an administrator prompt or as a service account. Run it as the dedicated standard account |
 | Windows runner exits 2 "Windows Firewall profile ... must be on with outbound connections blocked" | Run, as an administrator: `netsh advfirewall set allprofiles state on` and `netsh advfirewall set allprofiles firewallpolicy blockinbound,blockoutbound`, then add the runner's allow rules (the VM's install script does both) |
+| Windows runner exits 2 "Windows Firewall has N enabled outbound allow rule(s)" | A rule lets some program out, and a job could start it. On the runner's machine (the VM), as an administrator: `Get-NetFirewallRule -Direction Outbound -Action Allow -Enabled True \| Where-Object Name -ne 'CoreNet-DHCP-Out' \| Disable-NetFirewallRule`. On a desktop, use `P2P_SANDBOX_ALLOW_NETWORK=1` for tests only (no jobs are sent) |
 | Windows runner exits 2 "job helper self check failed" | The job object or the low-integrity start failed, or the work root does not let the runner account change permissions (`WRITE_OWNER`). Give the runner account full control of `P2P_SANDBOX_WORK_DIR` |
 | Windows step exits 126 | The job helper could not set up the job object or the low-integrity token; the command did not run. Check the runner's start-up self check |
 | Windows step cannot write a file it expects to | Jobs run at low integrity and may write only inside their workspace (and `TEMP`, `APPDATA`, `LOCALAPPDATA` there). Write to the workspace |
@@ -505,7 +506,9 @@ docker build -f deploy/Dockerfile.sandbox -t p2p-ai/sandbox:dev . && trivy image
 
 - Windows runner, cloud build, vet and test compile for amd64 and arm64, Linux suites unchanged:
   [HistoryTest/runs/2026-11-12_174029Z_sandbox-windows_68355e0](../../HistoryTest/runs/2026-11-12_174029Z_sandbox-windows_68355e0/RUN.md)
-  (pass, 10 checks). Docs checks (bundle, API docs, links and anchors):
+  (pass, 10 checks); with the outbound-rule check added to the firewall check, and its parser test also run on Linux:
+  [HistoryTest/runs/2026-11-12_174744Z_sandbox-windows_5d1d0c1](../../HistoryTest/runs/2026-11-12_174744Z_sandbox-windows_5d1d0c1/RUN.md)
+  (pass, 11 checks). Docs checks (bundle, API docs, links and anchors):
   [HistoryTest/runs/2026-11-12_173957Z_docs-sandbox-windows_68355e0](../../HistoryTest/runs/2026-11-12_173957Z_docs-sandbox-windows_68355e0/RUN.md)
   (pass). The Windows tests themselves run on the PC; their run will be listed here.
 - Earlier runs of the Linux runner are in [HistoryTest/README.md](../../HistoryTest/README.md) (areas `sandbox`,

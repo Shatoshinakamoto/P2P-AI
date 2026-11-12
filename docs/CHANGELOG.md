@@ -6,7 +6,8 @@
   serves the same gateway-signed jobs on a TCP port (`P2P_SANDBOX_LISTEN`, default `127.0.0.1:7400`). Every step runs
   through a job helper in a kill-on-close job object (process, memory and UI limits, no breakaway) at low integrity;
   each workspace is the only low-labelled folder. It refuses an elevated or service account and refuses to start
-  unless Windows Firewall blocks outbound connections in every profile. New settings `P2P_SANDBOX_PATH`,
+  unless Windows Firewall blocks outbound connections in every profile and has no outbound allow rule but the DHCP
+  client's (a rule by program would let a job out). New settings `P2P_SANDBOX_PATH`,
   `P2P_SANDBOX_MAX_JOB_MEMORY_MB` and `P2P_SANDBOX_KILL_ALL`; info reports `confinement: "job_object"`
   ([features/sandbox-runner.md](features/sandbox-runner.md#windows-runner),
   [commands/p2psandbox.md](commands/p2psandbox.md#windows-p2psandboxexe)).

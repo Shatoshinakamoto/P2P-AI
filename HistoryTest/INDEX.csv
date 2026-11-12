@@ -482,3 +482,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_173957Z_docs-sandbox-windows_68355e0,2026-11-12T17:39:57Z,docs-sandbox-windows,68355e0,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows sandbox runner docs: bundle, API docs, links and anchors"
 2026-11-12_174029Z_sandbox-windows_68355e0,2026-11-12T17:40:29Z,sandbox-windows,68355e0,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows sandbox runner (slice 2a): cloud build, vet, test compile on the final code"
 2026-11-12_174130Z_docs-sandbox-windows_68355e0,2026-11-12T17:41:30Z,docs-sandbox-windows,68355e0,claude/project-thread-zbymsc,cloud container,pass,,,,"Windows sandbox runner docs, final: bundle, API docs, links and anchors"
+2026-11-12_174744Z_sandbox-windows_5d1d0c1,2026-11-12T17:47:44Z,sandbox-windows,5d1d0c1,PR #441,cloud container,pass,1,0,0,Windows sandbox runner: firewall check also refuses outbound allow rules; cloud checks
+2026-11-12_174831Z_docs-sandbox-windows_5d1d0c1,2026-11-12T17:48:31Z,docs-sandbox-windows,5d1d0c1,PR #441,cloud container,pass,,,,Windows sandbox runner docs after the outbound-rule check

@@ -131,8 +131,10 @@ accounts SYSTEM, LOCAL SERVICE and NETWORK SERVICE (exit 2), because a job runs 
 privilege: lowering a job's integrity level and creating job objects are allowed to every account.
 
 **Start-up checks, in order** (each failure exits 2): not elevated and not a service account; Windows Firewall on with
-outbound connections blocked in the Domain, Private and Public profiles (`Get-NetFirewallProfile`, run from
-`%SystemRoot%` with a 30 s limit); the configuration below; the job helper run once end to end (a job object, a
+outbound connections blocked in the Domain, Private and Public profiles, and no enabled outbound allow rule in the local
+store or group policy except the DHCP client's (`CoreNet-DHCP-Out`), because a rule that lets a program out (a
+browser, a tool) lets a job that starts that program out too (`Get-NetFirewallProfile` and `Get-NetFirewallRule`, run
+from `%SystemRoot%` with a 30 s limit); the configuration below; the job helper run once end to end (a job object, a
 low-integrity start and a low-labelled folder under the work root).
 
 ### Environment variables (Windows)

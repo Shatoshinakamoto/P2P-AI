@@ -1,0 +1,40 @@
+PASS gofmt clean
+PASS windows/amd64 vet
+PASS windows/arm64 vet
+PASS windows/amd64 build p2psandbox.exe
+PASS windows/amd64 test compile (sandbox)
+PASS windows/amd64 test compile (p2psandbox)
+PASS windows/arm64 test compile (sandbox)
+PASS darwin vet (no sandbox there)
+PASS firewall parser test on Linux (scratch copy of checkFirewall)
+    === RUN   TestCheckFirewall
+    --- PASS: TestCheckFirewall (0.00s)
+    PASS
+    ok  	fwparse	0.004s
+PASS linux vet ./...
+PASS linux tests: sandbox, p2psandbox, node
+    ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	12.431s
+    ?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	[no test files]
+    ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	30.582s
+Windows tests compiled (names):
+  TestMain
+  TestJobStructSizes
+  TestConfineCheckPasses
+  TestHelperFailsClosedOnBadArguments
+  TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace
+  TestConfinedStepCannotOpenTheRunnerOrTheHelper
+  TestHelperEndsWhatTheStepLeftBehind
+  TestJobLimitsHold
+  TestLookPathOnWindows
+  TestJunctionsAreNeverFollowed
+  TestFixedEnvironmentIgnoresCase
+  TestCheckFirewall
+  TestKillAllReapsAndClearsLowStores
+  TestListenAddr
+  TestJobPath
+  TestPlatformRecord
+abffcc9c1cb3d40a805d59daa702a5c2da6d669656e4e0c9c362b1da6fd01149  p2psandbox.exe
+e89489db372de94f8e2676b1be2ff0a38f7205abf3b65c8ced3ace7af844f0e7  p2psandbox.test.exe
+c05cd432c6eb1e0761bba2c53f77f63e3736e75ae7f5f703e21ada7c81167baf  sandbox-arm64.test.exe
+d7394bd81043a87d27b255759554b65f149ca8bbe976c67202e150e25cada277  sandbox.test.exe
+cloud checks: 11 passed, 0 failed

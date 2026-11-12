@@ -16,7 +16,9 @@ package sandbox
 //     that account is terminated, so a process a job started outside the job object (for example through WMI)
 //     does not survive into the next job (CWE-404), and the account's low-integrity profile stores are emptied.
 //   - CheckNoNetwork() refuses to start unless Windows Firewall is on with outbound connections blocked by
-//     default in every profile (NIST SC-7: jobs get no network; the runner's own port is an allow rule).
+//     default in every profile and no outbound allow rule is enabled but the DHCP client's, since a rule that lets
+//     a program out lets a job that starts it out too (NIST SC-7: jobs get no network; the runner's own port is an
+//     inbound rule).
 //   - Harden() turns off Windows error dialogs, which would otherwise hold a crashed job open.
 //
 // Trust boundary: job processes run as the runner's account and are untrusted. Nothing here reads job output.
@@ -209,19 +211,39 @@ func Harden(o HardenOptions) error {
 	return nil
 }
 
-// firewallLineRe is one line of the firewall query below: profile name, Enabled, DefaultOutboundAction. The values
-// are PowerShell enum names, the same in every display language.
-var firewallLineRe = regexp.MustCompile(`^(Domain|Private|Public) (True|False) ([A-Za-z]+)$`)
+// firewallLineRe is a profile line of the firewall query below: profile name, Enabled, DefaultOutboundAction;
+// firewallAllowRe is an enabled outbound allow rule, by its Name (not its display name); firewallEnd ends the output.
+// The values are PowerShell enum names and rule names, the same in every display language.
+var (
+	firewallLineRe  = regexp.MustCompile(`^(Domain|Private|Public) (True|False) ([A-Za-z]+)$`)
+	firewallAllowRe = regexp.MustCompile(`^OutboundAllow (.{1,256})$`)
+)
+
+const firewallEnd = "End"
+
+// firewallAllowedOutbound are the only enabled outbound allow rules a runner host may have: the built-in DHCP
+// client rule, which matches the DHCP service alone (its service SID), not a program a job can start.
+var firewallAllowedOutbound = map[string]bool{"CoreNet-DHCP-Out": true}
+
+// firewallQuery prints the effective profile settings, then the Name of every enabled outbound allow rule in the
+// local store and in group policy, then End. Rules by program are the reason the rules are checked: a rule that
+// lets some program out (a browser, a tool) would let a job that starts that program out too.
+const firewallQuery = `Get-NetFirewallProfile -PolicyStore ActiveStore | ForEach-Object { '{0} {1} {2}' -f $_.Name, $_.Enabled, $_.DefaultOutboundAction }; ` +
+	`@(Get-NetFirewallRule -PolicyStore PersistentStore -Direction Outbound -Action Allow -Enabled True -ErrorAction SilentlyContinue) + ` +
+	`@(Get-NetFirewallRule -PolicyStore RSOP -Direction Outbound -Action Allow -Enabled True -ErrorAction SilentlyContinue) | ` +
+	`ForEach-Object { 'OutboundAllow ' + $_.Name }; 'End'`
 
 // systemRootRe is the only form of %SystemRoot% used to find PowerShell (CWE-426: no search path).
 var systemRootRe = regexp.MustCompile(`^[A-Za-z]:\\[A-Za-z0-9 ._\\-]{1,200}$`)
 
 // CheckNoNetwork returns an error unless Windows Firewall is on in the domain, private and public profiles with
-// outbound connections blocked by default. Jobs then cannot open connections; the runner's own port and its one
-// outbound need are allow rules that name the runner's program (deploy/volunteer/windows/oem/install.bat).
+// outbound connections blocked by default, and no outbound allow rule is enabled (in the local store or group
+// policy) except the DHCP client's. Jobs then cannot open connections. The runner needs no outbound rule; its own
+// port is an inbound rule (deploy/volunteer/windows/oem/install.bat).
 //
-// SECURITY: fail closed: any error, a missing profile or an unexpected line is a refusal (NIST SC-7, CWE-636).
-// PowerShell runs from its absolute path under %SystemRoot%, with no profile, a fixed command and a 30 s limit.
+// SECURITY: fail closed: any error, a missing profile or end line, or an unexpected line is a refusal (NIST SC-7,
+// CWE-636). PowerShell runs from its absolute path under %SystemRoot%, with no profile, a fixed command and a 30 s
+// limit.
 func CheckNoNetwork() error {
 	root := os.Getenv("SystemRoot")
 	if !systemRootRe.MatchString(root) {
@@ -230,42 +252,67 @@ func CheckNoNetwork() error {
 	ps := filepath.Join(root, `System32\WindowsPowerShell\v1.0\powershell.exe`)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, ps, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
-		`Get-NetFirewallProfile | ForEach-Object { '{0} {1} {2}' -f $_.Name, $_.Enabled, $_.DefaultOutboundAction }`)
+	cmd := exec.CommandContext(ctx, ps, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", firewallQuery)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow}
 	var out bytes.Buffer
 	cmd.Stdout = &out
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("cannot read the Windows Firewall profiles (Get-NetFirewallProfile): %w", err)
+		return fmt.Errorf("cannot read the Windows Firewall settings (Get-NetFirewallProfile, Get-NetFirewallRule): %w", err)
 	}
-	return checkFirewallProfiles(out.Bytes())
+	return checkFirewall(out.Bytes())
 }
 
-// checkFirewallProfiles checks the query's output: each of the three profiles exactly once, enabled, outbound Block.
-func checkFirewallProfiles(out []byte) error {
-	if len(out) > 4096 {
-		return errors.New("unexpected output from Get-NetFirewallProfile")
+// maxFirewallOutput bounds the query's output (a desktop with every default rule prints a few KiB).
+const maxFirewallOutput = 256 << 10
+
+// checkFirewall checks the query's output: each of the three profiles exactly once, enabled, outbound Block; no
+// outbound allow rule outside firewallAllowedOutbound; the end line last.
+func checkFirewall(out []byte) error {
+	if len(out) > maxFirewallOutput {
+		return errors.New("unexpected output from the Windows Firewall query")
 	}
 	seen := map[string]bool{}
+	var extra []string
+	ended := false
 	sc := bufio.NewScanner(bytes.NewReader(out))
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
 		if line == "" {
 			continue
 		}
+		if ended {
+			return errors.New("unexpected output from the Windows Firewall query")
+		}
+		if line == firewallEnd {
+			ended = true
+			continue
+		}
+		if m := firewallAllowRe.FindStringSubmatch(line); m != nil {
+			if !firewallAllowedOutbound[m[1]] {
+				extra = append(extra, m[1])
+			}
+			continue
+		}
 		m := firewallLineRe.FindStringSubmatch(line)
 		if m == nil || seen[m[1]] {
-			return errors.New("unexpected output from Get-NetFirewallProfile")
+			return errors.New("unexpected output from the Windows Firewall query")
 		}
 		seen[m[1]] = true
 		if m[2] != "True" || m[3] != "Block" {
 			return fmt.Errorf("Windows Firewall profile %s must be on with outbound connections blocked (netsh advfirewall set allprofiles state on; netsh advfirewall set allprofiles firewallpolicy blockinbound,blockoutbound)", m[1])
 		}
 	}
+	if sc.Err() != nil || !ended {
+		return errors.New("the Windows Firewall query did not finish")
+	}
 	for _, p := range []string{"Domain", "Private", "Public"} {
 		if !seen[p] {
 			return fmt.Errorf("Windows Firewall profile %s is missing from Get-NetFirewallProfile", p)
 		}
+	}
+	if len(extra) > 0 {
+		// The first name only: rule names come from the machine's operator, and the count tells the rest.
+		return fmt.Errorf("Windows Firewall has %d enabled outbound allow rule(s), such as %q; a job could start the program a rule lets out. Disable them (Get-NetFirewallRule -Direction Outbound -Action Allow | Disable-NetFirewallRule)", len(extra), extra[0])
 	}
 	return nil
 }

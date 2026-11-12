@@ -30,7 +30,8 @@
 // the VM's rules (deploy/volunteer/windows, next slice) must also name the local port and the bridge's address.
 //
 // Security: fails closed on every check above; never elevated or as a service account (CWE-250); refuses to start
-// unless Windows Firewall blocks outbound connections in every profile (NIST SC-7); verifies every command's gateway
+// unless Windows Firewall blocks outbound connections in every profile and has no outbound allow rule but the DHCP
+// client's (NIST SC-7); verifies every command's gateway
 // signature itself (CWE-345); every step in a kill-on-close job object with process, memory and UI limits, at low
 // integrity, writing only in its low-labelled workspace (internal/sandbox/confine_windows.go, CWE-400, CWE-284); the
 // job environment is built from scratch (CWE-526). The TCP port carries no secret: a request that is not signed by

@@ -9,7 +9,9 @@
   restriction) and starts the command with a low-integrity copy of its token; the workspace gets a low mandatory
   label before any file is written, so it is the only place a job can write. The runner refuses an elevated token and
   the SYSTEM, LOCAL SERVICE and NETWORK SERVICE accounts, refuses to start unless Windows Firewall blocks outbound
-  connections in all three profiles, and runs the helper once end to end at start. With `P2P_SANDBOX_KILL_ALL=1` (a
+  connections in all three profiles and no outbound allow rule is enabled but the DHCP client's (Windows ships
+  program-based outbound allow rules, such as a browser's, and a job could start such a program), and runs the
+  helper once end to end at start. With `P2P_SANDBOX_KILL_ALL=1` (a
   dedicated account) it ends every other process of the account after each job and empties the account's
   low-integrity stores. Environment names are compared without case; junctions are refused like symlinks. Also fixed:
   a shadowed `err` let a session start when its workspace's `.tmp` folder could not be made (CWE-252).
@@ -18,7 +20,8 @@
   or change their memory or take the job's handle (CWE-284, CWE-269, NIST AC-6, SC-39); the firewall check fails
   closed (NIST SC-7, CWE-636); no elevated or service account (CWE-250).
 - **Verification:** cloud build, vet and test compile for windows/amd64 and windows/arm64, Linux suites unchanged
-  (10 of 10 checks pass): `HistoryTest/runs/2026-11-12_174029Z_sandbox-windows_68355e0`. The Windows tests themselves run on the PC (requested); until they
+  (10 of 10 checks pass): `HistoryTest/runs/2026-11-12_174029Z_sandbox-windows_68355e0`; with the outbound-rule
+  check (11 of 11, the firewall parser test also on Linux): `HistoryTest/runs/2026-11-12_174744Z_sandbox-windows_5d1d0c1`. The Windows tests themselves run on the PC (requested); until they
   pass, the Windows runner is not used by any release.
 
 ## 2026-11-12 — Windows sandbox runner: residual risks (accepted risk)
