@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6378c9f600bdce6a5a5c6ddabb6e5a4c2016654c08d0d6cfcec62eba2749c04c",
+   "size": 1644
+  },
+  "command.txt": {
+   "sha256": "f4b6e2b82a9fc6a06866cc25a75c740e80beb1beada0354325656e2bb60e914c",
+   "size": 325
+  },
+  "environment.md": {
+   "sha256": "68da6b2243d2c6fff3758e0f4fadba5100827fa705c0031c31ccf3e5421cb7c5",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "5d2ca097236a25afa5bc054673ed34b792bd8004c5f7a5bed7cb476c1ad2df93",
+   "size": 4013
+  },
+  "results/summary.txt": {
+   "sha256": "d399ba3370a1b1623037be293ba58672b9e87cfb0f1c39b13adae15b77016c67",
+   "size": 286
+  }
+ },
+ "previous": {
+  "manifest_sha256": "aa7cc791f1841453eceeb11097c99e91d817d3044cfd57dbd257d2d3e7c2598f",
+  "run_id": "2026-11-12_012745Z_deploy_b8dcffa"
+ },
+ "run": {
+  "area": "deploy",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b8dcffaaae343869a57606316f8e4633a18324c4",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:28:02Z",
+  "dirty": false,
+  "duration_s": 0.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_012802Z_deploy_b8dcffa",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Compose hardening check after the self-training variables",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

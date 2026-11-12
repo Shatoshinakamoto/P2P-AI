@@ -74,4 +74,14 @@ void Ollama::stream(const std::string& name, const json& cmd, uint64_t num_predi
   json body = {{"model", name}, {"prompt", prompt}, {"stream", true}, {"keep_alive", -1}, {"options", options}};
   c_.stream("/api/generate", body, f);
 }
+
+// SECURITY: the prompt is the gateway's (signed, validated by parse_eval_job); temperature 0 and a fixed seed make the
+// answer repeatable for grading, num_predict bounds the output (CWE-770), and keep_alive -1 leaves the already-loaded
+// model as it was: an eval never loads, unloads or pulls a model.
+void Ollama::generate(const std::string& name, const std::string& prompt, uint64_t num_predict, const std::function<bool(const json&)>& f,
+                      StreamAbort* ab) {
+  json body = {{"model", name}, {"prompt", prompt}, {"stream", true}, {"keep_alive", -1},
+               {"options", {{"num_predict", num_predict}, {"temperature", 0}, {"seed", 42}}}};
+  ec_.stream("/api/generate", body, f, ab);
+}
 }  // namespace p2p

@@ -132,6 +132,8 @@ json Node::capabilities() {
           {"devices", devices}, {"max_loaded_models", std::min(cfg.max_loaded_models, HARD_MAX_MODELS)}, {"serve_public_network", cfg.serve_public_network}, {"loaded", loaded_wire(loaded())},
           {"mode", cfg.mode}, {"recommended_models", recommended()}, {"models", model_names}, {"compression", json::array({"gzip"})}, {"version", VERSION}};
   if (!platform_.is_null()) caps["platform"] = platform_;  // routing hint; the gateway validates it
+  // The gateway sends idle work only to a node that reports enabled: true and lists the kind (ADR-023).
+  caps["self_training"] = self_training_caps(cfg.self_training);
   json sb = sandbox_ ? sandbox_->info() : json();
   sandbox_up_ = sb.is_object();
   if (sb.is_object()) {
@@ -224,6 +226,8 @@ void Node::handle_cancel_run(const json& env, const std::string& cid) {
   });
 }
 
+bool Node::sandbox_busy() { return sbx_->busy.load(); }
+
 void Node::wait_sandbox() {
   std::vector<std::thread> hs;
   { std::lock_guard<std::mutex> g(sandbox_jobs_mu_); hs.swap(sandbox_jobs_); }
@@ -271,6 +275,11 @@ void Node::handle_envelope(const json& env) {
       }
       return result(st(cmd, "command_id"), false, "permission_denied", "origin_denied");
     }
+    // SECURITY: idle work (eval_job, train_job) runs only when the operator enabled self_training and listed the kind.
+    // Checked before any handler, after the public-network gate, on the same type string the dispatch uses, so a
+    // gateway that ignores the capabilities report cannot bypass the opt-in (CWE-636, NIST AC-6; NODE-SPEC 3.2).
+    if (!idle_work_allowed(cfg.self_training, typ)) return result(st(cmd, "command_id"), false, "permission_denied", "self_training_disabled");
+    if (typ == "eval_job") return handle_eval(st(cmd, "command_id"), body);
     // Forwarded with the original signed envelope, so the runner can verify it itself.
     if (typ == "run_job") return handle_run_job(env, st(cmd, "command_id"), body);
     if (typ == "cancel_run") return handle_cancel_run(env, st(cmd, "command_id"));
@@ -462,6 +471,14 @@ void Node::cycle() {
   live_gpu(u, t, fg);
   json status = {{"cpu_util_pct", cpu_util_pct()}, {"gpu_util_pct", u}, {"temperature_c", t}, {"vram_free_bytes", (int64_t)(fg * GB)},
                  {"loaded", loaded_wire(loaded())}, {"active_jobs", exec->active_jobs()}};
+  if (cfg.self_training.enabled) {
+    // Idle-time self-training (ADR-023): the node, not the gateway, decides when it is idle; the gateway may send idle
+    // work only after idle_ready and only of a kind the capabilities listed. A node that did not opt in sends neither.
+    IdleProbe p = idle_probe();
+    auto r = idle_.observe(cfg.self_training, IdleLimits::of(cfg), p);
+    status["idle_ready"] = r.first;
+    status["idle_blocked_by"] = r.second;
+  }
   json resp = authed("/v1/node/heartbeat", {{"status", status}});
   if (resp.contains("commands") && resp["commands"].is_array()) {
     size_t n = 0;
@@ -523,10 +540,13 @@ bool Node::drain() {
   double grace = grace_s_.load();
   auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(grace);
   bool idle = exec->wait_idle(grace);
-  while (autoload_busy_ && std::chrono::steady_clock::now() < end) std::this_thread::sleep_for(std::chrono::milliseconds(20));
-  idle = idle && !autoload_busy_;
+  // A running idle eval sees the stop flag within 100 ms and ends its request itself (selftrain_eval.cpp); one stuck in
+  // a slow GPU vendor tool is abandoned like a job stuck in Ollama.
+  auto background = [this] { return autoload_busy_.load() || eval_busy_.load(); };
+  while (background() && std::chrono::steady_clock::now() < end) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  idle = idle && !background();
   if (idle) wait_jobs();
-  else std::fprintf(stderr, "shutdown: %lu job(s) or an auto-load still waiting for Ollama, abandoning them\n", (unsigned long)exec->active_jobs());
+  else std::fprintf(stderr, "shutdown: %lu job(s), an auto-load or an idle eval still waiting, abandoning them\n", (unsigned long)exec->active_jobs());
   std::fprintf(stderr, "stopped\n");
   return idle;
 }
@@ -540,7 +560,9 @@ json Node::status() {
   for (auto& g : hw.gpus) gpus.push_back({{"vendor", g.vendor}, {"model", g.model}, {"vram_gb", g.vram_gb}, {"backend", g.backend}});
   return {{"peer_id", ident->peer_id}, {"mode", cfg.mode}, {"registered", registered_.load()}, {"version", VERSION},
           {"hardware", {{"cpu_cores", hw.cpu_cores}, {"ram_gb", hw.ram_gb}, {"gpus", gpus}}}, {"loaded", l},
-          {"counters", exec->counters()}, {"active_jobs", exec->active_jobs()}};
+          {"counters", exec->counters()}, {"active_jobs", exec->active_jobs()},
+          // Operator view of the idle detector (loopback only): why the node is or is not idle right now.
+          {"self_training", self_training_status()}};
 }
 
 // Loopback-only status endpoint (GET /healthz, GET /status). SECURITY: CWE-668.

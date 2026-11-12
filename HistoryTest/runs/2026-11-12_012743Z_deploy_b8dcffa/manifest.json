@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0c058509f24c51ee70f32962ab8f6d92d873994b9dd234da228b1d352cecbb7",
+   "size": 1895
+  },
+  "command.txt": {
+   "sha256": "76b9d5f59a218f1f1288fbb4f1cc405a4f97a7e37ec7eed5c61220c7fe9e11fd",
+   "size": 106
+  },
+  "environment.md": {
+   "sha256": "ef043e6a12eaa63f66984860c2b6fcc99511d5dd18fe7ecd060d3e37d4e67221",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "f4daea06c80864d7add203ff05f992ca0643e6739764c7e2175ed6c5c093d82a",
+   "size": 1084
+  },
+  "results/summary.txt": {
+   "sha256": "ca7a4437ad3efbe23be37379ac7e160a767641c24ab0a08c5a36cee7ebf865c0",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e2d65525c169155f0fae8b962d5b541f7a09454ed39096af658f3bd3873b18fb",
+  "run_id": "2026-11-12_010622Z_node-cpp_11ae2e5"
+ },
+ "run": {
+  "area": "deploy",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b8dcffaaae343869a57606316f8e4633a18324c4",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:27:43Z",
+  "dirty": false,
+  "duration_s": 2.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_012743Z_deploy_b8dcffa",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Node entrypoint: self-training switch tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

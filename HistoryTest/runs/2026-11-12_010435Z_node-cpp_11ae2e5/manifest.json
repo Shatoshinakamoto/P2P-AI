@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "a4a47ba8e022958fe7adcc021867d98bdeb59952d3ea0f14d3ef74efe0d2ee8c",
+   "size": 2003
+  },
+  "artifacts/cpp_win_record.sh": {
+   "sha256": "e1647d7438ac24cc535bcdf56ce8d295d45a4612224c57da896c6405baec3576",
+   "size": 953
+  },
+  "command.txt": {
+   "sha256": "4f10746c196479e728d55e0cbdb008f3c93d505cc6f13fab0dd753a71dc39c9d",
+   "size": 330
+  },
+  "environment.md": {
+   "sha256": "c6b87dfa0fdb5a1e907aff047f3092c8f454b401c826332ebedd6dbebfcfe0b4",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "8dde394b7339d1df7954f96d1fcb6b68f03cc47cf229dd7a0375b26e65b316e4",
+   "size": 278
+  },
+  "results/summary.txt": {
+   "sha256": "b87e6e03ed48a30124729cce8c5a10acc8e485af912581ead666e66c2e8ccb07",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "03c19dfe0a4b1d73897119b7831980705d69c5108d28967a605023ff16338e1a",
+  "run_id": "2026-11-12_010344Z_node-cpp_11ae2e5"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "11ae2e5ecf55eab7f96f44166c445b7afeee9810",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:04:35Z",
+  "dirty": false,
+  "duration_s": 62.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_010435Z_node-cpp_11ae2e5",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node cross-compiled for Windows with idle-time self-training",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

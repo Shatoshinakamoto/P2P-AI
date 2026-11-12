@@ -1,0 +1,10 @@
+caught: switch on by default
+caught: same start and end accepted
+caught: idle upper bound dropped
+caught: sub-settings without the switch
+caught: train kind written
+caught: nine windows allowed
+caught: any value is true
+caught: minutes upper bound dropped
+caught: block not written
+faults: 9, not caught or skipped: 0

@@ -197,6 +197,17 @@ services:
       # only commands signed by your gateway run them (docs/features/node-workspace-tools.md).
       P2P_NODE_MCP_NODE_PATH: ${P2P_NODE_MCP_NODE_PATH:-}
       P2P_NODE_MCP_READ_ONLY: ${P2P_NODE_MCP_READ_ONLY:-}
+      # Idle-time self-training (ADR-023, docs/features/network-self-training.md section 2.3f): off unless 1.
+      # SECURITY: opt-in; the entrypoint allow-lists every value and refuses a sub-setting without the switch. The
+      # node then answers short evaluation questions only for a model already loaded, only while it is idle.
+      # In Compose the GPU belongs to the Ollama container, so with a model loaded the node is never idle unless
+      # P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS=1 (set it only where nothing else uses that GPU).
+      P2P_NODE_SELF_TRAINING: ${P2P_NODE_SELF_TRAINING:-0}
+      P2P_NODE_SELF_TRAINING_IDLE_AFTER_S: ${P2P_NODE_SELF_TRAINING_IDLE_AFTER_S:-}
+      P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY: ${P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY:-}
+      P2P_NODE_SELF_TRAINING_WINDOWS: ${P2P_NODE_SELF_TRAINING_WINDOWS:-}
+      P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY: ${P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY:-}
+      P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS: ${P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS:-}
     secrets:
       - enroll_token
     volumes:

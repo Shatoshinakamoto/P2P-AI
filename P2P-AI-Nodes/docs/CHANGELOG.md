@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026-11-12 - Idle-time self-training in the C++ node
+
+### Added
+- C++ node: the `self_training` block, the idle detector (`idle_ready`, `idle_blocked_by`), the capabilities summary, the refusal gate for `eval_job` / `train_job` and the `eval_job` worker, as in the other four nodes (`src/selftrain.cpp`, `src/selftrain_eval.cpp`; NODE-SPEC 3.2 and 10). Off by default. Runs the 238 shared `self_training` cases (`tests/selftrain.cpp`, 15 tests) and 19 tests in `tests/integration.cpp`. All five nodes now implement it.
+- `StreamAbort` in `src/http.cpp`: a streamed request that another thread can end at once (cpp-httplib's thread-safe `Client::stop()` plus a stop flag checked before sending and before every line); `Ollama::generate` uses it with a 5 s connect limit of its own.
+- Power source on Linux (`/sys/class/power_supply`) and Windows (`GetSystemPowerStatus`), last user input on Windows (`GetLastInputInfo`; the Windows build now links `user32`), local time from the operating system (`localtime_r`, `GetLocalTime`).
+- `CPP/README.md`: how to build with the four dependencies offline (`FETCHCONTENT_SOURCE_DIR_*`) after checking them against the pins.
+
+### Changed
+- The shutdown drain also waits, within its grace, for a running idle eval; one that does not end in time is abandoned with the rest.
+
+### Limits
+- On macOS the power source is unknown, so with the default `never_on_battery: true` the C++ node is never idle there. The Windows calls are compiled for Windows (MinGW-w64, no warning) but have not run on Windows yet.
+
+Full entry and test evidence: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
 ## 2026-11-12 - `workspace_diff` in the Go node's `fs-workspace` toolkit (1.4.0)
 
 ### Added
