@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6346f2ebbdf323be7e87c9755fd28dcb12e5c2b835b838e60dbcdeeae63ce944",
+   "size": 1723
+  },
+  "command.txt": {
+   "sha256": "169fbc044f8d670a0f21a370bacb0324bbea0ea67b20ed01d89825c68665e9b7",
+   "size": 457
+  },
+  "environment.md": {
+   "sha256": "f50a86c29118591c3dd1f7f71a1a6270472d591a02060dd38a19871d3f0a3183",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "b59ce766f5d644b478d2963d2d10e05a0b5bb390ba084e55508fd34b1d44ac5f",
+   "size": 4265
+  },
+  "results/summary.txt": {
+   "sha256": "6cd632bd15262421fc7f9f544a7594c2b9545b54fda266c98247f116978a431f",
+   "size": 304
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6dbfab78162c5d81a5734ae77dde82f8c858169fd4b3e2f4d6cf7a5ad9b508e9",
+  "run_id": "2026-11-12_145535Z_decentralized-web_b198ad8"
+ },
+ "run": {
+  "area": "decentralized-site-image",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "036af5221975f0e4f098e7b799b8cce64ed3f1a2",
+  "count_unit": "",
+  "date_utc": "2026-11-12T15:04:26Z",
+  "dirty": false,
+  "duration_s": 0.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_150426Z_decentralized-site-image_036af52",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add opt-in gateway and node discovery",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Build the Federation Hub site image",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -387,3 +387,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_145355Z_decentralized-web_38420b7,2026-11-12T14:53:55Z,decentralized-web,38420b7,,cloud container,pass,,,,Phone check after pool requests
 2026-11-12_145501Z_decentralized-gateway_b198ad8,2026-11-12T14:55:01Z,decentralized-gateway,b198ad8,,cloud container,pass,76,0,0,Gateway unit tests after merging main (child hubs)
 2026-11-12_145535Z_decentralized-web_b198ad8,2026-11-12T14:55:35Z,decentralized-web,b198ad8,,cloud container,pass,,,,Web unit tests after merging main (child hubs)
+2026-11-12_150426Z_decentralized-site-image_036af52,2026-11-12T15:04:26Z,decentralized-site-image,036af52,,cloud container,pass,,,,Build the Federation Hub site image
+2026-11-12_150438Z_decentralized-site-image_036af52,2026-11-12T15:04:38Z,decentralized-site-image,036af52,,cloud container,pass,,,,Hardened smoke test of the site image
+2026-11-12_150440Z_decentralized-site-image_036af52,2026-11-12T15:04:40Z,decentralized-site-image,036af52,,cloud container,pass,,,,trivy scan of the site image
+2026-11-12_150440Z_decentralized-site-image_036af52-2,2026-11-12T15:04:40Z,decentralized-site-image,036af52,,cloud container,pass,,,,Dockerfile pin check incl. Dockerfile.site

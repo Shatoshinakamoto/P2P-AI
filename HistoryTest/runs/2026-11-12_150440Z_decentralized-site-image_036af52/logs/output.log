@@ -1,0 +1,24 @@
+2026-11-12T15:04:40Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-12T15:04:40Z	INFO	Detected OS	family="debian" version="13.7"
+2026-11-12T15:04:40Z	INFO	[debian] Detecting vulnerabilities...	os_version="13" pkg_num=79
+2026-11-12T15:04:40Z	INFO	Number of language-specific files	num=1
+2026-11-12T15:04:40Z	INFO	[node-pkg] Detecting vulnerabilities...
+2026-11-12T15:04:40Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+
+Report Summary
+
+┌─────────────────────────────────────────────┬──────────┬─────────────────┐
+│                   Target                    │   Type   │ Vulnerabilities │
+├─────────────────────────────────────────────┼──────────┼─────────────────┤
+│ p2p-ai/site:dev (debian 13.7)               │  debian  │        0        │
+├─────────────────────────────────────────────┼──────────┼─────────────────┤
+│ app/P2P-AI-Gateways/TypeScript/package.json │ node-pkg │        0        │
+├─────────────────────────────────────────────┼──────────┼─────────────────┤
+│ app/decentralized/gateway/package.json      │ node-pkg │        0        │
+├─────────────────────────────────────────────┼──────────┼─────────────────┤
+│ app/decentralized/protocol/package.json     │ node-pkg │        0        │
+└─────────────────────────────────────────────┴──────────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
