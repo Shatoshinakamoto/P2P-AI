@@ -326,10 +326,13 @@ By hand, for any other set-up:
   workspace tmpfs (bounded by its size). It cannot read the runner's memory (non-dumpable).
 - **Docker's default seccomp profile allows `ptrace`** of processes of the same UID. The runner is non-dumpable, so it
   is not a target; jobs can trace their own processes.
-- **Inputs and workspaces on the Go node only.** The Python node (`p2pnode/sandbox.py`), the TypeScript node
-  (`src/sandbox.ts`), the Rust node (`src/sandbox.rs`) and the C++ node (`src/sandbox.cpp`) forward `run_job` and
-  `cancel_run` like the Go node but list no `node_features`: the gateway sends them no runs with `inputs` (inputs by
-  reference) and no workspace tool runs, and they refuse both with `failed_precondition` if they arrive. The Rust and
+- **Workspaces on the Go node only; inputs by reference on the Go and Python nodes.** The Python node
+  (`p2pnode/sandbox.py`) lists `inputs_v1` since 2026-11-12: it downloads each input with its session token and the
+  grant, checks the signed size and SHA-256, and sends the content as `input_data`, as the Go node does. The
+  TypeScript node (`src/sandbox.ts`), the Rust node (`src/sandbox.rs`) and the C++ node (`src/sandbox.cpp`) forward
+  `run_job` and `cancel_run` but list no `node_features`, so the gateway sends them no runs with `inputs`. No node
+  but Go lists `workspace_v1`, so they get no workspace tool runs. Each node refuses what it does not list with
+  `failed_precondition` if it arrives anyway. The Rust and
   C++ nodes use a runner on Unix hosts only and refuse `sandbox_socket` on Windows. `setup.sh` / `setup.ps1 --sandbox` still
   install the Go node, which has every feature; a node of another language with a runner is set up by hand with
   `P2P_NODE_SANDBOX_SOCKET` ([commands/node-entrypoint.md](../commands/node-entrypoint.md)).

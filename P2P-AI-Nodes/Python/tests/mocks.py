@@ -129,6 +129,32 @@ class MockOllama(_Srv):
 
 
 class GatewayHandler(_H):
+    def do_GET(self):
+        """GET /v1/node/files/{file_id}: the workspace-sync download that run inputs use (session token + grant)."""
+        g = self.server.owner
+        if not self.path.startswith("/v1/node/files/"):
+            return self.reply({}, 404)
+        if self.headers.get("Authorization") != "Bearer " + str(g.token):
+            return self.reply({}, 401)
+        fid = self.path[len("/v1/node/files/"):]
+        g.file_requests.append((fid, self.headers.get("X-P2P-Grant")))
+        if g.file_status:  # the next answers, e.g. [503, 503] then normal
+            status = g.file_status.pop(0)
+            self.send_response(status)
+            self.send_header("Retry-After", "1")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return None
+        if self.headers.get("X-P2P-Grant") != g.file_grant or fid not in g.files:
+            return self.reply({}, 403 if fid in g.files else 404)
+        data = g.files[fid]
+        self.send_response(200)
+        self.send_header("Content-Type", "application/octet-stream")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+        return None
+
     def do_POST(self):
         g, b = self.server.owner, self.body()
         p = self.path
@@ -186,6 +212,9 @@ class MockGateway(_Srv):
         # NODE-SPEC 11 retry tests: answer the next N terminal events / command results with fail_status.
         self.fail_terminal, self.fail_results, self.fail_status = 0, 0, 503
         self.terminal_attempts, self.result_attempts = {}, {}
+        # Run inputs by reference: file_id -> bytes served to the holder of file_grant; file_status = statuses to
+        # answer first (retry tests); file_requests records (file_id, grant) of every download.
+        self.files, self.file_grant, self.file_status, self.file_requests = {}, None, [], []
         super().__init__(GatewayHandler)
 
     def envelope(self, cmd, issued=None, expires=None, key=None, nonce=None, gateway_id=None):

@@ -2,8 +2,10 @@
 
 Security coverage: deny by default without sandbox_socket; DISABLED and the mode's origin rule refuse; a public-network
 job needs serve_public_network while cancel_run does not; the signed envelope reaches the runner unchanged (the node
-never rewrites it); one job at a time; inputs by reference and workspace snapshots are refused because this node does
-not list them; an oversized or non-JSON runner answer and an unknown runner error code become fixed errors; a bad
+never rewrites it); one job at a time; workspace snapshots are refused because this node does not list them; inputs by
+reference (inputs_v1) are downloaded with the session token and the grant, checked against the signed size and SHA-256
+and passed as input_data, and a changed file, a revoked grant, a bad list and repeated 503s fail with fixed errors
+before anything reaches the runner; an oversized or non-JSON runner answer and an unknown runner error code become fixed errors; a bad
 sandbox_socket stops start-up.
 """
 import json
@@ -113,7 +115,7 @@ def test_capabilities_carry_the_runner_record(sbx):
     n = make()
     n.cycle()
     assert gw.capabilities["sandbox"]["network"] == "none"
-    assert gw.capabilities["sandbox"]["node_features"] == []  # no inputs_v1 / workspace_v1 from this node
+    assert gw.capabilities["sandbox"]["node_features"] == ["inputs_v1"]  # no workspace_v1 from this node
     n.shutdown()
 
 
@@ -152,13 +154,10 @@ def test_refusals(sbx):
     n.cycle()
     gw.send(cmd("o", "run_job", **job(origin="owner")))
     gw.send(cmd("p", "run_job", **job(origin="public_network")))  # serve_public_network is off
-    gw.send(cmd("i", "run_job", **job(origin="admin", inputs=[{"path": "a", "sha256": "0" * 64, "bytes": 1,
-                                                               "file_id": "f"}], input_grant="0" * 64)))
     gw.send(cmd("w", "run_job", **job(origin="admin", workspace={"project_id": "p"})))
     n.cycle()
     assert gw.results["o"]["error"]["message"] == "origin_denied"
     assert gw.results["p"]["error"]["message"] == "origin_denied"
-    assert gw.results["i"]["error"]["code"] == "failed_precondition"
     assert gw.results["w"]["error"]["code"] == "failed_precondition"
     assert r.seen == []  # nothing reached the runner
     # cancel_run is not subject to the public-network opt-in (it starts no work)
@@ -234,3 +233,137 @@ def test_wall_timeout():
     assert sandbox.wall_timeout({"wall_s": 60}) == 90
     for bad in (None, 0, -1, 3601, True, "60"):
         assert sandbox.wall_timeout({"wall_s": bad}) == 3630
+
+
+# ---- inputs by reference (inputs_v1) ----
+import base64  # noqa: E402
+import hashlib  # noqa: E402
+
+GRANT = "ab" * 32
+
+
+def _input(fid, data, path="data/in.txt"):
+    return {"path": path, "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data), "file_id": fid}
+
+
+def test_inputs_are_downloaded_checked_and_passed_to_the_runner(sbx):
+    gw, r, make = sbx
+    a, b = b"first file\n", bytes(range(256)) * 10
+    gw.files = {"1" * 32: a, "2" * 32: b}
+    gw.file_grant = GRANT
+    n = make()
+    n.cycle()
+    gw.send(cmd("r1", "run_job", **job(inputs=[_input("1" * 32, a), _input("2" * 32, b, "bin/b")],
+                                       input_grant=GRANT)))
+    sent = gw.queue[-1]
+    n.cycle()
+    assert wait_for(lambda: "r1" in gw.results)
+    assert gw.results["r1"]["ok"] is True
+    # SECURITY: the envelope is unchanged and the content goes next to it, in the signed order.
+    assert r.seen[0] == ("/v1/sandbox/run", {"envelope": sent, "input_data": [base64.b64encode(a).decode(),
+                                                                              base64.b64encode(b).decode()]})
+    # The grant went to the gateway with each download, and only for the listed files.
+    assert gw.file_requests == [("1" * 32, GRANT), ("2" * 32, GRANT)]
+    n.shutdown()
+
+
+def test_a_changed_or_revoked_input_never_reaches_the_runner(sbx):
+    gw, r, make = sbx
+    good = b"the signed content"
+    gw.files = {"1" * 32: b"something else!!!!", "3" * 32: good}
+    gw.file_grant = GRANT
+    n = make()
+    n.cycle()
+    gw.send(cmd("changed", "run_job", **job(inputs=[_input("1" * 32, good)], input_grant=GRANT)))
+    n.cycle()
+    assert wait_for(lambda: "changed" in gw.results)
+    assert gw.results["changed"]["error"] == {"code": "aborted",
+                                              "message": "a run input changed or is no longer granted"}
+    gw.file_grant = "cd" * 32  # the gateway revoked the grant (run ended)
+    gw.send(cmd("revoked", "run_job", **job(job_id="j2", inputs=[_input("3" * 32, good)], input_grant=GRANT)))
+    n.cycle()
+    assert wait_for(lambda: "revoked" in gw.results)
+    assert gw.results["revoked"]["error"]["code"] == "aborted"
+    gw.send(cmd("gone", "run_job", **job(job_id="j3", inputs=[_input("9" * 32, good)], input_grant=GRANT)))
+    n.cycle()
+    assert wait_for(lambda: "gone" in gw.results)
+    assert gw.results["gone"]["error"]["code"] == "aborted"
+    # A longer file than signed is refused too (read stops at the signed size plus one byte).
+    gw.files["4" * 32] = good + b"x"
+    gw.file_grant = GRANT
+    gw.send(cmd("long", "run_job", **job(job_id="j4", inputs=[_input("4" * 32, good)], input_grant=GRANT)))
+    n.cycle()
+    assert wait_for(lambda: "long" in gw.results)
+    assert gw.results["long"]["error"]["code"] == "aborted"
+    assert r.seen == []
+    n.shutdown()
+
+
+def test_busy_gateway_is_retried_then_given_up(sbx):
+    gw, r, make = sbx
+    data = b"x" * 100
+    gw.files, gw.file_grant = {"5" * 32: data}, GRANT
+    gw.file_status = [503]
+    n = make()
+    n.cycle()
+    gw.send(cmd("retry", "run_job", **job(inputs=[_input("5" * 32, data)], input_grant=GRANT)))
+    n.cycle()
+    assert wait_for(lambda: "retry" in gw.results)
+    assert gw.results["retry"]["ok"] is True  # one 503 with Retry-After: 1, then the file
+    assert len(gw.file_requests) == 2
+    gw.file_status = [503] * 5
+    gw.send(cmd("busy", "run_job", **job(job_id="j2", inputs=[_input("5" * 32, data)], input_grant=GRANT)))
+    n.cycle()
+    assert wait_for(lambda: "busy" in gw.results, timeout=15)
+    assert gw.results["busy"]["error"] == {"code": "unavailable", "message": "run inputs could not be downloaded"}
+    assert len(r.seen) == 1
+    n.shutdown()
+
+
+@pytest.mark.parametrize("extra,msg", [
+    ({"inputs": "x", "input_grant": GRANT}, "inputs must be a list of at most 256"),
+    ({"inputs": [{}] * 257, "input_grant": GRANT}, "inputs must be a list of at most 256"),
+    ({"inputs": [{"sha256": "0" * 64, "bytes": 1, "file_id": "1" * 32}]}, "input_grant is invalid"),
+    ({"inputs": [{"sha256": "0" * 64, "bytes": 1, "file_id": "1" * 32}], "input_grant": "AB" * 32},
+     "input_grant is invalid"),
+    ({"inputs": ["x"], "input_grant": GRANT}, "inputs[] must be objects"),
+    ({"inputs": [{"sha256": "0" * 64, "bytes": True, "file_id": "1" * 32}], "input_grant": GRANT},
+     "inputs[].bytes is invalid"),
+    ({"inputs": [{"sha256": "0" * 64, "bytes": 1.5, "file_id": "1" * 32}], "input_grant": GRANT},
+     "inputs[].bytes is invalid"),
+    ({"inputs": [{"sha256": "0" * 64, "bytes": -1, "file_id": "1" * 32}], "input_grant": GRANT},
+     "inputs[].bytes is invalid"),
+    ({"inputs": [{"sha256": "0" * 63, "bytes": 1, "file_id": "1" * 32}], "input_grant": GRANT},
+     "inputs[] has an invalid sha256 or file_id"),
+    ({"inputs": [{"sha256": "0" * 64, "bytes": 1, "file_id": "../../etc"}], "input_grant": GRANT},
+     "inputs[] has an invalid sha256 or file_id"),
+    ({"inputs": [{"sha256": "0" * 64, "bytes": 40 << 20, "file_id": "1" * 32},
+                 {"sha256": "0" * 64, "bytes": 30 << 20, "file_id": "2" * 32}], "input_grant": GRANT},
+     "inputs are larger than this node accepts"),
+])
+def test_bad_input_lists_are_refused_before_any_download(extra, msg):
+    with pytest.raises(sandbox.SandboxError) as e:
+        sandbox.parse_run_inputs(job(**extra))
+    assert (e.value.code, e.value.message) == ("invalid_argument", msg)
+
+
+def test_no_or_empty_inputs_need_no_grant():
+    assert sandbox.parse_run_inputs(job()) == ([], "")
+    assert sandbox.parse_run_inputs(job(inputs=[])) == ([], "")
+    assert sandbox.parse_run_inputs(job(inputs=None)) == ([], "")
+
+
+def test_expired_session_makes_the_node_register_again(sbx):
+    gw, r, make = sbx
+    data = b"y"
+    gw.files, gw.file_grant = {"6" * 32: data}, GRANT
+    n = make()
+    n.cycle()
+    real = gw.token
+    gw.token = "rotated"  # the gateway forgot the session: 401 on the download
+    n.handle_run_job(None, {"command_id": "s1"}, job(inputs=[_input("6" * 32, data)], input_grant=GRANT))
+    assert wait_for(lambda: n.registered is False)  # 401 on the download
+    assert wait_for(lambda: not n._sandbox_busy.locked())
+    gw.token = real
+    assert r.seen == []
+    n.shutdown()

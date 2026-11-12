@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-12 - Python node: sandbox runs with inputs by reference
+
+### Added
+- Python (`p2pnode/sandbox.py`, `node.py`, `httpx.py`): downloads `run_job` inputs by reference with the grant, checks them against the signed size and SHA-256, and sends them to the runner as `input_data`; lists `node_features: ["inputs_v1"]`. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
+### Tests
+- Python `tests/test_sandbox.py`: six new tests (27 total).
+
 ## 2026-11-12 - Self-training: a running eval stops at once on Windows
 
 ### Fixed

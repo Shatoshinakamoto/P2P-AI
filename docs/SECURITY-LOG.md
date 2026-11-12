@@ -9,6 +9,15 @@
 - **Verification:** Windows (PC batch st4, commit cf21b57): [2026-11-12_054001Z_selftrain_cf21b57](../HistoryTest/runs/2026-11-12_054001Z_selftrain_cf21b57/RUN.md) (Python 762 passed, Rust 139, C++ 112 of 112, among them the tests that failed before) and [2026-11-12_054442Z_selftrain_cf21b57](../HistoryTest/runs/2026-11-12_054442Z_selftrain_cf21b57/RUN.md) (end to end, all five nodes). Before the fix: [2026-11-12_044744Z_selftrain_a0f953a](../HistoryTest/runs/2026-11-12_044744Z_selftrain_a0f953a/RUN.md) and [2026-11-12_050850Z_selftrain_e8686af](../HistoryTest/runs/2026-11-12_050850Z_selftrain_e8686af/RUN.md). Cloud: [2026-11-12_054359Z_node_cf21b57](../HistoryTest/runs/2026-11-12_054359Z_node_cf21b57/RUN.md) (5 of 5 deliberate faults caught) and the other runs in docs/features/network-self-training.md section 12.
 - **Accepted risk:** a C++ node built with TLS on Windows (`P2PNODE_TLS=ON`, off by default there) and an `https` Ollama URL keeps `Client::stop()`, because cpp-httplib's `SSLClient` cannot be extended. A silent https backend can then hold the eval until the 120 s read limit of the eval client. Use plain http to a local Ollama on Windows.
 
+## 2026-11-12 — Python node downloads run inputs by reference with the Go node's checks
+- **Type:** hardening (feature with its controls)
+- **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-345, CWE-400, CWE-770, CWE-209
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `P2P-AI-Nodes/Python/p2pnode/sandbox.py`, `node.py`, `httpx.py`
+- **What changed:** before any download, the input list and grant are checked against fixed shapes and limits (count, total, digest, file id, size). Each read stops at the signed size plus one byte, and content that does not match the signed size and SHA-256 is refused. The grant goes only to the configured gateway, in a header, never in a URL or a log. Files stay in memory for one job only. Failures carry fixed texts. The runner checks the list again against the signed envelope, which the node passes on unchanged.
+- **Why it is secure now:** input validation (NIST SI-10), integrity of data received from another party (NIST SI-7), resource bounds (NIST SC-5). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `python -m pytest tests/test_sandbox.py` (27 passed).
+
 ## 2026-11-12 — macOS node app: hash-pinned macOS build set, manifest-checked per-user install
 - **Type:** hardening (new feature with its controls)
 - **CVE / CWE / advisory:** none. Designed against CWE-494, CWE-345, CWE-59, CWE-91/CWE-74 (paths in the LaunchAgent property list), CWE-732, CWE-798/CWE-214 (signing credentials)

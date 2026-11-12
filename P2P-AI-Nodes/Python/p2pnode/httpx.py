@@ -120,6 +120,28 @@ class Http:
         finally:
             c.close()
 
+    def download(self, path, headers, limit, timeout):
+        """GET ``path`` and return ``(status, body, retry_after)``; the body is at most ``limit + 1`` bytes.
+
+        For a large file: ``timeout`` (seconds) replaces the client's default for this one request. A caller that
+        gets ``limit + 1`` bytes knows the server sent more than it may. A non-2xx body is read up to 64 KiB and
+        dropped. ``retry_after`` is the Retry-After header (str, or "").
+        Security: bounded read (CWE-400, CWE-770); the same TLS verification, pinning and address policy as every
+        other request (CWE-295); no redirects are followed (http.client never follows them).
+        """
+        c = self._open(timeout)
+        try:
+            h = {"Accept": "application/octet-stream"}
+            h.update(headers or {})
+            c.request("GET", self.prefix + path, headers=h)
+            r = c.getresponse()
+            if r.status != 200:
+                r.read(64 << 10)
+                return r.status, b"", r.getheader("Retry-After") or ""
+            return r.status, r.read(limit + 1), ""
+        finally:
+            c.close()
+
     def stream_lines(self, method, path, obj=None, headers=None):
         """Yield decoded JSON objects from an NDJSON response."""
         c, r = self._send(method, path, obj, headers)
