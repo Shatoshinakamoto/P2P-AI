@@ -1,3 +1,12 @@
+## 2026-11-12 — Autopilot rollback no longer keeps a project whose tests cannot load
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-754 (improper check for unusual conditions)
+- **Severity:** not scored (experimental feature, off by default)
+- **Affected:** Go gateway `internal/gateway/missions_autopilot.go` (`failScore`, new `testsDidNotLoad`), `missions_best_of_n.go`, `missions.go`, `missions_api.go`; `deploy/smoke_autopilot.py`
+- **What changed:** a failing tests check whose module could not be imported or collected now ranks worst, so the rollback step restores the best saved tree instead of keeping the broken one. The markers are fixed substrings matched in bounded check output; untrusted output can only make a result rank worse.
+- **Why it is secure now:** fail safe on integrity of the project copy (NIST SI-7 spirit, CM-3: only approved earlier trees are restored); no new input path. This follows the project's standards; it is not a compliance claim.
+- **Verification:** `go test ./internal/gateway` (TestBrokenTestsRankWorst, TestRetryCountsUndoneTask); see the HistoryTest run linked in the changelog entry of the same date.
+
 ## 2026-11-12 — `find_definition` (toolkit `code-nav` 0.1.0): a read tool with checked names and node answers
 - **Type:** hardening (controls of a new read tool)
 - **CVE / CWE / advisory:** none. Designed against CWE-20 and CWE-625 (a crafted name widening the search), CWE-1333 and CWE-400 (slow patterns, unbounded work), CWE-22 (a folder outside the workspace), CWE-117 and CWE-150 (control characters from file text or a node), CWE-209 (node error text), CWE-770

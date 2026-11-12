@@ -232,7 +232,8 @@ def run(uk):
         line = f"  state={m.get('state')} reason={m.get('reason')} cycle={m.get('cycle')} checks={m.get('checks_passed')}/{m.get('checks_total')} tasks={m.get('tasks_done')}/{m.get('tasks_total')} waiting={m.get('waiting_approval')}"
         # A finished task whose run changed no file is re-marked "noop" by design (not progress): it leaves tasks_done but
         # is not lost, so it still counts here. Only a drop beyond that is a real loss of finished work.
-        done_now = (m.get("tasks_done") or 0) + sum(1 for t in (m.get("tasks") or []) if t.get("state") == "noop")
+        # Likewise a done task that best-of-N put back after a rollback undid it (tasks_retried, gateway 2026-11-12).
+        done_now = (m.get("tasks_done") or 0) + (m.get("tasks_retried") or 0) + sum(1 for t in (m.get("tasks") or []) if t.get("state") == "noop")
         if done_now < peak:
             drops.append((m.get("cycle"), peak, done_now))
         peak = max(peak, done_now)

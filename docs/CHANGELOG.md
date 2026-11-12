@@ -1,3 +1,9 @@
+## 2026-11-12 - Autopilot: a test module that cannot load ranks worst; `tasks_retried`
+
+### Fixed
+- Go gateway: a failing tests check whose tests could not be imported or collected (syntax error, broken import) now has the worst score of that check, so rollback undoes the attempt. Before, it scored as one failing test and could look better than the failures it replaced; eval round 5 ended `inventory` and `config_merge` with files that do not parse. Tests `TestBrokenTestsRankWorst`.
+- `deploy/smoke_autopilot.py`: the check "finished tasks are never lost" counts done tasks that best-of-N put back after a rollback (new mission field `tasks_retried`, test `TestRetryCountsUndoneTask`); round 5 flagged slugify, inventory and csv_line for this by-design drop.
+
 ## 2026-11-12 - Autopilot: work runs are told to use `find_definition`
 
 ### Changed

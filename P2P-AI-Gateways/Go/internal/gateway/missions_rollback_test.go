@@ -140,3 +140,42 @@ func TestAutopilotRollbackDropsOnEnd(t *testing.T) {
 		t.Fatal("the snapshot was not dropped when the mission ended")
 	}
 }
+
+// TestBrokenTestsRankWorst checks that a tests check whose module could not be imported (eval round 5: a file
+// written on one line, a file holding a placeholder) ranks worse than any honest failure, so rollback undoes it.
+func TestBrokenTestsRankWorst(t *testing.T) {
+	broken := []checkResult{{ID: "unit", ExitCode: 1, Tests: &testSummary{Failed: 1, Total: 1},
+		Stderr: "ERROR: test_shop (unittest.loader._FailedTest.test_shop)\n  File \"report.py\", line 1\nSyntaxError: invalid syntax\n"}}
+	collect := []checkResult{{ID: "unit", ExitCode: 2, Stdout: "==== ERRORS ====\n___ ERROR collecting test_config.py ___\n"}}
+	for name, rs := range map[string][]checkResult{"unittest import error": broken, "pytest collection error": collect} {
+		if !testsDidNotLoad(rs[0]) {
+			t.Fatalf("%s: not seen as a load error", name)
+		}
+		if failScore(rs) <= failScore(failing(998)) {
+			t.Fatalf("%s: scored %d, not worse than many honest failures %d", name, failScore(rs), failScore(failing(998)))
+		}
+		if failScore(rs) >= failScore(append(failing(1), failing(1)...)) {
+			t.Fatalf("%s: one broken check must still rank better than two failing checks", name)
+		}
+	}
+	// An assertion that merely mentions the word stays an ordinary failure, and a passed check is never a load error.
+	plain := checkResult{ID: "unit", ExitCode: 1, Tests: &testSummary{Failed: 1}, Stderr: "AssertionError: 'SyntaxError: x' != 'y'\n"}
+	if testsDidNotLoad(plain) || testsDidNotLoad(checkResult{Passed: true, Stderr: "\nSyntaxError: x"}) {
+		t.Fatal("false load error")
+	}
+
+	// The rollback scenario: best is two honest failures; an attempt then breaks the import; the best is restored.
+	x := apSetup(t)
+	s := x.gw.missions
+	f := &fakeSnaps{codes: map[string]string{}}
+	s.snapTool = f.call
+	x.gw.Cfg.AutopilotRollback = true
+	m := &mission{ID: "msn_rb2", State: missionRunning}
+	ctx := context.Background()
+	s.rollback(ctx, m, nil, TrustTrusted, nil, failing(2))
+	m.BestFail = failScore(failing(2)) + 1
+	got := s.rollback(ctx, m, nil, TrustTrusted, nil, broken)
+	if f.calls[len(f.calls)-1] != "workspace_restore:"+m.BestSnap || failScore(got) != failScore(failing(2)) {
+		t.Fatalf("broken import not rolled back: calls %v score %d", f.calls, failScore(got))
+	}
+}
