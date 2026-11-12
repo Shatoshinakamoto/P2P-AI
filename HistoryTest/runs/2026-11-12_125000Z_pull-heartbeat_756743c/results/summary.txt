@@ -1,0 +1,11 @@
+id: 2026-11-12_125000Z_pull-heartbeat_756743c
+verdict: invalid
+verdict_reason: harness setup invalid
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 756743c
+machine: pc

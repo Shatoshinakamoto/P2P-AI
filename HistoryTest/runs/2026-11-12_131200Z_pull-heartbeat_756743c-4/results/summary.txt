@@ -1,0 +1,11 @@
+id: 2026-11-12_131200Z_pull-heartbeat_756743c-4
+verdict: pass
+verdict_reason: all checks passed
+passed: 6
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 756743c
+machine: pc

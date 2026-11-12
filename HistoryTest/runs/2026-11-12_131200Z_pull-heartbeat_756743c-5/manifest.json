@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "1dcea51a13e4c18ac5ebb461924f9176578b2b637da10810565daf9d440a35f3",
+   "size": 1936
+  },
+  "command.txt": {
+   "sha256": "98584e58a52105d865713eb8d60ed19787de37c2e30814fd51a7bf4b3523ee82",
+   "size": 66
+  },
+  "environment.md": {
+   "sha256": "309fa408daed265be036c85a40cdddfc5a9a8583d9f87d1f436219276e7d88f0",
+   "size": 116
+  },
+  "logs/cpp/rd18-cpp.log": {
+   "sha256": "bd25847130b3b610e0f44912620d574b998a8cc9906b8983a4e1ca8fdae2fbc8",
+   "size": 431
+  },
+  "logs/cpp/rd18-cppbuild.log": {
+   "sha256": "3894cbb0eb9b493dda1f69392014087fe1434c66b44d284dceb110558ef70540",
+   "size": 6522
+  },
+  "logs/cpp/rd18-env.log": {
+   "sha256": "acfdfefe27afd01677c46f136db49a7f62d27b7ddd985d122203ff7cf697647d",
+   "size": 344
+  },
+  "results/summary.txt": {
+   "sha256": "ce79a5985526245e45b15ec8ff8b9cbd194762d663a2f573da5f3ca7520b410c",
+   "size": 240
+  }
+ },
+ "previous": {
+  "manifest_sha256": "07118c48118e56d74898a0710722987379e4667ea4bcf461a8e80c6247d56eab",
+  "run_id": "2026-11-12_131200Z_pull-heartbeat_756743c-4"
+ },
+ "run": {
+  "area": "pull-heartbeat",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T13:25:04Z",
+  "commit": "756743c",
+  "count_unit": "",
+  "date_utc": "2026-11-12T13:12:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_131200Z_pull-heartbeat_756743c-5",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 6,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Pull heartbeat e2e, cpp node on Windows (round rd18)",
+  "verdict": "pass",
+  "verdict_reason": "all checks passed"
+ },
+ "schema": 1
+}
