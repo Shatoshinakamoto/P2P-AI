@@ -153,9 +153,14 @@ export class Executor {
           if (tokens >= limit) {
             // SECURITY: the backend ignored num_predict; stop reading so the cap still holds (CWE-770).
             if (pending.length) await this.emit(jobId, { type: "token", token: pending.join("") });
+            pending = [];
             break;
           }
         }
+        // A backend stream that ends without a done chunk still leaves its last tokens here; they are sent, so the
+        // text the gateway receives matches result_sha256 (NODE-SPEC 3.3; the gateway fails a job whose text does
+        // not match, since 2026-11-12).
+        if (pending.length) { await this.emit(jobId, { type: "token", token: pending.join("") }); pending = []; }
       } catch { return await this.fail(jobId, "internal", "inference backend error"); } // SECURITY: no internals leaked
       const raw = Buffer.from(text.join(""));
       const ev: any = { type: "completed", tokens, result_sha256: sha256Hex(raw), ...backendTimings(final) };

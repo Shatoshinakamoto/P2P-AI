@@ -210,8 +210,17 @@ one, `error_reason` (`[a-z_]{1,40}`: the runner's or the egress proxy's fixed wo
 
 ### 3.3 JobEvent (`event` object)
 `{type: queued|scheduled|model_loading|token|completed|error, token?, tool_calls?, result_gzip_b64?, result_sha256?,
-tokens?, load_duration?, prompt_eval_duration?, eval_duration?, error?{code,message}}`. Error codes = proto `ErrorCode` names
-(lower-case). Messages never leak internals.
+tokens?, token_events?, load_duration?, prompt_eval_duration?, eval_duration?, error?{code,message}}`. Error codes = proto
+`ErrorCode` names (lower-case). Messages never leak internals.
+
+**Complete answers** (`completed`; added 2026-11-12). `result_sha256` is the lower-case hex SHA-256 of the whole generated
+text: exactly the concatenation of every `token` the node sent for the job, in order, so a node must send every token,
+including the last ones when the backend's stream ends without a `done` chunk. `token_events` (optional; the Go node sends
+it) is the number of `token` events the node sent for the job, tool-call events included. Each event travels in its own
+request, so one can be lost; the gateway therefore checks the text it received against `result_sha256` and, when present,
+the count against `token_events`. On a mismatch a non-streamed answer is rebuilt from `result_gzip_b64` when it was sent
+and the count matches; otherwise the job fails as a node error (the gateway may try another node) and the client never
+gets a cut-off answer as a success (CWE-354). A node that sends neither field is not checked.
 
 **Backend timings** (optional, `completed` only; latency stage 0). `load_duration`, `prompt_eval_duration` and `eval_duration`
 are copied from the backend's final (`done: true`) chunk: Ollama's model load, prompt evaluation and generation times, in
@@ -566,7 +575,9 @@ call drops the session; the next cycle registers again (steps 1-3).
 **Retry.** Terminal job events (`completed`, `error`) and command results are sent at most 3 times, 0.5 s and then 1 s
 apart. A further attempt is made only after a network error (status 0 in the vectors), 429 or 5xx; any other answer
 (including 401 and 404) ends the attempts. All other events (`token`, `scheduled`, ...) are sent once, because their order
-matters. Nothing is retried once shutdown has begun. A retried event can reach the gateway twice when only the answer was
+matters, except that a node may send one again after a **429** with the same attempts and delays (the Go node does, since
+2026-11-12): a 429 means the gateway refused the request before reading it, and the node sends a job's events one at a
+time, so the order is kept and the gateway cannot see it twice. Nothing is retried once shutdown has begun. A retried event can reach the gateway twice when only the answer was
 lost; the gateway ignores events for a job that has already ended.
 
 **Cancellation.** `cancel_job` ends a running job with `error{code: cancelled, message: "job cancelled"}`. The node checks

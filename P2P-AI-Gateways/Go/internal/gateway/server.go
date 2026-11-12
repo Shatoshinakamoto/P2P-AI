@@ -2216,6 +2216,15 @@ func (g *Gateway) callStream(ctx context.Context, nodes []*Node, body Map, j *jo
 				serr = newErr(502, "upstream stream interrupted", "upstream_error")
 				break
 			}
+			// SECURITY: an error line ({"error": ...}, as Ollama and the attached-node pipe send when a
+			// generation fails part way) ends the stream as a failure. Before 2026-11-12 it was passed on
+			// as an empty chunk and the client got a clean "done": a cut-off answer looked complete
+			// (CWE-754, CWE-354). Its text is not passed on (CWE-209). Before the first chunk this is a
+			// node fault and the next node is tried.
+			if _, failed := chunk["error"]; failed {
+				serr = newErr(502, "upstream stream interrupted", "upstream_error")
+				break
+			}
 			if !started {
 				g.metrics.observeLatency(latNodeFirstChunk, n.Cluster, time.Since(sent).Seconds())
 			}

@@ -1,0 +1,11 @@
+id: 2026-11-12_111656Z_attach-integrity_68f4b66
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 127.2
+commit: 68f4b6650861232cccd168e5295d09e657a4e8a5
+machine: cloud

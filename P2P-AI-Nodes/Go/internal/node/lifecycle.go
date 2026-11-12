@@ -71,9 +71,14 @@ func isTerminal(ev map[string]any) bool {
 // sendWithRetry calls send up to RetryAttempts times while the failure is retryable and stopping() is false.
 // It returns the last error. SECURITY: bounded attempts and fixed delays (CWE-400); never holds up shutdown.
 func sendWithRetry(send func() error, stopping func() bool) error {
+	return sendWithRetryIf(send, stopping, Retryable)
+}
+
+// sendWithRetryIf is sendWithRetry with its own test of which HTTP statuses (0 = no answer) may be tried again.
+func sendWithRetryIf(send func() error, stopping func() bool, retryable func(int) bool) error {
 	for attempt := 0; ; attempt++ {
 		err := send()
-		if err == nil || attempt+1 >= RetryAttempts || stopping() || !Retryable(statusOf(err)) {
+		if err == nil || attempt+1 >= RetryAttempts || stopping() || !retryable(statusOf(err)) {
 			return err
 		}
 		retrySleep(RetryDelaysS[attempt])

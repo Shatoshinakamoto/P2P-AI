@@ -1,3 +1,16 @@
+## 2026-11-12 — Attached nodes: a lost token event no longer yields a cut-off answer marked as success
+- **Type:** patch
+- **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-354 (improper validation of an integrity check value: `result_sha256` was sent but not checked), CWE-754 (a mid-stream error line was not treated as a failure), CWE-770 / NIST SC-5 (a node's requests shared the per-IP bucket with clients)
+- **Severity:** not applicable (no CVE). Integrity and availability: under load a client could receive a truncated or empty answer as a normal `200`. Found by our own comparison runs (`HistoryTest/runs/2026-11-12_105803Z_volunteer-compare_b1c09bc`: 6, 5 and 1 empty answers in layouts A, B and C).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/node_attach.go` (`collect`, `ServeHTTP`, `livePeer`), `server.go` (`callStream`); `P2P-AI-Nodes/Go/internal/node/` (`executor.go`, `node.go`, `lifecycle.go`); `P2P-AI-Nodes/Python/p2pnode/executor.py`; `P2P-AI-Nodes/TypeScript/src/executor.ts`; NODE-SPEC 3.3 and the retry rule
+- **What changed:**
+  - The gateway hashes every token it receives and compares the text with `result_sha256`, and the number of token events with `token_events` when the node sends it. On a mismatch a non-streamed answer is rebuilt from the hash-checked `result_gzip_b64` (only when the count matches, because a lost event may have carried tool calls); otherwise the job ends with `data_loss`, a node error the router can fail over.
+  - A stream line with an `error` key ends the stream as a failure (before the first chunk the next node is tried); its text is not passed on (CWE-209).
+  - Requests with a live session token use a per-peer bucket (10 × the per-IP rate and burst); requests without one keep the per-IP bucket and the lockout.
+  - The Go node counts its token events and re-sends a non-terminal event refused with 429; the Python and TypeScript nodes send their last tokens when the backend stream ends without `done`.
+- **Why it is secure now:** an answer is only called complete when it matches the node's own digest of it (NIST SI-7); failures stay failures (fail closed). The per-peer bucket is still bounded and only reachable with a live session (NIST SC-5, AC-3).
+- **Verification:** see the HistoryTest run linked in the change's PR (gateway and both Go modules with vet for Linux and Windows, gateway tests with `-race`, Python and TypeScript node suites).
+
 ## 2026-11-12 — Volunteer setup on Windows folders: POSIX modes skipped where NTFS cannot take them
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none. Related weakness: CWE-732 (permissions of the folders that hold the stack's secrets)

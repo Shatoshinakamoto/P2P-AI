@@ -1,3 +1,14 @@
+## 2026-11-12 - attached nodes: no cut-off answer returned as success; a node's own rate bucket
+
+### Fixed
+- The gateway returned a chat as `200` with missing or no text when one of an attached node's token events was lost on the way (found by the comparison runs: the per-IP limit refused some with 429). It now checks every answer against the `completed` event's `result_sha256` and, when sent, the new `token_events` count; a non-streamed answer is rebuilt from `result_gzip_b64` when possible, otherwise the job fails as a node error and the gateway may try another node.
+- A node stream that failed part way (an `{"error": ...}` line, from an attached node or Ollama) ended the client's stream with a clean `done`; it now ends with an error.
+- Python and TypeScript nodes did not send their last tokens when the backend's stream ended without a `done` chunk; they now send every token, each once.
+
+### Changed
+- Node port: a request with a live session token is charged to that node's own rate bucket (ten times the per-IP rate and burst) instead of the per-IP bucket it shared with API clients and other nodes on the same address.
+- Go node: sends `token_events` in `completed`, and sends a non-terminal job event again after a 429 (at most 3 attempts, 0.5 s and 1 s apart). NODE-SPEC 3.3 and the retry rule describe both ([features/node-lifecycle.md](features/node-lifecycle.md), [api/node-port.md](api/node-port.md)).
+
 ## 2026-11-12 - all-in-one volunteer stack, slice 2: comparison runs; setup on Windows folders
 
 ### Added
