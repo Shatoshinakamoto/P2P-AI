@@ -1,0 +1,36 @@
+== gofmt
+gofmt clean
+== go vet
+== go test (gateway module)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	0.049s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	0.181s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	82.373s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	0.141s
+== web_browse tests (verbose names)
+--- PASS: TestAgentToolExamples (0.00s)
+--- PASS: TestParseNetCapsBrowser (0.00s)
+--- PASS: TestNetBrowseSteps (0.00s)
+--- PASS: TestNetBrowseInput (0.00s)
+--- PASS: TestWebBrowseToolRoute (0.09s)
+--- PASS: TestWebBrowseNeedsABrowser (0.04s)
+--- PASS: TestAgentRunWebBrowseTypedText (0.09s)
+--- PASS: TestWebFetchDenyByDefault (0.07s)
+--- PASS: TestWebFetchToolRoute (0.34s)
+--- PASS: TestWebFetchNeedsAConfinedRunner (0.07s)
+--- PASS: TestWebFetchTrustLevels (0.04s)
+--- PASS: TestAgentRunWebFetchApproval (0.15s)
+--- PASS: TestAutoApproveStopsForTheWeb (0.23s)
+--- PASS: TestWebFetchNotInChatCompletions (0.04s)
+--- PASS: TestToolkitRegistryMatchesTable (0.00s)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	1.202s
+== node module: web client and webrunner
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	30.075s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	2.952s
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+== python helpers
+Ran 6 tests in 0.001s
+
+OK
+== toolkit manifests
+manifests parse
