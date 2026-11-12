@@ -1,0 +1,67 @@
+ Image p2p-ai/node:dev Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 521B done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile.node
+#2 transferring dockerfile: 2.33kB done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 186B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 2.02kB done
+#5 DONE 0.0s
+
+#6 [1/8] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+#6 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.0s done
+#6 DONE 0.0s
+
+#7 [2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+#7 CACHED
+
+#8 [5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+#8 CACHED
+
+#9 [7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+#9 CACHED
+
+#10 [3/8] WORKDIR /app
+#10 CACHED
+
+#11 [4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+#11 CACHED
+
+#12 [6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+#12 CACHED
+
+#13 [8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py ./
+#13 CACHED
+
+#14 exporting to image
+#14 exporting layers done
+#14 exporting manifest sha256:54d03ba9a5ae551559b6579fbbc4af758396fb857449e7200fcabc4fc0ba54c1 0.0s done
+#14 exporting config sha256:b503dbde627aea59b3643050791b3f267d11f10762d400d80dd3fdbc73932884 0.0s done
+#14 exporting attestation manifest sha256:896ef487e6e811b365e98fb84bf84cd0200d45c7dc38107a0c20fe758fe7971c 0.0s done
+#14 exporting manifest list sha256:ae7c39c74b4f3e8be32b60abebbb68a15d938c0d48008ff33d5e54842c59fac8 0.0s done
+#14 naming to docker.io/p2p-ai/node:dev done
+#14 unpacking to docker.io/p2p-ai/node:dev done
+#14 DONE 0.1s
+
+#15 resolving provenance for metadata file
+#15 DONE 0.0s
+ Image p2p-ai/node:dev Built 
+ Container rd10m-toolkits-e2e-run-58b6e1a5fb80 Creating 
+ Container rd10m-toolkits-e2e-run-58b6e1a5fb80 Created 
+PASS throw-away key
+INFO models listed by the gateway: ['qwen2.5-coder:7b']
+PASS the gateway lists the served model qwen2.5-coder:7b
+PASS the gateway does not list the other loaded model qwen2.5:3b
+
+3/3 checks passed
+rc=0 

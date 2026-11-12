@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2a1f178f69b6c8c77572ac9c0aa6616bef7bf342f08ca3bebbe945006977cb38",
+   "size": 2004
+  },
+  "command.txt": {
+   "sha256": "1073ecc3a1b4bfb1262d6637e412cd058325be31d604fcdc93211c09b37dbe69",
+   "size": 13
+  },
+  "environment.md": {
+   "sha256": "36e9067054cddfebbafbc5b459b91a741de97667ea110e3b6a0f74f1a7986254",
+   "size": 117
+  },
+  "logs/tk/rd10-extra.log": {
+   "sha256": "170183c1323e138c24bec3195daca1c2cac04e4f1bbd74af4ab67c197b1b7766",
+   "size": 6811
+  },
+  "logs/tk/rd10-stack.log": {
+   "sha256": "906e5a3fcc7ea9d6945f8f135a2afdc7379e0f08d603155f22592296ee905b33",
+   "size": 13152
+  },
+  "results/summary.txt": {
+   "sha256": "20582d8c2673291090cf567918c3ad3d51700a03bf0b44448f2fb9afce70a409",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a2c8c32b462967560752922c158a5c1efb5829db2effd3cad276739c3788a5aa",
+  "run_id": "2026-11-12_100300Z_sandbox_a3417ab"
+ },
+ "run": {
+  "area": "toolkits",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T10:18:51Z",
+  "commit": "a3417ab",
+  "count_unit": "",
+  "date_utc": "2026-11-12T10:04:00Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_100400Z_toolkits_a3417ab",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 18,
+  "record": "imported",
+  "redactions": {
+   "logs/tk/rd10-stack.log": {
+    "private-ip": 32
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Real-model toolkit checks and dev-core bundle run (round rd10)",
+  "verdict": "pass",
+  "verdict_reason": "all checks passed; closes the rd9 gaps (no_capacity, weak run_tests check, cargo log path)"
+ },
+ "schema": 1
+}
