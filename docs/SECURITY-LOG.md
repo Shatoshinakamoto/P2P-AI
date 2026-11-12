@@ -18,8 +18,10 @@
   architecture only); this is documented.
 - **Verification:** `go test ./internal/gateway -run 'TestTestMatrix|TestMatrixClip'` (across distributions, a failing
   environment, a changed copy, a lower-trust node never used or listed, output cut), the full Go gateway module, and
-  `scripts/test_matrix_stack_e2e.py` on a real stack (20 of 20); HistoryTest runs linked from
-  `docs/features/test-matrix.md`.
+  `scripts/test_matrix_stack_e2e.py` on a real stack (20 of 20): HistoryTest
+  `runs/2026-11-12_221858Z_gateway-go_9f955a7` (pass, vet and every package),
+  `runs/2026-11-12_221441Z_test-matrix_7242993` (pass, 20 of 20, TEST ONLY stand-in runner images) and
+  `runs/2026-11-12_221425Z_test-matrix_ff0c1eb` (fail, 16 of 20, two harness faults fixed before the passing run).
 
 ## 2026-11-12 — Agent runs: macOS work is labelled as a Linux baseline
 - **Type:** hardening

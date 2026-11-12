@@ -165,7 +165,7 @@ Go standard library only. No new package. The runners, nodes and images are the 
 
 - Unit tests: `test_matrix_tool_test.go` (across distributions, failure in one environment, a changed copy, a single
   environment, trust levels, output cut), run with the whole Go gateway module:
-  [2026-11-12_222047Z_gateway-go_cfa0a5d](../../HistoryTest/runs/2026-11-12_222047Z_gateway-go_cfa0a5d/RUN.md).
+  [2026-11-12_221858Z_gateway-go_9f955a7](../../HistoryTest/runs/2026-11-12_221858Z_gateway-go_9f955a7/RUN.md).
 - Real stack (Go gateway, three Go nodes, three hardened runners on Debian 12, Ubuntu 24.04 and Alpine 3.22, TEST ONLY
   stand-in runner images): [2026-11-12_221441Z_test-matrix_7242993](../../HistoryTest/runs/2026-11-12_221441Z_test-matrix_7242993/RUN.md),
   20 of 20. The first run ([2026-11-12_221425Z_test-matrix_ff0c1eb](../../HistoryTest/runs/2026-11-12_221425Z_test-matrix_ff0c1eb/RUN.md),
