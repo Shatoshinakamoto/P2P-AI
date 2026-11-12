@@ -1,0 +1,19 @@
+{
+  "registry_version": 1,
+  "name": "code-nav",
+  "version": "0.1.0",
+  "kind": "gateway",
+  "status": "available",
+  "description": "Code navigation for small models. `find_definition` answers which file and line define a function, class, method, type, variable or constant, in one call, from the node copy's current files (one search_text call, then fixed per-language line patterns). It needs no index. Read only: it runs only search_text.",
+  "tools": [
+    {
+      "name": "find_definition",
+      "access": "read"
+    }
+  ],
+  "images": [],
+  "docs": "docs/features/code-nav.md",
+  "owner": "thread: Prebundle dev MCP tools and context pooling",
+  "added": "2026-11-12",
+  "requested_by": "Autopilot thread, 2026-11-11 (the 7B model edits the wrong file in the two_files eval); Pheonix, 2026-11-11 (make small Ollama models more tool capable)"
+}

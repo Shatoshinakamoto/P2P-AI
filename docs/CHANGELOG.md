@@ -1,3 +1,15 @@
+## 2026-11-12 - `find_definition` for small models (toolkit `code-nav` 0.1.0)
+
+Requested by the Autopilot thread (the 7B model fixed the wrong file in the `two_files` eval) as part of Pheonix's request to make small Ollama models more tool capable. Page: [features/code-nav.md](features/code-nav.md).
+
+### Added
+- Go gateway: toolkit `code-nav` 0.1.0 with the read tool `find_definition {name, path?, max_results?}` (gateway kind, manifest `deploy/toolkits/code-nav.json`). It runs one `search_text` on the node copy and returns the lines that define the name as `{path, line, kind, text}`, code files before test files, with `mentions`, `case_differs` (a second search without letter case), a `hint` and `used_in` when nothing defines the name. It needs no context-pool index and sees the current files. Offered wherever the node offers `search_text`, in MCP sessions too.
+- Example arguments of `find_definition` for small models (`agent_examples.go`).
+
+### Changed
+- Autopilot work runs are offered `find_definition` when the gateway has it (first of the extra tools, before `replace_in_file`).
+- [files/mcp-toolkits.md](files/mcp-toolkits.md), [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md), [README.md](README.md): the new toolkit.
+
 ## 2026-11-12 - Web fetch in the main stack: profile `web` and the real-stack check `web-e2e`
 
 ### Added

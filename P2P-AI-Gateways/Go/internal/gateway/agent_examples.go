@@ -27,6 +27,7 @@ var agentToolExamples = map[string]Map{
 	"extract_text":            {"path": "docs/guide.pdf"},
 	"search_text":             {"query": "def parse", "path": "src"},
 	"find_files":              {"pattern": "*_test.go"},
+	"find_definition":         {"name": "parse_args"},
 	"write_file":              {"path": "notes/todo.md", "text": "# To do\n"},
 	"make_directory":          {"path": "build/out"},
 	"move_path":               {"from": "old_name.py", "to": "new_name.py"},

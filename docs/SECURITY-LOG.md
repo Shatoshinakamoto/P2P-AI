@@ -1,3 +1,12 @@
+## 2026-11-12 — `find_definition` (toolkit `code-nav` 0.1.0): a read tool with checked names and node answers
+- **Type:** hardening (controls of a new read tool)
+- **CVE / CWE / advisory:** none. Designed against CWE-20 and CWE-625 (a crafted name widening the search), CWE-1333 and CWE-400 (slow patterns, unbounded work), CWE-22 (a folder outside the workspace), CWE-117 and CWE-150 (control characters from file text or a node), CWE-209 (node error text), CWE-770
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** Go gateway `internal/gateway/code_nav_tools.go` (new), `agent_examples.go`, `missions_autopilot.go` (Autopilot work runs get the tool when offered); `deploy/toolkits/code-nav.json` (new)
+- **What changed:** a gateway tool that runs one `search_text` on the node copy (a second one without letter case only when nothing matched) and keeps the lines that define the name, using fixed RE2 line patterns per file type. The name must be one identifier with at most four qualified parts, checked before any node call; unknown arguments and non-numeric or out-of-range `max_results` are refused. Every hit of the node's answer needs a canonical workspace path, a positive whole line number and a preview of at most 4096 bytes, or it is dropped; returned text is cleaned of control characters and capped at 200 characters. At most 200 lines read, 50 definitions and 5 mention samples returned. A failed search is a tool error with the gateway's own message.
+- **Why it is secure now:** least privilege (read class, NIST AC-6, AC-3), input validation of caller and node data (NIST SI-10; ASVS V5.1), bounded resource use (CWE-400, CWE-770). This follows the project's standards; it is not a compliance claim.
+- **Verification:** see the changelog entry of the same date and [features/code-nav.md](features/code-nav.md) section 8.
+
 ## 2026-11-12 — Web runner and egress proxy in the main compose stack (profile `web`)
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Designed against CWE-918 (SSRF to the LAN or the host), CWE-668 (a resource exposed to the wrong sphere)
