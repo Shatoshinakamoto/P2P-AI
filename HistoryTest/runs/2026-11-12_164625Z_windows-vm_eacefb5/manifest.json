@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d8371905288bae5b67baf30ec5f7b756dbd2f0f0b23895a9a5142a025648096c",
+   "size": 2283
+  },
+  "command.txt": {
+   "sha256": "058c2dfaf222ee84bebb920b3c4ce92ef95bb16676b8d7a0101651c17c49a2d8",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "a6483e4138bad4acba32a24e58f95e04296b4ac35ca68e86d3d1c2518359f21f",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "707e9167a5eb360078c52743357ac638c75631e9cddaf8212ff7c98772ce6b61",
+   "size": 960
+  },
+  "projects/input/wrapper_cases.sh": {
+   "sha256": "bab2ecb21f819349d25391b03ce5ecf50c915a4c009dc07e60bf61c40ec0561c",
+   "size": 7090
+  },
+  "results/summary.txt": {
+   "sha256": "d0cf6d3045433fdd97c8142706df3ed356d07e269a64c6c76e0e64f457dd5b7c",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1641c3a5b8fe04845e1342065bbc54d86167e31ffc6e57e8f801011fbb43d287",
+  "run_id": "2026-11-12_164037Z_windows-vm_8cc3b88"
+ },
+ "run": {
+  "area": "windows-vm",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "eacefb5be0432f04c1af4bc063d55405394baea3",
+  "count_unit": "",
+  "date_utc": "2026-11-12T16:46:25Z",
+  "dirty": false,
+  "duration_s": 35.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_164625Z_windows-vm_eacefb5",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM entry wrapper: refusals, console password and the prepared marker",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

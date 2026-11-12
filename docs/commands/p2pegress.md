@@ -40,7 +40,7 @@ addresses, `P2P_EGRESS_GATEWAY_ALLOW_PRIVATE`, exists only in mode `gateway` and
 | `P2P_EGRESS_RATE_PER_MIN` | integer | `60` | 1-6000 | New requests and tunnels per minute. | CWE-400; protects the volunteer's line and the sites. |
 | `P2P_EGRESS_MAX_MB_PER_DAY` | integer | `500` | 1-102400 | Megabytes in both directions per UTC day. | CWE-770. |
 | `P2P_EGRESS_MAX_CONNS` | integer | `32` | 1-256 | Requests and tunnels at the same time. | CWE-770. |
-| `P2P_EGRESS_MAX_CONN_S` | integer | `120` | 5-900 | Seconds one request or tunnel may live. | CWE-400. |
+| `P2P_EGRESS_MAX_CONN_S` | integer | `120` | 5-14400 | Seconds one request or tunnel may live. The ceiling was 900 until 2026-11-12; it is 14400 (4 hours) so the Windows VM's one-time download of a 5 to 8 GB ISO through `windows-egress` can finish on a slow line ([features/volunteer-windows-vm.md](../features/volunteer-windows-vm.md)). Keep the default for web tools. | CWE-400: a long tunnel holds one of `MAX_CONNS` slots and stays under the daily budget. |
 
 No variable holds a secret. A value out of range is an error (exit 2), never clamped.
 

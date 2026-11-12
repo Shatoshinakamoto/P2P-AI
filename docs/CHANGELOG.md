@@ -1,3 +1,26 @@
+## 2026-11-12 - Windows VM release, part 1: the VM frame
+
+### Added
+- The "with Windows" release's Windows VM ([features/volunteer-windows-vm.md](features/volunteer-windows-vm.md)):
+  `deploy/Dockerfile.windows-vm` (dockur/windows 6.06 pinned by digest, plus the project's entry wrapper and
+  first-logon script, [files/windows-vm-oem.md](files/windows-vm-oem.md)) and `deploy/volunteer/compose.windows.yml`
+  (profiles `windows-prepare`, `windows`, `probe-windows-prep`; networks `win_prep`, `win_internal`, `win_out`;
+  secret `windows_password`) ([configuration/volunteer-compose.md](configuration/volunteer-compose.md)).
+- `setup.sh --windows` with `--windows-version`, `--windows-ram`, `--windows-cpus`, `--windows-disk` and
+  `--windows-prepare-minutes`: checks KVM and memory before writing anything and stops with exit 2 and the steps to
+  turn KVM on; prepares the VM once through the Microsoft-only proxy; then runs it isolated
+  ([commands/volunteer-setup.md](commands/volunteer-setup.md)).
+- Probes `probe-windows` and `probe-windows-prep` ([commands/isolation-probe.md](commands/isolation-probe.md)).
+
+### Changed
+- `p2pegress`: `P2P_EGRESS_MAX_CONN_S` allows up to 14400 seconds (was 900), for the Windows ISO download
+  ([commands/p2pegress.md](commands/p2pegress.md)); new `main_test.go`.
+- `scripts/compose-hardening-check.py`: per-service capability allow-list (`SETUID`, `SETGID` for the VM services),
+  a devices check (`/dev/kfd`, `/dev/dri`, and `/dev/kvm` for the VM services only) and read-write entries for the VM
+  services ([commands/compose-hardening-check.md](commands/compose-hardening-check.md)).
+- [features/compose-broker.md](features/compose-broker.md): PC run rd27 shows `compose_up_test` through the gateway
+  on the PC's Docker Desktop.
+
 ## 2026-11-12 - Client e2e download check on Windows
 
 ### Fixed

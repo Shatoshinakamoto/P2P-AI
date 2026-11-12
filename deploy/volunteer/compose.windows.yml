@@ -1,0 +1,242 @@
+# deploy/volunteer/compose.windows.yml -- overlay: the "with Windows" release of the all-in-one volunteer stack
+# (EXPERIMENTAL; guide: docs/features/volunteer-windows-vm.md; every setting: docs/configuration/volunteer-compose.md,
+# "Windows VM overlay").
+#
+# Purpose: an optional Windows 11 VM in a container (dockur/windows, QEMU with KVM), for test jobs that need Windows.
+# The project ships no Windows: the VM downloads Microsoft's installation media once, installs it, and from then
+# on runs with no way out at all. Off unless setup.sh --windows adds this file to COMPOSE_FILE. It needs KVM: a
+# Linux host with KVM, or Windows 11 with nested virtualization for Docker Desktop's WSL 2 engine; setup checks
+# that first and stops with a clear message when KVM is missing.
+#
+# Two steps, never at the same time (both use the same disk volume):
+#   windows-prepare  (profile windows-prepare) once: downloads Windows from Microsoft through windows-egress, a
+#                    second egress proxy that allows Microsoft's download hosts only, installs it, runs our
+#                    install.bat and shuts down. setup.sh runs it in the foreground and then removes it.
+#   windows          (profile windows) every start after that: the same VM on win_internal only, an internal
+#                    network with no route to the internet, the LAN or the host.
+# This slice has no job runner inside the VM yet (the next slice adds it and links the node to win_internal), so
+# the running VM talks to nothing; it proves the install, the boot and the isolation.
+#
+# Networks:
+#   win_internal  internal  the running VM only (the node joins in the next slice)
+#   win_prep      internal  windows-prepare and windows-egress
+#   win_out       bridge    windows-egress only: Microsoft's public download hosts on port 443, nothing private
+#
+# SECURITY-WARNING (accepted risk, docs/SECURITY-LOG.md 2026-11-12 "Windows VM container"): dockur runs as root in
+# its container and needs /dev/kvm, CAP_SETUID and CAP_SETGID (passt and dnsmasq change to unprivileged users) and
+# a writable root filesystem (its scripts write to /run, /var and /etc). The controls around it:
+#   - The VM is separated from the container by hardware virtualization (KVM); a job inside Windows must break out
+#     of the VM before it meets the container.
+#   - Every other capability is dropped; no-new-privileges; Docker's default seccomp and AppArmor/SELinux profiles
+#     stay on; no tap device and no NET_ADMIN: user-mode networking (passt) forwards only the listed ports in.
+#   - No host folder is mounted; the disk is a named volume. No port is published. The admin password is a Compose
+#     secret read by the entry wrapper, never a container setting (CWE-526).
+#   - The entry wrapper refuses settings that would widen the VM's reach (raw QEMU arguments, DHCP on a macvlan,
+#     a Samba share, host port lists), forces SHA-256 verification of the downloaded media, and puts the VM's
+#     password on dockur's console page (port 8006, noVNC), so no other container can drive the VM's screen.
+#   - The running VM's only network is internal (no route out, no host address on the bridge); the prepare step's
+#     only way out is a proxy that allows *.microsoft.com on port 443 and refuses private addresses (NIST SC-7).
+#   - Memory, CPU and process limits (CIS Docker 5.10, 5.11, 5.28).
+services:
+  # ---------------------------------------------------------------------------------------------
+  # The first download's egress proxy (profile windows-prepare): the stack's own p2pegress in mode docs with an
+  # allow-list of Microsoft's download hosts only. dockur also knows third-party mirrors (archive.org and others);
+  # this proxy refuses them, so the media comes from Microsoft or not at all (SLSA source integrity, NIST SR-3).
+  windows-egress:
+    image: ${P2P_EGRESS_IMAGE:-p2p-ai/egress:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.egress
+    profiles: [windows-prepare]
+    # SECURITY: no `ports:`; only windows-prepare reaches it (NIST SC-7).
+    networks: [win_prep, win_out]
+    environment:
+      P2P_EGRESS_MODE: docs
+      # SECURITY: the built-in documentation list is off; only Microsoft's hosts (every name below microsoft.com:
+      # www, vlscppe, ov-df, go, software-download, software-static.download.prss, download).
+      P2P_EGRESS_ALLOW_DEFAULTS: "0"
+      P2P_EGRESS_ALLOW_HOSTS: ".microsoft.com"
+      # One download of about 5-8 GB, split over several connections, with room for a retry.
+      P2P_EGRESS_MAX_MB_PER_DAY: ${P2P_WINDOWS_DOWNLOAD_MB:-20480}
+      P2P_EGRESS_MAX_CONNS: "16"
+      # A slow line needs long tunnels: 4 hours each (the proxy's ceiling for this setting).
+      P2P_EGRESS_MAX_CONN_S: "14400"
+      P2P_EGRESS_RATE_PER_MIN: "120"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    user: "10003:10003"
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 64
+    ulimits: { core: 0 }
+    healthcheck:
+      test: ["CMD", "/p2pegress", "--healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+    restart: "no"
+
+  # ---------------------------------------------------------------------------------------------
+  # One-time preparation (profile windows-prepare): download, install, install.bat, shutdown. setup.sh runs it with
+  # `docker compose run --rm -T windows-prepare` and removes windows-egress afterwards.
+  windows-prepare:
+    image: ${P2P_WINDOWS_IMAGE:-p2p-ai/windows-vm:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.windows-vm
+    profiles: [windows-prepare]
+    depends_on:
+      windows-egress: { condition: service_healthy }
+    environment: &windows-env
+      P2P_WINDOWS_MODE: prepare
+      # 11 (Windows 11 Pro, the volunteer's licence), 11e / 11l (Enterprise / LTSC evaluation, 90 days), 2025
+      # (Server 2025 evaluation). The entry wrapper refuses anything else.
+      VERSION: ${P2P_WINDOWS_VERSION:-11}
+      RAM_SIZE: ${P2P_WINDOWS_RAM_GB:-8}G
+      CPU_CORES: ${P2P_WINDOWS_CPUS:-4}
+      DISK_SIZE: ${P2P_WINDOWS_DISK_GB:-64}G
+      USERNAME: ${P2P_WINDOWS_USER:-p2p}
+      # SECURITY: user-mode networking, no DHCP, no share, verified media (the wrapper forces them too).
+      NETWORK: passt
+      DHCP: "N"
+      SAMBA: "N"
+      VERIFY: "Y"
+      # Ports forwarded into the VM: none in this slice (RDP's 3389 is dockur's own default; install.bat turns
+      # Remote Desktop off inside Windows).
+      USER_PORTS: ""
+      # The download goes through the Microsoft-only proxy above, never straight out.
+      https_proxy: http://windows-egress:3128
+      http_proxy: http://windows-egress:3128
+    devices:
+      # SECURITY: KVM only; no tap device (passt needs none), no disk or USB passthrough.
+      - /dev/kvm
+    cap_drop: [ALL]
+    # SECURITY: passt and dnsmasq change to unprivileged users at start and need these two (tested 2026-11-12:
+    # without them dockur stops with "failed to change group-id"); nothing else (NIST AC-6).
+    cap_add: [SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    # SECURITY-WARNING: writable root filesystem: dockur's scripts write into /run, /var and /etc (see the header).
+    read_only: false
+    secrets: [windows_password]
+    volumes:
+      - windows_storage:/storage
+    # The VM's memory plus QEMU's own; setup.sh sets P2P_WINDOWS_MEM_LIMIT_GB to RAM + 2.
+    mem_limit: ${P2P_WINDOWS_MEM_LIMIT_GB:-10}g
+    memswap_limit: ${P2P_WINDOWS_MEM_LIMIT_GB:-10}g
+    cpus: ${P2P_WINDOWS_CPUS:-4}
+    pids_limit: 512
+    ulimits: { core: 0 }
+    # Windows shuts down through ACPI; give it time before the engine kills QEMU.
+    stop_grace_period: 2m
+    restart: "no"
+    networks: [win_prep]
+
+  # ---------------------------------------------------------------------------------------------
+  # The running VM (profile windows, added by setup.sh once the VM is prepared). No internet, no LAN, no host.
+  windows:
+    image: ${P2P_WINDOWS_IMAGE:-p2p-ai/windows-vm:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.windows-vm
+    profiles: [windows]
+    environment:
+      <<: *windows-env
+      P2P_WINDOWS_MODE: run
+      # SECURITY: no proxy at all in run mode (the wrapper refuses one).
+      https_proxy: ""
+      http_proxy: ""
+    devices:
+      - /dev/kvm
+    cap_drop: [ALL]
+    cap_add: [SETUID, SETGID]
+    security_opt: ["no-new-privileges:true"]
+    read_only: false
+    secrets: [windows_password]
+    volumes:
+      - windows_storage:/storage
+    mem_limit: ${P2P_WINDOWS_MEM_LIMIT_GB:-10}g
+    memswap_limit: ${P2P_WINDOWS_MEM_LIMIT_GB:-10}g
+    cpus: ${P2P_WINDOWS_CPUS:-4}
+    pids_limit: 512
+    ulimits: { core: 0 }
+    stop_grace_period: 2m
+    healthcheck:
+      # QEMU is running and not shutting down (dockur's own files in its shared-memory folder).
+      test: ["CMD-SHELL", "test -s /run/shm/qemu.pid && test ! -f /run/shm/qemu.end"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 60s
+    restart: unless-stopped
+    networks: [win_internal]
+
+  # ---------------------------------------------------------------------------------------------
+  # Isolation probes for the VM's networks (profile probe; setup.sh runs them with --windows). Each sits where the
+  # VM's traffic leaves its container (passt sends the guest's connections out through the container's own
+  # network), tries what must stay unreachable and what is needed.
+  probe-windows:
+    image: ${P2P_OLLAMA_GUARD_IMAGE:-p2p-ai/ollama-guard:dev}
+    build: { context: ../.., dockerfile: deploy/Dockerfile.ollama-guard }
+    profiles: [probe]
+    entrypoint: ["python", "/probe/isolation_probe.py"]
+    environment:
+      PROBE_NAME: win_internal
+      PROBE_MUST_FAIL: ${P2P_PROBE_MUST_FAIL:-}
+      # The running VM's container (dockur's progress page on 8006) proves the probe sits on a working network.
+      PROBE_MUST_PASS: ${P2P_PROBE_WINDOWS_PASS:-}
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./isolation_probe.py:/probe/isolation_probe.py:ro"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 64m
+    pids_limit: 32
+    restart: "no"
+    networks: [win_internal]
+  probe-windows-prep:
+    image: ${P2P_OLLAMA_GUARD_IMAGE:-p2p-ai/ollama-guard:dev}
+    build: { context: ../.., dockerfile: deploy/Dockerfile.ollama-guard }
+    profiles: [probe-windows-prep]
+    entrypoint: ["python", "/probe/isolation_probe.py"]
+    environment:
+      PROBE_NAME: win_prep
+      PROBE_MUST_FAIL: ${P2P_PROBE_MUST_FAIL:-}
+      # Only the Microsoft-only proxy.
+      PROBE_MUST_PASS: windows-egress:3128
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./isolation_probe.py:/probe/isolation_probe.py:ro"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 64m
+    pids_limit: 32
+    restart: "no"
+    networks: [win_prep]
+
+secrets:
+  # SECURITY: the VM's admin password, 32 hex characters from the OS CSPRNG, written by setup.sh --windows into the
+  # owner-only secrets/ folder (CWE-522). The VM is not reachable from outside the stack; the password guards its
+  # console against the other containers.
+  windows_password:
+    file: ./secrets/windows_password
+
+volumes:
+  # The VM's disk (64 GB by default, grows as Windows writes) and the downloaded media. Back it up or remove it
+  # with `docker volume rm p2p-volunteer_windows_storage` to start over.
+  windows_storage: {}
+
+networks:
+  # SECURITY: internal and without a host address on the bridge (inhibit_ipv4), like compose.yml's internal
+  # networks: the VM reaches nothing but the containers on the same network (NIST SC-7, AC-4).
+  win_internal:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  win_prep:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  # The proxy's way out (a bridge needs a host address for outbound traffic). Holds the proxy only.
+  win_out: {}

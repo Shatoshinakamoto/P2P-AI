@@ -11,7 +11,8 @@
 # Synopsis:
 #   deploy/volunteer/setup.sh [--linux base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|off]
 #       [--web off|docs|open] [--gpu auto|nvidia|amd|none] [--host-ollama] [--models LIST] [--dev-tools]
-#       [--docker-tests]
+#       [--docker-tests] [--windows [--windows-version 11|11e|11l|2025] [--windows-ram GB] [--windows-cpus N]
+#       [--windows-disk GB] [--windows-prepare-minutes N]]
 #   deploy/volunteer/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
 #       --pubkey <64 hex> --token-file ./enroll_token [options]
 #
@@ -40,9 +41,15 @@
 #     root, and runs only tests signed by this node's gateway. Setup refuses an engine that is not Linux or older
 #     than 26 (CVE-2024-29018) and reads the socket's group with the broker itself, in a container with no
 #     network and the socket mounted read-only (docs/features/compose-broker.md).
+#   - --windows (opt-in, the "with Windows" release) adds a Windows 11 VM (dockur/windows, QEMU with KVM). Setup first
+#     checks, in a throw-away container of the VM image with no network and no capabilities, that the engine gives
+#     containers a writable /dev/kvm and a CPU with VT-x or AMD-V, and stops with a clear message when not. The VM's
+#     admin password comes from the CSPRNG into secrets/windows_password. The one-time download goes through a proxy
+#     that allows Microsoft's hosts only; the running VM sits on an internal network with no way out
+#     (docs/features/volunteer-windows-vm.md, docs/SECURITY-LOG.md 2026-11-12 "Windows VM container").
 #   - Files are written to a temporary name and renamed (CWE-367); existing files are kept unless --force.
-# Exit codes: 0 done; 1 usage; 2 bad value or host check failed; 3 tool missing; 4 a Docker step failed;
-#   5 an isolation probe failed.
+# Exit codes: 0 done; 1 usage; 2 bad value or host check failed (also: no KVM for --windows); 3 tool missing;
+#   4 a Docker step failed (also: the Windows VM's preparation did not finish); 5 an isolation probe failed.
 # Dependencies: bash 4+, Docker with Compose 2.24 or newer; curl (optional, to find a host Ollama). Works in Git
 # Bash on Windows (paths are converted for Docker with cygpath).
 set -euo pipefail
@@ -69,6 +76,7 @@ gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" 
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" host_ollama=0 linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
 docker_tests=0
+windows=0 windows_version="11" windows_ram=8 windows_cpus=4 windows_disk=64 windows_minutes=240
 
 die() { local code="$1"; shift; echo "setup: $*" >&2; exit "$code"; }
 match() { [[ "$1" =~ $2 ]]; }
@@ -90,6 +98,16 @@ What runs:
   --docker-tests       compose tests: a broker starts tested compose stacks on this machine's Docker with no
                        network and removes them afterwards (it holds the Docker socket; Linux engine, Docker 26+;
                        with --dev-tools the own gateway offers compose_up_test to admin keys)
+  --windows            the "with Windows" release: an optional Windows 11 VM (needs KVM: Linux with KVM, or
+                       Windows 11 with nested virtualization for Docker Desktop). Setup checks KVM first and
+                       stops when it is missing. The first run downloads Windows from Microsoft and installs
+                       it (30-90 minutes, about 64 GB of disk); after that the VM runs with no network way out
+  --windows-version V  11 (Windows 11 Pro, default; your licence), 11e or 11l (Enterprise or LTSC evaluation,
+                       90 days), 2025 (Windows Server 2025 evaluation)
+  --windows-ram GB     VM memory, 4-256 (default 8)
+  --windows-cpus N     VM cores, 1-64 (default 4)
+  --windows-disk GB    VM disk, 64-2048 (default 64; grows as Windows writes)
+  --windows-prepare-minutes N   time limit of the one-time download and install, 30-1440 (default 240)
   --gpu KIND           auto (default), nvidia, amd (Linux only), none (CPU)
   --host-ollama        use the Ollama installed on this host (AMD on Windows, macOS); auto-picked when no
                        GPU can be passed in and an Ollama answers on 127.0.0.1:11434
@@ -129,6 +147,12 @@ while [ $# -gt 0 ]; do
         --web) need "$@"; web="$2"; shift 2 ;;
         --browser) browser=1; shift ;;
         --docker-tests) docker_tests=1; shift ;;
+        --windows) windows=1; shift ;;
+        --windows-version) need "$@"; windows_version="$2"; shift 2 ;;
+        --windows-ram) need "$@"; windows_ram="$2"; shift 2 ;;
+        --windows-cpus) need "$@"; windows_cpus="$2"; shift 2 ;;
+        --windows-disk) need "$@"; windows_disk="$2"; shift 2 ;;
+        --windows-prepare-minutes) need "$@"; windows_minutes="$2"; shift 2 ;;
         --gpu) need "$@"; gpu="$2"; shift 2 ;;
         --host-ollama) host_ollama=1; shift ;;
         --models) need "$@"; models="$2"; shift 2 ;;
@@ -164,6 +188,13 @@ case "$web" in off|docs|open) ;; *) die 2 "--web: off, docs or open" ;; esac
 # SECURITY: the browser exists only inside the web runner, behind the egress proxy (fail closed).
 [ "$browser" = 1 ] && [ "$web" = off ] && die 1 "--browser needs --web docs or --web open"
 case "$gpu" in auto|nvidia|amd|none) ;; *) die 2 "--gpu: auto, nvidia, amd or none" ;; esac
+# in_range VALUE LOW HIGH: VALUE is a decimal number (no sign, no leading zero) from LOW to HIGH (CWE-20).
+in_range() { match "$1" '^[1-9][0-9]{0,4}$' && [ "$1" -ge "$2" ] && [ "$1" -le "$3" ]; }
+case "$windows_version" in 11|11e|11l|2025) ;; *) die 2 "--windows-version: 11, 11e, 11l or 2025" ;; esac
+in_range "$windows_ram" 4 256 || die 2 "--windows-ram: 4-256 (GB)"
+in_range "$windows_cpus" 1 64 || die 2 "--windows-cpus: 1-64"
+in_range "$windows_disk" 64 2048 || die 2 "--windows-disk: 64-2048 (GB)"
+in_range "$windows_minutes" 30 1440 || die 2 "--windows-prepare-minutes: 30-1440"
 match "$node_name" "$name_re" || die 2 "--name: 1-64 of A-Z a-z 0-9 . _ -"
 match "$gateway_id" "$name_re" || die 2 "--gateway-id: 1-64 of A-Z a-z 0-9 . _ -"
 match "$models" "$models_re" || die 2 "--models: up to 8 comma-separated model names"
@@ -262,11 +293,49 @@ EOT
     [ "$engine_major" -ge 26 ] || die 2 "--docker-tests needs Docker Engine 26 or newer (older engines let an internal network resolve outside names, CVE-2024-29018)"
 fi
 
+# The "with Windows" release: KVM, checked where the VM will run (on Docker Desktop that is Docker's own VM, not
+# the Windows host). SECURITY: checked before anything is written, in a throw-away container of the VM image with
+# no network, no capabilities, no privilege gain and a read-only root; only /dev/kvm is passed in (NIST AC-6).
+windows_image="p2p-ai/windows-vm:dev"
+kvm_help="Turn on virtualization (Intel VT-x or AMD-V/SVM) in the firmware. Linux: load the kvm module (kvm_intel or kvm_amd) and let your user use /dev/kvm. Windows 11 with Docker Desktop: nested virtualization for WSL 2 must be on (it is by default on Windows 11; check 'nestedVirtualization' in %UserProfile%\\.wslconfig). Windows 10, macOS and Docker Desktop on Linux cannot give containers KVM: use the standard release there. See docs/features/volunteer-windows-vm.md"
+if [ "$windows" = 1 ]; then
+    engine_os="$(docker version --format '{{.Server.Os}}' 2>/dev/null || true)"
+    [ "$engine_os" = linux ] || die 2 "--windows needs a Linux Docker engine (Docker Desktop in Linux containers mode counts)"
+    if [ "$build" = 1 ]; then
+        echo "setup: building the Windows VM image (the first time this downloads dockur/windows, about 1 GB)"
+        docker build -q -t "$windows_image" -f "$(hostpath "$here/../Dockerfile.windows-vm")" "$(hostpath "$here/../..")" >/dev/null \
+            || die 4 "building the Windows VM image (p2p-ai/windows-vm:dev) failed"
+    fi
+    docker image inspect "$windows_image" >/dev/null 2>&1 || die 3 "--windows: the image p2p-ai/windows-vm:dev is missing (build it, or leave out --no-build)"
+    # The same three tests as dockur's own start: the device exists, it opens for writing, the CPU has VT-x/AMD-V.
+    # The open runs in a child shell: a failed redirection on `:` would end the outer shell with no answer.
+    kvm_state="$(docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only \
+        --device /dev/kvm --entrypoint /bin/sh "$windows_image" -c \
+        'if [ ! -c /dev/kvm ]; then echo missing; elif ! sh -c ": > /dev/kvm" 2>/dev/null; then echo unwritable; elif ! grep -qwE "vmx|svm" /proc/cpuinfo; then echo nocpu; else echo ok; fi' \
+        2>/dev/null || echo missing)"
+    case "$kvm_state" in
+        ok) echo "setup: KVM is available to containers: the Windows VM can run" ;;
+        unwritable) die 2 "--windows: /dev/kvm exists but containers cannot write it. $kvm_help" ;;
+        nocpu) die 2 "--windows: the CPU does not show VT-x or AMD-V to Docker (off in the firmware?). $kvm_help" ;;
+        *) die 2 "--windows needs KVM, and this Docker engine has none (/dev/kvm is missing). $kvm_help" ;;
+    esac
+    # Memory: the VM's RAM plus 2 GB for QEMU, and 2 GB for the rest of the stack.
+    mem_total="$(docker info --format '{{.MemTotal}}' 2>/dev/null || true)"
+    case "$mem_total" in '' | *[!0-9]*) mem_total=0 ;; esac
+    if [ "$mem_total" -gt 0 ] && [ "$(( mem_total / 1073741824 ))" -lt "$(( windows_ram + 4 ))" ]; then
+        die 2 "--windows: Docker has $(( mem_total / 1073741824 )) GB of memory; a $windows_ram GB VM needs $(( windows_ram + 4 )) GB (lower --windows-ram, or give Docker more memory)"
+    fi
+fi
+
 # ---- 3. Files ------------------------------------------------------------------------------------
 cd "$here"
 for f in .env secrets gateway tls; do
     if [ -e "$f" ] && [ "$force" = 0 ]; then die 2 "$f exists (use --force to replace it, or remove it deliberately)"; fi
 done
+# The Windows VM's admin password is set at install time, inside the VM. --force must not leave an installed VM
+# with a password file that no longer matches it, so the existing file is carried over (never printed, CWE-532).
+keep_windows_password=""
+if [ "$force" = 1 ] && [ -f secrets/windows_password ]; then keep_windows_password="$(tr -d '\r\n' < secrets/windows_password)"; fi
 if [ "$force" = 1 ]; then
     # A running stack keeps the certificate, keys and secrets it read at start, and `up` does not recreate a
     # container whose settings did not change, so new files would sit beside old containers (the gateway
@@ -301,6 +370,12 @@ new_secret() { head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n'; }
 
 # SECURITY: the secret files are 0644 inside the 0700 secrets/ folder: Compose bind-mounts them into
 # containers whose user (UID 10001) is not the host owner; the folder is the host-side control (CWE-732).
+if [ "$windows" = 1 ]; then
+    # SECURITY: 32 random bytes as URL-safe base64 (43 characters), the entry wrapper's allow-list (CWE-521, CWE-522).
+    if [ -n "$keep_windows_password" ]; then printf '%s' "$keep_windows_password" | write_file secrets/windows_password 644
+    else new_secret | write_file secrets/windows_password 644; fi
+fi
+unset keep_windows_password
 if [ "$mode" = local ]; then
     for s in enroll_token admin_key signing_key; do new_secret | write_file "secrets/$s" 644; done
     node_url="https://gateway:8090" pubkey_path="/keys/gateway_public_key_hex" node_ca="/gateway/ca.pem"
@@ -355,6 +430,18 @@ if [ "$docker_tests" = 1 ]; then
 # engine socket, read by p2pcompose --socket-gid.
 P2P_DOCKER_SOCKET_GID=$sock_gid
 P2P_COMPOSE_BROKER_IMAGE=$broker_image"
+fi
+windows_lines="" windows_pass=""
+if [ "$windows" = 1 ]; then
+    files="$files:compose.windows.yml"; add_profile windows; windows_pass="windows:8006"
+    windows_lines="# Windows VM (setup.sh --windows; docs/features/volunteer-windows-vm.md). Memory limit = VM RAM + 2 GB.
+P2P_WINDOWS_IMAGE=$windows_image
+P2P_WINDOWS_VERSION=$windows_version
+P2P_WINDOWS_RAM_GB=$windows_ram
+P2P_WINDOWS_CPUS=$windows_cpus
+P2P_WINDOWS_DISK_GB=$windows_disk
+P2P_WINDOWS_MEM_LIMIT_GB=$(( windows_ram + 2 ))
+P2P_PROBE_WINDOWS_PASS=$windows_pass"
 fi
 gw_pass=""; [ "$mode" = local ] && gw_pass="gateway:8090"
 relay_lines=""
@@ -430,6 +517,7 @@ P2P_NODE_MCP_NODE_PATH=$mcp_path
 $gw_tools
 $relay_lines
 $broker_lines
+$windows_lines
 # Isolation probes (profile probe): addresses that must stay unreachable, and what each place needs.
 P2P_PROBE_MUST_FAIL=$lan_targets
 P2P_PROBE_BACKEND_PASS=$backend_pass
@@ -468,6 +556,9 @@ fi
 
 echo "setup: mode $mode; Ollama $ollama${overlay_gpu:+ ($gpu)}; profiles $profiles; files written in $here"
 if [ "$start" = 0 ]; then
+    if [ "$windows" = 1 ]; then
+        echo "setup: --no-start: the Windows VM is not prepared yet; run this setup again without --no-start to download and install it"
+    fi
     echo "setup: --no-start: run 'docker compose up -d --wait' in $here when ready"
     exit 0
 fi
@@ -478,6 +569,48 @@ if [ "$build" = 1 ]; then dc build || die 4 "docker compose build failed"; fi
 if [ "$ollama" = bundled ]; then
     dc up -d --wait ollama || die 4 "Ollama did not start"
     dc --profile init run --rm model-init || die 4 "the model download failed"
+fi
+# The Windows VM, once: download (through the Microsoft-only proxy) and install, ended by the VM's own shutdown. The
+# entry wrapper writes /storage/p2p-prepared only after a clean, unprompted shutdown; an interrupted run leaves no
+# marker and resumes on the next setup.sh --windows.
+if [ "$windows" = 1 ]; then
+    proj="$(dc config 2>/dev/null | sed -n 's/^name: //p' | head -n 1)"
+    match "$proj" '^[a-z0-9][a-z0-9_-]{0,62}$' || die 4 "could not read the Compose project name"
+    windows_volume="${proj}_windows_storage"
+    # SECURITY: the marker is read in a throw-away container with no network, no capabilities and the volume read-only.
+    windows_prepared() {
+        docker volume inspect "$windows_volume" >/dev/null 2>&1 || return 1
+        docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges --read-only \
+            --mount "type=volume,source=$windows_volume,target=/storage,readonly" --entrypoint /bin/test \
+            "$windows_image" -f /storage/p2p-prepared
+    }
+    if windows_prepared; then
+        echo "setup: the Windows VM is already prepared"
+    else
+        echo "setup: preparing the Windows VM once: Windows $windows_version is downloaded from Microsoft and installed."
+        echo "setup: this takes 30 to 90 minutes (limit: $windows_minutes minutes); the VM's log follows."
+        dc --profile windows-prepare up -d --wait windows-egress || die 4 "the Windows download proxy (windows-egress) did not start"
+        if [ "$probe" = 1 ]; then
+            if [ "$build" = 1 ]; then dc --profile probe-windows-prep build probe-windows-prep >/dev/null || die 4 "building the probe image failed"; fi
+            if ! dc --profile probe-windows-prep run --rm probe-windows-prep; then
+                dc --profile windows-prepare rm -sf windows-egress >/dev/null 2>&1 || true
+                die 5 "the Windows download network is not isolated; nothing was downloaded. See docs/commands/isolation-probe.md"
+            fi
+            echo "setup: probe-windows-prep: isolated (Microsoft-only proxy)"
+        fi
+        rc=0
+        timeout --foreground "${windows_minutes}m" docker compose --project-directory "$(hostpath "$here")" \
+            --profile windows-prepare run --rm -T windows-prepare || rc=$?
+        # Whatever happened: stop a VM that is still running (graceful, 2 minutes) and remove the proxy.
+        for c in $(docker ps -q --filter "label=com.docker.compose.project=$proj" --filter "label=com.docker.compose.service=windows-prepare"); do
+            docker stop -t 120 "$c" >/dev/null 2>&1 || true
+        done
+        dc --profile windows-prepare rm -sf windows-egress >/dev/null 2>&1 || true
+        if [ "$rc" != 0 ] || ! windows_prepared; then
+            die 4 "preparing the Windows VM did not finish (exit code $rc; 124 = time limit). Run setup.sh --windows again to resume; see docs/features/volunteer-windows-vm.md"
+        fi
+        echo "setup: the Windows VM is prepared"
+    fi
 fi
 dc up -d --wait || die 4 "the stack did not become healthy (docker compose ps; docker compose logs)"
 
@@ -516,7 +649,7 @@ if [ "$probe" = 1 ]; then
     if [ "$build" = 1 ]; then dc --profile probe build probe-backend >/dev/null || die 4 "building the probe image failed"; fi
     failed=0
     relay_probe=""; [ "$mode" = remote ] && relay_probe="probe-relay"
-    for p in probe-backend ${gw_pass:+probe-gateway} ${web_pass:+probe-web} $relay_probe; do
+    for p in probe-backend ${gw_pass:+probe-gateway} ${web_pass:+probe-web} $relay_probe ${windows_pass:+probe-windows}; do
         if dc --profile probe run --rm "$p"; then echo "setup: $p: isolated"; else echo "setup: $p: NOT isolated" >&2; failed=1; fi
     done
     if [ "$failed" = 1 ]; then
@@ -536,6 +669,9 @@ Done. Your volunteer gateway and node are running.
                       -H 'Content-Type: application/json' -d '{"name":"me"}' https://127.0.0.1:8080/v1/admin/keys
 Start again later with: docker compose up -d   (in $here)
 MSG
+    if [ "$windows" = 1 ]; then
+        echo "Windows VM: running on its own internal network with no way out (jobs reach it in the next release)."
+    fi
 else
     echo "setup: done. The node works for $gateway_id; it needs the gateway operator's approval if they require it."
 fi
