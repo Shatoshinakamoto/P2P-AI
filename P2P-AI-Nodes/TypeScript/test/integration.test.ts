@@ -84,11 +84,13 @@ test("load cap and unload", () => env(async (gw, ol, n) => {
   gw.send(cmd("l2", "load_model", { model: { name: "llama3.2:3b", digest: D2 } }));
   gw.send(cmd("l3", "load_model", { model: { name: "qwen2.5:7b", digest: D3 } }));
   await n.cycle();
+  await n.modelWork; // model commands end on the model worker
   assert.ok(gw.results.l1.ok && gw.results.l2.ok);
   assert.ok(!gw.results.l3.ok); assert.equal(gw.results.l3.error.message, "too_many_models");
   assert.deepEqual([...ol.loaded].sort(), ["llama3.2:1b", "llama3.2:3b"]);
   gw.send(cmd("u1", "unload_model", { digest: D1 }));
   await n.cycle();
+  await n.modelWork; // model commands end on the model worker
   assert.ok(gw.results.u1.ok); assert.deepEqual([...ol.loaded], ["llama3.2:3b"]);
 }));
 
@@ -96,6 +98,7 @@ test("model not in allowlist denied", () => env(async (gw, ol, n) => {
   await n.cycle();
   gw.send(cmd("x", "load_model", { model: { name: "random-model:1", digest: "f".repeat(64) } }));
   await n.cycle();
+  await n.modelWork; // model commands end on the model worker
   assert.equal(gw.results.x.error.code, "permission_denied"); assert.equal(ol.loaded.size, 0);
 }));
 

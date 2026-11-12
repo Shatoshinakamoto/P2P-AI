@@ -291,3 +291,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_120337Z_node-go_48f6906,2026-11-12T12:03:37Z,node-go,48f6906,claude/project-thread-gz8gbn,cloud container,pass,4,0,6,node-go
 2026-11-12_120405Z_node-go_48f6906,2026-11-12T12:04:05Z,node-go,48f6906,claude/project-thread-gz8gbn,cloud container,pass,1,0,0,node-go
 2026-11-12_120415Z_node-python_48f6906,2026-11-12T12:04:15Z,node-python,48f6906,claude/project-thread-gz8gbn,cloud container,pass,,,,node-python
+2026-11-12_121047Z_node-typescript_ff81d2c,2026-11-12T12:10:47Z,node-typescript,ff81d2c,claude/project-thread-gz8gbn,cloud container,pass,270,0,4,node-typescript

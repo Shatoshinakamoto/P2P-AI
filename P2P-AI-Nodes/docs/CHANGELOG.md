@@ -1,5 +1,10 @@
 # Changelog
 
+## 2026-11-12 - TypeScript node keeps heartbeating during a model download
+
+### Fixed
+- TypeScript: model commands on a background model worker, as in Go and Python (NODE-SPEC 3.2 "Model commands"). Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
 ## 2026-11-12 - Go and Python nodes keep heartbeating during a model download
 
 ### Fixed
