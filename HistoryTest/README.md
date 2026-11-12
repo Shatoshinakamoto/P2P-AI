@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 00:21:50 | gateway | `d6b9c3d` | pass | [govulncheck on the Go gateway (find_definition)](runs/2026-11-12_002150Z_gateway_d6b9c3d/RUN.md) |
+| 2026-11-12 00:20:38 | autopilot | `a583c3e` | pass | [Go gateway mission tests with the per-mission minute limit](runs/2026-11-12_002038Z_autopilot_a583c3e/RUN.md) |
 | 2026-11-12 00:19:50 | gateway | `d6b9c3d` | pass | [Go gateway: whole suite with the race detector (find_definition)](runs/2026-11-12_001950Z_gateway_d6b9c3d/RUN.md) |
 | 2026-11-12 00:19:39 | code-nav | `d6b9c3d` | pass | [find_definition tests by name (code-nav 0.1.0)](runs/2026-11-12_001939Z_code-nav_d6b9c3d/RUN.md) |
 | 2026-11-12 00:16:55 | selftrain | `a7228ca` | pass | [Idle evaluation end to end: real Go gateway with the real Go node (regression after adding --node rust)](runs/2026-11-12_001655Z_selftrain_a7228ca/RUN.md) |

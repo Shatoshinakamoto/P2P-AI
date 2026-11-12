@@ -14,6 +14,12 @@ Requested by the Autopilot thread (the 7B model fixed the wrong file in the `two
 - Cloud, commit `d6b9c3d`, Go 1.27.4: the new tests by name ([2026-11-12_001939Z_code-nav_d6b9c3d](../HistoryTest/runs/2026-11-12_001939Z_code-nav_d6b9c3d/RUN.md), pass, 8 tests); the whole Go gateway suite with the race detector ([2026-11-12_001950Z_gateway_d6b9c3d](../HistoryTest/runs/2026-11-12_001950Z_gateway_d6b9c3d/RUN.md), pass); `govulncheck` ([2026-11-12_002150Z_gateway_d6b9c3d](../HistoryTest/runs/2026-11-12_002150Z_gateway_d6b9c3d/RUN.md), no vulnerabilities found).
 - Not run yet: a real stack with a real node and model, and Windows (PC).
 
+## 2026-11-12 - Autopilot and Auto Improve: per-mission minute limit (`max_minutes`)
+
+### Added
+- Go gateway: `POST /v1/missions` takes `max_minutes` (1 to `max_hours`×60), a finer wall-clock limit checked before every step together with `max_hours`; the smaller wins and the mission stops with the reason `max_minutes`. Mission reads show `max_minutes`. Requests can only shorten a mission (CWE-770). Tests `TestWallClockSpent`, `TestMissionMinuteLimitStops` and new refusals in `TestMissionToggleAndAccess`.
+- `deploy/smoke_autopilot.py`: sets `max_minutes` five minutes below `SMOKE_AP_TIMEOUT_S`, so long eval tasks end with a recorded reason. See [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md).
+
 ## 2026-11-12 - Idle-time self-training in the Rust node (ADR-023 slice S2b, part 3)
 
 Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node). Fourth node language for the safe parts (level A: no weights are trained or exchanged). Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3d.

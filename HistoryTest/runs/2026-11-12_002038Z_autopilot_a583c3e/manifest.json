@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "22a8bf421e1d9cabb7cf577421aed9a35fe1f81387947d32f8347fa782ebc8de",
+   "size": 1570
+  },
+  "command.txt": {
+   "sha256": "6817799b4650c382ab1136c73c44e037d3c9c88d344976c7641cb75917a7fbd1",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "469a865acacdc8f0336c5d88298609127944ab13fa51ed51cfe9e1679ac7d882",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "216b2113982674819cf8e9ac9acf5c2bfe5e1ae3e2460b9aa2f33324b0b24aba",
+   "size": 72
+  },
+  "results/summary.txt": {
+   "sha256": "37a73f3301499994c9e60aa2742473e8b74e9c5d20f515b3461e8ff1e6f48042",
+   "size": 253
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e083608e0f34069a705da15accde98e5be1656ced704bc7a37f1de88a263af4a",
+  "run_id": "2026-11-12_000314Z_security-scan_f4ebe73"
+ },
+ "run": {
+  "area": "autopilot",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "a583c3e322fad4188474ee3245d983910ef785e9",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T00:20:38Z",
+  "dirty": false,
+  "duration_s": 76.6,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_002038Z_autopilot_a583c3e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design experimental autopilot and auto-improve",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway mission tests with the per-mission minute limit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

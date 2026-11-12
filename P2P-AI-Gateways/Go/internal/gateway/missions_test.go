@@ -157,6 +157,9 @@ func TestMissionToggleAndAccess(t *testing.T) {
 	mustStatus(t, e.call("POST", "/v1/missions", owner, Map{"project_id": pid, "kind": "improve", "goal": "ok goal\u0000", "model": "m"}), 400, "control char")
 	mustStatus(t, e.call("POST", "/v1/missions", owner, Map{"project_id": pid, "kind": "improve", "goal": "good goal", "model": "m", "interval_s": 5}), 400, "interval below the cap")
 	mustStatus(t, e.call("POST", "/v1/missions", owner, Map{"project_id": pid, "kind": "improve", "goal": "good goal", "model": "m", "max_cycles": 9999}), 400, "cycles above the cap")
+	mustStatus(t, e.call("POST", "/v1/missions", owner, Map{"project_id": pid, "kind": "improve", "goal": "good goal", "model": "m", "max_hours": 1, "max_minutes": 61}), 400, "minutes above max_hours*60")
+	mustStatus(t, e.call("POST", "/v1/missions", owner, Map{"project_id": pid, "kind": "improve", "goal": "good goal", "model": "m", "max_minutes": 0}), 400, "zero minutes")
+	mustStatus(t, e.call("POST", "/v1/missions", owner, Map{"project_id": pid, "kind": "improve", "goal": "good goal", "model": "m", "max_minutes": 1.5}), 400, "fractional minutes")
 	r := mustStatus(t, e.call("POST", "/v1/missions", editor, body), 202, "editor start")
 	id := r.json["id"].(string)
 	// One per project, visible to the delegate and the owner, hidden from others.
@@ -545,5 +548,45 @@ func TestMissionEventChain(t *testing.T) {
 	legacy.Events = append(legacy.Events, missionEvent{Seq: 3, Type: "note", Text: "slipped in without a hash"})
 	if verifyEvents(legacy) {
 		t.Fatal("an unhashed event after the chain started must be a break")
+	}
+}
+
+// TestWallClockSpent checks the finer minute limit and that the smaller of the two limits wins.
+func TestWallClockSpent(t *testing.T) {
+	ago := func(d time.Duration) int64 { return time.Now().Add(-d).Unix() }
+	cases := []struct {
+		m    mission
+		want string
+	}{
+		{mission{MaxHours: 2, StartedAt: ago(30 * time.Minute)}, ""},
+		{mission{MaxHours: 2, MaxMinutes: 20, StartedAt: ago(30 * time.Minute)}, "max_minutes"},
+		{mission{MaxHours: 2, MaxMinutes: 40, StartedAt: ago(30 * time.Minute)}, ""},
+		{mission{MaxHours: 1, StartedAt: ago(61 * time.Minute)}, "max_hours"},
+		{mission{MaxHours: 1, MaxMinutes: 60, StartedAt: ago(61 * time.Minute)}, "max_hours"}, // equal limits: hour reason
+	}
+	for i, c := range cases {
+		if got := wallClockSpent(&c.m); got != c.want {
+			t.Errorf("case %d: got %q want %q", i, got, c.want)
+		}
+	}
+}
+
+// TestMissionMinuteLimitStops starts a mission whose minute limit has already passed and checks it stops with
+// the reason "max_minutes" at its next step, and that the limit is shown to the caller.
+func TestMissionMinuteLimitStops(t *testing.T) {
+	e := missionEnv(t, nil)
+	owner, _ := projectKey(t, e)
+	pid := newProject(t, e, owner, "P")
+	e.gw.missions.ask = (&missionScript{answers: []string{goodAnswer}}).ask
+	id := startMission(t, e, owner, pid, Map{"max_minutes": 5})
+	if m := missionState(t, e, owner, id); m["max_minutes"] != float64(5) {
+		t.Fatalf("max_minutes not shown: %v", m["max_minutes"])
+	}
+	e.gw.missions.mu.Lock()
+	e.gw.missions.byID[id].StartedAt = time.Now().Add(-6 * time.Minute).Unix()
+	e.gw.missions.mu.Unlock()
+	runCycleNow(t, e, id)
+	if m := missionState(t, e, owner, id); m["state"] != "stopped" || m["reason"] != "max_minutes" {
+		t.Fatalf("minute limit: %v", m)
 	}
 }
