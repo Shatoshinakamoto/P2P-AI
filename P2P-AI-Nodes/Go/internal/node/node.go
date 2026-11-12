@@ -238,11 +238,13 @@ func (n *Node) Capabilities() map[string]any {
 	if sb != nil {
 		// The runner's own limits and platform record: the gateway routes run_job by these.
 		// node_features is what this node adds on its side: inputs by reference, and snapshots
-		// of project copies when workspace sync is on (sandbox_workspace.go).
+		// of project copies when workspace sync is on (sandbox_workspace.go), and forwarding of
+		// process sessions (sandbox_session.go).
 		nf := []string{runInputsFeature}
 		if n.Workspaces != nil {
 			nf = append(nf, runWorkspaceFeature)
 		}
+		nf = append(nf, sessionsFeature)
 		sb["node_features"] = nf
 		caps["sandbox"] = sb
 	}
@@ -386,6 +388,10 @@ func (n *Node) HandleEnvelope(e *Envelope) {
 	case "cancel_run":
 		// Also forwarded unchanged: the runner checks the gateway's signature and the job id.
 		n.handleCancelRun(e, cmd)
+		return
+	case "session_open", "session_op":
+		// Process sessions (sandbox_session.go): forwarded unchanged; the runner verifies them.
+		n.handleSession(e, cmd)
 		return
 	case "web_fetch":
 		// Forwarded with the original signed envelope so the web runner can verify it itself.

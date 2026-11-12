@@ -5,6 +5,13 @@ package sandbox
 //	GET  /v1/sandbox/info    -> {version, network, limits, features, platform}
 //	POST /v1/sandbox/run     {"envelope": SignedEnvelope, "input_data"?: [base64, ...]} -> {ok, evidence | error}
 //	POST /v1/sandbox/cancel  {"envelope": SignedEnvelope of a cancel_run} -> {ok, cancelled}
+//	POST /v1/sandbox/session/open {"envelope": session_open, "input_data"?, "workspace_files"?} -> {ok, session}
+//	POST /v1/sandbox/session/op   {"envelope": session_op} -> {ok, result}
+//
+// Sessions (session.go, feature "sessions_v1"): a session_open holds the runner for one process
+// session; each session_op (start | read | write | stop | list | close) is its own signed
+// envelope naming the session, so the node can relay, delay or drop operations but never make
+// one up (CWE-345).
 //
 // Inputs / trust boundaries:
 //   - Only the node container can reach the socket (a tmpfs volume shared by the two containers,
@@ -68,6 +75,13 @@ func (s *Server) maxRequestBytes() int64 {
 // "workspace_v1" = run_job.workspace, a snapshot of the node's project copy in workspace_files.
 var Features = []string{"inputs_v1", "workspace_v1"}
 
+// maxSessionOpBytes bounds a session_op request: an envelope whose body carries at most
+// sessionWriteMax bytes of stdin data (JSON escaping and base64 included) or one argv.
+func (s *Server) maxSessionOpBytes() int64 {
+	l := s.Runner.Limits
+	return int64(l.MaxArgs)*int64(l.MaxArgBytes)*8 + (64 << 10)
+}
+
 // Info is the body of GET /v1/sandbox/info.
 func (s *Server) Info() map[string]any {
 	l := s.Runner.Limits
@@ -75,12 +89,17 @@ func (s *Server) Info() map[string]any {
 	if network != "none" {
 		network = "present"
 	}
+	features := append([]string{}, Features...)
+	if l.MaxSessionS > 0 {
+		features = append(features, SessionFeature)
+	}
 	return map[string]any{"version": Version, "network": network,
 		"limits": map[string]any{"max_wall_s": l.MaxWallS, "max_step_s": l.MaxStepS, "max_steps": l.MaxSteps,
 			"max_output_bytes": l.MaxOutputBytes, "max_files": l.MaxFiles, "max_files_bytes": l.MaxFilesBytes,
 			"max_artifact_bytes": l.MaxArtifact, "max_artifact_files": l.MaxArtifactN,
-			"max_workspace_files": l.MaxWorkspaceFiles, "max_workspace_bytes": l.MaxWorkspaceBytes},
-		"features": Features, "platform": s.Platform}
+			"max_workspace_files": l.MaxWorkspaceFiles, "max_workspace_bytes": l.MaxWorkspaceBytes,
+			"max_session_s": l.MaxSessionS},
+		"features": features, "platform": s.Platform}
 }
 
 func writeJSON(w http.ResponseWriter, status int, v any) {
@@ -102,6 +121,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.run(w, r)
 	case r.Method == http.MethodPost && r.URL.Path == "/v1/sandbox/cancel":
 		s.cancel(w, r)
+	case r.Method == http.MethodPost && r.URL.Path == "/v1/sandbox/session/open":
+		s.sessionOpen(w, r)
+	case r.Method == http.MethodPost && r.URL.Path == "/v1/sandbox/session/op":
+		s.sessionOp(w, r)
 	default:
 		fail(w, 404, "not_found", "not found")
 	}
@@ -180,6 +203,123 @@ func (s *Server) cancel(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, 200, map[string]any{"ok": true, "cancelled": stopped})
 }
 
+// supply adds the content the node sent next to the envelope (input_data, workspace_files) to a
+// parsed run_job or session_open.
+//
+// SECURITY: inputs are checked against the signed list (CWE-345); a snapshot only for a signed
+// workspace, and a signed workspace only with its snapshot: nothing runs on a missing or
+// unasked-for copy (fail closed).
+func supply(job *Job, req *sandboxRequest) error {
+	if len(job.Inputs) > 0 || req.InputData != nil {
+		if err := job.SupplyInputs(req.InputData); err != nil {
+			return err
+		}
+	}
+	if job.Workspace != nil || req.WorkspaceFiles != nil {
+		if req.WorkspaceFiles == nil {
+			return invalid("workspace content is missing")
+		}
+		return job.SupplyWorkspace(*req.WorkspaceFiles)
+	}
+	return nil
+}
+
+// afterCheck runs the integrity check after a session closed; a failure stops the runner.
+func (s *Server) afterCheck() {
+	if s.AfterJob == nil {
+		return
+	}
+	if err := s.AfterJob(); err != nil && s.Fatal != nil {
+		s.Fatal(err)
+	}
+}
+
+// sessionOpen opens a process session for a gateway-signed session_open (session.go).
+//
+// SECURITY: the same envelope, content and size checks as a run_job (CWE-345, CWE-770); one
+// session or job at a time (429 when busy), so no two runs share the runner (NIST SC-4).
+func (s *Server) sessionOpen(w http.ResponseWriter, r *http.Request) {
+	cmd, req := s.verified(w, r, s.maxRequestBytes(), "session_open")
+	if cmd == nil {
+		return
+	}
+	body, _ := cmd["session_open"].(map[string]any)
+	job, err := ParseSession(body, s.Runner.Limits)
+	if err == nil {
+		err = supply(job, req)
+	}
+	if err != nil {
+		fail(w, 400, "invalid_argument", err.Error())
+		return
+	}
+	if !s.Runner.TryAcquire() {
+		fail(w, 429, "resource_exhausted", "sandbox busy")
+		return
+	}
+	sess, err := s.Runner.OpenSession(job, s.afterCheck)
+	if err != nil {
+		s.Runner.Release()
+		switch {
+		case errors.Is(err, errSessionCancelled):
+			fail(w, 409, "aborted", "the session was cancelled")
+		case errors.Is(err, ErrInvalid):
+			fail(w, 400, "invalid_argument", err.Error())
+		default:
+			log.Printf("sandbox: session %s could not open", job.JobID)
+			fail(w, 500, "internal", "session could not open")
+		}
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "session": sess.Info()})
+}
+
+// sessionOp runs one gateway-signed session_op on the open session it names.
+//
+// SECURITY: each operation is its own signed envelope (replay cache, CWE-294) naming the session
+// (CWE-345, CWE-284); a session that ended answers not_found with the reason it ended.
+func (s *Server) sessionOp(w http.ResponseWriter, r *http.Request) {
+	cmd, _ := s.verified(w, r, s.maxSessionOpBytes(), "session_op")
+	if cmd == nil {
+		return
+	}
+	body, _ := cmd["session_op"].(map[string]any)
+	id, _ := body["session_id"].(string)
+	if !jobIDRe.MatchString(id) {
+		fail(w, 400, "invalid_argument", "session_id is invalid")
+		return
+	}
+	op, _ := body["op"].(string)
+	sess, ended := s.Runner.Session(id)
+	if sess == nil {
+		msg := "no such session"
+		if ended != "" {
+			msg = "the session ended (" + ended + ")" // ended is one of four fixed words
+		}
+		fail(w, 404, "not_found", msg)
+		return
+	}
+	if op == "close" {
+		procs := sess.Close()
+		writeJSON(w, 200, map[string]any{"ok": true, "result": map[string]any{"closed": true, "procs": procs}})
+		if f, ok := w.(http.Flusher); ok {
+			f.Flush()
+		}
+		s.afterCheck()
+		return
+	}
+	res, err := sess.Op(op, body)
+	if err != nil {
+		var oe *OpError
+		if errors.As(err, &oe) {
+			fail(w, oe.Status, oe.Code, oe.Msg)
+		} else {
+			fail(w, 500, "internal", "session operation failed")
+		}
+		return
+	}
+	writeJSON(w, 200, map[string]any{"ok": true, "result": res})
+}
+
 func (s *Server) run(w http.ResponseWriter, r *http.Request) {
 	// SECURITY: bounded body before decoding (CWE-770).
 	cmd, req := s.verified(w, r, s.maxRequestBytes(), "run_job")
@@ -188,18 +328,8 @@ func (s *Server) run(w http.ResponseWriter, r *http.Request) {
 	}
 	body, _ := cmd["run_job"].(map[string]any)
 	job, err := ParseJob(body, s.Runner.Limits)
-	if err == nil && (len(job.Inputs) > 0 || req.InputData != nil) {
-		// SECURITY: content from the node, checked against the signed list (CWE-345).
-		err = job.SupplyInputs(req.InputData)
-	}
-	if err == nil && (job.Workspace != nil || req.WorkspaceFiles != nil) {
-		// SECURITY: a snapshot only for a signed workspace, and a signed workspace only with
-		// its snapshot: the steps never run on a missing or unasked-for copy (fail closed).
-		if req.WorkspaceFiles == nil {
-			err = invalid("workspace content is missing")
-		} else {
-			err = job.SupplyWorkspace(*req.WorkspaceFiles)
-		}
+	if err == nil {
+		err = supply(job, req)
 	}
 	if err != nil {
 		// The message names the field only (spec.go), never its value.

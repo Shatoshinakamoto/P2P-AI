@@ -19,6 +19,7 @@
 //	P2P_SANDBOX_MAX_ARTIFACT_BYTES   output zip content, 0-67108864 (default 8388608)
 //	P2P_SANDBOX_MAX_WORKSPACE_FILES  files in a project-copy snapshot, 0-65536 (default 4096; 0 = off)
 //	P2P_SANDBOX_MAX_WORKSPACE_BYTES  bytes of a snapshot, 0-268435456 (default 33554432; 0 = off)
+//	P2P_SANDBOX_MAX_SESSION_S        longest process session, 0-3600 (default 1800; 0 = sessions off)
 //	P2P_SANDBOX_MAX_PROCS            RLIMIT_NPROC for the sandbox UID, 16-65536 (default 256)
 //	P2P_SANDBOX_MAX_OPEN_FILES       RLIMIT_NOFILE, 64-65536 (default 1024)
 //	P2P_SANDBOX_MAX_FILE_BYTES       RLIMIT_FSIZE, 1048576-17179869184 (default 268435456)
@@ -252,6 +253,12 @@ func setup(checkOnly bool) (*sandbox.Server, net.Listener, int) {
 	if lim.MaxWorkspaceBytes, err = envInt("P2P_SANDBOX_MAX_WORKSPACE_BYTES", lim.MaxWorkspaceBytes, 0, 256<<20); err != nil {
 		return die(2, err)
 	}
+	// Process sessions (session.go): a session holds the runner while it is open, so the operator
+	// bounds how long; 0 turns them off and the runner refuses every session_open (NIST CM-7).
+	if v, err = envInt("P2P_SANDBOX_MAX_SESSION_S", int64(lim.MaxSessionS), 0, 3600); err != nil {
+		return die(2, err)
+	}
+	lim.MaxSessionS = int(v)
 	procs, err := envInt("P2P_SANDBOX_MAX_PROCS", 256, 16, 65536)
 	if err != nil {
 		return die(2, err)

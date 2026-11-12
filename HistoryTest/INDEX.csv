@@ -161,3 +161,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_015813Z_node-cpp_558627b,2026-11-12T01:58:13Z,node-cpp,558627b,,cloud container,pass,,,,C++ node: Windows cross build after the hardware tool time limit
 2026-11-12_015813Z_node-rust_558627b,2026-11-12T01:58:13Z,node-rust,558627b,,cloud container,pass,,,,Rust node: Windows type check and lint after the hardware tool time limit
 2026-11-12_015853Z_node_558627b,2026-11-12T01:58:53Z,node,558627b,,cloud container,pass,,,,Rust and C++ hardware tool runners: deliberate faults
+2026-11-12_020243Z_sandbox-sessions_69e2112,2026-11-12T02:02:43Z,sandbox-sessions,69e2112,claude/project-thread-zbymsc,cloud container,pass,4,0,6,"Process sessions: runner and node unit tests, race detector, Windows vet"
+2026-11-12_020329Z_sandbox-sessions_69e2112,2026-11-12T02:03:29Z,sandbox-sessions,69e2112,claude/project-thread-zbymsc,cloud container,pass,,,,Process sessions: govulncheck of the Go node module
+2026-11-12_020331Z_sandbox-sessions_69e2112,2026-11-12T02:03:31Z,sandbox-sessions,69e2112,claude/project-thread-zbymsc,cloud container,pass,1,0,0,"Process sessions in a real, locked-down runner container"

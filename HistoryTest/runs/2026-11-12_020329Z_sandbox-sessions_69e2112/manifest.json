@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ba5bd81773bcdeeac4b429e4c89c6a2e196d6de432c8c6a2adc02ace08d41703",
+   "size": 1659
+  },
+  "command.txt": {
+   "sha256": "1544a1c35c74c0d0f0956f1b2a19efa226485907516b3fb182867cae7a286753",
+   "size": 190
+  },
+  "environment.md": {
+   "sha256": "93858004ce8a853c8b1c2db12135b4b23913e71e717c3312efe172203114f779",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5",
+   "size": 26
+  },
+  "results/summary.txt": {
+   "sha256": "a861cece90a8e6baa7303c383d93f7a5e9c0d114229a17976a1ddb29d3a0734f",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7e79ccacbc595499849dce4abde280bf6fdd195186d1dba15cb01b53433891eb",
+  "run_id": "2026-11-12_020243Z_sandbox-sessions_69e2112"
+ },
+ "run": {
+  "area": "sandbox-sessions",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "69e2112188f833f8baa7094bd886f8b857f8ac41",
+  "count_unit": "",
+  "date_utc": "2026-11-12T02:03:29Z",
+  "dirty": false,
+  "duration_s": 2.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_020329Z_sandbox-sessions_69e2112",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Process sessions: govulncheck of the Go node module",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

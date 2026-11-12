@@ -676,8 +676,8 @@ func TestServerSuppliesInputs(t *testing.T) {
 	if st, _ = send(job("s4"), []string{b64(content)}); st != 400 {
 		t.Fatalf("content without inputs: %d", st)
 	}
-	// Info lists the features.
-	if f, _ := srv.Info()["features"].([]string); len(f) != 2 || f[0] != "inputs_v1" || f[1] != "workspace_v1" {
+	// Info lists the features (sessions are on with the default limits).
+	if f, _ := srv.Info()["features"].([]string); len(f) != 3 || f[0] != "inputs_v1" || f[1] != "workspace_v1" || f[2] != SessionFeature {
 		t.Fatalf("features = %v", srv.Info()["features"])
 	}
 }
