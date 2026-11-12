@@ -23,6 +23,15 @@
 //	                            "-" skips the checks that need the internet
 //	P2P_WEB_PROBE_UNLISTED_URL  check: a public page that mode docs must refuse (default https://example.com/)
 //	P2P_WEB_PROBE_PRIVATE_URL   check: optional, a URL whose public name resolves to a private address
+//	P2P_WEB_PROBE_BROWSE_URL    check, browser image only: a page the browser opens (default the allowed
+//	                            URL); "-" skips the browser checks that need the internet
+//	P2P_WEB_PROBE_BROWSE_UNTRUSTED_URL  check, browser image only: optional, an https page whose certificate
+//	                            the runner must not trust (the browser must refuse it: TLS verification is on)
+//
+// When the runner's info lists web_browse (the browser image, docs/features/web-browse.md), the probe
+// also signs web_browse commands: a page opens as an accessibility snapshot with element references,
+// a click on one of its links works or stops at another host, and steps, addresses, command types and
+// replays outside the rules are refused.
 //
 // Output: `ok` or `FAIL`, the check and what was seen. Exit 0 when no check failed, 1 otherwise,
 // 2 for a wrong call.
@@ -44,6 +53,7 @@ import (
 	"net"
 	"net/http"
 	"os"
+	"regexp"
 	"strings"
 	"time"
 
@@ -103,10 +113,25 @@ func fetchCmd(url string, links bool) map[string]any {
 		"web_fetch": map[string]any{"request_id": "wf_" + hex.EncodeToString(id), "url": url, "links": links, "origin": "owner"}}
 }
 
+func browseCmd(url string, steps []any) map[string]any {
+	id := make([]byte, 8)
+	_, _ = rand.Read(id)
+	body := map[string]any{"request_id": "wb_" + hex.EncodeToString(id), "url": url, "origin": "owner"}
+	if steps != nil {
+		body["steps"] = steps
+	}
+	return map[string]any{"type": "web_browse", "command_id": "probe", "web_browse": body}
+}
+
 // post sends body to the fetch route and returns the status and the decoded answer.
 func (p *prober) post(body any) (int, map[string]any) {
+	return p.postTo("/v1/web/fetch", body)
+}
+
+// postTo sends body to route and returns the status and the decoded answer.
+func (p *prober) postTo(route string, body any) (int, map[string]any) {
 	b, _ := json.Marshal(body)
-	res, err := p.client.Post("http://web/v1/web/fetch", "application/json", bytes.NewReader(b))
+	res, err := p.client.Post("http://web"+route, "application/json", bytes.NewReader(b))
 	if err != nil {
 		return 0, map[string]any{"error": map[string]any{"code": "socket", "message": "the socket did not answer"}}
 	}
@@ -165,7 +190,7 @@ func check() int {
 	}
 	sock := env("P2P_WEB_PROBE_SOCKET", "/run/p2p-web/web.sock")
 	p := &prober{id: env("P2P_WEB_PROBE_GATEWAY_ID", "p2p-gateway"), priv: ed25519.NewKeyFromSeed(seed),
-		client: &http.Client{Timeout: 90 * time.Second, Transport: &http.Transport{
+		client: &http.Client{Timeout: 150 * time.Second, Transport: &http.Transport{
 			DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 				var d net.Dialer
 				return d.DialContext(ctx, "unix", sock)
@@ -272,7 +297,12 @@ func check() int {
 	c, _ = errOf(m)
 	p.report(status == 400 && c == "invalid_argument", "a request without a signed command is refused", fmt.Sprintf("status %d, %s", status, c))
 
-	// 6. This container has no network at all: everything above came through the socket.
+	// 6. The browser (only when the runner offers web_browse).
+	if tools, _ := info["tools"].([]any); len(tools) > 1 {
+		p.checkBrowser(info, allowed, mode)
+	}
+
+	// 7. This container has no network at all: everything above came through the socket.
 	conn, derr := net.DialTimeout("tcp", "1.1.1.1:443", 3*time.Second)
 	if derr == nil {
 		conn.Close()
@@ -284,6 +314,83 @@ func check() int {
 		return 1
 	}
 	return 0
+}
+
+// linkRefRe finds the first link of a snapshot and its element reference.
+var linkRefRe = regexp.MustCompile(`link "[^"\n]{0,200}" \[ref=([a-z0-9]{1,16})\]`)
+
+// checkBrowser runs the web_browse checks.
+func (p *prober) checkBrowser(info map[string]any, allowed, mode string) {
+	browse := func(url string, steps []any) (int, map[string]any) {
+		return p.postTo("/v1/web/browse", map[string]any{"envelope": envelope(p.id, p.priv, browseCmd(url, steps))})
+	}
+	br, _ := info["browser"].(map[string]any)
+	p.report(br["engine"] == "playwright-mcp" && br["engine_version"] != "", "the runner offers web_browse with Playwright MCP",
+		fmt.Sprintf("engine %v %v, %v steps, %v s", br["engine"], br["engine_version"], br["max_steps"], br["timeout_s"]))
+	page := env("P2P_WEB_PROBE_BROWSE_URL", allowed)
+	if page != "-" {
+		status, m := browse(page, nil)
+		r, _ := m["result"].(map[string]any)
+		text, _ := r["text"].(string)
+		title, _ := r["title"].(string)
+		c, _ := errOf(m)
+		p.report(status == 200 && len(text) > 50 && strings.Contains(text, "[ref=") && title != "", "a page opens in the browser as a snapshot with references",
+			fmt.Sprintf("status %d %s, %d bytes of text, title %d bytes", status, c, len(text), len(title)))
+		if ref := linkRefRe.FindStringSubmatch(text); ref != nil {
+			status, m = browse(page, []any{map[string]any{"action": "click", "target": ref[1]}})
+			r, _ = m["result"].(map[string]any)
+			steps, _ := r["steps"].([]any)
+			left, _ := r["left_site"].(bool)
+			to, _ := r["redirect_to"].(string)
+			ok := status == 200 && len(steps) == 1 && (left == (to != ""))
+			p.report(ok, "a click on its first link runs (and stops at another host)",
+				fmt.Sprintf("status %d, steps %d, left_site %v, redirect_to %d bytes", status, len(steps), left, len(to)))
+		}
+	}
+	if u := env("P2P_WEB_PROBE_BROWSE_UNTRUSTED_URL", ""); u != "" {
+		status, m := browse(u, nil)
+		c, _ := errOf(m)
+		p.report(status == 502 && c == "unreachable", "an https page with an untrusted certificate is refused (TLS verification on)",
+			fmt.Sprintf("status %d, %s", status, c))
+	}
+	if mode == "docs" {
+		status, m := browse(env("P2P_WEB_PROBE_UNLISTED_URL", "https://example.com/"), nil)
+		c, _ := errOf(m)
+		p.report(status == 403 && c == "refused", "mode docs: the browser cannot open a host that is not on the list", fmt.Sprintf("status %d, %s", status, c))
+	}
+	for _, c := range []struct {
+		name  string
+		url   string
+		steps []any
+		code  string
+	}{
+		{"a page script from the model", allowedOrDefault(allowed), []any{map[string]any{"action": "evaluate", "function": "() => document.cookie"}}, "invalid_argument"},
+		{"a file upload", allowedOrDefault(allowed), []any{map[string]any{"action": "file_upload", "paths": []any{"/etc/passwd"}}}, "invalid_argument"},
+		{"a selector instead of a reference", allowedOrDefault(allowed), []any{map[string]any{"action": "click", "target": "#login"}}, "invalid_argument"},
+		{"nine steps", allowedOrDefault(allowed), []any{
+			map[string]any{"action": "back"}, map[string]any{"action": "back"}, map[string]any{"action": "back"},
+			map[string]any{"action": "back"}, map[string]any{"action": "back"}, map[string]any{"action": "back"},
+			map[string]any{"action": "back"}, map[string]any{"action": "back"}, map[string]any{"action": "back"}}, "invalid_argument"},
+		{"the cloud metadata address", "http://169.254.169.254/latest/meta-data/", nil, "invalid_url"},
+		{"a .local name", "http://nas.local/", nil, "invalid_url"},
+		{"a file address", "file:///etc/passwd", nil, "invalid_url"},
+	} {
+		status, m := browse(c.url, c.steps)
+		code, _ := errOf(m)
+		p.report(status == 400 && code == c.code, "browser refuses before starting: "+c.name, fmt.Sprintf("status %d, %s", status, code))
+	}
+	// A signed fetch is not a browser job, and the other way round; each browser command once.
+	status, m := p.postTo("/v1/web/browse", map[string]any{"envelope": envelope(p.id, p.priv, fetchCmd(allowedOrDefault(allowed), false))})
+	c, _ := errOf(m)
+	p.report(status == 400 && c == "invalid_argument", "a signed web_fetch is refused on the browser route", fmt.Sprintf("status %d, %s", status, c))
+	status, m = p.post(map[string]any{"envelope": envelope(p.id, p.priv, browseCmd(allowedOrDefault(allowed), nil))})
+	c, _ = errOf(m)
+	p.report(status == 400 && c == "invalid_argument", "a signed web_browse is refused on the fetch route", fmt.Sprintf("status %d, %s", status, c))
+	once := envelope(p.id, p.priv, browseCmd("http://127.0.0.1/", nil))
+	_, _ = p.postTo("/v1/web/browse", map[string]any{"envelope": once})
+	status, m = p.postTo("/v1/web/browse", map[string]any{"envelope": once})
+	c, _ = errOf(m)
+	p.report(status == 403 && c == "replay", "the same signed browser command is accepted once only", fmt.Sprintf("status %d, %s", status, c))
 }
 
 // allowedOrDefault returns a URL to put into commands that must be refused for their signature.

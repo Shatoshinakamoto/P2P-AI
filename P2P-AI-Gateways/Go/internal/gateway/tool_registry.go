@@ -134,12 +134,18 @@ func toolAccessClass(t workspaceTool) string {
 }
 
 // toolApproval is the approval rule of a tool in agent runs: "auto" for read tools, "required"
-// for write tools (agent_runs_exec.go awaits an approval of the run's key) and "new_host" for
-// internet tools (the first request of a run to a host the operator did not list waits).
+// for write tools (agent_runs_exec.go awaits an approval of the run's key), "new_host" for
+// internet tools (the first request of a run to a host the operator did not list waits) and
+// "new_host_or_input" for web_browse (also every call that types text or chooses an option).
 func toolApproval(t workspaceTool) string {
 	// SECURITY: running code needs an approval like a write does (fail closed, ADR-019).
 	if t.Write || (t.Exec && !t.ExecFixed) {
 		return "required"
+	}
+	// SECURITY: typed text goes to the site on any host, so web_browse also asks for it
+	// (net_browse.go netBrowseInput; the exfiltration rule of the design).
+	if t.Name == webBrowseTool.Name {
+		return "new_host_or_input"
 	}
 	// SECURITY: an internet tool asks once per host and run, unless the operator listed the host
 	// (GATEWAY_NET_ALLOWED_HOSTS; agent_runs_exec.go, the exfiltration rule of the design).

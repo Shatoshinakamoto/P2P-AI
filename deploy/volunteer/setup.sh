@@ -58,7 +58,7 @@ readonly host_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'
 
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" host_ollama=0 linux="base" web="off" dev_tools=0
-serve_nodes=0 public_host="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0
+serve_nodes=0 public_host="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
 
 die() { local code="$1"; shift; echo "setup: $*" >&2; exit "$code"; }
 match() { [[ "$1" =~ $2 ]]; }
@@ -73,6 +73,8 @@ Default: node + its own volunteer gateway on this machine, one Linux environment
 What runs:
   --linux KIND         Linux environment: base (default), dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, off
   --web MODE           web tools: off (default), docs (documentation sites only), open (any public site)
+  --browser            with --web: a headless browser in the web runner for web_browse (Playwright MCP,
+                       Chromium; about 1 GB of memory)
   --gpu KIND           auto (default), nvidia, amd (Linux only), none (CPU)
   --host-ollama        use the Ollama installed on this host (AMD on Windows, macOS); auto-picked when no
                        GPU can be passed in and an Ollama answers on 127.0.0.1:11434
@@ -110,6 +112,7 @@ while [ $# -gt 0 ]; do
     case "$1" in
         --linux) need "$@"; linux="$2"; shift 2 ;;
         --web) need "$@"; web="$2"; shift 2 ;;
+        --browser) browser=1; shift ;;
         --gpu) need "$@"; gpu="$2"; shift 2 ;;
         --host-ollama) host_ollama=1; shift ;;
         --models) need "$@"; models="$2"; shift 2 ;;
@@ -142,6 +145,8 @@ done
 mode="local"; [ -n "$gateway_url" ] && mode="remote"
 case "$linux" in base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|off) ;; *) die 2 "--linux: base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604 or off" ;; esac
 case "$web" in off|docs|open) ;; *) die 2 "--web: off, docs or open" ;; esac
+# SECURITY: the browser exists only inside the web runner, behind the egress proxy (fail closed).
+[ "$browser" = 1 ] && [ "$web" = off ] && die 1 "--browser needs --web docs or --web open"
 case "$gpu" in auto|nvidia|amd|none) ;; *) die 2 "--gpu: auto, nvidia, amd or none" ;; esac
 match "$node_name" "$name_re" || die 2 "--name: 1-64 of A-Z a-z 0-9 . _ -"
 match "$gateway_id" "$name_re" || die 2 "--gateway-id: 1-64 of A-Z a-z 0-9 . _ -"
@@ -300,6 +305,7 @@ if [ "$linux" != off ]; then
 fi
 web_socket="" web_pass=""
 if [ "$web" != off ]; then add_profile web; web_socket="/run/p2p-web/web.sock"; web_pass="egress:3128"; fi
+[ "$browser" = 1 ] && files="$files:compose.browser.yml"
 gw_pass=""; [ "$mode" = local ] && gw_pass="gateway:8090"
 relay_lines=""
 if [ "$mode" = remote ]; then

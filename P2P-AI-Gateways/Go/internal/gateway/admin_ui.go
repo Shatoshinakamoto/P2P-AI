@@ -382,7 +382,7 @@ var configSchema = []configSetting{
 	{"RUN_MAX_CONCURRENT", "agents", "integer", "4", fp(1), fp(64), nil, "Runs in flight gateway-wide."},
 	// SECURITY: internet tools read pages through volunteers' web runners; off by default, page text is untrusted
 	// data (docs/features/web-fetch.md).
-	{"NET_TOOLS", "agents", "enum", "off", nil, nil, []string{"off", "admin", "all"}, "Internet tools (web_fetch): an approved node's web runner fetches one public page as text. off = not offered, admin = admin keys only, all = any key. Needs NODE_LISTEN and WORKSPACE_TOOLS."},
+	{"NET_TOOLS", "agents", "enum", "off", nil, nil, []string{"off", "admin", "all"}, "Internet tools (web_fetch, web_browse): an approved node's web runner fetches one public page as text, or opens it in a headless browser. off = not offered, admin = admin keys only, all = any key. Needs NODE_LISTEN and WORKSPACE_TOOLS."},
 	{"NET_ALLOWED_HOSTS", "agents", "list", "", nil, nil, nil, "Hosts an agent run may fetch from without asking its owner: exact names, or .domain for a domain with its subdomains (at most 256). Every other host waits for the owner's approval once per run. Empty = every new host asks."},
 	{"NET_MAX_TEXT_BYTES", "agents", "integer", "65536", fp(4096), fp(1048576), nil, "Most page text one web_fetch returns; a larger max_chars is lowered to it."},
 	// Federation member (federation_member.go, docs/features/federation-member.md). SECURITY: off by

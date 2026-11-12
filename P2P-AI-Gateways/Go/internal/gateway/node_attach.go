@@ -257,7 +257,8 @@ type attachedPeer struct {
 	probes    int           // of those, toolchain probes (probe.go); they keep the normal result size bound
 	probe     *runProbe     // toolchain probe state of the sandbox record (probe.go), nil when not probed
 	net       *netCaps      // validated web runner record (net_tools.go), nil when the node offers no web access
-	webs      int           // web_fetch commands sent and not yet answered (at most netMaxPeerFetches)
+	webs      int           // web_fetch and web_browse commands sent and not yet answered (at most netMaxPeerFetches)
+	browses   int           // of those, web_browse commands (at most the runner's browser max_concurrent)
 	embeds    int           // embed commands sent and not yet answered (node_embed.go)
 	nodeName  string
 	open      bool               // enrolled without the token: always public trust, counted against the open cap
@@ -707,7 +708,7 @@ func (a *nodeAttach) capabilities(w http.ResponseWriter, r *http.Request, ip str
 	// "no web access" (net_tools.go, NIST SC-7).
 	nt, nerr := parseNetCaps(b["net"])
 	if nerr != nil {
-		log.Printf("node attach: peer %s sent an invalid net record (%s); no web fetches go to it", p.peerID, nerr)
+		log.Printf("node attach: peer %s sent an invalid net record (%s); no web fetches or browser jobs go to it", p.peerID, nerr)
 	}
 	a.mu.Lock()
 	p.caps, p.lastSeen, p.platform, p.sandbox, p.net = b, a.now(), plat, sb, nt
@@ -859,8 +860,8 @@ func (a *nodeAttach) commandResult(w http.ResponseWriter, r *http.Request, ip st
 	if p.runs > p.probes && a.g.Cfg.RunMaxResultBytes > limit {
 		limit = a.g.Cfg.RunMaxResultBytes
 	}
-	// A page's text can be larger than a lowered GATEWAY_MAX_BODY_BYTES: the bound of a web_fetch
-	// answer applies while this peer has one outstanding, and only then (CWE-770).
+	// A page's text can be larger than a lowered GATEWAY_MAX_BODY_BYTES: the bound of a web_fetch or
+	// web_browse answer applies while this peer has one outstanding, and only then (CWE-770).
 	if p.webs > 0 && netMaxResultBytes > limit {
 		limit = netMaxResultBytes
 	}

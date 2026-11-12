@@ -350,7 +350,8 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 	}
 	// Internet tools need no copy: any approved node with a web runner at the caller's level
 	// serves them (net_tools.go). Asked once, and only where the operator turned them on.
-	netAvail := g.toolOffered(webFetchTool) && a.netAvailable(need, runOrigin(k))
+	netAvail := g.toolOffered(webFetchTool) && a.netAvailable(need, runOrigin(k), false)
+	browseAvail := netAvail && a.netAvailable(need, runOrigin(k), true)
 	names := make([]string, 0, len(workspaceTools))
 	for n := range workspaceTools {
 		names = append(names, n)
@@ -380,6 +381,9 @@ func (g *Gateway) listWorkspaceTools(w http.ResponseWriter, k *APIKey, id string
 		}
 		if t.Kind == toolKindNet {
 			avail = netAvail && toolRunners[t.Kind] != nil
+			if t.Name == webBrowseTool.Name {
+				avail = browseAvail && toolRunners[t.Kind] != nil // only a runner with a browser
+			}
 		}
 		allowed := roleAtLeast(role, need) && (!t.Exec || g.execAllowed(k)) && (!t.Net || g.netAllowed(k))
 		data = append(data, Map{"name": n, "toolkit": t.Toolkit, "kind": t.Kind, "access": access,
@@ -432,6 +436,11 @@ func (g *Gateway) runWorkspaceTool(w http.ResponseWriter, r *http.Request, k *AP
 	args, timeout, e := parseToolRequest(body, t)
 	if e != nil {
 		return e
+	}
+	if t.Name == webBrowseTool.Name {
+		// A browser job may take up to the runner's 120 s plus the node's margin, longer than the
+		// server's 60 s write timeout; this one answer gets a bounded later deadline (CWE-400).
+		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(120*time.Second + netBrowseNodeMargin + 30*time.Second))
 	}
 	// SECURITY: a tool call's arguments (a file's new text, a search pattern) are the caller's
 	// data like a prompt, so they go only to a node at or above the caller's level, which may

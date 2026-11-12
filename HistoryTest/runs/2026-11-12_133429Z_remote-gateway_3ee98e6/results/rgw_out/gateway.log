@@ -1,0 +1,22 @@
+2026/11/12 13:34:31 p2p-gateway listening on 127.0.0.1:55321
+2026/11/12 13:34:31 node attachment listening on <lan-ip>:42037 (gateway_id=remote-e2e-gw gateway_public_key_hex=ee0b6ea31bbd7df1ff6f5e3e2a2ff87f25ba3a144a3db145dfe8e3a1ecd447d2)
+2026/11/12 13:34:37 node attach: peer 4e5bcd6b40850c6650921561902c0bc5b6216008 authenticated from [REDACTED:private-ip]
+2026/11/12 13:34:37 node attach: peer 4e5bcd6b40850c6650921561902c0bc5b6216008 (remote-e2e-node-4e5bcd) is awaiting operator approval (POST /v1/admin/nodes/approve)
+2026/11/12 13:34:37 workspace sync: keep-list of 0 copy(ies) sent to peer 4e5bcd6b40850c6650921561902c0bc5b6216008
+2026/11/12 13:34:39 INFO request request_id=req-0915a87a5515f8cd method=GET route=admin path=/v1/admin/nodes/attached status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/12 13:34:39 node approval: peer 4e5bcd6b40850c6650921561902c0bc5b6216008 approved by key admin-root (max_vram_gb=0 max_ram_gb=8 max_cpu_cores=4 trust=trusted)
+2026/11/12 13:34:39 node attach: peer 4e5bcd6b40850c6650921561902c0bc5b6216008 routed as remote-e2e-node-4e5bcd (cluster edge)
+2026/11/12 13:34:39 INFO request request_id=req-18802e11296fb24f method=POST route=admin path=/v1/admin/nodes/approve status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/12 13:34:39 INFO request request_id=req-99f60bbc7902ed6d method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/12 13:34:39 INFO request request_id=req-65a1fd549c386bc2 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/12 13:34:39 INFO request request_id=req-9171733a58ce65cb method=POST route=inference path=/v1/chat/completions status=200 duration_ms=12 client_ip=127.0.0.1 key_id=ka27313f26c job_id=job-76e5f3b64879d49e model=mock-model:1b node=remote-e2e-node-4e5bcd tier=edge node_attempts=1
+2026/11/12 13:34:39 INFO request request_id=req-d76f992a6b1f6821 method=DELETE route=admin path=/v1/admin/keys/ka27313f26c status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/12 13:34:39 node attach: peer 4e5bcd6b40850c6650921561902c0bc5b6216008 (remote-e2e-node-4e5bcd) closed its held heartbeat; out of routing until it heartbeats again
+2026/11/12 13:34:39 INFO request request_id=req-1713d5df6d37b777 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/12 13:34:40 INFO request request_id=req-aa202b1518db8d99 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/12 13:34:40 node attach: peer 4e5bcd6b40850c6650921561902c0bc5b6216008 authenticated from [REDACTED:private-ip]
+2026/11/12 13:34:40 node attach: peer 4e5bcd6b40850c6650921561902c0bc5b6216008 routed as remote-e2e-node-4e5bcd (cluster edge)
+2026/11/12 13:34:40 workspace sync: keep-list of 0 copy(ies) sent to peer 4e5bcd6b40850c6650921561902c0bc5b6216008
+2026/11/12 13:34:41 INFO request request_id=req-a417e7530c370414 method=GET route=models path=/v1/models status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/12 13:34:41 http: TLS handshake error from [REDACTED:private-ip]:56142: EOF
+2026/11/12 13:34:42 node attach: peer 4e5bcd6b40850c6650921561902c0bc5b6216008 (remote-e2e-node-4e5bcd) closed its held heartbeat; out of routing until it heartbeats again

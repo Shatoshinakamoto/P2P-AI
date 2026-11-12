@@ -1,13 +1,17 @@
 {
   "registry_version": 1,
   "name": "web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "net",
   "status": "available",
-  "description": "Read the public internet through a volunteer node's web runner: `web_fetch` returns one public page as plain text. The runner can reach nothing but the node's egress proxy, which refuses private, local and metadata addresses. Off unless the gateway operator sets GATEWAY_NET_TOOLS and the volunteer runs the web runner. In agent runs the first request to a host the operator did not list waits for the owner's approval; page text is untrusted data.",
+  "description": "Read the public internet through a volunteer node's web runner: `web_fetch` returns one public page as plain text; `web_browse` opens one page in a headless browser (Playwright MCP and Chromium, the runner's browser image), runs up to 8 simple steps (click, hover, type, press, select, wait, back) and returns an accessibility snapshot. The runner can reach nothing but the node's egress proxy, which refuses private, local and metadata addresses. Off unless the gateway operator sets GATEWAY_NET_TOOLS and the volunteer runs the web runner (web_browse: setup.sh --browser). In agent runs the first request to a host the operator did not list waits for the owner's approval, and so does every web_browse call that types text or chooses an option; page text is untrusted data.",
   "tools": [
     {
       "name": "web_fetch",
+      "access": "net"
+    },
+    {
+      "name": "web_browse",
       "access": "net"
     }
   ],

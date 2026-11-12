@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2bd22e2203f4aba7a8a89969335623ca4f3ae7c589f8fc652b162f57f3b983eb",
+   "size": 1901
+  },
+  "command.txt": {
+   "sha256": "d2c5691d40450c8afac9d385dba26559e0ee9cd1f943857eef79d32e8a4662a8",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "1d0fc5a39066afddd3328ba72cc525a18bfbe701020c53fb61c86c0bc1963906",
+   "size": 207
+  },
+  "logs/output.log": {
+   "sha256": "978ac0169c987778532dc0c941b6aa14348fac6545e1f2b65f9a1a7f681bf936",
+   "size": 1547
+  },
+  "projects/input/run_gw_unit.sh": {
+   "sha256": "ac3c8741d4da163c377656c3fe3056ae7ef40821c18931153258df357ff97342",
+   "size": 1369
+  },
+  "results/summary.txt": {
+   "sha256": "742a33ee1537ed000f2d0d28070ca6e7f6e640265dda7885b13c6ddb362a5060",
+   "size": 260
+  }
+ },
+ "previous": {
+  "manifest_sha256": "421329918f98ee07929470957b7cea0b33735e788f90418058456160ff9ed3ee",
+  "run_id": "2026-11-12_135006Z_embed_3aed535"
+ },
+ "run": {
+  "area": "web-browse-gateway",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "7be8b95ea446cd38ec3f0fe87724e18c5292e82c",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T14:00:58Z",
+  "dirty": false,
+  "duration_s": 119.0,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_140058Z_web-browse-gateway_7be8b95",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "web_browse after merging main: gateway module, node web packages, helpers",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

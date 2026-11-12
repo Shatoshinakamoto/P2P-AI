@@ -1,0 +1,11 @@
+# TEST ONLY, cloud container only. The cloud environment re-terminates outbound TLS with its own
+# certificate authority, so the web runner's fetcher (which verifies certificates) must trust that
+# authority to fetch a page here. Verification stays on; only the trusted set changes. Chromium
+# does not read SSL_CERT_FILE, so the browser keeps refusing the cloud's certificates (the probe's
+# untrusted-certificate check relies on that).
+services:
+  web:
+    environment:
+      SSL_CERT_FILE: /test-ca/ca-bundle.crt
+    volumes:
+      - /root/.ccr/ca-bundle.crt:/test-ca/ca-bundle.crt:ro

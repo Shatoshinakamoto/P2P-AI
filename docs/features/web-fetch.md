@@ -29,6 +29,9 @@ Three parts make that hold:
 | Node (`web_client.go`) | Forwards the gateway's signed `web_fetch` command to the web runner's socket and relays the answer. | The node applies its own policy first, and offers the runner to the gateway only while the runner is confined. |
 | Gateway (`net_tools.go`) | Offers the tool `web_fetch` to clients and agent runs, picks a node, signs the command and returns the page as untrusted text. | The operator decides who may use the internet at all, a person approves each new website in a run, and Autopilot stops approving by itself once a run has read a page. |
 
+A page that needs its scripts, a click or a search box is for `web_browse` ([web-browse.md](web-browse.md), added
+2026-11-12): the same parts, with the web runner's browser image (Playwright MCP and Chromium).
+
 ## 2. How it works
 
 ```mermaid

@@ -1,0 +1,56 @@
+# deploy/volunteer/compose.browser.yml -- overlay: give the web runner a headless browser (web_browse).
+#
+# Purpose: the default web runner can only fetch a page's HTML (web_fetch). Some pages show their content only after
+# their scripts run, and some answers need a click or a search box. With this overlay the `web` service runs the
+# browser image (deploy/Dockerfile.web, target browser): the same runner plus Playwright MCP (Microsoft, Apache-2.0)
+# and Debian's chromium, so it also serves gateway-signed web_browse commands (docs/features/web-browse.md).
+# setup.sh lists this file in COMPOSE_FILE when it is given --browser (which needs --web docs or --web open).
+#
+# Nothing about the network changes: the runner is still only on web_internal (internal, no host address), whose
+# single way out is the egress proxy, and the runner refuses to start with a route of its own. Chromium gets the
+# proxy on its command line, and anything that ignores it (WebRTC, QUIC, DNS) reaches nothing.
+#
+# Security:
+#   - Every browser job is a new Playwright MCP process with an in-memory profile and a fresh temporary HOME on the
+#     tmpfs below; no cookie, storage or download outlives it. Only allow-listed browser actions are called (no page
+#     JavaScript from the model, no file upload, no cookie or network tools) (OWASP LLM06, CWE-94).
+#   - The job stops when the page leaves the signed URL's site, so the gateway's approval for new hosts holds (CWE-601).
+#   - Container: non-root (10005), no capabilities, no-new-privileges, read-only root, no workspace and no secret
+#     (only the gateway's public key), memory, CPU and process limits (CIS Docker 5.3, 5.10, 5.12, 5.25, 5.28;
+#     NIST SC-7, AC-6, CM-7).
+#   - SECURITY-WARNING: Chromium's own sandbox is off (--no-sandbox): it needs user namespaces, which
+#     no-new-privileges and Docker's seccomp profile refuse. The container is the sandbox instead (accepted risk,
+#     docs/SECURITY-LOG.md 2026-11-12).
+# Every setting: docs/configuration/volunteer-compose.md.
+services:
+  # Chromium calls Google services by itself (sign-in, component updates, connectivity checks) even with
+  # Playwright's switches that turn background networking off; the cloud test of 2026-11-12 saw
+  # accounts.google.com, update.googleapis.com and connectivitycheck.gstatic.com through the proxy. Mode docs
+  # refuses them anyway; this default block list refuses them in mode open too, so the volunteer's connection
+  # is not used for them (privacy; NIST CM-7). Setting P2P_EGRESS_BLOCK_HOSTS in .env replaces this list.
+  # Why each entry: docs/configuration/volunteer-compose.md, "Browser overlay".
+  egress:
+    environment:
+      P2P_EGRESS_BLOCK_HOSTS: ${P2P_EGRESS_BLOCK_HOSTS:-accounts.google.com,update.googleapis.com,clients2.google.com,.gvt1.com,connectivitycheck.gstatic.com,safebrowsing.googleapis.com,optimizationguide-pa.googleapis.com,content-autofill.googleapis.com}
+
+  web:
+    image: ${P2P_WEB_BROWSER_IMAGE:-p2p-ai/web-runner:browser-dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.web
+      target: browser
+    environment:
+      P2P_WEB_BROWSER: "1"
+      # One job: start of the browser, the page, the steps and the snapshot (20-120 s).
+      P2P_WEB_BROWSER_TIMEOUT_S: ${P2P_WEB_BROWSER_TIMEOUT_S:-60}
+      # Each job is a whole Chromium (about 300 MB); 1-4 at a time.
+      P2P_WEB_BROWSER_MAX_CONCURRENT: ${P2P_WEB_BROWSER_MAX_CONCURRENT:-1}
+    # Chromium needs more memory, processes and shared memory than the fetch-only runner.
+    mem_limit: ${P2P_WEB_BROWSER_MEM:-1g}
+    memswap_limit: ${P2P_WEB_BROWSER_MEM:-1g}
+    cpus: 2
+    pids_limit: 512
+    shm_size: 256m
+    # SECURITY: the only writable place: each job's HOME and profile, removed after the job; noexec, nosuid.
+    tmpfs:
+      - /tmp:size=512m,mode=1777,noexec,nosuid,nodev

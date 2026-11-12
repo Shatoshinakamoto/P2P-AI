@@ -1,0 +1,35 @@
+== 1. Go node module: vet (linux, windows), tests with -race, govulncheck
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	1.455s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	37.009s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	13.638s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	6.175s
+No vulnerabilities found.
+== 2. p2pweb --check with P2P_WEB_BROWSER (as nobody)
+PASS no browser: starts (fetch only) (exit 0)
+PASS fetch-only info does not list web_browse
+PASS P2P_WEB_BROWSER=1 without the browser image's files (exit 2)
+PASS P2P_WEB_BROWSER=yes (exit 2)
+PASS browser timeout out of range (exit 2)
+PASS browser concurrency out of range (exit 2)
+== 3. volunteer setup.sh --browser (stops before Docker)
+PASS --browser without --web refused (exit 1)
+PASS --web docs --browser writes the files (exit 0)
+PASS .env lists compose.browser.yml
+PASS --web docs without --browser (exit 0)
+PASS no browser overlay without --browser
+PASS --help lists --browser
+== 4. compose files are valid
+PASS volunteer stack with the browser overlay
+      target: browser
+    depends_on:
+      egress:
+PASS egress test stack with the browser overlay
+== 5. Dockerfile pins
+check-dockerfile-pins: 37 Dockerfile(s), 0 violation(s); APT snapshot(s): 20261109T000000Z
+RESULT: pass

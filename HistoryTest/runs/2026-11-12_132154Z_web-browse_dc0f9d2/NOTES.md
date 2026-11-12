@@ -1,0 +1,5 @@
+# Notes for 2026-11-12_132154Z_web-browse_dc0f9d2
+
+## 2026-11-12 13:23 UTC
+
+Analysis (2026-11-12): 39 + 38 probe checks pass. Two things the checks do not show by themselves: (1) the click on example.com's only link (an https link to another host) reported left_site false with one ok step. In this cloud container Chromium cannot open any https page (the environment re-terminates TLS with a CA Chromium does not trust, which the untrusted-certificate check confirms), so the click ended on an error page rather than on the other host; the stop-at-another-host rule is covered by the unit tests (TestBrowseOutcomes) and needs the PC run for a real page. (2) The proxy log shows Chromium calling Google by itself in mode open (accounts.google.com x3, update.googleapis.com x3, connectivitycheck.gstatic.com x1) even with Playwright's background-networking switches and with the real binary instead of Debian's wrapper. Follow-up in the next run: the browser overlays now set a default P2P_EGRESS_BLOCK_HOSTS for those hosts.

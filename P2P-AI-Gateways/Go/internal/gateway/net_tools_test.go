@@ -18,29 +18,35 @@ import (
 	"testing"
 )
 
-// webNode answers web_fetch like a node with a web runner (or as reply says) and passes every
-// other command to a toolNode.
+// webNode answers web_fetch and web_browse like a node with a web runner (or as reply says) and
+// passes every other command to a toolNode.
 type webNode struct {
 	tn    *toolNode
 	f     *fakeNode
 	mu    sync.Mutex
 	reqs  []Map
+	kinds []string           // the command type of each entry of reqs
 	reply func(body Map) Map // nil: an honest page; a nil answer: never answer
 }
 
 func (w *webNode) handle(cmd Map) {
-	if cmd["type"] != "web_fetch" {
+	kind, _ := cmd["type"].(string)
+	if kind != "web_fetch" && kind != "web_browse" {
 		w.tn.handle(cmd)
 		return
 	}
 	cid := cmd["command_id"].(string)
-	body := cmd["web_fetch"].(Map)
+	body := cmd[kind].(Map)
 	w.mu.Lock()
 	w.reqs = append(w.reqs, body)
+	w.kinds = append(w.kinds, kind)
 	reply := w.reply
 	w.mu.Unlock()
 	go func() {
 		res := honestPage(body)
+		if kind == "web_browse" {
+			res = honestSnapshot(body)
+		}
 		if reply != nil {
 			res = reply(body)
 		}
@@ -349,8 +355,13 @@ func TestWebFetchToolRoute(t *testing.T) {
 		if k["name"] != netToolkit {
 			continue
 		}
-		tool := k["tools"].([]any)[0].(map[string]any)
-		found = k["kind"] == toolKindNet && k["version"] == netToolkitVersion && k["runner"] == true && tool["name"] == "web_fetch" &&
+		var tool map[string]any
+		for _, x := range k["tools"].([]any) {
+			if x.(map[string]any)["name"] == "web_fetch" {
+				tool = x.(map[string]any)
+			}
+		}
+		found = k["kind"] == toolKindNet && k["version"] == netToolkitVersion && k["runner"] == true && tool != nil &&
 			tool["access"] == "net" && tool["approval"] == "new_host" && tool["agent_runs"] == true
 	}
 	if !found {

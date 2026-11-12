@@ -101,6 +101,47 @@ Written by setup unless marked "optional". Values must never be secrets; secrets
 | `P2P_EGRESS_MODE` | string | `docs` | `docs`, `open` | no | documentation sites only, or any public site | `open` widens what jobs can read |
 | `P2P_EGRESS_ALLOW_HOSTS`, `P2P_EGRESS_BLOCK_HOSTS`, `P2P_EGRESS_RATE_PER_MIN` (60), `P2P_EGRESS_MAX_MB_PER_DAY` (500) | various | as shown | see [compose-egress.md](compose-egress.md) | optional | proxy lists and limits | private addresses are refused regardless |
 
+### Browser overlay (`compose.browser.yml`, `setup.sh --browser`)
+
+`setup.sh --browser` (with `--web docs` or `--web open`) adds `compose.browser.yml` to `COMPOSE_FILE`. The `web`
+service then runs the browser image (`deploy/Dockerfile.web`, target `browser`) and serves `web_browse`
+([features/web-browse.md](../features/web-browse.md)). Its networks, user and hardening do not change.
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_WEB_BROWSER_IMAGE` | image | `p2p-ai/web-runner:browser-dev` | an image name, best with `@sha256:` | no | the browser image (a release names its digest) | pin by digest in production (CIS Docker 4.2) |
+| `P2P_WEB_BROWSER_TIMEOUT_S` | integer | `60` | 20-120 | no | seconds for one browser job (start, page, steps, snapshot) | CWE-400 |
+| `P2P_WEB_BROWSER_MAX_CONCURRENT` | integer | `1` | 1-4 | no | browser jobs at the same time; each is a whole Chromium (about 300 MB) | raise `P2P_WEB_BROWSER_MEM` with it (CWE-400) |
+| `P2P_WEB_BROWSER_MEM` | size | `1g` | Docker memory size | no | memory and swap limit of the `web` service | a runaway page cannot take the host's memory |
+| `P2P_EGRESS_BLOCK_HOSTS` | list | the list below | host names, `.domain` for a domain | no | hosts the proxy refuses in every mode | setting it **replaces** the default list; keep its entries |
+
+Fixed in the overlay (not settings): `P2P_WEB_BROWSER=1`, `cpus: 2`, `pids_limit: 512`, `shm_size: 256m` (Chromium's
+shared memory) and a tmpfs `/tmp` of 512 MB with `noexec,nosuid,nodev`: each job's HOME and profile, removed after the
+job. SECURITY-WARNING: Chromium runs with `--no-sandbox` (accepted risk, [../SECURITY-LOG.md](../SECURITY-LOG.md)
+2026-11-12); the container is the sandbox.
+
+**Default block list.** Chromium calls Google services by itself even with Playwright's switches that turn background
+networking off. The cloud test of 2026-11-12 saw the first three hosts below go through the proxy; the others are the
+services the same builds are known to call. Mode `docs` refuses them anyway (not on its list); the default list refuses
+them in mode `open` too, so the volunteer's connection is not used for them (privacy; NIST CM-7). Added 2026-11-12 by
+the thread "Prebundle dev MCP tools and context pooling".
+
+| Entry | Why |
+|---|---|
+| `accounts.google.com` | Chrome sign-in and account checks (seen in the cloud test) |
+| `update.googleapis.com` | component updates (seen in the cloud test) |
+| `connectivitycheck.gstatic.com` | network connectivity probe (seen in the cloud test) |
+| `clients2.google.com` | component and extension update service |
+| `.gvt1.com` | download hosts of component updates (a domain: all its subdomains) |
+| `safebrowsing.googleapis.com` | Safe Browsing list updates |
+| `optimizationguide-pa.googleapis.com` | optimization hints |
+| `content-autofill.googleapis.com` | autofill field predictions |
+
+To change it, set `P2P_EGRESS_BLOCK_HOSTS` in `.env` with the full list you want (the variable replaces the default).
+Removing an entry lets Chromium reach that Google service through the volunteer's connection in mode `open`; adding
+one is always safe. Changes go through the volunteer (it is their connection); the proxy refuses private addresses
+whatever the list says.
+
 ### Own gateway
 
 | Key | Type | Default | Allowed | Required | Description | Security |

@@ -1,9 +1,10 @@
 //go:build linux
 
 // Command p2pweb is the web runner of a volunteer node (docs/features/web-fetch.md,
-// docs/commands/p2pweb.md). It runs in its own container, attached only to an internal Docker
-// network, and serves gateway-signed web_fetch commands, forwarded by the node, on a Unix
-// socket. Every page it fetches goes through the egress proxy (p2pegress).
+// docs/features/web-browse.md, docs/commands/p2pweb.md). It runs in its own container, attached
+// only to an internal Docker network, and serves gateway-signed web_fetch commands (and, in the
+// browser image, web_browse commands), forwarded by the node, on a Unix socket. Every page it
+// fetches or opens goes through the egress proxy (p2pegress).
 //
 // Usage: p2pweb [--check] [--healthcheck] [--version]
 //
@@ -19,6 +20,14 @@
 //	P2P_WEB_MAX_CONCURRENT       fetches at the same time, 1-16 (default 4)
 //	P2P_WEB_ALLOW_DIRECT         0 (default) | 1  -- 1 is INSECURE, DEV ONLY: start although the
 //	                             container has a default route
+//	P2P_WEB_BROWSER              0 (default) | 1  -- serve web_browse with Playwright MCP; needs the
+//	                             browser image (deploy/Dockerfile.web --target browser)
+//	P2P_WEB_BROWSER_TIMEOUT_S    seconds for one browser job, 20-120 (default 60)
+//	P2P_WEB_BROWSER_MAX_CONCURRENT  browser jobs at the same time, 1-4 (default 1)
+//
+// The browser's files are fixed paths of the browser image (browserNode, browserMCP,
+// browserChromium); they are not settings, so nothing in the environment can point the runner
+// at another program (CWE-427).
 //
 // Exit codes: 0 clean stop, --check ok or --healthcheck ok; 1 runtime failure or an unhealthy
 // runner; 2 invalid configuration or an unsafe environment (root, a default route).
@@ -49,6 +58,16 @@ import (
 
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node"
 	"github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner"
+)
+
+// Fixed paths of the browser image (deploy/Dockerfile.web, target browser).
+const (
+	browserNode = "/usr/local/bin/node"
+	browserMCP  = "/opt/playwright-mcp/node_modules/@playwright/mcp/cli.js"
+	// The Chromium binary itself, not Debian's /usr/bin/chromium wrapper: the wrapper sources
+	// /etc/chromium.d, which turns on Google API services (sign-in, component updates) that
+	// would call Google from the volunteer's connection on every job (privacy; NIST CM-7).
+	browserChromium = "/usr/lib/chromium/chromium"
 )
 
 var (
@@ -192,6 +211,27 @@ func run() int {
 		return die(2, fmt.Errorf("P2P_WEB_PROXY: %w", err))
 	}
 	srv := webrunner.NewServer(fetcher, node.NewEnvelopeVerifier(gid, pub), network, int(conc))
+	switch os.Getenv("P2P_WEB_BROWSER") {
+	case "", "0":
+	case "1":
+		bsecs, err := envInt("P2P_WEB_BROWSER_TIMEOUT_S", 60, 20, 120)
+		if err != nil {
+			return die(2, err)
+		}
+		bconc, err := envInt("P2P_WEB_BROWSER_MAX_CONCURRENT", 1, 1, 4)
+		if err != nil {
+			return die(2, err)
+		}
+		b, err := webrunner.NewBrowser(browserNode, browserMCP, browserChromium, proxy,
+			webrunner.BrowseLimits{MaxTextBytes: lim.MaxTextBytes, Timeout: time.Duration(bsecs) * time.Second})
+		if err != nil {
+			// SECURITY: fail closed: a runner asked for a browser it does not have does not start.
+			return die(2, fmt.Errorf("P2P_WEB_BROWSER=1 needs the browser image: %w", err))
+		}
+		srv.SetBrowser(b, int(bconc))
+	default:
+		return die(2, errors.New("P2P_WEB_BROWSER must be 0 or 1"))
+	}
 	if *check {
 		out, _ := json.MarshalIndent(srv.Info(), "", "  ")
 		fmt.Println(string(out))
@@ -221,7 +261,8 @@ func run() int {
 		defer cancel()
 		_ = hs.Shutdown(ctx)
 	}()
-	log.Printf("p2pweb %s: serving on %s, proxy %s, network %s", webrunner.Version, sock, proxy, network)
+	log.Printf("p2pweb %s: serving on %s, proxy %s, network %s, tools %s", webrunner.Version, sock, proxy, network,
+		strings.Join(srv.Info()["tools"].([]string), ","))
 	if err := hs.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		log.Printf("p2pweb: %v", err)
 		return 1
