@@ -1,0 +1,11 @@
+id: 2026-11-12_204032Z_gateway-windows-only-tools_9cd1499
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 24
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 234.1
+commit: 9cd14998aba3cbd16004b92a280acba866c1ea43
+machine: cloud

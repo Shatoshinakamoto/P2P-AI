@@ -27175,7 +27175,8 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
   `HistoryTest/runs/2026-11-12_202427Z_sandbox-windows_cf321f9`, **pass**: every tool's subtest, the filtered
   `packages_list` with no output, `TestJobEnvironmentIsTheRunners` confined and not, the probe, the whole sandbox
   package (KillAll skipped by rule) and `cmd/p2psandbox`.
-- `os-windows` 0.1.0 (Windows-only tools), cloud, on commit b92036c: `HistoryTest/runs/RUNOW`, **RESULTOW**:
+- `os-windows` 0.1.0 (Windows-only tools), cloud, on commit b92036c: `HistoryTest/runs/2026-11-12_204032Z_gateway-windows-only-tools_9cd1499`, **pass** (the first run,
+  `..._203501Z_gateway-windows-only-tools_b92036c`, failed on a wrong expectation of the harness, see its notes):
   both tools send their fixed PowerShell script with the arguments in the environment on a Windows copy and are
   refused, hidden, refused by agent runs and skipped by bundles on a Linux copy; hostile arguments refused; eleven
   mutations each caught by a named test; PowerShell 7 parses all seven Windows scripts and the event log script

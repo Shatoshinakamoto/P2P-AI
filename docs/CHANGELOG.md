@@ -21,7 +21,8 @@
   `P2P-AI-Gateways/docs/CHANGELOG.md`.
 
 ### Tests
-- Cloud, on commit b92036c: `HistoryTest/runs/RUNOW` (RESULTOW): the gateway module with `-race`, vet for three
+- Cloud, on commit b92036c: `HistoryTest/runs/2026-11-12_204032Z_gateway-windows-only-tools_9cd1499` (pass; the first run
+  `..._203501Z_gateway-windows-only-tools_b92036c` failed on a wrong harness expectation, see its notes): the gateway module with `-race`, vet for three
   OSes, govulncheck, eleven mutations each caught by a named test, the seven Windows scripts identical in both
   modules, PowerShell 7 parsing them and the event log script refusing bad settings. PC (rd41, Windows 11, medium
   integrity): `HistoryTest/runs/2026-11-12_203803Z_sandbox-windows_b92036c` (pass: all ten script subtests, both event logs readable at low integrity, the whole

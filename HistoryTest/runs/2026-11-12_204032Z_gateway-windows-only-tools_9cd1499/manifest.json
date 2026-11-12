@@ -1,0 +1,70 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "48ec02b56c2b530eddf0a3a926080e6365afc266eb252a57fb11f122efe713db",
+   "size": 2543
+  },
+  "command.txt": {
+   "sha256": "29059ed6e5946cda70758ea1639268b7164d96f549c4088d134587137d6df766",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "bc0d60db708b6e36a6d8fec63fe548e03da41a74c4ce5c119b7aa477bd918ca2",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "9137906228d8c2844c6ba0a875de7d598f2b77e8ae726169ac3678fc20d0b9ec",
+   "size": 5597
+  },
+  "projects/input/pwsh_checks.ps1": {
+   "sha256": "727a923aa2101b2b0f245e292d706b321f93382b9f4dc036e86d2f0a226d606b",
+   "size": 2062
+  },
+  "projects/input/scripts_same.py": {
+   "sha256": "9a01f89aaf2220d04cfcad0dd9eb80beeee585f9926c18033e6ba0e0dca3e0f7",
+   "size": 1562
+  },
+  "projects/input/winonly_checks.sh": {
+   "sha256": "0eed68431a272bdf74eaa5c6879913976589a52580f07d8e1a21a98b1e915265",
+   "size": 6207
+  },
+  "results/summary.txt": {
+   "sha256": "62c40c644696543dd7d0e610ea48a17f383f783d9eead97418219a2f955cbc86",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1f87bf02f3f17d1dc55d04c12f17855e6d12ff23e540a592551d97dbf3f3d9d9",
+  "run_id": "2026-11-12_203501Z_gateway-windows-only-tools_b92036c"
+ },
+ "run": {
+  "area": "gateway-windows-only-tools",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "9cd14998aba3cbd16004b92a280acba866c1ea43",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T20:40:32Z",
+  "dirty": false,
+  "duration_s": 234.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_204032Z_gateway-windows-only-tools_9cd1499",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "os-windows toolkit: services_status and event_log_tail, re-run with the corrected harness",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

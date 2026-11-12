@@ -13,7 +13,8 @@
   and output (CWE-20, CWE-400: 300 services, 50 events, 200 message characters); deny by default on runners the tool
   was not written for (NIST CM-7, AC-3). Event messages are text from the runner's machine (in the VM, the VM's own)
   and reach the model as untrusted data (OWASP LLM01).
-- **Verification:** cloud, `HistoryTest/runs/RUNOW` (RESULTOW): hostile filters, logs and counts refused, eleven
+- **Verification:** cloud, `HistoryTest/runs/2026-11-12_204032Z_gateway-windows-only-tools_9cd1499` (pass; the first run
+  `..._203501Z_gateway-windows-only-tools_b92036c` failed on a wrong harness expectation, see its notes): hostile filters, logs and counts refused, eleven
   mutations each caught by a named test, govulncheck, PowerShell 7 parse and the script's own refusal of bad
   settings. Windows PowerShell 5.1 in a real confined job on the PC (rd41): `HistoryTest/runs/2026-11-12_203803Z_sandbox-windows_b92036c`,
   **pass**.
