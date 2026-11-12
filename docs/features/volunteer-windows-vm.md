@@ -328,7 +328,8 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
 - Part 3a (the Windows node and its bridge), cloud, 2026-11-12:
   - `HistoryTest/runs/2026-11-12_185800Z_egress-socket-bridge_3af3362`: the bridge and `p2pegress` mode `socket`:
     gofmt, vet for linux, windows and darwin, every node-module test with `-race`, govulncheck, 14 `--check` cases,
-    **pass**.
+    **pass**; again on the tree merged with main, with the bridge's own refusal code `address_not_allowed`:
+    `..._190352Z_egress-socket-bridge_3b170d2`, **pass**.
   - `HistoryTest/runs/2026-11-12_185511Z_windows-bridge-stack_3af3362`: **fail**, 14 of 17, faults of the harness
     (node names carry an id suffix; the stand-in's own health check counted as a second source), see its notes.
     Re-run `..._185640Z_windows-bridge-stack_3af3362`, 18 checks, **pass**: the resolved Compose files (own and remote
@@ -336,6 +337,7 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
     requests reach the stand-in from the bridge's address only, the gateway's probe job travels through, the gateway
     lists `bt-windows-<id>` with a Windows sandbox (runner 0.4.0, windows amd64) and no models, from `win_internal`
     only the bridge's and the VM's names resolve and no bridge port in 1-65535 answers, and when the stand-in stops
-    the gateway drops the sandbox within 16 s.
+    the gateway drops the sandbox within 16 s. Again on the merged tree with rebuilt images:
+    `..._190449Z_windows-bridge-stack_3b170d2`, 18 checks, **pass**.
 - Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
   `config.ps1` in Windows PowerShell 5.1, and a job through the bridge to the real runner.

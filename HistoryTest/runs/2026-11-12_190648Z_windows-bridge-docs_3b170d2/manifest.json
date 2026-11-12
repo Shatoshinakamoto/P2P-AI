@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9dc9e333f46b3624be8bebf7412463753eb464b45582ffd4bd0349a47623d42e",
+   "size": 1920
+  },
+  "command.txt": {
+   "sha256": "736f868c7b04a87b16360f01462ca2a16983629f4dcfdbbeb66eff7beeb4da2f",
+   "size": 171
+  },
+  "environment.md": {
+   "sha256": "095efe491a3a1884ae2d7c47a6b01ce971163cfea8606ce95f2d94a98d8d7ccc",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "c392a4f537eccd8778e565137d4870f9ca14ea40647453e3ee622ff491399c1b",
+   "size": 108
+  },
+  "projects/input/docs_checks.sh": {
+   "sha256": "3045acb321647f544acf56e7e0cd53096503b014e365942362954d48f8868311",
+   "size": 706
+  },
+  "projects/input/links.py": {
+   "sha256": "8894dcb3571101aadae641763cefa665be4d2c5f5599c2041473d74a07b671cf",
+   "size": 1645
+  },
+  "results/summary.txt": {
+   "sha256": "e09d7c01c413db0768290ec63757c6c6ff62bd0b13df2cb9e2feb96e96851d7a",
+   "size": 299
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cdec19debaa6f925654e95b209e3b99c5f9ab7809c40208144ff6c0328db8deb",
+  "run_id": "2026-11-12_190449Z_windows-bridge-stack_3b170d2"
+ },
+ "run": {
+  "area": "windows-bridge-docs",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "3b170d2ad468ebc7d47fccc9568223ef7cc2ab25",
+  "count_unit": "",
+  "date_utc": "2026-11-12T19:06:48Z",
+  "dirty": true,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_190648Z_windows-bridge-docs_3b170d2",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs of the Windows node and its socket bridge (part 3a)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

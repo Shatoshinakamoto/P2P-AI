@@ -1,3 +1,34 @@
+## 2026-11-12 — The Windows node and its socket bridge: no node on the VM's network
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-918, CWE-367, CWE-400, CWE-770, CWE-732, CWE-59, CWE-22, CWE-20, CWE-250
+- **Severity:** not scored (new component; the design closes a gap before it existed: the plan had the node join
+  `win_internal`)
+- **Affected:** `P2P-AI-Nodes/Go/internal/egress/bridge.go`, `policy.go`, `cmd/p2pegress/socket.go`, `main.go`,
+  `deploy/volunteer/compose.windows.yml`, `compose.windows-remote.yml`, `setup.sh`
+- **What changed:** the node that sends jobs to the Windows VM's runner does not join the VM's network. A new
+  container, `windows-bridge` (`p2pegress` mode `socket`), is the only one on `win_internal` besides the VM. It
+  listens on a Unix socket only (0660, in a 0750 tmpfs folder owned by its UID 10008 and the node's group 10001; a
+  stale socket is replaced, a link or another file at the path stops the start, the folder must not be a link) and
+  carries each connection to `windows:7400` and nowhere else. The target must resolve to private addresses only
+  (public, loopback, link-local, multicast, unspecified and metadata addresses are refused whatever the setting);
+  every answer is judged, the judged literal is dialled and the dialer's `Control` hook checks the address and the
+  port again. Connections per minute (120), at once (8) and idle time (3900 s) are limited; every setting is
+  validated and root is refused. The Windows node, `p2p-node-windows`, sits on `gw_internal` only (plus
+  `relay_internal` with a remote gateway), mounts the socket folder read-only, has no Ollama network and the same
+  hardening and signature checks as `p2p-node`.
+- **Why it is secure now:** the guest, untrusted once jobs run in it, can reach nothing on `win_internal` but its own
+  container and a bridge with no listener (NIST SC-7, AC-4); the bridge cannot be pointed at the internet, the host
+  or metadata (CWE-918, CWE-367); resource limits (CWE-400, CWE-770, SC-5); socket and folder permissions and no link
+  followed (CWE-732, CWE-59, AC-6); validated settings and no root (CWE-20, CWE-22, CWE-250, CM-6). The runner still
+  checks the gateway's signature on every command, so the bridge carries no secret and grants nothing.
+- **Verification:** cloud, on the tree merged with main: Go node module with `-race`, vet for linux, windows and
+  darwin, govulncheck (no vulnerabilities), 14 `p2pegress --check` cases
+  (`HistoryTest/runs/2026-11-12_190352Z_egress-socket-bridge_3b170d2`, pass); a real stack with a stand-in for the
+  VM's runner, 18 of 18 (`HistoryTest/runs/2026-11-12_190449Z_windows-bridge-stack_3b170d2`): socket 0660
+  10008:10001 in a 0750 folder, the stand-in sees requests from the bridge's address only, from `win_internal` only
+  the bridge's and the VM's names resolve and no TCP port of the bridge answers (1-65535), the static and running
+  hardening checks pass. Not yet run with the real VM (no KVM on the test PC).
+
 ## 2026-11-12 — Backup pins for the gateway certificate; TypeScript pin check on reused connections
 - **Type:** hardening (backup pins) and patch (TypeScript)
 - **CVE / CWE / advisory:** none; CWE-295 (improper certificate validation), CWE-20, CWE-208
