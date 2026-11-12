@@ -1,3 +1,24 @@
+## 2026-11-12 — Go client library and p2pai CLI: secure transport defaults
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-319, CWE-295, CWE-601, CWE-113, CWE-22, CWE-400, CWE-345, CWE-214, CWE-150,
+  CWE-59, CWE-532
+- **Severity:** not scored (new client code; no change to any server)
+- **Affected:** new `P2P-AI-Clients/Go` (`p2pai` library 0.1.0, `cmd/p2pai`), `scripts/client_sdk_e2e.py`
+- **What changed:** the first client SDK. It requires https except to a loopback gateway (plain http elsewhere only
+  with a DEV ONLY option), verifies certificates with no way to turn that off (optional private CA file), uses TLS 1.2
+  or newer, never follows a redirect, checks the key and every id before a request, caps every answer, SSE line and
+  download, checks a download's SHA-256 against the gateway's ETag, and removes control characters from error texts.
+  The CLI takes the key only from a file or the environment (no `--key` flag), warns about a key file others can read,
+  strips terminal escape sequences from model output, and writes downloads to new 0600 files with `O_EXCL`.
+- **Why it is secure now:** clients get the transport rules of NIST SC-8 / SC-13 and SP 800-52r2 by default, the key
+  cannot leak through a redirect, a URL, an error or the process list (NIST IA-5, CWE-522), and hostile answers are
+  bounded (CWE-400) and cannot drive the terminal (CWE-150).
+- **Verification:** HistoryTest runs `client-sdk` unit (library and CLI tests with `-race`; mutation checks: following
+  redirects, allowing TLS 1.0, http off loopback, no response cap, no digest check, no `O_EXCL`, no output sanitizing,
+  `Extra` overriding typed fields and skipping the id check each fail a test) and e2e (`client_sdk_e2e.py`, 25 of 25:
+  verified TLS to a real gateway and node, the CA's absence refused, no key in any output or log). `govulncheck` could
+  not reach vuln.go.dev from the cloud session (403); the module has no third-party dependencies and CI runs it.
+
 ## 2026-11-12 — compose tests from the gateway: who may start a stack, and where
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-209, CWE-400, CWE-770; OWASP LLM01, LLM05, LLM06
