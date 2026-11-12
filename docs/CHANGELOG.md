@@ -1,3 +1,27 @@
+## 2026-11-12 - Node containers can opt in to idle-time self-training (`P2P_NODE_SELF_TRAINING`)
+
+Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node); the next item after the five node ports. Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3f.
+
+### Added
+- `deploy/node-native-entrypoint.sh`: `P2P_NODE_SELF_TRAINING=1` writes the `self_training` block (`enabled`, `kinds: ["eval"]`) into the node's config, with the optional caps `P2P_NODE_SELF_TRAINING_IDLE_AFTER_S`, `_MAX_MINUTES_PER_DAY`, `_WINDOWS`, `_NEVER_ON_BATTERY` and `_ALLOW_GPU_WITH_LOADED_MODELS`. Off by default, the same in all five node images.
+- `docker-compose.yml`, `deploy/compose.yml`, `deploy/peer-node/compose.yml`: the six variables are passed to the node service (default `0` and empty).
+- `scripts/test_node_entrypoint.py`: the first tests of the entrypoint itself (8 tests); each block it writes is also checked by the Python node's validator.
+
+### Changed
+- [commands/node-entrypoint.md](commands/node-entrypoint.md), [configuration/docker-compose.md](configuration/docker-compose.md), [configuration/peer-node-compose.md](configuration/peer-node-compose.md): the new variables; the feature page no longer says containers cannot opt in.
+
+### Limits
+- In Compose the node cannot see the GPU, so with a model loaded it stays opted in but never idle unless `P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS=1`, which an operator should set only where nothing else uses that GPU.
+- A container's local time is UTC unless the image is given a time zone, so `windows` are UTC there.
+- Tested under dash only; busybox (the Alpine-based Go image) and a real container run are queued for the PC batch.
+
+### Dependencies
+- None added or changed.
+
+### Test evidence
+- Cloud, commit `b8dcffa`: the entrypoint tests, 8 of 8 ([2026-11-12_012743Z_deploy_b8dcffa](../HistoryTest/runs/2026-11-12_012743Z_deploy_b8dcffa/RUN.md), pass); nine deliberate faults in the new section, all caught ([2026-11-12_012745Z_deploy_b8dcffa](../HistoryTest/runs/2026-11-12_012745Z_deploy_b8dcffa/RUN.md), pass); the Compose hardening check on the three changed files ([2026-11-12_012802Z_deploy_b8dcffa](../HistoryTest/runs/2026-11-12_012802Z_deploy_b8dcffa/RUN.md), pass).
+- Not run yet: busybox, a node container with the switch on against a real gateway (PC).
+
 ## 2026-11-12 - Idle-time self-training in the C++ node (ADR-023 slice S2b, part 4)
 
 Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node). Fifth and last node language for the safe parts (level A: no weights are trained or exchanged); every node can now opt in. Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3e.

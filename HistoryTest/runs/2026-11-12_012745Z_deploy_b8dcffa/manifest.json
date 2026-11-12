@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "928c710df98e08b0b2074125be2a775f0521ef5a3d4d84028820129c01b76a7f",
+   "size": 1809
+  },
+  "artifacts/entrypoint_mutate.py": {
+   "sha256": "42599750d01615958f7c1ff7dd719c103d051e17f303384b98c733862026913d",
+   "size": 1665
+  },
+  "command.txt": {
+   "sha256": "45ee18f6e8fcd503b7f8bdcf65eb703fd418dc5012ea10a89ce4c69f51fe8ad6",
+   "size": 165
+  },
+  "environment.md": {
+   "sha256": "c59477ad99233f37825ad856d937b601474a832887def97b4fa3eab1eb5348d1",
+   "size": 195
+  },
+  "logs/output.log": {
+   "sha256": "18ca672632c5aa1993e90e0450906f58c9c954f11e74e09e5ad43d104550e35c",
+   "size": 318
+  },
+  "results/summary.txt": {
+   "sha256": "af3c45407d43bfd7ef73c8d69fc05ef3a42b4bd0cdd1cd668c02d51622324968",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "bd08384348a273ff78090d87c866d0437109f3a9734495c91f5da4c6b6178ae2",
+  "run_id": "2026-11-12_012743Z_deploy_b8dcffa"
+ },
+ "run": {
+  "area": "deploy",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "b8dcffaaae343869a57606316f8e4633a18324c4",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:27:45Z",
+  "dirty": false,
+  "duration_s": 16.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_012745Z_deploy_b8dcffa",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Node entrypoint self-training switch: deliberate faults",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

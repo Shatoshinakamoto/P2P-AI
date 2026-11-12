@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c python3 scripts/compose-hardening-check.py -f docker-compose.yml --placeholders && python3 scripts/compose-hardening-check.py -f deploy/compose.yml --placeholders && python3 scripts/compose-hardening-check.py -f deploy/peer-node/compose.yml --placeholders
