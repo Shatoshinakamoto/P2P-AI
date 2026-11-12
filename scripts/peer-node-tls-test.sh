@@ -29,7 +29,10 @@
 #                SMOKE_WEB_ALLOWED_URL=- skips them. With --no-build it needs the images
 #                p2p-ai/web-runner:dev and p2p-ai/egress:dev too. TEST ONLY: P2P_TLS_TEST_WEB_CA=FILE
 #                adds the certificate authority of a TLS-inspecting network to the runner's trusted
-#                set (verification stays on; used in the cloud container, never needed on a PC)
+#                set (verification stays on; used in the cloud container, never needed on a PC).
+#                P2P_TLS_TEST_WEB_MODE=open runs the proxy in mode open and adds the check that a
+#                public name resolving to this host's own Docker bridge address is refused
+#                (SMOKE_WEB_PRIVATE_URL, default https://<bridge address>.nip.io/; needs public DNS)
 # Needs: Linux Docker Engine with Compose v2, openssl, curl. Runs as a user that may use Docker.
 # Exit: 0 all checks passed, 1 a check failed, 2 usage, 3 missing tool.
 #
@@ -64,6 +67,8 @@ if [ "$sandbox" -eq 1 ] && [ "$lang" != "go" ]; then echo "--sandbox needs --lan
 if [ "$web" -eq 1 ] && [ "$lang" != "go" ]; then echo "--web needs --lang go" >&2; exit 2; fi
 if [ "$web" -eq 1 ] && [ "$multi" -eq 1 ]; then echo "--web and --multi-os are separate runs" >&2; exit 2; fi
 web_ca="${P2P_TLS_TEST_WEB_CA:-}"
+web_mode="${P2P_TLS_TEST_WEB_MODE:-docs}"
+case "$web_mode" in docs | open) ;; *) echo "P2P_TLS_TEST_WEB_MODE: docs or open" >&2; exit 2 ;; esac
 if [ -n "$web_ca" ]; then
     [ "$web" -eq 1 ] && [ -r "$web_ca" ] && grep -q -- '-----BEGIN CERTIFICATE-----' "$web_ca" ||
         { echo "P2P_TLS_TEST_WEB_CA needs --web and a readable PEM file" >&2; exit 2; }
@@ -199,7 +204,7 @@ sandbox_args=()
 [ "$sandbox" -eq 1 ] && sandbox_args=(--sandbox base --sandbox-image p2p-ai/sandbox:dev)
 [ "$multi" -eq 1 ] && sandbox_args=(--sandbox "dev-core-debian12,dev-core-ubi9,dev-core-ubuntu2604")
 if [ "$web" -eq 1 ]; then
-    sandbox_args+=(--web docs)
+    sandbox_args+=(--web "$web_mode")
     if [ -n "$web_ca" ]; then
         # TEST ONLY: a network that re-signs outbound TLS (the cloud container) needs its authority in
         # the runner's trusted set to fetch any https page. Verification stays on; nothing else changes.
@@ -297,11 +302,23 @@ fi
 
 if [ "$web" -eq 1 ]; then
 echo "== web_fetch over https through the volunteer's web runner and proxy"
-# smoke.py approved the node above. smoke_web.py makes its own throw-away keys with the admin key.
+# smoke.py approved the node and, as its last check, revoked that approval again: approve it once more
+# (the operator's step) so it may serve web_fetch. smoke_web.py makes its own throw-away keys.
+peer_id="$(curl -sS --fail --cacert "$work/ca.pem" -H "Authorization: Bearer $admin_key" \
+    "https://$host_ip:$api_port/v1/admin/nodes/attached" | grep -Eo '"peer_id"[[:space:]]*:[[:space:]]*"[0-9a-f]{40}"' |
+    grep -Eo '[0-9a-f]{40}' | head -n 1 || true)"
+code="$(curl -sS -o /dev/null -w '%{http_code}' --cacert "$work/ca.pem" -H "Authorization: Bearer $admin_key" \
+    -H 'Content-Type: application/json' -d "{\"peer_id\": \"$peer_id\", \"max_vram_gb\": 0, \"max_ram_gb\": 3, \"max_cpu_cores\": 1}" \
+    "https://$host_ip:$api_port/v1/admin/nodes/approve" || true)"
+[ -n "$peer_id" ] && [ "$code" = "200" ] && pass "web: the node is approved again" || fail "web: approving the node again (HTTP $code)"
+# Mode open: a public name for this host's own bridge address (where the gateway's ports are published)
+# must come back "refused" from the volunteer's proxy: the LAN and the host stay out of reach.
+private_url=""
+[ "$web_mode" = "open" ] && private_url="${SMOKE_WEB_PRIVATE_URL:-https://$host_ip.nip.io/}"
 if docker run --rm --network host --read-only --cap-drop ALL --security-opt no-new-privileges:true \
     -v "$work/ca.pem:/ca.pem:ro" -e SSL_CERT_FILE=/ca.pem \
     -e SMOKE_GATEWAY="https://$host_ip:$api_port" -e GATEWAY_ADMIN_KEY="$admin_key" \
-    -e SMOKE_NET_TOOLS=admin -e SMOKE_EGRESS_MODE=docs \
+    -e SMOKE_NET_TOOLS=admin -e SMOKE_EGRESS_MODE="$web_mode" -e SMOKE_WEB_PRIVATE_URL="$private_url" \
     -e SMOKE_WEB_ALLOWED_URL="${SMOKE_WEB_ALLOWED_URL:-https://docs.python.org/3/}" \
     -e SMOKE_WEB_UNLISTED_URL="${SMOKE_WEB_UNLISTED_URL:-https://example.com/}" \
     p2p-ai/node:dev python smoke_web.py > "$work/smoke_web.log" 2>&1; then
