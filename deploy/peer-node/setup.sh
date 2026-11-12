@@ -6,7 +6,8 @@
 # it checks the host, validates every value, writes deploy/peer-node/.env, gateway/ and
 # secrets/, cross-checks the key against the live gateway, downloads the model once and
 # starts p2p-node + ollama with deploy/peer-node/compose.yml. With --sandbox it also starts the
-# optional sandbox runner (Go node only; docs/features/sandbox-runner.md). Windows twin: setup.ps1.
+# optional sandbox runner (docs/features/sandbox-runner.md). Run from a release archive, it takes
+# the signed images listed in the archive's RELEASE-IMAGES.env by itself. Windows twin: setup.ps1.
 #
 # Synopsis:
 #   deploy/peer-node/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
@@ -18,6 +19,8 @@
 #     with the same rules as deploy/node-native-entrypoint.sh (CWE-20, OWASP ASVS V5.1).
 #   - The gateway's GET /v1/node/identity answer over https: untrusted network data. It is only
 #     compared with the key the operator gave; it never replaces it without the user's yes.
+#   - RELEASE-IMAGES.env of a release archive (two folders up): read, never sourced; a value is
+#     used only when it is an allow-listed image reference pinned by digest (CWE-20, CWE-78).
 # Outputs: deploy/peer-node/.env (no secret), gateway/gateway_public_key_hex, gateway/ca.pem
 #   (optional), secrets/enroll_token (owner-only), then the running Compose project.
 #
@@ -83,7 +86,8 @@ Optional:
   --name NAME           Node name shown to the operator (default: this host's name)
   --models LIST         Comma-separated Ollama models to serve (default: llama3.2:1b)
   --lang LANG           Node implementation: go (default), rust, cpp, typescript, python
-  --image REF           Use this node image instead of building one (pin it by digest)
+  --image REF           Use this node image instead of building one (pin it by digest). In a
+                        release archive the default is the signed image from RELEASE-IMAGES.env
   --ca-file PATH        CA bundle (PEM) when the gateway certificate comes from a private CA
   --pin HEX             SHA-256 of the gateway's leaf certificate (64 hex), checked as well
   --gpus SPEC           GPUs to report: "none" or vendor:model:vram_gb[,...]
@@ -93,9 +97,10 @@ Optional:
   --preset NAME         A bundle of options: minimal (node + Ollama), dev (+ sandbox on Debian 12),
                         dev-debian12, dev-ubi9, dev-ubuntu2604 (+ sandbox on that OS), dev-all (a node +
                         sandbox pair on each of the three OSes, one shared Ollama), gpu (+ NVIDIA).
-                        Explicit --sandbox / --nvidia win over the preset. Needs the Go node for dev-*.
+                        Explicit --sandbox / --nvidia win over the preset.
   --sandbox LIST        Also run the sandbox runner, so the gateway can run signed jobs here
-                        (Go node only): base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604,
+                        (any --lang; only the Go node takes runs with inputs or workspace tools):
+                        base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604,
                         dev-systems-debian12 (adds clang, cmake, Go and Rust),
                         dev-data-debian12 (adds numpy, pandas and pyarrow),
                         dev-web-debian12 (adds headless chromium and playwright-core),
@@ -107,7 +112,7 @@ Optional:
   --no-build            Do not build images: use the p2p-ai/* images already on this host (implied
                         by --image). Several OSes with --image need their runner images present.
   --sandbox-image REF   Use this runner image instead of building one (pin it by digest);
-                        for a single OS only
+                        for a single OS only. In a release archive the default is the signed one
   --compose-file FILE   Extra Compose override in this folder, added after compose.yml
                         (repeatable; used by the TLS attach test to swap in a mock Ollama)
   --cpu-cores N         CPU cores to report (1-4096); default: detected
@@ -249,7 +254,7 @@ case "$preset" in
     *) die 2 "--preset must be minimal, dev, dev-debian12, dev-ubi9, dev-ubuntu2604, dev-all or gpu" ;;
 esac
 
-# The sandbox runner (docs/features/sandbox-runner.md): a fixed list of images, Go node only.
+# The sandbox runner (docs/features/sandbox-runner.md): a fixed list of images, any node language.
 # A list means several pairs: the first is the primary (compose.yml's own `sandbox`), the others
 # come from compose.os.<os>.yml. Each entry is allow-listed and may appear once (CWE-20).
 if [ -n "$sandbox" ]; then
@@ -272,16 +277,48 @@ if [ -n "$sandbox" ]; then
         [ -z "$sandbox_image" ] || die 1 "--sandbox-image is for a single OS; several OSes use p2p-ai/sandbox:<os>"
     fi
 fi
-if [ -n "$sandbox" ] && [ "$lang" != "go" ]; then
-    die 2 "--sandbox needs the Go node (--lang go); the other node languages cannot forward jobs yet"
-fi
 if [ -n "$sandbox_image" ]; then
     [ -n "$sandbox" ] || die 1 "--sandbox-image needs --sandbox"
     match "$sandbox_image" '^[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?$' || die 2 "--sandbox-image is not a valid image reference"
     case "$sandbox_image" in *@sha256:*) ;; *) printf 'setup: warning: --sandbox-image is not pinned by digest; a re-pushed tag could change what runs.\n' >&2 ;; esac
 fi
+
+# Release archive (docs/features/release-products.md): RELEASE-IMAGES.env at the archive's top lists
+# the signed images by registry digest. When it is there, the node image for --lang and the runner
+# images for --sandbox come from it, unless --image / --sandbox-image name one (the operator wins).
+# SECURITY: the file is only read, never sourced (CWE-78); a value is used only when it matches the
+# image allow-list and is pinned by digest, so a tag that can be re-pushed is never taken from it
+# (CWE-20, CWE-494). Anything else is ignored and the usual default (build, or local image) applies.
+release_env="$here/../../RELEASE-IMAGES.env"
+rel_sandbox_extra=()  # "<OS>=<pinned reference>" for the extra OSes of a --sandbox list
+# upper NAME -- the RELEASE-IMAGES.env spelling of a language, toolkit or OS (dev-core-ubi9 -> DEV_CORE_UBI9).
+upper() { printf '%s' "$1" | tr 'a-z-' 'A-Z_'; }
+# rel_get NAME -- the pinned reference RELEASE-IMAGES.env gives NAME, or nothing. Always returns 0 (set -e).
+rel_get() {
+    local line val
+    line="$(grep -E "^$1=" "$release_env" 2>/dev/null | head -n 1 || true)"
+    val="${line#*=}"
+    if [ -n "$line" ] && match "$val" '^[a-z0-9][a-z0-9._/:-]{0,199}@sha256:[0-9a-f]{64}$'; then printf '%s' "$val"; fi
+}
+if [ -f "$release_env" ]; then
+    if [ -z "$image" ]; then
+        image="$(rel_get "P2P_NODE_IMAGE_$(upper "$lang")")"
+        [ -z "$image" ] || info "Node image from RELEASE-IMAGES.env: $image"
+    fi
+    if [ -n "$sandbox" ] && [ -z "$sandbox_image" ]; then
+        sandbox_image="$(rel_get "P2P_SANDBOX_IMAGE_$(upper "$sandbox")")"
+        [ -z "$sandbox_image" ] || info "Runner image from RELEASE-IMAGES.env: $sandbox_image"
+    fi
+    for o in "${extra_os[@]}"; do
+        ref="$(rel_get "P2P_SANDBOX_IMAGE_DEV_CORE_$(upper "$o")")"
+        if [ -n "$ref" ]; then
+            rel_sandbox_extra+=("$(upper "$o")=$ref")
+            info "Runner image for $o from RELEASE-IMAGES.env: $ref"
+        fi
+    done
+fi
 if [ -n "$image" ] && [ -n "$sandbox" ] && [ -z "$sandbox_image" ] && [ "${#extra_os[@]}" -eq 0 ]; then
-    die 1 "--image starts without building, so --sandbox then needs --sandbox-image too"
+    die 1 "--image starts without building, so --sandbox then needs --sandbox-image too (or a release archive that lists that runner image)"
 fi
 
 if [ -n "$pin" ]; then
@@ -443,9 +480,17 @@ if [ "${#extra_os[@]}" -gt 0 ]; then
         sandbox_env="$sandbox_env
 P2P_NODE_NAME_$up=$node_name-$o"
     done
+    # Signed runner images of the extra OSes, with their digests (compose.os.<os>.yml reads both).
+    # SECURITY: rel_get only returned allow-listed, digest-pinned references (CWE-93).
+    for e in "${rel_sandbox_extra[@]}"; do
+        sandbox_env="$sandbox_env
+P2P_SANDBOX_IMAGE_${e%%=*}=${e#*=}
+P2P_SANDBOX_IMAGE_DIGEST_${e%%=*}=sha256:${e##*@sha256:}"
+    done
 fi
 # Values are allow-listed above (no quote, no newline). P2P_NODE_GPUS may hold spaces, so it is
-# single-quoted, which Compose reads literally.
+# single-quoted, which Compose reads literally. The --amd lines use `if`, not `&&`: an assignment takes
+# the status of its last command substitution, so a false `&&` test stopped the script here (set -e).
 env_body="# Written by deploy/peer-node/setup.sh on $(date -u +%Y-%m-%dT%H:%M:%SZ). No secret here:
 # the enrollment token is in secrets/enroll_token. Every key: docs/configuration/peer-node-compose.md.
 COMPOSE_FILE=$compose_files
@@ -461,7 +506,7 @@ P2P_NODE_TLS_PIN_SHA256=$pin
 P2P_NODE_CPU_CORES=$cpu_cores
 P2P_NODE_RAM_GB=$ram_gb
 P2P_NODE_GPUS='$gpus'
-$([ "$amd" -eq 1 ] && printf 'P2P_RENDER_GID=%s\nP2P_VIDEO_GID=%s\n' "$render_gid" "$video_gid")
+$(if [ "$amd" -eq 1 ]; then printf 'P2P_RENDER_GID=%s\nP2P_VIDEO_GID=%s\n' "$render_gid" "$video_gid"; fi)
 $sandbox_env"
 # .env is read only by docker compose on the host, so it stays owner-only.
 write_file "$here/.env" 600 "$env_body"
