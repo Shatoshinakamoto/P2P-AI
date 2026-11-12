@@ -159,6 +159,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 07:58:48 | node-python | `32d1841` | pass | [Python node run inputs by reference](runs/2026-11-12_075848Z_node-python_32d1841/RUN.md) |
 | 2026-11-12 07:32:23 | sandbox-sessions | `a442c7a` | pass | [Sandbox session e2e after the Git Bash changes (Linux unchanged)](runs/2026-11-12_073223Z_sandbox-sessions_a442c7a/RUN.md) |
 | 2026-11-12 07:31:45 | sandbox-sessions | `a442c7a` | invalid | [INVALID (The Docker daemon of the cloud container was not running (it had stopped after a container restart), so the image build failed before any check ran; says nothing about the script. Re-run afte](runs/2026-11-12_073145Z_sandbox-sessions_a442c7a/RUN.md) |
+| 2026-11-12 07:15:59 | node-go | `8a51738` | pass | [Go node unit tests with the workspace search symlink fix](runs/2026-11-12_071559Z_node-go_8a51738/RUN.md) |
+| 2026-11-12 07:15:42 | security-scan | `8a51738` | pass | [sast_gate.py self-tests](runs/2026-11-12_071542Z_security-scan_8a51738/RUN.md) |
+| 2026-11-12 07:15:40 | security-scan | `8a51738` | pass | [SAST: Bandit, gosec (Windows and Linux targets), Semgrep, gate against the reviewed baseline](runs/2026-11-12_071540Z_security-scan_8a51738/RUN.md) |
 | 2026-11-12 07:06:36 | node-python | `25816d4` | pass | [Linux install.sh checks after the macOS recipe changes](runs/2026-11-12_070636Z_node-python_25816d4/RUN.md) |
 | 2026-11-12 07:04:31 | node-python | `25816d4` | pass | [Linux node package build after the macOS recipe changes](runs/2026-11-12_070431Z_node-python_25816d4/RUN.md) |
 | 2026-11-12 07:04:19 | node-python | `25816d4` | pass | [pip-audit of the build requirements with macOS entries](runs/2026-11-12_070419Z_node-python_25816d4/RUN.md) |
