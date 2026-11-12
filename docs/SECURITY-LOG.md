@@ -1,3 +1,13 @@
+## 2026-11-12 — Rust node: a model download no longer stops the heartbeats
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-400 (a long pull blocked the heartbeat loop), CWE-770 (the new queue is bounded)
+- **Severity:** not applicable (no CVE). Availability: the same fault as the Go and Python entry below, in the Rust node.
+- **Affected:** `P2P-AI-Nodes/Rust/src/node.rs` (`start_model_worker`, `enqueue_model`, `serve_model_commands`, `pull`, `reconcile`, `run`, `drain`), `src/selftrain_eval.rs` (`IdleSources::model_busy`), `src/main.rs`, `tests/integration.rs`.
+- **What changed:** the CLI starts one model worker thread. Verified `load_model`/`unload_model` go into a `Mutex<VecDeque>` with a `Condvar`; `model_busy` and `model_worker_on` change only under that mutex, so a command is never queued without a worker. At most 8 wait (`resource_exhausted`). After shutdown no queued command starts and a running pull stops at its next progress line (`unavailable` / `shutting down`); `drain` waits for the worker within the grace period, and the worker thread ends once the queue is empty. `reconcile` uses `try_lock` on the model lock. A model command counts as real work for idle-time self-training.
+- **Why it is secure now:** the heartbeat loop never waits on a download (NIST SC-5); the queue is bounded and fails closed; commands are verified before they are queued, as before. No `unsafe` code.
+- **Verification:** `cargo test` all pass (integration 69); `cargo clippy --all-targets` unchanged (5 baseline warnings). With the old inline handling 4 of the 5 new tests fail. HistoryTest run linked in the PR. Not built for Windows in the cloud (no target installed): next PC batch.
+- **Remaining risk:** the C++ node still handles model commands inline (follow-up).
+
 ## 2026-11-12 — TypeScript node: a model download no longer stops the heartbeats
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-400 (an awaited pull held up the heartbeat loop), CWE-770 (the new queue is bounded)

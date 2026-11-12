@@ -171,6 +171,8 @@ pub struct IdleSources {
     pub ollama: Arc<Ollama>,
     pub sandbox_busy: Arc<AtomicBool>,
     pub autoload_busy: Arc<AtomicBool>,
+    /// Set while a model command is queued or running on the model worker (NODE-SPEC 3.2).
+    pub model_busy: Arc<AtomicBool>,
     /// Set while an eval runs (one at a time).
     pub eval_busy: Arc<AtomicBool>,
     /// Whether the node has GPUs to ask the vendor tools about.
@@ -197,7 +199,8 @@ impl IdleSources {
         let mut p = IdleProbe {
             active_jobs: self.exec.active_jobs(),
             sandbox_busy: self.sandbox_busy.load(Ordering::SeqCst),
-            auto_load_busy: self.autoload_busy.load(Ordering::SeqCst),
+            auto_load_busy: self.autoload_busy.load(Ordering::SeqCst)
+                || self.model_busy.load(Ordering::SeqCst),
             idle_work_busy: self.eval_busy.load(Ordering::SeqCst),
             cpu_util_pct: crate::models::cpu_util_pct(),
             ram_util_pct: ram_pct,
@@ -224,6 +227,7 @@ impl IdleSources {
         self.exec.active_jobs() > 0
             || self.sandbox_busy.load(Ordering::SeqCst)
             || self.autoload_busy.load(Ordering::SeqCst)
+            || self.model_busy.load(Ordering::SeqCst)
     }
 
     /// Whether the model with `digest` is loaded right now (the node's own /api/ps reading; false when it cannot be

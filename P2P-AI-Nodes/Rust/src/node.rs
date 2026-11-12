@@ -2,6 +2,11 @@
 //! Lifecycle (NODE-SPEC section 11, `crate::lifecycle`): jittered reconnect backoff, bounded retries for terminal
 //! events and command results, and a bounded graceful shutdown that ends every running job with `unavailable` so the
 //! gateway can fail over at once.
+//!
+//! Model commands (NODE-SPEC 3.2): with `start_model_worker` (the CLI always starts it) `load_model` and
+//! `unload_model` run on one background model worker, in the order received, so a long download never stops the
+//! heartbeat loop. At most `MAX_MODEL_QUEUE` wait (CWE-770); the policy check runs when a command's turn comes. A
+//! `Node` used without the worker (library callers, older tests) handles them inline as before.
 use crate::config::{read_enroll_token, read_platform, Config, HARD_MAX_MODELS, VERSION};
 use crate::crypto::{auth_bytes, EnvelopeVerifier, Identity};
 use crate::executor::Executor;
@@ -17,14 +22,20 @@ use crate::sandbox::{self, SandboxClient};
 use crate::selftrain::{self, IdleConfig, IdleTracker};
 use crate::selftrain_eval::{self, EvalCtx, IdleSources, ProbeHook, ResultSink};
 use serde_json::{json, Value};
+use std::collections::VecDeque;
 use std::io::{Read, Write};
 use std::net::TcpListener;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Condvar, Mutex};
 use std::thread::JoinHandle;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 const GB: f64 = (1u64 << 30) as f64;
+/// Model commands waiting behind the running one (NODE-SPEC 3.2 "Model commands"): room for an unload-then-load pair
+/// per model slot. SECURITY: bounds the queue (CWE-770).
+pub const MAX_MODEL_QUEUE: usize = 8;
+/// `pull`'s verdict when shutdown began during the download (not a quota verdict).
+const PULL_STOPPED: &str = "shutting_down";
 
 /// Gateway connection state shared with the executor's event sink.
 pub struct Gateway {
@@ -86,6 +97,13 @@ pub struct Node {
     model_lock: Arc<Mutex<()>>,
     // Set while a background auto-load runs, so each cycle starts at most one.
     autoload_busy: Arc<AtomicBool>,
+    // Model worker (NODE-SPEC 3.2): verified load_model/unload_model commands waiting for it, the signal that wakes
+    // it, whether a command is queued or running, and whether a worker serves the queue. `model_busy` and
+    // `model_worker_on` change only under the `model_q` lock, so no command can be queued with no worker to run it.
+    model_q: Mutex<VecDeque<Value>>,
+    model_cv: Condvar,
+    model_busy: Arc<AtomicBool>,
+    model_worker_on: AtomicBool,
     stop: Arc<AtomicBool>,
     jobs: Mutex<Vec<JoinHandle<()>>>,
     // Last status() snapshot, refreshed every cycle and served by the loopback status server. A snapshot (rather
@@ -221,6 +239,10 @@ impl Node {
             platform,
             model_lock: Arc::new(Mutex::new(())),
             autoload_busy: Arc::new(AtomicBool::new(false)),
+            model_q: Mutex::new(VecDeque::new()),
+            model_cv: Condvar::new(),
+            model_busy: Arc::new(AtomicBool::new(false)),
+            model_worker_on: AtomicBool::new(false),
             stop,
             jobs: Mutex::new(vec![]),
             status_snap: Arc::new(Mutex::new(json!({}))),
@@ -503,6 +525,7 @@ impl Node {
             ollama: self.ollama.clone(),
             sandbox_busy: self.sandbox_busy.clone(),
             autoload_busy: self.autoload_busy.clone(),
+            model_busy: self.model_busy.clone(),
             eval_busy: self.eval_busy.clone(),
             has_gpus: !self.hw.gpus.is_empty(),
             ram_gb: self.hw.ram_gb,
@@ -636,6 +659,12 @@ impl Node {
                     "cancel_run" => self.handle_cancel_run(env, cid),
                     // Passed the idle-work gate above (self_training enabled, kind eval listed); see selftrain_eval.rs.
                     "eval_job" => self.handle_eval(cid, &body),
+                    // A pull or a large load can take minutes: run it on the model worker so heartbeats go on.
+                    "load_model" | "unload_model"
+                        if self.model_worker_on.load(Ordering::SeqCst) =>
+                    {
+                        self.enqueue_model(&cmd)
+                    }
                     _ => self.handle_command(&cmd),
                 }
             }
@@ -649,6 +678,93 @@ impl Node {
                 self.result(&id, false, wire, code, None);
             }
         }
+    }
+
+    /// Starts the model worker thread (once): from then on `load_model`/`unload_model` run on it instead of on the
+    /// heartbeat loop. It holds the node and ends after shutdown once the queue is empty.
+    pub fn start_model_worker(self: &Arc<Self>) {
+        let _q = self.model_q.lock().unwrap(); // model_worker_on changes only under this lock
+        if self.model_worker_on.swap(true, Ordering::SeqCst) {
+            return;
+        }
+        let n = self.clone();
+        std::thread::spawn(move || n.serve_model_commands());
+    }
+
+    /// Queues a verified load_model/unload_model for the model worker.
+    ///
+    /// Security: refuses with resource_exhausted / "model queue full" past `MAX_MODEL_QUEUE` waiting commands (CWE-770,
+    /// CWE-400) and with unavailable once shutdown began (NODE-SPEC 11). The command's own policy check runs in
+    /// `handle_command` when its turn comes, so it sees what the commands ahead of it loaded or unloaded.
+    pub fn enqueue_model(&self, cmd: &Value) {
+        let cid = st(cmd, "command_id");
+        let mut q = self.model_q.lock().unwrap();
+        if self.stop.load(Ordering::SeqCst) || !self.model_worker_on.load(Ordering::SeqCst) {
+            drop(q);
+            return self.result(cid, false, "unavailable", "shutting down", None);
+        }
+        if q.len() >= MAX_MODEL_QUEUE {
+            drop(q);
+            return self.result(cid, false, "resource_exhausted", "model queue full", None);
+        }
+        q.push_back(cmd.clone());
+        self.model_busy.store(true, Ordering::SeqCst);
+        drop(q);
+        self.model_cv.notify_one();
+    }
+
+    /// The model worker: runs queued model commands one at a time, in order, until shutdown with an empty queue.
+    fn serve_model_commands(&self) {
+        loop {
+            let cmd = {
+                let mut q = self.model_q.lock().unwrap();
+                loop {
+                    if let Some(c) = q.pop_front() {
+                        break c;
+                    }
+                    self.model_busy.store(false, Ordering::SeqCst);
+                    if self.stop.load(Ordering::SeqCst) {
+                        self.model_worker_on.store(false, Ordering::SeqCst);
+                        return;
+                    }
+                    // A timed wait, so the stop flag (set without the lock) is seen within 100 ms.
+                    q = self
+                        .model_cv
+                        .wait_timeout(q, Duration::from_millis(100))
+                        .unwrap()
+                        .0;
+                }
+            };
+            if self.stop.load(Ordering::SeqCst) {
+                // NODE-SPEC 11: once shutdown has begun no model change starts.
+                self.result(
+                    st(&cmd, "command_id"),
+                    false,
+                    "unavailable",
+                    "shutting down",
+                    None,
+                );
+            } else {
+                self.handle_command(&cmd);
+            }
+        }
+    }
+
+    /// True while a model command is queued or running on the model worker.
+    pub fn model_busy(&self) -> bool {
+        self.model_busy.load(Ordering::SeqCst)
+    }
+
+    /// Waits up to `d` for the model worker to finish its queue; true when it did.
+    pub fn wait_model_idle(&self, d: Duration) -> bool {
+        let end = std::time::Instant::now() + d;
+        while self.model_busy() {
+            if std::time::Instant::now() >= end {
+                return false;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        }
+        true
     }
 
     pub fn handle_command(&self, cmd: &Value) {
@@ -793,6 +909,9 @@ impl Node {
                 return self.result(cid, false, "invalid_argument", "model not installed", None);
             }
             let (verdict, after) = self.pull(name, tags);
+            if verdict == PULL_STOPPED {
+                return self.result(cid, false, "unavailable", "shutting down", None);
+            }
             if !verdict.is_empty() {
                 let (code, msg) = pull_quota::result_of(verdict);
                 return self.result(cid, false, code, msg, None);
@@ -835,6 +954,11 @@ impl Node {
         }
         let mut verdict = "";
         let res = self.ollama.pull_stream(name, |ev| {
+            if self.stop.load(Ordering::SeqCst) {
+                // NODE-SPEC 11: shutdown stops the download at its next progress line.
+                verdict = PULL_STOPPED;
+                return false;
+            }
             verdict = q.feed(&ev);
             verdict.is_empty() // false drops the stream, which cancels the download
         });
@@ -860,7 +984,11 @@ impl Node {
         let mut l = self.loaded();
         if l.len() > cap {
             l.sort_by_key(|m| std::cmp::Reverse(m.size)); // largest first
-            let _g = self.model_lock.lock().unwrap();
+                                                          // reconcile runs on the heartbeat loop: while a model command holds the lock (a pull can take minutes)
+                                                          // skip this round instead of waiting; a later cycle enforces the cap (NODE-SPEC 3.2, model commands).
+            let Ok(_g) = self.model_lock.try_lock() else {
+                return;
+            };
             for m in &l[..l.len() - cap] {
                 let _ = self.ollama.unload(&m.name);
             }
@@ -992,8 +1120,12 @@ impl Node {
                 hs.into_iter().for_each(|h| {
                     let _ = h.join();
                 });
-                // --once also waits for a forwarded run_job, so its result reaches the gateway before exit.
+                // --once also waits for a forwarded run_job, so its result reaches the gateway before exit, and for
+                // the model commands it received (as before the model worker existed).
                 self.wait_sandbox();
+                while self.model_busy() {
+                    std::thread::sleep(Duration::from_millis(20));
+                }
                 return 0;
             }
             if !self.sleep(self.cfg.heartbeat_interval_s) {
@@ -1015,15 +1147,19 @@ impl Node {
         let end = std::time::Instant::now() + grace;
         let mut idle = self.exec.wait_idle(grace);
         // An idle eval sees the stop flag within 100 ms and ends its request itself (selftrain_eval.rs).
-        let background =
-            || self.autoload_busy.load(Ordering::SeqCst) || self.eval_busy.load(Ordering::SeqCst);
+        // A running pull stops at its next progress line and answers unavailable (the model worker, same bound).
+        let background = || {
+            self.autoload_busy.load(Ordering::SeqCst)
+                || self.eval_busy.load(Ordering::SeqCst)
+                || self.model_busy()
+        };
         while background() && std::time::Instant::now() < end {
             std::thread::sleep(Duration::from_millis(20));
         }
         idle = idle && !background();
         if !idle {
             eprintln!(
-                "shutdown: {} job(s), an auto-load or an idle eval still waiting for Ollama, abandoning them",
+                "shutdown: {} job(s), a model load or an idle eval still waiting for Ollama, abandoning them",
                 self.exec.active_jobs()
             );
         } else {

@@ -1,3 +1,8 @@
+## 2026-11-12 - Rust node keeps heartbeating during a model download
+
+### Fixed
+- Rust node: `load_model` and `unload_model` run on a model worker thread, as in the Go, Python and TypeScript nodes (NODE-SPEC 3.2 "Model commands"): in order, at most 8 waiting, stopped at shutdown with `unavailable` / `shutting down`, `reconcile` uses `try_lock` and skips a round during a pull, and a model command counts as real work for idle-time self-training. The CLI starts the worker (`Node::start_model_worker`, which needs the node in an `Arc`); a `Node` used without it handles model commands inline as before. The C++ node follows.
+
 ## 2026-11-12 - TypeScript node keeps heartbeating during a model download
 
 ### Fixed
