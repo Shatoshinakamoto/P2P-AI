@@ -117,6 +117,9 @@ func (c *Client) doCtx(ctx context.Context, method, path string, body any, heade
 	return c.hc.Do(req)
 }
 
+// errBadResponse is a backend answer that is unreadable, not JSON or larger than maxResponse.
+var errBadResponse = errors.New("bad or oversized response")
+
 // JSON performs a request and decodes a JSON object response.
 func (c *Client) JSON(method, path string, body any, headers map[string]string) (map[string]any, error) {
 	return c.JSONCtx(context.Background(), method, path, body, headers)

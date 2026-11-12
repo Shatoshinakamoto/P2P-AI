@@ -7,7 +7,8 @@ Slow-stream mode (added 2026-11-08 for the smoke's cancellation check): a chat o
 text contains SLOW_MARKER streams SLOW_CHUNKS small chunks SLOW_DELAY_S apart (about 20 s) instead of
 answering at once, so a client that goes away does so while the node is still reading. The mock counts
 the slow streams it started and the ones whose reader closed the connection early, and the generations
-it served per installed model, and reports them on GET /mock/stats. The smoke reads that to prove the
+it served per installed model, and reports them on GET /mock/stats. POST /api/embed answers fixed stand-in
+vectors (see ComposeOllamaHandler.embed). The smoke reads that to prove the
 node closed its Ollama request after the gateway cancelled the job; the multi-node smoke
 (deploy/smoke_multi.py) reads the generation counts to tell which node served a request.
 
@@ -95,7 +96,27 @@ class ComposeOllamaHandler(OllamaHandler):
                     s.generations[b["model"]] += 1
         if SLOW_MARKER in text:
             return self.slow_stream(self.path == "/api/chat")
+        if self.path == "/api/embed":
+            return self.embed(b)
         return super().do_POST()
+
+    def embed(self, b):
+        """POST /api/embed (added 2026-11-12, scripts/embed_e2e.py): vector i is [len(input_i), 0.5, -1], padded with
+        zeros to `dimensions` when given (3-4096). Deterministic stand-in values, not a real embedding.
+
+        SECURITY: test-only; the input list and the dimensions are bounded, so a request cannot make it build a
+        huge answer (CWE-400).
+        """
+        s = self.server.owner
+        name = b.get("model")
+        inputs = b.get("input")
+        if isinstance(inputs, str):
+            inputs = [inputs]
+        if name not in s.installed or not isinstance(inputs, list) or not 1 <= len(inputs) <= 256:
+            return self.reply({"error": "bad embed request"}, 400)
+        dims = b.get("dimensions") if isinstance(b.get("dimensions"), int) and 3 <= b.get("dimensions") <= 4096 else 3
+        vecs = [[float(len(str(x))), 0.5, -1.0] + [0.0] * (dims - 3) for x in inputs]
+        return self.reply({"model": name, "embeddings": vecs, "prompt_eval_count": len(inputs)})
 
     def slow_stream(self, chat):
         """Stream SLOW_CHUNKS chunks; count the stream as aborted if a write fails before the end."""
