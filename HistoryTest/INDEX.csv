@@ -440,3 +440,4 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_163622Z_clients-go_4fb9508,2026-11-12T16:36:22Z,clients-go,4fb9508,,user PC (Windows),pass,2,0,,P2P-AI-Clients/Go go test ./... (PC)
 2026-11-12_163622Z_clients-go_4fb9508-2,2026-11-12T16:36:22Z,clients-go,4fb9508,,user PC (Windows),partial,24,1,,client_sdk_e2e.py (go client) on Windows
 2026-11-12_163622Z_compose-test_4fb9508,2026-11-12T16:36:22Z,compose-test,4fb9508,,user PC (Windows),pass,,,,volunteer_stack_e2e.sh --replace --docker-tests on Docker Desktop 29.9.2 (PC)
+2026-11-12_163831Z_client-sdk_f1e022d,2026-11-12T16:38:31Z,client-sdk,f1e022d,claude/project-thread-gz8gbn,cloud container,pass,,,,client-sdk

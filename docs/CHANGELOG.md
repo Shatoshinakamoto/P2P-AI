@@ -1,3 +1,10 @@
+## 2026-11-12 - Client e2e download check on Windows
+
+### Fixed
+- `scripts/client_sdk_e2e.py`: the `p2pai files download` check compares the bytes everywhere and the 0600 mode only
+  off Windows, where NTFS has no POSIX mode bits (PC run rd27 failed that one check)
+  ([commands/client-sdk-e2e.md](commands/client-sdk-e2e.md)).
+
 ## 2026-11-12 - Python client library
 
 ### Added

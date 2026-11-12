@@ -28,6 +28,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import secrets
 import shutil
 import subprocess
@@ -264,8 +265,11 @@ def main() -> int:
             c.check(rc == 0 and rec.get("sha256") == hashlib.sha256(content).hexdigest(), "p2pai files get: the gateway's SHA-256 matches")
             dst = work / "downloaded.txt"
             rc, _, err = cli("files", "download", fid, "-o", str(dst))
-            c.check(rc == 0 and dst.read_bytes() == content and (dst.stat().st_mode & 0o077) == 0,
-                    f"p2pai files download: same bytes, a new 0600 file ({err.strip()[:120]!r})")
+            # SECURITY: the CLI creates downloads 0600 (CWE-276). NTFS has no POSIX mode bits (Python reports 0o666
+            # there), so the mode is checked off Windows only; the bytes are always checked.
+            mode_ok = os.name == "nt" or (dst.stat().st_mode & 0o077) == 0
+            c.check(rc == 0 and dst.read_bytes() == content and mode_ok,
+                    f"p2pai files download: same bytes, a new file (0600 checked off Windows) ({err.strip()[:120]!r})")
             rc, _, err = cli("files", "download", fid, "-o", str(dst))
             c.check(rc == 2 and "exists" in err, "p2pai files download refuses an existing file")
             rc, _, _ = cli("files", "delete", fid)
