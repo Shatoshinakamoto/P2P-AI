@@ -135,6 +135,7 @@ scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status
 |---|---|---|---|
 | 2026-11-12 | [2026-11-12_064910Z_load_1e01729](../../HistoryTest/runs/2026-11-12_064910Z_load_1e01729/RUN.md) | main 1e01729e, two Python nodes, 8 clients, 120 s | **fail**: 3,349 requests, 323 good, 3,005 `503`, 21 `502`. Both nodes quarantined again and again (below). |
 | 2026-11-12 | [2026-11-12_065233Z_load_ef510fd](../../HistoryTest/runs/2026-11-12_065233Z_load_ef510fd/RUN.md) | the busy-node fix, same load | **pass**: 744 requests, 359 good (3.0 a second), 385 `503` with `Retry-After`, 0 errors, 0 quarantines; p95 1,036 ms |
+| 2026-11-12 | [2026-11-12_065700Z_load_2a44779](../../HistoryTest/runs/2026-11-12_065700Z_load_2a44779/RUN.md) | one-hour soak, 4 clients at 1.5 requests a second | **pass**: 5,400 of 5,400 answered, 0 errors; p95 957-975 ms in every 5-minute window (no drift); gateway memory 13 MiB at start, 23 MiB peak, 19 MiB at the end; nodes flat at 25 MiB |
 
 **What the first run found.** A Python node allows 60 jobs a minute and 2 at once, and answers `resource_exhausted`
 above that. The gateway counted each refusal as a node failure, so after three in a row it quarantined the node for
@@ -154,7 +155,7 @@ default). That is the known poll delay, not load ([latency-baseline.md](latency-
 * Throughput is capped by the nodes' own limits (`rate_limit_per_min`, `max_concurrent_jobs`), which the gateway does
   not know. Follow-up: nodes advertise them and the gateway plans with them.
 * One gateway replica. Load across replicas needs Redis and the replicas work ([features/gateway-replicas.md](../features/gateway-replicas.md)).
-* A 24 h soak and chaos tests (killing nodes, network loss) are not covered by these runs yet.
+* The soak ran one hour, not 24 h; chaos tests (killing nodes, network loss) are not covered yet.
 
 ## Troubleshooting
 

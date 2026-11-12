@@ -13,7 +13,7 @@ Requested by Pheonix on 2026-11-12 (enterprise-release outline: "no load or soak
 
 ### Tests
 - Go: `TestSchedulerBusyIsNotAFault`, `TestNodeAttachBusyNodeNotQuarantined`, `TestNodeAttachBusyNodeFailsOver` (the two attach tests fail without the fix).
-- PC runs: [before](../HistoryTest/runs/2026-11-12_064910Z_load_1e01729/RUN.md) (fail, error rate 0.90) and [after](../HistoryTest/runs/2026-11-12_065233Z_load_ef510fd/RUN.md) (pass, 0 errors, 0 quarantines); Go unit tests [2026-11-12_064837Z_gateway_1e01729](../HistoryTest/runs/2026-11-12_064837Z_gateway_1e01729/RUN.md).
+- PC runs: [before](../HistoryTest/runs/2026-11-12_064910Z_load_1e01729/RUN.md) (fail, error rate 0.90) and [after](../HistoryTest/runs/2026-11-12_065233Z_load_ef510fd/RUN.md) (pass, 0 errors, 0 quarantines); one-hour [soak](../HistoryTest/runs/2026-11-12_065700Z_load_2a44779/RUN.md) (pass, 5,400/5,400, no drift, no memory growth); Go unit tests [2026-11-12_064837Z_gateway_1e01729](../HistoryTest/runs/2026-11-12_064837Z_gateway_1e01729/RUN.md).
 
 ### Dependencies
 - None added. Python standard library only.

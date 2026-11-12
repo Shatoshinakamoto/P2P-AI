@@ -1,0 +1,11 @@
+id: 2026-11-12_065700Z_load_2a44779
+verdict: pass
+verdict_reason: error rate 0 and p95 under 1.5 s in every window; no memory or process growth
+passed: 5400
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 3660.0
+commit: 2a447797
+machine: pc
