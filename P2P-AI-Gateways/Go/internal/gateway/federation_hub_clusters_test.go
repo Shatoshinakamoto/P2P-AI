@@ -33,11 +33,10 @@ func TestHubMonitorKeyReadsOnlyFourRoutes(t *testing.T) {
 	he := newHubEnv(t, nil)
 	mon := he.monitorKey(t)
 	rm := he.joinedRaw(t, "public", Map{"public": 1})
-	for _, p := range []string{"/v1/admin/federation/hub", "/v1/admin/federation/members", "/v1/admin/federation/clusters"} {
+	for _, p := range []string{"/v1/admin/federation/hub", "/v1/admin/federation/members", "/v1/admin/federation/clusters",
+		"/v1/admin/federation/placement"} {
 		eq(t, he.call("GET", p, mon, nil).status, 200, "monitor reads "+p)
 	}
-	// The placement view comes with slice 7f; the key passes the role check and gets not found.
-	eq(t, he.call("GET", "/v1/admin/federation/placement", mon, nil).status, 404, "placement not built yet")
 	for _, c := range []struct{ m, p string }{
 		{"GET", "/v1/admin/federation/tokens"}, {"POST", "/v1/admin/federation/tokens"},
 		{"DELETE", "/v1/admin/federation/tokens/t000000000001"},

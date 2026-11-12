@@ -1,3 +1,22 @@
+## 2026-11-12 - Federation Hub: project placement and the placement view (slice 7f)
+
+### Added
+- Go gateway (`federation_hub_place.go`): the hub balances projects over its members' pooled power with weighted
+  rendezvous hashing (federation-design.md section 9.4). A chat request to a hub may carry `X-P2P-Project` (the
+  site's 32-hex project pseudonym); the hub tries that project's placed members first and keeps every other member as
+  the fallback. Gateways without the hub ignore the header.
+- `GET /v1/admin/federation/placement` (admin, monitor): projects, pool power, share per project, gateways per
+  project and per-member counts. Never a pseudonym.
+- `decentralized/protocol/vectors/placement.json`: eight placement cases (the worked example with 4, 12 and 1
+  projects, a cluster pin, the k_min and k_max bounds, an empty pool) for the Go hub and the site's TypeScript mirror.
+- Tests: `TestPlacementVectors`, `TestPlacementWorkedExample`, `TestHubProjectsSet`, `TestHubProjectHeader`,
+  `TestHubPlacementRouting` (placed member first, fallback when both placed members are busy, no pseudonym in any
+  admin answer or log), `TestHubPlacementViewBound`, `TestHubPlacementTrust`.
+- Docs: [features/federation-hub.md](features/federation-hub.md) section 2.7, federation-design.md 9.4 to 9.6, the
+  API index, decentralized-protocol.md.
+
+### Changed
+- `TestHubMonitorKeyReadsOnlyFourRoutes` now expects 200 on the placement route.
 ## 2026-11-12 - Federation Hub site: gateway clusters (slice 7h, part 1)
 
 ### Added

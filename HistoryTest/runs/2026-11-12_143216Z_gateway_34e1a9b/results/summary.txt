@@ -1,0 +1,11 @@
+id: 2026-11-12_143216Z_gateway_34e1a9b
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 0
+failed: 1
+skipped: 0
+count_unit: packages
+exit_code: 1
+duration_s: 16.5
+commit: 34e1a9bfd8dcf4d17db634b1564ef0a97de0e9bf
+machine: cloud

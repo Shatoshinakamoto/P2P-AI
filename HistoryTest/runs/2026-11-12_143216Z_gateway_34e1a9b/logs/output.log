@@ -1,0 +1,4 @@
+# github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway.test
+/root/go/pkg/mod/golang.org/[REDACTED:email]-amd64/pkg/tool/linux_amd64/link: mapping output file failed: no space left on device
+FAIL	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway [build failed]
+FAIL
