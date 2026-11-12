@@ -4,7 +4,9 @@
 # Purpose: the comparison runs of the all-in-one design (docs/features/volunteer-all-in-one.md): the same
 # measurements, by the same code (scripts/volunteer_compare.py), for three layouts with the test-only mock Ollama:
 #   A  today:      deploy/gateway (TLS, approval on) + deploy/peer-node (setup.sh, sandbox) as two projects
-#   B  new node:   the same deploy/gateway + the all-in-one node in remote mode (deploy/volunteer --gateway-url)
+#   B  new node:   the same deploy/gateway + the all-in-one node in remote mode (deploy/volunteer --gateway-url),
+#                  whose node reaches the gateway only through the gateway relay; --gateway-on-lan, because the
+#                  test gateway listens on the Docker bridge's private address
 #   C  new stack:  the all-in-one stack with its own gateway (deploy/volunteer, the default mode)
 # For each layout it records: setup time, attach and ready time, sequential and concurrent chat latency and
 # throughput, code-job latency, container count, memory in use, published ports, and an isolation probe on
@@ -244,7 +246,7 @@ for layout in "${order[@]}"; do
         B)
             if bash "$vol/setup.sh" --force --no-build --mock-ollama --models "$model" --linux base --name cmp-node-b \
                 --gateway-url "$gw_node" --gateway-id cmp-gateway --pubkey "$pubkey" --token-file "$work/token" \
-                --ca-file "$work/ca.pem" --pin "$pin" >"$work/setup-B.log" 2>&1; then
+                --ca-file "$work/ca.pem" --pin "$pin" --gateway-on-lan >"$work/setup-B.log" 2>&1; then
                 echo "PASS layout B set up (deploy/volunteer/setup.sh, remote gateway)"
             else
                 echo "FAIL layout B setup"; sed 's/^/  | /' "$work/setup-B.log"; fails=$((fails + 1)); continue

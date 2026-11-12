@@ -2,17 +2,102 @@
 #
 # Purpose: without it the node is on internal networks only and can reach nothing but this stack (its own
 # gateway, Ollama, the sandbox and web runner sockets). A node that works for a gateway on another machine
-# needs one way out, and this file gives it one: the ordinary bridge `gateway_egress`, which only the node
-# joins. setup.sh lists this file in COMPOSE_FILE when it is given --gateway-url.
+# needs one way out, and this file gives it exactly one: the gateway relay (p2pegress in mode gateway,
+# docs/features/egress-proxy.md). The node stays on internal networks and joins one more, relay_internal,
+# where its only peer is the relay; the relay is the one container on the outbound bridge gateway_egress, and
+# it opens a TCP tunnel to the configured gateway host:port and nothing else. setup.sh lists this file in
+# COMPOSE_FILE when it is given --gateway-url and writes the relay target from that URL.
 #
-# Security: the node calls only P2P_GATEWAY_NODE_URL, over HTTPS (P2P_NODE_REQUIRE_HTTPS=1, CWE-319), checks
-# the certificate (system store, the operator's CA in gateway/ca.pem, or a pin) and verifies every job's
-# Ed25519 signature with the operator's public key in gateway/ (CWE-345). No port is published (CIS Docker
-# 5.13). The bridge is what lets the node reach the gateway's address; the node's own code is the control
-# that it dials nothing else (NIST SC-7). Every setting: docs/configuration/volunteer-compose.md.
+# Before 2026-11-12 the node itself joined gateway_egress, so the node container (which handles untrusted
+# model output and job results) could open a connection to the volunteer's router, LAN and host. The layout
+# comparison runs showed it (gateway_egress NOT_ISOLATED in layouts A and B). Now the node has no route out
+# at all, and the relay is the only container that can leave the stack.
+#
+# Security:
+#   - The node calls only P2P_GATEWAY_NODE_URL, over HTTPS (P2P_NODE_REQUIRE_HTTPS=1, CWE-319), checks the
+#     certificate (system store, the operator's CA in gateway/ca.pem, or a pin; CWE-295) and verifies every
+#     job's Ed25519 signature with the operator's public key in gateway/ (CWE-345). TLS runs end to end
+#     through the relay, which sees only encrypted bytes and never the enrollment token.
+#   - The relay accepts CONNECT to the configured targets only (exact host:port), resolves the name itself,
+#     checks every resolved address right before it connects and refuses private, loopback, link-local and
+#     metadata addresses (CWE-918, CWE-441). A gateway on the volunteer's own LAN or host needs
+#     setup.sh --gateway-on-lan (P2P_RELAY_ALLOW_PRIVATE=1), which opens the private ranges for that one
+#     target only; loopback, link-local and cloud metadata stay closed even then.
+#   - relay_internal is internal with no host address on its bridge (inhibit_ipv4), like every internal
+#     network of the stack, so neither the node nor the relay's internal side can reach the host there.
+#   - The relay container: non-root, no capabilities, read-only root, small memory and process limits, no
+#     published port (CIS Docker 5.3, 5.10, 5.12, 5.13, 5.25, 5.28; NIST SC-7, AC-4, CM-7).
+# Every setting: docs/configuration/volunteer-compose.md.
 services:
   p2p-node:
-    networks: [backend, gw_internal, gateway_egress]
+    depends_on:
+      gateway-relay: { condition: service_healthy }
+    environment:
+      # The node's gateway connection goes as a CONNECT tunnel through the relay (Go node setting gateway_proxy).
+      P2P_NODE_GATEWAY_PROXY: http://gateway-relay:3128
+    # SECURITY: internal networks only; the relay is the node's one way out (NIST SC-7).
+    networks: [backend, gw_internal, relay_internal]
+
+  gateway-relay:
+    image: ${P2P_EGRESS_IMAGE:-p2p-ai/egress:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.egress
+    # SECURITY: the relay is the only container on gateway_egress; the node reaches it on relay_internal.
+    networks: [relay_internal, gateway_egress]
+    environment:
+      P2P_EGRESS_MODE: gateway
+      # host:port of the remote gateway's node address; setup.sh derives it from --gateway-url.
+      P2P_EGRESS_GATEWAY_TARGETS: ${P2P_RELAY_TARGETS:?Set P2P_RELAY_TARGETS in .env (setup.sh writes it)}
+      # 0 (default) = public addresses only; 1 = a gateway on the LAN or this host (setup.sh --gateway-on-lan).
+      P2P_EGRESS_GATEWAY_ALLOW_PRIVATE: ${P2P_RELAY_ALLOW_PRIVATE:-0}
+      P2P_EGRESS_RATE_PER_MIN: ${P2P_RELAY_RATE_PER_MIN:-120}
+      P2P_EGRESS_MAX_CONNS: ${P2P_RELAY_MAX_CONNS:-16}
+      P2P_EGRESS_IDLE_S: ${P2P_RELAY_IDLE_S:-300}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # Its own UID, not the web egress proxy's, so the two never share file or process ownership.
+    user: "10006:10006"
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.5
+    pids_limit: 64
+    ulimits: { core: 0 }
+    healthcheck:
+      test: ["CMD", "/p2pegress", "--healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+    restart: unless-stopped
+
+  # Isolation probe for the relay network (profile probe; setup.sh runs it in remote mode). It sits where the
+  # node sits on relay_internal: the relay must answer, and the LAN, host, metadata and internet must not.
+  probe-relay:
+    image: ${P2P_OLLAMA_GUARD_IMAGE:-p2p-ai/ollama-guard:dev}
+    build: { context: ../.., dockerfile: deploy/Dockerfile.ollama-guard }
+    profiles: [probe]
+    entrypoint: ["python", "/probe/isolation_probe.py"]
+    environment:
+      PROBE_NAME: relay_internal
+      PROBE_MUST_FAIL: ${P2P_PROBE_MUST_FAIL:-}
+      PROBE_MUST_PASS: gateway-relay:3128
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["./isolation_probe.py:/probe/isolation_probe.py:ro"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 64m
+    pids_limit: 32
+    restart: "no"
+    networks: [relay_internal]
 
 networks:
+  # SECURITY: internal, and no host address on its bridge (YAML anchors do not cross files, so the settings
+  # of compose.yml's x-internal-net are repeated here; keep them in step).
+  relay_internal:
+    internal: true
+    driver_opts:
+      com.docker.network.bridge.inhibit_ipv4: "true"
+  # The ordinary outbound bridge; only the relay joins it.
   gateway_egress: {}
