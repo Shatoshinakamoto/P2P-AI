@@ -26,6 +26,9 @@ pub const PULL_IDLE: Duration = Duration::from_secs(1800);
 pub struct Ollama {
     c: Client,
     pc: Client,
+    // The checked config URL and address policy, for the stoppable eval request (`generate_stream`).
+    base: String,
+    allow_remote: bool,
 }
 
 fn name_of(m: &Value) -> String {
@@ -60,6 +63,8 @@ impl Ollama {
             c: Client::new_with_policy(base, Duration::from_secs(600), allow_remote),
             // SECURITY: the same address policy; only the timeout differs.
             pc: Client::new_with_policy_idle(base, idle, allow_remote),
+            base: base.to_string(),
+            allow_remote,
         }
     }
     pub fn tags(&self) -> Result<Vec<Tag>, HttpErr> {
@@ -129,6 +134,32 @@ impl Ollama {
     }
     pub fn alive(&self) -> bool {
         self.c.json("GET", "/api/version", None, None).is_ok()
+    }
+
+    /// Streams one idle-time eval prompt from /api/generate (NODE-SPEC section 3.2) over a connection `abort` can
+    /// end at once (`crate::abortable`).
+    ///
+    /// The body is fixed: the node's own model name, the gateway's prompt, `num_predict` (1-256, validated by the
+    /// caller), temperature 0 and seed 42 so answers are comparable between runs, and keep_alive -1 so the eval does
+    /// not change how long the model stays loaded. No tools, files, format or system prompt (ADR-004).
+    /// SECURITY: the same NODE-SPEC 10.1 address policy as every other Ollama call (CWE-918).
+    pub fn generate_stream(
+        &self,
+        name: &str,
+        prompt: &str,
+        num_predict: u64,
+        abort: &crate::abortable::AbortHandle,
+    ) -> Result<crate::abortable::NdjsonStream, HttpErr> {
+        let body = json!({"model": name, "prompt": prompt, "stream": true, "keep_alive": -1,
+            "options": {"num_predict": num_predict, "temperature": 0, "seed": 42}});
+        crate::abortable::post_ndjson(
+            &self.base,
+            self.allow_remote,
+            "/api/generate",
+            &body,
+            Duration::from_secs(600),
+            abort,
+        )
     }
 
     /// Maps a run_inference body to /api/chat (messages/tools) or /api/generate; f is called per chunk.
