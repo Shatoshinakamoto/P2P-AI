@@ -117,6 +117,9 @@ IMAGES: dict[str, tuple[str, str]] = {
     "node-cpp": (".", "deploy/Dockerfile.node.cpp"),
     "web": ("P2P-AI-Web/TypeScript", "P2P-AI-Web/TypeScript/Dockerfile"),
     "ingress": (".", "deploy/Dockerfile.ingress"),
+    # p2pegress: the peer node's gateway relay (deploy/peer-node/compose.yml gateway-relay, 2026-11-12) and the
+    # web runner's egress proxy. Every peer node runs it, so the peer-node archive lists it.
+    "egress": (".", "deploy/Dockerfile.egress"),
     # Sandbox runner images (docs/features/sandbox-runner.md, docs/features/dev-images.md).
     "sandbox": (".", "deploy/Dockerfile.sandbox"),
     "sandbox-dev-core-debian12": (".", "deploy/Dockerfile.sandbox.dev-core-debian12"),
@@ -186,6 +189,8 @@ PRODUCTS: dict[str, dict[str, object]] = {
             "node-rust": "P2P_NODE_IMAGE_RUST",
             "node-typescript": "P2P_NODE_IMAGE_TYPESCRIPT",
             "node-cpp": "P2P_NODE_IMAGE_CPP",
+            # The gateway relay (and web proxy) image; setup.sh / setup.ps1 copy it to .env as P2P_EGRESS_IMAGE.
+            "egress": "P2P_EGRESS_IMAGE",
             **{name: _sandbox_env_name(name) for name in MANIFEST_IMAGES},
         },
     },

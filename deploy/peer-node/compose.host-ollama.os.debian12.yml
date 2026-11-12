@@ -15,5 +15,7 @@ services:
     depends_on: !override
       ollama-guard: { condition: service_healthy }
       sandbox-debian12: { condition: service_healthy }
+      # SECURITY: the node's one way out (compose.yml gateway-relay, NIST SC-7); !override dropped the copy.
+      gateway-relay: { condition: service_healthy }
     environment:
       P2P_NODE_OLLAMA_URL: http://ollama-guard:11434

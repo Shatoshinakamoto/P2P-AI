@@ -3,7 +3,9 @@
 #
 # Purpose: the comparison runs of the all-in-one design (docs/features/volunteer-all-in-one.md): the same
 # measurements, by the same code (scripts/volunteer_compare.py), for three layouts with the test-only mock Ollama:
-#   A  today:      deploy/gateway (TLS, approval on) + deploy/peer-node (setup.sh, sandbox) as two projects
+#   A  today:      deploy/gateway (TLS, approval on) + deploy/peer-node (setup.sh, sandbox) as two projects;
+#                  since 2026-11-12 the peer node also reaches its gateway only through a gateway relay
+#                  (--gateway-on-lan for the same reason as B), so A gets the same relay probe as B
 #   B  new node:   the same deploy/gateway + the all-in-one node in remote mode (deploy/volunteer --gateway-url),
 #                  whose node reaches the gateway only through the gateway relay; --gateway-on-lan, because the
 #                  test gateway listens on the Docker bridge's private address
@@ -297,7 +299,7 @@ for layout in "${order[@]}"; do
             if "$pn_dir/setup.sh" --gateway-url "$gw_node" --gateway-id cmp-gateway --token-file "$work/token" \
                 --ca-file "$work/ca.pem" --pin "$pin" --pubkey "$pubkey" --name cmp-node-a --models "$model" \
                 --image p2p-ai/node:go --compose-file compose.tls-test.yml --sandbox base \
-                --sandbox-image p2p-ai/sandbox:dev --no-build -y >"$work/setup-A.log" 2>&1; then
+                --sandbox-image p2p-ai/sandbox:dev --no-build --gateway-on-lan -y >"$work/setup-A.log" 2>&1; then
                 echo "PASS layout A set up (deploy/peer-node/setup.sh)"
             else
                 echo "FAIL layout A setup"; sed 's/^/  | /' "$work/setup-A.log"; fails=$((fails + 1)); continue
@@ -306,6 +308,9 @@ for layout in "${order[@]}"; do
             measure A "$gw_api" "$work/ca.pem" "$work/admin_key" --approve
             resources A p2p-peer-node "$gw_project"
             isolation A "$(cd "$pn_dir" && docker compose ps -q p2p-node)"
+            relay_probe A p2p-peer-node_relay_internal "$host_ip:$node_port" \
+                "$host_ip:$api_port,$host_ip:22,1.1.1.1:443,169.254.169.254:80,example.org:443" \
+                || { echo "FAIL layout A: the gateway relay opened a tunnel it must refuse"; fails=$((fails + 1)); }
             save_logs p2p-peer-node "A$round"
             (cd "$pn_dir" && docker compose down -v --remove-orphans >/dev/null 2>&1) || true
             remove_project p2p-peer-node

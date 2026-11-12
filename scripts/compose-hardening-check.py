@@ -131,7 +131,8 @@ PLACEHOLDER_VARS = (
     # deploy/volunteer/compose.docker-tests.yml: the engine socket's group (setup.sh reads it; not a secret).
     "P2P_DOCKER_SOCKET_GID",
 )
-PLACEHOLDER_URLS = {"P2P_GATEWAY_NODE_URL": "https://gateway.invalid:8090"}
+# Values that must have a form: a URL, or the gateway relay's host:port (deploy/peer-node/compose.yml, 2026-11-12).
+PLACEHOLDER_URLS = {"P2P_GATEWAY_NODE_URL": "https://gateway.invalid:8090", "P2P_RELAY_TARGETS": "gateway.invalid:8090"}
 PLACEHOLDER_VALUE = "placeholder-not-a-secret"
 
 MAX_OUTPUT = 16 * 1024 * 1024  # 16 MiB cap on any docker output we parse (CWE-400).

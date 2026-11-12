@@ -44,9 +44,14 @@ services:
     networks: [backend, host_access]
 
   p2p-node:
+    # !override replaces compose.yml's list (which waits for the bundled ollama), so every other
+    # dependency of compose.yml's p2p-node is repeated here: keep them in step.
     depends_on: !override
       ollama-guard: { condition: service_healthy }
       sandbox: { condition: service_healthy, required: false }
+      web: { condition: service_healthy, required: false }
+      # SECURITY: the node's one way out (compose.yml gateway-relay, NIST SC-7).
+      gateway-relay: { condition: service_healthy }
     environment:
       P2P_NODE_OLLAMA_URL: http://ollama-guard:11434
 

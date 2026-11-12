@@ -12,6 +12,9 @@
 # Then it checks the plan's pass criteria: refusals (http, wrong key, wrong pin, token on the command line, bad
 # sandbox lists), a single node attaching, approval, a chat answered by the PC's own Ollama (-HostOllama, through
 # ollama-guard), revocation, and with --multi-os the three-OS preset with one runner per OS.
+# Since 2026-11-12 the node reaches the gateway only through the peer node's gateway relay: host.docker.internal is
+# a private address, so every start passes -GatewayOnLan, and the script checks that the relay runs, that the node
+# joins only internal networks, and that a private gateway address without -GatewayOnLan is refused.
 #
 # Synopsis: scripts/setup-ps1-pc-check.sh [--multi-os] [--model M] [--keep] [--editions "powershell pwsh"]
 #   --multi-os   also run plan steps 6 to 9 (-Preset dev-all: three node + runner pairs; needs the images
@@ -117,6 +120,11 @@ gcurl() { curl -sS "${tls[@]}" --max-time 120 -H "Authorization: Bearer $admin" 
 echo "== building the node image p2p-ai/node:pc-check"
 docker build -q -t p2p-ai/node:pc-check -f "$repo/deploy/Dockerfile.node.go" "$repo" >"$work/node-build.log" 2>&1 ||
     { tail -20 "$work/node-build.log"; echo "node image build failed" >&2; exit 3; }
+# The gateway relay's image. setup.ps1 -Image starts without a build and then needs p2p-ai/egress:dev here (it never
+# pulls an image of that name). This re-tags the shared :dev image, so run it only when no other Docker run is active.
+echo "== building the gateway relay image p2p-ai/egress:dev"
+docker build -q -t p2p-ai/egress:dev -f "$repo/deploy/Dockerfile.egress" "$repo" >"$work/egress-build.log" 2>&1 ||
+    { tail -20 "$work/egress-build.log"; echo "relay image build failed" >&2; exit 3; }
 
 # ---- Pass criterion 1 and 2 of the two-host plan: TLS only on the node port.
 proto="$(echo | openssl s_client -connect "127.0.0.1:$node_port" -servername host.docker.internal -CAfile "$work/ca.pem" 2>/dev/null | sed -n 's/^ *Protocol *: *//p' | head -1)"
@@ -130,8 +138,11 @@ run_edition() { # run_edition EDITION -- the plan's steps 1 to 5 (and 6 to 9 wit
     git clone -q "$repo" "$clone"
     pnd="$clone/deploy/peer-node"
     setup="$(winpath "$pnd/setup.ps1")"
+    # -GatewayOnLan: host.docker.internal is a private address (Docker Desktop's host address), which the relay
+    # reaches only with the switch.
     local base=(-NoProfile -ExecutionPolicy Bypass -File "$setup" -GatewayUrl "https://host.docker.internal:$node_port"
-        -GatewayId pc-check -PubKey "$pubkey" -TokenFile "$(winpath "$work/token")" -CaFile "$(winpath "$work/ca.pem")")
+        -GatewayId pc-check -PubKey "$pubkey" -TokenFile "$(winpath "$work/token")" -CaFile "$(winpath "$work/ca.pem")"
+        -GatewayOnLan)
     sp() { "$ps" "$@" >"$work/last-$ps.log" 2>&1; }
     echo "== $ps: refusals (plan step 1 to 3)"
     rc=0; "$ps" -NoProfile -ExecutionPolicy Bypass -File "$setup" -GatewayUrl "http://host.docker.internal:$node_port" -GatewayId pc-check -PubKey "$pubkey" -TokenFile "$(winpath "$work/token")" -NoStart >"$work/last.log" 2>&1 || rc=$?
@@ -147,6 +158,10 @@ run_edition() { # run_edition EDITION -- the plan's steps 1 to 5 (and 6 to 9 wit
         fail "$ps: wrong-pin refusal for another reason: $(tail -1 "$work/last-$ps.log")"
     rc=0; sp -NoProfile -ExecutionPolicy Bypass -File "$setup" -GatewayUrl "https://host.docker.internal:$node_port" -GatewayId pc-check -PubKey "$pubkey" -Token abcdefghijklmnopqrst -NoStart || rc=$?
     check "$ps: token on the command line refused (exit)" "$rc" 1
+    rc=0; sp -NoProfile -ExecutionPolicy Bypass -File "$setup" -GatewayUrl "https://192.168.65.254:$node_port" -GatewayId pc-check -PubKey "$pubkey" -TokenFile "$(winpath "$work/token")" -NoStart || rc=$?
+    check "$ps: private gateway address without -GatewayOnLan refused (exit)" "$rc" 2
+    rc=0; sp "${base[@]/https:\/\/host.docker.internal/https://127.0.0.1}" -NoStart || rc=$?
+    check "$ps: loopback gateway address refused even with -GatewayOnLan (exit)" "$rc" 2
     for bad in "dev-core-ubi9,dev-core-ubi9" "dev-core-debian12,base" "dev-core-debian12,evil"; do
         rc=0; sp "${base[@]}" -Sandbox "$bad" -NoStart || rc=$?
         { [ "$rc" = 1 ] || [ "$rc" = 2 ]; } && pass "$ps: -Sandbox $bad refused ($rc)" || fail "$ps: -Sandbox $bad (exit $rc)"
@@ -164,6 +179,14 @@ run_edition() { # run_edition EDITION -- the plan's steps 1 to 5 (and 6 to 9 wit
     out="$(cd "$pnd" && docker compose ps --format '{{.Service}} {{.State}}' 2>/dev/null | sort | tr '\n' ' ')"
     case "$out" in *"p2p-node running"*) pass "$ps: p2p-node running" ;; *) fail "$ps: services: $out" ;; esac
     case "$out" in *"ollama-guard running"*) pass "$ps: ollama-guard running (host Ollama)" ;; *) fail "$ps: no ollama-guard: $out" ;; esac
+    case "$out" in *"gateway-relay running"*) pass "$ps: gateway-relay running" ;; *) fail "$ps: no gateway-relay: $out" ;; esac
+    # SECURITY: the Go node joins internal networks only; the relay is the one container on gateway_egress (NIST SC-7).
+    out="$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$(cd "$pnd" && docker compose ps -q p2p-node)" | tr ' ' '\n' | sed '/^$/d' | sort | tr '\n' ' ')"
+    check "$ps: node networks" "$out" "p2p-peer-node_backend p2p-peer-node_relay_internal "
+    out="$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$(cd "$pnd" && docker compose ps -q gateway-relay)" | tr ' ' '\n' | sed '/^$/d' | sort | tr '\n' ' ')"
+    check "$ps: relay networks" "$out" "p2p-peer-node_gateway_egress p2p-peer-node_relay_internal "
+    grep -q '^P2P_RELAY_TARGETS=host.docker.internal:'"$node_port"'$' "$pnd/.env" && grep -q '^P2P_RELAY_ALLOW_PRIVATE=1$' "$pnd/.env" &&
+        pass "$ps: .env names the relay target and allows the private address" || fail "$ps: relay lines in .env"
     out="$(cd "$pnd" && docker compose ps --format '{{range .Publishers}}{{if .PublishedPort}}{{.URL}}:{{.PublishedPort}} {{end}}{{end}}' 2>/dev/null | tr -d '\n ')"
     [ -z "$out" ] && pass "$ps: no published ports on the node host" || fail "$ps: published ports: $out"
     grep -q "$(cat "$work/token")" "$pnd/.env" && fail "$ps: token found in .env" || pass "$ps: token not in .env"
@@ -211,7 +234,7 @@ for n in d.get("nodes", d if isinstance(d, list) else []):
         check "$ps: setup.ps1 -Preset dev-all (exit)" "$rc" 0
         [ "$rc" = 0 ] || tail -25 "$work/last-$ps.log"
         out="$(cd "$pnd" && docker compose ps --format '{{.Service}} {{.State}}' | grep -c ' running$' || true)"
-        [ "$out" -ge 7 ] && pass "$ps: $out services running (3 node + runner pairs and ollama-guard)" || fail "$ps: running services: $out"
+        [ "$out" -ge 8 ] && pass "$ps: $out services running (3 node + runner pairs, ollama-guard and the gateway relay)" || fail "$ps: running services: $out"
         for svc in $(cd "$pnd" && docker compose ps --format '{{.Service}}' | grep '^sandbox'); do
             out="$(cd "$pnd" && docker compose exec -T "$svc" python3 -c "import os;print(sorted(os.listdir('/sys/class/net')))" 2>&1 | tr -d '\r')"
             check "$ps: $svc has only loopback" "$out" "['lo']"
