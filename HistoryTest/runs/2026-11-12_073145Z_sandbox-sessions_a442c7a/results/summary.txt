@@ -1,0 +1,11 @@
+id: 2026-11-12_073145Z_sandbox-sessions_a442c7a
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 1
+duration_s: 1.8
+commit: a442c7a7d0244b7233e19139ff35c434022a703b
+machine: cloud

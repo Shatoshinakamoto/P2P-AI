@@ -1,0 +1,11 @@
+id: 2026-11-12_073223Z_sandbox-sessions_a442c7a
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 1
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 49.5
+commit: a442c7a7d0244b7233e19139ff35c434022a703b
+machine: cloud

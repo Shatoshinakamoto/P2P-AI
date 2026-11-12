@@ -8,6 +8,8 @@
 #   --image REF  the runner image (default p2p-ai/sandbox:dev)
 # Needs: Docker, Go (the version in P2P-AI-Nodes/Go/go.mod or newer), openssl. No root, no network
 # for the runner (it runs with --network none like in deploy/peer-node/compose.yml).
+# Windows: run it with Git Bash by its full path ("C:\Program Files\Git\bin\bash.exe"), not with the
+# WSL launcher C:\Windows\System32\bash.exe; Docker Desktop with Linux containers.
 #
 # What it does: generates a THROW-AWAY Ed25519 key for this run only (never a real gateway key),
 # starts the runner with the same hardening as the peer-node compose file (no network, read-only
@@ -21,13 +23,23 @@
 set -euo pipefail
 
 repo="$(cd "$(dirname "$0")/.." && pwd)"
+# hostpath turns a path of this shell into one Docker and Go understand. Under Git Bash (MSYS) on
+# Windows, docker.exe and go.exe are Windows programs: host paths are converted with cygpath -m, and
+# MSYS's own argument rewriting is turned off so container paths such as /gateway reach Docker unchanged.
+hostpath() { printf '%s' "$1"; }
+case "$(uname -s)" in
+    MINGW* | MSYS* | CYGWIN*)
+        export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'
+        hostpath() { cygpath -m "$1"; }
+        ;;
+esac
 build=1 keep=0 image="p2p-ai/sandbox:dev"
 while [ $# -gt 0 ]; do
     case "$1" in
         --no-build) build=0; shift ;;
         --keep) keep=1; shift ;;
         --image) [ $# -ge 2 ] || { echo "--image needs a value" >&2; exit 2; }; image="$2"; shift 2 ;;
-        -h | --help) sed -n '2,20p' "$0"; exit 0 ;;
+        -h | --help) sed -n '2,22p' "$0"; exit 0 ;;
         *) echo "unknown option: $1" >&2; exit 2 ;;
     esac
 done
@@ -60,10 +72,11 @@ chmod 0644 "$work/gateway/gateway_public_key_hex"
 
 if [ "$build" -eq 1 ]; then
     echo "== building $image"
-    docker build -q -f "$repo/deploy/Dockerfile.sandbox" -t "$image" "$repo" >/dev/null
+    docker build -q -f "$(hostpath "$repo/deploy/Dockerfile.sandbox")" -t "$image" "$(hostpath "$repo")" >/dev/null
 fi
 echo "== building the e2e client"
-(cd "$repo/P2P-AI-Nodes/Go" && CGO_ENABLED=0 go test -c -tags e2e -o "$work/session.e2e" ./internal/sandbox/)
+# GOOS=linux: the client runs in a Linux container also when this script runs on Windows or macOS.
+(cd "$repo/P2P-AI-Nodes/Go" && GOOS=linux CGO_ENABLED=0 go test -c -tags e2e -o "$(hostpath "$work/session.e2e")" ./internal/sandbox/)
 chmod 0755 "$work/session.e2e"
 
 # The socket volume: a tmpfs owned by the runner's user, like sandbox_sock in the compose file.
@@ -75,7 +88,7 @@ docker run -d --name "$name" --network none --cap-drop ALL --security-opt no-new
     --tmpfs /work:rw,exec,nosuid,nodev,size=512m,uid=10002,gid=10001,mode=0700 \
     --tmpfs /tmp:rw,nosuid,nodev,noexec,size=16m,uid=10002,gid=10001,mode=0700 \
     -e P2P_SANDBOX_GATEWAY_ID="$gid" -e P2P_SANDBOX_GATEWAY_PUBKEY_FILE=/gateway/gateway_public_key_hex \
-    -v "$work/gateway:/gateway:ro" -v "$vol:/run/p2p-sandbox" "$image" >/dev/null
+    -v "$(hostpath "$work/gateway"):/gateway:ro" -v "$vol:/run/p2p-sandbox" "$image" >/dev/null
 for _ in $(seq 1 60); do
     if docker exec "$name" python3 -c "import socket; socket.socket(socket.AF_UNIX).connect('/run/p2p-sandbox/sandbox.sock')" 2>/dev/null; then
         break
@@ -87,7 +100,7 @@ echo "== running the e2e client"
 rc=0
 docker run --rm --network none --cap-drop ALL --security-opt no-new-privileges:true --read-only \
     --user 10002:10001 --tmpfs /tmp:rw,nosuid,nodev,size=16m,uid=10002,gid=10001,mode=0700 \
-    -v "$vol:/run/p2p-sandbox" -v "$work/session.e2e:/e2e:ro" \
+    -v "$vol:/run/p2p-sandbox" -v "$(hostpath "$work/session.e2e"):/e2e:ro" \
     -e P2P_SANDBOX_E2E_SOCKET=/run/p2p-sandbox/sandbox.sock -e P2P_SANDBOX_E2E_KEY="$seed" \
     -e P2P_SANDBOX_E2E_GATEWAY_ID="$gid" --entrypoint /e2e "$image" -test.run TestSessionE2E -test.v -test.count=1 || rc=$?
 echo "== runner log (last 30 lines)"
