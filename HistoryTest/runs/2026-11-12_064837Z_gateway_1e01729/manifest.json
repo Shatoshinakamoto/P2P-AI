@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "3a1a07653f22758d89e2cc300806eee44a0600695b832d7509da56126ef2aa36",
+   "size": 1680
+  },
+  "command.txt": {
+   "sha256": "680341a7fbb413a314257dd1b85785aef47bc4b00a5030aebfd194746ffb681f",
+   "size": 103
+  },
+  "environment.md": {
+   "sha256": "22efceec4dc6746d980a50df08b2aa2d206b768f9c428b210786c221a07d3a3d",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "8d7cefe5408b9b6197086259d2d5818d27d18f6b3c55514b84bd0a62344ecb70",
+   "size": 366
+  },
+  "results/summary.txt": {
+   "sha256": "cf1afa1143286ddab3ff95f716df38abb0cd4b80813c8349f3c02197eb48f521",
+   "size": 249
+  }
+ },
+ "previous": {
+  "manifest_sha256": "16bd378fd46b14fa05ad16e9719341726a1377f842d83c3a102400757064f429",
+  "run_id": "2026-11-12_060719Z_node-python_5001135"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "local/load-test",
+  "collected_utc": "",
+  "commit": "1e01729ecaa348b1d4e0450450f14a7a6eaf2315",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T06:48:37Z",
+  "dirty": true,
+  "duration_s": 103.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_064837Z_gateway_1e01729",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": 4,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Close enterprise-release gaps with PC Docker tests",
+  "shortened_logs": [],
+  "skipped": 1,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go gateway unit tests with the busy-node fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

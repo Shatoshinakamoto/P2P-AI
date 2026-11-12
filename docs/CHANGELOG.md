@@ -1,3 +1,23 @@
+## 2026-11-12 - Load and soak tests; full nodes fail over instead of being quarantined
+
+Requested by Pheonix on 2026-11-12 (enterprise-release outline: "no load or soak test"). Guide: [commands/load-test.md](commands/load-test.md).
+
+### Added
+- `scripts/load_test.py`: concurrent chat clients against a test gateway; throughput, status mix and latency (p50, p95, p99) per time window; thresholds `--max-error-rate`, `--max-p95-ms`, `--min-ok-rps`; JSON report.
+- `scripts/load-soak.sh`: starts the two-node test stack with fresh secrets, samples `docker stats` while the load runs, keeps the scheduler counters, stops the stack.
+- `deploy/compose.load.yml`: test overlay; the gateway on loopback 18080 and, in capacity mode, raised limits ([configuration/compose-load.md](configuration/compose-load.md)).
+- Go gateway metric `p2p_gateway_scheduler_busy_refusals_total`.
+
+### Fixed
+- Go gateway: a node that refuses a job because it is full (`resource_exhausted`, a full command queue, HTTP 429) is no longer counted as failing. The next node is tried, and when every node is full the answer is `503 no_capacity` with `Retry-After: 1`. Before, three refusals in a row quarantined the node for 30 s; under load both test nodes were quarantined again and again, and 90 % of requests failed ([features/gateway-scheduler.md](features/gateway-scheduler.md) section 2.3).
+
+### Tests
+- Go: `TestSchedulerBusyIsNotAFault`, `TestNodeAttachBusyNodeNotQuarantined`, `TestNodeAttachBusyNodeFailsOver` (the two attach tests fail without the fix).
+- PC runs: [before](../HistoryTest/runs/2026-11-12_064910Z_load_1e01729/RUN.md) (fail, error rate 0.90) and [after](../HistoryTest/runs/2026-11-12_065233Z_load_ef510fd/RUN.md) (pass, 0 errors, 0 quarantines); Go unit tests [2026-11-12_064837Z_gateway_1e01729](../HistoryTest/runs/2026-11-12_064837Z_gateway_1e01729/RUN.md).
+
+### Dependencies
+- None added. Python standard library only.
+
 ## 2026-11-12 - Self-training: a running eval stops at once on Windows (Python, Rust and C++ nodes)
 
 Found by the PC batches st1 to st3, the first Windows runs of ADR-023 slice S2b (requested by Pheonix on 2026-11-11). Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3g.

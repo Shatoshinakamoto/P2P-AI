@@ -39,6 +39,7 @@ flowchart LR
 | `p2p_gateway_scheduler_nodes` | gauge | `state` (`ready`, `busy`, `provisioning`, `draining`, `quarantined`, `offline`) | Nodes by scheduler state ([gateway-scheduler.md](gateway-scheduler.md)). Go gateway. |
 | `p2p_gateway_scheduler_device_memory_gb` | gauge | `kind` (`total`, `reserved`) | GPU (or 80% RAM for CPU nodes) memory of online nodes, summed per device, and the part held by resident or reserved models. Go gateway. |
 | `p2p_gateway_scheduler_quarantines_total` | counter | none | Times a node was quarantined after 3 failures in a row. Go gateway. |
+| `p2p_gateway_scheduler_busy_refusals_total` | counter | none | Jobs a node refused because it was full (its concurrency or rate limit, or a full command queue). Never counted as a failure; the next node is tried. A steady rise means the nodes are at capacity. Go gateway, 2026-11-12. |
 | `p2p_gateway_scheduler_idle_unloads_total` | counter | none | Models released by the idle-TTL policy. Go gateway. |
 | `p2p_gateway_model_provisioning` | gauge | none | Signed `load_model` commands in progress ([model-catalog.md](model-catalog.md)). Go gateway. |
 | `p2p_gateway_scheduler_shared_reservations_total` | counter | `result` = `no_room`, `unavailable` | Only with `GATEWAY_REDIS_URL`. `no_room`: a shared node was skipped because its GPU is full across replicas. `unavailable`: Redis could not answer, so the placement used this replica's ledger alone ([gateway-scheduler.md](gateway-scheduler.md) section 2.8). Go gateway. |

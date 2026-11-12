@@ -1,0 +1,167 @@
+# `scripts/load_test.py` and `scripts/load-soak.sh` - load and soak tests
+
+## Purpose
+
+`docs/production-readiness.md` and NEXT_TODO gate G9 list "no load or soak test" as a release blocker. The latency
+baseline ([latency-baseline.md](latency-baseline.md)) sends one request at a time. These two scripts are the
+concurrent step after it:
+
+* `scripts/load_test.py` runs many chat clients against a test gateway for a set time and reports throughput, the
+  answer status mix and latency, per time window, so a long run shows drift.
+* `scripts/load-soak.sh` starts the two-node test stack (`deploy/compose.yml` + `compose.multi.yml` +
+  `compose.load.yml`) with fresh secrets, samples every container's CPU and memory while `load_test.py` runs, keeps
+  the gateway's scheduler counters at the end, and stops the stack.
+
+```
+python3 scripts/load_test.py --model MODEL [--gateway URL] [--concurrency N] [--duration S] [--rate R]
+                             [--keys N] [--stream off|on|mixed] [--max-tokens N] [--window S]
+                             [--allow-status CODES] [--max-error-rate F] [--max-p95-ms MS] [--min-ok-rps R]
+                             [--out FILE]
+scripts/load-soak.sh [--mode capacity|shedding] [--lang LANG] [--duration S] [--concurrency N] [--rate R]
+                     [--keys N] [--window S] [--sample S] [--out DIR] [--keep] [-- LOAD_TEST_ARGS...]
+```
+
+**Privileges.** An ordinary user. `load-soak.sh` needs a user that may use Docker; no root, no Administrator.
+
+## How it works
+
+```mermaid
+flowchart LR
+  C["load_test.py\nN keep-alive clients"] -->|"https, or http on loopback"| G["Go gateway\n127.0.0.1:18080"]
+  G -->|signed jobs| A["node"]
+  G -->|signed jobs| B["node-b"]
+  A --> MA["mock Ollama A"]
+  B --> MB["mock Ollama B"]
+  S["load-soak.sh\ndocker stats every --sample s"] -.-> G & A & B
+```
+
+1. `load_test.py` creates `--keys` throwaway API keys limited to `--model`, with a token cap.
+2. `--concurrency` threads each keep one HTTP connection open and send chat completions in a closed loop: the next
+   request goes when the last answer is read. `--rate` paces the total; `0` sends as fast as answers come. Streams and
+   non-streamed requests alternate with `--stream mixed`.
+3. After a non-2xx answer or a transport error a client waits 0.2 s before its next request, as a polite client does.
+4. Every answer is timed from the client: total time, and for streams the time to the first byte. Answers are read
+   and thrown away.
+5. Samples are grouped per `--window` seconds. The report has the totals, the status mix, latency (mean, p50, p95,
+   p99, max) of successful requests, and the same per window.
+6. The keys are deleted in a `finally` block. The verdict is `fail` when a threshold is missed.
+
+`--allow-status 429,503` counts load shedding (the gateway or every node is full) as expected, not as an error. A
+`502`, any other `5xx`, a timeout or a dropped connection is always an error.
+
+## Options
+
+### `load_test.py`
+
+| Option | Type, default | Allowed | What it does |
+|---|---|---|---|
+| `--gateway` | URL, `http://127.0.0.1:8080` | `https://host[:port]`, or `http://` to `127.0.0.1`, `localhost` or `::1` only | Gateway to load. **Security:** the admin key is sent there, so any other target is refused (CWE-319, CWE-918). https verifies the certificate and host name. |
+| `--model` | text, required | letters, digits, `._:-/`, up to 128 | Model every request asks for; the throwaway keys are limited to it. |
+| `--concurrency` | integer, 8 | 1-512 | Client threads, each with one keep-alive connection. |
+| `--duration` | seconds, 60 | 1-93600 | How long requests are started. In-flight requests finish after it. |
+| `--rate` | requests a second, 0 | 0-10000 | Total pacing; 0 = closed loop at the speed of the answers. |
+| `--keys` | integer, 1 | 1-64 | Throwaway keys; threads use them round robin. More keys spread the per-key limits. |
+| `--stream` | `off`, `on`, `mixed` (default) | | Streamed requests, plain ones, or alternate. |
+| `--max-tokens` | integer, 32 | 1-4096 | `max_tokens` of each request. |
+| `--window` | seconds, 60 | 1-3600 | Report window. |
+| `--allow-status` | comma-separated codes, none | | Codes counted as expected refusals, not errors. |
+| `--max-error-rate` | share, 0.01 | 0-1 | Highest error share that passes. |
+| `--max-p95-ms` | ms, 0 | 0 = no check | Highest p95 of successful requests that passes. |
+| `--min-ok-rps` | requests a second, 0 | 0 = no check | Lowest rate of successful requests that passes. |
+| `--out` | file | | JSON report. |
+
+**Security of the options.** The hard caps (512 clients, 26 hours, 64 keys) keep it a test tool. Pointing it at a
+gateway you do not run is a denial-of-service attempt; it only accepts https or your own loopback. `--keys` above the
+gateway's key limits only spreads load; it never raises a key's rights (each key is limited to the one model).
+
+### `load-soak.sh`
+
+| Option | Type, default | Allowed | What it does |
+|---|---|---|---|
+| `--mode` | `capacity` (default), `shedding` | | `capacity` raises the gateway's per-key and per-IP rate limits and per-key concurrency for the throwaway stack, so the run measures the gateway-node-backend path. `shedding` keeps the gateway's defaults, to check that overload is refused cleanly. **SECURITY-WARNING:** `capacity` turns off flood protection; test only (NIST SC-5). |
+| `--lang` | `python` (default) | `python`, `go`, `rust`, `typescript`, `cpp` | Node implementation of both nodes. |
+| `--duration`, `--concurrency`, `--rate`, `--keys`, `--window` | as above; defaults 300, 4, 0, 2, 60 | whole numbers (rate: a number) | Passed to `load_test.py`. |
+| `--sample` | seconds, 30 | whole number | Time between `docker stats` samples. |
+| `--out` | folder, a new temp folder | | `report.json`, `load.log`, `stats.csv`, `metrics-end.txt`, `up.log`, `stack.log`. |
+| `--keep` | | | Leave the stack running; prints the env file path. |
+| `-- ARGS` | | | Further `load_test.py` options (`--allow-status`, thresholds). |
+
+### Environment
+
+| Variable | Read by | Meaning |
+|---|---|---|
+| `GATEWAY_ADMIN_KEY` | `load_test.py` | Admin key, only to create and delete the throwaway keys. Secret: never printed, logged or written. `load-soak.sh` sets it from its own env file. |
+| `LOAD_API_PORT` | `load-soak.sh`, `compose.load.yml` | Loopback port of the test gateway, default 18080. |
+
+### Exit codes
+
+| Code | `load_test.py` | `load-soak.sh` |
+|---|---|---|
+| 0 | every threshold met | the same |
+| 1 | a threshold failed | the same |
+| 2 | bad option, refused URL, no admin key, or a key could not be created | the same, or a bad option of its own |
+| 3 | | Docker or Python missing, or the stack did not start (see `up.log`) |
+
+## How it is secure
+
+* Secrets only from the environment; the throwaway keys are never written (CWE-532, CWE-214). The soak runner writes
+  fresh secrets from the OS CSPRNG to a 0700 temp folder and deletes it at the end (CWE-338, CWE-798).
+* Target allow-list: https or loopback http only (CWE-319, CWE-918). TLS checks stay on (CWE-295).
+* Bounded reads (1 MiB a body, CWE-400), bounded concurrency and duration (NIST SC-5), and no answer text in the
+  report, only status codes, sizes and times (CWE-200).
+* Keys limited to one model with a token cap, deleted in `finally` (NIST AC-2, AC-6).
+* The test stack keeps the hardening of `deploy/compose.yml`; the gateway API is on loopback only (CIS Docker 5.13).
+
+## Examples
+
+```
+# Basic: 60 s against a test gateway you started yourself.
+GATEWAY_ADMIN_KEY=... python3 scripts/load_test.py --gateway http://127.0.0.1:18080 --model mock-model:1b
+
+# Common: two Python nodes, 8 clients, 2 minutes; 503 is load shedding; at least 1.8 good answers a second.
+scripts/load-soak.sh --duration 120 --concurrency 8 -- --allow-status 429,503 --min-ok-rps 1.8
+
+# Soak: one hour below capacity, p95 under 1.5 s, a resource sample a minute.
+scripts/load-soak.sh --duration 3600 --concurrency 4 --rate 1.5 --window 300 --sample 60 \
+    -- --allow-status 429,503 --max-p95-ms 1500
+
+# Shedding: the gateway's own limits; overload must be 429/503, never 502 or a dropped connection.
+scripts/load-soak.sh --mode shedding --concurrency 32 --keys 1 -- --allow-status 429,503
+```
+
+## Results
+
+| Date | Run | What | Result |
+|---|---|---|---|
+| 2026-11-12 | [2026-11-12_064910Z_load_1e01729](../../HistoryTest/runs/2026-11-12_064910Z_load_1e01729/RUN.md) | main 1e01729e, two Python nodes, 8 clients, 120 s | **fail**: 3,349 requests, 323 good, 3,005 `503`, 21 `502`. Both nodes quarantined again and again (below). |
+| 2026-11-12 | [2026-11-12_065233Z_load_ef510fd](../../HistoryTest/runs/2026-11-12_065233Z_load_ef510fd/RUN.md) | the busy-node fix, same load | **pass**: 744 requests, 359 good (3.0 a second), 385 `503` with `Retry-After`, 0 errors, 0 quarantines; p95 1,036 ms |
+
+**What the first run found.** A Python node allows 60 jobs a minute and 2 at once, and answers `resource_exhausted`
+above that. The gateway counted each refusal as a node failure, so after three in a row it quarantined the node for
+30 s. Both nodes hit their limits together, both were quarantined, and the model answered 503 until the quarantine
+ended; then the cycle repeated (POST `/v1/admin/scheduler/explain` during the run: both nodes "node is quarantined").
+Fixed in the Go gateway: a capacity refusal now fails over without a failure count
+([features/gateway-scheduler.md](../features/gateway-scheduler.md) section 2.3).
+
+**Latency.** Every good answer takes about 1 s because attached nodes pick up jobs on their heartbeat (1 s by
+default). That is the known poll delay, not load ([latency-baseline.md](latency-baseline.md), Limitations).
+
+## Limitations
+
+* The backend is the test-only mock: it measures the gateway, the nodes and the protocol, not model speed. A run with a
+  real model measures the model and the machine.
+* Gateway and nodes share one Docker Desktop VM with the load tool, so the numbers are for that machine only.
+* Throughput is capped by the nodes' own limits (`rate_limit_per_min`, `max_concurrent_jobs`), which the gateway does
+  not know. Follow-up: nodes advertise them and the gateway plans with them.
+* One gateway replica. Load across replicas needs Redis and the replicas work ([features/gateway-replicas.md](../features/gateway-replicas.md)).
+* A 24 h soak and chaos tests (killing nodes, network loss) are not covered by these runs yet.
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+|---|---|
+| `could not create throwaway key` | Wrong admin key, or the gateway is not the test stack. |
+| Many status `0` answers | Connections refused or dropped: the gateway or the host's port range is exhausted. Lower `--concurrency`. |
+| `502 upstream_error` | A node failed a job. Read the gateway log line with that `request_id`. |
+| `503 no_capacity` with `Retry-After: 1` | Every node is full. Expected above the nodes' capacity; count it with `--allow-status 503`. |
+| `up.log` shows a build error | Build the images once with `docker compose -f deploy/compose.yml build`. |
