@@ -147,9 +147,9 @@ class Node:
             caps["platform"] = self.platform
         sb = self.sandbox.info() if self.sandbox is not None else None
         if sb is not None:
-            # The runner's own limits and platform record: the gateway routes run_job by these. This node adds no
-            # node_features (no inputs by reference, no workspace snapshots), so the gateway sends neither.
-            sb["node_features"] = []
+            # The runner's own limits and platform record: the gateway routes run_job by these. This node downloads
+            # inputs by reference (inputs_v1); it has no workspace copies, so no workspace_v1 and no snapshots.
+            sb["node_features"] = [sandbox.RUN_INPUTS_FEATURE]
             caps["sandbox"] = sb
         self._sandbox_up = sb is not None
         return caps
@@ -283,6 +283,11 @@ class Node:
         if refusal:
             self._result(cid, False, *refusal)
             return
+        try:
+            inputs, grant = sandbox.parse_run_inputs(body)
+        except sandbox.SandboxError as e:
+            self._result(cid, False, e.code, e.message)
+            return
         if self.stop.is_set():
             self._result(cid, False, "unavailable", "shutting down")
             return
@@ -290,9 +295,14 @@ class Node:
             self._result(cid, False, "resource_exhausted", "sandbox busy")
             return
 
+        def unauthorized():
+            self.registered = False  # register again on the next cycle
+
         def work():
             try:
-                out = self.sandbox.run(env, sandbox.wall_timeout(body))
+                data = (sandbox.fetch_run_inputs(self.gw, self._auth_headers, inputs, grant, self.stop, unauthorized)
+                        if inputs else None)
+                out = self.sandbox.run(env, sandbox.wall_timeout(body), data)
             except sandbox.SandboxError as e:
                 self._result(cid, False, e.code, e.message)
             except Exception:

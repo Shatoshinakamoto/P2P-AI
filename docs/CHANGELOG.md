@@ -8,6 +8,18 @@ Found in PC round rd8: item K never started, because `bash` on the PC's path is 
 ### Dependencies
 - None added or changed.
 
+## 2026-11-12 - Python node: sandbox runs with inputs by reference
+
+### Added
+- Python node (`p2pnode/sandbox.py`, `node.py`, `httpx.py`): `run_job` with `inputs` and `input_grant`. The node checks the list (at most 256 entries and 64 MiB, digests, file ids, whole-number sizes, grant shape) before any download. It downloads each file from `GET /v1/node/files/{file_id}` with the session token and `X-P2P-Grant`, reading at most the signed size plus one byte. It checks size and SHA-256 and sends the content to the runner as `input_data` next to the unchanged envelope. The capability record lists `node_features: ["inputs_v1"]`, so the Go gateway now routes runs with inputs to Python nodes too. Retries: up to five attempts on 429/503 (Retry-After of at most 30 s). A 403, 404, 409 or a mismatch is `aborted`; a 401 makes the node register again.
+
+### Changed
+- [features/sandbox-runner.md](features/sandbox-runner.md) (limitations), [configuration/deploy-compose.md](configuration/deploy-compose.md) (`NODE_LANG`, `SMOKE_SANDBOX_NO_INPUTS` no longer needed for `python`), [platform-roadmap.md](platform-roadmap.md) phase 3.
+
+### Test evidence
+- Cloud: `tests/test_sandbox.py` 27/27 against a mock gateway and a fake runner (good path, changed, longer, revoked and unknown files, 503 retry and give-up, eleven malformed lists, expired session); the full Python node suite passes. HistoryTest links in the PR.
+- Not run yet: the sandbox smoke with `NODE_LANG=python` and inputs against a real runner (PC batch).
+
 ## 2026-11-12 - HistoryTest: Autopilot eval round 6 (six of ten)
 
 ### Added

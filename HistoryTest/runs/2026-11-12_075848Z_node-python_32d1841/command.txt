@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Python`, as an argument list (no shell)
+env P2P_NODE_GPU_PROBE=0 [REDACTED:hostname]/lv2/bin/python -m pytest -q -p no:cacheprovider tests
