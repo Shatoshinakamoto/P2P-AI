@@ -100,6 +100,11 @@ services:
       GATEWAY_NET_TOOLS: ${GATEWAY_NET_TOOLS:-off}
       GATEWAY_NET_ALLOWED_HOSTS: ${GATEWAY_NET_ALLOWED_HOSTS:-}
       GATEWAY_NET_MAX_TEXT_BYTES: ${GATEWAY_NET_MAX_TEXT_BYTES:-65536}
+      # Compose tests (compose_up_test, docs/features/compose-broker.md): a project's compose file, made safe by the
+      # gateway, runs on an approved node's own Docker behind its compose broker with no network. Needs
+      # GATEWAY_WORKSPACE_TOOLS and GATEWAY_EXEC. SECURITY: off by default (NIST CM-7); an exec tool, so every call
+      # in an agent run waits for the run's owner and Auto-approve never approves it.
+      GATEWAY_COMPOSE_TESTS: ${GATEWAY_COMPOSE_TESTS:-false}
       # Experience store (ADR-023): records of what worked in Autopilot runs, without project text. Off by default.
       GATEWAY_EXPERIENCE: ${GATEWAY_EXPERIENCE:-false}
       GATEWAY_EXPERIENCE_MAX_RECORDS: ${GATEWAY_EXPERIENCE_MAX_RECORDS:-5000}

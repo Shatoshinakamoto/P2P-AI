@@ -11,6 +11,7 @@
 # Synopsis:
 #   deploy/volunteer/setup.sh [--linux base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|off]
 #       [--web off|docs|open] [--gpu auto|nvidia|amd|none] [--host-ollama] [--models LIST] [--dev-tools]
+#       [--docker-tests]
 #   deploy/volunteer/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
 #       --pubkey <64 hex> --token-file ./enroll_token [options]
 #
@@ -34,6 +35,11 @@
 #   - Every optional part is off unless chosen or detected (NIST CM-7). The probes must pass after start;
 #     a failed probe stops the stack and the script exits 5 (NIST SC-7, fail closed).
 #   - Runs as the invoking user; needs only permission to use Docker, never sudo (NIST AC-6).
+#   - --docker-tests (opt-in) adds the compose broker, the one container that holds this machine's Docker socket
+#     (an accepted risk, docs/SECURITY-LOG.md 2026-11-12): it has no network, no capabilities and a read-only
+#     root, and runs only tests signed by this node's gateway. Setup refuses an engine that is not Linux or older
+#     than 26 (CVE-2024-29018) and reads the socket's group with the broker itself, in a container with no
+#     network and the socket mounted read-only (docs/features/compose-broker.md).
 #   - Files are written to a temporary name and renamed (CWE-367); existing files are kept unless --force.
 # Exit codes: 0 done; 1 usage; 2 bad value or host check failed; 3 tool missing; 4 a Docker step failed;
 #   5 an isolation probe failed.
@@ -62,6 +68,7 @@ readonly host_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'
 gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
 node_name="volunteer-node" models="llama3.2:1b" gpu="auto" host_ollama=0 linux="base" web="off" dev_tools=0
 serve_nodes=0 public_host="" gpus="" mock=0 start=1 build=1 probe=1 force=0 gateway_on_lan=0 browser=0
+docker_tests=0
 
 die() { local code="$1"; shift; echo "setup: $*" >&2; exit "$code"; }
 match() { [[ "$1" =~ $2 ]]; }
@@ -80,6 +87,9 @@ What runs:
   --web MODE           web tools: off (default), docs (documentation sites only), open (any public site)
   --browser            with --web: a headless browser in the web runner for web_browse (Playwright MCP,
                        Chromium; about 1 GB of memory)
+  --docker-tests       compose tests: a broker starts tested compose stacks on this machine's Docker with no
+                       network and removes them afterwards (it holds the Docker socket; Linux engine, Docker 26+;
+                       with --dev-tools the own gateway offers compose_up_test to admin keys)
   --gpu KIND           auto (default), nvidia, amd (Linux only), none (CPU)
   --host-ollama        use the Ollama installed on this host (AMD on Windows, macOS); auto-picked when no
                        GPU can be passed in and an Ollama answers on 127.0.0.1:11434
@@ -118,6 +128,7 @@ while [ $# -gt 0 ]; do
         --linux) need "$@"; linux="$2"; shift 2 ;;
         --web) need "$@"; web="$2"; shift 2 ;;
         --browser) browser=1; shift ;;
+        --docker-tests) docker_tests=1; shift ;;
         --gpu) need "$@"; gpu="$2"; shift 2 ;;
         --host-ollama) host_ollama=1; shift ;;
         --models) need "$@"; models="$2"; shift 2 ;;
@@ -238,6 +249,19 @@ else
     esac
 fi
 
+# Compose tests: the broker needs a Linux engine (Docker Desktop's counts) that has the fix of CVE-2024-29018.
+# SECURITY: checked before anything is written; the broker checks the engine again at every start (fail closed).
+if [ "$docker_tests" = 1 ]; then
+    engine_os="" engine_ver=""
+    read -r engine_os engine_ver <<EOT || true
+$(docker version --format '{{.Server.Os}} {{.Server.Version}}' 2>/dev/null || true)
+EOT
+    [ "$engine_os" = linux ] || die 2 "--docker-tests needs a Linux Docker engine (Docker Desktop in Linux containers mode counts)"
+    engine_major="${engine_ver%%.*}"
+    case "$engine_major" in '' | *[!0-9]*) engine_major=0 ;; esac
+    [ "$engine_major" -ge 26 ] || die 2 "--docker-tests needs Docker Engine 26 or newer (older engines let an internal network resolve outside names, CVE-2024-29018)"
+fi
+
 # ---- 3. Files ------------------------------------------------------------------------------------
 cd "$here"
 for f in .env secrets gateway tls; do
@@ -311,6 +335,27 @@ fi
 web_socket="" web_pass=""
 if [ "$web" != off ]; then add_profile web; web_socket="/run/p2p-web/web.sock"; web_pass="egress:3128"; fi
 [ "$browser" = 1 ] && files="$files:compose.browser.yml"
+broker_lines=""
+if [ "$docker_tests" = 1 ]; then
+    files="$files:compose.docker-tests.yml"; add_profile docker-tests
+    broker_image="p2p-ai/compose-broker:dev"
+    if [ "$build" = 1 ]; then
+        docker build -q -t "$broker_image" -f "$(hostpath "$here/../Dockerfile.compose-broker")" "$(hostpath "$here/../..")" >/dev/null \
+            || die 4 "building the compose broker (p2p-ai/compose-broker:dev) failed"
+    fi
+    docker image inspect "$broker_image" >/dev/null 2>&1 || die 3 "--docker-tests: the image p2p-ai/compose-broker:dev is missing (build it, or leave out --no-build)"
+    # The group that may open the engine socket, read where the broker will run: on Docker Desktop it exists only
+    # inside Docker's VM (it is 0 there). SECURITY: a throw-away broker container with no network, no capabilities,
+    # a read-only root and the socket mounted read-only; --socket-gid only stats the socket (CWE-250, NIST AC-6).
+    sock_gid="$(docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+        --user 10007:10007 --mount type=bind,source=/var/run/docker.sock,target=/var/run/docker.sock,readonly \
+        "$broker_image" --socket-gid 2>/dev/null || true)"
+    match "$sock_gid" '^[0-9]{1,10}$' || die 4 "--docker-tests: could not read the Docker socket's group (p2pcompose --socket-gid)"
+    broker_lines="# Compose tests (setup.sh --docker-tests; docs/features/compose-broker.md): the broker's group for the
+# engine socket, read by p2pcompose --socket-gid.
+P2P_DOCKER_SOCKET_GID=$sock_gid
+P2P_COMPOSE_BROKER_IMAGE=$broker_image"
+fi
 gw_pass=""; [ "$mode" = local ] && gw_pass="gateway:8090"
 relay_lines=""
 if [ "$mode" = remote ]; then
@@ -334,9 +379,15 @@ esac
 
 gw_tools=""
 if [ "$mode" = local ]; then
-    exec_mode="off"; net_tools="off"; ws="false"
+    exec_mode="off"; net_tools="off"; ws="false" compose_tests="false"
     if [ "$dev_tools" = 1 ]; then
         ws="true"; [ "$linux" != off ] && exec_mode="admin"; [ "$web" != off ] && net_tools="admin"
+        # compose_up_test is an exec tool: it needs GATEWAY_EXEC, which --dev-tools sets with a Linux environment.
+        if [ "$docker_tests" = 1 ]; then
+            if [ "$exec_mode" != off ]; then compose_tests="true"
+            else echo "setup: --docker-tests with --linux off: the own gateway does not offer compose_up_test (it needs GATEWAY_EXEC, which needs a Linux environment)"
+            fi
+        fi
     fi
     approval="false" node_bind="127.0.0.1" approvals_file=""
     [ "$serve_nodes" = 1 ] && approval="true" node_bind="0.0.0.0" approvals_file="/data/node-approvals.json"
@@ -346,6 +397,7 @@ GATEWAY_WORKSPACE_TOOLS=$ws
 GATEWAY_AGENT_RUNS=$ws
 GATEWAY_EXEC=$exec_mode
 GATEWAY_NET_TOOLS=$net_tools
+GATEWAY_COMPOSE_TESTS=$compose_tests
 # 127.0.0.1 = only this stack's node attaches; setup.sh --serve-nodes = 0.0.0.0 with approval on.
 GATEWAY_NODE_BIND=$node_bind
 GATEWAY_NODE_REQUIRE_APPROVAL=$approval
@@ -377,6 +429,7 @@ P2P_EGRESS_MODE=${web/off/docs}
 P2P_NODE_MCP_NODE_PATH=$mcp_path
 $gw_tools
 $relay_lines
+$broker_lines
 # Isolation probes (profile probe): addresses that must stay unreachable, and what each place needs.
 P2P_PROBE_MUST_FAIL=$lan_targets
 P2P_PROBE_BACKEND_PASS=$backend_pass

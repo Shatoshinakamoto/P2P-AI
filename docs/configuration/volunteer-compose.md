@@ -35,7 +35,7 @@ over with new secrets. Run Compose commands without `--profile`: that flag repla
 | `linux` | `sandbox` | `--linux` other than `off` (default `base`) |
 | `web` | `web`, `egress` | `--web docs` or `--web open` |
 | `probe` | `probe-backend`, `probe-gateway`, `probe-web`, `probe-relay` (remote overlay) | setup runs them after start |
-| `docker-tests` | `compose-broker` (Docker tests overlay) | by hand for now (section "Docker tests overlay"); `setup.sh --docker-tests` with the gateway tool |
+| `docker-tests` | `compose-broker` (Docker tests overlay) | `--docker-tests` (section "Docker tests overlay") |
 
 `p2p-node`, `ollama-mock` (overlay) and `gateway-relay` (remote overlay) have no profile and always run.
 
@@ -149,13 +149,14 @@ whatever the list says.
 
 Lets the node run Docker compose tests on this machine's engine behind the compose broker
 ([features/compose-broker.md](../features/compose-broker.md)). Off unless `COMPOSE_FILE` lists the overlay **and**
-`COMPOSE_PROFILES` holds `docker-tests`. Until `setup.sh --docker-tests` exists (it comes with the gateway tool), add
-both by hand and set `P2P_DOCKER_SOCKET_GID` (steps in the feature page, section 4). Added 2026-11-12 by the thread
-"Prebundle dev MCP tools and context pooling".
+`COMPOSE_PROFILES` holds `docker-tests`. `setup.sh --docker-tests` writes both, `P2P_DOCKER_SOCKET_GID` (read by
+`p2pcompose --socket-gid`; 0 on Docker Desktop) and `P2P_COMPOSE_BROKER_IMAGE`, after checking for a Linux engine
+26.0 or later; with `--dev-tools` it also sets `GATEWAY_COMPOSE_TESTS=true` for the own gateway. The steps by hand are
+in the feature page, section 4. Added 2026-11-12 by the thread "Prebundle dev MCP tools and context pooling".
 
 | Key | Type | Default | Allowed | Required | Description | Security |
 |---|---|---|---|---|---|---|
-| `P2P_DOCKER_SOCKET_GID` | integer | none | the numeric group of the engine socket, from `p2pcompose --socket-gid` | **yes** with the overlay (Compose stops with a message without it) | added to the broker's groups so it can open the socket | that group is root-equivalent; only the broker gets it (CIS Docker 5.31) |
+| `P2P_DOCKER_SOCKET_GID` | integer | none (setup writes it) | the numeric group of the engine socket, from `p2pcompose --socket-gid` | **yes** with the overlay (Compose stops with a message without it) | added to the broker's groups so it can open the socket | that group is root-equivalent; only the broker gets it (CIS Docker 5.31). On Docker Desktop it is 0 (root's group inside Docker's VM), still only for the broker, which has no network, no capabilities and a read-only root |
 | `P2P_DOCKER_SOCKET` | path | `/var/run/docker.sock` | the engine's Unix socket on the host | no | mounted into the broker only | point it at a **rootless** engine's socket for less risk |
 | `P2P_COMPOSE_BROKER_IMAGE` | image | `p2p-ai/compose-broker:dev` | an image name, best with `@sha256:` | no | the broker image (`deploy/Dockerfile.compose-broker`) | pin by digest in production (CIS Docker 4.2) |
 | `P2P_COMPOSE_REGISTRIES` | list | `docker.io,ghcr.io,quay.io,registry.access.redhat.com` | 1-16 DNS names, no address, port or `localhost` | no | registries test images may come from | fewer is safer; see [files/compose-allowlist.md](../files/compose-allowlist.md) |
@@ -191,6 +192,7 @@ allows that mount for this service only, and only with `network_mode: none`.
 | `GATEWAY_WORKSPACE_SYNC`, `GATEWAY_WORKSPACE_TOOLS`, `GATEWAY_AGENT_RUNS` | bool | `false` (`true` with `--dev-tools`) | `true`, `false` | no | developer features | off by default (NIST CM-7) |
 | `GATEWAY_EXEC` | string | `off` (`admin` with `--dev-tools` and `linux`) | `off`, `admin` | no | who may run code jobs | never `all` on a volunteer machine |
 | `GATEWAY_NET_TOOLS` | string | `off` (`admin` with `--dev-tools` and `web`) | `off`, `admin` | no | who may use `web_fetch` | admin keys only |
+| `GATEWAY_COMPOSE_TESTS` | bool | `false` (`true` with `--dev-tools`, `--docker-tests` and `linux`) | `true`, `false` | no | offers `compose_up_test` on this node's broker ([features/compose-broker.md](../features/compose-broker.md)) | an exec tool: admin keys only here (`GATEWAY_EXEC=admin`), every call in an agent run waits for the owner |
 | `GATEWAY_NET_ALLOWED_HOSTS`, `GATEWAY_SHELL_SESSIONS`, `GATEWAY_ORCHESTRATION_TOOLS`, `GATEWAY_RUN_PROBE` (`on`), `GATEWAY_LOG_FORMAT` (`json`), `GATEWAY_ACCESS_LOG` (`true`) | various | as shown | see [gateway-compose.md](gateway-compose.md) | optional | same meaning as for the peer gateway | logging stays on (NIST AU-2) |
 
 Fixed in `compose.yml` (not settable): TLS files `/tls/tls.crt` and `/tls/tls.key`; the three `*_FILE` secrets;
@@ -280,7 +282,9 @@ Docker tests overlay, the lines that differ or are added:
 ```
 COMPOSE_FILE=compose.yml:compose.nvidia.yml:compose.docker-tests.yml
 COMPOSE_PROFILES=gateway,ollama,linux,web,docker-tests
-P2P_DOCKER_SOCKET_GID=998                     # from p2pcompose --socket-gid (example value)
+P2P_DOCKER_SOCKET_GID=998                     # from p2pcompose --socket-gid (example value; 0 on Docker Desktop)
+P2P_COMPOSE_BROKER_IMAGE=p2p-ai/compose-broker:dev
+GATEWAY_COMPOSE_TESTS=true                    # own gateway with --dev-tools only
 P2P_COMPOSE_REGISTRIES=quay.io,registry.access.redhat.com   # optional: fewer registries
 P2P_COMPOSE_MEMORY_BUDGET_MB=2048             # optional: smaller tests
 ```

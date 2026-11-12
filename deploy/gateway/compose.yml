@@ -90,6 +90,10 @@ services:
       GATEWAY_NET_TOOLS: ${GATEWAY_NET_TOOLS:-off}
       GATEWAY_NET_ALLOWED_HOSTS: ${GATEWAY_NET_ALLOWED_HOSTS:-}
       GATEWAY_NET_MAX_TEXT_BYTES: ${GATEWAY_NET_MAX_TEXT_BYTES:-65536}
+      # Compose tests on volunteers' own Docker behind their compose broker (compose_up_test), off by default.
+      # Needs WORKSPACE_TOOLS and EXEC. SECURITY: an exec tool; in agent runs every call waits for the run's owner
+      # (NIST CM-7, AC-3; docs/features/compose-broker.md).
+      GATEWAY_COMPOSE_TESTS: ${GATEWAY_COMPOSE_TESTS:-false}
       # Remote MCP endpoint for MCP clients such as Hermes, off by default; needs WORKSPACE_TOOLS.
       # SECURITY: read-only sessions unless an editor asks for write access; membership re-checked on
       # every message (NIST AC-3; docs/features/remote-mcp-endpoint.md).

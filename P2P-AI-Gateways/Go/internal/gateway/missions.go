@@ -305,6 +305,11 @@ func (g *Gateway) initMissions() error {
 		if g.agents.holdsWebContent(runID) {
 			return p.Tool, path, "this run read web pages, so a person decides its writes and commands", false
 		}
+		// SECURITY (not switchable either): a compose test starts containers from public images on a volunteer's own
+		// Docker engine, so a person decides every one (compose_test_tools.go; OWASP LLM06, NIST AC-3).
+		if t, known := workspaceTools[p.Tool]; known && t.Kind == toolKindCompose {
+			return p.Tool, path, "a compose test runs containers on a volunteer's machine, so a person decides it", false
+		}
 		// SECURITY: protected paths and credential-looking content are never auto-approved; the call stays pending
 		// for a person (missions_approve_guard.go; OWASP LLM06, NIST AC-6, CM-5).
 		if g.Cfg.AutopilotAutoApproveGuard {

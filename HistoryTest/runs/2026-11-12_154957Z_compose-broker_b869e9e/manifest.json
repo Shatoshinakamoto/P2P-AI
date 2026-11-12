@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "53fa91596d32cc8c3afdacb73a650dbac5d915d46c98dbcaf50fa4a6fbcbc8ef",
+   "size": 2126
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "4d1a1a2b3e8797b4db0a10d04213c190fff651e2ad6a7792d1a446a8b8420564",
+   "size": 135
+  },
+  "logs/rd24-build.log": {
+   "sha256": "15c40bb972544178181c45df871042ef2c8f670e793cdb847e737ad7fe299128",
+   "size": 1838
+  },
+  "logs/rd24-engine.log": {
+   "sha256": "60b936a38f96af5eccacd14ad814d6b44dd04266f13c2d3f27f3e84bb2086c71",
+   "size": 2902
+  },
+  "logs/rd24-env.log": {
+   "sha256": "49807a3df540478622ef16c3e07342d95c0cc38d65efd350cf6317aa5533630c",
+   "size": 35
+  },
+  "logs/rd24-gid.log": {
+   "sha256": "60c7960300f56d44268b276573a086c2fbcf64d568a8aea4e75966d2faf4df24",
+   "size": 7
+  },
+  "logs/rd24-sha.txt": {
+   "sha256": "b6cafa7babc0bf5dbd75744d5f4008d9de0a19af470ad1520ae065173549111d",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "df0714f25c00a01752c2ab46a21350cfc80ce466e0fd00a6dbb1dd11e5cdec39",
+   "size": 233
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1a06e2ebd6c1129aa9e3e9d38a1a55523779f36b5717d6fff3e11129a6786f22",
+  "run_id": "2026-11-12_154434Z_sandbox-root-compose_10be75c"
+ },
+ "run": {
+  "area": "compose-broker",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T15:49:57Z",
+  "commit": "b869e9e",
+  "count_unit": "",
+  "date_utc": "2026-11-12T15:49:57Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_154957Z_compose-broker_b869e9e",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 5,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd24-b869e9e",
+  "title": "compose broker engine tests on Docker Desktop 29.9.2",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

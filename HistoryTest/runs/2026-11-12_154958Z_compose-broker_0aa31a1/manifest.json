@@ -1,0 +1,90 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "108af443ad4062a359aa1c9abf978b046a98a2128c3be66400de9439bab1474a",
+   "size": 1986
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "76c15da2eb07eb9d3d1d3c03b1e7e34b246bde3574fd518182c8035fe3f5265c",
+   "size": 135
+  },
+  "logs/rd25-brokerlog.log": {
+   "sha256": "2d112766c0c2d1fa13b611c64ab462799dadb204f3df08d4bc7fb045422bf8c8",
+   "size": 204
+  },
+  "logs/rd25-build.log": {
+   "sha256": "b9ca730bc05504ace3cb56c9165347b275ca1f8567eccbbb67e3830a6b6824dd",
+   "size": 1890
+  },
+  "logs/rd25-down.log": {
+   "sha256": "677fd7b3f2668627d3217401224fec8418c774e93f545a647d41192827d96aa2",
+   "size": 1721
+  },
+  "logs/rd25-env.log": {
+   "sha256": "49807a3df540478622ef16c3e07342d95c0cc38d65efd350cf6317aa5533630c",
+   "size": 35
+  },
+  "logs/rd25-hardening.log": {
+   "sha256": "24a1be17562416cd1c7a54336b252e12295f27cb094e98991f26f9b0dd383a99",
+   "size": 1560
+  },
+  "logs/rd25-ps.log": {
+   "sha256": "3c174024bbe6804b81e97e875c9660e072c3da2e94245450f4f8603865e13bd0",
+   "size": 945
+  },
+  "logs/rd25-setup.log": {
+   "sha256": "c32c7036d1bbc17b7369578e451e2e8249f9c81f6b1e740ff776bb5f7023c868",
+   "size": 299
+  },
+  "logs/rd25-sha.txt": {
+   "sha256": "63ae51444c5be24c5faf0c0f7e0d66bb89ebde5cf7b65fda6f8b946d63710c24",
+   "size": 41
+  },
+  "logs/rd25-up.log": {
+   "sha256": "54ceec5d6fe9345cf75d3dd8d62325a40265e3dad775bf0ebfbd72c2bc3d097c",
+   "size": 3523
+  },
+  "results/summary.txt": {
+   "sha256": "3b6e0e44989dc66b67f04a621400942d21e2fc257e9cfbb576540bb011781ee3",
+   "size": 234
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fdaad44cfa0e395c5df85c10a963c77474db3ecb43ed2b5f17f1b73a4e224906",
+  "run_id": "2026-11-12_154958Z_compose-broker_b869e9e"
+ },
+ "run": {
+  "area": "compose-broker",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T15:49:58Z",
+  "commit": "0aa31a1",
+  "count_unit": "",
+  "date_utc": "2026-11-12T15:49:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_154958Z_compose-broker_0aa31a1",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 35,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd25-0aa31a1",
+  "title": "volunteer stack hardening check with compose broker (PC, re-run of rd24)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

@@ -15,6 +15,34 @@
 - `scripts/test-all.sh` / `.ps1`: a "Clients Go" step; `ci-cd.yml`: the module in the Go matrix, govulncheck and
   gosec (with the SAST gate).
 
+## 2026-11-12 - Compose tests from the gateway: `compose_up_test` and `setup.sh --docker-tests`
+
+Requested by Pheonix (2026-11-11 and 2026-11-12: Docker compose tests on volunteer machines, secured and isolated,
+no access to the volunteer's files or LAN). Design part B, step 5, gateway half.
+
+### Added
+- Go gateway: toolkit `compose-test` 0.1.0 (new kind `compose`) with the tool `compose_up_test {path, check?,
+  timeout_s?}`: reads the project's compose file from the copy, makes it safe exactly as `compose_check` does, and
+  sends the signed `compose_up_test` command to an approved node at the caller's trust level whose compose broker
+  reported network `none` and a usable engine; one test per node; `timeout_s` lowered to the node's limit; the answer
+  has the outcome, each service's state, exit code and log tail, the check's output, the sanitizer's findings and a
+  notice, all as untrusted data ([features/compose-broker.md](features/compose-broker.md)).
+- `GATEWAY_COMPOSE_TESTS` (default `false`; needs `GATEWAY_NODE_LISTEN`, `GATEWAY_WORKSPACE_TOOLS` and `GATEWAY_EXEC`),
+  in the admin wizard schema and the gateway compose files
+  ([configuration/gateway-compose.md](configuration/gateway-compose.md)).
+- `deploy/toolkits/compose-test.json` registry entry; the registry test now knows the `compose` kind and allows exec
+  tools only in sandbox and compose toolkits ([files/mcp-toolkits.md](files/mcp-toolkits.md)).
+- `deploy/volunteer/setup.sh --docker-tests`: checks for a Linux engine 26.0 or later, builds the broker image, reads
+  the socket's group with `p2pcompose --socket-gid`, writes the overlay into `.env`, and with `--dev-tools` turns the
+  tool on for the own gateway ([commands/volunteer-setup.md](commands/volunteer-setup.md)).
+- `scripts/volunteer_stack_check.py --compose` and `scripts/volunteer_stack_e2e.sh --docker-tests`: compose tests
+  through the gateway's HTTPS API, end to end ([commands/volunteer-stack-check.md](commands/volunteer-stack-check.md)).
+
+### Changed
+- Agent runs: every `compose_up_test` call waits for the run owner; Autopilot's Auto-approve never approves one,
+  with its guard on or off. MCP sessions do not get the tool.
+- `compose-lab` manifest text: running the safe file is the `compose-test` toolkit, no longer "planned".
+
 ## 2026-11-12 - Root docker-compose.yml: the sandbox runner (profile sandbox)
 
 ### Added

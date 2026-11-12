@@ -6,7 +6,7 @@ with its own gateway and the test-only mock Ollama. Added 2026-11-12. For test m
 ## Synopsis
 
 ```
-scripts/volunteer_stack_e2e.sh --replace [--no-build] [--keep] [--no-canary]
+scripts/volunteer_stack_e2e.sh --replace [--no-build] [--keep] [--no-canary] [--docker-tests]
 ```
 
 Needs bash, Docker with Compose 2.24+, and python3. A normal user that may use Docker; no root.
@@ -19,6 +19,7 @@ Needs bash, Docker with Compose 2.24+, and python3. A normal user that may use D
 | `--no-build` | build | passes `--no-build` to setup (use images that exist) | |
 | `--keep` | remove | leaves the stack and its files for inspection | the generated secrets stay on disk |
 | `--no-canary` | canary on | skips the host canary | |
+| `--docker-tests` | off | adds `--docker-tests` to setup and `--compose` to the API checks, and checks at teardown that no container, network or volume with the broker's test label `io.p2p-ai.compose-test` is left (added 2026-11-12) | needs Docker Engine 26.0+; the broker holds the engine socket while the test runs |
 | `-h`, `--help` | | prints the header | |
 
 No environment variables are read.
@@ -32,7 +33,8 @@ No environment variables are read.
    container running as the gateway's user (UID 10001) can read `tls/server/tls.key` and `tls.crt` but not
    `tls/ca/ca.key` (the modes as Docker sees them, so this check also runs on Windows), and that `.env` holds no
    secret value.
-2. Runs [`volunteer_stack_check.py`](volunteer-stack-check.md) `--sandbox`: models, key, chat, code jobs.
+2. Runs [`volunteer_stack_check.py`](volunteer-stack-check.md) `--sandbox`: models, key, chat, code jobs; with
+   `--docker-tests` also `--compose` (compose tests through the gateway).
 3. **Host canary** (Linux engines): creates a plain internal network, binds a listener to that bridge's host address
    only (never all addresses), and shows a container there reaching it (the gap). Then runs the three probes with that
    address and the default bridge's address as must-fail targets: the stack's networks must not reach them. Skipped
@@ -52,6 +54,7 @@ redacts private addresses in the archived log.
 scripts/volunteer_stack_e2e.sh --replace                       # build and test
 scripts/volunteer_stack_e2e.sh --replace --no-build            # prebuilt images
 scripts/volunteer_stack_e2e.sh --replace --no-build --keep     # leave it running to inspect
+scripts/volunteer_stack_e2e.sh --replace --docker-tests        # also the compose broker and compose_up_test
 python3 scripts/history_test.py run --area volunteer-stack --kind e2e --machine cloud --title "..." \
     --what "..." --how "..." --by "..." --branch-or-pr my-branch --cwd . --timeout 2400 \
     -- bash scripts/volunteer_stack_e2e.sh --replace

@@ -1,0 +1,11 @@
+id: 2026-11-12_155802Z_compose-test_68c442f
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 60
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 12.4
+commit: 68c442f47e48d60c89800d0e59f7a2eb6e9a4d06
+machine: cloud

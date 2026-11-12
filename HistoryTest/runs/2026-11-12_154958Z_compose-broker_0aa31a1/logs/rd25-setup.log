@@ -1,0 +1,4 @@
+2026/11/12 15:27:07 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+setup: mode local; Ollama mock; profiles gateway,linux; files written in /d/p2p-ai-ci/rd25/deploy/volunteer
+setup: --no-start: run 'docker compose up -d --wait' in /d/p2p-ai-ci/rd25/deploy/volunteer when ready
+rc=0
