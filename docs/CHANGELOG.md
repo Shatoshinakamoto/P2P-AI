@@ -1,3 +1,15 @@
+## 2026-11-12 - PC follow-ups: CA bundle in the browser image, Git Bash in the token test
+
+Reported by the PC test thread (runs rd21 and rd22).
+
+### Fixed
+- `deploy/Dockerfile.web` target `browser`: `p2pweb` had no CA bundle (the slim Debian base has none), so every
+  https `web_fetch` in the browser image failed certificate verification and ended as `unreachable`; `web_browse`
+  was not affected (Chromium has its own root store). The image now gets the same `/etc/ssl/certs/ca-certificates.crt`
+  as the default runner image, from the pinned Go build image.
+- `scripts/test_shell_regex_bounds.py` ran plain `bash`, which on Windows can be the WSL launcher. It now uses
+  `P2P_TEST_BASH`, else Git Bash on Windows, else `bash` on `PATH`, never `System32\bash.exe`.
+
 ## 2026-11-12 - Federation Hub: project placement and the placement view (slice 7f)
 
 ### Added
@@ -17,6 +29,7 @@
 
 ### Changed
 - `TestHubMonitorKeyReadsOnlyFourRoutes` now expects 200 on the placement route.
+
 ## 2026-11-12 - Federation Hub site: gateway clusters (slice 7h, part 1)
 
 ### Added

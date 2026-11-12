@@ -1,0 +1,11 @@
+id: 2026-11-12_143713Z_web-browse_35ed59e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 7
+failed: 0
+skipped: 2
+count_unit: tests
+exit_code: 0
+duration_s: 0.8
+commit: 35ed59e22a2a59c3b618b901104446831e5ee191
+machine: cloud

@@ -7,12 +7,14 @@ as ``{16,512}`` is an *invalid regex* there and a ``[[ =~ ]]`` test fails for ev
 ``deploy/`` and ``scripts/`` at 255 or below, and check the token rule that replaced the large bound.
 
 Inputs: the repository's ``*.sh`` files (read only). Outputs: unittest results. Trust boundary: none crossed; the
-scripts are our own source. The token test runs three helper lines of setup.sh in ``bash`` with fixed test values.
+scripts are our own source. The token test runs three helper lines of setup.sh in bash (``find_bash``: Git Bash on
+Windows, never the WSL launcher) with fixed test values.
 
 Security: the enrollment token check is an input allow-list (CWE-20); the test proves it still refuses too short,
 too long and space-holding tokens after the change. Standard library only.
 """
 
+import os
 import pathlib
 import re
 import shutil
@@ -20,6 +22,28 @@ import subprocess
 import unittest
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def find_bash() -> str:
+    """Return the bash that runs setup.sh: $P2P_TEST_BASH, else Git Bash on Windows, else bash on PATH ("" if none).
+
+    SECURITY: on Windows, C:\\Windows\\System32\\bash.exe is the WSL launcher, which would test another machine's
+    bash (and fails when WSL has no distribution, PC run of 2026-11-12); it is never used. Same rule as
+    scripts/remote_gateway_e2e.py find_bash.
+    """
+    given = os.environ.get("P2P_TEST_BASH", "")
+    if given:
+        return given if pathlib.Path(given).is_file() else ""
+    if os.name == "nt":
+        git = pathlib.Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "Git" / "bin" / "bash.exe"
+        if git.is_file():
+            return str(git)
+        found = shutil.which("bash") or ""
+        return "" if "system32" in found.lower() else found
+    return shutil.which("bash") or ""
+
+
+BASH = find_bash()
 # A repeat bound inside a quoted pattern: {n}, {n,} or {n,m}.
 BOUND_RE = re.compile(r"\{([0-9]+)(?:,([0-9]*))?\}")
 RE_DUP_MAX = 255
@@ -49,7 +73,7 @@ class ShellRegexBounds(unittest.TestCase):
         self.assertEqual(bad, [], "repeat bounds over RE_DUP_MAX 255 break Git Bash and musl")
 
 
-@unittest.skipUnless(shutil.which("bash"), "bash not installed")
+@unittest.skipUnless(BASH, "no usable bash (set P2P_TEST_BASH to Git Bash's bash.exe on Windows)")
 class SetupTokenRule(unittest.TestCase):
     """setup.sh's token_ok: 16-512 printable ASCII characters, no spaces."""
 
@@ -63,7 +87,7 @@ class SetupTokenRule(unittest.TestCase):
 
     def ok(self, token):
         # SECURITY: the token is passed as an argument, never spliced into the script text (CWE-78).
-        r = subprocess.run(["bash", "-c", self.helpers + 'token_ok "$1"', "t", token],
+        r = subprocess.run([BASH, "-c", self.helpers + 'token_ok "$1"', "t", token],
                            capture_output=True, text=True, timeout=10, check=False)
         self.assertEqual(r.stderr, "")
         return r.returncode == 0
