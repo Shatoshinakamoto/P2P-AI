@@ -10,6 +10,7 @@ pub mod http;
 pub mod keyfile;
 pub mod lifecycle;
 pub mod mem;
+pub mod model_info;
 pub mod models;
 pub mod netpolicy;
 pub mod node;

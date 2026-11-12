@@ -1,3 +1,23 @@
+## 2026-11-12 — TypeScript, Rust and C++ nodes: model metadata allow-listed
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-200, CWE-209, CWE-400, CWE-770
+- **Severity:** not scored (new command)
+- **Affected:** `P2P-AI-Nodes/TypeScript/src/model_info.ts`, `node.ts`, `ollama.ts`, `http.ts`;
+  `P2P-AI-Nodes/Rust/src/model_info.rs`, `node.rs`, `ollama.rs`, `http.rs`; `P2P-AI-Nodes/CPP/src/model_info.cpp`,
+  `node.cpp`, `ollama.cpp`, `http.cpp`, `p2p.hpp`
+- **What changed:** `model_info` gets the Go node's controls in three more nodes:
+  - the `run_inference` policy and the request_id pattern;
+  - at most two at once (a counter checked before work starts), and none after shutdown began;
+  - a backend call with a 10 s timeout and a 4 MiB answer bound (each HTTP client got a limit argument);
+  - only the allow-listed record is sent, with backend errors not echoed.
+  Rust and C++ check the patterns by hand, so no regex dependency was added.
+- **Why it is secure now:** no node can be used to pass host paths, markup or large data to clients through
+  `/api/show` (CWE-116, CWE-200, CWE-400). Each node answers only for models its policy would let a chat use
+  (NIST AC-3).
+- **Verification:** HistoryTest `model-info` runs. TypeScript `npm test` 303 pass, Rust `cargo test` all suites
+  pass, C++ `p2pnode_tests` 149 of 149. `embed_e2e.py` passes 10 of 10 with the TypeScript, Rust and C++ nodes.
+  `cargo clippy` reports nothing in the new code.
+
 ## 2026-11-12 — Python node: model metadata allow-listed
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-200, CWE-209, CWE-400, CWE-770

@@ -42,7 +42,7 @@ async function answer(gw: MockGateway, n: Node, c: any) {
 }
 
 test("embed returns packed vectors and sends only the allowed fields", () => ready(async (gw, ol, n) => {
-  assert.deepEqual(gw.capabilities.features, ["embed_v1"]);
+  assert.deepEqual(gw.capabilities.features, ["embed_v1", "model_info_v1"]);
   const r = await answer(gw, n, embedCmd("e1", { input: ["hello", "hi"], dimensions: 3, truncate: true, options: { context_tokens: 2048 } }));
   assert.equal(r.ok, true, JSON.stringify(r));
   const e = r.embed;

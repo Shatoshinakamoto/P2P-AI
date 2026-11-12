@@ -28,6 +28,8 @@ pub struct Ollama {
     pc: Client,
     // embed only: a 120 s whole-request timeout, so one embed cannot hold an executor slot for long (CWE-400).
     ec: Client,
+    // model_info: a 10 s timeout, so a stalled backend frees the slot (CWE-400).
+    sc: Client,
     // The checked config URL and address policy, for the stoppable eval request (`generate_stream`).
     base: String,
     allow_remote: bool,
@@ -66,6 +68,7 @@ impl Ollama {
             // SECURITY: the same address policy; only the timeout differs.
             pc: Client::new_with_policy_idle(base, idle, allow_remote),
             ec: Client::new_with_policy(base, crate::embed::TIMEOUT, allow_remote),
+            sc: Client::new_with_policy(base, crate::model_info::TIMEOUT, allow_remote),
             base: base.to_string(),
             allow_remote,
         }
@@ -119,6 +122,17 @@ impl Ollama {
         let mut body = req.clone();
         body["model"] = Value::String(name.to_string());
         self.ec.json("POST", "/api/embed", Some(&body), None)
+    }
+    /// Model metadata from /api/show (NODE-SPEC 3.2 "Model metadata"), read up to 4 MiB (CWE-400) and returned as
+    /// is; the caller reduces it to the allow-list (`model_info::reduce`). SECURITY: only the node's own model name.
+    pub fn show(&self, name: &str) -> Result<Value, HttpErr> {
+        self.sc.json_limit(
+            "POST",
+            "/api/show",
+            Some(&json!({"model": name})),
+            None,
+            crate::model_info::MAX_BYTES,
+        )
     }
     pub fn load(&self, name: &str) -> Result<(), HttpErr> {
         self.keep(name, -1)

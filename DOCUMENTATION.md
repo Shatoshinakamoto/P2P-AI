@@ -4975,7 +4975,7 @@ runs only **p2p-node and ollama** and points the node at a gateway somewhere els
 - [~] Missing API routes: `/v1/embeddings`, `/v1/completions`, `/api/show`, `/api/ps`, `/api/pull` (as an authorized node operation), `/api/embed*`. **All four gateways done** 2026-11-08 (Go and Python, then TypeScript and Rust; unit tests, [features/gateway-api-routes.md](docs/features/gateway-api-routes.md)). Open: a Docker run with a real embedding model. (REQUIREMENTS R-009, R-020; NEXT_TODO P2)
 - [~] Live `GET /v1/models` catalog filtered by what the key may use, with stable ids and stale-node expiry. **All four gateways done** 2026-11-08: per-key model allow-lists, ETag, `GET /v1/models/{id}`. Open: Hermes accepted end to end on a real install. (NEXT_TODO 0.5; GO_FILE_AGENT_HERMES_API.md)
 - [~] Generation options validated and output length capped (`GATEWAY_MAX_OUTPUT_TOKENS`). **All four gateways done** 2026-11-08. Open: a node-side bound. (features/gateway-api-routes.md section 2.7)
-- [ ] NODE-SPEC embedding command (and support in the five nodes), so attached nodes can serve `/v1/embeddings`; a node metadata command for `/api/show`. (features/gateway-api-routes.md section 6) Done 2026-11-12 for the spec, all five nodes and the Go gateway (`embed`, `embed_v1`, `scripts/embed_e2e.py`); `/api/show` on attached nodes: the `model_info` command in the Go and Python nodes and the Go gateway (2026-11-12); open: the TypeScript, Rust and C++ nodes.
+- [ ] NODE-SPEC embedding command (and support in the five nodes), so attached nodes can serve `/v1/embeddings`; a node metadata command for `/api/show`. (features/gateway-api-routes.md section 6) Done 2026-11-12 for the spec, all five nodes and the Go gateway (`embed`, `embed_v1`, `scripts/embed_e2e.py`); `/api/show` on attached nodes: the `model_info` command in all five nodes and the Go gateway (2026-11-12).
 - [x] Nodes keep heartbeating while a `load_model` pull runs: `load_model`/`unload_model` run on a background model worker (queue of 8, in order, stopped at shutdown) in all five nodes (2026-11-12, PRs #386 #387 #388 and the C++ one; NODE-SPEC 3.2 "Model commands"). Windows: Go, Rust (145 passed) and C++ tests passed on the PC (rd16, #391). End-to-end: `scripts/pull_heartbeat_e2e.py` ([commands/pull-heartbeat-e2e.md](docs/commands/pull-heartbeat-e2e.md)); Go and Python pass in the cloud, the other three nodes on the PC next. (features/gateway-api-routes.md section 6)
 - [x] Prometheus metrics in the Python, TypeScript and Rust gateways, same metric names and labels as Go: `GET /metrics` behind `GATEWAY_METRICS_TOKEN` in all four; unit and e2e tests in each language (2026-11-08). (features/gateway-metrics.md)
 - [ ] Redis Sentinel and Cluster URLs. (features/gateway-shared-state.md)
@@ -7137,7 +7137,7 @@ sequenceDiagram
 
 What the gateway sends back on the heartbeat is a closed set of typed commands, each one an Ed25519-signed envelope with
 expiry and a one-time number: `load_model`, `unload_model`, `run_inference`, `cancel_job`, `health_check`, `run_job`,
-`cancel_run`, `eval_job`, on all five nodes `embed` (a node that answers it lists `embed_v1` in its capabilities `features`), on the Go and Python nodes `model_info` (listed as `model_info_v1`), and on the Go node also `web_fetch`, `session_open` and `session_op` (NODE-SPEC section 3.2). A
+`cancel_run`, `eval_job`, on all five nodes `embed` (a node that answers it lists `embed_v1` in its capabilities `features`), on all five nodes `model_info` (listed as `model_info_v1`), and on the Go node also `web_fetch`, `session_open` and `session_op` (NODE-SPEC section 3.2). A
 node never runs a shell or a program for a command itself; `run_job` and sessions go to its sandbox runner. A node refuses
 any envelope whose signature, gateway id, expiry or nonce is wrong.
 
@@ -14851,7 +14851,7 @@ sequenceDiagram
 #### 2.5 `/api/show`
 `POST /api/show {"model": "..."}` (or `"name"`). The model must be in the key's catalog, otherwise 404.
 * When the gateway's own Ollama serves it, its metadata is returned, reduced to `parameters`, `template`, `details`, `model_info`, `capabilities` and `modified_at`. `modelfile` and `license` are never returned: the modelfile names paths on the gateway host.
-* Otherwise the Go gateway (since 2026-11-12) asks up to two attached nodes that serve the model at the key's trust level and list `model_info_v1` (NODE-SPEC 3.2, "Model metadata"; Go and Python nodes so far). The node's record is checked again against the same allow-list (`sanitizeModelInfo`): `details` (format, family, families, parameter_size, quantization_level), `model_info` (`general.architecture`, `general.parameter_count` and `<arch>.context_length`, `embedding_length`, `block_count`, head counts, `feed_forward_length`, `vocab_size`) and `capabilities`. A contributor node never supplies `template`, `parameters`, `modelfile` or `license`. The record is cached per digest for 10 minutes (at most 256 digests). The wait is at most one heartbeat plus 10 s.
+* Otherwise the Go gateway (since 2026-11-12) asks up to two attached nodes that serve the model at the key's trust level and list `model_info_v1` (NODE-SPEC 3.2, "Model metadata"; all five nodes). The node's record is checked again against the same allow-list (`sanitizeModelInfo`): `details` (format, family, families, parameter_size, quantization_level), `model_info` (`general.architecture`, `general.parameter_count` and `<arch>.context_length`, `embedding_length`, `block_count`, head counts, `feed_forward_length`, `vocab_size`) and `capabilities`. A contributor node never supplies `template`, `parameters`, `modelfile` or `license`. The record is cached per digest for 10 minutes (at most 256 digests). The wait is at most one heartbeat plus 10 s.
 * When no node answers (no such node, a refusal, a timeout), the answer is `{"details":{},"model_info":{},"capabilities":["completion"]}`.
 * Both carry `p2p: {providers, clusters, digests}`.
 
@@ -14988,7 +14988,7 @@ None added. TypeScript gateway: Node.js built-ins only (`fetch`, `crypto`). Rust
 * **One model, two names.** A model reported as `m` by one node and `m:latest` by another shows twice in the catalog. Routing treats them as the same.
 * **Digests are reported by nodes.** For attached nodes the digest in the catalog is what the node says it has loaded (the node verified it against Ollama). The gateway cannot check the bytes itself. With `GATEWAY_MODEL_CATALOG_FILE` (Go gateway) the reported digest must equal the operator's pin, which stops a swapped tag but not a node that lies.
 * **Allow-lists are per key, not per user.** The web app's users all share the web's gateway key unless it creates one key per user.
-* **`/api/show` for contributor-only models** is minimal unless a node lists `model_info_v1` (the Go and Python nodes so far; the TypeScript, Rust and C++ nodes follow). Contributor metadata is informational: a node could report a wrong context length within the allow-list, and the first answer for a digest is cached for 10 minutes. Nothing in it is used for routing or limits.
+* **`/api/show` for contributor-only models** is minimal unless a node lists `model_info_v1` (all five nodes since 2026-11-12; an older node build does not). Contributor metadata is informational: a node could report a wrong context length within the allow-list, and the first answer for a digest is cached for 10 minutes. Nothing in it is used for routing or limits.
 * **Batch completions** (several prompts in one request) are refused; send one request per prompt.
 
 ### 7. Troubleshooting
@@ -29088,15 +29088,14 @@ and then:
 3. calls `POST /v1/embeddings` (two inputs, `dimensions: 5`), `POST /api/embed` (`truncate`, `options.num_ctx`) and
    `POST /api/embeddings`, and compares the vectors with the mock's fixed answer `[len(input), 0.5, -1, 0, ...]`;
 4. calls `POST /api/show` (added 2026-11-12, NODE-SPEC 3.2 "Model metadata"): with a node that lists `model_info_v1`
-   (`MODEL_INFO_NODES` in the script; the Go and Python nodes so far) the answer holds the mock's family, context length and
+   (`MODEL_INFO_NODES` in the script; all five nodes) the answer holds the mock's family, context length and
    capabilities; with any other node it is the minimal answer. Either way it never holds the mock's modelfile,
    template, licence or tokenizer data;
 5. checks that a model no node serves is refused, and that no input text appears in the gateway, node or mock logs.
 
 The vectors travel as float32 from the node (`vectors_b64`) and are unpacked by the gateway, so equal values prove
 the whole path. Checked 2026-11-12 in the cloud with all five nodes (Go, Python, TypeScript, Rust and C++): 9 of 9
-each; with the `/api/show` check, 10 of 10 with the Go and Python nodes (both give metadata since the Python node has
-`model_info`).
+each; with the `/api/show` check, 10 of 10 with each of the five nodes, all giving metadata.
 
 ```
 python3 scripts/embed_e2e.py [--node go|python|typescript|rust|cpp] [--cpp-bin FILE] [--keep]
@@ -39671,7 +39670,7 @@ snapshots of a project copy when its workspace manager is on). The Go gateway se
 when the runner appears or goes away.
 Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
 `embed` command (section 3.2); a gateway sends `embed` only to a node that lists it. `model_info_v1` (since
-2026-11-12; Go and Python nodes so far) means the node answers `model_info` (section 3.2, "Model metadata").
+2026-11-12; all five nodes) means the node answers `model_info` (section 3.2, "Model metadata").
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 Optional `net` (Go node, when `web_socket` is set, the web runner answers and it reports `network: "internal"`): the
 runner's own `GET /v1/web/info` record `{version, network, tools["web_fetch"], limits{max_url_bytes, max_body_bytes,
@@ -39719,7 +39718,7 @@ inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_
 2026-11-12; below).
 `embed{request_id, model_digest, input[], truncate?, dimensions?, options?{context_tokens}, origin?}` (all five
 nodes; below).
-`model_info{request_id, model_digest, origin?}` (Go and Python nodes so far, since 2026-11-12; below).
+`model_info{request_id, model_digest, origin?}` (all five nodes, since 2026-11-12; below).
 `session_open{session_id, wall_s?, idle_s?, files?, inputs?, input_grant?, env?, workspace?, origin?}` and
 `session_op{session_id, op, proc_id?, argv?, cwd?, timeout_s?, data?, close_stdin?, offset?, max_bytes?, wait_ms?, origin?}`
 (process sessions; Go node only so far; below).
@@ -39756,7 +39755,7 @@ one vector per input, equal lengths 1-65536 and finite values that fit a float32
 little-endian float32 values per input, in input order. Error messages are fixed and never echo the text or the
 backend's error (CWE-209, CWE-532).
 
-Model metadata (`model_info`; Go and Python nodes so far, listed as `model_info_v1` in capabilities `features`): a small record of
+Model metadata (`model_info`; all five nodes, listed as `model_info_v1` in capabilities `features`): a small record of
 a loaded model's metadata for the gateway's `POST /api/show`, so clients can read the family, size, quantization,
 capabilities and context length of a model that lives only on contributor nodes. The node applies the **same policy as
 `run_inference`** (mode, origin, allow-list, the model must be loaded, limits, the public-network gate). `request_id`
@@ -42789,6 +42788,12 @@ Idle-time self-training (off by default): `"self_training": {"enabled": true}` i
 <!-- source: P2P-AI-Nodes/docs/CHANGELOG.md -->
 
 ## Changelog
+
+### 2026-11-12 - TypeScript, Rust and C++ nodes answer `model_info` (NODE-SPEC 3.2 "Model metadata")
+
+#### Added
+- TypeScript, Rust, C++: the `model_info` command and `features: ["embed_v1", "model_info_v1"]`; all five nodes now
+  answer it. Full entry: [`../../docs/CHANGELOG.md`](docs/CHANGELOG.md).
 
 ### 2026-11-12 - Python node answers `model_info` (NODE-SPEC 3.2 "Model metadata")
 

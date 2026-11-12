@@ -130,13 +130,25 @@ impl Client {
         body: Option<&Value>,
         bearer: Option<&str>,
     ) -> Result<Value, HttpErr> {
+        self.json_limit(method, path, body, bearer, MAX_RESPONSE)
+    }
+
+    /// `json` with another answer bound (`limit` bytes; a larger answer is an error, CWE-400).
+    pub fn json_limit(
+        &self,
+        method: &str,
+        path: &str,
+        body: Option<&Value>,
+        bearer: Option<&str>,
+        limit: u64,
+    ) -> Result<Value, HttpErr> {
         let res = self.call(method, path, body, bearer)?;
         let mut buf = Vec::new();
         res.into_reader()
-            .take(MAX_RESPONSE + 1)
+            .take(limit + 1)
             .read_to_end(&mut buf)
             .map_err(|e| HttpErr::Other(e.to_string()))?;
-        if buf.len() as u64 > MAX_RESPONSE {
+        if buf.len() as u64 > limit {
             return Err(HttpErr::Other("response too large".into()));
         }
         if buf.iter().all(|c| c.is_ascii_whitespace()) {

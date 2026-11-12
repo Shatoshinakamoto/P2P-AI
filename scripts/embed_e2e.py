@@ -35,7 +35,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from selftrain_e2e import ROOT, Checks, build, child_env, free_port, http, node_command, wait_for  # noqa: E402
 
 # Nodes that answer the model_info command (capabilities feature "model_info_v1").
-MODEL_INFO_NODES = ("go", "python")
+MODEL_INFO_NODES = ("go", "python", "typescript", "rust", "cpp")
 MODEL = "mock-embed:1b"  # installed and loaded in the mock from the start
 GATEWAY_ID = "embed-e2e"
 
