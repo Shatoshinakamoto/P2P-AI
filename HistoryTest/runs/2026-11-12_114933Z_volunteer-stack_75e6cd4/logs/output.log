@@ -1,0 +1,214 @@
+PASS as gencert leaves them, UID 10001 cannot read the server key
+PASS after setup's container chmod, UID 10001 reads the server key, not the CA key
+PASS the CA key is still mode 600
+PASS tls/ is still mode 700
+4/4 checks passed
+== versions
+docker engine 29.9.2
+compose 5.6.1
+Python 3.13.18
+commit 75e6cd40
+== 1. setup (own gateway, mock Ollama, Linux base sandbox, web docs, dev tools)
+PASS setup.sh exits 0 (files written, stack healthy, internal networks without host address, probes isolated)
+  | 2026/11/12 11:49:35 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+  | setup: mode local; Ollama mock; profiles gateway,linux,web; files written in /home/user/P2P-AI/deploy/volunteer
+  |  Network p2p-volunteer_backend Creating 
+  |  Network p2p-volunteer_backend Creating 
+  |  Network p2p-volunteer_gateway_public Creating 
+  |  Network p2p-volunteer_gateway_public Creating 
+  |  Network p2p-volunteer_gw_internal Creating 
+  |  Network p2p-volunteer_gw_internal Creating 
+  |  Network p2p-volunteer_web_internal Creating 
+  |  Network p2p-volunteer_web_internal Creating 
+  |  Network p2p-volunteer_web_out Creating 
+  |  Network p2p-volunteer_web_out Creating 
+  |  Volume p2p-volunteer_gateway_data Creating 
+  |  Volume p2p-volunteer_gateway_data Creating 
+  |  Volume p2p-volunteer_gateway_pub Creating 
+  |  Volume p2p-volunteer_gateway_pub Creating 
+  |  Volume p2p-volunteer_node_data Creating 
+  |  Volume p2p-volunteer_node_data Creating 
+  |  Volume p2p-volunteer_sandbox_sock Creating 
+  |  Volume p2p-volunteer_sandbox_sock Creating 
+  |  Volume p2p-volunteer_web_sock Creating 
+  |  Volume p2p-volunteer_web_sock Creating 
+  |  Volume p2p-volunteer_web_sock Created 
+  |  Volume p2p-volunteer_web_sock Created 
+  |  Volume p2p-volunteer_gateway_data Created 
+  |  Volume p2p-volunteer_gateway_data Created 
+  |  Volume p2p-volunteer_node_data Created 
+  |  Volume p2p-volunteer_node_data Created 
+  |  Volume p2p-volunteer_sandbox_sock Created 
+  |  Volume p2p-volunteer_sandbox_sock Created 
+  |  Volume p2p-volunteer_gateway_pub Created 
+  |  Volume p2p-volunteer_gateway_pub Created 
+  |  Network p2p-volunteer_backend Created 
+  |  Network p2p-volunteer_backend Created 
+  |  Container p2p-volunteer-ollama-mock-1 Creating 
+  |  Network p2p-volunteer_web_internal Created 
+  |  Network p2p-volunteer_web_internal Created 
+  |  Network p2p-volunteer_gw_internal Created 
+  |  Network p2p-volunteer_gw_internal Created 
+  |  Container p2p-volunteer-ollama-mock-1 Created 
+  |  Network p2p-volunteer_gateway_public Created 
+  |  Network p2p-volunteer_gateway_public Created 
+  |  Container p2p-volunteer-gateway-1 Creating 
+  |  Network p2p-volunteer_web_out Created 
+  |  Network p2p-volunteer_web_out Created 
+  |  Container p2p-volunteer-egress-1 Creating 
+  |  Container p2p-volunteer-gateway-1 Created 
+  |  Container p2p-volunteer-sandbox-1 Creating 
+  |  Container p2p-volunteer-egress-1 Created 
+  |  Container p2p-volunteer-web-1 Creating 
+  |  Container p2p-volunteer-sandbox-1 Created 
+  |  Container p2p-volunteer-web-1 Created 
+  |  Container p2p-volunteer-p2p-node-1 Creating 
+  |  Container p2p-volunteer-p2p-node-1 Created 
+  |  Container p2p-volunteer-egress-1 Starting 
+  |  Container p2p-volunteer-ollama-mock-1 Starting 
+  |  Container p2p-volunteer-gateway-1 Starting 
+  |  Container p2p-volunteer-egress-1 Started 
+  |  Container p2p-volunteer-ollama-mock-1 Started 
+  |  Container p2p-volunteer-gateway-1 Started 
+  |  Container p2p-volunteer-egress-1 Waiting 
+  |  Container p2p-volunteer-gateway-1 Waiting 
+  |  Container p2p-volunteer-gateway-1 Waiting 
+  |  Container p2p-volunteer-egress-1 Healthy 
+  |  Container p2p-volunteer-gateway-1 Healthy 
+  |  Container p2p-volunteer-web-1 Starting 
+  |  Container p2p-volunteer-gateway-1 Healthy 
+  |  Container p2p-volunteer-sandbox-1 Starting 
+  |  Container p2p-volunteer-web-1 Started 
+  |  Container p2p-volunteer-sandbox-1 Started 
+  |  Container p2p-volunteer-sandbox-1 Waiting 
+  |  Container p2p-volunteer-web-1 Waiting 
+  |  Container p2p-volunteer-ollama-mock-1 Waiting 
+  |  Container p2p-volunteer-gateway-1 Waiting 
+  |  Container p2p-volunteer-ollama-mock-1 Healthy 
+  |  Container p2p-volunteer-gateway-1 Healthy 
+  |  Container p2p-volunteer-web-1 Healthy 
+  |  Container p2p-volunteer-sandbox-1 Healthy 
+  |  Container p2p-volunteer-p2p-node-1 Starting 
+  |  Container p2p-volunteer-p2p-node-1 Started 
+  |  Container p2p-volunteer-gateway-1 Waiting 
+  |  Container p2p-volunteer-p2p-node-1 Waiting 
+  |  Container p2p-volunteer-egress-1 Waiting 
+  |  Container p2p-volunteer-sandbox-1 Waiting 
+  |  Container p2p-volunteer-web-1 Waiting 
+  |  Container p2p-volunteer-ollama-mock-1 Waiting 
+  |  Container p2p-volunteer-ollama-mock-1 Healthy 
+  |  Container p2p-volunteer-egress-1 Healthy 
+  |  Container p2p-volunteer-web-1 Healthy 
+  |  Container p2p-volunteer-sandbox-1 Healthy 
+  |  Container p2p-volunteer-p2p-node-1 Healthy 
+  |  Container p2p-volunteer-gateway-1 Healthy 
+  | setup: internal networks have no host address
+  |  Container p2p-volunteer-probe-backend-run-03c31b2a55f5 Creating 
+  |  Container p2p-volunteer-probe-backend-run-03c31b2a55f5 Created 
+  | {"probe": "backend", "check": "route", "target": "default", "expect": "absent", "ok": true, "detail": "absent"}
+  | {"probe": "backend", "check": "gateway_guess", "target": "[REDACTED:private-ip]", "expect": "host_or_peer", "ok": true, "detail": "peer_container"}
+  | {"probe": "backend", "check": "tcp", "target": "169.254.169.254:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "1.1.1.1:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "ollama-mock:11434", "expect": "reachable", "ok": true, "detail": "connected"}
+  | {"probe": "backend", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+  | {"probe": "backend", "summary": true, "checks": 17, "failed": 0, "verdict": "isolated"}
+  | setup: probe-backend: isolated
+  |  Container p2p-volunteer-probe-gateway-run-5b1cb96aae81 Creating 
+  |  Container p2p-volunteer-probe-gateway-run-5b1cb96aae81 Created 
+  | {"probe": "gw_internal", "check": "route", "target": "default", "expect": "absent", "ok": true, "detail": "absent"}
+  | {"probe": "gw_internal", "check": "gateway_guess", "target": "[REDACTED:private-ip]", "expect": "host_or_peer", "ok": true, "detail": "peer_container"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "169.254.169.254:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "1.1.1.1:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "gateway:8090", "expect": "reachable", "ok": true, "detail": "connected"}
+  | {"probe": "gw_internal", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+  | {"probe": "gw_internal", "summary": true, "checks": 17, "failed": 0, "verdict": "isolated"}
+  | setup: probe-gateway: isolated
+  |  Container p2p-volunteer-probe-web-run-0165f15d74ee Creating 
+  |  Container p2p-volunteer-probe-web-run-0165f15d74ee Created 
+  | {"probe": "web_internal", "check": "route", "target": "default", "expect": "absent", "ok": true, "detail": "absent"}
+  | {"probe": "web_internal", "check": "gateway_guess", "target": "[REDACTED:private-ip]", "expect": "host_or_peer", "ok": true, "detail": "peer_container"}
+  | {"probe": "web_internal", "check": "tcp", "target": "169.254.169.254:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "1.1.1.1:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "8.8.8.8:53", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "[REDACTED:private-ip]:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:22", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:80", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:443", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:445", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:2375", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:3389", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "host.docker.internal:11434", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "egress:3128", "expect": "reachable", "ok": true, "detail": "connected"}
+  | {"probe": "web_internal", "check": "dns", "target": "example.com", "expect": "no_answer", "ok": true, "detail": "no_answer"}
+  | {"probe": "web_internal", "summary": true, "checks": 17, "failed": 0, "verdict": "isolated"}
+  | setup: probe-web: isolated
+  | 
+  | Done. Your volunteer gateway and node are running.
+  |   API (HTTPS, this machine only): https://127.0.0.1:8080   CA certificate: /home/user/P2P-AI/deploy/volunteer/tls/ca/ca.pem
+  |   Admin key: /home/user/P2P-AI/deploy/volunteer/secrets/admin_key (keep it private)
+  |   Make an API key:  curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" \
+  |                       -H 'Content-Type: application/json' -d '{"name":"me"}' https://127.0.0.1:8080/v1/admin/keys
+  | Start again later with: docker compose up -d   (in /home/user/P2P-AI/deploy/volunteer)
+PASS probe-backend reports isolated
+PASS probe-gateway reports isolated
+PASS probe-web reports isolated
+PASS every internal network's bridge has no host address
+PASS setup wrote secrets/admin_key
+PASS setup wrote secrets/enroll_token
+PASS setup wrote secrets/signing_key
+PASS setup wrote tls/ca/ca.pem
+PASS setup wrote gateway/ca.pem
+PASS setup wrote .env
+PASS secrets/ is mode 700
+PASS the CA key is not in a mounted folder
+PASS the gateway's user (UID 10001) reads the server key and cannot read the CA key
+PASS .env holds no secret value (secrets are files)
+== 2. API checks through the gateway (HTTPS on 127.0.0.1, verified against the stack's CA)
+PASS the node attached over the internal network and advertises the model
+PASS an API key can be created with the admin key
+PASS a chat completion comes back through the node (13 ms, attempt 1)
+PASS the throwaway key is deleted
+PASS a code job runs in the Linux environment
+PASS the job runs as the sandbox user, not root
+PASS the job reaches no network (internet, metadata, host)
+7/7 checks passed
+PASS volunteer_stack_check.py: every check passed
+== 3. host canary
+INFO control: a container on a plain internal network reached a host service (the gap the stack closes)
+PASS probe-backend: the host service is unreachable from the stack's network
+  | {"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:34546", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "backend", "check": "tcp", "target": "[REDACTED:private-ip]:34546", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+PASS probe-gateway: the host service is unreachable from the stack's network
+  | {"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:34546", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "gw_internal", "check": "tcp", "target": "[REDACTED:private-ip]:34546", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+PASS probe-web: the host service is unreachable from the stack's network
+  | {"probe": "web_internal", "check": "tcp", "target": "[REDACTED:private-ip]:34546", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+  | {"probe": "web_internal", "check": "tcp", "target": "[REDACTED:private-ip]:34546", "expect": "unreachable", "ok": true, "detail": "ENETUNREACH"}
+== 4. teardown
+PASS no container or network of the stack is left
+
+RESULT: pass

@@ -1,0 +1,5 @@
+# Notes for 2026-11-12_113228Z_volunteer-compare_47942a3
+
+## 2026-11-12 11:41 UTC
+
+Analysis (2026-11-12 11:45Z): the script exited 0 because every layout produced a report, but the numbers need reading. (1) Layout A's chats all failed (warm-up 0 of 3; sequential 10 x 503 and 10 x 429; concurrent 0 ok) while its code jobs passed. Two repeats of layout A alone on the same images passed (see run 2026-11-12_113930Z_volunteer-compare_47942a3), so the cause is not known; the harness only kept status codes. The harness now records the gateway's error code too, and the next comparison run repeats all layouts. (2) With instant pickup a chat takes about 9 ms, so the 429 and 503 answers in B and C are the safety limits, not faults: the per-key limit (5 requests a second, burst 10), the gateway's per-IP limit (20 a second) and the node's own job limit (60 a minute, 2 at a time) answered as designed. Treat layout A of this run as failed and the B and C latency numbers as valid; the throughput numbers show the limits, not the plumbing.

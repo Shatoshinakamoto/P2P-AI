@@ -198,6 +198,15 @@ for CVEs when it is added.
   (the local CA fix this stack needed for Python clients).
 - `HistoryTest/runs/2026-11-12_105803Z_volunteer-compare_b1c09bc`: the comparison runs below, **pass** (every layout
   measured).
+- `HistoryTest/runs/2026-11-12_112920Z_node-pickup_47942a3`: instant pickup, Go gateway and Go node suites (vet for
+  Linux and Windows, `-race`, govulncheck), **pass**.
+- `HistoryTest/runs/2026-11-12_113228Z_volunteer-compare_47942a3`: first comparison with instant pickup; layout A's
+  chats all failed (cause not found; read its notes), B and C valid. `..._113930Z_volunteer-compare_47942a3`: layout A
+  alone with gateway and node logs, **pass**.
+- `HistoryTest/runs/2026-11-12_114434Z_volunteer-compare_01a5ee9` (harness unit tests, **pass**) and
+  `..._114440Z_volunteer-compare_01a5ee9`: the comparison after instant pickup, below, every layout measured.
+- `HistoryTest/runs/2026-11-12_114933Z_volunteer-stack_75e6cd4`: the Windows certificate-mode fix (PC run rd14) and
+  the Linux stack end to end, 31 checks, **pass**.
 
 ### Comparison with today's layout (2026-11-12)
 
@@ -222,8 +231,8 @@ What this shows:
 
 - **Every job waits for the next heartbeat.** Nodes fetch work in their heartbeat answer every
   `P2P_NODE_HEARTBEAT_S` (5 s), so one request at a time takes about 5 s in every layout; the layouts differ by
-  milliseconds. Instant pickup (the gateway holds the heartbeat open until work arrives) was chosen on 2026-11-12 and
-  is the next change; the comparison will be run again with it.
+  milliseconds. Instant pickup (the gateway holds the heartbeat open until work arrives) was chosen on 2026-11-12;
+  the results with it are below.
 - **Empty answers returned as success.** Under concurrent load, some chats came back `200` with no text
   (`no_text_samples` in the reports: `finish_reason` `stop`, `content` null). Cause, confirmed by running B again with
   a raised limit (no failures then): the gateway's per-IP limit (20/s, burst 40) also counted the node's own token
@@ -235,3 +244,38 @@ What this shows:
   gateway, and from it the node could reach the LAN and the cloud metadata address (section 6).
 - **Footprint.** All three run four containers. C costs about 10 MiB more (its own gateway), and its setup takes
   about 4 s longer, mostly the local CA and certificate.
+
+### After instant pickup (2026-11-12)
+
+The same comparison with the Go gateway holding each heartbeat until work arrives
+(`HistoryTest/runs/2026-11-12_114440Z_volunteer-compare_01a5ee9`). The harness now paces sequential chats at one
+every 250 ms (under the per-key limit) and labels each error with the gateway's error code.
+
+| Measure | A: peer-node + gateway | B: all-in-one node + gateway | C: all-in-one stack |
+|---|---|---|---|
+| sequential chat p50 / p95 (ms), before | 5013 / 5019 | 5013 / 5024 | 5013 / 5033 |
+| sequential chat p50 / p95 (ms), after | 11.5 / 15.9 | 11.2 / 14.2 | 11.4 / 14.6 |
+| sequential errors, after | none | none | none |
+| concurrent good answers per second, before / after | 1.17 / 3.03 | 1.21 / 1.43 | 1.49 / 3.03 |
+| concurrent p50 / p95 (ms), after | 38.7 / 47.2 | 31.4 / 36.0 | 42.5 / 51.0 |
+| concurrent errors, after | 383 × `429 rate_limit_exceeded`, 377 × `503 no_capacity` | 8 × `429 rate_limit_exceeded`, **6 × `502 upstream_error`** | 375 × `429 rate_limit_exceeded`, 377 × `503 no_capacity` |
+| code job p50 (ms), before / after | 5012 / 30.8 | 5008 / 26.0 | 5013 / 27.4 |
+| empty answers returned as success, after | 0 | 0 | 0 |
+
+What this shows:
+
+- **A job reaches the node in milliseconds.** One request at a time now takes about 11 ms through the gateway, the
+  node and the mock Ollama, against about 5 s before, in every layout. Code jobs went from about 5 s to about 30 ms.
+- **Throughput is now set by the safety limits, not the plumbing.** The 429 and 503 answers in A and C are the limits
+  working as designed (CWE-770): each client key may send 5 requests a second (burst 10), the gateway takes 20 a
+  second from one address (all client threads share one here), and a node takes 60 jobs a minute and 2 at a time
+  (`rate_limit_per_min`, `max_concurrent_jobs`). The about 3 good answers a second over these 20 s are what was left of
+  the node's burst of 60 plus its refill of 1 a second; sustained, one node takes 1 job a second by default. With a
+  real model an answer takes seconds, so these limits rarely bind.
+- **No empty answers.** The integrity check (attached answers checked against `result_sha256`) and the per-peer
+  bucket removed the empty `200` answers of the first runs.
+- **Open: layout B.** The all-in-one node attached to a separate gateway answered 6 chats with `502 upstream_error`
+  in both runs after instant pickup, and those chats were slow, which is why its throughput is lower. A and C, with
+  the same node code, do not show it. This is being looked into; until then, prefer C (own gateway) or A for a
+  separate gateway.
+- **Layout A once failed every chat** (run `113228Z`) and passed in the three runs after it; the cause is not known.

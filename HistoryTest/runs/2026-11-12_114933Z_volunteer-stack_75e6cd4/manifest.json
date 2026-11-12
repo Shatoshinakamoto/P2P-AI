@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d3b559117b855480dfb4b05d385a5b2939edef9266cf29ce10d7c9017ef67f3b",
+   "size": 2535
+  },
+  "command.txt": {
+   "sha256": "97cc113049cd593a40ff02267df630748bb4fa0d5fb3482ca955d22d2f43e08e",
+   "size": 238
+  },
+  "environment.md": {
+   "sha256": "698b7b3272e0cdce373d1c90c35cc9de6e0a77eb349a9b6c545ea24d980d567b",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "fa0edb091f6aeb185e68717959235aaeda4a0b3afcff69ffe508ce95905bd1a0",
+   "size": 15964
+  },
+  "projects/input/test_tls_modes.sh": {
+   "sha256": "8a549f7d85f145ea6bf24993474a5edc3034e3120fe467a74edb6fdecf0b6496",
+   "size": 2238
+  },
+  "results/summary.txt": {
+   "sha256": "9705604ffebdb6daabbbb5ff7b2820796ec0d93a69f7cee29fc49444098aa341",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f8a3b436c2a336e94fe88d5cbb1dc77085e00f7e643de4a14b9313b99dceb2cc",
+  "run_id": "2026-11-12_114440Z_volunteer-compare_01a5ee9"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "75e6cd4022ab2aafe1069a297342a39e3e0d4dd6",
+  "count_unit": "",
+  "date_utc": "2026-11-12T11:49:33Z",
+  "dirty": true,
+  "duration_s": 33.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_114933Z_volunteer-stack_75e6cd4",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 18
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Volunteer setup: TLS file modes set in a container; Linux end to end",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

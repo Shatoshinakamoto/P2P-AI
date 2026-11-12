@@ -1,0 +1,11 @@
+id: 2026-11-12_112920Z_node-pickup_47942a3
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 8
+failed: 0
+skipped: 7
+count_unit: packages
+exit_code: 0
+duration_s: 187.7
+commit: 47942a36a0f57a8e588d2457b096ff3c6e4baa5f
+machine: cloud

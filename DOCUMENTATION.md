@@ -24573,6 +24573,15 @@ for CVEs when it is added.
   (the local CA fix this stack needed for Python clients).
 - `HistoryTest/runs/2026-11-12_105803Z_volunteer-compare_b1c09bc`: the comparison runs below, **pass** (every layout
   measured).
+- `HistoryTest/runs/2026-11-12_112920Z_node-pickup_47942a3`: instant pickup, Go gateway and Go node suites (vet for
+  Linux and Windows, `-race`, govulncheck), **pass**.
+- `HistoryTest/runs/2026-11-12_113228Z_volunteer-compare_47942a3`: first comparison with instant pickup; layout A's
+  chats all failed (cause not found; read its notes), B and C valid. `..._113930Z_volunteer-compare_47942a3`: layout A
+  alone with gateway and node logs, **pass**.
+- `HistoryTest/runs/2026-11-12_114434Z_volunteer-compare_01a5ee9` (harness unit tests, **pass**) and
+  `..._114440Z_volunteer-compare_01a5ee9`: the comparison after instant pickup, below, every layout measured.
+- `HistoryTest/runs/2026-11-12_114933Z_volunteer-stack_75e6cd4`: the Windows certificate-mode fix (PC run rd14) and
+  the Linux stack end to end, 31 checks, **pass**.
 
 #### Comparison with today's layout (2026-11-12)
 
@@ -24597,8 +24606,8 @@ What this shows:
 
 - **Every job waits for the next heartbeat.** Nodes fetch work in their heartbeat answer every
   `P2P_NODE_HEARTBEAT_S` (5 s), so one request at a time takes about 5 s in every layout; the layouts differ by
-  milliseconds. Instant pickup (the gateway holds the heartbeat open until work arrives) was chosen on 2026-11-12 and
-  is the next change; the comparison will be run again with it.
+  milliseconds. Instant pickup (the gateway holds the heartbeat open until work arrives) was chosen on 2026-11-12;
+  the results with it are below.
 - **Empty answers returned as success.** Under concurrent load, some chats came back `200` with no text
   (`no_text_samples` in the reports: `finish_reason` `stop`, `content` null). Cause, confirmed by running B again with
   a raised limit (no failures then): the gateway's per-IP limit (20/s, burst 40) also counted the node's own token
@@ -24610,6 +24619,41 @@ What this shows:
   gateway, and from it the node could reach the LAN and the cloud metadata address (section 6).
 - **Footprint.** All three run four containers. C costs about 10 MiB more (its own gateway), and its setup takes
   about 4 s longer, mostly the local CA and certificate.
+
+#### After instant pickup (2026-11-12)
+
+The same comparison with the Go gateway holding each heartbeat until work arrives
+(`HistoryTest/runs/2026-11-12_114440Z_volunteer-compare_01a5ee9`). The harness now paces sequential chats at one
+every 250 ms (under the per-key limit) and labels each error with the gateway's error code.
+
+| Measure | A: peer-node + gateway | B: all-in-one node + gateway | C: all-in-one stack |
+|---|---|---|---|
+| sequential chat p50 / p95 (ms), before | 5013 / 5019 | 5013 / 5024 | 5013 / 5033 |
+| sequential chat p50 / p95 (ms), after | 11.5 / 15.9 | 11.2 / 14.2 | 11.4 / 14.6 |
+| sequential errors, after | none | none | none |
+| concurrent good answers per second, before / after | 1.17 / 3.03 | 1.21 / 1.43 | 1.49 / 3.03 |
+| concurrent p50 / p95 (ms), after | 38.7 / 47.2 | 31.4 / 36.0 | 42.5 / 51.0 |
+| concurrent errors, after | 383 × `429 rate_limit_exceeded`, 377 × `503 no_capacity` | 8 × `429 rate_limit_exceeded`, **6 × `502 upstream_error`** | 375 × `429 rate_limit_exceeded`, 377 × `503 no_capacity` |
+| code job p50 (ms), before / after | 5012 / 30.8 | 5008 / 26.0 | 5013 / 27.4 |
+| empty answers returned as success, after | 0 | 0 | 0 |
+
+What this shows:
+
+- **A job reaches the node in milliseconds.** One request at a time now takes about 11 ms through the gateway, the
+  node and the mock Ollama, against about 5 s before, in every layout. Code jobs went from about 5 s to about 30 ms.
+- **Throughput is now set by the safety limits, not the plumbing.** The 429 and 503 answers in A and C are the limits
+  working as designed (CWE-770): each client key may send 5 requests a second (burst 10), the gateway takes 20 a
+  second from one address (all client threads share one here), and a node takes 60 jobs a minute and 2 at a time
+  (`rate_limit_per_min`, `max_concurrent_jobs`). The about 3 good answers a second over these 20 s are what was left of
+  the node's burst of 60 plus its refill of 1 a second; sustained, one node takes 1 job a second by default. With a
+  real model an answer takes seconds, so these limits rarely bind.
+- **No empty answers.** The integrity check (attached answers checked against `result_sha256`) and the per-peer
+  bucket removed the empty `200` answers of the first runs.
+- **Open: layout B.** The all-in-one node attached to a separate gateway answered 6 chats with `502 upstream_error`
+  in both runs after instant pickup, and those chats were slow, which is why its throughput is lower. A and C, with
+  the same node code, do not show it. This is being looked into; until then, prefer C (own gateway) or A for a
+  separate gateway.
+- **Layout A once failed every chat** (run `113228Z`) and passed in the three runs after it; the cause is not known.
 
 
 <!-- source: docs/features/web-fetch.md -->
@@ -31467,8 +31511,8 @@ today's layout against the new one, measured by the same code. Added 2026-11-12.
 ```
 scripts/volunteer_compare.sh --replace [--out DIR] [--layouts A,B,C] [--seq N] [--duration S]
 python3 scripts/volunteer_compare.py --layout A|B|C --gateway https://HOST:PORT --ca CA.pem \
-    --admin-key-file FILE --model NAME --out REPORT.json [--approve] [--seq N] [--concurrency C]
-    [--duration S] [--runs N] [--wait S]
+    --admin-key-file FILE --model NAME --out REPORT.json [--approve] [--seq N] [--seq-interval-ms MS]
+    [--concurrency C] [--duration S] [--runs N] [--wait S]
 ```
 
 Needs Linux Docker Engine (A and B publish the test gateway on the default bridge's address, which Docker Desktop
@@ -31497,6 +31541,7 @@ without `--no-build`, or the prebuild script in a HistoryTest run's `projects/in
 | `--model` | string | required | 1-128 of letters, digits, `._:-/` | the model to chat with |
 | `--approve` | flag | off | | approve attached nodes that wait for approval |
 | `--seq` | integer | `20` | 0-500 | sequential chats after three warm-ups |
+| `--seq-interval-ms` | integer | `250` | 0-10000 | start sequential chats at most this often; 250 stays under the gateway's per-key limit (5 a second, burst 10), so a fast layout measures latency, not the limit; 0 sends them back to back |
 | `--concurrency` | integer | `8` | 1-64 | client threads, one throwaway key each |
 | `--duration` | integer | `20` | 0-600 | seconds of concurrent chats |
 | `--runs` | integer | `0` | 0-100 | code jobs (`python3 -c print(1)`) through `/v1/runs` |
@@ -31507,7 +31552,8 @@ without `--no-build`, or the prebuild script in a HistoryTest run's `projects/in
 
 Per layout: setup time (wall clock of the layout's setup script, images prebuilt); seconds until a node is attached and
 until the model is listed, counted from when measuring starts after setup; sequential chat latency (p50, p95, mean);
-concurrent chats (successful requests per second, p50, p95, error labels such as `429` or `200_no_text`); code-job
+concurrent chats (successful requests per second, p50, p95, error labels such as `429 rate_limit_exceeded`,
+`503 no_capacity` or `200_no_text`); code-job
 latency; containers, memory in use and published ports of the layout's projects (`docker stats`, `docker inspect`); and
 an isolation probe ([isolation-probe](docs/commands/isolation-probe.md)) on every network the node container joins.
 
@@ -31517,9 +31563,18 @@ unwanted one (the host or the LAN). When a chat answers 200 without assistant te
 three `no_text_samples`: the answer's top-level keys, `finish_reason`, the content's type and length and the time,
 never the text itself.
 
+An error label is the HTTP status followed by the gateway's error code (`error.code` of the answer). Only a code of
+1-40 lower-case letters and underscores is kept, never the message, because the answer is untrusted (CWE-117, CWE-532).
+The codes tell a safety limit from a fault: `rate_limit_exceeded` is the per-key limit (5 a second, burst 10) or the
+gateway's per-IP limit (20 a second; every client thread shares one address), and `no_capacity` means the node refused
+for its own limits (`rate_limit_per_min` 60 and `max_concurrent_jobs` 2 by default). Those are the limits working as
+designed (CWE-770). `upstream_error`, `data_loss` and `200_no_text` are faults.
+
 The mock Ollama answers at once, so the times are the plumbing (gateway, node, TLS, sockets, scheduling), not a model.
-**Known effect:** the nodes fetch work in their heartbeat answer every `P2P_NODE_HEARTBEAT_S` (5 s), so one request at a
-time waits close to 5 s in every layout.
+**Known effect:** before instant pickup (2026-11-12) the nodes fetched work in their heartbeat answer every
+`P2P_NODE_HEARTBEAT_S` (5 s), so one request at a time waited close to 5 s in every layout. The Go node now asks the
+gateway to hold its heartbeat until work arrives (NODE-SPEC section 3, "Instant pickup"), and a chat takes about 10 ms;
+with that, concurrent throughput is set by the limits above, not by the plumbing.
 
 ### Security
 
@@ -31551,6 +31606,11 @@ python3 scripts/history_test.py run --area volunteer-compare --kind e2e --machin
 - `HistoryTest/runs/2026-11-12_105803Z_volunteer-compare_b1c09bc`: all three layouts, 20 sequential chats, 20 s
   concurrent, 5 code jobs; results and findings in
   [features/volunteer-all-in-one.md](docs/features/volunteer-all-in-one.md) section 8.
+- `HistoryTest/runs/2026-11-12_113228Z_volunteer-compare_47942a3`: with instant pickup; layout A's chats failed (cause
+  not found, see its notes), B and C about 9 ms a chat.
+- `HistoryTest/runs/2026-11-12_113930Z_volunteer-compare_47942a3`: layout A alone, with gateway and node logs: passed.
+- Unit tests of the harness: `python3 -I scripts/test_volunteer_compare.py` (error labels, the code filter, the paced
+  loop against a fake gateway with a per-key limit).
 
 
 <!-- source: docs/commands/volunteer-setup.md -->
@@ -31575,7 +31635,11 @@ the containers run as their own non-root users. Works in Git Bash on Windows (pa
 **Windows note (2026-11-12):** NTFS has no POSIX modes, so under Git Bash the 0700 and 0644 modes below are tried and
 skipped when they cannot apply (before this, `mkdir -m` stopped setup). The folders then keep the NTFS permissions
 they inherit, so keep the checkout inside your own user profile, where other users cannot read it. On Linux and
-macOS a mode that cannot be set still stops setup.
+macOS a mode that cannot be set still stops setup. The certificate files are the exception: Docker Desktop keeps the
+Linux modes of files a container writes in the shared folder's own metadata, which a Git Bash `chmod` does not
+change, so the gateway (UID 10001) could not read `tls/server/tls.key` (PC run rd14). Setup therefore sets
+`tls/server` to 0755 and `tls.key` to 0644 inside the same locked-down container that made them (no network, no
+capabilities, read-only root, your user), on every platform; the CA key stays 0600 and is never mounted.
 
 ### Options
 
@@ -31737,8 +31801,10 @@ No environment variables are read.
 1. Removes anything an earlier run left (by the Compose project label), then runs `setup.sh --force --mock-ollama
    --models mock-model:1b --linux base --web docs --dev-tools`. Checks setup's own results (host-address check, three
    probes), that the secrets, certificates and `.env` exist, that `secrets/` is 0700 (skipped under Git Bash on
-   Windows, where NTFS has no POSIX modes; the output says `SKIP`), that no CA key is in a mounted folder and that
-   `.env` holds no secret value.
+   Windows, where NTFS has no POSIX modes; the output says `SKIP`), that no CA key is in a mounted folder, that a
+   container running as the gateway's user (UID 10001) can read `tls/server/tls.key` and `tls.crt` but not
+   `tls/ca/ca.key` (the modes as Docker sees them, so this check also runs on Windows), and that `.env` holds no
+   secret value.
 2. Runs [`volunteer_stack_check.py`](docs/commands/volunteer-stack-check.md) `--sandbox`: models, key, chat, code jobs.
 3. **Host canary** (Linux engines): creates a plain internal network, binds a listener to that bridge's host address
    only (never all addresses), and shows a container there reaching it (the gap). Then runs the three probes with that

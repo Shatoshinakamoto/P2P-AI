@@ -1,0 +1,14 @@
+{
+ "A": {
+  "containers": 4,
+  "memory_mib": 51.4,
+  "names": [
+   "p2p-cmp-gw-gateway-1",
+   "p2p-peer-node-ollama-1",
+   "p2p-peer-node-p2p-node-1",
+   "p2p-peer-node-sandbox-1"
+  ],
+  "published_ports": 2,
+  "setup_s": 10.06
+ }
+}

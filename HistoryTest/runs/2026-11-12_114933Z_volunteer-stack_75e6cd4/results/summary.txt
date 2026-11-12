@@ -1,0 +1,11 @@
+id: 2026-11-12_114933Z_volunteer-stack_75e6cd4
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 33.0
+commit: 75e6cd4022ab2aafe1069a297342a39e3e0d4dd6
+machine: cloud

@@ -1,0 +1,99 @@
+== the only differences from the repository's Dockerfiles
+6c6
+< RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+---
+> RUN --mount=type=secret,id=ca,target=/run/secrets/ca SSL_CERT_FILE=/run/secrets/ca CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+20c20
+< RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+---
+> RUN --mount=type=secret,id=ca,target=/run/secrets/ca PIP_CERT=/run/secrets/ca pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+== build
+sha256:086483a21dc3500ff7239139abb07ea7987a78fc7ac3f490551428cb613ea2c4
+sha256:f59c0a7405f00587801ba16bbc73ed6edf95fe0ff73ad66152c28f0e5a59e21d
+sha256:94cdf1467d42e3e4fdbd74e685f6e7a01148a356d8c5d2581433453e56dd4914
+ Image p2p-ai/web-runner:dev Building 
+ Image p2p-ai/ollama-guard:dev Building 
+ Image p2p-ai/node:go Building 
+ Image p2p-ai/sandbox:dev Building 
+ Image p2p-ai/ollama-guard:dev Building 
+ Image p2p-ai/egress:dev Building 
+ Image p2p-ai/ollama-guard:dev Built 
+ Image p2p-ai/node:go Built 
+ Image p2p-ai/sandbox:dev Built 
+ Image p2p-ai/egress:dev Built 
+ Image p2p-ai/web-runner:dev Built 
+ Image p2p-ai/ollama-guard:dev Built 
+p2p-ai/egress:dev edb88339d0ff
+p2p-ai/gateway:go 086483a21dc3
+p2p-ai/ingress:dev 94cdf1467d42
+p2p-ai/node:dev f59c0a7405f0
+p2p-ai/node:go b7d15dd0dd57
+p2p-ai/ollama-guard:dev 1b50b729c6de
+p2p-ai/sandbox:dev 880c484fb4c9
+p2p-ai/web-runner:dev 1c3b1fa6f6aa
+== versions
+docker engine 29.9.2
+compose 5.6.1
+commit 47942a36
+== separate gateway (deploy/gateway, TLS, approval on)
+ Network p2p-cmp-gw_default Creating 
+ Network p2p-cmp-gw_default Creating 
+ Volume p2p-cmp-gw_gateway_data Creating 
+ Volume p2p-cmp-gw_gateway_data Creating 
+ Volume p2p-cmp-gw_gateway_pub Creating 
+ Volume p2p-cmp-gw_gateway_pub Creating 
+ Volume p2p-cmp-gw_gateway_pub Created 
+ Volume p2p-cmp-gw_gateway_pub Created 
+ Volume p2p-cmp-gw_gateway_data Created 
+ Volume p2p-cmp-gw_gateway_data Created 
+ Network p2p-cmp-gw_default Created 
+ Network p2p-cmp-gw_default Created 
+ Container p2p-cmp-gw-gateway-1 Creating 
+ Container p2p-cmp-gw-gateway-1 Created 
+ Container p2p-cmp-gw-gateway-1 Starting 
+ Container p2p-cmp-gw-gateway-1 Started 
+ Container p2p-cmp-gw-gateway-1 Waiting 
+ Container p2p-cmp-gw-gateway-1 Healthy 
+== layout A
+PASS layout A set up (deploy/peer-node/setup.sh)
+layout A: attach 0.0s, ready 0.01s, seq p50 None ms, concurrent 0.0 ok/s p95 None ms, runs p50 30.0 ms
+  A node network backend: isolated 0
+  A node network gateway_egress: NOT_ISOLATED 6
+== layout B
+PASS layout B set up (deploy/volunteer/setup.sh, remote gateway)
+  setup: internal networks have no host address
+  setup: probe-backend: isolated
+layout B: attach 0.0s, ready 0.01s, seq p50 9.1 ms, concurrent 1.63 ok/s p95 36.5 ms, runs p50 32.2 ms
+  B node network backend: isolated 0
+  B node network gateway_egress: NOT_ISOLATED 6
+  B node network gw_internal: isolated 0
+== layout C
+PASS layout C set up (deploy/volunteer/setup.sh, own gateway)
+  setup: internal networks have no host address
+  setup: probe-backend: isolated
+  setup: probe-gateway: isolated
+layout C: attach 0.01s, ready 0.01s, seq p50 9.2 ms, concurrent 3.48 ok/s p95 35.0 ms, runs p50 33.8 ms
+  C node network backend: isolated 0
+  C node network gw_internal: isolated 0
+== summary
+| Measure | A: peer-node + gateway (today) | B: all-in-one node + gateway | C: all-in-one, own gateway |
+|---|---|---|---|
+| setup time (s) | 10.3 | 7.5 | 14.4 |
+| node attached after measuring started (s) | 0.0 | 0.0 | 0.01 |
+| model listed (s) | 0.01 | 0.01 | 0.01 |
+| sequential chat p50 / p95 (ms, n=20) | - / - | 9.1 / 11.1 | 9.2 / 10.9 |
+| sequential errors | {"429": 10, "503": 10} | {"429": 13} | {"429": 13} |
+| concurrent ok requests/s (8 threads, one key each, 20 s) | 0.0 | 1.63 | 3.48 |
+| concurrent p50 / p95 (ms) | - / - | 17.9 / 36.5 | 15.8 / 35.0 |
+| concurrent errors | {"429": 348, "503": 420} | {"429": 77, "502": 6} | {"429": 425, "503": 335} |
+| code job p50 / p95 (ms, n=5) | 30.0 / 31.0 | 32.2 / 34.7 | 33.8 / 51.6 |
+| containers | 4 | 4 | 4 |
+| memory in use (MiB) | 51.2 | 51.5 | 61.3 |
+| published ports | 2 | 2 | 2 |
+| node networks isolated | backend isolated, gateway_egress NOT_ISOLATED | backend isolated, gateway_egress NOT_ISOLATED, gw_internal isolated | backend isolated, gw_internal isolated |
+
+Every layout's Go node fetches work in its heartbeat answer, every P2P_NODE_HEARTBEAT_S (5 s), so a job waits for the next heartbeat: with one request at a time that is close to 5 s each, whatever the layout.
+
+A and B use one separate gateway (deploy/gateway, approval on); C runs its own. All use the mock Ollama, so the times are the plumbing, not a model. Containers and memory include the gateway. A and B count the shared gateway; for A and B the gateway's sandbox exec setting is admin, as with C's --dev-tools.
+reports: /tmp/claude-0/-home-user/4c63adef-992b-5906-8990-c40bb4a46ce9/scratchpad/cmp2_out
+RESULT: pass

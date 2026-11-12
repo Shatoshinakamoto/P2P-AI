@@ -1,3 +1,12 @@
+## 2026-11-12 — Volunteer setup on Windows: certificate file modes set where Docker reads them
+- **Type:** patch
+- **CVE / CWE / advisory:** none. Related weaknesses: CWE-732 (permissions of key files), CWE-522 (the CA key must stay unreadable to the containers)
+- **Severity:** not applicable (no CVE). Availability on Windows: the gateway could not start at all. Found by the PC run rd14 (2026-11-12): `cannot load TLS certificate/key pair: open /tls/tls.key: permission denied`.
+- **Affected:** `deploy/volunteer/setup.sh` (step 5, own-gateway certificate), `scripts/volunteer_stack_e2e.sh`
+- **What changed:** Docker Desktop for Windows keeps the Linux modes of files a container writes in the shared folder's own metadata; the host `chmod` under Git Bash cannot change them, so `tls/server/tls.key` stayed 0600 for the gateway's user (UID 10001). Setup now runs `chmod 755 /certs/server && chmod 644 /certs/server/tls.key` (a fixed command, CWE-78) in the same ingress container as `gencert`: no network, no capabilities, read-only root, the invoking user, only `tls/` mounted. The CA key keeps 0600 and is never mounted. The end-to-end test now checks from a container as UID 10001 that the server key and certificate are readable and the CA key is not, which also holds on Windows.
+- **Why it is secure now:** the server key is readable only inside `tls/` (0700 on Linux and macOS; the user's NTFS permissions on Windows) and inside the gateway's read-only mount, as designed; the CA key stays owner-only (NIST AC-6, SC-12).
+- **Verification:** `HistoryTest/runs/2026-11-12_114933Z_volunteer-stack_75e6cd4`: the mode step on files made as `gencert` leaves them (refused before, readable after, CA key and `tls/` unchanged), then the Linux stack end to end with the new check: 31 checks passed, none failed. The Windows path needs the PC re-run (V1 to V3).
+
 ## 2026-11-12 — Attached nodes: a lost token event no longer yields a cut-off answer marked as success
 - **Type:** patch
 - **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-354 (improper validation of an integrity check value: `result_sha256` was sent but not checked), CWE-754 (a mid-stream error line was not treated as a failure), CWE-770 / NIST SC-5 (a node's requests shared the per-IP bucket with clients)
