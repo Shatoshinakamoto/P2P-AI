@@ -1,3 +1,38 @@
+## 2026-11-12 - Web fetch in the main stack: profile `web` and the real-stack check `web-e2e`
+
+### Added
+- `deploy/compose.yml`: profile `web` starts the egress proxy (`egress`) and the web runner (`web`) next to the node, on two new networks: `net-internal` (`internal: true`, the runner and the proxy) and `net-out` (the proxy only). The runner reads the gateway's real public key from `gateway_pub`. The node mounts the runner's socket volume `web_sock` read-only and takes `P2P_NODE_WEB_SOCKET`; it stays on `p2p` only. The node waits for `web` when the profile is on.
+- `deploy/smoke_web.py` and service `web-e2e` (profile `webtest`, [commands/smoke-web.md](commands/smoke-web.md)): the whole chain through the gateway's API (switch per key role, availability, a page as untrusted text, links, `max_chars`, refusals by the gateway and by the proxy, chat completions), with an optional agent run whose request to a new host waits for an approval (`SMOKE_MODEL`). The script is copied into the dev image (`deploy/Dockerfile.node`).
+
+### Changed
+- [configuration/deploy-compose.md](configuration/deploy-compose.md): the new variables, services, networks and volume, an example run and troubleshooting; [features/web-fetch.md](features/web-fetch.md) section 4 shows the main-stack check.
+
+### Test evidence
+- Cloud, commit `f4ebe73`: images built from an empty cache ([2026-11-12_000014Z_web-fetch_f4ebe73](../HistoryTest/runs/2026-11-12_000014Z_web-fetch_f4ebe73/RUN.md), pass); the whole chain in proxy mode `docs` ([2026-11-12_000146Z_web-fetch_f4ebe73](../HistoryTest/runs/2026-11-12_000146Z_web-fetch_f4ebe73/RUN.md), pass, 22 of 22) and mode `open` with a name that resolves to a private address ([2026-11-12_000233Z_web-fetch_f4ebe73](../HistoryTest/runs/2026-11-12_000233Z_web-fetch_f4ebe73/RUN.md), pass, 22 of 22); the compose hardening check ([2026-11-12_000314Z_security-scan_f4ebe73](../HistoryTest/runs/2026-11-12_000314Z_security-scan_f4ebe73/RUN.md), pass, 112 of 112).
+- Not run yet: the same on the PC (Windows, Docker Desktop, unmodified Dockerfiles, no CA override) and the agent-run part with a real model.
+
+## 2026-11-11 - Web fetch, gateway side: the `web_fetch` tool for clients and agent runs (EXPERIMENTAL, off by default)
+
+Step 3, gateway half, of [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md); requested by Pheonix (volunteer nodes that can read the web, public internet only, kept apart from the volunteer's LAN). Page: [features/web-fetch.md](features/web-fetch.md).
+
+### Added
+- Go gateway: toolkit `web` 0.1.0 with the tool `web_fetch {url, links?, max_chars?}` (kind and access class `net`, approval rule `new_host`), manifest `deploy/toolkits/web.json`. The gateway never fetches a page itself: it signs a `web_fetch` command for an approved node at the caller's trust level whose capabilities carry a valid `net` record (a web runner with `network: internal`), and returns the page as text marked `untrusted: true` with a notice, every field of the node's answer checked.
+- Settings `GATEWAY_NET_TOOLS` (`off` default, `admin`, `all`), `GATEWAY_NET_ALLOWED_HOSTS` (public names or leading-dot domains, at most 256, no wildcard), `GATEWAY_NET_MAX_TEXT_BYTES` (4096 to 1048576, default 65536); in the wizard schema and passed through by `deploy/compose.yml`.
+- Agent runs: the first request of a run to a host that is not in `GATEWAY_NET_ALLOWED_HOSTS` waits for the run owner's approval (`access: "net"`, the full address); approved hosts are listed in the run's `net_hosts` (at most 32, then `net_host_limit`); a run that read a page says `web_content: true`; a system note tells the model that page text is untrusted and that no secrets or file contents belong in an address. New refusal codes `net_not_allowed`, `net_unavailable`, `net_host_limit`.
+- Example arguments of `web_fetch` for small models (`agent_examples.go`).
+
+### Changed
+- Autopilot Auto-approve never approves a `web_fetch` to a new host, and approves nothing more (no write, no command) for a run that holds web content. Not switchable.
+- Chat completions with `p2p.tools` refuse every tool that can wait for an approval (write tools, `run_command`, `web_fetch`), not only write tools.
+- `approval_timeout_s` is accepted for a run whose only approval-capable tool is `web_fetch`; its refusal message names the tools that can wait.
+- The log line of a failed `web_fetch` names the fixed page error code (never the address).
+- Toolkit registry: kind `net` and access class `net` ([files/mcp-toolkits.md](files/mcp-toolkits.md)).
+
+### Test evidence
+- Cloud, commit `ea8a0c2`: the new tests by name with the race detector ([2026-11-11_234759Z_web-fetch_ea8a0c2](../HistoryTest/runs/2026-11-11_234759Z_web-fetch_ea8a0c2/RUN.md), pass, 15 tests); the whole gateway module with `gofmt`, `go vet` and the race detector ([2026-11-11_234832Z_gateway_ea8a0c2](../HistoryTest/runs/2026-11-11_234832Z_gateway_ea8a0c2/RUN.md), pass); `govulncheck` on Go 1.27.4 ([2026-11-11_235018Z_gateway_ea8a0c2](../HistoryTest/runs/2026-11-11_235018Z_gateway_ea8a0c2/RUN.md), no vulnerabilities found).
+- Node side on the PC (Windows, Docker Desktop), main `f31ced4`: [2026-11-11_192112Z_web-fetch_f31ced4](../HistoryTest/runs/2026-11-11_192112Z_web-fetch_f31ced4/RUN.md), pass.
+- Not run yet: a real stack with the gateway, a node and its web runner (next step, needs the runner in `deploy/compose.yml`), and the gateway half on Windows.
+
 ## 2026-11-11 - Idle-time self-training in the TypeScript node (ADR-023 slice S2b, part 2)
 
 Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node). Third node language for the safe parts (level A: no weights are trained or exchanged). Guide: [features/network-self-training.md](features/network-self-training.md) section 2.3c.

@@ -144,6 +144,12 @@ type agentRun struct {
 	Artifacts     []agentArtifact `json:"artifacts,omitempty"`
 	// Writes counts the write calls that succeeded (any write tool).
 	Writes int `json:"writes,omitempty"`
+	// NetHosts are the hosts the run's owner approved for web_fetch in this run (net_tools.go; at
+	// most netMaxHostsPerRun, replaced, never changed in place). WebContent is set once a page's
+	// text is in the conversation: from then on nothing of this run is approved automatically
+	// (missions.go; OWASP LLM01, LLM06).
+	NetHosts   []string `json:"net_hosts,omitempty"`
+	WebContent bool     `json:"web_content,omitempty"`
 }
 
 func (r *agentRun) terminal() bool {
@@ -186,6 +192,12 @@ func (r *agentRun) view(withResult bool) Map {
 	}
 	if r.KeepArtifacts {
 		m["keep_artifacts"], m["artifacts"] = true, len(r.Artifacts)
+	}
+	if len(r.NetHosts) > 0 {
+		m["net_hosts"] = append([]string{}, r.NetHosts...)
+	}
+	if r.WebContent {
+		m["web_content"] = true
 	}
 	return m
 }

@@ -50,6 +50,7 @@ var agentToolExamples = map[string]Map{
 	"plan_step":               {"step": float64(1), "total": float64(3), "thought": "Read src/calc.py to see how add is written (read_file)."},
 	"task_add":                {"title": "Add a test for the parser"},
 	"task_update":             {"id": "t3", "status": "done"},
+	"web_fetch":               {"url": "https://docs.python.org/3/library/json.html"},
 }
 
 // agentExampleNote introduces an example in a tool description.

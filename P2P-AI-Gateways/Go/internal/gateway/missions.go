@@ -284,6 +284,16 @@ func (g *Gateway) initMissions() error {
 			return "", "", "", false
 		}
 		path, _ := p.Args["path"].(string)
+		// SECURITY (not switchable, unlike the guard below): Auto-approve never opens a new website for a run, and
+		// it approves nothing for a run that holds text from the internet, because a page can carry instructions
+		// that make the model write or run something, or send project data out in an address. Those calls stay
+		// pending for a person (net_tools.go; the exfiltration rule of the design; OWASP LLM01, LLM06).
+		if t, known := workspaceTools[p.Tool]; known && t.Net {
+			return p.Tool, "", "a request to a website that is not on the operator's list waits for a person", false
+		}
+		if g.agents.holdsWebContent(runID) {
+			return p.Tool, path, "this run read web pages, so a person decides its writes and commands", false
+		}
 		// SECURITY: protected paths and credential-looking content are never auto-approved; the call stays pending
 		// for a person (missions_approve_guard.go; OWASP LLM06, NIST AC-6, CM-5).
 		if g.Cfg.AutopilotAutoApproveGuard {

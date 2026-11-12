@@ -24,10 +24,10 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 | `registry_version` | integer | yes | `1` | Format version of this file |
 | `name` | string | yes | `[a-z0-9][a-z0-9._-]{0,31}` | Toolkit name; the same name is used in `mcp_toolkits` of a node's capability record and in `requirements.mcp_toolkit` |
 | `version` | string | yes | `N[.N[.N[.N]]]` | Toolkit version; for `available` toolkits it must equal the compiled version |
-| `kind` | string | yes | `host`, `sandbox`, `gateway` | Where the tools run: `host` is the node's MCP host process, `sandbox` is a signed `run_job` on the node's sandbox runner, `gateway` runs inside the gateway process |
+| `kind` | string | yes | `host`, `sandbox`, `gateway`, `net` | Where the tools run: `host` is the node's MCP host process, `sandbox` is a signed `run_job` on the node's sandbox runner, `gateway` runs inside the gateway process, `net` is a signed command for a node's web runner, which reaches the public internet only through the node's egress proxy |
 | `status` | string | yes | `available`, `planned` | `available` toolkits must exist in the gateway's table; `planned` ones are design records only |
 | `description` | string | yes | one sentence | What the toolkit is for |
-| `tools` | list | yes | objects `{name, access}` | Every tool; `access` is `read`, `write` or `exec` |
+| `tools` | list | yes | objects `{name, access}` | Every tool; `access` is `read`, `write`, `exec` or `net` (`net` exactly for the tools of a `net` toolkit) |
 | `images` | list | yes | image names | Node images that bundle the toolkit (empty for `gateway` kind) |
 | `os` | list | no | `linux`, `windows`, `darwin`, `freebsd`, `debian`, `ubuntu`, `rhel`, `alpine` (at most 8) | OS environments the toolkit is meant for; absent means any ([features/toolkit-orchestration.md](../features/toolkit-orchestration.md)) |
 | `docs` | string | yes | repo path, optional `#anchor` | The page that describes the toolkit |
@@ -43,6 +43,7 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 | `read` | Reads project data, no side effects | any project member; usable in runs and the remote MCP endpoint |
 | `write` | Changes project files | editor or owner; every call in an agent run needs an approval |
 | `exec` | Runs code chosen by the caller on a node (`run_command`, `run_tests`) | available (slice T2, sandbox kind): off unless `GATEWAY_EXEC`, editor role, signed `run_job`, sandbox runner; approval `required`. Agent runs may call them with a per-call approval (not `git`'s fixed read tools); MCP sessions may not (`modelToolKinds` is host and gateway only) |
+| `net` | Reads the public internet through a node's web runner (`web_fetch`); changes nothing in the project | off unless `GATEWAY_NET_TOOLS` (`admin` or `all`) covers the key; any project member; routed only to an approved node at the caller's trust level with a confined web runner. Approval `new_host`: in agent runs the first request to a host that is not in `GATEWAY_NET_ALLOWED_HOSTS` waits for the run's owner, later requests to that host in the same run do not. Not in MCP sessions and not in chat completions (no approval path); Autopilot's Auto-approve never approves a new host |
 
 ## Entries
 
@@ -57,6 +58,7 @@ the table and (for host kinds) the node toolkit changed together, in one reviewe
 | `compose-lab` | gateway | available (0.1.0, 2026-11-11) | `compose_check` read: checks a Docker compose file against an allow-list and returns findings and a safe version ([features/compose-lab.md](../features/compose-lab.md), [compose-allowlist.md](compose-allowlist.md)); starts nothing; `compose_up_test` planned | Pheonix | 2026-11-11 |
 | `quality` | sandbox | available (0.1.1, 2026-11-11; 0.1.0 was refused by real sandbox runners, see [features/quality-toolkit.md](../features/quality-toolkit.md) section 6) | `diagnostics`: code checks without running the code, with the checkers already in the dev images; findings as file, line, column, severity, message ([features/quality-toolkit.md](../features/quality-toolkit.md)). Fixed program, class `read` | Pheonix; Autopilot thread | 2026-11-11 |
 | `orchestration` | gateway | available (0.1.0: `environments`; 0.2.0: `suggest_tools`; 0.3.0, 2026-11-11: `plan_step`, `time_now`) | Tells a model which OS environments, toolkits and languages the network offers ([features/toolkit-orchestration.md](../features/toolkit-orchestration.md)) | Pheonix | 2026-11-10 |
+| `web` | net | available (0.1.0, 2026-11-11) | `web_fetch` net: one public web page as plain text, fetched by a volunteer node's web runner behind its egress proxy, never by the gateway ([features/web-fetch.md](../features/web-fetch.md)). Requested so that models on volunteer nodes can read documentation, public internet only, kept apart from the volunteer's LAN. `web_search`, `docs_lookup` and `browser_*` are planned | Pheonix | 2026-11-11 |
 | `os-linux` | sandbox | available | Read-only OS inspection (`os_info`, `packages_list`, `disk_usage`, `processes`, `toolchains`) in the Linux sandbox images (Debian 12, Ubuntu 26.04, UBI 9); fixed scripts, no approval. No services/journal tools: the images have no init system | Pheonix | 2026-11-10 |
 | `os-windows` | sandbox | planned | The same for a Windows sandbox runner (does not exist yet) | Pheonix | 2026-11-10 |
 
@@ -79,7 +81,7 @@ Self-reported entries are routing hints only (the sandbox probe can confirm them
 model may call.
 
 A toolkit can be switched off per gateway: its tools are then absent from `GET /v1/toolkits`, from the project's tool list, from
-agent runs and MCP sessions, and are refused if called (`context-pool` needs `GATEWAY_CONTEXT_POOL`).
+agent runs and MCP sessions, and are refused if called (`context-pool` needs `GATEWAY_CONTEXT_POOL`, `web` needs `GATEWAY_NET_TOOLS`).
 
 ## Adding, changing, removing an entry
 
@@ -96,5 +98,8 @@ agent runs and MCP sessions, and are refused if called (`context-pool` needs `GA
 - Marking a `write` or `exec` tool as `read` would let it into read sessions of the remote MCP endpoint and into runs
   without an approval. The test compares the manifest with the table, and `registerGatewayToolkit` refuses write
   tools in the `gateway` kind, but the table's own class is what the gateway enforces: review both together.
+- Marking a `net` tool as `read` would hide from a reader that it sends an address chosen by a model to the internet. The
+  test refuses a `net` access class outside a `net` toolkit and the other way round; the gateway enforces the table's own
+  `Net` flag (the operator's switch, the approval of new hosts, no MCP sessions).
 - A manifest that claims a tool the table does not have is only documentation; it grants nothing (the test fails).
 - Never put secrets, host names or tokens in a manifest.

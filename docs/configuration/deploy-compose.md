@@ -42,6 +42,13 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile test run -
 | `P2P_NODE_MAX_CPU_UTIL_PCT` | 1-100 | `100` | no | node | The node's overload threshold. 100 here because image builds share the host; real nodes keep 95 |
 | `P2P_NODE_RAM_GB` | number | `4` | no | node | RAM the node advertises for models. The models run in the mock Ollama, not in the node's 512 MiB container, so the node must not report its own limit (the gateway would then size every model as too big and answer 503). Real stacks report the Ollama host's memory |
 | `P2P_NODE_SANDBOX_SOCKET` | absolute path | empty | no | node | Empty: the node refuses `run_job`. With the `sandbox` profile (any `NODE_LANG`): `/run/p2p-sandbox/sandbox.sock` |
+| `P2P_NODE_WEB_SOCKET` | absolute path | empty | no | node | Empty: the node answers every `web_fetch` with `net_tools_disabled` and advertises no `net` record. With the `web` profile and `NODE_LANG=go` (the only node that forwards `web_fetch`; the entrypoint refuses it for the others): `/run/p2p-web/web.sock` ([features/web-fetch.md](../features/web-fetch.md)) |
+| `GATEWAY_NET_TOOLS` | `off`, `admin`, `all` | `off` | no | gateway, web-e2e | Who may use `web_fetch` ([configuration/gateway-compose.md](gateway-compose.md)). Secure value: `off`, or `admin` to try it. Needs `GATEWAY_WORKSPACE_SYNC` and `GATEWAY_WORKSPACE_TOOLS` |
+| `GATEWAY_NET_ALLOWED_HOSTS`, `GATEWAY_NET_MAX_TEXT_BYTES` | list, integer | empty, `65536` | no | gateway | Hosts an agent run may fetch from without asking its owner, and the most page text per call. Keep the list empty or short: every entry is a host a model can send data to in an address without a person seeing it |
+| `P2P_EGRESS_MODE` | `docs`, `open` | `docs` | no | egress, web-e2e | The egress proxy's mode ([features/egress-proxy.md](../features/egress-proxy.md)): `docs` lets only the built-in documentation and package sites plus `P2P_EGRESS_ALLOW_HOSTS` through; `open` every public host but `P2P_EGRESS_BLOCK_HOSTS`. Private, loopback, link-local and metadata addresses are refused in both. Secure value: `docs` |
+| `P2P_EGRESS_ALLOW_HOSTS`, `P2P_EGRESS_BLOCK_HOSTS`, `P2P_EGRESS_RATE_PER_MIN`, `P2P_EGRESS_MAX_MB_PER_DAY` | lists, integers | empty, empty, `60`, `500` | no | egress | The volunteer's own list additions and limits ([configuration/compose-egress.md](compose-egress.md)) |
+| `SMOKE_WEB_ALLOWED_URL`, `SMOKE_WEB_UNLISTED_URL`, `SMOKE_WEB_PRIVATE_URL` | URL or `-` | `https://docs.python.org/3/`, `https://example.com/`, empty | no | web-e2e | Pages the real-stack check fetches: one the proxy allows, one it does not list (checked in mode `docs` only), and a public name that resolves to a private address (empty skips it). `-` skips the checks that need the internet ([commands/smoke-web.md](../commands/smoke-web.md)) |
+| `SMOKE_MODEL`, `SMOKE_AUTO_APPROVE` | model tag, `0`/`1` | empty, `0` | no | web-e2e, toolkits-e2e | With a real model, the agent-run part of the check. **INSECURE, DEV ONLY:** `SMOKE_AUTO_APPROVE=1` approves without a person, throw-away stacks only |
 | `SANDBOX_TOOLKIT` | empty, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604` | empty | no | sandbox | Which runner image the `sandbox` service builds: empty is `deploy/Dockerfile.sandbox` (sh, coreutils, Python 3.13); a name is `deploy/Dockerfile.sandbox.<name>` with git, gcc/g++/make, Python with pytest and Node.js ([features/dev-images.md](../features/dev-images.md)). Tools only: the isolation is the same. A name with no Dockerfile fails the build |
 | `SMOKE_SANDBOX` | `0`, `1` | `0` | no | smoke | `1` runs the `/v1/runs` checks (any `NODE_LANG`; needs `GATEWAY_EXEC` and `P2P_NODE_SANDBOX_SOCKET` above) |
 | `SMOKE_SANDBOX_NO_INPUTS` | `0`, `1` | `0` | no | smoke | `1` (with `SMOKE_SANDBOX=1`) when the node does not download run inputs by reference (any `NODE_LANG` but `go`): the inputs check then expects `503` for a run with inputs instead of running it |
@@ -124,9 +131,36 @@ isolation; do not remove any of them.
 | `healthcheck` | Python connects to the socket every 3 s | Healthy once the runner serves |
 | `restart` | `"no"` | Exit 3 (socket replaced by a job) stays visible in a test run. A production deployment restarts it |
 
+### `egress` and `web` (profile `web`)
+
+The egress proxy `p2pegress` ([commands/p2pegress.md](../commands/p2pegress.md)) and the web runner `p2pweb`
+([commands/p2pweb.md](../commands/p2pweb.md)): a volunteer node's way to read public web pages for `web_fetch`
+([features/web-fetch.md](../features/web-fetch.md)). The same settings as in `deploy/compose.egress.yml`
+([compose-egress.md](compose-egress.md)), with two differences: the web runner reads the gateway's real public key
+from `gateway_pub` (no test key pair) and waits for the gateway to be healthy. The layout is the control:
+
+| Key | Value | Security effect |
+|---|---|---|
+| `egress.networks` | `[net-internal, net-out]` | The only container with a route out; no `ports:`, so the volunteer's connection is not offered to anyone else (NIST SC-7) |
+| `web.networks` | `[net-internal]` | No route out and none to the LAN; the runner refuses to start if it finds a default route (fail closed) |
+| `node.networks` | `[p2p]` (from `x-hardening`) | The node never joins `net-internal` or `net-out`; the read-only `web_sock` socket is its only path to the runner |
+| `web.user` | `"10005:10001"` | Its own UID, the node's group, so the node can use the 0660 socket and nothing else |
+| `cap_drop`, `security_opt`, `read_only` | `[ALL]`, `no-new-privileges:true`, `true` | As for the sandbox (CIS Docker 5.3, 5.12, 5.25); Docker's default seccomp profile stays on |
+| `mem_limit`, `cpus`, `pids_limit`, `ulimits.core` | `128m`/`256m`, `1`, `64`, `0` | Bounds for the proxy and the runner (CIS Docker 5.10, 5.11, 5.28; CWE-770) |
+| `web.volumes` | `gateway_pub:/keys:ro`, `web_sock:/run/p2p-web` | The gateway's public key, whose signature the runner checks on every command, and the socket directory. No project folder and no workspace |
+| `egress.environment` | `P2P_EGRESS_MODE` and the list and limit variables above | The volunteer's choice of what may be reached |
+
+### `web-e2e` (profile `webtest`)
+
+Runs `deploy/smoke_web.py` once against the gateway ([commands/smoke-web.md](../commands/smoke-web.md)). Same
+hardening as `smoke`. Needs the `web` profile, `NODE_LANG=go`, `P2P_NODE_WEB_SOCKET`, and `GATEWAY_NET_TOOLS`,
+`GATEWAY_WORKSPACE_SYNC`, `GATEWAY_WORKSPACE_TOOLS` on the gateway.
+
 ## Networks
 
-`p2p`: one bridge network for `mock-ollama`, `gateway`, `node` and `smoke`. The sandbox is on no network.
+`p2p`: one bridge network for `mock-ollama`, `gateway`, `node`, `smoke` and the other test clients. The sandbox is
+on no network. With the `web` profile: `net-internal` (`internal: true`, no route out) for the web runner and the
+proxy, and `net-out` (an ordinary bridge) for the proxy only.
 
 ## Volumes
 
@@ -136,6 +170,7 @@ isolation; do not remove any of them.
 | `gateway_pub` | `gateway_public_key_hex`, public | Read-only in the node and the sandbox |
 | `node_data` | The node's identity key | Owner-only file inside |
 | `sandbox_sock` | The runner's socket | `driver_opts`: tmpfs, `size=1m,uid=10002,gid=10001,mode=0750`: owned by the runner, searchable by the node's group, nobody else |
+| `web_sock` | The web runner's socket | `driver_opts`: tmpfs, `size=1m,uid=10005,gid=10001,mode=0750`; read-only in the node |
 
 ## Example: test the sandbox runner
 
@@ -149,6 +184,21 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --
 To also test the sandbox workspace tools on a project copy, add
 `GATEWAY_WORKSPACE_SYNC=true GATEWAY_WORKSPACE_TOOLS=true SMOKE_WORKSPACE_TOOLS=1` to the `export` line.
 
+## Example: test web fetch through the whole chain
+
+Needs Docker and the internet (the page checks; set the three `SMOKE_WEB_*_URL` to `-` without it).
+
+```sh
+export NODE_LANG=go P2P_NODE_WEB_SOCKET=/run/p2p-web/web.sock GATEWAY_NET_TOOLS=admin \
+  GATEWAY_WORKSPACE_SYNC=true GATEWAY_WORKSPACE_TOOLS=true GATEWAY_AGENT_RUNS=true
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile web up --build --wait
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile web --profile webtest run --rm --build web-e2e
+docker compose -f deploy/compose.yml --env-file deploy/.env --profile web --profile webtest down -v
+```
+
+Mode `open` with a name that resolves to a private address: add `P2P_EGRESS_MODE=open
+SMOKE_WEB_PRIVATE_URL=https://192.168.1.1.nip.io/` to the `export` line.
+
 ## Troubleshooting
 
 | Symptom | Fix |
@@ -156,3 +206,5 @@ To also test the sandbox workspace tools on a project copy, add
 | `required variable GATEWAY_ADMIN_KEY is missing` | Run `python deploy/generate_env.py` and pass `--env-file deploy/.env` |
 | `sandbox` exits 2 | Read `docker compose logs sandbox`: usually the network check (keep `network_mode: none`) or an `init: true` override |
 | Smoke `/v1/runs` checks get 404 | `GATEWAY_EXEC` was not passed to the gateway (export it before `up`) |
+| `web-e2e`: `web_fetch` never becomes available | `NODE_LANG` is not `go`, `P2P_NODE_WEB_SOCKET` is empty, or the `web` service is not healthy (`docker compose logs web`: exit 2 means it found a default route) |
+| `web-e2e`: every page is `unreachable` | The machine reaches the internet through a TLS-inspecting proxy: the web runner needs that proxy's CA file in `SSL_CERT_FILE` (an override file for the `web` service). There is no switch to turn verification off |

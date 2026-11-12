@@ -176,6 +176,9 @@ func orchestrationSuggestTools(g *Gateway, c *toolCall) (Map, bool, *apiErr) {
 		if t.Kind == toolKindSandbox && !g.execAllowed(c.key) {
 			continue
 		}
+		if t.Net && !g.netAllowed(c.key) {
+			continue // internet tools are suggested only to keys GATEWAY_NET_TOOLS covers
+		}
 		sc := scored{t: t}
 		sc.score, sc.matched = toolWordScore(t, want) // shared with the per-step shortlist (agent_shortlist.go)
 		if sc.score > 0 {

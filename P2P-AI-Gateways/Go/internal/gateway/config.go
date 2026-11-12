@@ -257,6 +257,19 @@ type Config struct {
 	RunMaxRequestBytes int64
 	RunMaxResultBytes  int64
 	RunMaxConcurrent   int
+	// NetTools (GATEWAY_NET_TOOLS: "off" default, "admin" or "all") turns on the internet tools
+	// (net_tools.go, docs/features/web-fetch.md): web_fetch asks an approved node's web runner for
+	// one public page. "admin" = admin keys only, "all" = every key. Needs GATEWAY_NODE_LISTEN and
+	// GATEWAY_WORKSPACE_TOOLS. SECURITY: off by default (NIST CM-7); page text is untrusted data.
+	NetTools string
+	// NetAllowedHosts (GATEWAY_NET_ALLOWED_HOSTS, default empty): hosts an agent run may fetch from
+	// without asking its owner: exact names, or ".domain" for a domain with its subdomains. Every
+	// other host waits for the owner's approval once per run. SECURITY: an empty list is the safe
+	// value (every new host asks); there is no wildcard for all hosts.
+	NetAllowedHosts []string
+	// NetMaxTextBytes (GATEWAY_NET_MAX_TEXT_BYTES, default 65536, 4096-1048576) is the most page
+	// text one web_fetch returns; a caller's max_chars above it is lowered (CWE-770).
+	NetMaxTextBytes int
 	// RunProbe (GATEWAY_RUN_PROBE: "on" default, "off") runs a toolchain probe job on each new
 	// sandbox record (probe.go). While on, runs with requirements go only to runners whose probe
 	// confirmed them; "off" matches the self-reported record instead.
@@ -387,6 +400,7 @@ func DefaultConfig() Config {
 		UploadOwnerQuotaBytes: 10 << 30, UploadStagingQuotaBytes: 20 << 30, UploadMaxOpenSessions: 8,
 		ExportTTLSec: 604800, ExportMaxFiles: 1000,
 		Exec: "off", RunMaxRequestBytes: 12 << 20, RunMaxResultBytes: 24 << 20, RunMaxConcurrent: 4, RunProbe: "on",
+		NetTools: "off", NetMaxTextBytes: 64 << 10,
 		ModelIdleTTLSec: 900, NodeQuarantineSec: 30, KVCacheRatio: 0.025, DefaultContextTokens: 4096,
 		NodeTrust: "trusted", DefaultMinTrust: "trusted",
 		Federation: "off", FederationMaxConcurrent: 2, FederationMonthlyTokens: 1000000, FederationMinNodeTrust: "trusted",
@@ -713,6 +727,9 @@ func parseEnv(get func(string) string) (Config, error) {
 	c.RunMaxResultBytes = int64(num("RUN_MAX_RESULT_BYTES", float64(c.RunMaxResultBytes)))
 	c.RunMaxConcurrent = int(num("RUN_MAX_CONCURRENT", float64(c.RunMaxConcurrent)))
 	c.RunProbe = strings.ToLower(strings.TrimSpace(g("RUN_PROBE", c.RunProbe)))
+	c.NetTools = strings.ToLower(strings.TrimSpace(g("NET_TOOLS", c.NetTools)))
+	c.NetAllowedHosts = splitList(g("NET_ALLOWED_HOSTS", ""))
+	c.NetMaxTextBytes = int(num("NET_MAX_TEXT_BYTES", float64(c.NetMaxTextBytes)))
 	c.ToolchainManifestFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_FILE", ""))
 	c.ToolchainManifestBundleFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_BUNDLE_FILE", ""))
 	c.ToolchainManifestKeyFile = strings.TrimSpace(g("TOOLCHAIN_MANIFEST_KEY_FILE", ""))
@@ -1004,6 +1021,9 @@ func (c *Config) validateRules() error {
 		return err
 	}
 	if err := validRunConfig(c); err != nil {
+		return err
+	}
+	if err := validNetConfig(c); err != nil {
 		return err
 	}
 	if err := validFederationConfig(c); err != nil {
