@@ -26,7 +26,8 @@
   [features/tool-capability-plan.md](features/tool-capability-plan.md), `P2P-AI-Gateways/docs/CHANGELOG.md`.
 
 ### Tests
-- Cloud, on main 9485b2e: `HistoryTest/runs/RUN3D` (RESULT3D): the whole gateway module with `-race`, vet for three
+- Cloud, on commit dbb5fd4 (main 9485b2e plus this change): `HistoryTest/runs/2026-11-12_201228Z_gateway-windows-os-tools_dbb5fd4` (pass; the earlier
+  `..._200749Z_gateway-windows-os-tools_9485b2e` failed on the scorecard's stale copy of `os_info`, fixed): the whole gateway module with `-race`, vet for three
   OSes, govulncheck, seven mutations each caught by a named test, the scripts byte-identical in the gateway and the
   node's Windows test, PowerShell 7 parsing all five and running three in a pinned, offline container.
 

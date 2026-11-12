@@ -14,9 +14,10 @@
   script and no prompt (NIST CM-7); bounded output (CWE-400); the runner's own controls (no network, low integrity,
   job object, timeout) are unchanged (NIST SC-7, AC-6). Tools without a Windows build are still refused on a Windows
   copy at every call.
-- **Verification:** cloud, `HistoryTest/runs/RUN3D` (RESULT3D): unit tests with hostile filters (PowerShell syntax,
+- **Verification:** cloud, `HistoryTest/runs/2026-11-12_201228Z_gateway-windows-os-tools_dbb5fd4` (pass; the earlier
+  `..._200749Z_gateway-windows-os-tools_9485b2e` failed on the scorecard's stale copy of `os_info`, fixed): unit tests with hostile filters (PowerShell syntax,
   quotes, spaces, too long, wrong type), seven mutations each caught by a named test, govulncheck, PowerShell 7 parse
-  and run in a pinned offline container. Windows PowerShell 5.1 in a real confined job on the PC: PCRESULT3D.
+  and run in a pinned offline container. Windows PowerShell 5.1 in a real confined job on the PC: still to run (PC batch).
 
 ## 2026-11-12 — Windows project copies: only on request, only argv tools there
 - **Type:** hardening

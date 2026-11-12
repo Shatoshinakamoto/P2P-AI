@@ -428,11 +428,12 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
   with `{"os": "windows"}` only on a confirmed Windows runner, hostile bodies refused, a copy without it never there,
   Linux-only tools refused, hidden, refused by agent runs and skipped by bundles, a refreshed copy stays on Windows;
   fourteen mutations (3b and 3c) each caught by a named test.
-- Part 3d (OS inspection tools in Windows), cloud, on main 9485b2e: `HistoryTest/runs/RUN3D`, **RESULT3D**: each
+- Part 3d (OS inspection tools in Windows), cloud, on commit dbb5fd4: `HistoryTest/runs/2026-11-12_201228Z_gateway-windows-os-tools_dbb5fd4`, **pass** (an earlier run before the commit,
+  `..._200749Z_gateway-windows-os-tools_9485b2e`, failed on a stale scorecard copy of `os_info`, see its notes): each
   OS tool sends its fixed PowerShell script on a Windows copy and `sh -c` on a Linux one, the filter travels only in
   the environment, hostile filters are refused by both builds, `dev-multi-os` keeps its OS tools in Windows; seven
   mutations each caught by a named test; PowerShell 7 (pinned container) parses all five scripts and runs the
-  three that work on Linux. Windows PowerShell 5.1 on the PC (`TestGatewayOSToolScripts`): PCRESULT3D.
+  three that work on Linux. Windows PowerShell 5.1 on the PC (`TestGatewayOSToolScripts`): still to run (PC batch).
 - Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
   `config.ps1` in Windows PowerShell 5.1 there, and a job through the bridge to the real runner. (The gateway's
   PowerShell check passed in a real Windows runner on the PC, rd38, above.)
