@@ -2,7 +2,10 @@
 
 What they are: the recipe that turns the Node Manager and the Python node into the Windows installer. Read by
 `build.ps1` ([commands/build-node-windows.md](../commands/build-node-windows.md)) on a Windows build PC. Feature:
-[features/node-windows-installer.md](../features/node-windows-installer.md). Added 2026-11-08, requested in the
+[features/node-windows-installer.md](../features/node-windows-installer.md). Since 2026-11-12 the Linux package build
+(`packaging/linux/build.sh`, [features/node-linux-package.md](../features/node-linux-package.md)) uses the same
+`requirements-build.txt`, `p2p-node.spec`, `entry_*.py`, `smoke_frozen.py` and `collect_notices.py`, so a change here
+changes both builds. Added 2026-11-08, requested in the
 project thread "Build the node tray app and installers" (GUI-PLAN phase 3, R-066).
 
 | File | Format | Read by | Purpose |

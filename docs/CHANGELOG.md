@@ -12,6 +12,19 @@ Requested by Pheonix on 2026-11-11 (bundled toolkits with retained context, so s
 ### Dependencies
 - None added or changed.
 
+## 2026-11-12 - Linux package for the Python node and Node Manager
+
+### Added
+- `P2P-AI-Nodes/Python/packaging/linux/build.sh`: builds `dist/<version>/linux/P2P-AI-Node-linux-<arch>-<version>.tar.gz` and `dist/<version>/sbom/node-linux-<arch>.cdx.json`. The steps are a hash-pinned venv (the Windows `requirements-build.txt`), tests, PyInstaller with the shared `p2p-node.spec`, the frozen smoke test, notices and SBOM, `MANIFEST.sha256` and `LINKS.txt`, and a reproducible archive (`SOURCE_DATE_EPOCH`, `PYTHONHASHSEED=0`, sorted tar, `gzip -n`). [commands/build-node-linux.md](commands/build-node-linux.md).
+- `P2P-AI-Nodes/Python/packaging/linux/install.sh` (inside the package): installs for the current user under `~/.local/share/p2p-ai-node/` with a menu entry, the `~/.local/bin/p2p-node-manager` command and an optional sign-in entry (`--autostart`), and opens the dashboard. It updates in place, and `--uninstall` keeps the node's data. It checks the package against its manifest first. [features/node-linux-package.md](features/node-linux-package.md).
+
+### Changed
+- [features/release-process.md](features/release-process.md), [files/windows-installer-files.md](files/windows-installer-files.md) (the files are now shared by both builds), [platform-roadmap.md](platform-roadmap.md) phase 6, [MASTER-TODO.md](MASTER-TODO.md).
+
+### Test evidence
+- Cloud container (amd64, Python 3.13, as a normal user): the build with tests and the frozen smoke test (9/9); install, update, tamper and uninstall checks (25/25); two builds of the same commit gave the same archive bytes; `pip-audit` found no known vulnerabilities. HistoryTest links in the PR.
+- Not run yet: arm64, a real desktop (tray icon, menu entry), older distributions (glibc).
+
 ## 2026-11-12 - Gateway: experimental shell-session toolkit (long-running processes in the sandbox)
 
 Requested by Pheonix on 2026-11-11 (Desktop Commander-like developer tools for models, kept inside the volunteer's sandbox). Guide: [features/shell-session-tools.md](features/shell-session-tools.md).
