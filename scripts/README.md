@@ -120,6 +120,14 @@ gateway, then count, mean, p50 and p95 of its latency histograms for exactly tho
 `python scripts/p2p.py docker-p2p --latency-baseline 20`; tests in `scripts/test_latency_baseline.py`.
 Every option: [docs/commands/latency-baseline.md](../docs/commands/latency-baseline.md).
 
+`scripts/check_api_docs.py` checks that every HTTP route the source serves is named in the developer API
+reference ([docs/api/](../docs/api/README.md)). It reads files as text only and needs no services. Its tests are in
+`scripts/test_check_api_docs.py`. Every option: [docs/commands/check-api-docs.md](../docs/commands/check-api-docs.md).
+
+```bash
+python3 -I scripts/check_api_docs.py          # exit 1 lists each route missing from docs/api/
+```
+
 ## Current source coverage
 
 | Project | Build and test coverage |

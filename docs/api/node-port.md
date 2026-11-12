@@ -1,0 +1,123 @@
+# Node port, federation hub port and NodeBridge
+
+These are the routes machines use to join a gateway: P2P nodes on the **node port**, member gateways on the **federation
+hub port**, and the legacy **NodeBridge** adapter. People and apps never call them. The main API is on
+[gateway.md](gateway.md).
+
+The direction matters: **the node always calls the gateway.** There is no route for "the gateway sends a job to the
+node". The gateway hands signed jobs back in the answer to the node's heartbeat. So a node's machine opens no port.
+
+Normative protocol: [NODE-SPEC section 3](../../P2P-AI-Nodes/spec/NODE-SPEC.md) (message fields, signatures, retry
+rules). Plain-language walk-through: [DEPLOYMENT.md](../../DEPLOYMENT.md#how-a-node-joins-a-gateway-in-plain-words).
+
+## Node attachment protocol (Go gateway node port)
+
+* **Address:** `GATEWAY_NODE_LISTEN`, `8090` in the Compose stacks. TLS is required off loopback.
+* **Served by:** `P2P-AI-Gateways/Go/internal/gateway/node_attach.go`. The decentralized gateway serves the same steps on
+  `DGW_NODE_LISTEN` (default `127.0.0.1:8091`, `decentralized/gateway/src/node_attach.ts`), and NodeBridge serves them too.
+* **Called by:** all five nodes (`P2P-AI-Nodes/{Python,Go,Rust,TypeScript,CPP}`), with the same `node.json`.
+
+```mermaid
+sequenceDiagram
+  participant N as Node
+  participant G as Gateway node port
+  N->>G: GET /v1/node/identity (optional: check the gateway key)
+  N->>G: POST /v1/node/hello (enroll token, node public key, nonce)
+  G-->>N: gateway_id, server nonce
+  N->>G: POST /v1/node/auth (Ed25519 signature over both nonces)
+  G-->>N: session token
+  N->>G: POST /v1/node/capabilities (hardware, models, platform, sandbox)
+  loop every few seconds
+    N->>G: POST /v1/node/heartbeat (load, loaded models)
+    G-->>N: signed commands (run_inference, load_model, run_job, ...)
+    N->>G: POST /v1/node/events (tokens, progress)
+    N->>G: POST /v1/node/command_result
+  end
+```
+
+| Method | Path | Auth | What it does |
+|---|---|---|---|
+| `GET` | `/health` | none | Liveness of the node listener |
+| `GET` | `/v1/node/identity` | none | The gateway's id and Ed25519 public key, so a node owner can compare it with the key file they were given |
+| `POST` | `/v1/node/hello` | enroll token (unless open enrollment is on) | Step 1: the node sends `{protocol_version, identity:{peer_id, public_key_hex}, client_nonce_hex}`; the gateway answers `{gateway_id, server_nonce_hex}` |
+| `POST` | `/v1/node/auth` | proof of the node key | Step 2: `{peer_id, signature_hex}` over both nonces and the gateway id; answers `{session_token}` |
+| `POST` | `/v1/node/capabilities` | session token | Step 3: hardware, loaded models, mode, optional platform record and sandbox and web runner records |
+| `POST` | `/v1/node/heartbeat` | session token | Step 4: `{status}`; the answer carries the signed commands for this node |
+| `POST` | `/v1/node/events` | session token | Step 5: streaming events of a job (tokens, tool calls, progress, errors) |
+| `POST` | `/v1/node/command_result` | session token | Step 6: the result of one command |
+| `GET` | `/v1/node/files/{file_id}` | session token and `X-P2P-Grant` | Download one file the gateway granted to this node for this job (inputs, workspace copies) |
+| `POST` | `/v1/node/files` | session token and `X-P2P-Grant` | Upload a changed workspace file under a per-collection grant (workspace sync delta) |
+
+What the gateway sends back on the heartbeat is a closed set of typed commands, each one an Ed25519-signed envelope with
+expiry and a one-time number: `load_model`, `unload_model`, `run_inference`, `cancel_job`, `health_check`, `run_job`,
+`cancel_run`, `eval_job`, and on the Go node also `web_fetch`, `session_open` and `session_op` (NODE-SPEC section 3.2). A
+node never runs a shell or a program for a command itself; `run_job` and sessions go to its sandbox runner. A node refuses
+any envelope whose signature, gateway id, expiry or nonce is wrong.
+
+### How it is secure
+
+* **Enrollment.** `hello` needs the enrollment token, compared in constant time (CWE-306, CWE-208). Open enrollment is a
+  separate, explicit setting ([open-enrollment.md](../features/open-enrollment.md)).
+* **Identity.** The peer id is derived from the node's own Ed25519 key and proven by a signature over fresh nonces from
+  both sides, so a replayed login fails (CWE-294, CWE-287).
+* **Approval.** With `GATEWAY_NODE_REQUIRE_APPROVAL` an attached node gets no work until an admin approves it with hardware
+  limits ([node-approval.md](../features/node-approval.md)).
+* **Signed work.** Every job is signed by the gateway and checked by the node, which also enforces its own policy (model
+  digest, limits, allowed operations) independently of the gateway (ADR-004, ADR-006, CWE-345).
+* **Scoped file grants.** File routes need a grant that names the file or collection, the node and the job, and it expires
+  (CWE-639, CWE-284).
+* **Pre-auth limits.** Per-IP rate limit, body caps and lockout match the main API (CWE-770, CWE-307).
+
+## Federation member protocol
+
+A gateway can join another gateway, the **federation hub**, as a member and answer the hub's users with its own nodes.
+The member calls the hub, the same way a node calls a gateway.
+
+* **Address:** `GATEWAY_FEDERATION_HUB_LISTEN` on the hub (for example `0.0.0.0:8443`, TLS). The hub can run inside the
+  Go gateway (`GATEWAY_FEDERATION_HUB=on`) or alone (`P2P-AI-Gateways/Go/cmd/federation-hub`).
+* **Served by:** `P2P-AI-Gateways/Go/internal/gateway/federation_hub.go`. **Called by:** the Go gateway's member side
+  (`federation_member.go`) and the decentralized gateway (`decentralized/gateway/src/federation.ts`).
+* Guides: [federation-hub.md](../features/federation-hub.md), [federation-member.md](../features/federation-member.md),
+  [federation-design.md](../features/federation-design.md).
+
+| Method | Path | Auth | What it does |
+|---|---|---|---|
+| `GET` | `/health` | none | Liveness of the hub listener |
+| `GET` | `/v1/member/identity` | none | The hub's id and public key |
+| `POST` | `/v1/member/hello` | member enrollment token | Start a session: protocol version, member public key, nonce |
+| `POST` | `/v1/member/auth` | proof of the member key | `{member_id, signature_hex}`; answers a session token |
+| `POST` | `/v1/member/heartbeat` | member session | Send capacity; the answer carries signed `fed_infer` and `fed_cancel` commands |
+| `POST` | `/v1/member/command_result` | member session | Results and streamed output of a federated request |
+| `POST` | `/v1/member/experience` | member session | Share experience records with the hub (`GATEWAY_FEDERATION_HUB_EXPERIENCE`) |
+| `POST` | `/v1/member/leave` | member session | Leave the federation |
+
+The hub's admin routes (`/v1/admin/federation/*`) are on the main API: [gateway.md](gateway.md#administration).
+
+**Security:** members are approved one by one by the hub admin, tokens are stored only as SHA-256 hashes, a revoked member's
+session ends at once, and every command is signed by the hub (NIST AC-2, IA-3, CWE-345). Capacity a member reports is
+labelled `verification: self_reported`.
+
+## NodeBridge (legacy)
+
+NodeBridge translates between NODE-SPEC nodes and the older gateway contract, for the Python, TypeScript and Rust gateways,
+which have no node port. No Compose file starts it any more (ADR-017). It is used by the host test matrix
+(`scripts/e2e-matrix.*`). Source: `P2P-AI-Gateways/NodeBridge/p2p_nodebridge/bridge.py`. Guide:
+[NodeBridge README](../../P2P-AI-Gateways/NodeBridge/README.md).
+
+| Method | Path | Auth | Called by | What it does |
+|---|---|---|---|---|
+| `GET` | `/health` | none | health checks | Liveness |
+| `POST` | `/v1/node/hello` · `/v1/node/auth` · `/v1/node/capabilities` · `/v1/node/heartbeat` · `/v1/node/events` · `/v1/node/command_result` | as on the node port | nodes | The node attachment steps above |
+| `POST` | `/n/{peer}/api/chat` | HMAC signature with timestamp and nonce | the gateway | Run a chat on one attached node: the bridge signs a `run_inference` command and replies as Ollama JSON or NDJSON |
+| `GET` | `/v1/bridge/requests` | enroll token as bearer | tests, operators | Content-free record of handled requests (tier routing and compression evidence), never prompt text |
+| `POST` | `/v1/nodes/register` · `/v1/nodes/heartbeat` | enroll token, node token | the bridge itself, as a client of the gateway | Registers each attached node with the gateway ([gateway.md](gateway.md#node-registration-over-http-older-gateway-contract)) |
+
+**Security:** HMAC with a timestamp window and nonce cache on gateway calls (CWE-345, CWE-294), Ed25519 node auth and
+signed commands, secrets only from the environment. **NodeBridge has no TLS:** put a TLS reverse proxy in front of it.
+
+## Test evidence
+
+* Attachment of all five node languages to the Go gateway: Docker runs `python scripts/p2p.py docker-p2p --node-lang
+  <lang>` (189/0 each, 2026-11-07, recorded in [STATUS.md](../../STATUS.md)) and later runs in `HistoryTest/runs/`.
+* Decentralized gateway: `node decentralized/run.mjs check-nodes` ([decentralized-run.md](../commands/decentralized-run.md)).
+* Route coverage of this page: [check-api-docs.md](../commands/check-api-docs.md#test-evidence).
