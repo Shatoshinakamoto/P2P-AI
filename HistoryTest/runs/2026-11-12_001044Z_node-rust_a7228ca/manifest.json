@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "04ed6101c227039373c8863f28ec55dca6723c3947fb4c9d3a7bdfee338341a7",
+   "size": 2345
+  },
+  "command.txt": {
+   "sha256": "417e8a76442a1738cf98db5f2a54f92b9fc3f4da92ca20ecad76f10516a20364",
+   "size": 99
+  },
+  "environment.md": {
+   "sha256": "452b53c6824afc38b7b3fa69f04eff77c2b052592826b9abe5a18137a7e432fa",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "7e0febc59e0473c71f9ad0f0a6627d34b66a6e95c438960a620cbbed8ff40f9c",
+   "size": 8275
+  },
+  "results/summary.txt": {
+   "sha256": "4f6261533523cf2af1b3249d8e8cef95181c2efea35495c4e20365c53f3e4824",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b431aa3c62e008269e418da30507e69aa8aba2171f5062c649967ed23358f580",
+  "run_id": "2026-11-12_000827Z_selftrain_a7228ca"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "a7228cac6a15e873d317a3389f397e629cd453b1",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:10:44Z",
+  "dirty": false,
+  "duration_s": 11.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_001044Z_node-rust_a7228ca",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 142,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node tests incl. idle-time self-training (shared self_training vectors, eval_job worker, stoppable client)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

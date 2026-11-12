@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0573a832020b440f55facbe65903b0250d86e6de0500e4aaaec8413a7e61e819",
+   "size": 1731
+  },
+  "command.txt": {
+   "sha256": "01f9a093a32f31e64643e6ac1bcd4ca0ea818e086c7011ddf1340349dc27f457",
+   "size": 96
+  },
+  "environment.md": {
+   "sha256": "cff7f88163c7622f1aacf75262efd0b06fddd7e3bcf42135387751fac8738227",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "8f9eb8d35ae3025575cd5fdce2c76faa1207e46bd0417a178c10ceedd45bf6e7",
+   "size": 1106
+  },
+  "results/summary.txt": {
+   "sha256": "b955e7400a9b395359d53297036f1a2ccfebf9e23182f32ceb01463e5a4a1318",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f57de0f5a498d1faee22e038e9eccf1a294aed3da17d05d57503ad4ac6422a29",
+  "run_id": "2026-11-12_001223Z_node-rust_a7228ca"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "a7228cac6a15e873d317a3389f397e629cd453b1",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:16:55Z",
+  "dirty": false,
+  "duration_s": 76.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_001655Z_selftrain_a7228ca",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Idle evaluation end to end: real Go gateway with the real Go node (regression after adding --node rust)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

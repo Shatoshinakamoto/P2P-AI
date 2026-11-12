@@ -1,0 +1,2 @@
+# run in repository folder `P2P-AI-Nodes/Rust`, as an argument list (no shell)
+/tmp/claude-0/-home-user/76017f7b-78c9-5e30-8cff-36a603d8e819/scratchpad/cargo-audit/bin/cargo-audit audit
