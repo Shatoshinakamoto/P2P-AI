@@ -1,3 +1,23 @@
+## 2026-11-12 — TypeScript client library: secure transport defaults
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-319, CWE-295, CWE-601, CWE-113, CWE-22, CWE-93, CWE-400, CWE-345, CWE-532,
+  CWE-117
+- **Severity:** not scored (new client code; no change to any server)
+- **Affected:** new `P2P-AI-Clients/TypeScript` (`p2pai-client` 0.1.0), `scripts/client_sdk_e2e.py` (`--client`)
+- **What changed:** a TypeScript client with the Go library's rules: https except loopback (DEV ONLY opt-out), a
+  fixed `rejectUnauthorized: true` and TLS 1.2 minimum on its own `https.Agent` with an optional CA file, no redirects
+  (node:https never follows), key and id checks before any request, a random multipart boundary and a checked file
+  name, caps on answers, error bodies, SSE lines and downloads, a SHA-256 ETag check on downloads, control characters
+  removed from error texts, and the key kept in a private field that neither `toString` nor `util.inspect` shows.
+- **Why it is secure now:** TypeScript programs get the transport rules of NIST SC-8 / SC-13 and SP 800-52r2 by
+  default, the key cannot leak through a redirect, a URL, an error or a log of the client object (NIST IA-5,
+  CWE-522), and hostile answers are bounded (CWE-400).
+- **Verification:** HistoryTest runs `client-sdk-ts` unit (12 of 12; mutation checks: no certificate verification,
+  http off loopback, no response cap, no digest check, `extra` overriding typed fields, no id check, no SSE line cap
+  and 3xx accepted each fail a test; lowering `minVersion` does not, since Node's OpenSSL refuses TLS 1.1 itself) and
+  e2e (`client_sdk_e2e.py --client typescript`, 21 of 21 against a real gateway and node over TLS). `npm audit`:
+  0 vulnerabilities (dev dependencies typescript 5.9.3 and @types/node 22.20.5, pinned exactly).
+
 ## 2026-11-12 — Go client library and p2pai CLI: secure transport defaults
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-319, CWE-295, CWE-601, CWE-113, CWE-22, CWE-400, CWE-345, CWE-214, CWE-150,

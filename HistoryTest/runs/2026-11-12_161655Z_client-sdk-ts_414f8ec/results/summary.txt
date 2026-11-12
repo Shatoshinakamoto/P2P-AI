@@ -1,0 +1,11 @@
+id: 2026-11-12_161655Z_client-sdk-ts_414f8ec
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 4.1
+commit: 414f8ec3a64882f1f4cb09c30744735cbd778db6
+machine: cloud

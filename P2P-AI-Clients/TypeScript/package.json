@@ -1,0 +1,19 @@
+{
+  "name": "p2pai-client",
+  "version": "0.1.0",
+  "description": "TypeScript client of a P2P AI gateway (Node.js, no runtime dependencies)",
+  "type": "module",
+  "license": "Apache-2.0",
+  "main": "dist/src/index.js",
+  "types": "dist/src/index.d.ts",
+  "files": ["dist/src"],
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "tsc -p . && node --test dist/test/client.test.js"
+  },
+  "engines": { "node": ">=20" },
+  "devDependencies": {
+    "@types/node": "22.20.5",
+    "typescript": "5.9.3"
+  }
+}
