@@ -318,7 +318,7 @@ services:
 
   # The web runner: fetches one page for a gateway-signed web_fetch command, through the proxy and nothing else.
   web:
-    image: p2p-ai/web:dev
+    image: p2p-ai/web-runner:dev
     build: { context: .., dockerfile: deploy/Dockerfile.web }
     profiles: [web]
     depends_on:

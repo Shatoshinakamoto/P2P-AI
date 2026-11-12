@@ -9,7 +9,8 @@
     every value, writes deploy/peer-node/.env, gateway\ and secrets\, cross-checks the key against
     the live gateway, downloads the model once and starts p2p-node + ollama with
     deploy/peer-node/compose.yml. With -Sandbox it also starts the optional sandbox runner
-    (docs/features/sandbox-runner.md). Run from a release archive, it takes the signed images listed
+    (docs/features/sandbox-runner.md); with -Web the optional web runner and its egress proxy
+    (docs/features/web-fetch.md). Run from a release archive, it takes the signed images listed
     in the archive's RELEASE-IMAGES.env by itself. Every option is described in
     docs/commands/peer-node-setup.md.
 
@@ -88,6 +89,11 @@
 .PARAMETER SandboxImage
     Use this runner image instead of building one (pin it by digest). Needs -Sandbox. In a release
     archive the default is the signed one from RELEASE-IMAGES.env.
+.PARAMETER Web
+    Also run the web runner and its egress proxy, so the gateway's web_fetch tool can read public
+    pages through this PC (-Lang go only; the first node only with several OSes): docs
+    (documentation and package sites only, the safer choice) or open (every public host). Private
+    and LAN addresses are refused in both. Off by default.
 .PARAMETER ComposeFile
     Extra Compose override file names in this folder, added after compose.yml.
 .PARAMETER CpuCores
@@ -134,6 +140,7 @@ param(
     [string]$Preset = "",
     [string]$Sandbox = "",
     [string]$SandboxImage = "",
+    [string]$Web = "",
     [string[]]$ComposeFile = @(),
     [string]$CpuCores = "",
     [string]$RamGb = "",
@@ -277,6 +284,12 @@ if ($Sandbox -ne "") {
         if ($SandboxImage -ne "") { Stop-Setup 1 "-SandboxImage is for a single OS; several OSes use p2p-ai/sandbox:<os>" }
     }
 }
+# The web runner (docs/features/web-fetch.md): two allow-listed modes, Go node only (the other node
+# languages refuse P2P_NODE_WEB_SOCKET at start, so a mismatch is caught here first; CWE-20).
+if ($Web -ne "") {
+    if (@("docs", "open") -cnotcontains $Web) { Stop-Setup 2 "-Web must be docs or open" }
+    if ($Lang -ne "go") { Stop-Setup 2 "-Web needs -Lang go (only the Go node forwards web_fetch)" }
+}
 if ($SandboxImage -ne "") {
     if ($Sandbox -eq "") { Stop-Setup 1 "-SandboxImage needs -Sandbox" }
     if ($SandboxImage -cnotmatch '\A[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?\z') { Stop-Setup 2 "-SandboxImage is not a valid image reference" }
@@ -321,6 +334,13 @@ if (Test-Path -LiteralPath $releaseEnv -PathType Leaf) {
     }
 }
 if ($Image -ne "" -and $Sandbox -ne "" -and $SandboxImage -eq "" -and $ExtraOs.Count -eq 0) { Stop-Setup 1 "-Image starts without building, so -Sandbox then needs -SandboxImage too (or a release archive that lists that runner image)" }
+# -Web without a build (-Image or -NoBuild): release archives do not list the web runner and proxy images
+# yet, so they must already be on this PC. Checked before anything is written, so the start never looks
+# for an image of that name in a registry instead (CWE-494).
+if ($Web -ne "" -and -not $NoStart -and ($Image -ne "" -or $NoBuild)) {
+    & docker image inspect p2p-ai/web-runner:dev p2p-ai/egress:dev *> $null
+    if ($LASTEXITCODE -ne 0) { Stop-Setup 1 "-Web without a build needs the images p2p-ai/web-runner:dev and p2p-ai/egress:dev on this PC (build them first: cd $here; docker compose --profile web build web egress)" }
+}
 if ($Pin -ne "") {
     $Pin = ($Pin -replace ':', '').ToLowerInvariant()
     if ($Pin -cnotmatch $Hex64Re) { Stop-Setup 2 "-Pin must be 64 hex characters (SHA-256 of the leaf certificate)" }
@@ -479,12 +499,27 @@ if ($Sandbox -ne "") {
     $toolkit = if ($Sandbox -eq "base") { "" } else { $Sandbox }
     $sandboxRef = if ($SandboxImage -ne "") { $SandboxImage } elseif ($toolkit -ne "") { "p2p-ai/sandbox:$toolkit" } else { "p2p-ai/sandbox:dev" }
     $sandboxEnv = @("# Sandbox runner on (setup.ps1 -Sandbox $Sandbox): runs gateway-signed jobs, no network.",
-        "COMPOSE_PROFILES=sandbox", "P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock",
+        "P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock",
         "SANDBOX_TOOLKIT=$toolkit", "P2P_SANDBOX_IMAGE=$sandboxRef")
     # A runner image pinned by digest: tell the runner its digest for the signed toolchain manifest check
     # (docs/features/toolchain-manifests.md). SECURITY: $SandboxImage matched an allow-list above (CWE-93).
     if ($SandboxImage -match '@(sha256:[0-9a-f]{64})\z') { $sandboxEnv += "P2P_SANDBOX_IMAGE_DIGEST=$($Matches[1])" }
 }
+# The web runner and its egress proxy: on only with -Web (deny by default, NIST CM-7). The limits are this
+# volunteer's own (requests per minute, megabytes per day), written out so they are easy to change.
+$webEnv = @("# Web runner off (setup.ps1 -Web docs|open turns it on).", "# P2P_NODE_WEB_SOCKET=/run/p2p-web/web.sock",
+    "# P2P_EGRESS_MODE=docs")
+if ($Web -ne "") {
+    $webEnv = @("# Web runner on (setup.ps1 -Web $Web): fetches public pages for gateway-signed web_fetch commands",
+        "# through the egress proxy; private and LAN addresses are refused, no port is published.",
+        "P2P_NODE_WEB_SOCKET=/run/p2p-web/web.sock", "P2P_EGRESS_MODE=$Web", "P2P_EGRESS_ALLOW_HOSTS=",
+        "P2P_EGRESS_BLOCK_HOSTS=", "P2P_EGRESS_RATE_PER_MIN=60", "P2P_EGRESS_MAX_MB_PER_DAY=500")
+}
+# COMPOSE_PROFILES names every optional part that is on (Compose reads both from the same .env).
+$profiles = @()
+if ($Sandbox -ne "") { $profiles += "sandbox" }
+if ($Web -ne "") { $profiles += "web" }
+$profilesEnv = if ($profiles.Count -gt 0) { "COMPOSE_PROFILES=$($profiles -join ',')" } else { "# COMPOSE_PROFILES= (none: setup.ps1 -Sandbox and -Web add sandbox and web)" }
 # Several OSes: every pair is its own node with its own name; the primary one gets its suffix too.
 $envName = $Name
 if ($ExtraOs.Count -gt 0) {
@@ -516,8 +551,9 @@ $envBody = @(
     "P2P_NODE_TLS_PIN_SHA256=$Pin",
     "P2P_NODE_CPU_CORES=$CpuCores",
     "P2P_NODE_RAM_GB=$RamGb",
-    "P2P_NODE_GPUS='$Gpus'"
-) + $sandboxEnv -join "`n"
+    "P2P_NODE_GPUS='$Gpus'",
+    $profilesEnv
+) + $sandboxEnv + $webEnv -join "`n"
 Write-SetupFile (Join-Path $here ".env") $envBody
 Write-Step "Wrote $here\.env, gateway\ and secrets\enroll_token (secrets\ is owner-only)"
 
@@ -537,6 +573,7 @@ try {
         if ($LASTEXITCODE -ne 0) { Stop-Setup 5 "model download failed (see the output above)" }
     }
     $services = if ($Sandbox -ne "") { "p2p-node, ollama and the sandbox runner" } else { "p2p-node and ollama" }
+    if ($Web -ne "") { $services += ", the web runner and its egress proxy" }
     if ($ExtraOs.Count -gt 0) { $services += " ($($ExtraOs.Count) more node + runner pairs, one shared ollama)" }
     if ($Image -ne "" -or $NoBuild) {
         Write-Step "Starting $services (no build)"
@@ -567,6 +604,17 @@ try {
             Stop-Setup 5 "the sandbox runner is not running (log above)"
         }
     }
+    if ($Web -ne "") {
+        # Like the sandbox: compose up waited for both to be healthy, so a stopped one refused to start
+        # (for example: the web runner found a default route, which means it was not confined).
+        foreach ($svc in @("egress", "web")) {
+            $line = & docker compose ps --format "{{.Service}} {{.State}}" 2>$null | Where-Object { $_ -like "$svc *" }
+            if (-not $line -or ($line -split ' ')[1] -ne "running") {
+                & docker compose logs --tail 40 $svc
+                Stop-Setup 5 "$svc (web runner) is not running (log above)"
+            }
+        }
+    }
     foreach ($o in $ExtraOs) {
         foreach ($svc in @("p2p-node-$o", "sandbox-$o")) {
             $line = & docker compose ps --format "{{.Service}} {{.State}}" 2>$null | Where-Object { $_ -like "$svc *" }
@@ -584,4 +632,9 @@ Write-Host "  Logs:   cd $here; docker compose logs -f p2p-node"
 Write-Host "  Stop:   cd $here; docker compose down          (keeps models and the node identity)"
 Write-Host "Tell the gateway operator your node name. If their gateway requires approval, your node"
 Write-Host "gets work once they approve it; they will see it as `"$envName-<6 hex>`" in their node list."
+if ($Web -ne "") {
+    Write-Host "Web runner on (mode $Web). The gateway offers web_fetch only when its operator sets GATEWAY_NET_TOOLS."
+    Write-Host "  Limits: P2P_EGRESS_RATE_PER_MIN and P2P_EGRESS_MAX_MB_PER_DAY in $here\.env"
+    Write-Host "  Proxy log (host names only): cd $here; docker compose logs egress"
+}
 exit 0

@@ -6,7 +6,8 @@
 # it checks the host, validates every value, writes deploy/peer-node/.env, gateway/ and
 # secrets/, cross-checks the key against the live gateway, downloads the model once and
 # starts p2p-node + ollama with deploy/peer-node/compose.yml. With --sandbox it also starts the
-# optional sandbox runner (docs/features/sandbox-runner.md). Run from a release archive, it takes
+# optional sandbox runner (docs/features/sandbox-runner.md); with --web the optional web runner and
+# its egress proxy (docs/features/web-fetch.md). Run from a release archive, it takes
 # the signed images listed in the archive's RELEASE-IMAGES.env by itself. Windows twin: setup.ps1.
 #
 # Synopsis:
@@ -41,6 +42,10 @@
 #   - The sandbox runner is off unless --sandbox is given: without it the node refuses every
 #     run_job and never runs code for the gateway (NIST CM-7). With it, jobs run only in the
 #     runner's own no-network, non-root container, and only when the gateway signed them.
+#   - The web runner is off unless --web is given (Go node only, NIST CM-7). With it, pages are
+#     fetched only for gateway-signed commands, by a runner on an internal network whose one way
+#     out is the egress proxy; the proxy connects only to public addresses, so this host's LAN
+#     stays out of reach, and publishes no port (NIST SC-7, CWE-918). No host folder is mounted.
 #   - Runs as the invoking user; it needs only permission to use Docker, never sudo/root.
 #   - No `curl | bash`: the script is run from a checked-out copy of the repository.
 # Dependencies: bash 4+, docker with the Compose v2 plugin; curl (optional, for the gateway
@@ -64,7 +69,7 @@ readonly token_re='^[!-~]+$'
 gateway_url="" gateway_id="" pubkey="" pubkey_file="" token_file="" token_stdin=0
 node_name="" models="llama3.2:1b" lang="go" ca_file="" pin="" gpus="" cpu_cores="" ram_gb=""
 image="" no_build=0 nvidia=0 amd=0 host_ollama=0 start=1 check_gateway=1 force=0 assume_yes=0 extra_compose=()
-sandbox="" sandbox_image="" preset="" extra_os=()
+sandbox="" sandbox_image="" preset="" extra_os=() web=""
 
 usage() {
     cat <<'EOF'
@@ -113,6 +118,11 @@ Optional:
                         by --image). Several OSes with --image need their runner images present.
   --sandbox-image REF   Use this runner image instead of building one (pin it by digest);
                         for a single OS only. In a release archive the default is the signed one
+  --web MODE            Also run the web runner and its egress proxy, so the gateway's web_fetch
+                        tool can read public pages through this host (--lang go only; the first
+                        node only with several OSes). MODE: docs (documentation and package sites
+                        only, the safer choice) or open (every public host). Private and LAN
+                        addresses are refused in both. Off by default
   --compose-file FILE   Extra Compose override in this folder, added after compose.yml
                         (repeatable; used by the TLS attach test to swap in a mock Ollama)
   --cpu-cores N         CPU cores to report (1-4096); default: detected
@@ -159,6 +169,7 @@ while [ "$#" -gt 0 ]; do
         --sandbox) need_arg "$@"; sandbox="$2"; shift 2 ;;
         --no-build) no_build=1; shift ;;
         --sandbox-image) need_arg "$@"; sandbox_image="$2"; shift 2 ;;
+        --web) need_arg "$@"; web="$2"; shift 2 ;;
         --compose-file) need_arg "$@"; extra_compose+=("$2"); shift 2 ;;
         --cpu-cores) need_arg "$@"; cpu_cores="$2"; shift 2 ;;
         --ram-gb) need_arg "$@"; ram_gb="$2"; shift 2 ;;
@@ -277,6 +288,12 @@ if [ -n "$sandbox" ]; then
         [ -z "$sandbox_image" ] || die 1 "--sandbox-image is for a single OS; several OSes use p2p-ai/sandbox:<os>"
     fi
 fi
+# The web runner (docs/features/web-fetch.md): two allow-listed modes, Go node only (the other node
+# languages refuse P2P_NODE_WEB_SOCKET at start, so a mismatch is caught here first; CWE-20).
+if [ -n "$web" ]; then
+    case "$web" in docs | open) ;; *) die 2 "--web must be docs or open" ;; esac
+    [ "$lang" = "go" ] || die 2 "--web needs --lang go (only the Go node forwards web_fetch)"
+fi
 if [ -n "$sandbox_image" ]; then
     [ -n "$sandbox" ] || die 1 "--sandbox-image needs --sandbox"
     match "$sandbox_image" '^[a-z0-9][a-z0-9._/:-]{0,199}(@sha256:[0-9a-f]{64})?$' || die 2 "--sandbox-image is not a valid image reference"
@@ -319,6 +336,13 @@ if [ -f "$release_env" ]; then
 fi
 if [ -n "$image" ] && [ -n "$sandbox" ] && [ -z "$sandbox_image" ] && [ "${#extra_os[@]}" -eq 0 ]; then
     die 1 "--image starts without building, so --sandbox then needs --sandbox-image too (or a release archive that lists that runner image)"
+fi
+# --web without a build (--image or --no-build): release archives do not list the web runner and proxy
+# images yet, so they must already be on this host. Checked before anything is written, so the start
+# never looks for an image of that name in a registry instead (CWE-494).
+if [ -n "$web" ] && [ "$start" -eq 1 ] && { [ -n "$image" ] || [ "$no_build" -eq 1 ]; }; then
+    docker image inspect p2p-ai/web-runner:dev p2p-ai/egress:dev >/dev/null 2>&1 ||
+        die 1 "--web without a build needs the images p2p-ai/web-runner:dev and p2p-ai/egress:dev on this host (build them first: cd $here && docker compose --profile web build web egress)"
 fi
 
 if [ -n "$pin" ]; then
@@ -459,7 +483,6 @@ if [ -n "$sandbox" ]; then
     toolkit="$sandbox"
     [ "$toolkit" = "base" ] && toolkit=""
     sandbox_env="# Sandbox runner on (setup.sh --sandbox $sandbox): runs gateway-signed jobs, no network.
-COMPOSE_PROFILES=sandbox
 P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock
 SANDBOX_TOOLKIT=$toolkit
 P2P_SANDBOX_IMAGE=${sandbox_image:-p2p-ai/sandbox:${toolkit:-dev}}"
@@ -469,6 +492,27 @@ P2P_SANDBOX_IMAGE=${sandbox_image:-p2p-ai/sandbox:${toolkit:-dev}}"
     case "$sandbox_image" in *@sha256:*) sandbox_env="$sandbox_env
 P2P_SANDBOX_IMAGE_DIGEST=sha256:${sandbox_image##*@sha256:}" ;; esac
 fi
+# The web runner and its egress proxy: on only with --web (deny by default, NIST CM-7). The limits are
+# this volunteer's own (requests per minute, megabytes per day), written out so they are easy to change.
+web_env="# Web runner off (setup.sh --web docs|open turns it on).
+# P2P_NODE_WEB_SOCKET=/run/p2p-web/web.sock
+# P2P_EGRESS_MODE=docs"
+if [ -n "$web" ]; then
+    web_env="# Web runner on (setup.sh --web $web): fetches public pages for gateway-signed web_fetch commands
+# through the egress proxy; private and LAN addresses are refused, no port is published.
+P2P_NODE_WEB_SOCKET=/run/p2p-web/web.sock
+P2P_EGRESS_MODE=$web
+P2P_EGRESS_ALLOW_HOSTS=
+P2P_EGRESS_BLOCK_HOSTS=
+P2P_EGRESS_RATE_PER_MIN=60
+P2P_EGRESS_MAX_MB_PER_DAY=500"
+fi
+# COMPOSE_PROFILES names every optional part that is on (Compose reads both from the same .env).
+profiles=""
+if [ -n "$sandbox" ]; then profiles="sandbox"; fi
+if [ -n "$web" ]; then profiles="${profiles:+$profiles,}web"; fi
+profiles_env="# COMPOSE_PROFILES= (none: setup.sh --sandbox and --web add sandbox and web)"
+if [ -n "$profiles" ]; then profiles_env="COMPOSE_PROFILES=$profiles"; fi
 # Several OSes: every pair is its own node with its own name; the primary one gets its suffix too.
 env_node_name="$node_name"
 if [ "${#extra_os[@]}" -gt 0 ]; then
@@ -507,7 +551,9 @@ P2P_NODE_CPU_CORES=$cpu_cores
 P2P_NODE_RAM_GB=$ram_gb
 P2P_NODE_GPUS='$gpus'
 $(if [ "$amd" -eq 1 ]; then printf 'P2P_RENDER_GID=%s\nP2P_VIDEO_GID=%s\n' "$render_gid" "$video_gid"; fi)
-$sandbox_env"
+$profiles_env
+$sandbox_env
+$web_env"
 # .env is read only by docker compose on the host, so it stays owner-only.
 write_file "$here/.env" 600 "$env_body"
 info "Wrote $here/.env, gateway/ and secrets/enroll_token (secrets/ is owner-only)"
@@ -529,6 +575,7 @@ else
 fi
 services="p2p-node and ollama"
 [ -n "$sandbox" ] && services="p2p-node, ollama and the sandbox runner"
+[ -n "$web" ] && services="$services, the web runner and its egress proxy"
 [ "${#extra_os[@]}" -gt 0 ] && services="$services (${#extra_os[@]} more node + runner pairs, one shared ollama)"
 if [ -n "$image" ] || [ "$no_build" -eq 1 ]; then
     info "Starting $services (no build)"
@@ -552,6 +599,15 @@ if [ -n "$sandbox" ]; then
     [ "$sb_state" = "running" ] || { docker compose logs --tail 40 sandbox >&2 || true; die 5 "the sandbox runner is not running (log above)"; }
 fi
 
+if [ -n "$web" ]; then
+    # Like the sandbox: compose up waited for both to be healthy, so a stopped one refused to start
+    # (for example: the web runner found a default route, which means it was not confined).
+    for svc in egress web; do
+        st="$(docker compose ps --format '{{.Service}} {{.State}}' 2>/dev/null | awk -v s="$svc" '$1==s{print $2}')"
+        [ "$st" = "running" ] || { docker compose logs --tail 40 "$svc" >&2 || true; die 5 "$svc (web runner) is not running (log above)"; }
+    done
+fi
+
 for o in "${extra_os[@]}"; do
     for svc in "p2p-node-$o" "sandbox-$o"; do
         st="$(docker compose ps --format '{{.Service}} {{.State}}' 2>/dev/null | awk -v s="$svc" '$1==s{print $2}')"
@@ -567,3 +623,10 @@ Peer node "$env_node_name" is running and connecting to $gateway_url.
 Tell the gateway operator your node name. If their gateway requires approval, your node
 gets work once they approve it; they will see it as "$env_node_name-<6 hex>" in their node list.
 EOF
+if [ -n "$web" ]; then
+    cat <<EOF
+Web runner on (mode $web). The gateway offers web_fetch only when its operator sets GATEWAY_NET_TOOLS.
+  Limits: P2P_EGRESS_RATE_PER_MIN and P2P_EGRESS_MAX_MB_PER_DAY in $here/.env
+  Proxy log (host names only): cd $here && docker compose logs egress
+EOF
+fi

@@ -9,7 +9,7 @@
 # deploy/smoke.py runs against the gateway API over https (approval, limits, chat, auth checks).
 # It is the one-machine stage of docs/testing/two-host-tls-test-plan.md.
 #
-# Synopsis: scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG] [--sandbox] [--multi-os]
+# Synopsis: scripts/peer-node-tls-test.sh [--no-build] [--keep] [--lang LANG] [--sandbox] [--multi-os] [--web]
 #   --no-build   use the existing images p2p-ai/gateway:go, p2p-ai/node:<lang>, p2p-ai/node:dev
 #   --keep       leave both Compose projects and the temp dir running for inspection
 #   --lang LANG  node implementation (default go)
@@ -21,6 +21,15 @@
 #                every runner has only loopback, and the gateway lists three attached nodes with
 #                three different peer ids and the names <name>-debian12|ubi9|ubuntu2604
 #                (with --no-build it needs the images p2p-ai/sandbox:dev-core-<os> too)
+#   --web        also run the peer's web runner and egress proxy (setup.sh --web docs, Go node only)
+#                with GATEWAY_NET_TOOLS=admin and workspace tools on; checks that both run, that the
+#                runner is only on the internal network, that the proxy publishes no port and that
+#                the node joins neither web network, then deploy/smoke_web.py over https (a page
+#                through the volunteer's proxy, refusals). The page checks need the internet;
+#                SMOKE_WEB_ALLOWED_URL=- skips them. With --no-build it needs the images
+#                p2p-ai/web-runner:dev and p2p-ai/egress:dev too. TEST ONLY: P2P_TLS_TEST_WEB_CA=FILE
+#                adds the certificate authority of a TLS-inspecting network to the runner's trusted
+#                set (verification stays on; used in the cloud container, never needed on a PC)
 # Needs: Linux Docker Engine with Compose v2, openssl, curl. Runs as a user that may use Docker.
 # Exit: 0 all checks passed, 1 a check failed, 2 usage, 3 missing tool.
 #
@@ -37,7 +46,7 @@ export LC_ALL=C
 umask 077
 
 repo="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-build=1 keep=0 lang=go sandbox=0 multi=0
+build=1 keep=0 lang=go sandbox=0 multi=0 web=0
 while [ "$#" -gt 0 ]; do
     case "$1" in
         --no-build) build=0; shift ;;
@@ -45,12 +54,20 @@ while [ "$#" -gt 0 ]; do
         --lang) [ "$#" -ge 2 ] || exit 2; lang="$2"; shift 2 ;;
         --sandbox) sandbox=1; shift ;;
         --multi-os) multi=1; sandbox=1; shift ;;
-        -h | --help) sed -n '2,31p' "$0"; exit 0 ;;
+        --web) web=1; shift ;;
+        -h | --help) sed -n '2,40p' "$0"; exit 0 ;;
         *) echo "unknown option $1" >&2; exit 2 ;;
     esac
 done
 case "$lang" in go | rust | cpp | typescript | python) ;; *) echo "--lang: go, rust, cpp, typescript or python" >&2; exit 2 ;; esac
 if [ "$sandbox" -eq 1 ] && [ "$lang" != "go" ]; then echo "--sandbox needs --lang go" >&2; exit 2; fi
+if [ "$web" -eq 1 ] && [ "$lang" != "go" ]; then echo "--web needs --lang go" >&2; exit 2; fi
+if [ "$web" -eq 1 ] && [ "$multi" -eq 1 ]; then echo "--web and --multi-os are separate runs" >&2; exit 2; fi
+web_ca="${P2P_TLS_TEST_WEB_CA:-}"
+if [ -n "$web_ca" ]; then
+    [ "$web" -eq 1 ] && [ -r "$web_ca" ] && grep -q -- '-----BEGIN CERTIFICATE-----' "$web_ca" ||
+        { echo "P2P_TLS_TEST_WEB_CA needs --web and a readable PEM file" >&2; exit 2; }
+fi
 for t in docker openssl curl; do command -v "$t" >/dev/null || { echo "missing tool: $t" >&2; exit 3; }; done
 
 work="$(mktemp -d)"
@@ -95,6 +112,10 @@ if [ "$build" -eq 1 ]; then
     if [ "$sandbox" -eq 1 ]; then
         docker build -q -f "$repo/deploy/Dockerfile.sandbox" -t p2p-ai/sandbox:dev "$repo" >/dev/null
     fi
+    if [ "$web" -eq 1 ]; then
+        docker build -q -f "$repo/deploy/Dockerfile.web" -t p2p-ai/web-runner:dev "$repo" >/dev/null
+        docker build -q -f "$repo/deploy/Dockerfile.egress" -t p2p-ai/egress:dev "$repo" >/dev/null
+    fi
     if [ "$multi" -eq 1 ]; then
         for os in debian12 ubi9 ubuntu2604; do
             docker build -q -f "$repo/deploy/Dockerfile.sandbox.dev-core-$os" -t "p2p-ai/sandbox:dev-core-$os" "$repo" >/dev/null
@@ -137,6 +158,10 @@ GATEWAY_NODE_PORT=$node_port
 EOF
 # --sandbox: code jobs on (the default is off). Test material only.
 if [ "$sandbox" -eq 1 ]; then printf 'GATEWAY_EXEC=all\n' >> "$work/gw.env"; fi
+# --web: web_fetch for admin keys; it runs through the workspace tool routes, which need sync and tools.
+if [ "$web" -eq 1 ]; then
+    printf '%s\n' GATEWAY_NET_TOOLS=admin GATEWAY_WORKSPACE_SYNC=true GATEWAY_WORKSPACE_TOOLS=true >> "$work/gw.env"
+fi
 
 echo "== public gateway (deploy/gateway/compose.yml)"
 docker compose -p "$gw_project" -f "$repo/deploy/gateway/compose.yml" --env-file "$work/gw.env" up -d --no-build --wait
@@ -173,6 +198,19 @@ expect_exit 1 "setup refuses the token as an argument" \
 sandbox_args=()
 [ "$sandbox" -eq 1 ] && sandbox_args=(--sandbox base --sandbox-image p2p-ai/sandbox:dev)
 [ "$multi" -eq 1 ] && sandbox_args=(--sandbox "dev-core-debian12,dev-core-ubi9,dev-core-ubuntu2604")
+if [ "$web" -eq 1 ]; then
+    sandbox_args+=(--web docs)
+    if [ -n "$web_ca" ]; then
+        # TEST ONLY: a network that re-signs outbound TLS (the cloud container) needs its authority in
+        # the runner's trusted set to fetch any https page. Verification stays on; nothing else changes.
+        cp "$web_ca" "$work/web-ca.pem"
+        chmod 644 "$work/web-ca.pem"
+        printf '%s\n' "# TEST ONLY (scripts/peer-node-tls-test.sh, P2P_TLS_TEST_WEB_CA): extra trusted authority." \
+            "services:" "  web:" "    environment:" "      SSL_CERT_FILE: /test-ca/ca.pem" "    volumes:" \
+            "      - $work/web-ca.pem:/test-ca/ca.pem:ro" > "$pn_dir/compose.web-ca.test.yml"
+        sandbox_args+=(--compose-file compose.web-ca.test.yml)
+    fi
+fi
 expect_exit 0 "setup.sh sets up and starts the peer node" \
     "$pn_dir/setup.sh" "${common[@]}" --pubkey "$pubkey" --pin "$pin" "${sandbox_args[@]}"
 [ "$(stat -c %a "$pn_dir/secrets")" = "700" ] && pass "secrets/ is owner-only" || fail "secrets/ mode"
@@ -215,6 +253,33 @@ if [ "$sandbox" -eq 1 ] && [ "$multi" -eq 0 ]; then
     [ "$nets" = "lo" ] && pass "the sandbox runner has only loopback" || fail "the sandbox runner sees network interfaces: $nets"
 fi
 
+if [ "$web" -eq 1 ]; then
+    for svc in egress web; do
+        (cd "$pn_dir" && docker compose ps --format '{{.Service}} {{.State}}') | grep -q "^$svc running" &&
+            pass "web: $svc is running" || fail "web: $svc is not running"
+    done
+    # nets SERVICE -- the sorted names of the Compose networks the service's container is attached to.
+    nets() {
+        local id
+        id="$(cd "$pn_dir" && docker compose ps -q "$1")"
+        [ -n "$id" ] || return 0
+        docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$id" | tr ' ' '\n' | sed '/^$/d' | sort | tr '\n' ' '
+    }
+    # SECURITY: the layout is the control (NIST SC-7, CWE-918): the runner only on the internal network,
+    # the proxy the one container with a way out, the node on neither, and no port published.
+    [ "$(nets web)" = "p2p-peer-node_web_internal " ] && pass "web: the runner is only on the internal network" ||
+        fail "web: the runner's networks are: $(nets web)"
+    [ "$(nets egress)" = "p2p-peer-node_web_internal p2p-peer-node_web_out " ] && pass "web: the proxy is on the internal network and its own way out" ||
+        fail "web: the proxy's networks are: $(nets egress)"
+    case " $(nets p2p-node)" in *web_*) fail "web: the node joined a web network: $(nets p2p-node)" ;; *) pass "web: the node joins neither web network" ;; esac
+    internal="$(docker network inspect -f '{{.Internal}}' p2p-peer-node_web_internal 2>/dev/null || true)"
+    [ "$internal" = "true" ] && pass "web: web_internal is an internal network" || fail "web: web_internal is not internal ($internal)"
+    for svc in egress web; do
+        ports="$(docker inspect -f '{{len .HostConfig.PortBindings}}' "$(cd "$pn_dir" && docker compose ps -q "$svc")" 2>/dev/null || echo x)"
+        [ "$ports" = "0" ] && pass "web: $svc publishes no port" || fail "web: $svc publishes ports ($ports)"
+    done
+fi
+
 if [ "$multi" -eq 0 ]; then
 echo "== smoke over https (approval on)"
 # smoke.py uses Python's default TLS context, which honours SSL_CERT_FILE: the test CA, verified.
@@ -228,6 +293,25 @@ else
     fail "smoke.py over https"
 fi
 sed 's/^/    /' "$work/smoke.log"
+fi
+
+if [ "$web" -eq 1 ]; then
+echo "== web_fetch over https through the volunteer's web runner and proxy"
+# smoke.py approved the node above. smoke_web.py makes its own throw-away keys with the admin key.
+if docker run --rm --network host --read-only --cap-drop ALL --security-opt no-new-privileges:true \
+    -v "$work/ca.pem:/ca.pem:ro" -e SSL_CERT_FILE=/ca.pem \
+    -e SMOKE_GATEWAY="https://$host_ip:$api_port" -e GATEWAY_ADMIN_KEY="$admin_key" \
+    -e SMOKE_NET_TOOLS=admin -e SMOKE_EGRESS_MODE=docs \
+    -e SMOKE_WEB_ALLOWED_URL="${SMOKE_WEB_ALLOWED_URL:-https://docs.python.org/3/}" \
+    -e SMOKE_WEB_UNLISTED_URL="${SMOKE_WEB_UNLISTED_URL:-https://example.com/}" \
+    p2p-ai/node:dev python smoke_web.py > "$work/smoke_web.log" 2>&1; then
+    pass "smoke_web.py over https: $(grep -c '^PASS' "$work/smoke_web.log") checks"
+else
+    fail "smoke_web.py over https"
+fi
+sed 's/^/    /' "$work/smoke_web.log"
+# The proxy logs host names only; the volunteer can read what was fetched through their connection.
+(cd "$pn_dir" && docker compose logs --no-log-prefix egress 2>&1 | tail -n 6 | sed 's/^/    egress: /')
 fi
 
 echo "== wrong token is refused"
