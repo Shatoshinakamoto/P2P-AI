@@ -5,7 +5,9 @@
 // Added routes (all off with 404 unless discovery is on):
 //   GET /v1/probe?nonce=<32 hex>   signed latency probe, unauthenticated by design (answers a fixed form only)
 //   GET /v1/admin/decentralized    admin: discovery status (key id, directories, last results)
-//   GET /v1/admin/hub              admin: read-only view of a federation hub's members (hub_view.ts, DGW_HUB_ADMIN_URL)
+//   GET /v1/admin/hub              admin: read-only view of a federation hub's members and clusters (hub_view.ts, DGW_HUB_ADMIN_URL)
+//   POST /v1/admin/hub/clusters, PATCH|DELETE /v1/admin/hub/clusters/{name}, POST /v1/admin/hub/members/cluster
+//                                  admin: cluster changes sent to the hub with DGW_HUB_ADMIN_KEY_FILE (403 when not set)
 //   /v1/accounts/*, /v1/admin/accounts*  optional email and password accounts (account_routes.ts, DGW_ACCOUNTS)
 // Security controls: deny by default (404 when off), admin routes use the base gateway's auth and lockout (CWE-306,
 //   CWE-307), probe input is validated before signing (CWE-20) and rate limited by the base gateway's per-IP limiter.
@@ -30,7 +32,13 @@ import { isProjectPath, projectRoute } from "./project_routes.js";
 import { MissionEngine } from "./missions.js";
 import { isMissionPath, isMissionAdminPath, missionRoute } from "./mission_routes.js";
 import { AccountStore } from "./accounts.js";
-import { HubClient } from "./hub_view.js";
+import { HubClient, type ClusterChange } from "./hub_view.js";
+
+/** The four cluster-change routes of the Federation Hub page (operator only). */
+function isHubClusterPath(method: string | undefined, p: string): boolean {
+  return (method === "POST" && (p === "/v1/admin/hub/clusters" || p === "/v1/admin/hub/members/cluster")) ||
+    ((method === "PATCH" || method === "DELETE") && /^\/v1\/admin\/hub\/clusters\/[^/]+$/.test(p));
+}
 import { accountRoute, bearerOf, isAccountPath } from "./account_routes.js";
 import type { ApiKey } from "p2p-gateway/core";
 
@@ -130,6 +138,7 @@ export class DecentralizedGateway extends Gateway {
       return;
     }
     if ((req.method === "GET" && (url.pathname === "/v1/probe" || url.pathname === "/v1/admin/decentralized" || url.pathname === "/v1/admin/overview" || url.pathname === "/v1/admin/recommendations" || url.pathname === "/v1/admin/federation" || url.pathname === "/v1/admin/hub")) ||
+        isHubClusterPath(req.method, url.pathname) ||
         (req.method === "POST" && (url.pathname === "/v1/admin/overview/refresh" || url.pathname === "/v1/admin/federation/leave" || url.pathname === "/v1/admin/recommendations/advice" || /^\/v1\/admin\/recommendations\/rec-[0-9a-f]{12}\/(approve|dismiss)$/.test(url.pathname)))) {
       await this.guarded(req, res, url, (c) => this.decentralizedRoute(c)); return;
     }
@@ -271,7 +280,25 @@ export class DecentralizedGateway extends Gateway {
       // Federation Hub page: the hub's members (server-side fetch with the hub key) plus which member this gateway is.
       this.operatorGate(c);
       if (!this.hub) { this.send(c.res, 200, { configured: false }); return; }
-      this.send(c.res, 200, { configured: true, self_member_id: this.federation?.status().member_id ?? null, ...(await this.hub.view()) });
+      this.send(c.res, 200, { configured: true, self_member_id: this.federation?.status().member_id ?? null, can_edit_clusters: this.hub.canEditClusters, ...(await this.hub.view()) });
+      return;
+    }
+    if (isHubClusterPath(c.req.method, c.url.pathname)) {
+      // Cluster changes from the web admin, sent to the hub with DGW_HUB_ADMIN_KEY_FILE (federation-design.md 9.2 item 4).
+      this.operatorGate(c); // SECURITY: admin network and admin key first; a session is never admin (CWE-306, NIST AC-3)
+      if (!this.hub) throw new ApiError(404, "not found", "not_found");
+      const p = c.url.pathname, m = c.req.method;
+      const body = m === "DELETE" ? {} : ((await this.body(c)) as Record<string, unknown>);
+      const s = (v: unknown) => (typeof v === "string" ? v : "\u0000"); // a non-string fails the pure check below (CWE-20)
+      const name = /^\/v1\/admin\/hub\/clusters\/([^/]+)$/.exec(p)?.[1] ?? "";
+      const ch: ClusterChange = p === "/v1/admin/hub/members/cluster" ? { action: "move", member_id: s(body.member_id), cluster: s(body.cluster) }
+        : p === "/v1/admin/hub/clusters" ? { action: "create", name: s(body.name), label: body.label === undefined ? "" : s(body.label) }
+        : m === "PATCH" ? { action: "relabel", name, label: s(body.label) } : { action: "delete", name };
+      const r = await this.hub.changeCluster(ch);
+      // SECURITY: every change is written to this gateway's audit log with the admin key id and the outcome (NIST AU-2, AU-3).
+      this.audit.record(m ?? "", p, c.ip, c.keyId ?? "", r.ok ? 200 : r.status);
+      if (!r.ok) throw new ApiError(r.status, r.error, r.status === 403 ? "cluster_editing_off" : r.status === 502 ? "hub_unreachable" : r.status === 409 ? "conflict" : r.status === 404 ? "not_found" : "invalid_request");
+      this.send(c.res, 200, { changed: true });
       return;
     }
     if (c.url.pathname.startsWith("/v1/admin/federation")) {

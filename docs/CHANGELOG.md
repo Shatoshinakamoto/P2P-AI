@@ -17,6 +17,20 @@
 
 ### Changed
 - `TestHubMonitorKeyReadsOnlyFourRoutes` now expects 200 on the placement route.
+## 2026-11-12 - Federation Hub site: gateway clusters (slice 7h, part 1)
+
+### Added
+- Admin > **Gateway clusters** in the decentralized web app: the hub's clusters with their member gateways; with
+  `DGW_HUB_ADMIN_KEY_FILE` the web admin creates, renames and deletes clusters and moves member gateways between them.
+- Decentralized gateway routes `POST /v1/admin/hub/clusters`, `PATCH|DELETE /v1/admin/hub/clusters/{name}` and
+  `POST /v1/admin/hub/members/cluster` (operator only, re-validated, audited), sent to the hub with the admin key.
+- Setting `DGW_HUB_ADMIN_KEY_FILE` (optional; reads keep using the monitor key).
+
+### Changed
+- `GET /v1/admin/hub` also returns `clusters`, `can_edit_clusters` and the hub's 7e member fields (`kind`, `cluster`,
+  `gateways`, `depth`, the hub's own reliability). The network map groups member gateways under their clusters.
+- `interop-go-hub.mjs` now uses a real monitor key (and checks the hub refuses it for admin changes), and creates,
+  relabels and joins a cluster through the site against the real Go hub.
 
 ## 2026-11-12 - Federation Hub: clusters, the monitor key role and the extended members list (slice 7e)
 

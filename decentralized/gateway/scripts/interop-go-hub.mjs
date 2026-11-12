@@ -1,7 +1,8 @@
 // File: decentralized/gateway/scripts/interop-go-hub.mjs
 // Purpose: end-to-end check of the TypeScript federation member against the REAL Go federation hub (not a fake): the hub
 //   issues a token, the member joins, the hub admin approves it, a hub user's chat request is routed to the member and answered by
-//   a mock Ollama node behind the member, and the member reads the hub's member list for its network map (DGW_HUB_ADMIN_URL). Run: node scripts/interop-go-hub.mjs <path-to-federation-hub-binary>
+//   a mock Ollama node behind the member, and the member reads the hub's member list for its network map (DGW_HUB_ADMIN_URL) with a monitor key and changes
+//   clusters through its own admin routes with the hub admin key (DGW_HUB_ADMIN_KEY_FILE). Run: node scripts/interop-go-hub.mjs <path-to-federation-hub-binary>
 // INSECURE - DEV ONLY: throw-away self-signed certificate and keys in a temp folder; all listeners on 127.0.0.1.
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
@@ -50,9 +51,17 @@ try {
   }); });
   await new Promise((r) => mock.listen(0, "127.0.0.1", r));
   const gcfg = defaultConfig(); gcfg.adminKey = "member-admin-key-0123456789"; gcfg.signingKey = "member-sign"; gcfg.ollamaUrl = `http://127.0.0.1:${mock.address().port}`;
-  // The member also reads the hub's member list for its network map (DGW_HUB_ADMIN_URL), with a hub key from an owner-only file.
+  // The member also reads the hub for its network map (DGW_HUB_ADMIN_URL) with a read-only monitor key, and may change
+  // clusters with the hub admin key (DGW_HUB_ADMIN_KEY_FILE); both from owner-only files.
+  const mon = (await api("POST", "/v1/admin/keys", { name: "site", role: "monitor" })).json;
+  const monitorKey = mon?.key ?? mon?.api_key ?? mon?.secret;
+  if (!monitorKey) throw new Error("hub did not create a monitor key");
+  const denied = await api("POST", "/v1/admin/federation/tokens", { label: "x" }, monitorKey);
+  if (denied.status !== 403) throw new Error("monitor key was allowed to create a token: " + denied.status);
+  console.log("OK: the hub's monitor key is refused for admin changes (403)");
+  writeFileSync(path.join(dir, "hub-monitor.key"), monitorKey + "\n", { mode: 0o600 });
   writeFileSync(path.join(dir, "hub-admin.key"), ADMIN + "\n", { mode: 0o600 });
-  gw = new DecentralizedGateway(gcfg, { ...defaultDConfig(), hub: { url: `https://127.0.0.1:${apiPort}`, keyFile: path.join(dir, "hub-admin.key"), caFile: cert }, federation: { hubUrl: `https://127.0.0.1:${memberPort}`, tokenFile: path.join(dir, "token"), keyFile: path.join(dir, "member.key"),
+  gw = new DecentralizedGateway(gcfg, { ...defaultDConfig(), hub: { url: `https://127.0.0.1:${apiPort}`, keyFile: path.join(dir, "hub-monitor.key"), adminKeyFile: path.join(dir, "hub-admin.key"), caFile: cert }, federation: { hubUrl: `https://127.0.0.1:${memberPort}`, tokenFile: path.join(dir, "token"), keyFile: path.join(dir, "member.key"),
     hubKeys: [hubKey], caFile: cert, minNodeTrust: "trusted", maxConcurrent: 2, monthlyTokens: 100000, models: [] } });
   const gwPort = await gw.listen(0, "127.0.0.1");
   const member = await until(async () => (await api("GET", "/v1/admin/federation/members")).json?.data?.[0] ?? (await api("GET", "/v1/admin/federation/members")).json?.members?.[0]);
@@ -71,8 +80,19 @@ try {
     const r = await fetch(`http://127.0.0.1:${gwPort}/v1/admin/hub`, { headers: { Authorization: "Bearer " + gcfg.adminKey } });
     const j = await r.json(); return j.ok && j.members?.some((m) => m.member_id === j.self_member_id && m.connected) ? j : null;
   }, 20000);
-  if (JSON.stringify(mapView).includes(ADMIN)) throw new Error("hub key leaked into the hub view");
+  if (JSON.stringify(mapView).includes(ADMIN) || JSON.stringify(mapView).includes(monitorKey)) throw new Error("hub key leaked into the hub view");
   console.log(`OK: network map sees hub ${mapView.hub.hub_id} with ${mapView.members.length} member(s), including this gateway (${mapView.members.find((m) => m.member_id === mapView.self_member_id).trust})`);
+  // Clusters through the site: create, move this gateway in, see it on the map, and the hub's 409 for a non-empty delete.
+  const site = (m, p, b) => fetch(`http://127.0.0.1:${gwPort}${p}`, { method: m, headers: { Authorization: "Bearer " + gcfg.adminKey, "Content-Type": "application/json" }, ...(b ? { body: JSON.stringify(b) } : {}) });
+  for (const [m, p, b] of [["POST", "/v1/admin/hub/clusters", { name: "eu-west", label: "EU west" }], ["POST", "/v1/admin/hub/members/cluster", { member_id: mid, cluster: "eu-west" }], ["PATCH", "/v1/admin/hub/clusters/eu-west", { label: "Europe west" }]]) {
+    const r = await site(m, p, b); if (r.status !== 200) throw new Error(`${m} ${p} answered ${r.status}: ${await r.text()}`);
+  }
+  const del = await site("DELETE", "/v1/admin/hub/clusters/eu-west");
+  if (del.status !== 409) throw new Error("deleting a cluster with members answered " + del.status);
+  const after = await (await site("GET", "/v1/admin/hub")).json();
+  const c = after.clusters?.find((x) => x.name === "eu-west"), me = after.members.find((m) => m.member_id === mid);
+  if (!after.can_edit_clusters || c?.label !== "Europe west" || !c.members.includes(mid) || me?.cluster !== "eu-west" || me.kind !== "decentralized") throw new Error("cluster not on the map: " + JSON.stringify({ c, cluster: me?.cluster, kind: me?.kind }));
+  console.log(`OK: cluster eu-west created, relabelled and joined through the site; the hub refused to delete it while it has members (${(await del.json()).error.message}); this gateway shows as kind ${me.kind}`);
   ok = true;
 } catch (e) { console.error("FAILED:", e.message); console.error(hubErr.split("\n").slice(-15).join("\n")); }
 finally {

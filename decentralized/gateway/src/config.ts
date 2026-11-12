@@ -122,7 +122,7 @@ function accountsFromEnv(g: (k: string) => string): AccountsConfig | null {
 }
 
 /**
- * DGW_HUB_ADMIN_URL and DGW_HUB_MONITOR_KEY_FILE: both or neither; DGW_HUB_CA_FILE optional (PEM for a hub with a private certificate). The URL must be https, or http to a loopback address (a hub on the
+ * DGW_HUB_ADMIN_URL and DGW_HUB_MONITOR_KEY_FILE: both or neither; DGW_HUB_ADMIN_KEY_FILE (cluster changes) and DGW_HUB_CA_FILE optional (PEM for a hub with a private certificate). The URL must be https, or http to a loopback address (a hub on the
  * same machine), without user info; the key file must be an absolute path (CWE-20, CWE-319: no key over plain HTTP between machines).
  */
 function hubFromEnv(g: (k: string) => string): HubConfig | null {
@@ -136,7 +136,12 @@ function hubFromEnv(g: (k: string) => string): HubConfig | null {
   if (!path.isAbsolute(keyFile) || keyFile.includes("\0")) throw new DConfigError("DGW_HUB_MONITOR_KEY_FILE must be an absolute path");
   const caFile = g("HUB_CA_FILE");
   if (caFile && (!path.isAbsolute(caFile) || caFile.includes("\0"))) throw new DConfigError("DGW_HUB_CA_FILE must be an absolute path");
-  return { url: u.origin + u.pathname.replace(/\/+$/, ""), keyFile, ...(caFile ? { caFile } : {}) };
+  // SECURITY: the admin key is optional and used only for the four cluster calls (NIST AC-6); leave it empty to manage
+  // clusters in the hub's own admin page instead.
+  const adminKeyFile = g("HUB_ADMIN_KEY_FILE");
+  if (adminKeyFile && (!path.isAbsolute(adminKeyFile) || adminKeyFile.includes("\0"))) throw new DConfigError("DGW_HUB_ADMIN_KEY_FILE must be an absolute path");
+  if (adminKeyFile && adminKeyFile === keyFile) throw new DConfigError("DGW_HUB_ADMIN_KEY_FILE must not be the monitor key file");
+  return { url: u.origin + u.pathname.replace(/\/+$/, ""), keyFile, ...(adminKeyFile ? { adminKeyFile } : {}), ...(caFile ? { caFile } : {}) };
 }
 
 /** DGW_NODE_* (off by default). Fails closed on a missing key file, a bad listen address or a bad peer id. */

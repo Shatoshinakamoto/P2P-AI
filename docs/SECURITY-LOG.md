@@ -7,6 +7,19 @@
 - **Why it is secure now:** the header must be one value of exactly 32 lowercase hex characters or the request is refused with a fixed message that does not echo it (CWE-20, CWE-117; ASVS V5.1.3). Pseudonyms live in memory only, at most 100 000 with a 30-day expiry and O(1) eviction of the least recently seen (CWE-770, data minimisation under NIST AC-4); no admin answer, log line or audit record contains one, which a test checks. Placement only reorders candidates and never removes one, so it cannot starve a project or bypass trust filtering, which happens before it (NIST SC-5, AC-4). The admin view caps its work at 2 000 000 score evaluations by sampling and caches an expensive answer for 30 s, so a polling monitor key cannot load the hub (CWE-400).
 - **Accepted risk:** any hub API key can send made-up project values, which lowers every project's share to the two-member minimum. That changes only the order members are tried in; the set's bound and expiry limit the memory.
 - **Verification:** HistoryTest run listed in the PR (`go test ./...` in `P2P-AI-Gateways/Go`, plus `-race` on the hub tests). Six code mutations (no reordering, header accepted, k_min ignored, wrong eviction end, trust level ignored, no sampling) each make a new test fail.
+## 2026-11-12 — Federation Hub site: cluster changes with a separate, optional hub admin key
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Designed against CWE-269, CWE-306, CWE-20, CWE-522, CWE-602, CWE-209, CWE-79
+- **Severity:** not applicable (no CVE).
+- **Affected:** `decentralized/gateway/src/hub_view.ts`, `config.ts`, `dgateway.ts`; `decentralized/web/src/pages/HubClusters.tsx`, `NetworkMap.tsx`, `api.ts`.
+- **What changed:** the site reads the hub with a monitor-role key only. An optional second key file (`DGW_HUB_ADMIN_KEY_FILE`, not allowed to be the same file) is used only for four allow-listed cluster calls. Each call is operator-gated, re-checked with the hub's own rules, and audited.
+- **Why it is secure now:**
+  - Least privilege (NIST AC-6): without the admin key file the site has no admin power at the hub.
+  - Server-side authorization (CWE-602): the browser never holds a hub key.
+  - Strict input checks (CWE-20): invalid names never reach the hub.
+  - The hub's 4xx text is passed on as cut, text-only strings, and other errors become fixed texts (CWE-209, CWE-79).
+  - Every change is in the audit log (NIST AU-2).
+- **Verification:** gateway unit tests (incl. path-traversal names, non-string fields, admin key used only for writes), web unit tests, phone check, and `interop-go-hub.mjs` against the real Go hub with a monitor key; see the HistoryTest runs of this change.
 
 ## 2026-11-12 — Federation Hub: a read-only monitor key role and clusters
 - **Type:** hardening (new roles and routes, least privilege)

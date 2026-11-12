@@ -1,0 +1,78 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "fb747238acbe3ce68fd6f5c7c3a136759a11b5185dc781ee7a16fad17f6a7931",
+   "size": 2485
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "a5de818fca55caf3dec4d6932a62e162999293b26016aa248433cfdb828a9df2",
+   "size": 131
+  },
+  "logs/rd21-browser-open.log": {
+   "sha256": "11cd7fa1e391f80cfec4ea69c03fddc4832f18ef0ebd6ed9d3ea67244f90d305",
+   "size": 100899
+  },
+  "logs/rd21-down-open.log": {
+   "sha256": "a50b1f7fabb06c1c48d2d86357fab4a766c597447e6a6414e412eca7b9dedcc1",
+   "size": 1051
+  },
+  "logs/rd21-egress-open.log": {
+   "sha256": "97db25e453d5d374011fa1892a7b9d656bf0161a0e2269195f5d4ed9e0e07405",
+   "size": 1491
+  },
+  "logs/rd21-env.log": {
+   "sha256": "49807a3df540478622ef16c3e07342d95c0cc38d65efd350cf6317aa5533630c",
+   "size": 35
+  },
+  "logs/rd21-sha.txt": {
+   "sha256": "8f4243dedd34ea5e0c1871bee21f1d2e5795cdb9706247f05d3a2fb547fb5fb6",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "c68e95d525e504dc24d977ba4d808f21bc179190ca2de061bff01bf1063a16e4",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f66de9821e4234e78505d1d1ff2ffbdaeb081c9673a37fbd9f7c401445494677",
+  "run_id": "2026-11-12_142752Z_decentralized-web_c180c95"
+ },
+ "run": {
+  "area": "web-browse",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T14:33:08Z",
+  "commit": "b4273ad",
+  "count_unit": "",
+  "date_utc": "2026-11-12T14:33:08Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 3,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_143308Z_web-browse_b4273ad",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 35,
+  "record": "imported",
+  "redactions": {
+   "logs/rd21-browser-open.log": {
+    "email": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd21-b4273ad",
+  "title": "Browser image web_browse and web_fetch checks, egress mode open (PC Docker)",
+  "verdict": "partial",
+  "verdict_reason": "Browser checks pass; three web_fetch checks fail."
+ },
+ "schema": 1
+}

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "517166f2a46537f945c5290d8856fd1a6776149175dd202efcc7985195d50db8",
+   "size": 1758
+  },
+  "command.txt": {
+   "sha256": "e3f0f15b137e2b12d8ef6b27ea1e30f6ce70d8abada4a196d1f41d32b8910a45",
+   "size": 197
+  },
+  "environment.md": {
+   "sha256": "2c9e6d373cba614c294464d3893ee389b05095f00d8c1320be016a79c1d62807",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "86bee03007f76a29fa4902ffd457e8ffb2c68507466bd6384fcf030c16482e03",
+   "size": 1138
+  },
+  "results/summary.txt": {
+   "sha256": "032c479d6f0fcd3bb68c72f22f2f4ca126ee36eb354b97c754c9946d80577d3e",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5dce9b48eca532884054ebd34308e406b9fe085e5999b79d19c58deb9e15e0e8",
+  "run_id": "2026-11-12_142741Z_decentralized-web_c180c95"
+ },
+ "run": {
+  "area": "decentralized-interop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "c180c95aa0c4b3e52e7eca0afccf8f8cebf71ad2",
+  "count_unit": "",
+  "date_utc": "2026-11-12T14:27:44Z",
+  "dirty": false,
+  "duration_s": 5.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_142744Z_decentralized-interop_c180c95",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add opt-in gateway and node discovery",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Clusters against a real Go federation hub with a monitor key",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

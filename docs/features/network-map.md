@@ -131,7 +131,7 @@ can raise its own level ([gateway-trust-levels.md](gateway-trust-levels.md)).
 | Member gateway to hub | The hub admin, at approval; open joining is always `public` | **Effective trust** = the lower of the member's level and the level of the member's nodes that serve it ([federation-hub.md](federation-hub.md) section 2.2) |
 | Member gateway's own floor | The member operator: `GATEWAY_FEDERATION_MIN_NODE_TRUST`, default `trusted` (decision O3) | Federated work never reaches the member's nodes below this level |
 | Child hub to parent hub (planned) | The parent hub admin | The child's effective trust is the lowest level along the whole chain down to the node; a parent never gets a higher level than its child grants |
-| Site to hub (planned) | The hub admin issues a **monitor key** | Read only: `GET` on the hub's member, cluster and placement routes; no approve, revoke, token or settings access |
+| Site to hub (built, slice 7h part 1) | The hub admin issues a **monitor key** (`DGW_HUB_MONITOR_KEY_FILE`); cluster changes optionally with `DGW_HUB_ADMIN_KEY_FILE` | Read only: `GET` on the hub's member, cluster and placement routes; no approve, revoke, token or settings access |
 | Public offer / consume | Each gateway's own switches (ADR-021) | Public-origin requests only; the remote gateway and node can read them |
 
 ## 4. What travels on each link

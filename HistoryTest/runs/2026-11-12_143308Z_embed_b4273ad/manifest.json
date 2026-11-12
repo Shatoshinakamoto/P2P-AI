@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5275cbdf3c80ecd4a9efb6328aab2f748f67db5a76231668bc45cf08420cb3c0",
+   "size": 1423
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "d191722bede03832a1851ddd3d28d6c0d5b7ab483c922e3401a174af98c5a676",
+   "size": 126
+  },
+  "logs/rd21-embed-go.log": {
+   "sha256": "4ed3306975c198537f3676659f0076dfdd85af87e2b1883477be4521567ed0f8",
+   "size": 513
+  },
+  "results/summary.txt": {
+   "sha256": "eb20c7c164e1ace101014c5470a205b7ff78304fa7969ed522ff3f26be24c084",
+   "size": 224
+  }
+ },
+ "previous": {
+  "manifest_sha256": "dceedf551c49222ba271efd0cfdf86ad05026485b3fdb933191efc258f77cd0f",
+  "run_id": "2026-11-12_143308Z_web-browse_b4273ad-2"
+ },
+ "run": {
+  "area": "embed",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T14:33:08Z",
+  "commit": "b4273ad",
+  "count_unit": "",
+  "date_utc": "2026-11-12T14:33:08Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_143308Z_embed_b4273ad",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 9,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd21-b4273ad",
+  "title": "embed_e2e.py node go (PC)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}
