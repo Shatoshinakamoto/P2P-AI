@@ -1,3 +1,15 @@
+## 2026-11-12 - Python client library
+
+### Added
+- `P2P-AI-Clients/Python`: the Python client `p2pai` (standard library only, Python 3.9+): models, chat (whole and as
+  an iterator of stream chunks), embeddings, usage, jobs, files, projects, sandbox runs and `raw`, with the same
+  transport rules as the Go and TypeScript libraries ([features/client-sdk-python.md](features/client-sdk-python.md)).
+- `scripts/client_sdk_e2e.py --client python` (`tests/e2e_driver.py`) ([commands/client-sdk-e2e.md](commands/client-sdk-e2e.md)).
+
+### Changed
+- `scripts/test-all.sh` / `.ps1`: a "Clients Python" step; `ci-cd.yml`: the package in the Python matrix and in the
+  Bandit scan. MASTER-TODO "Clients: CLI, SDKs" is done.
+
 ## 2026-11-12 - TypeScript client library
 
 ### Added

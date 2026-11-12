@@ -1,3 +1,22 @@
+## 2026-11-12 — Python client library: secure transport defaults
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-319, CWE-295, CWE-601, CWE-113, CWE-22, CWE-93, CWE-400, CWE-345, CWE-502,
+  CWE-532, CWE-117
+- **Severity:** not scored (new client code; no change to any server)
+- **Affected:** new `P2P-AI-Clients/Python` (`p2pai` 0.1.0), `scripts/client_sdk_e2e.py` (`--client python`)
+- **What changed:** a Python client with the Go library's rules: https except loopback (DEV ONLY opt-out),
+  `ssl.create_default_context` with TLS 1.2 minimum and an optional CA file, `http.client` (never follows redirects)
+  instead of `urllib.request` (which does), key and id checks before any request, a random multipart boundary and a
+  checked file name, caps on answers, error bodies, SSE lines and downloads, a SHA-256 ETag check on downloads,
+  `json.loads` only, control characters removed from error texts, and the key kept out of `repr` and errors.
+- **Why it is secure now:** Python programs get the transport rules of NIST SC-8 / SC-13 and SP 800-52r2 by default,
+  the key cannot leak through a redirect, a URL, an error or a printed client (NIST IA-5, CWE-522), and hostile answers
+  are bounded (CWE-400).
+- **Verification:** HistoryTest runs `client-sdk-py` unit (12 of 12; mutation checks: TLS minimum lowered, unverified
+  context, http off loopback, no response cap, no digest check, `extra` winning, no id check, no SSE line cap and 3xx
+  accepted each fail a test) and e2e (`client_sdk_e2e.py --client python`, 21 of 21 against a real gateway and node
+  over TLS). No runtime dependencies, so no pip-audit findings are possible for the package itself.
+
 ## 2026-11-12 — TypeScript client library: secure transport defaults
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-319, CWE-295, CWE-601, CWE-113, CWE-22, CWE-93, CWE-400, CWE-345, CWE-532,

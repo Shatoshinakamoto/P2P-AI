@@ -1,0 +1,17 @@
+# Packaging metadata of the Python client (docs/features/client-sdk-python.md).
+# SECURITY: no runtime dependencies (standard library only), so nothing is fetched at install time (SLSA, NIST SP 800-161).
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "p2pai"
+version = "0.1.0"
+description = "Python client of a P2P AI gateway (standard library only)"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.9"
+dependencies = []
+
+[tool.setuptools]
+packages = ["p2pai"]
