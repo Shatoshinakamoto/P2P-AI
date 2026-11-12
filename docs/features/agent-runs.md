@@ -227,6 +227,7 @@ Each run has an append-only event log. Every event has the envelope of spec sect
 | `tools.shortlisted` | `step`, `offered`, `of` (how many of the run's tools the model is offered from this step on; only for small models, see "Tool shortlist for small models") |
 | `run.small_model` | `examples` (true), `temperature` (what the run uses); once, at the start of a run with tools whose model is below 8 billion parameters |
 | `run.environment` | `environment` (where the run's commands and tests execute, as the node reports it), `others` (how many other environments exist), `single` (true when there is no other); once, at the start of a run that can run code, see "Where the code runs" |
+| `run.os_baseline` | `requested` (`macos`), `tested_on` (`linux`); once, at the start of a run that names `"os": "macos"`, see "macOS runs are a Linux baseline" |
 | `tool.proposed` | `step`, `call`, `tool` (`invalid` when the name is not a tool name), `access` (`read` or `write`, for known tools) |
 | `tool.cleaned` | `step`, `call`, `tool`, `fields` (names of the arguments the gateway repaired, for example `"5"` to `5` or `src/` to `src`; never values); for a `write_file` text whose backslash-n sequences were written as line breaks also `fix` (`literal_newlines`) and `line_breaks` (how many), see [edit-toolkit.md](edit-toolkit.md), "The write guard" |
 | `tool.repair` | `step`, `tool`: this step's model call is constrained to that tool's schema, after a call whose arguments did not fit (at most 2 per run) |
@@ -329,7 +330,7 @@ Start body:
 | `messages` | list | yes | 1-256 objects with only `role` (`system`, `user`, `assistant`) and `content` (string); at least one `user`; at most 256 KiB; within `GATEWAY_CONTEXT_BUDGET_TOKENS` | |
 | `tools` | list of strings | no | up to 16 distinct tools of the toolkit: the read tools `list_files`, `stat_file`, `read_file`, `search_text`, `find_files`, `file_info`, `extract_text` (any member), and the write tools `write_file`, `make_directory`, `move_path`, `delete_path` (editor or owner; each call needs an approval) | none |
 | `bundle` | string | no | a bundle name from `GET /v1/agents/bundles` (`dev-core`, `dev-services`, `dev-multi-os`, `review`, `desktop-commander`): its tools this key may use in this project are added before `tools`, at most 16 together; the run view shows `bundle` with the skipped tools ([tool-bundles.md](tool-bundles.md)) | none |
-| `os` | string | no | `linux` or `windows` (added 2026-11-12): the operating system the run's work needs. The run starts only when the project's copy is on that system: `windows` needs a copy made with `POST /v1/projects/{id}/workspace/sync` `{"os": "windows"}` on a probe-confirmed Windows runner, `linux` a copy anywhere else; otherwise 409 `copy_os_mismatch` with the request that moves the copy. The run view shows `os` ([volunteer-windows-vm.md](volunteer-windows-vm.md)) | none |
+| `os` | string | no | `linux`, `windows` or `macos` (added 2026-11-12; `macos` later the same day): the operating system the run's work needs. The run starts only when the project's copy is on that system: `windows` needs a copy made with `POST /v1/projects/{id}/workspace/sync` `{"os": "windows"}` on a probe-confirmed Windows runner, `linux` a copy anywhere else; otherwise 409 `copy_os_mismatch` with the request that moves the copy. There is no macOS environment, so `macos` runs on the same copy as `linux` as a **labelled baseline** (see "Where the code runs"). The run view shows `os`, and for `macos` also `os_baseline` ([volunteer-windows-vm.md](volunteer-windows-vm.md)) | none |
 | `approval_timeout_s` | whole number | no | 10-3600; only with a tool that can wait for an approval (a write tool, `run_command`, `web_fetch`) | 600 |
 | `keep_artifacts` | boolean | no | `true` only with `write_file` in `tools` | `true` when `tools` has `write_file` |
 | `context` | object | no | exactly `{"pool": "auto"}`; needs the context pool on | none |
@@ -468,7 +469,8 @@ curl -sS -H "Authorization: Bearer $KEY" -H 'Content-Type: application/json' "$G
 | The run stays `running` with `pending_approval` | A write call waits for a decision: `GET …/approvals`, then `POST …/approvals`. |
 | 403 `forbidden` on `…/approvals` | Only the key that started the run can see and decide its approvals (admins cannot). |
 | 409 `arguments_mismatch` | The digest is not the one of the pending call: read `GET …/approvals` again and send its `arguments_sha256`. |
-| 409 `copy_os_mismatch` when starting | The run names an `os` and the project's copy is on the other system: copy it with `POST /v1/projects/{id}/workspace/sync` and `{"os": "windows"}` (for `windows`) or no body (for `linux`), wait for `ready`, then start the run again |
+| 409 `copy_os_mismatch` when starting | The run names an `os` and the project's copy is on the other system: copy it with `POST /v1/projects/{id}/workspace/sync` and `{"os": "windows"}` (for `windows`) or no body (for `linux` and `macos`), wait for `ready`, then start the run again |
+| 400 `os must be "linux", "windows" or "macos"` | The value is spelled another way (`macOS`, `darwin`, `Windows`): use one of the three lower-case values |
 | 409 `approval_not_pending` | The approval was decided already, expired (`approval_timeout_s`), or the run finished. |
 | `tool.completed` has `artifact_skipped` | The written file was not kept; the table in [Artifacts](#artifacts) says why. `content_mismatch` points at the node (check its log and toolkit version). |
 | 403 `forbidden` on `…/artifacts` | Only the key that started the run lists its files (admins cannot). |
@@ -556,6 +558,43 @@ Security: the text is built from capability fields that are checked against stri
 (lower-case words, versions, image names), cleaned and bounded again, and labelled as data (OWASP LLM01). Only nodes at
 or above the run's trust level are described, and no node name, peer id or address is shown (NIST AC-3, CWE-200).
 Testing on several systems in one run is not built yet; see [tool-capability-plan.md](tool-capability-plan.md).
+
+### macOS runs are a Linux baseline
+
+There is no macOS environment on the network: a macOS VM is licensed only on Apple hardware, and the volunteer stack
+has none ([volunteer-all-in-one.md](volunteer-all-in-one.md)). A run that names `"os": "macos"` therefore works on the
+project's Linux copy, the same copy a `linux` run needs, and is labelled so that nobody takes its result for a macOS
+result (added 2026-11-12, `agent_runs_api.go` `runOSBaseline`, `agent_runs_exec.go` `agentMacOSNote`):
+
+1. **The model is told.** The run's system note (with tools or without) ends with this fixed line:
+
+   ```text
+   This run is about macOS, but no macOS environment exists on this network (macOS runs only on Apple hardware). Any
+   command or test of this run executes on Linux as a labelled baseline. Linux cannot show macOS behaviour: BSD
+   command flags, the case-insensitive file system, Homebrew paths, launchd and code signing differ. Prefer portable
+   code, and in your answer say that the work was tested on Linux as a baseline for macOS and not on macOS.
+   ```
+
+2. **The run view says so.** Next to `"os": "macos"` the view has
+
+   ```json
+   "os_baseline": {"tested_on": "linux", "requested": "macos", "requested_os_tested": false,
+                   "reason": "no_macos_environment"}
+   ```
+
+   Runs that name `linux` or `windows`, or no `os`, have no `os_baseline`: they run on the system they name.
+3. **The event log records it** (`run.os_baseline`, once at the start).
+4. **A Windows copy is refused.** A `macos` run on a project copied to a Windows runner gets 409 `copy_os_mismatch`
+   with the request that moves the copy back to Linux, so it never gets the Windows copy's tools.
+
+Security: `os` stays an allow-list of three exact values (`macOS`, `darwin` and every other spelling are a 400,
+CWE-20). The baseline adds no tool and no system: the run's tools, roles, approvals and the copy check at every call
+are those of a `linux` run (NIST AC-3, CM-7). The note and the view are fixed text with no request data and no node
+name (CWE-200), and they exist so that the run reports honestly what was tested (OWASP LLM09).
+
+Test evidence: [targeted tests](../../HistoryTest/runs/2026-11-12_214720Z_agent-run-os_f2a75ba/RUN.md) (pass),
+[full Go gateway module](../../HistoryTest/runs/2026-11-12_214739Z_gateway-go_f2a75ba/RUN.md) (pass),
+[docs checks](../../HistoryTest/runs/2026-11-12_214921Z_agent-run-os-docs_f2a75ba/RUN.md) (pass).
 
 ## Examples and settings for small models
 

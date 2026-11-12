@@ -154,8 +154,9 @@ func (g *Gateway) handleAgentRuns(w http.ResponseWriter, r *http.Request, ip str
 // Body: {project_id, model, messages, tools?, bundle?, os?, max_steps?, timeout_s?, approval_timeout_s?,
 // keep_artifacts?, temperature?, max_tokens?}.
 //
-// os ("linux" or "windows") names the operating system the run's work needs; the run starts only when the project's
-// copy is on that system (runOSFromBody).
+// os ("linux", "windows" or "macos") names the operating system the run's work needs; the run starts only when the
+// project's copy is on that system (runOSFromBody). There is no macOS environment, so "macos" runs on a Linux copy as a
+// labelled baseline: the model is told, and the run's view says what it was tested on (runOSBaseline).
 //
 // SECURITY: allow-list of fields and value ranges (CWE-20); project access checked before
 // anything is stored (CWE-639); write tools need the editor role (AC-3, AC-6).
@@ -627,16 +628,21 @@ func (g *Gateway) agentRunTools(w http.ResponseWriter, run *agentRun) *apiErr {
 	return ok(w, Map{"object": "agent.run.tools", "run_id": run.ID, "policy": policy, "calls": calls})
 }
 
-// runOSLinux is the other value of an agent run's "os" field (syncOSWindows is the first).
-const runOSLinux = "linux"
+// runOSLinux and runOSMacOS are the other values of an agent run's "os" field (syncOSWindows is the first).
+const (
+	runOSLinux = "linux"
+	// runOSMacOS asks for macOS. No macOS environment exists on the network (a macOS VM is licensed only on Apple
+	// hardware, docs/features/volunteer-all-in-one.md), so such a run works on a Linux copy as a labelled baseline.
+	runOSMacOS = "macos"
+)
 
-// runOSFromBody reads an agent run's optional "os" field: "linux" or "windows", the operating system the run's
-// prompt is about. onWindows says whether the project's copy is on a Windows runner (nodeAttach.copyOnWindows). It
-// returns the value ("" when absent), 400 for any other value, and 409 copy_os_mismatch when the copy is not on that
-// system, with the request that moves it. A run that names "windows" needs a ready Windows copy; "linux" needs the
-// copy to be anywhere but on a Windows runner.
+// runOSFromBody reads an agent run's optional "os" field: "linux", "windows" or "macos", the operating system the
+// run's prompt is about. onWindows says whether the project's copy is on a Windows runner (nodeAttach.copyOnWindows).
+// It returns the value ("" when absent), 400 for any other value, and 409 copy_os_mismatch when the copy is not on
+// that system, with the request that moves it. A run that names "windows" needs a ready Windows copy; "linux" needs
+// the copy to be anywhere but on a Windows runner; "macos" is a Linux baseline, so it needs the same copy as "linux".
 //
-// Security: allow-list of two values (CWE-20). The check uses the copy the gateway placed on a probe-confirmed runner
+// Security: allow-list of three exact values (CWE-20). The check uses the copy the gateway placed on a probe-confirmed runner
 // (node_workspace.go), not a node's own claim (CWE-345). It is made when the run starts; every tool call is still
 // checked against the copy's system (sandboxPeerLocked), so a copy that moves during the run never gets a tool that
 // its system cannot run (NIST AC-3, CM-7).
@@ -647,12 +653,26 @@ func runOSFromBody(body Map, onWindows bool) (string, *apiErr) {
 	}
 	s, _ := v.(string)
 	switch {
-	case s != runOSLinux && s != syncOSWindows:
-		return "", newErr(400, `os must be "linux" or "windows"`, "invalid_request")
+	case s != runOSLinux && s != syncOSWindows && s != runOSMacOS:
+		return "", newErr(400, `os must be "linux", "windows" or "macos"`, "invalid_request")
 	case s == syncOSWindows && !onWindows:
 		return "", newErr(409, `this run asks for Windows and the project's copy is not on a Windows runner; copy it with POST /v1/projects/{id}/workspace/sync and {"os": "windows"}, then start the run`, "copy_os_mismatch")
 	case s == runOSLinux && onWindows:
 		return "", newErr(409, "this run asks for Linux and the project's copy is on a Windows runner; copy it again with POST /v1/projects/{id}/workspace/sync and no os, then start the run", "copy_os_mismatch")
+	case s == runOSMacOS && onWindows:
+		// SECURITY: a macOS run is a Linux baseline, so it never gets a Windows copy's tools (NIST CM-7).
+		return "", newErr(409, "this run asks for macOS, which runs on Linux as a labelled baseline, and the project's copy is on a Windows runner; copy it again with POST /v1/projects/{id}/workspace/sync and no os, then start the run", "copy_os_mismatch")
 	}
 	return s, nil
+}
+
+// runOSBaseline is what a run's view says about the system a run was tested on when that is not the system it asked
+// for: today only "macos", which runs on Linux. nil for every other run, which runs on the system it names. Fixed
+// values only: the view never names a node or a peer (CWE-200).
+func runOSBaseline(os string) Map {
+	if os != runOSMacOS {
+		return nil
+	}
+	return Map{"tested_on": runOSLinux, "requested": runOSMacOS, "requested_os_tested": false,
+		"reason": "no_macos_environment"}
 }

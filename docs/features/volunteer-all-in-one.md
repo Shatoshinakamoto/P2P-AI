@@ -38,7 +38,10 @@ or a `dev-core` toolkit image); the web runner with its egress proxy (public pag
   [volunteer-windows-vm.md](volunteer-windows-vm.md); this page describes the standard stack.
 
 There is no macOS environment. A test that asks for macOS runs in Linux as a labelled baseline, because macOS VMs are
-allowed only on Apple hardware.
+allowed only on Apple hardware. For agent runs this is built (2026-11-12): a run with `"os": "macos"` works on the
+project's Linux copy, its model is told that the work is a Linux baseline for macOS, and its view says
+`"os_baseline": {"tested_on": "linux", "requested_os_tested": false, ...}` ([agent-runs.md](agent-runs.md),
+"macOS runs are a Linux baseline").
 
 It replaces the choice between `deploy/peer-node`, `deploy/everything` and `deploy/gateway` with profiles that setup
 picks. Those folders stay until the comparison runs show the new layout is at least as good; retiring them is

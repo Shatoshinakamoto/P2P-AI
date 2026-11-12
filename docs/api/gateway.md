@@ -148,7 +148,7 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](..
 
 | Method | Path | Auth | What it does | Needs / more |
 |---|---|---|---|---|
-| `POST` | `/v1/agents/runs` | project viewer; editor for write tools | Start a durable agent run `{project_id, model, messages, tools?, bundle?, os?, max_steps?}`; answers 202; 409 `copy_os_mismatch` when `os` is not the copy's system | `AGENT_RUNS`; [agent-runs.md](../features/agent-runs.md) |
+| `POST` | `/v1/agents/runs` | project viewer; editor for write tools | Start a durable agent run `{project_id, model, messages, tools?, bundle?, os?, max_steps?}`; answers 202; `os` is `linux`, `windows` or `macos` (a Linux baseline, labelled `os_baseline` in the run view); 409 `copy_os_mismatch` when `os` is not the copy's system | `AGENT_RUNS`; [agent-runs.md](../features/agent-runs.md) |
 | `GET` | `/v1/agents/runs` | key | The key's runs, newest first, `?limit=` | `AGENT_RUNS` |
 | `GET` | `/v1/agents/runs/{id}` | the run's key or admin | State, counters, final answer | |
 | `GET` | `/v1/agents/runs/{id}/events` | the run's key or admin | Event log as SSE, replay with `Last-Event-ID` or `?after=` | |

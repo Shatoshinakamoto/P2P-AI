@@ -1,3 +1,21 @@
+## 2026-11-12 — Agent runs: macOS work is labelled as a Linux baseline
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20 (allow-list), OWASP LLM09 (honest reporting of what was tested)
+- **Severity:** not scored. Before this change a client could not ask for macOS at all (400); a client that wanted
+  macOS work had to send no `os` or `linux`, and nothing in the run's prompt, view or events said that macOS was not
+  tested, so a result could be read as a macOS result.
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/agent_runs_api.go` (`runOSFromBody`, `runOSBaseline`),
+  `agent_runs_exec.go` (`agentMacOSNote`), `agent_runs.go` (view, event allow-list).
+- **What changed:** `os` is an allow-list of three exact values (`linux`, `windows`, `macos`). `macos` runs on a Linux
+  copy only (a Windows copy is a 409), with a fixed system line that it is a Linux baseline, a `run.os_baseline`
+  event and an `os_baseline` object in the run view (`requested_os_tested: false`).
+- **Why it is secure now:** the baseline adds no tool, no system and no permission: tools, roles, approvals and the
+  per-call copy check are those of a `linux` run (NIST AC-3, CM-7). Input stays allow-listed (CWE-20); the note and
+  the view are fixed text with no request data and no node name (CWE-200); a reader of the run sees what was and was
+  not tested (OWASP LLM09).
+- **Verification:** `go test ./internal/gateway -run 'TestRunOSFromBody|TestAgentRunOSOnCopies|TestAgentRunMacOSBaselineNote|TestAgentEventTypesCoverEveryEmit|TestAgentRunEnvironmentNote'`
+  and the full gateway package; see the HistoryTest runs linked from `docs/features/agent-runs.md`.
+
 ## 2026-11-12 — Peer node: the node container no longer reaches the volunteer's LAN
 - **Type:** hardening (plus one accepted risk)
 - **CVE / CWE / advisory:** none; CWE-918, CWE-441, CWE-494, CWE-20

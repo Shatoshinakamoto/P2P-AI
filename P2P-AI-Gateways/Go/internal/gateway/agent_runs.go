@@ -100,7 +100,7 @@ var agentEventTypes = map[string]bool{
 	// Small-model helpers and environment awareness (agent_args.go, agent_shortlist.go, agent_examples.go,
 	// agent_repair.go, agent_environment.go). TestAgentEventTypesCoverEveryEmit keeps this list complete: a type
 	// that is emitted but not listed here would be dropped without a trace.
-	"run.small_model": true, "run.environment": true, "tools.shortlisted": true, "tool.cleaned": true, "tool.repair": true,
+	"run.small_model": true, "run.environment": true, "run.os_baseline": true, "tools.shortlisted": true, "tool.cleaned": true, "tool.repair": true,
 }
 
 // agentRun is a run's record. The JSON form is the file on disk; view builds the API answer.
@@ -112,7 +112,8 @@ type agentRun struct {
 	Tools     []string `json:"tools"`
 	// Bundle is the tool bundle the run named (tool_bundles.go), with the tools it left out; nil without one.
 	Bundle *agentRunBundle `json:"bundle,omitempty"`
-	// OS is the operating system the run asked for ("linux" or "windows", runOSFromBody); "" when it named none.
+	// OS is the operating system the run asked for ("linux", "windows" or "macos", runOSFromBody); "" when it named
+	// none. "macos" runs on Linux as a labelled baseline (runOSBaseline).
 	OS    string `json:"os,omitempty"`
 	State string `json:"state"`
 	// Error is a fixed reason code when the run failed (never an error text).
@@ -212,6 +213,10 @@ func (r *agentRun) view(withResult bool) Map {
 	}
 	if r.OS != "" {
 		m["os"] = r.OS
+		// A macOS run says that it was tested on Linux, not on macOS, so no reader takes it for a macOS result.
+		if b := runOSBaseline(r.OS); b != nil {
+			m["os_baseline"] = b
+		}
 	}
 	if r.State == agentCompleted && withResult {
 		m["result"] = r.Result
