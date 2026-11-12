@@ -10,6 +10,10 @@ Requested by the Autopilot thread (the 7B model fixed the wrong file in the `two
 - Autopilot work runs are offered `find_definition` when the gateway has it (first of the extra tools, before `replace_in_file`).
 - [files/mcp-toolkits.md](files/mcp-toolkits.md), [features/autopilot-and-auto-improve.md](features/autopilot-and-auto-improve.md), [README.md](README.md): the new toolkit.
 
+### Test evidence
+- Cloud, commit `d6b9c3d`, Go 1.27.4: the new tests by name ([2026-11-12_001939Z_code-nav_d6b9c3d](../HistoryTest/runs/2026-11-12_001939Z_code-nav_d6b9c3d/RUN.md), pass, 8 tests); the whole Go gateway suite with the race detector ([2026-11-12_001950Z_gateway_d6b9c3d](../HistoryTest/runs/2026-11-12_001950Z_gateway_d6b9c3d/RUN.md), pass); `govulncheck` ([2026-11-12_002150Z_gateway_d6b9c3d](../HistoryTest/runs/2026-11-12_002150Z_gateway_d6b9c3d/RUN.md), no vulnerabilities found).
+- Not run yet: a real stack with a real node and model, and Windows (PC).
+
 ## 2026-11-12 - Web fetch in the main stack: profile `web` and the real-stack check `web-e2e`
 
 ### Added

@@ -113,7 +113,7 @@ it (next to `replace_in_file`, `run_tests` and the other extras). Small models s
 | Name | Version | Purpose | CVE check |
 |---|---|---|---|
 | `internal/contextpool` (this repository) | same commit | The outline's definition patterns (`FindDefs`, `Ext`, `IsManifest`) | not third-party |
-| Go standard library (`regexp`, `sort`, `strconv`, `strings`) | Go 1.27.4 in the gateway image (`deploy/Dockerfile.gateway`); the cloud tests ran on Go 1.26.0 | RE2 patterns, sorting | `govulncheck` with the whole gateway (section 8) |
+| Go standard library (`regexp`, `sort`, `strconv`, `strings`) | Go 1.27.4 (`deploy/Dockerfile.gateway`, and the cloud test runs) | RE2 patterns, sorting | `govulncheck` with the whole gateway (section 8) |
 
 No new third-party dependency.
 
@@ -144,4 +144,8 @@ No new third-party dependency.
 
 | Run | What | Result |
 |---|---|---|
-| (filled in by the commit that archives the runs) | | |
+| [2026-11-12_001939Z_code-nav_d6b9c3d](../../HistoryTest/runs/2026-11-12_001939Z_code-nav_d6b9c3d/RUN.md) | Cloud, commit `d6b9c3d`, Go 1.27.4: `find_definition` through the tool route against a fake node (definitions in Python, Go, JavaScript, Ruby and shell files; test files last; qualified names; the case fallback; names only used; bad names and arguments refused before any node call; a folder outside the workspace; hostile node hits dropped; control characters removed; a failed search; read class), the gate, the test-file rule, and the tests whose tool lists changed | pass, 8 tests |
+| [2026-11-12_001950Z_gateway_d6b9c3d](../../HistoryTest/runs/2026-11-12_001950Z_gateway_d6b9c3d/RUN.md) | Cloud: `go vet` and the whole Go gateway suite with the race detector | pass, 4 packages |
+| [2026-11-12_002150Z_gateway_d6b9c3d](../../HistoryTest/runs/2026-11-12_002150Z_gateway_d6b9c3d/RUN.md) | Cloud: `govulncheck ./...` on Go 1.27.4 | pass, no vulnerabilities found |
+
+Not yet shown: `find_definition` on a real stack with a real node and model, and on Windows (queued for the PC).

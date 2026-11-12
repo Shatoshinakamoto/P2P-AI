@@ -117,3 +117,6 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_000146Z_web-fetch_f4ebe73,2026-11-12T00:01:46Z,web-fetch,f4ebe73,claude/project-thread-zbymsc,cloud container,pass,,,,"Real stack, proxy mode docs: web_fetch through gateway, Go node, web runner and egress proxy"
 2026-11-12_000233Z_web-fetch_f4ebe73,2026-11-12T00:02:33Z,web-fetch,f4ebe73,claude/project-thread-zbymsc,cloud container,pass,,,,"Real stack, proxy mode open: web_fetch through the whole chain, a public name that resolves to a private address"
 2026-11-12_000314Z_security-scan_f4ebe73,2026-11-12T00:03:14Z,security-scan,f4ebe73,claude/project-thread-zbymsc,cloud container,pass,,,,"Compose hardening check of the main stack with the web, webtest, sandbox and test profiles"
+2026-11-12_001939Z_code-nav_d6b9c3d,2026-11-12T00:19:39Z,code-nav,d6b9c3d,claude/project-thread-zbymsc,cloud container,pass,8,0,0,find_definition tests by name (code-nav 0.1.0)
+2026-11-12_001950Z_gateway_d6b9c3d,2026-11-12T00:19:50Z,gateway,d6b9c3d,claude/project-thread-zbymsc,cloud container,pass,4,0,1,Go gateway: whole suite with the race detector (find_definition)
+2026-11-12_002150Z_gateway_d6b9c3d,2026-11-12T00:21:50Z,gateway,d6b9c3d,claude/project-thread-zbymsc,cloud container,pass,,,,govulncheck on the Go gateway (find_definition)

@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "be6f31916600ed76d859f6d09d3c8d810071c3acd7527637cd8a0aa078ff202c",
+   "size": 1608
+  },
+  "command.txt": {
+   "sha256": "8f319628b84b057183d1f2ecb3cfe42656dddaab0ab788bfd2d0c9e2d8706e10",
+   "size": 177
+  },
+  "environment.md": {
+   "sha256": "29e3ef1931c3fe160d301c3844aad00f643fa5ea26ad8edd99e6e62e4501bde3",
+   "size": 196
+  },
+  "logs/output.log": {
+   "sha256": "3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5",
+   "size": 26
+  },
+  "results/summary.txt": {
+   "sha256": "bb005b4c4d306c627bff64de83643d53f6ee5eb500be5261140e3bb57cf18da9",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "15244699436e6f4e2c8be9dd51a1e4b3a8bfcc9c037565e65dfd0a6b5475ebea",
+  "run_id": "2026-11-12_001950Z_gateway_d6b9c3d"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "d6b9c3d4d998b4de0cc3f44fba747c16e5fac1a0",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:21:50Z",
+  "dirty": false,
+  "duration_s": 3.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_002150Z_gateway_d6b9c3d",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "govulncheck on the Go gateway (find_definition)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
