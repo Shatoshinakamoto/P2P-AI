@@ -1,0 +1,293 @@
+Isolated Federation Hub site Docker project: p2p-ai-hubsite-09c2bdb42390 (node language: python)
+
+$ docker compose -p p2p-ai-hubsite-09c2bdb42390 -f [REDACTED:hostname]/wtn/deploy/compose.yml -f [REDACTED:hostname]/wtn/deploy/compose.federation.yml -f [REDACTED:hostname]/wtn/deploy/compose.hub-site.yml --env-file /tmp/p2p-ai-hubsite-09c2bdb42390-ape5yldx.env --profile test-fed config --quiet
+
+$ docker compose -p p2p-ai-hubsite-09c2bdb42390 -f [REDACTED:hostname]/wtn/deploy/compose.yml -f [REDACTED:hostname]/wtn/deploy/compose.federation.yml -f [REDACTED:hostname]/wtn/deploy/compose.hub-site.yml --env-file /tmp/p2p-ai-hubsite-09c2bdb42390-ape5yldx.env --profile test-fed run --rm --no-deps fed-init
+ Volume p2p-ai-hubsite-09c2bdb42390_site_tls Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_tls Creating 
+ Network p2p-ai-hubsite-09c2bdb42390_p2p Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_ca Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_ca Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_hub_tls Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_hub_tls Creating 
+ Network p2p-ai-hubsite-09c2bdb42390_p2p Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_ca Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_ca Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_tls Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_tls Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_hub_tls Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_hub_tls Created 
+ Network p2p-ai-hubsite-09c2bdb42390_p2p Created 
+ Network p2p-ai-hubsite-09c2bdb42390_p2p Created 
+ Container p2p-ai-hubsite-09c2bdb42390-fed-init-run-04ad3aba9138 Creating 
+ Container p2p-ai-hubsite-09c2bdb42390-fed-init-run-04ad3aba9138 Created 
+fed-init: ok
+
+$ docker compose -p p2p-ai-hubsite-09c2bdb42390 -f [REDACTED:hostname]/wtn/deploy/compose.yml -f [REDACTED:hostname]/wtn/deploy/compose.federation.yml -f [REDACTED:hostname]/wtn/deploy/compose.hub-site.yml --env-file /tmp/p2p-ai-hubsite-09c2bdb42390-ape5yldx.env up --no-build --no-deps -d hub
+ Volume p2p-ai-hubsite-09c2bdb42390_hub_data Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_hub_data Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_hub_data Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_hub_data Created 
+ Container p2p-ai-hubsite-09c2bdb42390-hub-1 Creating 
+ Container p2p-ai-hubsite-09c2bdb42390-hub-1 Created 
+ Container p2p-ai-hubsite-09c2bdb42390-hub-1 Starting 
+ Container p2p-ai-hubsite-09c2bdb42390-hub-1 Started 
+
+$ docker compose -p p2p-ai-hubsite-09c2bdb42390 -f [REDACTED:hostname]/wtn/deploy/compose.yml -f [REDACTED:hostname]/wtn/deploy/compose.federation.yml -f [REDACTED:hostname]/wtn/deploy/compose.hub-site.yml --env-file /tmp/p2p-ai-hubsite-09c2bdb42390-ape5yldx.env --profile test-fed run --rm --no-deps fed-setup
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_token_b Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_token_b Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_token_a Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_token_a Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_token_b Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_token_b Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_token_a Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_token_a Created 
+ Container p2p-ai-hubsite-09c2bdb42390-fed-setup-run-88c5e38368ca Creating 
+ Container p2p-ai-hubsite-09c2bdb42390-fed-setup-run-88c5e38368ca Created 
+PASS hub admin answers over HTTPS verified with the run's CA
+PASS hub id and a 64-hex command key
+PASS no members and no tokens yet
+PASS hub admin route without a key is 401
+PASS hub admin route with a wrong key is 401
+PASS plain HTTP to the hub API gets no hub answer
+PASS plain HTTP to the hub member listener gets no hub answer
+PASS member listener identity matches the admin view (hub id and key)
+PASS member hello with an unknown token is refused (401)
+PASS token for member-a issued once (201, p2pfed_ format)
+PASS token for member-b issued once (201, p2pfed_ format)
+PASS token listing shows both, never the token itself
+PASS member tokens written owner-only (0600), one per member volume
+FED_HUB_KEY=[REDACTED:secret]
+13/13 checks passed
+
+$ docker compose -p p2p-ai-hubsite-09c2bdb42390 -f [REDACTED:hostname]/wtn/deploy/compose.yml -f [REDACTED:hostname]/wtn/deploy/compose.federation.yml -f [REDACTED:hostname]/wtn/deploy/compose.hub-site.yml --env-file /tmp/p2p-ai-hubsite-09c2bdb42390-ape5yldx.env --profile test-fed run --rm --no-deps site-setup
+ Volume p2p-ai-hubsite-09c2bdb42390_site_keys Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_keys Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_keys Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_keys Created 
+ Container p2p-ai-hubsite-09c2bdb42390-site-setup-run-719cb87d2d0f Creating 
+ Container p2p-ai-hubsite-09c2bdb42390-site-setup-run-719cb87d2d0f Created 
+PASS hub admin answers over verified HTTPS
+PASS hub admin creates a monitor key
+PASS hub admin creates a pool user key (min_trust trusted)
+PASS the monitor key reads the members list
+PASS the monitor key cannot create an enrollment token (403)
+PASS the monitor key cannot create an API key (403)
+PASS four owner-only key files for the site
+7/7 checks passed
+
+$ docker compose -p p2p-ai-hubsite-09c2bdb42390 -f [REDACTED:hostname]/wtn/deploy/compose.yml -f [REDACTED:hostname]/wtn/deploy/compose.federation.yml -f [REDACTED:hostname]/wtn/deploy/compose.hub-site.yml --env-file /tmp/p2p-ai-hubsite-09c2bdb42390-ape5yldx.env up --no-build --wait --wait-timeout 180 -d
+ Container p2p-ai-hubsite-09c2bdb42390-hub-1 Running 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_b_data Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_b_data Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_data Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_data Creating 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-1 Creating 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-b-1 Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_web_sock Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_web_sock Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_pub Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_pub Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_b_pub Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_b_pub Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_data Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_data Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_node_data Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_node_data Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_node_b_data Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_node_b_data Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_sandbox_sock Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_sandbox_sock Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_b_data Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_b_data Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_data Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_data Created 
+ Container p2p-ai-hubsite-09c2bdb42390-site-1 Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_sandbox_sock Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_sandbox_sock Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_data Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_data Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_pub Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_pub Created 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-1 Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_web_sock Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_web_sock Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_b_pub Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_b_pub Created 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-b-1 Creating 
+ Volume p2p-ai-hubsite-09c2bdb42390_node_b_data Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_node_b_data Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_node_data Created 
+ Volume p2p-ai-hubsite-09c2bdb42390_node_data Created 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-1 Created 
+ Container p2p-ai-hubsite-09c2bdb42390-site-1 Created 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-b-1 Created 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-1 Created 
+ Container p2p-ai-hubsite-09c2bdb42390-node-1 Creating 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-b-1 Created 
+ Container p2p-ai-hubsite-09c2bdb42390-node-b-1 Creating 
+ Container p2p-ai-hubsite-09c2bdb42390-node-1 Created 
+ Container p2p-ai-hubsite-09c2bdb42390-node-b-1 Created 
+ Container p2p-ai-hubsite-09c2bdb42390-site-1 Starting 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-1 Starting 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-b-1 Starting 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-1 Starting 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-b-1 Starting 
+ Container p2p-ai-hubsite-09c2bdb42390-site-1 Started 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-1 Started 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-b-1 Started 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-1 Started 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-1 Waiting 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-1 Waiting 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-b-1 Started 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-b-1 Waiting 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-b-1 Waiting 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-b-1 Healthy 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-1 Healthy 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-1 Healthy 
+ Container p2p-ai-hubsite-09c2bdb42390-node-1 Starting 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-b-1 Healthy 
+ Container p2p-ai-hubsite-09c2bdb42390-node-b-1 Starting 
+ Container p2p-ai-hubsite-09c2bdb42390-node-1 Started 
+ Container p2p-ai-hubsite-09c2bdb42390-node-b-1 Started 
+ Container p2p-ai-hubsite-09c2bdb42390-node-b-1 Waiting 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-1 Waiting 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-b-1 Waiting 
+ Container p2p-ai-hubsite-09c2bdb42390-hub-1 Waiting 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-1 Waiting 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-b-1 Waiting 
+ Container p2p-ai-hubsite-09c2bdb42390-site-1 Waiting 
+ Container p2p-ai-hubsite-09c2bdb42390-node-1 Waiting 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-b-1 Healthy 
+ Container p2p-ai-hubsite-09c2bdb42390-node-b-1 Healthy 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-b-1 Healthy 
+ Container p2p-ai-hubsite-09c2bdb42390-hub-1 Healthy 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-1 Healthy 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-1 Healthy 
+ Container p2p-ai-hubsite-09c2bdb42390-node-1 Healthy 
+ Container p2p-ai-hubsite-09c2bdb42390-site-1 Healthy 
+
+$ docker compose -p p2p-ai-hubsite-09c2bdb42390 -f [REDACTED:hostname]/wtn/deploy/compose.yml -f [REDACTED:hostname]/wtn/deploy/compose.federation.yml -f [REDACTED:hostname]/wtn/deploy/compose.hub-site.yml --env-file /tmp/p2p-ai-hubsite-09c2bdb42390-ape5yldx.env --profile test-fed run --rm --no-deps -e SMOKE_PHASE=pending smoke-fed
+ Container p2p-ai-hubsite-09c2bdb42390-smoke-fed-run-d9ce065e27d4 Creating 
+ Container p2p-ai-hubsite-09c2bdb42390-smoke-fed-run-d9ce065e27d4 Created 
+PASS both members have a 40-hex member id, and they differ
+PASS the hub lists both members as connected and pending
+PASS each member joined with its own token
+PASS pending members have no routing entries
+PASS member A and B report state connected
+PASS hub admin creates a user key
+PASS model A through the hub is refused while members are pending (503), no member Ollama used
+PASS user key revoked
+PASS admin approves a member at level trusted
+PASS admin approves a member at level trusted
+PASS approving an unknown member id is 404
+PASS approving at level private is refused (400)
+12/12 checks passed
+
+$ docker compose -p p2p-ai-hubsite-09c2bdb42390 -f [REDACTED:hostname]/wtn/deploy/compose.yml -f [REDACTED:hostname]/wtn/deploy/compose.federation.yml -f [REDACTED:hostname]/wtn/deploy/compose.hub-site.yml --env-file /tmp/p2p-ai-hubsite-09c2bdb42390-ape5yldx.env --profile test-fed run --rm --no-deps -e SMOKE_PHASE=routed smoke-fed
+ Container p2p-ai-hubsite-09c2bdb42390-smoke-fed-run-1c260dd3c997 Creating 
+ Container p2p-ai-hubsite-09c2bdb42390-smoke-fed-run-1c260dd3c997 Created 
+PASS A has one trusted entry, B one public entry (B's nodes are public), nothing else
+PASS the hub records B's approval as trusted while its entry is public (effective trust)
+PASS capacity is labelled self_reported
+PASS hub admin creates a user key
+PASS model A at level trusted: 3 answers, every one from member A's Ollama
+PASS model A streamed through the hub ends with [DONE]
+PASS model B at level public: 3 answers, every one from member B's Ollama
+PASS model B at level trusted is refused (503) and never reaches member B
+PASS a request with tools is not sent to any member (plain chat only)
+PASS an unknown model is not served
+PASS user key revoked
+PASS member A counts the requests it completed
+PASS member B counts the requests it completed
+13/13 checks passed
+
+$ docker compose -p p2p-ai-hubsite-09c2bdb42390 -f [REDACTED:hostname]/wtn/deploy/compose.yml -f [REDACTED:hostname]/wtn/deploy/compose.federation.yml -f [REDACTED:hostname]/wtn/deploy/compose.hub-site.yml --env-file /tmp/p2p-ai-hubsite-09c2bdb42390-ape5yldx.env --profile test-fed run --rm --no-deps smoke-site
+ Container p2p-ai-hubsite-09c2bdb42390-smoke-site-run-093f3a9400d9 Creating 
+ Container p2p-ai-hubsite-09c2bdb42390-smoke-site-run-093f3a9400d9 Created 
+PASS the site answers over HTTPS verified for the name 'site'
+PASS the hub has two approved members
+PASS the site's hub view lists both members
+PASS each member shows kind go, one gateway, depth 0
+PASS the view carries the hub's placement summary and its clusters
+PASS the site's what-if view answers
+PASS a cluster made through the site
+PASS a member moved through the site
+PASS the hub has the cluster with the moved member
+PASS the member moved back out
+PASS the site admin creates a user key
+PASS the user creates a project
+PASS the project chat is answered through the hub's pool
+PASS member A's Ollama served it
+PASS the hub counts one active project
+PASS no hub admin answer holds a project pseudonym or the project id
+16/16 checks passed
+Container logs saved: [REDACTED:hostname]/hslogs2/p2p-ai-hubsite-09c2bdb42390.log
+
+$ docker compose -p p2p-ai-hubsite-09c2bdb42390 -f [REDACTED:hostname]/wtn/deploy/compose.yml -f [REDACTED:hostname]/wtn/deploy/compose.federation.yml -f [REDACTED:hostname]/wtn/deploy/compose.hub-site.yml --env-file /tmp/p2p-ai-hubsite-09c2bdb42390-ape5yldx.env --profile test-fed down --volumes --remove-orphans
+ Container p2p-ai-hubsite-09c2bdb42390-site-1 Stopping 
+ Container p2p-ai-hubsite-09c2bdb42390-node-b-1 Stopping 
+ Container p2p-ai-hubsite-09c2bdb42390-hub-1 Stopping 
+ Container p2p-ai-hubsite-09c2bdb42390-node-1 Stopping 
+ Container p2p-ai-hubsite-09c2bdb42390-site-1 Stopped 
+ Container p2p-ai-hubsite-09c2bdb42390-site-1 Removing 
+ Container p2p-ai-hubsite-09c2bdb42390-site-1 Removed 
+ Container p2p-ai-hubsite-09c2bdb42390-node-1 Stopped 
+ Container p2p-ai-hubsite-09c2bdb42390-node-1 Removing 
+ Container p2p-ai-hubsite-09c2bdb42390-node-1 Removed 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-1 Stopping 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-1 Stopping 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-1 Stopped 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-1 Removing 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-1 Removed 
+ Container p2p-ai-hubsite-09c2bdb42390-node-b-1 Stopped 
+ Container p2p-ai-hubsite-09c2bdb42390-node-b-1 Removing 
+ Container p2p-ai-hubsite-09c2bdb42390-node-b-1 Removed 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-b-1 Stopping 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-b-1 Stopping 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-b-1 Stopped 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-b-1 Removing 
+ Container p2p-ai-hubsite-09c2bdb42390-gateway-b-1 Removed 
+ Container p2p-ai-hubsite-09c2bdb42390-hub-1 Stopped 
+ Container p2p-ai-hubsite-09c2bdb42390-hub-1 Removing 
+ Container p2p-ai-hubsite-09c2bdb42390-hub-1 Removed 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-1 Stopped 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-1 Removing 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-1 Removed 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-b-1 Stopped 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-b-1 Removing 
+ Container p2p-ai-hubsite-09c2bdb42390-mock-ollama-b-1 Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_pub Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_b_data Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_hub_tls Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_sandbox_sock Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_hub_data Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_token_a Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_b_pub Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_ca Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_keys Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_tls Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_data Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_node_b_data Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_data Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_node_data Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_token_b Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_web_sock Removing 
+ Network p2p-ai-hubsite-09c2bdb42390_p2p Removing 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_token_b Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_tls Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_data Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_node_b_data Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_web_sock Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_b_pub Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_sandbox_sock Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_ca Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_hub_data Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_pub Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_fed_token_a Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_node_data Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_hub_tls Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_gateway_b_data Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_keys Removed 
+ Volume p2p-ai-hubsite-09c2bdb42390_site_data Removed 
+ Network p2p-ai-hubsite-09c2bdb42390_p2p Removed 

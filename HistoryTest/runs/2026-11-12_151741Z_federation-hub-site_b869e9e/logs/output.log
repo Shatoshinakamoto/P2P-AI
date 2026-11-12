@@ -1,0 +1,227 @@
+Test report written: /tmp/tmp6eyhyu6r/r.json
+ERROR: could not write the test report: disk full
+
+$ /usr/local/bin/python3 -I -c pass
+Test report written: /tmp/tmprdrhmnhh/r.json
+Isolated federation Docker project: p2p-ai-fed-75567c120adf (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-489f800a39e6 (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-301741303242 (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-6324e438e196 (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-eda6de91bb3c (node language: python)
+ERROR: fed-setup did not print exactly one FED_HUB_KEY line
+Isolated federation Docker project: p2p-ai-fed-f95009d6e1d5 (node language: python)
+Invalid node language. Use one of: python, go, rust, typescript, cpp
+Isolated Federation Hub site Docker project: p2p-ai-hubsite-adb581091cfe (node language: python)
+Isolated Federation Hub site Docker project: p2p-ai-hubsite-52ca7c05304c (node language: python)
+Isolated federation Docker project: p2p-ai-fed-4437cd8c457d (node language: python)
+Isolated federation Docker project: p2p-ai-fed-54a5f2db9301 (node language: python)
+Isolated multi-node Docker project: p2p-ai-multi-c721754ae3cf (node language: python)
+ERROR: the first phase did not print node B's PEER_B line
+Invalid node language. Use one of: python, go, rust, typescript, cpp
+Isolated multi-node Docker project: p2p-ai-multi-7805076b30e8 (node language: python)
+Isolated multi-node Docker project: p2p-ai-multi-d377ae426532 (node language: python)
+Isolated negative-test Docker project: p2p-ai-neg-42c38f19372d (node language: python)
+Invalid node language. Use one of: python, go, rust, typescript, cpp
+Isolated negative-test Docker project: p2p-ai-neg-ff7a1a2a091c (node language: python)
+Isolated restart-test Docker project: p2p-ai-restart-8d9ae1911cef (node language: python)
+ERROR: the first phase did not print the node's PEER line
+Isolated restart-test Docker project: p2p-ai-restart-9390b655b00c (node language: python)
+Invalid node language. Use one of: python, go, rust, typescript, cpp
+Isolated restart-test Docker project: p2p-ai-restart-2003bb6ec639 (node language: python)
+Isolated restart-test Docker project: p2p-ai-restart-c8c83110dc65 (node language: rust)
+--latency-baseline must be 0-200.
+--latency-baseline must be 0-200.
+Test report written: /tmp/tmp3yjxoyol/r.json
+Container logs saved: /tmp/tmpxy70w0_v/logs/proj-1.log
+Container logs saved: /tmp/tmpxy70w0_v/logs/proj-2.log
+----------------------------------------------------------------------
+Ran 58 tests in 0.047s
+
+OK
+PASS fed-init: cap_drop: [ALL]
+PASS fed-init: no cap_add outside the allow-list
+PASS fed-init: no-new-privileges:true
+PASS fed-init: default seccomp/AppArmor/SELinux kept
+PASS fed-init: not privileged
+PASS fed-init: no host network_mode
+PASS fed-init: no host pid
+PASS fed-init: no host ipc
+PASS fed-init: no host uts
+PASS fed-init: no docker.sock mount
+PASS fed-init: read_only root filesystem
+PASS fed-init: mem_limit set
+PASS fed-init: pids_limit set
+PASS fed-init: published ports bind loopback only
+PASS fed-setup: cap_drop: [ALL]
+PASS fed-setup: no cap_add outside the allow-list
+PASS fed-setup: no-new-privileges:true
+PASS fed-setup: default seccomp/AppArmor/SELinux kept
+PASS fed-setup: not privileged
+PASS fed-setup: no host network_mode
+PASS fed-setup: no host pid
+PASS fed-setup: no host ipc
+PASS fed-setup: no host uts
+PASS fed-setup: no docker.sock mount
+PASS fed-setup: read_only root filesystem
+PASS fed-setup: mem_limit set
+PASS fed-setup: pids_limit set
+PASS fed-setup: published ports bind loopback only
+PASS gateway: cap_drop: [ALL]
+PASS gateway: no cap_add outside the allow-list
+PASS gateway: no-new-privileges:true
+PASS gateway: default seccomp/AppArmor/SELinux kept
+PASS gateway: not privileged
+PASS gateway: no host network_mode
+PASS gateway: no host pid
+PASS gateway: no host ipc
+PASS gateway: no host uts
+PASS gateway: no docker.sock mount
+PASS gateway: read_only root filesystem
+PASS gateway: mem_limit set
+PASS gateway: pids_limit set
+PASS gateway: published ports bind loopback only
+PASS gateway-b: cap_drop: [ALL]
+PASS gateway-b: no cap_add outside the allow-list
+PASS gateway-b: no-new-privileges:true
+PASS gateway-b: default seccomp/AppArmor/SELinux kept
+PASS gateway-b: not privileged
+PASS gateway-b: no host network_mode
+PASS gateway-b: no host pid
+PASS gateway-b: no host ipc
+PASS gateway-b: no host uts
+PASS gateway-b: no docker.sock mount
+PASS gateway-b: read_only root filesystem
+PASS gateway-b: mem_limit set
+PASS gateway-b: pids_limit set
+PASS gateway-b: published ports bind loopback only
+PASS hub: cap_drop: [ALL]
+PASS hub: no cap_add outside the allow-list
+PASS hub: no-new-privileges:true
+PASS hub: default seccomp/AppArmor/SELinux kept
+PASS hub: not privileged
+PASS hub: no host network_mode
+PASS hub: no host pid
+PASS hub: no host ipc
+PASS hub: no host uts
+PASS hub: no docker.sock mount
+PASS hub: read_only root filesystem
+PASS hub: mem_limit set
+PASS hub: pids_limit set
+PASS hub: published ports bind loopback only
+PASS mock-ollama: cap_drop: [ALL]
+PASS mock-ollama: no cap_add outside the allow-list
+PASS mock-ollama: no-new-privileges:true
+PASS mock-ollama: default seccomp/AppArmor/SELinux kept
+PASS mock-ollama: not privileged
+PASS mock-ollama: no host network_mode
+PASS mock-ollama: no host pid
+PASS mock-ollama: no host ipc
+PASS mock-ollama: no host uts
+PASS mock-ollama: no docker.sock mount
+PASS mock-ollama: read_only root filesystem
+PASS mock-ollama: mem_limit set
+PASS mock-ollama: pids_limit set
+PASS mock-ollama: published ports bind loopback only
+PASS mock-ollama-b: cap_drop: [ALL]
+PASS mock-ollama-b: no cap_add outside the allow-list
+PASS mock-ollama-b: no-new-privileges:true
+PASS mock-ollama-b: default seccomp/AppArmor/SELinux kept
+PASS mock-ollama-b: not privileged
+PASS mock-ollama-b: no host network_mode
+PASS mock-ollama-b: no host pid
+PASS mock-ollama-b: no host ipc
+PASS mock-ollama-b: no host uts
+PASS mock-ollama-b: no docker.sock mount
+PASS mock-ollama-b: read_only root filesystem
+PASS mock-ollama-b: mem_limit set
+PASS mock-ollama-b: pids_limit set
+PASS mock-ollama-b: published ports bind loopback only
+PASS node: cap_drop: [ALL]
+PASS node: no cap_add outside the allow-list
+PASS node: no-new-privileges:true
+PASS node: default seccomp/AppArmor/SELinux kept
+PASS node: not privileged
+PASS node: no host network_mode
+PASS node: no host pid
+PASS node: no host ipc
+PASS node: no host uts
+PASS node: no docker.sock mount
+PASS node: read_only root filesystem
+PASS node: mem_limit set
+PASS node: pids_limit set
+PASS node: published ports bind loopback only
+PASS node-b: cap_drop: [ALL]
+PASS node-b: no cap_add outside the allow-list
+PASS node-b: no-new-privileges:true
+PASS node-b: default seccomp/AppArmor/SELinux kept
+PASS node-b: not privileged
+PASS node-b: no host network_mode
+PASS node-b: no host pid
+PASS node-b: no host ipc
+PASS node-b: no host uts
+PASS node-b: no docker.sock mount
+PASS node-b: read_only root filesystem
+PASS node-b: mem_limit set
+PASS node-b: pids_limit set
+PASS node-b: published ports bind loopback only
+PASS site: cap_drop: [ALL]
+PASS site: no cap_add outside the allow-list
+PASS site: no-new-privileges:true
+PASS site: default seccomp/AppArmor/SELinux kept
+PASS site: not privileged
+PASS site: no host network_mode
+PASS site: no host pid
+PASS site: no host ipc
+PASS site: no host uts
+PASS site: no docker.sock mount
+PASS site: read_only root filesystem
+PASS site: mem_limit set
+PASS site: pids_limit set
+PASS site: published ports bind loopback only
+PASS site-setup: cap_drop: [ALL]
+PASS site-setup: no cap_add outside the allow-list
+PASS site-setup: no-new-privileges:true
+PASS site-setup: default seccomp/AppArmor/SELinux kept
+PASS site-setup: not privileged
+PASS site-setup: no host network_mode
+PASS site-setup: no host pid
+PASS site-setup: no host ipc
+PASS site-setup: no host uts
+PASS site-setup: no docker.sock mount
+PASS site-setup: read_only root filesystem
+PASS site-setup: mem_limit set
+PASS site-setup: pids_limit set
+PASS site-setup: published ports bind loopback only
+PASS smoke-fed: cap_drop: [ALL]
+PASS smoke-fed: no cap_add outside the allow-list
+PASS smoke-fed: no-new-privileges:true
+PASS smoke-fed: default seccomp/AppArmor/SELinux kept
+PASS smoke-fed: not privileged
+PASS smoke-fed: no host network_mode
+PASS smoke-fed: no host pid
+PASS smoke-fed: no host ipc
+PASS smoke-fed: no host uts
+PASS smoke-fed: no docker.sock mount
+PASS smoke-fed: read_only root filesystem
+PASS smoke-fed: mem_limit set
+PASS smoke-fed: pids_limit set
+PASS smoke-fed: published ports bind loopback only
+PASS smoke-site: cap_drop: [ALL]
+PASS smoke-site: no cap_add outside the allow-list
+PASS smoke-site: no-new-privileges:true
+PASS smoke-site: default seccomp/AppArmor/SELinux kept
+PASS smoke-site: not privileged
+PASS smoke-site: no host network_mode
+PASS smoke-site: no host pid
+PASS smoke-site: no host ipc
+PASS smoke-site: no host uts
+PASS smoke-site: no docker.sock mount
+PASS smoke-site: read_only root filesystem
+PASS smoke-site: mem_limit set
+PASS smoke-site: pids_limit set
+PASS smoke-site: published ports bind loopback only
+compose-hardening-check: 182 passed, 0 failed

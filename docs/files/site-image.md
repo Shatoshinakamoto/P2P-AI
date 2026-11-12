@@ -4,7 +4,7 @@
 
 `deploy/Dockerfile.site` builds the container image of the Federation Hub site. The image holds the decentralized gateway (`decentralized/gateway`) and serves the decentralized web app (`decentralized/web`) on one port.
 
-- The hub-and-site Compose stack (slice 7j, `deploy/compose.hub-site.yml`, owned by the roadmap thread) runs it.
+- The hub-and-site Compose stack (slice 7j, `deploy/compose.hub-site.yml`, [configuration/compose-hub-site.md](../configuration/compose-hub-site.md)) runs it; `scripts/p2p.py docker-hub-site` tests it ([commands/p2p-docker-hub-site.md](../commands/p2p-docker-hub-site.md)).
 - It reads the settings of [features/decentralized-gateway.md](../features/decentralized-gateway.md).
 - Added 2026-11-12, at the request of the roadmap thread for slice 7j.
 

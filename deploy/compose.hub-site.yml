@@ -1,0 +1,136 @@
+# deploy/compose.hub-site.yml -- TEST-ONLY overlay on deploy/compose.yml + deploy/compose.federation.yml: the
+# federation test stack (a hub and two member gateways, each with a node and a mock Ollama) plus the Federation
+# Hub site (deploy/Dockerfile.site, the decentralized gateway serving the decentralized web app). Platform roadmap
+# slice 7j (docs/features/federation-design.md 9.6). Run it with scripts/p2p.py docker-hub-site
+# (docs/commands/p2p-docker-hub-site.md); the runner orders the steps:
+#
+#   1. fed-init        (profile test-fed) the run's CA, the hub's certificate and, here, the site's ("site")
+#   2. hub             as in compose.federation.yml
+#   3. fed-setup       (profile test-fed) member tokens; prints the hub's command key for the runner
+#   4. site-setup      (profile test-fed) deploy/smoke_hub_site.py: the hub admin makes the site's monitor key
+#                      and pool user key; four owner-only key files go into site_keys
+#   5. gateway, gateway-b, nodes, mock Ollamas, site
+#   6. smoke-fed       the federation phases pending (approves both members) and routed
+#   7. smoke-site      (profile test-fed) deploy/smoke_hub_site.py phase site
+#
+#   browser-less smoke --HTTPS 8080--> site --HTTPS 8080 (monitor, admin, pool user keys)--> hub
+#                                              hub <--HTTPS 8443-- gateway / gateway-b <-- nodes -- mock Ollamas
+#
+# Security:
+#   - The site repeats the hardening of every other service: cap_drop ALL, no-new-privileges, read-only root,
+#     tmpfs /tmp, the private network, resource limits (CIS Docker 5.x). No host port is published.
+#   - TLS everywhere: the site serves HTTPS with its own leaf from the run's CA (name "site", key on its own
+#     volume, never shared with the hub) and verifies the hub with that CA (DGW_HUB_CA_FILE); its health check
+#     verifies its own certificate too. No service disables TLS verification (CWE-295, CWE-319).
+#   - Least privilege for the site's hub access: a `monitor` key for reads and a `user` key for pool requests.
+#     The hub admin key is also given to the site here only to test the optional cluster changes
+#     (DGW_HUB_ADMIN_KEY_FILE); a real deployment may leave it out (NIST AC-6).
+#   - Secrets: every key is per run (the runner's owner-only env file) or made by the hub at run time and written
+#     owner-only into site_keys; nothing secret is in this file (CWE-798).
+#   - DGW_ADMIN_ALLOW is the test network's own /24 (set below), so operator routes are reachable from the smoke
+#     container and from nothing outside the project.
+
+x-site-hardening: &hardening
+  # SECURITY: the same controls as compose.yml's x-hardening (YAML anchors do not cross files).
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  read_only: true
+  tmpfs: ["/tmp"]
+  restart: "no"
+  networks: [p2p]
+
+services:
+  # ---- step 1: the site's certificate as well -----------------------------------------------------------
+  fed-init:
+    environment:
+      FED_INIT_SITE_OUT: /site   # site_tls: the site's key (0600) and certificate
+    volumes: [site_tls:/site]
+
+  # ---- step 4: the site's hub keys -----------------------------------------------------------------------
+  site-setup:
+    <<: *hardening
+    image: p2p-ai/node:dev
+    profiles: [test-fed]
+    command: ["python", "smoke_hub_site.py"]
+    environment:
+      SMOKE_PHASE: site-setup
+      SMOKE_HUB: https://hub:8080
+      SMOKE_CA_FILE: /fedca/ca.pem
+      FED_HUB_ADMIN_KEY: ${FED_HUB_ADMIN_KEY:?run scripts/p2p.py docker-hub-site}
+      SITE_ADMIN_KEY: ${SITE_ADMIN_KEY:?run scripts/p2p.py docker-hub-site}
+      # The node image's /data belongs to UID 10001, so the new volume does too (first-mount copy).
+      SMOKE_SITE_KEYS_DIR: /data
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 32
+    volumes: [fed_ca:/fedca:ro, site_keys:/data]
+
+  # ---- step 5: the Federation Hub site -------------------------------------------------------------------
+  site:
+    <<: *hardening
+    image: p2p-ai/site:dev
+    build: { context: .., dockerfile: deploy/Dockerfile.site }
+    environment:
+      # Settings: docs/files/site-image.md and docs/features/decentralized-gateway.md.
+      GATEWAY_LISTEN: 0.0.0.0:8080
+      # SECURITY: the site's own admin key from an owner-only file, never inline (CWE-798).
+      GATEWAY_ADMIN_KEY_FILE: /keys/site-admin.key
+      # SECURITY: HTTPS only off loopback (CWE-319); the key is 0600 on site_tls.
+      GATEWAY_TLS_CERT: /tls/site.crt
+      GATEWAY_TLS_KEY: /tls/site.key
+      # Operator routes only from this project's own network (the subnet set below).
+      DGW_ADMIN_ALLOW: 172.29.71.0/24
+      DGW_HUB_ADMIN_URL: https://hub:8080
+      DGW_HUB_MONITOR_KEY_FILE: /keys/hub-monitor.key
+      # TEST ONLY: cluster changes from the site's web admin; optional in a real deployment (see header).
+      DGW_HUB_ADMIN_KEY_FILE: /keys/hub-admin.key
+      DGW_HUB_CA_FILE: /fedca/ca.pem
+      # Every project chat goes to the hub's pool (the site has no nodes of its own).
+      DGW_HUB_POOL: always
+      DGW_HUB_USER_KEY_FILE: /keys/hub-user.key
+      # SECURITY: the HMAC secret of project pseudonyms, created owner-only on the site's volume.
+      DGW_HUB_PROJECT_SECRET_FILE: /data/pool.secret
+    mem_limit: 512m
+    memswap_limit: 512m
+    cpus: 2
+    pids_limit: 256
+    volumes: [site_data:/data, site_keys:/keys:ro, site_tls:/tls:ro, fed_ca:/fedca:ro]
+    healthcheck:
+      # node only (the image has no wget or curl); SECURITY: verifies the site's own certificate with the run's CA.
+      test: ["CMD", "node", "-e", "require('https').get({host:'127.0.0.1',port:8080,path:'/',servername:'site',ca:require('fs').readFileSync('/fedca/ca.pem')},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  # ---- step 7: the site smoke ------------------------------------------------------------------------------
+  smoke-site:
+    <<: *hardening
+    image: p2p-ai/node:dev
+    profiles: [test-fed]
+    command: ["python", "smoke_hub_site.py"]
+    mem_limit: 128m
+    memswap_limit: 128m
+    cpus: 1
+    pids_limit: 32
+    environment:
+      SMOKE_PHASE: site
+      SMOKE_HUB: https://hub:8080
+      SMOKE_SITE: https://site:8080
+      SMOKE_CA_FILE: /fedca/ca.pem
+      FED_HUB_ADMIN_KEY: ${FED_HUB_ADMIN_KEY:?run scripts/p2p.py docker-hub-site}
+      SITE_ADMIN_KEY: ${SITE_ADMIN_KEY:?run scripts/p2p.py docker-hub-site}
+      SMOKE_MODEL: ${P2P_MODEL:-mock-model:1b}
+      SMOKE_MOCK_A_URL: http://mock-ollama:11434
+    volumes: [fed_ca:/fedca:ro]
+
+networks:
+  # A fixed private /24 so DGW_ADMIN_ALLOW can name it. Change both together if it collides on a host.
+  p2p:
+    ipam:
+      config: [{ subnet: 172.29.71.0/24 }]
+
+volumes:
+  site_tls: {}
+  site_keys: {}
+  site_data: {}

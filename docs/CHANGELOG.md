@@ -1,3 +1,22 @@
+## 2026-11-12 - Hub mode: Federation Hub site Compose test (slice 7j)
+
+Platform roadmap slice 7j ([features/federation-design.md](features/federation-design.md) section 9.6).
+
+### Added
+- `deploy/compose.hub-site.yml`: a test overlay that adds the Federation Hub site (`p2p-ai/site:dev`,
+  `deploy/Dockerfile.site`) to the federation test stack, with its own TLS certificate, a monitor key, a pool user key
+  and (test only) the hub admin key for cluster changes ([configuration/compose-hub-site.md](configuration/compose-hub-site.md)).
+- `deploy/smoke_hub_site.py`: phases `site-setup` (the hub makes the site's keys; the monitor key cannot write) and
+  `site` (the site's hub view with `kind`, `gateways` and `depth`, placement, what-if, a cluster made and a member
+  moved through the site, a project chat answered by the hub's pool, no project pseudonym in the hub's admin answers).
+- `scripts/p2p.py docker-hub-site` ([commands/p2p-docker-hub-site.md](commands/p2p-docker-hub-site.md)): runs the
+  stack end to end, 48 checks.
+- `deploy/fed_init.py`: optional `FED_INIT_SITE_OUT`, the site's key and certificate (name `site`) from the run's CA.
+
+### Changed
+- `deploy/Dockerfile.node`: a `/site` directory owned by UID 10001 and `smoke_hub_site.py` in the test-tools image.
+- `scripts/compose-hardening-check.py`: `SITE_ADMIN_KEY` is a placeholder variable for `--placeholders`.
+
 ## 2026-11-12 - Compose broker: extra probe addresses for the isolation test
 
 ### Added

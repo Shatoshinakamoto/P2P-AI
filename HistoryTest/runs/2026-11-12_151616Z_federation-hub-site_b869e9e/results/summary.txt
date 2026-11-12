@@ -1,0 +1,11 @@
+id: 2026-11-12_151616Z_federation-hub-site_b869e9e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 60.2
+commit: b869e9eaa183d7e7018dfa7e9180f783495ee5f8
+machine: cloud

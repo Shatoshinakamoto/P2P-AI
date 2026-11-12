@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+sh -c python3 -m unittest -q scripts/test_p2p_runner.py scripts/test_compose_hardening_check.py scripts/test_compose_smoke.py && python3 scripts/compose-hardening-check.py -f deploy/compose.yml -f deploy/compose.federation.yml -f deploy/compose.hub-site.yml --profile test-fed --placeholders
