@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2c04c9feca3bdfd670b8a6a40577016a09f6c00a4dfe87966bfb0c051bdb8241",
+   "size": 2391
+  },
+  "command.txt": {
+   "sha256": "c7ed570fe7978c94045aa386b27018c97b3e32c8a80170ebba971d4adf1533ad",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "8f6147b7cb58eea194c35dbc0b4bc0322045debcf542c9a3c3018c80f51d1f8f",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "ee811f8c06a57aa7e898bbddde7c314b2d30a0ec673ada56c90de012aa20d2d3",
+   "size": 2526
+  },
+  "projects/input/argv_same.py": {
+   "sha256": "6369129dc0c838a2b72763a1a9d4477747d23e01819d99cad4f9fd4a00322457",
+   "size": 928
+  },
+  "projects/input/routing_checks.sh": {
+   "sha256": "b801e254133e8f9fae9eb4b8cc20112a42d3c5d84acd5cdb9ce1793c118f5f2e",
+   "size": 4056
+  },
+  "results/summary.txt": {
+   "sha256": "a6436d570bd2f52098d541c35840b620a921682851f267ff981983e18fce6b02",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "423219709179c788de7f1cb4e13346c3cfe1e16cf63c30a0231bbda64cb8e795",
+  "run_id": "2026-11-12_192601Z_gateway-windows-routing_cfa31a1"
+ },
+ "run": {
+  "area": "gateway-windows-routing",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "fdf91241e0211677722f95004aee8690cc8d23d3",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T19:30:51Z",
+  "dirty": false,
+  "duration_s": 237.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_193051Z_gateway-windows-routing_fdf9124",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway: Windows probe step and OS routing (part 3b), merged with main",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

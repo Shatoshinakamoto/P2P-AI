@@ -165,6 +165,14 @@ With `GATEWAY_RUN_PROBE=on` (the default), `requirements` are matched only again
 probe of that runner confirmed, not against the record as written; a runner whose probe is still pending or failed
 matches no requirements ([probe-jobs.md](probe-jobs.md)). Runs without `requirements` are not affected.
 
+**Windows runners** (since 2026-11-12, Windows VM release part 3b). A run whose `requirements` name no `os` never goes
+to a runner whose record says `windows`: its steps were written for the POSIX commands every runner had before
+(`sh`, `python3`, `uname`). A run for Windows asks for it, for example
+`"requirements": {"os": "windows"}` with steps such as `["cmd.exe", "/d", "/c", "ver"]` or `["powershell.exe",
+"-NoProfile", "-Command", "..."]`. When only Windows runners would match, the answer is `503` and says so. Project
+copies (workspace sync) are not placed on a node whose runner is Windows either, so the workspace tools that run
+POSIX commands on a copy never meet Windows.
+
 ### Answer
 
 ```json
@@ -372,7 +380,7 @@ Request fields:
 | `wall_s` | whole number 1-3600 | 300 | the whole job; the peer's runner must allow it (`P2P_SANDBOX_MAX_WALL_S`, default 600) |
 | `stop_on_failure` | bool | true | stop after the first step that does not exit 0 |
 | `inputs` | list of objects | none | exactly `{name, file_id}`: `name` a clean relative path, unique among `files` and `inputs`; `file_id` 32 lower-case hex, a record of the calling key (see "Inputs by reference"). `files` plus `inputs` at most 256; the inputs' total at most 64 MiB and within the chosen runner's `max_files_bytes` |
-| `requirements` | object | none | as for chat ([peer-capabilities.md](peer-capabilities.md)), matched against the runner's own platform record |
+| `requirements` | object | none | as for chat ([peer-capabilities.md](peer-capabilities.md)), matched against the runner's own platform record; without `os` the run never goes to a Windows runner (`"os": "windows"` asks for one) |
 
 Any other field is a `400`.
 
@@ -484,6 +492,7 @@ By hand, for any other set-up:
 | 503 "no sandbox peer is available" | No attached peer advertises a runner. Check the node has `P2P_NODE_SANDBOX_SOCKET`, the runner is healthy, and wait up to 30 s (the node re-sends its capabilities when the runner appears). The gateway logs `sent an invalid sandbox record` when the record was refused, for example `network is not none` |
 | 503 with the requirements in the message | The runner's platform record does not meet them, or its toolchain probe did not confirm them; see `sandbox.probe` in `GET /v1/peers/capabilities` ([probe-jobs.md](probe-jobs.md)) and the runner's `p2psandbox --check` output |
 | 503 "still being probed" | The runner just started and its toolchain probe is in flight; retry after `Retry-After` |
+| 503 "the matching peers run Windows" | The only free runners are Windows runners and the run names no OS. Add `"requirements": {"os": "windows"}` (and Windows commands), or attach a Linux runner |
 | 503 "every matching sandbox peer is busy" | Each runner takes one job at a time; retry after `Retry-After` |
 | Runner exits 2 at start | Read its log line: running as root, not PID 1 (remove `init: true`), network present (use `network_mode: none`), or a missing gateway key file |
 | Runner exits 3 | A job replaced its socket. The container must be restarted; investigate the job that ran last |

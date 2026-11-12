@@ -1,3 +1,25 @@
+## 2026-11-12 — Windows work only where it is asked for: probe and routing for Windows runners
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-78 (defence in depth)
+- **Severity:** not scored (found before release: with part 3a the gateway could send a run that names no OS, or a
+  project copy, to the Windows VM's runner, and its probe of that runner used `uname` and `sh`)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/probe.go`, `runs.go`, `node_workspace.go`
+- **What changed:** the gateway checks a runner that claims Windows with one fixed PowerShell argv (no shell string,
+  no input from the runner in it) and reads the answer with an allow-list: exactly two non-empty lines of 1 to 32
+  letters and digits, `Win32NT` and the claimed architecture; anything else fails the probe and the runner gets no
+  runs that name an OS. Runs that name no OS and project copies never go to a Windows runner (a copy placed on the
+  Windows node before its runner answered is not reused); runs that ask for
+  `"os": "windows"` go only to a Windows runner whose probe passed. Tools a Windows runner claims stay unconfirmed
+  (no `sh` there), so requirements that name tools are not met on it.
+- **Why it is secure now:** work reaches the VM only when the caller asked for it and the runner proved its OS
+  (deny by default, NIST AC-4, CM-7); the runner's answer is untrusted input read with an allow-list (CWE-20,
+  CWE-345, SI-10); the Linux steps are never sent where they would be meaningless. The runner still checks the
+  gateway's signature on every command.
+- **Verification:** cloud, `HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124` (pass): every gateway test with `-race`, vet for three
+  OSes, govulncheck (no vulnerabilities), seven mutations each caught by a test, the probe's argv equals the one the Windows
+  runner test runs, the node module's Windows test builds. Still to run: `TestGatewayProbeOSCommand` on Windows
+  (PC); a real VM (no KVM on the test PC).
+
 ## 2026-11-12 — The Windows node and its socket bridge: no node on the VM's network
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-918, CWE-367, CWE-400, CWE-770, CWE-732, CWE-59, CWE-22, CWE-20, CWE-250

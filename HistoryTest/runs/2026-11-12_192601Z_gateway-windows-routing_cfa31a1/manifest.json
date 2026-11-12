@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8f16ac4167c27c3783a1859dc153c7525ee19ad6ee5aa658929739aa0e05f5c3",
+   "size": 2261
+  },
+  "command.txt": {
+   "sha256": "c7ed570fe7978c94045aa386b27018c97b3e32c8a80170ebba971d4adf1533ad",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "eeda18f9c7c819b59db78d91b82519f99e0f7755081ef5f1c22ddc8fc4e93953",
+   "size": 212
+  },
+  "logs/output.log": {
+   "sha256": "ade0053d965df78ab379190f1adf4975689d25bb06dd2237164784169d004fe9",
+   "size": 2300
+  },
+  "projects/input/argv_same.py": {
+   "sha256": "6369129dc0c838a2b72763a1a9d4477747d23e01819d99cad4f9fd4a00322457",
+   "size": 928
+  },
+  "projects/input/routing_checks.sh": {
+   "sha256": "beee91ffff39fb9666ac1bdb4fabfb39c177b53ca1349d94cdbec031e4681954",
+   "size": 3872
+  },
+  "results/summary.txt": {
+   "sha256": "e3a61ff8218299fa7a37fb82fcd53a79727c3595f24b2ba3c2235222bad3d827",
+   "size": 265
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8bd4cee68fa2c98935a66de3422963f8c8906f9e3546d6dd8d534105ffa98b86",
+  "run_id": "2026-11-12_192120Z_gateway-windows-routing_cfa31a1"
+ },
+ "run": {
+  "area": "gateway-windows-routing",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "cfa31a13ba9bed192036d366b08add02e9eeb24c",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T19:26:01Z",
+  "dirty": true,
+  "duration_s": 188.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_192601Z_gateway-windows-routing_cfa31a1",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Gateway: Windows probe step and OS routing (part 3b), re-run",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

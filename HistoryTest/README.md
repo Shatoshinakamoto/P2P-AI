@@ -157,6 +157,10 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 19:47:03 | node-rust | `cb61780` | pass | [Rust node tests on Windows (gnu toolchain)](runs/2026-11-12_194703Z_node-rust_cb61780/RUN.md) |
 | 2026-11-12 19:47:03 | node-python | `cb61780` | fail | [Python node suite on Windows](runs/2026-11-12_194703Z_node-python_cb61780/RUN.md) |
 | 2026-11-12 19:47:02 | windows-vm-scripts | `cb61780` | pass | [setup.ps1 -Pin validation on PowerShell 5.1](runs/2026-11-12_194702Z_windows-vm-scripts_cb61780/RUN.md) |
+| 2026-11-12 19:35:21 | gateway-windows-routing-docs | `fdf9124` | pass | [Docs: Windows probe and OS routing (part 3b)](runs/2026-11-12_193521Z_gateway-windows-routing-docs_fdf9124/RUN.md) |
+| 2026-11-12 19:30:51 | gateway-windows-routing | `fdf9124` | pass | [Gateway: Windows probe step and OS routing (part 3b), merged with main](runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124/RUN.md) |
+| 2026-11-12 19:26:01 | gateway-windows-routing | `cfa31a1` | pass | [Gateway: Windows probe step and OS routing (part 3b), re-run](runs/2026-11-12_192601Z_gateway-windows-routing_cfa31a1/RUN.md) |
+| 2026-11-12 19:21:20 | gateway-windows-routing | `cfa31a1` | fail | [Gateway: Windows probe step and OS routing (part 3b)](runs/2026-11-12_192120Z_gateway-windows-routing_cfa31a1/RUN.md) |
 | 2026-11-12 19:07:30 | rust-pin-setup | `f48ee9a` | pass | [rust-pin-setup](runs/2026-11-12_190730Z_rust-pin-setup_f48ee9a/RUN.md) |
 | 2026-11-12 19:07:27 | rust-pin-setup | `f48ee9a` | pass | [rust-pin-setup](runs/2026-11-12_190727Z_rust-pin-setup_f48ee9a/RUN.md) |
 | 2026-11-12 19:06:48 | windows-bridge-docs | `3b170d2` | pass | [Docs of the Windows node and its socket bridge (part 3a)](runs/2026-11-12_190648Z_windows-bridge-docs_3b170d2/RUN.md) |

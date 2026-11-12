@@ -2,6 +2,8 @@
 
 Platform roadmap phase 4, part 2 ([platform-roadmap.md](../platform-roadmap.md) section 3, item 3). Go gateway only.
 Status on 2026-11-08: built and tested (unit tests and the cloud Docker stack with the base and dev-core runners).
+Since 2026-11-12 (Windows VM release, part 3b) a runner whose record says `windows` gets a Windows probe (section 2,
+"Windows runners").
 
 ## 1. Overview
 
@@ -63,6 +65,21 @@ sequenceDiagram
    number in the first five lines. An honest runner therefore always agrees with its own record. A command used by two
    toolchains runs once. Steps beyond the runner's step limit (at most 16) are left out, and those toolchains stay
    unconfirmed.
+
+   **Windows runners** (a record with `os.family` `windows`, such as `p2psandbox.exe` in the Windows VM,
+   [volunteer-windows-vm.md](volunteer-windows-vm.md)). Windows has no `uname` and no `sh`, so the plan differs:
+
+   | Step | Command | Checks |
+   |---|---|---|
+   | 1 | `powershell.exe -NoLogo -NoProfile -NonInteractive -Command [Environment]::OSVersion.Platform;[Runtime.InteropServices.RuntimeInformation]::OSArchitecture` | Exactly two lines: `Win32NT`, then the .NET architecture (`X64` is `amd64`, `Arm64` is `arm64`, `X86` is `386`), matching the record's family `windows` and its `arch` |
+   | (none) | no tools step | the claimed tools cannot be checked without `sh`; they stay unconfirmed |
+   | 2 and on | one per claimed toolchain, as above, but `python --version` for `python` (Windows has no `python3` command) | The version matches the record exactly |
+
+   Windows PowerShell is part of every Windows since 7 and is on the Windows runner's default job `PATH`. The one
+   command argument has no space, so it reaches PowerShell unchanged. The runner's own record (`P2P_SANDBOX_PLATFORM=auto`)
+   names no toolchains, so its probe is the OS step only and ends `passed` when the OS and the architecture match.
+   The Go node module runs this exact command in a confined job on Windows (`internal/sandbox/sys_windows_test.go`,
+   `TestGatewayProbeOSCommand`), so the gateway and the runner stay in step.
 3. **Reading the answer.** The answer passes the same re-validation as any run (`parseRunResult` in `runs.go`: job id,
    allow-listed fields, size bounds). A step counts only if it started, did not time out and exited 0. The gateway reads
    only the version pattern and `have NAME` lines for names it asked about.
@@ -114,7 +131,9 @@ Files:
 |---|---|
 | `P2P-AI-Gateways/Go/internal/gateway/probe.go` | Probe plan, evaluation, retries, routing view, listing |
 | `P2P-AI-Gateways/Go/internal/gateway/probe_test.go` | Plan, version reading, honest/stale/hostile answers, end to end, approval, access, size bound |
-| `P2P-AI-Gateways/Go/internal/gateway/runs.go` | `startRun` matches requirements through `routingPlatform` |
+| `P2P-AI-Gateways/Go/internal/gateway/runs.go` | `startRun` matches requirements through `routingPlatform`; a run that names no OS never goes to a Windows runner |
+| `P2P-AI-Gateways/Go/internal/gateway/windows_routing_test.go` | The Windows plan, honest and hostile PowerShell answers, the routing of runs with and without `os`, project copies kept off Windows runners (also a copy placed before the runner reported Windows) |
+| `P2P-AI-Nodes/Go/internal/sandbox/sys_windows_test.go` (`TestGatewayProbeOSCommand`) | The Windows OS step in a real confined job (PC batch) |
 | `P2P-AI-Gateways/Go/internal/gateway/node_attach.go` | Starts the probe once a peer is routed; keeps a run's slot over re-authentication |
 | `deploy/smoke.py` (`check_probe`) | With `SMOKE_SANDBOX=1`: the listing shows `passed`, `os_confirmed` and `probed` |
 
@@ -131,6 +150,7 @@ Files:
 | Leaking what runners exist | The `sandbox` object in the listing is shown only to keys that may start runs | NIST AC-6 |
 | Log forging or data in logs | One log line per probe with the sanitized peer name, a fixed state and reason code, and counts. Never the output | CWE-117, CWE-532, NIST AU-2, AU-3 |
 | Overclaiming the check | The level is `probed`, never `verified`: the output still comes from the peer | ASVS V1.4 |
+| A Windows answer read as something else | The Windows OS step is read only for a `windows` record, and only two lines of `[A-Za-z0-9]` words count; a `uname`-style answer to a Windows record, or a Windows answer to a Linux record, confirms nothing. Tools on Windows are never confirmed (no `sh`) | CWE-20, CWE-345 |
 
 These are engineering controls, not a compliance claim; formal compliance needs an assessment.
 
@@ -171,7 +191,8 @@ probing.
 ## 5. Dependencies
 
 None added: Go standard library only. `go.mod` and `go.sum` are unchanged. A live `govulncheck` run was not possible in
-the cloud container (vuln.go.dev is blocked there); run it on a machine with access (see Verify).
+the cloud container (vuln.go.dev is blocked there); run it on a machine with access (see Verify). Part 3b (2026-11-12)
+adds no dependency either; govulncheck did run in the cloud that day: no vulnerabilities (section 8).
 
 ## 6. Limitations and known risks
 
@@ -180,6 +201,10 @@ the cloud container (vuln.go.dev is blocked there); run it on a machine with acc
   manifests ([toolchain-manifests.md](toolchain-manifests.md)) add a check against the official images' contents, but the
   image digest in a record is a claim too. Evidence of real runs still shows what ran.
 - **Distro and OS version are not probed.** They are kept as claimed when the OS family and architecture match.
+- **Windows runners: tools are never confirmed** (there is no `sh` for the tools step), so a `tools` requirement
+  matches no Windows runner while probing is on. The OS step needs Windows PowerShell with .NET Framework 4.7.1 or
+  newer (every supported Windows 10 and 11 and Windows Server 2019 and newer); on an older system the step fails and
+  the runner is never confirmed as Windows (fail closed).
 - **Only the eight toolchains in the table can be confirmed.** Any other language in an operator's own record stays
   unconfirmed, so requirements for it match no runner while probing is on.
 - **At most 60 tools** are checked per runner (the argv limit); more stay unconfirmed.
@@ -198,5 +223,21 @@ the cloud container (vuln.go.dev is blocked there); run it on a machine with acc
 | `probe.state` is `failed` with reason `refused` | The node or runner refused the job: check the node's `mode` (it must serve `admin`), and the runner's logs |
 | `probe.state` is `failed` with reason `timeout`, `offline` or `busy` | The runner did not answer for 5 minutes. Check the runner is healthy; restarting it makes the node re-send its capabilities and starts a new probe |
 | `probe.state` is `partial` and `os_confirmed` is false | `uname -s -m` in the runner does not match the record's OS family or architecture, so `os`, `distro` and `arch` requirements fail |
+| A Windows runner's `probe.state` is `failed` with reason `mismatch` | Its PowerShell step did not print `Win32NT` and the record's architecture: compare the record's `arch` with the machine (an Arm64 PC with an amd64 runner build may report `Arm64`), and check that `powershell.exe` is on the runner's job `PATH` (`P2P_SANDBOX_PATH`) |
 | The listing has no `sandbox` field | The key may not start runs (`GATEWAY_EXEC=off`, or `admin` with a user key) |
 | `probe.state` is `off` | `GATEWAY_RUN_PROBE=off` is set |
+
+## 8. Test evidence
+
+The probe itself (2026-11-08) was tested before the `HistoryTest/` archive began (2026-11-11); its evidence is in its pull
+request. Runs since then:
+
+- Windows runners (part 3b of the Windows VM release, 2026-11-12), cloud, on the tree merged with main:
+  [HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124](../../HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124/RUN.md), **pass**: the whole gateway module with `-race`, vet for
+  linux, windows and darwin, govulncheck, seven mutations (each removed rule makes its test fail), the probe's
+  PowerShell argv equals the one `TestGatewayProbeOSCommand` runs, and the node module builds that Windows test.
+  Earlier: [2026-11-12_192120Z_gateway-windows-routing_cfa31a1](../../HistoryTest/runs/2026-11-12_192120Z_gateway-windows-routing_cfa31a1/RUN.md)
+  (**fail**, a harness fault, see its notes) and
+  [2026-11-12_192601Z_gateway-windows-routing_cfa31a1](../../HistoryTest/runs/2026-11-12_192601Z_gateway-windows-routing_cfa31a1/RUN.md)
+  (**pass**, before the late-copy rule).
+- Not yet shown: `TestGatewayProbeOSCommand` on Windows (PC batch), and the probe against the real runner in the VM.

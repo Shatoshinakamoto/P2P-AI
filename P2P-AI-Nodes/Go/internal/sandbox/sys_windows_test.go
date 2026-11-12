@@ -17,7 +17,10 @@ package sandbox
 //   - PATH lookup finds .exe files only; a junction is never followed by safeJoin or collect (CWE-59);
 //   - a job cannot replace a fixed environment entry by changing its case (CWE-454);
 //   - the firewall check accepts only all three profiles on with outbound blocked and no outbound allow rule but the
-//     DHCP client's (NIST SC-7, CWE-636).
+//     DHCP client's (NIST SC-7, CWE-636);
+//   - the gateway's probe of a Windows runner (P2P-AI-Gateways/Go/internal/gateway/probe.go probeWindowsOS) works in
+//     a confined job: Windows PowerShell at low integrity prints the platform and the OS architecture, the two lines
+//     the gateway reads (Windows VM release, part 3b).
 //
 // The KillAll test ends every process of the account running it, so it runs only when P2P_SANDBOX_TEST_KILLALL=1,
 // on a dedicated account (the VM's runner account), never on a desktop.
@@ -32,6 +35,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"syscall"
@@ -641,5 +645,50 @@ func TestKillAllReapsAndClearsLowStores(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		_ = sleeper.Process.Kill()
 		t.Fatal("KillAll left a process of the account running")
+	}
+}
+
+// gatewayProbeOS is the gateway's OS step for a Windows runner, copied verbatim from
+// P2P-AI-Gateways/Go/internal/gateway/probe.go probeWindowsOS (the two modules share no code; a cloud check compares
+// the two lists).
+var gatewayProbeOS = []string{"powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command",
+	"[Environment]::OSVersion.Platform;[Runtime.InteropServices.RuntimeInformation]::OSArchitecture"}
+
+// TestGatewayProbeOSCommand runs the gateway's OS probe as a confined job step (low integrity, job object, the
+// default job PATH and the built-from-scratch environment) and checks that it prints exactly what the gateway reads:
+// "Win32NT", then the .NET name of this machine's architecture. A runner where this fails would never be confirmed
+// as Windows, so no Windows run would reach it (the gateway fails closed).
+func TestGatewayProbeOSCommand(t *testing.T) {
+	want := map[string]string{"amd64": "X64", "arm64": "Arm64", "386": "X86"}[runtime.GOARCH]
+	if want == "" {
+		t.Skipf("no .NET architecture name for %s", runtime.GOARCH)
+	}
+	r := winRunner(t, true)
+	argv := []any{}
+	for _, a := range gatewayProbeOS {
+		argv = append(argv, a)
+	}
+	job, err := ParseJob(map[string]any{"job_id": "probe-win-os", "stop_on_failure": false,
+		"steps": []any{map[string]any{"argv": argv, "timeout_s": float64(15)}}}, r.Limits)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ev, err := r.Run(context.Background(), job)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ev.Steps) != 1 {
+		t.Fatalf("got %d step results", len(ev.Steps))
+	}
+	st := ev.Steps[0]
+	var lines []string
+	for _, l := range strings.Split(st.Stdout, "\n") {
+		if l = strings.TrimSpace(l); l != "" {
+			lines = append(lines, l)
+		}
+	}
+	if st.ExitCode != 0 || st.TimedOut || len(lines) != 2 || lines[0] != "Win32NT" || !strings.EqualFold(lines[1], want) {
+		t.Fatalf("probe step: exit %d, timed out %v, start error %q, stdout %q, stderr %q (want Win32NT and %s)",
+			st.ExitCode, st.TimedOut, st.StartError, st.Stdout, st.Stderr, want)
 	}
 }

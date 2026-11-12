@@ -1,3 +1,34 @@
+## 2026-11-12 - Windows work goes to the Windows node only (Windows VM release, part 3b)
+
+### Added
+- Go gateway, probe of a Windows runner (`P2P-AI-Gateways/Go/internal/gateway/probe.go`): a runner whose record says
+  `os.family` `windows` gets one PowerShell step for its OS (`[Environment]::OSVersion.Platform` and the OS
+  architecture) instead of `uname -s -m`, and no `sh -c` tool step. The answer must be exactly two lines of letters
+  and digits, `Win32NT` and the claimed architecture (`X64` = `amd64`, `Arm64` = `arm64`, `X86` = `386`); Python is
+  checked with `python --version`. See [features/probe-jobs.md](features/probe-jobs.md) section "Windows runners".
+- `P2P-AI-Nodes/Go/internal/sandbox/sys_windows_test.go` `TestGatewayProbeOSCommand`: the Windows runner runs the
+  gateway's exact PowerShell argv and answers `Win32NT` and its architecture (runs on Windows, next PC batch).
+
+### Changed
+- Go gateway, `POST /v1/runs` (`runs.go`): a run whose `requirements` name no OS never goes to a Windows runner (its
+  steps are almost always POSIX commands); when only Windows runners match, the answer is 503 `no_capacity` and says
+  to ask for `{"os": "windows"}`. A run that asks for Windows goes only to a Windows runner whose probe confirmed it.
+- Go gateway, project copies (`node_workspace.go`, `sync_v1`): never placed on a Windows runner; a copy placed on
+  the Windows node before its runner answered is not reused once the runner reports Windows (the next copy start
+  moves it).
+- Docs: [features/volunteer-windows-vm.md](features/volunteer-windows-vm.md) (status "parts 1, 2a, 2b, 3a and 3b",
+  how routing works, how to send a Windows run, a security row, limitations, troubleshooting),
+  [features/probe-jobs.md](features/probe-jobs.md), [features/sandbox-runner.md](features/sandbox-runner.md),
+  [api/gateway.md](api/gateway.md) (`POST /v1/runs` takes `requirements`), `P2P-AI-Gateways/docs/CHANGELOG.md`.
+
+### Tests
+- Cloud, on the tree merged with main: `HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124` (pass): gateway module with `-race`, vet
+  for linux, windows and darwin, govulncheck (no vulnerabilities), seven mutations (each removed rule makes its test
+  fail), the probe argv equals the Windows test's, and the node module builds the Windows test. Earlier runs:
+  `..._192120Z_gateway-windows-routing_cfa31a1` (fail, one harness fault, a dash shell quirk, see its notes) and
+  `..._192601Z_gateway-windows-routing_cfa31a1` (pass, before the late-copy rule).
+- Still to run: `TestGatewayProbeOSCommand` on Windows (PC batch).
+
 ## 2026-11-12 - Installers: --ca-file and --pin with --lang rust
 
 ### Fixed
@@ -5,6 +36,7 @@
   `--lang rust`. The refusal dated from before the Rust node's own `tls{...}` support (2026-11-08). New
   `RustNodeTakesTheTlsBlock` in `scripts/test_node_entrypoint.py`: the TLS block the entrypoint writes (CA file and two
   pins) is loaded by the real Rust node (`--print-capabilities`), and a bad pin list or a missing CA file stops it.
+
 ## 2026-11-12 - The Windows node and its socket bridge (Windows VM release, part 3a)
 
 ### Added

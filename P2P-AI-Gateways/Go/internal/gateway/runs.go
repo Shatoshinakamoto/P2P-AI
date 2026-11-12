@@ -184,6 +184,17 @@ func parseSandboxCaps(v any) (*sandboxCaps, error) {
 	return s, nil
 }
 
+// runnerFamily is the OS family a peer's runner claims in its sandbox record ("" without a
+// runner or a record). The claim is used only to keep work away from a peer (runs that name no
+// OS, project copies), never to send it more, so a false claim cannot draw work to it.
+// Caller holds a.mu.
+func runnerFamily(p *attachedPeer) string {
+	if p == nil || p.sandbox == nil || p.sandbox.Platform == nil {
+		return ""
+	}
+	return p.sandbox.Platform.OS.Family
+}
+
 // cleanRunPath applies the runner's path rules: relative, no "." or "..", no empty or
 // non-allow-listed components, at most 32 deep. "" is the workspace root (CWE-22).
 func cleanRunPath(p string) (string, bool) {
@@ -537,7 +548,7 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trus
 	}
 	sort.Strings(ids)
 	var best *attachedPeer
-	busy, waiting, noInputs, lower := false, false, false, false
+	busy, waiting, noInputs, lower, otherOS := false, false, false, false, false
 	for _, id := range ids {
 		p := a.peers[id]
 		// SECURITY: only approved, routed (p.node != nil), live peers with a no-network runner
@@ -568,6 +579,14 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trus
 			lower = true
 			continue
 		}
+		// SECURITY: a run that names no OS never goes to a Windows runner. Its steps were written
+		// for the POSIX commands every runner had before the Windows release (sh, python3, uname),
+		// and a run's argv must reach only the environment it was written for (deny by default,
+		// NIST AC-3). A run for Windows asks for it: requirements {"os": "windows"}.
+		if (rr.req == nil || rr.req.OS == "") && runnerFamily(p) == "windows" {
+			otherOS = true
+			continue
+		}
 		if p.runs > 0 {
 			busy = true // a runner takes one job at a time
 			continue
@@ -585,6 +604,8 @@ func (a *nodeAttach) startRun(rr *runRequest, body Map, origin string, need Trus
 			err = newErr(503, "the sandbox peers that claim the requirements ("+rr.req.Describe()+") are still being probed", "no_capacity")
 		case lower:
 			return "", "", "", nil, errNoEligibleNode()
+		case otherOS:
+			err = newErr(503, `no sandbox peer is available for this run: the matching peers run Windows, which takes only runs that ask for it (requirements {"os": "windows"})`, "no_capacity")
 		case rr.req != nil:
 			err = newErr(503, "no sandbox peer meets the requirements ("+rr.req.Describe()+")", "no_capacity")
 		case noInputs:

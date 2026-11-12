@@ -1,0 +1,11 @@
+id: 2026-11-12_193051Z_gateway-windows-routing_fdf9124
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 237.8
+commit: fdf91241e0211677722f95004aee8690cc8d23d3
+machine: cloud

@@ -6761,7 +6761,7 @@ A project the key cannot see answers 404. Guide: [projects-and-workspaces.md](do
 | `GET` | `/v1/agents/bundles` | key | Named tool bundles (dev-core, dev-services, dev-multi-os, review, desktop-commander) and why tools are skipped | [tool-bundles.md](docs/features/tool-bundles.md) |
 | `GET` | `/v1/toolkits` | key | Toolkits whose tools a model may call here: names, versions, access classes, argument schemas | [mcp-toolkits.md](docs/files/mcp-toolkits.md) |
 | `GET` | `/v1/toolkits/stats` | admin | Tool-call counters and timings since start | |
-| `POST` | `/v1/runs` | key (`EXEC=all`) or admin (`EXEC=admin`) | Run steps in one attached peer's sandbox runner and wait: `{steps, files?, inputs?, collect?, wall_s?}`; returns evidence and an artifact | `EXEC`; [sandbox-runner.md](docs/features/sandbox-runner.md) |
+| `POST` | `/v1/runs` | key (`EXEC=all`) or admin (`EXEC=admin`) | Run steps in one attached peer's sandbox runner and wait: `{steps, files?, inputs?, collect?, wall_s?, requirements?}`; returns evidence and an artifact. A Windows runner takes only runs whose `requirements` name `"os": "windows"` | `EXEC`; [sandbox-runner.md](docs/features/sandbox-runner.md), [probe-jobs.md](docs/features/probe-jobs.md) |
 
 ### Experimental features (Auto Improve, Autopilot, experience, self-training)
 
@@ -22090,6 +22090,8 @@ None added (Node `crypto`, `fetch`, `node:sqlite`).
 
 Platform roadmap phase 4, part 2 ([platform-roadmap.md](docs/platform-roadmap.md) section 3, item 3). Go gateway only.
 Status on 2026-11-08: built and tested (unit tests and the cloud Docker stack with the base and dev-core runners).
+Since 2026-11-12 (Windows VM release, part 3b) a runner whose record says `windows` gets a Windows probe (section 2,
+"Windows runners").
 
 ### 1. Overview
 
@@ -22151,6 +22153,21 @@ sequenceDiagram
    number in the first five lines. An honest runner therefore always agrees with its own record. A command used by two
    toolchains runs once. Steps beyond the runner's step limit (at most 16) are left out, and those toolchains stay
    unconfirmed.
+
+   **Windows runners** (a record with `os.family` `windows`, such as `p2psandbox.exe` in the Windows VM,
+   [volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md)). Windows has no `uname` and no `sh`, so the plan differs:
+
+   | Step | Command | Checks |
+   |---|---|---|
+   | 1 | `powershell.exe -NoLogo -NoProfile -NonInteractive -Command [Environment]::OSVersion.Platform;[Runtime.InteropServices.RuntimeInformation]::OSArchitecture` | Exactly two lines: `Win32NT`, then the .NET architecture (`X64` is `amd64`, `Arm64` is `arm64`, `X86` is `386`), matching the record's family `windows` and its `arch` |
+   | (none) | no tools step | the claimed tools cannot be checked without `sh`; they stay unconfirmed |
+   | 2 and on | one per claimed toolchain, as above, but `python --version` for `python` (Windows has no `python3` command) | The version matches the record exactly |
+
+   Windows PowerShell is part of every Windows since 7 and is on the Windows runner's default job `PATH`. The one
+   command argument has no space, so it reaches PowerShell unchanged. The runner's own record (`P2P_SANDBOX_PLATFORM=auto`)
+   names no toolchains, so its probe is the OS step only and ends `passed` when the OS and the architecture match.
+   The Go node module runs this exact command in a confined job on Windows (`internal/sandbox/sys_windows_test.go`,
+   `TestGatewayProbeOSCommand`), so the gateway and the runner stay in step.
 3. **Reading the answer.** The answer passes the same re-validation as any run (`parseRunResult` in `runs.go`: job id,
    allow-listed fields, size bounds). A step counts only if it started, did not time out and exited 0. The gateway reads
    only the version pattern and `have NAME` lines for names it asked about.
@@ -22202,7 +22219,9 @@ Files:
 |---|---|
 | `P2P-AI-Gateways/Go/internal/gateway/probe.go` | Probe plan, evaluation, retries, routing view, listing |
 | `P2P-AI-Gateways/Go/internal/gateway/probe_test.go` | Plan, version reading, honest/stale/hostile answers, end to end, approval, access, size bound |
-| `P2P-AI-Gateways/Go/internal/gateway/runs.go` | `startRun` matches requirements through `routingPlatform` |
+| `P2P-AI-Gateways/Go/internal/gateway/runs.go` | `startRun` matches requirements through `routingPlatform`; a run that names no OS never goes to a Windows runner |
+| `P2P-AI-Gateways/Go/internal/gateway/windows_routing_test.go` | The Windows plan, honest and hostile PowerShell answers, the routing of runs with and without `os`, project copies kept off Windows runners (also a copy placed before the runner reported Windows) |
+| `P2P-AI-Nodes/Go/internal/sandbox/sys_windows_test.go` (`TestGatewayProbeOSCommand`) | The Windows OS step in a real confined job (PC batch) |
 | `P2P-AI-Gateways/Go/internal/gateway/node_attach.go` | Starts the probe once a peer is routed; keeps a run's slot over re-authentication |
 | `deploy/smoke.py` (`check_probe`) | With `SMOKE_SANDBOX=1`: the listing shows `passed`, `os_confirmed` and `probed` |
 
@@ -22219,6 +22238,7 @@ Files:
 | Leaking what runners exist | The `sandbox` object in the listing is shown only to keys that may start runs | NIST AC-6 |
 | Log forging or data in logs | One log line per probe with the sanitized peer name, a fixed state and reason code, and counts. Never the output | CWE-117, CWE-532, NIST AU-2, AU-3 |
 | Overclaiming the check | The level is `probed`, never `verified`: the output still comes from the peer | ASVS V1.4 |
+| A Windows answer read as something else | The Windows OS step is read only for a `windows` record, and only two lines of `[A-Za-z0-9]` words count; a `uname`-style answer to a Windows record, or a Windows answer to a Linux record, confirms nothing. Tools on Windows are never confirmed (no `sh`) | CWE-20, CWE-345 |
 
 These are engineering controls, not a compliance claim; formal compliance needs an assessment.
 
@@ -22259,7 +22279,8 @@ probing.
 ### 5. Dependencies
 
 None added: Go standard library only. `go.mod` and `go.sum` are unchanged. A live `govulncheck` run was not possible in
-the cloud container (vuln.go.dev is blocked there); run it on a machine with access (see Verify).
+the cloud container (vuln.go.dev is blocked there); run it on a machine with access (see Verify). Part 3b (2026-11-12)
+adds no dependency either; govulncheck did run in the cloud that day: no vulnerabilities (section 8).
 
 ### 6. Limitations and known risks
 
@@ -22268,6 +22289,10 @@ the cloud container (vuln.go.dev is blocked there); run it on a machine with acc
   manifests ([toolchain-manifests.md](docs/features/toolchain-manifests.md)) add a check against the official images' contents, but the
   image digest in a record is a claim too. Evidence of real runs still shows what ran.
 - **Distro and OS version are not probed.** They are kept as claimed when the OS family and architecture match.
+- **Windows runners: tools are never confirmed** (there is no `sh` for the tools step), so a `tools` requirement
+  matches no Windows runner while probing is on. The OS step needs Windows PowerShell with .NET Framework 4.7.1 or
+  newer (every supported Windows 10 and 11 and Windows Server 2019 and newer); on an older system the step fails and
+  the runner is never confirmed as Windows (fail closed).
 - **Only the eight toolchains in the table can be confirmed.** Any other language in an operator's own record stays
   unconfirmed, so requirements for it match no runner while probing is on.
 - **At most 60 tools** are checked per runner (the argv limit); more stay unconfirmed.
@@ -22286,8 +22311,24 @@ the cloud container (vuln.go.dev is blocked there); run it on a machine with acc
 | `probe.state` is `failed` with reason `refused` | The node or runner refused the job: check the node's `mode` (it must serve `admin`), and the runner's logs |
 | `probe.state` is `failed` with reason `timeout`, `offline` or `busy` | The runner did not answer for 5 minutes. Check the runner is healthy; restarting it makes the node re-send its capabilities and starts a new probe |
 | `probe.state` is `partial` and `os_confirmed` is false | `uname -s -m` in the runner does not match the record's OS family or architecture, so `os`, `distro` and `arch` requirements fail |
+| A Windows runner's `probe.state` is `failed` with reason `mismatch` | Its PowerShell step did not print `Win32NT` and the record's architecture: compare the record's `arch` with the machine (an Arm64 PC with an amd64 runner build may report `Arm64`), and check that `powershell.exe` is on the runner's job `PATH` (`P2P_SANDBOX_PATH`) |
 | The listing has no `sandbox` field | The key may not start runs (`GATEWAY_EXEC=off`, or `admin` with a user key) |
 | `probe.state` is `off` | `GATEWAY_RUN_PROBE=off` is set |
+
+### 8. Test evidence
+
+The probe itself (2026-11-08) was tested before the `HistoryTest/` archive began (2026-11-11); its evidence is in its pull
+request. Runs since then:
+
+- Windows runners (part 3b of the Windows VM release, 2026-11-12), cloud, on the tree merged with main:
+  [HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124](HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124/RUN.md), **pass**: the whole gateway module with `-race`, vet for
+  linux, windows and darwin, govulncheck, seven mutations (each removed rule makes its test fail), the probe's
+  PowerShell argv equals the one `TestGatewayProbeOSCommand` runs, and the node module builds that Windows test.
+  Earlier: [2026-11-12_192120Z_gateway-windows-routing_cfa31a1](HistoryTest/runs/2026-11-12_192120Z_gateway-windows-routing_cfa31a1/RUN.md)
+  (**fail**, a harness fault, see its notes) and
+  [2026-11-12_192601Z_gateway-windows-routing_cfa31a1](HistoryTest/runs/2026-11-12_192601Z_gateway-windows-routing_cfa31a1/RUN.md)
+  (**pass**, before the late-copy rule).
+- Not yet shown: `TestGatewayProbeOSCommand` on Windows (PC batch), and the probe against the real runner in the VM.
 
 
 <!-- source: docs/features/project-instructions.md -->
@@ -23929,6 +23970,14 @@ With `GATEWAY_RUN_PROBE=on` (the default), `requirements` are matched only again
 probe of that runner confirmed, not against the record as written; a runner whose probe is still pending or failed
 matches no requirements ([probe-jobs.md](docs/features/probe-jobs.md)). Runs without `requirements` are not affected.
 
+**Windows runners** (since 2026-11-12, Windows VM release part 3b). A run whose `requirements` name no `os` never goes
+to a runner whose record says `windows`: its steps were written for the POSIX commands every runner had before
+(`sh`, `python3`, `uname`). A run for Windows asks for it, for example
+`"requirements": {"os": "windows"}` with steps such as `["cmd.exe", "/d", "/c", "ver"]` or `["powershell.exe",
+"-NoProfile", "-Command", "..."]`. When only Windows runners would match, the answer is `503` and says so. Project
+copies (workspace sync) are not placed on a node whose runner is Windows either, so the workspace tools that run
+POSIX commands on a copy never meet Windows.
+
 #### Answer
 
 ```json
@@ -24136,7 +24185,7 @@ Request fields:
 | `wall_s` | whole number 1-3600 | 300 | the whole job; the peer's runner must allow it (`P2P_SANDBOX_MAX_WALL_S`, default 600) |
 | `stop_on_failure` | bool | true | stop after the first step that does not exit 0 |
 | `inputs` | list of objects | none | exactly `{name, file_id}`: `name` a clean relative path, unique among `files` and `inputs`; `file_id` 32 lower-case hex, a record of the calling key (see "Inputs by reference"). `files` plus `inputs` at most 256; the inputs' total at most 64 MiB and within the chosen runner's `max_files_bytes` |
-| `requirements` | object | none | as for chat ([peer-capabilities.md](docs/features/peer-capabilities.md)), matched against the runner's own platform record |
+| `requirements` | object | none | as for chat ([peer-capabilities.md](docs/features/peer-capabilities.md)), matched against the runner's own platform record; without `os` the run never goes to a Windows runner (`"os": "windows"` asks for one) |
 
 Any other field is a `400`.
 
@@ -24248,6 +24297,7 @@ By hand, for any other set-up:
 | 503 "no sandbox peer is available" | No attached peer advertises a runner. Check the node has `P2P_NODE_SANDBOX_SOCKET`, the runner is healthy, and wait up to 30 s (the node re-sends its capabilities when the runner appears). The gateway logs `sent an invalid sandbox record` when the record was refused, for example `network is not none` |
 | 503 with the requirements in the message | The runner's platform record does not meet them, or its toolchain probe did not confirm them; see `sandbox.probe` in `GET /v1/peers/capabilities` ([probe-jobs.md](docs/features/probe-jobs.md)) and the runner's `p2psandbox --check` output |
 | 503 "still being probed" | The runner just started and its toolchain probe is in flight; retry after `Retry-After` |
+| 503 "the matching peers run Windows" | The only free runners are Windows runners and the run names no OS. Add `"requirements": {"os": "windows"}` (and Windows commands), or attach a Linux runner |
 | 503 "every matching sandbox peer is busy" | Each runner takes one job at a time; retry after `Retry-After` |
 | Runner exits 2 at start | Read its log line: running as root, not PID 1 (remove `init: true`), network present (use `network_mode: none`), or a missing gateway key file |
 | Runner exits 3 | A job replaced its socket. The container must be restarted; investigate the job that ran last |
@@ -26622,7 +26672,7 @@ What this shows:
 
 ## Windows VM for the all-in-one volunteer stack (`setup.sh --windows`)
 
-Status: **experimental, parts 1, 2a, 2b and 3a of the "with Windows" release** (all added 2026-11-12). This part gives the volunteer
+Status: **experimental, parts 1, 2a, 2b, 3a and 3b of the "with Windows" release** (all added 2026-11-12). This part gives the volunteer
 stack an isolated Windows VM that installs itself once and then runs with no way out. The Windows runner (jobs in
 Windows, Desktop Commander's tools there, prompts for Windows routed to it) comes in the next part; until then the
 VM boots and waits. Part 2a, the runner program itself (`p2psandbox.exe`, jobs in a job object at low integrity), is
@@ -26632,8 +26682,10 @@ and at every start the VM reads the gateway's id and key from a read-only CD and
 ([files/windows-vm-oem.md](docs/files/windows-vm-oem.md)). Part 3a (2026-11-12) connects it: a second node of the
 volunteer, `p2p-node-windows`, reaches the runner through `windows-bridge`, a small container that listens on a Unix
 socket only and carries each connection to the VM's port 7400, so no node ever joins the VM's network. The gateway
-then lists the Windows node with a Windows sandbox. Routing of OS-specific runs and prompts to it and Desktop
-Commander in Windows come next. Pheonix decided on 2026-11-12 that there are two releases, standard and with Windows, and that
+then lists the Windows node with a Windows sandbox. Part 3b (2026-11-12) routes work to it: the gateway checks the
+Windows runner with a PowerShell step instead of `uname`, sends it only runs that ask for Windows
+(`requirements` `{"os": "windows"}`), and never puts project copies on it. Desktop Commander in Windows comes
+next. Pheonix decided on 2026-11-12 that there are two releases, standard and with Windows, and that
 setup checks for KVM and stops with a clear message when it is missing.
 Parent feature: [volunteer-all-in-one.md](docs/features/volunteer-all-in-one.md). Settings:
 [configuration/volunteer-compose.md](docs/configuration/volunteer-compose.md) section "Windows VM overlay". Files in
@@ -26741,6 +26793,22 @@ token). The runner checks every job's signature itself and runs each job in a jo
 5. With `--dev-tools`, setup now turns on runs for admin keys (`GATEWAY_EXEC=admin`) also when Windows is the only
    environment.
 
+**Routing Windows work (part 3b).** The gateway decides which runner takes a run
+([probe-jobs.md](docs/features/probe-jobs.md) section "Windows runners"):
+
+1. *Check.* When the Windows node attaches, the gateway's probe job asks the runner for its OS with one PowerShell
+   step (`[Environment]::OSVersion.Platform` and the OS architecture). The answer must be exactly `Win32NT` and the
+   architecture the runner claims (`X64` for `amd64`, `Arm64` for `arm64`); anything else marks the probe `failed`
+   and the runner gets no runs that name an OS. The Linux steps (`uname`, the `sh -c` tool list) are not sent to a
+   Windows runner. Python's version is checked with `python --version` when the runner claims Python.
+2. *Runs.* A run whose `requirements` name `"os": "windows"` goes only to a Windows runner whose check passed. A run
+   that names no OS (or only languages or toolkits) never goes to a Windows runner, because its steps are almost
+   always POSIX commands; when only Windows runners match, the gateway answers 503 and says how to ask for Windows.
+3. *Project copies.* Copies of a workspace (`sync_v1`) are placed on Linux nodes only: their tools run POSIX
+   commands. The Windows node attaches before the VM has booted, so for about a minute its runner is unknown and a
+   copy could land there; once the runner reports Windows, that copy is not reused and the next copy start moves it
+   to a Linux node.
+
 ### 3. How it is secure
 
 **Threats.** A Windows guest is a large, unpatched-over-time system that runs code the network sends it (next
@@ -26761,6 +26829,7 @@ download coming from an untrusted mirror.
 | No node on the VM's network | the Windows node reaches the runner through `windows-bridge`'s Unix socket; it never joins `win_internal`, and the bridge has no network listener, so the guest can connect to nothing but the VM container's own services and the bridge's (none); checked from `win_internal`: only the bridge's and the VM's names resolve, and no TCP port of the bridge answers (part 3a) | SC-7, AC-4 |
 | One target for the bridge | every connection on the socket goes to `windows:7400`; the name must resolve to private addresses only (never public, loopback, link-local or metadata), the judged literal is dialled and checked again before `connect(2)`; connections per minute (120), at once (8) and idle time (3900 s) are limited (part 3a) | CWE-918, CWE-367, CWE-400; SC-7 |
 | Socket permissions | the socket is 0660 in a 0750 tmpfs folder owned by the bridge's UID 10008 and the node's group 10001; the node mounts it read-only; the bridge replaces only a stale socket and follows no link (part 3a) | CWE-732, CWE-59; AC-6 |
+| Windows work only where it is asked for | runs reach the Windows runner only when they ask for `"os": "windows"` and the runner's PowerShell check confirmed `Win32NT` and its architecture; the check's two lines are read with an allow-list (`[A-Za-z0-9]{1,32}`, exactly two lines); runs without an OS and project copies stay on Linux (part 3b) | CWE-20, CWE-345; AC-4, CM-7 |
 | The Windows node is a normal node | the same hardening, gateway TLS checks and job-signature checks as `p2p-node`; no Ollama network, so it serves runs only; its hardware claim is the VM's, capped by the gateway at what its operator approved (part 3a) | SC-8, CWE-345, CM-7 |
 | Runner least privilege in the guest | `p2prunner` is a standard account (Users only, refused if it is an administrator) with a random password nobody knows; S4U task with a limited token; it can change only `C:\p2p\work` and `C:\p2p\log`; the SYSTEM boot script writes only to `C:\p2p\config`, which the account cannot change; the runner task stays disabled until each start's settings are checked (part 2b) | AC-6, AC-3, IA-5, CWE-250, CWE-732, CWE-59 |
 | Guest firewall both ways | inbound and outbound blocked in every profile, every outbound allow rule off but the DHCP client's, one inbound rule (TCP 7400, the runner's program, the VM's subnet); set at install and again at every start, and the runner refuses to start otherwise (part 2b) | SC-7, CM-7 |
@@ -26810,6 +26879,18 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
 ./setup.sh --windows --force
 ```
 
+To send a run to the Windows VM (an admin key with `GATEWAY_EXEC=admin`, the default with `--dev-tools`), name the
+OS in `requirements`. A run without it stays on Linux.
+
+```bash
+curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" \
+     -H 'Content-Type: application/json' https://127.0.0.1:8080/v1/runs -d '{
+       "requirements": {"os": "windows"},
+       "steps": [{"argv": ["powershell.exe", "-NoProfile", "-Command", "[Environment]::OSVersion.VersionString"],
+                  "timeout_s": 60}]
+     }'
+```
+
 ### 5. Dependencies
 
 | Name | Version | Purpose | CVE check |
@@ -26821,10 +26902,14 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
 
 ### 6. Limitations and known risks
 
-- **OS routing and Desktop Commander in Windows are not done yet.** Part 3a connects the Windows node to the runner
-  and the gateway lists it with a Windows sandbox; checking that runs and prompts that need Windows go to it (and
-  only to it), and Desktop Commander's tools in the VM, come next. The gateway's own probe job reaches the runner,
-  but the cloud test used a stand-in that cannot check signatures, so the probe state there is `failed` (section 8).
+- **Desktop Commander in Windows is not done yet.** Part 3b routes runs: only runs that ask for Windows go to the
+  Windows runner, and runs without an OS and project copies stay on Linux. Chat prompts that name `"os": "windows"`
+  still go to model nodes as before (the Windows node serves no models); Desktop Commander's tools in the VM come
+  next. The PowerShell check has been tested against the gateway's rules in the cloud; the command itself must still
+  run in a real Windows runner (section 8).
+- **The runner's tools are not confirmed on Windows.** The probe confirms the OS, the architecture and Python's
+  version, not the tool list (it needs `sh -c` in Linux). A Windows runner that claims tools is listed with
+  `probe` `partial`; requirements that name tools are not met there.
 - **Tested with a stand-in, not a real VM.** The bridge and the Windows node ran in the cloud with a small Python
   program in place of the VM (no KVM there). The install and boot scripts have been checked in PowerShell 7 on
   Linux, the boot script also in Windows PowerShell 5.1 on the PC; not yet in a real Windows VM (no KVM on the test
@@ -26887,6 +26972,8 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
 | `windows` stops with exit 2 and a setting name | `.env` or the environment holds a refused value; restore it from setup |
 | The gateway lists `<name>-windows-<id>` without a sandbox | The runner in the VM does not answer yet (Windows boots in about a minute; the node re-checks every 30 s). `docker compose logs windows-bridge`: `refused:connect_failed` means nothing listens on 7400 yet (see `C:\p2p\config\config.log` in the VM), `refused:resolve_failed` means the `windows` container is not running |
 | `windows-bridge` is unhealthy | Its socket is missing: `docker compose logs windows-bridge` names the setting or the folder problem ([commands/p2pegress.md](docs/commands/p2pegress.md), mode `socket`) |
+| A run answers 503 `the matching peers run Windows, which takes only runs that ask for it` | Add `"requirements": {"os": "windows"}` to send it to the VM, or start the standard stack's Linux sandbox for runs without an OS |
+| The Windows node's sandbox shows `probe` `failed` | The runner's PowerShell answer was not `Win32NT` and its claimed architecture: `docker compose logs gateway` names the step; check that `powershell.exe` runs in the VM (`C:\p2p\logs`) |
 | `p2p-node-windows` does not appear at the gateway | It waits for approval (`--serve-nodes` or a remote gateway), or it cannot reach the gateway: `docker compose logs p2p-node-windows` |
 
 ### 8. Test evidence
@@ -26961,8 +27048,13 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
     only the bridge's and the VM's names resolve and no bridge port in 1-65535 answers, and when the stand-in stops
     the gateway drops the sandbox within 16 s. Again on the merged tree with rebuilt images:
     `..._190449Z_windows-bridge-stack_3b170d2`, 18 checks, **pass**.
+- Part 3b (Windows work to the Windows node only), cloud, on the tree merged with main:
+  `HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124`, **pass**: the gateway's PowerShell check and its allow-list, runs
+  without an OS and project copies kept off the Windows runner, runs with `"os": "windows"` sent only to a confirmed
+  Windows runner; seven mutations each caught by a test ([probe-jobs.md](docs/features/probe-jobs.md) section 8).
 - Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
-  `config.ps1` in Windows PowerShell 5.1, and a job through the bridge to the real runner.
+  `config.ps1` in Windows PowerShell 5.1, a job through the bridge to the real runner, and the gateway's PowerShell
+  check on Windows (`TestGatewayProbeOSCommand`, PC batch).
 
 
 <!-- source: docs/features/web-browse.md -->
@@ -43024,6 +43116,11 @@ Only the CPU path executes operations through the stage-based `ComputeBackend`. 
 ### 2026-11-12
 #### Added
 - Go gateway: `GATEWAY_REDIS_MODE=single|sentinel|cluster` for the shared replica state; `scripts/redis_modes_e2e.sh`. See `docs/features/gateway-shared-state.md`.
+- Go gateway: the probe job checks a runner that claims Windows with a PowerShell step (`Win32NT` and the
+  architecture) instead of `uname`. See `docs/features/probe-jobs.md` in the repository root.
+#### Changed
+- Go gateway: `POST /v1/runs` without an OS in `requirements` and project copies never go to a Windows runner; runs
+  that ask for `{"os": "windows"}` go only to a Windows runner whose probe passed.
 
 #### Fixed
 - Go gateway: `skip_verify` in `GATEWAY_REDIS_URL` is refused (TLS certificate checks stay on).

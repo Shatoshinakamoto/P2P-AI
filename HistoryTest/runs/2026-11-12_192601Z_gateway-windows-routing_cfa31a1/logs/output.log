@@ -1,0 +1,51 @@
+go version go1.27.4 linux/amd64
+== gofmt -l (must list nothing)
+PASS
+== go vet linux
+PASS
+== go vet windows
+PASS
+== go vet darwin
+PASS
+== go test -race ./... (gateway module)
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	1.073s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	1.953s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	107.584s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	1.671s
+PASS
+== new tests, verbose
+=== RUN   TestBuildProbePlanWindows
+--- PASS: TestBuildProbePlanWindows (0.00s)
+=== RUN   TestEvaluateProbeWindows
+--- PASS: TestEvaluateProbeWindows (0.00s)
+=== RUN   TestWindowsRunnerRouting
+--- PASS: TestWindowsRunnerRouting (0.16s)
+=== RUN   TestWindowsRunnerProbeMismatch
+--- PASS: TestWindowsRunnerProbeMismatch (0.04s)
+=== RUN   TestProjectCopiesAvoidWindowsRunners
+--- PASS: TestProjectCopiesAvoidWindowsRunners (0.05s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	1.359s
+PASS
+== govulncheck ./... (gateway module)
+No vulnerabilities found.
+PASS
+PASS mutation runs without an OS may use Windows: --- FAIL: TestWindowsRunnerRouting (0.04s) 
+PASS mutation copies may use Windows: --- FAIL: TestProjectCopiesAvoidWindowsRunners (0.01s) 
+PASS mutation any PowerShell answer confirms: --- FAIL: TestEvaluateProbeWindows (0.00s) --- FAIL: TestWindowsRunnerProbeMismatch (10.03s) 
+PASS mutation line allow-list dropped: --- FAIL: TestEvaluateProbeWindows (0.00s) 
+PASS mutation Windows gets the uname plan: --- FAIL: TestBuildProbePlanWindows (0.00s) 
+PASS mutation tools step sent to Windows: --- FAIL: TestBuildProbePlanWindows (0.00s) 
+== argv shared with the Windows runner test
+gateway: ['powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', '[Environment]::OSVersion.Platform;[Runtime.InteropServices.RuntimeInformation]::OSArchitecture']
+runner test: ['powershell.exe', '-NoLogo', '-NoProfile', '-NonInteractive', '-Command', '[Environment]::OSVersion.Platform;[Runtime.InteropServices.RuntimeInformation]::OSArchitecture']
+PASS: identical
+PASS
+== node gofmt -l internal/sandbox
+PASS
+== node go vet windows
+PASS
+== node test -c internal/sandbox for windows
+PASS
+RESULT: 0 failed

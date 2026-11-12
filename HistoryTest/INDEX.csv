@@ -542,6 +542,10 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_190648Z_windows-bridge-docs_3b170d2,2026-11-12T19:06:48Z,windows-bridge-docs,3b170d2,claude/project-thread-zbymsc,cloud container,pass,,,,Docs of the Windows node and its socket bridge (part 3a)
 2026-11-12_190727Z_rust-pin-setup_f48ee9a,2026-11-12T19:07:27Z,rust-pin-setup,f48ee9a,claude/project-thread-gz8gbn,cloud container,pass,13,0,0,rust-pin-setup
 2026-11-12_190730Z_rust-pin-setup_f48ee9a,2026-11-12T19:07:30Z,rust-pin-setup,f48ee9a,claude/project-thread-gz8gbn,cloud container,pass,,,,rust-pin-setup
+2026-11-12_192120Z_gateway-windows-routing_cfa31a1,2026-11-12T19:21:20Z,gateway-windows-routing,cfa31a1,claude/project-thread-zbymsc,cloud container,fail,5,0,0,Gateway: Windows probe step and OS routing (part 3b)
+2026-11-12_192601Z_gateway-windows-routing_cfa31a1,2026-11-12T19:26:01Z,gateway-windows-routing,cfa31a1,claude/project-thread-zbymsc,cloud container,pass,5,0,0,"Gateway: Windows probe step and OS routing (part 3b), re-run"
+2026-11-12_193051Z_gateway-windows-routing_fdf9124,2026-11-12T19:30:51Z,gateway-windows-routing,fdf9124,claude/project-thread-zbymsc,cloud container,pass,6,0,0,"Gateway: Windows probe step and OS routing (part 3b), merged with main"
+2026-11-12_193521Z_gateway-windows-routing-docs_fdf9124,2026-11-12T19:35:21Z,gateway-windows-routing-docs,fdf9124,claude/project-thread-zbymsc,cloud container,pass,,,,Docs: Windows probe and OS routing (part 3b)
 2026-11-12_194702Z_windows-vm-scripts_cb61780,2026-11-12T19:47:02Z,windows-vm-scripts,cb61780,,user PC (Windows),pass,2,0,,setup.ps1 -Pin validation on PowerShell 5.1
 2026-11-12_194703Z_node-python_cb61780,2026-11-12T19:47:03Z,node-python,cb61780,,user PC (Windows),fail,811,3,,Python node suite on Windows
 2026-11-12_194703Z_node-rust_cb61780,2026-11-12T19:47:03Z,node-rust,cb61780,,user PC (Windows),pass,1,0,,Rust node tests on Windows (gnu toolchain)
