@@ -129,3 +129,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_002038Z_autopilot_a583c3e,2026-11-12T00:20:38Z,autopilot,a583c3e,,cloud container,pass,1,0,0,Go gateway mission tests with the per-mission minute limit
 2026-11-12_002150Z_gateway_d6b9c3d,2026-11-12T00:21:50Z,gateway,d6b9c3d,claude/project-thread-zbymsc,cloud container,pass,,,,govulncheck on the Go gateway (find_definition)
 2026-11-12_002403Z_gateway_fc3377a,2026-11-12T00:24:03Z,gateway,fc3377a,claude/project-thread-zbymsc (PR #335),cloud container,pass,4,0,1,Go gateway: whole suite with race after merging main (find_definition + max_minutes)
+2026-11-12_002622Z_release_8b5b5d3,2026-11-12T00:26:22Z,release,8b5b5d3,claude/project-thread-gz8gbn,cloud container,pass,10,0,0,Peer-node setup reads RELEASE-IMAGES.env
+2026-11-12_002624Z_release_8b5b5d3,2026-11-12T00:26:24Z,release,8b5b5d3,claude/project-thread-gz8gbn,cloud container,pass,29,0,0,release.py peer-node archive lists every sandbox image

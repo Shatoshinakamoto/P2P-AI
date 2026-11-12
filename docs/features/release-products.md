@@ -47,8 +47,8 @@ flowchart LR
 
    | File | Contents |
    |---|---|
-   | `RELEASE-IMAGES.env` | `P2P_NODE_IMAGE_GO=<registry>/p2p-ai-node-go@sha256:...`, one line per published node image (peer node), or `P2P_GATEWAY_IMAGE=...` (peer gateway) |
-   | `README-RELEASE.txt` | how to verify the release and the images, then the start command with the digest filled in (`setup.sh --lang go --image ...` and `setup.ps1 -Lang go -Image ...` for nodes; the `.env` line and `docker compose up -d --no-build` for the gateway) |
+   | `RELEASE-IMAGES.env` | `P2P_NODE_IMAGE_GO=<registry>/p2p-ai-node-go@sha256:...`, one line per published node image, and `P2P_SANDBOX_IMAGE_<RUNNER>=...` per published sandbox runner image (`P2P_SANDBOX_IMAGE_BASE`, `P2P_SANDBOX_IMAGE_DEV_CORE_DEBIAN12`, ...; since 2026-11-12) (peer node), or `P2P_GATEWAY_IMAGE=...` (peer gateway). The peer node's `setup.sh` / `setup.ps1` read it by themselves ([../commands/peer-node-setup.md](../commands/peer-node-setup.md#release-archive-images)) |
+   | `README-RELEASE.txt` | how to verify the release and the images, then the start command (for nodes `setup.sh --lang <language>`, which takes the images from `RELEASE-IMAGES.env`, the `--sandbox` runners this release has, and every image reference; the `.env` line and `docker compose up -d --no-build` for the gateway) |
 
 5. It writes a reproducible `tar.gz`: entries sorted by name, owner `0:0` with no user or group names, mode `0755` for
    files that are executable in git and `0644` for the rest, every date set to the commit time (the same
@@ -92,8 +92,9 @@ Compute supplier (peer node), after downloading the release:
 python3 -I scripts/release.py verify --version v1.0.0 --dir ./p2p-ai-v1.0.0 --public-key release-signing-key.pub --images
 tar -xzf p2p-ai-v1.0.0/products/p2p-ai-peer-node-v1.0.0.tar.gz
 cd p2p-ai-peer-node-v1.0.0/deploy/peer-node
-cat ../../README-RELEASE.txt          # the command with the digest for each node language
-./setup.sh --lang go --image ghcr.io/shatoshinakamoto/p2p-ai-node-go@sha256:<digest> \
+cat ../../README-RELEASE.txt          # the start command, the runners and every image reference
+# setup.sh takes the signed node and runner images from ../../RELEASE-IMAGES.env by itself
+./setup.sh --lang go --sandbox dev-core-debian12 \
   --gateway-url https://gateway.example.org:8090 --gateway-id <id> --pubkey <hex> --token-file ./token
 ```
 
@@ -115,10 +116,9 @@ third-party package, so there is nothing new to check against CVE databases.
   run; those users `docker load` the image tarballs and use the source archive.
 * **The web app is not in the peer-gateway archive yet.** The gateway product is the gateway alone, as
   `deploy/gateway/compose.yml` is today; the web app ships as its own image.
-* **The sandbox runner is not in the peer-node archive yet.** It joins when the sandbox images become release images
-  (platform roadmap phase 4).
-* **Users still copy the digest once.** `setup.sh` takes it with `--image`; reading `RELEASE-IMAGES.env` by itself is a
-  possible follow-up.
+* **Runner images are listed, not packed.** The peer-node archive names every published sandbox runner image by digest
+  (since 2026-11-12) and `setup.sh` / `setup.ps1` use them; the images themselves come from the registry. A runner that
+  a release did not publish still needs `--sandbox-image` or a local build.
 * **Not bit-for-bit reproducible across Python versions.** Python's `tarfile` and `gzip` writers could change their
   output between versions; the archive is reproducible with the same Python.
 
