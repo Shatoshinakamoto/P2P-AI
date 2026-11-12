@@ -268,9 +268,10 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
   tools); `run_tests`, the `git_*` tools, `run_python`, `diagnostics`, `lookup_docs` and the other fixed-command
   tools run Linux commands and are refused there. The Windows-only tools of the `os-windows` toolkit
   (`services_status`, `event_log_tail`) are still planned. `processes` lists only what the runner's job can see,
-  and `toolchains` finds only programs on the runner account's `PATH`. Chat prompts that name `"os": "windows"` still go to model nodes as before (the Windows node serves
-  no models). The PowerShell check has been tested against the gateway's rules in the cloud; the command itself
-  must still run in a real Windows runner (section 8).
+  and `toolchains` finds only programs on the runner's fixed `PATH` (system folders and Windows PowerShell;
+  `P2P_SANDBOX_PATH` adds toolchain folders). Chat prompts that name `"os": "windows"` still go to model nodes as
+  before (the Windows node serves no models). The PowerShell check and the five OS-tool scripts have run in a real
+  confined job on a Windows 11 PC, not yet in the VM (section 8).
 - **The runner's tools are not confirmed on Windows.** The probe confirms the OS, the architecture and Python's
   version, not the tool list (it needs `sh -c` in Linux). A Windows runner that claims tools is listed with
   `probe` `partial`; requirements that name tools are not met there.
@@ -341,7 +342,7 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
 | 409 `tool_unavailable`, `this tool runs Linux commands and the copy is on a Windows runner` | Use `run_command`, the process tools or the OS tools (`os_info`, `packages_list`, `disk_usage`, `processes`, `toolchains`) on a Windows copy, or copy the project again without `{"os": "windows"}` |
 | `os_info` on a Windows copy says `ProductName: Windows 10 ...` on Windows 11 | Expected: Microsoft kept that registry value; the `Build` line (22000 or later) and the `Note` line say it is Windows 11 |
 | `packages_list` on Windows answers 400 `filter may only hold ...` | The filter takes letters, digits and `. + _ : -` only (1-64); it is matched as plain text, so leave out wildcards and spaces |
-| `toolchains` on Windows says `not installed` for a program you installed | The runner account's `PATH` does not hold it: install it for all users, or call it by its full path with `run_command` |
+| `toolchains` on Windows says `not installed` for a program you installed | Jobs search only the runner's fixed `PATH` (system folders and Windows PowerShell): add the program's folder with `P2P_SANDBOX_PATH` in the runner's settings, or call it by its full path with `run_command` |
 | The Windows node's sandbox shows `probe` `failed` | The runner's PowerShell answer was not `Win32NT` and its claimed architecture: `docker compose logs gateway` names the step; check that `powershell.exe` runs in the VM (`C:\p2p\logs`) |
 | `p2p-node-windows` does not appear at the gateway | It waits for approval (`--serve-nodes` or a remote gateway), or it cannot reach the gateway: `docker compose logs p2p-node-windows` |
 
@@ -434,11 +435,14 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
   the environment, hostile filters are refused by both builds, `dev-multi-os` keeps its OS tools in Windows; seven
   mutations each caught by a named test; PowerShell 7 (pinned container) parses all five scripts and runs the
   three that work on Linux. Windows PowerShell 5.1 on the PC (rd39, Windows 11, medium integrity, on dbb5fd4):
-  `TestGatewayOSToolScripts` **fail**, archived by the PC thread as `HistoryTest/runs/2026-11-12_*_sandbox-windows_dbb5fd4`:
+  `TestGatewayOSToolScripts` **fail**, `HistoryTest/runs/2026-11-12_201603Z_sandbox-windows_dbb5fd4`:
   the five scripts ran with exit 0, but the filtered `packages_list` printed every program. **Finding:** the job
   helper left a token-started command's environment to Go's `os/exec`, which then builds it from the account's
   defaults, so confined jobs on Windows never got the runner's environment (fixed in `confine_windows.go`, new test
-  `TestJobEnvironmentIsTheRunners`; SECURITY-LOG 2026-11-12). The PC re-run on the fix: still to run.
+  `TestJobEnvironmentIsTheRunners`; SECURITY-LOG 2026-11-12). PC re-run on the fix (rd40, cf321f9):
+  `HistoryTest/runs/2026-11-12_202427Z_sandbox-windows_cf321f9`, **pass**: every tool's subtest, the filtered
+  `packages_list` with no output, `TestJobEnvironmentIsTheRunners` confined and not, the probe, the whole sandbox
+  package (KillAll skipped by rule) and `cmd/p2psandbox`.
 - Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
   `config.ps1` in Windows PowerShell 5.1 there, and a job through the bridge to the real runner. (The gateway's
   PowerShell check passed in a real Windows runner on the PC, rd38, above.)

@@ -41,6 +41,10 @@
   `..._200749Z_gateway-windows-os-tools_9485b2e` failed on the scorecard's stale copy of `os_info`, fixed): the whole gateway module with `-race`, vet for three
   OSes, govulncheck, seven mutations each caught by a named test, the scripts byte-identical in the gateway and the
   node's Windows test, PowerShell 7 parsing all five and running three in a pinned, offline container.
+- PC (Windows 11, medium integrity): rd39 `HistoryTest/runs/2026-11-12_201603Z_sandbox-windows_dbb5fd4` (fail: the
+  filter never reached the job, which found the environment bug); rd40 on the fix
+  `HistoryTest/runs/2026-11-12_202427Z_sandbox-windows_cf321f9` (pass: every tool, the environment test confined and
+  not, the whole sandbox package and `cmd/p2psandbox`).
 
 ## 2026-11-12 - Desktop Commander's tools in the Windows VM (Windows VM release, part 3c)
 

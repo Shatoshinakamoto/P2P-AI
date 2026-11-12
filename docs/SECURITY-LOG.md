@@ -17,9 +17,11 @@
   the fixed `PATH`; CWE-454: the fixed entries cannot be replaced, names compared without case; NIST CM-7, AC-6).
 - **Verification:** new test `TestJobEnvironmentIsTheRunners` (confined and not: the fixed `PATH`, `P2P_SANDBOX`,
   the job's own entry and a profile folder in the work root arrive; `USERNAME`, set in every account's default
-  environment and never by the runner, does not). Cloud: vet and build of the Windows tests, see the 3d PR. PC:
-  the run that found it is archived by the PC thread (`HistoryTest/runs/2026-11-12_*_sandbox-windows_dbb5fd4`);
-  the re-run on the fix is still to run.
+  environment and never by the runner, does not). Cloud: `HistoryTest/runs/2026-11-12_202023Z_sandbox-windows-env_47a379f`
+  (pass: vet, the Windows test build, Linux tests with `-race`, govulncheck). PC: the run that found it,
+  `HistoryTest/runs/2026-11-12_201603Z_sandbox-windows_dbb5fd4` (fail, as found); the re-run on the fix (rd40),
+  `HistoryTest/runs/2026-11-12_202427Z_sandbox-windows_cf321f9`, **pass**, with the whole sandbox package and
+  `cmd/p2psandbox`.
 
 ## 2026-11-12 — Windows builds of the OS tools: fixed PowerShell, the filter as data
 - **Type:** hardening
@@ -40,7 +42,8 @@
 - **Verification:** cloud, `HistoryTest/runs/2026-11-12_201228Z_gateway-windows-os-tools_dbb5fd4` (pass; the earlier
   `..._200749Z_gateway-windows-os-tools_9485b2e` failed on the scorecard's stale copy of `os_info`, fixed): unit tests with hostile filters (PowerShell syntax,
   quotes, spaces, too long, wrong type), seven mutations each caught by a named test, govulncheck, PowerShell 7 parse
-  and run in a pinned offline container. Windows PowerShell 5.1 in a real confined job on the PC: still to run (PC batch).
+  and run in a pinned offline container. Windows PowerShell 5.1 in a real confined job on the PC (rd40):
+  `HistoryTest/runs/2026-11-12_202427Z_sandbox-windows_cf321f9`, **pass** (after the environment fix below).
 
 ## 2026-11-12 — Windows project copies: only on request, only argv tools there
 - **Type:** hardening
