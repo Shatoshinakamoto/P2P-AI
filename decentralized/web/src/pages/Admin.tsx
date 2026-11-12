@@ -1,5 +1,5 @@
 // File: decentralized/web/src/pages/Admin.tsx
-// Purpose: operator overview: a network map from the federation hub down to the nodes (NetworkMap), this gateway's own nodes and the other gateways found through discovery (advertised data plus
+// Purpose: operator overview: a network map from the federation hub down to the nodes (NetworkMap), the hub's gateway clusters (HubClusters), this gateway's own nodes and the other gateways found through discovery (advertised data plus
 //   latency this gateway measured), then API keys, usage and the audit log (AdminKeys). Shown only for admin keys; the server enforces the role on every call regardless.
 // Security controls: text rendering only (CWE-79); no endpoints or tokens are ever shown because the API does not send them.
 import { useEffect, useState } from "react";
@@ -7,6 +7,7 @@ import { Api, ApiError, type HubInfo, type Overview, type Recommendation } from 
 import { AdminKeys } from "./AdminKeys";
 import { AdminAccounts } from "./AdminAccounts";
 import { NetworkMap } from "./NetworkMap";
+import { HubClusters } from "./HubClusters";
 
 /**
  * A one-word hint about another gateway, from what THIS gateway measured (never from the peer's own claims):
@@ -42,6 +43,7 @@ export function Admin({ api }: { api: Api }) {
         <div className="card"><strong>{Math.round(o.gateway.uptime_s / 60)} min</strong><span className="muted">uptime</span></div></div>
       <h3>Network map</h3>
       <NetworkMap o={o} hub={hub} />
+      {hub?.configured && hub.ok && <><h3>Gateway clusters</h3><HubClusters api={api} hub={hub} onChanged={() => api.hub().then(setHub).catch(() => setHub(null))} /></>}
       <h3>Your nodes</h3>
       <ul className="cards">{o.own.nodes.map((n) => <li key={n.id} className="card"><strong>{n.name}</strong> <span className={n.online ? "ok" : "bad"}>{n.online ? "online" : "offline"}</span>
         <span className="muted">{n.kind} · {n.tier} · {n.trust} · {n.models} models · {n.inflight} running · {n.failures} failures</span></li>)}</ul>
