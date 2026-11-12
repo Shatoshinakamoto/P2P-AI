@@ -1,0 +1,2 @@
+FAIL windows not healthy
+timeout: failed to run command ‘dcw’: No such file or directory

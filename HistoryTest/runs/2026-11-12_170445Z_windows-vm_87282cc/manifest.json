@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d44eb45576d0fceee232dad83df2a5591544c22108c24e3f79985d29b8571768",
+   "size": 2377
+  },
+  "command.txt": {
+   "sha256": "54426fabb03609e99376b5d343001c5c4a25d9fba86b71026795473be437f6fb",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "1a3812a4e143b7dfb00fbcda154a5e334e300e8093e586f07268bb35abf8b2b9",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "ee6f4e1715663c10e750ba3a393e25ce55c11d12583b52a4c1fc51b43db3e4ba",
+   "size": 1015
+  },
+  "projects/input/ports_check.sh": {
+   "sha256": "bfe4e73d551f9005d7698c81d616a7708944fa77bc7e9340c0b32da474517de9",
+   "size": 4319
+  },
+  "results/summary.txt": {
+   "sha256": "3f223f4c1e910e1047863ea6dff3c3527979006a3d2b5a092a7a9f89c8c57ab6",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "cbe592dc0f22f57418c004401117a6ba05d0532125ce2a5229022991ef77f47c",
+  "run_id": "2026-11-12_170359Z_windows-vm_87282cc"
+ },
+ "run": {
+  "area": "windows-vm",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "87282ccab2ea42749cbad2cf0fe677e645b56051",
+  "count_unit": "",
+  "date_utc": "2026-11-12T17:04:45Z",
+  "dirty": false,
+  "duration_s": 59.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_170445Z_windows-vm_87282cc",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM container ports after the fix: no VNC, no QEMU control ports",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

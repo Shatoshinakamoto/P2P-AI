@@ -26360,9 +26360,10 @@ Microsoft's own media with an unattended answer file. The project derives its ow
 | `11l` | Windows 11 Enterprise LTSC evaluation | 90 days, then prepare again |
 | `2025` | Windows Server 2025 evaluation | 180 days on Microsoft's terms; prepare again when it ends |
 
-Hosts that can run it: a Linux machine with KVM, or Windows 11 with Docker Desktop (WSL 2 nested virtualization,
-on by default there). Windows 10, macOS and Docker Desktop on Linux cannot give a container KVM; they use the
-standard release.
+Hosts that can run it: a Linux machine with KVM, or Windows 11 with Docker Desktop when its WSL 2 engine exposes
+`/dev/kvm` (nested virtualization). That is not the case on every Windows 11 machine: the project's own test PC
+(Docker Desktop 29.9.2) has no `/dev/kvm` in its engine, and setup stops there with the KVM message. Windows 10,
+macOS and Docker Desktop on Linux cannot give a container KVM; they use the standard release.
 
 ### 2. How it works
 
@@ -26379,9 +26380,10 @@ flowchart LR
   WP -->|volume windows_storage: disk + p2p-prepared marker| WR
 ```
 
-1. `setup.sh --windows` checks, before it writes any file, that the Docker engine is Linux, builds (or finds) the
-   image, and runs a throw-away container of it with `--device /dev/kvm`, no network, no capabilities and a
-   read-only root. That container answers `ok`, `missing` (no `/dev/kvm`), `unwritable` (the node cannot be opened)
+1. `setup.sh --windows` checks, before it writes any file, that the Docker engine is Linux and runs a throw-away
+   container of the stack's small probe image (`p2p-ai/ollama-guard:dev`) with `--device /dev/kvm`, no network, no
+   capabilities and a read-only root, as UID 0 like dockur. Only when KVM is there does it build the 1 GB Windows VM
+   image (since 2026-11-12; PC run rd29 found the image was built first). That container answers `ok`, `missing` (no `/dev/kvm`), `unwritable` (the node cannot be opened)
    or `nocpu` (no `vmx` or `svm` in `/proc/cpuinfo`). Anything but `ok` stops setup with exit 2 and the steps to turn
    KVM on. It also checks that Docker has the VM's memory plus 4 GB.
 2. Setup writes `secrets/windows_password` (32 hex characters from the OS CSPRNG) and the `P2P_WINDOWS_*` lines of
@@ -26411,17 +26413,18 @@ dockur's Remote Desktop default (3389), which `install.bat` turns off in the gue
 **Threats.** A Windows guest is a large, unpatched-over-time system that runs code the network sends it (next
 part). The risks are: the guest reaching the volunteer's LAN, host or the internet; a guest escape into the
 container and from there to the host; a volunteer setting that silently opens the VM; a half-installed VM that
-starts in run mode; the VM's console reachable without a password; and the download coming from an untrusted
-mirror.
+starts in run mode; the VM's console or QEMU's control sockets reachable from another container; and the
+download coming from an untrusted mirror.
 
 | Control | How | Standard |
 |---|---|---|
 | No LAN, host or internet in run mode | `win_internal` is `internal: true` with `inhibit_ipv4`, so the bridge has no host address; no proxy is allowed in run mode; `probe-windows` proves it at every setup | NIST SC-7, CM-7 |
 | Microsoft-only download | `windows-egress` is `p2pegress` in mode `docs` with `ALLOW_DEFAULTS=0` and `ALLOW_HOSTS=.microsoft.com`: dockur's third-party mirrors (worproject.com, dl.bobpony.com, download.testip.xyz, archive.org) are refused; public addresses on ports 80 and 443 only, a daily cap (`P2P_WINDOWS_DOWNLOAD_MB`, default 20480 MB) and 16 connections; TLS is verified end to end by dockur's downloader | SC-7, SR-11, CWE-494 |
 | Media integrity | `VERIFY=Y` is forced: dockur compares the ISO with the SHA-256 it lists for the Microsoft URL and deletes a file that does not match | SI-7, CWE-494 |
-| No silent widening | the wrapper refuses `ARGUMENTS`, `HOST_PORTS`, `COMMAND`, `PASS`, and `DHCP`, `DEBUG`, `NETWORK`, `SAMBA` other than the safe value, with a fixed message and exit 2; it then forces `NETWORK=passt DHCP=N SAMBA=N VERIFY=Y DEBUG=N LOG=Y PROTECT=Y` | CM-7, CWE-20 |
+| No silent widening | the wrapper refuses `ARGUMENTS`, `HOST_PORTS`, `COMMAND`, `PASS`, and `DHCP`, `DEBUG`, `NETWORK`, `SAMBA` other than the safe value, with a fixed message and exit 2; it then forces `NETWORK=passt DHCP=N SAMBA=N VERIFY=Y DEBUG=N LOG=Y PROTECT=Y DISPLAY=disabled` | CM-7, CWE-20 |
+| Deny by default | dockur reads about a hundred settings, several straight into QEMU's command line (`MONITOR`, `QMP`, `SERIAL` open control sockets). The wrapper starts dockur with `env -i` and only the checked and forced values, so any other variable the container was given is dropped (added 2026-11-12) | CM-7, CWE-20, CWE-88 |
 | Allow-listed sizes and names | `VERSION`, `RAM_SIZE`, `CPU_CORES`, `DISK_SIZE`, `USERNAME`, `USER_PORTS`, `KVM` each match a pattern and a range, in setup and again in the wrapper; messages name the setting, never its value | CWE-20, CWE-117 |
-| Console password | dockur's page on port 8006 carries the VM's screen and keyboard (noVNC) and has **no password by default**. `PROTECT=Y` puts HTTP basic authentication on it with `USERNAME` and the secret password; `PASS` (a second, unmanaged password) is refused | CWE-306, IA-2 |
+| No unauthenticated console | dockur's default display starts QEMU with `-vnc :0`: a raw VNC server on every container address with **no password**, so any container on the VM's network could drive its screen and keyboard (found 2026-11-12 by a port check after #434). `DISPLAY=disabled` turns VNC off; outside loopback the container now listens only on 3389 (passt into the VM, where Remote Desktop is off) and 8006. dockur's page on 8006 has no password by default either: `PROTECT=Y` puts HTTP basic authentication on it with `USERNAME` and the secret password, and `PASS` (a second, unmanaged password) is refused | CWE-306, CWE-1188, IA-2 |
 | Secret handling | the admin password comes from a Compose secret file, never a container setting `docker inspect` shows; read with a length cap, checked against `[A-Za-z0-9._~-]{16,128}`, never printed | CWE-526, CWE-532, SP 800-63B |
 | Least privilege for the container | `cap_drop: ALL`, only `SETUID` and `SETGID` back (passt and dnsmasq drop to their own users); `no-new-privileges`; Docker's default seccomp profile; only `/dev/kvm`; memory, CPU and 512-pid limits; no core dumps; the derived image gives nginx's logs to root so `DAC_OVERRIDE` is not needed | AC-6, CM-7, CIS Docker 5.3, 5.25 |
 | Least function in the guest | Remote Desktop off, insecure guest SMB logons off, firewall on in every profile with inbound blocked, Remote Desktop, Network Discovery and File and Printer Sharing rule groups off | CM-7, AC-17 |
@@ -26452,9 +26455,10 @@ cd deploy/volunteer
 The first run downloads about 5 to 8 GB from Microsoft and installs Windows: 30 to 90 minutes with KVM. The VM's
 log follows in the terminal. Later runs find the marker and start the VM in run mode in about a minute.
 
-On Windows 11 with Docker Desktop, run `setup.sh` in Git Bash. Nested virtualization is on by default; if setup says
-KVM is missing, check `nestedVirtualization` in `%UserProfile%\.wslconfig` and that virtualization is on in the
-firmware.
+On Windows 11 with Docker Desktop, run `setup.sh` in Git Bash. If setup says KVM is missing, check that
+virtualization is on in the firmware and that `nestedVirtualization` is not set to `false` in
+`%UserProfile%\.wslconfig`, then restart WSL (`wsl --shutdown`) and Docker Desktop. If `/dev/kvm` is still missing,
+use a Linux host with KVM for the with-Windows release.
 
 To start over (a new edition, or after an evaluation ended): stop the stack, remove the VM's volume and run setup
 again.
@@ -26489,8 +26493,14 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
 - **ESD fallback checksum.** When Microsoft's page does not give an ISO, dockur falls back to Microsoft's ESD
   catalog. It uses the SHA-256 listed there, or SHA-1 when an older catalog lists only that. The download still
   comes only from `*.microsoft.com` over verified TLS.
-- **The console page uses HTTP basic authentication without TLS**, inside `win_internal` only (no port is
-  published, no host address). Only containers on that network can see the password on the wire.
+- **No console.** With VNC off there is no way to see the VM's screen; troubleshoot with the VM log
+  (`docker compose logs windows`) and `C:\OEM\install.log`. dockur's page on 8006 still shows the install progress.
+  It uses HTTP basic authentication without TLS, inside `win_internal` only (no port is published, no host
+  address), so only containers on that network can see the password on the wire.
+- **The guest can reach the container's own services.** passt maps the guest's gateway address to the container's
+  loopback, so the guest reaches dockur's page on 8006 (password) and its DNS forwarder; nothing else listens there
+  since VNC is off. The guest's outgoing connections leave through the container onto `win_internal`, so whatever
+  joins that network next (the node, in part 2) must treat the VM as untrusted.
 - **The admin password is in the VM.** dockur writes it into Windows' unattended answer file at install time; treat
   the `windows_storage` volume as holding the secret, and remove the volume when the VM is retired.
 - **A prepare step that installed Windows but did not finish** (for example the time limit ended during the last
@@ -26534,7 +26544,25 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
   a failed prepare left no marker, the run-mode container had only `SETUID` and `SETGID`, user-mode networking, no
   tap or bridge, an isolated network, a passing running hardening check, and a console page that answered 401, 401
   and 200 (no, wrong and right password).
-- Not yet shown: a real Windows download, install and run on a KVM host (requested as a PC run on Docker Desktop).
+- `HistoryTest/runs/2026-11-12_165904Z_windows-vm_c3d03b0` (harness fault, see its notes) and
+  `..._165915Z_windows-vm_c3d03b0`: port listing of the VM container from main after #434. **Finding:** QEMU's VNC
+  server answered on 5900 from another container with no password.
+- `HistoryTest/runs/2026-11-12_170325Z_windows-vm_4924f43`: the wrapper with the deny-by-default environment,
+  **fail** (an unset `USER_PORTS` stopped it; fixed). `..._170359Z_windows-vm_87282cc`: 35 cases, **pass**,
+  including that only the allow-listed variables reach dockur although `MONITOR`, `QMP`, `SERIAL`, `DISPLAY`, `VGA`
+  and `GPU` were set.
+- `HistoryTest/runs/2026-11-12_170445Z_windows-vm_87282cc`: the port check with assertions and the same settings in
+  the environment, **pass**: outside loopback only 3389 and 8006 listen; 5900 and 7100-7102 closed; 8006 answers.
+- `HistoryTest/runs/2026-11-12_170557Z_windows-vm_87282cc`: the overlay in Docker without KVM after the fix, 16
+  checks, **pass** (the proxies still reach dockur through the clean environment: Microsoft requests went through
+  `windows-egress`, mirrors refused).
+- PC (Docker Desktop on Windows 11, 2026-11-12): a pre-check found no `/dev/kvm` in Docker Desktop's engine there,
+  so that run records the KVM stop: `HistoryTest/runs/2026-11-12_170707Z_windows-vm_c3d03b0`, **partial** (setup
+  stopped with exit 2 and the KVM message as designed, nothing left behind; it also showed the VM image was built
+  before the check, fixed next).
+- `HistoryTest/runs/2026-11-12_170900Z_windows-vm_36cafcc`: the KVM stop after moving the check into the probe
+  image, 11 checks, **pass**, including a run with no Windows VM image present.
+- Not yet shown: a real Windows download, install and run on a KVM host.
 
 
 <!-- source: docs/features/web-browse.md -->
@@ -34848,7 +34876,7 @@ capabilities, read-only root, your user), on every platform; the CA key stays 06
 | `--web` | mode | `off` | `off`, `docs`, `open` | web runner and egress proxy; `docs` = documentation sites only, `open` = any public site | `open` widens what jobs can read; never private addresses |
 | `--browser` | none | off | with `--web docs` or `--web open` | the web runner's browser image (Playwright MCP, Chromium) for `web_browse`: adds `compose.browser.yml` ([features/web-browse.md](docs/features/web-browse.md)); about 1.3 GB of image and 1 GB of memory | same networks and hardening as the web runner; Chromium's own sandbox is off, the container is the sandbox (accepted risk); without `--web` setup stops with exit 1 |
 | `--docker-tests` | none | off | own or remote gateway; a Linux Docker engine (Docker Desktop with Linux containers counts) 26.0 or later | compose tests ([features/compose-broker.md](docs/features/compose-broker.md)): adds `compose.docker-tests.yml` and the profile `docker-tests`, builds `p2p-ai/compose-broker:dev` (with `--no-build` the image must exist), reads the engine socket's group with `p2pcompose --socket-gid` in a throw-away container and writes `P2P_DOCKER_SOCKET_GID` and `P2P_COMPOSE_BROKER_IMAGE`; with `--dev-tools` and a Linux environment also `GATEWAY_COMPOSE_TESTS=true`, so the own gateway offers `compose_up_test` to admin keys (with `--linux off` it says why it does not) | **the broker holds the Docker socket** (root on the machine; accepted risk, SECURITY-LOG 2026-11-12): it has no network, no capabilities, a read-only root and runs only tests the gateway signed. Setup stops with exit 2 for a non-Linux engine or one older than 26.0 (CVE-2024-29018), and exit 3/4 when the image is missing or the group cannot be read. The group-reading container has no network, no capabilities, a read-only root, and the socket mounted read-only |
-| `--windows` | none | off | a Linux Docker engine with KVM: Linux with `/dev/kvm`, or Windows 11 with Docker Desktop (WSL 2 nested virtualization) | the "with Windows" release ([features/volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md)): before any file is written, builds `p2p-ai/windows-vm:dev` (with `--no-build` the image must exist, exit 3), checks KVM in a throw-away container of that image and that Docker has the VM's memory plus 4 GB; writes `secrets/windows_password` and the `P2P_WINDOWS_*` lines; adds `compose.windows.yml` and the profile `windows`; on the first start downloads Windows from Microsoft through the Microsoft-only proxy `windows-egress`, installs it and waits for the VM's own shutdown (the prepare step), then starts it in run mode and runs `probe-windows` | **stops with exit 2 when KVM is missing** (Pheonix's rule, 2026-11-12) and names the cause (`/dev/kvm` missing, not writable, or no VT-x/AMD-V). The KVM check container has no network, no capabilities, a read-only root and only `/dev/kvm`. The VM container has `/dev/kvm`, `SETUID` and `SETGID` and a writable root (accepted risk, SECURITY-LOG 2026-11-12 "Windows VM container"); its run network is internal with no host address, and its console page needs the secret password |
+| `--windows` | none | off | a Linux Docker engine with KVM: Linux with `/dev/kvm`, or Windows 11 with Docker Desktop (WSL 2 nested virtualization) | the "with Windows" release ([features/volunteer-windows-vm.md](docs/features/volunteer-windows-vm.md)): before any file is written, checks KVM in a throw-away container of the small probe image `p2p-ai/ollama-guard:dev` (built first; since 2026-11-12, so a machine without KVM stops before the 1 GB VM image is downloaded), then builds `p2p-ai/windows-vm:dev` (with `--no-build` both images must exist, exit 3) and checks that Docker has the VM's memory plus 4 GB; writes `secrets/windows_password` and the `P2P_WINDOWS_*` lines; adds `compose.windows.yml` and the profile `windows`; on the first start downloads Windows from Microsoft through the Microsoft-only proxy `windows-egress`, installs it and waits for the VM's own shutdown (the prepare step), then starts it in run mode and runs `probe-windows` | **stops with exit 2 when KVM is missing** (Pheonix's rule, 2026-11-12) and names the cause (`/dev/kvm` missing, not writable, or no VT-x/AMD-V). The KVM check container has no network, no capabilities, a read-only root and only `/dev/kvm`, and runs as UID 0 like dockur so the device's owner permissions are tested as the VM will use them. The VM container has `/dev/kvm`, `SETUID` and `SETGID` and a writable root (accepted risk, SECURITY-LOG 2026-11-12 "Windows VM container"); its run network is internal with no host address, and its console page needs the secret password |
 | `--windows-version` | edition | `11` | `11` (Windows 11 Pro, your licence), `11e`, `11l` (Enterprise or LTSC evaluation, 90 days), `2025` (Windows Server 2025 evaluation) | which Windows dockur downloads from Microsoft | only editions with media from Microsoft and a listed SHA-256 |
 | `--windows-ram` | GB | `8` | 4-256 | VM memory; the container limit is this plus 2 GB | Docker must have this plus 4 GB |
 | `--windows-cpus` | count | `4` | 1-64 | VM cores and the container's CPU limit | |
@@ -34915,7 +34943,7 @@ Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_E
 | 0 | done |
 | 1 | usage error (unknown option, missing value, an option that needs another mode) |
 | 2 | a bad value or a failed host check (for example `.env exists` without `--force`, `--gpu amd` on Windows, a private `--gateway-url` without `--gateway-on-lan`, a loopback or link-local `--gateway-url`, `--windows` without KVM or without enough memory for the VM) |
-| 3 | a tool is missing (Docker, Compose 2.24+, or the Windows VM image with `--no-build`) |
+| 3 | a tool is missing (Docker, Compose 2.24+, or with `--no-build` the probe image or the Windows VM image for `--windows`) |
 | 4 | a Docker step failed (build, certificate, model download, start, stopping the old stack, or the Windows VM's prepare step did not finish; exit code 124 in its message means the time limit) |
 | 5 | isolation failed: an internal network has a host address or a probe found a way out (also `probe-windows-prep` before the Windows download, which then does not start); the stack was stopped |
 
@@ -36875,9 +36903,11 @@ Fixed in the overlay (not settings), with their security effect:
 - **dockur settings:** `NETWORK=passt` (user-mode networking: the guest's connections leave through the container's
   own network, and only the listed ports are forwarded in), `DHCP=N`, `SAMBA=N` (no share between the container and
   the VM), `VERIFY=Y` (SHA-256 of the downloaded media), `USER_PORTS` empty in this slice. The entry wrapper forces
-  these again, plus `DEBUG=N`, `LOG=Y` (install.bat's log in `C:\OEM\install.log`) and `PROTECT=Y` (HTTP basic
-  authentication with the VM's password on dockur's progress and console page, port 8006), and refuses
-  `ARGUMENTS`, `HOST_PORTS`, `COMMAND` and `PASS` ([files/windows-vm-oem.md](docs/files/windows-vm-oem.md)).
+  these again, plus `DEBUG=N`, `LOG=Y` (install.bat's log in `C:\OEM\install.log`), `PROTECT=Y` (HTTP basic
+  authentication with the VM's password on dockur's progress page, port 8006) and `DISPLAY=disabled` (no VNC
+  server), refuses `ARGUMENTS`, `HOST_PORTS`, `COMMAND` and `PASS`, and gives dockur no other setting: a dockur
+  variable added to this file or the environment is dropped, not passed on (deny by default, 2026-11-12)
+  ([files/windows-vm-oem.md](docs/files/windows-vm-oem.md)).
 - **`windows-prepare`:** `P2P_WINDOWS_MODE=prepare`, `https_proxy=http_proxy=http://windows-egress:3128`, network
   `win_prep` only, `restart: "no"`.
 - **`windows`:** `P2P_WINDOWS_MODE=run`, no proxy, network `win_internal` only, `restart: unless-stopped`, healthcheck
@@ -39087,12 +39117,12 @@ prepare step that did not finish.
 | Setting | Allowed | Why it is there |
 |---|---|---|
 | `P2P_WINDOWS_MODE` | `prepare`, `run` | the two steps; anything else stops (exit 2) |
-| `/run/secrets/windows_password` | 16-128 of `A-Z a-z 0-9 . _ ~ -`, first 129 bytes read, newline dropped | the VM's admin password and the console password; a Compose secret, so `docker inspect` never shows it (CWE-526); setup writes 32 hex characters |
+| `/run/secrets/windows_password` | 16-128 of `A-Z a-z 0-9 . _ ~ -`, first 129 bytes read, newline dropped | the VM's admin password and the status page's password; a Compose secret, so `docker inspect` never shows it (CWE-526); setup writes 32 hex characters |
 | `VERSION` | `11`, `11e`, `11l`, `2025` | editions whose media dockur takes from Microsoft with a listed SHA-256; dockur's other values include Windows versions without support and third-party sources |
 | `RAM_SIZE` | `4G` to `256G` | VM memory |
 | `CPU_CORES` | 1 to 64 | VM cores |
 | `DISK_SIZE` | `64G` to `2048G` | VM disk; Windows 11 needs 64 GB |
-| `USERNAME` | a letter, then up to 19 of `A-Z a-z 0-9 _ -` | the Windows account and the console user; Windows limits names to 20 characters |
+| `USERNAME` | a letter, then up to 19 of `A-Z a-z 0-9 _ -` | the Windows account and the status page's user; Windows limits names to 20 characters |
 | `USER_PORTS` | empty, or up to four port numbers separated by commas | ports passt forwards into the VM; the runner's one port in the next part |
 | `KVM` | `Y` (default) or `N` | `N` is for the cloud test only (no acceleration, still isolated by QEMU); it prints a note |
 
@@ -39103,18 +39133,27 @@ prepare step that did not finish.
 | `ARGUMENTS` | set | raw QEMU options could add devices, host forwards or a second network |
 | `HOST_PORTS` | set | changes which ports stay in the container instead of going to the VM |
 | `COMMAND` | set | a second first-logon command next to `install.bat`, not reviewed |
-| `PASS` | set | dockur's legacy console password; it would override the managed one (added with the console password, 2026-11-12) |
+| `PASS` | set | dockur's legacy page password; it would override the managed one (added with the page password, 2026-11-12) |
 | `DHCP` | not `N` | puts the VM on the LAN through a macvlan |
 | `DEBUG` | not `N` | prints QEMU's full arguments and network internals to the log, and changes dockur's fallbacks (for example it keeps going without KVM instead of stopping with exit 88) |
 | `NETWORK` | not `passt` | other modes need a tap device and `NET_ADMIN`, or bridge the VM |
 | `SAMBA` | not `N` | a file share between the container and the VM |
 | `https_proxy`, `http_proxy`, `all_proxy` (any case) | set in run mode | the running VM has no way out |
 | `https_proxy` | not `http://windows-egress:3128` in prepare mode | the download goes only through the Microsoft-only proxy |
+| `http_proxy` | set to anything but `http://windows-egress:3128` in prepare mode | the same proxy for plain HTTP (added 2026-11-12 with the deny-by-default environment) |
 
 #### Values it forces
 
-`NETWORK=passt DHCP=N SAMBA=N VERIFY=Y DEBUG=N LOG=Y PROTECT=Y`, and `ARGUMENTS HOST_PORTS COMMAND PASS` are unset,
-whatever the environment held (defence in depth after the checks above).
+`NETWORK=passt DHCP=N SAMBA=N VERIFY=Y DEBUG=N LOG=Y PROTECT=Y DISPLAY=disabled`, whatever the environment held
+(defence in depth after the checks above).
+
+**Deny by default (2026-11-12).** dockur reads about a hundred settings from its environment, and several reach
+QEMU's command line unquoted: `MONITOR`, `QMP` and `SERIAL` open QEMU control sockets, `DISPLAY`, `VGA` and `GPU`
+pass options through. The wrapper therefore starts dockur's entry with `env -i` and only these variables: `PATH`
+and `HOME` (fixed), the checked `VERSION`, `RAM_SIZE`, `CPU_CORES`, `DISK_SIZE`, `USERNAME`, `PASSWORD`,
+`USER_PORTS`, `KVM`, the forced values above, and in prepare mode `https_proxy` and `http_proxy` in their fixed
+form. Any other variable the container was given is dropped. Adding a variable to this list is a change to this
+page and the wrapper's test cases.
 
 | Value | Why |
 |---|---|
@@ -39122,7 +39161,8 @@ whatever the environment held (defence in depth after the checks above).
 | `DHCP=N`, `SAMBA=N`, `DEBUG=N` | see the refusals above |
 | `VERIFY=Y` | dockur checks the ISO against its listed SHA-256 and deletes a file that does not match (CWE-494) |
 | `LOG=Y` | dockur keeps `install.bat`'s output in `C:\OEM\install.log` (NIST AU-2) |
-| `PROTECT=Y` | HTTP basic authentication with `USERNAME` and the secret password on dockur's page on port 8006, which carries the VM's console; dockur has none by default (CWE-306; added 2026-11-12) |
+| `DISPLAY=disabled` | no VNC server. dockur's default (`web`) starts QEMU with `-vnc :0`, which listened on every container address with no password: any container on `win_internal`, and the guest through passt's gateway address, could drive the VM's screen and keyboard (CWE-306, CWE-1188; found by HistoryTest run `2026-11-12_165915Z_windows-vm_c3d03b0`, fixed 2026-11-12). The VM keeps its display adapter; nothing in this stack uses the console |
+| `PROTECT=Y` | HTTP basic authentication with `USERNAME` and the secret password on dockur's page on port 8006 (the install progress; it carried the console before `DISPLAY=disabled`); dockur has none by default (CWE-306; added 2026-11-12) |
 
 #### Mode rules
 
@@ -39161,7 +39201,8 @@ language of Windows.
 4. Add a row here with the date and who asked, and an entry in `docs/CHANGELOG.md` and `docs/SECURITY-LOG.md`.
 
 **Risks of a wrong change.** Allowing `ARGUMENTS`, `NETWORK` other than `passt`, `DHCP` or `HOST_PORTS` can put the
-VM on the LAN or open host ports; dropping `PROTECT=Y` leaves the VM's screen and keyboard open to every container
+VM on the LAN or open host ports; dropping `DISPLAY=disabled` or `env -i` opens an unauthenticated VNC server or
+QEMU control sockets again; dropping `PROTECT=Y` leaves dockur's page open to every container
 on its network; writing the marker on any exit lets a half-installed VM start in run mode; removing step 1 or 3
 leaves Remote Desktop and file sharing listening inside the VM, for the runner and anything else on its network.
 

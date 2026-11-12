@@ -1,0 +1,11 @@
+id: 2026-11-12_171005Z_windows-vm_2e3c5a2
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 42
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 1.3
+commit: 2e3c5a2f4b72b62a3244c9406615dc76bc1cd619
+machine: cloud
