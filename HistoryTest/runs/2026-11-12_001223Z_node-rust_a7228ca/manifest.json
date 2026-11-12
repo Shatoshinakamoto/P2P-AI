@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "72bc83cb0675a2940b654ba44e70529a66200c6f32f87ec98537500ca692500f",
+   "size": 2811
+  },
+  "artifacts/rs_mutate.py": {
+   "sha256": "4c5e63911757a47608b61c8430c310c7d47acfeb237aedf14c8d878fe736883c",
+   "size": 5208
+  },
+  "command.txt": {
+   "sha256": "8745140a220027a5e023955c3a113352504610249fe57de843418d36adf207cf",
+   "size": 175
+  },
+  "environment.md": {
+   "sha256": "bf648e9edc705363b25499be10e9a8e1dd73f63fb608cdf4fe9e9a2fb0a270ec",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "b05680ea92557f253a80ea9558ec60543cb6972e20407c983420c0cf67d17b3b",
+   "size": 2631
+  },
+  "results/summary.txt": {
+   "sha256": "6a5ed5a4ca2b6f79364623ab71cc8b9a327207b1147a985228cb8eb2a769119b",
+   "size": 270
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0b6b142cb444d247fb6ba74270049d7fc618043c8346ccd367c47f23e0faeb82",
+  "run_id": "2026-11-12_001200Z_node-rust_a7228ca"
+ },
+ "run": {
+  "area": "node-rust",
+  "branch_or_pr": "claude/project-thread-wray30",
+  "collected_utc": "",
+  "commit": "a7228cac6a15e873d317a3389f397e629cd453b1",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:12:23Z",
+  "dirty": false,
+  "duration_s": 247.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_001223Z_node-rust_a7228ca",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 24,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Rust node self-training: 24 deliberate faults, each must make a test fail",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
