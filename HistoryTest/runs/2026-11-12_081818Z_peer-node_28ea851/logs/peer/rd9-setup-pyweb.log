@@ -1,0 +1,3 @@
+==> Checking Docker
+setup: -Web needs -Lang go (only the Go node forwards web_fetch)
+rc=2 

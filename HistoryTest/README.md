@@ -175,8 +175,13 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 08:29:50 | node-go | `8c24575` | pass | [Go node unit tests for the setup-ps1-pc-check branch (allowed-models filter) on current main](runs/2026-11-12_082950Z_node-go_8c24575/RUN.md) |
 | 2026-11-12 08:27:29 | node-go | `ce3bb1b` | pass | [Go node unit tests and the SAST gate self-test for the sast branch on current main](runs/2026-11-12_082729Z_node-go_ce3bb1b/RUN.md) |
 | 2026-11-12 08:22:53 | gateway | `3f55dd9` | pass | [Go gateway unit tests for the load-test branch (full-node failover fix) on current main](runs/2026-11-12_082253Z_gateway_3f55dd9/RUN.md) |
+| 2026-11-12 08:21:26 | toolkits | `28ea851` | partial | [Real-model checks: find_definition, workspace_diff, lookup_docs, tool bundle dev-core (qwen2.5-coder:7b)](runs/2026-11-12_082126Z_toolkits_28ea851/RUN.md) |
 | 2026-11-12 08:20:13 | node-cpp | `0fae602` | pass | [C++ node run inputs by reference](runs/2026-11-12_082013Z_node-cpp_0fae602/RUN.md) |
 | 2026-11-12 08:20:00 | peer-node | `f3c9086` | fail | [setup.ps1 PC check, both PowerShell editions and -Preset dev-all: multi-OS with host Ollama refused by Compose](runs/2026-11-12_082000Z_peer-node_f3c9086/RUN.md) |
+| 2026-11-12 08:18:20 | sandbox | `28ea851` | pass | [Sandbox smoke WITH run inputs for the python, typescript and rust nodes](runs/2026-11-12_081820Z_sandbox_28ea851/RUN.md) |
+| 2026-11-12 08:18:20 | sandbox-sessions | `28ea851` | fail | [sandbox-session-e2e.sh under Git Bash on Windows (K)](runs/2026-11-12_081820Z_sandbox-sessions_28ea851/RUN.md) |
+| 2026-11-12 08:18:18 | peer-node | `28ea851` | pass | [setup.ps1 -Web argument checks on Windows PowerShell 5.1](runs/2026-11-12_081818Z_peer-node_28ea851/RUN.md) |
+| 2026-11-12 08:18:03 | security-scan | `28ea851` | pass | [govulncheck with go1.27.4 on the Windows host (gateway and node)](runs/2026-11-12_081803Z_security-scan_28ea851/RUN.md) |
 | 2026-11-12 08:16:57 | node-go | `03f85a6` | pass | [Go node unit tests with the shared-backend model filter](runs/2026-11-12_081657Z_node-go_03f85a6/RUN.md) |
 | 2026-11-12 08:11:39 | node-rust | `7642d6c` | pass | [Rust node run inputs by reference](runs/2026-11-12_081139Z_node-rust_7642d6c/RUN.md) |
 | 2026-11-12 08:05:46 | node-typescript | `1da970a` | pass | [TypeScript node run inputs by reference](runs/2026-11-12_080546Z_node-typescript_1da970a/RUN.md) |

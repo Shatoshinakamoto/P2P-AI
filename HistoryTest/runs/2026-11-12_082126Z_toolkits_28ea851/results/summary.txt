@@ -1,0 +1,11 @@
+id: 2026-11-12_082126Z_toolkits_28ea851
+verdict: partial
+verdict_reason: Tool answers verified; the agent run part is not verified and the lookup_docs go check was wrong.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 28ea85157b3dca7be5e69382a9260a705c06dfe0
+machine: pc
