@@ -1,0 +1,11 @@
+id: 2026-11-12_185640Z_windows-bridge-stack_3af3362
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 53.7
+commit: 3af3362454e7c23b9bc99b62f0079c78845856be
+machine: cloud

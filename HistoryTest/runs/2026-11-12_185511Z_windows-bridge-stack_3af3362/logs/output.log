@@ -1,0 +1,52 @@
+== Static part ==
+PASS S1 own gateway + Windows resolves
+PASS S2 remote gateway + Windows resolves
+resolved: ok
+PASS S3 resolved settings as designed
+static hardening (own gateway): compose-hardening-check: 89 passed, 0 failed
+PASS S4 static hardening check, own gateway
+static hardening (remote gateway): compose-hardening-check: 89 passed, 0 failed
+PASS S5 static hardening check, remote gateway
+  own gateway: COMPOSE_FILE=compose.yml:compose.mock-ollama.yml:compose.windows.yml COMPOSE_PROFILES=gateway,windows GATEWAY_EXEC=admin
+PASS S6 setup --windows --dev-tools (own gateway): Windows file, no remote overlay, runs for admin keys
+  remote gateway: COMPOSE_FILE=compose.yml:compose.remote-gateway.yml:compose.mock-ollama.yml:compose.windows.yml:compose.windows-remote.yml
+PASS S7 setup --windows with a remote gateway lists compose.windows-remote.yml after compose.windows.yml
+PASS S8 setup --dev-tools --linux off without --windows: runs stay off
+== Run part: own gateway, mock Ollama, a stand-in for the VM's runner ==
+compose files: -f compose.yml -f compose.mock-ollama.yml -f compose.windows.yml -f compose.windows-cloudtest.yml
+profiles: gateway,windows
+PASS R1 the stack starts healthy (gateway, node, mock Ollama, stand-in, bridge, Windows node)
+  gateway running healthy
+  ollama-mock running healthy
+  p2p-node running 
+  p2p-node-windows running 
+  windows running healthy
+  windows-bridge running healthy
+  socket folder mode uid gid / socket? mode uid gid: 750 10008 10001 True 660 10008 10001
+PASS R2 socket 0660 10008:10001 in a 0750 folder
+  bridge address on win_internal: [REDACTED:private-ip]
+  peer bt-d4be82 models ['mock-model:1b'] sandbox null
+  peer bt-windows-f04f48 models [] sandbox {"platform": {"capabilities_version": 1, "os": {"family": "windows", "arch": "amd64"}, "image": {"name": "p2p-sandbox-windows"}, "toolchains": [], "verification": "self_reported"}, "probe": {"checked_at": "2026-11-12T18:55:21Z", "reason": "refused", "state": "failed"}, "runner_version": "0.4.0"}
+  stand-in | stand-in listening on [REDACTED:private-ip] 7400
+  stand-in | stand-in GET /v1/sandbox/info from [REDACTED:private-ip]
+  stand-in | stand-in GET /v1/sandbox/info from [REDACTED:private-ip]
+  stand-in | stand-in GET /v1/sandbox/info from [REDACTED:private-ip]
+  stand-in | stand-in GET /v1/sandbox/info from [REDACTED:private-ip]
+FAIL R3 sources: '[REDACTED:private-ip] [REDACTED:private-ip] ' bridge [REDACTED:private-ip]
+  - bt-windows not listed
+  - bt not listed
+FAIL R4 listing
+  bridge | 2026/11/12 18:55:16 p2pegress 0.1.0: listening on /run/p2p-windows/sandbox.sock, mode socket, target windows:7400, 8 connections at most
+  bridge | 2026/11/12 18:55:21 egress kind=bridge target=windows:7400 outcome=ok bytes_up=122 bytes_down=500 ms=2
+  bridge | 2026/11/12 18:55:21 egress kind=bridge target=windows:7400 outcome=ok bytes_up=122 bytes_down=500 ms=1
+PASS R5 the bridge logs each connection (kind=bridge, target windows:7400, outcome ok), none refused
+  bridge networks: bstest_win_internal ; Windows node networks: bstest_gw_internal 
+PASS R6 bridge on win_internal only, Windows node on gw_internal only
+  from win_internal: gateway=none p2p-node=none p2p-node-windows=none ollama-mock=none windows-bridge=resolves windows=resolves open_ports=none
+PASS R7 from win_internal only the bridge and the VM resolve, and no TCP port of the bridge answers (1-65535)
+running hardening check: compose-hardening-check: 42 passed, 0 failed
+PASS R8 running hardening check
+  after the stand-in stopped: bt-windows gone (after about 2 s)
+FAIL R9 gone
+3 bridge log lines after the stop; last: 2026/11/12 18:55:21 egress kind=bridge target=windows:7400 outcome=ok bytes_up=789 bytes_down=554 ms=3
+RESULT: 14 passed, 3 failed

@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "af7fc948d4c1bb93d37289eaaa7a1ece4fd4ad286f3ca1263f6fdf640a354a2e",
+   "size": 2967
+  },
+  "command.txt": {
+   "sha256": "1c8f76ee1f6dca94d74300a6f1ab10ece145b69d10d7b064d652e2254ba5eaf7",
+   "size": 167
+  },
+  "environment.md": {
+   "sha256": "1e5af0c1e2639e697853e6e4912f89a45565dd9a57033f5e890fe5cb58e07bec",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "0b5ace2b89dd640c9946e0b763cd0ba1750576f1048aafbccbe8bddab4f93a45",
+   "size": 3922
+  },
+  "projects/input/bridge_stack.sh": {
+   "sha256": "428989e5e6eaadd483ec31e347497ebc3d74f244d7dc615037add6ea21f35e17",
+   "size": 21719
+  },
+  "results/summary.txt": {
+   "sha256": "fe4e8cd6e6cc336d762d6d7d94261d960f9a57b7159fef2c22d6f3c1f256e09e",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "43bc8af107024b1d7f39d6421cdde7a2904957683f5cad80742ec0b47425d823",
+  "run_id": "2026-11-12_190352Z_egress-socket-bridge_3b170d2"
+ },
+ "run": {
+  "area": "windows-bridge-stack",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "3b170d2ad468ebc7d47fccc9568223ef7cc2ab25",
+  "count_unit": "",
+  "date_utc": "2026-11-12T19:04:49Z",
+  "dirty": false,
+  "duration_s": 52.9,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_190449Z_windows-bridge-stack_3b170d2",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 5
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows node and socket bridge: Compose, setup.sh and a cloud stack with a stand-in runner (after the main merge)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

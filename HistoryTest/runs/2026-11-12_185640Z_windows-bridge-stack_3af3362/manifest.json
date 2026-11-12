@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "8cf51ee73d90d3c1dd95d2300246e89239c5f28379fba271bb53d1704456fc4e",
+   "size": 3029
+  },
+  "command.txt": {
+   "sha256": "1c8f76ee1f6dca94d74300a6f1ab10ece145b69d10d7b064d652e2254ba5eaf7",
+   "size": 167
+  },
+  "environment.md": {
+   "sha256": "984623fc7d858a1e83bcf279a4302f75967cacc2d8686c7437c774d34a19a097",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "eca3deca8edecae5cb114f64c8a27ced28eda1d7e7bc7bab7ecfb0f6c5ce44a8",
+   "size": 3922
+  },
+  "projects/input/bridge_stack.sh": {
+   "sha256": "428989e5e6eaadd483ec31e347497ebc3d74f244d7dc615037add6ea21f35e17",
+   "size": 21719
+  },
+  "results/summary.txt": {
+   "sha256": "76d1c97a4ad4fb2ceb3ae14c9de91f1fb11a4a85706dc84983ee7fb7ff68d3db",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "177c30264457459cc57753c50831865bf208faa9c3487a1a32637c554eb46994",
+  "run_id": "2026-11-12_185511Z_windows-bridge-stack_3af3362"
+ },
+ "run": {
+  "area": "windows-bridge-stack",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "3af3362454e7c23b9bc99b62f0079c78845856be",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:56:40Z",
+  "dirty": true,
+  "duration_s": 53.7,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_185640Z_windows-bridge-stack_3af3362",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 5
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows node and socket bridge: Compose, setup.sh and a cloud stack with a stand-in runner (second run)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

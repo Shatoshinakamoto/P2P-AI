@@ -13,12 +13,17 @@
 #                    second egress proxy that allows Microsoft's download hosts only, installs it, runs our
 #                    install.bat and shuts down. setup.sh runs it in the foreground and then removes it.
 #   windows          (profile windows) every start after that: the same VM on win_internal only, an internal
-#                    network with no route to the internet, the LAN or the host.
-# This slice has no job runner inside the VM yet (the next slice adds it and links the node to win_internal), so
-# the running VM talks to nothing; it proves the install, the boot and the isolation.
+#                    network with no route to the internet, the LAN or the host. The Windows runner in the VM
+#                    (installed by install.bat, part 2b) listens on its own address, port 7400.
+# With the running VM (profile windows) come two more services (part 3a, 2026-11-12):
+#   windows-bridge     the one container on win_internal besides the VM: it listens on a Unix socket in the
+#                      windows_sock volume and carries each connection to windows:7400, nowhere else
+#                      (p2pegress mode socket). It listens on no network address, so the VM cannot reach it.
+#   p2p-node-windows   a second node of this volunteer, for Windows jobs: the same image and settings as p2p-node,
+#                      its own identity, its runner reached through the bridge's socket; it never joins win_internal.
 #
 # Networks:
-#   win_internal  internal  the running VM only (the node joins in the next slice)
+#   win_internal  internal  the running VM and windows-bridge (never a node)
 #   win_prep      internal  windows-prepare and windows-egress
 #   win_out       bridge    windows-egress only: Microsoft's public download hosts on port 443, nothing private
 #
@@ -29,7 +34,8 @@
 #     of the VM before it meets the container.
 #   - Every other capability is dropped; no-new-privileges; Docker's default seccomp and AppArmor/SELinux profiles
 #     stay on; no tap device and no NET_ADMIN: user-mode networking (passt) forwards only the listed ports in.
-#   - No host folder is mounted; the disk is a named volume. No port is published. The admin password is a Compose
+#   - No host folder is mounted but the public ./gateway folder, read-only (a remote gateway's public key, as for
+#     the node); the disk is a named volume. No port is published. The admin password is a Compose
 #     secret read by the entry wrapper, never a container setting (CWE-526).
 #   - The entry wrapper refuses settings that would widen the VM's reach (raw QEMU arguments, DHCP on a macvlan,
 #     a Samba share, host port lists), forces SHA-256 verification of the downloaded media, turns QEMU's VNC server
@@ -188,6 +194,102 @@ services:
     networks: [win_internal]
 
   # ---------------------------------------------------------------------------------------------
+  # The bridge between the Windows node and the runner in the VM (profile windows; p2pegress mode socket,
+  # docs/features/egress-proxy.md "Socket bridge"). The node never joins win_internal: the VM is untrusted once
+  # jobs run in it. The bridge listens on a Unix socket only, so nothing on win_internal can connect to it; each
+  # connection from the node goes to windows:7400 and nowhere else (private addresses only, NIST SC-7, AC-4).
+  windows-bridge:
+    image: ${P2P_EGRESS_IMAGE:-p2p-ai/egress:dev}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.egress
+    profiles: [windows]
+    environment:
+      P2P_EGRESS_MODE: socket
+      P2P_EGRESS_SOCKET: /run/p2p-windows/sandbox.sock
+      # SECURITY: the one target; a public, loopback or link-local answer for this name is refused.
+      P2P_EGRESS_SOCKET_TARGET: windows:7400
+      P2P_EGRESS_MAX_CONNS: "8"
+      P2P_EGRESS_RATE_PER_MIN: "120"
+      # Longer than the runner's longest job: the node waits silently for the answer.
+      P2P_EGRESS_IDLE_S: "3900"
+    # SECURITY: its own UID; the node's group (10001), so the node can use the socket (mode 0660) and nobody else.
+    user: "10008:10001"
+    networks: [win_internal]
+    volumes:
+      - windows_sock:/run/p2p-windows
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.5
+    pids_limit: 64
+    ulimits: { core: 0 }
+    healthcheck:
+      # The socket exists (the check does not connect, so it never opens a connection to the VM).
+      test: ["CMD", "/p2pegress", "--healthcheck"]
+      interval: 3s
+      timeout: 4s
+      retries: 10
+    restart: unless-stopped
+
+  # ---------------------------------------------------------------------------------------------
+  # The Windows node (profile windows): a second node of this volunteer that takes Windows jobs. The same image and
+  # hardening as p2p-node; its own identity key (node_windows_data); its sandbox socket is the bridge's. It has no
+  # network to Ollama, so it lists no models and the gateway sends it no inference, only runs whose platform
+  # requirements the Windows runner meets (the runner reports its platform record).
+  p2p-node-windows:
+    image: ${P2P_NODE_IMAGE:-p2p-ai/node:go}
+    build:
+      context: ../..
+      dockerfile: deploy/Dockerfile.node.go
+    profiles: [windows]
+    depends_on:
+      gateway: { condition: service_healthy, required: false }
+      windows-bridge: { condition: service_healthy }
+    environment:
+      P2P_NODE_NAME: ${P2P_NODE_NAME:?Set P2P_NODE_NAME in .env}-windows
+      P2P_NODE_GATEWAY_URL: ${P2P_GATEWAY_NODE_URL:?Set P2P_GATEWAY_NODE_URL in .env}
+      P2P_NODE_GATEWAY_ID: ${P2P_GATEWAY_ID:?Set P2P_GATEWAY_ID in .env}
+      P2P_NODE_GATEWAY_PUBKEY_FILE: ${P2P_GATEWAY_PUBKEY_PATH:-/keys/gateway_public_key_hex}
+      # SECURITY: the same Compose secret as p2p-node, never .env (CWE-526).
+      P2P_NODE_ENROLL_TOKEN_FILE: /run/secrets/enroll_token
+      P2P_NODE_REQUIRE_HTTPS: "1"
+      P2P_NODE_TLS_CA_FILE: ${P2P_NODE_TLS_CA_FILE:-}
+      P2P_NODE_TLS_PIN_SHA256: ${P2P_NODE_TLS_PIN_SHA256:-}
+      # Required by the node's start-up checks; unreachable from this node's networks, so it lists no models.
+      P2P_NODE_OLLAMA_URL: ${P2P_NODE_OLLAMA_URL:-http://ollama:11434}
+      P2P_NODE_MODELS: ${P2P_NODE_MODELS:?Set P2P_NODE_MODELS in .env}
+      P2P_NODE_HEARTBEAT_S: ${P2P_NODE_HEARTBEAT_S:-5}
+      # Hardware claims: the VM's (the gateway caps them at what its operator approved, CWE-345).
+      P2P_NODE_CPU_CORES: ${P2P_WINDOWS_CPUS:-4}
+      P2P_NODE_RAM_GB: ${P2P_WINDOWS_RAM_GB:-8}
+      P2P_NODE_GPUS: ""
+      P2P_NODE_PLATFORM: auto
+      # The runner in the VM, through the bridge.
+      P2P_NODE_SANDBOX_SOCKET: /run/p2p-windows/sandbox.sock
+    secrets: [enroll_token]
+    volumes:
+      - ./gateway:/gateway:ro
+      - gateway_pub:/keys:ro
+      # The Windows node's own identity key, created owner-only on first start. Back it up.
+      - node_windows_data:/data
+      # The bridge's socket folder, read-only: the node connects, nothing more.
+      - windows_sock:/run/p2p-windows:ro
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs: ["/tmp"]
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 256
+    restart: unless-stopped
+    # SECURITY: the gateway's internal network only (compose.windows-remote.yml adds the relay for a remote
+    # gateway); never win_internal, never backend (NIST SC-7).
+    networks: [gw_internal]
+
+  # ---------------------------------------------------------------------------------------------
   # Isolation probes for the VM's networks (profile probe; setup.sh runs them with --windows). Each sits where the
   # VM's traffic leaves its container (passt sends the guest's connections out through the container's own
   # network), tries what must stay unreachable and what is needed.
@@ -241,6 +343,13 @@ volumes:
   # The VM's disk (64 GB by default, grows as Windows writes) and the downloaded media. Back it up or remove it
   # with `docker volume rm p2p-volunteer_windows_storage` to start over.
   windows_storage: {}
+  # The Windows node's identity key (part 3a).
+  node_windows_data: {}
+  # The bridge's socket folder on tmpfs, so the socket never touches disk; owned by the bridge, searchable by the
+  # node's group (10001), nobody else (mode 0750), like compose.yml's sandbox_sock.
+  windows_sock:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10008,gid=10001,mode=0750" }
 
 networks:
   # SECURITY: internal and without a host address on the bridge (inhibit_ipv4), like compose.yml's internal

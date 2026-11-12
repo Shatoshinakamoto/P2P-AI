@@ -9,7 +9,7 @@
 //
 // Configuration is read from the environment (trust boundary: the volunteer who runs the node):
 //
-//	P2P_EGRESS_MODE            docs | open (required; there is no default, so the volunteer chooses)
+//	P2P_EGRESS_MODE            docs | open | gateway | socket (required; there is no default, so the volunteer chooses)
 //	P2P_EGRESS_LISTEN          listen address (default :3128)
 //	P2P_EGRESS_ALLOW_HOSTS     mode docs: hosts added to the built-in list (comma or space separated;
 //	                           `.example.org` also covers every name below it)
@@ -31,6 +31,12 @@
 //	P2P_EGRESS_MAX_CONNS              tunnels at the same time, 1-256 (default 16 in this mode)
 //	P2P_EGRESS_IDLE_S                 seconds a tunnel may stay silent before it is closed, 30-3600 (default 300)
 //	P2P_EGRESS_LISTEN                 as above
+//
+// Mode socket (added 2026-11-12) runs the socket bridge instead (internal/egress/bridge.go, socket.go): a Unix
+// socket shared with a node, every connection carried to one private host:port, the Windows runner in the VM of the
+// "with Windows" release. It reads P2P_EGRESS_SOCKET, P2P_EGRESS_SOCKET_TARGET, P2P_EGRESS_RATE_PER_MIN (default
+// 120), P2P_EGRESS_MAX_CONNS (1-64, default 8) and P2P_EGRESS_IDLE_S (60-7200, default 3900); --healthcheck checks
+// that the socket exists.
 //
 // Exit codes: 0 clean stop, --check ok or --healthcheck ok; 1 runtime failure or an unhealthy
 // proxy; 2 invalid configuration or running as root.
@@ -124,7 +130,7 @@ func loadConfig() (egress.Config, string, error) {
 	var cfg egress.Config
 	mode := egress.Mode(strings.TrimSpace(os.Getenv("P2P_EGRESS_MODE")))
 	if mode != egress.ModeDocs && mode != egress.ModeOpen {
-		return cfg, "", errors.New("P2P_EGRESS_MODE must be docs, open or gateway")
+		return cfg, "", errors.New("P2P_EGRESS_MODE must be docs, open, gateway or socket")
 	}
 	cfg.Policy.Mode = mode
 	allowText := os.Getenv("P2P_EGRESS_ALLOW_HOSTS")
@@ -190,6 +196,10 @@ func main() {
 	if *showVersion {
 		fmt.Println("p2pegress " + version)
 		return
+	}
+	// Mode socket (the bridge to the Windows runner, socket.go) has its own settings, listener and health check.
+	if egress.Mode(strings.TrimSpace(os.Getenv("P2P_EGRESS_MODE"))) == egress.ModeSocket {
+		os.Exit(runSocket(*check, *health))
 	}
 	gatewayMode := egress.Mode(strings.TrimSpace(os.Getenv("P2P_EGRESS_MODE"))) == egress.ModeGateway
 	var (

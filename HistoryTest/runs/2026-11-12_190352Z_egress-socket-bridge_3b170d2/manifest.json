@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f8477ea2eab289dd0a3588e58a1ddbd1fcff3e96e52a4f1da2bf0ae7e539a3c5",
+   "size": 2036
+  },
+  "command.txt": {
+   "sha256": "84442dff3b9131a991555dbaebbd737a41b6871e57469fc4a47cf6c946d36035",
+   "size": 167
+  },
+  "environment.md": {
+   "sha256": "11bcf039e51d4279dfffaadce8ba78ef038c969037cbdaaa0c11908c2254ad84",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "77c7b2c64e8509386e0703c73e0d90923723b5a5c5e07ccb3ec56d0424003d4e",
+   "size": 3079
+  },
+  "projects/input/go_checks.sh": {
+   "sha256": "85cdbfc1c48dcc310bbbe9b589f74f9ede78147d7586fb7987ce66d334610b9b",
+   "size": 3537
+  },
+  "results/summary.txt": {
+   "sha256": "61fabd93fdb52ff08bd7636ebd239b05fe691e04cbde1d6823b809970a9325e6",
+   "size": 262
+  }
+ },
+ "previous": {
+  "manifest_sha256": "379a04bbe25593eefd60be645a6bef0964d0309beedad6466af9af4c97108ce3",
+  "run_id": "2026-11-12_185927Z_backup-pins_2c91c6b"
+ },
+ "run": {
+  "area": "egress-socket-bridge",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "3b170d2ad468ebc7d47fccc9568223ef7cc2ab25",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T19:03:52Z",
+  "dirty": false,
+  "duration_s": 56.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_190352Z_egress-socket-bridge_3b170d2",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 10,
+  "record": "captured",
+  "redactions": {
+   "projects/input/go_checks.sh": {
+    "private-ip": 1
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Socket bridge in p2pegress: Go vet, tests, govulncheck and --check (part 3a, after the main merge)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

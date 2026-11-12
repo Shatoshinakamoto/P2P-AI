@@ -154,13 +154,19 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-12 19:07:30 | rust-pin-setup | `f48ee9a` | pass | [rust-pin-setup](runs/2026-11-12_190730Z_rust-pin-setup_f48ee9a/RUN.md) |
 | 2026-11-12 19:07:27 | rust-pin-setup | `f48ee9a` | pass | [rust-pin-setup](runs/2026-11-12_190727Z_rust-pin-setup_f48ee9a/RUN.md) |
+| 2026-11-12 19:06:48 | windows-bridge-docs | `3b170d2` | pass | [Docs of the Windows node and its socket bridge (part 3a)](runs/2026-11-12_190648Z_windows-bridge-docs_3b170d2/RUN.md) |
+| 2026-11-12 19:04:49 | windows-bridge-stack | `3b170d2` | pass | [Windows node and socket bridge: Compose, setup.sh and a cloud stack with a stand-in runner (after the main merge)](runs/2026-11-12_190449Z_windows-bridge-stack_3b170d2/RUN.md) |
+| 2026-11-12 19:03:52 | egress-socket-bridge | `3b170d2` | pass | [Socket bridge in p2pegress: Go vet, tests, govulncheck and --check (part 3a, after the main merge)](runs/2026-11-12_190352Z_egress-socket-bridge_3b170d2/RUN.md) |
 | 2026-11-12 18:59:27 | backup-pins | `2c91c6b` | pass | [backup-pins](runs/2026-11-12_185927Z_backup-pins_2c91c6b/RUN.md) |
 | 2026-11-12 18:59:02 | backup-pins | `2c91c6b` | fail | [backup-pins](runs/2026-11-12_185902Z_backup-pins_2c91c6b/RUN.md) |
 | 2026-11-12 18:58:51 | backup-pins | `2c91c6b` | pass | [backup-pins](runs/2026-11-12_185851Z_backup-pins_2c91c6b/RUN.md) |
 | 2026-11-12 18:58:09 | backup-pins | `2c91c6b` | pass | [backup-pins](runs/2026-11-12_185809Z_backup-pins_2c91c6b/RUN.md) |
+| 2026-11-12 18:58:00 | egress-socket-bridge | `3af3362` | pass | [Socket bridge in p2pegress: Go vet, tests, govulncheck and --check (part 3a)](runs/2026-11-12_185800Z_egress-socket-bridge_3af3362/RUN.md) |
 | 2026-11-12 18:57:55 | backup-pins | `2c91c6b` | pass | [backup-pins](runs/2026-11-12_185755Z_backup-pins_2c91c6b/RUN.md) |
 | 2026-11-12 18:57:41 | backup-pins | `2c91c6b` | pass | [backup-pins](runs/2026-11-12_185741Z_backup-pins_2c91c6b/RUN.md) |
+| 2026-11-12 18:56:40 | windows-bridge-stack | `3af3362` | pass | [Windows node and socket bridge: Compose, setup.sh and a cloud stack with a stand-in runner (second run)](runs/2026-11-12_185640Z_windows-bridge-stack_3af3362/RUN.md) |
 | 2026-11-12 18:55:19 | backup-pins | `2c91c6b` | pass | [backup-pins](runs/2026-11-12_185519Z_backup-pins_2c91c6b/RUN.md) |
+| 2026-11-12 18:55:11 | windows-bridge-stack | `3af3362` | fail | [Windows node and socket bridge: Compose, setup.sh and a cloud stack with a stand-in runner](runs/2026-11-12_185511Z_windows-bridge-stack_3af3362/RUN.md) |
 | 2026-11-12 18:54:48 | backup-pins | `2c91c6b` | pass | [backup-pins](runs/2026-11-12_185448Z_backup-pins_2c91c6b/RUN.md) |
 | 2026-11-12 18:44:12 | node-go | `3af3362` | pass | [Go node tests on Windows after go.mod move to go 1.27.0](runs/2026-11-12_184412Z_node-go_3af3362/RUN.md) |
 | 2026-11-12 18:44:12 | clients-go | `3af3362` | pass | [Go client SDK e2e on Windows (TLS, 0600 check skipped on Windows)](runs/2026-11-12_184412Z_clients-go_3af3362-2/RUN.md) |

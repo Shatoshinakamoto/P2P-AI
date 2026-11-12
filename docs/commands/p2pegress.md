@@ -10,19 +10,22 @@ The egress proxy of a volunteer node's internet tools and its test client
 volunteer's LAN, the host, other containers and cloud metadata addresses. In mode `gateway` (added 2026-11-12) it
 is instead the **gateway relay** of the all-in-one stack's remote mode: a CONNECT-only relay that lets the node
 reach its remote gateway's `host:port` and nothing else ([features/egress-proxy.md](../features/egress-proxy.md)
-section 2.1).
+section 2.1). In mode `socket` (added 2026-11-12, Windows VM release part 3a) it is the **socket bridge**: it
+listens on a Unix socket only and carries every connection to one private `host:port`, the Windows runner in the VM
+(section 2.2 of the feature page).
 
 **Synopsis:** `p2pegress [--check] [--healthcheck] [--version]`
 
-**Privileges:** none. It listens above port 1024, needs no capability and **refuses to run as root** (exit 2). In
-the image it runs as UID 10003.
+**Privileges:** none. It listens above port 1024 (mode `socket`: on a Unix socket only), needs no capability and
+**refuses to run as root** (exit 2). In the image it runs as UID 10003; the Windows release's `windows-bridge` runs it
+as `10008:10001` (its own UID, the node's group).
 
 ### Flags
 
 | Flag | Argument | Default | What it does | Security |
 |---|---|---|---|---|
 | `--check` | none | off | Reads the configuration, reports it and exits 0, or 2 when a setting is wrong. Opens no socket. | Use it before starting a changed configuration. |
-| `--healthcheck` | none | off | Asks the running proxy on `127.0.0.1:<port>` for `/healthz`; exit 0 or 1. For the compose healthcheck (the image has no shell). | Connects to loopback only. |
+| `--healthcheck` | none | off | Asks the running proxy on `127.0.0.1:<port>` for `/healthz`; exit 0 or 1. For the compose healthcheck (the image has no shell). Mode `socket`: checks that the socket exists, without connecting. | Connects to loopback only; mode `socket` opens no connection at all (none to the VM). |
 | `--version` | none | off | Prints `p2pegress <version>` and exits. | none |
 
 There are no flags that weaken a control: no "any port", no "skip checks". The one switch that opens private
@@ -32,7 +35,7 @@ addresses, `P2P_EGRESS_GATEWAY_ALLOW_PRIVATE`, exists only in mode `gateway` and
 
 | Variable | Type | Default | Allowed | What it does | Security |
 |---|---|---|---|---|---|
-| `P2P_EGRESS_MODE` | word | none, **required** | `docs`, `open`, `gateway` | `docs`: only allow-listed hosts. `open`: every public host except blocked ones. `gateway`: the gateway relay (table below). | No default on purpose: the volunteer chooses. `docs` is the recommended value for web tools (NIST CM-7). |
+| `P2P_EGRESS_MODE` | word | none, **required** | `docs`, `open`, `gateway`, `socket` | `docs`: only allow-listed hosts. `open`: every public host except blocked ones. `gateway`: the gateway relay. `socket`: the socket bridge (tables below). | No default on purpose: the volunteer chooses. `docs` is the recommended value for web tools (NIST CM-7). |
 | `P2P_EGRESS_LISTEN` | `host:port` | `:3128` | any listen address | Where the proxy listens. | Never publish this port on the host: it would lend the volunteer's connection to others. |
 | `P2P_EGRESS_ALLOW_HOSTS` | host list | empty | host names, comma or space separated; `.example.org` also covers names below it | Mode `docs`: added to the built-in list. | Every entry widens what a model can read. Avoid sites with arbitrary user content. |
 | `P2P_EGRESS_ALLOW_DEFAULTS` | `0`/`1` | `1` | `0`, `1` | Mode `docs`: `0` drops the built-in list ([files/egress-docs-allowlist.md](../files/egress-docs-allowlist.md)). | `0` with an empty `ALLOW_HOSTS` stops the start (nothing would be allowed). |
@@ -60,12 +63,23 @@ The relay accepts clients on private and loopback addresses only, answers `GET /
 method (`405`). An IP-literal target that the address rule refuses stops the start, so a wrong `.env` fails at
 once rather than at the first connection.
 
+**Mode `socket` (the socket bridge).** Only these variables apply; `P2P_EGRESS_LISTEN`, the lists and the budget do
+not (there is no TCP listener and no request to read).
+
+| Variable | Type | Default | Allowed | What it does | Security |
+|---|---|---|---|---|---|
+| `P2P_EGRESS_SOCKET` | path | none, **required** | an absolute, clean path of at most 100 bytes, characters `A-Z a-z 0-9 . _ / -`, no `..` | The Unix socket to create (mode 0660). Its folder must exist and be a real folder, not a link. A socket already there (left by the last start) is replaced; anything else there stops the start. | CWE-22, CWE-59, CWE-732. In the stack: `/run/p2p-windows/sandbox.sock` in the `windows_sock` volume. |
+| `P2P_EGRESS_SOCKET_TARGET` | `host:port` | none, **required** | one entry; a DNS name, an IPv4 address or `[IPv6]`, and a port 1-65535; an IP must be private | Where every connection goes. | The one way out. At connect time every answer for the name must be private (10/8, 172.16/12, 192.168/16, 100.64/10, fc00::/7); public, loopback, link-local and metadata answers are refused whatever the setting (CWE-918). In the stack: `windows:7400`. |
+| `P2P_EGRESS_RATE_PER_MIN` | integer | `120` | 1-6000 | New connections per minute. | CWE-400. The node asks for the runner's info every 30 s and opens one connection per job. |
+| `P2P_EGRESS_MAX_CONNS` | integer | `8` | 1-64 | Connections at the same time. | CWE-770. |
+| `P2P_EGRESS_IDLE_S` | integer | `3900` | 60-7200 | A connection with no bytes in either direction for this long is closed. | CWE-400. Longer than the runner's longest job (3600 s): the node waits silently for a job's answer. |
+
 ### Exit codes
 
 | Code | Meaning |
 |---|---|
 | 0 | Clean stop (SIGINT, SIGTERM), `--check` ok, `--healthcheck` ok, `--version`. |
-| 1 | Runtime failure (cannot listen), or `--healthcheck` found the proxy unhealthy. |
+| 1 | Runtime failure (cannot listen; mode `socket`: the socket's folder is missing or a link, or something that is not a socket is at the path), or `--healthcheck` found the proxy unhealthy (mode `socket`: no socket at the path). |
 | 2 | Invalid configuration, or started as root. |
 
 ### Output
@@ -86,6 +100,18 @@ Mode `gateway` logs one line per tunnel; `target` is `-` when the request named 
 2026/11/12 12:40:05 egress kind=relay target=- outcome=refused:host_not_listed bytes_up=0 bytes_down=0 ms=0
 ```
 
+Mode `socket` logs one line per connection; `target` is always the configured one:
+
+```
+2026/11/12 18:55:16 p2pegress 0.1.0: listening on /run/p2p-windows/sandbox.sock, mode socket, target windows:7400, 8 connections at most
+2026/11/12 18:55:21 egress kind=bridge target=windows:7400 outcome=ok bytes_up=122 bytes_down=500 ms=2
+2026/11/12 18:57:20 egress kind=bridge target=windows:7400 outcome=refused:resolve_failed bytes_up=0 bytes_down=0 ms=0
+```
+
+Its refusal codes: `busy`, `rate_limited`, `resolve_failed` (the VM container is not running),
+`address_not_allowed`, `connect_failed` (nothing answers on the port yet). A refused connection is closed without a
+byte.
+
 ### Examples
 
 ```sh
@@ -104,6 +130,13 @@ P2P_EGRESS_MODE=gateway P2P_EGRESS_GATEWAY_TARGETS=gw.example.org:8090 p2pegress
 
 # Gateway relay for a gateway on the volunteer's LAN (setup.sh --gateway-on-lan).
 P2P_EGRESS_MODE=gateway P2P_EGRESS_GATEWAY_TARGETS=192.168.1.20:8090 P2P_EGRESS_GATEWAY_ALLOW_PRIVATE=1 p2pegress
+
+# Socket bridge: validate the Windows release's settings (deploy/volunteer/compose.windows.yml, windows-bridge).
+P2P_EGRESS_MODE=socket P2P_EGRESS_SOCKET=/run/p2p-windows/sandbox.sock P2P_EGRESS_SOCKET_TARGET=windows:7400 p2pegress --check
+
+# Socket bridge with tighter limits: 2 connections at once, idle connections closed after 20 minutes.
+P2P_EGRESS_MODE=socket P2P_EGRESS_SOCKET=/run/bridge/runner.sock P2P_EGRESS_SOCKET_TARGET=runner:7400 \
+  P2P_EGRESS_MAX_CONNS=2 P2P_EGRESS_IDLE_S=1200 p2pegress
 ```
 
 ## `p2pegress-probe`

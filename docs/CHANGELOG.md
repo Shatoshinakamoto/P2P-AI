@@ -5,6 +5,38 @@
   `--lang rust`. The refusal dated from before the Rust node's own `tls{...}` support (2026-11-08). New
   `RustNodeTakesTheTlsBlock` in `scripts/test_node_entrypoint.py`: the TLS block the entrypoint writes (CA file and two
   pins) is loaded by the real Rust node (`--print-capabilities`), and a bad pin list or a missing CA file stops it.
+## 2026-11-12 - The Windows node and its socket bridge (Windows VM release, part 3a)
+
+### Added
+- `p2pegress` mode `socket`, the **socket bridge** (`P2P-AI-Nodes/Go/internal/egress/bridge.go`,
+  `cmd/p2pegress/socket.go`): it listens on a Unix socket only (mode 0660) and carries every connection to one
+  configured private `host:port`. Settings `P2P_EGRESS_SOCKET`, `P2P_EGRESS_SOCKET_TARGET`,
+  `P2P_EGRESS_RATE_PER_MIN` (120), `P2P_EGRESS_MAX_CONNS` (8), `P2P_EGRESS_IDLE_S` (3900); `--healthcheck` checks
+  that the socket exists without connecting; one log line per connection (`kind=bridge`); refusal code
+  `address_not_allowed` ([commands/p2pegress.md](commands/p2pegress.md), [features/egress-proxy.md](features/egress-proxy.md)
+  section 2.2).
+- `compose.windows.yml`, profile `windows`: `windows-bridge` (the bridge, the only container on `win_internal`
+  besides the VM, target `windows:7400`) and `p2p-node-windows` (a second node of the volunteer, `<name>-windows`,
+  its own identity key, the VM's cores and memory, the bridge's socket as its sandbox, on `gw_internal` only), and
+  the volumes `windows_sock` (tmpfs, 10008:10001, 0750) and `node_windows_data`.
+- `deploy/volunteer/compose.windows-remote.yml`: with a remote gateway the Windows node uses the gateway relay like
+  `p2p-node`; `setup.sh --windows --gateway-url ...` lists it after `compose.windows.yml`.
+
+### Changed
+- `setup.sh --dev-tools` turns on runs for admin keys (`GATEWAY_EXEC=admin`) also when `--windows` is the only
+  environment (`--linux off`); compose tests follow the same rule.
+- [features/volunteer-windows-vm.md](features/volunteer-windows-vm.md): status "parts 1, 2a, 2b and 3a", how the
+  Windows node reaches the runner, new security rows, limitations (tested with a stand-in, a second node to
+  approve), troubleshooting; [configuration/volunteer-compose.md](configuration/volunteer-compose.md): the two
+  services, the overlay, networks and volumes. The `windows` service's key file note now says `/keys` or `/gateway`
+  (corrected; part 2b accepts both).
+
+### Tests
+- Cloud, on the tree merged with main: Go checks of the node module with the bridge
+  (`HistoryTest/runs/2026-11-12_190352Z_egress-socket-bridge_3b170d2`, pass) and a stack with the own gateway, the
+  mock Ollama and a stand-in for the VM's runner (`HistoryTest/runs/2026-11-12_190449Z_windows-bridge-stack_3b170d2`,
+  18 of 18). Earlier runs: `..._185800Z_egress-socket-bridge_3af3362` (pass), `..._185511Z_windows-bridge-stack_3af3362`
+  (fail, harness faults, see its notes) and `..._185640Z_windows-bridge-stack_3af3362` (pass).
 
 ## 2026-11-12 - Backup pins for the gateway certificate (all five nodes)
 
