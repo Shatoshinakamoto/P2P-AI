@@ -1,0 +1,22 @@
+2026-11-12T00:49:34Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-12T00:49:35Z	INFO	Number of language-specific files	num=1
+2026-11-12T00:49:35Z	INFO	[gobinary] Detecting vulnerabilities...
+
+Report Summary
+
+┌───────────┬──────────┬─────────────────┐
+│  Target   │   Type   │ Vulnerabilities │
+├───────────┼──────────┼─────────────────┤
+│ p2pegress │ gobinary │        0        │
+└───────────┴──────────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+📣 [34mNotices:[0m
+  - Version 0.76.2 of Trivy is now available, current version is 0.76.1
+
+To suppress version checks, run Trivy scans with the --skip-version-check flag
+
+rc=0 

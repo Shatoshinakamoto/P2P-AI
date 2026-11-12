@@ -464,7 +464,9 @@ The C++ node (`P2P-AI-Nodes/CPP`) now has the same `self_training` block, idle d
   Ollama calls keep theirs), so an unreachable backend cannot hold the slot past the 120 s deadline for long.
 * *Two watchers per prompt,* as in the Rust node: one thread looks for shutdown, real work and the 120 s deadline
   every 100 ms; the full idle probe (which may start a GPU vendor tool) runs on a thread of its own every
-  `preempt_s` ÷ 2 seconds (0.5 to 2 s), so a slow vendor tool never delays the cheap checks.
+  `preempt_s` ÷ 2 seconds (0.5 to 2 s), so a slow vendor tool never delays the cheap checks. Since 2026-11-12 every
+  vendor tool run is also limited to 5 s and then killed (`src/tool.cpp`; the Rust node's `run_tool_within` likewise),
+  as in the Go, Python and TypeScript nodes, so a stuck tool can no longer hold an eval or the heartbeat.
 * *Shutdown.* The drain waits for a running eval as it does for jobs and an auto-load; an eval that does not end in
   time (for example one stuck in a GPU vendor tool) is abandoned with the rest (`std::_Exit`, NODE-SPEC 11 step 3).
 * *Text.* The JSON library refuses invalid UTF-8 and unpaired surrogates, and the worker checks prompts again, so
@@ -864,6 +866,7 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | S2b container switch, deliberate faults | [2026-11-12_012745Z_deploy_b8dcffa](../../HistoryTest/runs/2026-11-12_012745Z_deploy_b8dcffa/RUN.md): 9 faults in the new entrypoint section, one at a time, cloud | pass (9 of 9 caught) |
 | S2b container switch, Compose files | [2026-11-12_012802Z_deploy_b8dcffa](../../HistoryTest/runs/2026-11-12_012802Z_deploy_b8dcffa/RUN.md): `scripts/compose-hardening-check.py --placeholders` on the three changed files, cloud | pass |
 | S2b end to end, Windows changes to the script | [2026-11-12_014244Z_selftrain_71bdb34](../../HistoryTest/runs/2026-11-12_014244Z_selftrain_71bdb34/RUN.md): `scripts/selftrain_e2e.py` (Go node) after the Windows changes, cloud (Linux; the Windows branches run in PC batch st2) | pass (18 of 18) |
+| Rust and C++ hardware tool time limit | [2026-11-12_015711Z_node-rust_558627b](../../HistoryTest/runs/2026-11-12_015711Z_node-rust_558627b/RUN.md) (Rust 150 tests), [2026-11-12_015723Z_node-cpp_558627b](../../HistoryTest/runs/2026-11-12_015723Z_node-cpp_558627b/RUN.md) (C++ 129 tests), [2026-11-12_015853Z_node_558627b](../../HistoryTest/runs/2026-11-12_015853Z_node_558627b/RUN.md) (12 of 12 faults), [2026-11-12_015813Z_node-rust_558627b](../../HistoryTest/runs/2026-11-12_015813Z_node-rust_558627b/RUN.md) and [2026-11-12_015813Z_node-cpp_558627b](../../HistoryTest/runs/2026-11-12_015813Z_node-cpp_558627b/RUN.md) (Windows builds), cloud | pass |
 
 Not tested yet: a real model answering the questions, the Go and the Python node's worker on Windows (user-input and
 battery readings stop a running eval; the Python node's Windows calls have not run anywhere yet), the TypeScript

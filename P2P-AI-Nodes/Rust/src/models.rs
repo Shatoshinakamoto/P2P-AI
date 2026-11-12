@@ -1,6 +1,8 @@
 //! Hardware-aware model selection (NODE-SPEC section 5) and hardware detection (section 8).
 use crate::config::{Config, HARD_MAX_MODELS};
-use std::process::Command;
+use std::io::Read;
+use std::process::{Command, Stdio};
+use std::time::{Duration, Instant};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct CatalogModel {
@@ -126,12 +128,78 @@ pub fn parse_nvidia_smi(text: &str) -> Vec<Gpu> {
     gpus
 }
 
+/// How long a local hardware tool (nvidia-smi, rocm-smi, PowerShell WMI, vm_stat) may run: the same 5 s as the Go,
+/// Python and TypeScript nodes.
+pub const TOOL_TIMEOUT: Duration = Duration::from_secs(5);
+/// The most output kept from one tool run (the C++ node's bound): enough for many GPUs, never unbounded memory.
+pub const TOOL_MAX_OUTPUT: u64 = 1 << 20;
+
+/// Run a local hardware tool and return its standard output, or "" when it is missing, fails or is too slow.
+///
+/// `name` and `args` are fixed strings from this crate, never input from the network. The caller is the heartbeat
+/// and the self-training idle check, so a hanging vendor tool (a stuck GPU driver can do that) must not stall them.
+///
+/// SECURITY: fixed argv, no shell (CWE-78). The child runs at most `timeout` and is then killed and reaped
+/// (CWE-400: a hung tool cannot block the node; no zombie is left). Its stdout is read on a helper thread so a full
+/// pipe cannot deadlock the wait, and at most `TOOL_MAX_OUTPUT` bytes are kept (CWE-770). Stdin and stderr are null,
+/// so the tool cannot wait on input and its messages never reach the node's log.
+pub fn run_tool_within(name: &str, args: &[&str], timeout: Duration) -> String {
+    let mut child = match Command::new(name)
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+    {
+        Ok(c) => c,
+        Err(_) => return String::new(),
+    };
+    let mut stdout = match child.stdout.take() {
+        Some(s) => s,
+        None => {
+            let _ = child.kill();
+            let _ = child.wait();
+            return String::new();
+        }
+    };
+    let reader = std::thread::spawn(move || {
+        let mut buf = Vec::new();
+        // Read up to the bound, then drain the rest so the child never blocks on a full pipe.
+        let _ = (&mut stdout).take(TOOL_MAX_OUTPUT).read_to_end(&mut buf);
+        let _ = std::io::copy(&mut stdout, &mut std::io::sink());
+        buf
+    });
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(st)) => break Some(st),
+            Ok(None) if Instant::now() < deadline => std::thread::sleep(Duration::from_millis(20)),
+            _ => {
+                // SECURITY: too slow (or the wait failed): kill and reap, report nothing (fail closed).
+                let _ = child.kill();
+                let _ = child.wait();
+                break None;
+            }
+        }
+    };
+    // The pipe closes when the child exits or is killed, so the reader ends. A grandchild the tool started could
+    // still hold the pipe open; the reader thread is then left to finish on its own instead of blocking the node.
+    let out = match status {
+        Some(st) if st.success() => {
+            let (tx, rx) = std::sync::mpsc::channel();
+            std::thread::spawn(move || {
+                let _ = tx.send(reader.join().unwrap_or_default());
+            });
+            rx.recv_timeout(Duration::from_secs(1)).unwrap_or_default()
+        }
+        _ => Vec::new(),
+    };
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+/// `run_tool_within` with the standard `TOOL_TIMEOUT`.
 pub fn run_tool(name: &str, args: &[&str]) -> String {
-    // SECURITY: fixed argv, no shell (CWE-78). NOTE: std::process has no timeout; the tools are local one-shot CLIs.
-    match Command::new(name).args(args).output() {
-        Ok(o) if o.status.success() => String::from_utf8_lossy(&o.stdout).into_owned(),
-        _ => String::new(),
-    }
+    run_tool_within(name, args, TOOL_TIMEOUT)
 }
 
 pub fn query_gpus() -> Vec<Gpu> {

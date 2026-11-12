@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d41f85269a2b179d1e9e3505035f54efaaa617607afb8a9a6b7fc0a7d590bab8",
+   "size": 1759
+  },
+  "command.txt": {
+   "sha256": "3ad20c9e94b33e7c684b66171948a45ff34cf56778dba057547056c680549023",
+   "size": 295
+  },
+  "environment.md": {
+   "sha256": "3d0d40d4043b5fa366d8df3b7f99639f88875725db2e3fac8ab6395a042e305c",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "f484764a3680c5873caf3af63b11b7f448ffeea98c804e679dbb6b38777bfc2b",
+   "size": 7378
+  },
+  "results/summary.txt": {
+   "sha256": "53b7392182dde115e0b673b8dfe52493881bd6e45d78c53824808f0692c1995a",
+   "size": 269
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a2bb6b101ade9685659f187e279a8ed324dc3137c7688d798e52faf601fefb9a",
+  "run_id": "2026-11-12_015711Z_node-rust_558627b"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "558627bd90fbb90bc563f90f01bd1e2af36af185",
+  "count_unit": "",
+  "date_utc": "2026-11-12T01:57:23Z",
+  "dirty": false,
+  "duration_s": 37.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_015723Z_node-cpp_558627b",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 129,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node: all tests after the hardware tool time limit",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

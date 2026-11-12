@@ -1,0 +1,82 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e65dee4a5e7a0e3f0a9968be77aa8d70ad2df945bb8d0652a2c84823ec9fc4c8",
+   "size": 2030
+  },
+  "command.txt": {
+   "sha256": "d676a767ab5a651137534d4b44f63485d7fa11934bb6133e83da4ecf57b6c1e8",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "0966c3429f937a0db8fa901a883df033cde52dfc3afd6a9c2e1423008b74a289",
+   "size": 172
+  },
+  "logs/tk/rd7-e2e.log": {
+   "sha256": "451ecbcb9f99b0d0083c005dc976c59b88656cb40310c15e242b0bb802ae589a",
+   "size": 16478
+  },
+  "logs/tk/rd7-extra.log": {
+   "sha256": "a103a12584189cf693f04e2328c859264f409868ab4bf39978a1263c8c62317a",
+   "size": 5746
+  },
+  "logs/tk/rd7-genenv2.log": {
+   "sha256": "ba6c29989deda732975d04e52087df9bd8a9337fc1b31d63b8c3b86758cabe92",
+   "size": 64
+  },
+  "logs/tk/rd7-pull.log": {
+   "sha256": "5c8225c34570f51f7ad6f87e08d8999dc193d50aea592cc4c6ff9f0859eacb0c",
+   "size": 24136
+  },
+  "logs/tk/rd7-stack.log": {
+   "sha256": "172da3364535afbe7e5492e30047b271ceb9f5d6e656aa7549156a4937e1e442",
+   "size": 43872
+  },
+  "logs/tk/rd7-up.log": {
+   "sha256": "e079f6e67c8f7a0ff8a168ffb6b461c50976f9d2ef115dd50bce290831ba50b0",
+   "size": 13853
+  },
+  "results/summary.txt": {
+   "sha256": "44ad9d58d565d926073fa3c787f922bc47e3213439f6a971f0911626e78fb9a6",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "10dc7a3f4fb303cd8115bb1660dcd6326deeaa829efa66956e40e020dade29ac",
+  "run_id": "2026-11-12_020331Z_sandbox-sessions_69e2112"
+ },
+ "run": {
+  "area": "toolkits",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T02:17:10Z",
+  "commit": "2722e7518a15567eb087fbe8bc67b993b4e1ea60",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:50:40Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_005040Z_toolkits_2722e75",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/tk/rd7-stack.log": {
+    "private-ip": 102
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Toolkits e2e (qwen2.5:3b) and edit/compose/snapshot extra checks after the diagnostics fix",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed."
+ },
+ "schema": 1
+}

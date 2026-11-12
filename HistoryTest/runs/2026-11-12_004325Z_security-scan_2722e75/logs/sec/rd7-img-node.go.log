@@ -1,0 +1,62 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.node.go
+#1 transferring dockerfile: 3.27kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#3 DONE 0.0s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 186B done
+#4 DONE 0.0s
+
+#5 [internal] load build context
+#5 transferring context: 29.47kB 0.0s done
+#5 DONE 0.0s
+
+#6 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#6 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#6 DONE 0.0s
+
+#7 [stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+#7 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.0s done
+#7 DONE 0.0s
+
+#8 [build 2/4] WORKDIR /src
+#8 CACHED
+
+#9 [build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#9 CACHED
+
+#10 [build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+#10 DONE 6.2s
+
+#11 [stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+#11 CACHED
+
+#12 [stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+#12 DONE 0.0s
+
+#13 [stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+#13 DONE 0.0s
+
+#14 [stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#14 DONE 0.0s
+
+#15 exporting to image
+#15 exporting layers
+#15 exporting layers 0.3s done
+#15 exporting manifest sha256:af7cda68ff26f9641baa72ed574dce763426fbaffc7e5e0ed193a4b008e4eff1 0.0s done
+#15 exporting config sha256:d20569357c3a29ccacc48f70ee3ffbac571444c2c798cf725ed1239299b8b424 0.0s done
+#15 exporting attestation manifest sha256:386ef0d4943a8ebcc7a3717b53fae0760eebd70727983db10ed53cbd16a086d1 0.0s done
+#15 exporting manifest list sha256:796606b404219b3e21b10e24c0193c8c79994b791ff848b31c6af53f89ebb010 0.0s done
+#15 naming to docker.io/rd7/node.go:t done
+#15 unpacking to docker.io/rd7/node.go:t 0.1s done
+#15 DONE 0.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/u6avpq98bim5amyrxhwfcsysz
+rc=0 

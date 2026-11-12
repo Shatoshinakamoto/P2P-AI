@@ -1,0 +1,96 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.sandbox.dev-data-ubi9
+#1 transferring dockerfile: 7.63kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#2 DONE 0.0s
+
+#3 [internal] load metadata for docker.io/redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+#3 DONE 0.0s
+
+#4 [internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#4 DONE 0.0s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 186B done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 DONE 0.0s
+
+#7 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#7 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+#7 DONE 0.1s
+
+#6 [internal] load build context
+#6 transferring context: 8.76kB 0.0s done
+#6 DONE 0.0s
+
+#8 [stage-2  1/12] FROM docker.io/redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5
+#8 resolve docker.io/redhat/ubi9-minimal@sha256:4b79c93106c14ad1c234907f83441ff0e4f8d24e78426a36e159098e9f7e6fa5 0.0s done
+#8 DONE 0.0s
+
+#9 [node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#9 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.0s done
+#9 DONE 0.1s
+
+#10 [build 2/4] WORKDIR /src
+#10 CACHED
+
+#11 [build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#11 CACHED
+
+#12 [build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#12 CACHED
+
+#13 [stage-2  8/12] COPY deploy/requirements/sandbox-dev-data.txt /tmp/requirements-data.txt
+#13 CACHED
+
+#14 [stage-2  4/12] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#14 CACHED
+
+#15 [stage-2  2/12] RUN microdnf -y install --nodocs --setopt=install_weak_deps=0         git-core-2.52.0-1.el9 gcc-11.5.0-14.el9 gcc-c++-11.5.0-14.el9 make-4.3-8.el9         python3.12-3.12.15-1.el9_8 python3.12-pip-23.2.1-5.el9     && microdnf clean all && rm -rf /var/cache/yum /var/cache/dnf
+#15 CACHED
+
+#16 [stage-2  7/12] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#16 CACHED
+
+#17 [stage-2  3/12] RUN ln -s /usr/bin/python3.12 /usr/local/bin/python3     && ln -s /usr/bin/pip3.12 /usr/local/bin/pip3     && ln -s /usr/bin/pip3.12 /usr/local/bin/pip     && python3 --version
+#17 CACHED
+
+#18 [stage-2  6/12] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#18 CACHED
+
+#19 [stage-2  5/12] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#19 CACHED
+
+#20 [node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#20 CACHED
+
+#21 [stage-2  9/12] RUN python3 -m pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt -r /tmp/requirements-data.txt     && rm /tmp/requirements.txt /tmp/requirements-data.txt     && python3 -c "import numpy, pandas, pyarrow; print(numpy.__version__, pandas.__version__, pyarrow.__version__)"
+#21 CACHED
+
+#22 [stage-2 10/12] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox /app     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#22 CACHED
+
+#23 [stage-2 11/12] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#23 DONE 0.3s
+
+#24 [stage-2 12/12] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#24 DONE 0.0s
+
+#25 exporting to image
+#25 exporting layers
+#25 exporting layers 0.3s done
+#25 exporting manifest sha256:6f2c336aa5185fe794a09b597b8112c27ffcd35053fa47548b6b2e4c95749bc9 0.0s done
+#25 exporting config sha256:a2baa83c5b5e43021f0cfa18d5eb628aec0cbb1b2a27dc90c85162f102894f1f 0.0s done
+#25 exporting attestation manifest sha256:79bd6ff91b959b72fd803a14aacd87c83326183fde393969aa78b15017c3a8ed 0.0s done
+#25 exporting manifest list sha256:c4f98c396158d2072c29b260d1765479ff71596fe5cd78e6741dad8d65cd84e6 0.0s done
+#25 naming to docker.io/rd7/sandbox.dev-data-ubi9:t done
+#25 unpacking to docker.io/rd7/sandbox.dev-data-ubi9:t 0.1s done
+#25 DONE 0.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/3vgw461kkb90brur4xszwh9at
+rc=0 

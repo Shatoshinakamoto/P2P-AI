@@ -1,0 +1,11 @@
+id: 2026-11-12_004325Z_security-scan_2722e75
+verdict: pass
+verdict_reason: All checks passed.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 2722e7518a15567eb087fbe8bc67b993b4e1ea60
+machine: pc

@@ -1,0 +1,31 @@
+2026-11-12T00:48:39Z	INFO	[vulndb] Need to update DB
+2026-11-12T00:48:39Z	INFO	[vulndb] Downloading vulnerability DB...
+2026-11-12T00:48:39Z	INFO	[vulndb] Downloading artifact...	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-11-12T00:49:18Z	INFO	[vulndb] Artifact successfully downloaded	repo="mirror.gcr.io/aquasec/trivy-db:2"
+2026-11-12T00:49:18Z	INFO	[vuln] Vulnerability scanning is enabled
+2026-11-12T00:49:33Z	INFO	Detected OS	family="alpine" version="3.24.4"
+2026-11-12T00:49:33Z	INFO	[alpine] Detecting vulnerabilities...	os_version="3.24" repository="3.24" pkg_num=19
+2026-11-12T00:49:33Z	INFO	Number of language-specific files	num=1
+2026-11-12T00:49:33Z	INFO	[gobinary] Detecting vulnerabilities...
+2026-11-12T00:49:33Z	WARN	Using severities from other vendors for some vulnerabilities. Read https://trivy.dev/docs/v0.76/guide/scanner/vulnerability#severity-selection for details.
+
+Report Summary
+
+┌───────────────────────────────────────┬──────────┬─────────────────┐
+│                Target                 │   Type   │ Vulnerabilities │
+├───────────────────────────────────────┼──────────┼─────────────────┤
+│ /in/rd7_node.go_t.tar (alpine 3.24.4) │  alpine  │        0        │
+├───────────────────────────────────────┼──────────┼─────────────────┤
+│ usr/local/bin/p2pnode                 │ gobinary │        0        │
+└───────────────────────────────────────┴──────────┴─────────────────┘
+Legend:
+- '-': Not scanned
+- '0': Clean (no security findings detected)
+
+
+📣 [34mNotices:[0m
+  - Version 0.76.2 of Trivy is now available, current version is 0.76.1
+
+To suppress version checks, run Trivy scans with the --skip-version-check flag
+
+rc=0 
