@@ -174,6 +174,7 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/open-enrollment.md](features/open-enrollment.md) | Phase 3a: nodes may attach without the enrollment token, at public trust only and capped (off by default). |
 | [features/public-consume.md](features/public-consume.md) | Phase 3b: the federation hub accepts members without a token at public trust only, capped (off by default). |
 | [features/decentralized-web.md](features/decentralized-web.md) | Phase 5: `decentralized/web`, the mobile-first React app served by the main gateway with a strict CSP. |
+| [features/p2p-web-decentralized-network.md](features/p2p-web-decentralized-network.md) | P2P-Web admin page **Decentralized network**: nodes, other gateways with reputation, recommendations, attach a node and federation from a decentralized gateway. |
 | [features/decentralized-gateway.md](features/decentralized-gateway.md) | Phase 4a: `decentralized/gateway`, the TypeScript main gateway with discovery advertising and a signed probe. |
 | [features/public-offer-auto.md](features/public-offer-auto.md) | Phase 3d: `GATEWAY_PUBLIC_OFFER` finds the open hub by itself from discovery (verified adverts, own latency probe, random among the fastest). |
 | [features/public-offer.md](features/public-offer.md) | Phase 3c-2: a gateway joins an open hub without a token; only nodes that opted in serve public work. |

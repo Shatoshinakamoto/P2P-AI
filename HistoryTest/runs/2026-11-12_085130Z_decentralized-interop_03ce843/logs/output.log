@@ -1,0 +1,13 @@
+
+> decentralized/gateway: /opt/node22/bin/node /home/user/P2P-AI/decentralized/gateway/scripts/interop-p2p-web.mjs
+PASS decentralized gateway started
+PASS P2P-Web started
+PASS P2P-Web gateway status reads the decentralized gateway
+PASS network page: own nodes shown (1/1)
+PASS network page: recommendations card shown
+PASS network page: attach-a-node settings shown
+PASS network page: other gateways card shown (discovery off)
+PASS gateway admin key never reaches the browser
+PASS network page: no horizontal scroll at 390 px
+PASS no page errors
+OK: P2P-Web works with the decentralized gateway

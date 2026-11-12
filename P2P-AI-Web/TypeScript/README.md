@@ -9,7 +9,7 @@ P2P-AI-Web/TypeScript/
 │   ├── app/
 │   │   ├── page.tsx, layout.tsx   # landing and root layout
 │   │   ├── login/                 # sign-in page
-│   │   ├── app/                   # signed-in pages: chat (page.tsx), projects, keys, usage, join, admin
+│   │   ├── app/                   # signed-in pages: chat (page.tsx), projects, keys, usage, join, admin (incl. admin/network: the decentralized gateway's view)
 │   │   └── api/                   # route handlers: auth, chat, generate, models, tags, projects, conversations, artifacts,
 │   │                              #   api-keys, usage, users, admin, settings, clusters, peers, network, join,
 │   │                              #   gateway, health, version, ui, v1 (OpenAI-compatible)

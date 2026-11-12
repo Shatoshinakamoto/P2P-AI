@@ -148,6 +148,19 @@ the signature, measure latency and how reliably each gateway answers, and join t
 
 Because of the address rules, a full discovery run needs real public machines; on one machine you can only test the parts.
 
+## 6b. Optional: use the original web app P2P-Web with this gateway
+
+P2P-Web (`P2P-AI-Web/TypeScript`) adds accounts, MFA and saved conversations on top of a gateway. Point it at this gateway:
+`GATEWAY_URL=http://127.0.0.1:8180` and `GATEWAY_ADMIN_KEY` set from your secrets store (in development, the value in
+`decentralized/.dev/admin.key`). Its admin menu then has **Decentralized network**. Prove it on one machine:
+
+```bash
+cd P2P-AI-Web/TypeScript && npm ci && npx next build && cd ../..
+node decentralized/run.mjs check-web
+```
+
+It ends with `OK: P2P-Web works with the decentralized gateway`.
+
 ## 7. Production checklist
 
 1. TLS on the API (`GATEWAY_TLS_CERT`/`GATEWAY_TLS_KEY` or a reverse proxy) and on the node port (`DGW_NODE_TLS_CERT`/`DGW_NODE_TLS_KEY`).

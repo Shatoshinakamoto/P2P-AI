@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "92f1595b8eb89c0ed3c4b2d0fb8c3af82618fbf926b44cdac7fe323f51cccda5",
+   "size": 1692
+  },
+  "command.txt": {
+   "sha256": "6166bd1f28dc0a2fc996b37484840ba33b016a781eecdbe30c22d2993565902c",
+   "size": 100
+  },
+  "environment.md": {
+   "sha256": "1af98e491613526e77c00aee9afd49bc8ec754b1a56277243ceb7abf391e0381",
+   "size": 210
+  },
+  "logs/output.log": {
+   "sha256": "0f2b0d581a8dbe74f1aa7134351959edc2711db63bf1fc332bb9125a5091a00f",
+   "size": 595
+  },
+  "results/summary.txt": {
+   "sha256": "fdb59d9f872f1a5185c5119f41c96db4d0c3f6c22f289812cef4dd8f77d408ea",
+   "size": 301
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9baa00988973eaefd81a04bec9a16b60ab6de6b06a8f294d64b566f1339bc923",
+  "run_id": "2026-11-12_085106Z_p2p-web_03ce843"
+ },
+ "run": {
+  "area": "decentralized-interop",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "03ce8435306f47148ddadf6f4cb0a2dcbd249280",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:51:30Z",
+  "dirty": false,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_085130Z_decentralized-interop_03ce843",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add opt-in gateway and node discovery",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "P2P-Web with the decentralized gateway (check-web)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

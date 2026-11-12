@@ -55,7 +55,16 @@ export type GatewayStatus = {
 
 export const gatewayStatus = () => gw<GatewayStatus>("/v1/status", true);
 export const gatewayUsageAll = () => gw<{ usage: Record<string, unknown>[] }>("/v1/admin/usage", true);
-export const gatewayServiceUsage = () => gw<Record<string, unknown>>("/v1/usage", false);
+/**
+ * GET an optional admin route on the gateway with the admin key (server-side only, CWE-522).
+ * @param path a fixed route of this code base, never a user-supplied path (CWE-918).
+ * @returns the parsed JSON, or null when the gateway does not have the route (404).
+ * @throws ApiError 502 when unreachable or the admin key is refused; other statuses pass through as in gw().
+ */
+export async function gatewayAdminGet(path: `/v1/admin/${string}`): Promise<unknown | null> {
+  try { return await gw<unknown>(path, true); } catch (e) { if (e instanceof ApiError && e.status === 404) return null; throw e; }
+}
+export const gatewayServiceUsage =() => gw<Record<string, unknown>>("/v1/usage", false);
 export async function gatewayModels(): Promise<string[]> {
   const j = await gw<{ data: { id: string }[] }>("/v1/models", false);
   return j.data.map((m) => m.id);
