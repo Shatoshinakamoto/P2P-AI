@@ -1,0 +1,427 @@
+#!/usr/bin/env bash
+# deploy/volunteer/setup.sh -- one-command setup of the all-in-one volunteer stack (EXPERIMENTAL).
+#
+# Purpose: look at this host (GPU, operating system, an Ollama already running here), pick the parts that
+# fit, write .env, secrets/, gateway/ and tls/ in this folder, build, download the model once, start
+# deploy/volunteer/compose.yml and run the isolation probes. Two modes:
+#   own gateway (default)   node + volunteer gateway on this machine; the API is on https://127.0.0.1:8080
+#   remote gateway          --gateway-url ...: the node works for a gateway on another machine
+# Guide: docs/features/volunteer-all-in-one.md. Every option: docs/commands/volunteer-setup.md.
+#
+# Synopsis:
+#   deploy/volunteer/setup.sh [--linux base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|off]
+#       [--web off|docs|open] [--gpu auto|nvidia|amd|none] [--host-ollama] [--models LIST] [--dev-tools]
+#   deploy/volunteer/setup.sh --gateway-url https://gw.example.org:8090 --gateway-id GW \
+#       --pubkey <64 hex> --token-file ./enroll_token [options]
+#
+# Inputs (trust boundaries): command-line options and the token file (operator input, allow-list
+# validated with the same patterns as deploy/node-native-entrypoint.sh; CWE-20, OWASP ASVS V5.1); host
+# facts read from nvidia-smi, /dev/kfd, getent and the routing table (local, trusted).
+# Outputs: .env (no secret), secrets/ (owner-only folder), gateway/ (public files), tls/ (own gateway:
+# a local CA and a server certificate; the CA key never leaves tls/ca), then the running Compose project.
+#
+# Security:
+#   - Secrets are made here from the OS CSPRNG (/dev/urandom), written only into secrets/ (0700), never
+#     printed and never put on a command line (CWE-214, CWE-522, CWE-532). A remote gateway's token comes
+#     from a file or stdin, never from an option.
+#   - The own gateway runs TLS on both ports with a certificate from a fresh local CA; the node checks it
+#     against that CA (CWE-295, CWE-319, NIST SC-8). The CA key stays in tls/ca and is never mounted.
+#   - Remote gateways must be https:// (CWE-319).
+#   - Ports are published on 127.0.0.1 only unless --serve-nodes (node port) is given (CIS Docker 5.13).
+#   - Every optional part is off unless chosen or detected (NIST CM-7). The probes must pass after start;
+#     a failed probe stops the stack and the script exits 5 (NIST SC-7, fail closed).
+#   - Runs as the invoking user; needs only permission to use Docker, never sudo (NIST AC-6).
+#   - Files are written to a temporary name and renamed (CWE-367); existing files are kept unless --force.
+# Exit codes: 0 done; 1 usage; 2 bad value or host check failed; 3 tool missing; 4 a Docker step failed;
+#   5 an isolation probe failed.
+# Dependencies: bash 4+, Docker with Compose 2.24 or newer; curl (optional, to find a host Ollama). Works in Git
+# Bash on Windows (paths are converted for Docker with cygpath).
+set -euo pipefail
+# SECURITY: byte-wise character classes so the allow-lists mean the same in every locale.
+export LC_ALL=C
+umask 077
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+readonly here
+
+# Same patterns as deploy/node-native-entrypoint.sh and deploy/peer-node/setup.sh (keep them in step).
+readonly name_re='^[A-Za-z0-9._-]{1,64}$'
+readonly https_re='^https://[A-Za-z0-9.-]{1,253}(:[0-9]{1,5})?/?$'
+readonly hex64_re='^[0-9a-f]{64}$'
+readonly models_re='^[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}(,[A-Za-z0-9][A-Za-z0-9._:/-]{0,199}){0,7}$'
+readonly gpus_re='^((nvidia|amd|intel|apple|other):[A-Za-z0-9 ._()+-]{1,64}:[0-9]{1,4}(\.[0-9]{1,2})?|none)$'
+readonly token_re='^[!-~]{16,512}$'
+readonly host_re='^[A-Za-z0-9]([A-Za-z0-9.-]{0,251}[A-Za-z0-9])?$'
+
+gateway_url="" gateway_id="volunteer-gw" pubkey="" pubkey_file="" token_file="" token_stdin=0 ca_file="" pin=""
+node_name="volunteer-node" models="llama3.2:1b" gpu="auto" host_ollama=0 linux="base" web="off" dev_tools=0
+serve_nodes=0 public_host="" gpus="" mock=0 start=1 build=1 probe=1 force=0
+
+die() { local code="$1"; shift; echo "setup: $*" >&2; exit "$code"; }
+match() { [[ "$1" =~ $2 ]]; }
+
+usage() {
+    cat <<'EOF'
+Usage: deploy/volunteer/setup.sh [options]
+
+Sets up and starts the all-in-one volunteer stack in deploy/volunteer (EXPERIMENTAL).
+Default: node + its own volunteer gateway on this machine, one Linux environment, Ollama chosen for this host.
+
+What runs:
+  --linux KIND         Linux environment: base (default), dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604, off
+  --web MODE           web tools: off (default), docs (documentation sites only), open (any public site)
+  --gpu KIND           auto (default), nvidia, amd (Linux only), none (CPU)
+  --host-ollama        use the Ollama installed on this host (AMD on Windows, macOS); auto-picked when no
+                       GPU can be passed in and an Ollama answers on 127.0.0.1:11434
+  --models LIST        comma list of models to serve (default llama3.2:1b)
+  --gpus CLAIM         GPU claim for the gateway, vendor:model:vram_gb or none (setup fills it for NVIDIA)
+  --name NAME          node name (default volunteer-node)
+Own gateway (default mode):
+  --gateway-id ID      the gateway's id (default volunteer-gw)
+  --dev-tools          turn on workspace sync, workspace tools, agent runs, code runs for admin keys
+                       (and web_fetch for admin keys with --web)
+  --public-host NAME   add a DNS name to the gateway certificate (for clients on other machines)
+  --serve-nodes        publish the node port 8090 on all addresses and require approval of new nodes
+Remote gateway (instead of the own gateway):
+  --gateway-url URL    the gateway's https node address, e.g. https://gw.example.org:8090
+  --gateway-id ID      the gateway's id, from its operator
+  --pubkey HEX | --pubkey-file FILE   the gateway's public node key (64 hex)
+  --token-file FILE | --token-stdin   the enrollment token (never on the command line)
+  --ca-file FILE       CA certificate for a gateway with a private CA
+  --pin HEX            SHA-256 pin of the gateway's leaf certificate
+Other:
+  --no-start           write the files only
+  --no-build           use images that already exist (a release archive)
+  --no-probe           skip the isolation probes after start (not recommended)
+  --force              overwrite existing .env, secrets/, gateway/ and tls/
+  --mock-ollama        TEST-ONLY: a mock Ollama instead of a model (cloud checks, comparison runs)
+  -h, --help           this text
+Exit codes: 0 done, 1 usage, 2 bad value or host check, 3 tool missing, 4 Docker step failed, 5 probe failed.
+EOF
+}
+
+while [ $# -gt 0 ]; do
+    need() { [ $# -ge 2 ] || die 1 "$1 needs a value"; }
+    case "$1" in
+        --linux) need "$@"; linux="$2"; shift 2 ;;
+        --web) need "$@"; web="$2"; shift 2 ;;
+        --gpu) need "$@"; gpu="$2"; shift 2 ;;
+        --host-ollama) host_ollama=1; shift ;;
+        --models) need "$@"; models="$2"; shift 2 ;;
+        --gpus) need "$@"; gpus="$2"; shift 2 ;;
+        --name) need "$@"; node_name="$2"; shift 2 ;;
+        --gateway-id) need "$@"; gateway_id="$2"; shift 2 ;;
+        --dev-tools) dev_tools=1; shift ;;
+        --public-host) need "$@"; public_host="$2"; shift 2 ;;
+        --serve-nodes) serve_nodes=1; shift ;;
+        --gateway-url) need "$@"; gateway_url="$2"; shift 2 ;;
+        --pubkey) need "$@"; pubkey="$2"; shift 2 ;;
+        --pubkey-file) need "$@"; pubkey_file="$2"; shift 2 ;;
+        --token-file) need "$@"; token_file="$2"; shift 2 ;;
+        --token-stdin) token_stdin=1; shift ;;
+        --token|--enroll-token) die 1 "$1 is not accepted: the token would show in ps and shell history (use --token-file or --token-stdin)" ;;
+        --ca-file) need "$@"; ca_file="$2"; shift 2 ;;
+        --pin) need "$@"; pin="$2"; shift 2 ;;
+        --no-start) start=0; shift ;;
+        --no-build) build=0; shift ;;
+        --no-probe) probe=0; shift ;;
+        --force) force=1; shift ;;
+        --mock-ollama) mock=1; shift ;;
+        -h|--help) usage; exit 0 ;;
+        *) die 1 "unknown option (see --help)" ;;  # SECURITY: never echo the input (CWE-117)
+    esac
+done
+
+# ---- 1. Validate every value (CWE-20) ------------------------------------------------------------
+mode="local"; [ -n "$gateway_url" ] && mode="remote"
+case "$linux" in base|dev-core-debian12|dev-core-ubi9|dev-core-ubuntu2604|off) ;; *) die 2 "--linux: base, dev-core-debian12, dev-core-ubi9, dev-core-ubuntu2604 or off" ;; esac
+case "$web" in off|docs|open) ;; *) die 2 "--web: off, docs or open" ;; esac
+case "$gpu" in auto|nvidia|amd|none) ;; *) die 2 "--gpu: auto, nvidia, amd or none" ;; esac
+match "$node_name" "$name_re" || die 2 "--name: 1-64 of A-Z a-z 0-9 . _ -"
+match "$gateway_id" "$name_re" || die 2 "--gateway-id: 1-64 of A-Z a-z 0-9 . _ -"
+match "$models" "$models_re" || die 2 "--models: up to 8 comma-separated model names"
+[ -z "$gpus" ] || match "$gpus" "$gpus_re" || die 2 "--gpus: vendor:model:vram_gb (vendor nvidia, amd, intel, apple, other) or none"
+[ -z "$public_host" ] || match "$public_host" "$host_re" || die 2 "--public-host: a DNS name or an IPv4 address"
+if [ "$mode" = remote ]; then
+    match "$gateway_url" "$https_re" || die 2 "--gateway-url must be https://host[:port] (plain http is refused, CWE-319)"
+    [ "$dev_tools" = 0 ] && [ "$serve_nodes" = 0 ] && [ -z "$public_host" ] || die 1 "--dev-tools, --serve-nodes and --public-host are for the own gateway only"
+    if [ -n "$pubkey_file" ]; then
+        [ -f "$pubkey_file" ] || die 2 "--pubkey-file: not a file"
+        pubkey="$(tr -d ' \r\n' < "$pubkey_file")"
+    fi
+    match "$pubkey" "$hex64_re" || die 2 "--pubkey: 64 lowercase hex characters"
+    [ -z "$pin" ] || match "$pin" "$hex64_re" || die 2 "--pin: 64 lowercase hex characters"
+    [ -z "$ca_file" ] || [ -f "$ca_file" ] || die 2 "--ca-file: not a file"
+    [ -n "$token_file" ] || [ "$token_stdin" = 1 ] || die 1 "a remote gateway needs --token-file or --token-stdin"
+else
+    [ -z "$pubkey$pubkey_file$token_file$ca_file$pin" ] && [ "$token_stdin" = 0 ] || die 1 "--pubkey, --token-*, --ca-file and --pin need --gateway-url"
+fi
+
+# ---- 2. Tools and host facts --------------------------------------------------------------------
+command -v docker >/dev/null 2>&1 || die 3 "docker is not installed"
+cv="$(docker compose version --short 2>/dev/null || true)"
+match "$cv" '^v?[0-9]+\.[0-9]+' || die 3 "Docker Compose v2.24 or newer is needed (docker compose version)"
+major="$(printf '%s' "$cv" | sed -E 's/^v?([0-9]+)\..*/\1/')" minor="$(printf '%s' "$cv" | sed -E 's/^v?[0-9]+\.([0-9]+).*/\1/')"
+# depends_on `required: false` needs Compose 2.20; 2.24 is the tested floor.
+[ "$major" -gt 2 ] || { [ "$major" = 2 ] && [ "$minor" -ge 24 ]; } || die 3 "Docker Compose 2.24 or newer is needed"
+
+os="$(uname -s)"
+win=0; case "$os" in MINGW*|MSYS*|CYGWIN*) win=1 ;; esac
+# Docker on Windows needs Windows paths for bind mounts; Git Bash must not rewrite /paths in arguments.
+hostpath() { if [ "$win" = 1 ]; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+if [ "$win" = 1 ]; then export MSYS_NO_PATHCONV=1 MSYS2_ARG_CONV_EXCL='*'; fi
+
+# Ollama path: bundled (CPU, NVIDIA, AMD on Linux) or the host's own Ollama through the guard.
+ollama="bundled" overlay_gpu="" render_gid="" video_gid=""
+host_ollama_up() { command -v curl >/dev/null 2>&1 && curl -fsS -m 3 -o /dev/null http://127.0.0.1:11434/api/version 2>/dev/null; }
+if [ "$mock" = 1 ]; then
+    ollama="mock"
+elif [ "$host_ollama" = 1 ]; then
+    ollama="host"
+else
+    if [ "$gpu" = auto ]; then
+        if command -v nvidia-smi >/dev/null 2>&1 && nvidia-smi -L >/dev/null 2>&1; then gpu=nvidia
+        elif [ "$os" = Linux ] && [ -e /dev/kfd ]; then gpu=amd
+        elif host_ollama_up; then
+            gpu=none; ollama="host"
+            echo "setup: no GPU can be passed into Docker here, and an Ollama answers on this host: using it (--gpu none to stay on CPU)"
+        else gpu=none
+        fi
+    fi
+    case "$gpu" in
+        nvidia) overlay_gpu="compose.nvidia.yml"
+            if [ -z "$gpus" ] && command -v nvidia-smi >/dev/null 2>&1; then
+                # First GPU's name and memory as the claim, cleaned to the allowed characters.
+                g="$(nvidia-smi --query-gpu=name,memory.total --format=csv,noheader,nounits 2>/dev/null | head -n1 || true)"
+                gname="$(printf '%s' "${g%%,*}" | tr -cd 'A-Za-z0-9 ._()+-' | cut -c1-64)"
+                gmem="$(printf '%s' "${g##*,}" | tr -cd '0-9')"
+                [ -n "$gname" ] && [ -n "$gmem" ] && gpus="nvidia:${gname}:$(( (gmem + 512) / 1024 ))"
+                match "${gpus:-none}" "$gpus_re" || gpus=""
+            fi ;;
+        amd) [ "$os" = Linux ] || die 2 "--gpu amd works on Linux only; on Windows and macOS use --host-ollama"
+            [ -e /dev/kfd ] || die 2 "--gpu amd: /dev/kfd not found (amdgpu/ROCm driver missing?)"
+            overlay_gpu="compose.amd.yml"
+            render_gid="$(getent group render | cut -d: -f3 || true)"
+            video_gid="$(getent group video | cut -d: -f3 || true)"; video_gid="${video_gid:-44}"
+            match "$render_gid" '^[0-9]{1,10}$' || die 2 "--gpu amd: cannot read the host render group id (getent group render)" ;;
+        none) ;;
+    esac
+fi
+
+# ---- 3. Files ------------------------------------------------------------------------------------
+cd "$here"
+for f in .env secrets gateway tls; do
+    if [ -e "$f" ] && [ "$force" = 0 ]; then die 2 "$f exists (use --force to replace it, or remove it deliberately)"; fi
+done
+if [ "$force" = 1 ]; then
+    # A running stack keeps the certificate, keys and secrets it read at start, and `up` does not recreate a
+    # container whose settings did not change, so new files would sit beside old containers (the gateway
+    # would serve the old certificate). Stop the old stack first, while its .env still names its files.
+    # Volumes stay (the downloaded model, node and gateway data). SECURITY: no half-old, half-new trust state.
+    if [ -e .env ] && docker compose ps -q 2>/dev/null | grep -q .; then
+        echo "setup: --force: stopping the running stack before replacing its files"
+        docker compose down --remove-orphans >/dev/null 2>&1 || die 4 "could not stop the running stack"
+    fi
+    rm -rf secrets gateway tls .env
+fi
+mkdir -m 700 secrets
+mkdir -m 755 gateway
+
+# write_file PATH MODE: stdin to PATH through a temporary file and a rename (CWE-367).
+write_file() { local tmp; tmp="$(mktemp "$1.XXXXXX")"; cat > "$tmp"; chmod "$2" "$tmp"; mv -f "$tmp" "$1"; }
+# A secret from the OS CSPRNG: 32 random bytes, URL-safe base64 (same strength as generate_env.py).
+new_secret() { head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '=\n'; }
+
+# SECURITY: the secret files are 0644 inside the 0700 secrets/ folder: Compose bind-mounts them into
+# containers whose user (UID 10001) is not the host owner; the folder is the host-side control (CWE-732).
+if [ "$mode" = local ]; then
+    for s in enroll_token admin_key signing_key; do new_secret | write_file "secrets/$s" 644; done
+    node_url="https://gateway:8090" pubkey_path="/keys/gateway_public_key_hex" node_ca="/gateway/ca.pem"
+else
+    if [ "$token_stdin" = 1 ]; then IFS= read -r token || true; else
+        [ -f "$token_file" ] || die 2 "--token-file: not a file"; token="$(tr -d '\r\n' < "$token_file")"; fi
+    match "$token" "$token_re" || die 2 "the enrollment token must be 16-512 printable characters"
+    printf '%s' "$token" | write_file secrets/enroll_token 644
+    unset token
+    printf '%s\n' "$pubkey" | write_file gateway/gateway_public_key_hex 644
+    node_ca=""
+    if [ -n "$ca_file" ]; then write_file gateway/ca.pem 644 < "$ca_file"; node_ca="/gateway/ca.pem"; fi
+    node_url="$gateway_url" pubkey_path="/gateway/gateway_public_key_hex"
+fi
+
+# ---- 4. Compose files, profiles and settings ----------------------------------------------------
+files="compose.yml" profiles=""
+add_profile() { profiles="${profiles:+$profiles,}$1"; }
+[ "$mode" = remote ] && files="$files:compose.remote-gateway.yml"
+[ "$mode" = local ] && add_profile gateway
+case "$ollama" in
+    bundled) add_profile ollama; ollama_url="http://ollama:11434"; backend_pass="ollama:11434"
+        [ -n "$overlay_gpu" ] && files="$files:$overlay_gpu" ;;
+    host) add_profile host-ollama; ollama_url="http://ollama-guard:11434"; backend_pass="ollama-guard:11434" ;;
+    mock) files="$files:compose.mock-ollama.yml"; ollama_url="http://ollama-mock:11434"; backend_pass="ollama-mock:11434" ;;
+esac
+sandbox_socket="" toolkit=""
+if [ "$linux" != off ]; then
+    add_profile linux; sandbox_socket="/run/p2p-sandbox/sandbox.sock"
+    [ "$linux" = base ] || toolkit="$linux"
+fi
+web_socket="" web_pass=""
+if [ "$web" != off ]; then add_profile web; web_socket="/run/p2p-web/web.sock"; web_pass="egress:3128"; fi
+gw_pass=""; [ "$mode" = local ] && gw_pass="gateway:8090"
+
+# Addresses the probes must NOT reach: this host's default router and its own LAN address. Best effort;
+# the probes also try fixed private, metadata and public addresses (deploy/volunteer/isolation_probe.py).
+lan_targets=""
+add_lan() { match "$1" '^([0-9]{1,3}\.){3}[0-9]{1,3}$' && lan_targets="${lan_targets:+$lan_targets,}$1:22,$1:80,$1:443,$1:445"; return 0; }
+case "$os" in
+    Linux) r="$(ip -4 route show default 2>/dev/null | awk '{print $3; exit}' || true)"; add_lan "${r:-x}"
+        r="$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<NF;i++) if($i=="src") print $(i+1); exit}' || true)"; add_lan "${r:-x}" ;;
+    Darwin) r="$(route -n get default 2>/dev/null | awk '/gateway:/{print $2; exit}' || true)"; add_lan "${r:-x}" ;;
+    *) if [ "$win" = 1 ]; then
+           r="$(route print -4 0.0.0.0 2>/dev/null | awk '$1=="0.0.0.0" && $2=="0.0.0.0" {print $3; exit}' || true)"; add_lan "${r:-x}"
+       fi ;;
+esac
+
+gw_tools=""
+if [ "$mode" = local ]; then
+    exec_mode="off"; net_tools="off"; ws="false"
+    if [ "$dev_tools" = 1 ]; then
+        ws="true"; [ "$linux" != off ] && exec_mode="admin"; [ "$web" != off ] && net_tools="admin"
+    fi
+    approval="false" node_bind="127.0.0.1" approvals_file=""
+    [ "$serve_nodes" = 1 ] && approval="true" node_bind="0.0.0.0" approvals_file="/data/node-approvals.json"
+    gw_tools="# Own gateway (docs/configuration/volunteer-compose.md). Developer features: setup.sh --dev-tools.
+GATEWAY_WORKSPACE_SYNC=$ws
+GATEWAY_WORKSPACE_TOOLS=$ws
+GATEWAY_AGENT_RUNS=$ws
+GATEWAY_EXEC=$exec_mode
+GATEWAY_NET_TOOLS=$net_tools
+# 127.0.0.1 = only this stack's node attaches; setup.sh --serve-nodes = 0.0.0.0 with approval on.
+GATEWAY_NODE_BIND=$node_bind
+GATEWAY_NODE_REQUIRE_APPROVAL=$approval
+GATEWAY_NODE_APPROVALS_FILE=$approvals_file"
+fi
+mcp_path=""; [ "$dev_tools" = 1 ] && mcp_path="/usr/local/bin/node"
+
+write_file .env 644 <<EOF
+# deploy/volunteer/.env -- written by setup.sh on $(date -u +%Y-%m-%dT%H:%M:%SZ). No secrets here: they are
+# in secrets/. Every setting: docs/configuration/volunteer-compose.md. Re-run setup.sh --force to change it.
+COMPOSE_FILE=$files
+COMPOSE_PATH_SEPARATOR=:
+COMPOSE_PROFILES=$profiles
+P2P_NODE_NAME=$node_name
+P2P_GATEWAY_ID=$gateway_id
+P2P_GATEWAY_NODE_URL=$node_url
+P2P_GATEWAY_PUBKEY_PATH=$pubkey_path
+P2P_NODE_TLS_CA_FILE=$node_ca
+P2P_NODE_TLS_PIN_SHA256=$pin
+P2P_NODE_OLLAMA_URL=$ollama_url
+P2P_NODE_MODELS=$models
+P2P_NODE_GPUS=$gpus
+P2P_RENDER_GID=$render_gid
+P2P_VIDEO_GID=$video_gid
+SANDBOX_TOOLKIT=$toolkit
+P2P_NODE_SANDBOX_SOCKET=$sandbox_socket
+P2P_NODE_WEB_SOCKET=$web_socket
+P2P_EGRESS_MODE=${web/off/docs}
+P2P_NODE_MCP_NODE_PATH=$mcp_path
+$gw_tools
+# Isolation probes (profile probe): addresses that must stay unreachable, and what each place needs.
+P2P_PROBE_MUST_FAIL=$lan_targets
+P2P_PROBE_BACKEND_PASS=$backend_pass
+P2P_PROBE_GATEWAY_PASS=$gw_pass
+P2P_PROBE_WEB_PASS=$web_pass
+EOF
+
+# ---- 5. Own gateway: a local CA and the gateway's certificate ------------------------------------
+if [ "$mode" = local ]; then
+    names="gateway,localhost,127.0.0.1${public_host:+,$public_host}"
+    if [ "$build" = 1 ]; then
+        docker build -q -t p2p-ai/ingress:dev -f "$(hostpath "$here/../Dockerfile.ingress")" "$(hostpath "$here/../..")" >/dev/null \
+            || die 4 "building the certificate tool (p2p-ai/ingress:dev) failed"
+    fi
+    mkdir -m 700 tls
+    # SECURITY: gencert runs with no network, no capabilities and a read-only root; only tls/ is mounted.
+    uid="$(id -u)"; gid="$(id -g)"
+    docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges \
+        --user "$uid:$gid" --mount "type=bind,source=$(hostpath "$here/tls"),target=/certs" \
+        --entrypoint /usr/local/bin/ingress p2p-ai/ingress:dev gencert --dir /certs --names "$names" --days 365 >/dev/null \
+        || die 4 "creating the gateway certificate failed"
+    # The gateway runs as UID 10001, not this user: it must read the server key. tls/ stays 0700 (only this
+    # user gets in on the host); the CA key stays 0600 and is never mounted (NIST SC-12, CWE-522).
+    chmod 755 tls/server && chmod 644 tls/server/tls.key
+    write_file gateway/ca.pem 644 < tls/ca/ca.pem
+fi
+
+echo "setup: mode $mode; Ollama $ollama${overlay_gpu:+ ($gpu)}; profiles $profiles; files written in $here"
+if [ "$start" = 0 ]; then
+    echo "setup: --no-start: run 'docker compose up -d --wait' in $here when ready"
+    exit 0
+fi
+
+# ---- 6. Build, model, start, probe --------------------------------------------------------------
+dc() { docker compose --project-directory "$(hostpath "$here")" "$@"; }
+if [ "$build" = 1 ]; then dc build || die 4 "docker compose build failed"; fi
+if [ "$ollama" = bundled ]; then
+    dc up -d --wait ollama || die 4 "Ollama did not start"
+    dc --profile init run --rm model-init || die 4 "the model download failed"
+fi
+dc up -d --wait || die 4 "the stack did not become healthy (docker compose ps; docker compose logs)"
+
+# SECURITY: every internal network must leave its bridge without a host address (inhibit_ipv4 in
+# compose.yml); otherwise a container could reach any service on the host that listens on all addresses.
+# This runs even with --no-probe, because it costs nothing and fails closed (NIST SC-7, CM-6).
+# Docker Engine 28 and newer also stop reserving a gateway address for such a network, so there the
+# inspected gateway must be empty as well; older engines still list one they never configure.
+check_networks() {
+    local proj engine major n internal inhibit gw bad=0
+    proj="$(dc config 2>/dev/null | sed -n 's/^name: //p' | head -n 1)"
+    [ -n "$proj" ] || { echo "setup: could not read the Compose project name" >&2; return 1; }
+    engine="$(docker version --format '{{.Server.Version}}' 2>/dev/null || true)"
+    major="${engine%%.*}"
+    case "$major" in '' | *[!0-9]*) major=0 ;; esac
+    for n in $(docker network ls --filter "label=com.docker.compose.project=$proj" --format '{{.Name}}'); do
+        read -r internal inhibit gw <<EOT
+$(docker network inspect "$n" --format '{{.Internal}} {{index .Options "com.docker.network.bridge.inhibit_ipv4"}} {{range .IPAM.Config}}{{.Gateway}} {{end}}')
+EOT
+        [ "$internal" = true ] || continue
+        if [ "$inhibit" != true ]; then
+            echo "setup: internal network $n gives the host an address (inhibit_ipv4 is not set)" >&2; bad=1
+        elif [ "$major" -ge 28 ] && printf '%s' "$gw" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "setup: internal network $n still has a host gateway address" >&2; bad=1
+        fi
+    done
+    [ "$bad" = 0 ]
+}
+if ! check_networks; then
+    dc down >/dev/null 2>&1 || true
+    die 5 "an internal network could reach the host; the stack was stopped. See docs/commands/volunteer-setup.md"
+fi
+echo "setup: internal networks have no host address"
+
+if [ "$probe" = 1 ]; then
+    if [ "$build" = 1 ]; then dc --profile probe build probe-backend >/dev/null || die 4 "building the probe image failed"; fi
+    failed=0
+    for p in probe-backend ${gw_pass:+probe-gateway} ${web_pass:+probe-web}; do
+        if dc --profile probe run --rm "$p"; then echo "setup: $p: isolated"; else echo "setup: $p: NOT isolated" >&2; failed=1; fi
+    done
+    if [ "$failed" = 1 ]; then
+        # SECURITY: fail closed: a stack that can reach the LAN does not stay up (NIST SC-7).
+        dc down >/dev/null 2>&1 || true
+        die 5 "an isolation probe failed; the stack was stopped. Details above; see docs/commands/isolation-probe.md"
+    fi
+fi
+
+if [ "$mode" = local ]; then
+    cat <<MSG
+
+Done. Your volunteer gateway and node are running.
+  API (HTTPS, this machine only): https://127.0.0.1:8080   CA certificate: $here/tls/ca/ca.pem
+  Admin key: $here/secrets/admin_key (keep it private)
+  Make an API key:  curl --cacert tls/ca/ca.pem -H "Authorization: Bearer \$(cat secrets/admin_key)" \\
+                      -H 'Content-Type: application/json' -d '{"name":"me"}' https://127.0.0.1:8080/v1/admin/keys
+Start again later with: docker compose up -d   (in $here)
+MSG
+else
+    echo "setup: done. The node works for $gateway_id; it needs the gateway operator's approval if they require it."
+fi

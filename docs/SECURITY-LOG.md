@@ -1,3 +1,17 @@
+## 2026-11-12 — All-in-one volunteer stack: no host address on internal networks; Ollama guard host-only
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. Weakness addressed: CWE-668 (a host service exposed to containers on internal networks); designed against CWE-918, CWE-319, CWE-295, CWE-522, CWE-526, CWE-532
+- **Severity:** not applicable (no CVE). Found by our own test: on Docker Engine 29.9.2 a container on an `internal: true` network reached a listener on the host's bridge address.
+- **Affected:** `deploy/volunteer/` (new), `deploy/ollama_guard.py`, `deploy/compose.host-ollama.yml`, `deploy/peer-node/compose.host-ollama.yml`
+- **What changed:**
+  - The volunteer stack's internal networks (`backend`, `gw_internal`, `web_internal`) set `com.docker.network.bridge.inhibit_ipv4: "true"`, so their bridges have no host address. `setup.sh` checks every internal network after start and stops the stack (exit 5) if one has a host address; the isolation probes then run on each internal network and also stop it on any finding.
+  - `ollama-guard` refuses any upstream except `host.docker.internal` while `GUARD_HOST_ONLY=1` (the new default), so the host-Ollama option reaches the volunteer's own machine and never the LAN. `P2P_HOST_OLLAMA_HOST_ONLY=0` restores the LAN fallback deliberately.
+  - Own gateway: TLS on both ports from a fresh local CA (key never mounted), secrets as Compose secret files from the OS CSPRNG, ports on 127.0.0.1, node approval on whenever the node port is published.
+  - `setup.sh --force` stops a running stack before replacing its secrets and certificates, so no container keeps old trust material.
+- **Accepted risks:** `gateway_public` (needed to publish ports) and, in remote mode, `gateway_egress` are ordinary bridges; the gateway runs only project code and never dials out, and the node dials only its gateway. On Docker Desktop the egress proxy's own checks are the only LAN control for web fetches. Secrets are protected by file permissions only.
+- **Why it is secure now:** boundary protection and information-flow control (NIST SC-7, AC-4), least functionality (CM-7), transmission confidentiality (SC-8), CIS Docker Benchmark 5.x container settings. This follows the project's standards; it is not a compliance claim.
+- **Verification:** `HistoryTest/runs/2026-11-12_101500Z_volunteer-stack_0c4d733` (unit, pass), `..._101515Z_volunteer-stack_0c4d733` (end to end, fail on a warming-node chat, analysed in its notes), `..._101902Z_volunteer-stack_bc5f8b5` (end to end, pass, including the host canary: reached from a plain internal network, unreachable from the stack's three networks).
+
 ## 2026-11-12 — Docs clean-up: stale scripts removed, new docs tools read only inside the repository
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. The new tools are designed against CWE-22, CWE-59, CWE-78, CWE-400 and CWE-1333

@@ -1,0 +1,169 @@
+# `deploy/volunteer/compose.yml`, its overlays and `.env`
+
+Configuration of the all-in-one volunteer stack ([features/volunteer-all-in-one.md](../features/volunteer-all-in-one.md)).
+Added 2026-11-12.
+
+## Location, format and load order
+
+| File | Format | What it is |
+|---|---|---|
+| `deploy/volunteer/compose.yml` | Compose YAML | every service, each under a profile; networks; secrets; volumes |
+| `deploy/volunteer/compose.nvidia.yml` | Compose YAML overlay | one NVIDIA GPU reserved for `ollama` |
+| `deploy/volunteer/compose.amd.yml` | Compose YAML overlay | the ROCm Ollama image and `/dev/kfd`, `/dev/dri` with the host's render and video groups (Linux only) |
+| `deploy/volunteer/compose.remote-gateway.yml` | Compose YAML overlay | the node joins `gateway_egress` to reach a gateway on another machine |
+| `deploy/volunteer/compose.mock-ollama.yml` | Compose YAML overlay | **TEST-ONLY**: `ollama-mock` (the project's mock Ollama) instead of a model |
+| `deploy/volunteer/.env` | `KEY=value` lines | written by `setup.sh`; no secret; gitignored |
+| `deploy/volunteer/secrets/` | one file per secret | `enroll_token`, `admin_key`, `signing_key`; folder 0700; gitignored |
+| `deploy/volunteer/gateway/` | public files | `ca.pem` (own gateway) or the remote gateway's `gateway_public_key_hex` and optional `ca.pem`; gitignored |
+| `deploy/volunteer/tls/` | PEM | `ca/` (local CA; the key is never mounted) and `server/` (mounted read-only into the gateway); gitignored |
+
+Compose reads `.env` from the folder it runs in. `COMPOSE_FILE` (joined with `COMPOSE_PATH_SEPARATOR=:`) lists the
+compose file and overlays, and `COMPOSE_PROFILES` the profiles, so `docker compose up -d` in the folder starts the
+set setup chose. A variable in the shell environment overrides the same key in `.env`. To change a setting, edit
+`.env` and run `docker compose up -d` (Compose recreates the changed services), or run `setup.sh --force` to start
+over with new secrets. Run Compose commands without `--profile`: that flag replaces `COMPOSE_PROFILES`.
+
+## Profiles
+
+| Profile | Services | Turned on by |
+|---|---|---|
+| `ollama` | `ollama` | setup, when the bundled Ollama is used (CPU, NVIDIA, AMD on Linux) |
+| `init` | `model-init` (one-shot model download and warm-up) | setup runs it once with `--profile init run` |
+| `host-ollama` | `ollama-guard` | `--host-ollama`, or setup's detection |
+| `gateway` | `gateway` | own-gateway mode (the default) |
+| `linux` | `sandbox` | `--linux` other than `off` (default `base`) |
+| `web` | `web`, `egress` | `--web docs` or `--web open` |
+| `probe` | `probe-backend`, `probe-gateway`, `probe-web` | setup runs them after start |
+
+`p2p-node` and `ollama-mock` (overlay) have no profile and always run.
+
+## Networks
+
+| Network | Kind | Members | Why |
+|---|---|---|---|
+| `backend` | internal, `inhibit_ipv4` | node, Ollama or guard or mock, `model-init`, `probe-backend` | inference calls |
+| `gw_internal` | internal, `inhibit_ipv4` | node, gateway (alias `gateway`), `probe-gateway` | the node attaches to its own gateway |
+| `web_internal` | internal, `inhibit_ipv4` | web runner, egress proxy, `probe-web` | web fetches go only to the proxy |
+| `gateway_public` | bridge | gateway | needed to publish 8080 and 8090 |
+| `gateway_egress` | bridge (remote overlay) | node | reach a remote gateway |
+| `model_egress` | bridge | `model-init` | one-shot model download |
+| `host_access` | bridge | `ollama-guard` | `host.docker.internal` only (the guard refuses other upstreams) |
+| `web_out` | bridge | egress proxy | public addresses on ports 80 and 443 |
+
+**Security:** `inhibit_ipv4` leaves an internal bridge without a host address, so containers on it reach each other
+and nothing else, not even services on the host (NIST SC-7). Never remove it; setup refuses a stack whose internal
+network has a host address. The sandbox uses `network_mode: none`.
+
+## Settings in `.env`
+
+Written by setup unless marked "optional". Values must never be secrets; secrets are the files in `secrets/`.
+
+### Compose and identity
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `COMPOSE_FILE` | list | `compose.yml` | the files above, `:`-separated | yes | compose file and overlays | the mock overlay is test-only |
+| `COMPOSE_PATH_SEPARATOR` | char | `:` | `:` | yes | separator for `COMPOSE_FILE` | none |
+| `COMPOSE_PROFILES` | list | set by setup | the profiles above | yes | what runs | keep `probe` off here; setup runs probes on demand |
+| `P2P_NODE_NAME` | string | `volunteer-node` | `[A-Za-z0-9._-]{1,64}` | yes | node name shown to the gateway | not secret |
+| `P2P_GATEWAY_ID` | string | `volunteer-gw` | `[A-Za-z0-9._-]{1,64}` | yes | gateway id; jobs signed for another id are refused | binds signatures to one gateway (CWE-345) |
+| `P2P_GATEWAY_NODE_URL` | URL | `https://gateway:8090` | `https://host[:port]` | yes | node address of the gateway | `https` only (CWE-319) |
+| `P2P_GATEWAY_PUBKEY_PATH` | path | `/keys/gateway_public_key_hex` (own), `/gateway/gateway_public_key_hex` (remote) | those two | yes | where node, sandbox and web runner read the gateway's public key | read-only mounts |
+| `P2P_NODE_TLS_CA_FILE` | path | `/gateway/ca.pem` (own), empty (remote) | a path under `/gateway` or empty | no | CA that signs the gateway certificate | verification stays on (CWE-295) |
+| `P2P_NODE_TLS_PIN_SHA256` | hex | empty | 64 lower-case hex | no | pin of the remote gateway's leaf certificate | extra binding against a mis-issued certificate |
+
+### Ollama and the node
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `P2P_NODE_OLLAMA_URL` | URL | `http://ollama:11434` | `http://ollama:11434`, `http://ollama-guard:11434`, `http://ollama-mock:11434` | yes | which Ollama the node calls | all on `backend` only |
+| `P2P_NODE_MODELS` | list | `llama3.2:1b` | up to 8 names, comma-separated | yes | models served and downloaded once | the node never pulls a model a job asks for |
+| `P2P_NODE_GPUS` | string | empty or the NVIDIA claim | `vendor:model:vram_gb` or `none` | no | GPU claim for the gateway | a claim, not a credential |
+| `P2P_RENDER_GID`, `P2P_VIDEO_GID` | integer | from `getent` (video 44) | host group ids | AMD only | groups for `/dev/kfd` and `/dev/dri` | no other device is passed |
+| `P2P_OLLAMA_MEM_GB` | integer | `8` | 1 and up | optional | memory limit of `ollama` and `model-init`, and the node's RAM claim | resource cap (NIST SC-5) |
+| `P2P_WARMUP_TIMEOUT_S` | integer | `600` | seconds | optional | warm-up time per model in `model-init` | none |
+| `P2P_NODE_RAM_GB`, `P2P_NODE_CPU_CORES`, `P2P_NODE_MAX_CPU_UTIL_PCT` (95), `P2P_NODE_MAX_RAM_UTIL_PCT` (95), `P2P_NODE_HEARTBEAT_S` (5), `P2P_NODE_PLATFORM` (`auto`), `P2P_NODE_MCP_READ_ONLY` | various | as shown | as in [peer-node-compose.md](peer-node-compose.md) | optional | same meaning as for the peer node | same |
+| `P2P_NODE_MCP_NODE_PATH` | path | empty, `/usr/local/bin/node` with `--dev-tools` | that path or empty | no | starts the workspace tool host in the Go node | tools run in the node's workspace only |
+| `P2P_HOST_OLLAMA_URL` | URL | `http://host.docker.internal:11434` | that URL while host-only | optional | the guard's upstream | see next row |
+| `P2P_HOST_OLLAMA_HOST_ONLY` | `0`/`1` | `1` | `0`, `1` | optional | `1`: the guard accepts only `host.docker.internal` as upstream | `0` allows a LAN address: **do not** unless you mean it (NIST SC-7) |
+| `P2P_HOST_OLLAMA_ALLOW_CLOUD` | `0`/`1` | `0` | `0`, `1` | optional | allow Ollama cloud models through the guard | `1` sends prompts off the machine |
+| `P2P_NODE_IMAGE`, `P2P_GATEWAY_IMAGE`, `P2P_OLLAMA_GUARD_IMAGE`, `P2P_SANDBOX_IMAGE`, `P2P_EGRESS_IMAGE`, `P2P_WEB_RUNNER_IMAGE` | image ref | the local `p2p-ai/*` tags | an image reference, by digest for releases | optional | which images run | pin by digest in releases (SLSA) |
+
+### Linux sandbox and web tools
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `SANDBOX_TOOLKIT` | string | empty (base image) | `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604` | no | toolkit image `p2p-ai/sandbox:<toolkit>` | same runner and limits in every image |
+| `P2P_NODE_SANDBOX_SOCKET` | path | `/run/p2p-sandbox/sandbox.sock` with `linux` | that path or empty | no | node's socket to the runner | tmpfs volume, mode 0750 |
+| `P2P_SANDBOX_MEM_GB` (1), `P2P_SANDBOX_CPUS` (1), `P2P_SANDBOX_MAX_WALL_S` (600), `P2P_SANDBOX_MAX_SESSION_S` (1800), `P2P_SANDBOX_IMAGE_DIGEST` | various | as shown | see [features/sandbox-runner.md](../features/sandbox-runner.md) | optional | runner limits | resource caps (NIST SC-5) |
+| `P2P_NODE_WEB_SOCKET` | path | `/run/p2p-web/web.sock` with `web` | that path or empty | no | node's socket to the web runner | tmpfs volume, mode 0750 |
+| `P2P_EGRESS_MODE` | string | `docs` | `docs`, `open` | no | documentation sites only, or any public site | `open` widens what jobs can read |
+| `P2P_EGRESS_ALLOW_HOSTS`, `P2P_EGRESS_BLOCK_HOSTS`, `P2P_EGRESS_RATE_PER_MIN` (60), `P2P_EGRESS_MAX_MB_PER_DAY` (500) | various | as shown | see [compose-egress.md](compose-egress.md) | optional | proxy lists and limits | private addresses are refused regardless |
+
+### Own gateway
+
+| Key | Type | Default | Allowed | Required | Description | Security |
+|---|---|---|---|---|---|---|
+| `GATEWAY_API_BIND`, `GATEWAY_API_PORT` | address, port | `127.0.0.1`, `8080` | an address, 1-65535 | optional | where the API is published | keep loopback unless other machines must call it (CIS Docker 5.13) |
+| `GATEWAY_NODE_BIND`, `GATEWAY_NODE_PORT` | address, port | `127.0.0.1`, `8090` | an address, 1-65535 | optional | where the node port is published; `--serve-nodes` sets `0.0.0.0` | other nodes can attach only with approval on |
+| `GATEWAY_NODE_REQUIRE_APPROVAL` | bool | `false` (`true` with `--serve-nodes`) | `true`, `false` | no | new nodes wait for approval | always `true` when the node port is not loopback |
+| `GATEWAY_NODE_APPROVALS_FILE` | path | empty (`/data/node-approvals.json` with `--serve-nodes`) | a path in `/data` | no | approvals store; only valid with approval on | the gateway refuses it otherwise |
+| `GATEWAY_NODE_TRUST`, `GATEWAY_DEFAULT_MIN_TRUST` | string | `trusted` | see [gateway-compose.md](gateway-compose.md) | optional | trust levels | never `public` with strangers |
+| `GATEWAY_NODE_ALLOWED_PEERS` | list | empty | 40-hex peer ids | optional | allow-list on top of approval | narrows who can attach |
+| `GATEWAY_WORKSPACE_SYNC`, `GATEWAY_WORKSPACE_TOOLS`, `GATEWAY_AGENT_RUNS` | bool | `false` (`true` with `--dev-tools`) | `true`, `false` | no | developer features | off by default (NIST CM-7) |
+| `GATEWAY_EXEC` | string | `off` (`admin` with `--dev-tools` and `linux`) | `off`, `admin` | no | who may run code jobs | never `all` on a volunteer machine |
+| `GATEWAY_NET_TOOLS` | string | `off` (`admin` with `--dev-tools` and `web`) | `off`, `admin` | no | who may use `web_fetch` | admin keys only |
+| `GATEWAY_NET_ALLOWED_HOSTS`, `GATEWAY_SHELL_SESSIONS`, `GATEWAY_ORCHESTRATION_TOOLS`, `GATEWAY_RUN_PROBE` (`on`), `GATEWAY_LOG_FORMAT` (`json`), `GATEWAY_ACCESS_LOG` (`true`) | various | as shown | see [gateway-compose.md](gateway-compose.md) | optional | same meaning as for the peer gateway | logging stays on (NIST AU-2) |
+
+Fixed in `compose.yml` (not settable): TLS files `/tls/tls.crt` and `/tls/tls.key`; the three `*_FILE` secrets;
+`GATEWAY_P2P_ONLY=true`; `GATEWAY_ALLOW_PRIVATE_NODES=false`; `GATEWAY_MAX_BODY_BYTES=16777216`;
+`P2P_NODE_REQUIRE_HTTPS=1`.
+
+### Isolation probes
+
+| Key | Type | Default | Allowed | Required | Description |
+|---|---|---|---|---|---|
+| `P2P_PROBE_MUST_FAIL` | list | this host's router and LAN address on ports 22, 80, 443, 445, if found | `host:port`, comma-separated, at most 64 | no | extra addresses that must stay unreachable |
+| `P2P_PROBE_BACKEND_PASS`, `P2P_PROBE_GATEWAY_PASS`, `P2P_PROBE_WEB_PASS` | list | the Ollama, `gateway:8090`, `egress:3128` | `host:port` | no | what each network must still reach |
+
+See [isolation-probe](../commands/isolation-probe.md) for the fixed targets.
+
+## Secrets (never in `.env`)
+
+| File | Made by | Used by |
+|---|---|---|
+| `secrets/enroll_token` | setup (own gateway, 32 CSPRNG bytes) or the remote operator's token file | gateway and node |
+| `secrets/admin_key` | setup (own gateway) | gateway; the operator's admin key for the API |
+| `secrets/signing_key` | setup (own gateway) | gateway |
+
+Rotate them by running `setup.sh --force`, which stops the stack first.
+
+## Annotated example `.env` (own gateway, placeholders)
+
+```
+COMPOSE_FILE=compose.yml:compose.nvidia.yml   # NVIDIA GPU overlay
+COMPOSE_PATH_SEPARATOR=:
+COMPOSE_PROFILES=gateway,ollama,linux,web     # own gateway, bundled Ollama, sandbox, web tools
+P2P_NODE_NAME=volunteer-node
+P2P_GATEWAY_ID=volunteer-gw
+P2P_GATEWAY_NODE_URL=https://gateway:8090     # TLS to the stack's own gateway
+P2P_GATEWAY_PUBKEY_PATH=/keys/gateway_public_key_hex
+P2P_NODE_TLS_CA_FILE=/gateway/ca.pem
+P2P_NODE_OLLAMA_URL=http://ollama:11434
+P2P_NODE_MODELS=llama3.2:1b
+P2P_NODE_GPUS=nvidia:RTX 4090:24
+SANDBOX_TOOLKIT=
+P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock
+P2P_NODE_WEB_SOCKET=/run/p2p-web/web.sock
+P2P_EGRESS_MODE=docs                          # documentation sites only
+GATEWAY_EXEC=off                              # admin only with --dev-tools
+GATEWAY_NODE_BIND=127.0.0.1                   # only this stack's node attaches
+GATEWAY_NODE_REQUIRE_APPROVAL=false
+GATEWAY_NODE_APPROVALS_FILE=
+P2P_PROBE_MUST_FAIL=192.0.2.1:22,192.0.2.1:80 # this host's router (documentation address here)
+P2P_PROBE_BACKEND_PASS=ollama:11434
+P2P_PROBE_GATEWAY_PASS=gateway:8090
+P2P_PROBE_WEB_PASS=egress:3128
+```
+
+(Compose `.env` files do not support trailing comments; they are shown here for reading only.)

@@ -1,0 +1,88 @@
+# `deploy/volunteer/setup.sh`
+
+One-command setup of the all-in-one volunteer stack ([features/volunteer-all-in-one.md](../features/volunteer-all-in-one.md)).
+Added 2026-11-12. Experimental.
+
+## Synopsis
+
+```
+deploy/volunteer/setup.sh [--linux KIND] [--web MODE] [--gpu KIND] [--host-ollama] [--models LIST]
+                          [--gpus CLAIM] [--name NAME] [--gateway-id ID] [--dev-tools] [--public-host NAME]
+                          [--serve-nodes] [--no-start] [--no-build] [--no-probe] [--force] [--mock-ollama]
+deploy/volunteer/setup.sh --gateway-url URL --gateway-id ID (--pubkey HEX | --pubkey-file FILE)
+                          (--token-file FILE | --token-stdin) [--ca-file FILE] [--pin HEX] [options]
+```
+
+**Privileges:** a normal user that may use Docker. Never `sudo`: the files it writes belong to the user, and
+the containers run as their own non-root users. Works in Git Bash on Windows (paths are converted with `cygpath`).
+
+## Options
+
+| Option | Argument | Default | Allowed | What it does | Security note |
+|---|---|---|---|---|---|
+| `--linux` | kind | `base` | `base`, `dev-core-debian12`, `dev-core-ubi9`, `dev-core-ubuntu2604`, `off` | which Linux sandbox image runs (profile `linux`) | the sandbox has no network in every kind |
+| `--web` | mode | `off` | `off`, `docs`, `open` | web runner and egress proxy; `docs` = documentation sites only, `open` = any public site | `open` widens what jobs can read; never private addresses |
+| `--gpu` | kind | `auto` | `auto`, `nvidia`, `amd`, `none` | GPU for the bundled Ollama; `auto` uses `nvidia-smi`, then `/dev/kfd` (Linux), then a host Ollama | `amd` is Linux only (devices `/dev/kfd`, `/dev/dri`) |
+| `--host-ollama` | none | off | | use the Ollama installed on this host through `ollama-guard` (AMD on Windows, macOS) | the guard reaches `host.docker.internal` only |
+| `--models` | list | `llama3.2:1b` | up to 8 names, comma-separated | models to serve; downloaded once by `model-init` | the node never pulls a model a job names |
+| `--gpus` | claim | NVIDIA: read from `nvidia-smi`; else empty | `vendor:model:vram_gb` or `none` | GPU claim sent to the gateway | a claim, not a credential |
+| `--name` | name | `volunteer-node` | `[A-Za-z0-9._-]{1,64}` | node name | |
+| `--gateway-id` | id | `volunteer-gw` | `[A-Za-z0-9._-]{1,64}` | own gateway's id, or the remote gateway's id | signatures are bound to it |
+| `--dev-tools` | none | off | own gateway only | workspace sync and tools, agent runs, code runs for admin keys (`GATEWAY_EXEC=admin` with a sandbox), `web_fetch` for admin keys (with `--web`), the workspace tool host in the node | admin keys only; never `GATEWAY_EXEC=all` |
+| `--public-host` | name | none | DNS name or IPv4 | adds a name to the gateway certificate for clients on other machines | also set `GATEWAY_API_BIND` to publish the API |
+| `--serve-nodes` | none | off | own gateway only | publishes the node port 8090 on all addresses and turns node approval on | other people's nodes can attach only after approval |
+| `--gateway-url` | URL | none | `https://host[:port]` | remote mode: the gateway's node address | plain `http` is refused (CWE-319) |
+| `--pubkey` / `--pubkey-file` | hex / file | none | 64 lower-case hex | remote gateway's public command key | jobs signed by any other key are refused |
+| `--token-file` / `--token-stdin` | file / none | none | 16-512 printable characters | remote gateway's enrollment token | `--token` is refused: it would show in `ps` and history (CWE-214) |
+| `--ca-file` | file | none | PEM | CA of a remote gateway with a private CA | verification stays on |
+| `--pin` | hex | none | 64 lower-case hex | SHA-256 pin of the remote gateway's leaf certificate | |
+| `--no-start` | none | off | | write the files only | |
+| `--no-build` | none | off | | use images that exist (a release archive, or prebuilt test images) | |
+| `--no-probe` | none | off | | skip the isolation probes | **not recommended**; the internal-network host-address check still runs |
+| `--force` | none | off | | replace `.env`, `secrets/`, `gateway/` and `tls/`; a running stack is stopped first | new secrets: clients need the new admin key |
+| `--mock-ollama` | none | off | | **TEST-ONLY**: mock Ollama overlay instead of a model | never for real work |
+| `-h`, `--help` | none | | | print the help | |
+
+## What it does
+
+1. Validates every value against an allow-list (CWE-20); never echoes a rejected value (CWE-117).
+2. Checks Docker and Compose 2.24 or newer; detects the GPU, the OS and a host Ollama.
+3. Writes `secrets/` (0700; secrets from `/dev/urandom`), `gateway/` and `.env` through temporary files and renames
+   (CWE-367). Existing files are kept unless `--force`.
+4. Own gateway: builds `p2p-ai/ingress:dev` and runs `ingress gencert` with no network, no capabilities and a read-only
+   root to make `tls/ca` and `tls/server` for `gateway,localhost,127.0.0.1[,--public-host]`.
+5. Builds the images (unless `--no-build`), downloads and warms the models (bundled Ollama), `docker compose up -d --wait`.
+6. **Checks every internal network has no host address** (`inhibit_ipv4`; on Engine 28+ also an empty gateway).
+   Runs even with `--no-probe`.
+7. Runs `probe-backend`, `probe-gateway` (own gateway) and `probe-web` (with `--web`). Any failure stops the stack.
+8. Prints the API address, the CA path and the admin key's path (never the key).
+
+Environment read: none of its own (it sets `MSYS_NO_PATHCONV`, `MSYS2_ARG_CONV_EXCL` under Git Bash, `LC_ALL=C` and
+`umask 077`). Output files: see [configuration/volunteer-compose.md](../configuration/volunteer-compose.md).
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| 0 | done |
+| 1 | usage error (unknown option, missing value, an option that needs another mode) |
+| 2 | a bad value or a failed host check (for example `.env exists` without `--force`, `--gpu amd` on Windows) |
+| 3 | a tool is missing (Docker, Compose 2.24+) |
+| 4 | a Docker step failed (build, certificate, model download, start, stopping the old stack) |
+| 5 | isolation failed: an internal network has a host address or a probe found a way out; the stack was stopped |
+
+## Examples
+
+```bash
+# Basic: own gateway, Ollama for this host, base Linux sandbox
+./setup.sh --models llama3.2:1b
+# Common: developer tools, a toolkit image and documentation pages
+./setup.sh --models qwen2.5-coder:7b --linux dev-core-ubuntu2604 --web docs --dev-tools
+# AMD on Windows (Git Bash) or macOS: the host's Ollama
+./setup.sh --host-ollama --models llama3.2:3b
+# Advanced: lend the node to a remote gateway with a private CA, token from stdin
+./setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway --pubkey-file ./gw.pub \
+    --ca-file ./gw-ca.pem --token-stdin --models llama3.2:1b < ./enroll_token
+# Test machine: mock Ollama, all parts, prebuilt images
+./setup.sh --force --no-build --mock-ollama --models mock-model:1b --linux base --web docs --dev-tools
+```

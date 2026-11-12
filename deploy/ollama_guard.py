@@ -10,7 +10,8 @@ flow is unchanged.
 
 Inputs: HTTP from the node on the private compose network. Output: the same calls, forwarded to GUARD_UPSTREAM
 (the host Ollama), answered with a fixed set of headers. Env: GUARD_UPSTREAM (default
-http://host.docker.internal:11434), GUARD_LISTEN (0.0.0.0:11434), GUARD_MODELS (comma list of allowed model
+http://host.docker.internal:11434), GUARD_HOST_ONLY (1, the default: the upstream must be host.docker.internal;
+0 lets the volunteer name another address on purpose), GUARD_LISTEN (0.0.0.0:11434), GUARD_MODELS (comma list of allowed model
 names; empty = any well-formed name), GUARD_ALLOW_CLOUD (1 lets *-cloud models through; prompts then leave the
 machine), GUARD_MAX_BODY (8 MiB), GUARD_MAX_RESPONSE (64 MiB), GUARD_RATE (20 requests/s), GUARD_BURST (40),
 GUARD_MAX_CONCURRENT (8), GUARD_MAX_NUM_PREDICT (8192), GUARD_MAX_NUM_CTX (131072), GUARD_TIMEOUT_S (600).
@@ -21,6 +22,8 @@ Security controls (CWE-441 confused deputy, CWE-918 SSRF, CWE-20, CWE-770, CWE-2
     server-management calls) is refused with 403 and never forwarded.
   * The upstream is fixed at start-up (host name allow-list, http only, no redirects); the request path is
     chosen from the table, never taken from the client, so the client cannot steer the call elsewhere (SSRF).
+    With GUARD_HOST_ONLY=1 (default) the upstream must be host.docker.internal, so the guard reaches the host
+    and never another machine on the volunteer's LAN (NIST SC-7, AC-4).
   * Bodies: Content-Length required and bounded, strict JSON object, per-route key allow-list (unknown keys are
     refused), model names matched against a strict pattern (and the optional allow-list), `raw`, `template`,
     `modelfile`, `adapters`, `files` and similar are not accepted, options restricted to sampling settings with
@@ -75,6 +78,18 @@ class Config:
         if not m or not HOST_RE.match(m.group(1)) or not 0 < int(m.group(2)) < 65536:
             raise ValueError("GUARD_UPSTREAM must look like http://host.docker.internal:11434")
         self.up_host, self.up_port = m.group(1), int(m.group(2))
+        # GUARD_HOST_ONLY (default 1): the upstream must be the host itself, named host.docker.internal
+        # (Docker Desktop provides the name; on Linux compose maps it to the host gateway). Any other
+        # name or address could be a machine on the volunteer's LAN, so the guard refuses to start.
+        # The volunteer opts out with 0, for example to name this PC's own LAN address knowingly.
+        # SECURITY: deny by default, fail closed at start-up (NIST SC-7, AC-4, CM-7; CWE-918).
+        host_only = env.get("GUARD_HOST_ONLY", "1")
+        if host_only not in ("0", "1"):
+            raise ValueError("GUARD_HOST_ONLY must be 0 or 1")
+        self.host_only = host_only == "1"
+        if self.host_only and self.up_host.lower() != "host.docker.internal":
+            raise ValueError("GUARD_UPSTREAM must name host.docker.internal while GUARD_HOST_ONLY=1 "
+                             "(the host only, never the LAN)")
         listen = env.get("GUARD_LISTEN", "0.0.0.0:11434")
         lm = re.fullmatch(r"([0-9.]{7,15}):(\d{1,5})", listen)
         if not lm:

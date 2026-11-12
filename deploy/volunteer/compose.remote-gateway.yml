@@ -1,0 +1,18 @@
+# deploy/volunteer/compose.remote-gateway.yml -- overlay: attach this volunteer's node to a REMOTE gateway.
+#
+# Purpose: without it the node is on internal networks only and can reach nothing but this stack (its own
+# gateway, Ollama, the sandbox and web runner sockets). A node that works for a gateway on another machine
+# needs one way out, and this file gives it one: the ordinary bridge `gateway_egress`, which only the node
+# joins. setup.sh lists this file in COMPOSE_FILE when it is given --gateway-url.
+#
+# Security: the node calls only P2P_GATEWAY_NODE_URL, over HTTPS (P2P_NODE_REQUIRE_HTTPS=1, CWE-319), checks
+# the certificate (system store, the operator's CA in gateway/ca.pem, or a pin) and verifies every job's
+# Ed25519 signature with the operator's public key in gateway/ (CWE-345). No port is published (CIS Docker
+# 5.13). The bridge is what lets the node reach the gateway's address; the node's own code is the control
+# that it dials nothing else (NIST SC-7). Every setting: docs/configuration/volunteer-compose.md.
+services:
+  p2p-node:
+    networks: [backend, gw_internal, gateway_egress]
+
+networks:
+  gateway_egress: {}

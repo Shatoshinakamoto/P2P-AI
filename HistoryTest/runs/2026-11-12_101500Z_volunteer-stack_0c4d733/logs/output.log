@@ -1,0 +1,66 @@
+test_bad_configuration (scripts.test_isolation_probe.ProbeTest.test_bad_configuration) ... ok
+test_default_route_is_a_finding (scripts.test_isolation_probe.ProbeTest.test_default_route_is_a_finding) ... ok
+test_host_service_on_the_bridge_address_is_a_finding (scripts.test_isolation_probe.ProbeTest.test_host_service_on_the_bridge_address_is_a_finding) ... ok
+test_isolated (scripts.test_isolation_probe.ProbeTest.test_isolated) ... ok
+test_named_peer_on_the_bridge_address_is_not_a_finding (scripts.test_isolation_probe.ProbeTest.test_named_peer_on_the_bridge_address_is_not_a_finding) ... ok
+test_parse_targets (scripts.test_isolation_probe.ProbeTest.test_parse_targets) ... ok
+test_reachable_must_fail_target_is_a_finding (scripts.test_isolation_probe.ProbeTest.test_reachable_must_fail_target_is_a_finding) ... ok
+test_routes (scripts.test_isolation_probe.ProbeTest.test_routes) ... ok
+test_unreachable_must_pass_target_fails (scripts.test_isolation_probe.ProbeTest.test_unreachable_must_pass_target_fails) ... ok
+test_allowed_calls_forward_with_minimal_headers (scripts.test_ollama_guard.GuardTests.test_allowed_calls_forward_with_minimal_headers) ... ollama-guard: POST /api/chat ok 56 bytes
+ollama-guard: GET /api/tags ok 56 bytes
+ollama-guard: GET /api/version ok 56 bytes
+ok
+test_blocked_paths_never_reach_the_upstream (scripts.test_ollama_guard.GuardTests.test_blocked_paths_never_reach_the_upstream) ... ollama-guard: refused POST 403
+ollama-guard: refused POST 403
+ollama-guard: refused POST 403
+ollama-guard: refused DELETE 403
+ollama-guard: refused POST 403
+ollama-guard: refused POST 403
+ollama-guard: refused HEAD 403
+ollama-guard: refused POST 403
+ollama-guard: refused GET 403
+ollama-guard: refused GET 403
+ollama-guard: refused POST 403
+ollama-guard: refused GET 403
+ollama-guard: refused PUT 403
+ollama-guard: refused GET 403
+ok
+test_body_rules (scripts.test_ollama_guard.GuardTests.test_body_rules) ... ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 403
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ollama-guard: refused POST 400
+ok
+test_config_is_validated (scripts.test_ollama_guard.GuardTests.test_config_is_validated) ... ok
+test_host_only_is_the_default (scripts.test_ollama_guard.GuardTests.test_host_only_is_the_default)
+SECURITY: by default the guard refuses any upstream but the host, so it cannot reach the LAN. ... ok
+test_options_are_restricted (scripts.test_ollama_guard.GuardTests.test_options_are_restricted) ... ollama-guard: POST /api/generate ok 56 bytes
+ok
+test_size_and_rate_and_model_list (scripts.test_ollama_guard.GuardTests.test_size_and_rate_and_model_list) ... ollama-guard: refused POST 413
+ollama-guard: GET /api/tags ok 56 bytes
+ollama-guard: GET /api/tags ok 56 bytes
+ollama-guard: refused GET 429
+ollama-guard: refused GET 429
+ollama-guard: refused GET 429
+ollama-guard: refused GET 429
+ollama-guard: refused POST 403
+ollama-guard: POST /api/chat ok 56 bytes
+ollama-guard: POST /api/chat ok 56 bytes
+ok
+test_unreachable_upstream_is_a_fixed_502 (scripts.test_ollama_guard.GuardTests.test_unreachable_upstream_is_a_fixed_502) ... ok
+
+----------------------------------------------------------------------
+Ran 17 tests in 4.582s
+
+OK

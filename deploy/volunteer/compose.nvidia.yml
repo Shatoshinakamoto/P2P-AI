@@ -1,0 +1,18 @@
+# deploy/volunteer/compose.nvidia.yml -- overlay: give this host's NVIDIA GPU to the bundled Ollama.
+#
+# Purpose: Linux with the NVIDIA Container Toolkit, or Windows with Docker Desktop on WSL 2 (NVIDIA GPU
+# paravirtualization; Docker Desktop passes no other GPU vendor). setup.sh lists it in COMPOSE_FILE when
+# `nvidia-smi` works, or with --gpu nvidia. Declare the GPU to the gateway with P2P_NODE_GPUS (setup does).
+#
+# Security: only the `ollama` container gets the GPU, through Docker's device request (never --privileged,
+# never the whole /dev; CIS Docker 5.4, 5.17). It keeps every restriction of compose.yml (no capabilities,
+# no-new-privileges, read-only root, internal network only).
+services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]

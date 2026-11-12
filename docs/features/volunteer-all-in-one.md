@@ -1,0 +1,194 @@
+# All-in-one volunteer stack (`deploy/volunteer/`)
+
+Status: **experimental, slice 1 of the design** (added 2026-11-12). Linux environments only. The Windows 11 VM
+release, Desktop Commander, Playwright MCP and the comparison runs come in later slices (see section 6).
+Design document: [All-in-one volunteer node design](https://claude.ai/artifact/JoCsuDQn8qKTzkHgxUB7vb).
+
+## 1. Overview
+
+A volunteer gets one folder, `deploy/volunteer/`, and one command, `setup.sh`. Setup looks at the machine (GPU,
+operating system, an Ollama already running there), turns on only the parts that machine can run, writes its
+settings and secrets, starts the stack and then **checks that no container can reach the volunteer's network**. If
+a check fails, the stack is stopped.
+
+The same folder runs two ways:
+
+| Mode | What runs | Who uses it |
+|---|---|---|
+| **Own gateway** (default) | node + a volunteer gateway on this machine; the API is on `https://127.0.0.1:8080` | a volunteer who runs a small network, a tester, the comparison runs |
+| **Remote gateway** (`--gateway-url`) | the node only; it works for a gateway on another machine | a volunteer lending a computer to someone's network |
+
+Parts that setup can turn on: the bundled Ollama (CPU, NVIDIA, or AMD ROCm on Linux) or the host's own Ollama
+through the Ollama guard; the Linux sandbox (a hardened container with no network for code jobs, in the base image
+or a `dev-core` toolkit image); the web runner with its egress proxy (public pages only); and the isolation probes.
+
+**Two releases are planned** (decided by Pheonix on 2026-11-12):
+
+- **Standard:** everything above, on any host that runs Docker.
+- **With Windows:** the same stack plus an optional Windows 11 VM in a container. It needs KVM: a Linux host with
+  KVM, or Windows 11 with nested virtualization in Docker Desktop. Setup will check for KVM and stop with a clear
+  message when it is missing. That release is a later slice; this page describes the standard one.
+
+There is no macOS environment. A test that asks for macOS runs in Linux as a labelled baseline, because macOS VMs are
+allowed only on Apple hardware.
+
+It replaces the choice between `deploy/peer-node`, `deploy/everything` and `deploy/gateway` with profiles that setup
+picks. Those folders stay until the comparison runs show the new layout is at least as good; retiring them is
+Pheonix's call.
+
+## 2. How it works
+
+```mermaid
+flowchart LR
+  subgraph host[Volunteer's machine]
+    subgraph backend[backend: internal, no host address]
+      N[p2p-node] --- O[ollama / ollama-guard]
+    end
+    subgraph gwi[gw_internal: internal, no host address]
+      N --- G[gateway TLS 8080, 8090]
+    end
+    subgraph webi[web_internal: internal, no host address]
+      W[web runner] --- E[egress proxy]
+    end
+    S[sandbox: no network at all]
+    N -. Unix socket .- S
+    N -. Unix socket .- W
+    G -->|gateway_public| L[127.0.0.1:8080 and :8090]
+    E -->|web_out| I[public internet, ports 80 and 443]
+    O -->|host_access, guard only| H[host's own Ollama]
+  end
+```
+
+- **Files.** `compose.yml` holds every service, each under a profile. Overlays add the GPU (`compose.nvidia.yml`,
+  `compose.amd.yml`), the remote gateway (`compose.remote-gateway.yml`) or the test-only mock Ollama
+  (`compose.mock-ollama.yml`). Setup writes `.env` with `COMPOSE_FILE` and `COMPOSE_PROFILES`, so a plain
+  `docker compose up -d` in the folder starts the same set again.
+- **Own gateway.** Setup makes a local CA with `ingress gencert` (no network, no capabilities, read-only root) and a
+  server certificate for `gateway`, `localhost` and `127.0.0.1`. The gateway serves TLS on both ports. The node calls
+  `https://gateway:8090` and checks the certificate against `gateway/ca.pem`. The gateway writes its public command
+  key into the `gateway_pub` volume; the node, sandbox and web runner read it there and verify every signed job.
+- **Remote gateway.** The node joins one more ordinary network, `gateway_egress`, to reach the gateway's address.
+  The gateway's public key and optional CA come from the operator and are stored in `gateway/`.
+- **Start.** Setup builds the images (unless `--no-build`), downloads the model once with `model-init` (the only
+  service with a download route, and only while it runs), then `docker compose up -d --wait`.
+- **Checks after start.** Setup checks that every internal network leaves its bridge without a host address, then
+  runs one isolation probe on each internal network ([isolation-probe](../commands/isolation-probe.md)). Either
+  failing stops the stack (exit 5).
+
+## 3. How it is secure
+
+Threat model (STRIDE, short): the volunteer's machine and LAN are the assets. The attacker is whoever sends work
+through the gateway (prompts, code jobs, web fetches) or a compromised container. The goal of the layout is that no
+container can reach the LAN, the router, the host, or cloud metadata, and that the node only does signed work.
+
+| Control | How | Standard |
+|---|---|---|
+| No route out | Ollama, the node and the web runner sit only on `internal: true` networks; the sandbox has `network_mode: none` | NIST SC-7, AC-4; CIS Docker 5.x |
+| No host address on internal bridges | `com.docker.network.bridge.inhibit_ipv4: "true"` on `backend`, `gw_internal`, `web_internal`; setup fails closed if an internal network has a host address | NIST SC-7, CM-6 |
+| Isolation proven at every start | `isolation_probe.py` on each internal network: no default route; metadata, public, router, LAN, `host.docker.internal` and bridge addresses unreachable; needed peers reachable | NIST SC-7, CA-7 |
+| Host Ollama reaches the host only | `ollama-guard` with `GUARD_HOST_ONLY=1` (default) refuses any upstream but `host.docker.internal`, forwards inference routes only | NIST SC-7, AC-3 |
+| Internet only through the egress proxy | public addresses on ports 80 and 443, `docs` mode by default; never private, loopback or metadata addresses | NIST SC-7(5), OWASP SSRF (CWE-918) |
+| TLS everywhere the token or admin key travels | own gateway: local CA, TLS on 8080 and 8090, the node requires HTTPS and verifies the CA; remote: `https://` only, optional CA or pin | NIST SC-8, CWE-319, CWE-295 |
+| Signed work only | node, sandbox and web runner verify each job's Ed25519 signature with the gateway's public key | CWE-345, NIST SI-7 |
+| Secrets are files | `secrets/` (0700) holds the enrollment token, admin key and signing key from the OS CSPRNG; mounted as Compose secrets; never in `.env`, never printed, never on a command line | CWE-522, CWE-526, CWE-532, CWE-214 |
+| CA key never mounted | `tls/ca/ca.key` stays on the host; only `tls/server` is mounted, read-only | NIST SC-12, CWE-522 |
+| Loopback ports only | the gateway publishes 8080 and 8090 on 127.0.0.1; `--serve-nodes` opens 8090 with node approval on | CIS Docker 5.13 |
+| Hardened containers | non-root users, `cap_drop: [ALL]`, `no-new-privileges`, read-only root, memory, CPU and process limits | CIS Docker 5.3, 5.10–5.12, 5.25, 5.28; NIST AC-6 |
+| No volunteer folder mounted | only this folder's `gateway/`, `tls/server/` and `isolation_probe.py`, read-only | CWE-552 |
+| Pinned images | third-party images by digest (`ollama/ollama:0.40.13@sha256:…`) | SLSA, CIS Docker 4.2 |
+| Off unless chosen | every optional part and every gateway developer feature | NIST CM-7 |
+
+**The gap the tests found (2026-11-12).** Docker's `internal: true` removes the route out, but the host still has an
+address on each internal bridge (`x.y.z.1`). A container on such a network reached a test service on the host
+through that address. With `inhibit_ipv4` the bridge has no address, so the same container got `ENETUNREACH`. The
+end-to-end test keeps showing both sides: a plain internal network reaches the host canary, the stack's networks do
+not. See the HistoryTest runs in section 8.
+
+This follows the project's standards. It is not a compliance claim; formal compliance needs an assessment.
+
+## 4. How to use it
+
+Linux or Git Bash on Windows, with Docker Engine or Docker Desktop and Compose 2.24 or newer.
+
+```bash
+cd deploy/volunteer
+# Own gateway, Ollama chosen for this host, one Linux environment, one small model:
+./setup.sh --models llama3.2:1b
+# With developer tools (code runs and workspace tools for admin keys) and web documentation pages:
+./setup.sh --models qwen2.5-coder:7b --linux dev-core-debian12 --web docs --dev-tools
+# AMD GPU on Windows or a Mac: use the Ollama installed on the host (setup picks this by itself when it finds one):
+./setup.sh --host-ollama --models llama3.2:1b
+# Lend the node to a gateway on another machine:
+./setup.sh --gateway-url https://gw.example.org:8090 --gateway-id p2p-gateway \
+    --pubkey-file ./gateway_public_key_hex --token-file ./enroll_token --models llama3.2:1b
+```
+
+Then, for the own gateway, make an API key and chat (the admin key never leaves `secrets/`):
+
+```bash
+curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" \
+     -H 'Content-Type: application/json' -d '{"name":"me"}' https://127.0.0.1:8080/v1/admin/keys
+python3 ../../scripts/volunteer_stack_check.py --model llama3.2:1b          # API and chat checks
+python3 ../../scripts/volunteer_stack_check.py --model llama3.2:1b --sandbox # add code jobs (needs --dev-tools)
+```
+
+Every option: [volunteer-setup](../commands/volunteer-setup.md). Every setting:
+[volunteer-compose](../configuration/volunteer-compose.md). Stop with `docker compose down` in the folder;
+`docker compose down -v` also deletes the model and the gateway's data.
+
+## 5. Dependencies
+
+| Name | Version | Purpose | CVE check |
+|---|---|---|---|
+| `ollama/ollama` | 0.40.13, pinned by digest (CPU and `-rocm`) | bundled Ollama | same pin as `deploy/peer-node`; not re-checked in this change |
+| Project images | built from this repository: `gateway:go`, `node:go`, `sandbox:*`, `web-runner`, `egress`, `ollama-guard`, `ingress` | the stack | covered by the project's govulncheck and pip-audit runs; no new dependency |
+| Docker Engine / Desktop, Compose | Compose 2.24+ (tested 5.6.1 with Engine 29.9.2) | runtime | user-installed; keep them current |
+| Python 3 (standard library only) | 3.9+ (tested 3.13) | `isolation_probe.py`, `volunteer_stack_check.py` | no third-party package |
+
+No new third-party dependency was added. Desktop Commander (MIT), Playwright MCP (Apache-2.0) and dockur/windows (MIT)
+are planned for later slices; their licences were checked on 2026-11-12 and each will be pinned by digest and checked
+for CVEs when it is added.
+
+## 6. Limitations and known risks
+
+- **Linux only in this slice.** The Windows 11 VM release, Desktop Commander in each environment, Playwright MCP in
+  the web runner, the Docker test broker and the comparison runs are later slices.
+- **The gateway's own network is ordinary.** `gateway_public` must be a normal bridge to publish ports, so the
+  gateway container could reach the LAN. It runs only project code, never jobs, never dials nodes
+  (`GATEWAY_P2P_ONLY=true`, no node URLs). Accepted risk; a host firewall rule can restrict it further.
+- **Remote mode:** the node's `gateway_egress` network is ordinary too; the node's code is what limits it to the
+  gateway's address. The probes do not run on that network.
+- **Docker Desktop (Windows, macOS)** has no `DOCKER-USER` firewall chain, so the egress proxy's own checks are the
+  only LAN control for web fetches. The probes still run.
+- **Older engines.** `inhibit_ipv4` is an old bridge option; on Docker Engine before 28 the inspected gateway address
+  may still be listed although the bridge does not get it, so setup checks the option there and the gateway field
+  only from 28 on (the change in moby/moby#49261).
+- **DNS.** Docker's embedded resolver may forward names; the probe reports a resolving public name as a warning.
+- **Secrets on disk.** `secrets/` is protected by file permissions (mode 644 files in a 0700 folder, because the
+  containers run as other users). Use full-disk encryption on shared machines.
+- **The local CA** can issue certificates your browser trusts if you import `ca.pem`. Do not import it unless needed;
+  keep `tls/ca/ca.key` private or delete it.
+
+## 7. Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `setup: .env exists (use --force ...)` | Run with `--force` to replace the settings, secrets and certificates; the running stack is stopped first |
+| Exit 5, `probe-...: NOT isolated` | Read the JSON lines above it; a `"ok": false` line names the address that answered. See [isolation-probe](../commands/isolation-probe.md) |
+| Exit 5, `internal network ... gives the host an address` | `compose.yml` was edited or the engine ignored `inhibit_ipv4`; restore the file and update Docker |
+| Exit 3, Compose too old | Install Compose 2.24 or newer (`docker compose version`) |
+| `--gpu amd works on Linux only` | On Windows and macOS use `--host-ollama` with the Ollama installed on the host |
+| Python 3.13 says `Missing Authority Key Identifier` | The certificate predates the 2026-11-12 gencert fix: run `setup.sh --force` |
+| Chat answers 503 `no_capacity` right after start | The node is still warming the model; retry after a few seconds |
+| Node never attaches | `docker compose logs p2p-node gateway`; the node must reach `https://gateway:8090` and trust `gateway/ca.pem` |
+
+## 8. Test evidence
+
+- `HistoryTest/runs/2026-11-12_101500Z_volunteer-stack_0c4d733`: probe and guard unit tests, pass.
+- `HistoryTest/runs/2026-11-12_101515Z_volunteer-stack_0c4d733`: end to end, **fail** (chat 503 while the node was
+  warming; every isolation check passed); analysis in its notes.
+- `HistoryTest/runs/2026-11-12_101902Z_volunteer-stack_bc5f8b5`: end to end after the retry fix, **pass**: setup,
+  host-address check, three probes isolated, API, chat, code jobs as UID 10002 with no network, host canary (gap on a
+  plain internal network, none on the stack's networks), teardown.
+- Related: `HistoryTest/runs/2026-11-12_095537Z_ingress-gencert_ba2cf02` and `..._095624Z_ingress-gencert_ba2cf02`
+  (the local CA fix this stack needed for Python clients).

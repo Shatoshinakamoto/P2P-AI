@@ -20,6 +20,10 @@ services:
     build: { context: .., dockerfile: deploy/Dockerfile.ollama-guard }
     environment:
       GUARD_UPSTREAM: ${P2P_HOST_OLLAMA_URL:-http://host.docker.internal:11434}
+      # SECURITY: 1 (default) = the upstream must be host.docker.internal, so the guard reaches this
+      # host and never another machine on the LAN (NIST SC-7). Set P2P_HOST_OLLAMA_HOST_ONLY=0 only to
+      # point P2P_HOST_OLLAMA_URL at this PC's own LAN address on purpose (docs/features/host-ollama.md).
+      GUARD_HOST_ONLY: ${P2P_HOST_OLLAMA_HOST_ONLY:-1}
       GUARD_LISTEN: 0.0.0.0:11434
       # Optional allow-list of model names (comma-separated); empty allows any well-formed name.
       GUARD_MODELS: ${P2P_HOST_OLLAMA_MODELS:-}

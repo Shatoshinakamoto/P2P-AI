@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "12d7fd8512cb5edf5890f54e331b8b8fb6e9d66b411d729827f5d86569261bf1",
+   "size": 2498
+  },
+  "command.txt": {
+   "sha256": "f8d264a8ee8b99e36fa106abeee5c96cf35625d85849cf0da9046cf11a33b15f",
+   "size": 259
+  },
+  "environment.md": {
+   "sha256": "42fe182c1bbbdac07bbe2e927c164656c4041ae2c154f567b4c7decec19fda54",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "dc4905e7cfde38a43b0a1ff9551fbb20b5bd94c84b3dc7b2b2d723f4735038a2",
+   "size": 17186
+  },
+  "projects/input/prebuild_cloud.sh": {
+   "sha256": "b304d27b7ad704eed9b53de2d0c812acf22067d9937503cb11b0b2b159ff28ca",
+   "size": 2245
+  },
+  "results/summary.txt": {
+   "sha256": "3643dc7b5069e8076d9f1856770b4720f05d4223181ed95dc27250c8272d674e",
+   "size": 259
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a2e8f779ec2690b70ca78d9e361937978f1aabbc99a961a359ac5029585e459b",
+  "run_id": "2026-11-12_101500Z_volunteer-stack_0c4d733"
+ },
+ "run": {
+  "area": "volunteer-stack",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "0c4d7338b3da3a683b8439b0b9dabe87180825ba",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T10:15:15Z",
+  "dirty": false,
+  "duration_s": 89.2,
+  "exit_code": 1,
+  "failed": 2,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_101515Z_volunteer-stack_0c4d733",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": 0,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 18
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "All-in-one volunteer stack end to end (own gateway, mock Ollama, Linux sandbox, web runner)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

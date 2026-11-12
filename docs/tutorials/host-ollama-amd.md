@@ -10,5 +10,5 @@ mode connects them safely. Background and controls: [../features/host-ollama.md]
 4. Check: `docker compose logs ollama-guard` shows `ok` lines; `ollama ps` on the PC shows the model on the GPU.
 
 **Do not run the bundled Ollama and the host Ollama together:** both want port 11434 and the GPU. This mode switches the bundled one off.
-If the guard stays unhealthy, Docker Desktop could not reach the PC's loopback Ollama; set `P2P_HOST_OLLAMA_URL` to the PC's LAN address only if you also firewall port 11434 to this PC.
+If the guard stays unhealthy, Docker Desktop could not reach the PC's loopback Ollama; set `P2P_HOST_OLLAMA_URL` to the PC's LAN address only if you also firewall port 11434 to this PC, and set `P2P_HOST_OLLAMA_HOST_ONLY=0` with it (the guard accepts only `host.docker.internal` otherwise, so it can never be pointed at another machine on the LAN by mistake).
 `-Amd` explains this mode instead of failing silently.

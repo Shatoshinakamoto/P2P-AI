@@ -89,11 +89,15 @@ also want to delete its data, such as node identities and downloaded models.
 | Run signed code jobs on Debian, UBI or Ubuntu | Sandbox runner, profile `sandbox` | not needed | [10](#10-code-sandboxes-and-the-os-images) |
 | Let a node read public web pages for its tools | Web runner and egress proxy, profile `web` | not needed | [11](#11-internet-tools-for-a-node-web-runner-and-egress-proxy) |
 | Prove routing, attack refusal, restarts, federation, sharding | Test layouts | mock, sharded is real | [12](#12-test-layouts) |
+| Lend my computer, or run a small network, with one folder and isolation checked at every start (experimental) | Volunteer all-in-one, `deploy/volunteer/` | yes | [feature guide](docs/features/volunteer-all-in-one.md) |
 
-**Coming soon: the volunteer all-in-one.** Another project thread is building one bundle for volunteers in
-`deploy/volunteer/`: a node and gateway with a GPU Ollama, Linux and Windows test environments, the MCP toolkits and a
-browser container, isolated from your network. This guide will link to it when it is merged. Until then, the peer node
-in section 4 is the volunteer setup.
+**New, experimental: the volunteer all-in-one** ([guide](docs/features/volunteer-all-in-one.md),
+[`deploy/volunteer/`](deploy/volunteer/README.md)). One `setup.sh` runs a node, optionally its own gateway with local
+HTTPS, Ollama for your GPU (or the Ollama on your PC), a Linux sandbox and web tools. Every internal network has no
+address on your machine, and setup proves after every start that no container reaches your LAN, router, machine or
+cloud metadata. Two releases are planned: standard (any host) and one with a Windows 11 VM that needs KVM. Linux
+environments are in now; Windows, Desktop Commander and Playwright MCP come next. The peer node in section 4 stays the
+proven volunteer setup until the comparison runs are done.
 
 ```mermaid
 flowchart TD
@@ -359,7 +363,7 @@ docker compose -f deploy/compose.yml --env-file deploy/.env --profile sandbox --
 [docs/features/sandbox-runner.md](docs/features/sandbox-runner.md).
 
 **Windows test environments.** The sandbox images are Linux. Windows-specific checks run on a real Windows machine
-today. The volunteer all-in-one bundle (section 3) is adding a Windows environment.
+today. The volunteer all-in-one bundle (section 3) will add an optional Windows 11 VM release that needs KVM.
 
 ## 11. Internet tools for a node: web runner and egress proxy
 
@@ -429,7 +433,8 @@ The PostgreSQL schema for later is in [deploy/postgres/](deploy/postgres/README.
 **What Docker does not do for you.** The node's outbound network is an ordinary Docker network, because it must reach
 the gateway. Docker does not stop that network from reaching addresses on your LAN. The node only ever connects to the
 gateway address you gave it, but if you want a hard guarantee, add a host firewall rule that lets the node's network
-reach only the gateway. The volunteer all-in-one bundle (section 3) is adding that isolation.
+reach only the gateway. The volunteer all-in-one bundle (section 3) keeps Ollama, the node and the web runner on
+internal networks whose bridges have no address on your machine (`inhibit_ipv4`) and checks that at every start.
 
 ## 15. How it is secure
 

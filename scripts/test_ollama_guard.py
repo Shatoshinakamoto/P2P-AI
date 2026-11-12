@@ -48,7 +48,9 @@ class GuardTests(unittest.TestCase):
         cls.up.shutdown()
 
     def guard(self, **env):
-        base = {"GUARD_UPSTREAM": "http://127.0.0.1:%d" % self.up.server_address[1], "GUARD_LISTEN": "127.0.0.1:0"}
+        # GUARD_HOST_ONLY=0: the fake upstream listens on loopback, not on host.docker.internal.
+        base = {"GUARD_UPSTREAM": "http://127.0.0.1:%d" % self.up.server_address[1], "GUARD_LISTEN": "127.0.0.1:0",
+                "GUARD_HOST_ONLY": "0"}
         base.update({k: str(v) for k, v in env.items()})
         cfg = og.Config(base)
         srv = ThreadingHTTPServer(("127.0.0.1", 0), og.make_handler(cfg))
@@ -146,6 +148,20 @@ class GuardTests(unittest.TestCase):
                     {"GUARD_UPSTREAM": "http://host:99999"}, {"GUARD_LISTEN": "localhost"}, {"GUARD_MODELS": "ok,bad name"}):
             with self.assertRaises(ValueError):
                 og.Config(env)
+
+    def test_host_only_is_the_default(self):
+        """SECURITY: by default the guard refuses any upstream but the host, so it cannot reach the LAN."""
+        for up in ("http://192.168.1.10:11434", "http://10.0.0.5:11434", "http://nas.lan:11434",
+                   "http://127.0.0.1:11434", "http://example.org:11434", "http://host.docker.internal.evil.org:11434"):
+            with self.assertRaises(ValueError):
+                og.Config({"GUARD_UPSTREAM": up})
+        self.assertTrue(og.Config({}).host_only)
+        self.assertEqual(og.Config({"GUARD_UPSTREAM": "http://HOST.docker.internal:11500"}).up_port, 11500)
+        # The volunteer may opt out on purpose; a value other than 0 or 1 is refused.
+        self.assertFalse(og.Config({"GUARD_UPSTREAM": "http://192.168.1.10:11434", "GUARD_HOST_ONLY": "0"}).host_only)
+        for bad in ("", "yes", "true", "2"):
+            with self.assertRaises(ValueError):
+                og.Config({"GUARD_HOST_ONLY": bad})
 
     def test_unreachable_upstream_is_a_fixed_502(self):
         port = self.guard(GUARD_UPSTREAM="http://127.0.0.1:1")

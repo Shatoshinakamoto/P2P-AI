@@ -106,6 +106,11 @@ Ollama. The full guide, with GPU options, is [dockers.md section 4](dockers.md#4
 
 **Privacy.** Your node sees the prompts it serves. Join only gateways you trust.
 
+**New, experimental: one folder for everything.** `deploy/volunteer/setup.sh` sets up the node with Ollama for your
+GPU, a Linux sandbox and web tools, either for a remote gateway (`--gateway-url ...` with the same values as above) or
+with its own gateway on your machine. It checks after every start that no container can reach your LAN or your
+computer. See the [all-in-one guide](docs/features/volunteer-all-in-one.md).
+
 The node serves only the models you listed, and it never downloads a model because a job asked for one. To add a model,
 list it, run the setup again, and restart the node.
 

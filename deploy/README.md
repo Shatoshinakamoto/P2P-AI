@@ -17,7 +17,7 @@ between folders. New files go in the group below that fits them.
 | Development stack, real Ollama | the root `docker-compose.yml`, profile `p2p-node` | contributors | [dockers.md section 7](../dockers.md#7-the-development-stack-with-a-real-ollama) |
 | Component dev stack, mock Ollama | `compose.yml` | fast wiring checks | [below](#the-component-dev-stack) |
 | Sharded inference test | [`sharded/`](sharded/README.md) | one model split across two containers | [p2p-docker-sharded](../docs/commands/p2p-docker-sharded.md) |
-| Volunteer all-in-one | `volunteer/`, being added by another thread | one bundle for volunteers | [dockers.md section 3](../dockers.md#3-pick-a-layout) |
+| Volunteer all-in-one (experimental) | [`volunteer/`](volunteer/README.md) | one folder for volunteers: node, optional own gateway, GPU or host Ollama, Linux sandbox, web tools, isolation checked at start | [feature guide](../docs/features/volunteer-all-in-one.md) |
 
 ## Every file in this folder
 
@@ -41,6 +41,7 @@ between folders. New files go in the group below that fits them.
 | Folder | What it holds |
 |---|---|
 | [`peer-node/`](peer-node/README.md) | The volunteer node stack, its GPU, host-Ollama and OS-image overlays, and `setup.sh` / `setup.ps1` |
+| [`volunteer/`](volunteer/README.md) | The all-in-one volunteer stack (experimental): one compose file with profiles, GPU, remote-gateway and mock overlays, `setup.sh` and the isolation probe |
 | [`gateway/`](gateway/README.md) | The public gateway stack and its feature presets |
 | [`everything/`](everything/README.md) | The local-HTTPS overlay and its setup scripts |
 | [`gpu/`](gpu/README.md) | NVIDIA and AMD overlays for the dev stacks |

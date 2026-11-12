@@ -40,6 +40,12 @@ deploy/peer-node/secrets/
 deploy/peer-node/gateway/
 # Public gateway TLS certificate and private key (deploy/gateway/compose.yml).
 deploy/gateway/tls/
+# All-in-one volunteer stack (deploy/volunteer/setup.sh): secrets, the local CA and its keys, the
+# gateway's public files and the written .env stay on the volunteer's machine.
+deploy/volunteer/secrets/
+deploy/volunteer/tls/
+deploy/volunteer/gateway/
+deploy/volunteer/.env
 
 # Node Manager writes the gateway enrollment token here (a secret) next to the node's config.
 enroll.token
