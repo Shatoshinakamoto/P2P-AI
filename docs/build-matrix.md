@@ -10,7 +10,7 @@ Commands come from each component's README (checked 2026-11-08). Run them from t
 | Gateway / TypeScript `P2P-AI-Gateways/TypeScript` | Node.js | `npm install` | `npm run build` | `npm test` | `npm start` |
 | NodeBridge `P2P-AI-Gateways/NodeBridge` | Python 3 | `pip install -r requirements.txt` | n/a | see its README | Legacy: only for the Python, TypeScript and Rust gateways, which have no built-in node port. |
 | Node / Python `P2P-AI-Nodes/Python` | Python 3 | `python -m pip install -r requirements.txt` | n/a | `python -m pytest tests` | `python -m p2pnode --config node.json` |
-| Node / Go `P2P-AI-Nodes/Go` | Go 1.22+ | `go mod download` | `go build -o p2pnode ./cmd/p2pnode` | `go vet ./... && go test ./...` | `./p2pnode --config node.json` |
+| Node / Go `P2P-AI-Nodes/Go` | Go 1.27+ | `go mod download` | `go build -o p2pnode ./cmd/p2pnode` | `go vet ./... && go test ./...` | `./p2pnode --config node.json` |
 | Node / Rust `P2P-AI-Nodes/Rust` | Rust (cargo) | fetched by cargo | `cargo build --release` | `cargo test` | `cargo run --release -- --config node.json` |
 | Node / TypeScript `P2P-AI-Nodes/TypeScript` | Node.js 20+ | `npm ci` | `npm run build` | `npm test` | `npm start -- --config node.json` |
 | Node / C++17 `P2P-AI-Nodes/CPP` | CMake, Ninja, g++; OpenSSL 3 for TLS (not on Windows) | fetched by CMake as SHA-256-pinned tarballs | `cmake -S . -B build -G Ninja && cmake --build build` | `ctest --test-dir build --output-on-failure` | `build/p2pnode --config node.json` |

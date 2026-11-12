@@ -1,7 +1,7 @@
 # P2P AI Go client (`p2pai`)
 
-The Go library and command-line client of a P2P AI gateway. Standard library only; Go 1.22 or newer (build releases
-with the Go version the repository pins).
+The Go library and command-line client of a P2P AI gateway. Standard library only; Go 1.27 or newer (`go 1.27.0` in
+`go.mod`, so builds get Go 1.27's secure GODEBUG defaults; releases use the Go version the repository pins).
 
 * Library: `github.com/shatoshinakamoto/p2p-ai-clients/go/p2pai` ([docs/features/client-sdk-go.md](../../docs/features/client-sdk-go.md))
 * CLI: `cmd/p2pai` ([docs/commands/p2pai.md](../../docs/commands/p2pai.md))
