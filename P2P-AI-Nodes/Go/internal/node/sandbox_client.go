@@ -263,35 +263,9 @@ func (n *Node) forwardRunJob(cid string, e *Envelope, inputs []syncFile, grant s
 		}
 		msg["workspace_files"] = files
 	}
-	req, _ := json.Marshal(msg)
-	res, err := n.sandboxHTTP(timeout).Post("http://sandbox/v1/sandbox/run", "application/json", bytes.NewReader(req))
-	if err != nil {
-		n.result(cid, false, "unavailable", "sandbox unreachable", nil)
-		return
-	}
-	defer res.Body.Close()
-	data, err := io.ReadAll(io.LimitReader(res.Body, maxSandboxResponse+1))
-	if err != nil || len(data) > maxSandboxResponse {
-		n.result(cid, false, "internal", "sandbox answer too large", nil)
-		return
-	}
-	var out map[string]any
-	if json.Unmarshal(data, &out) != nil {
-		n.result(cid, false, "internal", "sandbox answer invalid", nil)
-		return
-	}
-	if ok, _ := out["ok"].(bool); !ok || res.StatusCode != 200 {
-		code, msg := "internal", "sandbox refused the job"
-		if em, _ := out["error"].(map[string]any); em != nil {
-			// Only known codes pass through; the message is a fixed text from the runner.
-			if c, _ := em["code"].(string); validCodes[c] {
-				code = c
-			}
-			if m, _ := em["message"].(string); len(m) <= 200 {
-				msg = m
-			}
-		}
-		n.result(cid, false, code, msg, nil)
+	out, code, text := n.sandboxCall("/v1/sandbox/run", msg, timeout, maxSandboxResponse, "sandbox refused the job")
+	if out == nil {
+		n.result(cid, false, code, text, nil)
 		return
 	}
 	n.result(cid, true, "", "", map[string]any{"result": map[string]any{
@@ -348,4 +322,5 @@ func (n *Node) handleCancelRun(e *Envelope, cmd map[string]any) {
 }
 
 var validCodes = map[string]bool{"invalid_argument": true, "permission_denied": true, "unauthenticated": true,
-	"expired": true, "replay": true, "resource_exhausted": true, "internal": true, "unavailable": true}
+	"expired": true, "replay": true, "resource_exhausted": true, "internal": true, "unavailable": true,
+	"not_found": true, "aborted": true, "failed_precondition": true}

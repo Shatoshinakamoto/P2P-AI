@@ -38,7 +38,7 @@ import (
 )
 
 // Version is the runner version reported in evidence and info.
-const Version = "0.3.0"
+const Version = "0.4.0"
 
 // DefaultPath is the fixed PATH job steps run with (argv[0] is looked up here).
 const DefaultPath = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
@@ -113,6 +113,11 @@ type Runner struct {
 	// run_job and cancel_run concurrently, so a cancel can overtake its job). Such a job does not
 	// run. Bounded to maxEarlyCancels entries of earlyCancelTTL each (CWE-770). Guarded by mu.
 	early map[string]time.Time
+	// sess is the open process session (session.go), which holds the runner (busy) until it
+	// closes; ended remembers why the last few sessions closed, so a late session_op gets a
+	// clear answer. Both guarded by mu.
+	sess  *Session
+	ended map[string]string
 }
 
 // maxEarlyCancels and earlyCancelTTL bound the memory of cancels for jobs that had not started.
@@ -184,6 +189,12 @@ func (r *Runner) Release() {
 // because the gateway never reuses a job id.
 func (r *Runner) Cancel(jobID string) bool {
 	r.mu.Lock()
+	if s := r.sess; s != nil && jobID != "" && s.id == jobID {
+		// A cancel_run for an open session closes it (the gateway ended the run it belongs to).
+		r.mu.Unlock()
+		s.close("cancelled", true)
+		return true
+	}
 	defer r.mu.Unlock()
 	if jobID == "" {
 		return false
@@ -348,28 +359,10 @@ func (r *Runner) runStep(ctx context.Context, ws string, env []string, i int, s 
 	res := StepResult{Index: i, Argv: s.Argv, Cwd: s.Cwd, ExitCode: -1}
 	start := time.Now()
 	defer func() { res.DurationMS = time.Since(start).Milliseconds() }()
-	dir := ws
-	if s.Cwd != "" {
-		dir = filepath.Join(ws, filepath.FromSlash(s.Cwd))
-		// The job may have replaced the directory with a symlink in an earlier step: refuse it
-		// rather than run somewhere outside the workspace (CWE-59).
-		if fi, err := os.Lstat(dir); err != nil || !fi.IsDir() {
-			res.StartError = "cwd_not_a_directory"
-			return res
-		}
-	}
-	// SECURITY: argv[0] is resolved on the fixed PATH, or used as given when it contains a slash
-	// (a workspace script such as "./run.sh"); no shell is involved (CWE-78).
-	bin := s.Argv[0]
-	if !strings.Contains(bin, "/") {
-		found, err := lookPath(bin, strings.TrimPrefix(env[0], "PATH="))
-		if err != nil {
-			res.StartError = "not_found"
-			return res
-		}
-		bin = found
-	} else if !filepath.IsAbs(bin) {
-		bin = filepath.Join(dir, bin)
+	bin, dir, startErr := resolveCommand(ws, env, s)
+	if startErr != "" {
+		res.StartError = startErr
+		return res
 	}
 	sctx, cancel := context.WithTimeout(ctx, time.Duration(s.TimeoutS)*time.Second)
 	defer cancel()
@@ -418,6 +411,34 @@ func (r *Runner) runStep(ctx context.Context, ws string, env []string, i int, s 
 		}
 	}
 	return res
+}
+
+// resolveCommand returns the binary and directory for s in workspace ws, or a fixed start error
+// ("cwd_not_a_directory", "not_found"). env[0] is the PATH entry (environ builds it first).
+//
+// SECURITY: the job may have replaced the cwd with a symlink earlier: it is refused rather than
+// run somewhere outside the workspace (CWE-59). argv[0] is resolved on the fixed PATH, or used as
+// given when it contains a slash (a workspace script such as "./run.sh"); no shell is involved
+// (CWE-78).
+func resolveCommand(ws string, env []string, s Step) (bin, dir, startErr string) {
+	dir = ws
+	if s.Cwd != "" {
+		dir = filepath.Join(ws, filepath.FromSlash(s.Cwd))
+		if fi, err := os.Lstat(dir); err != nil || !fi.IsDir() {
+			return "", "", "cwd_not_a_directory"
+		}
+	}
+	bin = s.Argv[0]
+	if !strings.Contains(bin, "/") {
+		found, err := lookPath(bin, strings.TrimPrefix(env[0], "PATH="))
+		if err != nil {
+			return "", "", "not_found"
+		}
+		bin = found
+	} else if !filepath.IsAbs(bin) {
+		bin = filepath.Join(dir, bin)
+	}
+	return bin, dir, ""
 }
 
 // lookPath finds name in the directories of path (exec.LookPath would use the runner's PATH).

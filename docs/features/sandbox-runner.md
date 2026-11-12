@@ -93,6 +93,15 @@ The gateway stops a job it no longer waits for: the client closed the request (4
 - A cancel can overtake its job (the node forwards both at once). The runner remembers a cancel for a job that is not
   running for 2 minutes (at most 64 ids), so that job then does not run at all.
 - Best effort: the gateway does not wait for the answer. A job that cannot be reached still ends by its own wall clock.
+- A `cancel_run` that names an open process session closes it (runner 0.4.0+).
+
+### Process sessions
+
+Runner 0.4.0+ (feature `sessions_v1`) also keeps **process sessions**: a gateway-signed `session_open` creates a
+workspace like a job and holds the runner, and each signed `session_op` starts a process, reads its output from a byte
+offset, writes to its input, stops it or lists the processes, until a `close`, the idle limit, the wall clock or a
+`cancel_run` ends it. That is how a model starts a server and tests it, or drives a REPL. See
+[sandbox-sessions.md](sandbox-sessions.md).
 
 ### Inputs by reference
 

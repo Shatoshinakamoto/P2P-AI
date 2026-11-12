@@ -104,11 +104,12 @@ capability, inside the sandbox of each environment:
 | Run a command, tests, a Python program | `run_command`, `run_tests`, `run_python` | built |
 | Read, search, write, edit, patch files | `fs-workspace`, `edit` (`replace_in_file`, `apply_patch`) | built |
 | Inspect the system | `os-linux` built; `os-windows` planned (needs a Windows runner) | partly |
-| Start a long-running process, read output, send input, stop it | new `shell-session`: `process_start`, `process_read`, `process_write`, `process_stop`, `process_list` | to build |
+| Start a long-running process, read output, send input, stop it | new `shell-session`: `process_start`, `process_read`, `process_write`, `process_stop`, `process_list` | runner and node built 2026-11-12 ([sandbox-sessions.md](sandbox-sessions.md)); gateway tools next |
 | The same checks on every environment | `test_matrix` (plan item 10) | designed |
 
-- **Sessions** live inside one sandbox job that stays open for the run (bounded: 3 processes, 10 minutes idle, output
-  ring of 256 KB each). That is what lets a model start a server and then test it, or drive a REPL or a debugger.
+- **Sessions** hold the sandbox runner for the run, like one long job (bounded: 3 processes running and 16 started per
+  session, 10-600 s idle (default 300), at most 30 minutes by default, an output ring of 256 KiB per process). That is
+  what lets a model start a server and then test it, or drive a REPL or a debugger.
 - **Bundles.** A bundle is a named set of toolkits with a short note per operating system (which shell, which path
   separator, which test command), for example `dev-multi-os` = files, edit, exec, quality, shell-session, os tools
   and `test_matrix`. A run names the bundle instead of twelve tools; the shortlist for small models picks from it.
@@ -142,8 +143,8 @@ Formal compliance needs an assessment; these are the controls the design applies
 |---|---|---|
 | 1 | `compose_check`: allow-list sanitizer and findings (gateway tool, read only). **Built 2026-11-11** | cloud |
 | 2 | Egress proxy (Go, standard library) with tests for every refused address class and for rebinding. **Built 2026-11-11** | cloud, then PC |
-| 3 | `web_fetch` through the proxy; node and gateway switches; approval of new hosts. **Built 2026-11-11**: node half (web runner `p2pweb`, node `web_socket`) and gateway half (tool `web_fetch`, toolkit `web`, `GATEWAY_NET_TOOLS`, `GATEWAY_NET_ALLOWED_HOSTS`, approval of new hosts, Auto-approve stops once a run read a page; [web-fetch.md](web-fetch.md)). Next: the web runner and proxy in `deploy/compose.yml` with a real-stack check | cloud, then PC |
-| 4 | `shell-session` in the sandbox runner | cloud, then PC |
+| 3 | `web_fetch` through the proxy; node and gateway switches; approval of new hosts. **Built 2026-11-11**: node half (web runner `p2pweb`, node `web_socket`) and gateway half (tool `web_fetch`, toolkit `web`, `GATEWAY_NET_TOOLS`, `GATEWAY_NET_ALLOWED_HOSTS`, approval of new hosts, Auto-approve stops once a run read a page; [web-fetch.md](web-fetch.md)). Main stack (`deploy/compose.yml`, real-stack check) and volunteer machines (`setup.sh --web`, 2026-11-12) built too | cloud, then PC |
+| 4 | `shell-session` in the sandbox runner. **Runner and node built 2026-11-12** (`session_open`, `session_op`, feature `sessions_v1`; [sandbox-sessions.md](sandbox-sessions.md)). Next: the gateway tools | cloud, then PC |
 | 5 | `compose_up_test` with the broker | PC only (needs Docker) |
 | 6 | `browser_*`, `web_search`, `docs_lookup` with Context7 | PC |
 | 7 | Bundles and kept notes; Windows runner | later |

@@ -32,6 +32,10 @@ type fakeRunner struct {
 	cancelAns func(w http.ResponseWriter)
 	inputs    [][]any // input_data of each run request (nil when absent)
 	workspace []any   // workspace_files of each run request (nil when absent)
+	// sessions are the bodies posted to the session routes (sandbox_session_test.go), with the
+	// route under "_path"; sessionAns, when set, answers them.
+	sessions   []map[string]any
+	sessionAns func(w http.ResponseWriter, path string)
 }
 
 func (f *fakeRunner) got() []map[string]any {
@@ -97,6 +101,23 @@ func startRunnerAt(t *testing.T, f *fakeRunner, sock string) func() {
 				return
 			}
 			writeJSON(w, map[string]any{"ok": true, "cancelled": true})
+		case "/v1/sandbox/session/open", "/v1/sandbox/session/op":
+			var body map[string]any
+			_ = json.NewDecoder(r.Body).Decode(&body)
+			body["_path"] = r.URL.Path
+			f.mu.Lock()
+			f.sessions = append(f.sessions, body)
+			ans := f.sessionAns
+			f.mu.Unlock()
+			if ans != nil {
+				ans(w, r.URL.Path)
+				return
+			}
+			if r.URL.Path == "/v1/sandbox/session/open" {
+				writeJSON(w, map[string]any{"ok": true, "session": map[string]any{"session_id": "ses-1", "idle_s": 300}})
+				return
+			}
+			writeJSON(w, map[string]any{"ok": true, "result": map[string]any{"data": "hello\n", "next_offset": 6}})
 		default:
 			http.NotFound(w, r)
 		}
@@ -398,8 +419,8 @@ func TestRunJobInputsAreDownloadedAndSupplied(t *testing.T) {
 	gw.mu.Unlock()
 	cycle(t, n)
 	// The node tells the gateway it handles inputs by reference (and workspace snapshots, since
-	// its workspace manager is on: sandbox_workspace_test.go).
-	if nf, _ := sub(gw.Caps, "sandbox")["node_features"].([]any); len(nf) != 2 || nf[0] != runInputsFeature {
+	// its workspace manager is on: sandbox_workspace_test.go; and process sessions).
+	if nf, _ := sub(gw.Caps, "sandbox")["node_features"].([]any); len(nf) != 3 || nf[0] != runInputsFeature {
 		t.Fatalf("node_features = %v", sub(gw.Caps, "sandbox")["node_features"])
 	}
 	a := serve(gw, "data/a.csv", "a,b\n1,2\n")
