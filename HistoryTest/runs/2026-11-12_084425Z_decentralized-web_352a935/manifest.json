@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "394a9c69646ac039a6ceeec497c9f7311560e00e8e298370b03dbf9768d31930",
+   "size": 1748
+  },
+  "command.txt": {
+   "sha256": "08a130c4b8dc47c0b87338bdc810983f0d9f06bdae5b11b4067f11ab57e9bbbc",
+   "size": 132
+  },
+  "environment.md": {
+   "sha256": "c2bea5964ab4eb6397a58efa8f7bacfb4f1fe6f0986b8110193f6cdab1c9eba4",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "44fb005d1862038404045c9bb02c4417ae1adf0dc87cd6eb7798c5d35c0ba41d",
+   "size": 1084
+  },
+  "results/summary.txt": {
+   "sha256": "e405713e88ffe6eac9e5673ee6afa28d56fd39e7af391f2ea6204ea3de5ac535",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e21fc68fcac8d64b2c11ed87252740871328a15dfc3486d0fce5a3f68a2fbbf6",
+  "run_id": "2026-11-12_084500Z_peer-node_03f85a6"
+ },
+ "run": {
+  "area": "decentralized-web",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "352a93572861f6594218a4a999ac658c07fc7db3",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:44:25Z",
+  "dirty": false,
+  "duration_s": 2.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_084425Z_decentralized-web_352a935",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add opt-in gateway and node discovery",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Phone-width browser check with More tab and API keys",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

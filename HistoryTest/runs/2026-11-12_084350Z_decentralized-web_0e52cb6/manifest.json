@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "be63bec56f334b6c025ecf05003d608a6920795aba0aff03750510514e31a0ab",
+   "size": 1604
+  },
+  "command.txt": {
+   "sha256": "9c62a99c64488cacf57bbc9ebb6127c200494044c361a4fb4aefb8ab45c4503a",
+   "size": 130
+  },
+  "environment.md": {
+   "sha256": "bba17231fb4ca5be63a4eff5207713fa43cbb68921a40d8a8cf3e3f0a17be981",
+   "size": 206
+  },
+  "logs/output.log": {
+   "sha256": "37adc9f432517e2e910ae5b50e69397d019a2dec68580cb0c03d9c87f57c23d9",
+   "size": 203
+  },
+  "results/summary.txt": {
+   "sha256": "b12fe57e86194b29fe6d8ba328a2cbd0527203675c67e30fe74accf0ed4b849e",
+   "size": 297
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e21fc68fcac8d64b2c11ed87252740871328a15dfc3486d0fce5a3f68a2fbbf6",
+  "run_id": "2026-11-12_084500Z_peer-node_03f85a6"
+ },
+ "run": {
+  "area": "decentralized-web",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "0e52cb6f48804c3896bf491925c3dbbdb8dd753e",
+  "count_unit": "",
+  "date_utc": "2026-11-12T08:43:50Z",
+  "dirty": false,
+  "duration_s": 4.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_084350Z_decentralized-web_0e52cb6",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add opt-in gateway and node discovery",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Web app tests after P2P-Web parity",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

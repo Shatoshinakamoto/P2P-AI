@@ -1,6 +1,6 @@
 // File: decentralized/web/scripts/phone-check.mjs
 // Purpose: browser check of the web app at phone width: starts a mock Ollama, the main gateway (serving dist/) and
-//   headless Chromium at 390x844, signs in, chats, creates a project and a note, opens Admin, and verifies: no horizontal
+//   headless Chromium at 390x844, signs in, chats, creates a project and a note, opens Admin, creates and revokes an API key, visits each More section, and verifies: no horizontal
 //   scroll, touch targets >= 44px, no console errors or CSP violations, streamed answer visible. Writes screenshots.
 // Usage: npm run build (here) and in ../gateway first; node scripts/phone-check.mjs [outDir]. Exit 1 on any failed check.
 // Security: everything on 127.0.0.1 with random secrets generated per run; nothing is published.
@@ -67,8 +67,25 @@ try {
   await page.getByLabel("Search files and memory").fill("deploy window"); await page.getByRole("button", { name: "Search" }).click();
   await page.locator("pre").first().waitFor(); check(true, "project: search shows a hit");
   await page.getByRole("button", { name: "Admin" }).click();
-  await page.getByText("Your nodes").waitFor(); await page.getByText("local-ollama").waitFor();
+  await page.getByText("Your nodes").waitFor(); await page.getByText("local-ollama", { exact: true }).waitFor();
   await page.screenshot({ path: path.join(out, "4-admin.png"), fullPage: true }); await noHScroll("admin"); await targets("admin");
+  // Admin > API keys: create one, the secret is shown once and never lands in browser storage (CWE-922), then revoke it.
+  await page.getByLabel("Name", { exact: true }).fill("phone-key"); await page.getByRole("button", { name: "Create key" }).click();
+  const secret = (await page.locator(".card[role=status] code").textContent()) ?? "";
+  const stored = await page.evaluate(() => JSON.stringify({ ...sessionStorage }) + JSON.stringify({ ...localStorage }));
+  check(secret.length > 20 && !stored.includes(secret), "admin keys: new secret shown once, not in browser storage");
+  await page.screenshot({ path: path.join(out, "4b-admin-keys.png"), fullPage: true }); await noHScroll("admin keys"); await targets("admin keys");
+  await page.getByRole("button", { name: "Done" }).click();
+  page.once("dialog", (d) => d.accept()); const card = page.locator("li.card", { hasText: "phone-key" });
+  await card.getByRole("button", { name: "Revoke" }).click(); await card.waitFor({ state: "detached" }); check(true, "admin keys: revoke after confirm");
+  // More tab: every section fits the phone; the tab bar shows all five tabs whole.
+  await page.getByRole("button", { name: "More" }).click();
+  for (const t of ["Getting started", "Usage", "Connect an app", "Lend your computer", "About"]) {
+    await page.getByRole("tab", { name: t }).click(); await noHScroll(`more ${t}`); await targets(`more ${t}`);
+  }
+  await page.getByRole("tab", { name: "Connect an app" }).click(); await page.screenshot({ path: path.join(out, "4c-more-connect.png"), fullPage: true });
+  check(!(await page.evaluate((k) => document.body.textContent.includes(k), admin)), "more: the signed-in key is never shown");
+  check(await page.evaluate(() => [...document.querySelectorAll(".tabs button")].every((b) => b.scrollWidth <= b.clientWidth && b.getBoundingClientRect().right <= window.innerWidth)), "tab bar: all tabs fit");
   // dark mode renders too
   await page.emulateMedia({ colorScheme: "dark" }); await page.screenshot({ path: path.join(out, "5-admin-dark.png") });
   check(problems.length === 0, "no console errors or CSP violations" + (problems.length ? ": " + problems.join(" | ").slice(0, 300) : ""));

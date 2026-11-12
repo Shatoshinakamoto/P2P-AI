@@ -13,6 +13,9 @@ export interface ChatMessage { role: "system" | "user" | "assistant"; content: s
 export interface Project { id: string; name: string; instructions: string; role: string; files: number; bytes: number; notes: number; version: number }
 export interface Note { id: string; title: string; text: string; created: number }
 export interface FileInfo { path: string; sha256: string; size: number }
+export interface Usage { key_id: string; name: string; role: string; period: string; prompt_tokens: number; completion_tokens: number; total_tokens: number; requests: number; monthly_cap: number | null; remaining: number | null }
+export interface KeyInfo { id: string; name: string; role: string; monthly_cap: number | null; rps: number | null; min_trust: string; models: string[] | null }
+export interface AuditEvent { at: number; kind: "change" | "denied"; method: string; path: string; key_id: string; ip: string; status: number }
 export interface Hit { path: string; start_line: number; end_line: number; score: number; snippet: string }
 
 /** Splits an SSE buffer into complete `data:` payloads and the unfinished rest. Pure, so it is unit tested. */
@@ -75,6 +78,15 @@ export class Api {
     return full;
   }
 
+  // Usage, API keys and audit (base gateway routes, same as P2P-Web's Usage, Keys and admin pages). The server enforces the
+  // admin role on the /v1/admin/ routes; the secret of a new key is returned once and only kept in component state.
+  usage = () => this.json<Usage>("GET", "/v1/usage");
+  allUsage = () => this.json<{ usage: Usage[] }>("GET", "/v1/admin/usage").then((r) => r.usage);
+  keys = () => this.json<{ keys: KeyInfo[] }>("GET", "/v1/admin/keys").then((r) => r.keys);
+  createKey = (name: string, role: "user" | "admin", monthly_token_cap?: number) =>
+    this.json<KeyInfo & { key: string }>("POST", "/v1/admin/keys", { name, role, ...(monthly_token_cap != null ? { monthly_token_cap } : {}) });
+  deleteKey = (id: string) => this.json<{ deleted: boolean }>("DELETE", "/v1/admin/keys/" + encodeURIComponent(id));
+  audit = () => this.json<{ events: AuditEvent[] }>("GET", "/v1/admin/audit").then((r) => r.events);
   projects = () => this.json<{ data: Project[] }>("GET", "/v1/projects").then((r) => r.data);
   createProject = (name: string, instructions: string) => this.json<Project>("POST", "/v1/projects", { name, instructions });
   deleteProject = (id: string) => this.json("DELETE", this.fp(id));

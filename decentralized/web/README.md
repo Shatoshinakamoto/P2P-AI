@@ -1,6 +1,6 @@
 # decentralized/web
 
-The mobile-first React web app the decentralized gateway serves: Chat, Projects, Experimental and, for admin keys, Admin
+The mobile-first React web app the decentralized gateway serves: Chat, Projects, Experimental, More (getting started, usage, connect an app, lend your computer, about) and, for admin keys, Admin (with API keys and the audit log)
 (own nodes, attach-a-node details, federation, other gateways, recommendations).
 
 * Quick start: `node decentralized/run.mjs setup` builds it; `node decentralized/run.mjs start` serves it on http://127.0.0.1:8180.

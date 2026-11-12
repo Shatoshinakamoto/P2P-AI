@@ -1,9 +1,10 @@
 // File: decentralized/web/src/pages/Admin.tsx
 // Purpose: operator overview: this gateway's own nodes and the other gateways found through discovery (advertised data plus
-//   latency this gateway measured). Shown only for admin keys; the server enforces the role on every call regardless.
+//   latency this gateway measured), then API keys, usage and the audit log (AdminKeys). Shown only for admin keys; the server enforces the role on every call regardless.
 // Security controls: text rendering only (CWE-79); no endpoints or tokens are ever shown because the API does not send them.
 import { useEffect, useState } from "react";
 import { Api, ApiError, type Overview, type Recommendation } from "../api";
+import { AdminKeys } from "./AdminKeys";
 
 /**
  * A one-word hint about another gateway, from what THIS gateway measured (never from the peer's own claims):
@@ -69,6 +70,7 @@ export function Admin({ api }: { api: Api }) {
           <span>{p.median_ms === null ? "probe failed" : `${p.median_ms} ms`}{p.region ? ` · ${p.region}` : ""} · enrollment {p.enrollment}{p.offers_public ? " · public hub" : ""}</span>
           <span className="muted">nodes private {p.nodes.private} / trusted {p.nodes.trusted} / public {p.nodes.public} · {p.models.length} models · probes {p.probe_ok} ok, {p.probe_fail} failed{p.reliability !== null && ` (${Math.round(p.reliability * 100)}% answered${p.reliability_recent != null ? `, ${Math.round(p.reliability_recent * 100)}% of the last 20` : ""})`} · first seen {new Date(p.first_seen_unix * 1000).toLocaleDateString()}{p.stale && " · directory unreachable, last known record"}</span></li>)}</ul>
         {o.peers.list.length === 0 && <p className="muted">No other gateways found yet.</p>}</>}
+      <AdminKeys api={api} />
     </section>
   );
 }

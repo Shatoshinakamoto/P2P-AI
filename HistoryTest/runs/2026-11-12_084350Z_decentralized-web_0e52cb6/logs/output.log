@@ -1,0 +1,9 @@
+
+ RUN  v5.1.0 /home/user/P2P-AI/decentralized/web
+
+
+ Test Files  4 passed (4)
+      Tests  27 passed (27)
+   Start at  08:43:52
+   Duration  1.68s (environment 54%, tests 31%, import 13%, transform 1%)
+
