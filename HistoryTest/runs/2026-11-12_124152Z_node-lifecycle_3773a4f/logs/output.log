@@ -1,0 +1,7 @@
+PASS: gateway: the node attached and is online
+PASS: node: status server reports its peer id
+PASS: gateway: the pull succeeded (200, success, 17 s)
+PASS: the pull really took about --pull-seconds (the mock streamed it)
+PASS: gateway: the node stayed online during the download (17 samples, 0 offline)
+PASS: gateway: the pulled model is listed for the node afterwards
+pull-heartbeat-e2e (go node): 6 passed, 0 failed
