@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-12 - C++ node: sandbox runs with inputs by reference
+
+### Added
+- C++ (`src/sandbox.cpp`, `node.cpp`, `http.cpp`, `p2p.hpp`): downloads `run_job` inputs by reference with the grant, checks them against the signed size and SHA-256, and sends them to the runner as `input_data`; lists `node_features: ["inputs_v1"]`. All five nodes now take runs with inputs. Full entry: [`../../docs/CHANGELOG.md`](../../docs/CHANGELOG.md).
+
+### Tests
+- C++ `tests/integration.cpp`: six new sandbox tests (13 total).
+
 ## 2026-11-12 - Rust node: sandbox runs with inputs by reference
 
 ### Added

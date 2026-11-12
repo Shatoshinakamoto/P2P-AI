@@ -1,3 +1,12 @@
+## 2026-11-12 — C++ node downloads run inputs by reference with the Go node's checks
+- **Type:** hardening (feature with its controls)
+- **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-190, CWE-345, CWE-400, CWE-409, CWE-416, CWE-770, CWE-209
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `P2P-AI-Nodes/CPP/src/sandbox.cpp`, `node.cpp`, `http.cpp`, `p2p.hpp`
+- **What changed:** before any download, the input list and grant are checked against fixed shapes and limits (count, digest, file id, unsigned-integer size, total checked before each addition so it cannot wrap). Each download uses a fresh gateway client with the node's TLS settings and pin and a whole-request deadline of 60 s plus one second per 64 KiB. It does not decompress, does not follow redirects, and stops reading at the signed size plus one byte. Content that does not match the signed size and SHA-256 is refused. The grant goes only to the configured gateway, in a header, never in a URL or a log. The download thread reaches the node only under the shared lock while the node is alive (no use after free when the node is destroyed during a job). Failures carry fixed texts. The runner checks the list again against the signed envelope, which the node passes on unchanged.
+- **Why it is secure now:** input validation (NIST SI-10), integrity of data received from another party (NIST SI-7), resource bounds (NIST SC-5). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `p2pnode_tests` in a CMake build of `P2P-AI-Nodes/CPP` (`sandbox` 13 passed, whole suite 136 passed).
+
 ## 2026-11-12 — Rust node downloads run inputs by reference with the Go node's checks
 - **Type:** hardening (feature with its controls)
 - **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-345, CWE-400, CWE-770, CWE-209

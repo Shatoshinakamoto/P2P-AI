@@ -296,6 +296,17 @@ class HttpClient {
   json call(const std::string& method, const std::string& path, const json* body, const std::string& bearer = "");
   // f returns false to stop early. With `ab`, ab->abort() from another thread ends the request (HttpErr(0, "aborted")).
   void stream(const std::string& path, const json& body, const std::function<bool(const json&)>& f, StreamAbort* ab = nullptr);
+  // One raw-bytes GET (run inputs by reference, NODE-SPEC 3.2): status, body (empty unless 200) and Retry-After.
+  struct Download {
+    int status = 0;
+    std::string body, retry_after;
+  };
+  // headers: extra request headers (session token, grant). The body is read up to limit + 1 bytes, so a caller that
+  // gets more than `limit` knows the server sent too much; the whole request must end within timeout_s.
+  // SECURITY: bounded read and deadline (CWE-400, CWE-770); no decompression (CWE-409); redirects not followed
+  // (CWE-601); same TLS and pin as every gateway request. Throws HttpErr(0, ...) on a transport error.
+  Download download(const std::string& path, const std::vector<std::pair<std::string, std::string>>& headers, size_t limit,
+                    double timeout_s);
 
  private:
   struct Impl;
@@ -466,8 +477,9 @@ class SandboxClient {
   size_t max_run = MAX_RUN_RESPONSE;  // bound on a run answer; tests lower it
   // The runner's GET /v1/sandbox/info record, or null when it does not answer.
   json info();
-  // Forwards a signed run_job envelope; returns {evidence, artifact_zip_b64}. Throws SandboxError.
-  json run(const json& envelope, double timeout_s);
+  // Forwards a signed run_job envelope; returns {evidence, artifact_zip_b64}. Throws SandboxError. input_data: the
+  // downloaded inputs in base64, in the signed order; sent only when not empty.
+  json run(const json& envelope, double timeout_s, const std::vector<std::string>& input_data = {});
   // Forwards a signed cancel_run envelope; true when the job was running and is being stopped. Throws SandboxError.
   bool cancel(const json& envelope);
 
@@ -476,6 +488,35 @@ class SandboxClient {
 };
 // The node's own checks of a run_job body before it is forwarded: {"", ""} or {code, message}.
 std::pair<std::string, std::string> run_job_refusal(const std::string& socket, const std::string& mode, const json& body);
+// ---- run inputs by reference (sandbox.cpp) ----
+// node_features entry (same name as the runner's feature and the Go node's).
+inline constexpr const char* RUN_INPUTS_FEATURE = "inputs_v1";
+// Limits applied before any download, as in the Go and Python nodes: at most 256 files and 64 MiB in total. A download
+// may take 60 s plus one second per 64 KiB; 429/503 is retried at most 5 times, waiting at most 30 s.
+constexpr size_t MAX_RUN_INPUTS = 256;
+constexpr uint64_t MAX_RUN_INPUT_BYTES = 64ull << 20;
+constexpr uint64_t MIN_FETCH_RATE = 64u << 10;
+constexpr int MAX_FETCH_ATTEMPTS = 5;
+constexpr double MAX_RETRY_WAIT_S = 30;
+// One checked input: the signed digest, size and the gateway's file id (the path is the runner's business).
+struct RunInput {
+  std::string sha256;
+  uint64_t bytes = 0;
+  std::string file_id;
+};
+// Validates the optional inputs / input_grant of a run_job body; returns the inputs in the signed order (empty when
+// there are none) and the grant ("" then). Throws SandboxError("invalid_argument", fixed text).
+std::pair<std::vector<RunInput>, std::string> parse_run_inputs(const json& body);
+// One GET of `path` (/v1/node/files/{id}) with the session token and grant, at most `limit` + 1 bytes, within
+// timeout_s. Throws HttpErr on a transport error.
+using InputFetch = std::function<HttpClient::Download(const std::string& path, size_t limit, double timeout_s)>;
+// Downloads every input; returns their content in base64, in the signed order. `stopped` ends a retry wait (shutdown);
+// max_wait_s caps one wait. Throws SandboxError: "aborted" for a changed, revoked or missing input; "unavailable"
+// otherwise (fixed texts).
+std::vector<std::string> fetch_run_inputs(const std::vector<RunInput>& inputs, const std::function<bool()>& stopped,
+                                          double max_wait_s, const InputFetch& fetch);
+// Seconds from a Retry-After header: whole seconds 1-30, else 1; at most cap_s.
+double retry_after_s(const std::string& v, double cap_s);
 // Seconds to wait for the runner: wall_s (1-3600, default 3600) plus 30.
 double wall_timeout_s(const json& body);
 
@@ -596,6 +637,8 @@ class Node {
   bool drained() const { return drained_; }
   // Shutdown grace period in seconds (SHUTDOWN_GRACE_S; tests shorten it).
   void set_shutdown_grace(double s) { grace_s_ = s; }
+  // Longest wait between retries of a run-input download (MAX_RETRY_WAIT_S; tests lower it). Set before cycle().
+  double input_retry_wait_s = MAX_RETRY_WAIT_S;
   json capabilities();
   json status();
   std::vector<std::string> recommended();

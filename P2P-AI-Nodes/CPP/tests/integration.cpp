@@ -184,6 +184,12 @@ struct MockGateway : Srv {
   // command results get fail_status; every attempt is counted per job id / command id.
   int fail_terminal = 0, fail_results = 0, fail_status = 503;
   std::map<std::string, int> terminal_attempts, result_attempts;
+  // Run inputs by reference (GET /v1/node/files/{id}), guarded by mu: files by id, the one grant that may read them,
+  // statuses to answer first (each once, with Retry-After 1), and every authorised request as (file id, grant).
+  std::map<std::string, std::string> files;
+  std::string file_grant;
+  std::vector<int> file_status;
+  std::vector<std::pair<std::string, std::string>> file_requests;
 
   MockGateway() {
     s.Post("/v1/node/hello", [this](const httplib::Request& q, httplib::Response& r) {
@@ -239,6 +245,22 @@ struct MockGateway : Srv {
     };
     failable("/v1/node/events", false);
     failable("/v1/node/command_result", true);
+    s.Get(R"(/v1/node/files/(.+))", [this](const httplib::Request& q, httplib::Response& r) {
+      if (q.get_header_value("Authorization") != "Bearer " + token) { r.status = 401; return; }
+      std::lock_guard<std::mutex> g(mu);
+      std::string fid = q.matches[1], grant = q.get_header_value("X-P2P-Grant");
+      file_requests.push_back({fid, grant});
+      if (!file_status.empty()) {
+        r.status = file_status.front();
+        file_status.erase(file_status.begin());
+        r.set_header("Retry-After", "1");
+        return;
+      }
+      if (grant != file_grant) { r.status = 403; return; }
+      auto it = files.find(fid);
+      if (it == files.end()) { r.status = 404; return; }
+      r.set_content(it->second, "application/octet-stream");
+    });
     start();
   }
   std::string pubhex() { return hex_encode(gw.pub); }
@@ -958,7 +980,9 @@ TEST(pull_silent_checksum_phase_survives) {
 // ---- run_job / cancel_run forwarding to a p2psandbox runner (src/sandbox.cpp) ----
 // Security coverage: deny by default without sandbox_socket; DISABLED and the mode's origin rule refuse; a
 // public-network job needs serve_public_network while cancel_run does not; the signed envelope reaches the runner
-// unchanged; one job at a time; inputs by reference and workspace snapshots are refused (not advertised); oversized,
+// unchanged; one job at a time; workspace snapshots are refused (not advertised); inputs by reference (inputs_v1) are
+// checked before any download, fetched with the session token and grant, checked by size and SHA-256, retried on a
+// busy gateway and passed to the runner, while a changed or revoked input never reaches it; oversized,
 // non-JSON and unknown-code runner answers become fixed errors; an unreachable runner is "unavailable"; a bad
 // sandbox_socket is a config error. Unix sockets only.
 #ifndef _WIN32
@@ -1027,7 +1051,7 @@ TEST(sandbox_capabilities_and_forwarding_unchanged) {
   Node n(c);
   n.cycle();
   CHECK(g.caps.back()["sandbox"]["network"] == "none");
-  CHECK(g.caps.back()["sandbox"]["node_features"] == json::array());
+  CHECK(g.caps.back()["sandbox"]["node_features"] == json::array({"inputs_v1"}));
   g.push(job_cmd("r1", "j1"));
   json sent = g.queue.back();
   n.cycle();
@@ -1073,11 +1097,9 @@ TEST(sandbox_refusals) {
   g.push(job_cmd("o", "j1", {{"origin", "owner"}}));
   g.push(job_cmd("none", "j1"));
   g.push(job_cmd("p", "j1", {{"origin", "public_network"}}));  // serve_public_network is off
-  g.push(job_cmd("i", "j1", {{"origin", "admin"}, {"inputs", json::array({{{"path", "a"}, {"sha256", D1}, {"bytes", 1}, {"file_id", "f"}}})}, {"input_grant", D1}}));
   g.push(job_cmd("w", "j1", {{"origin", "admin"}, {"workspace", {{"project_id", "p"}}}}));
   n.cycle();
   for (const char* id : {"o", "none", "p"}) CHECK_EQ(error_msg(g.result(id)), std::string("origin_denied"));
-  CHECK_EQ(error_code(g.result("i")), std::string("failed_precondition"));
   CHECK_EQ(error_code(g.result("w")), std::string("failed_precondition"));
   CHECK_EQ(r.seen_count(), 0u);  // nothing reached the runner
   // cancel_run is not subject to the public-network opt-in (it starts no work)
@@ -1178,6 +1200,170 @@ TEST(sandbox_config_and_wall_timeout) {
   CHECK_EQ(c.sandbox_socket, std::string("/run/p2p/s.sock"));
   CHECK_EQ(wall_timeout_s({{"wall_s", 60}}), 90.0);
   for (const json& bad : {json(), json(0), json(-1), json(3601), json(true), json("60")}) CHECK_EQ(wall_timeout_s({{"wall_s", bad}}), 3630.0);
+}
+// ---- inputs by reference (inputs_v1) ----
+namespace {
+const std::string kGrant(64, 'a');
+std::string fid(int i) {
+  std::string s = std::to_string(i);
+  return std::string(32 - s.size(), '0') + s;
+}
+std::string sha_of(const std::string& s) { return sha256_hex(std::vector<uint8_t>(s.begin(), s.end())); }
+std::string b64_of(const std::string& s) { return base64_encode(std::vector<uint8_t>(s.begin(), s.end())); }
+// One signed input entry for `data` served as file `i`, with `over` replacing fields.
+json input_ref(int i, const std::string& data, json over = json::object()) {
+  json v = {{"path", "in/f" + std::to_string(i)}, {"sha256", sha_of(data)}, {"bytes", data.size()}, {"file_id", fid(i)}};
+  for (auto& [k, x] : over.items()) v[k] = x;
+  return v;
+}
+void serve_files(MockGateway& g, const std::map<int, std::string>& f) {
+  std::lock_guard<std::mutex> lk(g.mu);
+  for (auto& [i, b] : f) g.files[fid(i)] = b;
+  g.file_grant = kGrant;
+}
+size_t file_request_count(MockGateway& g) { std::lock_guard<std::mutex> lk(g.mu); return g.file_requests.size(); }
+json with_inputs(json inputs, const std::string& grant, json extra = json::object()) {
+  extra["inputs"] = std::move(inputs);
+  extra["input_grant"] = grant;
+  return extra;
+}
+}  // namespace
+
+TEST(sandbox_inputs_downloaded_checked_and_passed) {
+  MockGateway g; MockOllama o; FakeRunner r;
+  serve_files(g, {{1, "hello"}, {2, ""}});
+  Config c = make_cfg(g, o);
+  c.sandbox_socket = r.sock;
+  Node n(c);
+  n.cycle();
+  g.push(job_cmd("r1", "j1", with_inputs(json::array({input_ref(1, "hello"), input_ref(2, "")}), kGrant)));
+  json sent = g.queue.back();
+  n.cycle();
+  n.wait_sandbox();
+  CHECK(is_ok(g.result("r1")));
+  CHECK(r.seen[0].second == json({{"envelope", sent}, {"input_data", json::array({b64_of("hello"), ""})}}));
+  std::lock_guard<std::mutex> lk(g.mu);
+  CHECK(g.file_requests == (std::vector<std::pair<std::string, std::string>>{{fid(1), kGrant}, {fid(2), kGrant}}));
+}
+
+TEST(sandbox_changed_or_revoked_input_never_reaches_the_runner) {
+  MockGateway g; MockOllama o; FakeRunner r;
+  serve_files(g, {{1, "hello"}, {3, "hello!"}});
+  Config c = make_cfg(g, o);
+  c.sandbox_socket = r.sock;
+  Node n(c);
+  n.cycle();
+  std::vector<std::pair<std::string, json>> cases = {
+      {"digest", with_inputs(json::array({input_ref(1, "hello", {{"sha256", D2}})}), kGrant)},
+      {"bigger", with_inputs(json::array({input_ref(3, "hello")}), kGrant)},
+      {"grant", with_inputs(json::array({input_ref(1, "hello")}), D3)},
+      {"gone", with_inputs(json::array({input_ref(9, "hello")}), kGrant)}};
+  for (auto& [id, extra] : cases) {
+    g.push(job_cmd(id, "j-" + id, extra));
+    n.cycle();
+    n.wait_sandbox();
+    CHECK(g.result(id)["error"] == json({{"code", "aborted"}, {"message", "a run input changed or is no longer granted"}}));
+  }
+  { std::lock_guard<std::mutex> lk(g.mu); g.file_status = {500}; }
+  g.push(job_cmd("e", "je", with_inputs(json::array({input_ref(1, "hello")}), kGrant)));
+  n.cycle();
+  n.wait_sandbox();
+  CHECK(g.result("e")["error"] == json({{"code", "unavailable"}, {"message", "run inputs could not be downloaded"}}));
+  CHECK_EQ(r.seen_count(), 0u);
+}
+
+TEST(sandbox_busy_gateway_retried_then_given_up) {
+  MockGateway g; MockOllama o; FakeRunner r;
+  serve_files(g, {{1, "x"}});
+  Config c = make_cfg(g, o);
+  c.sandbox_socket = r.sock;
+  Node n(c);
+  n.input_retry_wait_s = 0.03;
+  n.cycle();
+  json in = json::array({input_ref(1, "x")});
+  { std::lock_guard<std::mutex> lk(g.mu); g.file_status = {503, 429}; }
+  g.push(job_cmd("ok", "j1", with_inputs(in, kGrant)));
+  n.cycle();
+  n.wait_sandbox();
+  CHECK(is_ok(g.result("ok")));
+  CHECK_EQ(file_request_count(g), 3u);
+  { std::lock_guard<std::mutex> lk(g.mu); g.file_requests.clear(); g.file_status = {503, 503, 503, 503, 503, 503}; }
+  g.push(job_cmd("busy", "j2", with_inputs(in, kGrant)));
+  n.cycle();
+  n.wait_sandbox();
+  CHECK(g.result("busy")["error"] == json({{"code", "unavailable"}, {"message", "run inputs could not be downloaded"}}));
+  CHECK_EQ(file_request_count(g), 5u);
+  CHECK_EQ(r.seen_count(), 1u);
+}
+
+TEST(sandbox_bad_input_lists_refused_before_any_download) {
+  MockGateway g; MockOllama o; FakeRunner r;
+  json one = {{"path", "a"}, {"sha256", std::string(64, '0')}, {"bytes", 1}, {"file_id", fid(1)}};
+  auto with = [&](const char* k, json v) { json x = one; x[k] = std::move(v); return x; };
+  json many = json::array();
+  for (int i = 0; i < 257; i++) many.push_back(one);
+  std::vector<std::pair<json, std::string>> cases = {
+      {{{"inputs", "x"}, {"input_grant", kGrant}}, "inputs must be a list of at most 256"},
+      {with_inputs(many, kGrant), "inputs must be a list of at most 256"},
+      {{{"inputs", json::array({one})}}, "input_grant is invalid"},
+      {with_inputs(json::array({one}), std::string(64, 'A')), "input_grant is invalid"},
+      {with_inputs(json::array({5}), kGrant), "inputs[] must be objects"},
+      {with_inputs(json::array({with("bytes", -1)}), kGrant), "inputs[].bytes is invalid"},
+      {with_inputs(json::array({with("bytes", 1.5)}), kGrant), "inputs[].bytes is invalid"},
+      {with_inputs(json::array({with("bytes", "1")}), kGrant), "inputs[].bytes is invalid"},
+      {with_inputs(json::array({with("sha256", std::string(63, '0'))}), kGrant), "inputs[] has an invalid sha256 or file_id"},
+      {with_inputs(json::array({with("file_id", "../x")}), kGrant), "inputs[] has an invalid sha256 or file_id"},
+      {with_inputs(json::array({with("bytes", 40u << 20), with("bytes", 40u << 20)}), kGrant), "inputs are larger than this node accepts"}};
+  Config c = make_cfg(g, o);
+  c.sandbox_socket = r.sock;
+  Node n(c);
+  n.cycle();
+  for (size_t i = 0; i < cases.size(); i++) {
+    std::string id = "b" + std::to_string(i);
+    g.push(job_cmd(id, "j" + std::to_string(i), cases[i].first));
+    n.cycle();
+    CHECK(g.result(id)["error"] == json({{"code", "invalid_argument"}, {"message", cases[i].second}}));
+  }
+  CHECK_EQ(file_request_count(g), 0u);
+  CHECK_EQ(r.seen_count(), 0u);
+}
+
+TEST(sandbox_no_or_empty_inputs_need_no_grant) {
+  MockGateway g; MockOllama o; FakeRunner r;
+  Config c = make_cfg(g, o);
+  c.sandbox_socket = r.sock;
+  Node n(c);
+  n.cycle();
+  g.push(job_cmd("e", "j1", {{"inputs", json::array()}}));
+  n.cycle();
+  n.wait_sandbox();
+  g.push(job_cmd("n", "j2", {{"inputs", nullptr}}));
+  n.cycle();
+  n.wait_sandbox();
+  CHECK(is_ok(g.result("e")));
+  CHECK(is_ok(g.result("n")));
+  CHECK_EQ(r.seen_count(), 2u);
+  for (auto& s : r.seen) CHECK(!s.second.contains("input_data"));
+}
+
+TEST(sandbox_expired_session_registers_again) {
+  MockGateway g; MockOllama o; FakeRunner r;
+  serve_files(g, {{1, "x"}});
+  Config c = make_cfg(g, o);
+  c.sandbox_socket = r.sock;
+  Node n(c);
+  n.cycle();
+  { std::lock_guard<std::mutex> lk(g.mu); g.file_status = {401}; }
+  g.push(job_cmd("x", "j1", with_inputs(json::array({input_ref(1, "x")}), kGrant)));
+  n.cycle();
+  n.wait_sandbox();
+  CHECK(g.result("x")["error"] == json({{"code", "unavailable"}, {"message", "gateway session expired"}}));
+  CHECK(!n.registered());
+  int before = g.hellos.load();
+  n.cycle();
+  CHECK(n.registered());
+  CHECK_EQ(g.hellos.load(), before + 1);
+  CHECK_EQ(r.seen_count(), 0u);
 }
 #endif
 

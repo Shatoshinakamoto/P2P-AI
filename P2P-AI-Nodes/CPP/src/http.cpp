@@ -203,6 +203,39 @@ json HttpClient::call(const std::string& method, const std::string& path, const 
   return j;
 }
 
+HttpClient::Download HttpClient::download(const std::string& path, const std::vector<std::pair<std::string, std::string>>& headers,
+                                          size_t limit, double timeout_s) {
+  httplib::Headers h;
+  h.emplace("Accept", "application/octet-stream");
+  for (const auto& kv : headers) h.emplace(kv.first, kv.second);
+  // A fresh client per download, so its own deadline does not change the shared client (thread safety).
+  std::unique_ptr<httplib::Client> local;
+  httplib::Client* cl = impl_->policy.enabled ? impl_->acquire(local) : (local = impl_->configured()).get();
+  cl->set_decompress(false);  // SECURITY: the bytes are hashed as sent; no decompression bomb (CWE-409)
+  cl->set_max_timeout((time_t)(timeout_s * 1000));  // SECURITY: whole-request deadline (CWE-400)
+  Download d;
+  size_t cap = 0;
+  bool capped = false;
+  auto r = cl->Get(
+      path, h,
+      [&](const httplib::Response& res) {
+        d.status = res.status;
+        d.retry_after = res.get_header_value("Retry-After");
+        // A refusal's body is not used: at most 64 KiB of it is read.
+        cap = res.status == 200 ? limit + 1 : (64u << 10);
+        return true;
+      },
+      [&](const char* p, size_t n) {
+        // SECURITY: never more than the caller's limit plus one byte (CWE-770).
+        d.body.append(p, std::min(n, cap - d.body.size()));
+        if (d.body.size() >= cap) { capped = true; return false; }
+        return true;
+      });
+  if (!r && !capped) throw HttpErr(0, err_text(r.error()));
+  if (d.status != 200) d.body.clear();
+  return d;
+}
+
 void StreamAbort::abort() {
   std::lock_guard<std::mutex> g(mu_);
   aborted_ = true;

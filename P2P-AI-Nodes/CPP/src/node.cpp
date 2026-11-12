@@ -137,9 +137,10 @@ json Node::capabilities() {
   json sb = sandbox_ ? sandbox_->info() : json();
   sandbox_up_ = sb.is_object();
   if (sb.is_object()) {
-    // The runner's own limits and platform record: the gateway routes run_job by these. This node adds no
-    // node_features (no inputs by reference, no workspace snapshots), so the gateway sends neither.
-    sb["node_features"] = json::array();
+    // The runner's own limits and platform record: the gateway routes run_job by these. This node supports inputs by
+    // reference (fetch_run_inputs) but not workspace snapshots, so the gateway sends no workspace. The gateway also
+    // needs the runner's own `features` to list inputs_v1 before it sends inputs.
+    sb["node_features"] = json::array({RUN_INPUTS_FEATURE});
     caps["sandbox"] = sb;
   }
   return caps;
@@ -160,10 +161,18 @@ void Node::refresh_sandbox() {
 // background thread; the runner's evidence becomes the command result.
 // Security: deny by default without a runner, mode and origin rules as for run_inference (run_job_refusal; NIST CM-7,
 // AC-3); one job at a time (CWE-770); no job starts once shutdown has begun (NODE-SPEC 11). The envelope is passed
-// unchanged so the runner verifies the signature itself (CWE-345).
+// unchanged so the runner verifies the signature itself (CWE-345). Inputs by reference are checked before anything is
+// downloaded and by size and SHA-256 after (parse_run_inputs / fetch_run_inputs; CWE-20, CWE-345).
 void Node::handle_run_job(const json& env, const std::string& cid, const json& body) {
   auto refusal = run_job_refusal(cfg.sandbox_socket, cfg.mode, body);
   if (!refusal.first.empty()) return result(cid, false, refusal.first, refusal.second);
+  std::vector<RunInput> inputs;
+  std::string grant;
+  try {
+    std::tie(inputs, grant) = parse_run_inputs(body);
+  } catch (const SandboxError& e) {
+    return result(cid, false, e.code, e.what());
+  }
   if (!sandbox_) return result(cid, false, "permission_denied", "sandbox_disabled");
   if (stop_) return result(cid, false, "unavailable", "shutting down");
   bool expected = false;
@@ -172,13 +181,45 @@ void Node::handle_run_job(const json& env, const std::string& cid, const json& b
   auto sh = sbx_;
   auto sb = sandbox_;
   double timeout = wall_timeout_s(body);
+  // The download thread may outlive this Node (see ~Node), so it gets its own gateway client (same URL, TLS and pin)
+  // and a copy of the session token, and reaches the Node only under sh->mu while sh->alive.
+  std::shared_ptr<HttpClient> dl;
+  std::string token;
+  if (!inputs.empty()) {
+    try {
+      dl = std::make_shared<HttpClient>(cfg.gateway_url, 30, cfg.tls);
+    } catch (...) {
+      sbx_->busy = false;
+      return result(cid, false, "unavailable", "run inputs could not be downloaded");
+    }
+    std::lock_guard<std::mutex> g(token_mu_);
+    token = token_;
+  }
+  double max_wait = input_retry_wait_s;
   std::lock_guard<std::mutex> g(sandbox_jobs_mu_);
-  sandbox_jobs_.emplace_back([sh, sb, env, cid, timeout] {
+  sandbox_jobs_.emplace_back([sh, sb, env, cid, timeout, inputs, grant, dl, token, max_wait] {
     bool ok = false;
     std::string code, msg;
     json out;
     try {
-      out = sb->run(env, timeout);
+      std::vector<std::string> data;
+      if (!inputs.empty()) {
+        auto stopped = [sh] {
+          std::lock_guard<std::mutex> lk(sh->mu);
+          return !sh->alive || sh->node->stop_.load();
+        };
+        // SECURITY: the inputs come only from this node's own gateway, with the session token and the job's grant,
+        // both in headers (never in a URL or a log).
+        data = fetch_run_inputs(inputs, stopped, max_wait, [&](const std::string& path, size_t limit, double t) {
+          auto d = dl->download(path, {{"Authorization", "Bearer " + token}, {"X-P2P-Grant", grant}}, limit, t);
+          if (d.status == 401) {
+            std::lock_guard<std::mutex> lk(sh->mu);
+            if (sh->alive) sh->node->registered_ = false;  // registers again at the next cycle
+          }
+          return d;
+        });
+      }
+      out = sb->run(env, timeout, data);
       ok = true;
     } catch (const SandboxError& e) {
       code = e.code;
