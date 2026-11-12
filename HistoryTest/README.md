@@ -153,10 +153,16 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 18:39:10 | windows-vm-scripts | `5b525f2` | pass | [Windows VM OEM scripts config.ps1 / parse check on PowerShell 5.1](runs/2026-11-12_183910Z_windows-vm-scripts_5b525f2/RUN.md) |
+| 2026-11-12 18:35:07 | windows-vm-scripts | `b9a622e` | pass | [Windows VM runner scripts: committed state of part 2b](runs/2026-11-12_183507Z_windows-vm-scripts_b9a622e/RUN.md) |
+| 2026-11-12 18:35:05 | windows-vm-image | `b9a622e` | pass | [Windows VM image: committed state of part 2b](runs/2026-11-12_183505Z_windows-vm-image_b9a622e/RUN.md) |
+| 2026-11-12 18:33:57 | docs-windows-vm | `b9a622e` | pass | [Docs of the Windows runner in the VM (part 2b)](runs/2026-11-12_183357Z_docs-windows-vm_b9a622e/RUN.md) |
 | 2026-11-12 18:31:29 | redis-modes | `0b79c4e` | fail | [redis-modes](runs/2026-11-12_183129Z_redis-modes_0b79c4e/RUN.md) |
 | 2026-11-12 18:31:14 | redis-modes | `0b79c4e` | pass | [redis-modes](runs/2026-11-12_183114Z_redis-modes_0b79c4e/RUN.md) |
 | 2026-11-12 18:30:33 | sandbox-windows | `310b9f0` | pass | [Windows runner after merging main (go line 1.27.0)](runs/2026-11-12_183033Z_sandbox-windows_310b9f0/RUN.md) |
 | 2026-11-12 18:29:37 | redis-modes | `0b79c4e` | pass | [redis-modes](runs/2026-11-12_182937Z_redis-modes_0b79c4e/RUN.md) |
+| 2026-11-12 18:27:56 | windows-vm-compose | `310b9f0` | pass | [Windows VM compose: final runner settings for part 2b](runs/2026-11-12_182756Z_windows-vm-compose_310b9f0/RUN.md) |
+| 2026-11-12 18:27:55 | windows-vm-image | `310b9f0` | pass | [Windows VM image: runner program and final scripts for part 2b](runs/2026-11-12_182755Z_windows-vm-image_310b9f0/RUN.md) |
+| 2026-11-12 18:26:53 | windows-vm | `310b9f0` | pass | [Windows VM entry wrapper: final cases for part 2b](runs/2026-11-12_182653Z_windows-vm_310b9f0/RUN.md) |
 | 2026-11-12 18:26:35 | sandbox-windows | `81db6ec` | partial | [Sandbox runner, true Medium integrity (S-1-16-8192)](runs/2026-11-12_182635Z_sandbox-windows_81db6ec-2/RUN.md) |
 | 2026-11-12 18:26:35 | sandbox-windows | `81db6ec` | fail | [Sandbox runner, elevated (High), four packages](runs/2026-11-12_182635Z_sandbox-windows_81db6ec/RUN.md) |
 | 2026-11-12 18:26:35 | sandbox-windows | `733ca15` | fail | [Sandbox runner, restricted-token run (not true medium)](runs/2026-11-12_182635Z_sandbox-windows_733ca15-2/RUN.md) |
@@ -171,9 +177,16 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 18:26:34 | node-go | `2c1e501` | fail | [Go node tests (go test ./...) on Windows](runs/2026-11-12_182634Z_node-go_2c1e501/RUN.md) |
 | 2026-11-12 18:26:34 | node-cpp | `2c1e501` | pass | [C++ node CMake/Ninja build and ctest on Windows](runs/2026-11-12_182634Z_node-cpp_2c1e501/RUN.md) |
 | 2026-11-12 18:26:34 | embed | `2c1e501` | pass | [Embedding client libraries (go, python, typescript, rust, cpp) on Windows](runs/2026-11-12_182634Z_embed_2c1e501/RUN.md) |
+| 2026-11-12 18:21:41 | windows-vm-image | `310b9f0` | pass | [Windows VM image: runner program and final scripts](runs/2026-11-12_182141Z_windows-vm-image_310b9f0/RUN.md) |
+| 2026-11-12 18:21:41 | windows-vm-compose | `310b9f0` | pass | [Windows VM compose: runner settings on the final image](runs/2026-11-12_182141Z_windows-vm-compose_310b9f0/RUN.md) |
+| 2026-11-12 18:21:20 | windows-vm-scripts | `310b9f0` | pass | [Windows VM runner scripts: parse check and boot-script logic in PowerShell 7](runs/2026-11-12_182120Z_windows-vm-scripts_310b9f0/RUN.md) |
+| 2026-11-12 18:16:48 | windows-vm | `310b9f0` | pass | [Windows VM entry wrapper: configuration CD, runner port, key link refused](runs/2026-11-12_181648Z_windows-vm_310b9f0/RUN.md) |
 | 2026-11-12 18:15:29 | go-godebug | `68355e0` | pass | [go-godebug](runs/2026-11-12_181529Z_go-godebug_68355e0/RUN.md) |
+| 2026-11-12 18:15:23 | windows-vm-compose | `310b9f0` | pass | [Windows VM compose: runner settings, configuration CD and port 7400](runs/2026-11-12_181523Z_windows-vm-compose_310b9f0/RUN.md) |
 | 2026-11-12 18:15:17 | go-godebug | `68355e0` | pass | [go-godebug](runs/2026-11-12_181517Z_go-godebug_68355e0/RUN.md) |
 | 2026-11-12 18:14:42 | go-godebug | `68355e0` | pass | [go-godebug](runs/2026-11-12_181442Z_go-godebug_68355e0/RUN.md) |
+| 2026-11-12 18:11:42 | windows-vm-image | `310b9f0` | pass | [Windows VM image: runner program is present and reproducible](runs/2026-11-12_181142Z_windows-vm-image_310b9f0/RUN.md) |
+| 2026-11-12 18:09:02 | windows-vm | `310b9f0` | pass | [Windows VM entry wrapper: configuration CD and runner port](runs/2026-11-12_180902Z_windows-vm_310b9f0/RUN.md) |
 | 2026-11-12 18:02:28 | sandbox-windows | `81db6ec` | pass | [Windows runner tests after PC run rd33: skip the protection test when elevated, close the log file](runs/2026-11-12_180228Z_sandbox-windows_81db6ec/RUN.md) |
 | 2026-11-12 17:58:06 | node-windows-portability | `733ca15` | pass | [Go node module tests on Windows: compose broker policy check with CRLF, web runner test skip](runs/2026-11-12_175806Z_node-windows-portability_733ca15/RUN.md) |
 | 2026-11-12 17:56:19 | docs-sandbox-windows | `6fadfb7` | pass | [Windows runner docs after the termination fix and the settings and log files](runs/2026-11-12_175619Z_docs-sandbox-windows_6fadfb7/RUN.md) |

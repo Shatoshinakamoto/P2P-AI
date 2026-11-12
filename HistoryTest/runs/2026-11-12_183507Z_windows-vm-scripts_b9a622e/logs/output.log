@@ -1,0 +1,41 @@
+PASS setup-runner.ps1 parses
+PASS setup-runner.ps1 is ASCII only
+PASS config.ps1 parses
+PASS config.ps1 is ASCII only
+PASS good CD (exit 0)
+PASS good CD: runner.env lines
+PASS good CD: gateway.pub
+PASS good CD: no temporary files left
+PASS good CD: log has the outcome
+PASS good CD: log has no value from the CD
+PASS second line cannot add a setting (exit 0)
+PASS second line: KILL_ALL stays 1, once
+PASS spaces around values are trimmed (exit 0)
+PASS trimmed id
+PASS gateway id with shell characters (exit 2)
+PASS bad id: old runner.env removed
+PASS bad id: no gateway.pub
+PASS bad id: log names the file, not the value
+PASS gateway id of 65 characters (exit 2)
+PASS gateway id empty (exit 2)
+PASS gateway id not ASCII (exit 2)
+PASS gateway.id missing (exit 2)
+PASS gateway.id larger than 256 bytes (exit 2)
+PASS key of 63 hex characters (exit 2)
+PASS key not hex (exit 2)
+PASS key missing (exit 2)
+PASS listen address [REDACTED:private-ip] (exit 2)
+PASS listen address 1.2.3 (short form) (exit 2)
+PASS listen address IPv6 (exit 2)
+PASS listen address with a port (exit 2)
+PASS WaitSeconds 0 refused (exit 1)
+powershell checks: 31 passed, 0 failed
+-- runner.env from the good case, parsed by the runner's envfile.go:
+envfile key: P2P_SANDBOX_GATEWAY_ID
+envfile key: P2P_SANDBOX_GATEWAY_PUBKEY_FILE
+envfile key: P2P_SANDBOX_LISTEN
+envfile key: P2P_SANDBOX_WORK_DIR
+envfile key: P2P_SANDBOX_KILL_ALL
+envfile key: P2P_SANDBOX_LOG_FILE
+envfile key: P2P_SANDBOX_PLATFORM
+envfile: 7 settings accepted

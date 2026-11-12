@@ -1,10 +1,14 @@
 # Windows VM for the all-in-one volunteer stack (`setup.sh --windows`)
 
-Status: **experimental, part 1 of the "with Windows" release** (added 2026-11-12). This part gives the volunteer
+Status: **experimental, parts 1, 2a and 2b of the "with Windows" release** (all added 2026-11-12). This part gives the volunteer
 stack an isolated Windows VM that installs itself once and then runs with no way out. The Windows runner (jobs in
 Windows, Desktop Commander's tools there, prompts for Windows routed to it) comes in the next part; until then the
 VM boots and waits. Part 2a, the runner program itself (`p2psandbox.exe`, jobs in a job object at low integrity), is
-built ([sandbox-runner.md](sandbox-runner.md#windows-runner)); installing it in the VM is next. Pheonix decided on 2026-11-12 that there are two releases, standard and with Windows, and that
+built ([sandbox-runner.md](sandbox-runner.md#windows-runner)). Part 2b (2026-11-12) installs it in the VM: the image
+carries the program, the prepare step installs it with its own account, folders, firewall rule and scheduled tasks,
+and at every start the VM reads the gateway's id and key from a read-only CD and starts the runner on port 7400
+([files/windows-vm-oem.md](../files/windows-vm-oem.md)). The node does not send jobs to it yet; the bridge between
+the node and the VM comes next. Pheonix decided on 2026-11-12 that there are two releases, standard and with Windows, and that
 setup checks for KVM and stops with a clear message when it is missing.
 Parent feature: [volunteer-all-in-one.md](volunteer-all-in-one.md). Settings:
 [configuration/volunteer-compose.md](../configuration/volunteer-compose.md) section "Windows VM overlay". Files in
@@ -77,8 +81,18 @@ flowchart LR
 Networking inside the container is QEMU's **user mode with passt** (`NETWORK=passt`): no tap device, no bridge, no
 `NET_ADMIN`, no `/dev/net/tun`. The guest's connections leave through the container's own network namespace, so the
 guest can reach exactly what the container can: in prepare mode only `windows-egress`, in run mode only the other
-members of `win_internal`. passt forwards into the guest only the ports in `USER_PORTS` (empty in this part) and
-dockur's Remote Desktop default (3389), which `install.bat` turns off in the guest.
+members of `win_internal`. passt forwards into the guest only the Windows runner's TCP 7400 (run mode, fixed by the
+entry wrapper, part 2b) and dockur's Remote Desktop default (3389), which `install.bat` turns off in the guest. Inside
+the guest, Windows Firewall blocks both directions by default; the one inbound rule allows TCP 7400 to the runner's
+program from the VM's own subnet only.
+
+**The runner in the VM (part 2b).** At every start of the running VM the entry wrapper builds a small read-only CD
+(label `P2PCONFIG`) with the gateway's id and node-command public key from the stack's `gateway_pub` volume and gives
+it to QEMU. In the guest, the task "P2P-AI config" (SYSTEM) stops any runner left from the last start, checks the
+firewall again, reads and checks the two values, writes `C:\p2p\config\runner.env` and starts the task "P2P-AI
+runner", which runs `p2psandbox.exe` as the standard account `p2prunner` (no stored password, S4U logon, limited
+token). The runner checks every job's signature itself and runs each job in a job object at low integrity
+([sandbox-runner.md](sandbox-runner.md#windows-runner)).
 
 ## 3. How it is secure
 
@@ -95,13 +109,17 @@ download coming from an untrusted mirror.
 | Media integrity | `VERIFY=Y` is forced: dockur compares the ISO with the SHA-256 it lists for the Microsoft URL and deletes a file that does not match | SI-7, CWE-494 |
 | No silent widening | the wrapper refuses `ARGUMENTS`, `HOST_PORTS`, `COMMAND`, `PASS`, and `DHCP`, `DEBUG`, `NETWORK`, `SAMBA` other than the safe value, with a fixed message and exit 2; it then forces `NETWORK=passt DHCP=N SAMBA=N VERIFY=Y DEBUG=N LOG=Y PROTECT=Y DISPLAY=disabled` | CM-7, CWE-20 |
 | Deny by default | dockur reads about a hundred settings, several straight into QEMU's command line (`MONITOR`, `QMP`, `SERIAL` open control sockets). The wrapper starts dockur with `env -i` and only the checked and forced values, so any other variable the container was given is dropped (added 2026-11-12) | CM-7, CWE-20, CWE-88 |
-| Allow-listed sizes and names | `VERSION`, `RAM_SIZE`, `CPU_CORES`, `DISK_SIZE`, `USERNAME`, `USER_PORTS`, `KVM` each match a pattern and a range, in setup and again in the wrapper; messages name the setting, never its value | CWE-20, CWE-117 |
+| Allow-listed sizes and names | `VERSION`, `RAM_SIZE`, `CPU_CORES`, `DISK_SIZE`, `USERNAME`, `KVM` each match a pattern and a range, in setup and again in the wrapper; `USER_PORTS` is refused unless empty and set by the wrapper (none in prepare mode, 7400 in run mode); messages name the setting, never its value | CWE-20, CWE-117 |
+| Runner settings without a network path | the gateway's id and key reach the VM on a read-only CD built at each start (no share, no download); the wrapper and `config.ps1` both check them against the runner's patterns, the key file must be a plain file in `/keys` (no link, no traversal); a second line cannot add a setting (part 2b) | SC-7, CWE-20, CWE-59 |
+| Runner least privilege in the guest | `p2prunner` is a standard account (Users only, refused if it is an administrator) with a random password nobody knows; S4U task with a limited token; it can change only `C:\p2p\work` and `C:\p2p\log`; the SYSTEM boot script writes only to `C:\p2p\config`, which the account cannot change; the runner task stays disabled until each start's settings are checked (part 2b) | AC-6, AC-3, IA-5, CWE-250, CWE-732, CWE-59 |
+| Guest firewall both ways | inbound and outbound blocked in every profile, every outbound allow rule off but the DHCP client's, one inbound rule (TCP 7400, the runner's program, the VM's subnet); set at install and again at every start, and the runner refuses to start otherwise (part 2b) | SC-7, CM-7 |
 | No unauthenticated console | dockur's default display starts QEMU with `-vnc :0`: a raw VNC server on every container address with **no password**, so any container on the VM's network could drive its screen and keyboard (found 2026-11-12 by a port check after #434). `DISPLAY=disabled` turns VNC off; outside loopback the container now listens only on 3389 (passt into the VM, where Remote Desktop is off) and 8006. dockur's page on 8006 has no password by default either: `PROTECT=Y` puts HTTP basic authentication on it with `USERNAME` and the secret password, and `PASS` (a second, unmanaged password) is refused | CWE-306, CWE-1188, IA-2 |
 | Secret handling | the admin password comes from a Compose secret file, never a container setting `docker inspect` shows; read with a length cap, checked against `[A-Za-z0-9._~-]{16,128}`, never printed | CWE-526, CWE-532, SP 800-63B |
 | Least privilege for the container | `cap_drop: ALL`, only `SETUID` and `SETGID` back (passt and dnsmasq drop to their own users); `no-new-privileges`; Docker's default seccomp profile; only `/dev/kvm`; memory, CPU and 512-pid limits; no core dumps; the derived image gives nginx's logs to root so `DAC_OVERRIDE` is not needed | AC-6, CM-7, CIS Docker 5.3, 5.25 |
-| Least function in the guest | Remote Desktop off, insecure guest SMB logons off, firewall on in every profile with inbound blocked, Remote Desktop, Network Discovery and File and Printer Sharing rule groups off | CM-7, AC-17 |
+| Least function in the guest | Remote Desktop off, insecure guest SMB logons off, firewall on in every profile with inbound and outbound blocked, Remote Desktop, Network Discovery and File and Printer Sharing rule groups off | CM-7, AC-17 |
 | No half-installed VM in run mode | the marker is written only after a clean, unprompted shutdown; Ctrl-C, a stop, a time limit or a crash leaves none, and run mode then stops with exit 3 | SI-10, fail closed |
 | Audit trail | `LOG=Y` keeps `install.bat`'s output, with each step's exit code, in `C:\OEM\install.log`; the proxy logs every decision (`egress kind=... host=... outcome=...`) | AU-2, AU-3 |
+| Reproducible runner program | `p2psandbox.exe` is built in the image from this repository with the pinned Go image, no cgo, `-buildvcs=false -trimpath` and an empty build id, so a local build with Go 1.27.4 has the same SHA-256 ([files/windows-vm-oem.md](../files/windows-vm-oem.md#check-the-runner-program)) (part 2b) | SR-4, SLSA, SI-7 |
 | Supply chain | the base image is pinned by digest; the overlay's services are checked by `compose-hardening-check.py`, which allows `/dev/kvm`, the two capabilities and the writable root only for `windows` and `windows-prepare` | SR-4, SLSA, CM-2 |
 
 **Accepted risk: the Windows VM container** (SECURITY-LOG 2026-11-12). The container must have `/dev/kvm`, runs
@@ -152,10 +170,16 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
 
 ## 6. Limitations and known risks
 
-- **No Windows runner in the VM yet.** The VM boots and waits; jobs for Windows, Desktop Commander in Windows and
-  OS-specific prompt routing come in the next part. The runner program is built (part 2a,
-  [sandbox-runner.md](sandbox-runner.md#windows-runner)); the VM's firewall rule for its port must name the local port
-  and the bridge's address, not only the program, since a rule by program also covers a copy a job starts.
+- **The node does not use the Windows runner yet.** Part 2b installs and starts the runner in the VM; the bridge
+  that lets the node send jobs to it, Desktop Commander in Windows and OS-specific prompt routing come next. The
+  install and boot scripts have been checked in PowerShell 7 on Linux, the boot script also in Windows PowerShell
+  5.1 on the PC, and the container side in the cloud (section 8); not yet in a real Windows VM (no KVM on the test
+  PC yet).
+- **The runner's inbound rule trusts the VM's subnet.** Any container on `win_internal` can connect to port 7400;
+  the runner still accepts only jobs signed by the gateway. passt shows the guest the real address of a container
+  that connects, which is on the VM's subnet; this is to be confirmed in the first real VM run.
+- **A job can read the runner's log and settings folders** (`C:\p2p\log`: job ids and statuses; `C:\p2p\config`:
+  public values), as it runs as the runner's account at low integrity (accepted risk, SECURITY-LOG 2026-11-12).
 - **Not tested with real Windows yet.** The cloud has no KVM, so the cloud tests ran QEMU without acceleration
   (`KVM=N`, test only) with a small Linux ISO in place of Windows, and the cloud's TLS interception stopped the
   Microsoft download (section 8). A full install on Docker Desktop is requested from the PC.
@@ -236,4 +260,29 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
   before the check, fixed next).
 - `HistoryTest/runs/2026-11-12_170900Z_windows-vm_36cafcc`: the KVM stop after moving the check into the probe
   image, 11 checks, **pass**, including a run with no Windows VM image present.
-- Not yet shown: a real Windows download, install and run on a KVM host.
+- Part 2b (the runner in the VM), cloud, 2026-11-12:
+  - `HistoryTest/runs/2026-11-12_180902Z_windows-vm_310b9f0`: entry wrapper, 52 cases, **pass**, including the
+    configuration CD (label, files, CRLF, staging folder removed), `ARGUMENTS` and `USER_PORTS=7400` in run mode,
+    `USER_PORTS=` and no CD in prepare mode, and the refusals of a set `USER_PORTS`, a bad gateway id and a bad,
+    missing or outside key. `..._181648Z_windows-vm_310b9f0`: 53 cases after the key-link refusal, **pass**.
+    `..._182653Z_windows-vm_310b9f0`: 55 cases on the final wrapper (a remote gateway's key in `/gateway` accepted,
+    a subfolder refused), **pass**.
+  - `HistoryTest/runs/2026-11-12_181142Z_windows-vm-image_310b9f0`, `..._182141Z_windows-vm-image_310b9f0` and, on
+    the final image, `..._182755Z_windows-vm-image_310b9f0` and `..._183505Z_windows-vm-image_b9a622e` (the committed
+    state): the image's `/oem` equals the repository's and `p2psandbox.exe` has the
+    SHA-256 of a local build, 7 checks, **pass** (see their notes for the `-buildvcs` finding).
+  - `HistoryTest/runs/2026-11-12_181523Z_windows-vm-compose_310b9f0`, `..._182141Z_windows-vm-compose_310b9f0` and,
+    on the final files and image, `..._182756Z_windows-vm-compose_310b9f0` (also checks that the VM's only mounts
+    are `/storage`, `/keys` and `/gateway`, the last two read-only): the resolved Compose file and the VM container with a test ISO and a
+    test key, 14 checks, **pass**: QEMU gets the CD read-only, passt forwards TCP 7400 (and dockur's 3389), the
+    isolation probe and both hardening checks pass.
+  - `HistoryTest/runs/2026-11-12_182120Z_windows-vm-scripts_310b9f0`: `setup-runner.ps1` and `config.ps1` parse and
+    are ASCII; `config.ps1 -NoSystem` in PowerShell 7 with 19 good and bad CDs and addresses, 31 checks, and the
+    runner's own env-file parser accepts the `runner.env` it writes, **pass**; again on the committed scripts:
+    `..._183507Z_windows-vm-scripts_b9a622e`, **pass**.
+  - PC, Windows PowerShell 5.1 (rd37, no administrator, no system change):
+    `HistoryTest/runs/2026-11-12_183910Z_windows-vm-scripts_5b525f2`, **pass**: both scripts parse; `config.ps1
+    -NoSystem` with a good CD gives exit 0 and an 8-line `runner.env`, with a bad gateway id exit 2 and no file.
+    `setup-runner.ps1` itself was not run on the desktop (it creates an account and changes the firewall).
+- Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
+  `config.ps1` in Windows PowerShell 5.1.

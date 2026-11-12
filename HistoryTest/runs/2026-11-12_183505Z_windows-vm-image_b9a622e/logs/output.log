@@ -1,0 +1,19 @@
+image: p2p-ai/windows-vm:dev sha256:21e323d999437cf12fdbd7c6ce33f4b512a82da71052bca42d2c60d561015337
+/tmp/tmp.KCMf3yfEok/oem:
+install.bat
+p2p
+
+/tmp/tmp.KCMf3yfEok/oem/p2p:
+config.ps1
+p2psandbox.exe
+setup-runner.ps1
+PASS exe present
+PASS PE header
+PASS setup-runner.ps1 present
+PASS config.ps1 present
+PASS install.bat present
+PASS oem scripts match the repository
+image exe sha256: a430245295e6e379f7ec8e820020b5d005f440fdbdc16896ab68c270fc411e2a
+local exe sha256: a430245295e6e379f7ec8e820020b5d005f440fdbdc16896ab68c270fc411e2a
+PASS image exe equals a local build (reproducible)
+image exe check: 7 passed, 0 failed

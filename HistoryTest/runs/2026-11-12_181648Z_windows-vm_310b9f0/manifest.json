@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "b543e0a21b60cb0dcd02d4bc2269662a9b144aa54231b074399e6f3ba85cc017",
+   "size": 2116
+  },
+  "command.txt": {
+   "sha256": "56f1a6f32c8a305a15428842af345ac785196b476f42a94e01e93836c657ec36",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "272c84cff59a11e77d3fada6b3d9f795ecdcebca3139ef1b97cfb41a93bf72c3",
+   "size": 199
+  },
+  "logs/output.log": {
+   "sha256": "ec6c4ae2562f3acc036259adc291d06e732addf5919689fcb31d0084a0b519d2",
+   "size": 2490
+  },
+  "projects/input/wrapper_cases.sh": {
+   "sha256": "be79784b0b2bf66f7eb6b9c9d436d28fcec05da85cdcafd58246be55ea264d74",
+   "size": 13369
+  },
+  "results/summary.txt": {
+   "sha256": "ad59cb90fe18089007b0b696fedb2edeac202c2ea12ce088333d8754160ebec2",
+   "size": 291
+  }
+ },
+ "previous": {
+  "manifest_sha256": "8e0fb8b1b9000efb5d1aa6713fb36704a7cf976300b1ce654690adcddcafde0c",
+  "run_id": "2026-11-12_181523Z_windows-vm-compose_310b9f0"
+ },
+ "run": {
+  "area": "windows-vm",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "310b9f0c42ece0ec0a1f837506f8de7992bad7db",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:16:48Z",
+  "dirty": true,
+  "duration_s": 39.0,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_181648Z_windows-vm_310b9f0",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "projects/input/wrapper_cases.sh": {
+    "secret": 1
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM entry wrapper: configuration CD, runner port, key link refused",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

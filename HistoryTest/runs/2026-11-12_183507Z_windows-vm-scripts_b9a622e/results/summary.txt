@@ -1,0 +1,11 @@
+id: 2026-11-12_183507Z_windows-vm-scripts_b9a622e
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 7.6
+commit: b9a622e3c5d169429285c4b4bfb1997a0d6bf3e3
+machine: cloud

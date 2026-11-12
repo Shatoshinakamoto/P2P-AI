@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "808257dfadd23771efb3f1b5bbfcf305532420f52d0c2b2ccb8e721735f91009",
+   "size": 1812
+  },
+  "command.txt": {
+   "sha256": "4eb0053139d9f765ddf2a2a724bf11d199cbd5610a5728f4b95f6d28265a56cd",
+   "size": 179
+  },
+  "environment.md": {
+   "sha256": "0c9c120f60e0b4334ce363237ec4b0b4aaf044df6e370df26c5b5fb7fb9c0bc2",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "dbfbc953f4b299c2a1a1bec92404cf7e127254bb6bb1c3251580a1b8721b150c",
+   "size": 617
+  },
+  "projects/input/image_exe_check.sh": {
+   "sha256": "ac639b17caa2a547910bf22ab6c9716ce19f14fe45ea3f3bfdd7a460b71a780e",
+   "size": 2320
+  },
+  "results/summary.txt": {
+   "sha256": "db107142a67aad3219a860a377c27bd74b6e37a0a7a1ac284140c6b6ec362279",
+   "size": 296
+  }
+ },
+ "previous": {
+  "manifest_sha256": "847ddb2b9e95718ed54d48913c8cb6eb8c535de6cb226e6ed1902370dc43755b",
+  "run_id": "2026-11-12_183357Z_docs-windows-vm_b9a622e"
+ },
+ "run": {
+  "area": "windows-vm-image",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "b9a622e3c5d169429285c4b4bfb1997a0d6bf3e3",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:35:05Z",
+  "dirty": true,
+  "duration_s": 1.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_183505Z_windows-vm-image_b9a622e",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows VM image: committed state of part 2b",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

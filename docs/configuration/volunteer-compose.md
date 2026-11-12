@@ -217,16 +217,25 @@ Fixed in the overlay (not settings), with their security effect:
   `stop_grace_period` 2m (ACPI shutdown); no published port.
 - **dockur settings:** `NETWORK=passt` (user-mode networking: the guest's connections leave through the container's
   own network, and only the listed ports are forwarded in), `DHCP=N`, `SAMBA=N` (no share between the container and
-  the VM), `VERIFY=Y` (SHA-256 of the downloaded media), `USER_PORTS` empty in this slice. The entry wrapper forces
+  the VM), `VERIFY=Y` (SHA-256 of the downloaded media), `USER_PORTS` empty (the wrapper refuses any other value
+  and sets it itself: none in prepare mode, the Windows runner's 7400 in run mode). The entry wrapper forces
   these again, plus `DEBUG=N`, `LOG=Y` (install.bat's log in `C:\OEM\install.log`), `PROTECT=Y` (HTTP basic
   authentication with the VM's password on dockur's progress page, port 8006) and `DISPLAY=disabled` (no VNC
-  server), refuses `ARGUMENTS`, `HOST_PORTS`, `COMMAND` and `PASS`, and gives dockur no other setting: a dockur
+  server), refuses `ARGUMENTS`, `HOST_PORTS`, `COMMAND` and `PASS` (in run mode it sets `ARGUMENTS` itself to one
+  fixed option, the runner's read-only configuration CD), and gives dockur no other setting: a dockur
   variable added to this file or the environment is dropped, not passed on (deny by default, 2026-11-12)
   ([files/windows-vm-oem.md](../files/windows-vm-oem.md)).
 - **`windows-prepare`:** `P2P_WINDOWS_MODE=prepare`, `https_proxy=http_proxy=http://windows-egress:3128`, network
   `win_prep` only, `restart: "no"`.
 - **`windows`:** `P2P_WINDOWS_MODE=run`, no proxy, network `win_internal` only, `restart: unless-stopped`, healthcheck
-  "QEMU runs and is not shutting down".
+  "QEMU runs and is not shutting down". For the Windows runner in the VM (part 2b, 2026-11-12):
+  `P2P_WINDOWS_GATEWAY_ID` from `P2P_GATEWAY_ID` (required: Compose stops with "Set P2P_GATEWAY_ID in .env"),
+  `P2P_WINDOWS_GATEWAY_PUBKEY_FILE` from `P2P_GATEWAY_PUBKEY_PATH` (default `/keys/gateway_public_key_hex`; the
+  wrapper accepts only a plain file directly in `/keys`), the `gateway_pub` volume read-only at `/keys` (the
+  gateway's public key, public information, the same volume the node uses), and `depends_on: gateway` healthy with
+  `required: false` (own gateway: its key exists before the wrapper reads it; skipped with a remote gateway). The
+  wrapper puts both values on a read-only CD for the VM at every start
+  ([files/windows-vm-oem.md](../files/windows-vm-oem.md)).
 - **`windows-egress`:** the egress proxy in mode `docs` with `P2P_EGRESS_ALLOW_DEFAULTS=0` and
   `P2P_EGRESS_ALLOW_HOSTS=.microsoft.com` (Microsoft's hosts only; dockur's third-party mirrors are refused),
   `P2P_EGRESS_MAX_CONNS` 16, `P2P_EGRESS_MAX_CONN_S` 14400 (long tunnels for a slow line), `P2P_EGRESS_RATE_PER_MIN`

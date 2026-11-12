@@ -1,0 +1,23 @@
+== Static part ==
+PASS S1 compose config resolves
+resolved: ok
+PASS S2 resolved settings as expected
+PASS S3 a missing P2P_GATEWAY_ID stops Compose with its message
+static hardening check: compose-hardening-check: 58 passed, 0 failed
+PASS S4 static hardening check
+== Run part: the VM container with a test ISO ==
+PASS R1 windows (run mode) healthy
+PASS R2 the VM booted
+PASS R3 QEMU has the configuration CD, read-only
+passt: /run/passt -4 -a [REDACTED:private-ip] -g [REDACTED:private-ip] -n 255.255.255.0 -m 1500 -t 3389,7400 -u 3389 -H Windows -M 02:83:5d:78:09:24 --runas 0 0 -P /var/run/passt.pid -s /tmp/passt.socket -l /var/log/passt.log -q 
+PASS R4 passt forwards TCP 7400 into the VM
+iso: Volume id: P2PCONFIG
+/gateway.id /gateway.pub staging-gone
+PASS R5 CD label P2PCONFIG
+PASS R6 CD holds gateway.id and gateway.pub only
+PASS R7 staging folder removed
+PASS R8 effective capabilities are SETUID and SETGID only
+PASS R9 probe-windows isolated (only the VM container reachable)
+running hardening check: compose-hardening-check: 7 passed, 0 failed
+PASS R10 running hardening check
+windows runner compose: 14 passed, 0 failed
