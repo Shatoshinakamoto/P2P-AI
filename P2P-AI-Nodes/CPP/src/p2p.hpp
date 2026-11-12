@@ -8,6 +8,7 @@
 #include <array>
 #include <atomic>
 #include <chrono>
+#include <condition_variable>
 #include <cstdint>
 #include <functional>
 #include <map>
@@ -644,6 +645,15 @@ class Node {
   std::vector<std::string> recommended();
   // Starts a background load when auto_load is on and Ollama has no model loaded.
   void auto_load();
+  // Model commands (NODE-SPEC 3.2): from now on load_model/unload_model run on one background model worker thread, in
+  // the order received, so a long pull never stops the heartbeat loop (the CLI calls this; without it they run inline).
+  void start_model_worker() { model_worker_on_ = true; }
+  // Queues a verified load_model/unload_model for the model worker (public for tests).
+  void enqueue_model(const json& cmd);
+  // True while a model command is queued or running; wait_model_idle waits up to `s` seconds for that to end.
+  bool model_busy() const { return model_busy_; }
+  bool wait_model_idle(double s);
+  void reconcile();
   // Idle-time self-training (src/selftrain_eval.cpp). Tests only: may overwrite host readings of an idle probe.
   std::function<void(IdleProbe&)> probe_hook;
   double eval_task_timeout_s = EVAL_TASK_TIMEOUT_S;  // per-prompt deadline of an idle eval (tests shorten it)
@@ -682,7 +692,7 @@ class Node {
   void load_model(const std::string& cid, const json& model, const std::vector<Tag>& tags);
   // Quota-checked pull (NODE-SPEC 4.1); returns a verdict ("" = pulled and kept) and refreshes `tags`.
   std::string pull(const std::string& name, std::vector<Tag>& tags);
-  void reconcile();
+  void serve_model_commands();  // the model worker's loop
   json loaded_wire(const std::vector<Running>& l);
   std::vector<Running> loaded();
   std::vector<std::string> allowed_names();
@@ -700,6 +710,13 @@ class Node {
   bool drain();        // NODE-SPEC 11 shutdown steps 1-3
   void stop_status();  // stops and joins the status server; idempotent
   std::atomic<bool> autoload_busy_{false};  // at most one background auto-load
+  // Model worker (NODE-SPEC 3.2). model_busy_ and the thread change only under model_q_mu_, so no command is queued
+  // without a worker to run it. ~Node joins the thread, which ends once stop_ is set and the queue is empty.
+  std::atomic<bool> model_worker_on_{false}, model_busy_{false};
+  std::mutex model_q_mu_;
+  std::condition_variable model_cv_;
+  std::deque<json> model_q_;
+  std::thread model_thread_;
   std::atomic<bool> eval_busy_{false};      // at most one idle eval (CWE-770)
   IdleTracker idle_;
   std::vector<std::thread> jobs_;

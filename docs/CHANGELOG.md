@@ -1,3 +1,8 @@
+## 2026-11-12 - C++ node keeps heartbeating during a model download
+
+### Fixed
+- C++ node: `load_model` and `unload_model` run on a model worker thread (`std::deque` + `std::condition_variable`), as in the other four nodes (NODE-SPEC 3.2 "Model commands"): in order, at most 8 waiting, stopped at shutdown with `unavailable` / `shutting down`, `reconcile` uses `std::try_to_lock`, and a model command counts as real work for idle-time self-training. The CLI calls `Node::start_model_worker()`; without it model commands run inline as before. All five nodes now keep heartbeating during a model download.
+
 ## 2026-11-12 - Rust node keeps heartbeating during a model download
 
 ### Fixed

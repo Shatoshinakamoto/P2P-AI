@@ -56,6 +56,9 @@ Node::Node(const Config& c)
 }
 Node::~Node() {
   stop_ = true;
+  // The model worker sees stop_ within 100 ms; a running pull stops at its next progress line.
+  model_cv_.notify_all();
+  if (model_thread_.joinable()) model_thread_.join();
   // A forwarded job can run for an hour: it is not joined. Once `alive` is false it no longer touches this Node (a
   // result being posted right now finishes first, under the lock); the runner ends the job by its own wall_s.
   { std::lock_guard<std::mutex> g(sbx_->mu); sbx_->alive = false; }
@@ -312,6 +315,69 @@ void Node::result(const std::string& id, bool ok, const std::string& code, const
   try { send_with_retry([&] { authed("/v1/node/command_result", b); }, [this] { return stop_.load(); }); } catch (...) {}
 }
 
+// Model commands waiting behind the running one (NODE-SPEC 3.2 "Model commands"): room for an unload-then-load pair
+// per model slot. SECURITY: bounds the queue (CWE-770).
+static const size_t MAX_MODEL_QUEUE = 8;
+// pull()'s verdict when shutdown began during the download (not a quota verdict).
+static const char* const PULL_STOPPED = "shutting_down";
+
+// Queues a verified load_model/unload_model for the model worker, starting its thread on first use.
+// SECURITY: refuses with resource_exhausted / "model queue full" past MAX_MODEL_QUEUE waiting commands (CWE-770,
+// CWE-400) and with unavailable once shutdown began (NODE-SPEC 11). The command's own policy check runs in
+// handle_command when its turn comes, so it sees what the commands ahead of it loaded or unloaded.
+void Node::enqueue_model(const json& cmd) {
+  std::string cid = st(cmd, "command_id");
+  bool full = false;
+  {
+    std::unique_lock<std::mutex> g(model_q_mu_);
+    if (!stop_ && model_q_.size() < MAX_MODEL_QUEUE) {
+      model_q_.push_back(cmd);
+      model_busy_ = true;
+      if (!model_thread_.joinable()) model_thread_ = std::thread([this] { serve_model_commands(); });
+      g.unlock();
+      model_cv_.notify_one();
+      return;
+    }
+    full = !stop_;
+  }
+  if (full) return result(cid, false, "resource_exhausted", "model queue full");
+  result(cid, false, "unavailable", "shutting down");
+}
+
+// The model worker: runs queued model commands one at a time, in order, until shutdown with an empty queue.
+void Node::serve_model_commands() {
+  for (;;) {
+    json cmd;
+    {
+      std::unique_lock<std::mutex> g(model_q_mu_);
+      while (model_q_.empty()) {
+        model_busy_ = false;
+        if (stop_) return;
+        // A timed wait, so the stop flag (a lock-free store, safe from a signal handler) is seen within 100 ms.
+        model_cv_.wait_for(g, std::chrono::milliseconds(100));
+      }
+      cmd = std::move(model_q_.front());
+      model_q_.pop_front();
+    }
+    try {
+      // NODE-SPEC 11: once shutdown has begun no model change starts.
+      if (stop_) result(st(cmd, "command_id"), false, "unavailable", "shutting down");
+      else handle_command(cmd);
+    } catch (...) {
+      std::fprintf(stderr, "model command failed\n");  // never stop the worker with work queued
+    }
+  }
+}
+
+bool Node::wait_model_idle(double s) {
+  auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(s);
+  while (model_busy_) {
+    if (std::chrono::steady_clock::now() >= end) return false;
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+  }
+  return true;
+}
+
 void Node::handle_envelope(const json& env) {
   std::string id = st(env, "command_id");
   json cmd;
@@ -338,6 +404,8 @@ void Node::handle_envelope(const json& env) {
     // Forwarded with the original signed envelope, so the runner can verify it itself.
     if (typ == "run_job") return handle_run_job(env, st(cmd, "command_id"), body);
     if (typ == "cancel_run") return handle_cancel_run(env, st(cmd, "command_id"));
+    // A pull or a large load can take minutes: run it on the model worker so heartbeats go on.
+    if (model_worker_on_ && (typ == "load_model" || typ == "unload_model")) return enqueue_model(cmd);
     return handle_command(cmd);
   }
   std::string wire = code == "untrusted_gateway" ? "permission_denied" : code == "expired" ? "expired" : code == "replay" ? "replay" : "unauthenticated";
@@ -438,6 +506,7 @@ void Node::load_model(const std::string& cid, const json& model, const std::vect
     // SECURITY: disk-quota-checked pull (NODE-SPEC 4.1; CWE-400, CWE-770). Returns "" when pulled and kept.
     auto tg = tags;
     std::string verdict = pull(name, tg);
+    if (verdict == PULL_STOPPED) return result(cid, false, "unavailable", "shutting down");
     if (!verdict.empty()) { auto r = pull_result(verdict); return result(cid, false, r.first, r.second); }
     for (auto& t : tg) if (t.name == name && t.digest == digest) local = t.name;
     if (local.empty()) return result(cid, false, "invalid_argument", "digest mismatch");  // SECURITY: CWE-494
@@ -451,7 +520,12 @@ std::string Node::pull(const std::string& name, std::vector<Tag>& tags) {
   std::string verdict = q.start();
   if (!verdict.empty()) return verdict;
   try {
-    ollama->pull_stream(name, [&](const json& ev) { verdict = q.feed(ev); return verdict.empty(); });  // false closes the stream = cancels
+    ollama->pull_stream(name, [&](const json& ev) {
+      // NODE-SPEC 11: shutdown stops the download at its next progress line.
+      if (stop_) { verdict = PULL_STOPPED; return false; }
+      verdict = q.feed(ev);
+      return verdict.empty();  // false closes the stream = cancels
+    });
   } catch (...) {
     if (verdict.empty()) { std::fprintf(stderr, "model pull failed\n"); return PQ_FAILED; }
   }
@@ -471,7 +545,10 @@ void Node::reconcile() {
   auto l = loaded();
   if (l.size() <= cap) return;
   std::sort(l.begin(), l.end(), [](const Running& a, const Running& b) { return a.size > b.size; });
-  std::lock_guard<std::mutex> g(model_mu_);
+  // reconcile runs on the heartbeat loop: while a model command holds the lock (a pull can take minutes) skip this
+  // round instead of waiting; a later cycle enforces the cap (NODE-SPEC 3.2, model commands).
+  std::unique_lock<std::mutex> g(model_mu_, std::try_to_lock);
+  if (!g.owns_lock()) return;
   for (size_t i = 0; i < l.size() - cap; i++) try { ollama->unload(l[i].name); } catch (...) {}
 }
 
@@ -577,7 +654,12 @@ int Node::run(bool once) {
       continue;
     }
     backoff = 1;
-    if (once) { wait_jobs(); wait_sandbox(); return 0; }  // --once also waits for a forwarded run_job's result
+    if (once) {  // --once also waits for a forwarded run_job's result and for the model commands it received
+      wait_jobs();
+      wait_sandbox();
+      while (model_busy_) std::this_thread::sleep_for(std::chrono::milliseconds(20));
+      return 0;
+    }
     if (!sleep_s(cfg.heartbeat_interval_s)) break;
   }
   drained_ = drain();
@@ -597,11 +679,12 @@ bool Node::drain() {
   bool idle = exec->wait_idle(grace);
   // A running idle eval sees the stop flag within 100 ms and ends its request itself (selftrain_eval.cpp); one stuck in
   // a slow GPU vendor tool is abandoned like a job stuck in Ollama.
-  auto background = [this] { return autoload_busy_.load() || eval_busy_.load(); };
+  // A running pull stops at its next progress line and answers unavailable (the model worker, same bound).
+  auto background = [this] { return autoload_busy_.load() || eval_busy_.load() || model_busy_.load(); };
   while (background() && std::chrono::steady_clock::now() < end) std::this_thread::sleep_for(std::chrono::milliseconds(20));
   idle = idle && !background();
   if (idle) wait_jobs();
-  else std::fprintf(stderr, "shutdown: %lu job(s), an auto-load or an idle eval still waiting, abandoning them\n", (unsigned long)exec->active_jobs());
+  else std::fprintf(stderr, "shutdown: %lu job(s), a model load or an idle eval still waiting, abandoning them\n", (unsigned long)exec->active_jobs());
   std::fprintf(stderr, "stopped\n");
   return idle;
 }
