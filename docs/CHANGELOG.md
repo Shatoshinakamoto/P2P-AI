@@ -38,6 +38,21 @@ Found in PC round rd8: item K never started, because `bash` on the PC's path is 
 ### Fixed
 - `scripts/sandbox-session-e2e.sh`: the e2e client is built with `GOOS=linux` (it runs in a Linux container; on Windows the build made a Windows binary, and the test file's `linux` build tag left it empty); under Git Bash (MSYS) host paths go through `cygpath -m` and MSYS argument rewriting is off, so `docker.exe` and `go.exe` get Windows paths and container paths stay as written. No change on Linux ([commands/sandbox-session-e2e.md](commands/sandbox-session-e2e.md)).
 
+## 2026-11-12 - `setup.ps1` checked end to end on Windows against a TLS gateway; two fixes
+
+Requested by Pheonix on 2026-11-12 (enterprise-release outline: Windows and real-stack checks). Guide: [commands/setup-ps1-pc-check.md](commands/setup-ps1-pc-check.md).
+
+### Added
+- `scripts/setup-ps1-pc-check.sh`: runs [testing/setup-ps1-pc-check-plan.md](testing/setup-ps1-pc-check-plan.md) on a Windows PC, with `deploy/gateway/compose.yml` (TLS from a throwaway CA, approval on) as the gateway host and `setup.ps1` in a fresh clone as the node host, in PowerShell 5.1 and 7.
+- `deploy/peer-node/compose.host-ollama.os.{debian12,ubi9,ubuntu2604}.yml`, added by both setup scripts with the host Ollama and several OSes.
+
+### Fixed
+- Go node: on a shared backend (the host Ollama) it advertised every loaded model, also the PC owner's own; `auto_load` then never loaded the configured model, and `Reconcile` could unload the owner's models. It now sees only `allowed_models` (or the catalog when empty).
+- `setup.ps1 -HostOllama` / `setup.sh --host-ollama` with a multi-OS sandbox list: Compose refused the project ("depends on undefined service ollama").
+
+### Tests
+- Go `TestSharedBackendOtherModelsAreInvisible` (fails without the fix). PC runs: [65 of 65](../HistoryTest/runs/2026-11-12_084500Z_peer-node_03f85a6/RUN.md) after the fixes; the runs that found the faults: [host models advertised](../HistoryTest/runs/2026-11-12_074500Z_peer-node_1e01729/RUN.md), [multi-OS refused](../HistoryTest/runs/2026-11-12_082000Z_peer-node_f3c9086/RUN.md); [Go node unit tests](../HistoryTest/runs/2026-11-12_081657Z_node-go_03f85a6/RUN.md).
+
 ### Dependencies
 - None added or changed.
 

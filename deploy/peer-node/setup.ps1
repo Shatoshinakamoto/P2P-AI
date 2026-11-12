@@ -489,7 +489,11 @@ $tokenValue = ""
 $files = @("compose.yml")
 if ($Nvidia) { $files += "compose.gpu.yml" }
 if ($HostOllama) { $files += "compose.host-ollama.yml" }
-foreach ($o in $ExtraOs) { $files += "compose.os.$o.yml" }
+foreach ($o in $ExtraOs) {
+    $files += "compose.os.$o.yml"
+    # The extra pair must wait for ollama-guard, not the bundled ollama that compose.host-ollama.yml turns off.
+    if ($HostOllama) { $files += "compose.host-ollama.os.$o.yml" }
+}
 $files += $ComposeFile
 $imageRef = if ($Image -ne "") { $Image } else { "p2p-ai/node:$Lang" }
 # The sandbox runner: on only with -Sandbox (deny by default, NIST CM-7).
