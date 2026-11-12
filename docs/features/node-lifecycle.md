@@ -17,7 +17,7 @@ NODE-SPEC section 11 now describes one lifecycle, and every node implements it t
 | Rule | What the node does |
 |---|---|
 | Reconnect | After a failed cycle it waits `b × (0.5 + r ÷ 2)`, where `r` is in [0, 1). `b` starts at 1 s, doubles up to 60 s, and goes back to 1 s after a cycle that works. |
-| Retry | A terminal job event (`completed`, `error`) or a command result is sent at most 3 times, 0.5 s and then 1 s apart. It is sent again only after a network error, 429 or 5xx, and never once shutdown has begun. |
+| Retry | A terminal job event (`completed`, `error`) or a command result is sent at most 3 times, 0.5 s and then 1 s apart. It is sent again only after a network error, 429 or 5xx, and never once shutdown has begun. The Go node also sends other job events again after a 429 (same attempts and delays; since 2026-11-12). |
 | Cancellation | `cancel_job` is checked before the Ollama call and after every streamed chunk. The job ends with `error{cancelled, "job cancelled"}`. |
 | Shutdown | No more heartbeats, the status server closes, and new jobs are refused with `unavailable`. Running jobs end with `error{unavailable, "node shutting down"}`. The node waits at most 5 s, then exits with code 0. |
 
@@ -146,9 +146,10 @@ None added or changed. Each node uses only its standard library:
   handle closing the console.
 - **A retried event can arrive twice** when only the gateway's answer was lost. The gateway ignores events for a job
   that has already ended, so a duplicate `completed` has no effect.
-- **Progress events are not retried.** A `token` event lost to an outage is gone. The final `completed` event carries
-  `result_sha256` of the whole output (and the compressed output itself when it is large enough), so a gap can be
-  detected.
+- **Progress events are not retried** after a network error or a 5xx (the Go node retries them after a 429, when the
+  gateway asked for a slower pace). A `token` event lost to an outage is gone. The final `completed` event carries
+  `result_sha256` of the whole output (and the compressed output itself when it is large enough), and the Go node also
+  sends `token_events`; since 2026-11-12 the gateway checks both, so a gap fails the job instead of cutting the answer.
 - **Abandoned jobs.** A job stuck before Ollama's first chunk gets no `unavailable` event. The gateway sees the node
   stop heartbeating and fails the job over after its heartbeat timeout.
 - **Retry delays block the sending thread.** A command result's retry delays the next command in the same heartbeat

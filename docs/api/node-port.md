@@ -66,7 +66,14 @@ any envelope whose signature, gateway id, expiry or nonce is wrong.
   digest, limits, allowed operations) independently of the gateway (ADR-004, ADR-006, CWE-345).
 * **Scoped file grants.** File routes need a grant that names the file or collection, the node and the job, and it expires
   (CWE-639, CWE-284).
-* **Pre-auth limits.** Per-IP rate limit, body caps and lockout match the main API (CWE-770, CWE-307).
+* **Pre-auth limits.** Per-IP rate limit, body caps and lockout match the main API (CWE-770, CWE-307). A request with a
+  live session token is charged to that node's own bucket instead, ten times the per-IP rate and burst (200/s and 400
+  with the defaults; added 2026-11-12), so clients and other nodes behind the same address cannot use up a node's
+  allowance and its token events are not refused with 429 under load (NIST SC-5).
+* **Complete answers.** A job's answer must match the `completed` event's `result_sha256` and, when the node sends it,
+  `token_events` (NODE-SPEC 3.3). Otherwise a non-streamed answer is rebuilt from `result_gzip_b64` when possible, or the
+  job fails as a node error; a stream ends with an error line, never a clean `done` (CWE-354, NIST SI-7; added
+  2026-11-12).
 
 ## Federation member protocol
 

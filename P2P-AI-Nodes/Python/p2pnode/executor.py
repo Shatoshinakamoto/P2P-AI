@@ -240,7 +240,14 @@ class Executor:
                         # SECURITY: the backend ignored num_predict; stop reading so the cap still holds (CWE-770).
                         if pending:
                             self.emit(job_id, {"type": "token", "token": "".join(pending)})
+                            pending = []
                         break
+                # A backend stream that ends without a done chunk still leaves its last tokens here; they
+                # are sent, so the text the gateway receives matches result_sha256 (NODE-SPEC 3.3; the
+                # gateway fails a job whose text does not match, since 2026-11-12).
+                if pending:
+                    self.emit(job_id, {"type": "token", "token": "".join(pending)})
+                    pending = []
             except Exception:
                 self._fail(job_id, "internal", "inference backend error")  # SECURITY: no internals leaked
                 return

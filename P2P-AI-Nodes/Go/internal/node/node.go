@@ -181,10 +181,19 @@ func (n *Node) authed(path string, body any) (map[string]any, error) {
 	return r, err
 }
 
-// postEvent sends a job event, best effort. Terminal events are retried: a lost "completed" would leave the user
-// waiting for the job timeout (NODE-SPEC 11).
+// postEvent sends a job event. Terminal events are retried: a lost "completed" would leave the user waiting for
+// the job timeout (NODE-SPEC 11). Other events are sent again only when the gateway answered 429 (it is up and
+// asked for a slower pace), with the same bounded delays: a lost token event now fails the job at the gateway
+// (token_events, NODE-SPEC 3.3), so it is worth a short wait. Events of one job are sent in order, one at a
+// time, so a retry never reorders them.
 func (n *Node) postEvent(jobID string, ev map[string]any) {
-	_ = n.send("/v1/node/events", map[string]any{"job_id": jobID, "event": ev}, isTerminal(ev))
+	body := map[string]any{"job_id": jobID, "event": ev}
+	if isTerminal(ev) {
+		_ = n.send("/v1/node/events", body, true)
+		return
+	}
+	_ = sendWithRetryIf(func() error { _, err := n.authed("/v1/node/events", body); return err }, n.stopping,
+		func(status int) bool { return status == 429 })
 }
 
 // loaded returns the backend's loaded models that this node may serve: allowed_models, or the built-in

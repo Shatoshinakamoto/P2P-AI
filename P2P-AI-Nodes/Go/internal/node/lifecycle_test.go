@@ -107,6 +107,38 @@ func TestSendWithRetry(t *testing.T) {
 	}
 }
 
+// Non-terminal job events are sent again only after a 429 (node.go postEvent): the gateway is up and asked for a
+// slower pace. Other failures are not retried, so a gateway that is down does not stall every token for 1.5 s.
+func TestSendWithRetryIfOnly429(t *testing.T) {
+	old := retrySleep
+	retrySleep = func(float64) {}
+	t.Cleanup(func() { retrySleep = old })
+	only429 := func(s int) bool { return s == 429 }
+	for _, c := range []struct {
+		in     []int
+		called int
+		ok     bool
+	}{
+		{[]int{429}, 2, true}, {[]int{429, 429}, 3, true}, {[]int{429, 429, 429}, 3, false},
+		{[]int{503}, 1, false}, {[]int{0}, 1, false}, {[]int{401}, 1, false},
+	} {
+		calls := 0
+		err := sendWithRetryIf(func() error {
+			calls++
+			if calls <= len(c.in) {
+				if c.in[calls-1] == 0 {
+					return errors.New("connection refused")
+				}
+				return &HTTPError{Status: c.in[calls-1]}
+			}
+			return nil
+		}, func() bool { return false }, only429)
+		if calls != c.called || (err == nil) != c.ok {
+			t.Errorf("%v: %d calls, err %v", c.in, calls, err)
+		}
+	}
+}
+
 func lastEvent(gw *MockGateway, id string) map[string]any {
 	ev := gw.EventsFor(id)
 	if len(ev) == 0 {

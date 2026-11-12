@@ -8,7 +8,7 @@ import { Identity, EnvelopeVerifier, authBytes, envelopeBytes } from "../src/cry
 import { authorize } from "../src/policy.js";
 import { cpuUtilFromTimes, CpuSampler, memFreeBytes, parseMeminfo, parseVmStat, ramReading, ramStatus, DEFAULT_CATALOG, selectModels, parseNvidiaSmi, parseRocmSmi, parseWmi, vendorFromText, defaultBackend, appleGpu } from "../src/models.js";
 import { CompressionError, compressB64, decompressB64, sha256Hex } from "../src/compression.js";
-import { preparePrompt, RateLimiter, outputTokenLimit, OptionsError, backendTimings, BACKEND_TIMING_FIELDS } from "../src/executor.js";
+import { preparePrompt, RateLimiter, outputTokenLimit, OptionsError, backendTimings, BACKEND_TIMING_FIELDS, Executor } from "../src/executor.js";
 import { parse, ConfigError } from "../src/config.js";
 import { PullQuota, capSize, quotaBytes, usedBytes } from "../src/pull_quota.js";
 import { checkUrl, addressAllowed, PolicyError, policyLookup } from "../src/netpolicy.js";
@@ -319,4 +319,28 @@ test("backend timings: only whole numbers in [0, 2^53-1] are forwarded (NODE-SPE
   assert.deepEqual(backendTimings(undefined), {}); assert.deepEqual(backendTimings("done"), {}); assert.deepEqual(backendTimings({ done: true }), {});
   // Inherited fields are not forwarded.
   assert.deepEqual(backendTimings(Object.create({ load_duration: 5 })), {});
+});
+
+// NODE-SPEC 3.3: every token reaches the gateway, so the text it receives matches result_sha256. A backend stream
+// that ended without a done chunk used to keep its last tokens; since 2026-11-12 the gateway fails such a job
+// instead of returning the cut-off text as a success (CWE-354).
+test("last tokens are sent when the backend stream ends without a done chunk", async () => {
+  const c = parse(JSON.stringify({ node_name: "n", gateway_url: "http://x", gateway_id: "g", gateway_public_key_hex: "a".repeat(64) }));
+  const cases: Array<[any[], number, string]> = [
+    [[{ response: "a" }, { response: "b" }, { response: "c" }], 64, "abc"],
+    [[{ response: "a" }, { response: "b", done: true, eval_count: 2 }], 64, "ab"],
+    [["a", "b", "c", "d", "e", "f"].map((r) => ({ response: r })), 3, "abc"], // the token cap: each token once
+  ];
+  for (const [chunks, max, want] of cases) {
+    const events: any[] = [];
+    const ol = { async *stream() { yield* chunks; } } as any;
+    const ex = new Executor(c, ol, (_j, e) => { events.push(e); });
+    assert.equal(ex.admit("j1"), null);
+    await ex.run("j1", "m", { prompt: "hi", options: { max_tokens: max } });
+    const text = events.filter((e) => e.type === "token").map((e) => e.token).join("");
+    const done = events[events.length - 1];
+    assert.equal(done.type, "completed");
+    assert.equal(text, want);
+    assert.equal(done.result_sha256, sha256Hex(Buffer.from(want)));
+  }
 });

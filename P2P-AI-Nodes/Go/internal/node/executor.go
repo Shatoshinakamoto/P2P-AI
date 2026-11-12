@@ -296,10 +296,12 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 	var text strings.Builder
 	var pending []string
 	tokens := 0
+	sent := 0 // token events sent, reported as token_events in the completed event (NODE-SPEC 3.3)
 	last := time.Now()
 	flush := func() {
 		if len(pending) > 0 {
 			e.emit(id, map[string]any{"type": "token", "token": strings.Join(pending, "")})
+			sent++
 			pending = nil
 			last = time.Now()
 		}
@@ -318,6 +320,7 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 		}
 		if tc, ok := msg["tool_calls"].([]any); ok && len(tc) > 0 {
 			e.emit(id, map[string]any{"type": "token", "token": "", "tool_calls": tc})
+			sent++
 		}
 		if tok != "" {
 			text.WriteString(tok)
@@ -348,7 +351,10 @@ func (e *Executor) Run(id, model string, body map[string]any) {
 	}
 	flush()
 	raw := []byte(text.String())
-	ev := map[string]any{"type": "completed", "tokens": tokens, "result_sha256": SHA256Hex(raw)}
+	// SECURITY: result_sha256 and token_events let the gateway prove the answer it received is the
+	// whole answer; a token event lost on the way then fails the job instead of cutting the text
+	// (CWE-354, NIST SI-7).
+	ev := map[string]any{"type": "completed", "tokens": tokens, "result_sha256": SHA256Hex(raw), "token_events": sent}
 	addBackendTimings(ev, final)
 	if e.cfg.CompressResults && len(raw) >= e.cfg.CompressMinBytes {
 		ev["result_gzip_b64"] = CompressB64(raw)

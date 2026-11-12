@@ -304,12 +304,22 @@ type nodeAttach struct {
 	// copied from syncPollInterval once, here, so goroutines that outlive a test never read
 	// the package variable while the test restores it.
 	syncPoll time.Duration
+	// peerLimit is the token bucket of each attached peer, by peer ID, for requests that carry
+	// a live session token (see ServeHTTP).
+	peerLimit *RateLimiter
 }
+
+// peerRateFactor sets an attached peer's own request rate and burst: this many times the per-IP
+// values (GATEWAY_IP_RATE_RPS, GATEWAY_IP_RATE_BURST; 200/s and 400 with the defaults). A node
+// sends one event per few tokens for each running job, so a busy node needs more than one client.
+const peerRateFactor = 10
 
 func newNodeAttach(g *Gateway, ident *NodeIdentity) *nodeAttach {
 	a := &nodeAttach{g: g, ident: ident, pending: map[string]*attachPending{}, peers: map[string]*attachedPeer{},
 		sessions: map[string]*attachedPeer{}, now: time.Now, probeSem: make(chan struct{}, probeMaxInFlight),
-		syncPoll: syncPollInterval}
+		syncPoll: syncPollInterval,
+		peerLimit: NewRateLimiter(g.Cfg.IPRateRPS*peerRateFactor, g.Cfg.IPRateBurst*peerRateFactor, MonoClock,
+			2*maxAttachedPeers)}
 	if len(g.Cfg.NodeAllowedPeers) > 0 {
 		a.allowed = map[string]bool{}
 		for _, p := range g.Cfg.NodeAllowedPeers {
@@ -338,6 +348,13 @@ func (g *Gateway) NodePublicKeyHex() string {
 
 // ServeHTTP routes the attachment protocol. Pre-auth controls match the main API listener:
 // per-IP lockout after repeated failures (CWE-307) and a per-IP token bucket (NIST SC-5).
+//
+// A request with a live session token is charged to its peer's own bucket instead of the
+// per-IP one (added 2026-11-12). Before, a node shared its address's bucket with every API
+// client and every other node behind the same address (a NAT, a proxy, one Docker host), so
+// the per-IP limit refused its token events with 429 under load and answers lost text
+// (found by scripts/volunteer_compare.sh). The peer bucket is still bounded (NIST SC-5), and
+// a request without a live session never reaches it.
 func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer func() {
 		if rec := recover(); rec != nil {
@@ -352,7 +369,11 @@ func (a *nodeAttach) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		sendErr(w, r, e)
 		return
 	}
-	if ok, ra := a.g.ipLimit.Allow(ip, 0, 0); !ok {
+	limit, key := a.g.ipLimit, ip
+	if peer := a.livePeer(r); peer != "" {
+		limit, key = a.peerLimit, peer
+	}
+	if ok, ra := limit.Allow(key, 0, 0); !ok {
 		e := newErr(429, "rate limit exceeded", "rate_limit_exceeded")
 		e.retry = ra
 		sendErr(w, r, e)
@@ -537,6 +558,21 @@ func (a *nodeAttach) prunePeersLocked(now time.Time) {
 }
 
 // session returns the peer for the request's bearer session token, or a 401 error.
+// livePeer returns the peer ID of the request's session token, or "" when the request has none
+// or it is not a live session. It counts no failure: session() does that when a handler checks.
+func (a *nodeAttach) livePeer(r *http.Request) string {
+	tok := bearer(r)
+	if tok == "" {
+		return ""
+	}
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if p := a.sessions[sha256Hex([]byte(tok))]; p != nil {
+		return p.peerID
+	}
+	return ""
+}
+
 func (a *nodeAttach) session(r *http.Request, ip string) (*attachedPeer, *apiErr) {
 	tok := bearer(r)
 	a.mu.Lock()
@@ -1224,10 +1260,21 @@ func chatChunk(model, text string, calls []any, done bool, final Map, promptToke
 // collect reads job events until completed, error, timeout or cancellation. onToken (stream
 // mode) receives each token as it arrives; otherwise text is accumulated. It returns the
 // full text, tool calls, the completed event and an error code ("" on success).
+//
+// SECURITY: the answer is checked against the completed event before it is called a success
+// (CWE-354, NIST SI-7). Each token arrives in its own POST, so one that is lost on the way (a
+// 429 from the per-IP limit, a dropped connection) used to leave a hole in the answer that was
+// still returned as 200, even empty. Now the text must hash to result_sha256 and, when the
+// node sends token_events (NODE-SPEC 3.3), exactly that many token events must have arrived.
+// A non-streamed answer whose text does not match is rebuilt from result_gzip_b64 when the
+// node sent it (decodeResult checks the hash); otherwise the job ends with "data_loss", which
+// the caller answers as a node error (failover), never as a truncated success.
 func (a *nodeAttach) collect(ctx context.Context, job *attachJob, deadline time.Time, alive func() bool,
 	onToken func(string, []any) error) (string, []any, Map, string) {
 	var text strings.Builder
 	var calls []any
+	sum := sha256.New() // over every token received, in both modes
+	received := 0       // token events received
 	tick := time.NewTicker(time.Second)
 	defer tick.Stop()
 	for {
@@ -1258,6 +1305,8 @@ func (a *nodeAttach) collect(ctx context.Context, job *attachJob, deadline time.
 			if text.Len()+len(tok) > maxResultBytes {
 				return "", nil, nil, "resource_exhausted"
 			}
+			received++
+			sum.Write([]byte(tok))
 			if onToken != nil {
 				if tok != "" || len(tc) > 0 {
 					if err := onToken(tok, tc); err != nil {
@@ -1272,7 +1321,23 @@ func (a *nodeAttach) collect(ctx context.Context, job *attachJob, deadline time.
 			if onToken == nil && text.Len() == 0 {
 				if s, ok := decodeResult(ev); ok {
 					text.WriteString(s)
+					sum.Reset()
+					sum.Write([]byte(s))
 				}
+			}
+			countOK := tokenEventsMatch(ev, received)
+			if !countOK || !resultHashMatches(ev, hex.EncodeToString(sum.Sum(nil))) {
+				// Only a non-streamed answer whose token events all arrived can be rebuilt: a missing
+				// event may have carried tool calls, which result_gzip_b64 does not hold, and a streamed
+				// answer has already gone out.
+				if onToken == nil && countOK {
+					if s, ok := decodeResult(ev); ok {
+						text.Reset()
+						text.WriteString(s)
+						return text.String(), calls, ev, ""
+					}
+				}
+				return "", nil, nil, "data_loss"
 			}
 			return text.String(), calls, ev, ""
 		case "error":
@@ -1285,6 +1350,29 @@ func (a *nodeAttach) collect(ctx context.Context, job *attachJob, deadline time.
 			return "", nil, nil, code
 		}
 	}
+}
+
+// resultHashMatches reports whether got (the hex SHA-256 of the text received) equals the
+// completed event's result_sha256. A node that sends no result_sha256 (it is optional in
+// NODE-SPEC 3.3; all five nodes in this repository send it) is not checked.
+func resultHashMatches(ev Map, got string) bool {
+	want, _ := ev["result_sha256"].(string)
+	return want == "" || SafeEqual(got, strings.ToLower(want))
+}
+
+// tokenEventsMatch reports whether received equals the completed event's token_events, the
+// number of token events the node sent (NODE-SPEC 3.3, optional; added 2026-11-12). Without
+// the field there is nothing to compare. A value that is not a whole number in range never
+// matches (CWE-20).
+func tokenEventsMatch(ev Map, received int) bool {
+	v, present := ev["token_events"]
+	if !present {
+		return true
+	}
+	n, ok := v.(float64)
+	// The buffer (maxJobEvents) is drained while the job runs, so a long answer may send more events
+	// than it holds; 1e9 only keeps the conversion to int safe.
+	return ok && n >= 0 && n <= 1e9 && n == math.Trunc(n) && int(n) == received
 }
 
 // decodeResult unpacks a completed event's result_gzip_b64, bounded (CWE-409) and checked

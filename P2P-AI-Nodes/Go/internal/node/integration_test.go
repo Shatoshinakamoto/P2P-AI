@@ -213,14 +213,22 @@ func TestInferenceCompressedWithFiles(t *testing.T) {
 		t.Fatal(ev[0])
 	}
 	var text strings.Builder
+	tokenEvents := 0
 	for _, e := range ev {
 		if s, ok := e["token"].(string); ok {
 			text.WriteString(s)
+		}
+		if e["type"] == "token" {
+			tokenEvents++
 		}
 	}
 	done := ev[len(ev)-1]
 	if done["type"] != "completed" || !strings.Contains(text.String(), "FILEBODY") || !strings.Contains(text.String(), "hello") {
 		t.Fatalf("%v %q", done, text.String())
+	}
+	// NODE-SPEC 3.3: token_events lets the gateway tell that no token event was lost on the way.
+	if n, ok := done["token_events"].(float64); !ok || int(n) != tokenEvents || tokenEvents == 0 {
+		t.Fatalf("token_events = %v, %d token events sent", done["token_events"], tokenEvents)
 	}
 	back, err := DecompressB64(done["result_gzip_b64"].(string), 1<<20)
 	if err != nil || string(back) != text.String() || done["result_sha256"] != SHA256Hex(back) {
