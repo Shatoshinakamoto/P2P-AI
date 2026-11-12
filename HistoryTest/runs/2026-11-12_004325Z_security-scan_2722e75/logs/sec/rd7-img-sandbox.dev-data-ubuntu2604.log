@@ -1,0 +1,101 @@
+#0 building with "desktop-linux" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile.sandbox.dev-data-ubuntu2604
+#1 transferring dockerfile: 8.65kB 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#2 DONE 0.1s
+
+#3 [internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#3 DONE 0.1s
+
+#4 [internal] load metadata for docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#4 DONE 0.1s
+
+#5 [internal] load metadata for docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#5 DONE 0.1s
+
+#6 [internal] load .dockerignore
+#6 transferring context:
+#6 transferring context: 186B done
+#6 DONE 0.0s
+
+#7 [internal] load build context
+#7 transferring context: 16.82kB 0.0s done
+#7 DONE 0.0s
+
+#8 [stage-2  1/12] FROM docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c
+#8 resolve docker.io/library/ubuntu:26.04@sha256:6a06111c3b0a8600feadb270aec771dc239bf407b25625f93f44ab00e11f4d3c 0.1s done
+#8 DONE 0.1s
+
+#9 [build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+#9 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.1s done
+#9 DONE 0.1s
+
+#10 [node 1/2] FROM docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d
+#10 resolve docker.io/library/node:22-bookworm-slim@sha256:5ec23b7c622b00547753bc6ffd78085dd868a68aeb41c8e0a1418f033e13d96d 0.1s done
+#10 DONE 0.1s
+
+#11 FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#11 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.1s done
+#11 DONE 0.1s
+
+#12 [build 3/4] COPY P2P-AI-Nodes/Go/ ./
+#12 CACHED
+
+#13 [build 2/4] WORKDIR /src
+#13 CACHED
+
+#14 [build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+#14 CACHED
+
+#15 [stage-2  2/12] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     --mount=type=bind,from=alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf,source=/etc/ssl/certs/ca-certificates.crt,target=/tmp/apt-bootstrap-ca.crt     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh git build-essential python3 python3-pip ca-certificates
+#15 CACHED
+
+#16 [stage-2  9/12] RUN dpkg --purge --force-depends python3-pip     && ln -s /usr/bin/python3 /usr/local/bin/python     && python3 -c "import pytest, sys; print(sys.version.split()[0], pytest.__version__)"     && ! python3 -m pip --version
+#16 CACHED
+
+#17 [stage-2  6/12] COPY deploy/requirements/sandbox-dev-core.txt /tmp/requirements.txt
+#17 CACHED
+
+#18 [stage-2  5/12] RUN ln -s ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm     && ln -s ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx     && node --version && npm --version
+#18 CACHED
+
+#19 [stage-2  8/12] RUN python3 -m pip install --break-system-packages --ignore-installed --require-hashes --only-binary=:all: -r /tmp/requirements.txt -r /tmp/requirements-data.txt     && rm /tmp/requirements.txt /tmp/requirements-data.txt     && python3 -c "import numpy, pandas, pyarrow; print(numpy.__version__, pandas.__version__, pyarrow.__version__)"
+#19 CACHED
+
+#20 [stage-2  4/12] COPY --from=node /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/npm
+#20 CACHED
+
+#21 [stage-2  3/12] COPY --from=node /usr/local/bin/node /usr/local/bin/node
+#21 CACHED
+
+#22 [stage-2  7/12] COPY deploy/requirements/sandbox-dev-data.txt /tmp/requirements-data.txt
+#22 CACHED
+
+#23 [node 2/2] RUN set -eu; cd /tmp; npm pack npm@11.21.2 --silent >/dev/null;     echo "8ad8563b81e71b90ef405b140bccf3ba9b5e7884ab210bd49ee4e2f4bc6f61f5  npm-11.21.2.tgz" | sha256sum -c -;     rm -rf /usr/local/lib/node_modules/npm; mkdir /usr/local/lib/node_modules/npm;     tar -xzf npm-11.21.2.tgz -C /usr/local/lib/node_modules/npm --strip-components=1; rm -f npm-11.21.2.tgz;     node /usr/local/lib/node_modules/npm/bin/npm-cli.js --version
+#23 CACHED
+
+#24 [stage-2 10/12] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+#24 CACHED
+
+#25 [stage-2 11/12] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+#25 DONE 0.0s
+
+#26 [stage-2 12/12] COPY deploy/probe-platform.sh /app/probe-platform.sh
+#26 DONE 0.0s
+
+#27 exporting to image
+#27 exporting layers
+#27 exporting layers 0.3s done
+#27 exporting manifest sha256:5bf2ee809c9da221d789f02f341996dfd8e91d84e27330f1ad508dcec4ecf0a5 0.0s done
+#27 exporting config sha256:b327c2cc976cd4bd7ab39c9e4278c6cc5edf499c34832eb5ed5d2638ed90dcb2 0.0s done
+#27 exporting attestation manifest sha256:9d7f950638adcb08bab1982de4a36aebef3ff31053722ec7757071c57301264c 0.0s done
+#27 exporting manifest list sha256:b469a658849e46a1245c8589a2532c316a35f2c7f6fc534e237678d55d8f473f 0.0s done
+#27 naming to docker.io/rd7/sandbox.dev-data-ubuntu2604:t done
+#27 unpacking to docker.io/rd7/sandbox.dev-data-ubuntu2604:t 0.1s done
+#27 DONE 0.5s
+
+View build details: docker-desktop://dashboard/build/desktop-linux/desktop-linux/89eyk045c3sk3h0nl1me9wx27
+rc=0 

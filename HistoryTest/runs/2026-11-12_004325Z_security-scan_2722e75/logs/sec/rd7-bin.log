@@ -1,0 +1,12 @@
+== gateway-go 
+D:\p2p-ai-ci\rd7bin\gateway-go: go1.27.4
+No vulnerabilities found.
+rc=0 
+== gateway-dev 
+D:\p2p-ai-ci\rd7bin\gateway-dev: go1.27.4
+No vulnerabilities found.
+rc=0 
+== hub-dev 
+D:\p2p-ai-ci\rd7bin\hub-dev: go1.27.4
+No vulnerabilities found.
+rc=0 

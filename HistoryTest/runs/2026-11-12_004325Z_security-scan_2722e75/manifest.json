@@ -1,0 +1,190 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d4bb5b504ac640630faf115d0984664ffb2ea9f8193e6a1aedcd2dc4e05ab2fb",
+   "size": 4020
+  },
+  "command.txt": {
+   "sha256": "d676a767ab5a651137534d4b44f63485d7fa11934bb6133e83da4ecf57b6c1e8",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "762dac72b0c1494f2db9356c03b0b5834a15f1248f1ce8faab1f780c7fde78cd",
+   "size": 177
+  },
+  "logs/sec/rd7-bin.log": {
+   "sha256": "f111dd3f465c2ed47fc8a445494172dc3a9da5b99c82bb90592a76637f659149",
+   "size": 266
+  },
+  "logs/sec/rd7-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/sec/rd7-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/sec/rd7-env.log": {
+   "sha256": "4310ed57b325e73c9e189ae500ab093d1d8f9d32f3120f1e39a5de76c5ac70ba",
+   "size": 58
+  },
+  "logs/sec/rd7-genenv.log": {
+   "sha256": "f335a83e07743a75e352db78c094dfe0fee640bf1c7c410065b824065e98057d",
+   "size": 36
+  },
+  "logs/sec/rd7-gover-sandbox.dev-systems-debian12.log": {
+   "sha256": "a9410ee624354041e7bb7454f3967931cb5f80635e089256f75ec11fd2694204",
+   "size": 39
+  },
+  "logs/sec/rd7-gover-sandbox.dev-systems-ubi9.log": {
+   "sha256": "a9410ee624354041e7bb7454f3967931cb5f80635e089256f75ec11fd2694204",
+   "size": 39
+  },
+  "logs/sec/rd7-gover-sandbox.dev-systems-ubuntu2604.log": {
+   "sha256": "a9410ee624354041e7bb7454f3967931cb5f80635e089256f75ec11fd2694204",
+   "size": 39
+  },
+  "logs/sec/rd7-govuln-gw.log": {
+   "sha256": "b317a657980e4014b95caf0fd1f0b55a845cb0b1a28ba2e2fa25699df77f898f",
+   "size": 108
+  },
+  "logs/sec/rd7-govuln-node.log": {
+   "sha256": "6f96eb143cae94a43c814d17a94359fbcfc552a8160bdf478666e7a573b581fd",
+   "size": 33
+  },
+  "logs/sec/rd7-gwimg-dev.log": {
+   "sha256": "88280102caccee24afe31acca29a49dc658d836646b83257e5dbe41d7dd0cd0e",
+   "size": 2974
+  },
+  "logs/sec/rd7-gwimg-go.log": {
+   "sha256": "3fd496c291dddd3cd5c5e8bf54b1d876d9394623a179f35f048cfa6d409c5b1b",
+   "size": 3785
+  },
+  "logs/sec/rd7-hash.txt": {
+   "sha256": "371d8bbe05de1f2a2d862abcac25d5bbbfd5f4883e6d2ca403c898453e12b3f1",
+   "size": 160
+  },
+  "logs/sec/rd7-img-egress.log": {
+   "sha256": "1df415503aded59450b97ec625fde8b8cbef3b10d95d3bc321648e1afc8b03a3",
+   "size": 1946
+  },
+  "logs/sec/rd7-img-ingress.log": {
+   "sha256": "aaf6527bf934204160b3179768553df66931b25852fc4e3c1920d386e056697e",
+   "size": 2576
+  },
+  "logs/sec/rd7-img-node.go.log": {
+   "sha256": "f553eb422d976ad85ce17d660a30b6aef1150bfcd5997c8f2fbb150dd5c6f135",
+   "size": 2771
+  },
+  "logs/sec/rd7-img-sandbox.dev-core-debian12.log": {
+   "sha256": "f4289a509a199c89ac01f38f25a22cbc4aa0947aa4a68793769219164a872a35",
+   "size": 4560
+  },
+  "logs/sec/rd7-img-sandbox.dev-core-ubi9.log": {
+   "sha256": "cb114093565ddcdc438e3512c94e496db925b3fe1c4633927f3eec4631f751cd",
+   "size": 4756
+  },
+  "logs/sec/rd7-img-sandbox.dev-core-ubuntu2604.log": {
+   "sha256": "a9217b07c6e5c9b885c7e2f05086acb453517b5f9bb2ff0f5ab3b6984e93d496",
+   "size": 5394
+  },
+  "logs/sec/rd7-img-sandbox.dev-data-debian12.log": {
+   "sha256": "6ea573454172d100797072062a9b13eac7366d0ba3b357d8fd9c5752ee815922",
+   "size": 8480
+  },
+  "logs/sec/rd7-img-sandbox.dev-data-ubi9.log": {
+   "sha256": "ebaf50afe73f914984b2ac266003949ccc4283e40af57449a31ea480c5372f44",
+   "size": 5091
+  },
+  "logs/sec/rd7-img-sandbox.dev-data-ubuntu2604.log": {
+   "sha256": "21549640ce5b270a1ff53931801bf47a2d5ec0469d9bf16ff1dc9cc2938296bd",
+   "size": 5698
+  },
+  "logs/sec/rd7-img-sandbox.dev-systems-debian12.log": {
+   "sha256": "d169c9dd83b74bd7351619a17f4ed2c2c95cb5c5ec6480a6a18c675ab44fbe87",
+   "size": 6163
+  },
+  "logs/sec/rd7-img-sandbox.dev-systems-ubi9.log": {
+   "sha256": "0ab0f27c26845ca725d3e08b087cd274c855e08d9c44dd87b116141f923bb73d",
+   "size": 6342
+  },
+  "logs/sec/rd7-img-sandbox.dev-systems-ubuntu2604.log": {
+   "sha256": "9e37c32a80243d43ac8d26363b87fbaae0c1b333d5411198c178f383bd36fde1",
+   "size": 6999
+  },
+  "logs/sec/rd7-img-sandbox.dev-web-debian12.log": {
+   "sha256": "ff3c865cf78b6541dc767799f8b6c1cee142611c0736a2986921e68a8b045ec1",
+   "size": 5217
+  },
+  "logs/sec/rd7-img-sandbox.log": {
+   "sha256": "952ea5681ce9f54c1b224a7cb16dd1d4f6346890cde53e88f6cb87727998b759",
+   "size": 2902
+  },
+  "logs/sec/rd7-sha.txt": {
+   "sha256": "748a7bed562181517370d58743efab2d03372519f964e5ab7ce37808cc817c81",
+   "size": 41
+  },
+  "logs/sec/rd7-trivy-p2p-ai_gateway_dev.log": {
+   "sha256": "8cf6f8733c0d916947e8f99fa75fac4f5844e8c1f22180c83c1eb4e46d89301d",
+   "size": 2303
+  },
+  "logs/sec/rd7-trivy-p2p-ai_gateway_go.log": {
+   "sha256": "448c6e11e4ca267cda63b7edbed797fb7f9b953aefa8adf1be2ec598109dd2e8",
+   "size": 1978
+  },
+  "logs/sec/rd7-trivy-rd7_egress_t.log": {
+   "sha256": "a1fedb64640a1b4f1246eea8f1ad0febe98ecb131760bc975d5c1355284876d3",
+   "size": 956
+  },
+  "logs/sec/rd7-trivy-rd7_ingress_t.log": {
+   "sha256": "1ec373ac1340ac71ce40ff750193ac9cf2c0a4786af99448667b795334020c96",
+   "size": 1918
+  },
+  "logs/sec/rd7-trivy-rd7_node.go_t.log": {
+   "sha256": "186f3caf7ee84f0a89abc2c6dcbec187046151c6df7ab0bbd7422b1051558cd2",
+   "size": 2245
+  },
+  "logs/sec/rd7-trivy-rd7_web_t.log": {
+   "sha256": "b522bc1bd34e5a43fe4b32bfe3967f33fac240886937ed393a653f33bfd96692",
+   "size": 923
+  },
+  "results/summary.txt": {
+   "sha256": "b6a5a816dcf343f3313dc449f7a6901394293f9f6b6e015840703df9533cc672",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "10dc7a3f4fb303cd8115bb1660dcd6326deeaa829efa66956e40e020dade29ac",
+  "run_id": "2026-11-12_020331Z_sandbox-sessions_69e2112"
+ },
+ "run": {
+  "area": "security-scan",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T02:17:10Z",
+  "commit": "2722e7518a15567eb087fbe8bc67b993b4e1ea60",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:43:25Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_004325Z_security-scan_2722e75",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Go 1.27.4 pin: Windows govulncheck, gateway images, image batch, trivy",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed."
+ },
+ "schema": 1
+}

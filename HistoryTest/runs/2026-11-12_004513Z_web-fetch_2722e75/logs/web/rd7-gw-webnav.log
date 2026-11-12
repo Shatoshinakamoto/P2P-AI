@@ -1,0 +1,571 @@
+=== RUN   TestFindDefinition
+2026/11/11 19:45:11 node attach: peer bf54c0e8a10686141ec9c9f4f8a5c8dcf1515ab3 authenticated from 127.0.0.1
+2026/11/11 19:45:11 node attach: peer bf54c0e8a10686141ec9c9f4f8a5c8dcf1515ab3 routed as docker-live-node-bf54c0 (cluster edge)
+2026/11/11 19:45:11 workspace sync: keep-list of 0 copy(ies) sent to peer bf54c0e8a10686141ec9c9f4f8a5c8dcf1515ab3
+2026/11/11 19:45:11 INFO request request_id=req-1cae8c77f20fbbd1 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:11 INFO request request_id=req-eb841eaf2c10ba34 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:11 projects: key k74688cb0d8 created project db69d5b9f13f176f4ff8067252809c1d
+2026/11/11 19:45:11 INFO request request_id=req-ef4a48c3aef0eb34 method=POST route=projects path=/v1/projects status=201 duration_ms=3 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 projects: key k74688cb0d8 set member kcbbbc064eb of project db69d5b9f13f176f4ff8067252809c1d to viewer
+2026/11/11 19:45:11 INFO request request_id=req-0c918d0928220876 method=PATCH route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 INFO request request_id=req-9b7507ac8b8a7303 method=POST route=files path=/v1/files status=201 duration_ms=2 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 projects: key k74688cb0d8 committed 1 change(s) to project db69d5b9f13f176f4ff8067252809c1d (version 1)
+2026/11/11 19:45:11 INFO request request_id=req-77d64a5f34526492 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/commit status=200 duration_ms=3 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace sync: key k74688cb0d8 started copy of project db69d5b9f13f176f4ff8067252809c1d version 1 (1 file(s), 6 byte(s)) on peer bf54c0e8a10686141ec9c9f4f8a5c8dcf1515ab3
+2026/11/11 19:45:11 INFO request request_id=req-ec017a270bccc801 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 INFO request request_id=req-5de1806ea87b4084 method=GET route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace sync: project db69d5b9f13f176f4ff8067252809c1d version 1 ready on peer bf54c0e8a10686141ec9c9f4f8a5c8dcf1515ab3 (1 fetched, 0 reused)
+2026/11/11 19:45:11 INFO request request_id=req-a11bd6547a20b7f6 method=GET route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 7 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 8 ms
+2026/11/11 19:45:11 INFO request request_id=req-c7fd6c82b256b117 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=8 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 10 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 10 ms
+2026/11/11 19:45:11 INFO request request_id=req-c16e545004838333 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=10 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 9 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 9 ms
+2026/11/11 19:45:11 INFO request request_id=req-360cff0e36004c33 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=10 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 9 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 9 ms
+2026/11/11 19:45:11 INFO request request_id=req-17de18d9303b383b method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=9 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 10 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 10 ms
+2026/11/11 19:45:11 INFO request request_id=req-d379e87899db5e86 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=10 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 10 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 10 ms
+2026/11/11 19:45:11 INFO request request_id=req-9369ee856fa3e8a1 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=10 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 10 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 10 ms
+2026/11/11 19:45:11 INFO request request_id=req-32d4d7ecc0bf51ed method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=10 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 9 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 9 ms
+2026/11/11 19:45:11 INFO request request_id=req-126b68af950f875c method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=9 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 10 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 9 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 20 ms
+2026/11/11 19:45:11 INFO request request_id=req-59418a8011475755 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=20 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 10 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 10 ms
+2026/11/11 19:45:11 INFO request request_id=req-2f85d837cb7f1eb9 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=10 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 9 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 9 ms
+2026/11/11 19:45:11 INFO request request_id=req-7dcc36c25358136e method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=9 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 9 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 9 ms
+2026/11/11 19:45:11 INFO request request_id=req-921fbee7a5b7ae4a method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=9 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 9 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 9 ms
+2026/11/11 19:45:11 INFO request request_id=req-a24aefeaa0147586 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=9 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 9 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 9 ms
+2026/11/11 19:45:11 INFO request request_id=req-51b39d95398cc795 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=9 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 10 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 10 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 20 ms
+2026/11/11 19:45:11 INFO request request_id=req-6f5b63b11f2561ec method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=20 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 9 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 9 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 19 ms
+2026/11/11 19:45:11 INFO request request_id=req-ec1b87a0d86c3249 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=19 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 10 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 10 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 20 ms
+2026/11/11 19:45:11 INFO request request_id=req-ceae17db804c1980 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=20 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-42a674af32765076 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-77dbd40cdd58be2e method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-bee9ae9a124c8acd method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-2a47fb0975b54cab method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-0332d5c1c26c15e3 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-d25fd468458969d4 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-a124eccaacbd9ea5 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-9f4778b4be7058b5 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-fac768441e1ce8d3 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-d96d20960bedaf58 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 WARN request request_id=req-046af47bd6f7eec4 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8 error_code=invalid_request
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-db2445674a1804f4 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-d8868cef57614f11 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-39e36eee45e9413d method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 0 ms
+2026/11/11 19:45:11 INFO request request_id=req-1f63d29d152cb339 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8
+2026/11/11 19:45:11 WARN request request_id=req-9d6ba6cb0caba059 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k74688cb0d8 error_code=invalid_request
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: ok in 7 ms
+2026/11/11 19:45:11 workspace tools: key kcbbbc064eb ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: ok in 7 ms
+2026/11/11 19:45:11 INFO request request_id=req-153026c9095303f3 method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=7 client_ip=127.0.0.1 key_id=kcbbbc064eb
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran search_text on project db69d5b9f13f176f4ff8067252809c1d for find_definition: failing result (exit -1) in 9 ms
+2026/11/11 19:45:11 workspace tools: key k74688cb0d8 ran find_definition on project db69d5b9f13f176f4ff8067252809c1d: failing result (exit -1) in 9 ms
+2026/11/11 19:45:11 INFO request request_id=req-27db9f62797cf93a method=POST route=projects path=/v1/projects/db69d5b9f13f176f4ff8067252809c1d/workspace/tools/find_definition status=200 duration_ms=9 client_ip=127.0.0.1 key_id=k74688cb0d8
+--- PASS: TestFindDefinition (0.29s)
+=== RUN   TestFindDefinitionOfferedWithSearch
+2026/11/11 19:45:11 node attach: peer aeda87b02ed8e5750415f0131ff47c24f57c2a36 authenticated from 127.0.0.1
+2026/11/11 19:45:11 node attach: peer aeda87b02ed8e5750415f0131ff47c24f57c2a36 routed as docker-live-node-aeda87 (cluster edge)
+2026/11/11 19:45:11 workspace sync: keep-list of 0 copy(ies) sent to peer aeda87b02ed8e5750415f0131ff47c24f57c2a36
+2026/11/11 19:45:11 INFO request request_id=req-d7808dadf05cf4f2 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:11 INFO request request_id=req-6ef9e8daf3f5aed2 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:11 projects: key kd6dbdc1e0b created project 4c425c1444dc452f90add3c78575b144
+2026/11/11 19:45:11 INFO request request_id=req-8708199e5ab92d18 method=POST route=projects path=/v1/projects status=201 duration_ms=7 client_ip=127.0.0.1 key_id=kd6dbdc1e0b
+2026/11/11 19:45:11 projects: key kd6dbdc1e0b set member ka8c3ef1348 of project 4c425c1444dc452f90add3c78575b144 to viewer
+2026/11/11 19:45:11 INFO request request_id=req-9b2013866d25674a method=PATCH route=projects path=/v1/projects/4c425c1444dc452f90add3c78575b144 status=200 duration_ms=2 client_ip=127.0.0.1 key_id=kd6dbdc1e0b
+2026/11/11 19:45:11 INFO request request_id=req-1919a8cbe5705fcd method=POST route=files path=/v1/files status=201 duration_ms=2 client_ip=127.0.0.1 key_id=kd6dbdc1e0b
+2026/11/11 19:45:11 projects: key kd6dbdc1e0b committed 1 change(s) to project 4c425c1444dc452f90add3c78575b144 (version 1)
+2026/11/11 19:45:11 INFO request request_id=req-38daf43a77d0ade3 method=POST route=projects path=/v1/projects/4c425c1444dc452f90add3c78575b144/workspace/commit status=200 duration_ms=3 client_ip=127.0.0.1 key_id=kd6dbdc1e0b
+2026/11/11 19:45:11 workspace sync: key kd6dbdc1e0b started copy of project 4c425c1444dc452f90add3c78575b144 version 1 (1 file(s), 6 byte(s)) on peer aeda87b02ed8e5750415f0131ff47c24f57c2a36
+2026/11/11 19:45:11 INFO request request_id=req-27c7030dce7e6b27 method=POST route=projects path=/v1/projects/4c425c1444dc452f90add3c78575b144/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=kd6dbdc1e0b
+2026/11/11 19:45:11 INFO request request_id=req-b9b5973dd76ed72b method=GET route=projects path=/v1/projects/4c425c1444dc452f90add3c78575b144/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kd6dbdc1e0b
+2026/11/11 19:45:12 workspace sync: project 4c425c1444dc452f90add3c78575b144 version 1 ready on peer aeda87b02ed8e5750415f0131ff47c24f57c2a36 (1 fetched, 0 reused)
+2026/11/11 19:45:12 INFO request request_id=req-c639de700b5c548b method=GET route=projects path=/v1/projects/4c425c1444dc452f90add3c78575b144/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kd6dbdc1e0b
+2026/11/11 19:45:12 INFO request request_id=req-ed7f5c07c567fb27 method=GET route=projects path=/v1/projects/4c425c1444dc452f90add3c78575b144/workspace/tools status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kd6dbdc1e0b
+--- PASS: TestFindDefinitionOfferedWithSearch (0.05s)
+=== RUN   TestCodeNavTestFile
+--- PASS: TestCodeNavTestFile (0.00s)
+=== RUN   TestNetCheckURL
+--- PASS: TestNetCheckURL (0.00s)
+=== RUN   TestParseNetCaps
+--- PASS: TestParseNetCaps (0.00s)
+=== RUN   TestNetConfig
+--- PASS: TestNetConfig (0.00s)
+=== RUN   TestWebFetchDenyByDefault
+2026/11/11 19:45:12 node attach: peer 39d421e0fc512db04f86e1dc6ea06cf0e786c818 authenticated from 127.0.0.1
+2026/11/11 19:45:12 node attach: peer 39d421e0fc512db04f86e1dc6ea06cf0e786c818 routed as docker-live-node-39d421 (cluster edge)
+2026/11/11 19:45:12 workspace sync: keep-list of 0 copy(ies) sent to peer 39d421e0fc512db04f86e1dc6ea06cf0e786c818
+2026/11/11 19:45:12 INFO request request_id=req-4cf29b317cd2684c method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 INFO request request_id=req-50cab8160c051721 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 projects: key k561f5e3b24 created project e4458f6c961051c27793d2491d211b6b
+2026/11/11 19:45:12 INFO request request_id=req-1dd7ce23748d341c method=POST route=projects path=/v1/projects status=201 duration_ms=2 client_ip=127.0.0.1 key_id=k561f5e3b24
+2026/11/11 19:45:12 projects: key k561f5e3b24 set member k9a549b3958 of project e4458f6c961051c27793d2491d211b6b to viewer
+2026/11/11 19:45:12 INFO request request_id=req-fa16815fcc4f51e5 method=PATCH route=projects path=/v1/projects/e4458f6c961051c27793d2491d211b6b status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k561f5e3b24
+2026/11/11 19:45:12 INFO request request_id=req-315672e80f504982 method=POST route=files path=/v1/files status=201 duration_ms=1 client_ip=127.0.0.1 key_id=k561f5e3b24
+2026/11/11 19:45:12 projects: key k561f5e3b24 committed 1 change(s) to project e4458f6c961051c27793d2491d211b6b (version 1)
+2026/11/11 19:45:12 INFO request request_id=req-a55be17dcae19518 method=POST route=projects path=/v1/projects/e4458f6c961051c27793d2491d211b6b/workspace/commit status=200 duration_ms=4 client_ip=127.0.0.1 key_id=k561f5e3b24
+2026/11/11 19:45:12 workspace sync: key k561f5e3b24 started copy of project e4458f6c961051c27793d2491d211b6b version 1 (1 file(s), 6 byte(s)) on peer 39d421e0fc512db04f86e1dc6ea06cf0e786c818
+2026/11/11 19:45:12 INFO request request_id=req-09424ff35394e413 method=POST route=projects path=/v1/projects/e4458f6c961051c27793d2491d211b6b/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=k561f5e3b24
+2026/11/11 19:45:12 INFO request request_id=req-2fc434c5a5dca0ee method=GET route=projects path=/v1/projects/e4458f6c961051c27793d2491d211b6b/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k561f5e3b24
+2026/11/11 19:45:12 workspace sync: project e4458f6c961051c27793d2491d211b6b version 1 ready on peer 39d421e0fc512db04f86e1dc6ea06cf0e786c818 (1 fetched, 0 reused)
+2026/11/11 19:45:12 INFO request request_id=req-3978d2033c885d93 method=GET route=projects path=/v1/projects/e4458f6c961051c27793d2491d211b6b/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k561f5e3b24
+2026/11/11 19:45:12 INFO request request_id=req-3e172f4160058f4e method=GET route=projects path=/v1/projects/e4458f6c961051c27793d2491d211b6b/workspace/tools status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k561f5e3b24
+2026/11/11 19:45:12 WARN request request_id=req-15ae1a93de1f2de4 method=POST route=projects path=/v1/projects/e4458f6c961051c27793d2491d211b6b/workspace/tools/web_fetch status=403 duration_ms=0 client_ip=127.0.0.1 key_id=k561f5e3b24 error_code=net_not_allowed
+2026/11/11 19:45:12 WARN request request_id=req-fde46ba424a644f0 method=POST route=agents path=/v1/agents/runs status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k561f5e3b24 error_code=unknown_tool
+2026/11/11 19:45:12 INFO request request_id=req-14c4db998d9fc884 method=GET route=other path=/v1/toolkits status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k561f5e3b24
+2026/11/11 19:45:12 workspace tools: key k561f5e3b24 ran read_file on project e4458f6c961051c27793d2491d211b6b: ok in 6 ms
+2026/11/11 19:45:12 INFO request request_id=req-6e803588b07beaff method=POST route=projects path=/v1/projects/e4458f6c961051c27793d2491d211b6b/workspace/tools/read_file status=200 duration_ms=6 client_ip=127.0.0.1 key_id=k561f5e3b24
+2026/11/11 19:45:12 node attach: peer 540a0d8b139e9381606d665606ed0d7cfe171654 authenticated from 127.0.0.1
+2026/11/11 19:45:12 node attach: peer 540a0d8b139e9381606d665606ed0d7cfe171654 routed as docker-live-node-540a0d (cluster edge)
+2026/11/11 19:45:12 workspace sync: keep-list of 0 copy(ies) sent to peer 540a0d8b139e9381606d665606ed0d7cfe171654
+2026/11/11 19:45:12 INFO request request_id=req-494337b9fc896fe6 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 INFO request request_id=req-41fc2e06d8d90b59 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 projects: key kaec20c0c50 created project e468b05e80d70fe88dd66ee900af4b11
+2026/11/11 19:45:12 INFO request request_id=req-a19e59a69a95f2a6 method=POST route=projects path=/v1/projects status=201 duration_ms=2 client_ip=127.0.0.1 key_id=kaec20c0c50
+2026/11/11 19:45:12 projects: key kaec20c0c50 set member k79ae04565f of project e468b05e80d70fe88dd66ee900af4b11 to viewer
+2026/11/11 19:45:12 INFO request request_id=req-04aab55ab93457f4 method=PATCH route=projects path=/v1/projects/e468b05e80d70fe88dd66ee900af4b11 status=200 duration_ms=2 client_ip=127.0.0.1 key_id=kaec20c0c50
+2026/11/11 19:45:12 INFO request request_id=req-b9f1f2f1a7c4d088 method=POST route=files path=/v1/files status=201 duration_ms=1 client_ip=127.0.0.1 key_id=kaec20c0c50
+2026/11/11 19:45:12 projects: key kaec20c0c50 committed 1 change(s) to project e468b05e80d70fe88dd66ee900af4b11 (version 1)
+2026/11/11 19:45:12 INFO request request_id=req-051d0ff7b0f36671 method=POST route=projects path=/v1/projects/e468b05e80d70fe88dd66ee900af4b11/workspace/commit status=200 duration_ms=5 client_ip=127.0.0.1 key_id=kaec20c0c50
+2026/11/11 19:45:12 workspace sync: key kaec20c0c50 started copy of project e468b05e80d70fe88dd66ee900af4b11 version 1 (1 file(s), 6 byte(s)) on peer 540a0d8b139e9381606d665606ed0d7cfe171654
+2026/11/11 19:45:12 INFO request request_id=req-4641114b786891d4 method=POST route=projects path=/v1/projects/e468b05e80d70fe88dd66ee900af4b11/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=kaec20c0c50
+2026/11/11 19:45:12 INFO request request_id=req-b2e4923ee830567c method=GET route=projects path=/v1/projects/e468b05e80d70fe88dd66ee900af4b11/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kaec20c0c50
+2026/11/11 19:45:12 workspace sync: project e468b05e80d70fe88dd66ee900af4b11 version 1 ready on peer 540a0d8b139e9381606d665606ed0d7cfe171654 (1 fetched, 0 reused)
+2026/11/11 19:45:12 INFO request request_id=req-a27c2ad16d79b44c method=GET route=projects path=/v1/projects/e468b05e80d70fe88dd66ee900af4b11/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kaec20c0c50
+2026/11/11 19:45:12 INFO request request_id=req-20b88c19d1707986 method=GET route=projects path=/v1/projects/e468b05e80d70fe88dd66ee900af4b11/workspace/tools status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kaec20c0c50
+2026/11/11 19:45:12 WARN request request_id=req-ab59b0cb9f04bcc4 method=POST route=projects path=/v1/projects/e468b05e80d70fe88dd66ee900af4b11/workspace/tools/web_fetch status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kaec20c0c50 error_code=net_not_allowed
+2026/11/11 19:45:12 WARN request request_id=req-e4dbe7461dfda474 method=POST route=agents path=/v1/agents/runs status=403 duration_ms=0 client_ip=127.0.0.1 key_id=kaec20c0c50 error_code=net_not_allowed
+--- PASS: TestWebFetchDenyByDefault (0.11s)
+=== RUN   TestWebFetchToolRoute
+2026/11/11 19:45:12 node attach: peer d25650a94ba5b78154132df85e2d78e76cb5813d authenticated from 127.0.0.1
+2026/11/11 19:45:12 node attach: peer d25650a94ba5b78154132df85e2d78e76cb5813d routed as docker-live-node-d25650 (cluster edge)
+2026/11/11 19:45:12 workspace sync: keep-list of 0 copy(ies) sent to peer d25650a94ba5b78154132df85e2d78e76cb5813d
+2026/11/11 19:45:12 INFO request request_id=req-caff61222f77d013 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 INFO request request_id=req-d8d792503a893408 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 projects: key k01b72f59e5 created project 21e3e4c2071f04aa7980bd66bc8de114
+2026/11/11 19:45:12 INFO request request_id=req-91892b99ec6aa673 method=POST route=projects path=/v1/projects status=201 duration_ms=2 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 projects: key k01b72f59e5 set member kd3d7622030 of project 21e3e4c2071f04aa7980bd66bc8de114 to viewer
+2026/11/11 19:45:12 INFO request request_id=req-91cf9a594a8b0651 method=PATCH route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114 status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 INFO request request_id=req-4f6f2f22bda771b0 method=POST route=files path=/v1/files status=201 duration_ms=2 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 projects: key k01b72f59e5 committed 1 change(s) to project 21e3e4c2071f04aa7980bd66bc8de114 (version 1)
+2026/11/11 19:45:12 INFO request request_id=req-fef5bc9a223701bf method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/commit status=200 duration_ms=5 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace sync: key k01b72f59e5 started copy of project 21e3e4c2071f04aa7980bd66bc8de114 version 1 (1 file(s), 6 byte(s)) on peer d25650a94ba5b78154132df85e2d78e76cb5813d
+2026/11/11 19:45:12 INFO request request_id=req-c1e9b952c7a24392 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 INFO request request_id=req-92e997082f7ce9c2 method=GET route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace sync: project 21e3e4c2071f04aa7980bd66bc8de114 version 1 ready on peer d25650a94ba5b78154132df85e2d78e76cb5813d (1 fetched, 0 reused)
+2026/11/11 19:45:12 INFO request request_id=req-1d5b452459ac3e29 method=GET route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 INFO request request_id=req-3a11923aa73689eb method=GET route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 INFO request request_id=req-ebf86ccd45a6db65 method=GET route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kd3d7622030
+2026/11/11 19:45:12 INFO request request_id=req-2c06d698a6663e7d method=GET route=other path=/v1/toolkits status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key kd3d7622030 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: ok in 7 ms
+2026/11/11 19:45:12 INFO request request_id=req-7c7978cc6648707e method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=7 client_ip=127.0.0.1 key_id=kd3d7622030
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: ok in 9 ms
+2026/11/11 19:45:12 INFO request request_id=req-db76933b1a3d6672 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=9 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: ok in 10 ms
+2026/11/11 19:45:12 INFO request request_id=req-887c802265327e83 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: ok in 10 ms
+2026/11/11 19:45:12 INFO request request_id=req-9b1e533c059e5ad6 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: ok in 9 ms
+2026/11/11 19:45:12 INFO request request_id=req-436c532529da9f73 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=9 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: ok in 10 ms
+2026/11/11 19:45:12 INFO request request_id=req-717924cdd101fb3c method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (node_error) after 10 ms
+2026/11/11 19:45:12 ERROR request request_id=req-942a566d19926bd5 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=502 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=node_error
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (node_error) after 10 ms
+2026/11/11 19:45:12 ERROR request request_id=req-1f25fc3e411a8b77 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=502 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=node_error
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (node_error) after 9 ms
+2026/11/11 19:45:12 ERROR request request_id=req-c9f374fa37756850 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=502 duration_ms=9 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=node_error
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: failing result (page not fetched: refused) in 10 ms
+2026/11/11 19:45:12 INFO request request_id=req-d51d530dd7bff9eb method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: failing result (page not fetched: timeout) in 10 ms
+2026/11/11 19:45:12 INFO request request_id=req-fea2f7246e1cfdc2 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: failing result (page not fetched: unreachable) in 10 ms
+2026/11/11 19:45:12 INFO request request_id=req-b58f2c3bf07e5ea1 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: failing result (page not fetched: unsupported_content_type) in 10 ms
+2026/11/11 19:45:12 INFO request request_id=req-6015dea55178f8b1 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: failing result (page not fetched: too_many_redirects) in 10 ms
+2026/11/11 19:45:12 INFO request request_id=req-198c5e31650cbbe8 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: failing result (page not fetched: invalid_url) in 10 ms
+2026/11/11 19:45:12 INFO request request_id=req-f3be57b7a75cda21 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: failing result (page not fetched: invalid_argument) in 9 ms
+2026/11/11 19:45:12 INFO request request_id=req-458b16980ed05b30 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=9 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: failing result (page not fetched: refused) in 10 ms
+2026/11/11 19:45:12 INFO request request_id=req-9269e002d65fbd0e method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=200 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (net_unavailable) after 10 ms
+2026/11/11 19:45:12 WARN request request_id=req-887f734810250874 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=409 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=net_unavailable
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (net_unavailable) after 9 ms
+2026/11/11 19:45:12 WARN request request_id=req-00e18ee2a934e1f3 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=409 duration_ms=9 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=net_unavailable
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (origin_denied) after 10 ms
+2026/11/11 19:45:12 WARN request request_id=req-db146c9c1e858f28 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=403 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=origin_denied
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (busy) after 9 ms
+2026/11/11 19:45:12 ERROR request request_id=req-08d5fc6d4665a2fd method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=503 duration_ms=9 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=busy
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (unavailable) after 10 ms
+2026/11/11 19:45:12 ERROR request request_id=req-da73fff4d88c548e method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=503 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=unavailable
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (node_error) after 10 ms
+2026/11/11 19:45:12 ERROR request request_id=req-06526c8ab4bbfd91 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=502 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=node_error
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (node_error) after 10 ms
+2026/11/11 19:45:12 ERROR request request_id=req-d95787bd4757edef method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=502 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=node_error
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (node_error) after 10 ms
+2026/11/11 19:45:12 ERROR request request_id=req-b5b9331a42a116f5 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=502 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=node_error
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (node_error) after 9 ms
+2026/11/11 19:45:12 ERROR request request_id=req-3bfdc060aa7b0b69 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=502 duration_ms=9 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=node_error
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (node_error) after 10 ms
+2026/11/11 19:45:12 ERROR request request_id=req-8c8465c50b82633d method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=502 duration_ms=10 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=node_error
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-fa7e55887c6b956a method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-0fdb6c12ea9ea9cc method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-6a9ceb842afb8752 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-9a855e482cf84c4d method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-42703137b2939ea4 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-0c97bd56cbf441fd method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-2d7a57253b302218 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-2d1c4477f73ff4cd method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-679d520a72df6962 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-ff37a350fbff85a0 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-e63aea20607e138b method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-1ed4e38b4c1c7adb method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-88b12dc966239bcb method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-566c96a4737df318 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+2026/11/11 19:45:12 workspace tools: key k01b72f59e5 ran web_fetch on project 21e3e4c2071f04aa7980bd66bc8de114: refused (invalid_request) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-6dc26c1d8dd682c9 method=POST route=projects path=/v1/projects/21e3e4c2071f04aa7980bd66bc8de114/workspace/tools/web_fetch status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k01b72f59e5 error_code=invalid_request
+--- PASS: TestWebFetchToolRoute (0.33s)
+=== RUN   TestWebFetchNeedsAConfinedRunner
+2026/11/11 19:45:12 node attach: peer ac3ecace535d7da064917a66ab9845e03906f7d8 authenticated from 127.0.0.1
+2026/11/11 19:45:12 node attach: peer ac3ecace535d7da064917a66ab9845e03906f7d8 routed as docker-live-node-ac3eca (cluster edge)
+2026/11/11 19:45:12 workspace sync: keep-list of 0 copy(ies) sent to peer ac3ecace535d7da064917a66ab9845e03906f7d8
+2026/11/11 19:45:12 INFO request request_id=req-611ad7abf9144487 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 INFO request request_id=req-fe0414b399bcb013 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 projects: key keb6122736f created project 903ed604b17ef825dd61a1cddbc33edf
+2026/11/11 19:45:12 INFO request request_id=req-1cfb4a72ae74e5db method=POST route=projects path=/v1/projects status=201 duration_ms=3 client_ip=127.0.0.1 key_id=keb6122736f
+2026/11/11 19:45:12 projects: key keb6122736f set member k5df5b0d87a of project 903ed604b17ef825dd61a1cddbc33edf to viewer
+2026/11/11 19:45:12 INFO request request_id=req-70c2034caf559db3 method=PATCH route=projects path=/v1/projects/903ed604b17ef825dd61a1cddbc33edf status=200 duration_ms=2 client_ip=127.0.0.1 key_id=keb6122736f
+2026/11/11 19:45:12 INFO request request_id=req-c156a43ee5d38e7e method=POST route=files path=/v1/files status=201 duration_ms=1 client_ip=127.0.0.1 key_id=keb6122736f
+2026/11/11 19:45:12 projects: key keb6122736f committed 1 change(s) to project 903ed604b17ef825dd61a1cddbc33edf (version 1)
+2026/11/11 19:45:12 INFO request request_id=req-fb266a43d2b5b2ab method=POST route=projects path=/v1/projects/903ed604b17ef825dd61a1cddbc33edf/workspace/commit status=200 duration_ms=4 client_ip=127.0.0.1 key_id=keb6122736f
+2026/11/11 19:45:12 workspace sync: key keb6122736f started copy of project 903ed604b17ef825dd61a1cddbc33edf version 1 (1 file(s), 6 byte(s)) on peer ac3ecace535d7da064917a66ab9845e03906f7d8
+2026/11/11 19:45:12 INFO request request_id=req-d0e1311f0f93ad68 method=POST route=projects path=/v1/projects/903ed604b17ef825dd61a1cddbc33edf/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=keb6122736f
+2026/11/11 19:45:12 INFO request request_id=req-ebcba50d0910e29f method=GET route=projects path=/v1/projects/903ed604b17ef825dd61a1cddbc33edf/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=keb6122736f
+2026/11/11 19:45:12 workspace sync: project 903ed604b17ef825dd61a1cddbc33edf version 1 ready on peer ac3ecace535d7da064917a66ab9845e03906f7d8 (1 fetched, 0 reused)
+2026/11/11 19:45:12 INFO request request_id=req-77b00b3463fae291 method=GET route=projects path=/v1/projects/903ed604b17ef825dd61a1cddbc33edf/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=keb6122736f
+2026/11/11 19:45:12 INFO request request_id=req-44d8043fa79de3e5 method=GET route=projects path=/v1/projects/903ed604b17ef825dd61a1cddbc33edf/workspace/tools status=200 duration_ms=0 client_ip=127.0.0.1 key_id=keb6122736f
+2026/11/11 19:45:12 workspace tools: key keb6122736f ran web_fetch on project 903ed604b17ef825dd61a1cddbc33edf: refused (net_unavailable) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-afae063461d0d968 method=POST route=projects path=/v1/projects/903ed604b17ef825dd61a1cddbc33edf/workspace/tools/web_fetch status=409 duration_ms=0 client_ip=127.0.0.1 key_id=keb6122736f error_code=net_unavailable
+2026/11/11 19:45:12 node attach: peer 9753092bfe35c45ffa3e658eef883854f0104c33 authenticated from 127.0.0.1
+2026/11/11 19:45:12 node attach: peer 9753092bfe35c45ffa3e658eef883854f0104c33 sent an invalid net record (net.network is not internal); no web fetches go to it
+2026/11/11 19:45:12 node attach: peer 9753092bfe35c45ffa3e658eef883854f0104c33 routed as docker-live-node-975309 (cluster edge)
+2026/11/11 19:45:12 workspace sync: keep-list of 0 copy(ies) sent to peer 9753092bfe35c45ffa3e658eef883854f0104c33
+2026/11/11 19:45:12 INFO request request_id=req-0ae1d580f00d0629 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 INFO request request_id=req-04ccdc29e03291b9 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 projects: key k06756cdf38 created project 18c781b1f795deb94c90bb83aca43106
+2026/11/11 19:45:12 INFO request request_id=req-f0a03b901e9234c6 method=POST route=projects path=/v1/projects status=201 duration_ms=2 client_ip=127.0.0.1 key_id=k06756cdf38
+2026/11/11 19:45:12 projects: key k06756cdf38 set member k7bfb8ab62c of project 18c781b1f795deb94c90bb83aca43106 to viewer
+2026/11/11 19:45:12 INFO request request_id=req-97c9be98daf95047 method=PATCH route=projects path=/v1/projects/18c781b1f795deb94c90bb83aca43106 status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k06756cdf38
+2026/11/11 19:45:12 INFO request request_id=req-103da68fee80183b method=POST route=files path=/v1/files status=201 duration_ms=1 client_ip=127.0.0.1 key_id=k06756cdf38
+2026/11/11 19:45:12 projects: key k06756cdf38 committed 1 change(s) to project 18c781b1f795deb94c90bb83aca43106 (version 1)
+2026/11/11 19:45:12 INFO request request_id=req-f925000d48b0dab6 method=POST route=projects path=/v1/projects/18c781b1f795deb94c90bb83aca43106/workspace/commit status=200 duration_ms=4 client_ip=127.0.0.1 key_id=k06756cdf38
+2026/11/11 19:45:12 workspace sync: key k06756cdf38 started copy of project 18c781b1f795deb94c90bb83aca43106 version 1 (1 file(s), 6 byte(s)) on peer 9753092bfe35c45ffa3e658eef883854f0104c33
+2026/11/11 19:45:12 INFO request request_id=req-ef7b9690e13f6a0f method=POST route=projects path=/v1/projects/18c781b1f795deb94c90bb83aca43106/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=k06756cdf38
+2026/11/11 19:45:12 INFO request request_id=req-5ab25b558177f090 method=GET route=projects path=/v1/projects/18c781b1f795deb94c90bb83aca43106/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k06756cdf38
+2026/11/11 19:45:12 workspace sync: project 18c781b1f795deb94c90bb83aca43106 version 1 ready on peer 9753092bfe35c45ffa3e658eef883854f0104c33 (1 fetched, 0 reused)
+2026/11/11 19:45:12 INFO request request_id=req-5ebcbecfeaec3a53 method=GET route=projects path=/v1/projects/18c781b1f795deb94c90bb83aca43106/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k06756cdf38
+2026/11/11 19:45:12 INFO request request_id=req-35fd4ebce42ac723 method=GET route=projects path=/v1/projects/18c781b1f795deb94c90bb83aca43106/workspace/tools status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k06756cdf38
+2026/11/11 19:45:12 workspace tools: key k06756cdf38 ran web_fetch on project 18c781b1f795deb94c90bb83aca43106: refused (net_unavailable) after 0 ms
+2026/11/11 19:45:12 WARN request request_id=req-405274e93420216c method=POST route=projects path=/v1/projects/18c781b1f795deb94c90bb83aca43106/workspace/tools/web_fetch status=409 duration_ms=0 client_ip=127.0.0.1 key_id=k06756cdf38 error_code=net_unavailable
+--- PASS: TestWebFetchNeedsAConfinedRunner (0.10s)
+=== RUN   TestWebFetchTrustLevels
+2026/11/11 19:45:12 node attach: peer 5617da50b39798de514f4a630ae1af6db0e4a97c authenticated from 127.0.0.1
+2026/11/11 19:45:12 node attach: peer 5617da50b39798de514f4a630ae1af6db0e4a97c routed as docker-live-node-5617da (cluster edge)
+2026/11/11 19:45:12 workspace sync: keep-list of 0 copy(ies) sent to peer 5617da50b39798de514f4a630ae1af6db0e4a97c
+2026/11/11 19:45:12 INFO request request_id=req-174c74da38b0b1c4 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 INFO request request_id=req-9c12c1acb5a94684 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 projects: key k2f8e9b7c9c created project fed1f1fa64a33af6ee0ba60e96c08f1d
+2026/11/11 19:45:12 INFO request request_id=req-13b5bf15887ea388 method=POST route=projects path=/v1/projects status=201 duration_ms=3 client_ip=127.0.0.1 key_id=k2f8e9b7c9c
+2026/11/11 19:45:12 projects: key k2f8e9b7c9c set member ka41188d5e9 of project fed1f1fa64a33af6ee0ba60e96c08f1d to viewer
+2026/11/11 19:45:12 INFO request request_id=req-e13054dc615ae416 method=PATCH route=projects path=/v1/projects/fed1f1fa64a33af6ee0ba60e96c08f1d status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k2f8e9b7c9c
+2026/11/11 19:45:12 INFO request request_id=req-463a717c717f1434 method=POST route=files path=/v1/files status=201 duration_ms=1 client_ip=127.0.0.1 key_id=k2f8e9b7c9c
+2026/11/11 19:45:12 projects: key k2f8e9b7c9c committed 1 change(s) to project fed1f1fa64a33af6ee0ba60e96c08f1d (version 1)
+2026/11/11 19:45:12 INFO request request_id=req-878031a0a2ef89ef method=POST route=projects path=/v1/projects/fed1f1fa64a33af6ee0ba60e96c08f1d/workspace/commit status=200 duration_ms=5 client_ip=127.0.0.1 key_id=k2f8e9b7c9c
+2026/11/11 19:45:12 workspace sync: key k2f8e9b7c9c started copy of project fed1f1fa64a33af6ee0ba60e96c08f1d version 1 (1 file(s), 6 byte(s)) on peer 5617da50b39798de514f4a630ae1af6db0e4a97c
+2026/11/11 19:45:12 INFO request request_id=req-db5c58fd8fbd8d53 method=POST route=projects path=/v1/projects/fed1f1fa64a33af6ee0ba60e96c08f1d/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=k2f8e9b7c9c
+2026/11/11 19:45:12 INFO request request_id=req-e902cfe064c0bdee method=GET route=projects path=/v1/projects/fed1f1fa64a33af6ee0ba60e96c08f1d/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k2f8e9b7c9c
+2026/11/11 19:45:12 workspace sync: project fed1f1fa64a33af6ee0ba60e96c08f1d version 1 ready on peer 5617da50b39798de514f4a630ae1af6db0e4a97c (1 fetched, 0 reused)
+2026/11/11 19:45:12 INFO request request_id=req-2767e3454a90837d method=GET route=projects path=/v1/projects/fed1f1fa64a33af6ee0ba60e96c08f1d/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k2f8e9b7c9c
+2026/11/11 19:45:12 workspace tools: key k2f8e9b7c9c ran web_fetch on project fed1f1fa64a33af6ee0ba60e96c08f1d: ok in 8 ms
+2026/11/11 19:45:12 INFO request request_id=req-b09e9b47bcd474a9 method=POST route=projects path=/v1/projects/fed1f1fa64a33af6ee0ba60e96c08f1d/workspace/tools/web_fetch status=200 duration_ms=8 client_ip=127.0.0.1 key_id=k2f8e9b7c9c
+2026/11/11 19:45:12 workspace tools: key k2f8e9b7c9c ran web_fetch on project fed1f1fa64a33af6ee0ba60e96c08f1d: refused (no_eligible_node) after 0 ms
+2026/11/11 19:45:12 ERROR request request_id=req-fb4b2cf7dff943f0 method=POST route=projects path=/v1/projects/fed1f1fa64a33af6ee0ba60e96c08f1d/workspace/tools/web_fetch status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k2f8e9b7c9c error_code=no_eligible_node
+2026/11/11 19:45:12 gateway: node trust changed: node_id=ba8cfa17e0199d2a name="docker-live-node-5617da" from=trusted to=public by=admin-root
+2026/11/11 19:45:12 INFO request request_id=req-5485bd4a267f2207 method=POST route=admin path=/v1/admin/nodes/ba8cfa17e0199d2a/trust status=200 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 workspace tools: key k2f8e9b7c9c ran web_fetch on project fed1f1fa64a33af6ee0ba60e96c08f1d: refused (no_eligible_node) after 0 ms
+2026/11/11 19:45:12 ERROR request request_id=req-8e3301cac1bdc7e5 method=POST route=projects path=/v1/projects/fed1f1fa64a33af6ee0ba60e96c08f1d/workspace/tools/web_fetch status=503 duration_ms=0 client_ip=127.0.0.1 key_id=k2f8e9b7c9c error_code=no_eligible_node
+2026/11/11 19:45:12 INFO request request_id=req-d272ea303f21cefb method=GET route=projects path=/v1/projects/fed1f1fa64a33af6ee0ba60e96c08f1d/workspace/tools status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k2f8e9b7c9c
+--- PASS: TestWebFetchTrustLevels (0.06s)
+=== RUN   TestAgentRunWebFetchApproval
+2026/11/11 19:45:12 node attach: peer 50e4d119041f329fc26123d562e4d3bbdfab1951 authenticated from 127.0.0.1
+2026/11/11 19:45:12 node attach: peer 50e4d119041f329fc26123d562e4d3bbdfab1951 routed as docker-live-node-50e4d1 (cluster edge)
+2026/11/11 19:45:12 workspace sync: keep-list of 0 copy(ies) sent to peer 50e4d119041f329fc26123d562e4d3bbdfab1951
+2026/11/11 19:45:12 INFO request request_id=req-4ee01bb85f3f496c method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 INFO request request_id=req-ba3852efd660df93 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 projects: key kdc9dee035b created project bde8094a7e14703d9f0114ae77380e43
+2026/11/11 19:45:12 INFO request request_id=req-043ef7c13aaaf8b4 method=POST route=projects path=/v1/projects status=201 duration_ms=3 client_ip=127.0.0.1 key_id=kdc9dee035b
+2026/11/11 19:45:12 projects: key kdc9dee035b set member kcb31f56854 of project bde8094a7e14703d9f0114ae77380e43 to viewer
+2026/11/11 19:45:12 INFO request request_id=req-d45cf35b0ddb1442 method=PATCH route=projects path=/v1/projects/bde8094a7e14703d9f0114ae77380e43 status=200 duration_ms=2 client_ip=127.0.0.1 key_id=kdc9dee035b
+2026/11/11 19:45:12 INFO request request_id=req-35b0bf3d9d798f67 method=POST route=files path=/v1/files status=201 duration_ms=1 client_ip=127.0.0.1 key_id=kdc9dee035b
+2026/11/11 19:45:12 projects: key kdc9dee035b committed 1 change(s) to project bde8094a7e14703d9f0114ae77380e43 (version 1)
+2026/11/11 19:45:12 INFO request request_id=req-f58aebfde4342542 method=POST route=projects path=/v1/projects/bde8094a7e14703d9f0114ae77380e43/workspace/commit status=200 duration_ms=5 client_ip=127.0.0.1 key_id=kdc9dee035b
+2026/11/11 19:45:12 workspace sync: key kdc9dee035b started copy of project bde8094a7e14703d9f0114ae77380e43 version 1 (1 file(s), 6 byte(s)) on peer 50e4d119041f329fc26123d562e4d3bbdfab1951
+2026/11/11 19:45:12 INFO request request_id=req-169a9d50dfdfa895 method=POST route=projects path=/v1/projects/bde8094a7e14703d9f0114ae77380e43/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=kdc9dee035b
+2026/11/11 19:45:12 INFO request request_id=req-50a2ce1938d39e45 method=GET route=projects path=/v1/projects/bde8094a7e14703d9f0114ae77380e43/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kdc9dee035b
+2026/11/11 19:45:12 workspace sync: project bde8094a7e14703d9f0114ae77380e43 version 1 ready on peer 50e4d119041f329fc26123d562e4d3bbdfab1951 (1 fetched, 0 reused)
+2026/11/11 19:45:12 INFO request request_id=req-402546d2ed5e252f method=GET route=projects path=/v1/projects/bde8094a7e14703d9f0114ae77380e43/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kdc9dee035b
+2026/11/11 19:45:12 agent runs: key kcb31f56854 started run_f38440c02b19175d811647e3d1c2b00a on project bde8094a7e14703d9f0114ae77380e43 with 1 tool(s), 8 step(s)
+2026/11/11 19:45:12 INFO request request_id=req-d3aecd4c564a8a40 method=POST route=agents path=/v1/agents/runs status=202 duration_ms=3 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 agent runs: run_f38440c02b19175d811647e3d1c2b00a step 1: model call started (model m, 2 messages)
+2026/11/11 19:45:12 INFO request request_id=req-2475718bd52853a6 method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 agent runs: run_f38440c02b19175d811647e3d1c2b00a step 1: model call ended after 2ms (ok)
+2026/11/11 19:45:12 INFO request request_id=req-0a2d2aeb52b1b012 method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 INFO request request_id=req-2e7e984ce69efcf9 method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 workspace tools: key kcb31f56854 ran web_fetch on project bde8094a7e14703d9f0114ae77380e43 for run_f38440c02b19175d811647e3d1c2b00a: ok in 5 ms
+2026/11/11 19:45:12 agent runs: run_f38440c02b19175d811647e3d1c2b00a step 2: model call started (model m, 4 messages)
+2026/11/11 19:45:12 INFO request request_id=req-a664a7f1b518dc30 method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 INFO request request_id=req-056eba7b01b3b2aa method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 agent runs: run_f38440c02b19175d811647e3d1c2b00a step 2: model call ended after 8ms (ok)
+2026/11/11 19:45:12 INFO request request_id=req-743ad6d95ed520b6 method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 WARN request request_id=req-ab5c3021a0140650 method=POST route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=404 duration_ms=0 client_ip=127.0.0.1 key_id=kdc9dee035b error_code=not_found
+2026/11/11 19:45:12 agent runs: key kcb31f56854 approved call 1 (web_fetch) of run_f38440c02b19175d811647e3d1c2b00a
+2026/11/11 19:45:12 INFO request request_id=req-0acf8537eb4fc247 method=POST route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 INFO request request_id=req-8a6a324440dcdd45 method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=5 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 INFO request request_id=req-884c4d1c8a4e9f37 method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 workspace tools: key kcb31f56854 ran web_fetch on project bde8094a7e14703d9f0114ae77380e43 for run_f38440c02b19175d811647e3d1c2b00a: ok in 8 ms
+2026/11/11 19:45:12 INFO request request_id=req-c8ae46a9f01f0b09 method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 agent runs: run_f38440c02b19175d811647e3d1c2b00a step 3: model call started (model m, 6 messages)
+2026/11/11 19:45:12 INFO request request_id=req-3e7be2b8e10515d9 method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 agent runs: run_f38440c02b19175d811647e3d1c2b00a step 3: model call ended after 8ms (ok)
+2026/11/11 19:45:12 INFO request request_id=req-9450f3efdea0d19a method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 INFO request request_id=req-e582ffe02e1a14a4 method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 workspace tools: key kcb31f56854 ran web_fetch on project bde8094a7e14703d9f0114ae77380e43 for run_f38440c02b19175d811647e3d1c2b00a: ok in 5 ms
+2026/11/11 19:45:12 agent runs: run_f38440c02b19175d811647e3d1c2b00a step 4: model call started (model m, 8 messages)
+2026/11/11 19:45:12 INFO request request_id=req-b95fda2f08470a7a method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 INFO request request_id=req-1c7bb233cb5336be method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 agent runs: run_f38440c02b19175d811647e3d1c2b00a step 4: model call ended after 8ms (ok)
+2026/11/11 19:45:12 INFO request request_id=req-860cf094d57ac449 method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 agent runs: key kcb31f56854 rejected call 1 (web_fetch) of run_f38440c02b19175d811647e3d1c2b00a
+2026/11/11 19:45:12 INFO request request_id=req-9f1d16915fa1e6f8 method=POST route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 INFO request request_id=req-007a9e5491d7973f method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a status=200 duration_ms=2 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 agent runs: run_f38440c02b19175d811647e3d1c2b00a step 5: model call started (model m, 10 messages)
+2026/11/11 19:45:12 agent runs: run_f38440c02b19175d811647e3d1c2b00a step 5: model call ended after 2ms (ok)
+2026/11/11 19:45:12 agent runs: run_f38440c02b19175d811647e3d1c2b00a step 6: model call started (model m, 12 messages)
+2026/11/11 19:45:12 INFO request request_id=req-5162a6921eaf92c4 method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 agent runs: run_f38440c02b19175d811647e3d1c2b00a step 6: model call ended after 5ms (ok)
+2026/11/11 19:45:12 INFO request request_id=req-ac368a8131a1cf22 method=GET route=agents path=/v1/agents/runs/run_f38440c02b19175d811647e3d1c2b00a status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 agent runs: key kcb31f56854 started run_227ba6a5dab90fb91efc3cdb4e77c06a on project bde8094a7e14703d9f0114ae77380e43 with 1 tool(s), 8 step(s)
+2026/11/11 19:45:12 INFO request request_id=req-88259b963d5f80a8 method=POST route=agents path=/v1/agents/runs status=202 duration_ms=2 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 agent runs: run_227ba6a5dab90fb91efc3cdb4e77c06a step 1: model call started (model m, 2 messages)
+2026/11/11 19:45:12 INFO request request_id=req-86f6ccb492813a92 method=GET route=agents path=/v1/agents/runs/run_227ba6a5dab90fb91efc3cdb4e77c06a/approvals status=200 duration_ms=2 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 INFO request request_id=req-5471acdc8013904f method=GET route=agents path=/v1/agents/runs/run_227ba6a5dab90fb91efc3cdb4e77c06a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 agent runs: run_227ba6a5dab90fb91efc3cdb4e77c06a step 1: model call ended after 7ms (ok)
+2026/11/11 19:45:12 INFO request request_id=req-327133a06c9755b5 method=GET route=agents path=/v1/agents/runs/run_227ba6a5dab90fb91efc3cdb4e77c06a/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 INFO request request_id=req-6ea13dc22d9c3994 method=GET route=agents path=/v1/agents/runs/run_227ba6a5dab90fb91efc3cdb4e77c06a/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kcb31f56854
+2026/11/11 19:45:12 agent runs: key kcb31f56854 cancelled run_227ba6a5dab90fb91efc3cdb4e77c06a
+2026/11/11 19:45:12 INFO request request_id=req-3edc079ac0d7313a method=POST route=agents path=/v1/agents/runs/run_227ba6a5dab90fb91efc3cdb4e77c06a/cancel status=202 duration_ms=5 client_ip=127.0.0.1 key_id=kcb31f56854
+--- PASS: TestAgentRunWebFetchApproval (0.19s)
+=== RUN   TestAutoApproveStopsForTheWeb
+2026/11/11 19:45:12 node attach: peer 5f73ddc93d2a37f7a507056223f18dfec9857593 authenticated from 127.0.0.1
+2026/11/11 19:45:12 node attach: peer 5f73ddc93d2a37f7a507056223f18dfec9857593 routed as docker-live-node-5f73dd (cluster edge)
+2026/11/11 19:45:12 workspace sync: keep-list of 0 copy(ies) sent to peer 5f73ddc93d2a37f7a507056223f18dfec9857593
+2026/11/11 19:45:12 INFO request request_id=req-018d83d786607c76 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 INFO request request_id=req-52c9eeedf3b18308 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 projects: key ke64ae907a9 created project 9ff86700c15efa38d5662448c5e4d9de
+2026/11/11 19:45:12 INFO request request_id=req-e88f0fb4f520249a method=POST route=projects path=/v1/projects status=201 duration_ms=2 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 projects: key ke64ae907a9 set member k1907e121d6 of project 9ff86700c15efa38d5662448c5e4d9de to viewer
+2026/11/11 19:45:12 INFO request request_id=req-0ecdd2d90f06c064 method=PATCH route=projects path=/v1/projects/9ff86700c15efa38d5662448c5e4d9de status=200 duration_ms=2 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 INFO request request_id=req-8d1368bd85026ca0 method=POST route=files path=/v1/files status=201 duration_ms=2 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 projects: key ke64ae907a9 committed 1 change(s) to project 9ff86700c15efa38d5662448c5e4d9de (version 1)
+2026/11/11 19:45:12 INFO request request_id=req-07799bd00803edaa method=POST route=projects path=/v1/projects/9ff86700c15efa38d5662448c5e4d9de/workspace/commit status=200 duration_ms=4 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 workspace sync: key ke64ae907a9 started copy of project 9ff86700c15efa38d5662448c5e4d9de version 1 (1 file(s), 6 byte(s)) on peer 5f73ddc93d2a37f7a507056223f18dfec9857593
+2026/11/11 19:45:12 INFO request request_id=req-9bf10f599e090de1 method=POST route=projects path=/v1/projects/9ff86700c15efa38d5662448c5e4d9de/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 INFO request request_id=req-414b372ed7ce1d09 method=GET route=projects path=/v1/projects/9ff86700c15efa38d5662448c5e4d9de/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 workspace sync: project 9ff86700c15efa38d5662448c5e4d9de version 1 ready on peer 5f73ddc93d2a37f7a507056223f18dfec9857593 (1 fetched, 0 reused)
+2026/11/11 19:45:12 INFO request request_id=req-81b4c2ff2f8e1d66 method=GET route=projects path=/v1/projects/9ff86700c15efa38d5662448c5e4d9de/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 agent runs: key ke64ae907a9 started run_202f00e0e6e28ef96bd2f4a125af8829 on project 9ff86700c15efa38d5662448c5e4d9de with 2 tool(s), 8 step(s)
+2026/11/11 19:45:12 INFO request request_id=req-6b2fa02c13493a74 method=POST route=agents path=/v1/agents/runs status=202 duration_ms=3 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 agent runs: run_202f00e0e6e28ef96bd2f4a125af8829 step 1: model call started (model m, 2 messages)
+2026/11/11 19:45:12 INFO request request_id=req-6ba26f7433d4b67a method=GET route=agents path=/v1/agents/runs/run_202f00e0e6e28ef96bd2f4a125af8829/approvals status=200 duration_ms=2 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 agent runs: run_202f00e0e6e28ef96bd2f4a125af8829 step 1: model call ended after 2ms (ok)
+2026/11/11 19:45:12 INFO request request_id=req-b880a9db847a3779 method=GET route=agents path=/v1/agents/runs/run_202f00e0e6e28ef96bd2f4a125af8829/approvals status=200 duration_ms=2 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 INFO request request_id=req-868caeda7620c065 method=GET route=agents path=/v1/agents/runs/run_202f00e0e6e28ef96bd2f4a125af8829/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 agent runs: key ke64ae907a9 rejected call 1 (web_fetch) of run_202f00e0e6e28ef96bd2f4a125af8829
+2026/11/11 19:45:12 INFO request request_id=req-91cad80c269eb32d method=POST route=agents path=/v1/agents/runs/run_202f00e0e6e28ef96bd2f4a125af8829/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 INFO request request_id=req-ca8571451d58167f method=GET route=agents path=/v1/agents/runs/run_202f00e0e6e28ef96bd2f4a125af8829/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 agent runs: run_202f00e0e6e28ef96bd2f4a125af8829 step 2: model call started (model m, 4 messages)
+2026/11/11 19:45:12 INFO request request_id=req-00a233f40c27d382 method=GET route=agents path=/v1/agents/runs/run_202f00e0e6e28ef96bd2f4a125af8829/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 agent runs: run_202f00e0e6e28ef96bd2f4a125af8829 step 2: model call ended after 8ms (ok)
+2026/11/11 19:45:12 INFO request request_id=req-db5db5fe553c6a6b method=GET route=agents path=/v1/agents/runs/run_202f00e0e6e28ef96bd2f4a125af8829/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 INFO request request_id=req-2ba05179a6b2dc15 method=GET route=agents path=/v1/agents/runs/run_202f00e0e6e28ef96bd2f4a125af8829/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 workspace tools: key ke64ae907a9 ran web_fetch on project 9ff86700c15efa38d5662448c5e4d9de for run_202f00e0e6e28ef96bd2f4a125af8829: ok in 5 ms
+2026/11/11 19:45:12 agent runs: run_202f00e0e6e28ef96bd2f4a125af8829 step 3: model call started (model m, 6 messages)
+2026/11/11 19:45:12 INFO request request_id=req-53154c1975e67605 method=GET route=agents path=/v1/agents/runs/run_202f00e0e6e28ef96bd2f4a125af8829/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 INFO request request_id=req-11309ca8525c597c method=GET route=agents path=/v1/agents/runs/run_202f00e0e6e28ef96bd2f4a125af8829/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 agent runs: run_202f00e0e6e28ef96bd2f4a125af8829 step 3: model call ended after 8ms (ok)
+2026/11/11 19:45:12 INFO request request_id=req-704f45e4973c30a6 method=GET route=agents path=/v1/agents/runs/run_202f00e0e6e28ef96bd2f4a125af8829/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 INFO request request_id=req-0b12e37c33f8e03f method=GET route=agents path=/v1/agents/runs/run_202f00e0e6e28ef96bd2f4a125af8829/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 agent runs: key ke64ae907a9 cancelled run_202f00e0e6e28ef96bd2f4a125af8829
+2026/11/11 19:45:12 INFO request request_id=req-b40b1fa1e9740c2a method=POST route=agents path=/v1/agents/runs/run_202f00e0e6e28ef96bd2f4a125af8829/cancel status=202 duration_ms=5 client_ip=127.0.0.1 key_id=ke64ae907a9
+2026/11/11 19:45:12 node attach: peer 9dff8b0f09d0d3fa7ce07b73984797863fc9a972 authenticated from 127.0.0.1
+2026/11/11 19:45:12 node attach: peer 9dff8b0f09d0d3fa7ce07b73984797863fc9a972 routed as docker-live-node-9dff8b (cluster edge)
+2026/11/11 19:45:12 workspace sync: keep-list of 0 copy(ies) sent to peer 9dff8b0f09d0d3fa7ce07b73984797863fc9a972
+2026/11/11 19:45:12 INFO request request_id=req-52227519b366777d method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 INFO request request_id=req-ce119c794fb2e327 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:12 projects: key k92bcfaf69e created project 7667badd97b0789b29937061e42a848d
+2026/11/11 19:45:12 INFO request request_id=req-9e9404aeecc56e2a method=POST route=projects path=/v1/projects status=201 duration_ms=2 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 projects: key k92bcfaf69e set member k198fe65ac1 of project 7667badd97b0789b29937061e42a848d to viewer
+2026/11/11 19:45:12 INFO request request_id=req-0b8a780e80e94768 method=PATCH route=projects path=/v1/projects/7667badd97b0789b29937061e42a848d status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 INFO request request_id=req-ec1479ebcc795a50 method=POST route=files path=/v1/files status=201 duration_ms=1 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 projects: key k92bcfaf69e committed 1 change(s) to project 7667badd97b0789b29937061e42a848d (version 1)
+2026/11/11 19:45:12 INFO request request_id=req-aa406bf746bec269 method=POST route=projects path=/v1/projects/7667badd97b0789b29937061e42a848d/workspace/commit status=200 duration_ms=4 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 workspace sync: key k92bcfaf69e started copy of project 7667badd97b0789b29937061e42a848d version 1 (1 file(s), 6 byte(s)) on peer 9dff8b0f09d0d3fa7ce07b73984797863fc9a972
+2026/11/11 19:45:12 INFO request request_id=req-f65f924fc6064ed7 method=POST route=projects path=/v1/projects/7667badd97b0789b29937061e42a848d/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 INFO request request_id=req-c70674337bdc84a2 method=GET route=projects path=/v1/projects/7667badd97b0789b29937061e42a848d/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 workspace sync: project 7667badd97b0789b29937061e42a848d version 1 ready on peer 9dff8b0f09d0d3fa7ce07b73984797863fc9a972 (1 fetched, 0 reused)
+2026/11/11 19:45:12 INFO request request_id=req-6c82c77c6d483b7d method=GET route=projects path=/v1/projects/7667badd97b0789b29937061e42a848d/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 agent runs: key k92bcfaf69e started run_f4d18c1e784f50db493a67f1eb974fe2 on project 7667badd97b0789b29937061e42a848d with 2 tool(s), 8 step(s)
+2026/11/11 19:45:12 INFO request request_id=req-9d6ad2a9d553b5fc method=POST route=agents path=/v1/agents/runs status=202 duration_ms=3 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 agent runs: run_f4d18c1e784f50db493a67f1eb974fe2 step 1: model call started (model m, 2 messages)
+2026/11/11 19:45:12 INFO request request_id=req-4d460ad6acf33f5f method=GET route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 agent runs: run_f4d18c1e784f50db493a67f1eb974fe2 step 1: model call ended after 3ms (ok)
+2026/11/11 19:45:12 INFO request request_id=req-6c3928dea7c58bf6 method=GET route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 INFO request request_id=req-490051680ebf0eb4 method=GET route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 agent runs: key k92bcfaf69e rejected call 1 (web_fetch) of run_f4d18c1e784f50db493a67f1eb974fe2
+2026/11/11 19:45:12 INFO request request_id=req-c5f4217016205493 method=POST route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 INFO request request_id=req-a3322fca584ea276 method=GET route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 agent runs: run_f4d18c1e784f50db493a67f1eb974fe2 step 2: model call started (model m, 4 messages)
+2026/11/11 19:45:12 INFO request request_id=req-4fd1a76da22a56c8 method=GET route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:12 agent runs: run_f4d18c1e784f50db493a67f1eb974fe2 step 2: model call ended after 8ms (ok)
+2026/11/11 19:45:13 INFO request request_id=req-0f18160634bf2c51 method=GET route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:13 INFO request request_id=req-98c14e1c959b43f3 method=GET route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:13 workspace tools: key k92bcfaf69e ran web_fetch on project 7667badd97b0789b29937061e42a848d for run_f4d18c1e784f50db493a67f1eb974fe2: ok in 5 ms
+2026/11/11 19:45:13 agent runs: run_f4d18c1e784f50db493a67f1eb974fe2 step 3: model call started (model m, 6 messages)
+2026/11/11 19:45:13 INFO request request_id=req-55d5b3a240fba69f method=GET route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:13 INFO request request_id=req-2e26235c97476935 method=GET route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:13 agent runs: run_f4d18c1e784f50db493a67f1eb974fe2 step 3: model call ended after 8ms (ok)
+2026/11/11 19:45:13 INFO request request_id=req-e49cee09a16e2eaf method=GET route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:13 INFO request request_id=req-fc7d102b67e3baf1 method=GET route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:13 INFO request request_id=req-0cf7a40ff4c7f320 method=GET route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:13 agent runs: key k92bcfaf69e cancelled run_f4d18c1e784f50db493a67f1eb974fe2
+2026/11/11 19:45:13 INFO request request_id=req-c4cffa4fb97628cd method=POST route=agents path=/v1/agents/runs/run_f4d18c1e784f50db493a67f1eb974fe2/cancel status=202 duration_ms=5 client_ip=127.0.0.1 key_id=k92bcfaf69e
+2026/11/11 19:45:13 node attach: peer dc8d25601f7d0528a456eb385b655c5739cd5961 authenticated from 127.0.0.1
+2026/11/11 19:45:13 node attach: peer dc8d25601f7d0528a456eb385b655c5739cd5961 routed as docker-live-node-dc8d25 (cluster edge)
+2026/11/11 19:45:13 workspace sync: keep-list of 0 copy(ies) sent to peer dc8d25601f7d0528a456eb385b655c5739cd5961
+2026/11/11 19:45:13 INFO request request_id=req-65e0fb2f5cf6a381 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:13 INFO request request_id=req-c80ad9f03f922518 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:13 projects: key kdc1227f4d6 created project f864c671dce09c35888b59c69dd5135a
+2026/11/11 19:45:13 INFO request request_id=req-24c61d65839ab321 method=POST route=projects path=/v1/projects status=201 duration_ms=2 client_ip=127.0.0.1 key_id=kdc1227f4d6
+2026/11/11 19:45:13 projects: key kdc1227f4d6 set member k17d8f7ca95 of project f864c671dce09c35888b59c69dd5135a to viewer
+2026/11/11 19:45:13 INFO request request_id=req-46b3b354d417ff53 method=PATCH route=projects path=/v1/projects/f864c671dce09c35888b59c69dd5135a status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kdc1227f4d6
+2026/11/11 19:45:13 INFO request request_id=req-a7124defd7def73e method=POST route=files path=/v1/files status=201 duration_ms=1 client_ip=127.0.0.1 key_id=kdc1227f4d6
+2026/11/11 19:45:13 projects: key kdc1227f4d6 committed 1 change(s) to project f864c671dce09c35888b59c69dd5135a (version 1)
+2026/11/11 19:45:13 INFO request request_id=req-c262302b0884bcc3 method=POST route=projects path=/v1/projects/f864c671dce09c35888b59c69dd5135a/workspace/commit status=200 duration_ms=5 client_ip=127.0.0.1 key_id=kdc1227f4d6
+2026/11/11 19:45:13 workspace sync: key kdc1227f4d6 started copy of project f864c671dce09c35888b59c69dd5135a version 1 (1 file(s), 6 byte(s)) on peer dc8d25601f7d0528a456eb385b655c5739cd5961
+2026/11/11 19:45:13 INFO request request_id=req-252b840ef31b08ed method=POST route=projects path=/v1/projects/f864c671dce09c35888b59c69dd5135a/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=kdc1227f4d6
+2026/11/11 19:45:13 INFO request request_id=req-33940e65eec79ffe method=GET route=projects path=/v1/projects/f864c671dce09c35888b59c69dd5135a/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kdc1227f4d6
+2026/11/11 19:45:13 workspace sync: project f864c671dce09c35888b59c69dd5135a version 1 ready on peer dc8d25601f7d0528a456eb385b655c5739cd5961 (1 fetched, 0 reused)
+2026/11/11 19:45:13 INFO request request_id=req-26454db77a27fa9f method=GET route=projects path=/v1/projects/f864c671dce09c35888b59c69dd5135a/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kdc1227f4d6
+2026/11/11 19:45:13 agent runs: key kdc1227f4d6 started run_3ac66deba8ae82a656f827a69ad03a22 on project f864c671dce09c35888b59c69dd5135a with 2 tool(s), 8 step(s)
+2026/11/11 19:45:13 INFO request request_id=req-27d61be18a1595bb method=POST route=agents path=/v1/agents/runs status=202 duration_ms=3 client_ip=127.0.0.1 key_id=kdc1227f4d6
+2026/11/11 19:45:13 agent runs: run_3ac66deba8ae82a656f827a69ad03a22 step 1: model call started (model m, 2 messages)
+2026/11/11 19:45:13 INFO request request_id=req-d05930be867591b5 method=GET route=agents path=/v1/agents/runs/run_3ac66deba8ae82a656f827a69ad03a22/approvals status=200 duration_ms=1 client_ip=127.0.0.1 key_id=kdc1227f4d6
+2026/11/11 19:45:13 agent runs: run_3ac66deba8ae82a656f827a69ad03a22 step 1: model call ended after 3ms (ok)
+2026/11/11 19:45:13 INFO request request_id=req-5eac4ffcf8792d84 method=GET route=agents path=/v1/agents/runs/run_3ac66deba8ae82a656f827a69ad03a22/approvals status=200 duration_ms=3 client_ip=127.0.0.1 key_id=kdc1227f4d6
+2026/11/11 19:45:13 INFO request request_id=req-020f9312142c958a method=GET route=agents path=/v1/agents/runs/run_3ac66deba8ae82a656f827a69ad03a22/approvals status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kdc1227f4d6
+2026/11/11 19:45:13 INFO request request_id=req-26d9e5d2b2fe2cef method=GET route=agents path=/v1/agents/runs/run_3ac66deba8ae82a656f827a69ad03a22 status=200 duration_ms=2 client_ip=127.0.0.1 key_id=kdc1227f4d6
+2026/11/11 19:45:13 workspace tools: key kdc1227f4d6 ran write_file on project f864c671dce09c35888b59c69dd5135a for run_3ac66deba8ae82a656f827a69ad03a22: ok in 7 ms
+2026/11/11 19:45:13 agent runs: run_3ac66deba8ae82a656f827a69ad03a22 did not keep the file of call 1.1: the node's answer does not match the call
+2026/11/11 19:45:13 agent runs: run_3ac66deba8ae82a656f827a69ad03a22 step 2: model call started (model m, 4 messages)
+2026/11/11 19:45:13 INFO request request_id=req-78ad9c5c845dd9ee method=GET route=agents path=/v1/agents/runs/run_3ac66deba8ae82a656f827a69ad03a22 status=200 duration_ms=0 client_ip=127.0.0.1 key_id=kdc1227f4d6
+2026/11/11 19:45:13 agent runs: run_3ac66deba8ae82a656f827a69ad03a22 step 2: model call ended after 8ms (ok)
+2026/11/11 19:45:13 INFO request request_id=req-cfa3a75355ae4bb6 method=GET route=agents path=/v1/agents/runs/run_3ac66deba8ae82a656f827a69ad03a22 status=200 duration_ms=4 client_ip=127.0.0.1 key_id=kdc1227f4d6
+--- PASS: TestAutoApproveStopsForTheWeb (0.33s)
+=== RUN   TestNetAnswerFields
+--- PASS: TestNetAnswerFields (0.00s)
+=== RUN   TestWebFetchNotInChatCompletions
+2026/11/11 19:45:13 node attach: peer 61bb2b5a593d273287910c08a25c0ea648c1f2d4 authenticated from 127.0.0.1
+2026/11/11 19:45:13 node attach: peer 61bb2b5a593d273287910c08a25c0ea648c1f2d4 routed as docker-live-node-61bb2b (cluster edge)
+2026/11/11 19:45:13 workspace sync: keep-list of 0 copy(ies) sent to peer 61bb2b5a593d273287910c08a25c0ea648c1f2d4
+2026/11/11 19:45:13 INFO request request_id=req-1ceaff5b5076a2a6 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:13 INFO request request_id=req-32c40268b0e97945 method=POST route=admin path=/v1/admin/keys status=201 duration_ms=0 client_ip=127.0.0.1 key_id=admin-root
+2026/11/11 19:45:13 projects: key k28b816258b created project d627491cbb844d3aca18a5b9c1e4cc7c
+2026/11/11 19:45:13 INFO request request_id=req-6a36c0ac115db2b5 method=POST route=projects path=/v1/projects status=201 duration_ms=3 client_ip=127.0.0.1 key_id=k28b816258b
+2026/11/11 19:45:13 projects: key k28b816258b set member k016e25439e of project d627491cbb844d3aca18a5b9c1e4cc7c to viewer
+2026/11/11 19:45:13 INFO request request_id=req-64fcb29961b9971a method=PATCH route=projects path=/v1/projects/d627491cbb844d3aca18a5b9c1e4cc7c status=200 duration_ms=2 client_ip=127.0.0.1 key_id=k28b816258b
+2026/11/11 19:45:13 INFO request request_id=req-e553277aa7c99c44 method=POST route=files path=/v1/files status=201 duration_ms=2 client_ip=127.0.0.1 key_id=k28b816258b
+2026/11/11 19:45:13 projects: key k28b816258b committed 1 change(s) to project d627491cbb844d3aca18a5b9c1e4cc7c (version 1)
+2026/11/11 19:45:13 INFO request request_id=req-81cecc44db6b8313 method=POST route=projects path=/v1/projects/d627491cbb844d3aca18a5b9c1e4cc7c/workspace/commit status=200 duration_ms=4 client_ip=127.0.0.1 key_id=k28b816258b
+2026/11/11 19:45:13 workspace sync: key k28b816258b started copy of project d627491cbb844d3aca18a5b9c1e4cc7c version 1 (1 file(s), 6 byte(s)) on peer 61bb2b5a593d273287910c08a25c0ea648c1f2d4
+2026/11/11 19:45:13 INFO request request_id=req-be0c611703ef612f method=POST route=projects path=/v1/projects/d627491cbb844d3aca18a5b9c1e4cc7c/workspace/sync status=202 duration_ms=0 client_ip=127.0.0.1 key_id=k28b816258b
+2026/11/11 19:45:13 INFO request request_id=req-c4893e6556767ead method=GET route=projects path=/v1/projects/d627491cbb844d3aca18a5b9c1e4cc7c/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k28b816258b
+2026/11/11 19:45:13 workspace sync: project d627491cbb844d3aca18a5b9c1e4cc7c version 1 ready on peer 61bb2b5a593d273287910c08a25c0ea648c1f2d4 (1 fetched, 0 reused)
+2026/11/11 19:45:13 INFO request request_id=req-9abf2047bbf6c238 method=GET route=projects path=/v1/projects/d627491cbb844d3aca18a5b9c1e4cc7c/workspace/sync status=200 duration_ms=0 client_ip=127.0.0.1 key_id=k28b816258b
+2026/11/11 19:45:13 WARN request request_id=req-3d767df80d675b6a method=POST route=inference path=/v1/chat/completions status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k28b816258b error_code=invalid_request
+2026/11/11 19:45:13 WARN request request_id=req-b2f9b4c6cfb89941 method=POST route=inference path=/api/chat status=400 duration_ms=0 client_ip=127.0.0.1 key_id=k28b816258b error_code=invalid_request
+--- PASS: TestWebFetchNotInChatCompletions (0.05s)
+PASS
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	1.653s
+rc=0 

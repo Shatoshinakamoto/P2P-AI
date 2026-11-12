@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0ac48cc354aa5c680aeb20f421923559a1b06d1c504a7688b881c9c4ce4a4ca1",
+   "size": 1700
+  },
+  "command.txt": {
+   "sha256": "d676a767ab5a651137534d4b44f63485d7fa11934bb6133e83da4ecf57b6c1e8",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "34d081327f661b80737185fedb361f7034119387b57b2fc8bbb13fbcaa3c2f17",
+   "size": 171
+  },
+  "logs/gw/rd7-gw-go.log": {
+   "sha256": "e95215bea152fd6115e752ef618f13c6f4260a3055bb5082487b9733b71acdeb",
+   "size": 373
+  },
+  "logs/gw/rd7-node-go.log": {
+   "sha256": "3b3ab42c1fdee16d8ef5394708d4ffa4cc93f68e596b1746a64ac00c2471f11e",
+   "size": 630
+  },
+  "results/summary.txt": {
+   "sha256": "1e22b9a460210a5f9aa34f4b8b67de3722023efd7af36ebf4640fdc5af630956",
+   "size": 287
+  }
+ },
+ "previous": {
+  "manifest_sha256": "10dc7a3f4fb303cd8115bb1660dcd6326deeaa829efa66956e40e020dade29ac",
+  "run_id": "2026-11-12_020331Z_sandbox-sessions_69e2112"
+ },
+ "run": {
+  "area": "gateway",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T02:17:10Z",
+  "commit": "2722e7518a15567eb087fbe8bc67b993b4e1ea60",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:45:10Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_004510Z_gateway_2722e75",
+  "kind": "unit",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Windows Go vet and tests, gateway and node (round rd7)",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed."
+ },
+ "schema": 1
+}

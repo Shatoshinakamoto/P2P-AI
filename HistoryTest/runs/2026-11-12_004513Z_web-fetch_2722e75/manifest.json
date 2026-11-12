@@ -1,0 +1,117 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "97de93646a9b1afd0602758fa962bc23414bc3dfbc56c7de0f70646698524c88",
+   "size": 2513
+  },
+  "command.txt": {
+   "sha256": "d676a767ab5a651137534d4b44f63485d7fa11934bb6133e83da4ecf57b6c1e8",
+   "size": 25
+  },
+  "environment.md": {
+   "sha256": "be1419d4d95846b28a6e2078928e4526bc24da5c58d5b12a0806df59cf8af489",
+   "size": 173
+  },
+  "logs/web/rd7-gw-webnav.log": {
+   "sha256": "3814506e8d79756b5a55a6a254994ebef5c9f53cac53b78161fbcf14c42da86b",
+   "size": 97345
+  },
+  "logs/web/rd7-img-web.log": {
+   "sha256": "dbccc2412adc98e66dc8a1ffe504991189c05d67c225b9cfc28a4512c40ce056",
+   "size": 2168
+  },
+  "logs/web/rd7-web-docs-down.log": {
+   "sha256": "fdc2ce86f076b6537833d8c85d0d73199f28892b8f12ed411577b9254780615d",
+   "size": 1296
+  },
+  "logs/web/rd7-web-docs-gwlog.log": {
+   "sha256": "331b3048268f3d9ac1f12f198bc41d20d2ee2ca6bf6f39b2f8c23e406ce9015f",
+   "size": 9844
+  },
+  "logs/web/rd7-web-docs-leak.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/web/rd7-web-docs-up.log": {
+   "sha256": "8da6de826af90cdb8fecf3a6876d16656c4efefd698a93a8a78dea3439bdbd79",
+   "size": 13661
+  },
+  "logs/web/rd7-web-docs.log": {
+   "sha256": "375702506ef7146da776abbd8aa05c64d8627bfa1788c76116e2f313aaf52307",
+   "size": 15011
+  },
+  "logs/web/rd7-web-open-down.log": {
+   "sha256": "68d9dd571106f1702282f6fa0206f247510f39667171c6a654ce4d6e4f04fad5",
+   "size": 1296
+  },
+  "logs/web/rd7-web-open-gwlog.log": {
+   "sha256": "b5c0ac87849ec02d177139962459bc6a2af1dde35b05a8a006c5e77a42f40db0",
+   "size": 9846
+  },
+  "logs/web/rd7-web-open-leak.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/web/rd7-web-open-up.log": {
+   "sha256": "8fd2cdcd87f01ec32bdb9dc5ac3b7dc4c240e65a616a256db6537a956bd10c18",
+   "size": 12838
+  },
+  "logs/web/rd7-web-open.log": {
+   "sha256": "6b12f84b8af0a85ea436e088d7f5c920b2b38eaa1a9f8271c44ea154af03eef3",
+   "size": 14662
+  },
+  "results/summary.txt": {
+   "sha256": "a8f8c054bdeb964480c339249a9bbb593c51c2271bd8d263c4a717ab2bb07984",
+   "size": 289
+  }
+ },
+ "previous": {
+  "manifest_sha256": "10dc7a3f4fb303cd8115bb1660dcd6326deeaa829efa66956e40e020dade29ac",
+  "run_id": "2026-11-12_020331Z_sandbox-sessions_69e2112"
+ },
+ "run": {
+  "area": "web-fetch",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T02:17:10Z",
+  "commit": "2722e7518a15567eb087fbe8bc67b993b4e1ea60",
+  "count_unit": "",
+  "date_utc": "2026-11-12T00:45:13Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_004513Z_web-fetch_2722e75",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": null,
+  "record": "imported",
+  "redactions": {
+   "logs/web/rd7-web-docs-gwlog.log": {
+    "private-ip": 27
+   },
+   "logs/web/rd7-web-docs.log": {
+    "email": 1,
+    "private-ip": 1
+   },
+   "logs/web/rd7-web-open-gwlog.log": {
+    "private-ip": 27
+   },
+   "logs/web/rd7-web-open.log": {
+    "email": 1,
+    "private-ip": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "D:\\p2p-ai-ci\\logs",
+  "title": "Web fetch gateway tests and web-e2e on the main stack in docs and open mode",
+  "verdict": "pass",
+  "verdict_reason": "All checks passed."
+ },
+ "schema": 1
+}
