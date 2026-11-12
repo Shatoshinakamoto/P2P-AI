@@ -22,6 +22,27 @@
   `..._170445Z_windows-vm_87282cc` (port check: 5900 and 7100-7102 closed with those settings set) and
   `..._170557Z_windows-vm_87282cc` (the overlay test, 16 checks).
 
+## 2026-11-12 — Model metadata from contributor nodes: allow-listed on both sides
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-20, CWE-116, CWE-200, CWE-284, CWE-400, CWE-494, CWE-770
+- **Severity:** not scored (new feature; a contributor node's metadata now reaches clients, so it is bounded)
+- **Affected:** `P2P-AI-Nodes/Go/internal/node/model_info.go`, `P2P-AI-Gateways/Go/internal/gateway/node_model_info.go`,
+  `api_models.go` (`show`), NODE-SPEC 3.2
+- **What changed:** the new `model_info` command uses the `run_inference` policy on the node (mode, origin,
+  allow-list, loaded model, public-network gate). The node sends only an allow-list of keys with fixed patterns, whole
+  numbers and known capability words. The gateway checks the same allow-list again before caching or answering.
+  Neither side passes the modelfile, template, parameters, license or tokenizer data. The gateway asks only approved,
+  online nodes at or above the key's trust level whose digest matches the catalog pin, at most two per request, with a
+  bounded wait and a cache of at most 256 digests (10 minutes). Node errors are never echoed.
+- **Why it is secure now:** a hostile contributor cannot use `/api/show` to put markup, control characters, large
+  data or host paths in a client's answer (CWE-116, CWE-200, CWE-400). It also cannot learn about or describe a model
+  that the gateway would not route to it (NIST AC-3, AC-4; CWE-494).
+- **Accepted risk:** the numbers are the node's claim (for example, the context length). They are informational and
+  never used for routing or limits. The first answer for a digest is cached for 10 minutes.
+- **Verification:** HistoryTest `model-info` runs. Gateway unit tests (feature required, signed command fields, cache,
+  hostile values, fallback) and node unit tests (record, policy refusals, backend error, hostile values) pass.
+  `embed_e2e.py` passes 10 of 10 with the Go node (metadata) and the Python node (minimal answer).
+
 ## 2026-11-12 — Windows VM container (accepted risk)
 - **Type:** accepted risk
 - **CVE / CWE / advisory:** none; CWE-250, CWE-269

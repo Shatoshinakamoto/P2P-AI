@@ -1,0 +1,11 @@
+id: 2026-11-12_170707Z_windows-vm_c3d03b0
+verdict: partial
+verdict_reason: The KVM-missing stop is the tested result of step 1; the install itself is untested on this machine.
+passed: 0
+failed: 0
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: c3d03b0
+machine: pc

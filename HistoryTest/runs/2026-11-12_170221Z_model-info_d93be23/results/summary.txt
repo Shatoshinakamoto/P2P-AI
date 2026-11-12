@@ -1,0 +1,11 @@
+id: 2026-11-12_170221Z_model-info_d93be23
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 2.8
+commit: d93be2325f08aee018db4d74e243af8da4c072cd
+machine: cloud

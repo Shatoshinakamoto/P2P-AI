@@ -34,6 +34,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from selftrain_e2e import ROOT, Checks, build, child_env, free_port, http, node_command, wait_for  # noqa: E402
 
+# Nodes that answer the model_info command (capabilities feature "model_info_v1").
+MODEL_INFO_NODES = ("go",)
 MODEL = "mock-embed:1b"  # installed and loaded in the mock from the start
 GATEWAY_ID = "embed-e2e"
 
@@ -132,6 +134,19 @@ def main() -> int:
 
         st, r = http(gw_url + "/api/embeddings", method="POST", key=user, timeout=60, body={"model": MODEL, "prompt": "q"})
         c.check(st == 200 and (r or {}).get("embedding") == [1.0, 0.5, -1.0], f"POST /api/embeddings ({st})")
+
+        # /api/show: a node with "model_info_v1" gives the allow-listed metadata; nothing from the modelfile,
+        # template, licence or tokenizer reaches the client (NODE-SPEC 3.2 "Model metadata", CWE-200).
+        st, r = http(gw_url + "/api/show", method="POST", key=user, timeout=60, body={"model": MODEL})
+        r = r or {}
+        raw = json.dumps(r)
+        clean = not any(w in raw for w in ("modelfile", "template", "licen", "tokenizer", "/root/"))
+        if args.node in MODEL_INFO_NODES:
+            ok = (r.get("details") or {}).get("family") == "llama" and \
+                (r.get("model_info") or {}).get("llama.context_length") == 131072 and r.get("capabilities") == ["completion", "tools"]
+            c.check(st == 200 and ok and clean, f"POST /api/show: the node's allow-listed metadata ({st})")
+        else:
+            c.check(st == 200 and r.get("details") == {} and clean, f"POST /api/show: the minimal answer, this node has no model_info ({st})")
 
         st, _ = http(gw_url + "/v1/embeddings", method="POST", key=user, timeout=60, body={"model": "not-there:1b", "input": "x"})
         # Without a model catalog file an unknown name is 503 (no node serves it); with one it is 404.

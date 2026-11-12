@@ -1,0 +1,98 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cba617db4bb5ee2d033b3cf3c0c0eec72b9fe4bb6b309f0fb923d183386bbbd8",
+   "size": 3172
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "36775f784cab6252735b3969dc2ee99211037dc3eaa7bdaa0117fcae0b4ea3a5",
+   "size": 131
+  },
+  "logs/rd29-composels-after.log": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/rd29-composels-before.log": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/rd29-env.log": {
+   "sha256": "49807a3df540478622ef16c3e07342d95c0cc38d65efd350cf6317aa5533630c",
+   "size": 35
+  },
+  "logs/rd29-freeD-gb.log": {
+   "sha256": "1a4656aed6eaa22d3ee5af9007a6335ffd53b52ecd22a08656aa1473045c6bd2",
+   "size": 6
+  },
+  "logs/rd29-images-windows-vm.log": {
+   "sha256": "68a4e290e6fb8804f3b88117ee24c8d9ec2b49fc529d9adfe57122a47a7d100b",
+   "size": 28
+  },
+  "logs/rd29-kernel.log": {
+   "sha256": "309504bfab961330b67e5d42e7d9394858a87f7ab228a82c2277de0a770c70cd",
+   "size": 34
+  },
+  "logs/rd29-kvm-device.log": {
+   "sha256": "7648e56f2fef53029120a5e5ac2675bcfecde67c56609bbd5d0b502cb89c82be",
+   "size": 189
+  },
+  "logs/rd29-setup.log": {
+   "sha256": "559ea5d64697efd51c680c59415f94bd14aa19d9c5c45766e771727e5c8d0bde",
+   "size": 647
+  },
+  "logs/rd29-sha.txt": {
+   "sha256": "cd8ecd8bb2d1b063be3b901269e0fece14ab95e60e2aade08a6d7a2778362de1",
+   "size": 41
+  },
+  "logs/rd29-virt.log": {
+   "sha256": "bb68342c640680daa3f3777b65e8918837e16275d3bc585358807e4d0da41d9c",
+   "size": 12
+  },
+  "logs/rd29-volumes.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "results/summary.txt": {
+   "sha256": "d97851a907294fd26747f33ad007edeb76d62f52bd2cc3399f169032be5aab02",
+   "size": 320
+  }
+ },
+ "previous": {
+  "manifest_sha256": "6bc5e376f9c12288252e3448746b49e163f18a328941d4fffd3d02f7d2dbd587",
+  "run_id": "2026-11-12_170358Z_model-info_d93be23"
+ },
+ "run": {
+  "area": "windows-vm",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T17:07:07Z",
+  "commit": "c3d03b0",
+  "count_unit": "",
+  "date_utc": "2026-11-12T17:07:07Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_170707Z_windows-vm_c3d03b0",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 0,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd29-c3d03b0",
+  "title": "setup.sh --windows --windows-version 11e: KVM check on Docker Desktop (PC)",
+  "verdict": "partial",
+  "verdict_reason": "The KVM-missing stop is the tested result of step 1; the install itself is untested on this machine."
+ },
+ "schema": 1
+}

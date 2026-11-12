@@ -23,8 +23,10 @@ import (
 
 const gb = float64(1 << 30)
 
-// embed is authorised exactly as run_inference (NODE-SPEC 3.2 "Embeddings"): it is inference on a loaded model.
+// embed and model_info are authorised exactly as run_inference (NODE-SPEC 3.2 "Embeddings", "Model metadata"): both
+// are about a loaded model a chat could use, so neither is a way around a rule that blocks one.
 var opNames = map[string]string{"load_model": "LOAD_MODEL", "unload_model": "UNLOAD_MODEL", "run_inference": "RUN_INFERENCE", "embed": "RUN_INFERENCE",
+	"model_info": "RUN_INFERENCE",
 	"cancel_job": "CANCEL_JOB", "health_check": "HEALTH_CHECK"}
 
 type Node struct {
@@ -292,8 +294,9 @@ func (n *Node) Capabilities() map[string]any {
 		"devices": devices, "max_loaded_models": min(n.Cfg.MaxLoadedModels, HardMaxModel), "serve_public_network": n.Cfg.ServePublicNetwork, "loaded": loadedWire(n.loaded()), "mode": n.Cfg.Mode,
 		"recommended_models": recommended, "models": modelNames, "compression": []string{"gzip"}, "version": Version,
 		"workspace": n.workspaceCaps(), "self_training": n.selfTrainingCaps(),
-		// Node-side commands beyond the base set; the gateway sends `embed` only to a node that lists embed_v1.
-		"features": []string{embedFeature}}
+		// Node-side commands beyond the base set; the gateway sends `embed` / `model_info` only to a node that lists
+		// embed_v1 / model_info_v1.
+		"features": []string{embedFeature, modelInfoFeature}}
 	if n.platform != nil {
 		// Routing hint only; the gateway validates every field (NODE-SPEC section 10).
 		caps["platform"] = n.platform
@@ -574,6 +577,18 @@ func (n *Node) HandleCommand(cmd map[string]any) {
 			return
 		}
 		n.handleEmbed(cid, body, name)
+	case "model_info":
+		name := ""
+		for _, m := range loaded {
+			if m.Digest == digest {
+				name = m.Name
+			}
+		}
+		if name == "" {
+			n.result(cid, false, "invalid_argument", "model not loaded", nil)
+			return
+		}
+		n.handleModelInfo(cid, body, name)
 	case "run_inference":
 		jobID := str(body, "job_id")
 		name := ""
