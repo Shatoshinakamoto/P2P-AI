@@ -108,7 +108,7 @@ forced=(NETWORK=passt DHCP=N SAMBA=N VERIFY=Y DEBUG=N LOG=Y PROTECT=Y DISPLAY=di
 clean_env=(
   PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root
   "VERSION=$VERSION" "RAM_SIZE=$RAM_SIZE" "CPU_CORES=$CPU_CORES" "DISK_SIZE=$DISK_SIZE"
-  "USERNAME=$USERNAME" "PASSWORD=$PASSWORD" "USER_PORTS=$USER_PORTS" "KVM=${KVM:-Y}"
+  "USERNAME=$USERNAME" "PASSWORD=$PASSWORD" "USER_PORTS=${USER_PORTS:-}" "KVM=${KVM:-Y}"
   "${forced[@]}"
 )
 unset PASSWORD
