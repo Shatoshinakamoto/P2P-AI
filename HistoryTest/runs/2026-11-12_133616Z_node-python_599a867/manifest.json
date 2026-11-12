@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "f0953c60d9baf3565d182506e8c02d5bb2e448983995dab523e2bd0ad199300b",
+   "size": 1339
+  },
+  "command.txt": {
+   "sha256": "08344bb069e85ecab1431575a6c27ce6fc1ca748c6a345ba2f38c60a0e918412",
+   "size": 62
+  },
+  "environment.md": {
+   "sha256": "37114689067bbd25062585ac92acda8b644fea8cbe64d0f989b33b4e93d39064",
+   "size": 130
+  },
+  "logs/py-unit.log": {
+   "sha256": "b64e4e56befda5e200a84d5c5aa79ee49a6a41b465bcbe76e9bbe0a81add7443",
+   "size": 204
+  },
+  "results/summary.txt": {
+   "sha256": "28bd50710f11784e65aabfbfd560958ce3c62803a9eaa9acb27d814459674668",
+   "size": 257
+  }
+ },
+ "previous": {
+  "manifest_sha256": "5bcefe0451f8d96f88999aed2a8443badf884bb61964e5f089d801f7882537a2",
+  "run_id": "2026-11-12_131200Z_pull-heartbeat_756743c-5"
+ },
+ "run": {
+  "area": "node-python",
+  "branch_or_pr": "claude/project-thread-gz8gbn",
+  "collected_utc": "2026-11-12T13:36:16Z",
+  "commit": "599a867b4ca4ed3dddfdb5808fc682e798316a04",
+  "count_unit": "",
+  "date_utc": "2026-11-12T13:36:16Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_133616Z_node-python_599a867",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 828,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Build platform roadmap phases 2 to 7",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Python node suite with the embed command",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

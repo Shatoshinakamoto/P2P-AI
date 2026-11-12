@@ -1,0 +1,1 @@
+python -m pytest -q tests (P2P-AI-Nodes/Python, scratch venv)

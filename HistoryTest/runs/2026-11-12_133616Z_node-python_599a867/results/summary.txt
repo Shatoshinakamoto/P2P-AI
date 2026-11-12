@@ -1,0 +1,11 @@
+id: 2026-11-12_133616Z_node-python_599a867
+verdict: pass
+verdict_reason: not recorded
+passed: 828
+failed: 0
+skipped: 7
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 599a867b4ca4ed3dddfdb5808fc682e798316a04
+machine: cloud
