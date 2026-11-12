@@ -7,6 +7,15 @@
 - **Why it is secure now:** least privilege (read class, NIST AC-6, AC-3), input validation of caller and node data (NIST SI-10; ASVS V5.1), bounded resource use (CWE-400, CWE-770). This follows the project's standards; it is not a compliance claim.
 - **Verification:** see the changelog entry of the same date and [features/code-nav.md](features/code-nav.md) section 8.
 
+## 2026-11-12 — Peer-gateway archive offers the web app only from signed images
+- **Type:** hardening
+- **CVE / CWE / advisory:** none. CWE-494 (running an unverified image)
+- **Severity:** not applicable (no vulnerability fixed)
+- **Affected:** `scripts/release.py` (peer-gateway product)
+- **What changed:** the archive names the web and ingress images by registry digest (each cosign-signed by `publish`), and the README offers the `web` profile only when both were published, always with `--no-build`, so a missing image never falls back to a locally built or re-tagged one.
+- **Why it is secure now:** integrity by digest pinning and signature (NIST SI-7, SR-4; SLSA). This follows the project's standards; it is not a compliance claim.
+- **Verification:** `python3 -I scripts/test_release.py` (README without web images has no web step; with them, every variable is one that `deploy/gateway/compose.yml` reads).
+
 ## 2026-11-12 — Rust node: idle-time self-training with the Go node's controls
 - **Type:** hardening (controls of a new, off-by-default feature in the Rust node) and accepted risk
 - **CVE / CWE / advisory:** none. CWE-636 (not failing securely), CWE-770 and CWE-400 (unbounded idle work, a request that cannot be stopped), CWE-1287 and CWE-20 (types and formats of the config block and the command body), CWE-918 (server-side request forgery through the backend URL), CWE-295 (certificate validation), CWE-444 (inconsistent HTTP framing), CWE-532 and CWE-117 (prompts, answers and names in logs), CWE-78 (no program run for the Windows readings).

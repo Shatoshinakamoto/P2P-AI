@@ -162,6 +162,7 @@ curl --fail -sS -X POST https://gw.example.org:8080/v1/admin/nodes/approve --res
 | `GATEWAY_NODE_PORT` | port | `8090` | 1-65535 | no | Host port nodes use: `https://<host>:<port>`. |
 | `GATEWAY_TLS_DIR` | path | `./tls` | a folder with `gateway.crt` and `gateway.key` | no | Mounted read-only at `/tls`. The TLS attach test points it at a temporary folder. |
 | `P2P_GATEWAY_IMAGE` | image | `p2p-ai/gateway:go` | image reference | no | Use a published image instead of building; pin it by digest. |
+| `P2P_WEB_IMAGE`, `P2P_INGRESS_IMAGE` | image | `p2p-ai/web:dev`, `p2p-ai/ingress:dev` | image reference | no | Images of the web app and its TLS front (profile `web`). The peer-gateway release archive lists both, pinned by digest, in `RELEASE-IMAGES.env` ([../features/release-products.md](../features/release-products.md)); start with `--no-build` so a local tag is never used. |
 
 Fixed in the file: `GATEWAY_LISTEN=0.0.0.0:8080`, `GATEWAY_NODE_LISTEN=0.0.0.0:8090`, `GATEWAY_TLS_CERT=/tls/gateway.crt`, `GATEWAY_TLS_KEY=/tls/gateway.key`, `GATEWAY_NODE_KEY_FILE=/data/gateway-node.key`, `GATEWAY_NODE_PUBKEY_FILE=/pub/gateway_public_key_hex`, `GATEWAY_NODE_APPROVALS_FILE=/data/node-approvals.json`, `GATEWAY_STATE_FILE=/data/gateway-state.json`, `GATEWAY_P2P_ONLY=true`, `GATEWAY_ALLOW_PRIVATE_NODES=false`, `GATEWAY_MAX_BODY_BYTES=16777216`. There is no `GATEWAY_ALLOW_INSECURE_HTTP`.
 

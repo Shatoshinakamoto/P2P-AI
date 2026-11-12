@@ -200,9 +200,11 @@ PRODUCTS: dict[str, dict[str, object]] = {
             "ingress": "P2P_INGRESS_IMAGE",
         },
     },
+    # The public gateway plus its optional HTTPS web app (profile "web" of deploy/gateway/compose.yml:
+    # the web app and its TLS front, the ingress image). The web images are listed when published.
     "peer-gateway": {
         "paths": ["LICENSE", "NOTICE", "deploy/gateway", "deploy/generate_env.py"],
-        "images": {"gateway": "P2P_GATEWAY_IMAGE"},
+        "images": {"gateway": "P2P_GATEWAY_IMAGE", "web": "P2P_WEB_IMAGE", "ingress": "P2P_INGRESS_IMAGE"},
     },
 }
 # Executable binaries (`binaries` command): the Go gateway, Go federation hub, Go node and the Go
@@ -867,9 +869,15 @@ def product_texts(product: str, version: str, commit: str, images: dict[str, str
                  "5. Open https://localhost:3000"]
     else:
         steps = ["2. cd deploy/gateway, then follow the steps at the top of compose.yml (.env, tls/).",
-                 "3. Add the line from RELEASE-IMAGES.env to .env, so Compose runs the signed image:",
-                 f"     P2P_GATEWAY_IMAGE={images['gateway']}",
-                 "4. docker compose up -d --no-build   (--no-build: never build from source here)"]
+                 "3. Add the lines from RELEASE-IMAGES.env to .env, so Compose runs the signed images:"]
+        steps += [f"     {names[n]}={ref}" for n, ref in images.items()]
+        steps += ["4. docker compose up -d --no-build   (--no-build: never build from source here)"]
+        # SECURITY: the web profile is offered only when both of its images were published and signed,
+        # so --no-build never falls back to a local tag that nobody verified (SLSA, NIST SI-7).
+        if "web" in images and "ingress" in images:
+            steps += ["5. Optional HTTPS web app on port 3000: set GATEWAY_PUBLIC_HOST (a name in the gateway",
+                      "   certificate) and the WEB_* settings in .env (docs/configuration/gateway-compose.md), then",
+                      "     docker compose --profile web up -d --no-build"]
     return {"RELEASE-IMAGES.env": "\n".join(env) + "\n", "README-RELEASE.txt": "\n".join(head + steps) + "\n"}
 
 
