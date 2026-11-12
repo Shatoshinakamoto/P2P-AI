@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "39bfb92b732704a0a097b9b6fac7bdab701398ed779c4a8750ba3406dc10c82f",
+   "size": 1505
+  },
+  "command.txt": {
+   "sha256": "7d3326cb605d8a918cac9a986140c9dd843a3c1ae9c3b50be20a979a83c1bdad",
+   "size": 104
+  },
+  "environment.md": {
+   "sha256": "cf5e044e783862595f0339954b4559c7598b2a0aa05f5de6350caa8e95378e96",
+   "size": 215
+  },
+  "logs/output.log": {
+   "sha256": "74e234e4fdd15c506a990b485dfbacc85fb9458c5614d0c9503057ebee999801",
+   "size": 2104
+  },
+  "results/summary.txt": {
+   "sha256": "cd650501f861066187a57e804345459dcc01ea5e23eaee91b2acf10f0a08408f",
+   "size": 306
+  }
+ },
+ "previous": {
+  "manifest_sha256": "f914dacdd4b221cc2c52b4ff43378f45604af364b42dcdd5af7cf0fd6a511b50",
+  "run_id": "2026-11-12_150440Z_decentralized-site-image_036af52"
+ },
+ "run": {
+  "area": "decentralized-site-image",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "036af5221975f0e4f098e7b799b8cce64ed3f1a2",
+  "count_unit": "",
+  "date_utc": "2026-11-12T15:04:40Z",
+  "dirty": false,
+  "duration_s": 1.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_150440Z_decentralized-site-image_036af52-2",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add opt-in gateway and node discovery",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Dockerfile pin check incl. Dockerfile.site",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

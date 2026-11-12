@@ -51,6 +51,30 @@
 - **Verification:** `TestSanitizeComposeIdempotent`; run `2026-11-12_145113Z_compose-broker_4fbdeb6` (gateway suite,
   race detector).
 
+## 2026-11-12 — Federation Hub site image: hardened build and zlib1g upgrade
+- **Type:** hardening, CVE remediation (in a new image)
+- **CVE / CWE / advisory:** CVE-2026-76844 and CVE-2026-85091 (zlib1g, HIGH, fixed in Debian 13 `1:1.3.dfsg+really1.3.1-1+deb13u1`). Designed against CWE-494, CWE-250, CWE-798
+- **Severity:** HIGH per trivy's database (CVSS 8.6 and 8.1, Red Hat, as in [files/image-vulnerability-review.md](files/image-vulnerability-review.md)). Not looked up again on NVD. KEV: not listed as of the 2026-11-09 check in that review.
+- **Affected:** `deploy/Dockerfile.site` (new), `scripts/site-image-smoke.sh` (new).
+- **What changed:**
+  - The first build of the image carried the base image's zlib1g, with two fixable HIGH findings.
+  - The runtime stage now upgrades the base packages from the pinned APT snapshot, as the TypeScript gateway image does.
+  - The rescan shows 0 fixable HIGH/CRITICAL.
+  - Other build and runtime hardening:
+    - the runtime has no package manager;
+    - the container runs as uid 10001 and writes only to `/data`;
+    - a build CA is a BuildKit secret only;
+    - the base is pinned by digest.
+- **Why it is secure now:**
+  - Flaw remediation (NIST SI-2), with baseline configuration and least functionality (NIST CM-2, CM-7).
+  - A non-root container that runs with a read-only root, all capabilities dropped and no-new-privileges (CIS Docker 4.1, 5.3, 5.12).
+- **Verification:**
+  - `docker build` succeeded.
+  - trivy 0.76.1 `--severity HIGH,CRITICAL --ignore-unfixed` reported 0 findings.
+  - `scripts/site-image-smoke.sh` passed 10 of 10.
+  - `check-dockerfile-pins.py` reported 0 violations.
+  - Evidence: HistoryTest runs `decentralized-site-image` of 2026-11-12.
+
 ## 2026-11-12 — Federation Hub site: pool requests with project pseudonyms
 - **Type:** hardening (new outbound path, privacy by design)
 - **CVE / CWE / advisory:** none. Designed against CWE-359, CWE-330, CWE-732, CWE-522, CWE-20, CWE-400, CWE-209, CWE-918

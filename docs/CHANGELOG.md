@@ -28,6 +28,14 @@ volunteer's own engine behind a broker). Design part B, step 5.
 - Gateway `compose_policy.go`: the sanitizer keeps its own `security_opt: ["no-new-privileges:true"]`, so a second
   pass over a sanitized document is `safe` and unchanged (the broker's check).
 
+## 2026-11-12 - Federation Hub site image
+
+### Added
+- `deploy/Dockerfile.site`: the image of the decentralized gateway with the web app. It uses the pinned Debian 13 Node
+  base and OS packages upgraded from the APT snapshot, runs as uid 10001 with state under `/data`, and has no package
+  manager ([files/site-image.md](files/site-image.md)).
+- `scripts/site-image-smoke.sh`: a hardened smoke test of the image ([commands/site-image-smoke.md](commands/site-image-smoke.md)).
+
 ## 2026-11-12 - Federation Hub site: pool requests (slice 7i)
 
 ### Added

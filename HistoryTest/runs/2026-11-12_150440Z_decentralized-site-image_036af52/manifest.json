@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "d1a2cf0d26df493a1eb69a14a27bba87acc6600ce6ec396c5461a0b7852d3661",
+   "size": 1596
+  },
+  "command.txt": {
+   "sha256": "f4061c6f745357075400a81201cf9dbec853f6f00c9bb925111b3509fdedb0d0",
+   "size": 401
+  },
+  "environment.md": {
+   "sha256": "7000aa4509196ca0b5048a73c3103fdc556c9ee8398ad72f1951427a972c5c0b",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "0ee03de50b1aadbeda320288dc32d8baab0f691ee52ad51dd543561387550c0d",
+   "size": 2430
+  },
+  "results/summary.txt": {
+   "sha256": "478dc925864db7db98fff2e91cb271e637302a305dbaed74bdf94e2fe8c37c91",
+   "size": 304
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a5320db8f602a914aa2ff6fffd086e737d67a4f7609012a9d60b21c883fa591b",
+  "run_id": "2026-11-12_150438Z_decentralized-site-image_036af52"
+ },
+ "run": {
+  "area": "decentralized-site-image",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "036af5221975f0e4f098e7b799b8cce64ed3f1a2",
+  "count_unit": "",
+  "date_utc": "2026-11-12T15:04:40Z",
+  "dirty": false,
+  "duration_s": 0.2,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_150440Z_decentralized-site-image_036af52",
+  "kind": "scan",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Add opt-in gateway and node discovery",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "trivy scan of the site image",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -399,3 +399,7 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_145809Z_web-browse_2670af5,2026-11-12T14:58:09Z,web-browse,2670af5,,user PC (Windows),pass,40,0,,"Browser image with CA bundle, web_browse and web_fetch, egress mode docs (PC Docker, re-run of rd21)"
 2026-11-12_145858Z_compose-broker_4fbdeb6,2026-11-12T14:58:58Z,compose-broker,4fbdeb6,claude/project-thread-zbymsc,cloud container,pass,13,0,0,Volunteer stack with the docker-tests overlay (second repeat)
 2026-11-12_150352Z_compose-broker_9b547cd,2026-11-12T15:03:52Z,compose-broker,9b547cd,claude/project-thread-zbymsc,cloud container,pass,6,0,0,Post-merge check: broker and gateway compose tests after merging main
+2026-11-12_150426Z_decentralized-site-image_036af52,2026-11-12T15:04:26Z,decentralized-site-image,036af52,,cloud container,pass,,,,Build the Federation Hub site image
+2026-11-12_150438Z_decentralized-site-image_036af52,2026-11-12T15:04:38Z,decentralized-site-image,036af52,,cloud container,pass,,,,Hardened smoke test of the site image
+2026-11-12_150440Z_decentralized-site-image_036af52,2026-11-12T15:04:40Z,decentralized-site-image,036af52,,cloud container,pass,,,,trivy scan of the site image
+2026-11-12_150440Z_decentralized-site-image_036af52-2,2026-11-12T15:04:40Z,decentralized-site-image,036af52,,cloud container,pass,,,,Dockerfile pin check incl. Dockerfile.site

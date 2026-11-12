@@ -50,7 +50,9 @@ Project names: **P2P-AI-Nodes** (was Project A), **P2P-AI-Gateways** (was Projec
 | [features/toolkit-orchestration.md](features/toolkit-orchestration.md) | Experimental toolkit helpers: `environments` (OS environments for models), `context_symbols`, tool-call statistics for dashboards, registry `os` tag, planned OS toolkits |
 | [commands/load-test.md](commands/load-test.md) | `scripts/load_test.py` and `scripts/load-soak.sh`: concurrent load and soak tests against the two-node test stack, with resource sampling and pass thresholds |
 | [configuration/compose-load.md](configuration/compose-load.md) | `deploy/compose.load.yml`: the load-test overlay (loopback port, test-only raised limits) |
+| [commands/site-image-smoke.md](commands/site-image-smoke.md) | `scripts/site-image-smoke.sh`: hardened smoke test of the Federation Hub site image |
 | [commands/sast-gate.md](commands/sast-gate.md) | `scripts/sast_gate.py`: the SAST gate of the CI job `sast` (Bandit, gosec, Semgrep); new high-severity findings fail unless the reviewed baseline accepts them |
+| [files/site-image.md](files/site-image.md) | `deploy/Dockerfile.site`: the Federation Hub site image, its defaults, the settings a Compose service sets, and an example service |
 | [files/sast-baseline.md](files/sast-baseline.md) | `.sast-baseline.json`: every reviewed and accepted high-severity SAST finding, with its reason |
 | [commands/setup-ps1-pc-check.md](commands/setup-ps1-pc-check.md) | `scripts/setup-ps1-pc-check.sh`: the Windows `setup.ps1` check against a TLS gateway on the same PC (PowerShell 5.1 and 7, single node and three OSes) |
 | [commands/pull-heartbeat-e2e.md](commands/pull-heartbeat-e2e.md) | `scripts/pull_heartbeat_e2e.py`: native end-to-end check that a node stays online at the gateway while it downloads a model (real Go gateway, any of the five nodes, slow mock pull) |
