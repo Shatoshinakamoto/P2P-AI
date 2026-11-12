@@ -1,3 +1,11 @@
+## 2026-11-12 — Federation Hub: nested hubs with a loop check and a depth limit
+- **Type:** hardening (new trust path, controlled)
+- **CVE / CWE / advisory:** none. Designed against CWE-835 (loops), CWE-400, CWE-20, CWE-807; NIST AC-4, SP 800-57
+- **Severity:** not applicable (no CVE).
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/federation_nested.go` (new), `federation_hub.go` (config check, record parser, hello answer, dispatch), `federation_member.go` (fed_infer, connect, record), `federation_hub_place.go` (pin header), `server.go`, `api_models.go`.
+- **What changed:** a gateway may be a hub and a member at once, so requests can cross several hubs.
+- **Why it is secure now:** a request names the hubs it crossed (`hub_path`, 1-4 distinct validated ids). A hub refuses one that holds its own id or already crossed four hubs, at admission and again before dispatch, and a gateway never joins its own hub (CWE-835). A member whose self-reported depth is above 3 is not routed (CWE-400). The nested record fields are all-or-nothing and bounded (CWE-20); they are display and placement data and never raise trust. Effective trust stays the lowest along the chain, because each level plans with its own trust in its members (NIST AC-4, CWE-807). The upstream user pseudonym is re-keyed by each hub's own HMAC, so no level learns another's key ids. The member key and token files must differ from the hub's key and members files (SP 800-57 key separation). Compatibility is fail-safe: new fields go only to peers that announced them. The cluster pin header gets the same one-value, allow-list, no-echo check as `X-P2P-Project`.
+- **Verification:** HistoryTest runs listed in the PR (`go test ./...` in `P2P-AI-Gateways/Go`, `-race` on the hub tests). Nine code mutations (both loop checks, the depth limit, the hub_path append, the self-join check, the duplicate-id check, the hello feature, the pseudonym chain, the pin) each make a new test fail.
 ## 2026-11-12 — Federation Hub site: placement view and bounded "what if"
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Designed against CWE-20, CWE-400, CWE-359, CWE-79

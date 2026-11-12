@@ -52,7 +52,7 @@ a redirect. Answers larger than 64 KiB (16 MiB for a heartbeat) are refused.
 
 | Path | Auth | Member sends | Hub answers |
 |---|---|---|---|
-| `/v1/member/hello` | `Bearer <enrollment token>` | `{protocol_version: 1, identity: {member_id, public_key_hex, key_algorithm: "ed25519"}, client_nonce_hex, software}` | `{hub_id, server_nonce_hex}`; 401 or 403 when the token is refused |
+| `/v1/member/hello` | `Bearer <enrollment token>` | `{protocol_version: 1, identity: {member_id, public_key_hex, key_algorithm: "ed25519"}, client_nonce_hex, software}` | `{hub_id, server_nonce_hex, features?}`; 401 or 403 when the token is refused. `features` holds `nested_v1` on a hub that takes the nested record fields (section 2.2) |
 | `/v1/member/auth` | none | `{member_id, signature_hex}` | `{session_token}` (16-512 printable characters) |
 | `/v1/member/heartbeat` | `Bearer <session_token>` | `{capacity: {...}}` (section 2.2) | `{commands: [envelope, ...]}`, at most 32; 401 makes the member join again |
 | `/v1/member/command_result` | `Bearer <session_token>` | `{command_id, request_id?, status, result?, error?}` (section 2.4) | any 2xx |
@@ -83,6 +83,13 @@ so the hub is never offered a model the member would refuse. At most 256 models.
 federation slots left, the gateway's per-key limit and its global limit. When the usage store cannot be read,
 `quota_remaining_tokens` is 0 and `usage_unavailable` is true.
 
+**Nested fields (slice 7g, 2026-11-12).** When the hub's hello answer lists `nested_v1`, the record also carries
+`gateways`, `depth` and `kind` (all three or none): a plain gateway sends `1`, `0`, `"go"`; a gateway that is also a
+hub sends `"hub"`, `gateways` = itself plus the sum over its approved, routed members (at most 100 000) and `depth` =
+1 + its deepest such member (0 while it has none). A hub refuses a record with only some of them, `gateways` outside
+1-100 000, a negative or fractional `depth` or another `kind`, and does not route a member whose `depth` is above 3.
+An older hub never sees these fields.
+
 ### 2.3 Commands
 
 `fed_infer` body (unknown fields are refused):
@@ -96,6 +103,7 @@ federation slots left, the gateway's per-key limit and its global limit. When th
 | `min_trust` | yes | `trusted` or `public`; `private` is refused (`private_not_federated`) |
 | `stream` | no | `false` only in this slice (`true` answers `unsupported`) |
 | `user` | no | an opaque per-hub-user pseudonym, `[A-Za-z0-9._:-]{1,64}`; one user holds at most half of the federation slots |
+| `hub_path` | no | slice 7g: the ids of the hubs the request crossed, root first; 1-4 distinct hub ids. Sent only to a member whose record carried the nested fields. A member that is also a hub refuses the request (`federation_loop`) when the list holds its own hub id or already has 4 entries |
 
 `fed_cancel` body: exactly `{request_id}`. The answer says whether the request was running (`cancelled: true`).
 
@@ -236,6 +244,8 @@ code, so there is nothing new to check for CVEs; the Go toolchain is covered by 
 | `auth_refused` | The hub refused the signature, or the member is not approved yet |
 | `bad_hub_answer` | The hub answered with a redirect, an error status or a malformed body |
 | `hub_id_changed` | The hub URL now reaches a different hub; check the URL, then restart |
+| `federation_loop` | This gateway is also a hub and `GATEWAY_FEDERATION_URL` reaches its own hub (same hub id). Point it at the parent hub |
+| `command_refused` with code `federation_loop` | The request already crossed this hub or four hubs: two hubs are members of each other, or the chain is too deep. Revoke one direction |
 | `rejected` grows | Commands fail verification: wrong `GATEWAY_FEDERATION_HUB_KEYS` (a rotation not listed yet), clock skew over 30 s, or replays; the log has a `command_rejected` record with the code |
 | Requests answer `no_eligible_node` | No node at the effective level holds the model; lower `GATEWAY_FEDERATION_MIN_NODE_TRUST` only if public nodes may see federated prompts |
 | Requests answer `quota_exceeded` | `GATEWAY_FEDERATION_MONTHLY_TOKENS` is used up for this month |

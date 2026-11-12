@@ -252,7 +252,7 @@ func (rm *rawMember) beat(rec Map) (int, []Map) {
 		raw, _ := json.Marshal(x)
 		// SECURITY check of the hub side: every command verifies with the member's own strict
 		// verifier and the pinned hub key.
-		cmd, code := v.verify(raw, "hub-1", time.Now().Unix())
+		cmd, code := v.verify(raw, rm.he.h.hubID, time.Now().Unix())
 		if code != "" {
 			rm.t.Fatalf("hub command does not verify: %s", code)
 		}
@@ -316,6 +316,12 @@ func (rm *rawMember) nextCommand(rec Map) Map {
 	return nil
 }
 
+// memberAndHub turns on the member side of a hub configuration (nested hubs, slice 7g).
+func memberAndHub(c *Config, dir string) {
+	c.Federation, c.FederationURL, c.FederationHubKeys = "on", "https://hub.example", []string{strings.Repeat("ab", 32)}
+	c.FederationTokenFile, c.FederationKeyFile = filepath.Join(dir, "t"), filepath.Join(dir, "k")
+}
+
 func TestFederationHubConfigValidation(t *testing.T) {
 	dir := t.TempDir()
 	base := func(mod func(*Config)) error {
@@ -330,6 +336,9 @@ func TestFederationHubConfigValidation(t *testing.T) {
 	if err := base(nil); err != nil {
 		t.Fatalf("valid hub config refused: %v", err)
 	}
+	if err := base(func(c *Config) { memberAndHub(c, dir) }); err != nil {
+		t.Fatalf("hub and member (nested hubs) refused: %v", err)
+	}
 	bad := map[string]func(*Config){
 		"bad switch":         func(c *Config) { c.FederationHub = "yes" },
 		"no listen":          func(c *Config) { c.FederationHubListen = "" },
@@ -340,9 +349,14 @@ func TestFederationHubConfigValidation(t *testing.T) {
 		"no members file":    func(c *Config) { c.FederationHubMembersFile = "" },
 		"key = members file": func(c *Config) { c.FederationHubMembersFile = c.FederationHubKeyFile },
 		"key = plan key":     func(c *Config) { c.PlanKeyFile = c.FederationHubKeyFile },
-		"member and hub": func(c *Config) {
-			c.Federation, c.FederationURL, c.FederationHubKeys = "on", "https://hub.example", []string{strings.Repeat("ab", 32)}
-			c.FederationTokenFile, c.FederationKeyFile = filepath.Join(dir, "t"), filepath.Join(dir, "k")
+		// Slice 7g: a hub may be a member too, but never with a shared key or token file.
+		"member key = hub key": func(c *Config) {
+			memberAndHub(c, dir)
+			c.FederationKeyFile = c.FederationHubKeyFile
+		},
+		"member token = hub members file": func(c *Config) {
+			memberAndHub(c, dir)
+			c.FederationTokenFile = c.FederationHubMembersFile
 		},
 		"redis": func(c *Config) { c.RedisURL = "redis://127.0.0.1:6379" },
 	}

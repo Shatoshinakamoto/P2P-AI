@@ -2480,8 +2480,12 @@ func (g *Gateway) infer(w http.ResponseWriter, r *http.Request, key *APIKey, c *
 		if pe != nil {
 			return pe
 		}
+		pin, ce := hubProjectClusterHeader(r)
+		if ce != nil {
+			return ce
+		}
 		if project != "" {
-			finals = g.hub.preferPlaced(project, trust, finals)
+			finals = g.hub.preferPlaced(project, pin, trust, finals)
 		}
 	}
 	if len(finals) == 0 && trust != TrustPublic {

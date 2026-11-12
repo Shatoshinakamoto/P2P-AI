@@ -49,8 +49,9 @@ setting off, the route answers 404 or 503.
 Every inference route takes the optional header `X-P2P-Trust: private|trusted|public`, the lowest node trust level the
 request may use ([gateway-trust-levels.md](../features/gateway-trust-levels.md)). Answers carry `X-P2P-Job-Id`.
 On a Federation Hub the chat routes also take `X-P2P-Project`: the site's project pseudonym (32 lowercase hex, else
-400), which makes the hub try that project's placed members first
-([federation-hub.md](../features/federation-hub.md) section 2.7). Other gateways ignore it.
+400), which makes the hub try that project's placed members first, and optionally `X-P2P-Project-Cluster` (a cluster
+pin, empty or a cluster name) ([federation-hub.md](../features/federation-hub.md) section 2.7). Other gateways ignore
+both.
 
 ## Jobs and usage
 
