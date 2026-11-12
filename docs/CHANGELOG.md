@@ -1,3 +1,13 @@
+## 2026-11-12 - C++ node answers `embed`: embeddings on all five nodes (NODE-SPEC 3.2)
+
+### Added
+- C++ node (`src/embed.cpp`): the `embed` command under the `run_inference` policy, as a counted job on a job thread
+  with a 120 s backend timeout, and `features: ["embed_v1"]` in capabilities. Same bounds and answer checks as the
+  other four nodes; 4 integration tests in `tests/integration.cpp`. `scripts/embed_e2e.py --node cpp` passes, so every
+  node of the network can now serve `/v1/embeddings`, `/api/embed`, `/api/embeddings` and the context pool's dense
+  retrieval through the Go gateway.
+- Test mock Ollama (`tests/integration.cpp`): `/api/embed`, with knobs for an invalid or failing backend.
+
 ## 2026-11-12 - web_browse: the Playwright container of the all-in-one stack
 
 Requested by Pheonix on 2026-11-12 (keep the Playwright container in the all-in-one volunteer stack).

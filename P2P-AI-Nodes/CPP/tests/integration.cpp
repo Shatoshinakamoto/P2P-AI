@@ -6,6 +6,8 @@
 #include <condition_variable>
 #include <map>
 #include <cstdlib>
+#include <cstring>
+#include <tuple>
 #include <filesystem>
 #include <sstream>
 #include <thread>
@@ -54,7 +56,28 @@ struct MockOllama : Srv {
   std::atomic<int> gen_status{0};
   std::atomic<bool> endless{false}, endless_ended{false};
   std::atomic<size_t> endless_sent{0};
+  // /api/embed (NODE-SPEC 3.2 embed tests): by default vector i is [len(input_i), 0.5, -1] padded to `dimensions` and
+  // prompt_eval_count is the number of inputs; embed_reply (when not null) replaces the answer, a non-zero
+  // embed_status fails with that status and a body the node must not echo. Guarded by mu, like embeds.
+  json embed_reply;
+  int embed_status = 0;
+  std::vector<json> embeds;
   MockOllama() {
+    s.Post("/api/embed", [this](const httplib::Request& q, httplib::Response& r) {
+      json b = json::parse(q.body);
+      std::lock_guard<std::mutex> g(mu);
+      embeds.push_back(b);
+      if (embed_status) { r.status = embed_status; r.set_content(R"({"error":"backend failure"})", "application/json"); return; }
+      if (!embed_reply.is_null()) { r.set_content(embed_reply.dump(), "application/json"); return; }
+      size_t dims = b.value("dimensions", 3);
+      json vecs = json::array();
+      for (auto& x : b["input"]) {
+        json v = json::array({(double)x.get<std::string>().size(), 0.5, -1.0});
+        while (v.size() < dims) v.push_back(0.0);
+        vecs.push_back(v);
+      }
+      r.set_content(json{{"embeddings", vecs}, {"prompt_eval_count", b["input"].size()}}.dump(), "application/json");
+    });
     s.Post("/api/pull", [this](const httplib::Request&, httplib::Response& r) {
       pulls++;
       std::vector<json> ev;
@@ -1943,4 +1966,129 @@ TEST(self_training_shutdown_gives_up_on_an_eval_stuck_in_a_slow_probe) {
   CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(1500));
   // Once the probe returns the eval sees the stop flag and frees its slot (~Node also joins it).
   CHECK(wait_until([&] { return !t.n->eval_busy(); }, 5));
+}
+
+// ---- The embed command (src/embed.cpp, NODE-SPEC 3.2 "Embeddings"); same cases as the Go node's embed_test.go, the
+// Python node's tests/test_embed.py, the TypeScript node's test/embed.test.ts and the Rust node's tests. SECURITY
+// tests: hostile inputs and backend answers (CWE-20, CWE-400, CWE-209), policy parity with run_inference (CWE-284)
+// and the job slot.
+namespace {
+json embed_cmd(const std::string& id, json body) {
+  if (!body.contains("request_id")) body["request_id"] = "em_" + id;
+  if (!body.contains("model_digest")) body["model_digest"] = D1;
+  return {{"command_id", id}, {"type", "embed"}, {"embed", body}};
+}
+std::vector<float> unpack(const json& s, size_t dims) {
+  std::vector<uint8_t> b;
+  CHECK(base64_decode(s.get<std::string>(), b));
+  CHECK_EQ(b.size(), 4 * dims);
+  std::vector<float> v(dims);
+  for (size_t j = 0; j < dims; j++) {
+    uint32_t u = 0;
+    for (int k = 0; k < 4; k++) u |= (uint32_t)b[4 * j + k] << (8 * k);
+    std::memcpy(&v[j], &u, 4);
+  }
+  return v;
+}
+size_t embed_calls(MockOllama& o) { std::lock_guard<std::mutex> g(o.mu); return o.embeds.size(); }
+json embed_answer(MockGateway& g, Node& n, const json& c) {
+  std::string id = c["command_id"];
+  g.push(c);
+  n.cycle();
+  CHECK(wait_until([&] { return g.result(id).contains("ok"); }));
+  n.wait_jobs();
+  return g.result(id);
+}
+}  // namespace
+
+TEST(embed_vectors) {
+  MockGateway g; MockOllama o;
+  o.set_loaded({{"llama3.2:1b", D1, 1, 10}});
+  Node n(make_cfg(g, o));
+  n.cycle();
+  CHECK(g.last_caps()["features"] == json::array({"embed_v1"}));
+  json r = embed_answer(g, n, embed_cmd("e1", {{"input", {"hello", "hi"}}, {"dimensions", 3}, {"truncate", true}, {"options", {{"context_tokens", 2048}}}}));
+  CHECK(is_ok(r));
+  const json& e = r["embed"];
+  CHECK(e["dims"] == 3);
+  CHECK(e["prompt_eval_count"] == 2);
+  CHECK(unpack(e["vectors_b64"][0], 3) == std::vector<float>({5, 0.5f, -1}));
+  CHECK(unpack(e["vectors_b64"][1], 3)[0] == 2.0f);
+  // The node sends the model by its own name and passes only the allowed options.
+  json want = {{"model", "llama3.2:1b"}, {"input", {"hello", "hi"}}, {"truncate", true}, {"dimensions", 3}, {"options", {{"num_ctx", 2048}}}};
+  { std::lock_guard<std::mutex> lk(o.mu); CHECK(o.embeds.back() == want); }
+  CHECK_EQ(n.exec->active_jobs(), 0u);
+}
+
+TEST(embed_refusals) {
+  MockGateway g; MockOllama o;
+  o.tags.push_back({"random-model:1", std::string(64, 'f')});
+  o.set_loaded({{"llama3.2:1b", D1, 1, 10}, {"random-model:1", std::string(64, 'f'), 1, 10}});
+  Node n(make_cfg(g, o));
+  n.cycle();
+  json many = json::array();
+  for (size_t i = 0; i <= EMBED_MAX_INPUTS; i++) many.push_back("x");
+  std::string large(EMBED_MAX_INPUT_BYTES + 1, 'a');
+  std::vector<std::tuple<std::string, json, std::string>> cases = {
+      {"bad-id", {{"request_id", "has space"}, {"input", {"a"}}}, "invalid_argument"},
+      {"no-input", {{"input", json::array()}}, "invalid_argument"},
+      {"string-input", {{"input", "a"}}, "invalid_argument"},
+      {"empty-item", {{"input", {"a", ""}}}, "invalid_argument"},
+      {"token-ids", {{"input", {1}}}, "invalid_argument"},
+      {"too-many", {{"input", many}}, "invalid_argument"},
+      {"too-large", {{"input", {large}}}, "invalid_argument"},
+      {"dims", {{"input", {"a"}}, {"dimensions", 0}}, "invalid_argument"},
+      {"dims-bool", {{"input", {"a"}}, {"dimensions", true}}, "invalid_argument"},
+      {"dims-fraction", {{"input", {"a"}}, {"dimensions", 2.5}}, "invalid_argument"},
+      {"truncate", {{"input", {"a"}}, {"truncate", "yes"}}, "invalid_argument"},
+      {"not-loaded", {{"input", {"a"}}, {"model_digest", D2}}, "permission_denied"},
+      {"not-allowed", {{"input", {"a"}}, {"model_digest", std::string(64, 'f')}}, "permission_denied"},
+      {"public-net", {{"input", {"a"}}, {"origin", "public_network"}}, "permission_denied"},
+      {"ctx", {{"input", {"a"}}, {"options", {{"context_tokens", 1e9}}}}, "invalid_argument"},
+  };
+  for (auto& [cid, body, code] : cases) {
+    json r = embed_answer(g, n, embed_cmd(cid, body));
+    if (error_code(r) != code) throw std::runtime_error("embed_refusals " + cid + ": " + r.dump());
+  }
+  CHECK_EQ(embed_calls(o), 0u);  // a refused embed never reaches the backend
+}
+
+TEST(embed_backend_answer_checked) {
+  MockGateway g; MockOllama o;
+  o.set_loaded({{"llama3.2:1b", D1, 1, 10}});
+  Node n(make_cfg(g, o));
+  n.cycle();
+  std::vector<std::tuple<std::string, json, int, std::string>> cases = {
+      {"one vector for two inputs", {{"embeddings", {{1, 2}}}}, 0, "internal"},
+      {"unequal lengths", {{"embeddings", {{1, 2}, {1}}}}, 0, "internal"},
+      {"does not fit a float32", {{"embeddings", {{1e39, 2}, {1, 2}}}}, 0, "internal"},
+      {"empty vectors", {{"embeddings", {json::array(), json::array()}}}, 0, "internal"},
+      {"not a number", {{"embeddings", {{true, 2}, {1, 2}}}}, 0, "internal"},
+      {"not a list", {{"embeddings", "x"}}, 0, "internal"},
+      {"backend error", json(), 500, "unavailable"},
+      {"fine", {{"embeddings", {{1, 2}, {3, 4}}}}, 0, ""},
+  };
+  int i = 0;
+  for (auto& [name, reply, status, code] : cases) {
+    { std::lock_guard<std::mutex> lk(o.mu); o.embed_reply = reply; o.embed_status = status; }
+    json r = embed_answer(g, n, embed_cmd("b" + std::to_string(i++), {{"input", {"a", "b"}}}));
+    bool good = code.empty() ? is_ok(r) && r["embed"]["dims"] == 2 && unpack(r["embed"]["vectors_b64"][1], 2) == std::vector<float>({3, 4})
+                             : !is_ok(r) && error_code(r) == code;
+    // SECURITY: the backend's error is not echoed (CWE-209).
+    if (!good || r.dump().find("backend failure") != std::string::npos) throw std::runtime_error("embed backend " + name + ": " + r.dump());
+    CHECK_EQ(n.exec->active_jobs(), 0u);
+  }
+}
+
+TEST(embed_counts_as_job) {
+  MockGateway g; MockOllama o;
+  o.set_loaded({{"llama3.2:1b", D1, 1, 10}});
+  Config c = make_cfg(g, o);
+  c.max_concurrent_jobs = 0;
+  Node n(c);
+  n.cycle();
+  CHECK_EQ(error_code(embed_answer(g, n, embed_cmd("busy", {{"input", {"a"}}}))), "resource_exhausted");
+  CHECK_EQ(embed_calls(o), 0u);
+  n.exec->shutdown();
+  CHECK_EQ(error_code(embed_answer(g, n, embed_cmd("late", {{"input", {"a"}}}))), "unavailable");
 }

@@ -1,3 +1,12 @@
+## 2026-11-12 — C++ node: the `embed` command
+- **Type:** hardening (new attack surface, controlled)
+- **CVE / CWE / advisory:** none. Same controls as the Go node's entry below: CWE-20, CWE-400 / CWE-770, CWE-284, CWE-209 / CWE-532
+- **Severity:** not applicable (no CVE).
+- **Affected:** `P2P-AI-Nodes/CPP/src/embed.cpp` (new), `node.cpp`, `ollama.cpp`, `executor.cpp`, `p2p.hpp`, `CMakeLists.txt`; `tests/integration.cpp`.
+- **What changed:** the C++ node answers `embed` after the `run_inference` policy, with the same input bounds (1-256 non-empty strings, 8 MiB, whole-number dimensions 1-65536, booleans refused as numbers), a job slot (`max_concurrent_jobs`, rate limit, shutdown) that is freed before the result is posted, a separate Ollama client with a 120 s timeout, the same connect-time address policy and the 64 MiB read bound, and the same answer checks (count, equal lengths 1-65536, finite, fits a float32, 32 MiB total). Float32 values are written little-endian byte by byte, independent of the host. Messages are fixed; the backend's error is never echoed. No new dependencies.
+- **Why it is secure now:** policy parity with chat (NIST AC-3), bounded resources (NIST SC-5), validated backend output (NIST SI-10), no sensitive data in errors (NIST SI-11).
+- **Verification:** `HistoryTest/runs/2026-11-12_140220Z_node-cpp_3338029` (146 passed; 4 embed tests), `HistoryTest/runs/2026-11-12_140302Z_embed_3338029` (real Go gateway and C++ node: 9 of 9). Release build with `-Wall -Wextra`: 0 warnings. Mutation checks: removing the job-slot, float32-range, slot-release, policy mapping or vector-count checks each makes tests fail.
+
 ## 2026-11-12 — web_browse: a headless browser behind the egress proxy, typed text approved by a person
 - **Type:** hardening (new feature with its controls) and accepted risk (Chromium without its own sandbox)
 - **CVE / CWE / advisory:** none open for the shipped versions. Checked live on 2026-11-12 (OSV): `@playwright/mcp`
