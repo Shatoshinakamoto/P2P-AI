@@ -231,6 +231,10 @@ impl Executor {
     pub fn active_jobs(&self) -> usize {
         self.active.lock().unwrap().len()
     }
+    /// Free the slot of a job that did not go through `run` (an `embed` request, crate::embed).
+    pub fn release(&self, id: &str) {
+        self.active.lock().unwrap().remove(id);
+    }
     fn fail(&self, id: &str, code: &str, msg: &str) {
         self.count("jobs_failed");
         (self.emit)(

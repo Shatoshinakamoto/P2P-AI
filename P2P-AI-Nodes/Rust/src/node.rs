@@ -186,6 +186,8 @@ fn op_name(t: &str) -> &'static str {
         "load_model" => "LOAD_MODEL",
         "unload_model" => "UNLOAD_MODEL",
         "run_inference" => "RUN_INFERENCE",
+        // NODE-SPEC 3.2: an embed is authorized exactly like a chat (mode, origin, allow-list, limits).
+        "embed" => "RUN_INFERENCE",
         "cancel_job" => "CANCEL_JOB",
         "health_check" => "HEALTH_CHECK",
         _ => "",
@@ -345,6 +347,8 @@ impl Node {
         if let Some(p) = &self.platform {
             caps["platform"] = p.clone();
         }
+        // NODE-SPEC 3.2: this node answers `embed`; a gateway sends it only to nodes listing the feature.
+        caps["features"] = json!([crate::embed::FEATURE]);
         // Idle-time self-training: `{"enabled": false}` unless the operator opted in (ADR-023).
         caps["self_training"] = selftrain::caps(&self.cfg.self_training);
         let sb = self.sandbox.as_ref().and_then(|s| s.info());
@@ -893,8 +897,60 @@ impl Node {
                 self.jobs.lock().unwrap().push(h);
                 self.result(cid, true, "", "", None)
             }
+            "embed" => {
+                let name = loaded
+                    .iter()
+                    .find(|m| m.digest == digest)
+                    .map(|m| m.name.clone());
+                self.handle_embed(cid, &body, name)
+            }
             _ => {}
         }
+    }
+
+    /// The `embed` command (NODE-SPEC 3.2); the policy has already passed it as RUN_INFERENCE. Checks the body,
+    /// takes an executor slot (so embeds count against max_concurrent_jobs and the rate limit) and answers on a job
+    /// thread, which always frees the slot.
+    /// SECURITY: bounded input (embed::parse), a job slot (CWE-400), fixed error messages (CWE-209).
+    fn handle_embed(&self, cid: &str, body: &Value, name: Option<String>) {
+        let Some(name) = name else {
+            return self.result(cid, false, "invalid_argument", "model not loaded", None);
+        };
+        let (rid, req) = match crate::embed::parse(body) {
+            Ok(v) => v,
+            Err(e) => return self.result(cid, false, e.code, e.msg, None),
+        };
+        let job = format!("{}{rid}", crate::embed::JOB_PREFIX);
+        // NODE-SPEC 11: no new work once shutdown has begun.
+        let refused = if self.stop.load(Ordering::SeqCst) {
+            Some("unavailable")
+        } else {
+            self.exec.admit(&job)
+        };
+        if let Some(code) = refused {
+            return self.result(cid, false, code, "busy", None);
+        }
+        let (exec, ollama, gw, stop, cid) = (
+            self.exec.clone(),
+            self.ollama.clone(),
+            self.gw.clone(),
+            self.stop.clone(),
+            cid.to_string(),
+        );
+        let h = std::thread::spawn(move || {
+            let want = req["input"].as_array().map_or(0, |a| a.len());
+            // SECURITY: the backend's error text is never passed on (CWE-209).
+            let out = match ollama.embed(&name, &req) {
+                Err(_) => Err(("unavailable", "backend unavailable")),
+                Ok(answer) => crate::embed::pack(&answer, want).map_err(|e| (e.code, e.msg)),
+            };
+            exec.release(&job);
+            match out {
+                Ok(v) => post_result(&gw, &stop, &cid, true, "", "", Some(("embed", v))),
+                Err((code, msg)) => post_result(&gw, &stop, &cid, false, code, msg, None),
+            }
+        });
+        self.jobs.lock().unwrap().push(h);
     }
 
     fn load(&self, cid: &str, model: &Value, tags: &[Tag]) {

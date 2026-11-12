@@ -157,6 +157,11 @@ struct OlState {
     endless: bool,
     endless_sent: Arc<std::sync::atomic::AtomicUsize>,
     endless_ended: Arc<std::sync::atomic::AtomicBool>,
+    /// /api/embed (NODE-SPEC 3.2 embed tests): by default vector i is [len(input_i), 0.5, -1] padded to `dimensions`
+    /// and prompt_eval_count is the number of inputs; `embed_reply` replaces the answer, a non-zero `embed_status`
+    /// fails with that status and a body the node must not echo.
+    embed_reply: Option<Value>,
+    embed_status: u16,
 }
 struct MockOllama {
     url: String,
@@ -183,6 +188,8 @@ impl MockOllama {
             endless: false,
             endless_sent: Arc::new(Default::default()),
             endless_ended: Arc::new(Default::default()),
+            embed_reply: None,
+            embed_status: 0,
         }));
         let srv = Server::http("127.0.0.1:0").unwrap();
         let url = format!("http://{}", srv.server_addr().to_ip().unwrap());
@@ -258,6 +265,27 @@ impl MockOllama {
                             drop(s);
                             std::thread::spawn(move || pull_ndjson(req, events, delay, st, name));
                             continue;
+                        }
+                    }
+                    "/api/embed" => {
+                        s.requests.push(json!({"path": path, "body": b}));
+                        if s.embed_status != 0 {
+                            let code = s.embed_status;
+                            drop(s);
+                            reply(req, code, json!({"error": "backend failure"}).to_string());
+                            continue;
+                        }
+                        if let Some(r) = s.embed_reply.clone() {
+                            r.to_string()
+                        } else {
+                            let dims = b["dimensions"].as_u64().unwrap_or(3) as usize;
+                            let inputs = b["input"].as_array().cloned().unwrap_or_default();
+                            let vecs: Vec<Value> = inputs.iter().map(|x| {
+                                let mut v = vec![json!(x.as_str().unwrap_or("").len() as f64), json!(0.5), json!(-1.0)];
+                                v.resize(dims.max(3), json!(0.0));
+                                Value::Array(v)
+                            }).collect();
+                            json!({"embeddings": vecs, "prompt_eval_count": inputs.len()}).to_string()
                         }
                     }
                     "/api/delete" => {
@@ -3296,4 +3324,238 @@ fn reconcile_does_not_wait_for_a_running_pull() {
     n.reconcile();
     assert_eq!(ol.st.lock().unwrap().loaded.len(), 1);
     n.shutdown();
+}
+
+// ---- The embed command (src/embed.rs, NODE-SPEC 3.2 "Embeddings"); same cases as the Go node's embed_test.go, the
+// Python node's tests/test_embed.py and the TypeScript node's test/embed.test.ts. SECURITY tests: hostile inputs and
+// backend answers (CWE-20, CWE-400, CWE-209), the policy parity with run_inference (CWE-284) and the job slot.
+
+fn embed_cmd(id: &str, mut body: Value) -> Value {
+    if body.get("request_id").is_none() {
+        body["request_id"] = json!(format!("em_{id}"));
+    }
+    if body.get("model_digest").is_none() {
+        body["model_digest"] = json!(d('1'));
+    }
+    cmd(id, "embed", body)
+}
+fn embed_reqs(ol: &MockOllama) -> Vec<Value> {
+    ol.st
+        .lock()
+        .unwrap()
+        .requests
+        .iter()
+        .filter(|r| r["path"] == "/api/embed")
+        .map(|r| r["body"].clone())
+        .collect()
+}
+fn unpack(s: &Value, dims: usize) -> Vec<f32> {
+    let b = p2pnode::crypto::base64_decode(s.as_str().unwrap()).unwrap();
+    assert_eq!(b.len(), 4 * dims);
+    b.chunks(4)
+        .map(|c| f32::from_le_bytes([c[0], c[1], c[2], c[3]]))
+        .collect()
+}
+/// A node with llama3.2:1b loaded, after one registration cycle; `max_jobs` overrides max_concurrent_jobs.
+fn embed_ready(max_jobs: Option<usize>) -> (MockGateway, MockOllama, Node) {
+    let gw = MockGateway::new();
+    let ol = MockOllama::new(&[
+        ("llama3.2:1b", d('1')),
+        ("llama3.2:3b", d('2')),
+        ("random-model:1", d('f')),
+    ]);
+    let mut c = config::parse(&cfg_json(&gw, &ol).to_string()).unwrap();
+    if let Some(m) = max_jobs {
+        c.max_concurrent_jobs = m;
+    }
+    let n = Node::new(c).unwrap();
+    ol.set_loaded(&["llama3.2:1b"]);
+    n.cycle().unwrap();
+    (gw, ol, n)
+}
+fn embed_answer(gw: &MockGateway, n: &Node, c: Value) -> Value {
+    let id = c["command_id"].as_str().unwrap().to_string();
+    gw.send(c, EnvOpts::default());
+    n.cycle().unwrap();
+    wait_for(|| !gw.result(&id).is_null());
+    gw.result(&id)
+}
+
+#[test]
+fn embed_vectors() {
+    let (gw, ol, n) = embed_ready(None);
+    assert_eq!(gw.st.lock().unwrap().caps["features"], json!(["embed_v1"]));
+    let r = embed_answer(
+        &gw,
+        &n,
+        embed_cmd(
+            "e1",
+            json!({"input": ["hello", "hi"], "dimensions": 3, "truncate": true, "options": {"context_tokens": 2048}}),
+        ),
+    );
+    assert_eq!(r["ok"], true, "{r}");
+    let e = &r["embed"];
+    assert_eq!(e["dims"], 3);
+    assert_eq!(e["prompt_eval_count"], 2);
+    assert_eq!(unpack(&e["vectors_b64"][0], 3), vec![5.0, 0.5, -1.0]);
+    assert_eq!(unpack(&e["vectors_b64"][1], 3)[0], 2.0);
+    // The node sends the model by its own name and passes only the allowed options.
+    assert_eq!(
+        embed_reqs(&ol).last().unwrap(),
+        &json!({"model": "llama3.2:1b", "input": ["hello", "hi"], "truncate": true, "dimensions": 3, "options": {"num_ctx": 2048}})
+    );
+    wait_for(|| n.exec.active_jobs() == 0);
+}
+
+#[test]
+fn embed_refusals() {
+    let (gw, ol, n) = embed_ready(None);
+    let many: Vec<&str> = vec!["x"; p2pnode::embed::MAX_INPUTS + 1];
+    let large = "a".repeat(p2pnode::embed::MAX_INPUT_BYTES + 1);
+    for (cid, body, code) in [
+        (
+            "bad-id",
+            json!({"request_id": "has space", "input": ["a"]}),
+            "invalid_argument",
+        ),
+        ("no-input", json!({"input": []}), "invalid_argument"),
+        ("string-input", json!({"input": "a"}), "invalid_argument"),
+        (
+            "empty-item",
+            json!({"input": ["a", ""]}),
+            "invalid_argument",
+        ),
+        ("token-ids", json!({"input": [1]}), "invalid_argument"),
+        ("too-many", json!({"input": many}), "invalid_argument"),
+        ("too-large", json!({"input": [large]}), "invalid_argument"),
+        (
+            "dims",
+            json!({"input": ["a"], "dimensions": 0}),
+            "invalid_argument",
+        ),
+        (
+            "dims-bool",
+            json!({"input": ["a"], "dimensions": true}),
+            "invalid_argument",
+        ),
+        (
+            "dims-fraction",
+            json!({"input": ["a"], "dimensions": 2.5}),
+            "invalid_argument",
+        ),
+        (
+            "truncate",
+            json!({"input": ["a"], "truncate": "yes"}),
+            "invalid_argument",
+        ),
+        (
+            "not-loaded",
+            json!({"input": ["a"], "model_digest": d('2')}),
+            "permission_denied",
+        ),
+        (
+            "not-allowed",
+            json!({"input": ["a"], "model_digest": d('f')}),
+            "permission_denied",
+        ),
+        (
+            "public-net",
+            json!({"input": ["a"], "origin": "public_network"}),
+            "permission_denied",
+        ),
+        (
+            "ctx",
+            json!({"input": ["a"], "options": {"context_tokens": 1e9}}),
+            "invalid_argument",
+        ),
+    ] {
+        let r = embed_answer(&gw, &n, embed_cmd(cid, body));
+        assert_eq!(r["ok"], false, "{cid}");
+        assert_eq!(ecode(&r), code, "{cid}: {r}");
+    }
+    assert!(
+        embed_reqs(&ol).is_empty(),
+        "a refused embed reached the backend"
+    );
+}
+
+#[test]
+fn embed_backend_answer_checked() {
+    let (gw, ol, n) = embed_ready(None);
+    for (i, (name, reply, status, code)) in [
+        (
+            "one vector for two inputs",
+            Some(json!({"embeddings": [[1, 2]]})),
+            0,
+            "internal",
+        ),
+        (
+            "unequal lengths",
+            Some(json!({"embeddings": [[1, 2], [1]]})),
+            0,
+            "internal",
+        ),
+        (
+            "does not fit a float32",
+            Some(json!({"embeddings": [[1e39, 2], [1, 2]]})),
+            0,
+            "internal",
+        ),
+        (
+            "empty vectors",
+            Some(json!({"embeddings": [[], []]})),
+            0,
+            "internal",
+        ),
+        (
+            "not a number",
+            Some(json!({"embeddings": [[true, 2], [1, 2]]})),
+            0,
+            "internal",
+        ),
+        (
+            "not a list",
+            Some(json!({"embeddings": "x"})),
+            0,
+            "internal",
+        ),
+        ("backend error", None, 500, "unavailable"),
+        ("fine", Some(json!({"embeddings": [[1, 2], [3, 4]]})), 0, ""),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        {
+            let mut s = ol.st.lock().unwrap();
+            s.embed_reply = reply;
+            s.embed_status = status;
+        }
+        let r = embed_answer(
+            &gw,
+            &n,
+            embed_cmd(&format!("b{i}"), json!({"input": ["a", "b"]})),
+        );
+        if code.is_empty() {
+            assert_eq!(r["ok"], true, "{name}: {r}");
+            assert_eq!(r["embed"]["dims"], 2);
+            assert_eq!(unpack(&r["embed"]["vectors_b64"][1], 2), vec![3.0, 4.0]);
+        } else {
+            assert_eq!(r["ok"], false, "{name}");
+            assert_eq!(ecode(&r), code, "{name}: {r}");
+            // SECURITY: the backend's error is not echoed (CWE-209).
+            assert!(!r.to_string().contains("backend failure"), "{name}");
+        }
+        wait_for(|| n.exec.active_jobs() == 0);
+    }
+}
+
+#[test]
+fn embed_counts_as_job() {
+    let (gw, ol, n) = embed_ready(Some(0));
+    let r = embed_answer(&gw, &n, embed_cmd("busy", json!({"input": ["a"]})));
+    assert_eq!(ecode(&r), "resource_exhausted", "{r}");
+    assert!(embed_reqs(&ol).is_empty());
+    n.exec.shutdown();
+    let r = embed_answer(&gw, &n, embed_cmd("late", json!({"input": ["a"]})));
+    assert_eq!(ecode(&r), "unavailable", "{r}");
 }
