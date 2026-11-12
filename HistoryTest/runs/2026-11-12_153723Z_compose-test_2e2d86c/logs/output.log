@@ -1,0 +1,14 @@
+PASS Auto-approve hold for compose tests: caught by TestAgentRunComposeApproval 
+PASS broker must report network none: caught by TestComposeUpTestNeedsAnIsolatedBroker TestParseComposeCaps 
+PASS engine must be usable: caught by TestComposeUpTestNeedsAnIsolatedBroker TestParseComposeCaps 
+PASS node trust level: caught by TestComposeUpTestTrustLevels 
+PASS one test per node: caught by TestComposeUpTestOneAtATime 
+PASS off by default (toolkit gate): caught by TestComposeUpTestDenyByDefault 
+FAIL exec policy in the runner: the tests still pass without the safeguard
+PASS only the sanitized document is sent: caught by TestComposeUpTestRoute 
+FAIL node message replaced: no test failed (the mutant did not build?)
+# github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway [github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway.test]
+internal/gateway/compose_test_tools.go:534:7: declared and not used: r
+FAIL	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway [build failed]
+FAIL
+mutants not caught: 2

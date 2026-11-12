@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "9a6db2cb3521d259ec322079d5ecdbe133337724fc958895fde516a41ce917f9",
+   "size": 2454
+  },
+  "command.txt": {
+   "sha256": "9669a2b5c9a1c887ff28d9c7c3bcd6105636e6a4ccef589a25c7b39c1b2d47f0",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "2057455ade5e352380ef6fef1de334735909bdb210b6057bee9f07490db4fb15",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "3164a8038b2143db717795c7e9ba0440b882a596b73676d014bfb5b526cb8954",
+   "size": 17627
+  },
+  "results/summary.txt": {
+   "sha256": "3a2e6b78d18179c51a36f60f7fb56272a14ee9283ed8dac152d46ab23382e82b",
+   "size": 293
+  }
+ },
+ "previous": {
+  "manifest_sha256": "9afb9c271b6aa29ba815d584641bea2b2f44bc13bd34009486514df07a420aee",
+  "run_id": "2026-11-12_150811Z_compose-broker_0d0e342"
+ },
+ "run": {
+  "area": "compose-test",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "2e2d86c1b7e7caf0bff8165a474ce294050b6e7e",
+  "count_unit": "",
+  "date_utc": "2026-11-12T15:32:39Z",
+  "dirty": true,
+  "duration_s": 96.3,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_153239Z_compose-test_2e2d86c",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "private-ip": 18
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "compose_up_test end to end: gateway, node, broker, Docker",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -1,0 +1,11 @@
+id: 2026-11-12_153443Z_compose-test_2e2d86c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 4
+failed: 0
+skipped: 1
+count_unit: packages
+exit_code: 0
+duration_s: 139.2
+commit: 2e2d86c1b7e7caf0bff8165a474ce294050b6e7e
+machine: cloud
