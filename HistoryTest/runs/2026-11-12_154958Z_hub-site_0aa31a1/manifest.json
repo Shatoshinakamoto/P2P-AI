@@ -1,0 +1,79 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7341cea65d9fa29f4d34219e3761d820a6869af72130df9ed2abd8e871b56409",
+   "size": 1857
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "2434c246cecbb18c699bebcf63d321bc0cc4140246a8083bf7510ba0b273a705",
+   "size": 129
+  },
+  "logs/rd25-composels-after.log": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/rd25-composels-before-hub.log": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/rd25-hubsite-containers.log": {
+   "sha256": "3bdb390417d2d39ad13aa112173e91478e6760c6d8b50409a5506a589c77c982",
+   "size": 29203
+  },
+  "logs/rd25-hubsite.log": {
+   "sha256": "c3278de064ff949c47d981de49f486e077592aa539d6c10d34a8f53a8864448d",
+   "size": 38951
+  },
+  "results/summary.txt": {
+   "sha256": "4093f57595860d37ab1a8b118f88fd4ab5a061fb224588d78f2f1c11eede80b5",
+   "size": 228
+  }
+ },
+ "previous": {
+  "manifest_sha256": "fdaad44cfa0e395c5df85c10a963c77474db3ecb43ed2b5f17f1b73a4e224906",
+  "run_id": "2026-11-12_154958Z_compose-broker_b869e9e"
+ },
+ "run": {
+  "area": "hub-site",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T15:49:58Z",
+  "commit": "0aa31a1",
+  "count_unit": "",
+  "date_utc": "2026-11-12T15:49:58Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_154958Z_hub-site_0aa31a1",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 61,
+  "record": "imported",
+  "redactions": {
+   "logs/rd25-hubsite-containers.log": {
+    "private-ip": 76,
+    "secret": 2
+   },
+   "logs/rd25-hubsite.log": {
+    "secret": 1,
+    "username": 11
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd25-0aa31a1",
+  "title": "p2p.py docker-hub-site (PC Docker, main 0aa31a1)",
+  "verdict": "pass",
+  "verdict_reason": ""
+ },
+ "schema": 1
+}

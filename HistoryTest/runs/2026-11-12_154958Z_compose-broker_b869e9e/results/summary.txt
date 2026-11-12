@@ -1,0 +1,11 @@
+id: 2026-11-12_154958Z_compose-broker_b869e9e
+verdict: invalid
+verdict_reason: The check being tested never ran.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: b869e9e
+machine: pc
