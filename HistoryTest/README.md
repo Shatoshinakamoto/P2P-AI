@@ -155,6 +155,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 14:03:02 | embed | `3338029` | pass | [embed](runs/2026-11-12_140302Z_embed_3338029/RUN.md) |
 | 2026-11-12 14:02:20 | node-cpp | `3338029` | pass | [node-cpp](runs/2026-11-12_140220Z_node-cpp_3338029/RUN.md) |
 | 2026-11-12 14:00:58 | web-browse-gateway | `7be8b95` | pass | [web_browse after merging main: gateway module, node web packages, helpers](runs/2026-11-12_140058Z_web-browse-gateway_7be8b95/RUN.md) |
+| 2026-11-12 13:52:00 | remote-gateway | `e850aa3` | fail | [Volunteer stack remote mode e2e on Windows (round rd20)](runs/2026-11-12_135200Z_remote-gateway_e850aa3/RUN.md) |
 | 2026-11-12 13:50:06 | embed | `3aed535` | pass | [embed](runs/2026-11-12_135006Z_embed_3aed535/RUN.md) |
 | 2026-11-12 13:50:00 | node-go | `e3a3591` | pass | [Windows go test of the Go node (round rd19)](runs/2026-11-12_135000Z_node-go_e3a3591/RUN.md) |
 | 2026-11-12 13:50:00 | gateway | `e3a3591` | pass | [Windows go test of the Go gateway (round rd19)](runs/2026-11-12_135000Z_gateway_e3a3591/RUN.md) |
