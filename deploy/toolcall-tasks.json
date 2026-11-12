@@ -739,7 +739,7 @@
       }
     },
     {
-      "description": "Show the operating system of the sandbox: /etc/os-release and the kernel (read only).",
+      "description": "Show the operating system of the sandbox (read only): on Linux /etc/os-release and the kernel, on Windows the edition, version, build and architecture.",
       "name": "os_info",
       "parameters": {
         "additionalProperties": false,

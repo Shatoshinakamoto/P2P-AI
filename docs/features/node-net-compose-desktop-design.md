@@ -107,7 +107,7 @@ capability, inside the sandbox of each environment:
 |---|---|---|
 | Run a command, tests, a Python program | `run_command`, `run_tests`, `run_python` | built |
 | Read, search, write, edit, patch files | `fs-workspace`, `edit` (`replace_in_file`, `apply_patch`) | built |
-| Inspect the system | `os-linux` built; `os-windows` planned (needs a Windows runner) | partly |
+| Inspect the system | `os-linux` built, with Windows builds of its five tools since 0.2.0 (2026-11-12, Windows VM part 3d); `os-windows` (services, event log) planned | partly |
 | Start a long-running process, read output, send input, stop it | new `shell-session`: `process_start`, `process_read`, `process_write`, `process_stop`, `process_list` | runner and node built 2026-11-12 ([sandbox-sessions.md](sandbox-sessions.md)); Go gateway tools built 2026-11-12, experimental ([shell-session-tools.md](shell-session-tools.md)) |
 | The same checks on every environment | `test_matrix` (plan item 10) | designed |
 | Desktop Commander's tool set under one name | bundle `desktop-commander` (16 of the tools above, with a note mapping Desktop Commander's tool names) | built 2026-11-12 ([tool-bundles.md](tool-bundles.md) section 1.1) |
@@ -182,7 +182,9 @@ Planned, none added by this page. Each is checked against NVD, OSV and the Go vu
 - **Builds are not supported in phase 1**, and bind mounts of the project folder are removed, so a compose file that
   mounts its own source needs an image that already contains it.
 - **Search needs a provider** (a key or a SearXNG address); without one only `web_fetch` works.
-- **Windows and macOS runners do not exist yet**, so "every operating system" means the Linux images for now.
+- **macOS runners do not exist**, and the Windows runner lives only in the optional Windows VM of the "with
+  Windows" release (needs KVM; [volunteer-windows-vm.md](volunteer-windows-vm.md)), so "every operating system"
+  means the Linux images plus that VM where a volunteer runs it.
 
 ## 7. Troubleshooting (for the built parts, filled in as they land)
 

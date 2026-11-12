@@ -68,7 +68,7 @@ that, with overrides that clear the advisories, install scripts off and a lockfi
    | `net_not_allowed` | it reads the internet and `GATEWAY_NET_TOOLS` does not cover the key |
    | `needs_editor` | it writes or runs code and the key is only a viewer of the project |
    | `not_for_runs` | its kind has no run policy (none of the bundled tools today) |
-   | `not_on_windows` | the project's copy is on a Windows runner (`{"os": "windows"}`) and the tool runs Linux commands in the sandbox (every sandbox tool but `run_command` and the process tools) |
+   | `not_on_windows` | the project's copy is on a Windows runner (`{"os": "windows"}`) and the tool runs Linux commands in the sandbox (every sandbox tool but `run_command`, the process tools and, since 2026-11-12, the five OS tools of `os-linux` 0.2.0, which have a Windows build) |
 
 3. The run gets the bundle's usable tools first, then the tools of `tools` that the bundle does not name; together at
    most 16. If no tool of the bundle is usable, the run is refused (`403 bundle_unavailable`).
@@ -144,10 +144,14 @@ lockfile made with `--ignore-scripts`; [run](../../HistoryTest/runs/2026-11-12_1
 - `desktop-commander` runs in the Linux sandbox and, since 2026-11-12, in the Windows VM of the "with Windows" release:
   copy the project with `{"os": "windows"}` ([node-workspace-sync.md](node-workspace-sync.md)); all 16 tools work there
   (the file tools run on the node, `run_command` and the process tools in the VM). Other bundles lose their Linux-only
-  sandbox tools on a Windows copy (`not_on_windows`).
+  sandbox tools on a Windows copy (`not_on_windows`). `dev-multi-os` keeps `os_info`, `toolchains`,
+  `packages_list` and `run_command` there (part 3d) and loses `run_tests`, `run_python`, `diagnostics` and the
+  `git_*` tools.
 - **Kept notes per environment** (what a run learned about an image, given to the next run there) are not built yet.
-- Windows and macOS environments do not exist yet (Linux runner only), so `dev-multi-os` covers the Linux images the
-  network offers and tells the model to say so when only one exists.
+- The Windows environment is the optional Windows VM of the "with Windows" volunteer release
+  ([volunteer-windows-vm.md](volunteer-windows-vm.md)); macOS has none (a macOS volunteer contributes through a
+  Linux VM). Without the VM `dev-multi-os` covers the Linux images the network offers and tells the model to say so
+  when only one exists.
 
 ## 7. Troubleshooting
 

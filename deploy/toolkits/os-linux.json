@@ -1,10 +1,10 @@
 {
   "registry_version": 1,
   "name": "os-linux",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "kind": "sandbox",
   "status": "available",
-  "description": "Read-only operating-system tools for Linux sandbox environments (Debian, Ubuntu, UBI): os_info, packages_list, disk_usage, processes, toolchains. Lets a model inspect the environment it works in without a shell. No services or journal tools: the sandbox images have no init system.",
+  "description": "Read-only operating-system tools for the sandbox environments: os_info, packages_list, disk_usage, processes, toolchains. Lets a model inspect the environment it works in without a shell. On Linux (Debian, Ubuntu, UBI) each runs a fixed sh script; since 0.2.0 (2026-11-12) each also has a fixed Windows PowerShell build, used when the project's copy is on a Windows runner (the Windows VM of the all-in-one volunteer stack). No services or journal tools: the Linux sandbox images have no init system.",
   "tools": [
     {
       "name": "os_info",
@@ -28,7 +28,8 @@
     }
   ],
   "os": [
-    "linux"
+    "linux",
+    "windows"
   ],
   "images": [
     "dev-core-debian12",

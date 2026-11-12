@@ -7,6 +7,8 @@
   architecture) instead of `uname`. See `docs/features/probe-jobs.md` in the repository root.
 - Go gateway: `POST /v1/projects/{id}/workspace/sync` takes `{"os": "windows"}` (a copy on a confirmed Windows
   runner, where only `run_command` and the process tools run; bundles skip the rest with `not_on_windows`).
+- Go gateway: Windows builds of `os_info`, `packages_list`, `disk_usage`, `processes` and `toolchains` (toolkit
+  `os-linux` 0.2.0): one fixed PowerShell script each on a Windows copy; the filter travels in the environment.
 ### Changed
 - Go gateway: `POST /v1/runs` without an OS in `requirements` and project copies never go to a Windows runner; runs
   that ask for `{"os": "windows"}` go only to a Windows runner whose probe passed.

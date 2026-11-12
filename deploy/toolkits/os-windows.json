@@ -4,30 +4,14 @@
   "version": "0.1.0",
   "kind": "sandbox",
   "status": "planned",
-  "description": "Read-only operating-system tools for Windows sandbox environments: os_info, packages_list (winget/choco listing), services_status, event_log_tail, disk_usage, processes. Needs a Windows sandbox runner, which does not exist yet.",
+  "description": "Windows-only read-only tools, still planned: services_status and event_log_tail. The OS inspection tools themselves (os_info, packages_list, disk_usage, processes, toolchains) run on Windows runners as part of os-linux 0.2.0 (2026-11-12), under the same names.",
   "tools": [
-    {
-      "name": "os_info",
-      "access": "read"
-    },
-    {
-      "name": "packages_list",
-      "access": "read"
-    },
     {
       "name": "services_status",
       "access": "read"
     },
     {
       "name": "event_log_tail",
-      "access": "read"
-    },
-    {
-      "name": "disk_usage",
-      "access": "read"
-    },
-    {
-      "name": "processes",
       "access": "read"
     }
   ],

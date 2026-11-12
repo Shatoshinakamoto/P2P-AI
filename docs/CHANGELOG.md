@@ -1,3 +1,35 @@
+## 2026-11-12 - OS inspection tools in the Windows VM (Windows VM release, part 3d)
+
+### Added
+- Go gateway, Windows builds of the `os-linux` toolkit's tools (`P2P-AI-Gateways/Go/internal/gateway/os_windows_tools.go`):
+  on a project copy on a Windows runner, `os_info`, `packages_list`, `disk_usage`, `processes` and `toolchains` run
+  one fixed Windows PowerShell script each (`powershell.exe -NoLogo -NoProfile -NonInteractive -Command`) instead of
+  `sh -c`, under the same names. `os_info` reads the edition, version, build (with a Windows 11 note for build 22000
+  or later) and architecture; `packages_list` the installed programs from the Uninstall keys (at most 300);
+  `disk_usage` each ready drive; `processes` at most 200; `toolchains` twelve programs and their first version line.
+  `packages_list`'s filter goes in the job environment (`P2P_TOOL_FILTER`), never in the script.
+- `sandboxToolSpec.buildWindows` (`node_workspace_sandbox.go`): a sandbox tool with a Windows build is allowed on a
+  Windows copy and sends that build there; a Linux copy keeps the `sh` build.
+- Node module, `TestGatewayOSToolScripts` (`P2P-AI-Nodes/Go/internal/sandbox/sys_windows_test.go`): runs each of the
+  five scripts in a real confined job on Windows (PC batch).
+
+### Changed
+- Toolkit `os-linux` 0.2.0 (manifest `os`: `linux` and `windows`; descriptions say how each system answers). The
+  `os-windows` manifest stays planned, now for the Windows-only `services_status` and `event_log_tail`.
+- On a Windows copy the `dev-multi-os` bundle keeps `os_info`, `toolchains` and `packages_list`.
+- `deploy/toolcall-tasks.json`: the scorecard's copy of `os_info` takes the new description (regenerated with
+  `UPDATE_SCORECARD_TOOLS=1`).
+- Docs: [features/volunteer-windows-vm.md](features/volunteer-windows-vm.md) (part 3d, security row, limitations,
+  troubleshooting, test evidence), [files/mcp-toolkits.md](files/mcp-toolkits.md),
+  [features/tool-bundles.md](features/tool-bundles.md), [features/toolkit-orchestration.md](features/toolkit-orchestration.md),
+  [features/node-net-compose-desktop-design.md](features/node-net-compose-desktop-design.md),
+  [features/tool-capability-plan.md](features/tool-capability-plan.md), `P2P-AI-Gateways/docs/CHANGELOG.md`.
+
+### Tests
+- Cloud, on main 9485b2e: `HistoryTest/runs/RUN3D` (RESULT3D): the whole gateway module with `-race`, vet for three
+  OSes, govulncheck, seven mutations each caught by a named test, the scripts byte-identical in the gateway and the
+  node's Windows test, PowerShell 7 parsing all five and running three in a pinned, offline container.
+
 ## 2026-11-12 - Desktop Commander's tools in the Windows VM (Windows VM release, part 3c)
 
 ### Added
@@ -50,7 +82,8 @@
   fail), the probe argv equals the Windows test's, and the node module builds the Windows test. Earlier runs:
   `..._192120Z_gateway-windows-routing_cfa31a1` (fail, one harness fault, a dash shell quirk, see its notes) and
   `..._192601Z_gateway-windows-routing_cfa31a1` (pass, before the late-copy rule).
-- Still to run: `TestGatewayProbeOSCommand` on Windows (PC batch).
+- Still to run: `TestGatewayProbeOSCommand` on Windows (PC batch). Update 2026-11-12: passed on the PC (rd38),
+  `HistoryTest/runs/2026-11-12_194703Z_sandbox-windows_0b399ca`.
 
 ## 2026-11-12 - Installers: --ca-file and --pin with --lang rust
 

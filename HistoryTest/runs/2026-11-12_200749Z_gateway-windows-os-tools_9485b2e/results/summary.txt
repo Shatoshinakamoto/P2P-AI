@@ -1,0 +1,11 @@
+id: 2026-11-12_200749Z_gateway-windows-os-tools_9485b2e
+verdict: fail
+verdict_reason: The command ended with exit code 1.
+passed: 20
+failed: 1
+skipped: 0
+count_unit: tests
+exit_code: 1
+duration_s: 230.8
+commit: 9485b2e4709b30054821ab028281cec27495b209
+machine: cloud

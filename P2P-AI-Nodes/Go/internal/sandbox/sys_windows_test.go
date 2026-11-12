@@ -20,7 +20,10 @@ package sandbox
 //     DHCP client's (NIST SC-7, CWE-636);
 //   - the gateway's probe of a Windows runner (P2P-AI-Gateways/Go/internal/gateway/probe.go probeWindowsOS) works in
 //     a confined job: Windows PowerShell at low integrity prints the platform and the OS architecture, the two lines
-//     the gateway reads (Windows VM release, part 3b).
+//     the gateway reads (Windows VM release, part 3b);
+//   - the gateway's Windows builds of the os-linux tools (os_windows_tools.go: os_info, disk_usage, processes,
+//     toolchains, packages_list) run in a confined job and print what the tools promise; packages_list's filter
+//     travels in the environment, not in the script (CWE-78; part 3d).
 //
 // The KillAll test ends every process of the account running it, so it runs only when P2P_SANDBOX_TEST_KILLALL=1,
 // on a dedicated account (the VM's runner account), never on a desktop.
@@ -690,5 +693,86 @@ func TestGatewayProbeOSCommand(t *testing.T) {
 	if st.ExitCode != 0 || st.TimedOut || len(lines) != 2 || lines[0] != "Win32NT" || !strings.EqualFold(lines[1], want) {
 		t.Fatalf("probe step: exit %d, timed out %v, start error %q, stdout %q, stderr %q (want Win32NT and %s)",
 			st.ExitCode, st.TimedOut, st.StartError, st.Stdout, st.Stderr, want)
+	}
+}
+
+// The gateway's Windows builds of the os-linux tools (os_info, disk_usage, processes, toolchains, packages_list),
+// copied verbatim from P2P-AI-Gateways/Go/internal/gateway/os_windows_tools.go (the two modules share no code; a cloud
+// check compares the copies with the originals).
+const (
+	windowsOSInfoScript = `$k = Get-ItemProperty -Path 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion'; ` +
+		`'ProductName: ' + $k.ProductName; 'EditionID: ' + $k.EditionID; 'DisplayVersion: ' + $k.DisplayVersion; ` +
+		`'Build: ' + $k.CurrentBuild + '.' + $k.UBR; ` +
+		`if ([int]$k.CurrentBuild -ge 22000) { 'Note: build 22000 or later is Windows 11, whatever ProductName says' }; ` +
+		`'Version: ' + [Environment]::OSVersion.VersionString; ` +
+		`'Architecture: ' + [Runtime.InteropServices.RuntimeInformation]::OSArchitecture`
+	windowsDiskUsageScript = `[System.IO.DriveInfo]::GetDrives() | Where-Object { $_.IsReady } | ForEach-Object { ` +
+		`'{0} {1} {2} MB free of {3} MB' -f $_.Name, $_.DriveFormat, ` +
+		`[math]::Floor($_.AvailableFreeSpace / 1MB), [math]::Floor($_.TotalSize / 1MB) }`
+	windowsProcessesScript = `Get-Process | Sort-Object Id | Select-Object -First 200 | ` +
+		`ForEach-Object { '{0} {1}' -f $_.Id, $_.ProcessName }`
+	windowsToolchainsScript = `foreach ($c in @('python', 'py', 'go', 'node', 'npm', 'gcc', 'cargo', 'rustc', 'git', 'cmake', 'dotnet', 'java')) { ` +
+		`$cmd = Get-Command -Name $c -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1; ` +
+		`if ($cmd) { $a = if ($c -eq 'go') { 'version' } else { '--version' }; ` +
+		`$v = & $cmd.Source $a 2>&1 | Select-Object -First 1; $c + ': ' + [string]$v } ` +
+		`else { $c + ': not installed' } }`
+	windowsProgramsScript = `$f = $env:P2P_TOOL_FILTER; ` +
+		`$keys = @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'); ` +
+		`Get-ItemProperty -Path $keys -ErrorAction SilentlyContinue | ` +
+		`Where-Object { $_.DisplayName -and (-not $f -or $_.DisplayName.IndexOf($f, [StringComparison]::OrdinalIgnoreCase) -ge 0) } | ` +
+		`Sort-Object DisplayName -Unique | Select-Object -First 300 | ForEach-Object { $_.DisplayName + ' ' + $_.DisplayVersion }`
+)
+
+// TestGatewayOSToolScripts runs each Windows script the gateway sends for the os-linux tools as a confined job step (low
+// integrity, job object, the default job PATH and the built-from-scratch environment) with the gateway's exact
+// PowerShell options, and checks that it ends with exit 0 and prints what the tool promises. packages_list runs once
+// without and once with a filter in P2P_TOOL_FILTER (the filter is data, never part of the script).
+func TestGatewayOSToolScripts(t *testing.T) {
+	arch := map[string]string{"amd64": "X64", "arm64": "Arm64", "386": "X86"}[runtime.GOARCH]
+	r := winRunner(t, true)
+	cases := []struct {
+		name, script string
+		env          map[string]any
+		want         []string // each must appear in stdout
+	}{
+		{"os_info", windowsOSInfoScript, nil, []string{"ProductName: ", "Build: ", "Version: Microsoft Windows", "Architecture: " + arch}},
+		{"disk_usage", windowsDiskUsageScript, nil, []string{"MB free of"}},
+		{"processes", windowsProcessesScript, nil, []string{"powershell"}},
+		{"toolchains", windowsToolchainsScript, nil, []string{"python: ", "go: ", "git: ", "java: "}},
+		{"packages_list", windowsProgramsScript, nil, nil},
+		{"packages_list filtered", windowsProgramsScript, map[string]any{"P2P_TOOL_FILTER": "zz-no-such-program-zz"}, nil},
+	}
+	for _, c := range cases {
+		if strings.Contains(c.script, `"`) {
+			t.Fatalf("%s: the script must hold no double quote", c.name)
+		}
+		argv := []any{"powershell.exe", "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", c.script}
+		body := map[string]any{"job_id": "tool-win-" + strings.ReplaceAll(c.name, " ", "-"), "stop_on_failure": false,
+			"steps": []any{map[string]any{"argv": argv, "timeout_s": float64(120)}}}
+		if c.env != nil {
+			body["env"] = c.env
+		}
+		job, err := ParseJob(body, r.Limits)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		ev, err := r.Run(context.Background(), job)
+		if err != nil {
+			t.Fatalf("%s: %v", c.name, err)
+		}
+		st := ev.Steps[0]
+		if st.ExitCode != 0 || st.TimedOut {
+			t.Fatalf("%s: exit %d, timed out %v, start error %q, stdout %q, stderr %q", c.name, st.ExitCode, st.TimedOut,
+				st.StartError, st.Stdout, st.Stderr)
+		}
+		for _, w := range c.want {
+			if !strings.Contains(st.Stdout, w) {
+				t.Fatalf("%s: stdout %q lacks %q (stderr %q)", c.name, st.Stdout, w, st.Stderr)
+			}
+		}
+		if c.env != nil && strings.TrimSpace(st.Stdout) != "" {
+			t.Fatalf("%s: a filter that matches nothing printed %q", c.name, st.Stdout)
+		}
+		t.Logf("%s: %d bytes of output, stderr %d bytes", c.name, len(st.Stdout), len(st.Stderr))
 	}
 }

@@ -1,3 +1,23 @@
+## 2026-11-12 — Windows builds of the OS tools: fixed PowerShell, the filter as data
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-88, CWE-400
+- **Severity:** not scored (new feature, built with its controls)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/os_windows_tools.go` (new), `node_workspace_sandbox.go`,
+  `os_linux_tools.go`; `deploy/toolkits/os-linux.json`, `os-windows.json`
+- **What changed:** on a Windows copy the five OS tools send `powershell.exe` with fixed options (`-NoLogo
+  -NoProfile -NonInteractive -Command`) and one constant, read-only script each. The only caller input,
+  `packages_list`'s filter, passes the Linux allow-list (letters, digits, `. + _ : -`, 1-64) in both builds and
+  reaches the script as the environment variable `P2P_TOOL_FILTER`, compared as plain text (`IndexOf`, no wildcard).
+  The scripts hold no double quote and no backslash before a quote, so Go's Windows quoting passes them to
+  PowerShell unchanged. Output is capped (200 processes, 300 programs) as well as by the gateway's result cap.
+- **Why it is secure now:** no caller text in any command or script (CWE-78, CWE-88; ASVS V5.3.8); no profile
+  script and no prompt (NIST CM-7); bounded output (CWE-400); the runner's own controls (no network, low integrity,
+  job object, timeout) are unchanged (NIST SC-7, AC-6). Tools without a Windows build are still refused on a Windows
+  copy at every call.
+- **Verification:** cloud, `HistoryTest/runs/RUN3D` (RESULT3D): unit tests with hostile filters (PowerShell syntax,
+  quotes, spaces, too long, wrong type), seven mutations each caught by a named test, govulncheck, PowerShell 7 parse
+  and run in a pinned offline container. Windows PowerShell 5.1 in a real confined job on the PC: PCRESULT3D.
+
 ## 2026-11-12 — Windows project copies: only on request, only argv tools there
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-770
@@ -35,7 +55,8 @@
 - **Verification:** cloud, `HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124` (pass): every gateway test with `-race`, vet for three
   OSes, govulncheck (no vulnerabilities), seven mutations each caught by a test, the probe's argv equals the one the Windows
   runner test runs, the node module's Windows test builds. Still to run: `TestGatewayProbeOSCommand` on Windows
-  (PC); a real VM (no KVM on the test PC).
+  (PC); a real VM (no KVM on the test PC). Update 2026-11-12: `TestGatewayProbeOSCommand` passed on the PC (rd38,
+  medium integrity), `HistoryTest/runs/2026-11-12_194703Z_sandbox-windows_0b399ca`.
 
 ## 2026-11-12 — The Windows node and its socket bridge: no node on the VM's network
 - **Type:** hardening
