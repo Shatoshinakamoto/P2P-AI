@@ -1,0 +1,11 @@
+gateway-1  | configuration error: cannot load TLS certificate/key pair: open /tls/tls.key: permission denied
+gateway-1  | configuration error: cannot load TLS certificate/key pair: open /tls/tls.key: permission denied
+gateway-1  | configuration error: cannot load TLS certificate/key pair: open /tls/tls.key: permission denied
+gateway-1  | configuration error: cannot load TLS certificate/key pair: open /tls/tls.key: permission denied
+gateway-1  | configuration error: cannot load TLS certificate/key pair: open /tls/tls.key: permission denied
+gateway-1  | configuration error: cannot load TLS certificate/key pair: open /tls/tls.key: permission denied
+gateway-1  | configuration error: cannot load TLS certificate/key pair: open /tls/tls.key: permission denied
+gateway-1  | configuration error: cannot load TLS certificate/key pair: open /tls/tls.key: permission denied
+gateway-1  | configuration error: cannot load TLS certificate/key pair: open /tls/tls.key: permission denied
+gateway-1  | configuration error: cannot load TLS certificate/key pair: open /tls/tls.key: permission denied
+gateway-1  | configuration error: cannot load TLS certificate/key pair: open /tls/tls.key: permission denied

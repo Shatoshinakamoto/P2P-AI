@@ -1,0 +1,480 @@
+== versions
+docker engine 29.9.2
+compose 5.6.1
+Python 3.12.0
+commit c01553e5
+== 1. setup (own gateway, mock Ollama, Linux base sandbox, web docs, dev tools)
+FAIL setup.sh exited 4
+  | 2026/11/12 11:31:28 gencert: wrote /certs/ca/ca.pem (trust this) and /certs/server/
+  | setup: mode local; Ollama mock; profiles gateway,linux,web; files written in /d/p2p-ai-ci/rd14/deploy/volunteer
+  |  Image p2p-ai/gateway:go Building 
+  |  Image p2p-ai/egress:dev Building 
+  |  Image p2p-ai/node:dev Building 
+  |  Image p2p-ai/web-runner:dev Building 
+  |  Image p2p-ai/node:go Building 
+  |  Image p2p-ai/sandbox:dev Building 
+  | #1 [internal] load local bake definitions
+  | #1 reading from stdin 2.67kB done
+  | #1 DONE 0.0s
+  | 
+  | #2 [gateway internal] load build definition from Dockerfile.gateway.go
+  | #2 transferring dockerfile: 1.25kB done
+  | #2 DONE 0.0s
+  | 
+  | #3 [p2p-node internal] load build definition from Dockerfile.node.go
+  | #3 transferring dockerfile: 3.27kB done
+  | #3 DONE 0.1s
+  | 
+  | #4 [gateway internal] load metadata for docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+  | #4 DONE 0.1s
+  | 
+  | #5 [sandbox internal] load build definition from Dockerfile.sandbox
+  | #5 transferring dockerfile: 4.39kB done
+  | #5 DONE 0.1s
+  | 
+  | #6 [egress internal] load build definition from Dockerfile.egress
+  | #6 transferring dockerfile: 2.29kB done
+  | #6 DONE 0.1s
+  | 
+  | #7 [ollama-mock internal] load build definition from Dockerfile.node
+  | #7 transferring dockerfile: 2.33kB done
+  | #7 DONE 0.2s
+  | 
+  | #8 [web internal] load build definition from Dockerfile.web
+  | #8 transferring dockerfile: 2.95kB done
+  | #8 DONE 0.2s
+  | 
+  | #9 [gateway internal] load .dockerignore
+  | #9 transferring context: 186B done
+  | #9 DONE 0.1s
+  | 
+  | #10 [egress internal] load build context
+  | #10 DONE 0.0s
+  | 
+  | #11 [gateway internal] load build context
+  | #11 DONE 0.0s
+  | 
+  | #12 [gateway build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+  | #12 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+  | #12 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+  | #12 DONE 0.1s
+  | 
+  | #9 [web internal] load .dockerignore
+  | #9 transferring context: 186B done
+  | #9 DONE 0.1s
+  | 
+  | #13 [web internal] load metadata for docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+  | #13 DONE 0.2s
+  | 
+  | #14 [gateway stage-1 1/3] FROM docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+  | #14 resolve docker.io/library/alpine:3.24@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.0s done
+  | #14 DONE 0.1s
+  | 
+  | #10 [web internal] load build context
+  | #10 transferring context: 1.28MB 0.3s done
+  | #10 DONE 0.3s
+  | 
+  | #15 [web build 2/4] WORKDIR /src
+  | #15 CACHED
+  | 
+  | #11 [gateway internal] load build context
+  | #11 ...
+  | 
+  | #9 [p2p-node internal] load .dockerignore
+  | #9 transferring context: 186B done
+  | #9 DONE 0.1s
+  | 
+  | #12 [p2p-node build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+  | #12 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+  | #12 DONE 0.1s
+  | 
+  | #15 [p2p-node build 2/4] WORKDIR /src
+  | #15 CACHED
+  | 
+  | #16 [egress build 3/4] COPY P2P-AI-Nodes/Go/ ./
+  | #16 DONE 0.1s
+  | 
+  | #17 [p2p-node internal] load metadata for docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+  | #17 DONE 0.5s
+  | 
+  | #11 [gateway internal] load build context
+  | #11 ...
+  | 
+  | #9 [sandbox internal] load .dockerignore
+  | #9 transferring context: 186B done
+  | #9 DONE 0.1s
+  | 
+  | #12 [sandbox build 1/4] FROM docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf
+  | #12 resolve docker.io/library/golang:1.27.4-alpine@sha256:0a5f7fe796599ff487605987432e7619ae45beeb2fba4c2ce0b907879932aebf 0.0s done
+  | #12 DONE 0.1s
+  | 
+  | #15 [sandbox build 2/4] WORKDIR /src
+  | #15 CACHED
+  | 
+  | #18 [ollama-mock internal] load metadata for docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+  | #18 DONE 0.5s
+  | 
+  | #19 [p2p-node stage-1 1/5] FROM docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202
+  | #19 resolve docker.io/library/node:22-alpine@sha256:0e1754758c2df4cfa3e68d59e2e1b7374bb7fd9ea6328eaaacf15cc934af8202 0.1s done
+  | #19 DONE 0.1s
+  | 
+  | #11 [gateway internal] load build context
+  | #11 transferring context: 3.53MB 0.5s done
+  | #11 DONE 0.6s
+  | 
+  | #16 [p2p-node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+  | #16 DONE 0.1s
+  | 
+  | #20 [sandbox stage-1 1/6] FROM docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90
+  | #20 resolve docker.io/library/python:3.13-slim@sha256:e48f59cdba69a3cbd9ed2cf0f348d90d45a8d350d98134cf1070bc106ee9ed90 0.1s done
+  | #20 DONE 0.1s
+  | 
+  | #21 [p2p-node internal] load build context
+  | #21 transferring context: 1.32MB 0.1s done
+  | #21 DONE 0.2s
+  | 
+  | #22 [p2p-node build 3/4] COPY P2P-AI-Nodes/Go/ ./
+  | #22 CACHED
+  | 
+  | #23 [ollama-mock internal] load build context
+  | #23 transferring context: 476.21kB 0.1s done
+  | #23 DONE 0.3s
+  | 
+  | #16 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+  | #16 DONE 0.1s
+  | 
+  | #24 [sandbox internal] load build context
+  | #24 transferring context: 1.30MB 0.1s done
+  | #24 DONE 0.2s
+  | 
+  | #25 [gateway build 3/4] COPY P2P-AI-Gateways/Go/ ./
+  | #25 DONE 0.1s
+  | 
+  | #26 [sandbox build 3/4] COPY P2P-AI-Nodes/Go/ ./
+  | #26 CACHED
+  | 
+  | #27 [ollama-mock 2/8] RUN useradd --system --uid 10001 --no-create-home p2p && mkdir /data /pub && chown 10001:10001 /data /pub
+  | #27 CACHED
+  | 
+  | #28 [ollama-mock 3/8] WORKDIR /app
+  | #28 CACHED
+  | 
+  | #29 [ollama-mock 4/8] COPY deploy/requirements/node.txt /tmp/requirements.txt
+  | #29 CACHED
+  | 
+  | #30 [ollama-mock 5/8] RUN pip install --require-hashes --only-binary=:all: -r /tmp/requirements.txt && rm /tmp/requirements.txt
+  | #30 CACHED
+  | 
+  | #31 [ollama-mock 6/8] COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+  | #31 DONE 0.1s
+  | 
+  | #32 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+  | #32 ...
+  | 
+  | #33 [ollama-mock 7/8] COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+  | #33 DONE 0.1s
+  | 
+  | #34 [ollama-mock 8/8] COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py      deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py ./
+  | #34 DONE 0.2s
+  | 
+  | #35 [gateway build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+  | #35 0.667 go: downloading github.com/redis/go-redis/v9 v9.23.0
+  | #35 0.674 go: downloading go.yaml.in/yaml/v3 v3.0.6
+  | #35 ...
+  | 
+  | #36 [ollama-mock] exporting to image
+  | #36 exporting layers 0.3s done
+  | #36 exporting manifest sha256:6437c2be60f8ef50d5e8a477c1ba049133dceb3c8d558ebe82b610fc6cf25cd5 0.0s done
+  | #36 exporting config sha256:c1600893d2f640042aaedf5b8c6d650d89f93561401eb1e83055d52dc4728fba 0.0s done
+  | #36 exporting attestation manifest sha256:df984e65a77558bd4ffd7dff5df7fc62c7343189cc8afa3dc7330dabd8be32b6 0.1s done
+  | #36 exporting manifest list sha256:7bb5edf7dfef95edfb632e39567b918dfe2c541fea22c16535d7ab772e389ba0 0.0s done
+  | #36 naming to docker.io/p2p-ai/node:dev done
+  | #36 unpacking to docker.io/p2p-ai/node:dev 0.2s done
+  | #36 DONE 0.8s
+  | 
+  | #37 [p2p-node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+  | #37 ...
+  | 
+  | #38 [ollama-mock] resolving provenance for metadata file
+  | #38 DONE 0.0s
+  | 
+  | #35 [gateway build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+  | #35 1.583 go: downloading go.uber.org/atomic v1.12.0
+  | #35 1.583 go: downloading github.com/cespare/xxhash/v2 v2.3.0
+  | #35 1.583 go: downloading golang.org/x/sys v0.48.0
+  | #35 ...
+  | 
+  | #39 [egress build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress ./cmd/p2pegress  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress-probe ./cmd/p2pegress-probe
+  | #39 ...
+  | 
+  | #40 [web build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb ./cmd/p2pweb  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb-probe ./cmd/p2pweb-probe  && mkdir -p /out/probe-root/keys /out/probe-root/probe  && chmod 0755 /out/probe-root/keys && chmod 0700 /out/probe-root/probe
+  | #40 ...
+  | 
+  | #39 [egress build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress ./cmd/p2pegress  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pegress-probe ./cmd/p2pegress-probe
+  | #39 DONE 39.6s
+  | 
+  | #35 [gateway build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/gateway ./cmd/gateway
+  | #35 DONE 39.3s
+  | 
+  | #37 [p2p-node build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pnode ./cmd/p2pnode
+  | #37 DONE 39.4s
+  | 
+  | #32 [sandbox build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2psandbox ./cmd/p2psandbox
+  | #32 DONE 39.3s
+  | 
+  | #40 [web build 4/4] RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb ./cmd/p2pweb  && CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/p2pweb-probe ./cmd/p2pweb-probe  && mkdir -p /out/probe-root/keys /out/probe-root/probe  && chmod 0755 /out/probe-root/keys && chmod 0700 /out/probe-root/probe
+  | #40 DONE 39.6s
+  | 
+  | #41 [egress stage-2 1/1] COPY --from=build /out/p2pegress /p2pegress
+  | #41 CACHED
+  | 
+  | #42 [gateway stage-1 2/3] RUN adduser -D -H -u 10001 p2p  && mkdir -p /data /pub && chown 10001:10001 /data /pub && chmod 0700 /data && chmod 0755 /pub
+  | #42 CACHED
+  | 
+  | #43 [p2p-node stage-1 2/5] RUN rm -rf /usr/local/lib/node_modules /opt/yarn-v*         /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack         /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/docker-entrypoint.sh  && deluser node  && adduser -D -H -u 10001 p2p && mkdir -p /data && chown 10001:10001 /data && chmod 0700 /data
+  | #43 CACHED
+  | 
+  | #44 [sandbox stage-1 2/6] RUN --mount=type=bind,source=deploy/apt-install-pinned.sh,target=/tmp/apt-install-pinned.sh     APT_SNAPSHOT="20261109T000000Z" sh /tmp/apt-install-pinned.sh
+  | #44 CACHED
+  | 
+  | #45 [sandbox stage-1 3/6] RUN python -m pip uninstall -y pip
+  | #45 CACHED
+  | 
+  | #46 [sandbox stage-1 4/6] RUN groupadd --system --gid 10001 p2p     && useradd --system --uid 10002 --gid 10001 --no-create-home --shell /usr/sbin/nologin p2psandbox     && mkdir -p /work /run/p2p-sandbox     && chown 10002:10001 /work /run/p2p-sandbox     && chmod 0700 /work && chmod 0750 /run/p2p-sandbox
+  | #46 CACHED
+  | 
+  | #47 [egress] exporting to image
+  | #47 exporting layers done
+  | #47 exporting manifest sha256:beec6635f7d2636d1c33d95611d6a352c8ee4035e3cadb11ba7ec5ecde98b4d5 done
+  | #47 exporting config sha256:7349c9576ce905b45f94e957f6bc8fae47fb0ea6768a8c638063d5f763297ede done
+  | #47 exporting attestation manifest sha256:05d54788471e45d7547c7d18dba0702c3d1b23b1bf3d4635b649b98cba517b4b
+  | #47 ...
+  | 
+  | #48 [gateway stage-1 3/3] COPY --from=build /out/gateway /usr/local/bin/gateway
+  | #48 DONE 1.1s
+  | 
+  | #49 [gateway] exporting to image
+  | #49 ...
+  | 
+  | #50 [p2p-node stage-1 3/5] COPY --from=build /out/p2pnode /usr/local/bin/p2pnode
+  | #50 DONE 1.3s
+  | 
+  | #51 [web stage-2 1/2] COPY --from=build /out/p2pweb /p2pweb
+  | #51 DONE 1.3s
+  | 
+  | #52 [sandbox stage-1 5/6] COPY --from=build /out/p2psandbox /usr/local/bin/p2psandbox
+  | #52 DONE 1.3s
+  | 
+  | #47 [egress] exporting to image
+  | #47 exporting attestation manifest sha256:05d54788471e45d7547c7d18dba0702c3d1b23b1bf3d4635b649b98cba517b4b 0.8s done
+  | #47 exporting manifest list sha256:591aeea8296ea8824e3903617be567bde5fdfdcc72854c66f2cd036214efa57e 0.1s done
+  | #47 naming to docker.io/p2p-ai/egress:dev 0.0s done
+  | #47 unpacking to docker.io/p2p-ai/egress:dev 0.0s done
+  | #47 DONE 1.4s
+  | 
+  | #53 [sandbox stage-1 6/6] COPY deploy/probe-platform.sh /app/probe-platform.sh
+  | #53 ...
+  | 
+  | #54 [p2p-node stage-1 4/5] COPY deploy/node-native-entrypoint.sh /app/node-native-entrypoint.sh
+  | #54 DONE 0.4s
+  | 
+  | #55 [web stage-2 2/2] COPY --from=build /etc/ssl/certs/ca-certificates.crt /etc/ssl/certs/ca-certificates.crt
+  | #55 DONE 0.4s
+  | 
+  | #53 [sandbox stage-1 6/6] COPY deploy/probe-platform.sh /app/probe-platform.sh
+  | #53 DONE 0.4s
+  | 
+  | #56 [p2p-node stage-1 5/5] COPY deploy/probe-platform.sh /app/probe-platform.sh
+  | #56 DONE 0.9s
+  | 
+  | #57 [p2p-node] exporting to image
+  | #57 ...
+  | 
+  | #58 [egress] resolving provenance for metadata file
+  | #58 DONE 0.0s
+  | 
+  | #49 [gateway] exporting to image
+  | #49 exporting layers 1.3s done
+  | #49 exporting manifest sha256:e50ce9a1a9b212bff2d8482f48de582bdc6bcee0e6422e84dbab1d4a3ce689b5 0.0s done
+  | #49 exporting config sha256:a1ecbd2177dcfca71d6f0ba9aa39cc922c9c4c75fe50fe65740d3ce19e3ef0f8 0.1s done
+  | #49 exporting attestation manifest sha256:7a224bdd5d2d54d7cdbca0aa464d7f7d0b8b872903a6a7bed1ded9ad3f556925
+  | #49 exporting attestation manifest sha256:7a224bdd5d2d54d7cdbca0aa464d7f7d0b8b872903a6a7bed1ded9ad3f556925 0.5s done
+  | #49 exporting manifest list sha256:dbb7a2ca8e0faefbaef0e42f723e206d27a80b31c48f30434e72d20751fce640
+  | #49 exporting manifest list sha256:dbb7a2ca8e0faefbaef0e42f723e206d27a80b31c48f30434e72d20751fce640 0.1s done
+  | #49 naming to docker.io/p2p-ai/gateway:go 0.0s done
+  | #49 unpacking to docker.io/p2p-ai/gateway:go
+  | #49 unpacking to docker.io/p2p-ai/gateway:go 0.7s done
+  | #49 DONE 2.9s
+  | 
+  | #59 [sandbox] exporting to image
+  | #59 exporting layers 1.7s done
+  | #59 exporting manifest sha256:d6d6a7c479256b9ece8fc0d84fa5a1a2fe0b6bcfa5fbe3e4393f7706bf5f9064 0.0s done
+  | #59 exporting config sha256:ef498b61546c6111dc9deac21c7008238e685b9d31a388917e2c376caa5eab8e 0.0s done
+  | #59 exporting attestation manifest sha256:ac42b700e2d66f25ac8e0f07e259c7d7a0ac1f125183ec800935cc5b926b86ea
+  | #59 exporting attestation manifest sha256:ac42b700e2d66f25ac8e0f07e259c7d7a0ac1f125183ec800935cc5b926b86ea 0.1s done
+  | #59 exporting manifest list sha256:e8bbf1e7ed7c1d3db4f2780a5468b246678f66f30eb4cc988ec954567241e82f
+  | #59 exporting manifest list sha256:e8bbf1e7ed7c1d3db4f2780a5468b246678f66f30eb4cc988ec954567241e82f 0.1s done
+  | #59 naming to docker.io/p2p-ai/sandbox:dev 0.0s done
+  | #59 unpacking to docker.io/p2p-ai/sandbox:dev
+  | #59 unpacking to docker.io/p2p-ai/sandbox:dev 0.3s done
+  | #59 DONE 2.5s
+  | 
+  | #60 [gateway] resolving provenance for metadata file
+  | #60 DONE 0.0s
+  | 
+  | #61 [web] exporting to image
+  | #61 exporting layers 1.8s done
+  | #61 exporting manifest sha256:4a2baf57686343d8bfd139a41e84dee7631bacb8b0b4242355897bfe50d61e16 0.0s done
+  | #61 exporting config sha256:170375230b9d72a3c3c78f369fb52a74b85db038ef2a241624d324ba5c837b28 0.0s done
+  | #61 exporting attestation manifest sha256:ca409147da92742f3158a6545305444f294b4188a8fe3d05252c57d40d65351f 0.1s done
+  | #61 exporting manifest list sha256:35ac490e9c0b7ecfda7f21a728783ea73a5549bd97f478a0c7af753568ada637 0.1s done
+  | #61 naming to docker.io/p2p-ai/web-runner:dev 0.0s done
+  | #61 unpacking to docker.io/p2p-ai/web-runner:dev 0.3s done
+  | #61 DONE 2.6s
+  | 
+  | #57 [p2p-node] exporting to image
+  | #57 exporting layers 1.6s done
+  | #57 exporting manifest sha256:365791fca659dc82a8fe2baaa8068249c13b7113454bf25fec2764b65f38eb23 0.1s done
+  | #57 exporting config sha256:cfe516f92c6f9f50a71131f622916d539aa048d0bfc9820d4b0a119221e987b0 0.0s done
+  | #57 exporting attestation manifest sha256:3399ad29e3b814242fa7fe38f5afcaa04742d555de68275811f96117a3d42735 0.0s done
+  | #57 exporting manifest list sha256:32bcbdfe8278aef832e3f48a104f3f39c34cb18a7e5d5d81ed2ea9e04cb1bcf4 0.0s done
+  | #57 naming to docker.io/p2p-ai/node:go 0.2s done
+  | #57 unpacking to docker.io/p2p-ai/node:go
+  | #57 unpacking to docker.io/p2p-ai/node:go 0.2s done
+  | #57 DONE 2.4s
+  | 
+  | #62 [web] resolving provenance for metadata file
+  | #62 DONE 0.1s
+  | 
+  | #63 [sandbox] resolving provenance for metadata file
+  | #63 DONE 0.1s
+  | 
+  | #64 [p2p-node] resolving provenance for metadata file
+  | #64 DONE 0.0s
+  |  Image p2p-ai/node:dev Built 
+  |  Image p2p-ai/node:go Built 
+  |  Image p2p-ai/sandbox:dev Built 
+  |  Image p2p-ai/web-runner:dev Built 
+  |  Image p2p-ai/egress:dev Built 
+  |  Image p2p-ai/gateway:go Built 
+  |  Network p2p-volunteer_web_internal Creating 
+  |  Network p2p-volunteer_gateway_public Creating 
+  |  Network p2p-volunteer_backend Creating 
+  |  Network p2p-volunteer_gateway_public Creating 
+  |  Network p2p-volunteer_backend Creating 
+  |  Volume p2p-volunteer_web_sock Creating 
+  |  Volume p2p-volunteer_gateway_pub Creating 
+  |  Volume p2p-volunteer_gateway_pub Creating 
+  |  Network p2p-volunteer_web_out Creating 
+  |  Volume p2p-volunteer_gateway_data Creating 
+  |  Volume p2p-volunteer_gateway_data Creating 
+  |  Network p2p-volunteer_web_internal Creating 
+  |  Volume p2p-volunteer_sandbox_sock Creating 
+  |  Volume p2p-volunteer_sandbox_sock Creating 
+  |  Volume p2p-volunteer_web_sock Creating 
+  |  Network p2p-volunteer_web_out Creating 
+  |  Network p2p-volunteer_gw_internal Creating 
+  |  Volume p2p-volunteer_node_data Creating 
+  |  Volume p2p-volunteer_node_data Creating 
+  |  Network p2p-volunteer_gw_internal Creating 
+  |  Volume p2p-volunteer_gateway_data Created 
+  |  Volume p2p-volunteer_gateway_data Created 
+  |  Volume p2p-volunteer_node_data Created 
+  |  Volume p2p-volunteer_node_data Created 
+  |  Volume p2p-volunteer_sandbox_sock Created 
+  |  Volume p2p-volunteer_sandbox_sock Created 
+  |  Volume p2p-volunteer_gateway_pub Created 
+  |  Volume p2p-volunteer_gateway_pub Created 
+  |  Volume p2p-volunteer_web_sock Created 
+  |  Volume p2p-volunteer_web_sock Created 
+  |  Network p2p-volunteer_gateway_public Created 
+  |  Network p2p-volunteer_gateway_public Created 
+  |  Network p2p-volunteer_web_out Created 
+  |  Network p2p-volunteer_web_out Created 
+  |  Network p2p-volunteer_backend Created 
+  |  Network p2p-volunteer_backend Created 
+  |  Container p2p-volunteer-ollama-mock-1 Creating 
+  |  Network p2p-volunteer_web_internal Created 
+  |  Network p2p-volunteer_web_internal Created 
+  |  Container p2p-volunteer-egress-1 Creating 
+  |  Network p2p-volunteer_gw_internal Created 
+  |  Network p2p-volunteer_gw_internal Created 
+  |  Container p2p-volunteer-gateway-1 Creating 
+  |  Container p2p-volunteer-egress-1 Created 
+  |  Container p2p-volunteer-ollama-mock-1 Created 
+  |  Container p2p-volunteer-gateway-1 Created 
+  |  Container p2p-volunteer-sandbox-1 Creating 
+  |  Container p2p-volunteer-web-1 Creating 
+  |  Container p2p-volunteer-web-1 Created 
+  |  Container p2p-volunteer-sandbox-1 Created 
+  |  Container p2p-volunteer-p2p-node-1 Creating 
+  |  Container p2p-volunteer-p2p-node-1 Created 
+  |  Container p2p-volunteer-egress-1 Starting 
+  |  Container p2p-volunteer-ollama-mock-1 Starting 
+  |  Container p2p-volunteer-gateway-1 Starting 
+  |  Container p2p-volunteer-egress-1 Started 
+  |  Container p2p-volunteer-ollama-mock-1 Started 
+  |  Container p2p-volunteer-gateway-1 Started 
+  |  Container p2p-volunteer-gateway-1 Waiting 
+  |  Container p2p-volunteer-gateway-1 Waiting 
+  |  Container p2p-volunteer-egress-1 Waiting 
+  |  Container p2p-volunteer-gateway-1 Skipped: optional dependency "gateway" failed to start 
+  |  Container p2p-volunteer-gateway-1 Skipped: optional dependency "gateway" failed to start 
+  | time="2026-11-12T06:32:23-05:00" level=warning msg="optional dependency \"gateway\" failed to start: container p2p-volunteer-gateway-1 is unhealthy"
+  | time="2026-11-12T06:32:23-05:00" level=warning msg="optional dependency \"gateway\" failed to start: container p2p-volunteer-gateway-1 is unhealthy"
+  |  Container p2p-volunteer-sandbox-1 Starting 
+  |  Container p2p-volunteer-sandbox-1 Started 
+  |  Container p2p-volunteer-egress-1 Healthy 
+  |  Container p2p-volunteer-web-1 Starting 
+  |  Container p2p-volunteer-web-1 Started 
+  |  Container p2p-volunteer-sandbox-1 Waiting 
+  |  Container p2p-volunteer-web-1 Waiting 
+  |  Container p2p-volunteer-ollama-mock-1 Waiting 
+  |  Container p2p-volunteer-gateway-1 Waiting 
+  |  Container p2p-volunteer-ollama-mock-1 Healthy 
+  |  Container p2p-volunteer-web-1 Skipped: optional dependency "web" failed to start 
+  | time="2026-11-12T06:32:25-05:00" level=warning msg="optional dependency \"web\" failed to start: container p2p-volunteer-web-1 is unhealthy"
+  |  Container p2p-volunteer-sandbox-1 Skipped: optional dependency "sandbox" failed to start 
+  | time="2026-11-12T06:32:25-05:00" level=warning msg="optional dependency \"sandbox\" failed to start: container p2p-volunteer-sandbox-1 is unhealthy"
+  |  Container p2p-volunteer-gateway-1 Skipped: optional dependency "gateway" failed to start 
+  | time="2026-11-12T06:32:26-05:00" level=warning msg="optional dependency \"gateway\" failed to start: container p2p-volunteer-gateway-1 is unhealthy"
+  |  Container p2p-volunteer-p2p-node-1 Starting 
+  |  Container p2p-volunteer-p2p-node-1 Started 
+  |  Container p2p-volunteer-p2p-node-1 Waiting 
+  |  Container p2p-volunteer-gateway-1 Waiting 
+  |  Container p2p-volunteer-egress-1 Waiting 
+  |  Container p2p-volunteer-sandbox-1 Waiting 
+  |  Container p2p-volunteer-ollama-mock-1 Waiting 
+  |  Container p2p-volunteer-web-1 Waiting 
+  |  Container p2p-volunteer-egress-1 Healthy 
+  | container p2p-volunteer-sandbox-1 is unhealthy
+  | setup: the stack did not become healthy (docker compose ps; docker compose logs)
+FAIL probe-backend did not report isolated
+FAIL probe-gateway did not report isolated
+FAIL probe-web did not report isolated
+FAIL the internal-network check did not pass
+PASS setup wrote secrets/admin_key
+PASS setup wrote secrets/enroll_token
+PASS setup wrote secrets/signing_key
+PASS setup wrote tls/ca/ca.pem
+PASS setup wrote gateway/ca.pem
+PASS setup wrote .env
+SKIP secrets/ mode 700: NTFS has no POSIX modes; the folder keeps its inherited NTFS permissions
+PASS the CA key is not in a mounted folder
+PASS .env holds no secret value (secrets are files)
+== 2. API checks through the gateway (HTTPS on 127.0.0.1, verified against the stack's CA)
+FAIL the node attached over the internal network and advertises the model  [no answer: ConnectionRefusedError]
+FAIL an API key can be created with the admin key  [no answer: ConnectionRefusedError]
+FAIL a code job runs in the Linux environment  [no answer: ConnectionRefusedError]
+FAIL the job runs as the sandbox user, not root  [no answer: ConnectionRefusedError]
+FAIL the job reaches no network (internet, metadata, host)  [no answer: ConnectionRefusedError]
+0/5 checks passed
+FAIL volunteer_stack_check.py reported a failure
+== 3. host canary
+SKIP host canary: this machine does not hold the Docker bridge addresses (Docker Desktop or a remote engine)
+== 4. teardown
+SKIP teardown (--keep)
+
+RESULT: fail (6 failed)
+kept: the p2p-volunteer stack and deploy/volunteer/{.env,secrets,gateway,tls}
+rc=1 

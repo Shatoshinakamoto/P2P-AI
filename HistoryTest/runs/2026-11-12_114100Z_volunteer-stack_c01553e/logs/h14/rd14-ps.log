@@ -1,0 +1,7 @@
+NAME                          IMAGE                   COMMAND                  SERVICE       CREATED         STATUS                          PORTS
+p2p-volunteer-egress-1        p2p-ai/egress:dev       "/p2pegress"             egress        2 minutes ago   Up 2 minutes (healthy)          3128/tcp
+p2p-volunteer-gateway-1       p2p-ai/gateway:go       "/usr/local/bin/gate…"   gateway       2 minutes ago   Restarting (2) 32 seconds ago   
+p2p-volunteer-ollama-mock-1   p2p-ai/node:dev         "python mock_ollama.…"   ollama-mock   2 minutes ago   Up 2 minutes (healthy)          
+p2p-volunteer-p2p-node-1      p2p-ai/node:go          "/bin/sh /app/node-n…"   p2p-node      2 minutes ago   Restarting (2) 26 seconds ago   
+p2p-volunteer-sandbox-1       p2p-ai/sandbox:dev      "/usr/local/bin/p2ps…"   sandbox       2 minutes ago   Restarting (2) 32 seconds ago   
+p2p-volunteer-web-1           p2p-ai/web-runner:dev   "/p2pweb"                web           2 minutes ago   Restarting (2) 30 seconds ago   
