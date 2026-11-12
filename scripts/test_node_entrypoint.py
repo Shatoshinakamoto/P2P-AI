@@ -1,0 +1,181 @@
+#!/usr/bin/env python3
+"""Tests for the self-training switch of deploy/node-native-entrypoint.sh (docs/commands/node-entrypoint.md).
+
+Purpose: the entrypoint turns P2P_NODE_* variables into the node's config file. Since 2026-11-12 it can write the
+`self_training` block (ADR-023, docs/features/network-self-training.md section 2.3f), so a node in a container can opt
+in to idle-time evaluation jobs. These tests run the real script and check what it writes and what it refuses.
+
+How: the script is run with its container paths (/tmp/node.json, /tmp/platform.json, /tmp/enroll_token,
+/app/probe-platform.sh) mapped to a private temporary folder, the way the 2026-11-07 verification did, and with
+P2P_NODE_LANG=python, where the node command is `python -m p2pnode`: a stand-in `python` first on PATH exits 0, so
+nothing else runs. Each generated block is also checked by the Python node's own validator
+(P2P-AI-Nodes/Python/p2pnode/selftrain.py, standard library only), so the script and the node agree.
+
+Inputs: none from outside the repository. Trust boundary: the variables under test play the operator's input.
+Security checks pinned here: the block is off unless P2P_NODE_SELF_TRAINING=1; every value is allow-listed and a bad
+one exits 2 before any config is written (CWE-20, CWE-74: no value can add JSON keys); a sub-setting without the switch
+is refused (fail closed); only kind "eval" is ever written. Nothing is sent over a network; files live in a 0700
+mkdtemp folder that is removed afterwards. Dependencies: the standard library and a POSIX sh (dash or busybox are
+used when present, as in the images). Run: python3 -I scripts/test_node_entrypoint.py
+"""
+from __future__ import annotations
+
+import importlib.util
+import json
+import os
+import shutil
+import stat
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ENTRYPOINT = ROOT / "deploy" / "node-native-entrypoint.sh"
+spec = importlib.util.spec_from_file_location("selftrain", ROOT / "P2P-AI-Nodes" / "Python" / "p2pnode" / "selftrain.py")
+selftrain = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(selftrain)
+
+# The shells the node images use: dash (Debian, Ubuntu, UBI via sh) and busybox (Alpine). Plain sh as a fallback.
+SHELLS = [s for s in (shutil.which("dash"), shutil.which("busybox")) if s] or [shutil.which("sh")]
+ST_VARS = ("P2P_NODE_SELF_TRAINING_IDLE_AFTER_S", "P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY",
+           "P2P_NODE_SELF_TRAINING_WINDOWS", "P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY",
+           "P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS")
+
+
+def run_entrypoint(extra: dict, shell: str = SHELLS[0]) -> tuple[int, str, dict | None]:
+    """Run the entrypoint with the base variables plus ``extra``.
+
+    :returns: (exit code, stderr, the written config or None when none was written).
+    """
+    with tempfile.TemporaryDirectory(prefix="entrypoint-test-") as tmp:
+        t = Path(tmp)
+        # SECURITY: only path literals are rewritten; the logic under test is the script's own text.
+        text = ENTRYPOINT.read_text(encoding="utf-8")
+        for old in ("/tmp/node.json", "/tmp/platform.json", "/tmp/enroll_token", "/app/probe-platform.sh"):
+            assert old in text, old
+            text = text.replace(old, str(t / Path(old).name))
+        script = t / "entrypoint.sh"
+        script.write_text(text, encoding="utf-8")
+        bindir = t / "bin"
+        bindir.mkdir()
+        fake = bindir / "python"
+        fake.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+        fake.chmod(stat.S_IRWXU)
+        pub = t / "pub"
+        pub.write_text("a" * 64 + "\n", encoding="utf-8")
+        # The environment is built from scratch, so nothing from the caller's shell reaches the script.
+        env = {"PATH": f"{bindir}:/usr/bin:/bin", "P2P_NODE_LANG": "python",
+               "P2P_NODE_GATEWAY_URL": "http://gateway:8090", "P2P_NODE_GATEWAY_ID": "p2p-gateway",
+               "P2P_NODE_GATEWAY_PUBKEY_FILE": str(pub), "P2P_NODE_ENROLL_TOKEN": "t" * 32,
+               "P2P_NODE_OLLAMA_URL": "http://p2p-ollama:11434", "P2P_NODE_MODELS": "llama3.2:1b",
+               "P2P_NODE_PLATFORM": "off", "P2P_NODE_GPUS": "none"}
+        env.update(extra)
+        argv = [shell, "sh", str(script), "run"] if shell.endswith("busybox") else [shell, str(script), "run"]
+        r = subprocess.run(argv, env=env, capture_output=True, text=True, timeout=30, stdin=subprocess.DEVNULL)
+        cfg = t / "node.json"
+        written = json.loads(cfg.read_text(encoding="utf-8")) if cfg.exists() else None
+        return r.returncode, r.stderr, written
+
+
+def node_accepts(block: dict) -> dict:
+    """The Python node's own check of a self_training block (raises ValueError when refused)."""
+    return selftrain.validate(selftrain.merge(block))
+
+
+class SelfTrainingSwitch(unittest.TestCase):
+    def test_off_by_default_writes_no_block(self):
+        for extra in ({}, {"P2P_NODE_SELF_TRAINING": "0"}, {"P2P_NODE_SELF_TRAINING": ""}):
+            code, err, cfg = run_entrypoint(extra)
+            self.assertEqual(code, 0, err)
+            self.assertNotIn("self_training", cfg)
+
+    def test_compose_passes_empty_sub_settings(self):
+        # Compose passes ${VAR:-} as an empty string; empty means unset, also with the switch off.
+        code, err, cfg = run_entrypoint({"P2P_NODE_SELF_TRAINING": "0", **{v: "" for v in ST_VARS}})
+        self.assertEqual(code, 0, err)
+        self.assertNotIn("self_training", cfg)
+
+    def test_on_writes_eval_only_and_keeps_node_defaults(self):
+        for shell in SHELLS:
+            code, err, cfg = run_entrypoint({"P2P_NODE_SELF_TRAINING": "1", **{v: "" for v in ST_VARS}}, shell)
+            self.assertEqual(code, 0, (shell, err))
+            self.assertEqual(cfg["self_training"], {"enabled": True, "kinds": ["eval"]}, shell)
+            got = node_accepts(cfg["self_training"])
+            self.assertEqual((got["enabled"], got["kinds"], got["idle_after_s"]), (True, ["eval"], 600))
+
+    def test_every_setting(self):
+        extra = {"P2P_NODE_SELF_TRAINING": "1", "P2P_NODE_SELF_TRAINING_IDLE_AFTER_S": "120",
+                 "P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY": "60",
+                 "P2P_NODE_SELF_TRAINING_WINDOWS": "22:00-07:00,12:30-13:00",
+                 "P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY": "0",
+                 "P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS": "1"}
+        for shell in SHELLS:
+            code, err, cfg = run_entrypoint(extra, shell)
+            self.assertEqual(code, 0, (shell, err))
+            want = {"enabled": True, "kinds": ["eval"], "idle_after_s": 120, "max_minutes_per_day": 60,
+                    "windows": ["22:00-07:00", "12:30-13:00"], "never_on_battery": False,
+                    "allow_gpu_with_loaded_models": True}
+            self.assertEqual(cfg["self_training"], want, shell)
+            node_accepts(cfg["self_training"])
+
+    def test_limits_are_accepted_and_agree_with_the_node(self):
+        eight = ",".join(f"{h:02d}:00-{h:02d}:30" for h in range(8))
+        for var, value in (("P2P_NODE_SELF_TRAINING_IDLE_AFTER_S", "60"), ("P2P_NODE_SELF_TRAINING_IDLE_AFTER_S", "86400"),
+                           ("P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY", "1"),
+                           ("P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY", "1440"),
+                           ("P2P_NODE_SELF_TRAINING_WINDOWS", eight), ("P2P_NODE_SELF_TRAINING_WINDOWS", "23:59-00:00"),
+                           ("P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY", "1"),
+                           ("P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS", "0")):
+            code, err, cfg = run_entrypoint({"P2P_NODE_SELF_TRAINING": "1", var: value})
+            self.assertEqual(code, 0, (var, value, err))
+            node_accepts(cfg["self_training"])
+
+    def test_bad_values_exit_2_before_any_config_is_written(self):
+        nine = ",".join(f"{h:02d}:00-{h:02d}:30" for h in range(9))
+        cases = [
+            ("P2P_NODE_SELF_TRAINING", v) for v in ("yes", "2", "true", " 1", "1 ", "01")
+        ] + [
+            ("P2P_NODE_SELF_TRAINING_IDLE_AFTER_S", v) for v in ("59", "86401", "0600", "1e3", "-60", "600.0", "6 00",
+                                                                  "600\n", "100000")
+        ] + [
+            ("P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY", v) for v in ("0", "1441", "01", "60m", "99999")
+        ] + [
+            ("P2P_NODE_SELF_TRAINING_WINDOWS", v) for v in (
+                "9:00-17:00", "+1:00-02:00", "24:00-01:00", "10:60-11:00", "22:00-22:00", nine, "09:00-17:00,",
+                ",09:00-17:00", "09:00-17:00 ", '09:00-17:00","x', "09:00-17:00;10:00-11:00", "09:00 - 17:00",
+                "09:00-17:00\n10:00-11:00", "*")
+        ] + [
+            (var, v) for var in ("P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY",
+                                 "P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS")
+            for v in ("2", "true", "yes", "-1")
+        ]
+        for var, value in cases:
+            extra = {"P2P_NODE_SELF_TRAINING": "1"}
+            extra[var] = value
+            code, err, cfg = run_entrypoint(extra)
+            self.assertEqual(code, 2, (var, value, err))
+            self.assertIsNone(cfg, (var, value))
+            self.assertIn(var, err, (var, value))  # the message names the variable, never echoes the value
+
+    def test_sub_setting_without_the_switch_is_refused(self):
+        for var in ST_VARS:
+            for switch in ({}, {"P2P_NODE_SELF_TRAINING": "0"}):
+                code, err, cfg = run_entrypoint({**switch, var: "1"})
+                self.assertEqual(code, 2, (var, switch, err))
+                self.assertIsNone(cfg)
+                self.assertIn("need P2P_NODE_SELF_TRAINING=1", err)
+
+    def test_config_stays_valid_json_with_every_optional_line(self):
+        # The block sits among the other optional lines; status_listen stays last, so no trailing comma appears.
+        code, err, cfg = run_entrypoint({"P2P_NODE_SELF_TRAINING": "1", "P2P_NODE_MAX_CPU_UTIL_PCT": "90",
+                                         "P2P_NODE_SANDBOX_SOCKET": "/run/p2p-sandbox/sandbox.sock",
+                                         "P2P_NODE_SELF_TRAINING_WINDOWS": "01:00-05:00"})
+        self.assertEqual(code, 0, err)
+        self.assertEqual(cfg["status_listen"], "127.0.0.1:8081")
+        self.assertEqual(cfg["self_training"]["windows"], ["01:00-05:00"])
+        self.assertEqual(list(cfg)[-1], "status_listen")
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

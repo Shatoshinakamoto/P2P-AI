@@ -48,6 +48,13 @@
 #                                 in the image; turns on workspace tools (mcp_host, see
 #                                 docs/features/node-workspace-tools.md). Empty: tools stay off.
 #   P2P_NODE_MCP_READ_ONLY        optional, "1" allows only the read-only tools (default 0)
+#   P2P_NODE_SELF_TRAINING        optional, "1" opts the node in to idle-time evaluation jobs (default 0;
+#                                 ADR-023, docs/features/network-self-training.md section 2.3f), with
+#   P2P_NODE_SELF_TRAINING_IDLE_AFTER_S             optional, 60-86400 (node default 600)
+#   P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY      optional, 1-1440 (node default 180)
+#   P2P_NODE_SELF_TRAINING_WINDOWS                  optional, up to 8 comma-separated HH:MM-HH:MM local times
+#   P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY         optional, 0 or 1 (node default 1)
+#   P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS  optional, 0 or 1 (node default 0)
 # Outputs: /tmp/node.json (owner-only; holds only public values and file paths),
 #   /tmp/platform.json (owner-only, P2P_NODE_PLATFORM=auto only),
 #   /tmp/enroll_token (owner-only, only when P2P_NODE_ENROLL_TOKEN is used), then the node process.
@@ -348,6 +355,76 @@ elif [ -n "${P2P_NODE_MCP_READ_ONLY:-}" ]; then
     die "P2P_NODE_MCP_READ_ONLY needs P2P_NODE_MCP_NODE_PATH"
 fi
 
+# ---- Idle-time self-training (ADR-023, docs/features/network-self-training.md section 2.3f). Off unless
+# P2P_NODE_SELF_TRAINING=1. With it the node may answer the gateway's short evaluation questions for a model it has
+# loaded already, and only while its own readings say it is idle; it never trains, loads or downloads anything.
+# SECURITY: opt-in (NIST CM-7). Every value is allow-listed before it reaches node.json (CWE-20, CWE-74), and the node
+# checks the block again at start-up. A sub-setting without the switch is a configuration error, so a typo cannot leave
+# an operator believing idle work is on or off when it is not (fail closed). Only kind "eval" is ever written: "train"
+# needs a trainer that is not built (ADR-023 level B waits for the maintainer's go-ahead).
+st_line=""
+st_sub="${P2P_NODE_SELF_TRAINING_IDLE_AFTER_S:-}${P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY:-}${P2P_NODE_SELF_TRAINING_WINDOWS:-}"
+st_sub="$st_sub${P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY:-}${P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS:-}"
+# bool01 NAME VALUE -- sets b to false or true for 0 or 1, exits 2 otherwise (no subshell, so die ends the script).
+bool01() {
+    case "$2" in
+        0) b=false ;;
+        1) b=true ;;
+        *) die "$1 must be 0 or 1" ;;
+    esac
+}
+case "${P2P_NODE_SELF_TRAINING:-0}" in
+    0) [ -z "$st_sub" ] || die "P2P_NODE_SELF_TRAINING_* settings need P2P_NODE_SELF_TRAINING=1" ;;
+    1)
+        st_json='"enabled": true, "kinds": ["eval"]'
+        if [ -n "${P2P_NODE_SELF_TRAINING_IDLE_AFTER_S:-}" ]; then
+            v=$P2P_NODE_SELF_TRAINING_IDLE_AFTER_S
+            # Digits only, no leading zero, before any arithmetic (CWE-20); then the node's closed range.
+            check P2P_NODE_SELF_TRAINING_IDLE_AFTER_S "$v" '[1-9][0-9]{1,4}'
+            { [ "$v" -ge 60 ] && [ "$v" -le 86400 ]; } || die "P2P_NODE_SELF_TRAINING_IDLE_AFTER_S is invalid (60-86400)"
+            st_json="$st_json, \"idle_after_s\": $v"
+        fi
+        if [ -n "${P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY:-}" ]; then
+            v=$P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY
+            check P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY "$v" '[1-9][0-9]{0,3}'
+            [ "$v" -le 1440 ] || die "P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY is invalid (1-1440)"
+            st_json="$st_json, \"max_minutes_per_day\": $v"
+        fi
+        if [ -n "${P2P_NODE_SELF_TRAINING_WINDOWS:-}" ]; then
+            # Each window is exactly HH:MM-HH:MM (00-23, 00-59), at most 8, start and end different: the same
+            # rules as the node (NODE-SPEC 10), so a bad value stops here with the variable's name.
+            hm='([01][0-9]|2[0-3]):[0-5][0-9]'
+            check P2P_NODE_SELF_TRAINING_WINDOWS "$P2P_NODE_SELF_TRAINING_WINDOWS" "$hm-$hm(,$hm-$hm){0,7}"
+            win_json=""
+            old_ifs=$IFS
+            set -f
+            IFS=,
+            # shellcheck disable=SC2086 # split on commas on purpose; globbing is off (set -f)
+            set -- $P2P_NODE_SELF_TRAINING_WINDOWS
+            IFS=$old_ifs
+            set +f
+            for w in "$@"; do
+                [ "${w%-*}" != "${w#*-}" ] || die "P2P_NODE_SELF_TRAINING_WINDOWS has a window with the same start and end"
+                # Safe to quote naively: the pattern above allows digits, ':' and '-' only.
+                if [ -n "$win_json" ]; then win_json="$win_json, \"$w\""; else win_json="\"$w\""; fi
+            done
+            st_json="$st_json, \"windows\": [$win_json]"
+        fi
+        if [ -n "${P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY:-}" ]; then
+            bool01 P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY "$P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY"
+            st_json="$st_json, \"never_on_battery\": $b"
+        fi
+        if [ -n "${P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS:-}" ]; then
+            # In Compose the GPU belongs to the Ollama container, so the node reads no GPU figure; with a model
+            # loaded it then never counts as idle unless the operator says nothing else uses that GPU.
+            bool01 P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS "$P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS"
+            st_json="$st_json, \"allow_gpu_with_loaded_models\": $b"
+        fi
+        st_line="  \"self_training\": {$st_json},"
+        ;;
+    *) die "P2P_NODE_SELF_TRAINING must be 0 or 1" ;;
+esac
+
 cfg=/tmp/node.json
 # SECURITY: owner-only config file (it holds no secret, but nothing else needs to read it).
 umask 077
@@ -373,6 +450,7 @@ umask 077
     if [ -n "$sandbox_line" ]; then printf '%s\n' "$sandbox_line"; fi
     if [ -n "$web_line" ]; then printf '%s\n' "$web_line"; fi
     if [ -n "$mcp_line" ]; then printf '%s\n' "$mcp_line"; fi
+    if [ -n "$st_line" ]; then printf '%s\n' "$st_line"; fi
     # SECURITY: the status server stays on loopback inside the container (CWE-668).
     # Last key, so it carries no trailing comma whichever optional lines were written.
     printf '  "status_listen": "127.0.0.1:8081"\n'
