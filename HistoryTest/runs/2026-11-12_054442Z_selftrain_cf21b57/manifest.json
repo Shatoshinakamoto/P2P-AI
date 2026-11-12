@@ -1,0 +1,150 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "e55458b88988b5d7e55aca645a2fd961124781be5e34448a269cac62e8d904f6",
+   "size": 2914
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "3b939fc4bc2db16fa0610ade4f96b9d9d1ee418ec64c203c1ed6e7a82e036197",
+   "size": 130
+  },
+  "logs/about.txt": {
+   "sha256": "69796d8efa06d705c63bf1d200be5d2e278cdc08ae0c572bd43fb32c1853572d",
+   "size": 248
+  },
+  "logs/run-st4.cmd": {
+   "sha256": "426e514df4088f9066a0ce759f63591229eab227b392ae3e6bd11a2d323a82d5",
+   "size": 4628
+  },
+  "logs/st4-e2e-cpp-gateway.log": {
+   "sha256": "c547f90d61d68071e9583c95dede448a7cc3fb2a417dab98064ed0a28f7c9d5f",
+   "size": 25080
+  },
+  "logs/st4-e2e-cpp-node.log": {
+   "sha256": "d7bc18a368d688fea984fc4ee83993d59a462c517421063f031689a6dbbd43ab",
+   "size": 129
+  },
+  "logs/st4-e2e-cpp.log": {
+   "sha256": "30381a38f19b7c95db4e966b51318a9d5e4095e3b069adce828f142c2b7b2890",
+   "size": 1286
+  },
+  "logs/st4-e2e-go-gateway.log": {
+   "sha256": "695d3afbefc943a21ff1c4c6ac4d244b7ade0d18090457a923b41be7588e7b80",
+   "size": 24634
+  },
+  "logs/st4-e2e-go-node.log": {
+   "sha256": "05b2a2c5bc1ae95290c600e4db8cc4840ec8878e3d832aaacd8fb88e3f5e8e64",
+   "size": 250
+  },
+  "logs/st4-e2e-go.log": {
+   "sha256": "3ebe824cd55bf69a6a324972a01be72486125753a5c7685aa6d2d07556bd8c0c",
+   "size": 1285
+  },
+  "logs/st4-e2e-python-gateway.log": {
+   "sha256": "8120dc83e43e9df04f2c8d035304542edef6cb5131c6f0fea203b0a752acbb56",
+   "size": 24706
+  },
+  "logs/st4-e2e-python-node.log": {
+   "sha256": "e9048a721a615d60ee8aca7b44965a6b9d5465652c7f8134869c55e01ae57a88",
+   "size": 272
+  },
+  "logs/st4-e2e-python.log": {
+   "sha256": "28357c56d748580992cb3e18df1d7f725eacd627792901bb0f0ff1669873789f",
+   "size": 1289
+  },
+  "logs/st4-e2e-rust-gateway.log": {
+   "sha256": "a28b8ea0234978919d85a576b8773f246aec392a39e953e7d9f90d803c0ee7ba",
+   "size": 24706
+  },
+  "logs/st4-e2e-rust-node.log": {
+   "sha256": "510b6a326996a4f5cdc1e6dc65a24afd7968f6b2e268c39ad335978daca2540b",
+   "size": 127
+  },
+  "logs/st4-e2e-rust.log": {
+   "sha256": "86f0d46a20974df4205cc98814051ec0043761c6006c497b5331bac768281ad5",
+   "size": 1287
+  },
+  "logs/st4-e2e-typescript-gateway.log": {
+   "sha256": "28ffdf90f7881248c46f63b37d83d52e3f920bdf6c2cee5a396dfcbec6a30a74",
+   "size": 24706
+  },
+  "logs/st4-e2e-typescript-node.log": {
+   "sha256": "256e5da5c11b80031ff6dcd2c69b34eab484414fa2161ee8576eebfc8c2503e9",
+   "size": 127
+  },
+  "logs/st4-e2e-typescript.log": {
+   "sha256": "6297f5e4c70cc91cceb19d4d2f4cc817c7d10ed7a8071a965443e14768568dad",
+   "size": 1293
+  },
+  "logs/st4-env.log": {
+   "sha256": "cb59d9ff17ebf2031da555041788d1807ffd2f40fde9ac1a79e59d10854422df",
+   "size": 260
+  },
+  "logs/st4-sha.txt": {
+   "sha256": "a53b84bd0100189a52b9dbb3c6dfeb57df3107049f7073392bb8d909eebc0d6a",
+   "size": 41
+  },
+  "logs/st4-ts-ci.log": {
+   "sha256": "f2b3fb4bd195e19fa406be88d6dde4040a832f96f4dd0b81e63a660f10cf9210",
+   "size": 31
+  },
+  "results/summary.txt": {
+   "sha256": "5eaef84c2afeba3003c60298c6fb6693b2ebb3a6947093c0393071831726e742",
+   "size": 275
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1efd99e4d88d697c7e6bda460ce1bce7153f0791cd891dfd88d735b3979ed550",
+  "run_id": "2026-11-12_054938Z_selftrain_cf21b57"
+ },
+ "run": {
+  "area": "selftrain",
+  "branch_or_pr": "",
+  "collected_utc": "2026-11-12T05:51:59Z",
+  "commit": "cf21b57",
+  "count_unit": "",
+  "date_utc": "2026-11-12T05:44:42Z",
+  "dirty": false,
+  "duration_s": 374.0,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_054442Z_selftrain_cf21b57",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 85,
+  "record": "imported",
+  "redactions": {
+   "logs/st4-e2e-cpp.log": {
+    "username": 1
+   },
+   "logs/st4-e2e-go.log": {
+    "username": 1
+   },
+   "logs/st4-e2e-python.log": {
+    "username": 1
+   },
+   "logs/st4-e2e-rust.log": {
+    "username": 1
+   },
+   "logs/st4-e2e-typescript.log": {
+    "username": 1
+   }
+  },
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": 5,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "PC batch st4: self-training end to end of all five nodes on Windows after the fix",
+  "verdict": "pass",
+  "verdict_reason": "Every check passed for every node; st2 had failures for Go, Python and Rust."
+ },
+ "schema": 1
+}

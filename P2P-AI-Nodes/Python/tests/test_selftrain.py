@@ -616,6 +616,43 @@ def test_abortable_stream_abort_while_the_backend_is_silent(env):
     assert out == []
 
 
+class _DeafAbortStream(httpx.AbortableStream):
+    """An abort that only sets the flag and leaves the socket alone: the reader is not woken, as on Windows, where
+    shutting a socket down does not wake a thread blocked in recv(). On Linux the real abort would hide the poll."""
+
+    def abort(self):
+        with self._lock:
+            self._aborted = True
+
+
+def test_abortable_stream_abort_is_seen_without_a_wake(env):
+    # SECURITY: stopping idle work must not depend on the platform waking the read (NODE-SPEC 3.2, CWE-400).
+    _, ol, _ = env
+    ol.hang = 5.0
+    s = _DeafAbortStream(httpx.Http(ol.url, timeout=30, addr_policy=False), "POST", "/api/generate",
+                         {"model": "llama3.2:1b", "prompt": "hello", "stream": True})
+    out = []
+    t = threading.Thread(target=lambda: out.extend(s), daemon=True)
+    t.start()
+    assert wait_for(lambda: len(ol.requests) == 1)
+    started = time.monotonic()
+    s.abort()
+    t.join(3)
+    assert not t.is_alive() and time.monotonic() - started < 1, "the reader must see the flag within ABORT_POLL_S"
+    assert out == []
+
+
+def test_abortable_stream_silent_backend_hits_the_idle_limit(env):
+    _, ol, _ = env
+    ol.hang = 3.0
+    s = httpx.AbortableStream(httpx.Http(ol.url, timeout=0.5, addr_policy=False), "POST", "/api/generate",
+                              {"model": "llama3.2:1b", "prompt": "hello", "stream": True})
+    started = time.monotonic()
+    with pytest.raises(TimeoutError):
+        list(s)
+    assert time.monotonic() - started < 2.5, "the client's own timeout still bounds a silent backend"
+
+
 def test_abortable_stream_abort_between_lines(env):
     _, ol, _ = env
     ol.chunk_delay = 0.2

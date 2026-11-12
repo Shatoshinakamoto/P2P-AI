@@ -1,0 +1,11 @@
+id: 2026-11-12_054001Z_selftrain_cf21b57
+verdict: pass
+verdict_reason: Every test of the three nodes passed on Windows, including the ones that failed in st1 and st3.
+passed: 1013
+failed: 0
+skipped: 20
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 400.0
+commit: cf21b57
+machine: pc

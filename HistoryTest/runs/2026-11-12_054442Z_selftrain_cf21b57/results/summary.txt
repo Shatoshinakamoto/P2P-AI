@@ -1,0 +1,11 @@
+id: 2026-11-12_054442Z_selftrain_cf21b57
+verdict: pass
+verdict_reason: Every check passed for every node; st2 had failures for Go, Python and Rust.
+passed: 85
+failed: 0
+skipped: 5
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 374.0
+commit: cf21b57
+machine: pc

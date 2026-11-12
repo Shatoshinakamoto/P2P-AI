@@ -1309,6 +1309,68 @@ TEST(self_training_stream_abort_delivers_no_further_line) {
   CHECK(ab.aborted());
 }
 
+namespace p2p {
+// Sets the abort flag the way abort() does but leaves the socket alone, so the read is not woken: what a shutdown does
+// on Windows, where it does not wake a blocked read. On Linux the real abort() would wake it and hide the poll.
+struct StreamAbortTestAccess {
+  static void flag_only(StreamAbort& a) {
+    std::lock_guard<std::mutex> g(a.mu_);
+    a.aborted_ = true;
+  }
+};
+}  // namespace p2p
+
+namespace {
+// A backend that takes the request and stays silent until it is released (at most 3 s).
+struct SilentServer {
+  httplib::Server s;
+  std::atomic<int> requests{0};
+  std::atomic<bool> release{false};
+  int port = 0;
+  std::thread th;
+  SilentServer() {
+    s.Post("/s", [this](const httplib::Request&, httplib::Response& r) {
+      requests++;
+      for (int i = 0; i < 300 && !release; i++) std::this_thread::sleep_for(std::chrono::milliseconds(10));
+      r.set_content("{\"n\":0}\n", "application/x-ndjson");
+    });
+    port = s.bind_to_any_port("127.0.0.1");
+    th = std::thread([this] { s.listen_after_bind(); });
+    s.wait_until_ready();
+  }
+  ~SilentServer() {
+    release = true;
+    s.stop();
+    th.join();
+  }
+  std::string url() const { return "http://127.0.0.1:" + std::to_string(port); }
+};
+}  // namespace
+
+TEST(self_training_stream_abort_is_seen_without_a_wake) {
+  // SECURITY: stopping idle work must not depend on the platform waking the read (NODE-SPEC 3.2, CWE-400). The
+  // client is set up like every Ollama client (address policy on), which is the path the eval worker uses.
+  SilentServer srv;
+  HttpClient c(srv.url(), 10, {}, AddrPolicy{true, false});
+  StreamAbort ab;
+  std::atomic<bool> done{false}, aborted{false};
+  std::thread th([&] {
+    aborted = stream_aborted(c, ab, [](const json&) { return true; });
+    done = true;
+  });
+  struct Joiner {
+    std::thread& t;
+    ~Joiner() { if (t.joinable()) t.join(); }  // also when a CHECK ends the test early (the server answers in <= 3 s)
+  } joiner{th};
+  CHECK(wait_until([&] { return srv.requests.load() == 1; }));
+  auto t0 = std::chrono::steady_clock::now();
+  StreamAbortTestAccess::flag_only(ab);
+  CHECK(wait_until([&] { return done.load(); }));
+  CHECK(std::chrono::steady_clock::now() - t0 < std::chrono::milliseconds(1000));
+  th.join();
+  CHECK(aborted.load());
+}
+
 TEST(self_training_disabled_node_reports_nothing_and_refuses_idle_work) {
   MockGateway g; MockOllama o;
   o.set_loaded({{"llama3.2:1b", D1, 1000, 2000}});

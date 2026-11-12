@@ -5,7 +5,8 @@
 //! node "ends the running backend request itself and does not wait for the next token". The crate's ureq client
 //! hides its socket, so a blocked read there can only end when the backend sends something or a timeout fires. This
 //! client owns its socket: [`AbortHandle::abort`] shuts it down, and reads also wake every 100 ms to look at the
-//! abort flag (the portable backstop, should a platform not wake a blocked read on shutdown).
+//! abort flag (the portable backstop: Windows does not wake a blocked read on shutdown). The 100 ms read timeout is
+//! set on the very handle that reads, below TLS, so the TLS handshake and every response read wait the same way.
 //!
 //! Inputs and trust boundaries: the provider Ollama URL from the operator config (checked again here with the
 //! NODE-SPEC 10.1 policy), a request body the node built, and the backend's response (untrusted bytes: every part
@@ -28,6 +29,7 @@ use crate::netpolicy;
 use serde_json::Value;
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::{Shutdown, SocketAddr, TcpStream, ToSocketAddrs};
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
@@ -89,6 +91,11 @@ impl AbortHandle {
     }
 }
 
+/// `d` in whole milliseconds, at least 1 (0 would end every read at once) and saturating.
+fn millis(d: Duration) -> u64 {
+    u64::try_from(d.as_millis()).unwrap_or(u64::MAX).max(1)
+}
+
 fn aborted() -> HttpErr {
     HttpErr::Other("aborted".into())
 }
@@ -103,17 +110,33 @@ fn bad(msg: &str) -> io::Error {
 trait Conn: Read + Write + Send {}
 impl<T: Read + Write + Send> Conn for T {}
 
-/// Reads from the connection, waking every [`POLL`] to look at the abort flag; a read that waits longer than `idle`
-/// fails. Timeouts never reach the layers above, so their partial state is never lost.
-struct Patient {
-    inner: Box<dyn Conn>,
+/// The response reader: the connection (TLS over [`Patient`], or [`Patient`] alone) behind a buffer.
+type Reader = BufReader<Box<dyn Conn>>;
+
+/// The TCP connection, whose read timeout is [`POLL`]: a read wakes every [`POLL`] to look at the abort flag, and a
+/// read that waits longer than the idle limit fails. Timeouts never reach the layers above (TLS, the HTTP framing),
+/// so their partial state is never lost. The limit is shared so that it can change once the request is sent:
+/// [`SETUP_TIMEOUT`] for the TLS handshake, the caller's `idle` for the response.
+struct Patient<C> {
+    inner: C,
     abort: AbortHandle,
-    idle: Duration,
+    /// The idle limit in milliseconds.
+    idle_ms: Arc<AtomicU64>,
 }
 
-impl Read for Patient {
+impl<C: Write> Write for Patient<C> {
+    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
+        self.inner.write(buf)
+    }
+    fn flush(&mut self) -> io::Result<()> {
+        self.inner.flush()
+    }
+}
+
+impl<C: Read> Read for Patient<C> {
     fn read(&mut self, buf: &mut [u8]) -> io::Result<usize> {
         let start = Instant::now();
+        let idle = Duration::from_millis(self.idle_ms.load(Ordering::SeqCst));
         loop {
             if self.abort.is_aborted() {
                 // Not ErrorKind::Interrupted: std's helpers would retry that.
@@ -126,7 +149,7 @@ impl Read for Patient {
                         io::ErrorKind::WouldBlock | io::ErrorKind::TimedOut
                     ) =>
                 {
-                    if start.elapsed() >= self.idle {
+                    if start.elapsed() >= idle {
                         return Err(io::Error::new(io::ErrorKind::TimedOut, "backend idle"));
                     }
                 }
@@ -147,12 +170,12 @@ enum Framing {
 
 /// The response body with the framing removed.
 struct Body {
-    r: BufReader<Patient>,
+    r: Reader,
     f: Framing,
 }
 
 /// One line of at most `cap` bytes, CRLF or LF ended; errors when longer or cut off.
-fn small_line(r: &mut BufReader<Patient>, cap: u64) -> io::Result<Vec<u8>> {
+fn small_line(r: &mut Reader, cap: u64) -> io::Result<Vec<u8>> {
     let mut line = Vec::new();
     r.take(cap).read_until(b'\n', &mut line)?;
     if line.last() != Some(&b'\n') {
@@ -166,7 +189,7 @@ fn small_line(r: &mut BufReader<Patient>, cap: u64) -> io::Result<Vec<u8>> {
 }
 
 /// The size of the next chunk: 1-16 hex digits, extensions after `;` ignored.
-fn chunk_size(r: &mut BufReader<Patient>) -> io::Result<u64> {
+fn chunk_size(r: &mut Reader) -> io::Result<u64> {
     let line = small_line(r, MAX_CHUNK_LINE)?;
     let text = std::str::from_utf8(&line).map_err(|_| bad("bad chunk size"))?;
     let hex = text
@@ -272,9 +295,9 @@ impl NdjsonStream {
 }
 
 /// Parses the response head: the status code and the body framing.
-fn read_head(r: &mut BufReader<Patient>) -> Result<(u16, Framing), HttpErr> {
+fn read_head(r: &mut Reader) -> Result<(u16, Framing), HttpErr> {
     let mut used: u64 = 0;
-    let mut next = |r: &mut BufReader<Patient>| -> Result<Vec<u8>, HttpErr> {
+    let mut next = |r: &mut Reader| -> Result<Vec<u8>, HttpErr> {
         let left = MAX_HEAD.saturating_sub(used);
         let line = small_line(r, left.max(1)).map_err(io_err)?;
         used += line.len() as u64 + 2;
@@ -391,10 +414,19 @@ pub fn post_ndjson(
     }
     let tcp = tcp.ok_or(HttpErr::Other(last))?;
     abort.attach(&tcp)?;
-    let ctl = tcp.try_clone().map_err(io_err)?; // socket options apply to the socket, whichever handle sets them
-    ctl.set_read_timeout(Some(SETUP_TIMEOUT)).map_err(io_err)?;
-    ctl.set_write_timeout(Some(SETUP_TIMEOUT)).map_err(io_err)?;
-    let _ = ctl.set_nodelay(true);
+    // SECURITY: the timeouts are set on the handle that reads and writes, before it moves into the connection. The PC
+    // test machine (Windows, 2026-11-12) showed reads that never woke on the poll while the timeout was set through a
+    // try_clone()d handle, and a shutdown does not wake them there either; set here, the poll does not depend on how a
+    // platform shares socket options between handles (NODE-SPEC 3.2, CWE-400).
+    tcp.set_read_timeout(Some(POLL)).map_err(io_err)?;
+    tcp.set_write_timeout(Some(SETUP_TIMEOUT)).map_err(io_err)?;
+    let _ = tcp.set_nodelay(true);
+    let idle_ms = Arc::new(AtomicU64::new(millis(SETUP_TIMEOUT)));
+    let tcp = Patient {
+        inner: tcp,
+        abort: abort.clone(),
+        idle_ms: idle_ms.clone(),
+    };
     let mut conn: Box<dyn Conn> = if u.scheme == "https" {
         // SECURITY: full WebPKI verification with the built-in roots (CWE-295).
         let cfg = crate::tls::client_config(&Default::default()).map_err(HttpErr::Other)?;
@@ -432,13 +464,9 @@ pub fn post_ndjson(
         return Err(aborted());
     }
     sent.map_err(io_err)?;
-    // From here every read wakes every POLL to look at the abort flag.
-    ctl.set_read_timeout(Some(POLL)).map_err(io_err)?;
-    let mut r = BufReader::new(Patient {
-        inner: conn,
-        abort: abort.clone(),
-        idle,
-    });
+    // From here a read may wait for the backend up to the caller's idle limit (still waking every POLL).
+    idle_ms.store(millis(idle), Ordering::SeqCst);
+    let mut r: Reader = BufReader::new(conn);
     let head = read_head(&mut r);
     if abort.is_aborted() {
         return Err(aborted());
@@ -479,9 +507,9 @@ mod tests {
         // SECURITY: stopping idle work must not depend on the platform waking the read (NODE-SPEC 3.2, CWE-400).
         let abort = AbortHandle::new();
         let mut p = Patient {
-            inner: Box::new(Deaf),
+            inner: Deaf,
             abort: abort.clone(),
-            idle: Duration::from_secs(30),
+            idle_ms: Arc::new(AtomicU64::new(30_000)),
         };
         let a = abort.clone();
         let stopper = std::thread::spawn(move || {
@@ -502,9 +530,9 @@ mod tests {
     #[test]
     fn a_read_that_never_wakes_ends_at_the_idle_limit() {
         let mut p = Patient {
-            inner: Box::new(Deaf),
+            inner: Deaf,
             abort: AbortHandle::new(),
-            idle: Duration::from_millis(200),
+            idle_ms: Arc::new(AtomicU64::new(200)),
         };
         let e = p.read(&mut [0u8; 8]).unwrap_err();
         assert_eq!(

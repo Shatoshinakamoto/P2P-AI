@@ -1,0 +1,11 @@
+id: 2026-11-12_044744Z_selftrain_a0f953a
+verdict: fail
+verdict_reason: Real Windows faults in three nodes (fixed later); the end to end used the old script.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: 510.0
+commit: a0f953a
+machine: pc

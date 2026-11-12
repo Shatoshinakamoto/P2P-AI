@@ -279,6 +279,7 @@ class StreamAbort {
 
  private:
   friend class HttpClient;
+  friend struct StreamAbortTestAccess;  // tests only: sets the flag without waking the socket (tests/integration.cpp)
   mutable std::mutex mu_;
   bool aborted_ = false;
   std::function<void()> stop_;  // stops the client of the request in flight; empty when none

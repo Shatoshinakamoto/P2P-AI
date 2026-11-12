@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "52d79f5f560ad847954c4cb503ea68edfcabeaff229c8a0f7c6c3be8e673bfc7",
+   "size": 1609
+  },
+  "command.txt": {
+   "sha256": "304767405a80ec1a58794d235749c6089de97695b187a5eeddba0dd865dd68b2",
+   "size": 348
+  },
+  "environment.md": {
+   "sha256": "0fd554aa4e2e4f3ee450327735da9f6696d46608e9ccbebbadba55412f59065c",
+   "size": 197
+  },
+  "logs/output.log": {
+   "sha256": "949f691285353ca88fac12a6916bf6375e4bc6fecacbc67d0af553cea636f3ff",
+   "size": 278
+  },
+  "results/summary.txt": {
+   "sha256": "6f9f3e3059dde1e241df54798cb5a657873a812d35e293003c19de474ec9aef2",
+   "size": 288
+  }
+ },
+ "previous": {
+  "manifest_sha256": "e25f43fbb25cd70b71db6da4542beb047298af243f3f57e326de993f0147d9dd",
+  "run_id": "2026-11-12_054320Z_node-cpp_cf21b57"
+ },
+ "run": {
+  "area": "node-cpp",
+  "branch_or_pr": "",
+  "collected_utc": "",
+  "commit": "cf21b572a9a074a38b7c36bc9770cfb8c05e1e3d",
+  "count_unit": "",
+  "date_utc": "2026-11-12T05:43:58Z",
+  "dirty": false,
+  "duration_s": 0.1,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_054358Z_node-cpp_cf21b57",
+  "kind": "build",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Design idle-time network self-training",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "C++ node: Windows cross build after the Windows stop fix",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
