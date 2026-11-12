@@ -1,0 +1,5 @@
+sandbox-1  | 2026/11/12 11:54:27 p2psandbox 0.4.0: serving on /run/p2p-sandbox/sandbox.sock
+sandbox-1  | 2026/11/12 11:54:38 sandbox: job probe-acb5e0a929cad3dd succeeded in 3 ms (2 steps)
+sandbox-1  | 2026/11/12 11:55:03 sandbox: job run-add0e230c2a650a9 succeeded in 18 ms (1 steps)
+sandbox-1  | 2026/11/12 11:55:03 sandbox: job run-dd3d2d9e2999162a succeeded in 2 ms (1 steps)
+sandbox-1  | 2026/11/12 11:55:03 sandbox: job run-76c65e7357a1ed29 succeeded in 55 ms (1 steps)
