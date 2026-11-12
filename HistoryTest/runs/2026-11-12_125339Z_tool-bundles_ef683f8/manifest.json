@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "984915db4a2e582202a4b6680f16606fa6c0d7e16e7d761200642bdde4b47f0d",
+   "size": 1844
+  },
+  "command.txt": {
+   "sha256": "6e1a529e1df0655789925d7de52bc529dfc93325207b24b510f79beebee969f8",
+   "size": 169
+  },
+  "environment.md": {
+   "sha256": "8e8d4f08139c6d8eadd4076a7017414707bb8d55be37b689398082b43909a708",
+   "size": 201
+  },
+  "logs/output.log": {
+   "sha256": "214214f085bb201b1df425a7ca6885874b2a303e69b0c40fa8987cde62d35664",
+   "size": 1115
+  },
+  "projects/input/run_gateway_suite.sh": {
+   "sha256": "59c1316f711712ca73dbdaca519ad5b6991ecdd99998dc246da4dae1edca882c",
+   "size": 617
+  },
+  "results/summary.txt": {
+   "sha256": "3b5effc4b9c2ec89c91473c2b65bba025969d7a2b7a0744f11008b9ddc9e1ecb",
+   "size": 254
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d35d02b1a8a2ba07fa29c5ff02ee64e717837ed66a764a03b97414b998b5029d",
+  "run_id": "2026-11-12_124238Z_scripts_3773a4f"
+ },
+ "run": {
+  "area": "tool-bundles",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "ef683f85425dd8ba69681ce6363ec586bfd4b485",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T12:53:39Z",
+  "dirty": false,
+  "duration_s": 108.2,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_125339Z_tool-bundles_ef683f8",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 6,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "desktop-commander bundle: Go gateway vet and tests",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

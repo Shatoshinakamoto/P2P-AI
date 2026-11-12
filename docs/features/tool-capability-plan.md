@@ -42,6 +42,8 @@ have it.
 
 Changed on 2026-11-11 by request of Pheonix: Playwright, web fetch and search, Context7, Docker compose testing and Desktop Commander style tools are wanted on volunteer nodes. The rows above record the first assessment; how they are done safely (internet only through an egress proxy that refuses the LAN, compose files only through an allow-list sanitizer, sessions only inside the sandbox) is in [node-net-compose-desktop-design.md](node-net-compose-desktop-design.md).
 
+Desktop Commander style tools: bundle `desktop-commander` (2026-11-12, [tool-bundles.md](tool-bundles.md) section 1.1) gives Desktop Commander's terminal, process and file tools from the sandbox tools; the upstream server is not bundled (650 npm packages, 2 high advisories on 2026-11-12).
+
 Built so far from this table: `plan_step` and `time_now` (2026-11-11, orchestration 0.3.0, [toolkit-orchestration.md](toolkit-orchestration.md)). `git_show`, `git_blame` and `git_grep` (2026-11-11, git 0.2.0, [sandbox-workspace-tools.md](sandbox-workspace-tools.md)). The `quality` toolkit started as `diagnostics` with the checkers the images already have (2026-11-11, [quality-toolkit.md](quality-toolkit.md)); ruff, eslint and the like still need image changes. Workspace snapshots (`workspace_snapshot`, `workspace_restore`, 2026-11-11, fs-workspace 1.3.0, [workspace-snapshots.md](workspace-snapshots.md)): a model, or Autopilot, saves the whole copy before a risky change and puts it back in one call, which is what makes several attempts with a small model cheap.
 
 ### A safe way to run someone else's MCP server ("external toolkit adapter")

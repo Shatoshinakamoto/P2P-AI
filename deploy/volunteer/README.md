@@ -28,4 +28,5 @@ TLS between the node and the gateway with a local CA whose key is never mounted;
 capabilities dropped and a read-only root; ports on 127.0.0.1 only.
 
 Two releases are planned: **standard** (this, any host) and **with Windows** (an optional Windows 11 VM in Docker,
-which needs KVM). The Windows release, Desktop Commander and Playwright MCP come in later steps.
+which needs KVM). The Windows release and Playwright MCP come in later steps. Desktop Commander's tools are
+offered in the Linux sandbox by the gateway bundle `desktop-commander` (docs/features/tool-bundles.md section 1.1).

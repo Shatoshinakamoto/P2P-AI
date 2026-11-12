@@ -106,6 +106,7 @@ capability, inside the sandbox of each environment:
 | Inspect the system | `os-linux` built; `os-windows` planned (needs a Windows runner) | partly |
 | Start a long-running process, read output, send input, stop it | new `shell-session`: `process_start`, `process_read`, `process_write`, `process_stop`, `process_list` | runner and node built 2026-11-12 ([sandbox-sessions.md](sandbox-sessions.md)); Go gateway tools built 2026-11-12, experimental ([shell-session-tools.md](shell-session-tools.md)) |
 | The same checks on every environment | `test_matrix` (plan item 10) | designed |
+| Desktop Commander's tool set under one name | bundle `desktop-commander` (16 of the tools above, with a note mapping Desktop Commander's tool names) | built 2026-11-12 ([tool-bundles.md](tool-bundles.md) section 1.1) |
 
 - **Sessions** hold the sandbox runner for the run, like one long job (bounded: 3 processes running and 16 started per
   session, 10-600 s idle (default 300), at most 30 minutes by default, an output ring of 256 KiB per process). That is
@@ -118,7 +119,9 @@ capability, inside the sandbox of each environment:
 - **Other operating systems.** Linux images exist (Debian, Ubuntu, UBI). Windows needs a runner built on Windows
   containers (process isolation with a job object, no network) and macOS has no container story, so a macOS volunteer
   contributes through a Linux VM. The upstream Desktop Commander server can still be offered inside a sandbox through
-  the external toolkit adapter (pinned by digest, tool list hashed), once its licence is checked.
+  the external toolkit adapter (pinned by digest, tool list hashed). Checked 2026-11-12: MIT licence, but 0.3.1 pulls
+  650 npm packages with 2 high and 4 moderate advisories, so it is not bundled yet
+  ([tool-bundles.md](tool-bundles.md) section 5).
 
 ## 3. How it is secure
 
@@ -147,7 +150,7 @@ Formal compliance needs an assessment; these are the controls the design applies
 | 4 | `shell-session` in the sandbox runner. **Runner and node built 2026-11-12** (`session_open`, `session_op`, feature `sessions_v1`; [sandbox-sessions.md](sandbox-sessions.md)). **Go gateway tools built 2026-11-12** (`shell-session` 0.1.0, off unless `GATEWAY_SHELL_SESSIONS`; [shell-session-tools.md](shell-session-tools.md)); real gateway, node and runner check 16/16 in the cloud. Next: the PC | cloud, then PC |
 | 5 | `compose_up_test` with the broker | PC only (needs Docker) |
 | 6 | `browser_*`, `web_search`, `docs_lookup` with Context7 | PC |
-| 7 | Bundles and kept notes; Windows runner. **Bundles built 2026-11-12** (`dev-core`, `dev-services`, `dev-multi-os`, `review`; run field `bundle`; [tool-bundles.md](tool-bundles.md)). Kept notes and the Windows runner later | cloud; later |
+| 7 | Bundles and kept notes; Windows runner. **Bundles built 2026-11-12** (`dev-core`, `dev-services`, `dev-multi-os`, `review`, `desktop-commander`; run field `bundle`; [tool-bundles.md](tool-bundles.md)). Kept notes and the Windows runner later | cloud; later |
 
 ## 5. Dependencies
 

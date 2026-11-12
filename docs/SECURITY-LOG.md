@@ -1,3 +1,26 @@
+## 2026-11-12 — Desktop Commander: upstream server not bundled, same tools from the sandbox instead
+- **Type:** hardening (supply-chain decision)
+- **CVE / CWE / advisory:** advisories in the upstream dependency tree, found by `npm audit` and not shipped:
+  GHSA-mrhx-c7xc-m3w5 (`zod`, high), GHSA-3g3m-2fjr-6pw4 (`glob`, moderate), GHSA-g3hv-75wg-m249 (`minimatch`,
+  moderate), GHSA-w5hq-g745-h8pq (`uuid`, moderate). Weaknesses avoided: CWE-1395 (dependency on a vulnerable
+  third-party component), CWE-829 (third-party install scripts), CWE-250 (a host-control tool on a volunteer's machine)
+- **Severity:** zod GHSA-mrhx-c7xc-m3w5 CVSS 7.5 as reported by npm audit; uuid GHSA-w5hq-g745-h8pq CVSS 7.5 as
+  reported (npm rates it moderate). EPSS and KEV not looked up: nothing was shipped.
+- **Affected:** nothing shipped. Checked: npm `@wonderwhy-er/desktop-commander` 0.3.1 (MIT), 650 packages, 3 with
+  install scripts (`@wonderwhy-er/desktop-commander`, `puppeteer`, `fsevents`).
+- **What changed:** the gateway's new bundle `desktop-commander` (`P2P-AI-Gateways/Go/internal/gateway/tool_bundles.go`)
+  gives a model Desktop Commander's terminal, process, file and search tools from the network's own sandbox and
+  workspace tools. Every tool keeps its gates (GATEWAY_SHELL_SESSIONS, GATEWAY_EXEC, the editor role) and every
+  `process_start` and `process_write` still waits for the owner's approval. Desktop Commander's names are text in
+  the run note, never accepted as tool names.
+- **Why it is secure now:** no new package and no install script reaches the sandbox image or a volunteer's host
+  (NIST SP 800-161; SP 800-53 Rev. 5 SR-3; SSDF PW.4); processes stay in the no-network, non-root sandbox runner
+  (NIST SC-7, AC-6; OWASP LLM06). An opt-in upstream image, if chosen later, needs overrides that clear these
+  advisories, `--ignore-scripts` and a lockfile with integrity hashes before it is added.
+- **Verification:** `TestToolBundleDesktopCommander*` and the whole Go gateway module pass
+  (`HistoryTest/runs/2026-11-12_125339Z_tool-bundles_ef683f8`); the upstream check is
+  `HistoryTest/runs/2026-11-12_125618Z_desktop-commander_ef683f8`.
+
 ## 2026-11-12 — All-in-one stack, remote mode: the node reaches its gateway only through a relay
 - **Type:** hardening
 - **CVE / CWE / advisory:** none. Weaknesses addressed: CWE-918 (the node container could open connections to

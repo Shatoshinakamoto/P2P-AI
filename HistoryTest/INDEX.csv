@@ -319,3 +319,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_124152Z_node-lifecycle_3773a4f,2026-11-12T12:41:52Z,node-lifecycle,3773a4f,claude/project-thread-gz8gbn,cloud container,pass,,,,node-lifecycle
 2026-11-12_124217Z_node-lifecycle_3773a4f,2026-11-12T12:42:17Z,node-lifecycle,3773a4f,claude/project-thread-gz8gbn,cloud container,pass,,,,node-lifecycle
 2026-11-12_124238Z_scripts_3773a4f,2026-11-12T12:42:38Z,scripts,3773a4f,claude/project-thread-gz8gbn,cloud container,pass,,,,scripts
+2026-11-12_125339Z_tool-bundles_ef683f8,2026-11-12T12:53:39Z,tool-bundles,ef683f8,claude/project-thread-zbymsc,cloud container,pass,6,0,0,desktop-commander bundle: Go gateway vet and tests
+2026-11-12_125618Z_desktop-commander_ef683f8,2026-11-12T12:56:18Z,desktop-commander,ef683f8,claude/project-thread-zbymsc,cloud container,pass,,,,Upstream Desktop Commander 0.3.1: npm supply-chain check

@@ -1,0 +1,11 @@
+id: 2026-11-12_125339Z_tool-bundles_ef683f8
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: 6
+failed: 0
+skipped: 0
+count_unit: tests
+exit_code: 0
+duration_s: 108.2
+commit: ef683f85425dd8ba69681ce6363ec586bfd4b485
+machine: cloud
