@@ -1,0 +1,11 @@
+id: 2026-11-12_154434Z_sandbox-root-compose_10be75c
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 11.0
+commit: 10be75c0ac99318ba2723d7e588af4cdb00bf8b3
+machine: cloud

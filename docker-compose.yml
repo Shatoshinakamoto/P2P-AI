@@ -212,6 +212,13 @@ services:
       # The node needs P2P_NODE_MCP_NODE_PATH for tools (docs/features/node-workspace-tools.md).
       GATEWAY_WORKSPACE_SYNC: ${GATEWAY_WORKSPACE_SYNC:-false}
       GATEWAY_WORKSPACE_TOOLS: ${GATEWAY_WORKSPACE_TOOLS:-false}
+      # POST /v1/runs (Go gateway; docs/features/sandbox-runner.md): "off" (default) answers 404; "admin" lets
+      # only the admin key run jobs in an attached node's sandbox runner; "all" any API key. Needs the "sandbox"
+      # profile and P2P_NODE_SANDBOX_SOCKET on the node. SECURITY: running code is off unless asked for (NIST CM-7).
+      GATEWAY_EXEC: ${GATEWAY_EXEC:-off}
+      # SECURITY: with runs on, the gateway checks each runner's claimed toolchains with its own probe job and
+      # routes runs with requirements only on what the probe confirmed (docs/features/probe-jobs.md, CWE-345).
+      GATEWAY_RUN_PROBE: ${GATEWAY_RUN_PROBE:-on}
       # Durable agent runs (/v1/agents/runs; Go gateway only; off by default): a model works on a
       # project for several steps with the workspace tools. SECURITY: the run uses its key's own
       # limits and project role, re-checked at every step; the tool policy, not the model, decides
@@ -373,6 +380,9 @@ services:
       # model, supervised by the node (docs/features/node-workspace-tools.md).
       P2P_NODE_MCP_NODE_PATH: ${P2P_NODE_MCP_NODE_PATH:-}
       P2P_NODE_MCP_READ_ONLY: ${P2P_NODE_MCP_READ_ONLY:-}
+      # Sandbox runner socket (docs/features/sandbox-runner.md). Empty (default) = the node refuses every run_job.
+      # With --profile sandbox, set it to /run/p2p-sandbox/sandbox.sock.
+      P2P_NODE_SANDBOX_SOCKET: ${P2P_NODE_SANDBOX_SOCKET:-}
       # Idle-time self-training (ADR-023, docs/features/network-self-training.md section 2.3f): off unless 1.
       # SECURITY: opt-in; the entrypoint allow-lists every value and refuses a sub-setting without the switch. The
       # node then answers short evaluation questions only for a model already loaded, only while it is idle.
@@ -389,6 +399,8 @@ services:
       # identity key, created owner-only on first start.
       - gateway_pub:/keys:ro
       - p2p_node_data:/data
+      # The sandbox runner's socket directory, read-only: the node can connect, not create or remove files.
+      - sandbox_sock:/run/p2p-sandbox:ro
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     read_only: true
@@ -402,6 +414,54 @@ services:
     # provider_control reaches the gateway's node port; provider_backend reaches only its Ollama.
     networks: [provider_control, provider_backend]
     profiles: [p2p-node]
+
+  sandbox:
+    # Sandbox runner (deploy/Dockerfile.sandbox, docs/features/sandbox-runner.md). Off unless the "sandbox"
+    # profile is on: `docker compose --profile p2p-node --profile sandbox up` with GATEWAY_EXEC=admin (or all)
+    # and P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock. SANDBOX_TOOLKIT picks the image
+    # (docs/features/dev-images.md): empty is the base runner; "dev-core-debian12" and the others add
+    # toolchains (deploy/Dockerfile.sandbox.<toolkit>).
+    image: p2p-ai/sandbox:${SANDBOX_TOOLKIT:-dev}
+    build: { context: ., dockerfile: "deploy/Dockerfile.sandbox${SANDBOX_TOOLKIT:+.}${SANDBOX_TOOLKIT:-}" }
+    profiles: [sandbox]
+    depends_on:
+      # The runner reads the gateway's public key at start-up.
+      gateway: { condition: service_healthy }
+    # SECURITY: no network at all; the runner also checks that its namespace has only loopback and refuses to
+    # start otherwise (NIST SC-7, CWE-668).
+    network_mode: none
+    # SECURITY: no capabilities, no privilege gain, Docker's default seccomp profile, immutable root filesystem
+    # (CIS Docker 5.3, 5.12, 5.21, 5.25). Each job is also confined with Landlock to its own workspace
+    # (P2P_SANDBOX_CONFINE, default auto).
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    # SECURITY: not root, and not the node's UID (10001): a job cannot read the node's key or config.
+    user: "10002:10001"
+    # SECURITY: the runner must be PID 1 to kill leftover job processes after each job.
+    init: false
+    # SECURITY: cgroup limits for everything the jobs start (CWE-400, CWE-770; CIS Docker 5.10, 5.11, 5.28).
+    pids_limit: 256
+    mem_limit: 1g
+    memswap_limit: 1g
+    cpus: 2
+    ulimits: { core: 0 }
+    tmpfs:
+      # Job workspaces: "exec" so a job can run what it compiled; still nosuid, nodev.
+      - /work:rw,exec,nosuid,nodev,size=512m,uid=10002,gid=10001,mode=0700
+      - /tmp:rw,nosuid,nodev,noexec,size=16m,uid=10002,gid=10001,mode=0700
+    environment:
+      P2P_SANDBOX_GATEWAY_ID: ${GATEWAY_ID:-p2p-gateway}
+      P2P_SANDBOX_GATEWAY_PUBKEY_FILE: /keys/gateway_public_key_hex
+    volumes: [gateway_pub:/keys:ro, sandbox_sock:/run/p2p-sandbox]
+    healthcheck:
+      # Healthy once the runner accepts connections on its socket.
+      test: ["CMD", "python3", "-c", "import socket; socket.socket(socket.AF_UNIX).connect('/run/p2p-sandbox/sandbox.sock')"]
+      interval: 3s
+      timeout: 4s
+      retries: 20
+    # Exit 3 means the runner saw its socket replaced by a job: restart clean.
+    restart: unless-stopped
 
   p2p-smoke:
     image: p2p-ai/node:dev
@@ -662,6 +722,11 @@ volumes:
   gateway_pub:
   web_data:
   p2p_node_data:
+  # The sandbox runner's socket directory. tmpfs, so the socket never touches disk; owned by the runner (10002)
+  # and searchable by the node's group (10001), nobody else (mode 0750).
+  sandbox_sock:
+    driver: local
+    driver_opts: { type: tmpfs, device: tmpfs, o: "size=1m,uid=10002,gid=10001,mode=0750" }
   p2p_ollama_data:
   redis_data:
   postgres_data:

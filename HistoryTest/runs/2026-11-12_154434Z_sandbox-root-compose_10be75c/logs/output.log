@@ -1,0 +1,45 @@
+ Network p2pai-sbtest-7420_gateway_bridge Creating 
+ Network p2pai-sbtest-7420_gateway_bridge Creating 
+ Network p2pai-sbtest-7420_provider_control Creating 
+ Network p2pai-sbtest-7420_provider_control Creating 
+ Volume p2pai-sbtest-7420_gateway_pub Creating 
+ Volume p2pai-sbtest-7420_gateway_data Creating 
+ Volume p2pai-sbtest-7420_gateway_data Creating 
+ Volume p2pai-sbtest-7420_gateway_pub Creating 
+ Network p2pai-sbtest-7420_web_control Creating 
+ Network p2pai-sbtest-7420_web_control Creating 
+ Volume p2pai-sbtest-7420_sandbox_sock Creating 
+ Volume p2pai-sbtest-7420_sandbox_sock Creating 
+ Volume p2pai-sbtest-7420_gateway_data Created 
+ Volume p2pai-sbtest-7420_gateway_data Created 
+ Volume p2pai-sbtest-7420_sandbox_sock Created 
+ Volume p2pai-sbtest-7420_sandbox_sock Created 
+ Volume p2pai-sbtest-7420_gateway_pub Created 
+ Volume p2pai-sbtest-7420_gateway_pub Created 
+ Network p2pai-sbtest-7420_gateway_bridge Created 
+ Network p2pai-sbtest-7420_gateway_bridge Created 
+ Network p2pai-sbtest-7420_provider_control Created 
+ Network p2pai-sbtest-7420_provider_control Created 
+ Network p2pai-sbtest-7420_web_control Created 
+ Network p2pai-sbtest-7420_web_control Created 
+ Container p2pai-sbtest-7420-gateway-1 Creating 
+ Container p2pai-sbtest-7420-gateway-1 Created 
+ Container p2pai-sbtest-7420-sandbox-1 Creating 
+ Container p2pai-sbtest-7420-sandbox-1 Created 
+ Container p2pai-sbtest-7420-gateway-1 Starting 
+ Container p2pai-sbtest-7420-gateway-1 Started 
+ Container p2pai-sbtest-7420-gateway-1 Waiting 
+ Container p2pai-sbtest-7420-gateway-1 Healthy 
+ Container p2pai-sbtest-7420-sandbox-1 Starting 
+ Container p2pai-sbtest-7420-sandbox-1 Started 
+ Container p2pai-sbtest-7420-gateway-1 Waiting 
+ Container p2pai-sbtest-7420-sandbox-1 Waiting 
+ Container p2pai-sbtest-7420-gateway-1 Healthy 
+ Container p2pai-sbtest-7420-sandbox-1 Healthy 
+== sandbox log
+sandbox-1  | 2026/11/12 15:44:41 p2psandbox: jobs confined with Landlock ABI 7
+sandbox-1  | 2026/11/12 15:44:41 p2psandbox 0.4.0: serving on /run/p2p-sandbox/sandbox.sock
+PASS the runner confines jobs with Landlock
+PASS sandbox has network_mode none
+PASS sandbox runs as 10002:10001
+compose-hardening-check: 14 passed, 0 failed

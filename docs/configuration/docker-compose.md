@@ -73,6 +73,10 @@ PostgreSQL is **optional and off by default** (profile `postgres`, 2026-11-08): 
 | `P2P_NODE_PLATFORM` | `auto`, `off`, or a path inside the container | `auto` | no | p2p-node | Capability record v1 the node sends to the gateway: `auto` probes the image's toolchains ([commands/probe-platform.md](../commands/probe-platform.md)). A routing hint for `requirements`, never a permission ([features/peer-capabilities.md](../features/peer-capabilities.md)). |
 | `P2P_NODE_MCP_NODE_PATH` | absolute path, or empty | empty (off) | no | p2p-node (Go) | `/usr/local/bin/node` (the Node.js 22 runtime in the Go node image) starts the node's workspace tool host ([features/node-workspace-tools.md](../features/node-workspace-tools.md#in-a-container)). Set with another `NODE_LANG`, the node exits at start. Security: the tools run confined to the node's workspace copies under the Node.js permission model; only commands signed by the gateway run them. |
 | `P2P_NODE_MCP_READ_ONLY` | `0`, `1`, or empty | empty (`0`) | no | p2p-node (Go) | `1` offers only the read tools (list, stat, read, search). Needs `P2P_NODE_MCP_NODE_PATH`. |
+| `P2P_NODE_SANDBOX_SOCKET` | path, or empty | empty (off) | no | p2p-node (every language) | `/run/p2p-sandbox/sandbox.sock` with `--profile sandbox`: the node forwards gateway-signed `run_job` commands to the `sandbox` runner ([features/sandbox-runner.md](../features/sandbox-runner.md)). Empty: the node refuses every run. |
+| `GATEWAY_EXEC` | `off`, `admin`, `all` | `off` | no | gateway (Go) | `POST /v1/runs`: `off` answers 404; `admin` lets only the admin key run code in a node's sandbox; `all` any API key. Security: running code is off unless asked for (NIST CM-7); prefer `admin` on a shared stack. |
+| `GATEWAY_RUN_PROBE` | `on`, `off` | `on` | no | gateway (Go) | Probe each runner's claimed toolchains with a fixed job; runs with `requirements` use only what the probe confirmed ([features/probe-jobs.md](../features/probe-jobs.md)). Keep `on` (CWE-345). |
+| `SANDBOX_TOOLKIT` | empty or a `deploy/Dockerfile.sandbox.<toolkit>` suffix | empty | no | sandbox | Picks the runner image: empty is the base runner, `dev-core-debian12` and the others add toolchains ([features/dev-images.md](../features/dev-images.md)). A value with no Dockerfile fails the build. |
 | `P2P_NODE_SELF_TRAINING` | `0`, `1` | `0` | no | p2p-node (every language) | `1` opts the node in to idle-time evaluation jobs ([features/network-self-training.md](../features/network-self-training.md) section 2.3f). Security: off by default; the gateway also needs `GATEWAY_SELF_TRAINING=true` before it sends any. |
 | `P2P_NODE_SELF_TRAINING_IDLE_AFTER_S`, `P2P_NODE_SELF_TRAINING_MAX_MINUTES_PER_DAY`, `P2P_NODE_SELF_TRAINING_WINDOWS`, `P2P_NODE_SELF_TRAINING_NEVER_ON_BATTERY`, `P2P_NODE_SELF_TRAINING_ALLOW_GPU_WITH_LOADED_MODELS` | see [commands/node-entrypoint.md](../commands/node-entrypoint.md) | empty (node defaults 600 s, 180 min, any time, `1`, `0`) | no | p2p-node | The caps of idle work. Any of them without `P2P_NODE_SELF_TRAINING=1` stops the node with exit 2. The node cannot see the GPU in Compose, so with a model loaded it is never idle unless `..._ALLOW_GPU_WITH_LOADED_MODELS=1`; set that only where nothing else uses the GPU. |
 | `SMOKE_EXPECT_UNAVAILABLE`, `SMOKE_EXPECT_NODE_OFFLINE` | `0` or `1` | `0` | no | p2p-smoke | Test-only negative mode: require inference to fail with 5xx; the second flag waits for the node to be offline. |
@@ -118,10 +122,25 @@ PostgreSQL is **optional and off by default** (profile `postgres`, 2026-11-08): 
 | `environment.P2P_NODE_GATEWAY_PUBKEY_FILE` | `/keys/gateway_public_key_hex` | From the read-only `gateway_pub` mount. Every command signature is checked against it. |
 | `environment.P2P_NODE_ENROLL_TOKEN` | `${GATEWAY_ENROLL_TOKEN}` | **Secret, DEV ONLY in the environment.** The entrypoint writes it to `/tmp/enroll_token` (0600, tmpfs) and unsets it before the node starts. `docker inspect` still shows container environment, so production nodes use a secret file (`P2P_NODE_ENROLL_TOKEN_FILE`, [peer-node-compose.md](peer-node-compose.md)). |
 | `environment.P2P_NODE_OLLAMA_URL`, `P2P_NODE_MODELS`, `P2P_NODE_NAME` | `http://p2p-ollama:11434`, `${OLLAMA_MODEL}`, `docker-live-node` | The gateway lists the node as `docker-live-node-<6 hex of its peer id>`. |
-| `volumes` | `gateway_pub:/keys:ro`, `p2p_node_data:/data` | Public key read-only; `/data` holds the node's own identity key (owner-only, created on first start). |
+| `volumes` | `gateway_pub:/keys:ro`, `p2p_node_data:/data`, `sandbox_sock:/run/p2p-sandbox:ro` | Public key read-only; `/data` holds the node's own identity key (owner-only, created on first start); the sandbox socket directory read-only (the node can connect, not create or remove files). |
 | `cap_drop`, `security_opt`, `read_only`, `tmpfs` | all, no-new-privileges, `true`, `/tmp` | |
 | `networks` | `provider_control`, `provider_backend` | Reaches the gateway's ports and its own Ollama, nothing else. |
 | `depends_on` | `gateway` healthy, `p2p-ollama` healthy | |
+
+### `sandbox` (profile `sandbox`)
+The sandbox runner (`deploy/Dockerfile.sandbox`, [commands/p2psandbox.md](../commands/p2psandbox.md)), the same service as in `deploy/compose.yml`. Start it with `docker compose --profile p2p-node --profile sandbox up`, `GATEWAY_EXEC=admin` (or `all`) and `P2P_NODE_SANDBOX_SOCKET=/run/p2p-sandbox/sandbox.sock`.
+
+| Key | Value | Security note |
+|---|---|---|
+| `image`, `build` | `p2p-ai/sandbox:${SANDBOX_TOOLKIT:-dev}`, `deploy/Dockerfile.sandbox[.<toolkit>]` | |
+| `network_mode` | `none` | No network at all; the runner refuses to start if it sees an interface besides loopback (NIST SC-7). |
+| `cap_drop`, `security_opt`, `read_only` | all, no-new-privileges, `true` | CIS Docker 5.3, 5.12, 5.25. Each job is also confined to its own workspace with Landlock (`P2P_SANDBOX_CONFINE`, default `auto`). |
+| `user`, `init` | `10002:10001`, `false` | Not root and not the node's UID; PID 1 so it can kill every leftover job process. |
+| `tmpfs` | `/work` (512 MiB, `exec,nosuid,nodev`), `/tmp` (16 MiB, `noexec`) | Job workspaces in memory only. |
+| `environment.P2P_SANDBOX_GATEWAY_ID`, `P2P_SANDBOX_GATEWAY_PUBKEY_FILE` | `${GATEWAY_ID:-p2p-gateway}`, `/keys/gateway_public_key_hex` | The runner checks every command's gateway signature itself (CWE-345). |
+| `volumes` | `gateway_pub:/keys:ro`, `sandbox_sock:/run/p2p-sandbox` | The socket directory is a 1 MiB tmpfs owned by 10002, searchable by the node's group only (mode 0750). |
+| `restart` | `unless-stopped` | Exit 3 means a job replaced the socket; the container restarts clean. |
+| `depends_on` | `gateway` healthy | The runner reads the gateway's public key at start-up. |
 
 ### `p2p-ollama` and `p2p-model-init` (profile `p2p-node`)
 `p2p-ollama` is the provider's own Ollama, pinned by digest, on `provider_backend` only, with no capabilities and a read-only root filesystem. `p2p-model-init` is a one-shot job: it starts its own loopback-only Ollama on the shared model volume, pulls `OLLAMA_MODEL` over `model_egress` (the only long-lived services never get egress), stops it, and warms the model up on `p2p-ollama`.
@@ -195,6 +214,7 @@ NIST SP 800-53 SC-5).
 | `ollama`, `ollama-model-init`, `p2p-ollama`, `p2p-model-init` | `${P2P_OLLAMA_MEM_GB:-8}g` | none | 1024 |
 | `gateway` | 512m | 2 | 256 |
 | `p2p-node` | 512m | none | 256 |
+| `sandbox` (profile `sandbox`) | 1g | 2 | 256 |
 | `web` | 1g | 2 | 512 |
 | `ingress` | 128m | 1 | 128 |
 | `p2p-smoke` | 256m | 1 | 64 |
@@ -233,7 +253,7 @@ statically from the file, or `--running p2p-ai` against a running stack (it also
 What this gives: the gateway and web cannot resolve or reach either Ollama; the node reaches only the gateway and its own Ollama, not web or ingress; nothing long-running has internet egress. The node can technically open the gateway's API port 8080 as well, because both ports are on one container address; that port still needs an API key, and the same API is already reachable through ingress. [scripts/p2p-network-check.py](../commands/p2p-docker-smoke.md) asserts the exact membership above plus 14 route probes and 3 host-port checks.
 
 ## Volumes
-* `gateway_data`: API key digests, usage and the node-signing seed. `gateway_pub`: the public node key (mounted read-only by the node). `p2p_node_data`: the node's identity key. `p2p_ollama_data` / `ollama_data`: model caches. `web_data`: web SQLite database. `redis_data`: Redis append-only file. `postgres_data`: the optional PostgreSQL (profile `postgres`).
+* `gateway_data`: API key digests, usage and the node-signing seed. `gateway_pub`: the public node key (mounted read-only by the node). `p2p_node_data`: the node's identity key. `p2p_ollama_data` / `ollama_data`: model caches. `web_data`: web SQLite database. `redis_data`: Redis append-only file. `sandbox_sock`: the sandbox runner's socket directory (tmpfs, profile `sandbox`). `postgres_data`: the optional PostgreSQL (profile `postgres`).
 * Removed 2026-11-07 with NodeBridge: `p2p_bridge_key`, `p2p_bridge_pub`, `node_data`. Old copies are left alone by Compose; delete them with `docker volume rm <project>_p2p_bridge_key <project>_p2p_bridge_pub <project>_node_data` once unneeded.
 
 ## Examples

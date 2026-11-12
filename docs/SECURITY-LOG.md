@@ -1,3 +1,16 @@
+## 2026-11-12 — root docker-compose.yml: sandbox runner profile
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-668, CWE-250, CWE-345
+- **Severity:** not scored (new opt-in service; defaults unchanged)
+- **Affected:** `docker-compose.yml` (services `gateway`, `p2p-node`, new `sandbox`; volume `sandbox_sock`)
+- **What changed:** the sandbox runner can now run in the root dev stack behind `--profile sandbox`. It has no
+  network, no capabilities, a read-only root, a non-root UID different from the node's, cgroup limits, Landlock job
+  confinement, and its socket on a tmpfs the node mounts read-only. `GATEWAY_EXEC` defaults to `off`.
+- **Why it is secure now:** code execution stays off unless the operator turns it on (NIST CM-7); when on, the runner
+  verifies every command's gateway signature itself and keeps each job in its workspace (NIST SC-7, AC-6).
+- **Verification:** HistoryTest run `2026-11-12_154434Z_sandbox-root-compose_10be75c` (gateway + sandbox up, Landlock
+  on, network none, hardening check of the running project 14 passed, 0 failed); static hardening check 98 passed.
+
 ## 2026-11-12 — sandbox runner: no files in /dev/shm across jobs
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-212, CWE-59
