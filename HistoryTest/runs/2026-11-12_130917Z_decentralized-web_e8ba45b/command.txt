@@ -1,0 +1,2 @@
+# run in repository folder `.`, as an argument list (no shell)
+bash -c d=$(mktemp -d) && node decentralized/web/scripts/phone-check.mjs "$d"; r=$?; rm -rf "$d"; exit $r
