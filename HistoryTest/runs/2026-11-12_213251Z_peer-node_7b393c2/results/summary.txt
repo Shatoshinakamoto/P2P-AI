@@ -1,0 +1,11 @@
+id: 2026-11-12_213251Z_peer-node_7b393c2
+verdict: partial
+verdict_reason: All product checks pass; 4 failures come from one outdated expectation in the check script.
+passed: 73
+failed: 4
+skipped: not recorded
+count_unit: not recorded
+exit_code: not recorded
+duration_s: not recorded
+commit: 7b393c2
+machine: pc

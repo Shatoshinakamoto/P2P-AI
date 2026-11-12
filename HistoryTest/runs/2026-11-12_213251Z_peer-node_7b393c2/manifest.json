@@ -1,0 +1,100 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "259824f5adef5ed8bfa1dcbb91cc572df607a198043369496816f7ce77ac650c",
+   "size": 3041
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "5263f140ad12c516c26d16bafbf3e781970f561e68a53b4a90b5f7d58d4ab9b7",
+   "size": 130
+  },
+  "logs/rd42-7b393c2/about.txt": {
+   "sha256": "e09df69005b4cf286d5d772707bd69f5c312695ced33ca5421d0a938952a8818",
+   "size": 394
+  },
+  "logs/rd42-7b393c2/rd42-check.log": {
+   "sha256": "b7089a7cb840932619d0847902e18d81a9bb230260d2c1fc0445a0569fac5d9a",
+   "size": 72577
+  },
+  "logs/rd42-7b393c2/rd42-clone.log": {
+   "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+   "size": 0
+  },
+  "logs/rd42-7b393c2/rd42-composels-after.log": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/rd42-7b393c2/rd42-composels-before.log": {
+   "sha256": "6d01854eca9e32d386cbe405bfe35c3de0be95b56c83f46ef62ccbc153095d1b",
+   "size": 53
+  },
+  "logs/rd42-7b393c2/rd42-env.log": {
+   "sha256": "e2725cb2c2cab6d5146267b35e7544571144050b82a920643ef0e11d70405f05",
+   "size": 58
+  },
+  "logs/rd42-7b393c2/rd42-sha.txt": {
+   "sha256": "0e5f07cd141fb33fb78937ad9f9b0e8e0669654f6ee8216b5aa7dd1547ab5987",
+   "size": 41
+  },
+  "logs/rd42-7b393c2/rd42.sh": {
+   "sha256": "daf33c325ac3615c7eb2d4ace3fe65edafd49cfdc6f63712a235c44b5a491636",
+   "size": 515
+  },
+  "logs/rd42-7b393c2/run-rd42.cmd": {
+   "sha256": "bc9a5c90c9c0fa7177b137f1819dd12ca96221cc5e41c87e7a411f50cf819f8f",
+   "size": 1946
+  },
+  "results/summary.txt": {
+   "sha256": "62a7e30ba59ec8b86ce4e7ebca22861ef40fa7e09884a8ec489bd42803e9c684",
+   "size": 311
+  }
+ },
+ "previous": {
+  "manifest_sha256": "a55b4ef970861df1402f66d2e52f2b0b715686f7e591f1d10d567d26e063ef1d",
+  "run_id": "2026-11-12_205212Z_gateway-agent-run-os-docs_8b866b4"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "PR #460",
+  "collected_utc": "2026-11-12T21:32:51Z",
+  "commit": "7b393c2",
+  "count_unit": "",
+  "date_utc": "2026-11-12T21:32:51Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 4,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_213251Z_peer-node_7b393c2",
+  "kind": "e2e",
+  "machine": "pc",
+  "passed": 73,
+  "record": "imported",
+  "redactions": {
+   "logs/rd42-7b393c2/rd42-check.log": {
+    "hostname": 1,
+    "private-ip": 4,
+    "token": 19,
+    "username": 148
+   },
+   "logs/rd42-7b393c2/run-rd42.cmd": {
+    "username": 3
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "/mnt/project-files/history-in/toolkits/rd42-7b393c2",
+  "title": "setup.ps1 PC check against a TLS gateway with the gateway relay: 73 of 77",
+  "verdict": "partial",
+  "verdict_reason": "All product checks pass; 4 failures come from one outdated expectation in the check script."
+ },
+ "schema": 1
+}
