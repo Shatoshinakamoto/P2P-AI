@@ -1,0 +1,45 @@
+
+== gateway: vet (linux, windows), tests with -race, govulncheck
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/federation-hub	1.079s
+?   	github.com/p2p-network-gpu/p2p-ai-gateway/cmd/gateway	[no test files]
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/contextpool	1.885s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/gateway	96.493s
+ok  	github.com/p2p-network-gpu/p2p-ai-gateway/internal/uploads	1.594s
+No vulnerabilities found.
+
+== Go node: vet (linux, windows), tests, govulncheck
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pegress-probe	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pnode	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb	[no test files]
+?   	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2pweb-probe	[no test files]
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/egress	0.030s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/node	25.204s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	12.226s
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/webrunner	1.404s
+No vulnerabilities found.
+
+== Python node: pytest
+................................................................s....... [  8%]
+..............sss....................................................... [ 17%]
+...................................s.................................... [ 26%]
+........................................................................ [ 35%]
+........................................................................ [ 44%]
+...................................................................s.... [ 53%]
+........................................................................ [ 62%]
+........................................................................ [ 71%]
+........................................................................ [ 80%]
+..............................................................s......... [ 89%]
+........................................................................ [ 98%]
+...............                                                          [100%]
+800 passed, 7 skipped in 103.62s (0:01:43)
+
+== TypeScript node: npm test (after npm ci)
+# tests 269
+# pass 265
+# fail 0
+# skipped 4
+# todo 0
+
+RESULT: pass

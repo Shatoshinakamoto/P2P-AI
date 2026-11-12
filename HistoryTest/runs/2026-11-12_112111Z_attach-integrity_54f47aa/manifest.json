@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "cfe48aa3f08709b8ca050f617920cef46c97758d8032e110599bb3aff2740c99",
+   "size": 2469
+  },
+  "command.txt": {
+   "sha256": "52c777abbb4b65fcbab6acf316f074488518aada067aa900106aa9df8ee2d749",
+   "size": 343
+  },
+  "environment.md": {
+   "sha256": "035eb7d6d36e33858bc9b6864add7c27caf4492bc404c64e5b356a8d7fd34b22",
+   "size": 205
+  },
+  "logs/output.log": {
+   "sha256": "43213013be59e64c9435937339822a4725f30e131372af627b3cdce9e3ea444e",
+   "size": 2447
+  },
+  "projects/input/run_suites.sh": {
+   "sha256": "32969321b0c6bee25df186ecb69395b147dfdff1c7ee7445a9f6b1f513984aec",
+   "size": 1184
+  },
+  "results/summary.txt": {
+   "sha256": "e3655e1fd9fd8829eecc93e5bca146b7006ce82e76c9e820b8eff9a575da10c9",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "d1c6a18a7e8bb9d91cf65986c02975b10ab0cb4a48cfdd0c801975e2d4b1512a",
+  "run_id": "2026-11-12_111656Z_attach-integrity_68f4b66"
+ },
+ "run": {
+  "area": "attach-integrity",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "54f47aa38403e0888531cbaaf3a94b63d4ad6ee6",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T11:21:11Z",
+  "dirty": false,
+  "duration_s": 282.7,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_112111Z_attach-integrity_54f47aa",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 8,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 7,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Attached-node answer check, per-peer rate bucket, node event retry and last-token fixes: gateway, Go, Python and TypeScr",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
