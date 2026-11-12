@@ -155,6 +155,9 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | 2026-11-12 14:03:02 | embed | `3338029` | pass | [embed](runs/2026-11-12_140302Z_embed_3338029/RUN.md) |
 | 2026-11-12 14:02:20 | node-cpp | `3338029` | pass | [node-cpp](runs/2026-11-12_140220Z_node-cpp_3338029/RUN.md) |
 | 2026-11-12 13:50:06 | embed | `3aed535` | pass | [embed](runs/2026-11-12_135006Z_embed_3aed535/RUN.md) |
+| 2026-11-12 13:50:00 | node-go | `e3a3591` | pass | [Windows go test of the Go node (round rd19)](runs/2026-11-12_135000Z_node-go_e3a3591/RUN.md) |
+| 2026-11-12 13:50:00 | gateway | `e3a3591` | pass | [Windows go test of the Go gateway (round rd19)](runs/2026-11-12_135000Z_gateway_e3a3591/RUN.md) |
+| 2026-11-12 13:50:00 | embed | `e3a3591` | pass | [embed_e2e.py with the Go node on Windows (round rd19)](runs/2026-11-12_135000Z_embed_e3a3591/RUN.md) |
 | 2026-11-12 13:49:34 | node-rust | `3aed535` | pass | [node-rust](runs/2026-11-12_134934Z_node-rust_3aed535/RUN.md) |
 | 2026-11-12 13:45:26 | docs | `23f62d2` | pass | [docs](runs/2026-11-12_134526Z_docs_23f62d2/RUN.md) |
 | 2026-11-12 13:43:21 | embed | `23f62d2` | pass | [embed](runs/2026-11-12_134321Z_embed_23f62d2/RUN.md) |

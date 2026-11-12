@@ -341,6 +341,9 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_134321Z_embed_23f62d2,2026-11-12T13:43:21Z,embed,23f62d2,claude/project-thread-gz8gbn,cloud container,pass,,,,embed
 2026-11-12_134526Z_docs_23f62d2,2026-11-12T13:45:26Z,docs,23f62d2,claude/project-thread-gz8gbn,cloud container,pass,,,,docs
 2026-11-12_134934Z_node-rust_3aed535,2026-11-12T13:49:34Z,node-rust,3aed535,claude/project-thread-gz8gbn,cloud container,pass,,,,node-rust
+2026-11-12_135000Z_embed_e3a3591,2026-11-12T13:50:00Z,embed,e3a3591,,user PC (Windows),pass,9,0,,embed_e2e.py with the Go node on Windows (round rd19)
+2026-11-12_135000Z_gateway_e3a3591,2026-11-12T13:50:00Z,gateway,e3a3591,,user PC (Windows),pass,,,,Windows go test of the Go gateway (round rd19)
+2026-11-12_135000Z_node-go_e3a3591,2026-11-12T13:50:00Z,node-go,e3a3591,,user PC (Windows),pass,,,,Windows go test of the Go node (round rd19)
 2026-11-12_135006Z_embed_3aed535,2026-11-12T13:50:06Z,embed,3aed535,claude/project-thread-gz8gbn,cloud container,pass,,,,embed
 2026-11-12_140220Z_node-cpp_3338029,2026-11-12T14:02:20Z,node-cpp,3338029,claude/project-thread-gz8gbn,cloud container,pass,146,0,0,node-cpp
 2026-11-12_140302Z_embed_3338029,2026-11-12T14:03:02Z,embed,3338029,claude/project-thread-gz8gbn,cloud container,pass,,,,embed
