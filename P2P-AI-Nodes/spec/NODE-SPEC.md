@@ -77,7 +77,7 @@ snapshots of a project copy when its workspace manager is on). The Go gateway se
 when the runner appears or goes away.
 Optional `features` (since 2026-11-12): node-level features outside the sandbox. `embed_v1` means the node answers the
 `embed` command (section 3.2); a gateway sends `embed` only to a node that lists it. `model_info_v1` (since
-2026-11-12; Go node so far) means the node answers `model_info` (section 3.2, "Model metadata").
+2026-11-12; Go and Python nodes so far) means the node answers `model_info` (section 3.2, "Model metadata").
 **WorkerStatus**: `{cpu_util_pct, gpu_util_pct, temperature_c, vram_free_bytes, loaded:[…], active_jobs}`.
 Optional `net` (Go node, when `web_socket` is set, the web runner answers and it reports `network: "internal"`): the
 runner's own `GET /v1/web/info` record `{version, network, tools["web_fetch"], limits{max_url_bytes, max_body_bytes,
@@ -125,7 +125,7 @@ inputs?[{path, sha256, bytes, file_id}], input_grant?, env?{}, collect?[], stop_
 2026-11-12; below).
 `embed{request_id, model_digest, input[], truncate?, dimensions?, options?{context_tokens}, origin?}` (all five
 nodes; below).
-`model_info{request_id, model_digest, origin?}` (Go node so far, since 2026-11-12; below).
+`model_info{request_id, model_digest, origin?}` (Go and Python nodes so far, since 2026-11-12; below).
 `session_open{session_id, wall_s?, idle_s?, files?, inputs?, input_grant?, env?, workspace?, origin?}` and
 `session_op{session_id, op, proc_id?, argv?, cwd?, timeout_s?, data?, close_stdin?, offset?, max_bytes?, wait_ms?, origin?}`
 (process sessions; Go node only so far; below).
@@ -162,7 +162,7 @@ one vector per input, equal lengths 1-65536 and finite values that fit a float32
 little-endian float32 values per input, in input order. Error messages are fixed and never echo the text or the
 backend's error (CWE-209, CWE-532).
 
-Model metadata (`model_info`; Go node so far, listed as `model_info_v1` in capabilities `features`): a small record of
+Model metadata (`model_info`; Go and Python nodes so far, listed as `model_info_v1` in capabilities `features`): a small record of
 a loaded model's metadata for the gateway's `POST /api/show`, so clients can read the family, size, quantization,
 capabilities and context length of a model that lives only on contributor nodes. The node applies the **same policy as
 `run_inference`** (mode, origin, allow-list, the model must be loaded, limits, the public-network gate). `request_id`

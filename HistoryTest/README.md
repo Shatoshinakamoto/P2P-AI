@@ -154,6 +154,8 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-12 17:10:05 | windows-vm | `2e3c5a2` | pass | [Windows VM hardening: docs bundle, API docs, checker tests, shell bounds](runs/2026-11-12_171005Z_windows-vm_2e3c5a2/RUN.md) |
 | 2026-11-12 17:09:00 | windows-vm | `36cafcc` | pass | [setup.sh --windows stops without KVM, before the Windows VM image is needed](runs/2026-11-12_170900Z_windows-vm_36cafcc/RUN.md) |
+| 2026-11-12 17:08:56 | model-info | `6837b86` | pass | [model-info](runs/2026-11-12_170856Z_model-info_6837b86/RUN.md) |
+| 2026-11-12 17:08:49 | model-info | `6837b86` | pass | [model-info](runs/2026-11-12_170849Z_model-info_6837b86/RUN.md) |
 | 2026-11-12 17:07:07 | windows-vm | `c3d03b0` | partial | [setup.sh --windows --windows-version 11e: KVM check on Docker Desktop (PC)](runs/2026-11-12_170707Z_windows-vm_c3d03b0/RUN.md) |
 | 2026-11-12 17:05:57 | windows-vm | `87282cc` | pass | [Windows VM overlay in Docker without KVM after the VNC fix](runs/2026-11-12_170557Z_windows-vm_87282cc/RUN.md) |
 | 2026-11-12 17:04:45 | windows-vm | `87282cc` | pass | [Windows VM container ports after the fix: no VNC, no QEMU control ports](runs/2026-11-12_170445Z_windows-vm_87282cc/RUN.md) |

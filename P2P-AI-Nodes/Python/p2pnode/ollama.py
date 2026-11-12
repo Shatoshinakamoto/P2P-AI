@@ -1,7 +1,7 @@
 """Minimal Ollama HTTP client (tags/ps/load/unload/pull/chat/generate). Talks only to the configured ollama_url."""
 import json
 
-from . import netpolicy
+from . import model_info, netpolicy
 from .httpx import AbortableStream, Http
 
 PULL_IDLE_S = 1800  # NODE-SPEC 4.1: longest a pull may go without data
@@ -50,6 +50,8 @@ class OllamaClient:
         self.pc = Http(base_url, timeout=PULL_IDLE_S, addr_policy=allow_remote)
         # SECURITY: embed requests get a shorter idle limit, so a stalled backend frees the job slot (CWE-400).
         self.ec = Http(base_url, timeout=EMBED_IDLE_S, addr_policy=allow_remote)
+        # SECURITY: model_info asks get a 10 s idle limit, so a stalled backend frees the slot (CWE-400).
+        self.sc = Http(base_url, timeout=model_info.TIMEOUT_S, addr_policy=allow_remote)
 
     def tags(self):
         r = self.h.json("GET", "/api/tags")
@@ -79,6 +81,11 @@ class OllamaClient:
         """POST /api/embed for the loaded model ``name`` with the fields ``embed.parse`` allowed. Returns the decoded
         answer; the body is read through the client's 64 MiB bound (CWE-400) and checked by ``embed.pack``."""
         return self.ec.json("POST", "/api/embed", dict(req, model=name))
+
+    def show(self, name):
+        """POST /api/show for the model ``name`` (NODE-SPEC 3.2 "Model metadata"). Returns the decoded answer, read
+        through a 4 MiB bound (CWE-400) and reduced by ``model_info.reduce``."""
+        return self.sc.json("POST", "/api/show", {"model": name}, limit=model_info.MAX_BYTES)
 
     def delete(self, name):
         """Remove an installed model (used when a finished pull leaves the models above the disk quota)."""
