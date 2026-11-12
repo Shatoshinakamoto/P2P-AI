@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "c34421ce5a6a8910e886eff2c771aa246a20ee376883a1161118c685c0b6189c",
+   "size": 2156
+  },
+  "command.txt": {
+   "sha256": "f08276978c52a0510dc6808c957df95aeff949d2b06c83038a20901225e3c337",
+   "size": 168
+  },
+  "environment.md": {
+   "sha256": "a9416e853610b0b2b2bdf210af6d6f7f9eab371cb588c3dfdca4398c1f9c3220",
+   "size": 208
+  },
+  "logs/output.log": {
+   "sha256": "061c15f6206804ba55cbbc7aa8d33c87b62ee17132da7f7ce23892c41abb73e6",
+   "size": 819
+  },
+  "projects/input/winenv_checks.sh": {
+   "sha256": "a23f5dabd305204720e4b9b6fd91e598145277871fc590e32521e7ac91f50ade",
+   "size": 2068
+  },
+  "results/summary.txt": {
+   "sha256": "41bdee08593a3bc5fcd590e885c5f90124a0171983eaf81b1e02b04c4de289f1",
+   "size": 263
+  }
+ },
+ "previous": {
+  "manifest_sha256": "0ffd615872168dc47859f603303b41645afc09ea56febdb58f994eac8e9977f6",
+  "run_id": "2026-11-12_201613Z_gateway-windows-os-tools-docs_afcdbd6"
+ },
+ "run": {
+  "area": "sandbox-windows-env",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "47a379f1d30568432ee7b398f709d0fd2fa3b231",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T20:20:23Z",
+  "dirty": false,
+  "duration_s": 23.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_202023Z_sandbox-windows-env_47a379f",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows runner job environment fix (cloud build checks)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
