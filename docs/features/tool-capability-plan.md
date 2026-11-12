@@ -191,8 +191,8 @@ several systems needs three more things:
 3. **Honest reporting:** the run's summary and the mission dossier list "verified on" and "not verified on" per
    environment, as the dossier already does for one.
 
-Until Windows sandbox images exist (`os-windows` is recorded as planned), the matrix covers the Linux images
-(Debian, Ubuntu, UBI). The security rules stay as for `run_tests`: exec policy, editor role, no network, results
+The Windows runner exists only in the optional Windows VM ([volunteer-windows-vm.md](volunteer-windows-vm.md));
+until `test_matrix` is built with a Windows case, the matrix covers the Linux images (Debian, Ubuntu, UBI). The security rules stay as for `run_tests`: exec policy, editor role, no network, results
 untrusted and self-reported.
 
 ## Sources

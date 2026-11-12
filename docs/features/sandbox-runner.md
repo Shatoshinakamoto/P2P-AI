@@ -269,7 +269,10 @@ How a step runs on Windows:
    restriction, no breakaway), puts itself in it, makes a copy of its own token with the low integrity level
    (S-1-16-4096) and only then starts the command with that token. The command and everything it starts are in the
    job and at low integrity from their first instruction. If any of this fails, the helper exits 126 and the command
-   does not run.
+   does not run. The command gets the helper's own environment, which is the one the runner built for the job (fixed
+   2026-11-12: before, Go's `os/exec` built a token-started command's environment from the account's defaults, so a
+   confined job lost the fixed `PATH` and its own `env` and saw the account's variables; found by the PC run of
+   `TestGatewayOSToolScripts`, now checked by `TestJobEnvironmentIsTheRunners`).
 4. When the command ends, times out or is cancelled, the helper ends or is killed. Its handle was the job's only one, so
    Windows ends every process still in the job.
 5. With `P2P_SANDBOX_KILL_ALL=1` (the VM's dedicated account), the runner then ends every other process of its account

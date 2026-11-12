@@ -10,8 +10,8 @@
 //	toolchains     which of python3, go, node, gcc, cargo, git, make exist and their first version line
 //
 // Services and journal tools are not offered: the sandbox images have no init system, so there is
-// nothing to report. A Windows twin (os-windows) stays planned: the Windows runner exists since the Windows VM
-// release (part 3b), and these tools are refused on a Windows copy (windowsSandboxTool).
+// nothing to report. Version 0.2.0 (2026-11-12, Windows VM release part 3d): each tool also has a Windows build, a fixed
+// PowerShell script (os_windows_tools.go), used when the project's copy is on a Windows runner; the names stay the same.
 //
 // Security: the scripts are constants chosen by the gateway; the only caller input is the
 // packages_list filter, checked against a narrow allow-list and passed as a positional parameter
@@ -41,7 +41,7 @@ const (
 )
 
 func init() {
-	toolkitVersions["os-linux"] = "0.1.0"
+	toolkitVersions["os-linux"] = "0.2.0" // 0.2.0: Windows builds of every tool (os_windows_tools.go)
 	script := func(s string, extra ...string) sandboxStep {
 		return sandboxStep{argv: append([]string{"sh", "-c", s, "sh"}, extra...), env: Map{}}
 	}
@@ -50,9 +50,9 @@ func init() {
 	}
 	empty := func() Map { return Map{"type": "object", "properties": Map{}, "additionalProperties": false} }
 	specs := []sandboxToolSpec{
-		{tool: workspaceTool{Name: "os_info", Toolkit: "os-linux", Desc: "Show the operating system of the sandbox: /etc/os-release and the kernel (read only).", Params: empty()},
-			args: map[string]bool{}, build: fixed(osInfoScript)},
-		{tool: workspaceTool{Name: "packages_list", Toolkit: "os-linux", Desc: "List the packages installed in the sandbox image (dpkg or rpm), optionally only names containing a text (read only).",
+		{tool: workspaceTool{Name: "os_info", Toolkit: "os-linux", Desc: "Show the operating system of the sandbox (read only): on Linux /etc/os-release and the kernel, on Windows the edition, version, build and architecture.", Params: empty()},
+			args: map[string]bool{}, build: fixed(osInfoScript), buildWindows: windowsFixed(windowsOSInfoScript)},
+		{tool: workspaceTool{Name: "packages_list", Toolkit: "os-linux", Desc: "List the packages installed in the sandbox (read only): on Linux dpkg or rpm, on Windows the installed programs; optionally only names containing a text.",
 			Params: Map{"type": "object", "additionalProperties": false, "properties": Map{
 				"filter": Map{"type": "string", "maxLength": 64, "description": "Only packages whose name contains this text (letters, digits and . + _ : -)."}}}},
 			args: map[string]bool{"filter": true}, build: func(a Map) (sandboxStep, *apiErr) {
@@ -61,13 +61,13 @@ func init() {
 					return sandboxStep{}, badToolArg("filter may only hold letters, digits and . + _ : - (1-64)")
 				}
 				return script(packagesScript, f), nil
-			}},
-		{tool: workspaceTool{Name: "disk_usage", Toolkit: "os-linux", Desc: "Show disk space of the sandbox's mounts (df, read only).", Params: empty()},
-			args: map[string]bool{}, build: fixed(diskUsageScript)},
+			}, buildWindows: windowsPrograms},
+		{tool: workspaceTool{Name: "disk_usage", Toolkit: "os-linux", Desc: "Show disk space of the sandbox (read only): on Linux its mounts (df), on Windows its drives.", Params: empty()},
+			args: map[string]bool{}, build: fixed(diskUsageScript), buildWindows: windowsFixed(windowsDiskUsageScript)},
 		{tool: workspaceTool{Name: "processes", Toolkit: "os-linux", Desc: "List process ids and names visible in the sandbox (read only).", Params: empty()},
-			args: map[string]bool{}, build: fixed(processesScript)},
-		{tool: workspaceTool{Name: "toolchains", Toolkit: "os-linux", Desc: "Show which compilers and runtimes (python3, go, node, gcc, cargo, git, make) exist in the sandbox and their versions (read only).", Params: empty()},
-			args: map[string]bool{}, build: fixed(toolchainsScript)},
+			args: map[string]bool{}, build: fixed(processesScript), buildWindows: windowsFixed(windowsProcessesScript)},
+		{tool: workspaceTool{Name: "toolchains", Toolkit: "os-linux", Desc: "Show which compilers and runtimes exist in the sandbox and their versions (read only): on Linux python3, go, node, gcc, cargo, git, make; on Windows python, py, go, node, npm, gcc, cargo, rustc, git, cmake, dotnet, java.", Params: empty()},
+			args: map[string]bool{}, build: fixed(toolchainsScript), buildWindows: windowsFixed(windowsToolchainsScript)},
 	}
 	for _, s := range specs {
 		// SECURITY: fixed, read-only scripts chosen by the gateway: no approval, no caller-chosen program.

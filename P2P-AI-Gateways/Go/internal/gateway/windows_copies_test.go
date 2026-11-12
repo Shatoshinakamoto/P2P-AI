@@ -129,7 +129,7 @@ func TestWindowsCopyOnRequest(t *testing.T) {
 	if !avail["run_command"] || !avail["read_file"] {
 		t.Fatalf("run_command and read_file must be available on a Windows copy: %v", avail)
 	}
-	for _, n := range []string{"run_tests", "git_status", "git_diff", "os_info"} {
+	for _, n := range []string{"run_tests", "git_status", "git_diff", "lookup_docs"} {
 		if avail[n] {
 			t.Fatalf("%s must not be available on a Windows copy", n)
 		}

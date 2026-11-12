@@ -1,0 +1,28 @@
+go version go1.27.4 linux/amd64
+== gofmt -l internal/sandbox (must list nothing)
+PASS
+== ConfineExec sets the command's environment explicitly
+36:	cmd.Env = os.Environ()
+PASS
+== go vet windows
+PASS
+== go vet linux
+PASS
+== Windows test binary builds
+PASS
+== it holds the new and changed tests
+PASS
+== go test -race ./internal/sandbox/ (Linux)
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	19.279s
+PASS
+== scripts still identical in the gateway and the Windows test
+PASS windowsOSInfoScript: identical, 474 bytes
+PASS windowsDiskUsageScript: identical, 223 bytes
+PASS windowsProcessesScript: identical, 111 bytes
+PASS windowsToolchainsScript: identical, 406 bytes
+PASS windowsProgramsScript: identical, 482 bytes
+PASS
+== govulncheck ./... (node module)
+No vulnerabilities found.
+PASS
+RESULT: 0 failed

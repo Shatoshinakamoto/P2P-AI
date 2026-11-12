@@ -1,3 +1,50 @@
+## 2026-11-12 — Windows runner: confined jobs got the account's environment, not the runner's
+- **Type:** patch
+- **CVE / CWE / advisory:** none (a fault in this project's code, not in Go: `os/exec` documents that a command
+  started with a token and no `Env` gets that user's default environment); CWE-526, CWE-427, CWE-454
+- **Severity:** not scored. Found before release, on a test PC (rd39, 2026-11-12). Every confined job of the Windows
+  runner (part 2a onwards) ran with the runner account's default environment: the account's registry variables
+  (anything its user had stored there) were visible to the job, the job searched the account's `PATH` instead of
+  the fixed one for the programs it starts, and the job's own `env` and the runner's fixed entries (`TEMP`,
+  `USERPROFILE` and the app-data folders in the workspace, `P2P_SANDBOX`) never arrived. Integrity confinement, the
+  job object and the firewall were not affected. In the VM the runner's account is a fresh standard account, so
+  its environment holds only Windows' defaults.
+- **Affected:** `P2P-AI-Nodes/Go/internal/sandbox/confine_windows.go` (`ConfineExec`), Go node 0.4.x Windows runner
+- **What changed:** the helper passes its own environment, which is exactly the one the runner built for the job
+  (`runner.go` `environ`), to the command explicitly (`cmd.Env = os.Environ()`).
+- **Why it is secure now:** the job's environment is built from scratch by the runner again on Windows, as on Linux
+  (CWE-526: nothing of the account's environment reaches the job; CWE-427: programs the job starts are searched on
+  the fixed `PATH`; CWE-454: the fixed entries cannot be replaced, names compared without case; NIST CM-7, AC-6).
+- **Verification:** new test `TestJobEnvironmentIsTheRunners` (confined and not: the fixed `PATH`, `P2P_SANDBOX`,
+  the job's own entry and a profile folder in the work root arrive; `USERNAME`, set in every account's default
+  environment and never by the runner, does not). Cloud: `HistoryTest/runs/2026-11-12_202023Z_sandbox-windows-env_47a379f`
+  (pass: vet, the Windows test build, Linux tests with `-race`, govulncheck). PC: the run that found it,
+  `HistoryTest/runs/2026-11-12_201603Z_sandbox-windows_dbb5fd4` (fail, as found); the re-run on the fix (rd40),
+  `HistoryTest/runs/2026-11-12_202427Z_sandbox-windows_cf321f9`, **pass**, with the whole sandbox package and
+  `cmd/p2psandbox`.
+
+## 2026-11-12 — Windows builds of the OS tools: fixed PowerShell, the filter as data
+- **Type:** hardening
+- **CVE / CWE / advisory:** none; CWE-78, CWE-88, CWE-400
+- **Severity:** not scored (new feature, built with its controls)
+- **Affected:** `P2P-AI-Gateways/Go/internal/gateway/os_windows_tools.go` (new), `node_workspace_sandbox.go`,
+  `os_linux_tools.go`; `deploy/toolkits/os-linux.json`, `os-windows.json`
+- **What changed:** on a Windows copy the five OS tools send `powershell.exe` with fixed options (`-NoLogo
+  -NoProfile -NonInteractive -Command`) and one constant, read-only script each. The only caller input,
+  `packages_list`'s filter, passes the Linux allow-list (letters, digits, `. + _ : -`, 1-64) in both builds and
+  reaches the script as the environment variable `P2P_TOOL_FILTER`, compared as plain text (`IndexOf`, no wildcard).
+  The scripts hold no double quote and no backslash before a quote, so Go's Windows quoting passes them to
+  PowerShell unchanged. Output is capped (200 processes, 300 programs) as well as by the gateway's result cap.
+- **Why it is secure now:** no caller text in any command or script (CWE-78, CWE-88; ASVS V5.3.8); no profile
+  script and no prompt (NIST CM-7); bounded output (CWE-400); the runner's own controls (no network, low integrity,
+  job object, timeout) are unchanged (NIST SC-7, AC-6). Tools without a Windows build are still refused on a Windows
+  copy at every call.
+- **Verification:** cloud, `HistoryTest/runs/2026-11-12_201228Z_gateway-windows-os-tools_dbb5fd4` (pass; the earlier
+  `..._200749Z_gateway-windows-os-tools_9485b2e` failed on the scorecard's stale copy of `os_info`, fixed): unit tests with hostile filters (PowerShell syntax,
+  quotes, spaces, too long, wrong type), seven mutations each caught by a named test, govulncheck, PowerShell 7 parse
+  and run in a pinned offline container. Windows PowerShell 5.1 in a real confined job on the PC (rd40):
+  `HistoryTest/runs/2026-11-12_202427Z_sandbox-windows_cf321f9`, **pass** (after the environment fix below).
+
 ## 2026-11-12 — Windows project copies: only on request, only argv tools there
 - **Type:** hardening
 - **CVE / CWE / advisory:** none; CWE-20, CWE-345, CWE-770
@@ -35,7 +82,8 @@
 - **Verification:** cloud, `HistoryTest/runs/2026-11-12_193051Z_gateway-windows-routing_fdf9124` (pass): every gateway test with `-race`, vet for three
   OSes, govulncheck (no vulnerabilities), seven mutations each caught by a test, the probe's argv equals the one the Windows
   runner test runs, the node module's Windows test builds. Still to run: `TestGatewayProbeOSCommand` on Windows
-  (PC); a real VM (no KVM on the test PC).
+  (PC); a real VM (no KVM on the test PC). Update 2026-11-12: `TestGatewayProbeOSCommand` passed on the PC (rd38,
+  medium integrity), `HistoryTest/runs/2026-11-12_194703Z_sandbox-windows_0b399ca`.
 
 ## 2026-11-12 — The Windows node and its socket bridge: no node on the VM's network
 - **Type:** hardening

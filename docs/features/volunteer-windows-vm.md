@@ -1,6 +1,6 @@
 # Windows VM for the all-in-one volunteer stack (`setup.sh --windows`)
 
-Status: **experimental, parts 1, 2a, 2b, 3a, 3b and 3c of the "with Windows" release** (all added 2026-11-12). This part gives the volunteer
+Status: **experimental, parts 1, 2a, 2b, 3a, 3b, 3c and 3d of the "with Windows" release** (all added 2026-11-12). This part gives the volunteer
 stack an isolated Windows VM that installs itself once and then runs with no way out. The Windows runner (jobs in
 Windows, Desktop Commander's tools there, prompts for Windows routed to it) comes in the next part; until then the
 VM boots and waits. Part 2a, the runner program itself (`p2psandbox.exe`, jobs in a job object at low integrity), is
@@ -14,7 +14,9 @@ then lists the Windows node with a Windows sandbox. Part 3b (2026-11-12) routes 
 Windows runner with a PowerShell step instead of `uname`, sends it only runs that ask for Windows
 (`requirements` `{"os": "windows"}`), and puts no project copy on it unless asked. Part 3c (2026-11-12) brings
 Desktop Commander's tools there: a project copied with `{"os": "windows"}` goes to the VM, where `run_command` and
-the process tools run and the Linux-only sandbox tools are refused. Pheonix decided on 2026-11-12 that there are two releases, standard and with Windows, and that
+the process tools run and the Linux-only sandbox tools are refused. Part 3d (2026-11-12) adds the OS inspection
+tools there: `os_info`, `packages_list`, `disk_usage`, `processes` and `toolchains` keep their names and run a fixed
+Windows PowerShell script on a Windows copy. Pheonix decided on 2026-11-12 that there are two releases, standard and with Windows, and that
 setup checks for KVM and stops with a clear message when it is missing.
 Parent feature: [volunteer-all-in-one.md](volunteer-all-in-one.md). Settings:
 [configuration/volunteer-compose.md](../configuration/volunteer-compose.md) section "Windows VM overlay". Files in
@@ -145,6 +147,17 @@ token). The runner checks every job's signature itself and runs each job in a jo
    list, refused when an agent run names it, and left out of bundles (`not_on_windows`). So the `desktop-commander`
    bundle works in Windows with all 16 tools. The agent run's environment line tells the model its commands run on
    Windows. A copy refreshed after a delta stays on Windows.
+5. *OS inspection tools in Windows (part 3d).* The `os-linux` toolkit's five read-only tools (version 0.2.0) have a
+   Windows build each: on a Windows copy the gateway sends `powershell.exe -NoLogo -NoProfile -NonInteractive
+   -Command <script>` with one fixed script per tool instead of `sh -c`. `os_info` reads the edition, version, build
+   and architecture (the registry's `CurrentVersion` key and .NET; a build of 22000 or later is marked as Windows
+   11), `packages_list` lists installed programs from the 64- and 32-bit Uninstall keys (at most 300),
+   `disk_usage` the free and total space of each ready drive, `processes` the id and name of at most 200 processes,
+   and `toolchains` which of `python`, `py`, `go`, `node`, `npm`, `gcc`, `cargo`, `rustc`, `git`, `cmake`, `dotnet`
+   and `java` exist, with their first version line. `packages_list`'s filter goes to the script in the job's
+   environment (`P2P_TOOL_FILTER`), never in its text. The names stay the same on both systems, so the
+   `dev-multi-os` bundle (which calls `os_info` first) works in Windows with its OS tools and `run_command`; the
+   tests and `git_*` tools are still left out there (`not_on_windows`).
 
 ## 3. How it is secure
 
@@ -167,6 +180,7 @@ download coming from an untrusted mirror.
 | One target for the bridge | every connection on the socket goes to `windows:7400`; the name must resolve to private addresses only (never public, loopback, link-local or metadata), the judged literal is dialled and checked again before `connect(2)`; connections per minute (120), at once (8) and idle time (3900 s) are limited (part 3a) | CWE-918, CWE-367, CWE-400; SC-7 |
 | Socket permissions | the socket is 0660 in a 0750 tmpfs folder owned by the bridge's UID 10008 and the node's group 10001; the node mounts it read-only; the bridge replaces only a stale socket and follows no link (part 3a) | CWE-732, CWE-59; AC-6 |
 | Windows work only where it is asked for | runs reach the Windows runner only when they ask for `"os": "windows"` and the runner's PowerShell check confirmed `Win32NT` and its architecture; the check's two lines are read with an allow-list (`[A-Za-z0-9]{1,32}`, exactly two lines); runs without an OS and project copies stay on Linux (part 3b). A Windows copy needs `{"os": "windows"}` (the body takes no other field or value) and a confirmed runner; on it only the tools that run the caller's argv run, checked at every call (part 3c) | CWE-20, CWE-345; AC-3, AC-4, CM-7 |
+| Fixed PowerShell for the OS tools | each OS tool's Windows build is a constant script after fixed options (`-NoLogo -NoProfile -NonInteractive -Command`), so no profile runs and nothing asks for input; the scripts hold no double quote and no backslash before a quote, so Go's Windows command line reaches PowerShell unchanged (unit test); they only read (`Get-ItemProperty`, `Get-Process`, `DriveInfo`, `Get-Command`). `packages_list`'s filter passes the same allow-list as on Linux (letters, digits, `. + _ : -`, 1-64) and travels as data in `P2P_TOOL_FILTER`, compared with `IndexOf` (no wildcard or pattern); output is capped at 200 processes and 300 programs, and the runner's limits (no network, low integrity, job object, timeout) apply (part 3d) | CWE-78, CWE-88, CWE-400; CM-7, SC-7 |
 | The Windows node is a normal node | the same hardening, gateway TLS checks and job-signature checks as `p2p-node`; no Ollama network, so it serves runs only; its hardware claim is the VM's, capped by the gateway at what its operator approved (part 3a) | SC-8, CWE-345, CM-7 |
 | Runner least privilege in the guest | `p2prunner` is a standard account (Users only, refused if it is an administrator) with a random password nobody knows; S4U task with a limited token; it can change only `C:\p2p\work` and `C:\p2p\log`; the SYSTEM boot script writes only to `C:\p2p\config`, which the account cannot change; the runner task stays disabled until each start's settings are checked (part 2b) | AC-6, AC-3, IA-5, CWE-250, CWE-732, CWE-59 |
 | Guest firewall both ways | inbound and outbound blocked in every profile, every outbound allow rule off but the DHCP client's, one inbound rule (TCP 7400, the runner's program, the VM's subnet); set at install and again at every start, and the runner refuses to start otherwise (part 2b) | SC-7, CM-7 |
@@ -249,12 +263,15 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
 
 ## 6. Limitations and known risks
 
-- **Only some sandbox tools run in Windows.** On a Windows copy `run_command` and the process tools run in the VM
-  (Desktop Commander's bundle works with all 16 tools); `run_tests`, the `git_*` tools, `os_info` and the other
-  fixed-command tools run Linux commands and are refused there. A Windows twin of the `os-linux` toolkit is not
-  written yet. Chat prompts that name `"os": "windows"` still go to model nodes as before (the Windows node serves
-  no models). The PowerShell check has been tested against the gateway's rules in the cloud; the command itself
-  must still run in a real Windows runner (section 8).
+- **Only some sandbox tools run in Windows.** On a Windows copy `run_command`, the process tools and the five OS
+  inspection tools run in the VM (Desktop Commander's bundle works with all 16 tools, `dev-multi-os` with its OS
+  tools); `run_tests`, the `git_*` tools, `run_python`, `diagnostics`, `lookup_docs` and the other fixed-command
+  tools run Linux commands and are refused there. The Windows-only tools of the `os-windows` toolkit
+  (`services_status`, `event_log_tail`) are still planned. `processes` lists only what the runner's job can see,
+  and `toolchains` finds only programs on the runner's fixed `PATH` (system folders and Windows PowerShell;
+  `P2P_SANDBOX_PATH` adds toolchain folders). Chat prompts that name `"os": "windows"` still go to model nodes as
+  before (the Windows node serves no models). The PowerShell check and the five OS-tool scripts have run in a real
+  confined job on a Windows 11 PC, not yet in the VM (section 8).
 - **The runner's tools are not confirmed on Windows.** The probe confirms the OS, the architecture and Python's
   version, not the tool list (it needs `sh -c` in Linux). A Windows runner that claims tools is listed with
   `probe` `partial`; requirements that name tools are not met there.
@@ -322,7 +339,10 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
 | `windows-bridge` is unhealthy | Its socket is missing: `docker compose logs windows-bridge` names the setting or the folder problem ([commands/p2pegress.md](../commands/p2pegress.md), mode `socket`) |
 | A run answers 503 `the matching peers run Windows, which takes only runs that ask for it` | Add `"requirements": {"os": "windows"}` to send it to the VM, or start the standard stack's Linux sandbox for runs without an OS |
 | 503 `no attached node with a confirmed Windows sandbox runner can hold this workspace` on a copy with `{"os": "windows"}` | The Windows node is not attached or approved, its runner does not answer yet, or its probe failed (next row) |
-| 409 `tool_unavailable`, `this tool runs Linux commands and the copy is on a Windows runner` | Use `run_command` or the process tools on a Windows copy, or copy the project again without `{"os": "windows"}` |
+| 409 `tool_unavailable`, `this tool runs Linux commands and the copy is on a Windows runner` | Use `run_command`, the process tools or the OS tools (`os_info`, `packages_list`, `disk_usage`, `processes`, `toolchains`) on a Windows copy, or copy the project again without `{"os": "windows"}` |
+| `os_info` on a Windows copy says `ProductName: Windows 10 ...` on Windows 11 | Expected: Microsoft kept that registry value; the `Build` line (22000 or later) and the `Note` line say it is Windows 11 |
+| `packages_list` on Windows answers 400 `filter may only hold ...` | The filter takes letters, digits and `. + _ : -` only (1-64); it is matched as plain text, so leave out wildcards and spaces |
+| `toolchains` on Windows says `not installed` for a program you installed | Jobs search only the runner's fixed `PATH` (system folders and Windows PowerShell): add the program's folder with `P2P_SANDBOX_PATH` in the runner's settings, or call it by its full path with `run_command` |
 | The Windows node's sandbox shows `probe` `failed` | The runner's PowerShell answer was not `Win32NT` and its claimed architecture: `docker compose logs gateway` names the step; check that `powershell.exe` runs in the VM (`C:\p2p\logs`) |
 | `p2p-node-windows` does not appear at the gateway | It waits for approval (`--serve-nodes` or a remote gateway), or it cannot reach the gateway: `docker compose logs p2p-node-windows` |
 
@@ -409,6 +429,20 @@ curl --cacert tls/ca/ca.pem -H "Authorization: Bearer $(cat secrets/admin_key)" 
   with `{"os": "windows"}` only on a confirmed Windows runner, hostile bodies refused, a copy without it never there,
   Linux-only tools refused, hidden, refused by agent runs and skipped by bundles, a refreshed copy stays on Windows;
   fourteen mutations (3b and 3c) each caught by a named test.
+- Part 3d (OS inspection tools in Windows), cloud, on commit dbb5fd4: `HistoryTest/runs/2026-11-12_201228Z_gateway-windows-os-tools_dbb5fd4`, **pass** (an earlier run before the commit,
+  `..._200749Z_gateway-windows-os-tools_9485b2e`, failed on a stale scorecard copy of `os_info`, see its notes): each
+  OS tool sends its fixed PowerShell script on a Windows copy and `sh -c` on a Linux one, the filter travels only in
+  the environment, hostile filters are refused by both builds, `dev-multi-os` keeps its OS tools in Windows; seven
+  mutations each caught by a named test; PowerShell 7 (pinned container) parses all five scripts and runs the
+  three that work on Linux. Windows PowerShell 5.1 on the PC (rd39, Windows 11, medium integrity, on dbb5fd4):
+  `TestGatewayOSToolScripts` **fail**, `HistoryTest/runs/2026-11-12_201603Z_sandbox-windows_dbb5fd4`:
+  the five scripts ran with exit 0, but the filtered `packages_list` printed every program. **Finding:** the job
+  helper left a token-started command's environment to Go's `os/exec`, which then builds it from the account's
+  defaults, so confined jobs on Windows never got the runner's environment (fixed in `confine_windows.go`, new test
+  `TestJobEnvironmentIsTheRunners`; SECURITY-LOG 2026-11-12). PC re-run on the fix (rd40, cf321f9):
+  `HistoryTest/runs/2026-11-12_202427Z_sandbox-windows_cf321f9`, **pass**: every tool's subtest, the filtered
+  `packages_list` with no output, `TestJobEnvironmentIsTheRunners` confined and not, the probe, the whole sandbox
+  package (KillAll skipped by rule) and `cmd/p2psandbox`.
 - Not yet shown: a real Windows download, install and run on a KVM host, including `setup-runner.ps1` and
-  `config.ps1` in Windows PowerShell 5.1, a job through the bridge to the real runner, and the gateway's PowerShell
-  check on Windows (`TestGatewayProbeOSCommand`, PC batch).
+  `config.ps1` in Windows PowerShell 5.1 there, and a job through the bridge to the real runner. (The gateway's
+  PowerShell check passed in a real Windows runner on the PC, rd38, above.)

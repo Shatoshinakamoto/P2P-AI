@@ -1,0 +1,11 @@
+id: 2026-11-12_202602Z_gateway-windows-os-tools-docs_5da7e50
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.5
+commit: 5da7e5033510a54f9864f9c99af31fc75bd3c2c8
+machine: cloud

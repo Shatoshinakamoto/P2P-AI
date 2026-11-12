@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ca97d03af12965b13100a6c8bbd9e3de6d2aea2af901e3a0b0a8d04e3d80acbf",
+   "size": 1977
+  },
+  "command.txt": {
+   "sha256": "b3b8b0845e6d55fce1e04b054ed138ecac35c2d953383aefd2936a42279cd3b0",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "16f5cf8543d8b0841dc6b7c02ebbe7cbe4d8f98774d6ebfd6d7a9b63944d888d",
+   "size": 218
+  },
+  "logs/output.log": {
+   "sha256": "d44540e4e48617b75ecf6ee921b935d9fca59fd44b4a2e1cff34a94eeeb25440",
+   "size": 108
+  },
+  "projects/input/docs_checks.sh": {
+   "sha256": "3f602c967a36831e939d2d02236d3f414b2e86c45a521b57ef31ecd4eb5cd76d",
+   "size": 1017
+  },
+  "projects/input/links.py": {
+   "sha256": "8894dcb3571101aadae641763cefa665be4d2c5f5599c2041473d74a07b671cf",
+   "size": 1645
+  },
+  "results/summary.txt": {
+   "sha256": "780ed756fa02f5dfe866592186afce01a61dff7cb5cf04358db43ba28b4b9e45",
+   "size": 309
+  }
+ },
+ "previous": {
+  "manifest_sha256": "7127a50fa56dbb09e654548a46827fb0aedbd8b385d747ac48a00e32a210ba96",
+  "run_id": "2026-11-12_202023Z_sandbox-windows-env_47a379f"
+ },
+ "run": {
+  "area": "gateway-windows-os-tools-docs",
+  "branch_or_pr": "PR #455",
+  "collected_utc": "",
+  "commit": "6e5eac3ddcf57f15ef6e912b6cf6496877d61b5a",
+  "count_unit": "",
+  "date_utc": "2026-11-12T20:23:19Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_202319Z_gateway-windows-os-tools-docs_6e5eac3",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks for part 3d, with the runner environment fix and the volunteer pages",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

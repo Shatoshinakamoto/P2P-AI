@@ -1,0 +1,74 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "0f6f4244f1205e6a7debcf5e31f25fb8280c9760954edaed85a80ed10892673f",
+   "size": 2752
+  },
+  "command.txt": {
+   "sha256": "6ea9e12fd660c0dbb606b88a597381efa7db6fd2b92c90f0dda9da3f41d3a1ef",
+   "size": 166
+  },
+  "environment.md": {
+   "sha256": "2acb93e2e855ef324b5372c8c37bcb42b0070bbe783980bf2c060babb72f90af",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "cd0a734dbbf58564f780dc8fb8d970304a8e074e16d7e799d8a57c68846faf28",
+   "size": 2051711
+  },
+  "projects/input/argv_same.py": {
+   "sha256": "6369129dc0c838a2b72763a1a9d4477747d23e01819d99cad4f9fd4a00322457",
+   "size": 928
+  },
+  "projects/input/pwsh_checks.ps1": {
+   "sha256": "9e5b619a70b4e73cd99a590af2bea5967fb560b8de17d65df723a03663268987",
+   "size": 1454
+  },
+  "projects/input/scripts_same.py": {
+   "sha256": "f6439d80be6612c336e29eeff67a2c1a04993a81f42949fd7a9f3bf64932289d",
+   "size": 1470
+  },
+  "projects/input/winos_checks.sh": {
+   "sha256": "64518ce269c26d552edca7dc2aece4f29db15283ee0a132e41f18feff7e6993e",
+   "size": 5328
+  },
+  "results/summary.txt": {
+   "sha256": "36ed8d5421d8e107221fd874ae0e06bf9821e39e4c84008dbac4c327f672f956",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "18760f51b7819a2da4a7caf0d834ebc09c955ec0e554bdc3d5a6c6e2146eb8eb",
+  "run_id": "2026-11-12_195901Z_gateway-windows-copies-docs_2b369b2"
+ },
+ "run": {
+  "area": "gateway-windows-os-tools",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "9485b2e4709b30054821ab028281cec27495b209",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T20:07:49Z",
+  "dirty": true,
+  "duration_s": 230.8,
+  "exit_code": 1,
+  "failed": 1,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_200749Z_gateway-windows-os-tools_9485b2e",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 20,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows builds of the OS inspection tools (Windows VM release, part 3d)",
+  "verdict": "fail",
+  "verdict_reason": "The command ended with exit code 1."
+ },
+ "schema": 1
+}

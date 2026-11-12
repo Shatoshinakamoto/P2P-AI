@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "6467bbc7caf105437deac41f62f7a90d63f8f33fcf8b7ff5ee64ac76a70ec57d",
+   "size": 1871
+  },
+  "command.txt": {
+   "sha256": "b3b8b0845e6d55fce1e04b054ed138ecac35c2d953383aefd2936a42279cd3b0",
+   "size": 170
+  },
+  "environment.md": {
+   "sha256": "1a976a5af94e43e51221ba75c8cf575a3ec24589a60a6a4ae78683c38c73318a",
+   "size": 218
+  },
+  "logs/output.log": {
+   "sha256": "fc32cf6464d446ae4b9ef59e7501875fbb3a6211da199dfa10c10dc72075435c",
+   "size": 108
+  },
+  "projects/input/docs_checks.sh": {
+   "sha256": "c791feeba86905f1698251964d9046888702d451f80ba2d9e91ba05de7b01aeb",
+   "size": 857
+  },
+  "projects/input/links.py": {
+   "sha256": "8894dcb3571101aadae641763cefa665be4d2c5f5599c2041473d74a07b671cf",
+   "size": 1645
+  },
+  "results/summary.txt": {
+   "sha256": "fbe3965c5d3ff0b2cc0738fa10ad06749ee01f77c864a13674fa9f725c26f913",
+   "size": 309
+  }
+ },
+ "previous": {
+  "manifest_sha256": "75c63453c1fcff45df46dfb53fa3489f79a2067617bb41617eda0629d21ac5f5",
+  "run_id": "2026-11-12_201228Z_gateway-windows-os-tools_dbb5fd4"
+ },
+ "run": {
+  "area": "gateway-windows-os-tools-docs",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "afcdbd60a9122dda20dc33341b30c54038c51464",
+  "count_unit": "",
+  "date_utc": "2026-11-12T20:16:13Z",
+  "dirty": false,
+  "duration_s": 0.5,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_201613Z_gateway-windows-os-tools-docs_afcdbd6",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks for part 3d (OS inspection tools in Windows)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

@@ -34,6 +34,8 @@ package sandbox
 //     access to medium processes (the runner, the helper); window messages to medium windows are blocked (UIPI).
 //   - Fail closed: if any step of the setup fails the command is not started (exit 126); fixed messages that echo no
 //     argument (CWE-209, CWE-117).
+//   - The job's environment is the runner's: the command gets the helper's own environment explicitly, never the
+//     token's default user environment (CWE-526, CWE-427; fixed 2026-11-12).
 //
 // Dependencies: Go standard library only (kernel32.dll and advapi32.dll through syscall.NewLazyDLL).
 
@@ -336,6 +338,12 @@ func ConfineExec(args []string) int {
 	}
 	cmd := exec.Command(args[2])
 	cmd.Args = args[3:]
+	// SECURITY: pass on the helper's own environment, which is exactly the one the runner built for the job
+	// (runner.go environ: the fixed PATH, TEMP and profile folders in the workspace, plus the job's env). Left nil,
+	// os/exec would build the child's environment from the token (CreateEnvironmentBlock), i.e. the account's own
+	// registry variables and PATH, dropping the fixed entries and the job's env and showing the job whatever the
+	// account keeps in its environment (CWE-526, CWE-427). Found by the PC test of part 3d (rd39, 2026-11-12).
+	cmd.Env = os.Environ()
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = os.Stdin, os.Stdout, os.Stderr
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true, CreationFlags: createNoWindow, Token: low}
 	err = cmd.Start()

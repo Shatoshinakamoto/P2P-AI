@@ -106,6 +106,10 @@ type sandboxToolSpec struct {
 	tool  workspaceTool
 	args  map[string]bool // every argument the tool accepts
 	build func(args Map) (sandboxStep, *apiErr)
+	// buildWindows, when set, builds the step for a Windows runner (os_windows_tools.go: fixed PowerShell
+	// scripts); the tool then runs on a Windows copy too (windowsSandboxTool). Nil: Linux runners only,
+	// unless the tool runs the caller's own argv (run_command).
+	buildWindows func(args Map) (sandboxStep, *apiErr)
 }
 
 // gitPrefix runs git with its side doors closed, whatever the repository's .git/config says:
@@ -366,7 +370,15 @@ func runSandboxTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	if e != nil {
 		return nil, e
 	}
-	if !sandboxStepFits(step) {
+	// The Windows build (os_windows_tools.go) is made from the same checked arguments before any lock, and
+	// used when the copy's runner turns out to be Windows (below).
+	winStep := step
+	if spec.buildWindows != nil {
+		if winStep, e = spec.buildWindows(c.args); e != nil {
+			return nil, e
+		}
+	}
+	if !sandboxStepFits(step) || !sandboxStepFits(winStep) {
 		// A bug in this gateway's tool, not in the request: say so instead of sending a step the runner will
 		// refuse. The log names the tool only (CWE-532: arguments can hold project text).
 		log.Printf("workspace tools: %s built a step that no sandbox runner accepts (argument count or size)", c.tool.Name)
@@ -400,6 +412,11 @@ func runSandboxTool(a *nodeAttach, c *toolCall) (Map, *apiErr) {
 	if e != nil {
 		a.mu.Unlock()
 		return fail(e)
+	}
+	if runnerFamily(p) == syncOSWindows {
+		// SECURITY: sandboxPeerLocked let only windowsSandboxTool tools through; a fixed tool gets its
+		// PowerShell build, run_command keeps the caller's argv (CWE-78: no shell string either way).
+		step = winStep
 	}
 	// The deadline: the call's, within the runner's step and wall limits.
 	stepS := int(math.Ceil(c.timeout.Seconds()))
@@ -477,11 +494,12 @@ func (a *nodeAttach) sandboxCopyLocked(id string, st *projectSync, offline time.
 }
 
 // windowsSandboxTool reports whether the sandbox tool name may run on a Windows runner (Windows VM
-// release, part 3c): run_command and the process-session tools (process_start and the others), which
-// run the program the caller names (argv, no shell) and so work on Windows as on Linux. Every other
+// release, parts 3c and 3d): run_command and the process-session tools (process_start and the others),
+// which run the program the caller names (argv, no shell) and so work on Windows as on Linux, and the
+// tools with a Windows build (os_windows_tools.go: os_info and the other os-linux tools). Every other
 // sandbox tool runs a fixed POSIX program (sh, git, df, ...) that a Windows runner does not have.
 func windowsSandboxTool(name string) bool {
-	return name == "run_command" || sessionToolNames[name]
+	return name == "run_command" || sessionToolNames[name] || sandboxTools[name].buildWindows != nil
 }
 
 // sandboxPeerLocked returns the node holding the copy st when it may take c's sandbox work now:

@@ -8,7 +8,8 @@ planned OS-specific toolkits. Background: [ADR-019](../DECISIONS.md), [files/mcp
 ## 1. Overview
 
 A dev image can bundle more than one operating-system environment (the sandbox images are Debian, Ubuntu and UBI today; a
-Windows runner is planned). A model that does not know which environments exist cannot choose where work should run, and an
+optional Windows VM of the "with Windows" volunteer release has a Windows runner, see
+[volunteer-windows-vm.md](volunteer-windows-vm.md)). A model that does not know which environments exist cannot choose where work should run, and an
 operator has no single place to see which tools are used, fail or are refused. This page covers four small pieces:
 
 | Piece | What it gives |
@@ -16,7 +17,7 @@ operator has no single place to see which tools are used, fail or are refused. T
 | `environments` tool (toolkit `orchestration` 0.1.0, gateway kind, read) | The OS environments the network offers right now: OS family, distribution, version, architecture, image, languages, bundled toolkits and how many nodes have each |
 | `context_symbols` tool (toolkit `context-pool` 0.3.0) | Find definitions (functions, types, classes) by name across the whole project, from the pool's definition lists |
 | `GET /v1/toolkits/stats` (admin) | Per tool: calls, ok, tool errors, refusals, approvals, time; plus the last 100 calls (time, tool, outcome, ms, source) |
-| Registry `os` tag and planned toolkits | Each manifest may list the OS environments it is meant for; `os-linux` and `os-windows` are recorded as `planned`; structured test results shipped inside `run_tests` |
+| Registry `os` tag and planned toolkits | Each manifest may list the OS environments it is meant for; `os-linux` and `os-windows` were recorded as `planned` (`os-linux` is built, and has Windows builds since 0.2.0, 2026-11-12; `os-windows` is still planned); structured test results shipped inside `run_tests` |
 
 ## 2. How it works
 
@@ -82,7 +83,7 @@ Go standard library only; no new third-party code. CVE check: nothing added; `go
 
 - `environments` reports what nodes say about themselves; a node can lie. Routing still enforces trust levels.
 - Agent runs can call sandbox-kind tools since 2026-11-10 (approval policy in [agent-runs.md](agent-runs.md#sandbox-tools-in-runs-t4-policy)); the planned OS toolkits still need runners. MCP sessions cannot call them.
-- `os-linux` is implemented (`os_linux_tools.go`: `os_info`, `packages_list`, `disk_usage`, `processes`, `toolchains`, fixed read-only scripts in the sandbox runner). `os-windows` stays a planned manifest: there is no Windows sandbox runner yet.
+- `os-linux` is implemented (`os_linux_tools.go`: `os_info`, `packages_list`, `disk_usage`, `processes`, `toolchains`, fixed read-only scripts in the sandbox runner). Version 0.2.0 (2026-11-12) adds a fixed Windows PowerShell build of each for a project copy on the Windows VM's runner (`os_windows_tools.go`). `os-windows` stays a planned manifest for the Windows-only `services_status` and `event_log_tail`.
 - Statistics are per gateway process and reset on restart.
 
 ## 7. Troubleshooting
