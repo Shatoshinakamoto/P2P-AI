@@ -1,0 +1,9 @@
+=== RUN   TestEngineStackIsolated
+    engine_integration_test.go:141: host addresses tried from inside: 2, extra addresses: 2
+    engine_integration_test.go:155: service web state=running health=healthy exit=<nil> logs=""
+    engine_integration_test.go:155: service client state=running health= exit=<nil> logs=""
+    engine_integration_test.go:155: check mode=exec exit=0x2132ea682080 output="web said: hello-from-web\noutside: unreachable\noutside names: not resolved\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nNoNewPrivs:\t1\ntmpfs tmpfs\ndone\n"
+    engine_integration_test.go:155: outcome=passed reason="" ms=2160 engine=29.9.2
+--- PASS: TestEngineStackIsolated (2.17s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/composebroker	2.183s

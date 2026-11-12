@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "efa046c1f3a93cedaa7ac4845e97e8730057943e51cb4484f101ae7bbf45b7bd",
+   "size": 1891
+  },
+  "command.txt": {
+   "sha256": "72a657c7623a8220f7ddc93d533e6250c4cf6272a96252bbff3e447c6e6f4d3a",
+   "size": 305
+  },
+  "environment.md": {
+   "sha256": "1a361dc3aa632be0858fc97fb1294f64dcaf06aabf6b61d602ad5eed79507c80",
+   "size": 203
+  },
+  "logs/output.log": {
+   "sha256": "edfc56e3d2ed5147b94e9c38759f026e5d93eb7457c1edb7b0191fe20add186c",
+   "size": 2745
+  },
+  "results/summary.txt": {
+   "sha256": "d3822ffa3a5314f1a7f07e230819b9a83ade4414dcb817353ad460ce09b2085a",
+   "size": 255
+  }
+ },
+ "previous": {
+  "manifest_sha256": "1bd827b10ae59e8d970fec37559d1ee807e741ecab8f4017c0f05719ec2db50b",
+  "run_id": "2026-11-12_150747Z_compose-broker_7a8374d"
+ },
+ "run": {
+  "area": "compose-broker",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "0d0e3424be784fc668dc1e36be022d63561d52fe",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T15:08:11Z",
+  "dirty": false,
+  "duration_s": 14.8,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_150811Z_compose-broker_0d0e342",
+  "kind": "integration",
+  "machine": "cloud",
+  "passed": 5,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Broker engine tests with extra probe addresses (all engine tests)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

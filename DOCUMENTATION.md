@@ -10026,6 +10026,8 @@ The command the gateway will send (for tests by hand, see the integration tests 
 | [2026-11-12_145858Z_compose-broker_4fbdeb6](HistoryTest/runs/2026-11-12_145858Z_compose-broker_4fbdeb6/RUN.md) | Cloud: the volunteer stack with its own gateway, the mock Ollama and the overlay: broker settings (network none, read-only, no capabilities, 10007:10001, the socket's group from `--socket-gid`), the node registers and has its socket setting, the node's UID reaches the broker and another UID does not, hardening checks static 56/0 and running 35/0, nothing left | pass |
 | [2026-11-12_145521Z_compose-broker_4fbdeb6](HistoryTest/runs/2026-11-12_145521Z_compose-broker_4fbdeb6/RUN.md) | Cloud: `test_compose_hardening_check.py` (the socket only for the isolated broker), `test_node_entrypoint.py` (`P2P_NODE_COMPOSE_SOCKET`), `test_shell_regex_bounds.py` | pass (14, 10, 3 tests) |
 | [2026-11-12_150352Z_compose-broker_9b547cd](HistoryTest/runs/2026-11-12_150352Z_compose-broker_9b547cd/RUN.md) | Cloud, after merging main: both Go modules build, gateway compose tests, broker and node packages, docs bundle and API docs checks | pass |
+| [2026-11-12_150747Z_compose-broker_7a8374d](HistoryTest/runs/2026-11-12_150747Z_compose-broker_7a8374d/RUN.md) | Cloud: the isolation test with extra probe addresses (`P2P_COMPOSE_IT_PROBE_URLS`: the metadata address and a documentation address) | pass (the log printed a pointer for the exit code; fixed next) |
+| [2026-11-12_150811Z_compose-broker_0d0e342](HistoryTest/runs/2026-11-12_150811Z_compose-broker_0d0e342/RUN.md) | Cloud: broker unit tests and every engine test with the extra probes | pass (5 engine tests) |
 
 Not yet shown: the path through a real gateway (next change), Docker Desktop on the PC, and a rootless engine.
 
@@ -30659,7 +30661,19 @@ P2P_COMPOSE_IT_IMAGE=p2p-ai/compose-broker:dev P2P_COMPOSE_IT_DOCKER=/var/run/do
 ```
 
 The integration tests need a Linux Docker engine of 26.0 or later and pull `busybox` (pinned by digest) and
-`quay.io/prometheus/busybox`.
+`quay.io/prometheus/busybox`. `P2P_COMPOSE_IT_PROBE_URLS` (optional, test only) adds addresses the test stack must
+not reach: comma-separated `http://IPv4[:port][/path]`, at most 16, for example the LAN router and the machine's own
+LAN address. Use it on Docker Desktop, where the engine runs in a VM and the test process's own addresses are not the
+PC's:
+
+```sh
+# Docker Desktop (Windows, Git Bash): the tests in a Linux container that reaches the engine's socket.
+MSYS_NO_PATHCONV=1 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/src" -w /src/P2P-AI-Nodes/Go \
+  -e P2P_COMPOSE_IT_DOCKER=/var/run/docker.sock -e P2P_COMPOSE_IT_PROBE_URLS=http://192.168.1.1/,http://192.168.1.20:11434/ \
+  golang:1.27.4-alpine go test -count=1 -v -run TestEngine ./internal/composebroker/
+```
+
+(The addresses above are examples: use your router's and your PC's.)
 
 ### `docker compose` flags used with the broker
 

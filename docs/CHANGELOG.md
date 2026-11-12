@@ -1,3 +1,14 @@
+## 2026-11-12 - Compose broker: extra probe addresses for the isolation test
+
+### Added
+- `P2P_COMPOSE_IT_PROBE_URLS` (test only) for `TestEngineStackIsolated`: addresses the test stack must not reach, such
+  as the LAN router and the PC's own LAN address on Docker Desktop, where the engine runs in a VM
+  ([commands/p2pcompose.md](commands/p2pcompose.md), "Tests"). Only `http://IPv4[:port][/path]`, at most 16 (the URLs
+  go into a shell script inside the test container, CWE-78).
+
+### Fixed
+- The engine tests printed the pointer of an optional exit code in their log instead of the number.
+
 ## 2026-11-12 - Compose broker: Docker compose tests on the volunteer's engine (node half)
 
 Requested by Pheonix (2026-11-11, compose tests on volunteer nodes without access to their files or LAN; decided: the

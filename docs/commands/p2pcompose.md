@@ -130,7 +130,19 @@ P2P_COMPOSE_IT_IMAGE=p2p-ai/compose-broker:dev P2P_COMPOSE_IT_DOCKER=/var/run/do
 ```
 
 The integration tests need a Linux Docker engine of 26.0 or later and pull `busybox` (pinned by digest) and
-`quay.io/prometheus/busybox`.
+`quay.io/prometheus/busybox`. `P2P_COMPOSE_IT_PROBE_URLS` (optional, test only) adds addresses the test stack must
+not reach: comma-separated `http://IPv4[:port][/path]`, at most 16, for example the LAN router and the machine's own
+LAN address. Use it on Docker Desktop, where the engine runs in a VM and the test process's own addresses are not the
+PC's:
+
+```sh
+# Docker Desktop (Windows, Git Bash): the tests in a Linux container that reaches the engine's socket.
+MSYS_NO_PATHCONV=1 docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/src" -w /src/P2P-AI-Nodes/Go \
+  -e P2P_COMPOSE_IT_DOCKER=/var/run/docker.sock -e P2P_COMPOSE_IT_PROBE_URLS=http://192.168.1.1/,http://192.168.1.20:11434/ \
+  golang:1.27.4-alpine go test -count=1 -v -run TestEngine ./internal/composebroker/
+```
+
+(The addresses above are examples: use your router's and your PC's.)
 
 ## `docker compose` flags used with the broker
 
