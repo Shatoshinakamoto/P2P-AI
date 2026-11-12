@@ -153,6 +153,7 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 | Date (UTC) | Area | Commit | Verdict | Run |
 |---|---|---|---|---|
 | 2026-11-12 08:45:00 | peer-node | `03f85a6` | pass | [setup.ps1 PC check against a TLS gateway: 65 of 65 (PowerShell 5.1 and 7, single node and three OSes, host Ollama)](runs/2026-11-12_084500Z_peer-node_03f85a6/RUN.md) |
+| 2026-11-12 08:43:28 | node-go | `1c4d999` | pass | [Go node lists only served installed models](runs/2026-11-12_084328Z_node-go_1c4d999/RUN.md) |
 | 2026-11-12 08:40:25 | node-cpp | `60de805` | pass | [Served-models filter at source (C++)](runs/2026-11-12_084025Z_node-cpp_60de805/RUN.md) |
 | 2026-11-12 08:40:13 | node-rust | `60de805` | pass | [Served-models filter at source (Rust)](runs/2026-11-12_084013Z_node-rust_60de805/RUN.md) |
 | 2026-11-12 08:40:00 | node-typescript | `60de805` | pass | [Served-models filter at source (TypeScript)](runs/2026-11-12_084000Z_node-typescript_60de805/RUN.md) |

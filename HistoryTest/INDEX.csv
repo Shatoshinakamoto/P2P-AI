@@ -240,4 +240,5 @@ run_id,date_utc,area,commit,branch_or_pr,machine,verdict,passed,failed,skipped,s
 2026-11-12_084000Z_node-typescript_60de805,2026-11-12T08:40:00Z,node-typescript,60de805,claude/project-thread-gz8gbn,cloud container,pass,268,0,0,Served-models filter at source (TypeScript)
 2026-11-12_084013Z_node-rust_60de805,2026-11-12T08:40:13Z,node-rust,60de805,claude/project-thread-gz8gbn,cloud container,pass,,,,Served-models filter at source (Rust)
 2026-11-12_084025Z_node-cpp_60de805,2026-11-12T08:40:25Z,node-cpp,60de805,claude/project-thread-gz8gbn,cloud container,pass,,,,Served-models filter at source (C++)
+2026-11-12_084328Z_node-go_1c4d999,2026-11-12T08:43:28Z,node-go,1c4d999,claude/project-thread-gz8gbn,cloud container,pass,4,0,6,Go node lists only served installed models
 2026-11-12_084500Z_peer-node_03f85a6,2026-11-12T08:45:00Z,peer-node,03f85a6,local/setup-ps1-pc-check,user PC (Windows),pass,65,0,,"setup.ps1 PC check against a TLS gateway: 65 of 65 (PowerShell 5.1 and 7, single node and three OSes, host Ollama)"
