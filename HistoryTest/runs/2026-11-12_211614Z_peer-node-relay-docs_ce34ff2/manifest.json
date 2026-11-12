@@ -1,0 +1,58 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "5425b907215acdb1ed9867d86d2fe743080cce22db6460ca62ff74beb5adf4ee",
+   "size": 1785
+  },
+  "command.txt": {
+   "sha256": "38bed6ab9fb00b8f52bc6c0d864b83a1367a063ae93828b1cb60b052dac1f8f6",
+   "size": 205
+  },
+  "environment.md": {
+   "sha256": "96cbf3b7759b73634465f5ebf4ab6d60d94819f1750f593d00bdfcbcfe97aa1f",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "96ddd83f77697ed74933e9bcad06bb4689c673b827fe949dc26efe5ec392386a",
+   "size": 1580
+  },
+  "results/summary.txt": {
+   "sha256": "4de04367286d3a24f2ba3952d12033cb266a59de3bbe0221fae017ea2fae416d",
+   "size": 261
+  }
+ },
+ "previous": {
+  "manifest_sha256": "de73625b684faa68440fdd615e6e29b7c4da9eeca7ed00c3b817ab83fb3fbfc1",
+  "run_id": "2026-11-12_211555Z_compose-hardening_ce63d16"
+ },
+ "run": {
+  "area": "peer-node-relay-docs",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "ce34ff25beb9d9187c80f506f4ee3a8b034bc257",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T21:16:14Z",
+  "dirty": false,
+  "duration_s": 0.9,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_211614Z_peer-node-relay-docs_ce34ff2",
+  "kind": "other",
+  "machine": "cloud",
+  "passed": 11,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Docs checks after the peer node gateway relay docs",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

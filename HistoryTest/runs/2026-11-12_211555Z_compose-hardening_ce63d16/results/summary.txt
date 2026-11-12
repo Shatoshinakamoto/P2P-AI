@@ -1,0 +1,11 @@
+id: 2026-11-12_211555Z_compose-hardening_ce63d16
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.2
+commit: ce63d16db784fc2d92e7f8f475bb916d2e4da94d
+machine: cloud

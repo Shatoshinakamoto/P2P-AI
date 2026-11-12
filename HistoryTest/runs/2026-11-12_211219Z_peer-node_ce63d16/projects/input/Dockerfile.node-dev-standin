@@ -1,0 +1,12 @@
+# TEST ONLY cloud stand-in for p2p-ai/node:dev (scripts/peer-node-tls-test.sh): the cloud's TLS-inspecting proxy breaks
+# pip inside docker build, so this keeps the hash-pinned pip layer of the image built at 12:29Z (deploy/requirements/node.txt
+# is unchanged since) and copies the commit's own files over it, the same COPY lines as deploy/Dockerfile.node.
+FROM p2p-ai/node:dev
+USER 0:0
+RUN rm -rf /app/p2pnode /app/tests
+COPY P2P-AI-Nodes/Python/p2pnode ./p2pnode
+COPY P2P-AI-Nodes/Python/tests/mocks.py ./tests/mocks.py
+COPY deploy/mock_ollama.py deploy/smoke.py deploy/smoke_multi.py deploy/smoke_negative.py deploy/rogue_gateway.py \
+     deploy/smoke_restart.py deploy/fed_init.py deploy/smoke_federation.py deploy/smoke_hub_site.py deploy/smoke_autopilot.py deploy/autopilot_evals.py deploy/smoke_toolkits.py deploy/smoke_web.py ./
+USER 10001:10001
+CMD ["python", "smoke.py"]

@@ -1,0 +1,67 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "dd1d141f5c1afedea5670694f765ad12598872b53a51c9824bb0101de1f30f19",
+   "size": 3568
+  },
+  "command.txt": {
+   "sha256": "b59b9f973790f2b37edb2b66bc958e5773dda99b43d8cedb547ac2f5484e01b9",
+   "size": 125
+  },
+  "environment.md": {
+   "sha256": "598c2b8b937ef97dcaae6879afe3910b314cc84ef078d89b39b202a89acc9ea7",
+   "size": 198
+  },
+  "logs/output.log": {
+   "sha256": "773fea6ed2ca458a117f333732b000502020e92480d3fbb8b15becd82ce7d0b6",
+   "size": 8132
+  },
+  "projects/input/Dockerfile.node-dev-standin": {
+   "sha256": "c6f78193c430c2cd07bcffd4256680c4350bd622cf7e7dedeed97d6ad98c715f",
+   "size": 883
+  },
+  "results/summary.txt": {
+   "sha256": "2866e47511f093272b47a4e38271cd55afcecb5d94e2ecfbe813172a5056e7d9",
+   "size": 290
+  }
+ },
+ "previous": {
+  "manifest_sha256": "2e99573375e368a96af2a4f02f39d2b651ef3b8222a3ef451e8668b2f5c7b2f4",
+  "run_id": "2026-11-12_211154Z_peer-node-relay_ce63d16"
+ },
+ "run": {
+  "area": "peer-node",
+  "branch_or_pr": "claude/project-thread-zbymsc",
+  "collected_utc": "",
+  "commit": "ce63d16db784fc2d92e7f8f475bb916d2e4da94d",
+  "count_unit": "",
+  "date_utc": "2026-11-12T21:12:19Z",
+  "dirty": false,
+  "duration_s": 55.4,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_211219Z_peer-node_ce63d16",
+  "kind": "e2e",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {
+   "logs/output.log": {
+    "email": 1,
+    "private-ip": 5
+   }
+  },
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Peer node over TLS through its new gateway relay, with the sandbox and web runners",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}
