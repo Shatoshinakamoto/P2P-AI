@@ -9,6 +9,22 @@
 - `spec.go`: job steps and session processes share one argv validator (`parseStep`); `runner.go` shares the command lookup (`resolveCommand`). Runner version 0.4.0.
 - Node: run_job and session answers go through one bounded runner call (`sandboxCall`); the node now passes the codes `not_found`, `aborted` and `failed_precondition` from the runner.
 
+## 2026-11-12 - The self-training end-to-end check runs on Windows
+
+Requested by Pheonix on 2026-11-11 (idle nodes of the network learn from each other, opt-in per node); found while writing the PC batch for the Windows readings of the five nodes. Guide: [commands/selftrain-e2e.md](commands/selftrain-e2e.md).
+
+### Fixed
+- `scripts/selftrain_e2e.py` on Windows: the children's from-scratch environment now carries `SYSTEMROOT` (Winsock needs it; without it the mock Ollama, the gateway and the nodes cannot open a socket) and `USERPROFILE`, `APPDATA`, `LOCALAPPDATA`, `TEMP` and `TMP` pointed into the work folder; the built binaries get the `.exe` suffix; the score file's POSIX mode check prints `SKIP` there instead of failing, and the summary line counts skipped checks apart.
+
+### Changed
+- [commands/selftrain-e2e.md](commands/selftrain-e2e.md): a Windows section, the variables read, the `SKIP` output and two troubleshooting rows.
+
+### Dependencies
+- None added or changed.
+
+### Test evidence
+- Cloud (Linux), commit `71bdb34`: the Go node end to end with the changed script, 18 of 18 ([2026-11-12_014244Z_selftrain_71bdb34](../HistoryTest/runs/2026-11-12_014244Z_selftrain_71bdb34/RUN.md), pass). The Windows run is in the PC batch.
+
 ## 2026-11-12 - Volunteer nodes: web runner and egress proxy behind `setup.sh --web`
 
 ### Added

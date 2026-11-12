@@ -863,6 +863,7 @@ changes), docs, CHANGELOG and SECURITY-LOG entries, and a PC batch entry for any
 | S2b container switch | [2026-11-12_012743Z_deploy_b8dcffa](../../HistoryTest/runs/2026-11-12_012743Z_deploy_b8dcffa/RUN.md): `python3 -I scripts/test_node_entrypoint.py`, cloud (dash) | pass (8 of 8) |
 | S2b container switch, deliberate faults | [2026-11-12_012745Z_deploy_b8dcffa](../../HistoryTest/runs/2026-11-12_012745Z_deploy_b8dcffa/RUN.md): 9 faults in the new entrypoint section, one at a time, cloud | pass (9 of 9 caught) |
 | S2b container switch, Compose files | [2026-11-12_012802Z_deploy_b8dcffa](../../HistoryTest/runs/2026-11-12_012802Z_deploy_b8dcffa/RUN.md): `scripts/compose-hardening-check.py --placeholders` on the three changed files, cloud | pass |
+| S2b end to end, Windows changes to the script | [2026-11-12_014244Z_selftrain_71bdb34](../../HistoryTest/runs/2026-11-12_014244Z_selftrain_71bdb34/RUN.md): `scripts/selftrain_e2e.py` (Go node) after the Windows changes, cloud (Linux; the Windows branches run in PC batch st2) | pass (18 of 18) |
 
 Not tested yet: a real model answering the questions, the Go and the Python node's worker on Windows (user-input and
 battery readings stop a running eval; the Python node's Windows calls have not run anywhere yet), the TypeScript
