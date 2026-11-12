@@ -167,6 +167,14 @@ func confineSelf(abi int, workspace string) error {
 	return nil
 }
 
+// confinementName is reported in the runner's info record.
+const confinementName = "landlock"
+
+// confineArgv is the helper's argv for one step: the workspace, the resolved command and the command's argv.
+func (r *Runner) confineArgv(ws, bin string, argv []string) []string {
+	return append([]string{ConfineArgv0, ws, bin}, argv...)
+}
+
 // ConfineExec is the helper mode: args are the workspace, the resolved command path and the
 // command's argv. It applies the ruleset and execs the command; it returns only on failure, with
 // 126 (could not confine, the command did not run) or 127 (the command could not be started).

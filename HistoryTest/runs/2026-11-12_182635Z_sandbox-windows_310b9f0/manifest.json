@@ -1,0 +1,98 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "ab8b71e2f98a192ca51acb12b42c98a45b006019d7c4fe066281ba783ececb78",
+   "size": 2321
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "86355b3b48a3dac6c3208bccacfec70055e7a82f8596f5c581eddc206a7a28e6",
+   "size": 136
+  },
+  "logs/rd35-310b9f0/about.txt": {
+   "sha256": "de65f27a95b7e4bb8b3340c51a498ad2f54a838374dcdccbdde6a4b43d7d00d5",
+   "size": 130
+  },
+  "logs/rd35-310b9f0/rd35-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/rd35-310b9f0/rd35-elevated-whoami.integrity.txt": {
+   "sha256": "9801ca600e168f982608cba133f4db718a0f8d3c4a526aeeedbcf9a730301747",
+   "size": 76
+  },
+  "logs/rd35-310b9f0/rd35-env.log": {
+   "sha256": "041dc59c0606e85fff7f98ad5a3ae248523273940fb8f2483755ddc179e1b638",
+   "size": 39
+  },
+  "logs/rd35-310b9f0/rd35-hash.txt": {
+   "sha256": "1c1c3dc19c7eba81df14e974d4cf7f77c267ef85f500e61d37783c1f59fee241",
+   "size": 161
+  },
+  "logs/rd35-310b9f0/rd35-nonelev-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/rd35-310b9f0/rd35-nonelev-whoami.integrity.txt": {
+   "sha256": "a6086329ed4ad46d26d20871f4a0a2cad1b75832e356f4acdcd44ee72ca0c0bf",
+   "size": 75
+  },
+  "logs/rd35-310b9f0/rd35-openlogfile-nonelev.log": {
+   "sha256": "e38909146a96fce300f392e0a9357a650365949023f40dbe741c592089c92465",
+   "size": 143
+  },
+  "logs/rd35-310b9f0/rd35-sandbox-windows-elevated.log": {
+   "sha256": "aad99c5cddfbfc65bbc420980d537412c1384db124c654c3d054b9b07957ec3a",
+   "size": 9112
+  },
+  "logs/rd35-310b9f0/rd35-sandbox-windows-nonelev.log": {
+   "sha256": "c08ecb2529fbe0d68e44259092610768f7b6c9835dddfccaddc3d5e53382fde9",
+   "size": 8961
+  },
+  "logs/rd35-310b9f0/rd35-sha.txt": {
+   "sha256": "cfdb98c8d7a46d3700cf1d7b05845505713c3f50e1a7fe8db5350981dfb7f699",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "83f1442987248aee22cb6574e12b6edb568aa70bf867d028910fdea1dfe642b8",
+   "size": 247
+  }
+ },
+ "previous": {
+  "manifest_sha256": "657af767c80de7e13e6acb945222ba5ddce5d03d92dad321eb0c3e7084612f3a",
+  "run_id": "2026-11-12_182635Z_sandbox-windows_81db6ec-2"
+ },
+ "run": {
+  "area": "sandbox-windows",
+  "branch_or_pr": "441",
+  "collected_utc": "2026-11-12T18:26:35Z",
+  "commit": "310b9f0",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:26:35Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_182635Z_sandbox-windows_310b9f0",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 4,
+  "record": "imported",
+  "redactions": {},
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sandbox runner, elevated (High), four packages on 310b9f0c",
+  "verdict": "pass",
+  "verdict_reason": "Pass with expected skips."
+ },
+ "schema": 1
+}

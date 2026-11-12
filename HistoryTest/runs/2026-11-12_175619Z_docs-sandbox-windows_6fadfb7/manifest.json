@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "7d5453035423934ced4ced0184d6b9b7110acc974ecb12ac07650e6ef7b361c4",
+   "size": 1832
+  },
+  "command.txt": {
+   "sha256": "db687891ab521fd081aa05ff36d7d53875235a6f468da723b94b18f2f36927e5",
+   "size": 174
+  },
+  "environment.md": {
+   "sha256": "acc7aa8e9a25598513523a1e5ccfb7abf81d85abe45591b24784328eebc068f7",
+   "size": 209
+  },
+  "logs/output.log": {
+   "sha256": "f99bb6b62607671873c089aa90d9cb8f5c5706a893d9d83a2d2cfb8ad6bc2c2e",
+   "size": 108
+  },
+  "projects/input/docs_checks.sh": {
+   "sha256": "0ab74aca61989a76c586f3eba703201af3f84b5b2dd3fdb0cdb23ef09ce331f9",
+   "size": 610
+  },
+  "projects/input/links.py": {
+   "sha256": "8894dcb3571101aadae641763cefa665be4d2c5f5599c2041473d74a07b671cf",
+   "size": 1645
+  },
+  "results/summary.txt": {
+   "sha256": "093b0abc9fe820c873f1cd1950ac94924b96fd84f060631d414a96d35d9592f2",
+   "size": 300
+  }
+ },
+ "previous": {
+  "manifest_sha256": "015a79dccc327f0091d70980971a2d803f9dc3ec54f6f78d0806463153accb13",
+  "run_id": "2026-11-12_175530Z_sandbox-windows_6fadfb7"
+ },
+ "run": {
+  "area": "docs-sandbox-windows",
+  "branch_or_pr": "PR #441",
+  "collected_utc": "",
+  "commit": "6fadfb775446723a83317de52849a59946bc4561",
+  "count_unit": "",
+  "date_utc": "2026-11-12T17:56:19Z",
+  "dirty": true,
+  "duration_s": 0.6,
+  "exit_code": 0,
+  "failed": null,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_175619Z_docs-sandbox-windows_6fadfb7",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": null,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows runner docs after the termination fix and the settings and log files",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

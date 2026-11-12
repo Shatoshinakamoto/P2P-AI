@@ -1,0 +1,62 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "445de8ce9bec569283fdee68c65c6d75414eac17517a2396b689cadc47408116",
+   "size": 2466
+  },
+  "command.txt": {
+   "sha256": "a0cff972c0d07e1cc373231d6a1264eb7feaa04e9f270ddd22e5f0d26bd52ec0",
+   "size": 167
+  },
+  "environment.md": {
+   "sha256": "021bb71deda5d7e0b5fcd6d5682f543ddc38735b8007d0cb353a45c26bfa0ad7",
+   "size": 213
+  },
+  "logs/output.log": {
+   "sha256": "21a56f6ff90eb587c456f82dbfbc37d4fa2dbda32624603c5f783aab143f0e46",
+   "size": 391
+  },
+  "projects/input/crlf_policy.sh": {
+   "sha256": "5c941aefd1b4b3fe5054ad2bda061617bf9e07f74a2c08523eb1eb712a93f529",
+   "size": 2679
+  },
+  "results/summary.txt": {
+   "sha256": "92e027f2469e2138e0848cba873f083b69db729807d391d809e34de982f225f1",
+   "size": 267
+  }
+ },
+ "previous": {
+  "manifest_sha256": "44bf1a73d4199dc10cf57cb75f41310876406721e8d98188601622922a101658",
+  "run_id": "2026-11-12_175619Z_docs-sandbox-windows_6fadfb7"
+ },
+ "run": {
+  "area": "node-windows-portability",
+  "branch_or_pr": "PR #441",
+  "collected_utc": "",
+  "commit": "733ca156896a0475a4f6899a4b417e432a71bf65",
+  "count_unit": "packages",
+  "date_utc": "2026-11-12T17:58:06Z",
+  "dirty": true,
+  "duration_s": 6.1,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_175806Z_node-windows-portability_733ca15",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 2,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Go node module tests on Windows: compose broker policy check with CRLF, web runner test skip",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

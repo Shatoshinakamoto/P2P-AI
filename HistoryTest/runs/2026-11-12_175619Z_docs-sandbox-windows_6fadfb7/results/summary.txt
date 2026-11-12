@@ -1,0 +1,11 @@
+id: 2026-11-12_175619Z_docs-sandbox-windows_6fadfb7
+verdict: pass
+verdict_reason: The command ended with exit code 0.
+passed: not recorded
+failed: not recorded
+skipped: not recorded
+count_unit: not recorded
+exit_code: 0
+duration_s: 0.6
+commit: 6fadfb775446723a83317de52849a59946bc4561
+machine: cloud

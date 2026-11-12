@@ -1,0 +1,52 @@
+=== RUN   TestJobStructSizes
+--- PASS: TestJobStructSizes (0.00s)
+=== RUN   TestConfineCheckPasses
+--- PASS: TestConfineCheckPasses (0.25s)
+=== RUN   TestHelperFailsClosedOnBadArguments
+--- PASS: TestHelperFailsClosedOnBadArguments (0.09s)
+=== RUN   TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace
+--- PASS: TestConfinedStepRunsAtLowIntegrityAndWritesOnlyItsWorkspace (0.29s)
+=== RUN   TestConfinedStepCannotOpenTheRunnerOrTheHelper
+    sys_windows_test.go:379: runner (unprotected): terminate true
+    sys_windows_test.go:379: helper (unprotected): terminate true
+--- PASS: TestConfinedStepCannotOpenTheRunnerOrTheHelper (0.16s)
+=== RUN   TestJobCannotEndAProtectedRunner
+--- PASS: TestJobCannotEndAProtectedRunner (0.12s)
+=== RUN   TestCleanStartRemovesLeftoverWorkspaces
+--- PASS: TestCleanStartRemovesLeftoverWorkspaces (0.01s)
+=== RUN   TestHelperEndsWhatTheStepLeftBehind
+--- PASS: TestHelperEndsWhatTheStepLeftBehind (12.15s)
+=== RUN   TestJobLimitsHold
+--- PASS: TestJobLimitsHold (0.24s)
+=== RUN   TestLookPathOnWindows
+--- PASS: TestLookPathOnWindows (0.00s)
+=== RUN   TestJunctionsAreNeverFollowed
+--- PASS: TestJunctionsAreNeverFollowed (0.02s)
+=== RUN   TestFixedEnvironmentIgnoresCase
+--- PASS: TestFixedEnvironmentIgnoresCase (0.00s)
+=== RUN   TestCheckFirewall
+--- PASS: TestCheckFirewall (0.00s)
+=== RUN   TestKillAllReapsAndClearsLowStores
+    sys_windows_test.go:597: set P2P_SANDBOX_TEST_KILLALL=1 on a dedicated account only (this ends every process of the account, so run the compiled test binary itself, not through go test, whose go.exe it would end too)
+--- SKIP: TestKillAllReapsAndClearsLowStores (0.00s)
+PASS
+ok  	github.com/shatoshinakamoto/p2p-ai-nodes/go/internal/sandbox	13.828s
+=== RUN   TestReadEnvFile
+--- PASS: TestReadEnvFile (0.04s)
+=== RUN   TestReadEnvFileRefuses
+--- PASS: TestReadEnvFileRefuses (0.07s)
+=== RUN   TestApplyEnvFile
+--- PASS: TestApplyEnvFile (0.01s)
+=== RUN   TestListenAddr
+--- PASS: TestListenAddr (0.00s)
+=== RUN   TestJobPath
+--- PASS: TestJobPath (0.00s)
+=== RUN   TestPlatformRecord
+--- PASS: TestPlatformRecord (0.00s)
+=== RUN   TestOpenLogFile
+    testing.go:1619: TempDir RemoveAll cleanup: unlinkat D:\p2p-ai-ci\gotmp-nonelev\TestOpenLogFile792992745\001\runner.log: The process cannot access the file because it is being used by another process.
+--- FAIL: TestOpenLogFile (1.80s)
+FAIL
+FAIL	github.com/shatoshinakamoto/p2p-ai-nodes/go/cmd/p2psandbox	2.429s
+FAIL
+rc=1 

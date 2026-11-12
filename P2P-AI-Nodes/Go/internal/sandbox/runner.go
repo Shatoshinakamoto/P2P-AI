@@ -100,9 +100,15 @@ type Runner struct {
 	Limits   Limits
 	WorkRoot string
 	Path     string
-	// KillAll, when true, kills every other process in the PID namespace after each job. Only
-	// safe (and only enabled by cmd/p2psandbox) when the runner is PID 1 of its own container.
+	// KillAll, when true, kills every other process in the PID namespace after each job (Linux), or
+	// every other process of the runner's own account (Windows, sys_windows.go). Only safe (and only
+	// enabled by cmd/p2psandbox) when the runner is PID 1 of its own container, or runs as a
+	// dedicated Windows account.
 	KillAll bool
+	// JobProcs and JobMemoryMB are the per-step limits of the Windows job helper (confine_windows.go):
+	// processes in the step's job object and their committed memory in MB (0 = no memory limit).
+	// Unused on Linux, where rlimits inherited from the runner bound each job (sys_linux.go Harden).
+	JobProcs, JobMemoryMB int
 	// ConfineExe, when set, is the absolute path of the runner binary, and every job command is
 	// started through its Landlock helper mode (confine.go, confine_linux.go): writes only inside
 	// the job's workspace. Empty means no confinement (tests, or P2P_SANDBOX_CONFINE=off).
@@ -287,6 +293,11 @@ func (r *Runner) Run(ctx context.Context, job *Job) (*Evidence, error) {
 	if err := os.Chmod(ws, 0o700); err != nil {
 		return nil, fmt.Errorf("workspace: %w", err)
 	}
+	// SECURITY: on Windows the empty workspace gets the low integrity label first, so it is the only place a
+	// low-integrity job can write (sys_windows.go); a no-op elsewhere. Fails closed.
+	if err := prepareWorkspace(ws); err != nil {
+		return nil, fmt.Errorf("workspace: %w", err)
+	}
 	if err := os.Mkdir(filepath.Join(ws, ".tmp"), 0o700); err != nil {
 		return nil, fmt.Errorf("workspace: %w", err)
 	}
@@ -330,16 +341,25 @@ func (r *Runner) Run(ctx context.Context, job *Job) (*Evidence, error) {
 }
 
 // environ builds the job's environment from scratch: nothing of the runner's own environment is
-// inherited (CWE-526), and the job cannot move HOME, TMPDIR or PATH (spec.go reservedEnv).
+// inherited (CWE-526), and the job cannot move HOME, TMPDIR or PATH (spec.go reservedEnv). PATH stays
+// the first entry (resolveCommand reads it there). platformEnv adds what the platform needs (on
+// Windows SystemRoot, TEMP, USERPROFILE and the like, sys_windows.go), and platformReservedEnv drops
+// a job entry that would override one of them; on Windows names are case-insensitive, so "Path" or
+// "systemroot" from a job are dropped too.
 func (r *Runner) environ(ws string, extra map[string]string) []string {
 	env := []string{"PATH=" + r.Path, "HOME=" + ws, "TMPDIR=" + filepath.Join(ws, ".tmp"),
 		"LANG=C.UTF-8", "LC_ALL=C.UTF-8", "P2P_SANDBOX=1"}
+	env = append(env, platformEnv(ws)...)
 	keys := make([]string, 0, len(extra))
 	for k := range extra {
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
 	for _, k := range keys {
+		// SECURITY: a job cannot replace the fixed entries above (CWE-454).
+		if platformReservedEnv(k) {
+			continue
+		}
 		env = append(env, k+"="+extra[k])
 	}
 	return env
@@ -440,7 +460,7 @@ func resolveCommand(ws string, env []string, s Step) (bin, dir, startErr string)
 		}
 	}
 	bin = s.Argv[0]
-	if !strings.Contains(bin, "/") {
+	if !hasPathSeparator(bin) {
 		found, err := lookPath(bin, strings.TrimPrefix(env[0], "PATH="))
 		if err != nil {
 			return "", "", "not_found"
@@ -452,12 +472,15 @@ func resolveCommand(ws string, env []string, s Step) (bin, dir, startErr string)
 	return bin, dir, ""
 }
 
-// lookPath finds name in the directories of path (exec.LookPath would use the runner's PATH).
+// lookPath finds name in the directories of path (exec.LookPath would use the runner's PATH). On Windows it
+// also tries name.exe and name.com (lookCandidates, isExecutable in sys_windows.go).
 func lookPath(name, path string) (string, error) {
 	for _, d := range filepath.SplitList(path) {
-		p := filepath.Join(d, name)
-		if fi, err := os.Stat(p); err == nil && fi.Mode().IsRegular() && fi.Mode()&0o111 != 0 {
-			return p, nil
+		for _, c := range lookCandidates(name) {
+			p := filepath.Join(d, c)
+			if fi, err := os.Stat(p); err == nil && isExecutable(fi, c) {
+				return p, nil
+			}
 		}
 	}
 	return "", exec.ErrNotFound
@@ -565,7 +588,8 @@ func collect(ws, jobID string, paths []string, lim Limits) (*Artifact, error) {
 }
 
 // safeJoin joins a clean relative path to ws and checks that no existing component of it is a
-// symlink, so a job cannot point "collect" outside the workspace (CWE-59).
+// symlink or another reparse point (a Windows junction is reported as ModeIrregular since Go 1.23),
+// so a job cannot point "collect" outside the workspace (CWE-59).
 func safeJoin(ws, rel string) (string, bool) {
 	if rel == "" {
 		return ws, true
@@ -577,7 +601,8 @@ func safeJoin(ws, rel string) (string, bool) {
 		if err != nil {
 			return cur, true // missing: the caller's Lstat reports it
 		}
-		if fi.Mode()&os.ModeSymlink != 0 {
+		// SECURITY: only plain files and directories; a symlink, junction or other special entry is refused.
+		if fi.Mode()&(os.ModeSymlink|os.ModeIrregular) != 0 {
 			return "", false
 		}
 	}

@@ -1,15 +1,16 @@
-//go:build !linux
+//go:build !linux && !windows
 
 package sandbox
 
-// sys_other.go -- the sandbox runner only runs on Linux (it relies on process groups, rlimits,
-// prctl and /sys/class/net). On other platforms these stubs keep the package building, and
-// Supported() reports false so cmd/p2psandbox refuses to start (fail closed).
+// sys_other.go -- the sandbox runner runs on Linux (sys_linux.go) and Windows (sys_windows.go). On other
+// platforms these stubs keep the package building, and Supported() reports false so cmd/p2psandbox refuses
+// to start (fail closed).
 
 import (
 	"errors"
 	"os"
 	"os/exec"
+	"strings"
 )
 
 const oNoFollow = 0
@@ -46,3 +47,25 @@ func ConfineCheck(string, string) error { return errors.New("sandbox runner need
 
 // ownedBy is false outside Linux, so clearShm removes nothing there.
 func ownedBy(os.FileInfo, int) bool { return false }
+
+// confinementName is reported in the runner's info record.
+const confinementName = "none"
+
+// confineArgv is never used here (ConfineExe stays empty), but keeps jobCommand building.
+func (r *Runner) confineArgv(ws, bin string, argv []string) []string {
+	return append([]string{ConfineArgv0, ws, bin}, argv...)
+}
+
+// isExecutable, lookCandidates and hasPathSeparator follow the Unix rules (sys_linux.go).
+func isExecutable(fi os.FileInfo, name string) bool {
+	return fi.Mode().IsRegular() && fi.Mode()&0o111 != 0
+}
+func lookCandidates(name string) []string { return []string{name} }
+func hasPathSeparator(s string) bool      { return strings.Contains(s, "/") }
+
+// platformEnv and platformReservedEnv follow the Linux rules (sys_linux.go).
+func platformEnv(ws string) []string    { return nil }
+func platformReservedEnv(k string) bool { return false }
+
+// prepareWorkspace is a no-op on platforms without a sandbox.
+func prepareWorkspace(string) error { return nil }

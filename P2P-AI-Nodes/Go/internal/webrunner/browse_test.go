@@ -21,6 +21,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -385,6 +386,11 @@ func TestBrowseOutcomes(t *testing.T) {
 }
 
 func TestBrowseCommandLine(t *testing.T) {
+	// The web runner runs only in its Linux image, whose fixed program paths are POSIX paths; NewBrowser refuses
+	// anything else, so a Windows temp folder cannot stand for them (found on the PC, 2026-11-12).
+	if runtime.GOOS == "windows" {
+		t.Skip("the web runner runs only in its Linux image (POSIX program paths)")
+	}
 	dir := t.TempDir()
 	for _, n := range []string{"node", "cli.js", "chromium"} {
 		if err := os.WriteFile(filepath.Join(dir, n), []byte("x"), 0o755); err != nil {

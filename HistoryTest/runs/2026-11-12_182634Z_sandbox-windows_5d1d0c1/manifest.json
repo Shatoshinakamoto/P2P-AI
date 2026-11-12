@@ -1,0 +1,83 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "2f9dcd6e3ce20eae672561b94d7df79203eeee0d0324178c7805456fa39f94c2",
+   "size": 1926
+  },
+  "command.txt": {
+   "sha256": "1badc5085d381f421fa2d19e453fb89fac7909799bce8288e71a9607c3d3fa3b",
+   "size": 49
+  },
+  "environment.md": {
+   "sha256": "c7779c5a12f7c4cdc1078d044dc5eca3055a6f3f77310de7b223061d455344ae",
+   "size": 136
+  },
+  "logs/rd31-5d1d0c1/about.txt": {
+   "sha256": "681c34a244a84a55477a7bba29c1a526f00f259368721c48f3b0956063dd3b56",
+   "size": 130
+  },
+  "logs/rd31-5d1d0c1/rd31-done.txt": {
+   "sha256": "9a2899e09ebcfa7316aecd9b9eec07e81a5f6b4a1f5c743d8ef1c4ff692ccdbe",
+   "size": 7
+  },
+  "logs/rd31-5d1d0c1/rd31-env.log": {
+   "sha256": "9910c5699d89479b71d32e29521d8c843f39a0296293e7863ccf9bcf59fbee2f",
+   "size": 4341
+  },
+  "logs/rd31-5d1d0c1/rd31-hash.txt": {
+   "sha256": "5767f8522420467584bd560b3d4d74d8b590195567ef717c40b0250d1bd28760",
+   "size": 161
+  },
+  "logs/rd31-5d1d0c1/rd31-sandbox-windows.log": {
+   "sha256": "eb9acd4e48abea0e5c76ad79989b7fad5f1ad6add024689af92176cb35f6b538",
+   "size": 1768
+  },
+  "logs/rd31-5d1d0c1/rd31-sha.txt": {
+   "sha256": "1e3b35cb7659f2902490bfd848eaf75ed24d575c6a67e2b81249b345805c07b9",
+   "size": 41
+  },
+  "results/summary.txt": {
+   "sha256": "9ec0a9fceaec737121c07722418818bcfa820621e2170fc790f69167ce7b5506",
+   "size": 246
+  }
+ },
+ "previous": {
+  "manifest_sha256": "b0550e44869923ba65dcc5e9d805cc98e78c929ebaa4000c7e61674fa46ff846",
+  "run_id": "2026-11-12_182634Z_node-ts_2c1e501"
+ },
+ "run": {
+  "area": "sandbox-windows",
+  "branch_or_pr": "441",
+  "collected_utc": "2026-11-12T18:26:34Z",
+  "commit": "5d1d0c1",
+  "count_unit": "",
+  "date_utc": "2026-11-12T18:26:34Z",
+  "dirty": false,
+  "duration_s": null,
+  "exit_code": null,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_182634Z_sandbox-windows_5d1d0c1",
+  "kind": "integration",
+  "machine": "pc",
+  "passed": 2,
+  "record": "imported",
+  "redactions": {
+   "logs/rd31-5d1d0c1/rd31-env.log": {
+    "email": 1,
+    "hostname": 1
+   }
+  },
+  "requested_by": "Make P2P-AI production ready",
+  "shortened_logs": [],
+  "skipped": null,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Sandbox runner (PR 441), elevated, sandbox and p2psandbox",
+  "verdict": "pass",
+  "verdict_reason": "All pass, elevated only."
+ },
+ "schema": 1
+}

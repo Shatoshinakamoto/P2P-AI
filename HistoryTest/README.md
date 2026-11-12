@@ -154,10 +154,35 @@ results are described in `docs/CHANGELOG.md`, `docs/SECURITY-LOG.md` and the pul
 |---|---|---|---|---|
 | 2026-11-12 18:31:29 | redis-modes | `0b79c4e` | fail | [redis-modes](runs/2026-11-12_183129Z_redis-modes_0b79c4e/RUN.md) |
 | 2026-11-12 18:31:14 | redis-modes | `0b79c4e` | pass | [redis-modes](runs/2026-11-12_183114Z_redis-modes_0b79c4e/RUN.md) |
+| 2026-11-12 18:30:33 | sandbox-windows | `310b9f0` | pass | [Windows runner after merging main (go line 1.27.0)](runs/2026-11-12_183033Z_sandbox-windows_310b9f0/RUN.md) |
 | 2026-11-12 18:29:37 | redis-modes | `0b79c4e` | pass | [redis-modes](runs/2026-11-12_182937Z_redis-modes_0b79c4e/RUN.md) |
+| 2026-11-12 18:26:35 | sandbox-windows | `81db6ec` | partial | [Sandbox runner, true Medium integrity (S-1-16-8192)](runs/2026-11-12_182635Z_sandbox-windows_81db6ec-2/RUN.md) |
+| 2026-11-12 18:26:35 | sandbox-windows | `81db6ec` | fail | [Sandbox runner, elevated (High), four packages](runs/2026-11-12_182635Z_sandbox-windows_81db6ec/RUN.md) |
+| 2026-11-12 18:26:35 | sandbox-windows | `733ca15` | fail | [Sandbox runner, restricted-token run (not true medium)](runs/2026-11-12_182635Z_sandbox-windows_733ca15-2/RUN.md) |
+| 2026-11-12 18:26:35 | sandbox-windows | `733ca15` | fail | [Sandbox runner, elevated (High)](runs/2026-11-12_182635Z_sandbox-windows_733ca15/RUN.md) |
+| 2026-11-12 18:26:35 | sandbox-windows | `68355e0` | pass | [Sandbox runner, restricted-token run](runs/2026-11-12_182635Z_sandbox-windows_68355e0/RUN.md) |
+| 2026-11-12 18:26:35 | sandbox-windows | `310b9f0` | pass | [Sandbox runner, true Medium integrity (S-1-16-8192) on 310b9f0c](runs/2026-11-12_182635Z_sandbox-windows_310b9f0-2/RUN.md) |
+| 2026-11-12 18:26:35 | sandbox-windows | `310b9f0` | pass | [Sandbox runner, elevated (High), four packages on 310b9f0c](runs/2026-11-12_182635Z_sandbox-windows_310b9f0/RUN.md) |
+| 2026-11-12 18:26:34 | sandbox-windows | `5d1d0c1` | pass | [Sandbox runner (PR 441), elevated, sandbox and p2psandbox](runs/2026-11-12_182634Z_sandbox-windows_5d1d0c1/RUN.md) |
+| 2026-11-12 18:26:34 | node-ts | `2c1e501` | pass | [TypeScript node tests on Windows](runs/2026-11-12_182634Z_node-ts_2c1e501/RUN.md) |
+| 2026-11-12 18:26:34 | node-rust | `2c1e501` | pass | [Rust node build and cargo tests on Windows](runs/2026-11-12_182634Z_node-rust_2c1e501/RUN.md) |
+| 2026-11-12 18:26:34 | node-go | `68355e0` | partial | [Go node tests after the CRLF fix, plus Go gateway tests](runs/2026-11-12_182634Z_node-go_68355e0/RUN.md) |
+| 2026-11-12 18:26:34 | node-go | `2c1e501` | fail | [Go node tests (go test ./...) on Windows](runs/2026-11-12_182634Z_node-go_2c1e501/RUN.md) |
+| 2026-11-12 18:26:34 | node-cpp | `2c1e501` | pass | [C++ node CMake/Ninja build and ctest on Windows](runs/2026-11-12_182634Z_node-cpp_2c1e501/RUN.md) |
+| 2026-11-12 18:26:34 | embed | `2c1e501` | pass | [Embedding client libraries (go, python, typescript, rust, cpp) on Windows](runs/2026-11-12_182634Z_embed_2c1e501/RUN.md) |
 | 2026-11-12 18:15:29 | go-godebug | `68355e0` | pass | [go-godebug](runs/2026-11-12_181529Z_go-godebug_68355e0/RUN.md) |
 | 2026-11-12 18:15:17 | go-godebug | `68355e0` | pass | [go-godebug](runs/2026-11-12_181517Z_go-godebug_68355e0/RUN.md) |
 | 2026-11-12 18:14:42 | go-godebug | `68355e0` | pass | [go-godebug](runs/2026-11-12_181442Z_go-godebug_68355e0/RUN.md) |
+| 2026-11-12 18:02:28 | sandbox-windows | `81db6ec` | pass | [Windows runner tests after PC run rd33: skip the protection test when elevated, close the log file](runs/2026-11-12_180228Z_sandbox-windows_81db6ec/RUN.md) |
+| 2026-11-12 17:58:06 | node-windows-portability | `733ca15` | pass | [Go node module tests on Windows: compose broker policy check with CRLF, web runner test skip](runs/2026-11-12_175806Z_node-windows-portability_733ca15/RUN.md) |
+| 2026-11-12 17:56:19 | docs-sandbox-windows | `6fadfb7` | pass | [Windows runner docs after the termination fix and the settings and log files](runs/2026-11-12_175619Z_docs-sandbox-windows_6fadfb7/RUN.md) |
+| 2026-11-12 17:55:30 | sandbox-windows | `6fadfb7` | pass | [Windows runner: protected from termination, clean start, settings and log files; cloud checks](runs/2026-11-12_175530Z_sandbox-windows_6fadfb7/RUN.md) |
+| 2026-11-12 17:48:31 | docs-sandbox-windows | `5d1d0c1` | pass | [Windows sandbox runner docs after the outbound-rule check](runs/2026-11-12_174831Z_docs-sandbox-windows_5d1d0c1/RUN.md) |
+| 2026-11-12 17:47:44 | sandbox-windows | `5d1d0c1` | pass | [Windows sandbox runner: firewall check also refuses outbound allow rules; cloud checks](runs/2026-11-12_174744Z_sandbox-windows_5d1d0c1/RUN.md) |
+| 2026-11-12 17:41:30 | docs-sandbox-windows | `68355e0` | pass | [Windows sandbox runner docs, final: bundle, API docs, links and anchors](runs/2026-11-12_174130Z_docs-sandbox-windows_68355e0/RUN.md) |
+| 2026-11-12 17:40:29 | sandbox-windows | `68355e0` | pass | [Windows sandbox runner (slice 2a): cloud build, vet, test compile on the final code](runs/2026-11-12_174029Z_sandbox-windows_68355e0/RUN.md) |
+| 2026-11-12 17:39:57 | docs-sandbox-windows | `68355e0` | pass | [Windows sandbox runner docs: bundle, API docs, links and anchors](runs/2026-11-12_173957Z_docs-sandbox-windows_68355e0/RUN.md) |
+| 2026-11-12 17:34:56 | sandbox-windows | `68355e0` | pass | [Windows sandbox runner (slice 2a): cloud build, vet, test compile; Linux suites unchanged](runs/2026-11-12_173456Z_sandbox-windows_68355e0/RUN.md) |
 | 2026-11-12 17:30:48 | rust-gateway-timeouts | `2c1e501` | pass | [rust-gateway-timeouts](runs/2026-11-12_173048Z_rust-gateway-timeouts_2c1e501/RUN.md) |
 | 2026-11-12 17:24:06 | model-info | `978c8dd` | pass | [model-info](runs/2026-11-12_172406Z_model-info_978c8dd/RUN.md) |
 | 2026-11-12 17:23:51 | model-info | `978c8dd` | pass | [model-info](runs/2026-11-12_172351Z_model-info_978c8dd/RUN.md) |

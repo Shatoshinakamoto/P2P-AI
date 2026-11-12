@@ -22,10 +22,13 @@ func TestPolicyMatchesGateway(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Line endings do not count: Git for Windows checks both files out with CRLF (core.autocrlf), and the policy is
+	// the same either way (found on the PC, 2026-11-12).
+	lf := func(b []byte) string { return strings.ReplaceAll(string(b), "\r\n", "\n") }
 	norm := func(b []byte) string {
-		return strings.Replace(string(b), "\npackage gateway\n", "\npackage composebroker\n", 1)
+		return strings.Replace(lf(b), "\npackage gateway\n", "\npackage composebroker\n", 1)
 	}
-	if norm(want) != string(got) {
+	if norm(want) != lf(got) {
 		t.Fatal("policy.go differs from P2P-AI-Gateways/Go/internal/gateway/compose_policy.go; copy it again: " +
 			"sed '0,/^package gateway$/s//package composebroker/' <gateway file> > policy.go")
 	}

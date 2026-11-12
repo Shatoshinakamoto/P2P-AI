@@ -1,0 +1,66 @@
+{
+ "algorithm": "sha256",
+ "files": {
+  "RUN.md": {
+   "sha256": "57edac9636344be9faf5f92e71934f090d5f9e488a0d9ed4d4022d0d427a6b3a",
+   "size": 2301
+  },
+  "command.txt": {
+   "sha256": "aebfd28972d6640d2dc05978548f99b327dd5a6a5996956d4412110d8962509b",
+   "size": 177
+  },
+  "environment.md": {
+   "sha256": "fdd8ade60e62adfb9d013704be94d16c766fbd15ff9d0812ab992b2bfaedfbd6",
+   "size": 204
+  },
+  "logs/output.log": {
+   "sha256": "cf9cd8f638a48b3767c28e24a57290e8498a67dec8ddf04fcc9884f5c4607e1b",
+   "size": 2168
+  },
+  "projects/input/cloud_checks.sh": {
+   "sha256": "dbbe9e29cbac1548645b3fc11172345c8a486909459343da4373dceb4125de85",
+   "size": 2815
+  },
+  "projects/input/fw_extract.py": {
+   "sha256": "4ccec5501f8ebfb1a8a3b94abc75e529fa4979c3d86675129e6f8394d0188731",
+   "size": 1194
+  },
+  "results/summary.txt": {
+   "sha256": "a1aa0ab368c400a7dd8819810c1e0e1df48c2ede2d3867ccf4f1957eea9b241b",
+   "size": 256
+  }
+ },
+ "previous": {
+  "manifest_sha256": "657af767c80de7e13e6acb945222ba5ddce5d03d92dad321eb0c3e7084612f3a",
+  "run_id": "2026-11-12_182635Z_sandbox-windows_81db6ec-2"
+ },
+ "run": {
+  "area": "sandbox-windows",
+  "branch_or_pr": "PR #441",
+  "collected_utc": "",
+  "commit": "310b9f0c42ece0ec0a1f837506f8de7992bad7db",
+  "count_unit": "tests",
+  "date_utc": "2026-11-12T18:30:33Z",
+  "dirty": true,
+  "duration_s": 43.3,
+  "exit_code": 0,
+  "failed": 0,
+  "files_changed_in_project": null,
+  "harness_commit": "",
+  "id": "2026-11-12_183033Z_sandbox-windows_310b9f0",
+  "kind": "unit",
+  "machine": "cloud",
+  "passed": 1,
+  "record": "captured",
+  "redactions": {},
+  "requested_by": "Prebundle dev MCP tools and context pooling",
+  "shortened_logs": [],
+  "skipped": 0,
+  "skipped_files": [],
+  "source_path": "",
+  "title": "Windows runner after merging main (go line 1.27.0)",
+  "verdict": "pass",
+  "verdict_reason": "The command ended with exit code 0."
+ },
+ "schema": 1
+}

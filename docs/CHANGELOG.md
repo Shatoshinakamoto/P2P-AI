@@ -15,6 +15,41 @@
 ### Security
 - The Redis URL can no longer turn off TLS certificate checks with `skip_verify` (refused at start-up, and forced
   off in the client). See SECURITY-LOG.
+## 2026-11-12 - Windows sandbox runner (Windows VM release, part 2a)
+
+### Added
+- `p2psandbox.exe`: the sandbox runner built for Windows, for the "with Windows" release's VM
+  (`P2P-AI-Nodes/Go/cmd/p2psandbox/main_windows.go`, `internal/sandbox/sys_windows.go`, `confine_windows.go`). It
+  serves the same gateway-signed jobs on a TCP port (`P2P_SANDBOX_LISTEN`, default `127.0.0.1:7400`). Every step runs
+  through a job helper in a kill-on-close job object (process, memory and UI limits, no breakaway) at low integrity;
+  each workspace is the only low-labelled folder. It refuses an elevated or service account and refuses to start
+  unless Windows Firewall blocks outbound connections in every profile and has no outbound allow rule but the DHCP
+  client's (a rule by program would let a job out). New settings `P2P_SANDBOX_PATH`,
+  `P2P_SANDBOX_MAX_JOB_MEMORY_MB` and `P2P_SANDBOX_KILL_ALL`; info reports `confinement: "job_object"`
+  ([features/sandbox-runner.md](features/sandbox-runner.md#windows-runner),
+  [commands/p2psandbox.md](commands/p2psandbox.md#windows-p2psandboxexe)).
+- `p2psandbox.exe --env-file PATH` (settings from a file, for a scheduled task, which has no environment;
+  `envfile.go`, also tested on Linux) and `P2P_SANDBOX_LOG_FILE` (log and start-up messages to a file, moved aside
+  over 8 MiB).
+- The Windows runner takes the right to end it out of its own process's access list, and before serving ends what an
+  earlier run left (with KillAll every other process of its account, then leftover workspaces); the PC test showed
+  that Windows lets a low-integrity job end a medium process.
+- Windows-only tests (`sys_windows_test.go`, `main_windows_test.go`); they run on the PC. Cloud build, vet and test
+  compile: [HistoryTest/runs/2026-11-12_174029Z_sandbox-windows_68355e0](../HistoryTest/runs/2026-11-12_174029Z_sandbox-windows_68355e0/RUN.md).
+
+### Changed
+- The runner's PATH lookup, command resolution and job environment go through small per-platform functions
+  (`sys_linux.go`, `sys_windows.go`, `sys_other.go`); Linux behaviour is unchanged. `cmd/p2psandbox/config.go` holds
+  the settings both platforms share.
+
+### Fixed
+- Sandbox sessions: an error making the session workspace's mode or its `.tmp` folder was hidden by a shadowed
+  variable and ignored; it now fails the session open (CWE-252).
+- `safeJoin` also refuses irregular entries (Windows junctions), not only symlinks.
+- Go node module tests on a Windows checkout: the compose broker's policy copy check ignores line endings (Git for
+  Windows checks files out with CRLF), and the web runner's command line test skips on Windows (the web runner runs
+  only in its Linux image). Found by the PC run rd30;
+  [HistoryTest/runs/2026-11-12_175806Z_node-windows-portability_733ca15](../HistoryTest/runs/2026-11-12_175806Z_node-windows-portability_733ca15/RUN.md).
 
 ## 2026-11-12 - Go node and Go client modules declare go 1.27.0
 

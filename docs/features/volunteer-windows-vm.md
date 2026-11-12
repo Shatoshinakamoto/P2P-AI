@@ -3,7 +3,8 @@
 Status: **experimental, part 1 of the "with Windows" release** (added 2026-11-12). This part gives the volunteer
 stack an isolated Windows VM that installs itself once and then runs with no way out. The Windows runner (jobs in
 Windows, Desktop Commander's tools there, prompts for Windows routed to it) comes in the next part; until then the
-VM boots and waits. Pheonix decided on 2026-11-12 that there are two releases, standard and with Windows, and that
+VM boots and waits. Part 2a, the runner program itself (`p2psandbox.exe`, jobs in a job object at low integrity), is
+built ([sandbox-runner.md](sandbox-runner.md#windows-runner)); installing it in the VM is next. Pheonix decided on 2026-11-12 that there are two releases, standard and with Windows, and that
 setup checks for KVM and stops with a clear message when it is missing.
 Parent feature: [volunteer-all-in-one.md](volunteer-all-in-one.md). Settings:
 [configuration/volunteer-compose.md](../configuration/volunteer-compose.md) section "Windows VM overlay". Files in
@@ -151,8 +152,10 @@ docker volume rm "$(docker compose config | sed -n 's/^name: //p')_windows_stora
 
 ## 6. Limitations and known risks
 
-- **No Windows runner yet.** The VM boots and waits; jobs for Windows, Desktop Commander in Windows and OS-specific
-  prompt routing come in the next part, with one firewall rule for the runner's port.
+- **No Windows runner in the VM yet.** The VM boots and waits; jobs for Windows, Desktop Commander in Windows and
+  OS-specific prompt routing come in the next part. The runner program is built (part 2a,
+  [sandbox-runner.md](sandbox-runner.md#windows-runner)); the VM's firewall rule for its port must name the local port
+  and the bridge's address, not only the program, since a rule by program also covers a copy a job starts.
 - **Not tested with real Windows yet.** The cloud has no KVM, so the cloud tests ran QEMU without acceleration
   (`KVM=N`, test only) with a small Linux ISO in place of Windows, and the cloud's TLS interception stopped the
   Microsoft download (section 8). A full install on Docker Desktop is requested from the PC.

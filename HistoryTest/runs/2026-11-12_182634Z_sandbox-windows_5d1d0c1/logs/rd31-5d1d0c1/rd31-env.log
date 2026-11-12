@@ -1,0 +1,22 @@
+go version go1.27.3 windows/amd64
+
+GROUP INFORMATION
+-----------------
+
+Group Name                                                    Type             SID                                                                                                          Attributes                                                     
+============================================================= ================ ============================================================================================================ ===============================================================
+Mandatory Label\High Mandatory Level                          Label            S-1-16-12288                                                                                                                                                                
+Everyone                                                      Well-known group S-1-1-0                                                                                                      Mandatory group, Enabled by default, Enabled group             
+NT AUTHORITY\Local account and member of Administrators group Well-known group S-1-5-114                                                                                                    Mandatory group, Enabled by default, Enabled group             
+[REDACTED:hostname]\docker-users                                  Alias            [REDACTED:SID]                                                                Mandatory group, Enabled by default, Enabled group             
+BUILTIN\Administrators                                        Alias            S-1-5-32-544                                                                                                 Mandatory group, Enabled by default, Enabled group, Group owner
+BUILTIN\Performance Log Users                                 Alias            S-1-5-32-559                                                                                                 Mandatory group, Enabled by default, Enabled group             
+BUILTIN\Users                                                 Alias            S-1-5-32-545                                                                                                 Mandatory group, Enabled by default, Enabled group             
+NT AUTHORITY\INTERACTIVE                                      Well-known group S-1-5-4                                                                                                      Mandatory group, Enabled by default, Enabled group             
+CONSOLE LOGON                                                 Well-known group S-1-2-1                                                                                                      Mandatory group, Enabled by default, Enabled group             
+NT AUTHORITY\Authenticated Users                              Well-known group S-1-5-11                                                                                                     Mandatory group, Enabled by default, Enabled group             
+NT AUTHORITY\This Organization                                Well-known group S-1-5-15                                                                                                     Mandatory group, Enabled by default, Enabled group             
+MicrosoftAccount\[REDACTED:email]                    User             S-1-11-96-3623454863-58364-18864-2661722203-1597581903-175039095-2966561681-3143798655-2124462218-3051021277 Mandatory group, Enabled by default, Enabled group             
+NT AUTHORITY\Local account                                    Well-known group S-1-5-113                                                                                                    Mandatory group, Enabled by default, Enabled group             
+LOCAL                                                         Well-known group S-1-2-0                                                                                                      Mandatory group, Enabled by default, Enabled group             
+NT AUTHORITY\Cloud Account Authentication                     Well-known group S-1-5-64-36                                                                                                  Mandatory group, Enabled by default, Enabled group             

@@ -41,10 +41,11 @@ func base(p string) string {
 }
 
 // jobCommand returns the command that runs bin with argv in workspace ws: directly, or through the
-// confinement helper when the runner confines jobs.
+// confinement helper when the runner confines jobs (confineArgv is per platform: confine_linux.go,
+// confine_windows.go).
 //
-// SECURITY: with ConfineExe set, the command only ever starts inside the Landlock ruleset; the
-// helper exits 126 without running it if the ruleset cannot be applied.
+// SECURITY: with ConfineExe set, the command only ever starts inside the Landlock ruleset (Linux) or
+// the job object (Windows); the helper exits 126 without running it if that cannot be set up.
 func (r *Runner) jobCommand(ws, bin string, argv []string) *exec.Cmd {
 	if r.ConfineExe == "" {
 		cmd := exec.Command(bin)
@@ -52,7 +53,7 @@ func (r *Runner) jobCommand(ws, bin string, argv []string) *exec.Cmd {
 		return cmd
 	}
 	cmd := exec.Command(r.ConfineExe)
-	cmd.Args = append([]string{ConfineArgv0, ws, bin}, argv...)
+	cmd.Args = r.confineArgv(ws, bin, argv)
 	return cmd
 }
 
@@ -86,10 +87,11 @@ func (r *Runner) clearShm() {
 	}
 }
 
-// Confinement names the job confinement for the info record: "landlock" or "none".
+// Confinement names the job confinement for the info record: "landlock" (Linux), "job_object" (Windows) or
+// "none".
 func (r *Runner) Confinement() string {
 	if r.ConfineExe != "" {
-		return "landlock"
+		return confinementName
 	}
 	return "none"
 }

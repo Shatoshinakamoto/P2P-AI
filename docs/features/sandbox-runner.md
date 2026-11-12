@@ -229,6 +229,60 @@ to a directory outside the workspace, nor write the work root, while the same st
 suite also passes with every runner confined, `P2P_SANDBOX_TEST_CONFINE=1`), and `TestConfineE2E` in the real container
 ([../commands/sandbox-session-e2e.md](../commands/sandbox-session-e2e.md)): a job cannot delete the runner's socket.
 
+### Windows runner
+
+The "with Windows" release ([volunteer-windows-vm.md](volunteer-windows-vm.md)) runs a Windows build of the runner,
+`p2psandbox.exe`, inside its Windows 11 VM, so jobs that need Windows run on Windows. The job format, the envelope
+checks and the evidence are the same; what changes is how a job is bounded, since Windows has no Landlock, no rlimits,
+no network namespace and no PID 1 that reaps everything. Configuration:
+[../commands/p2psandbox.md](../commands/p2psandbox.md#windows-p2psandboxexe). Status: implemented and built for
+Windows amd64 and arm64 on 2026-11-12; its Windows tests run on the PC (see Test evidence). The VM's install script,
+firewall rules, gateway key delivery and the bridge to the node are the next slices.
+
+| On Linux | On Windows |
+|---|---|
+| Unix socket shared with the node | TCP port (`P2P_SANDBOX_LISTEN`, default `127.0.0.1:7400`); it carries no secret, since a request the gateway did not sign does nothing |
+| No network interface (`network_mode: none`), checked at start | Windows Firewall on with outbound connections blocked in the Domain, Private and Public profiles and no outbound allow rule but the DHCP client's, checked at start (`Get-NetFirewallProfile`, `Get-NetFirewallRule`) |
+| Non-root UID; root refused | A dedicated standard account; an elevated token and SYSTEM, LOCAL SERVICE and NETWORK SERVICE refused |
+| Landlock helper: writes only beneath the workspace | Job helper: a job object, and the command at **low integrity**; the workspace is the only low-labelled folder it gets |
+| Process group killed; PID 1 kills and reaps every other process | The helper holds the job object's only handle, so killing it ends the whole tree (kill on close, no breakaway); with `P2P_SANDBOX_KILL_ALL=1` every other process of the account is ended after each job |
+| `RLIMIT_NPROC`, `NOFILE`, `FSIZE`; cgroup limits | Job object limits: process count (`P2P_SANDBOX_MAX_PROCS`) and committed memory (`P2P_SANDBOX_MAX_JOB_MEMORY_MB`) per step; the VM's disk and RAM |
+| `/dev/shm` emptied after each job | The account's low-integrity stores (`AppData\LocalLow`, `AppData\Local\Temp\Low`, `HKCU\Software\AppDataLow`) emptied after each job, with `P2P_SANDBOX_KILL_ALL=1` |
+| `PATH` `/usr/local/sbin:...`; any file with the execute bit | `PATH` of system folders and Windows PowerShell (`P2P_SANDBOX_PATH` adds toolchains); `.exe` and `.com` only, a batch file runs through `cmd.exe /c` |
+| `HOME`, `TMPDIR` in the workspace | Also `TEMP`, `TMP`, `USERPROFILE`, `APPDATA`, `LOCALAPPDATA` in the workspace, and `SystemRoot`, `windir`, `ComSpec`, `PATHEXT`; a job cannot replace them, names are compared without case |
+| Symlinks never followed | Symlinks and junctions never followed (`safeJoin` and `collect` refuse them) |
+
+How a step runs on Windows:
+
+1. The runner makes the job's workspace and gives it the low mandatory label (SDDL `S:(ML;OICI;NW;;;LW)`) before it
+   writes any file, so every file and folder created inside inherits it. The rest of the work root stays at medium.
+2. It starts its own program as the job helper: `p2psandbox-confine <max procs> <memory MiB> <command> <argv...>`.
+3. The helper creates a job object (kill on close, die on unhandled exception, the process and memory limits, every UI
+   restriction, no breakaway), puts itself in it, makes a copy of its own token with the low integrity level
+   (S-1-16-4096) and only then starts the command with that token. The command and everything it starts are in the
+   job and at low integrity from their first instruction. If any of this fails, the helper exits 126 and the command
+   does not run.
+4. When the command ends, times out or is cancelled, the helper ends or is killed. Its handle was the job's only one, so
+   Windows ends every process still in the job.
+5. With `P2P_SANDBOX_KILL_ALL=1` (the VM's dedicated account), the runner then ends every other process of its account
+   (a job can start one outside its job object, for example through WMI or the Task Scheduler) and empties the
+   low-integrity stores. Then it collects the outputs.
+
+What low integrity gives: Windows mandatory integrity control does not let a low-integrity process write any object
+labelled medium (files, folders, registry keys, processes, named objects) or read a medium process's memory. So a job
+can write its workspace but not the work root, other folders or the runner's files, and it cannot open the runner or the
+helper to read or write their memory, duplicate their handles (which would give it the job object), start threads in
+them or suspend them. Window messages from low to medium windows are blocked too (UI privilege isolation). This is the
+Windows counterpart of the Landlock guarantee above. Info reports `confinement: "job_object"`.
+
+One right is not covered: Windows lets a lower integrity level end a process (the PC test showed a job could end the
+runner). The runner therefore takes `PROCESS_TERMINATE` out of its own process's access list at start (SYSTEM and
+Administrators keep it, so the VM's task can still stop it), and before serving it ends what an earlier run left
+behind: with `P2P_SANDBOX_KILL_ALL=1` every other process of its account, then every leftover workspace. A job that
+ends its own helper only ends its own step.
+
+Tested: `internal/sandbox/sys_windows_test.go` and `cmd/p2psandbox/main_windows_test.go`, on Windows (Test evidence).
+
 ## 3. How it is secure
 
 **Threat model (STRIDE).** Assets: the peer operator's machine and other containers, the node's identity key, the
@@ -259,6 +313,22 @@ persist, and a dishonest peer that fakes results.
 | Input downloads fill the node's memory or disk | Count (256) and total (64 MiB at the node, the runner's `max_files_bytes` at the gateway) are checked before any download; each download reads at most the signed size plus one byte; the files live in a private 0700 temporary folder that is removed after the job | CWE-400, CWE-770, CWE-377, CWE-459 |
 | One tenant reads another tenant's archive | Archives are owned by the calling key; the registry checks the owner on every id (foreign ids are 404) and applies its type allow-list, quota and quarantine | OWASP API1, CWE-639, CWE-434 |
 | No record of who ran what | One gateway log line per run (job id, key id, peer, status, duration) plus the access log line with the job id and node | NIST AU-2, AU-3, AU-12 |
+
+**On Windows** (`p2psandbox.exe` in the VM), the rows above that rely on Linux are met this way:
+
+| Threat | Control | Reference |
+|---|---|---|
+| The job reaches the network | Windows Firewall blocks outbound connections in every profile and has no outbound allow rule but the DHCP client's (a rule by program would let a job out by starting that program); the runner refuses to start otherwise; the VM sits on an internal Docker network | NIST SC-7, CWE-636 |
+| The job opens the runner or the helper (takes the job object's handle, lifts the limits, tampers with later jobs) | Jobs run at low integrity; mandatory integrity control denies memory, handle, thread and suspend access to medium processes | CWE-284, CWE-269, NIST AC-6, SC-39 |
+| The job ends the runner, so its own processes run on beside the next job | The runner's process access list has no `PROCESS_TERMINATE` for its account (a low process cannot change that list); a restarted runner first ends every other process of its account and removes leftover workspaces | CWE-284, CWE-668, NIST SC-6 |
+| The job writes outside its workspace or leaves files for a later job | Low integrity, and only the workspace is labelled low; the account's low-integrity stores are emptied after each job | CWE-732, CWE-212, NIST SC-4 |
+| The job leaves a process behind | Kill-on-close job object without breakaway; with KillAll, every other process of the account is ended after each job | CWE-404, CWE-668 |
+| Process bombs, memory floods, a crash dialog that holds a step open | Job object process and memory limits; step and job timeouts; `SetErrorMode` and die on unhandled exception | CWE-400, CWE-770 |
+| The job uses the clipboard, other windows, display settings, or logs the machine off | Every job object UI restriction | NIST SC-4 |
+| The runner runs as an administrator or a service account and a job inherits that | Refuses an elevated token and SYSTEM, LOCAL SERVICE and NETWORK SERVICE | CWE-250, NIST AC-6 |
+| Junctions or symlinks trick `collect` into reading outside the workspace | Refused by `safeJoin`; `collect` takes regular files only | CWE-59 |
+| A job replaces `PATH` or `SystemRoot` with a differently cased name | Fixed names compared without case | CWE-454 |
+| A configured path searches a relative or variable folder | `P2P_SANDBOX_PATH` and the work root take absolute drive-letter folders only, no `%` or quotes | CWE-426, CWE-22 |
 
 These are engineering controls, not a compliance claim; formal compliance needs an assessment.
 
@@ -366,6 +436,24 @@ By hand, for any other set-up:
   C++ nodes use a runner on Unix hosts only and refuse `sandbox_socket` on Windows. `setup.sh` / `setup.ps1 --sandbox` still
   install the Go node, which has every feature; a node of another language with a runner is set up by hand with
   `P2P_NODE_SANDBOX_SOCKET` ([commands/node-entrypoint.md](../commands/node-entrypoint.md)).
+- **Windows runner: tests on Windows only.** The cloud builds and vets it and compiles its tests; the tests themselves
+  run on the PC (Test evidence). Do not ship the "with Windows" release before they pass there.
+- **Windows: jobs share the runner's account.** A standard account cannot start processes as another user without a
+  password or a service, so low integrity is what separates a job from the runner, together with the runner's own
+  access list, which leaves out the right to end it (Windows lets a low process end a medium one; the PC test of
+  2026-11-12 showed it).
+- **Windows: other low-labelled folders.** Programs such as Internet Explorer create more low-labelled folders in a
+  profile after an interactive logon; the runner empties only the three default stores. The VM's runner account never
+  logs on interactively. A fresh VM disk per start (planned) removes the rest.
+- **Windows: firewall rules by program.** A Windows Firewall allow rule that names `p2psandbox.exe` also applies to a
+  copy a job starts, so the VM's rules (next slice) must also name the local port and the one remote address.
+- **Windows: no per-file size or open-file limit.** The VM's disk size bounds what a job writes;
+  `P2P_SANDBOX_MAX_OPEN_FILES` and `P2P_SANDBOX_MAX_FILE_BYTES` are not used there.
+- **Windows: programs that write outside the workspace fail.** `APPDATA`, `LOCALAPPDATA`, `TEMP` and `USERPROFILE`
+  point into the workspace, so `pip install --user` and tool caches work; installers and tools that write `HKCU` or
+  their own folders do not.
+- **Windows: `P2P_SANDBOX_KILL_ALL=1` only on a dedicated account.** On a desktop account it would end the user's own
+  programs and empty their low-integrity stores. It is off by default.
 - **Go gateway only.** The Python, TypeScript and Rust gateways have no `/v1/runs`.
 - **Cancel is best effort.** The gateway frees the peer's run slot when it gives up and sends `cancel_run` at the
   next heartbeat. Until the runner has stopped the job, a new run sent there gets `503` busy. A cancel that cannot be
@@ -406,6 +494,14 @@ By hand, for any other set-up:
 | 409 "an input changed on the gateway" | The record was deleted or replaced after the run was signed, or the grant was refused; retry |
 | Runner refuses with `expired` on a run with inputs | The node took longer than the envelope's 60 s to download the inputs; use smaller inputs or a faster link |
 | `artifact.store_error: type` | The archive was empty or not a valid ZIP; it is returned inline |
+| Windows runner exits 2 "refusing to run elevated" | Started from an administrator prompt or as a service account. Run it as the dedicated standard account |
+| Windows runner exits 2 "Windows Firewall profile ... must be on with outbound connections blocked" | Run, as an administrator: `netsh advfirewall set allprofiles state on` and `netsh advfirewall set allprofiles firewallpolicy blockinbound,blockoutbound`, then add the runner's allow rules (the VM's install script does both) |
+| Windows runner exits 2 "Windows Firewall has N enabled outbound allow rule(s)" | A rule lets some program out, and a job could start it. On the runner's machine (the VM), as an administrator: `Get-NetFirewallRule -Direction Outbound -Action Allow -Enabled True \| Where-Object Name -ne 'CoreNet-DHCP-Out' \| Disable-NetFirewallRule`. On a desktop, use `P2P_SANDBOX_ALLOW_NETWORK=1` for tests only (no jobs are sent) |
+| Windows runner exits 2 "job helper self check failed" | The job object or the low-integrity start failed, or the work root does not let the runner account change permissions (`WRITE_OWNER`). Give the runner account full control of `P2P_SANDBOX_WORK_DIR` |
+| Windows runner exits 2 "--env-file line N ..." | Line N of the settings file is not `P2P_SANDBOX_NAME=value`, repeats a name, or holds a control character. The message never shows the line; open the file to fix it |
+| Windows runner leaves no message | It was started by a scheduled task, which has no console: set `P2P_SANDBOX_LOG_FILE` (the VM uses `C:\p2p\log\runner.log`) |
+| Windows step exits 126 | The job helper could not set up the job object or the low-integrity token; the command did not run. Check the runner's start-up self check |
+| Windows step cannot write a file it expects to | Jobs run at low integrity and may write only inside their workspace (and `TEMP`, `APPDATA`, `LOCALAPPDATA` there). Write to the workspace |
 
 **Verify with:**
 
@@ -414,3 +510,41 @@ cd P2P-AI-Nodes/Go && go vet ./... && go test -race ./... && govulncheck ./...
 cd P2P-AI-Gateways/Go && go vet ./... && go test -race ./... && govulncheck ./...
 docker build -f deploy/Dockerfile.sandbox -t p2p-ai/sandbox:dev . && trivy image p2p-ai/sandbox:dev
 ```
+
+## 8. Test evidence
+
+- Windows runner, cloud build, vet and test compile for amd64 and arm64, Linux suites unchanged:
+  [HistoryTest/runs/2026-11-12_174029Z_sandbox-windows_68355e0](../../HistoryTest/runs/2026-11-12_174029Z_sandbox-windows_68355e0/RUN.md)
+  (pass, 10 checks); with the outbound-rule check added to the firewall check, and its parser test also run on Linux:
+  [HistoryTest/runs/2026-11-12_174744Z_sandbox-windows_5d1d0c1](../../HistoryTest/runs/2026-11-12_174744Z_sandbox-windows_5d1d0c1/RUN.md)
+  (pass, 11 checks); with the termination fix, the clean start and the settings and log files:
+  [HistoryTest/runs/2026-11-12_175530Z_sandbox-windows_6fadfb7](../../HistoryTest/runs/2026-11-12_175530Z_sandbox-windows_6fadfb7/RUN.md)
+  (pass, 11 checks). Docs checks (bundle, API docs, links and anchors):
+  [HistoryTest/runs/2026-11-12_173957Z_docs-sandbox-windows_68355e0](../../HistoryTest/runs/2026-11-12_173957Z_docs-sandbox-windows_68355e0/RUN.md)
+  (pass); after the fixes for the PC run on 733ca156 (the protection test skips when elevated, the log file test
+  closes its file):
+  [2026-11-12_180228Z_sandbox-windows_81db6ec](../../HistoryTest/runs/2026-11-12_180228Z_sandbox-windows_81db6ec/RUN.md) (pass, 11 checks).
+- Windows tests on the PC (Windows 11, Go 1.27.3, a fresh clone of each commit, no Docker):
+  - first run, elevated prompt: [2026-11-12_182634Z_sandbox-windows_5d1d0c1](../../HistoryTest/runs/2026-11-12_182634Z_sandbox-windows_5d1d0c1/RUN.md) (pass; it showed that a job
+    could end the runner and the helper with `PROCESS_TERMINATE`, fixed in 733ca156); restricted-token run:
+    [2026-11-12_182635Z_sandbox-windows_68355e0](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_68355e0/RUN.md) (pass).
+  - on 733ca156 (the termination fix): elevated [2026-11-12_182635Z_sandbox-windows_733ca15](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_733ca15/RUN.md) (fail:
+    `TestJobCannotEndAProtectedRunner`, because Administrators keep full access in an elevated session, and
+    `TestOpenLogFile`'s clean-up) and restricted token [2026-11-12_182635Z_sandbox-windows_733ca15-2](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_733ca15-2/RUN.md) (fail:
+    `TestOpenLogFile` only). Both fixed in 310b9f0c (the protection test skips when elevated; the test closes the file).
+  - on 81db6ec2, at true medium integrity (S-1-16-8192) through explorer.exe:
+    [2026-11-12_182635Z_sandbox-windows_81db6ec-2](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_81db6ec-2/RUN.md) (partial: everything passes, `TestJobCannotEndAProtectedRunner`
+    included, but `TestOpenLogFile`); elevated [2026-11-12_182635Z_sandbox-windows_81db6ec](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_81db6ec/RUN.md) (fail, the same two
+    tests as on 733ca156).
+  - on 310b9f0c, the head of PR #441: medium integrity [2026-11-12_182635Z_sandbox-windows_310b9f0-2](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_310b9f0-2/RUN.md) and
+    elevated [2026-11-12_182635Z_sandbox-windows_310b9f0](../../HistoryTest/runs/2026-11-12_182635Z_sandbox-windows_310b9f0/RUN.md), **pass** in `internal/sandbox`, `cmd/p2psandbox`,
+    `internal/composebroker` and `internal/webrunner` (skips: `TestKillAllReapsAndClearsLowStores`, which is never run
+    on a desktop, the Docker engine tests and, on Windows, `TestBrowseCommandLine`; elevated, the protection test
+    skips by design).
+- After merging main's go line 1.27.0 (Go 1.27 GODEBUG defaults) into PR #441, cloud vet, build, test compile for
+  Windows and Linux tests, no DefaultGODEBUG overrides left in `p2psandbox.exe`:
+  [2026-11-12_183033Z_sandbox-windows_310b9f0](../../HistoryTest/runs/2026-11-12_183033Z_sandbox-windows_310b9f0/RUN.md)
+  (pass, 14 checks).
+- Earlier runs of the Linux runner are in [HistoryTest/README.md](../../HistoryTest/README.md) (areas `sandbox`,
+  `sandbox-confine` and `sandbox-sessions`).
+
